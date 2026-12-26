@@ -1,0 +1,1049 @@
+{
+  "schema_version": "1.0",
+  "title": "Game-building taxonomy and ontology: idea to playable, live game (Phase 1: Roblox, Phase 2: General Gaming)",
+  "updated": "2026-12-26",
+  "authority": "If this ontology disagrees with an active skill or with the project owner's explicit rules, the skill and the owner's rules win until they accept a change.",
+  "relation_types": {
+    "constrains": "A constrains B: A sets a limit, policy, or condition that B must satisfy.",
+    "requires": "A requires B: A cannot be completed, trusted, or released without B.",
+    "verifies": "A verifies B: A is deterministic or human-playtest evidence that B meets its criterion.",
+    "trades_off_against": "A trades_off_against B: improving A tends to worsen B; the balance must be explicit and measured.",
+    "hands_off_to": "A hands_off_to B: A passes its artifact, decision, or build to B along the lifecycle.",
+    "fails_via": "A fails_via B: A fails in build, playtest, or live operation through failure mode B."
+  },
+  "stages": [
+    {
+      "id": 0,
+      "name": "Idea Capture & Framing",
+      "short": "idea"
+    },
+    {
+      "id": 1,
+      "name": "Concept, Core Loop & Game Design Document (GDD)",
+      "short": "gdd"
+    },
+    {
+      "id": 2,
+      "name": "Toolchain & Project Setup",
+      "short": "setup"
+    },
+    {
+      "id": 3,
+      "name": "Greybox MVP / Vertical Slice",
+      "short": "greybox"
+    },
+    {
+      "id": 4,
+      "name": "Core Luau Architecture",
+      "short": "architecture"
+    },
+    {
+      "id": 5,
+      "name": "World, 3D Assets, Characters & Animation",
+      "short": "world-3d"
+    },
+    {
+      "id": 6,
+      "name": "UI / UX (Mobile-First)",
+      "short": "ui-ux"
+    },
+    {
+      "id": 7,
+      "name": "Audio, VFX & Game Feel",
+      "short": "audio-vfx"
+    },
+    {
+      "id": 8,
+      "name": "Multiplayer, Netcode & Anti-Cheat",
+      "short": "netcode"
+    },
+    {
+      "id": 9,
+      "name": "Persistence & DataStores",
+      "short": "persistence"
+    },
+    {
+      "id": 10,
+      "name": "Cross-Platform, Localization & Compliance",
+      "short": "compliance"
+    },
+    {
+      "id": 11,
+      "name": "Profiling, QA & Human Playtesting",
+      "short": "playtest-qa"
+    },
+    {
+      "id": 12,
+      "name": "Monetization & Analytics",
+      "short": "monetization"
+    },
+    {
+      "id": 13,
+      "name": "Publishing, Discovery, Thumbnails & Icons",
+      "short": "publishing"
+    },
+    {
+      "id": 14,
+      "name": "LiveOps, Updates & Community",
+      "short": "liveops"
+    }
+  ],
+  "counts": {
+    "nodes": 50,
+    "edges": 58,
+    "by_relation": {
+      "hands_off_to": 16,
+      "constrains": 12,
+      "verifies": 7,
+      "requires": 19,
+      "trades_off_against": 1,
+      "fails_via": 3
+    },
+    "by_stage": {
+      "0": 3,
+      "1": 4,
+      "2": 9,
+      "3": 2,
+      "4": 3,
+      "5": 5,
+      "6": 2,
+      "7": 2,
+      "8": 2,
+      "9": 3,
+      "10": 4,
+      "11": 5,
+      "12": 1,
+      "13": 4,
+      "14": 1
+    }
+  },
+  "nodes": [
+    {
+      "id": "stage_00_idea",
+      "name": "Stage 0: Idea Capture & Framing",
+      "stage": 0,
+      "kind": "lifecycle",
+      "engine": "core",
+      "summary": "Zero-jargon 5-card onboarding or Drop-In audit producing GAME_SPEC.md with owner echo-back confirmation.",
+      "chapters": [
+        "skills/gamer-getting-started/SKILL.md",
+        "lifecycle/ROBLOX_LIFECYCLE_OUTLINE.md"
+      ]
+    },
+    {
+      "id": "stage_01_gdd",
+      "name": "Stage 1: Concept, Core Loop & GDD",
+      "stage": 1,
+      "kind": "lifecycle",
+      "engine": "core",
+      "summary": "First-principles core loop, 60s FTUE design, nomenclature, coordinate frame, and vertical slice scope.",
+      "chapters": [
+        "lifecycle/ROBLOX_LIFECYCLE_OUTLINE.md",
+        "engines/roblox/DESIGN_NETCODE_MONETIZATION_LIVEOPS.md"
+      ]
+    },
+    {
+      "id": "stage_02_setup",
+      "name": "Stage 2: Toolchain & Project Setup",
+      "stage": 2,
+      "kind": "lifecycle",
+      "engine": "core",
+      "summary": "Git initialization, pinned toolchain, Studio MCP bridge, and green Tier 0 smoke build.",
+      "chapters": [
+        "lifecycle/ROBLOX_LIFECYCLE_OUTLINE.md",
+        "engines/roblox/TOOLCHAIN_AND_MCP.md"
+      ]
+    },
+    {
+      "id": "stage_03_greybox",
+      "name": "Stage 3: Greybox MVP / Vertical Slice",
+      "stage": 3,
+      "kind": "lifecycle",
+      "engine": "core",
+      "summary": "Playable native-geometry vertical slice proving core-loop fun before polishing art.",
+      "chapters": [
+        "lifecycle/ROBLOX_LIFECYCLE_OUTLINE.md"
+      ]
+    },
+    {
+      "id": "stage_04_architecture",
+      "name": "Stage 4: Core Luau Architecture",
+      "stage": 4,
+      "kind": "lifecycle",
+      "engine": "roblox",
+      "summary": "Strict modular Luau services/controllers, memory cleanup, typed signals, and headless unit tests.",
+      "chapters": [
+        "lifecycle/ROBLOX_LIFECYCLE_OUTLINE.md",
+        "engines/roblox/TOOLCHAIN_AND_MCP.md"
+      ]
+    },
+    {
+      "id": "stage_05_world_3d",
+      "name": "Stage 5: World, 3D Assets & Animation",
+      "stage": 5,
+      "kind": "lifecycle",
+      "engine": "roblox",
+      "summary": "CC0/Blender meshes, PBR SurfaceAppearance, rigging/IK animation, and verified asset upload status.",
+      "chapters": [
+        "lifecycle/ROBLOX_LIFECYCLE_OUTLINE.md",
+        "engines/roblox/ASSETS_3D_VFX_AUDIO_UI.md"
+      ]
+    },
+    {
+      "id": "stage_06_ui_ux",
+      "name": "Stage 6: Mobile-First UI/UX",
+      "stage": 6,
+      "kind": "lifecycle",
+      "engine": "roblox",
+      "summary": "Responsive Vide/Fusion UI with >=48px touch targets, CoreUISafeInsets, and UILint verification.",
+      "chapters": [
+        "lifecycle/ROBLOX_LIFECYCLE_OUTLINE.md",
+        "engines/roblox/ASSETS_3D_VFX_AUDIO_UI.md"
+      ]
+    },
+    {
+      "id": "stage_07_audio_vfx",
+      "name": "Stage 7: Audio, VFX & Game Juice",
+      "stage": 7,
+      "kind": "lifecycle",
+      "engine": "roblox",
+      "summary": "CC0 SFX/music via Modern Audio API, 3D/particle VFX, and tactile feedback within frame budgets.",
+      "chapters": [
+        "lifecycle/ROBLOX_LIFECYCLE_OUTLINE.md",
+        "engines/roblox/ASSETS_3D_VFX_AUDIO_UI.md"
+      ]
+    },
+    {
+      "id": "stage_08_netcode",
+      "name": "Stage 8: Multiplayer, Netcode & Anti-Cheat",
+      "stage": 8,
+      "kind": "lifecycle",
+      "engine": "roblox",
+      "summary": "Native Server Authority, Blink/ByteNet typed remotes, and strict server input/rate validation.",
+      "chapters": [
+        "lifecycle/ROBLOX_LIFECYCLE_OUTLINE.md",
+        "engines/roblox/DESIGN_NETCODE_MONETIZATION_LIVEOPS.md"
+      ]
+    },
+    {
+      "id": "stage_09_persistence",
+      "name": "Stage 9: Persistence & DataStores",
+      "stage": 9,
+      "kind": "lifecycle",
+      "engine": "roblox",
+      "summary": "Session-locked ProfileStore/Accord saves, schema versioning, and idempotent ProcessReceipt ledger.",
+      "chapters": [
+        "lifecycle/ROBLOX_LIFECYCLE_OUTLINE.md",
+        "engines/roblox/DESIGN_NETCODE_MONETIZATION_LIVEOPS.md"
+      ]
+    },
+    {
+      "id": "stage_10_compliance",
+      "name": "Stage 10: Cross-Platform, Localization & Compliance",
+      "stage": 10,
+      "kind": "lifecycle",
+      "engine": "roblox",
+      "summary": "Input Action System (IAS), localization, Content Maturity, PolicyService, and May 2026 Paid Random Items.",
+      "chapters": [
+        "lifecycle/ROBLOX_LIFECYCLE_OUTLINE.md",
+        "engines/roblox/DESIGN_NETCODE_MONETIZATION_LIVEOPS.md"
+      ]
+    },
+    {
+      "id": "stage_11_playtest_qa",
+      "name": "Stage 11: Profiling, QA & Human Playtesting",
+      "stage": 11,
+      "kind": "lifecycle",
+      "engine": "core",
+      "summary": "MicroProfiler, StreamingEnabled budgets, Monte Carlo balance, Playtest & Legibility Gate, and Tier 1 review.",
+      "chapters": [
+        "lifecycle/ROBLOX_LIFECYCLE_OUTLINE.md",
+        "GAMING_BOT_OPERATING_MANUAL.md"
+      ]
+    },
+    {
+      "id": "stage_12_monetization",
+      "name": "Stage 12: Monetization & Analytics",
+      "stage": 12,
+      "kind": "lifecycle",
+      "engine": "roblox",
+      "summary": "Reconciled economy sources/sinks, ethical Game Passes/Subscriptions, Creator Rewards, and analytics funnels.",
+      "chapters": [
+        "lifecycle/ROBLOX_LIFECYCLE_OUTLINE.md",
+        "engines/roblox/DESIGN_NETCODE_MONETIZATION_LIVEOPS.md"
+      ]
+    },
+    {
+      "id": "stage_13_publishing",
+      "name": "Stage 13: Publishing, Discovery & Thumbnails",
+      "stage": 13,
+      "kind": "lifecycle",
+      "engine": "roblox",
+      "summary": "2+ active 16:9 thumbnails, store icon, Tier 2 deep audit, approval-gated Open Cloud publishing.",
+      "chapters": [
+        "lifecycle/ROBLOX_LIFECYCLE_OUTLINE.md",
+        "engines/roblox/DESIGN_NETCODE_MONETIZATION_LIVEOPS.md"
+      ]
+    },
+    {
+      "id": "stage_14_liveops",
+      "name": "Stage 14: LiveOps, Updates & Community",
+      "stage": 14,
+      "kind": "lifecycle",
+      "engine": "core",
+      "summary": "ConfigService live tuning, D1/D7/D30 retention tracking, immutable version updates, and weekly discovery sweeps.",
+      "chapters": [
+        "lifecycle/ROBLOX_LIFECYCLE_OUTLINE.md",
+        "engines/roblox/DESIGN_NETCODE_MONETIZATION_LIVEOPS.md"
+      ]
+    },
+    {
+      "id": "proto_01_scripted_math",
+      "name": "Protocol 1: Scripted Math Only",
+      "stage": 1,
+      "kind": "protocol",
+      "engine": "core",
+      "summary": "Zero mental arithmetic; all balance, timing, drop odds, and economy tie-outs computed by deterministic scripts.",
+      "chapters": [
+        "GAMING_BOT_OPERATING_MANUAL.md"
+      ]
+    },
+    {
+      "id": "proto_02_zero_fabrication",
+      "name": "Protocol 2: Zero-Fabrication API Rule",
+      "stage": 2,
+      "kind": "protocol",
+      "engine": "core",
+      "summary": "Every API, limit, library, and policy claim traces to verified docs, active repos, or live execution.",
+      "chapters": [
+        "GAMING_BOT_OPERATING_MANUAL.md"
+      ]
+    },
+    {
+      "id": "proto_03_asset_economy_ledger",
+      "name": "Protocol 3: Asset & Economy Ledger + ProcessReceipt",
+      "stage": 9,
+      "kind": "protocol",
+      "engine": "core",
+      "summary": "Licensed asset manifest, reconciled currency sources/sinks, and PurchaseId-idempotent receipt ledger.",
+      "chapters": [
+        "GAMING_BOT_OPERATING_MANUAL.md"
+      ]
+    },
+    {
+      "id": "proto_04_immutable_builds",
+      "name": "Protocol 4: Never-Overwrite Versioned Builds",
+      "stage": 2,
+      "kind": "protocol",
+      "engine": "core",
+      "summary": "Every playtested or released build gets an incremented version filename and SHA-256 hash.",
+      "chapters": [
+        "GAMING_BOT_OPERATING_MANUAL.md",
+        "engines/roblox/templates/scripts/build.sh"
+      ]
+    },
+    {
+      "id": "proto_05_playtest_legibility",
+      "name": "Protocol 5: Playtest & Legibility Gate",
+      "stage": 11,
+      "kind": "gate",
+      "engine": "core",
+      "summary": "Verifies spawn sightlines, sign facing, phone touch targets, NPC pathing, and first-60s objective clarity.",
+      "chapters": [
+        "GAMING_BOT_OPERATING_MANUAL.md"
+      ]
+    },
+    {
+      "id": "proto_06_asset_upload_check",
+      "name": "Protocol 6: Asset Upload-Status Check",
+      "stage": 5,
+      "kind": "gate",
+      "engine": "roblox",
+      "summary": "Blocks playtest handoff if place references unuploaded local meshes or rbxassetid://0 placeholders.",
+      "chapters": [
+        "GAMING_BOT_OPERATING_MANUAL.md",
+        "engines/roblox/templates/scripts/build.sh"
+      ]
+    },
+    {
+      "id": "proto_07_maker_checker",
+      "name": "Protocol 7: Three-Tier Maker/Checker Verification",
+      "stage": 11,
+      "kind": "gate",
+      "engine": "core",
+      "summary": "Tier 0 deterministic build.sh, Tier 1 fresh-context reviewer, Tier 2 deep pre-publish audit.",
+      "chapters": [
+        "GAMING_BOT_OPERATING_MANUAL.md"
+      ]
+    },
+    {
+      "id": "proto_08_release_log",
+      "name": "Protocol 8: Tamper-Evident Build & Release Log",
+      "stage": 13,
+      "kind": "protocol",
+      "engine": "core",
+      "summary": "Append-only RELEASE_LOG recording timestamp, version, git commit, artifact path, and SHA-256.",
+      "chapters": [
+        "GAMING_BOT_OPERATING_MANUAL.md",
+        "engines/roblox/templates/scripts/build.sh"
+      ]
+    },
+    {
+      "id": "proto_09_codebase_gardening",
+      "name": "Protocol 9: Codebase Gardening",
+      "stage": 11,
+      "kind": "protocol",
+      "engine": "core",
+      "summary": "Every bug or playtest snag becomes a permanent deterministic test or static check logged in garden-log.md.",
+      "chapters": [
+        "GAMING_BOT_OPERATING_MANUAL.md"
+      ]
+    },
+    {
+      "id": "proto_10_first_principles",
+      "name": "Protocol 10: First-Principles Design Loop",
+      "stage": 1,
+      "kind": "protocol",
+      "engine": "core",
+      "summary": "Separates player fantasy from mechanism, compares 2-3 concepts, and locks canonical coordinates/nomenclature.",
+      "chapters": [
+        "GAMING_BOT_OPERATING_MANUAL.md"
+      ]
+    },
+    {
+      "id": "proto_11_autoresearch_balance",
+      "name": "Protocol 11: Autoresearch Balance Loop",
+      "stage": 11,
+      "kind": "protocol",
+      "engine": "core",
+      "summary": "Frozen metric + 1,000-seed Monte Carlo keep-or-discard tuning trials.",
+      "chapters": [
+        "GAMING_BOT_OPERATING_MANUAL.md"
+      ]
+    },
+    {
+      "id": "proto_12_dual_mode",
+      "name": "Protocol 12: Dual-Mode Adoption (Fresh Start + Drop-In)",
+      "stage": 0,
+      "kind": "protocol",
+      "engine": "core",
+      "summary": "Supports zero-experience Fresh Start and non-destructive SHA-256-backed Drop-In Upgrade.",
+      "chapters": [
+        "GAMING_BOT_OPERATING_MANUAL.md",
+        "UPGRADE_PATCH_DROP_IN.md"
+      ]
+    },
+    {
+      "id": "proto_13_compliance_approval",
+      "name": "Protocol 13: Privacy, Licensing & Approval Gate",
+      "stage": 10,
+      "kind": "compliance",
+      "engine": "core",
+      "summary": "Hard human approval before publishing, uploads, paid products, or public posts; Vault-only secrets; CC0/MIT screen.",
+      "chapters": [
+        "GAMING_BOT_OPERATING_MANUAL.md"
+      ]
+    },
+    {
+      "id": "proto_14_plain_english",
+      "name": "Protocol 14: Plain-English Summary + Detailed Record",
+      "stage": 0,
+      "kind": "protocol",
+      "engine": "core",
+      "summary": "Warm, jargon-free chat updates paired with full auditable markdown/JSON project records.",
+      "chapters": [
+        "GAMING_BOT_OPERATING_MANUAL.md"
+      ]
+    },
+    {
+      "id": "tool_studio_mcp",
+      "name": "Built-in Roblox Studio MCP Server",
+      "stage": 2,
+      "kind": "tool",
+      "engine": "roblox",
+      "summary": "Official 2026 Studio stdio MCP server (plus Headless Studio MCP early access); save_place never publishes live.",
+      "chapters": [
+        "engines/roblox/TOOLCHAIN_AND_MCP.md"
+      ]
+    },
+    {
+      "id": "tool_rokit",
+      "name": "Rokit Toolchain Manager",
+      "stage": 2,
+      "kind": "tool",
+      "engine": "roblox",
+      "summary": "Active MIT toolchain manager pinning Rojo, Lune, Selene, StyLua, Wally, Asphalt (replaces archived Aftman).",
+      "chapters": [
+        "engines/roblox/TOOLCHAIN_AND_MCP.md",
+        "engines/roblox/templates/rokit.toml"
+      ]
+    },
+    {
+      "id": "tool_rojo",
+      "name": "Rojo Sync & Build",
+      "stage": 2,
+      "kind": "tool",
+      "engine": "roblox",
+      "summary": "Maps filesystem Luau modules to Roblox DataModel and builds versioned .rbxl/.rbxlx artifacts.",
+      "chapters": [
+        "engines/roblox/TOOLCHAIN_AND_MCP.md",
+        "engines/roblox/templates/default.project.json"
+      ]
+    },
+    {
+      "id": "tool_lune",
+      "name": "Lune Headless Luau Runtime",
+      "stage": 3,
+      "kind": "tool",
+      "engine": "roblox",
+      "summary": "Standalone Rust Luau runtime for headless unit tests, Monte Carlo balance sims, and .rbxl inspection/baking.",
+      "chapters": [
+        "engines/roblox/TOOLCHAIN_AND_MCP.md"
+      ]
+    },
+    {
+      "id": "tool_static_qa",
+      "name": "Selene + StyLua + Luau-LSP",
+      "stage": 4,
+      "kind": "tool",
+      "engine": "roblox",
+      "summary": "Deterministic Luau formatting, static linting, and --!strict type checking.",
+      "chapters": [
+        "engines/roblox/TOOLCHAIN_AND_MCP.md",
+        "engines/roblox/templates/selene.toml",
+        "engines/roblox/templates/stylua.toml"
+      ]
+    },
+    {
+      "id": "tool_pkg_managers",
+      "name": "Wally & Pesde Package Managers",
+      "stage": 2,
+      "kind": "tool",
+      "engine": "roblox",
+      "summary": "Luau dependency management for Roblox (Wally) and multi-runtime Roblox+Lune (Pesde).",
+      "chapters": [
+        "engines/roblox/TOOLCHAIN_AND_MCP.md"
+      ]
+    },
+    {
+      "id": "tool_cicd_opencloud",
+      "name": "Asphalt + Mantle + rbxcloud + Open Cloud",
+      "stage": 13,
+      "kind": "tool",
+      "engine": "roblox",
+      "summary": "Declarative asset upload and approval-gated Open Cloud deployment tooling.",
+      "chapters": [
+        "engines/roblox/TOOLCHAIN_AND_MCP.md"
+      ]
+    },
+    {
+      "id": "fw_luau_core",
+      "name": "Modular Strict Luau + Trove + LemonSignal",
+      "stage": 4,
+      "kind": "framework",
+      "engine": "roblox",
+      "summary": "Clean single-script bootstrapper architecture avoiding archived Knit boilerplate; leak-free cleanup.",
+      "chapters": [
+        "engines/roblox/TOOLCHAIN_AND_MCP.md"
+      ]
+    },
+    {
+      "id": "fw_ui_reactive",
+      "name": "Vide + Charm / Fusion + OnyxUI + UILint",
+      "stage": 6,
+      "kind": "framework",
+      "engine": "roblox",
+      "summary": "Strictly typed reactive Roblox UI frameworks paired with automated overlap/overflow scanning.",
+      "chapters": [
+        "engines/roblox/TOOLCHAIN_AND_MCP.md",
+        "engines/roblox/ASSETS_3D_VFX_AUDIO_UI.md"
+      ]
+    },
+    {
+      "id": "asset_blender_pbr",
+      "name": "Blender + Roblox Plugin + PBR SurfaceAppearance",
+      "stage": 5,
+      "kind": "asset_class",
+      "engine": "roblox",
+      "summary": "glTF/FBX pipeline enforcing <=20,000 tris/MeshPart, 5-map PBR textures, and proper CollisionFidelity.",
+      "chapters": [
+        "engines/roblox/ASSETS_3D_VFX_AUDIO_UI.md"
+      ]
+    },
+    {
+      "id": "asset_ai_cleanup_gate",
+      "name": "AI 3D 4-Step Blender Cleanup Gate",
+      "stage": 5,
+      "kind": "gate",
+      "engine": "roblox",
+      "summary": "Decimate (<5k props / <20k cap), apply transforms/bottom pivot, bake 512-1024 PBR, export .glb with Box/Hull collision.",
+      "chapters": [
+        "engines/roblox/ASSETS_3D_VFX_AUDIO_UI.md"
+      ]
+    },
+    {
+      "id": "asset_cc0_libraries",
+      "name": "Verified CC0 3D, Texture, Skybox, Icon & Audio Libraries",
+      "stage": 5,
+      "kind": "asset_class",
+      "engine": "core",
+      "summary": "Kenney, Quaternius, KayKit, Poly Haven, ambientCG, Lucide/Tabler, Sonniss/Freesound CC0 assets.",
+      "chapters": [
+        "engines/roblox/ASSETS_3D_VFX_AUDIO_UI.md"
+      ]
+    },
+    {
+      "id": "asset_vfx_audio",
+      "name": "Prisma 3D VFX & Modern Roblox Audio API",
+      "stage": 7,
+      "kind": "asset_class",
+      "engine": "roblox",
+      "summary": "60 FPS 3D/particle VFX packs paired with AudioPlayer/AudioEmitter/AudioListener audio graph.",
+      "chapters": [
+        "engines/roblox/ASSETS_3D_VFX_AUDIO_UI.md"
+      ]
+    },
+    {
+      "id": "design_ftue_60s",
+      "name": "First-60-Seconds FTUE & Concrete Reward",
+      "stage": 1,
+      "kind": "gate",
+      "engine": "core",
+      "summary": "Legible spawn scene, immediate action, and concrete item/currency reward inside 30-60 seconds.",
+      "chapters": [
+        "engines/roblox/DESIGN_NETCODE_MONETIZATION_LIVEOPS.md"
+      ]
+    },
+    {
+      "id": "net_server_authority",
+      "name": "Native Server Authority & Blink/ByteNet",
+      "stage": 8,
+      "kind": "framework",
+      "engine": "roblox",
+      "summary": "2026 GA Server Authority prediction/rollback plus buffer-packed typed remotes and strict server validation.",
+      "chapters": [
+        "engines/roblox/DESIGN_NETCODE_MONETIZATION_LIVEOPS.md",
+        "engines/roblox/TOOLCHAIN_AND_MCP.md"
+      ]
+    },
+    {
+      "id": "data_profilestore_accord",
+      "name": "ProfileStore & Accord DataStore Wrappers",
+      "stage": 9,
+      "kind": "framework",
+      "engine": "roblox",
+      "summary": "Session-locked UpdateAsync persistence (ProfileStore) and crash-safe cross-server trading (Accord).",
+      "chapters": [
+        "engines/roblox/DESIGN_NETCODE_MONETIZATION_LIVEOPS.md",
+        "engines/roblox/TOOLCHAIN_AND_MCP.md"
+      ]
+    },
+    {
+      "id": "input_ias",
+      "name": "Input Action System (IAS)",
+      "stage": 10,
+      "kind": "platform",
+      "engine": "roblox",
+      "summary": "2026 GA unified PC/mobile/console input binding replacing legacy PlayerScripts.",
+      "chapters": [
+        "engines/roblox/DESIGN_NETCODE_MONETIZATION_LIVEOPS.md"
+      ]
+    },
+    {
+      "id": "comp_paid_random_items",
+      "name": "PolicyService & May 2026 Paid Random Items Compliance",
+      "stage": 10,
+      "kind": "compliance",
+      "engine": "roblox",
+      "summary": "Regional PolicyService gating, Content Maturity labels, and exact 100%-sum odds for eggs/crates/pity/luck boosts.",
+      "chapters": [
+        "engines/roblox/DESIGN_NETCODE_MONETIZATION_LIVEOPS.md"
+      ]
+    },
+    {
+      "id": "liveops_discovery_config",
+      "name": "Thumbnail Personalization, Analytics & ConfigService",
+      "stage": 13,
+      "kind": "platform",
+      "engine": "roblox",
+      "summary": "2+ active 16:9 thumbnails, Creator Analytics funnels, and live Experience Config tuning.",
+      "chapters": [
+        "engines/roblox/DESIGN_NETCODE_MONETIZATION_LIVEOPS.md"
+      ]
+    },
+    {
+      "id": "engine_roblox_pack",
+      "name": "Phase 1 Engine Pack: Roblox",
+      "stage": 2,
+      "kind": "engine",
+      "engine": "roblox",
+      "summary": "Complete Roblox toolchain, asset, design, netcode, compliance, and starter template pack.",
+      "chapters": [
+        "engines/roblox/TOOLCHAIN_AND_MCP.md",
+        "engines/roblox/ASSETS_3D_VFX_AUDIO_UI.md",
+        "engines/roblox/DESIGN_NETCODE_MONETIZATION_LIVEOPS.md"
+      ]
+    },
+    {
+      "id": "engine_phase2_general",
+      "name": "Phase 2 Engine-Pack Contract (Godot, Unity, Unreal, WebGL)",
+      "stage": 2,
+      "kind": "engine",
+      "engine": "general",
+      "summary": "Standardized engine-pack interface and Engine Arbitration Panel for expanding beyond Roblox.",
+      "chapters": [
+        "engines/general-gaming-roadmap.md"
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "from": "stage_00_idea",
+      "rel": "hands_off_to",
+      "to": "stage_01_gdd",
+      "note": "Confirmed GAME_SPEC.md feeds first-principles core loop & GDD."
+    },
+    {
+      "from": "stage_01_gdd",
+      "rel": "hands_off_to",
+      "to": "stage_02_setup",
+      "note": "Approved GDD & nomenclature guide toolchain and repo setup."
+    },
+    {
+      "from": "stage_02_setup",
+      "rel": "hands_off_to",
+      "to": "stage_03_greybox",
+      "note": "Green smoke build unlocks rapid playable greybox MVP."
+    },
+    {
+      "from": "stage_03_greybox",
+      "rel": "hands_off_to",
+      "to": "stage_04_architecture",
+      "note": "Validated fun greybox scales into modular strict Luau architecture."
+    },
+    {
+      "from": "stage_04_architecture",
+      "rel": "hands_off_to",
+      "to": "stage_05_world_3d",
+      "note": "Clean gameplay systems receive polished 3D world and animated characters."
+    },
+    {
+      "from": "stage_05_world_3d",
+      "rel": "hands_off_to",
+      "to": "stage_06_ui_ux",
+      "note": "World visual theme anchors responsive mobile-first UI/UX."
+    },
+    {
+      "from": "stage_06_ui_ux",
+      "rel": "hands_off_to",
+      "to": "stage_07_audio_vfx",
+      "note": "UI and gameplay hooks receive audio, VFX, and game juice."
+    },
+    {
+      "from": "stage_07_audio_vfx",
+      "rel": "hands_off_to",
+      "to": "stage_08_netcode",
+      "note": "Polished single-player feel hardens into server-authoritative multiplayer."
+    },
+    {
+      "from": "stage_08_netcode",
+      "rel": "hands_off_to",
+      "to": "stage_09_persistence",
+      "note": "Validated server state persists safely via session-locked DataStores."
+    },
+    {
+      "from": "stage_09_persistence",
+      "rel": "hands_off_to",
+      "to": "stage_10_compliance",
+      "note": "Persistent features pass IAS cross-platform and PolicyService compliance."
+    },
+    {
+      "from": "stage_10_compliance",
+      "rel": "hands_off_to",
+      "to": "stage_11_playtest_qa",
+      "note": "Compliant cross-platform build enters profiling, balance, and human playtesting."
+    },
+    {
+      "from": "stage_11_playtest_qa",
+      "rel": "hands_off_to",
+      "to": "stage_12_monetization",
+      "note": "Fun, legible, smooth build layers in ethical monetization and analytics."
+    },
+    {
+      "from": "stage_12_monetization",
+      "rel": "hands_off_to",
+      "to": "stage_13_publishing",
+      "note": "Reconciled economy and analytics prepare for storefront publishing."
+    },
+    {
+      "from": "stage_13_publishing",
+      "rel": "hands_off_to",
+      "to": "stage_14_liveops",
+      "note": "Published experience transitions to LiveOps, retention tracking, and versioned updates."
+    },
+    {
+      "from": "stage_14_liveops",
+      "rel": "hands_off_to",
+      "to": "stage_01_gdd",
+      "note": "Live telemetry and player feedback loop back into new feature design."
+    },
+    {
+      "from": "proto_12_dual_mode",
+      "rel": "constrains",
+      "to": "stage_00_idea",
+      "note": "Auto-detects Fresh Start vs. non-destructive Drop-In Upgrade."
+    },
+    {
+      "from": "proto_14_plain_english",
+      "rel": "constrains",
+      "to": "stage_00_idea",
+      "note": "Keeps all onboarding cards jargon-free with visual escape hatches."
+    },
+    {
+      "from": "proto_10_first_principles",
+      "rel": "constrains",
+      "to": "stage_01_gdd",
+      "note": "Requires 2-3 concepts and canonical nomenclature before coding."
+    },
+    {
+      "from": "design_ftue_60s",
+      "rel": "constrains",
+      "to": "stage_01_gdd",
+      "note": "Mandates legible spawn + concrete reward within 30-60 seconds."
+    },
+    {
+      "from": "proto_01_scripted_math",
+      "rel": "constrains",
+      "to": "stage_12_monetization",
+      "note": "All economy tie-outs and drop odds must be script-verified."
+    },
+    {
+      "from": "proto_02_zero_fabrication",
+      "rel": "constrains",
+      "to": "stage_04_architecture",
+      "note": "No invented Roblox APIs, limits, or properties."
+    },
+    {
+      "from": "proto_04_immutable_builds",
+      "rel": "constrains",
+      "to": "stage_02_setup",
+      "note": "build.sh refuses to overwrite existing versioned .rbxl files."
+    },
+    {
+      "from": "proto_08_release_log",
+      "rel": "verifies",
+      "to": "proto_04_immutable_builds",
+      "note": "SHA-256 append-only log proves build immutability."
+    },
+    {
+      "from": "proto_06_asset_upload_check",
+      "rel": "verifies",
+      "to": "stage_05_world_3d",
+      "note": "Prevents invisible unuploaded meshes or rbxassetid://0 in playtests."
+    },
+    {
+      "from": "asset_ai_cleanup_gate",
+      "rel": "constrains",
+      "to": "asset_blender_pbr",
+      "note": "AI-generated 3D meshes must pass 4-step Blender decimation/pivot/PBR/collision cleanup."
+    },
+    {
+      "from": "proto_03_asset_economy_ledger",
+      "rel": "constrains",
+      "to": "stage_05_world_3d",
+      "note": "Every asset requires verified SPDX license and ledger entry."
+    },
+    {
+      "from": "proto_03_asset_economy_ledger",
+      "rel": "constrains",
+      "to": "stage_09_persistence",
+      "note": "ProcessReceipt requires PurchaseId idempotency inside atomic transactions."
+    },
+    {
+      "from": "proto_05_playtest_legibility",
+      "rel": "verifies",
+      "to": "stage_11_playtest_qa",
+      "note": "Automated gates green != player ready; checks spawn sightlines, signs, NPCs, FTUE."
+    },
+    {
+      "from": "proto_07_maker_checker",
+      "rel": "verifies",
+      "to": "stage_11_playtest_qa",
+      "note": "Tier 0 deterministic gate + Tier 1 fresh-context reviewer before handoff."
+    },
+    {
+      "from": "proto_07_maker_checker",
+      "rel": "verifies",
+      "to": "stage_13_publishing",
+      "note": "Tier 2 deep audit required before public release."
+    },
+    {
+      "from": "proto_09_codebase_gardening",
+      "rel": "verifies",
+      "to": "stage_11_playtest_qa",
+      "note": "Every playtest bug turns into a permanent automated check."
+    },
+    {
+      "from": "proto_11_autoresearch_balance",
+      "rel": "verifies",
+      "to": "stage_11_playtest_qa",
+      "note": "1,000-seed Monte Carlo simulation verifies target win-rate band."
+    },
+    {
+      "from": "proto_13_compliance_approval",
+      "rel": "constrains",
+      "to": "stage_10_compliance",
+      "note": "Enforces kid safety, PolicyService, and zero-secrets Vault discipline."
+    },
+    {
+      "from": "proto_13_compliance_approval",
+      "rel": "constrains",
+      "to": "stage_13_publishing",
+      "note": "Hard human approval required before publishing, uploading, or spending."
+    },
+    {
+      "from": "stage_02_setup",
+      "rel": "requires",
+      "to": "tool_rokit",
+      "note": "Pins Rojo, Lune, Selene, StyLua, Wally, Asphalt cleanly."
+    },
+    {
+      "from": "stage_02_setup",
+      "rel": "requires",
+      "to": "tool_rojo",
+      "note": "Builds Git-tracked Luau source into .rbxl artifacts."
+    },
+    {
+      "from": "stage_02_setup",
+      "rel": "requires",
+      "to": "tool_studio_mcp",
+      "note": "Connects Grok Bot safely to Roblox Studio for live editing & playtesting."
+    },
+    {
+      "from": "stage_02_setup",
+      "rel": "requires",
+      "to": "tool_pkg_managers",
+      "note": "Installs verified MIT/MPL-2.0 Luau dependencies."
+    },
+    {
+      "from": "stage_03_greybox",
+      "rel": "requires",
+      "to": "tool_lune",
+      "note": "Runs headless geometry checks, world baking, and unit tests on Linux."
+    },
+    {
+      "from": "stage_04_architecture",
+      "rel": "requires",
+      "to": "tool_static_qa",
+      "note": "Enforces formatting, linting, and --!strict typing."
+    },
+    {
+      "from": "stage_04_architecture",
+      "rel": "requires",
+      "to": "fw_luau_core",
+      "note": "Modular strict Luau + Trove + LemonSignal prevents leaks and boilerplate."
+    },
+    {
+      "from": "stage_05_world_3d",
+      "rel": "requires",
+      "to": "asset_blender_pbr",
+      "note": "Enforces 20k tri cap and 5-map PBR SurfaceAppearance."
+    },
+    {
+      "from": "stage_05_world_3d",
+      "rel": "requires",
+      "to": "asset_cc0_libraries",
+      "note": "Supplies verified CC0/MIT starter models, textures, and skyboxes."
+    },
+    {
+      "from": "stage_06_ui_ux",
+      "rel": "requires",
+      "to": "fw_ui_reactive",
+      "note": "Reactive mobile-first UI + automated UILint scan."
+    },
+    {
+      "from": "stage_07_audio_vfx",
+      "rel": "requires",
+      "to": "asset_vfx_audio",
+      "note": "Modern Audio API + 60 FPS particle VFX."
+    },
+    {
+      "from": "stage_08_netcode",
+      "rel": "requires",
+      "to": "net_server_authority",
+      "note": "Server Authority GA + Blink/ByteNet typed remotes prevent client exploits."
+    },
+    {
+      "from": "stage_09_persistence",
+      "rel": "requires",
+      "to": "data_profilestore_accord",
+      "note": "Session locking prevents data loss and cross-server item duping."
+    },
+    {
+      "from": "stage_10_compliance",
+      "rel": "requires",
+      "to": "input_ias",
+      "note": "IAS unifies PC, mobile, and console controls."
+    },
+    {
+      "from": "stage_10_compliance",
+      "rel": "requires",
+      "to": "comp_paid_random_items",
+      "note": "PolicyService gating + exact 100%-sum odds disclosures."
+    },
+    {
+      "from": "stage_13_publishing",
+      "rel": "requires",
+      "to": "tool_cicd_opencloud",
+      "note": "Approval-gated asset upload and place deployment."
+    },
+    {
+      "from": "stage_13_publishing",
+      "rel": "requires",
+      "to": "liveops_discovery_config",
+      "note": "2+ active 16:9 thumbnails unlock Home Page Personalization."
+    },
+    {
+      "from": "stage_14_liveops",
+      "rel": "requires",
+      "to": "liveops_discovery_config",
+      "note": "ConfigService tunes live parameters without forced server restarts."
+    },
+    {
+      "from": "engine_roblox_pack",
+      "rel": "requires",
+      "to": "tool_studio_mcp",
+      "note": "Phase 1 Roblox pack centers on native Studio MCP + headless Lune."
+    },
+    {
+      "from": "engine_roblox_pack",
+      "rel": "hands_off_to",
+      "to": "engine_phase2_general",
+      "note": "Proven Roblox engine-pack structure defines the Phase 2 contract."
+    },
+    {
+      "from": "asset_blender_pbr",
+      "rel": "trades_off_against",
+      "to": "stage_11_playtest_qa",
+      "note": "Higher mesh/texture fidelity trades off against mobile frame budget and memory."
+    },
+    {
+      "from": "stage_05_world_3d",
+      "rel": "fails_via",
+      "to": "proto_06_asset_upload_check",
+      "note": "Unuploaded local GLB/FBX meshes appear invisible in offline Studio playtests."
+    },
+    {
+      "from": "stage_09_persistence",
+      "rel": "fails_via",
+      "to": "proto_03_asset_economy_ledger",
+      "note": "Non-idempotent ProcessReceipt or raw SetAsync causes item duping and lost purchases."
+    },
+    {
+      "from": "stage_11_playtest_qa",
+      "rel": "fails_via",
+      "to": "proto_05_playtest_legibility",
+      "note": "Automated gates green can still fail human playtest if spawn sightlines or sign faces are wrong."
+    }
+  ]
+}

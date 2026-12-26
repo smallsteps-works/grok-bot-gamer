@@ -1,0 +1,10 @@
+# Pinned Roblox toolchain managed by Rokit (https://github.com/rojo-rbx/rokit)
+# Install tools with: rokit install
+
+[tools]
+rojo = "rojo-rbx/rojo@7.4.4"
+lune = "lune-org/lune@0.8.9"
+selene = "Kampfkarren/selene@0.27.1"
+stylua = "JohnnyMorganz/StyLua@2.0.2"
+wally = "UpliftGames/wally@0.3.2"
+asphalt = "jackTabsCode/asphalt@0.9.1"

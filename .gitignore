@@ -1,0 +1,28 @@
+# OS & Editor
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+.vscode/
+.idea/
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+
+# Roblox & Build Artifacts
+*.rbxl.lock
+*.rbxlx.lock
+Packages/
+ServerPackages/
+DevPackages/
+sourcemap.json
+project_backup_*/
+.rokit/
+
+# Secrets (never commit!)
+.env
+.env.*
+*.key
+*.pem

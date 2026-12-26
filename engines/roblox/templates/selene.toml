@@ -1,0 +1,7 @@
+# Selene linter configuration for Roblox Luau (https://github.com/Kampfkarren/selene)
+std = "roblox"
+
+[lints]
+global_usage = "deny"
+shadowing = "warn"
+unused_variable = "warn"
