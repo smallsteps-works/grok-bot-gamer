@@ -23,8 +23,7 @@ This repository is a **meta-builder**: a complete set of directions that tells y
 3. Answer **5 friendly, one-at-a-time questions** about your idea. No coding jargon, no homework, and an **"Explain this simpler / show me a visual"** escape hatch on every single step.
 
 **Prefer a one-click install?**  
-<!-- ONE_CLICK_TEMPLATE_URL -->
-*(One-click Grok Bot Install Template link coming here as soon as published — or paste the companion X post link directly into Grok Bot.)*
+- **[Install Game-Building Grok Bot (1-Click Template)](https://x.ai/bot/v16fevlYV1oHfMZnlA3Kj)** — creates your dedicated Game-Building Grok Bot immediately with beginner-proof onboarding and automatic GitHub sync built in.
 
 ---
 

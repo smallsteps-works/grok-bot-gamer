@@ -16,7 +16,7 @@ We built **Grok Bot Gamer**: a free, open-source blueprint that turns your Grok 
 
 GitHub blueprint: https://github.com/smallsteps-works/grok-bot-gamer
 
-<!-- ONE_CLICK_TEMPLATE_URL -->
+1-click Install Bot: https://x.ai/bot/v16fevlYV1oHfMZnlA3Kj
 
 ---
 
