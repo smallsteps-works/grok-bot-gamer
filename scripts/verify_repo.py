@@ -21,6 +21,7 @@ REQUIRED_FILES = [
     'README.md',
     'GAMING_BOT_OPERATING_MANUAL.md',
     'UPGRADE_PATCH_DROP_IN.md',
+    'LIVE_UPSTREAM_SYNC.md',
     'X_ARTICLE.md',
     'LICENSE',
     '.gitignore',
@@ -30,13 +31,16 @@ REQUIRED_FILES = [
     'engines/roblox/TOOLCHAIN_AND_MCP.md',
     'engines/roblox/ASSETS_3D_VFX_AUDIO_UI.md',
     'engines/roblox/DESIGN_NETCODE_MONETIZATION_LIVEOPS.md',
+    'engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md',
     'engines/roblox/X_COMMUNITY_INDEX.md',
     'engines/roblox/templates/rokit.toml',
     'engines/roblox/templates/default.project.json',
     'engines/roblox/templates/selene.toml',
     'engines/roblox/templates/stylua.toml',
     'engines/roblox/templates/scripts/build.sh',
+    'engines/roblox/templates/tests/economy_sim.luau',
     'engines/general-gaming-roadmap.md',
+    'scripts/sync_upstream.sh',
     'scripts/verify_repo.py',
 ]
 
@@ -163,10 +167,15 @@ def check_templates() -> list[str]:
     except Exception as exc:
         errors.append(f'default.project.json invalid JSON: {exc}')
 
-    build_sh = REPO_ROOT / 'engines/roblox/templates/scripts/build.sh'
-    proc = subprocess.run(['bash', '-n', str(build_sh)], capture_output=True, text=True)
-    if proc.returncode != 0:
-        errors.append(f'build.sh failed bash -n: {proc.stderr.strip()}')
+    for rel_sh in ('engines/roblox/templates/scripts/build.sh', 'scripts/sync_upstream.sh'):
+        sh_path = REPO_ROOT / rel_sh
+        proc = subprocess.run(['bash', '-n', str(sh_path)], capture_output=True, text=True)
+        if proc.returncode != 0:
+            errors.append(f'{rel_sh} failed bash -n: {proc.stderr.strip()}')
+    eco_sim = REPO_ROOT / 'engines/roblox/templates/tests/economy_sim.luau'
+    eco_text = eco_sim.read_text(encoding='utf-8')
+    if not eco_text.startswith('--!strict'):
+        errors.append('economy_sim.luau must start with --!strict')
     return errors
 
 
@@ -185,7 +194,7 @@ def main() -> int:
     print(f'Privacy/local-path hits: {priv_hits}')
     print(f'Ontology: {n_nodes} nodes, {n_edges} edges')
     print(f'Internal relative Markdown links verified: {n_links}')
-    print(f'Template JSON + bash -n checks: {"PASS" if not any("default.project.json" in e or "build.sh" in e for e in all_errors) else "FAIL"}')
+    print(f'Template JSON + bash -n + Luau checks: {"PASS" if not any("default.project.json" in e or "bash -n" in e or "economy_sim.luau" in e for e in all_errors) else "FAIL"}')
 
     if all_errors:
         print('\nFAILURES:')

@@ -41,7 +41,7 @@ Score each stage in [lifecycle/ROBLOX_LIFECYCLE_OUTLINE.md](lifecycle/ROBLOX_LIF
 | Published experience with live players | Stage 13 (Done), Stage 14 (Active) |
 
 ### Step 4 — Protocol Gap Audit (Silent Table)
-Evaluate all 14 core protocols from [GAMING_BOT_OPERATING_MANUAL.md](GAMING_BOT_OPERATING_MANUAL.md):
+Evaluate all 15 core protocols from [GAMING_BOT_OPERATING_MANUAL.md](GAMING_BOT_OPERATING_MANUAL.md):
 
 | Protocol Area | Check | Status |
 |---|---|---|
@@ -50,6 +50,7 @@ Evaluate all 14 core protocols from [GAMING_BOT_OPERATING_MANUAL.md](GAMING_BOT_
 | Geometry & Performance Gates | Support/clearance checks & mobile part/shadow budgets? | Present / Partial / Missing |
 | Playtest & Legibility Gate | Spawn sightline check, sign facing, FTUE 60s checklist? | Present / Partial / Missing |
 | Asset Ledger & Upload Check | All meshes/audio tracked with SPDX license + `rbxassetid://`? | Present / Partial / Missing |
+| Live Upstream GitHub Sync | Isolated `gaming-reference/grok-bot-gamer/` clone + Tier A/B auto-sync routine active? | Present / Partial / Missing |
 | Economy & `ProcessReceipt` | Server-authoritative economy + `PurchaseId` idempotency? | Present / Partial / Missing |
 | Compliance & Approval Gates | `PolicyService`, May 2026 Paid Random Items, publish approvals? | Present / Partial / Missing |
 
@@ -74,6 +75,7 @@ Present a concise, reassuring summary:
 - Compare the current workspace against `project_backup_YYYY-MM-DD/backup_manifest.json`.
 - Confirm **100% of original files still exist and match their original SHA-256 hashes** (except any file the owner explicitly asked to edit).
 - Report the verification result in plain English.
+- Initialize the isolated reference clone (`bash scripts/sync_upstream.sh --init --dir gaming-reference/grok-bot-gamer`) and configure Tier A (GitHub push/release event routine if connected) or Tier B (daily/weekly scheduled routine fallback) per [LIVE_UPSTREAM_SYNC.md](LIVE_UPSTREAM_SYNC.md) so the upgraded bot stays current automatically without ever touching the user's game files.
 
 ---
 
@@ -84,6 +86,6 @@ Present a concise, reassuring summary:
 | **Only a binary `.rbxl` file (no source scripts on disk)** | Back up and hash the `.rbxl`. Inspect read-only via Lune to inventory scripts, parts, and assets. Keep the `.rbxl` as source of truth until the owner explicitly approves a side-by-side Rojo export. |
 | **Existing Rojo repo with legacy tools (Aftman, Knit, ProfileService)** | Do **not** rip out working legacy tools unasked. Keep the existing build passing, note modern successors (Rokit, ProfileStore, Blink) in the gap summary, and migrate only when the owner asks. |
 | **Conflicting custom bot rules** | Owner's explicit rules win. Flag the exact conflict in plain English on one card and let the owner decide. |
-| **Non-Roblox project (Godot, Unity, Unreal, WebGL) during Phase 1** | Preserve 100% of the project. Apply the engine-neutral core (Stages 0–14, 14 protocols, onboarding cards, Asset Ledger, Playtest Gate) immediately, and explain that the dedicated engine pack plugs in under [engines/general-gaming-roadmap.md](engines/general-gaming-roadmap.md). |
+| **Non-Roblox project (Godot, Unity, Unreal, WebGL) during Phase 1** | Preserve 100% of the project. Apply the engine-neutral core (Stages 0–14, 15 protocols, onboarding cards, Asset Ledger, Playtest Gate, Live Upstream Sync) immediately, and explain that the dedicated engine pack plugs in under [engines/general-gaming-roadmap.md](engines/general-gaming-roadmap.md). |
 | **Pasted into a general-purpose bot with unrelated history** | Do not reset or wipe the general bot. Create a dedicated Game-Building Bot if supported; otherwise scope these gaming protocols strictly to the game project folder. |
 | **Existing third-party assets with unknown licenses** | Keep them intact locally, record them in `ASSET_LEDGER.md` with `license: UNKNOWN`, and block publishing until licenses are verified or swapped for CC0/MIT replacements from [engines/roblox/ASSETS_3D_VFX_AUDIO_UI.md](engines/roblox/ASSETS_3D_VFX_AUDIO_UI.md). |

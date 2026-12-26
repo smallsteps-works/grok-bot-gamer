@@ -31,7 +31,7 @@ Every stage below specifies:
   - 40-game FTUE audit (20%+ D1 games deliver a concrete reward in <60s) — `@Veximo_` (https://x.com/Veximo_/status/2101045605447680107)
   - "Make your game idiot-proof first" onboarding lesson — `@smartyrbx` (https://x.com/smartyrbx/status/2107134750049919193)
   - First-30-second fresh alt-account FTUE audit — `@TrevorJoey` (https://x.com/TrevorJoey/status/2073142321537761535)
-  - Detailed guide: [../engines/roblox/DESIGN_NETCODE_MONETIZATION_LIVEOPS.md](../engines/roblox/DESIGN_NETCODE_MONETIZATION_LIVEOPS.md)
+  - Detailed guides: [../engines/roblox/DESIGN_NETCODE_MONETIZATION_LIVEOPS.md](../engines/roblox/DESIGN_NETCODE_MONETIZATION_LIVEOPS.md), [../engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md](../engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md), and [../LIVE_UPSTREAM_SYNC.md](../LIVE_UPSTREAM_SYNC.md)
 
 ---
 
@@ -41,7 +41,8 @@ Every stage below specifies:
 - **Deliverables:** Working Git repo, pinned `rokit.toml`, `default.project.json`, green initial `scripts/build.sh` smoke build.
 - **Exit Gate:** Tier 0 `scripts/build.sh` exits 0 and generates `builds/game-v0.1.rbxl` with a SHA-256 hash.
 - **Verified Tools & X References:**
-  - **Rokit** (https://github.com/rojo-rbx/rokit), **Rojo** (https://github.com/rojo-rbx/rojo), **Lune** (https://github.com/lune-org/lune), **Wally** (https://github.com/UpliftGames/wally), **Pesde** (https://github.com/pesde-pkg/pesde)
+  - **Rokit** (https://github.com/rojo-rbx/rokit), **Rojo** (https://github.com/rojo-rbx/rojo), **Lune** (https://github.com/lune-org/lune)
+  - Automatic Live Upstream GitHub Sync: [../LIVE_UPSTREAM_SYNC.md](../LIVE_UPSTREAM_SYNC.md) & [../scripts/sync_upstream.sh](../scripts/sync_upstream.sh), **Wally** (https://github.com/UpliftGames/wally), **Pesde** (https://github.com/pesde-pkg/pesde)
   - **Built-in Roblox Studio MCP** (https://create.roblox.com/docs/studio/mcp) — 3-step quick-connect `@zerolinesdev` (https://x.com/zerolinesdev/status/2129638801069035768) & safety check `@Saniorz` (https://x.com/Saniorz/status/2127131099872612598)
   - Detailed guide: [../engines/roblox/TOOLCHAIN_AND_MCP.md](../engines/roblox/TOOLCHAIN_AND_MCP.md)
 
@@ -67,6 +68,7 @@ Every stage below specifies:
   - **Selene** (https://github.com/Kampfkarren/selene), **StyLua** (https://github.com/JohnnyMorganz/StyLua), **Luau-LSP** (https://github.com/JohnnyMorganz/luau-lsp), **Darklua** (https://github.com/seaofvoices/darklua)
   - **RbxUtil / Trove** (https://github.com/Sleitnick/RbxUtil), **Janitor** (https://github.com/howmanysmall/Janitor), **LemonSignal** (https://github.com/Data-Oriented-House/LemonSignal), **Jecs** ECS for large simulations (https://github.com/Ukendio/jecs)
   - 2026 Luau stack consensus — `@CeloAlze` (https://x.com/CeloAlze/status/2136392070940021230)
+  - Copy-ready strict Luau architecture & starter patterns: [../engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md](../engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md)
 
 ---
 

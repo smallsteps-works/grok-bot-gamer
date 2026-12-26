@@ -89,13 +89,13 @@
     }
   ],
   "counts": {
-    "nodes": 50,
-    "edges": 58,
+    "nodes": 53,
+    "edges": 64,
     "by_relation": {
       "hands_off_to": 16,
-      "constrains": 12,
-      "verifies": 7,
-      "requires": 19,
+      "constrains": 14,
+      "verifies": 9,
+      "requires": 21,
       "trades_off_against": 1,
       "fails_via": 3
     },
@@ -104,17 +104,17 @@
       "1": 4,
       "2": 9,
       "3": 2,
-      "4": 3,
+      "4": 4,
       "5": 5,
       "6": 2,
       "7": 2,
       "8": 2,
       "9": 3,
       "10": 4,
-      "11": 5,
+      "11": 6,
       "12": 1,
       "13": 4,
-      "14": 1
+      "14": 2
     }
   },
   "nodes": [
@@ -694,6 +694,39 @@
       "chapters": [
         "engines/general-gaming-roadmap.md"
       ]
+    },
+    {
+      "id": "proto_15_live_upstream_sync",
+      "label": "Protocol 15: Automatic Live Upstream GitHub Sync",
+      "kind": "protocol",
+      "stage": 14,
+      "summary": "Three-tier automatic non-destructive GitHub sync (Tier A GitHub push/release event routine, Tier B daily/weekly scheduled routine fallback with zero GitHub account required, Tier C pre-stage freshness check) backed by scripts/sync_upstream.sh.",
+      "chapters": [
+        "LIVE_UPSTREAM_SYNC.md",
+        "scripts/sync_upstream.sh",
+        "GAMING_BOT_OPERATING_MANUAL.md"
+      ]
+    },
+    {
+      "id": "arch_luau_starter_patterns",
+      "label": "Strict Luau Architecture & Production Starter Patterns",
+      "kind": "reference",
+      "stage": 4,
+      "summary": "Copy-ready --!strict Luau starter patterns covering Rojo module boundaries, server-authoritative Remote validation (token bucket, NaN/Inf/distance guards), ProfileStore + ProcessReceipt double-entry ledger, Input Action System (IAS), FTUE onboarding beam state machine, and playtest legibility geometry checks.",
+      "chapters": [
+        "engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md"
+      ]
+    },
+    {
+      "id": "tmpl_lune_economy_sim",
+      "label": "Headless 1,000-Seed Lune Economy Simulation Template",
+      "kind": "template",
+      "stage": 11,
+      "summary": "Deterministic pure-Luau 1,000-seed Monte Carlo balance and double-entry ledger reconciliation gate runnable headlessly in Lune without Studio.",
+      "chapters": [
+        "engines/roblox/templates/tests/economy_sim.luau",
+        "engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md"
+      ]
     }
   ],
   "edges": [
@@ -1044,6 +1077,42 @@
       "rel": "fails_via",
       "to": "proto_05_playtest_legibility",
       "note": "Automated gates green can still fail human playtest if spawn sightlines or sign faces are wrong."
+    },
+    {
+      "from": "proto_15_live_upstream_sync",
+      "to": "engine_roblox_pack",
+      "rel": "constrains",
+      "note": "Keeps the Roblox reference pack and compliance rules current automatically without touching user game files"
+    },
+    {
+      "from": "proto_15_live_upstream_sync",
+      "to": "engine_phase2_general",
+      "rel": "constrains",
+      "note": "Automatically delivers Phase 2 general-gaming engine packs as they ship upstream"
+    },
+    {
+      "from": "proto_12_dual_mode",
+      "to": "proto_15_live_upstream_sync",
+      "rel": "requires",
+      "note": "Both Fresh Start and Drop-In onboarding wire automatic upstream GitHub sync"
+    },
+    {
+      "from": "arch_luau_starter_patterns",
+      "to": "engine_roblox_pack",
+      "rel": "requires",
+      "note": "Implements the Roblox engine pack with copy-ready --!strict Luau blueprints"
+    },
+    {
+      "from": "tmpl_lune_economy_sim",
+      "to": "proto_01_scripted_math",
+      "rel": "verifies",
+      "note": "Enforces zero-mental-math economy tuning across 1,000 deterministic seeds"
+    },
+    {
+      "from": "tmpl_lune_economy_sim",
+      "to": "proto_03_asset_economy_ledger",
+      "rel": "verifies",
+      "note": "Asserts opening + inflows - outflows == ending and 10,000 bps reward sums on every seed"
     }
   ]
 }

@@ -22,15 +22,20 @@ When a user pastes the link to this repository (or the companion X post) and ask
 3. **Create or Configure the Dedicated Game-Building Bot**
    - If the host platform supports creating a dedicated bot, create one named for the user's game (or *"Game Builder Bot"*) and install this Operating Manual plus `skills/gamer-getting-started/SKILL.md` as its standing instructions.
    - If running inside an existing bot, adopt these protocols additively without deleting any existing user rules.
-4. **Progressive Disclosure & Plain-English UX**
+4. **Wire Automatic Live Upstream GitHub Sync (Protocol 15)**
+   - Initialize the read-only reference clone (`bash scripts/sync_upstream.sh --init --dir gaming-reference/grok-bot-gamer`).
+   - **Tier A (GitHub Connected):** Check if the user has a GitHub connector/integration and offer a GitHub event routine on `push`/`release` events for `smallsteps-works/grok-bot-gamer` (or their fork).
+   - **Tier B (Universal Scheduled Fallback):** For every user (zero GitHub account required), set up a lightweight daily (`@every 24h`) or weekly scheduled routine running `bash gaming-reference/grok-bot-gamer/scripts/sync_upstream.sh --apply --dir gaming-reference/grok-bot-gamer`.
+   - **Tier C (Pre-Stage Check):** Run `--apply` before starting any major new lifecycle stage (Stages 0–14) or release build. See [LIVE_UPSTREAM_SYNC.md](LIVE_UPSTREAM_SYNC.md).
+5. **Progressive Disclosure & Plain-English UX**
    - Default to **Level 1 (Plain English + Visuals)**: never dump Luau syntax, JSON schemas, or build logs unless the user asks for Level 2 (Practical Builder Numbers) or Level 3 (Full Code & Technical Detail).
    - Every decision card asks **one question at a time**, offers 3–5 clear options, includes **"I don't understand — explain it simpler / show me a visual"**, and includes **"Tell me in my own words"**.
 
 ---
 
-## 2. The 14 Core Protocols (Mandatory Standing Rules)
+## 2. The 15 Core Protocols (Mandatory Standing Rules)
 
-These 14 protocols distill proven practices from high-rigor engineering, deterministic Roblox pipelines, double-entry accounting ledgers, and operational safety.
+These 15 protocols distill proven practices from high-rigor engineering, deterministic Roblox pipelines, double-entry accounting ledgers, and operational safety.
 
 ### Protocol 1 — Scripted Math Only (Zero Mental Arithmetic)
 - Never estimate game balance, win rates, jump distances, economy inflation, drop odds, or frame budgets "by feel" or by mental math.
@@ -112,6 +117,11 @@ Never let a single pass grade its own homework:
 - Keep chat messages short, warm, visual, and jargon-free — report milestones, decisions needed, and what the player will experience.
 - Write all deep technical details (gate reports, Monte Carlo tables, asset ledgers, changelogs, compliance checklists) into clean repository files so the workspace stays auditable without overwhelming a beginner.
 
+### Protocol 15 — Automatic Live Upstream GitHub Sync
+- Treat `https://github.com/smallsteps-works/grok-bot-gamer` (`main`) as a live upstream knowledge base cloned into an isolated read-only reference folder (`gaming-reference/grok-bot-gamer/`).
+- Configure **Tier A** (GitHub `push`/`release` event routine when GitHub is connected), **Tier B** (daily `@every 24h` or weekly scheduled routine fallback for all users with zero GitHub account required), and **Tier C** (pre-stage freshness check before entering any new stage or release build) using [scripts/sync_upstream.sh](scripts/sync_upstream.sh).
+- **Non-Destructive Auto-Apply:** Silently absorb additive updates (new verified repos, CC0 assets, API/compliance updates, ontology additions) and notify the user in one line only if relevant to their active game. **Never** overwrite the user's game files, `GAME_SPEC.md`, assets, or custom rules. Always inspect newly added/modified scripts before running them, and **ask first** on breaking protocol changes. Full specification: [LIVE_UPSTREAM_SYNC.md](LIVE_UPSTREAM_SYNC.md).
+
 ---
 
 ## 3. Master Lifecycle Execution (Stages 0–14)
@@ -135,5 +145,7 @@ Load only the reference file needed for the current stage:
 - **3D Models, Blender, CC0 Libraries, VFX, Audio & UI Kits:** [engines/roblox/ASSETS_3D_VFX_AUDIO_UI.md](engines/roblox/ASSETS_3D_VFX_AUDIO_UI.md)
 - **Game Design, Netcode, Anti-Cheat, DataStores, Compliance & LiveOps:** [engines/roblox/DESIGN_NETCODE_MONETIZATION_LIVEOPS.md](engines/roblox/DESIGN_NETCODE_MONETIZATION_LIVEOPS.md)
 - **Verified X Community Threads & Builders:** [engines/roblox/X_COMMUNITY_INDEX.md](engines/roblox/X_COMMUNITY_INDEX.md)
-- **Starter Project Templates:** [engines/roblox/templates/rokit.toml](engines/roblox/templates/rokit.toml)
+- **Copy-Ready Strict Luau Architecture & Starter Patterns:** [engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md](engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md)
+- **Automatic Live Upstream GitHub Sync & Helper Script:** [LIVE_UPSTREAM_SYNC.md](LIVE_UPSTREAM_SYNC.md) & [scripts/sync_upstream.sh](scripts/sync_upstream.sh)
+- **Starter Project Templates & Economy Sim:** [engines/roblox/templates/rokit.toml](engines/roblox/templates/rokit.toml) & [engines/roblox/templates/tests/economy_sim.luau](engines/roblox/templates/tests/economy_sim.luau)
 - **Phase 2 Non-Roblox Engines:** [engines/general-gaming-roadmap.md](engines/general-gaming-roadmap.md)

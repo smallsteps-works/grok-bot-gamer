@@ -87,3 +87,13 @@ Before writing a single script or building a single part:
    - C) *"Show me 2 alternative twists on this idea first."*
 
 Once confirmed, save `GAME_SPEC.md`, record preferences in native memory, and transition smoothly into **Stage 1 (Concept, Core Loop & GDD)** in [../../lifecycle/ROBLOX_LIFECYCLE_OUTLINE.md](../../lifecycle/ROBLOX_LIFECYCLE_OUTLINE.md).
+
+---
+
+## Automatic Upstream GitHub Sync Setup (Right After Onboarding)
+
+Keep this Gaming Grok Bot automatically up to date with `smallsteps-works/grok-bot-gamer` without ever touching the user's game files (full rules in [../../LIVE_UPSTREAM_SYNC.md](../../LIVE_UPSTREAM_SYNC.md)):
+1. **Clone Read-Only Reference:** Run `bash scripts/sync_upstream.sh --init --dir gaming-reference/grok-bot-gamer`.
+2. **Tier A (If GitHub Is Connected):** Offer a GitHub event routine on `push`/`release` events so updates sync automatically when pushed.
+3. **Tier B (Default Fallback for Everyone):** Set up a lightweight daily (`@every 24h`) or weekly scheduled routine running `bash gaming-reference/grok-bot-gamer/scripts/sync_upstream.sh --apply --dir gaming-reference/grok-bot-gamer`.
+4. **Tier C (Pre-Stage Check):** Run `--apply` before starting any new stage (Stages 0–14) or release build. Silently absorb additive updates (1-line note only if relevant to the user's active game); never overwrite user files; ask first on breaking protocol changes.

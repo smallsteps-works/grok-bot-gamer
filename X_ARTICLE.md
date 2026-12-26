@@ -59,13 +59,14 @@ If you already have a `.rbxl` file, a Rojo project, or an existing game bot, you
 
 ### What's Under the Hood (So You Don't Have to Worry About It)
 
-While your chat stays friendly and jargon-free, your Game-Building Bot enforces **14 studio-grade protocols** distilled from real engineering, deterministic Roblox pipelines, and double-entry accounting discipline:
+While your chat stays friendly and jargon-free, your Game-Building Bot enforces **15 studio-grade protocols** distilled from real engineering, deterministic Roblox pipelines, and double-entry accounting discipline:
 
 - **Built-In 2026 Roblox Studio MCP + Headless Linux Pipeline:** Uses Roblox's native Studio MCP server alongside **Rokit, Rojo, Lune, Selene, and StyLua**—automatically steering clear of archived legacy tools (Aftman, Knit, ProfileService, Tarmac).
 - **Scripted Math Only:** Win rates, jump timings, and in-game economies are verified by deterministic scripts and 1,000-seed Monte Carlo simulations—never guessed by an LLM.
 - **Double-Entry Economy & `ProcessReceipt` Safety:** Uses `ProfileStore` session locking and idempotent `PurchaseId` ledgers so players never lose saves, duplicate items, or get double-charged.
 - **Playtest & Legibility Gate:** Checks spawn camera sightlines, sign facing, mobile touch targets (`>= 48 px`), NPC paths, first-60-second fun, and external mesh upload status so you never open a broken or invisible build.
 - **CC0 & Open-Source Asset Ecosystem:** Curated catalogs of free, permissive-license 3D models, PBR textures, SFX, music, VFX, and UI kits—plus a 4-step Blender cleanup gate for AI-generated 3D meshes.
+- **Automatic Live Upstream GitHub Sync:** Your bot keeps a read-only reference clone of `grok-bot-gamer` and syncs automatically via GitHub push/release routines (when connected) or a daily/weekly scheduled routine fallback—so you get new Roblox tools, CC0 assets, strict Luau patterns, and policy updates without ever touching your game files.
 - **Compliance & Human Approval Gates:** Built-in checks for Roblox Community Standards, `PolicyService`, and **May 2026 Paid Random Items** odds disclosures—and the bot *always* asks your explicit permission before publishing, uploading paid assets, or spending money.
 
 ### Phase 1: Roblox Today. Phase 2: General Gaming Next.
