@@ -143,6 +143,7 @@ Never skip an exit gate. Before moving from Stage 3 (Greybox MVP) to Stage 5 (Po
 Load only the reference file needed for the current stage:
 - **Setup, Sync, MCP, Luau Frameworks & CI/CD:** [engines/roblox/TOOLCHAIN_AND_MCP.md](engines/roblox/TOOLCHAIN_AND_MCP.md)
 - **3D Models, Blender, CC0 Libraries, VFX, Audio & UI Kits:** [engines/roblox/ASSETS_3D_VFX_AUDIO_UI.md](engines/roblox/ASSETS_3D_VFX_AUDIO_UI.md)
+- **Genre Starter Kits, Official Templates, Rigged Characters & Safe-Forking / Backdoor Scan:** [engines/roblox/GENRE_KITS_AND_CHARACTERS.md](engines/roblox/GENRE_KITS_AND_CHARACTERS.md)
 - **Game Design, Netcode, Anti-Cheat, DataStores, Compliance & LiveOps:** [engines/roblox/DESIGN_NETCODE_MONETIZATION_LIVEOPS.md](engines/roblox/DESIGN_NETCODE_MONETIZATION_LIVEOPS.md)
 - **Verified X Community Threads & Builders:** [engines/roblox/X_COMMUNITY_INDEX.md](engines/roblox/X_COMMUNITY_INDEX.md)
 - **Copy-Ready Strict Luau Architecture & Starter Patterns:** [engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md](engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md)

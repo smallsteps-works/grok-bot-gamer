@@ -1,12 +1,13 @@
 # Roblox Engine Pack — Verified X Community Index
 
-> **Purpose:** Curated, categorized directory of **59 live-verified X posts, threads, and open-source builders** surfaced across all three Phase 1 Roblox research sweeps (verified December 26, 2026).  
+> **Purpose:** Curated, categorized directory of **73 unique live-verified X posts, threads, and open-source builders** surfaced across all four Phase 1 Roblox research sweeps (verified December 26, 2026).  
 > **Usage:** Bots consult this index during Stages 0–14 and during weekly discovery sweeps (Protocol 14 / Stage 14) to find proven workflows, free CC0/MIT releases, and official Roblox platform announcements.
 
 Related deep-dive chapters:
 - [TOOLCHAIN_AND_MCP.md](TOOLCHAIN_AND_MCP.md)
 - [ASSETS_3D_VFX_AUDIO_UI.md](ASSETS_3D_VFX_AUDIO_UI.md)
 - [DESIGN_NETCODE_MONETIZATION_LIVEOPS.md](DESIGN_NETCODE_MONETIZATION_LIVEOPS.md)
+- [GENRE_KITS_AND_CHARACTERS.md](GENRE_KITS_AND_CHARACTERS.md)
 
 ---
 
@@ -138,3 +139,31 @@ All posts below were directly retrieved and verified from X during this sweep (D
 - **Experiments (A/B Testing):** `https://create.roblox.com/docs/production/experiments`
 - **MicroProfiler:** `https://create.roblox.com/docs/performance-optimization/microprofiler`
 
+---
+
+## Part 4 — Genre Starter Kits, Rigged Characters, Animation & Drop-In Gameplay Systems
+
+All posts below were directly retrieved and verified live from X on December 26, 2026, during the genre starter kit & rigged character sweep. Deep-dive catalog: [GENRE_KITS_AND_CHARACTERS.md](GENRE_KITS_AND_CHARACTERS.md).
+
+| Creator | Date | Likes | Verified X Post URL | Concrete Takeaway |
+|---|---|---|---|---|
+| **`@hervenivon`** | 2026-12-19 | 795 | https://x.com/hervenivon/status/2134291575798718647 | Open-sourced **3D OS** (by Scenario): GitHub repo giving coding agents 6 departments & 184 skills including Animation & Rigging. |
+| **`@0xclayo`** | 2026-12-02 | 440 | https://x.com/0xclayo/status/2128200841190375668 | Breakdown of **3D OS** open-source agent skills covering Animation, Rigging, and 3D asset production pipelines. |
+| **`@Paperhatterned`** | 2026-12-26 | 417 | https://x.com/Paperhatterned/status/2136719965575319855 | `#RobloxDev` showcase of a retro action-platformer built in Roblox Studio — visual/feel benchmark for platformer kits. |
+| **`@achxvi`** | 2026-11-29 | 208 | https://x.com/achxvi/status/2126964389609721948 | Zero-dev-experience game-building stack using Blender Skills (94 skills) + coding agents to ship playable 3D demos. |
+| **`@0xKense1`** | 2026-11-27 | 199 | https://x.com/0xKense1/status/2126452050410037699 | 3-tool animated 3D character pipeline: Tripo + coding agent + Blender (free) to generate, rig, and animate custom characters. |
+| **`@NPCAcid`** | 2026-12-20 | 179 | https://x.com/NPCAcid/status/2134594325954928669 | Player-sentiment warning: raw unedited Mixamo emote rips are immediately spotted by Roblox players — always customize or blend animations. |
+| **`@asphyxihe23`** | 2026-12-26 | 150 | https://x.com/asphyxihe23/status/2136795712893714644 | `#RobloxDev` showcase of a custom deformable snow system with open-source release interest. |
+| **`@EcomDems`** | 2026-12-18 | 127 | https://x.com/EcomDems/status/2133743309877313759 | Highlights 70 free Roblox AI skills enabling solo beginners to ship games dramatically faster. |
+| **`@YorusDevs`** | 2026-12-25 | 76 | https://x.com/YorusDevs/status/2136383550706336016 | Text/image-to-Roblox animation workflow producing cross-rig moves playable on R15, R6, and Unreal Mannequin without mocap. |
+| **`@joshanon`** | 2026-12-02 | 67 | https://x.com/joshanon/status/2128182227104411705 | Release of **Facet**, a fast, declarative, themeable UI framework for Roblox (layouts, sliders, color pickers). |
+| **`@SyncdStudios`** | 2026-11-26 | 57 | https://x.com/SyncdStudios/status/2125815752469119460 | Adjustable R15 IK Carry System using Roblox IK + custom UI so character arms adapt dynamically to any carried object size. |
+| **`@YorusDevs`** | 2026-12-05 | 18 | https://x.com/YorusDevs/status/2129305060911767592 | Video-to-Roblox animation agent skill outputting verified R15 and R6 animations with a Studio build script. |
+| **`@0xAlhimik`** | 2026-12-04 | 10 | https://x.com/0xAlhimik/status/2128866076696228000 | Curated list of 12 free 3D asset libraries (~40,000 free assets) ready for Blender-equipped AI game-building agents. |
+| **`@MohammedAshraf`** | 2026-12-14 | 4 | https://x.com/MohammedAshraf/status/2132309395858235513 | Recommends **Quaternius Universal Animation Library 2** as the best CC0 humanoid animation base for AI-assisted game dev. |
+| **`@daniel_nguyenx`** | 2026-12-14 | 4 | https://x.com/daniel_nguyenx/status/2132349582055244079 | Live attack-combo verification using **Quaternius Universal Animation Library 2** (CC0). |
+
+Already indexed from earlier sweeps (not duplicated here):
+- **`@luaupawed`** (2026-12-08) — https://x.com/luaupawed/status/2130161331781423120
+- **`@0xKense1`** (2026-11-28) — https://x.com/0xKense1/status/2126782790440030653
+- **`@frrazers`** (2026-12-19) — https://x.com/frrazers/status/2134399908694413603

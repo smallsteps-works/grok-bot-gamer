@@ -32,6 +32,7 @@ REQUIRED_FILES = [
     'engines/roblox/ASSETS_3D_VFX_AUDIO_UI.md',
     'engines/roblox/DESIGN_NETCODE_MONETIZATION_LIVEOPS.md',
     'engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md',
+    'engines/roblox/GENRE_KITS_AND_CHARACTERS.md',
     'engines/roblox/X_COMMUNITY_INDEX.md',
     'engines/roblox/templates/rokit.toml',
     'engines/roblox/templates/default.project.json',

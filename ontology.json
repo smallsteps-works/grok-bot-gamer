@@ -89,13 +89,13 @@
     }
   ],
   "counts": {
-    "nodes": 53,
-    "edges": 64,
+    "nodes": 55,
+    "edges": 71,
     "by_relation": {
       "hands_off_to": 16,
-      "constrains": 14,
-      "verifies": 9,
-      "requires": 21,
+      "constrains": 17,
+      "verifies": 10,
+      "requires": 24,
       "trades_off_against": 1,
       "fails_via": 3
     },
@@ -103,7 +103,7 @@
       "0": 3,
       "1": 4,
       "2": 9,
-      "3": 2,
+      "3": 4,
       "4": 4,
       "5": 5,
       "6": 2,
@@ -727,6 +727,28 @@
         "engines/roblox/templates/tests/economy_sim.luau",
         "engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md"
       ]
+    },
+    {
+      "id": "catalog_genre_kits_characters",
+      "label": "Genre Starter Kits & Rigged Character Packs Catalog",
+      "kind": "reference",
+      "stage": 3,
+      "summary": "23 official Roblox reference templates with Place and Universe IDs, official Developer Modules, forkable community kits across 8 genres with permissive MIT/Apache-2.0/MPL-2.0 kits separated from copyleft AGPL-3.0/GPL-3.0 and unspecified study-only repos, official R15 reference rigs, CC0 rigged character and animation packs, IK/pathfinding/behavior trees, and drop-in gameplay systems.",
+      "chapters": [
+        "engines/roblox/GENRE_KITS_AND_CHARACTERS.md",
+        "engines/roblox/X_COMMUNITY_INDEX.md"
+      ]
+    },
+    {
+      "id": "gate_safe_forking_backdoor_scan",
+      "label": "Safe-Forking & Anti-Clone Adoption Gate (Backdoor Scan)",
+      "kind": "gate",
+      "stage": 3,
+      "summary": "Five-step adoption gate: match genre to one permissive kit, scan every kit script for require(numericAssetId) backdoors plus getfenv/setfenv, obfuscated strings, and hardcoded endpoints, wire into versioned Rojo with a baseline snapshot, harden server authority and persistence, and change the art plus at least two core mechanics so the game is original.",
+      "chapters": [
+        "engines/roblox/GENRE_KITS_AND_CHARACTERS.md",
+        "GAMING_BOT_OPERATING_MANUAL.md"
+      ]
     }
   ],
   "edges": [
@@ -1113,6 +1135,48 @@
       "to": "proto_03_asset_economy_ledger",
       "rel": "verifies",
       "note": "Asserts opening + inflows - outflows == ending and 10,000 bps reward sums on every seed"
+    },
+    {
+      "from": "stage_03_greybox",
+      "to": "catalog_genre_kits_characters",
+      "rel": "requires",
+      "note": "Greybox MVP may start from one verified official template or permissive genre kit instead of an empty baseplate"
+    },
+    {
+      "from": "stage_05_world_3d",
+      "to": "catalog_genre_kits_characters",
+      "rel": "requires",
+      "note": "Character, rig, animation, IK, and NPC pathfinding choices come from the rigged character catalog"
+    },
+    {
+      "from": "gate_safe_forking_backdoor_scan",
+      "to": "catalog_genre_kits_characters",
+      "rel": "verifies",
+      "note": "License check, require(numericAssetId) backdoor scan, baseline snapshot, and anti-clone changes must pass before an adopted kit is trusted"
+    },
+    {
+      "from": "gate_safe_forking_backdoor_scan",
+      "to": "stage_03_greybox",
+      "rel": "constrains",
+      "note": "A forked kit cannot become the playable greybox until the backdoor scan and permissive-license check pass"
+    },
+    {
+      "from": "proto_13_compliance_approval",
+      "to": "gate_safe_forking_backdoor_scan",
+      "rel": "constrains",
+      "note": "Supply-chain licensing screen rejects AGPL/GPL embedding and requires attribution notices for adopted kits"
+    },
+    {
+      "from": "catalog_genre_kits_characters",
+      "to": "engine_roblox_pack",
+      "rel": "requires",
+      "note": "Genre kits and rigged character packs are part of the Phase 1 Roblox engine pack"
+    },
+    {
+      "from": "proto_12_dual_mode",
+      "to": "gate_safe_forking_backdoor_scan",
+      "rel": "constrains",
+      "note": "Drop-In mode never replaces existing game work with a starter kit; kit pieces fill gaps only after backup"
     }
   ]
 }

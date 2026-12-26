@@ -56,6 +56,7 @@ Every stage below specifies:
 - **Verified Tools & X References:**
   - **Lune** `@lune/roblox` headless world baking & geometry checks (https://github.com/lune-org/lune)
   - **10-tool AI Roblox coding checklist** — `@iamappceo` (https://x.com/iamappceo/status/2130652697091031120)
+  - **Genre starter kits & official templates:** before greyboxing from scratch, match the genre to one permissive foundation and run the 5-step Safe-Forking & Anti-Clone Adoption Protocol (including the `require(numericId)` backdoor scan): [../engines/roblox/GENRE_KITS_AND_CHARACTERS.md](../engines/roblox/GENRE_KITS_AND_CHARACTERS.md)
 
 ---
 
@@ -81,6 +82,7 @@ Every stage below specifies:
   - **Roblox Blender Plugin** (https://github.com/Roblox/roblox-blender-plugin), **Blender MCP** (https://github.com/ahujasid/blender-mcp), **Kenney** (https://kenney.nl/assets), **Quaternius** (https://quaternius.com), **Poly Haven** (https://polyhaven.com), **ambientCG** (https://ambientcg.com)
   - Procedural IK leg movement — `@luaupawed` (https://x.com/luaupawed/status/2130161331781423120); 33 CC0 4K Roblox skyboxes — `@VSNHRY` (https://x.com/VSNHRY/status/2134294442706370660); Code-driven Roblox animation skill — `@wendy7756` (https://x.com/wendy7756/status/2136139647495643295)
   - Detailed guide: [../engines/roblox/ASSETS_3D_VFX_AUDIO_UI.md](../engines/roblox/ASSETS_3D_VFX_AUDIO_UI.md)
+  - **Rigged characters, CC0 animation packs, IK, NPC pathfinding & behavior trees:** [../engines/roblox/GENRE_KITS_AND_CHARACTERS.md](../engines/roblox/GENRE_KITS_AND_CHARACTERS.md)
 
 ---
 

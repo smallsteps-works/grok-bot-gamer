@@ -1,0 +1,179 @@
+# Roblox Engine Pack — Genre Starter Kits, Rigged Characters & Drop-In Gameplay Systems
+
+> **Engine Pack:** `engines/roblox/` (Phase 1)  
+> **Applies to:** [Stages 1, 3, 4, 5](../../lifecycle/ROBLOX_LIFECYCLE_OUTLINE.md)  
+> **Core Protocols Enforced:** [Protocol 4 (Never-Overwrite Versioned Builds), Protocol 5 (Playtest & Legibility Gate), Protocol 6 (Asset Upload-Status Check), Protocol 12 (Drop-In Preservation), Protocol 13 (Licensing & Supply-Chain Screen)](../../GAMING_BOT_OPERATING_MANUAL.md)  
+> **Verified:** December 26, 2026 — all 23 official Roblox reference templates, community genre kits across 8 genres, rigged character & animation packs, and drop-in gameplay systems below were live-verified against Roblox Creator Hub, GitHub, and X.
+
+**License Hygiene Rule:** Every GitHub repository below was checked directly for its license. **Prefer MIT, Apache-2.0, MPL-2.0, or CC0-1.0** for commercial Roblox experiences. Copyleft (**GPL-3.0 / AGPL-3.0**) and **Unspecified** repos are explicitly flagged as *Reference / Study-only* unless the creator obtains permission or complies with copyleft terms.
+
+Related chapters:
+- [ASSETS_3D_VFX_AUDIO_UI.md](ASSETS_3D_VFX_AUDIO_UI.md) — CC0 3D, texture, skybox, VFX, audio & UI libraries
+- [LUAU_ARCHITECTURE_AND_PATTERNS.md](LUAU_ARCHITECTURE_AND_PATTERNS.md) — copy-ready strict Luau patterns for hardening any adopted kit
+- [DESIGN_NETCODE_MONETIZATION_LIVEOPS.md](DESIGN_NETCODE_MONETIZATION_LIVEOPS.md) — genre blueprints, Server Authority, ProfileStore, and Paid Random Items compliance
+- [X_COMMUNITY_INDEX.md](X_COMMUNITY_INDEX.md) — Part 4 lists the verified X threads behind this catalog
+
+---
+
+## 1. Official Roblox Open-Source Reference Templates, Developer Modules & Sample Places
+
+Roblox maintains **23 official uncopylocked Studio Templates** (source: [Creator Hub Templates](https://create.roblox.com/docs/resources/templates) and [Roblox/creator-docs templates manifest](https://github.com/Roblox/creator-docs/blob/main/content/en-us/resources/templates.md)). All templates are free to open, remix, and publish as the foundation of your own Roblox experience under the Roblox Terms of Use. Official templates are the **safest first foundation** for a beginner: no third-party license questions and no community backdoor risk.
+
+### 1.1 Tier-1 Modern Gameplay Reference Templates (Best for Forking & Learning)
+| Template | Place ID | Universe ID | What Systems It Provides / Teaches |
+|---|---|---|---|
+| **Platformer** | `18636963376` | `6314775459` | Modern 3D character controller (double jump, dash, roll, long jump), moving platforms, one-way platforms, coin pickups, example tower course. |
+| **Laser Tag** | `17823019220` | `6106389365` | Full FPS blaster system (configurable damage, ammo, recoil, spread via Attributes), extensible round & scoring loop, PBR arena. |
+| **FPS System** | `17823017290` | `6106388692` | Isolated FPS blaster system extracted from Laser Tag + shooting range targets (ideal for dropping FPS mechanics into a custom map). |
+| **Racing** | `16078915506` | `5557500170` | Modern working race car chassis + modular winding track pieces for rapid track assembly. |
+| **UGC Homestore** | `110446511895848` | `6680068955` | Modular store architecture + interactive try-on/buy mannequins that auto-populate with your published Marketplace UGC items. |
+| **Modern City** | `13165709401` | `4594822820` | Modular snapping walls, windows, and doors kit demonstrating grid-aligned architectural kitbashing. |
+| **Concert** | `10275826693` | `3760683948` | Large-scale live-event stage, lighting rigs, and crowd-ready spatial layout. |
+
+### 1.2 Classic & Genre-Specific Official Templates
+| Template | Place ID | Universe ID | Core Systems / Environment Included |
+|---|---|---|---|
+| **Classic Obby** | `203812057` | `93412282` | Checkpoints, speed pads, jump pads, and player hazards — fastest zero-code obby starting point. |
+| **Line Runner** | `301530843` | `115791780` | Infinite side-scrolling runner scripts, obstacle lanes, and high-score round loop. |
+| **Capture the Flag** | `92721754` | `37613887` | Red/Blue team assignment, 5-minute round timer, flag pickup/return scoring loop. |
+| **Team / FFA Arena** | `301529772` | `115791512` | Team vs. Free-for-All combat arena round logic and spawn management. |
+| **Combat** | `203885589` | `93431584` | Basic PvP combat starter arena and tool setup. |
+| **Move It Simulator** | `5353920686` | `1876281622` | Official simulator-style starter place (progression + activity loop reference). |
+| **Mansion of Wonder** | `6936227200` | `2653926164` | VFX/particle showcase and hub-world layout reference. |
+| **Classic Racing** | `215383192` | `95830130` | Lightweight legacy track + vehicle template. |
+| **Village** | `520390648` | `202770430` | Rural houses, gardens, and orchards for RPG/farming hubs. |
+| **Castle** | `203810088` | `93411794` | Destructible medieval castle and foliage kit. |
+| **Suburban** | `366130569` | `138962641` | Neighborhood homes, playground, gas station (roleplay/tycoon backdrop). |
+| **Pirate Island** | `264719325` | `107387509` | Destructible pirate ship with working cannons + multi-island Terrain Editor examples. |
+| **Starting Place** | `379736082` | `142606178` | Beginner Studio sandbox covering parts and Terrain Editor basics. |
+| **Baseplate** | `95206881` | `28220420` | Clean 4x4 stud-grid baseplate canvas for Rojo-first builds. |
+| **Classic Baseplate** | `6560363541` | `2464612126` | Classic baseplate canvas for Rojo-first builds. |
+| **Flat Terrain** | `95206192` | `28223770` | Flat terrain canvas for Rojo-first builds. |
+
+**Count check:** 7 Tier-1 templates + 16 classic/genre templates = **23 official templates**.
+
+### 1.3 Official Roblox Developer Modules & Open-Source GitHub Repositories
+- **Roblox Developer Modules** (https://create.roblox.com/docs/resources/modules): Official plug-and-play social & gameplay modules built to work out-of-the-box and be customized:
+  - **Selfie Mode**, **Photo Booth**, **Merch Booth** (in-game avatar item shop), **Friends Locator**, **Spawn With Friends**, **Emote Bar**, **Profile Card**, **Surface Art**, **Scavenger Hunt**, and **Event Sequencer** (https://create.roblox.com/docs/resources/modules/event-sequencer).
+- **Roblox/creator-docs** (https://github.com/Roblox/creator-docs): Full official documentation, Luau code samples, template manifests, and design guides (e.g., [Introduction to Quest Design](https://create.roblox.com/docs/production/game-design/introduction-to-quest-design)).
+- **Roblox/open-game-eval** (https://github.com/Roblox/open-game-eval): Official Roblox open-source evaluation suite containing structured sample-game benchmark places for testing AI-assisted Roblox game building.
+
+---
+
+## 2. Community Open-Source Forkable Genre Starter Kits (8 Genres)
+
+Every repository below was live-verified on December 26, 2026. Repositories with **MIT / Apache-2.0 / MPL-2.0** licenses are safe to fork and build commercial Roblox games upon. **AGPL-3.0 / GPL-3.0** and **Unspecified** repositories are study-only (see §2.2) and must not be embedded in a closed commercial game.
+
+The 8 genres covered are: **1. Obby / Platformer**, **2. Tycoon / Base Builder**, **3. Simulator / Pet / RNG**, **4. RPG / Dungeon**, **5. Survival / Crafting**, **6. Horror**, **7. PvP / Combat / FPS**, and **8. Racing / Vehicle**. A **Round-Based / Party / Minigame** foundation built from official Roblox templates is included alongside them, plus a Rojo base scaffold and a community meta-catalog.
+
+### 2.1 Commercial-Safe Permissive Kits (MIT / Apache-2.0 / MPL-2.0) + Official Remixable Foundations
+
+| Genre | Repository / Kit | URL | License | What It Provides & How to Use It |
+|---|---|---|---|---|
+| **Rojo Base Starter** | **rojo-template** (`Newspicel`) | https://github.com/Newspicel/rojo-template | **MIT** | Clean Rojo project scaffold for starting any genre from scratch with Git + Studio sync. |
+| **Obby / Platformer** | **roblox-obby** (`isaaccarrington`) | https://github.com/isaaccarrington/roblox-obby | **Apache-2.0** | Minimal, clean Luau codebase for checkpoint-based obbies; pair with Roblox's official **Platformer** template (`18636963376`) for double-jump/dash/roll physics. |
+| **Tycoon / Base Builder** | **roblox-tycoon-kit** (`gue-hub`) | https://github.com/gue-hub/roblox-tycoon-kit | **MIT** | Modular Roblox tycoon framework: plots, droppers, buyable buttons, and server-authoritative purchase validation wired via simple Studio naming conventions. |
+| **Survival / Crafting** | **SurvivorCore** (`TemujinCalidius`) | https://github.com/TemujinCalidius/SurvivorCore | **MIT** | Batteries-included, creator-extensible survival game framework (mechanics decoupled from art/content — bring your own items, world, and CC0 models). |
+| **Horror / First-Person** | **RENTED_old_rbx** (`ReRand`) | https://github.com/ReRand/RENTED_old_rbx | **Apache-2.0** | Complete open-source first-person 3D sit-and-survive horror game (published Roblox experience source) — great reference for tension pacing, AI threats, and atmosphere. |
+| **PvP / Melee Combat** | **AMS (Advanced Melee System)** (`hatmatty`) | https://github.com/hatmatty/AMS | **MIT** | Open-source melee combat framework; pair with MIT `ClientCast` or `RaycastHitbox` for lag-compensated hit detection. |
+| **Racing / Vehicle** | **OpenChassis** (`OpenChassis`) | https://github.com/OpenChassis/OpenChassis | **MIT** | Clean MIT-licensed motored vehicle chassis system for Roblox — ideal permissive base for driving/racing games. |
+| **Racing / Vehicle** | **A-Chassis** (`lisphm`) | https://github.com/lisphm/A-Chassis | **MPL-2.0** | Industry-standard community Roblox car chassis with suspension, gearing, tuning docs, and active releases (MPL-2.0 allows commercial use while keeping edits to MPL files MPL). |
+| **Round-Based / Party / Minigame** | **Capture the Flag** (`92721754`) + **Laser Tag** (`17823019220`) + **Event Sequencer** | https://create.roblox.com/docs/resources/templates | Roblox ToS (Free to remix) | Combine Laser Tag's round state machine (`Intermission -> Active -> PostRound`) with Roblox's official [Event Sequencer](https://create.roblox.com/docs/resources/modules/event-sequencer) module for party/minigame lobbies. |
+
+**Genre coverage note:** Every verified community kit for **Simulator / Pet / RNG** and **RPG / Dungeon** is *Unspecified* or **AGPL-3.0**, so all of them are study-only (§2.2). For those genres, start from an official template (**Move It Simulator** `5353920686` for simulators; **Village** `520390648` or **Castle** `203810088` for RPG hubs), add the permissive drop-in systems in §4, and write original Luau. For commercial FPS builds, use the official **FPS System** (`17823017290`) or **Laser Tag** (`17823019220`) plus `FastCast2` instead of the GPL-3.0 SPEARHEAD weapon system.
+
+### 2.2 Study-Only / Reference Kits (Copyleft AGPL-3.0 / GPL-3.0 or Unspecified License — Do NOT Embed in Closed Commercial Games)
+
+| Genre | Repository / Kit | URL | License | What It Provides & How to Use It |
+|---|---|---|---|---|
+| **Simulator / Pet** | **roblox-petsystem** (`SeenKid`) | https://github.com/SeenKid/roblox-petsystem | Unspecified *(verify / reference)* | Drop-in pet follow/equip system for simulator and collector games; pair with `ProfileStore` for persistent inventory. |
+| **Simulator / RNG** | **colorrng** (`OttoHatt`) | https://github.com/OttoHatt/colorrng | **AGPL-3.0** *(Study/Reference only — copyleft!)* | Complete RNG Roblox game architecture using the Nevermore ecosystem. **Warning**: AGPL-3.0 requires disclosing full source if modified; study the loop pattern and write clean MIT Luau. |
+| **Simulator / RNG** | **UGC-Box-RNG** (`f1shyondrugs`) | https://github.com/f1shyondrugs/UGC-Box-RNG | Unspecified *(Study/Reference)* | Full RNG box-opening game structure for studying roll tables, pity/luck curves, and UI presentation (enforce May 2026 Paid Random Items compliance). |
+| **RPG / Dungeon** | **roblox-rpg-kit** (`jakierice`) | https://github.com/jakierice/roblox-rpg-kit | Unspecified *(Study/Reference)* | Assets and modular RPG functionality (character progression, combat hooks, world structure). Combine with MIT `SimpleDialogue` + `Questline` + `Satchel` for a clean permissive RPG stack. |
+| **Horror / Co-op** | **haunted-mansion-roblox-game** (`freesk`) | https://github.com/freesk/haunted-mansion-roblox-game | Unspecified *(Study/Reference)* | Co-op Roblox horror mansion escape project structure. |
+| **PvP / FPS / Weapons** | **SPEARHEAD** (`Nyemse`) | https://github.com/Nyemse/SPEARHEAD | **GPL-3.0** *(Study/Reference only — copyleft!)* | Open-source Roblox weapon system. **Note**: Because it is GPL-3.0, use Roblox's official **FPS System** (`17823017290`) or **Laser Tag** (`17823019220`) + `FastCast2` for permissive commercial FPS builds. |
+| **PvP / Combat & Vehicles** | **combatframework** (`Woster0`) & **CombatSystems** (`monobrov1234`) | https://github.com/Woster0/combatframework · https://github.com/monobrov1234/CombatSystems | Unspecified *(Study/Reference)* | Community combat and vehicle/gun library references. |
+
+### 2.3 Meta-Catalog
+
+| Catalog | Repository | URL | Type | What It Provides |
+|---|---|---|---|---|
+| **Meta-Catalog** | **OpenRoblox** (`officialmmt`) | https://github.com/officialmmt/OpenRoblox | Community Directory | Continuously updated GitHub index of open-source Roblox tools, frameworks, and libraries. |
+
+Check each repository listed by a community directory individually for its license before adopting it.
+
+---
+
+## 3. Open-Source Rigged Character Packs, R15/R6/Custom Rigs & Animation Systems
+
+### 3.1 Official Roblox Reference Rigs (Blender / Maya / FBX)
+- **Character Body Reference Files** (https://create.roblox.com/docs/art/characters/project-files): Official downloadable `.fbx`, `.blend`, and `.ma` project files for building custom avatars and NPCs, including:
+  - **Advanced R15 Rigs** (with articulated fingers, shoulders, dynamic heads, layered accessories, and 2K PBR textures): `Mannequin-HigherFidelity.zip`, `Robuta-HigherFidelity.zip` (anime-style), and `HipToBeSquare-HigherFidelity.zip` (blocky-style).
+  - Standard R15/R6 rig references for clean bone-naming compliance when importing into Studio's **3D Importer**.
+
+### 3.2 CC0 Rigged 3D Character & Animation Libraries (Roblox-Importable via Blender `.fbx`/`.glb`)
+| Asset Pack / Library | URL | License | Contents & Roblox Import Notes |
+|---|---|---|---|
+| **Quaternius — Universal Animation Library (v1 & v2)** | https://quaternius.itch.io/universal-animation-library · glTF mirror: https://github.com/J-Ponzo/gltf-universal-animation-library | **CC0-1.0** | Industry-favorite free humanoid animation library (walk, run, jump, roll, sword/attack combos, idle, death) on a clean standard rig. Import `.glb`/`.fbx` via Studio **3D Importer** or retarget in Blender to Roblox R15. Validated on X by `@MohammedAshraf` & `@daniel_nguyenx` (Dec 2026). |
+| **KayKit — Character Pack: Skeletons 1.0** | https://github.com/KayKit-Game-Assets/KayKit-Character-Pack-Skeletons-1.0 | **CC0-1.0** | 4 stylized low-poly rigged skeleton characters (minion, rogue, warrior, mage) with modular weapons/props — drop straight into dungeon/RPG/horror games as skinned `MeshPart` NPCs. |
+| **KayKit — Character Animations** | https://kaylousberg.itch.io/kaykit-character-animations | **CC0-1.0** | Clean, snappy stylized character animation set designed to pair with all KayKit character rigs (Adventurers, Skeletons, Knights). |
+| **Mixamo -> Blender -> Roblox R15 Pipeline** | https://www.mixamo.com + https://create.roblox.com/docs/art/characters/project-files | Royalty-free (Adobe Mixamo ToS) | Upload any humanoid `.fbx` to Mixamo for free auto-rigging + motion-capture animations, download FBX, clean/retarget bone hierarchy in Blender if needed, and import via Roblox Studio **3D Importer** -> **Animation Editor** (`Publish to Roblox` to get an `rbxassetid://`). *Community caveat*: Avoid raw unedited Mixamo emotes in polished games (players recognize them instantly, per `@NPCAcid` Dec 2026); blend, trim, or layer with IK. |
+
+### 3.3 Open-Source Roblox IK, Procedural Animation, NPC Pathfinding & Behavior Trees
+| System | URL | License | What It Does |
+|---|---|---|---|
+| **roblox-movement-system** (`luaupawed`) | https://github.com/luaupawed/roblox-movement-system | **MIT** | Viral Dec 2026 open-source Luau movement & procedural IK system (2,641 likes on X): sprint, stamina, crouch, slide, dynamic foot IK on uneven terrain, edge balance, vaulting, and fall rolls with ID-based animation slots. |
+| **Roblox Native `IKControl`** | https://create.roblox.com/docs/animation/inverse-kinematics | Built-in Engine API | Roblox's native real-time Inverse Kinematics instance (`LookAt`, `Transform`, `Position`, `Rotation` modes) for foot planting, head tracking, and object-carry rigs (demonstrated by `@SyncdStudios` on X for adjustable R15 carry systems). |
+| **SimplePath** (`grayzcale`) | https://github.com/grayzcale/simplepath | **MIT** | Battle-tested open-source wrapper around Roblox `PathfindingService` with automatic recomputation, stuck detection, jump handling, and waypoint visualization for chasing/patrolling NPCs. |
+| **NoobPath** (DevForum Community Resource) | https://devforum.roblox.com/t/noobpath-easy-pathfinding/3254514 | Open-Source (DevForum) | Modern lightweight pathfinding module designed as a cleaner, easier-to-configure successor to SimplePath for NPCs and pets. |
+| **RbxBehaviorTree** (`Fangous`) | https://github.com/Fangous/RbxBehaviorTree | **MIT** | Clean Luau Behavior Tree implementation (`Sequence`, `Selector`, `Condition`, `Task` nodes) for modular enemy AI, boss phases, and horror stalkers without spaghetti `if/else` loops. |
+
+Every imported character mesh or animation still passes [Protocol 6 (Asset Upload-Status Check)](../../GAMING_BOT_OPERATING_MANUAL.md) before a build is called playable.
+
+---
+
+## 4. Drop-In Open-Source Gameplay Systems
+
+These modular libraries drop cleanly into Rojo (`src/ReplicatedStorage/Packages/` or `Modules/`) so beginners never have to reinvent finicky engine plumbing. Most are MIT / MPL-2.0; any library without a verified permissive license is flagged in the License column:
+
+| Category | Library / Module | URL | License | Why Use It |
+|---|---|---|---|---|
+| **Hotbar & Backpack UI** | **Satchel** (`RyanLua`) | https://github.com/RyanLua/Satchel | **MPL-2.0** | Modern, customizable, controller/mobile-friendly open-source replacement for Roblox's dated default CoreGui Backpack/Hotbar. |
+| **Dialogue System** | **SimpleDialogue** (`Crabzzai`) | https://github.com/Crabzzai/SimpleDialogue | **MIT** | Lightweight branching NPC dialogue system for RPGs, tycoon tutorials, and story games. |
+| **Quest System** | **Questline** (`FarFromLittle`) | https://github.com/FarFromLittle/Questline | Unspecified *(check repo)* | Modular Roblox quest creation and objective tracking module; pair with Roblox's official [Quest Design Guide](https://create.roblox.com/docs/production/game-design/introduction-to-quest-design). |
+| **Projectiles & Ballistics** | **FastCast2** (`weenachuangkud`) / **FastCast: Redux** | https://github.com/weenachuangkud/FastCast2 · https://create.roblox.com/store/asset/4453855787/FastCast-Redux | Open-Source (GitHub / Creator Store) | Modernized, statically-typed, Parallel-Luau-capable projectile simulation (gravity, piercing, ricochet, visual cosmetic bullets) without laggy physics parts. |
+| **Melee Hitboxes (Shapecast)** | **ShapecastHitbox** (`x-up`) | https://github.com/x-up/ShapecastHitbox | Unspecified *(check repo)* | Modern hitbox module built on Roblox's native `Workspace:Shapecast()` API — avoids thin-ray tunneling on fast sword swings. |
+| **Melee Hitboxes (Client-Lag-Comp)** | **ClientCast** (`Pyseph`) | https://github.com/Pyseph/ClientCast | **MIT** | Client-sided attachment raycast hitboxes with server validation so melee swings feel responsive even at 150ms+ ping. |
+| **Melee Hitboxes (Classic)** | **RaycastHitbox** (`Swordphin`) | https://github.com/Swordphin/raycastHitboxRbxl | **MIT** | Classic attachment-point raycast hitbox library with clear Studio examples and debug rays. |
+| **Camera Feel & Juice** | **RbxCameraShaker** (`Sleitnick`) | https://github.com/Sleitnick/RbxCameraShaker | **MIT** | Drop-in procedural camera shake presets (explosions, footsteps, earthquakes, hits) for instant game feel. |
+| **General Luau Utilities** | **RbxUtil** (`Sleitnick`) | https://github.com/Sleitnick/RbxUtil | **MIT** | Essential modular utilities (`Shake`, `Trove` cleanup, `Signal`, `Comm`, `Timer`, `Input`, `Component`) used across top Roblox games. |
+| **Vehicle Chassis** | **OpenChassis** (`OpenChassis`) & **A-Chassis** (`lisphm`) | https://github.com/OpenChassis/OpenChassis · https://github.com/lisphm/A-Chassis | **MIT** / **MPL-2.0** | Drop-in drivable car physics without writing wheel suspension constraints from scratch. |
+
+Libraries marked *Unspecified*, or listed only as "Open-Source" without a stated permissive license, must pass the §5 license check before any code is copied into a commercial game.
+
+---
+
+## 5. Safe-Forking & Anti-Clone Adoption Protocol (5 Steps)
+
+When a creator with **only an idea and zero dev experience** asks their Game-Building Grok Bot to build a Roblox game, starting from a verified kit cuts time-to-first-playable from weeks to hours—**if** the bot enforces strict safety and originality gates:
+
+1. **Match Genre -> Permissive Kit (Never Copyleft for Closed Commercial Games)**:
+   - Pick **one** primary foundation: e.g., Roblox **Platformer** (`18636963376`) for obby/platformer, **`gue-hub/roblox-tycoon-kit`** (MIT) for tycoon, **`TemujinCalidius/SurvivorCore`** (MIT) for survival, **`ReRand/RENTED_old_rbx`** (Apache-2.0) for horror, Roblox **Laser Tag** (`17823019220`) for FPS, or **`OpenChassis`** (MIT) for racing.
+   - Run a **License & Attribution Check**: confirm MIT / Apache-2.0 / MPL-2.0 / CC0-1.0 / Roblox Template. Reject AGPL/GPL kits for direct code embedding (study-only) and preserve required copyright/MIT notices in `THIRD_PARTY_LICENSES.md`.
+2. **Audit & Strip Bloat Before Importing into Rojo (Backdoor Scan)**:
+   - Scan every script in the kit for `require(numericAssetId)` (potential backdoor/virus in community `.rbxm`/`.rbxl` files), `getfenv`/`setfenv`, obfuscated strings, or hardcoded remote endpoints. **Never** run an uninspected Toolbox model.
+   - Delete placeholder branding, unused maps, and demo ads. Keep only the core state machine, data schema, and verified modules.
+3. **Wire into Versioned Rojo Structure**:
+   - Map kit scripts cleanly into `src/ServerScriptService/`, `src/ReplicatedStorage/Modules/`, and `src/StarterPlayerScripts/` with `default.project.json` and `rokit.toml`.
+   - Snapshot the untouched base build (`v0.1-kit-baseline.rbxl`) before making gameplay edits (Never-Overwrite rule).
+4. **Harden Server Authority & Persistence**:
+   - Verify all currency grants, purchases, and hit validation run server-side (never trust client damage/price arguments).
+   - Wire player progression to `ProfileStore` (or `Accord`) and `ProcessReceipt` double-entry ledger rules if monetizing.
+5. **Transform the Game So It Is Genuinely Original (Anti-Clone Gate)**:
+   - Replace **all** default template art/props with a cohesive palette (e.g., CC0 KayKit/Quaternius/Kenney packs + Poly Haven PBR materials + custom skybox + lighting atmosphere).
+   - Modify **at least 2 core mechanics** (e.g., add `luaupawed/roblox-movement-system` vaulting/slide + custom power-up loop + original UI theme via `Satchel` or `Fusion`) so the experience plays and feels unmistakably like the creator's own idea.
+   - Run the **Playtest & Legibility Gate** (spawn check, 0 console errors, mobile/controller HUD check, 60-second fun-loop test) before publishing.
+
+In Drop-In mode ([Protocol 12](../../GAMING_BOT_OPERATING_MANUAL.md)), never replace the user's existing game with a kit; adopt kit pieces only into real gaps, after the backup and SHA-256 hash. Map adopted scripts using the Rojo layout in [templates/rokit.toml](templates/rokit.toml) and [LUAU_ARCHITECTURE_AND_PATTERNS.md](LUAU_ARCHITECTURE_AND_PATTERNS.md), and restyle with the CC0 libraries in [ASSETS_3D_VFX_AUDIO_UI.md](ASSETS_3D_VFX_AUDIO_UI.md).
+
+**Plain-English version for the creator:** *"We'll start from a free, safe starter game that matches your idea, check it for hidden junk, make it save progress safely, and then change the look and at least two ways it plays so it becomes truly yours."*

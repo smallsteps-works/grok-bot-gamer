@@ -37,6 +37,7 @@ Every Grok Bot Gaming 3D prompt or Blender export script **must** enforce these 
   - **Custom Rigs / Skinned Meshes**: Rig in Blender with an Armature using standard bone deformation weights, export as `.fbx` or `.glb`, and import via Studio's **3D Importer** (maps to `Bone` instances inside `MeshPart` for smooth mesh deformation).
 - **Open-Source Procedural IK Movement**:
   - `@luaupawed` released a fully open-source **Procedural IK Movement System** for Roblox where character legs react dynamically to terrain without hand-keyed walk cycles (2,643 likes on X: https://x.com/luaupawed/status/2130161331781423120).
+- **Rigged Character & Animation Packs, Official R15 Reference Rigs & Genre Kits**: Official Roblox R15 reference rigs, CC0 Quaternius Universal Animation Library and KayKit character packs, the Mixamo -> Blender -> R15 pipeline, and NPC pathfinding/behavior-tree modules are cataloged in [GENRE_KITS_AND_CHARACTERS.md](GENRE_KITS_AND_CHARACTERS.md).
 
 ### 1.4 Procedural Worldgen & Open-Source Studio Building Tools
 | Tool / Repository | URL | License | What It Does |
