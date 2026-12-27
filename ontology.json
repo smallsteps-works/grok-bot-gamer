@@ -89,13 +89,13 @@
     }
   ],
   "counts": {
-    "nodes": 71,
-    "edges": 97,
+    "nodes": 72,
+    "edges": 103,
     "by_relation": {
       "hands_off_to": 27,
-      "constrains": 23,
+      "constrains": 27,
       "verifies": 13,
-      "requires": 30,
+      "requires": 32,
       "trades_off_against": 1,
       "fails_via": 3
     },
@@ -106,7 +106,7 @@
       "3": 4,
       "4": 4,
       "5": 6,
-      "6": 2,
+      "6": 3,
       "7": 3,
       "8": 3,
       "9": 3,
@@ -696,7 +696,8 @@
         "engines/roblox/TOOLCHAIN_AND_MCP.md",
         "engines/roblox/ASSETS_3D_VFX_AUDIO_UI.md",
         "engines/roblox/DESIGN_NETCODE_MONETIZATION_LIVEOPS.md",
-        "engines/roblox/AI_SKILLS_AND_KNOWLEDGE.md"
+        "engines/roblox/AI_SKILLS_AND_KNOWLEDGE.md",
+        "engines/roblox/GENRE_UX_CONVENTIONS.md"
       ]
     },
     {
@@ -766,6 +767,17 @@
       "chapters": [
         "engines/roblox/GENRE_KITS_AND_CHARACTERS.md",
         "engines/roblox/X_COMMUNITY_INDEX.md"
+      ]
+    },
+    {
+      "id": "guide_roblox_genre_ux_conventions",
+      "label": "Roblox Genre UX Conventions (Smart-Defaults Doctrine)",
+      "kind": "reference",
+      "stage": 6,
+      "engine": "roblox",
+      "summary": "Smart-Defaults Doctrine: low-bandwidth creators contribute only 1-2 unique creative ideas while the bot silently applies cross-genre mobile/tablet/PC/console ergonomics (thumb zones, 44-52px tap targets, ZIndex/DisplayOrder tap-swallowing guard, safe-area insets, PreferredInput adaptation, visual first-30-seconds onboarding) and player-expected lobby, camera, core-loop, HUD, and anti-pattern conventions for round-based party games, lane runners, obbies, tycoons, simulators, tower defense, and social/RP, deviating only on an explicit creator request, then runs an 8-point pre-ship checklist.",
+      "chapters": [
+        "engines/roblox/GENRE_UX_CONVENTIONS.md"
       ]
     },
     {
@@ -1526,6 +1538,42 @@
       "to": "catalog_roblox_ai_skills_knowledge",
       "rel": "verifies",
       "note": "Luau-LSP with Roblox global type definitions plus the official API dump and deprecated inventory confirm agent-written Luau uses real, current APIs"
+    },
+    {
+      "from": "guide_roblox_genre_ux_conventions",
+      "to": "engine_roblox_pack",
+      "rel": "requires",
+      "note": "Genre UX smart defaults are part of the Phase 1 Roblox engine pack"
+    },
+    {
+      "from": "guide_roblox_genre_ux_conventions",
+      "to": "stage_01_gdd",
+      "rel": "constrains",
+      "note": "Spec phase records the genre smart defaults applied and any explicit creator deviations"
+    },
+    {
+      "from": "stage_06_ui_ux",
+      "to": "guide_roblox_genre_ux_conventions",
+      "rel": "requires",
+      "note": "Mobile-first HUD, thumb zones, tap targets, layer separation, and genre HUD layouts come from the genre UX conventions"
+    },
+    {
+      "from": "guide_roblox_genre_ux_conventions",
+      "to": "catalog_genre_kits_characters",
+      "rel": "constrains",
+      "note": "After a genre kit is chosen, its player-expected UX conventions are applied by default"
+    },
+    {
+      "from": "design_ftue_60s",
+      "to": "guide_roblox_genre_ux_conventions",
+      "rel": "constrains",
+      "note": "First-30-seconds onboarding uses visual world-space cues instead of text walls"
+    },
+    {
+      "from": "zero_overwhelm_card_ux",
+      "to": "guide_roblox_genre_ux_conventions",
+      "rel": "constrains",
+      "note": "Conventions are applied silently and never turned into decision cards for the creator"
     }
   ]
 }

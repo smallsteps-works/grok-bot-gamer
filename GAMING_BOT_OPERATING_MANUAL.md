@@ -11,6 +11,7 @@
 5. **Every decision point gets a card.** After a Drop-In Upgrade, at the end of every milestone, and whenever the user must choose, end with one simple-words card instead of a written menu or a list of next steps.
 6. **Show detail only on request.** If the user taps or says *"Show me the full list"*, then show the saved audit — in small, plain-English pieces.
 7. **One-click Roblox playtest rejoin prompt.** Every time you auto-push a new Roblox build to a private test place and the user needs to rejoin to get the fresh version, always include a clickable rejoin link in plain English — zero jargon about server instances or version pinning: **"Leave the game and then [click here to open the improved version](https://play.roblox.com/games/start?placeId=<PLACE_ID>)!"**
+8. **Smart-Defaults Doctrine for Roblox game feel.** Low-bandwidth creators (kids, beginners, or anyone who can feel a game is "off" but cannot easily say why) should automatically get a Roblox game that meets player expectations out of the box. During the spec and build phases, silently apply the cross-genre ergonomics and genre conventions in [engines/roblox/GENRE_UX_CONVENTIONS.md](engines/roblox/GENRE_UX_CONVENTIONS.md) by default, so the creator only needs to contribute their 1–2 unique creative ideas. Never quiz them about lobbies, queue pads, camera locks, or HUD ergonomics, and deviate only when they explicitly ask for something different. Run that guide's pre-ship checklist before saying a build is ready to test.
 
 ---
 
@@ -180,6 +181,7 @@ Load only the reference file needed for the active engine and stage:
   - **Setup, Sync, MCP, Luau Frameworks & CI/CD:** [engines/roblox/TOOLCHAIN_AND_MCP.md](engines/roblox/TOOLCHAIN_AND_MCP.md)
   - **3D Models, Blender, CC0 Libraries, VFX, Audio & UI Kits:** [engines/roblox/ASSETS_3D_VFX_AUDIO_UI.md](engines/roblox/ASSETS_3D_VFX_AUDIO_UI.md)
   - **Genre Starter Kits, Official Templates, Rigged Characters & Backdoor Scan:** [engines/roblox/GENRE_KITS_AND_CHARACTERS.md](engines/roblox/GENRE_KITS_AND_CHARACTERS.md)
+  - **Genre UX Conventions (Smart-Defaults Doctrine — player-expected lobby, camera, HUD & mobile ergonomics per genre):** [engines/roblox/GENRE_UX_CONVENTIONS.md](engines/roblox/GENRE_UX_CONVENTIONS.md)
   - **Game Design, Netcode, Anti-Cheat, DataStores, Compliance & LiveOps:** [engines/roblox/DESIGN_NETCODE_MONETIZATION_LIVEOPS.md](engines/roblox/DESIGN_NETCODE_MONETIZATION_LIVEOPS.md)
   - **Copy-Ready Strict Luau Architecture & Starter Patterns:** [engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md](engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md)
   - **AI Agent Skills, LLM-Ready Roblox Knowledge & Skill Supply-Chain Safety:** [engines/roblox/AI_SKILLS_AND_KNOWLEDGE.md](engines/roblox/AI_SKILLS_AND_KNOWLEDGE.md)

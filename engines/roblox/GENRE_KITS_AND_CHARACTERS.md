@@ -12,6 +12,7 @@ Related chapters:
 - [LUAU_ARCHITECTURE_AND_PATTERNS.md](LUAU_ARCHITECTURE_AND_PATTERNS.md) — copy-ready strict Luau patterns for hardening any adopted kit
 - [DESIGN_NETCODE_MONETIZATION_LIVEOPS.md](DESIGN_NETCODE_MONETIZATION_LIVEOPS.md) — genre blueprints, Server Authority, ProfileStore, and Paid Random Items compliance
 - [X_COMMUNITY_INDEX.md](X_COMMUNITY_INDEX.md) — Part 4 lists the verified X threads behind this catalog
+- [GENRE_UX_CONVENTIONS.md](GENRE_UX_CONVENTIONS.md) — Smart-Defaults Doctrine: after picking a genre kit, apply the player-expected lobby, camera, HUD, and mobile ergonomics conventions for that genre automatically
 
 ---
 

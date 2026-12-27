@@ -50,6 +50,8 @@ Official Roblox Onboarding docs and X creator audits converge on the same rule: 
 
 **Beginner Audit Habit (`@TrevorJoey`, `@smartyrbx`):** Record a fresh alt account playing your game blind. Watch the exact second they hesitate, spin the camera, or stop moving—and fix that single friction point before adding new features.
 
+**Genre UX smart defaults:** For the player-expected lobby flow, camera and movement rules, HUD layout, mobile touch ergonomics, and anti-patterns of each genre, apply [GENRE_UX_CONVENTIONS.md](GENRE_UX_CONVENTIONS.md) by default during spec and build.
+
 ### 1.3 Retention Drivers (D1 / D7 / D30, Session Length & Social Hooks)
 
 - **D1 Retention:** Driven almost entirely by FTUE completion, core-loop clarity, and game feel (impact, smooth UI, responsive camera/controls — `@official21202`).
