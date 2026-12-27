@@ -57,6 +57,11 @@ if command -v lune >/dev/null 2>&1; then
   if [[ -f tests/run_tests.luau ]]; then
     lune run tests/run_tests.luau
   fi
+  if [[ -f tests/run.luau ]]; then
+    lune run tests/run.luau
+  elif [[ -f tests/test_boot_integrity.luau ]]; then
+    lune run tests/test_boot_integrity.luau
+  fi
   if [[ -f tools/geometry_and_perf_gate.luau ]]; then
     lune run tools/geometry_and_perf_gate.luau
   fi
@@ -70,6 +75,13 @@ if command -v rojo >/dev/null 2>&1 && [[ -f default.project.json ]]; then
 else
   echo "ERROR: rojo or default.project.json missing; cannot build $OUT_FILE" >&2
   exit 1
+fi
+
+# Tier 0 Boot-Integrity Gate on the built place: (c) SpawnLocations only in the Lobby,
+# (d) Main Script / LocalScript enabled. See tests/test_boot_integrity.luau.
+if command -v lune >/dev/null 2>&1 && [[ -f tests/test_boot_integrity.luau ]]; then
+  echo "=== [6b/7] Boot-Integrity Gate on $OUT_FILE ==="
+  lune run tests/test_boot_integrity.luau -- . "$OUT_FILE"
 fi
 
 echo "=== [7/7] SHA-256 Tamper-Evident Release Log (Protocol 8) ==="

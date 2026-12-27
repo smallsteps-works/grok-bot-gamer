@@ -35,6 +35,8 @@ my-roblox-game/
 │       └── HudController.luau  # Mobile-first UI (>= 48 px touch targets, safe insets)
 └── tests/
     ├── run_tests.luau          # Headless Lune unit tests
+    ├── run.luau                # Tier 0 runner: boot-integrity + economy gates
+    ├── test_boot_integrity.luau# Tier 0 Boot-Integrity Gate (5 boot invariants)
     └── economy_sim.luau        # 1,000-seed deterministic Monte Carlo balance gate
 ```
 
@@ -557,3 +559,49 @@ Before handing any `.rbxl` build to a human playtester, verify every item in cod
 | 4 | **NPC Walk Animation vs. Sliding** | Every moving NPC has an `Animator` under `Humanoid`, an uploaded walk `AnimationId` (not `rbxassetid://0`), and `walkTrack.IsPlaying == true` whenever `hrp.AssemblyLinearVelocity.Magnitude > 1.0`. |
 | 5 | **Asset Upload-Status Check** | Zero occurrences of `rbxassetid://0` or local unuploaded `.glb`/`.fbx`/`.wav` paths anywhere in `src/` or the built `.rbxl`. |
 | 6 | **First-60-Second Reward** | Timed walkthrough confirms a brand-new player reaches their first concrete reward (coins, unlock, or chime + VFX) in `<= 30` seconds. |
+
+---
+
+## 7. Mandatory Tier 0 Boot-Integrity Gate
+
+> **Verified live in Roblox playtesting, December 27, 2026.** Template: [templates/tests/test_boot_integrity.luau](templates/tests/test_boot_integrity.luau), wired into [templates/tests/run.luau](templates/tests/run.luau) and [templates/scripts/build.sh](templates/scripts/build.sh).
+
+### Why it is mandatory
+A live bug showed how one boot failure hides everything else: a **circular `require`** between two services (`RoundService` <-> `VictoryFinaleService`) killed the server `Main` script **before** the `Remotes` were created. Every client HUD script then waited forever on a remote that never appeared, and track start-pad `SpawnLocation`s stranded players out on the track. Lint and type checks do not catch this, so the Boot-Integrity Gate runs first, as **Tier 0**.
+
+### The 5 Tier 0 boot invariants
+| # | Invariant | How the template checks it |
+|---|---|---|
+| (a) | **Zero circular `require` loops** across Luau modules. | Builds the `require` graph from `src/` (Rojo `script.Parent` paths and relative string paths) and fails on any cycle, printing the loop. |
+| (b) | **100% of waited-on remote names exist in `Remotes.luau`.** | Finds `Remotes:WaitForChild("Name")` (and `WaitForChild("Remotes"):WaitForChild("Name")`) and fails if `Name` is not declared in `Remotes.luau`. |
+| (c) | **`SpawnLocation`s exist only in the Lobby** (never stranded on active tracks/arenas). | Opens the built `.rbxl` with Lune and fails on any `SpawnLocation` without a `Lobby` ancestor (rename with `--lobby=Name`). |
+| (d) | **`Main` Script / LocalScript are enabled** in the built `.rbxl`. | Fails if the server or client entry script (named `Main`, or `Server` / `Client` in the Rojo template) is missing or `Disabled`. |
+| (e) | **Isolated `pcall` startup with the HUD initialized first.** | Fails if a `*.server.luau` / `*.client.luau` entry has no `pcall`/`xpcall`, or if the client entry starts another controller before the HUD. |
+
+### Run it
+```bash
+rojo build default.project.json -o build.rbxl
+lune run tests/test_boot_integrity.luau -- . build.rbxl
+```
+With no arguments, the script runs its own self-test: a healthy sample project must pass, and one broken sample per invariant must fail. Without a `.rbxl`, checks (c) and (d) are skipped, so always pass the built place.
+
+### Recommended startup shape
+```luau
+--!strict
+-- src/client/init.client.luau
+local HudController = require(script.Parent.HudController)
+
+local hudOk, hudErr = pcall(HudController.Init) -- HUD first, so players always see status
+if not hudOk then
+	warn("[Boot] HUD failed:", hudErr)
+end
+
+local ok, err = pcall(function()
+	-- start the other controllers here
+end)
+if not ok then
+	warn("[Boot] Client startup failed:", err)
+end
+```
+
+Break require cycles by moving the shared piece into a third module (for example `RoundState.luau`) that both services require.

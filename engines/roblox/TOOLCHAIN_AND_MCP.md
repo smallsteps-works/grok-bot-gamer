@@ -3,7 +3,7 @@
 > **Engine Pack:** `engines/roblox/` (Phase 1)  
 > **Applies to:** [Stages 2, 3, 4, 8, 9, 11, 13](../../lifecycle/ROBLOX_LIFECYCLE_OUTLINE.md)  
 > **Core Protocols Enforced:** [Protocol 2 (Zero-Fabrication API Rule), Protocol 4 (Immutable Builds), Protocol 7 (Tier 0–2 Maker/Checker), Protocol 13 (Supply-Chain & Approval Gates)](../../GAMING_BOT_OPERATING_MANUAL.md)  
-> **Starter Templates:** [rokit.toml](templates/rokit.toml) | [default.project.json](templates/default.project.json) | [selene.toml](templates/selene.toml) | [stylua.toml](templates/stylua.toml) | [scripts/build.sh](templates/scripts/build.sh)
+> **Starter Templates:** [rokit.toml](templates/rokit.toml) | [default.project.json](templates/default.project.json) | [selene.toml](templates/selene.toml) | [stylua.toml](templates/stylua.toml) | [scripts/build.sh](templates/scripts/build.sh) | [tests/test_boot_integrity.luau](templates/tests/test_boot_integrity.luau) | [tests/run.luau](templates/tests/run.luau)
 
 ---
 
@@ -115,6 +115,10 @@ Because a Grok Bot typically runs on a **Linux container/box** (where Roblox Stu
    - Uses **Open Cloud Luau Execution API** (`create.roblox.com/docs/cloud/reference/features/luau-execution`) to run integration tests and procedural generation scripts inside a real Roblox server with full DataModel & engine APIs (up to 5 min/task, 10 concurrent tasks/place, binary payload support, `SerializationService`, and `SavePlaceAsync`).
    - **Set `Lighting.Technology` explicitly in every generated `.rbxl`** (see [Section 5.5](#55-compatibility-lighting-is-sunset--set-lightingtechnology-in-rojolune-builds-verified-dec-2026)): a Rojo/Lune build that leaves `Lighting` untouched can open in Studio with the *"Migration from Compatibility to Voxel Lighting"* dialog.
 
+> **Plain-English testing split (share this with beginners):**
+> - **Open Cloud Luau Execution** runs real headless Roblox server tests straight from the Linux bot (zero Mac/PC setup).
+> - **Roblox Studio's built-in MCP** runs locally on the user's Mac/PC when they want live visual playtest screenshots.
+
 3. **Owner's Desktop (Visual Polish & Playtesting)**:
    - Owner opens Roblox Studio on macOS/Windows, syncs via **Rojo** (`rojo serve`) or **Argon**, and optionally connects **Built-in Roblox Studio MCP** (or **Headless Studio MCP** once out of Early Access) so the agent can inspect visuals via `screen_capture`, simulate player input, and debug live console output.
 
@@ -136,6 +140,18 @@ AI coding agents dramatically increase Luau output speed, which makes automated 
 Because **Lune** runs Luau outside Roblox Studio in milliseconds, pure game logic (economy math, inventory validation, combat damage formulas, loot tables, state machines) should be decoupled from `Workspace`/`Players` and tested directly on Linux via `lune run tests/run.luau`. Engine-dependent integration tests (physics, DataStores, RemoteEvents) then run via **Jest-Lua** inside Studio MCP playtest or **Open Cloud Luau Execution API**.
 
 ---
+
+### Tier 0 Boot-Integrity Gate (Mandatory, Verified live Dec 27, 2026)
+Run [templates/tests/test_boot_integrity.luau](templates/tests/test_boot_integrity.luau) before any build is handed to testers or pushed to staging:
+
+```bash
+rojo build default.project.json -o build.rbxl
+lune run tests/test_boot_integrity.luau -- . build.rbxl
+# or run every Tier 0 Lune gate:
+lune run tests/run.luau build.rbxl
+```
+
+It checks five boot invariants: (a) zero circular `require` loops, (b) every waited-on remote name exists in `Remotes.luau`, (c) `SpawnLocation`s exist only in the Lobby, (d) the `Main` Script / LocalScript are enabled in the built `.rbxl`, and (e) startup is isolated in `pcall` with the HUD initialized first. [templates/scripts/build.sh](templates/scripts/build.sh) runs it automatically before and after the Rojo build. Why it is mandatory and how each invariant works: [LUAU_ARCHITECTURE_AND_PATTERNS.md, Section 7](LUAU_ARCHITECTURE_AND_PATTERNS.md#7-mandatory-tier-0-boot-integrity-gate).
 
 ## 4. Open-Source Luau Frameworks & Core Libraries
 
@@ -282,6 +298,19 @@ jobs:
 
 Use this key when a tool such as **Asphalt**, **rbxcloud**, or the **Roblox Official Blender Plugin** needs to upload audio, models, or meshes through the Open Cloud Assets API, or publish places from CI. The owner (or a parent/guardian) signs in and creates or edits the key; the bot guides them one step at a time.
 
+#### One-Pass 3-Scope Setup (Zero Repeat Visits) — Recommended
+When guiding a user to create the key, have them add **all 3 API systems in one shot** so they never have to come back and edit it later:
+
+1. Open [create.roblox.com/dashboard/credentials](https://create.roblox.com/dashboard/credentials) (**API Extensions** -> **API Keys**) and click **Create**.
+2. **`assets`** -> **Select Operations to Add** -> **`read`** and **`write`** under **`asset`** (shown as `asset:read`, `asset:write` chips). *Lets the bot upload CC0 audio/3D assets.*
+3. **`universe-places`** -> **Select Operations to Add** -> **`write`** (shown as the `universe-places:write` chip). *Lets the bot auto-push builds to the private test place.*
+   - The right-hand toggle on `universe-places` is **OFF by default**, which means **all experiences**; saving then shows the **Important Security Warning — Unrestricted Experience Access** modal (see the Edit steps below).
+   - Toggle it **ON** to lock the key to one specific experience.
+4. **`luau-execution-session`** -> **`read`** and **`write`**. *Lets the bot run real headless Roblox server verification tests straight from the Linux bot.*
+5. Click **Create**, then copy the key straight into the user's secure vault / environment secret. Never paste it into chat, files, or Git.
+
+> **Hands-Free Creator Hub Option (Bot Browser Sign-In):** If the user is comfortable signing into `create.roblox.com` once on the bot's browser, the bot can click through Creator Hub itself — adding the 3 API key scopes, creating GamePasses and copying their IDs, and grabbing Place/Universe IDs — so the user never has to hunt through Creator Hub menus at all. The guardrails stay the same: the **user does the sign-in** (and any 2FA), the key goes **only** into the secure vault (Zero-Secrets, Protocol 13), and uploads, publishing, and anything public still wait for explicit owner approval.
+
 #### Creating a new API key
 1. **Open the page.** Go to [create.roblox.com/dashboard/credentials](https://create.roblox.com/dashboard/credentials) (**API Extensions** -> **API Keys**) and click **Create**.
 2. **Section 1 — General Information.**
@@ -347,6 +376,19 @@ A brand-new Roblox account shows an **empty `My Experiences` list** with a **"Cr
 - **Bootstrap step:** the owner (or a parent/guardian) opens **Roblox Studio**, creates a new place (e.g. the Baseplate template), and publishes once from Studio to create the first **Private** experience. **macOS File menu (verified Dec 27, 2026):** the labels are now **`Publish`** (`⌥P`), **`Publish As`**, and **`Manage Audience`** (greyed out until the first publish), rather than *"Publish to Roblox..."*. Use **`Publish`** for that first bootstrap publish. This produces the **Universe ID** and **Place ID** that automation needs.
 - **Only after that** can Open Cloud automated publishing (Section 5.7) target the place. Store the IDs as CI variables (e.g. `STAGING_PLACE_ID`), never the API key in files.
 - Keep the bootstrap experience **Private** until the owner explicitly approves a public release (Protocol 13).
+
+#### Simple Private Staging vs. Public Live Workflow (Verified live Dec 27, 2026)
+Keep **two** experiences:
+
+1. **Private Test/Staging** — keep it **permanently private**. The bot auto-pushes every passing `.rbxl` straight to this same link. No Studio download or overwrite, and family/friends keep using the same link.
+2. **Public Live** — update it **only on explicit owner approval**. Updating pushes a new version to the **same Place ID**, so links, likes, DataStores, and GamePasses are not broken.
+
+**Private Experience Lookup Tip:** private games do **not** appear in `games.roblox.com/v2/users/{id}/games`. Just ask the user for their experience link (it contains `placeId=...`), then resolve the Universe ID automatically:
+
+```bash
+curl --silent "https://apis.roblox.com/universes/v1/places/{placeId}/universe"
+# -> {"universeId": ...}
+```
 
 ### 5.7 Publishing an Existing Place via Open Cloud (Updated Dec 2026 Endpoint)
 

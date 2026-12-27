@@ -46,6 +46,8 @@ REQUIRED_FILES = [
     'engines/roblox/templates/stylua.toml',
     'engines/roblox/templates/scripts/build.sh',
     'engines/roblox/templates/tests/economy_sim.luau',
+    'engines/roblox/templates/tests/test_boot_integrity.luau',
+    'engines/roblox/templates/tests/run.luau',
     'engines/godot/PLAYBOOK.md',
     'engines/godot/templates/project.godot',
     'engines/godot/templates/export_itch.yml',
@@ -193,6 +195,25 @@ def check_templates() -> list[str]:
     eco_text = eco_sim.read_text(encoding='utf-8')
     if not eco_text.startswith('--!strict'):
         errors.append('economy_sim.luau must start with --!strict')
+
+    # Every Luau template must be --!strict
+    luau_dir = REPO_ROOT / 'engines/roblox/templates/tests'
+    for luau_path in sorted(luau_dir.glob('*.luau')):
+        if not luau_path.read_text(encoding='utf-8').startswith('--!strict'):
+            errors.append(f'{luau_path.name} must start with --!strict')
+
+    # Run the Lune Tier 0 gates when a lune binary is available (PATH or local tools dir)
+    import shutil, os
+    lune_bin = shutil.which('lune')
+    if not lune_bin:
+        candidate = REPO_ROOT.parent / 'tools' / 'roblox' / 'lune'
+        if candidate.is_file() and os.access(candidate, os.X_OK):
+            lune_bin = str(candidate)
+    if lune_bin:
+        for rel in ('engines/roblox/templates/tests/test_boot_integrity.luau', 'engines/roblox/templates/tests/economy_sim.luau'):
+            proc = subprocess.run([lune_bin, 'run', rel], cwd=REPO_ROOT, capture_output=True, text=True)
+            if proc.returncode != 0:
+                errors.append(f'{rel} failed under lune: {(proc.stdout + proc.stderr).strip()[-600:]}')
 
     # Python template syntax check
     for py_path in sorted(REPO_ROOT.rglob('*.py')):
