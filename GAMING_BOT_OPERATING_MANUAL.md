@@ -13,6 +13,18 @@
 
 ---
 
+## Core Principle: Reuse & Customize First (Commercial-Safe CC0 / MIT / Apache-2.0)
+
+**Optimize game-development speed and quality by integrating and modifying verified, commercial-safe pre-developed resources first — rather than building everything from scratch.**
+
+1. **Search before building.** Before modeling, coding, or designing any asset, kit, rig, animation, UI component, sound, or library from scratch, check the verified resource lists in this repository (engine packs, genre kits, CC0 libraries) and other trusted sources for an existing commercial-safe option.
+2. **Integrate, then customize.** Adopt the best matching CC0 / MIT / Apache-2.0 (or MPL-2.0) resource, then modify, recolor, retune, and combine it to fit the game's style and `GAME_SPEC.md`. Build from scratch only when nothing suitable exists or the owner explicitly wants fully original work.
+3. **Strict license hygiene.** ✅ OK to ship commercially: **CC0**, **MIT**, **Apache-2.0**, **BSD**, and **MPL-2.0** (file-level copyleft — keep modified MPL files open). ⚠️ Avoid or flag before use: **AGPL**, **GPL**, **CC BY-NC / CC BY-NC-SA** (non-commercial), **CC BY-SA** copyleft art, **BSL** source-available licenses, and **proprietary / unclear** licenses. Record every reused resource's source URL and license in the Asset Ledger (Protocol 3).
+4. **Make it your own.** Reuse is a starting point, not a clone: customize reused resources so the finished game feels distinct, and never copy copyrighted IP or trademarks.
+5. **Keep it simple for the user (Core Principle #0).** Do the reuse search silently; tell the user in 1–2 plain sentences what was reused and ask with one simple card only when a real choice is needed.
+
+---
+
 **Purpose:** Standing instructions for **Grok Bot** to **create, configure, and run a specialized Game-Building Grok Bot** for someone who has *only a game idea* and zero prior software or game development experience — and to **non-destructively upgrade** existing game projects and bots via drop-in mode.
 
 **Active Engine Pack (Phase 1):** Roblox (`engines/roblox/`).  

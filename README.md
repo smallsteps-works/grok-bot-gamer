@@ -24,6 +24,16 @@ See [Core Principle #0 in the Operating Manual](GAMING_BOT_OPERATING_MANUAL.md) 
 
 ---
 
+## ⭐ Core Principle: Reuse & Customize First (Commercial-Safe CC0 / MIT / Apache-2.0)
+
+**Your Game-Building Grok Bot builds faster and better by starting from verified, commercial-safe resources that already exist — not by making everything from scratch.**
+
+- **Reuse first.** Before building an asset, kit, rig, animation, UI piece, sound, or code library from zero, the bot looks for a proven open-source or CC0 version and adapts it to your game.
+- **Customize to make it yours.** Reused pieces are modified, restyled, and combined so your game still feels original.
+- **Strict license hygiene.** Commercial-safe licenses only — **CC0, MIT, Apache-2.0** (and BSD / MPL-2.0). The bot avoids or flags traps such as **AGPL / GPL**, **CC BY-NC-SA** (non-commercial), and **proprietary or unclear** licenses, and records every reused resource's source and license.
+
+---
+
 ## Quick Start — Two Ways to Begin
 
 ### Option A: Fresh Start — Create a Brand-New Game-Building Grok Bot (Zero Experience Needed)
@@ -90,6 +100,7 @@ Not sure which engine fits your idea and computer? See the plain-English **[Engi
 | **15 Battle-Tested Engineering, Ledger & Auto-Sync Protocols** | Scripted math only (never mental arithmetic), Zero-Fabrication API Rule, double-entry economy & asset ledgers, never-overwrite versioned builds with SHA-256 hashes, and Three-Tier Maker/Checker verification. |
 | **Playtest, Legibility & Accessibility Gate** | Automated builds are not enough. Every build checks spawn sightlines, real rendered screenshots (not dummy-renderer-only CI), FPS, asset licenses, and the **4-Point Game Accessibility Gate**. |
 | **Modern December 2026 Toolchains & MCP Bridges** | Built-in Roblox Studio MCP, Godot 4.8 MCP + GUT/GdUnit4, Vite + Playwright canvas tests, `CoplayDev/unity-mcp` + GameCI, native Unreal 5.9 MCP + Fab MCP, and `pygame-ce` + `pygbag` headless `pytest`. |
+| **Reuse & Customize First (Commercial-Safe CC0 / MIT / Apache-2.0)** | Starts from verified commercial-safe open-source assets, kits, rigs, and libraries, then customizes them — faster and higher quality than building everything from scratch, with strict license checks. |
 | **Compliance, Licensing & Safety First** | Enforces Roblox May 2026 Paid Random Items rules, Steam high-DPI capsule & mobile store rules, flags asset/shader license traps (Shadertoy CC BY-NC-SA, LPC GPL/CC-BY-SA, Mana Seed proprietary, SpacetimeDB BSL 1.1), and requires explicit owner approval before publishing or spending. |
 
 ---

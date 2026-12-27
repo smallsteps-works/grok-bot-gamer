@@ -267,6 +267,29 @@ jobs:
             --api-key "$ROBLOX_API_KEY"
 ```
 
+### 5.4 Creating a Roblox Open Cloud API Key (Verified Dec 2026 UI)
+
+> **Verified live on the Roblox Creator Dashboard, December 26, 2026.** Page: [https://create.roblox.com/dashboard/credentials](https://create.roblox.com/dashboard/credentials) — page title **API Extensions**.
+
+Use this key when a tool such as **Asphalt**, **rbxcloud**, or the **Roblox Official Blender Plugin** needs to upload audio, models, or meshes through the Open Cloud Assets API. The owner (or a parent/guardian) signs in and creates the key; the bot guides them one step at a time.
+
+1. **Open the page.** Go to [create.roblox.com/dashboard/credentials](https://create.roblox.com/dashboard/credentials) and start a new API key. The page is titled **API Extensions** and has three sections.
+2. **Section 1 — General Information.**
+   - Enter a unique **Name** (required), e.g. a short label describing the project and purpose.
+   - Optionally add a **Description**.
+3. **Section 2 — Access Permissions.**
+   - Open the **Select API System** dropdown. It contains **four** `asset*` entries: `asset-audio-and-content`, `asset-generation`, `asset-permissions`, and `assets`.
+   - For Open Cloud Assets API audio / model / mesh uploads, pick plain **`assets`**. **Do NOT** pick `asset-audio-and-content`, `asset-generation`, or `asset-permissions`.
+   - Under **Select Operations to Add**, the list splits into two categories: `asset.package` (`read`, `write`) and **`asset`** (`read`, `write`). Pick **`read`** and **`write`** under **`asset`** — skip `asset.package`.
+   - Leave **Restrict by Creator** toggled **OFF** unless you intentionally want to scope the key to one specific creator.
+   - For other jobs (e.g. publishing places from CI), add the matching API system the same way and grant only the operations that job needs.
+4. **Section 3 — Security.**
+   - **Restrict which IP addresses this API Key can be used from** now defaults **OFF** — **there is no need to type `0.0.0.0/0` anymore**. Leave it off for cloud/CI runners with changing IPs, or turn it on and list fixed IPs for tighter security.
+   - **Expiration** defaults to **No Expiration**. Note: Roblox still expires API keys after **60 days of inactivity**, so a key that stops working after a long break just needs to be regenerated.
+5. **Create & store.** Click the blue **Create** button at the bottom, then copy the key **immediately** into the user's secure vault / environment secret (e.g. a CI repository secret). Roblox shows the key only once.
+   - **Zero-Secrets Rule (Protocol 13):** never paste the key into chat, project files, logs, or Git commits.
+   - Uploading assets is permanent and subject to Roblox moderation — get the owner's approval before the first upload (Protocol 13).
+
 ---
 
 ## 6. Notable X Threads, Builders & Open-Source Releases Found

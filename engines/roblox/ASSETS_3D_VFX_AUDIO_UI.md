@@ -12,7 +12,7 @@
 | Tool / Repository | URL | License | Role in Roblox Pipeline |
 |---|---|---|---|
 | **Blender** (4.2+ / 5.x) | https://www.blender.org | GPL-2.0-or-later (output assets belong 100% to creator) | Primary free 3D modeling, UV unwrapping, PBR baking, rigging, and animation suite. |
-| **Roblox Official Blender Plugin** | https://github.com/Roblox/roblox-blender-plugin | MIT | Official reference Blender add-on that uploads selected meshes/rigs directly from Blender to Roblox via Roblox Open Cloud API (no manual file-picker round-trips). |
+| **Roblox Official Blender Plugin** | https://github.com/Roblox/roblox-blender-plugin | MIT | Official reference Blender add-on that uploads selected meshes/rigs directly from Blender to Roblox via Roblox Open Cloud API (no manual file-picker round-trips). Needs an Open Cloud API key — see [Creating a Roblox Open Cloud API Key (Verified Dec 2026 UI)](TOOLCHAIN_AND_MCP.md#54-creating-a-roblox-open-cloud-api-key-verified-dec-2026-ui). |
 | **Angelo 3.0 / 3.2.1** (by `@juminoz`) | Surfaced via https://x.com/juminoz/status/2133797118527918484 | Open-source Blender fork | Community Blender 5.x fork bundling Substance-style 3D layer painting, GPU cloth/fracture/fluids, and a headless 3D server for automated asset pipelines. |
 | **KINET Animator** (by `@Alosh3D`) | Surfaced via https://x.com/Alosh3D/status/2128490366840004829 | Free Roblox Studio plugin | Free animation plugin bringing live Blender EEVEE/Cycles rendering previews and 1-click `.blend` scene export directly inside Roblox Studio. |
 
@@ -135,6 +135,7 @@ ffmpeg -i raw_sfx.wav -af "silenceremove=start_periods=1:start_threshold=-50dB,l
 
 ### 4.2 Roblox Audio Upload Specs & Modern Audio API
 Verified from [Roblox Audio Assets](https://create.roblox.com/docs/audio/assets) and [Audio Objects](https://create.roblox.com/docs/audio/objects):
+- **Uploading via Open Cloud:** To upload audio through the Open Cloud Assets API (e.g. with Asphalt), create an API key with plain **`assets`** → **`asset`** `read` + `write`. Step-by-step: [Creating a Roblox Open Cloud API Key (Verified Dec 2026 UI)](TOOLCHAIN_AND_MCP.md#54-creating-a-roblox-open-cloud-api-key-verified-dec-2026-ui).
 - **Upload Requirements**:
   - Single track/stream in **`.mp3`, `.ogg`, `.wav`, or `.flac`** format.
   - File size **< 20 MB**.
