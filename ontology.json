@@ -89,18 +89,18 @@
     }
   ],
   "counts": {
-    "nodes": 69,
-    "edges": 92,
+    "nodes": 70,
+    "edges": 95,
     "by_relation": {
       "hands_off_to": 27,
-      "constrains": 20,
+      "constrains": 23,
       "verifies": 12,
       "requires": 29,
       "trades_off_against": 1,
       "fails_via": 3
     },
     "by_stage": {
-      "0": 4,
+      "0": 5,
       "1": 5,
       "2": 14,
       "3": 4,
@@ -453,6 +453,20 @@
       "summary": "Warm, jargon-free chat updates paired with full auditable markdown/JSON project records.",
       "chapters": [
         "GAMING_BOT_OPERATING_MANUAL.md"
+      ]
+    },
+    {
+      "id": "zero_overwhelm_card_ux",
+      "name": "Core Principle #0: Zero-Overwhelm, Simple-Words Card-First UX",
+      "stage": 0,
+      "kind": "protocol",
+      "engine": "core",
+      "summary": "Assumes limited user energy, motivation, and bandwidth. Never dumps progress inventories, audits, file lists, or roadmaps into chat unless asked; saves the full built / partly-built / broken audit silently to GAME_PROGRESS_AUDIT.md; replies in 1-2 short plain-English sentences; and immediately leads with one simple-words SendQuestion card with 2-4 easy tap-to-pick options, especially after Drop-In Upgrades and between milestones.",
+      "chapters": [
+        "GAMING_BOT_OPERATING_MANUAL.md",
+        "UPGRADE_PATCH_DROP_IN.md",
+        "skills/gamer-getting-started/SKILL.md",
+        "README.md"
       ]
     },
     {
@@ -1469,6 +1483,24 @@
       "rel": "verifies",
       "to": "engine_phase2_general",
       "note": "62 live-verified X posts ground Phase 2 toolchains, licenses, and Next Fest guidance."
+    },
+    {
+      "from": "zero_overwhelm_card_ux",
+      "rel": "constrains",
+      "to": "proto_12_dual_mode",
+      "note": "Drop-In Upgrades save the full audit silently to GAME_PROGRESS_AUDIT.md, reply in 1-2 plain sentences, and send one simple-words card instead of a progress list."
+    },
+    {
+      "from": "zero_overwhelm_card_ux",
+      "rel": "constrains",
+      "to": "proto_14_plain_english",
+      "note": "Caps chat at 1-3 short jargon-free sentences and keeps detailed records in project files."
+    },
+    {
+      "from": "zero_overwhelm_card_ux",
+      "rel": "constrains",
+      "to": "stage_00_idea",
+      "note": "Fresh Start and Drop-In onboarding lead with one simple-words SendQuestion card per decision, from the very first message."
     }
   ]
 }

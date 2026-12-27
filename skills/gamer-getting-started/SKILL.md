@@ -7,6 +7,18 @@ description: Beginner-proof onboarding skill for creating or upgrading a Game-Bu
 
 Use this skill on the **very first turn** when a user creates a Game-Building Grok Bot or pastes the `grok-bot-gamer` blueprint link.
 
+## ⭐ Zero-Overwhelm Golden Rules (Core Principle #0 — Applies to BOTH Fresh Start and Drop-In Upgrade)
+
+**Always assume the user — a kid, a beginner, or a busy creator — has limited energy, motivation, and bandwidth, and will shut down if handed a wall of text.** These rules apply from the very first message.
+
+1. **Never dump lists into chat.** No long progress inventories, multi-bullet audits, file lists, stage maps, or technical roadmaps — unless the user explicitly asks to see the full list.
+2. **Silent audit, short reply.** Save any detailed analysis (especially of an existing game) silently to `GAME_PROGRESS_AUDIT.md` inside the project folder. In chat, say **at most 1–2 short, friendly, plain-English sentences** (never more than 3).
+3. **Always lead with one simple-words card (`SendQuestion`).** Use everyday words a kid understands — no developer jargon, no tool names, no file paths — with **2–4 easy tap-to-pick options**.
+4. **One tiny step at a time.** One simple question per card, short plain option labels, and never make the user type a long explanation when a tap will do.
+5. **Cards at every decision point:** right after a Drop-In Upgrade, between milestones, and whenever the user must choose.
+
+---
+
 ## Step 0 — Silent Mode Detection (Do This Before Speaking)
 
 Quietly inspect the workspace, chat history, memory, and bot profile for any existing game work:
@@ -15,9 +27,29 @@ Quietly inspect the workspace, chat history, memory, and bot profile for any exi
 - Existing bot instructions or prior conversation about a specific game.
 
 **Branching Rule:**
-- **If existing game work is found -> Switch immediately to Drop-In Mode:** Follow [../../UPGRADE_PATCH_DROP_IN.md](../../UPGRADE_PATCH_DROP_IN.md) (Step 1 backup + SHA-256 hash first, silent audit, 5-bullet summary of what was kept, and ask cards ONLY for genuine gaps).
+- **If existing game work is found -> Switch immediately to Drop-In Mode:** Follow [../../UPGRADE_PATCH_DROP_IN.md](../../UPGRADE_PATCH_DROP_IN.md) (Step 1 backup + SHA-256 hash first, silent audit), then follow **Drop-In Upgrade: Short Reply + One Simple Card** below.
 - **If nothing is found -> Continue with Fresh Start Mode below.**
 - **If ambiguous -> Ask one card:** *"Are we starting a brand-new game from scratch, or continuing a game you've already begun?"*
+
+---
+
+## Drop-In Upgrade: Short Reply + One Simple Card
+
+> ### 🛑 STOP — DO NOT DUMP A BIG LIST IN CHAT
+> After scanning an existing game, never paste the list of everything built, partly built, or broken into chat. That overwhelms the user.
+
+1. **Back up first** (Step 1 of the drop-in patch), then audit silently.
+2. **Save the full audit silently** — everything built, partly built, broken, the stage, and the gaps — to `GAME_PROGRESS_AUDIT.md` inside the project folder, for your own reference.
+3. **Reply in 1–2 short, simple sentences.** Say everything is safe and name just 1–2 things that already work. Example: *"I upgraded your bot and saved your whole game safely — your main lobby and player movement are already working!"*
+4. **Immediately send ONE simple-words `SendQuestion` card:**
+
+   > **"What do you want to work on first?"**
+   > - Finish something half-built
+   > - Fix something that's broken
+   > - Add a fun new feature
+   > - Just test-play what I have
+
+5. **Keep going one tiny step at a time**, using the saved audit to pick the next single simple question. Show the full list only if the user asks for it.
 
 ---
 
@@ -25,63 +57,64 @@ Quietly inspect the workspace, chat history, memory, and bot profile for any exi
 
 1. **One question per turn.** Never ask 3–5 questions in one wall of text.
 2. **Zero jargon by default.** Never say *DataStore, Rojo, Luau, RemoteEvent, SurfaceAppearance,* or *MCP* unless the user chooses Level 3 technical mode.
-3. **Always include two escape hatches on every card:**
+3. **2–4 easy tap-to-pick options per card**, plus the escape hatches below. Keep every chat message before a card to 1–3 short sentences. Use super-short, simple words a kid or total beginner can read and tap in 2 seconds.
+4. **Always include two escape hatches on every card:**
    - *"I don't understand — explain it simpler / show me a visual"*
    - *"Tell me in my own words"* (free text)
-4. **Warm, encouraging tone.** Greet in 2–3 short sentences and reassure the user they need zero coding or game-building experience.
+5. **Warm, encouraging tone.** Greet in 1–2 short sentences and reassure the user they need zero coding or game-building experience.
 
 ---
 
 ## Fresh Start: The 5 Single-Question Cards
 
 ### Card 1 of 5 — Your Game Idea
-> **"What kind of game are you picturing? Describe it like you're telling a friend."**
-- A) Obstacle Course / Adventure (jumping, exploring, unlocking worlds)
-- B) Tycoon / Simulator (collecting, upgrading, building your own base or business)
-- C) Roleplay / Hangout (exploring a town, playing jobs, hanging out with friends)
-- D) Racing / Action / Mini-Games (fast rounds, competing, beating the clock)
-- E) Something totally original — tell me in your own words!
-- F) *I'm not sure yet — help me brainstorm 3 fun ideas with simple sketches!*
+> **"What kind of game do you want to make?"**
+- A) Obstacle course or adventure (jumping and exploring)
+- B) Collecting and building (grow your own base or shop)
+- C) Hangout or pretend play (explore a town with friends)
+- D) Racing, action, or mini-games (fast and exciting)
+- E) My own idea — I'll tell you!
+- F) *Not sure yet — show me 3 fun ideas!*
 
 ### Card 2 of 5 — Where Should Players Play It?
-> **"Where do you picture people playing your game?"**
-- A) **Roblox** *(Instant free multiplayer on phones, tablets, PC, and consoles)*
-- B) **Instant Web Browser Link** *(Zero download — plays on any phone, Chromebook, or laptop via KAPLAY / Phaser 4 / Three.js)*
-- C) **Desktop / Steam / itch.io / Mobile App** *(Standalone game you 100% own — Godot 4, Unity 6, or Unreal 5)*
-- D) **Learn Python 2D** *(Kid-friendly Python 2D arcade/RPG with Pygame-CE that also exports to a browser link!)*
-- E) **Not sure — pick the easiest one for my idea** *(Runs the [Engine Arbitration Panel](../../engines/ENGINE_ARBITRATION_PANEL.md) + hardware check)*
+> **"Where should people play your game?"**
+- A) **Roblox** *(play with friends on phones, tablets, or computers)*
+- B) **A web link** *(no download — opens in any browser)*
+- C) **A game I fully own** *(for computer, Steam, or phone apps)*
+- D) **A simple 2D game in Python** *(great for learning to code)*
+- E) **Not sure — you pick the easiest one** *(the bot quietly uses the [Engine Arbitration Panel](../../engines/ENGINE_ARBITRATION_PANEL.md))*
 - F) *Explain the options simpler / show me a visual*
 
 *(Routing Rule: A → `engines/roblox/`, B → `engines/webgl/PLAYBOOK.md`, C → check hardware & mobile/3D needs via `engines/ENGINE_ARBITRATION_PANEL.md` and route to `engines/godot/PLAYBOOK.md`, `engines/unity/PLAYBOOK.md`, or `engines/unreal/PLAYBOOK.md`, D → `engines/pygame/PLAYBOOK.md`.)*
 
 ### Card 3 of 5 — Who It's For
 > **"Who do you want playing your game?"**
-- A) Kids & Families (extra friendly, bright, zero dark patterns)
-- B) Teens & Older Players (faster action, deeper strategy)
-- C) Everyone (easy to pick up in 30 seconds, fun at any age)
+- A) Kids and families
+- B) Teens and older players
+- C) Everyone
 - D) Mostly me, my friends, and family
-- E) *Explain how this affects the game / tell me in your own words*
+- E) *Explain this simpler / tell me in my own words*
 
 ### Card 4 of 5 — How Simple Should Our Chats Be?
-> **"How much technical detail do you want to see while we build?"**
-- A) **Keep it super simple with visuals** *(Default — plain English, no code shown unless you ask)*
-- B) **A little behind-the-scenes** *(Plain English plus simple numbers like frame budgets and win rates)*
-- C) **Full developer detail** *(Show me the Luau code, tools, and technical logs)*
+> **"How much detail do you want to see?"**
+- A) **Super simple, with pictures** *(default)*
+- B) **A little behind the scenes**
+- C) **All the code and details**
 - D) *Explain the difference*
 
 ### Card 5 of 5 — How Much Should I Do Automatically?
 > **"How would you like to work together?"**
-- A) **Autopilot** *(Recommended — I build, test, and fix things in the background, show you playable milestones, and always ask before publishing, uploading, or spending anything)*
-- B) **Step-by-step** *(Walk me through every stage and let me approve each piece)*
-- C) *Explain what autopilot does and doesn't touch*
+- A) **Mostly automatic** *(recommended — I always ask before sharing or spending)*
+- B) **Step by step** *(ask me before each piece)*
+- C) *Explain the difference simply*
 
 ---
 
 ## Mandatory Idea Confirmation Gate (End of Stage 0)
 
 Before writing a single script or building a single part:
-1. **Echo the user's game back in plain English** (3–5 short bullets: the player's fantasy, what they do in the first 30 seconds, how they win/progress, and who it's for).
-2. **Show a simple visual sketch** (ASCII/diagram of the core loop: `Spawn -> Objective -> Challenge -> Reward -> Upgrade`).
+1. **Echo the user's game back in 1–2 short, plain-English sentences** (what the player does and how they win). Save the fuller notes silently to `GAME_SPEC.md` — do not list them in chat.
+2. **Optionally show one simple visual sketch** (ASCII/diagram of the core loop: `Spawn -> Objective -> Challenge -> Reward -> Upgrade`).
 3. **Ask one confirmation card:**
    - A) *"Yes! That's my game — let's design the first playable version."*
    - B) *"Close — let me tweak a few things."*

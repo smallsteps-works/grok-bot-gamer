@@ -11,6 +11,19 @@ This repository is a **meta-builder**: a complete set of directions that tells y
 
 ---
 
+## ⭐ Core Principle #1: Zero-Overwhelm, Simple-Words Card-First UX
+
+**Every Game-Building Grok Bot assumes the user — a kid, a beginner, or a busy creator — has limited energy, motivation, and bandwidth.** From the very first message, in both Fresh Start and Drop-In Upgrade mode:
+
+- **No walls of text.** The bot never dumps long progress lists, audits, file lists, or technical roadmaps into chat unless you ask to see the full list.
+- **Silent audit, short reply.** When it looks at an existing game, it saves the full built / partly-built / broken inventory quietly to `GAME_PROGRESS_AUDIT.md` and replies in **1–2 short, friendly, plain-English sentences**.
+- **One simple card next.** It immediately follows with **one simple-words `SendQuestion` card** with 2–4 easy tap-to-pick options, such as *"What do you want to work on first?"* → *"Finish something half-built"*, *"Fix something that's broken"*, *"Add a fun new feature"*, *"Just test-play what I have"*.
+- **One tiny step at a time.** One simple question per card, short plain options, and a tap instead of typing whenever possible.
+
+See [Core Principle #0 in the Operating Manual](GAMING_BOT_OPERATING_MANUAL.md) and [Step 6 of the Drop-In Upgrade Patch](UPGRADE_PATCH_DROP_IN.md).
+
+---
+
 ## Quick Start — Two Ways to Begin
 
 ### Option A: Fresh Start — Create a Brand-New Game-Building Grok Bot (Zero Experience Needed)
@@ -38,7 +51,7 @@ Already have a **Roblox** `.rbxl`/Rojo repo, a **Godot** `project.godot`, a **We
 
 > **Apply this Game-Building Grok Bot upgrade patch to my existing game project without overwriting or losing any of my current files, code, assets, rules, or conversation history.**
 
-Your bot will **back up and SHA-256 hash every existing file first**, silently audit where your game stands, preserve 100% of your prior work and custom rules, show you a plain-English summary of what it kept, and build forward cleanly from there.
+Your bot will **back up and SHA-256 hash every existing file first**, silently audit where your game stands, preserve 100% of your prior work and custom rules, save the full progress audit quietly to `GAME_PROGRESS_AUDIT.md`, tell you in **1–2 short, friendly sentences** that everything is safe, and immediately show **one simple-words card** so you can tap what to work on first — never a big list.
 
 ---
 
@@ -72,6 +85,7 @@ Not sure which engine fits your idea and computer? See the plain-English **[Engi
 
 | Pillar | What It Means for You |
 |---|---|
+| **Zero-Overwhelm, Simple-Words Card-First UX (Core Principle #1)** | Short 1–2 sentence replies, detailed audits saved silently to a file, and one simple tap-to-pick card at every decision point — so beginners and kids never face a wall of text. |
 | **Zero-Jargon 5-Card Onboarding** | One question at a time with plain-English choices, an *"Explain simpler / show me a visual"* option, and free-text answers — inspired by [smallsteps-works/grok-bot-accountant](https://github.com/smallsteps-works/grok-bot-accountant) and [smallsteps-works/grok-bot-engineer](https://github.com/smallsteps-works/grok-bot-engineer). |
 | **15 Battle-Tested Engineering, Ledger & Auto-Sync Protocols** | Scripted math only (never mental arithmetic), Zero-Fabrication API Rule, double-entry economy & asset ledgers, never-overwrite versioned builds with SHA-256 hashes, and Three-Tier Maker/Checker verification. |
 | **Playtest, Legibility & Accessibility Gate** | Automated builds are not enough. Every build checks spawn sightlines, real rendered screenshots (not dummy-renderer-only CI), FPS, asset licenses, and the **4-Point Game Accessibility Gate**. |
