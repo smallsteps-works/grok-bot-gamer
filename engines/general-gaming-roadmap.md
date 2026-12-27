@@ -1,53 +1,37 @@
-# Phase 2 Roadmap — Expanding to General Gaming
+# General Gaming Expansion — Phase 2 Shipped (v2.0) & Phase 3 Roadmap
 
-**Current Phase (Phase 1):** Deep **Roblox** mastery (`engines/roblox/`).  
-**Next Phase (Phase 2):** General Gaming — plugging in dedicated engine packs for **Godot 4**, **Unity**, **Unreal Engine 5**, **WebGL (Phaser / Three.js)**, and lightweight Python/2D engines without changing a single beginner onboarding card or core protocol.
+## 1. Phase 2 Status: SHIPPED (v2.0 — December 26, 2026)
 
----
+Phase 2 expands **Grok Bot Gamer** beyond Roblox into five full, beginner-proof, live-verified game engine packs plus shared cross-engine assets, narrative, audio, multiplayer, and storefront publishing playbooks — all sharing the same **15 Core Protocols**, **5-Card Onboarding**, **Non-Destructive Drop-In Upgrade**, and **Live Upstream GitHub Sync**.
 
-## 1. Why the Architecture Expands Cleanly
-
-Everything at the top level of `grok-bot-gamer` is **engine-neutral**:
-- **Onboarding:** [../skills/gamer-getting-started/SKILL.md](../skills/gamer-getting-started/SKILL.md) (5 plain-English cards + Drop-In detection).
-- **14 Core Protocols:** [../GAMING_BOT_OPERATING_MANUAL.md](../GAMING_BOT_OPERATING_MANUAL.md) (Scripted Math, Zero-Fabrication API Rule, Asset & Economy Ledger, Immutable Versioned Builds, Playtest & Legibility Gate, Three-Tier Maker/Checker, Codebase Gardening, Approval Gates).
-- **15 Lifecycle Stages (0–14):** [../lifecycle/ROBLOX_LIFECYCLE_OUTLINE.md](../lifecycle/ROBLOX_LIFECYCLE_OUTLINE.md) (Idea -> GDD -> Setup -> Greybox -> Core Code -> 3D/Art -> UI -> Audio/VFX -> Multiplayer -> Persistence -> Cross-Platform/Compliance -> QA/Playtest -> Monetization/Analytics -> Publishing -> LiveOps).
-- **Knowledge Graph (`ontology.json`):** Every engine-specific node carries `"engine": "roblox"` (or `"core"`), so adding `"engine": "godot"` or `"engine": "webgl"` never breaks or renumbers existing IDs.
-
----
-
-## 2. The Engine-Pack Contract
-
-Every new Phase 2 engine lives at `engines/<engine>/` and must implement the exact same contract:
-
-| Required File | Purpose |
-|---|---|
-| `TOOLCHAIN_AND_MCP.md` | Pinned, open-source/official CLI & MCP bridges, headless build commands, lint/format/test tools, and legacy-to-modern migration map. |
-| `ASSETS_3D_VFX_AUDIO_UI.md` | Engine-specific mesh/texture/audio import limits, Blender export scripts, CC0 asset mappings, VFX/UI kits, and Asset Upload/Import Verification Check. |
-| `DESIGN_NETCODE_MONETIZATION_LIVEOPS.md` | Engine-specific networking/authority, save-file/cloud persistence, store/platform compliance (Steam, itch.io, App Store, Google Play, Web), profiling, and LiveOps. |
-| `X_COMMUNITY_INDEX.md` | Live-verified X threads, open-source builders, and community releases for that engine. |
-| `templates/` | Starter project layout, pinned toolchain config, linter/formatter config, and a one-command Tier 0 `scripts/build.sh` (non-overwriting versioned builds + Geometry/Performance/Playtest checks). |
-
----
-
-## 3. Planned Phase 2 Engine Packs (Priority Order)
-
-| Priority | Engine Pack | Target Platforms | License | Why Beginners & AI Love It |
+| # | Engine Pack / Core Playbook | Target Platforms | License | Direct Link |
 |---|---|---|---|---|
-| **1 (Live)** | **`engines/roblox/`** | Mobile, Tablet, PC, Console (Roblox) | Platform / MIT toolchain | Instant multiplayer hosting, massive built-in audience, native Studio MCP, headless Lune pipeline. |
-| **2 (Next)** | **`engines/webgl/`** (Phaser 3 / Three.js / PlayCanvas) | Instant browser link (Phone + PC, zero install) | MIT | Zero download friction—share a URL and friends play immediately; trivial headless Playwright playtesting & automated screenshot legibility checks. |
-| **3** | **`engines/godot/`** (Godot 4 + GDScript/C#) | PC, Web, Mobile, itch.io, Steam | MIT | 100% open-source, tiny text-based `.tscn`/`.tres` scene files that Git and LLMs read/diff cleanly, headless Linux export & GUT unit testing. |
-| **4** | **`engines/unity/`** (Unity + C#) | Mobile, PC, Console, XR | Proprietary (Free tier) | Huge ecosystem for mobile & indie 3D/2D commercial releases; mature C# testing and store pipelines. |
-| **5** | **`engines/unreal/`** (Unreal Engine 5) | High-end PC, Console | Source-available (Royalty) | Photorealistic 3D and AAA visuals when a creator explicitly targets high-end hardware. |
-| **6** | **`engines/pygame/`** (Python / Pygame-CE) | Desktop / Education | LGPL / Open Source | Ideal for educational 2D prototypes and rapid classroom game-design exercises. |
+| **0** | **Engine Arbitration Panel** | All (3-question router + hardware gates) | MIT | [ENGINE_ARBITRATION_PANEL.md](ENGINE_ARBITRATION_PANEL.md) |
+| **0b** | **Cross-Engine Assets, Audio, Narrative, Multiplayer & Publishing** | itch.io, Steam, iOS, Google Play, Web | MIT | [CROSS_ENGINE_ASSETS_AND_PUBLISHING.md](CROSS_ENGINE_ASSETS_AND_PUBLISHING.md) |
+| **0c** | **General Gaming Lifecycle (12 Stages)** | All non-Roblox engines | MIT | [../lifecycle/GENERAL_GAMING_LIFECYCLE.md](../lifecycle/GENERAL_GAMING_LIFECYCLE.md) |
+| **0d** | **Phase 2 Verified X Community Index (62 Posts)** | Godot, WebGL, Unity, Unreal, Pygame, Publishing | MIT | [X_COMMUNITY_INDEX_PHASE2.md](X_COMMUNITY_INDEX_PHASE2.md) |
+| **1** | **Roblox** *(Phase 1)* | Mobile, Tablet, PC, Console | Platform / MIT templates | [roblox/TOOLCHAIN_AND_MCP.md](roblox/TOOLCHAIN_AND_MCP.md) |
+| **2** | **Godot 4.8** *(Phase 2)* | PC, Web, Mobile, itch.io, Steam | **MIT** | [godot/PLAYBOOK.md](godot/PLAYBOOK.md) |
+| **3** | **WebGL / Browser** *(Phase 2)* | Instant Browser (KAPLAY, Phaser 4, PixiJS, Three.js, Babylon, PlayCanvas) | **MIT / Apache-2.0** | [webgl/PLAYBOOK.md](webgl/PLAYBOOK.md) |
+| **4** | **Unity 6** *(Phase 2)* | Mobile (iOS/Android), PC, VR/XR | Free Personal <$200k | [unity/PLAYBOOK.md](unity/PLAYBOOK.md) |
+| **5** | **Unreal Engine 5.8 / 5.9** *(Phase 2)* | High-end PC, Console, Web (5.9), UEFN | 5% royalty >$1M | [unreal/PLAYBOOK.md](unreal/PLAYBOOK.md) |
+| **6** | **Pygame-CE + Pygbag** *(Phase 2)* | Desktop Python + 1-command WebAssembly (itch.io) | **LGPL-2.1 + MIT** | [pygame/PLAYBOOK.md](pygame/PLAYBOOK.md) |
 
 ---
 
-## 4. Phase 2 Engine Arbitration Panel (Choosing the Right Engine)
+## 2. Engine-Pack Contract (Kept Uniform Across All Packs)
 
-When Phase 2 is active and a beginner answers Card 2 with *"Not sure — pick the easiest one for my idea"*, the bot runs a lightweight **Engine Arbitration Panel** (modeled on the Engineering Bot's Language & Stack Arbitration Panel) scoring four criteria:
-1. **Player Reach & Friction:** Does the user want instant phone/multiplayer reach (Roblox), a shareable web link (WebGL), or a standalone Steam/itch.io download (Godot/Unity)?
-2. **AI-Codegen & Headless Verification Reliability:** How cleanly can the bot lint, unit-test, and inspect the build headlessly on Linux?
-3. **Visual & Performance Fit:** 2D arcade, stylized 3D multiplayer, or photorealistic desktop?
-4. **License, Cost & Maintenance:** Zero-fee open source vs. store fees and royalties.
+Every engine pack in `engines/<engine>/` provides:
+1. **Verified Toolchain & MCP / CLI Workflow** — headless build/test commands, live MCP bridges, and zero-fabrication version/license facts.
+2. **Automated Testing & Playtest Legibility Gate** — headless unit/sim tests paired with real rendered screenshot checks (never trusting dummy-renderer-only CI).
+3. **Starter Templates & Verified MIT/CC0 Kits** — copy-ready starter configs/workflows and commercial-safe genre starters.
+4. **Export & Storefront Guidance** — itch.io-first launchpad graduating to Web portals, Steam, or mobile stores.
 
-The bot records the choice in a short plain-English decision note inside `GAME_SPEC.md` so the user always knows *why* that engine was picked.
+---
+
+## 3. Phase 3 Roadmap (Future Expansion Ideas)
+
+- **Console Certification & Porting Pack:** Nintendo Switch / PlayStation / Xbox indie developer registration, TRC/XR compliance checklists, and controller-first certification gates (Godot/Unity/Unreal).
+- **VR / XR & Spatial Gaming Pack:** OpenXR playbooks for Quest / PCVR / WebXR (comfort/motion-sickness guardrails, 72–90 Hz frame-budget gates, hand/controller interaction kits).
+- **Modding & UGC Ecosystems Pack:** Steam Workshop integration, sandboxed Lua/WASM mod APIs, Minecraft/Factorio/UEFN creator pipelines, and community safety moderation.
+- **Rust / Bevy & Native C++ Pack:** Optional systems-programmer engine pack (`bevy`, `raylib`, `SDL3`) for advanced developers who explicitly want ECS/native performance.

@@ -1,15 +1,16 @@
 #!/usr/bin/env python3
-"""Automated release-gate verification for grok-bot-gamer.
+"""Automated release-gate verification for grok-bot-gamer (v2.0: Phase 1 Roblox + Phase 2 General Gaming).
 
 Checks:
   1. Privacy & local-path scan (0 hits across all public repo files)
   2. ontology.json schema, counts, chapter paths, and edge referential integrity
   3. 100% of internal relative Markdown links resolve to existing files
-  4. Required files & templates exist, default.project.json is valid JSON, build.sh passes bash -n
+  4. Required files & templates exist, JSON/YAML/Python/Bash/Luau syntax checks pass
 """
 
 from __future__ import annotations
 import json
+import py_compile
 import re
 import subprocess
 import sys
@@ -28,6 +29,11 @@ REQUIRED_FILES = [
     'ontology.json',
     'skills/gamer-getting-started/SKILL.md',
     'lifecycle/ROBLOX_LIFECYCLE_OUTLINE.md',
+    'lifecycle/GENERAL_GAMING_LIFECYCLE.md',
+    'engines/ENGINE_ARBITRATION_PANEL.md',
+    'engines/CROSS_ENGINE_ASSETS_AND_PUBLISHING.md',
+    'engines/X_COMMUNITY_INDEX_PHASE2.md',
+    'engines/general-gaming-roadmap.md',
     'engines/roblox/TOOLCHAIN_AND_MCP.md',
     'engines/roblox/ASSETS_3D_VFX_AUDIO_UI.md',
     'engines/roblox/DESIGN_NETCODE_MONETIZATION_LIVEOPS.md',
@@ -40,7 +46,16 @@ REQUIRED_FILES = [
     'engines/roblox/templates/stylua.toml',
     'engines/roblox/templates/scripts/build.sh',
     'engines/roblox/templates/tests/economy_sim.luau',
-    'engines/general-gaming-roadmap.md',
+    'engines/godot/PLAYBOOK.md',
+    'engines/godot/templates/project.godot',
+    'engines/godot/templates/export_itch.yml',
+    'engines/webgl/PLAYBOOK.md',
+    'engines/webgl/templates/playwright_canvas_smoke.spec.ts',
+    'engines/unity/PLAYBOOK.md',
+    'engines/unreal/PLAYBOOK.md',
+    'engines/pygame/PLAYBOOK.md',
+    'engines/pygame/templates/main_pygbag.py',
+    'engines/pygame/templates/test_headless_smoke.py',
     'scripts/sync_upstream.sh',
     'scripts/verify_repo.py',
 ]
@@ -173,10 +188,40 @@ def check_templates() -> list[str]:
         proc = subprocess.run(['bash', '-n', str(sh_path)], capture_output=True, text=True)
         if proc.returncode != 0:
             errors.append(f'{rel_sh} failed bash -n: {proc.stderr.strip()}')
+
     eco_sim = REPO_ROOT / 'engines/roblox/templates/tests/economy_sim.luau'
     eco_text = eco_sim.read_text(encoding='utf-8')
     if not eco_text.startswith('--!strict'):
         errors.append('economy_sim.luau must start with --!strict')
+
+    # Python template syntax check
+    for py_path in sorted(REPO_ROOT.rglob('*.py')):
+        if '.git' in py_path.parts or '__pycache__' in py_path.parts:
+            continue
+        try:
+            py_compile.compile(str(py_path), doraise=True)
+        except py_compile.PyCompileError as exc:
+            rel_py = py_path.relative_to(REPO_ROOT).as_posix()
+            errors.append(f'Python syntax error in {rel_py}: {exc}')
+
+    # Godot project.godot & export_itch.yml sanity checks
+    godot_proj = (REPO_ROOT / 'engines/godot/templates/project.godot').read_text(encoding='utf-8')
+    if 'config_version=5' not in godot_proj or 'gl_compatibility' not in godot_proj:
+        errors.append('engines/godot/templates/project.godot missing config_version=5 or gl_compatibility')
+
+    yml_path = REPO_ROOT / 'engines/godot/templates/export_itch.yml'
+    try:
+        import yaml
+        parsed_yml = yaml.safe_load(yml_path.read_text(encoding='utf-8'))
+        if not isinstance(parsed_yml, dict) or 'jobs' not in parsed_yml:
+            errors.append('export_itch.yml invalid YAML structure (missing jobs)')
+    except ImportError:
+        yml_text = yml_path.read_text(encoding='utf-8')
+        if 'jobs:' not in yml_text or 'butler push' not in yml_text:
+            errors.append('export_itch.yml missing jobs or butler push')
+    except Exception as exc:
+        errors.append(f'export_itch.yml YAML parse error: {exc}')
+
     return errors
 
 
@@ -189,13 +234,14 @@ def main() -> int:
     all_errors.extend(onto_errs)
     n_links, link_errs = check_internal_links()
     all_errors.extend(link_errs)
-    all_errors.extend(check_templates())
+    tmpl_errs = check_templates()
+    all_errors.extend(tmpl_errs)
 
     print(f'Required files checked: {len(REQUIRED_FILES)}')
     print(f'Privacy/local-path hits: {priv_hits}')
     print(f'Ontology: {n_nodes} nodes, {n_edges} edges')
     print(f'Internal relative Markdown links verified: {n_links}')
-    print(f'Template JSON + bash -n + Luau checks: {"PASS" if not any("default.project.json" in e or "bash -n" in e or "economy_sim.luau" in e for e in all_errors) else "FAIL"}')
+    print(f'Template JSON + YAML + Python + bash -n + Luau checks: {"PASS" if not tmpl_errs else "FAIL"}')
 
     if all_errors:
         print('\nFAILURES:')

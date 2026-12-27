@@ -1,0 +1,24 @@
+; Engine configuration file.
+; Starter Godot 4.8 project configured for typed GDScript + Single-Threaded Web (WebGL2) compatibility.
+; Note: Keep Thread Support = Off in export_presets.cfg for zero-header itch.io / GitHub Pages HTML5 deploys.
+; Note: Jolt 3D physics is built-in and default on Godot 4.6+ — do NOT install legacy addons/godot-jolt.
+
+config_version=5
+
+[application]
+
+config/name="My Grok Bot Game"
+config/features=PackedStringArray("4.8", "GL Compatibility")
+run/main_scene="res://scenes/main.tscn"
+
+[display]
+
+window/size/viewport_width=1280
+window/size/viewport_height=720
+window/stretch/mode="canvas_items"
+window/stretch/aspect="expand"
+
+[rendering]
+
+renderer/rendering_method="gl_compatibility"
+renderer/rendering_method.mobile="gl_compatibility"

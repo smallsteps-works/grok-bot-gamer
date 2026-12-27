@@ -1,0 +1,38 @@
+name: Export Godot 4 & Publish to itch.io
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+jobs:
+  export-web:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Godot 4.8 with export templates
+        uses: chickensoft-games/setup-godot@v2
+        with:
+          version: 4.8.0
+          include-templates: true
+
+      - name: Validate GDScript & import assets headlessly
+        run: godot --headless --path . --import --quit
+
+      - name: Export Single-Threaded HTML5 Web Build
+        run: |
+          mkdir -p build/web
+          godot --headless --path . --export-release "Web" build/web/index.html
+
+      - name: Push to itch.io with Butler
+        env:
+          BUTLER_API_KEY: ${{ secrets.BUTLER_API_KEY }}
+          ITCH_USER: ${{ secrets.ITCH_USER }}
+          ITCH_GAME: ${{ secrets.ITCH_GAME }}
+        run: |
+          curl -L -o butler.zip https://broth.itch.zone/butler/linux-amd64/LATEST/archive/default
+          unzip -q butler.zip && chmod +x butler
+          ./butler push build/web "${ITCH_USER}/${ITCH_GAME}:html5" --userversion "${GITHUB_REF_NAME}"

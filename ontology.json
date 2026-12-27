@@ -1,6 +1,6 @@
 {
-  "schema_version": "1.0",
-  "title": "Game-building taxonomy and ontology: idea to playable, live game (Phase 1: Roblox, Phase 2: General Gaming)",
+  "schema_version": "2.0",
+  "title": "Game-building taxonomy and ontology: idea to playable, live game (Phase 1: Roblox, Phase 2: General Gaming v2.0)",
   "updated": "2026-12-26",
   "authority": "If this ontology disagrees with an active skill or with the project owner's explicit rules, the skill and the owner's rules win until they accept a change.",
   "relation_types": {
@@ -89,32 +89,32 @@
     }
   ],
   "counts": {
-    "nodes": 55,
-    "edges": 71,
+    "nodes": 69,
+    "edges": 92,
     "by_relation": {
-      "hands_off_to": 16,
-      "constrains": 17,
-      "verifies": 10,
-      "requires": 24,
+      "hands_off_to": 27,
+      "constrains": 20,
+      "verifies": 12,
+      "requires": 29,
       "trades_off_against": 1,
       "fails_via": 3
     },
     "by_stage": {
-      "0": 3,
-      "1": 4,
-      "2": 9,
+      "0": 4,
+      "1": 5,
+      "2": 14,
       "3": 4,
       "4": 4,
-      "5": 5,
+      "5": 6,
       "6": 2,
-      "7": 2,
-      "8": 2,
+      "7": 3,
+      "8": 3,
       "9": 3,
-      "10": 4,
-      "11": 6,
+      "10": 5,
+      "11": 7,
       "12": 1,
-      "13": 4,
-      "14": 2
+      "13": 5,
+      "14": 3
     }
   },
   "nodes": [
@@ -686,13 +686,15 @@
     },
     {
       "id": "engine_phase2_general",
-      "name": "Phase 2 Engine-Pack Contract (Godot, Unity, Unreal, WebGL)",
+      "name": "Phase 2 General Gaming Expansion (Shipped v2.0)",
       "stage": 2,
       "kind": "engine",
       "engine": "general",
-      "summary": "Standardized engine-pack interface and Engine Arbitration Panel for expanding beyond Roblox.",
+      "summary": "Shipped v2.0 multi-engine expansion covering Godot 4.8, WebGL, Unity 6, Unreal 5.9, Pygame-CE, Engine Arbitration Panel, and Cross-Engine Assets & Publishing.",
       "chapters": [
-        "engines/general-gaming-roadmap.md"
+        "engines/general-gaming-roadmap.md",
+        "engines/ENGINE_ARBITRATION_PANEL.md",
+        "engines/CROSS_ENGINE_ASSETS_AND_PUBLISHING.md"
       ]
     },
     {
@@ -748,6 +750,170 @@
       "chapters": [
         "engines/roblox/GENRE_KITS_AND_CHARACTERS.md",
         "GAMING_BOT_OPERATING_MANUAL.md"
+      ]
+    },
+    {
+      "id": "panel_engine_arbitration",
+      "name": "Engine Arbitration Panel (3-Question Router & Hardware Gates)",
+      "stage": 0,
+      "kind": "protocol",
+      "engine": "core",
+      "summary": "Plain-English 3-question beginner engine router, mandatory hardware/disk gates (UE5/Unity/iOS), licensing reality check, and switch criteria.",
+      "chapters": [
+        "engines/ENGINE_ARBITRATION_PANEL.md",
+        "skills/gamer-getting-started/SKILL.md"
+      ]
+    },
+    {
+      "id": "lifecycle_general_gaming",
+      "name": "General Gaming Lifecycle (Engine-Agnostic 12 Stages)",
+      "stage": 1,
+      "kind": "lifecycle",
+      "engine": "core",
+      "summary": "Streamlined 12-stage lifecycle mapping from plain-English idea to playable greybox, automated verification, and storefront launch for non-Roblox engines.",
+      "chapters": [
+        "lifecycle/GENERAL_GAMING_LIFECYCLE.md"
+      ]
+    },
+    {
+      "id": "engine_godot_pack",
+      "name": "Phase 2 Engine Pack: Godot 4.8 (MIT)",
+      "stage": 2,
+      "kind": "engine",
+      "engine": "godot",
+      "summary": "Godot 4.8-stable MIT playbook: typed GDScript default, built-in Jolt 3D physics, single-threaded Web export, Godot MCPs, GUT/gdUnit4, and butler CI/CD.",
+      "chapters": [
+        "engines/godot/PLAYBOOK.md",
+        "engines/godot/templates/project.godot",
+        "engines/godot/templates/export_itch.yml"
+      ]
+    },
+    {
+      "id": "engine_webgl_pack",
+      "name": "Phase 2 Engine Pack: WebGL / Browser Games",
+      "stage": 2,
+      "kind": "engine",
+      "engine": "webgl",
+      "summary": "Zero-install browser stack (KAPLAY, Phaser 4.3, PixiJS 8.24, Three.js r188, Babylon 9.40, PlayCanvas 2.25) with Vite + Vitest + Playwright canvas verification.",
+      "chapters": [
+        "engines/webgl/PLAYBOOK.md",
+        "engines/webgl/templates/playwright_canvas_smoke.spec.ts"
+      ]
+    },
+    {
+      "id": "engine_unity_pack",
+      "name": "Phase 2 Engine Pack: Unity 6 (C#)",
+      "stage": 2,
+      "kind": "engine",
+      "engine": "unity",
+      "summary": "Unity 6 Personal ($200k free tier, canceled Runtime Fee, optional splash), CoplayDev/IvanMurzak Unity MCPs, headless -batchmode + GameCI, and MIT packages.",
+      "chapters": [
+        "engines/unity/PLAYBOOK.md"
+      ]
+    },
+    {
+      "id": "engine_unreal_pack",
+      "name": "Phase 2 Engine Pack: Unreal Engine 5.8 / 5.9",
+      "stage": 2,
+      "kind": "engine",
+      "engine": "unreal",
+      "summary": "UE 5.8/5.9 playbook with mandatory GPU/RAM/100+ GB SSD hardware gate, native Unreal MCP + Fab MCP, Blueprints + Python first, and UnrealEditor-Cmd automation.",
+      "chapters": [
+        "engines/unreal/PLAYBOOK.md"
+      ]
+    },
+    {
+      "id": "engine_pygame_pack",
+      "name": "Phase 2 Engine Pack: Pygame-CE + Pygbag (Python 2D)",
+      "stage": 2,
+      "kind": "engine",
+      "engine": "pygame",
+      "summary": "pygame-ce (LGPL-2.1) + pygbag (MIT) 1-command WebAssembly/itch.io export, async loop template, and SDL_VIDEODRIVER=dummy pytest + PNG screenshot harness.",
+      "chapters": [
+        "engines/pygame/PLAYBOOK.md",
+        "engines/pygame/templates/main_pygbag.py",
+        "engines/pygame/templates/test_headless_smoke.py"
+      ]
+    },
+    {
+      "id": "asset_2d_tilemaps_and_traps",
+      "name": "Cross-Engine 2D Art, Tilemaps & Asset License Trap Gate",
+      "stage": 5,
+      "kind": "asset",
+      "engine": "core",
+      "summary": "Pixelorama, LibreSprite, Aseprite, Piskel, LDtk, Tiled + importers, plus mandatory license trap guardrails (Kenney CC0 vs Shadertoy CC BY-NC-SA, LPC GPL/CC-BY-SA, Mana Seed proprietary).",
+      "chapters": [
+        "engines/CROSS_ENGINE_ASSETS_AND_PUBLISHING.md"
+      ]
+    },
+    {
+      "id": "tool_narrative_audio_cross_engine",
+      "name": "Cross-Engine Narrative (ink / Yarn Spinner) & Audio (FMOD / Wwise / FOSS)",
+      "stage": 7,
+      "kind": "tool",
+      "engine": "core",
+      "summary": "MIT ink & Yarn Spinner (including pure-GDScript Godot 4.6+ plugin), miniaudio/SoLoud, jsfxr/ChipTone/LMMS/Audacity, and verified FMOD/Wwise free indie tiers.",
+      "chapters": [
+        "engines/CROSS_ENGINE_ASSETS_AND_PUBLISHING.md"
+      ]
+    },
+    {
+      "id": "net_cross_engine_backends",
+      "name": "Open-Source Multiplayer Backends (ENet, Colyseus, Nakama, LiteNetLib, SpacetimeDB)",
+      "stage": 8,
+      "kind": "architecture",
+      "engine": "core",
+      "summary": "Verified multiplayer transports and authoritative servers: ENet (MIT), Colyseus (MIT), LiteNetLib (MIT), Nakama (Apache-2.0), plus SpacetimeDB BSL 1.1 single-instance caveat.",
+      "chapters": [
+        "engines/CROSS_ENGINE_ASSETS_AND_PUBLISHING.md",
+        "engines/webgl/PLAYBOOK.md"
+      ]
+    },
+    {
+      "id": "gate_accessibility_4point",
+      "name": "4-Point Game Accessibility Gate (Pre-Ship)",
+      "stage": 10,
+      "kind": "compliance",
+      "engine": "core",
+      "summary": "Game Accessibility Guidelines Basic checklist: remappable controls, WCAG AA >=4.5:1 scalable text, colorblind-safe icons/shapes, and toggleable subtitles + volume sliders.",
+      "chapters": [
+        "engines/CROSS_ENGINE_ASSETS_AND_PUBLISHING.md",
+        "lifecycle/GENERAL_GAMING_LIFECYCLE.md"
+      ]
+    },
+    {
+      "id": "tool_playwright_pygame_headless_qa",
+      "name": "Headless Canvas & Dummy-Renderer Visual QA (Playwright / Pytest / GUT / GdUnit4)",
+      "stage": 11,
+      "kind": "verification",
+      "engine": "core",
+      "summary": "Closed-loop automated boot, input, FPS, and screenshot verification paired with the warning that headless dummy renderers miss real GPU/shader crashes.",
+      "chapters": [
+        "engines/webgl/PLAYBOOK.md",
+        "engines/godot/PLAYBOOK.md",
+        "engines/pygame/PLAYBOOK.md"
+      ]
+    },
+    {
+      "id": "pub_storefronts_itch_steam_mobile",
+      "name": "Storefront Publishing (itch.io + butler, Steam Direct & High-DPI Capsules, iOS/Play)",
+      "stage": 13,
+      "kind": "publishing",
+      "engine": "core",
+      "summary": "itch.io ($0, butler delta uploads) as #1 beginner launchpad, Steam Direct ($100, 920x430/462x174/1232x706/748x896 capsules, Dec 2026 Next Fest note), and iOS/Google Play fees & 14-day/12-tester gate.",
+      "chapters": [
+        "engines/CROSS_ENGINE_ASSETS_AND_PUBLISHING.md"
+      ]
+    },
+    {
+      "id": "index_x_community_phase2",
+      "name": "Verified Phase 2 X Community Index (62 Live-Verified Threads)",
+      "stage": 14,
+      "kind": "catalog",
+      "engine": "core",
+      "summary": "62 live-verified X posts across Godot 4, WebGL, Unity 6, Unreal Engine 5.9, Pygame-CE, and cross-engine assets/publishing.",
+      "chapters": [
+        "engines/X_COMMUNITY_INDEX_PHASE2.md"
       ]
     }
   ],
@@ -1177,6 +1343,132 @@
       "to": "gate_safe_forking_backdoor_scan",
       "rel": "constrains",
       "note": "Drop-In mode never replaces existing game work with a starter kit; kit pieces fill gaps only after backup"
+    },
+    {
+      "from": "stage_00_idea",
+      "rel": "hands_off_to",
+      "to": "panel_engine_arbitration",
+      "note": "Card 2 platform & hardware answers route through the Engine Arbitration Panel."
+    },
+    {
+      "from": "panel_engine_arbitration",
+      "rel": "hands_off_to",
+      "to": "lifecycle_general_gaming",
+      "note": "Selected non-Roblox engine enters the 12-stage General Gaming Lifecycle."
+    },
+    {
+      "from": "panel_engine_arbitration",
+      "rel": "hands_off_to",
+      "to": "engine_roblox_pack",
+      "note": "Routes kid-safe instant multiplayer projects to Phase 1 Roblox pack."
+    },
+    {
+      "from": "panel_engine_arbitration",
+      "rel": "hands_off_to",
+      "to": "engine_godot_pack",
+      "note": "Routes MIT indie 2D/3D desktop/web/Steam projects to Godot 4.8."
+    },
+    {
+      "from": "panel_engine_arbitration",
+      "rel": "hands_off_to",
+      "to": "engine_webgl_pack",
+      "note": "Routes zero-install instant browser games to KAPLAY/Phaser/Three.js."
+    },
+    {
+      "from": "panel_engine_arbitration",
+      "rel": "hands_off_to",
+      "to": "engine_unity_pack",
+      "note": "Routes commercial mobile/XR/C# projects to Unity 6."
+    },
+    {
+      "from": "panel_engine_arbitration",
+      "rel": "hands_off_to",
+      "to": "engine_unreal_pack",
+      "note": "Routes high-fidelity 3D/UEFN projects (passing GPU/RAM/SSD gate) to Unreal 5.9."
+    },
+    {
+      "from": "panel_engine_arbitration",
+      "rel": "hands_off_to",
+      "to": "engine_pygame_pack",
+      "note": "Routes beginner Python 2D & WASM prototypes to Pygame-CE + Pygbag."
+    },
+    {
+      "from": "engine_phase2_general",
+      "rel": "requires",
+      "to": "engine_godot_pack",
+      "note": "Godot 4.8 MIT engine pack."
+    },
+    {
+      "from": "engine_phase2_general",
+      "rel": "requires",
+      "to": "engine_webgl_pack",
+      "note": "WebGL / Browser engine pack."
+    },
+    {
+      "from": "engine_phase2_general",
+      "rel": "requires",
+      "to": "engine_unity_pack",
+      "note": "Unity 6 engine pack."
+    },
+    {
+      "from": "engine_phase2_general",
+      "rel": "requires",
+      "to": "engine_unreal_pack",
+      "note": "Unreal Engine 5.8/5.9 pack."
+    },
+    {
+      "from": "engine_phase2_general",
+      "rel": "requires",
+      "to": "engine_pygame_pack",
+      "note": "Pygame-CE + Pygbag engine pack."
+    },
+    {
+      "from": "asset_2d_tilemaps_and_traps",
+      "rel": "constrains",
+      "to": "lifecycle_general_gaming",
+      "note": "Blocks Shadertoy CC BY-NC-SA, uncredited LPC, and unpurchased Mana Seed traps."
+    },
+    {
+      "from": "tool_narrative_audio_cross_engine",
+      "rel": "hands_off_to",
+      "to": "lifecycle_general_gaming",
+      "note": "Supplies MIT ink/Yarn Spinner dialogue and commercial-safe SFX/music pipelines."
+    },
+    {
+      "from": "net_cross_engine_backends",
+      "rel": "hands_off_to",
+      "to": "stage_08_netcode",
+      "note": "Provides ENet, Colyseus, Nakama, LiteNetLib, and SpacetimeDB (BSL 1.1 caveat) options."
+    },
+    {
+      "from": "gate_accessibility_4point",
+      "rel": "constrains",
+      "to": "pub_storefronts_itch_steam_mobile",
+      "note": "Mandatory 4-point accessibility check before any public storefront release."
+    },
+    {
+      "from": "tool_playwright_pygame_headless_qa",
+      "rel": "verifies",
+      "to": "proto_05_playtest_legibility",
+      "note": "Playwright canvas FPS/screenshots and pytest dummy-driver PNGs verify legibility."
+    },
+    {
+      "from": "lifecycle_general_gaming",
+      "rel": "hands_off_to",
+      "to": "pub_storefronts_itch_steam_mobile",
+      "note": "Stage 11 publishes first to itch.io via butler, then graduates to Steam or mobile stores."
+    },
+    {
+      "from": "proto_13_compliance_approval",
+      "rel": "constrains",
+      "to": "pub_storefronts_itch_steam_mobile",
+      "note": "Owner approval required before any public storefront publish or store fee."
+    },
+    {
+      "from": "index_x_community_phase2",
+      "rel": "verifies",
+      "to": "engine_phase2_general",
+      "note": "62 live-verified X posts ground Phase 2 toolchains, licenses, and Next Fest guidance."
     }
   ]
 }

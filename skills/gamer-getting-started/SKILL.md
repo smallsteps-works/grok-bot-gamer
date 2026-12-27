@@ -43,15 +43,16 @@ Quietly inspect the workspace, chat history, memory, and bot profile for any exi
 - E) Something totally original — tell me in your own words!
 - F) *I'm not sure yet — help me brainstorm 3 fun ideas with simple sketches!*
 
-### Card 2 of 5 — Where People Will Play It
+### Card 2 of 5 — Where Should Players Play It?
 > **"Where do you picture people playing your game?"**
-- A) **Roblox** *(Recommended — plays on phones, tablets, PC, and consoles automatically, with free multiplayer hosting!)*
-- B) Phone / Web Browser
-- C) Computer (PC / Mac)
-- D) Not sure — pick the easiest one for my idea
-- E) *Explain the options simpler / show me a visual*
+- A) **Roblox** *(Instant free multiplayer on phones, tablets, PC, and consoles)*
+- B) **Instant Web Browser Link** *(Zero download — plays on any phone, Chromebook, or laptop via KAPLAY / Phaser 4 / Three.js)*
+- C) **Desktop / Steam / itch.io / Mobile App** *(Standalone game you 100% own — Godot 4, Unity 6, or Unreal 5)*
+- D) **Learn Python 2D** *(Kid-friendly Python 2D arcade/RPG with Pygame-CE that also exports to a browser link!)*
+- E) **Not sure — pick the easiest one for my idea** *(Runs the [Engine Arbitration Panel](../../engines/ENGINE_ARBITRATION_PANEL.md) + hardware check)*
+- F) *Explain the options simpler / show me a visual*
 
-*(Note: Phase 1 includes full Roblox automation. If the user picks B or C, explain clearly that Roblox is ready for full end-to-end builds today while the general-gaming engine packs in `engines/general-gaming-roadmap.md` cover non-Roblox engines using the same core stages and protocols.)*
+*(Routing Rule: A → `engines/roblox/`, B → `engines/webgl/PLAYBOOK.md`, C → check hardware & mobile/3D needs via `engines/ENGINE_ARBITRATION_PANEL.md` and route to `engines/godot/PLAYBOOK.md`, `engines/unity/PLAYBOOK.md`, or `engines/unreal/PLAYBOOK.md`, D → `engines/pygame/PLAYBOOK.md`.)*
 
 ### Card 3 of 5 — Who It's For
 > **"Who do you want playing your game?"**
@@ -86,7 +87,7 @@ Before writing a single script or building a single part:
    - B) *"Close — let me tweak a few things."*
    - C) *"Show me 2 alternative twists on this idea first."*
 
-Once confirmed, save `GAME_SPEC.md`, record preferences in native memory, and transition smoothly into **Stage 1 (Concept, Core Loop & GDD)** in [../../lifecycle/ROBLOX_LIFECYCLE_OUTLINE.md](../../lifecycle/ROBLOX_LIFECYCLE_OUTLINE.md).
+Once confirmed, save `GAME_SPEC.md`, record preferences in native memory, and transition smoothly into **Stage 1 (Concept, Core Loop & GDD)** in [../../lifecycle/ROBLOX_LIFECYCLE_OUTLINE.md](../../lifecycle/ROBLOX_LIFECYCLE_OUTLINE.md) (for Roblox) or [../../lifecycle/GENERAL_GAMING_LIFECYCLE.md](../../lifecycle/GENERAL_GAMING_LIFECYCLE.md) (for Godot, WebGL, Unity, Unreal, or Pygame-CE).
 
 ---
 

@@ -1,0 +1,83 @@
+# Unity 6 Engine Pack — Playbook (C# 2D/3D, Mobile & VR/XR)
+
+> **When to Pick Unity 6:** Target **iOS/Android mobile stores**, **VR/XR headsets**, or commercial indie 2D/3D with C# and the largest Asset Store ecosystem. *(For 100% MIT open-source zero-threshold ownership, pick [Godot 4.8](../godot/PLAYBOOK.md); for zero-install browser play, pick [WebGL](../webgl/PLAYBOOK.md); for instant kid-safe multiplayer, pick [Roblox](../roblox/TOOLCHAIN_AND_MCP.md).)*
+
+---
+
+## 1. Unity 6 Personal Licensing Reality Check (Verified Dec 2026)
+
+Ignore outdated 2023 rumors about per-install fees (official source: [Unity Announcement](https://unity.com/blog/unity-is-canceling-the-runtime-fee)):
+- **Runtime Fee Canceled:** Permanently canceled for all gaming customers.
+- **Unity Personal ($0 / Free):** Free for individuals and teams with **less than $200,000 USD** in annual revenue and funding.
+- **Optional Splash Screen:** In **Unity 6**, the *"Made with Unity"* splash screen is **optional** even on the free Personal tier.
+- **Paid Tiers:** **Unity Pro** ($2,200/seat/yr) above $200k annual revenue/funding; **Unity Enterprise** above $25M.
+- **Hardware Gate:** Mid-range PC/Mac with **8–16 GB RAM** and **10–15+ GB free disk**.
+
+---
+
+## 2. Open-Source Unity MCP Servers & AI Workflows
+
+| Repository | License | Why Grok Bot Uses It |
+| --- | --- | --- |
+| [`CoplayDev/unity-mcp`](https://github.com/CoplayDev/unity-mcp) | **MIT** | Primary Unity Editor MCP bridge — manage assets, wire scenes/prefabs, edit C# scripts, read console compiler errors, and run Editor tasks. |
+| [`IvanMurzak/Unity-MCP`](https://github.com/IvanMurzak/Unity-MCP) | **Apache-2.0** | Full AI develop-and-test loop with bundled AI skills, MCP tools, and CLI setup. |
+
+**Recommended Loop:** Install `CoplayDev/unity-mcp` (MIT) via Unity Package Manager (Git URL) or `IvanMurzak/Unity-MCP` (Apache-2.0) via CLI. Pair with Blender MCP for 3D `.glb`/`.fbx` meshes, read console errors automatically, and run EditMode/PlayMode tests before asking the owner to press Play.
+
+---
+
+## 3. Headless `-batchmode` Builds, Unity Test Framework & GameCI
+
+```bash
+# 1. Fast EditMode unit tests (pure math, economy, inventory)
+Unity -batchmode -nographics -quit \
+  -projectPath /path/to/MyUnityGame \
+  -runTests -testPlatform EditMode \
+  -testResults TestResults-EditMode.xml
+
+# 2. PlayMode integration tests (scenes, physics, input)
+Unity -batchmode -nographics -quit \
+  -projectPath /path/to/MyUnityGame \
+  -runTests -testPlatform PlayMode \
+  -testResults TestResults-PlayMode.xml
+
+# 3. Headless release build via C# BuildScript.PerformBuild
+Unity -batchmode -nographics -quit \
+  -projectPath /path/to/MyUnityGame \
+  -executeMethod BuildScript.PerformBuild
+```
+
+**Verified GameCI GitHub Actions (All MIT):**
+- [`game-ci/unity-builder`](https://github.com/game-ci/unity-builder) (**MIT**) — builds Windows, macOS, Linux, WebGL, Android, and iOS in GitHub Actions.
+- [`game-ci/unity-test-runner`](https://github.com/game-ci/unity-test-runner) (**MIT**) — runs EditMode & PlayMode tests on every push.
+- [`game-ci/unity-request-activation-file`](https://github.com/game-ci/unity-request-activation-file) & [`game-ci/unity-activate`](https://github.com/game-ci/unity-activate) (**MIT**) — free Personal or Pro CI activation. *(Note: `game-ci/orchestrator` is archived — do not use.)*
+
+---
+
+## 4. Top Verified Open-Source Unity Packages
+
+| Package | Repository | License | Role |
+| --- | --- | --- | --- |
+| **UniTask** | [`Cysharp/UniTask`](https://github.com/Cysharp/UniTask) | **MIT** | Zero-allocation `async/await` replacing messy Coroutines. |
+| **R3** | [`Cysharp/R3`](https://github.com/Cysharp/R3) | **MIT** | Modern Reactive Extensions for reactive HUD/inventory bindings. |
+| **VContainer** | [`hadashiA/VContainer`](https://github.com/hadashiA/VContainer) | **MIT** | Fast GC-free Dependency Injection (prevents Singleton spaghetti). |
+| **Mirror** | [`MirrorNetworking/Mirror`](https://github.com/MirrorNetworking/Mirror) | **MIT** | Battle-tested high-level multiplayer networking with huge examples. |
+| **FishNet** | [`FirstGearGames/FishNet`](https://github.com/FirstGearGames/FishNet) | **Apache-2.0** | High-performance multiplayer with built-in client-side prediction & lag compensation. |
+| **PurrNet** | [`PurrNet/PurrNet`](https://github.com/PurrNet/PurrNet) | **MIT** | Modern, ergonomic Unity multiplayer networking library. |
+| **LitMotion** | [`annulusgames/LitMotion`](https://github.com/annulusgames/LitMotion) | **MIT** | Zero-allocation tweening for UI & game juice (**preferred MIT default** over DOTween's custom free-commercial license). |
+| **Input System** | [`Unity-Technologies/InputSystem`](https://github.com/Unity-Technologies/InputSystem) | Unity Companion License | Official cross-platform keyboard/gamepad/touch input (`com.unity.inputsystem`). |
+| **Cinemachine** | [`Unity-Technologies/com.unity.cinemachine`](https://github.com/Unity-Technologies/com.unity.cinemachine) | Unity Companion License | Official procedural camera follow, orbit, shake, and cutscenes (`com.unity.cinemachine`). |
+| **LDtk / Tiled** | [`Cammin/LDtkToUnity`](https://github.com/Cammin/LDtkToUnity) / [`Seanba/SuperTiled2Unity`](https://github.com/Seanba/SuperTiled2Unity) | **MIT** | Clean 2D tilemap import from LDtk and Tiled. |
+
+---
+
+## 5. Official Open-Source Unity Starter Projects
+
+| Repository | License | Best For |
+| --- | --- | --- |
+| [`UnityTechnologies/open-project-1`](https://github.com/UnityTechnologies/open-project-1) | **Apache-2.0** | *Chop Chop* — complete 3D action-adventure reference using ScriptableObject events & Input System. |
+| [`Unity-Technologies/com.unity.multiplayer.samples.coop`](https://github.com/Unity-Technologies/com.unity.multiplayer.samples.coop) | Unity Companion License | *Boss Room* — official Unity 6 co-op multiplayer RPG sample. |
+| [`Unity-Technologies/com.unity.multiplayer.samples.bitesize`](https://github.com/Unity-Technologies/com.unity.multiplayer.samples.bitesize) | Unity Companion License | Small focused multiplayer samples (2D shooter, physics, lobbies). |
+| [`UnityTechnologies/PaddleGameSO`](https://github.com/UnityTechnologies/PaddleGameSO) | Reference (check repo) | Clean ScriptableObject architecture for small 2D/3D arcade games. |
+
+*(For 2D art, audio, narrative, Steam/iOS/Google Play checklists, and the 4-Point Accessibility Gate, see [../CROSS_ENGINE_ASSETS_AND_PUBLISHING.md](../CROSS_ENGINE_ASSETS_AND_PUBLISHING.md).)*

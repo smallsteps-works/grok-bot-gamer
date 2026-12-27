@@ -1,13 +1,13 @@
-# Grok Bot Gamer
+# Grok Bot Gamer (v2.0 — Roblox + General Gaming)
 
 > *"Anyone can imagine a great world. Now anyone can build one."*
 
 **Turn any game idea into a playable, verified, publishable game — even if you have never written a line of code or opened a game engine.**
 
-This repository is a **meta-builder**: a complete set of directions that tells your **Grok Bot** how to **create and configure your own dedicated Game-Building Grok Bot**. It hides a full multidisciplinary game studio (design, Luau engineering, 3D/VFX/audio pipelines, netcode, compliance, playtesting, and LiveOps) behind plain-English conversations, clean visuals, and one-question-at-a-time decision cards.
+This repository is a **meta-builder**: a complete set of directions that tells your **Grok Bot** how to **create and configure your own dedicated Game-Building Grok Bot**. It hides a full multidisciplinary game studio (design, engineering, 2D/3D/VFX/audio pipelines, netcode, compliance, playtesting, and publishing) behind plain-English conversations, clean visuals, and one-question-at-a-time decision cards.
 
 - **Phase 1 (Ready Now):** Deep **Roblox** game development mastery — from a napkin idea through a playable Studio build, automated geometry/performance/playtest gates, and LiveOps.
-- **Phase 2 (Built-In Architecture):** Seamless expansion to **General Gaming** (Godot, Unity, Unreal, WebGL/Phaser/Three.js, and more) using the exact same Stages 0–14 lifecycle and 15 core protocols.
+- **Phase 2 (Shipped — v2.0):** Full **General Gaming** expansion with verified engine packs for **Godot 4.8**, **WebGL / Browser (KAPLAY, Phaser 4, PixiJS, Three.js, Babylon.js, PlayCanvas)**, **Unity 6**, **Unreal Engine 5.9**, and **Pygame-CE (Python 2D + WebAssembly)**, plus an **Engine Arbitration Panel** and **Cross-Engine Assets, Audio, Narrative, Multiplayer & Storefront Publishing** playbook.
 
 ---
 
@@ -29,7 +29,7 @@ This repository is a **meta-builder**: a complete set of directions that tells y
 
 ### Option B: Non-Destructive Drop-In Upgrade (Already Building a Game?)
 
-Already have a Roblox `.rbxl` file, a Rojo repository, an existing game-building bot, or half-written scripts? **Do not start over.**
+Already have a **Roblox** `.rbxl`/Rojo repo, a **Godot** `project.godot`, a **WebGL** Vite project, a **Unity** or **Unreal** project, a **Pygame** folder, or an existing game-building bot? **Do not start over.**
 
 1. Open your existing game bot (or a Grok Bot chat with your project).
 2. Paste the raw drop-in patch link:
@@ -38,7 +38,7 @@ Already have a Roblox `.rbxl` file, a Rojo repository, an existing game-building
 
 > **Apply this Game-Building Grok Bot upgrade patch to my existing game project without overwriting or losing any of my current files, code, assets, rules, or conversation history.**
 
-Your bot will **back up and SHA-256 hash every existing file first**, silently audit where your game stands across Stages 0–14, preserve 100% of your prior work and custom rules, show you a plain-English summary of what it kept, and build forward cleanly from there.
+Your bot will **back up and SHA-256 hash every existing file first**, silently audit where your game stands, preserve 100% of your prior work and custom rules, show you a plain-English summary of what it kept, and build forward cleanly from there.
 
 ---
 
@@ -48,20 +48,23 @@ Treat `https://github.com/smallsteps-works/grok-bot-gamer` (`main`) as a **live 
 1. **Isolated Read-Only Clone:** At setup, your bot clones this repo into `gaming-reference/grok-bot-gamer/`, completely separate from your game files.
 2. **Tier A — Push/Release Event Auto-Sync (When GitHub Is Connected):** During bot creation, Grok Bot checks for a GitHub connector and offers a GitHub event routine listening for `push` / `release` events so improvements sync automatically the moment they land.
 3. **Tier B — Scheduled Routine Fallback (Works for Everyone, Zero GitHub Account Needed):** Sets up a lightweight daily (`@every 24h`) or weekly routine running `bash scripts/sync_upstream.sh --apply` (`git pull --ff-only` + SHA-256 diff).
-4. **Tier C — Pre-Stage Freshness Check:** Runs a quick `--apply` sync before starting any major new stage (Stages 0–14) or release build.
+4. **Tier C — Pre-Stage Freshness Check:** Runs a quick `--apply` sync before starting any major new stage or release build.
 5. **Non-Destructive Safety Rule:** Silently absorbs additive repos, CC0 assets, and API/compliance updates (1-line notice only if relevant to your active game), **never** overwrites your game files or custom rules, and always asks first on breaking protocol changes or before running newly changed scripts.
 
 ---
 
-## What Your Game-Building Grok Bot Can Build (Phase 1: Roblox)
+## Six Supported Game Engines (Pick Any — or Let the Bot Pick for You)
 
-| Game Style | What the Bot Handles for You |
-|---|---|
-| **Obby / Adventure / Platformer** | Checkpoints, hazards, moving platforms, clear visual signposting, mobile-friendly jump tuning, and automated clearance/geometry checks. |
-| **Tycoon / Simulator / Idle** | Reconciled economy math (sources vs. sinks), deterministic Monte Carlo balance sims, crash-safe `ProfileStore` saves, and satisfying audio/VFX feedback. |
-| **Roleplay / Social / Sandbox** | Modular worlds, mobile-safe UI (`48 px+` touch targets), NPC pathing & legibility checks, and kid-safe compliance guardrails. |
-| **Racing / Action / Arena** | Server-authoritative movement & input validation, low-latency `Blink`/`ByteNet` networking, Input Action System (IAS) controls for PC/Mobile/Console, and MicroProfiler frame budgets. |
-| **Any Original Idea** | Starts from first principles—echoes your idea back in plain English, designs a playable 60-second vertical slice first, and grows it step by step. |
+| Engine Pack | Best For | Language | Browser / Sharing | Commercial License | Playbook |
+|---|---|---|---|---|---|
+| **Roblox** *(Phase 1)* | Kid-safe instant multiplayer, obbies, tycoons, roleplay, phone + PC + console | Strict Luau | Roblox app (free hosting) | Free to build (Roblox rev share) | [engines/roblox/TOOLCHAIN_AND_MCP.md](engines/roblox/TOOLCHAIN_AND_MCP.md) |
+| **WebGL / Browser** *(Phase 2)* | Zero-install 2D/3D web games (KAPLAY, Phaser 4, PixiJS, Three.js, Babylon, PlayCanvas) | TypeScript + Vite | **Instant 1-URL** (itch.io / Pages / Poki) | **MIT / Apache-2.0** ($0 forever) | [engines/webgl/PLAYBOOK.md](engines/webgl/PLAYBOOK.md) |
+| **Godot 4.8** *(Phase 2)* | Standalone indie 2D/3D for Steam, itch.io, mobile & Web; 100% ownership | Typed GDScript (or C#) | Single-Threaded WebGL2 export | **MIT** ($0 forever) | [engines/godot/PLAYBOOK.md](engines/godot/PLAYBOOK.md) |
+| **Pygame-CE** *(Phase 2)* | Kids, first-time Python coders, 2D arcade/platformer/RPG prototypes | Python 3.12+ | **1-cmd WASM** (`pygbag` → itch.io) | **LGPL-2.1 + MIT** ($0 forever) | [engines/pygame/PLAYBOOK.md](engines/pygame/PLAYBOOK.md) |
+| **Unity 6** *(Phase 2)* | Mobile (iOS/Android), VR/XR, cross-platform 2D/3D, Asset Store | C# | WebGL build | Free Personal <$200k (no Runtime Fee) | [engines/unity/PLAYBOOK.md](engines/unity/PLAYBOOK.md) |
+| **Unreal Engine 5.9** *(Phase 2)* | Photorealistic / AA-AAA 3D, Lumen/Nanite, Fortnite/UEFN *(dedicated GPU gate)* | Blueprints + Python (+ C++) | UE 5.9 Browser builds | 5% royalty after $1M/title | [engines/unreal/PLAYBOOK.md](engines/unreal/PLAYBOOK.md) |
+
+Not sure which engine fits your idea and computer? See the plain-English **[Engine Arbitration Panel](engines/ENGINE_ARBITRATION_PANEL.md)**.
 
 ---
 
@@ -70,11 +73,10 @@ Treat `https://github.com/smallsteps-works/grok-bot-gamer` (`main`) as a **live 
 | Pillar | What It Means for You |
 |---|---|
 | **Zero-Jargon 5-Card Onboarding** | One question at a time with plain-English choices, an *"Explain simpler / show me a visual"* option, and free-text answers — inspired by [smallsteps-works/grok-bot-accountant](https://github.com/smallsteps-works/grok-bot-accountant) and [smallsteps-works/grok-bot-engineer](https://github.com/smallsteps-works/grok-bot-engineer). |
-| **15 Battle-Tested Engineering, Ledger & Auto-Sync Protocols** | Scripted math only (never mental arithmetic), Zero-Fabrication API Rule, double-entry `ProcessReceipt` & economy ledger reconciliation, never-overwrite versioned builds with SHA-256 hashes, and Three-Tier Maker/Checker verification. |
-| **Playtest & Legibility Gate** | Automated builds are not enough. Before calling any build "ready," the bot verifies spawn-view sightlines, sign facing, NPC paths, first-60-second objective clarity, and external asset upload status. |
-| **2026 Modern Roblox Stack Out of the Box** | Uses the official **Built-in Roblox Studio MCP Server**, **Rokit**, **Rojo**, **Lune**, **Selene**, **StyLua**, **ProfileStore**, **Blink/ByteNet**, **Vide/Fusion**, **Input Action System (IAS)**, and **Asphalt/Mantle** — automatically steering clear of archived legacy tools. |
-| **Compliance & Safety First** | Enforces Roblox Community Standards, **May 2026 Paid Random Items** rules, `PolicyService` regional checks, Content Maturity labels, CC0/MIT asset license tracking, and explicit human approval before publishing, uploading, or spending. |
-| **Phase 2 General Gaming Ready** | Top-level lifecycle (Stages 0–14), protocols, and `ontology.json` are engine-neutral so Godot, Unity, Unreal, and WebGL engine packs snap straight in. |
+| **15 Battle-Tested Engineering, Ledger & Auto-Sync Protocols** | Scripted math only (never mental arithmetic), Zero-Fabrication API Rule, double-entry economy & asset ledgers, never-overwrite versioned builds with SHA-256 hashes, and Three-Tier Maker/Checker verification. |
+| **Playtest, Legibility & Accessibility Gate** | Automated builds are not enough. Every build checks spawn sightlines, real rendered screenshots (not dummy-renderer-only CI), FPS, asset licenses, and the **4-Point Game Accessibility Gate**. |
+| **Modern December 2026 Toolchains & MCP Bridges** | Built-in Roblox Studio MCP, Godot 4.8 MCP + GUT/GdUnit4, Vite + Playwright canvas tests, `CoplayDev/unity-mcp` + GameCI, native Unreal 5.9 MCP + Fab MCP, and `pygame-ce` + `pygbag` headless `pytest`. |
+| **Compliance, Licensing & Safety First** | Enforces Roblox May 2026 Paid Random Items rules, Steam high-DPI capsule & mobile store rules, flags asset/shader license traps (Shadertoy CC BY-NC-SA, LPC GPL/CC-BY-SA, Mana Seed proprietary, SpacetimeDB BSL 1.1), and requires explicit owner approval before publishing or spending. |
 
 ---
 
@@ -82,30 +84,25 @@ Treat `https://github.com/smallsteps-works/grok-bot-gamer` (`main`) as a **live 
 
 | Path | Purpose |
 |---|---|
-| [GAMING_BOT_OPERATING_MANUAL.md](GAMING_BOT_OPERATING_MANUAL.md) | Complete standing instructions for Grok Bot to create and run the specialized Game-Building Bot (all 15 protocols). |
-| [LIVE_UPSTREAM_SYNC.md](LIVE_UPSTREAM_SYNC.md) | Three-tier Automatic Live Upstream GitHub Sync protocol (GitHub push/release routine, daily/weekly scheduled fallback, pre-stage check, and non-destructive safety rules). |
-| [UPGRADE_PATCH_DROP_IN.md](UPGRADE_PATCH_DROP_IN.md) | Step-by-step non-destructive drop-in upgrade protocol for existing game projects and bots. |
-| [skills/gamer-getting-started/SKILL.md](skills/gamer-getting-started/SKILL.md) | Beginner-proof onboarding skill (auto-detects Fresh Start vs. Drop-In; 5 single-question cards + idea confirmation gate). |
-| [lifecycle/ROBLOX_LIFECYCLE_OUTLINE.md](lifecycle/ROBLOX_LIFECYCLE_OUTLINE.md) | Master Stages 0–14 development guide from Idea Capture to LiveOps with goals, exit gates, and verified tools/X threads. |
-| [engines/roblox/TOOLCHAIN_AND_MCP.md](engines/roblox/TOOLCHAIN_AND_MCP.md) | Built-in Roblox Studio MCP, Open Cloud Luau Execution, 57 verified open-source repos, and legacy-to-modern migration map. |
-| [engines/roblox/ASSETS_3D_VFX_AUDIO_UI.md](engines/roblox/ASSETS_3D_VFX_AUDIO_UI.md) | Blender + Roblox plugin, Creator Hub 3D/PBR/audio limits, CC0 asset libraries, VFX/UI kits, and AI 3D cleanup gate. |
-| [engines/roblox/DESIGN_NETCODE_MONETIZATION_LIVEOPS.md](engines/roblox/DESIGN_NETCODE_MONETIZATION_LIVEOPS.md) | Genre blueprints, FTUE, Server Authority & anti-cheat, `ProfileStore` + `ProcessReceipt` ledger, IAS, May 2026 compliance, and LiveOps. |
-| [engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md](engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md) | Copy-ready `--!strict` Luau starter patterns: Rojo boundaries, Remote validation, `ProfileStore` + `ProcessReceipt` ledger, IAS cross-platform input, FTUE state machine, and playtest geometry audit. |
-| [engines/roblox/GENRE_KITS_AND_CHARACTERS.md](engines/roblox/GENRE_KITS_AND_CHARACTERS.md) | 23 official Roblox reference templates (Place & Universe IDs), forkable genre starter kits across 8 genres (permissive vs. copyleft/study-only), CC0 rigged character & animation packs, drop-in gameplay systems, and the 5-step Safe-Forking & Anti-Clone protocol with `require(numericId)` backdoor scan. |
-| [engines/roblox/X_COMMUNITY_INDEX.md](engines/roblox/X_COMMUNITY_INDEX.md) | Categorized index of 73 unique verified X threads & builders across every Roblox development pillar. |
-| [engines/roblox/templates/rokit.toml](engines/roblox/templates/rokit.toml) | Ready-to-copy starter templates: `rokit.toml`, `default.project.json`, `selene.toml`, `stylua.toml`, `scripts/build.sh`, and `tests/economy_sim.luau` (1,000-seed Lune balance gate). |
-| [engines/general-gaming-roadmap.md](engines/general-gaming-roadmap.md) | Phase 2 engine-pack contract and roadmap for Godot, Unity, Unreal, WebGL/Phaser/Three.js, and more. |
-| [ontology.json](ontology.json) | Machine-readable typed knowledge graph of Stages 0–14, protocols, tools, assets, compliance gates, and typed edges. |
-| [X_ARTICLE.md](X_ARTICLE.md) | Companion public explainer post and long-form X Article for sharing this bot builder. |
-| [scripts/sync_upstream.sh](scripts/sync_upstream.sh) | Runnable non-destructive upstream sync helper (`--init`, `--check`, `--apply`) with SHA-256 diff reporting and safety categories. |
-| [scripts/verify_repo.py](scripts/verify_repo.py) | Automated repo release gate (privacy/local-path scan, ontology integrity, internal link verification, template & script syntax checks). |
-
----
-
-## Phase 1 -> Phase 2 Vision
-
-1. **Phase 1 (Complete):** Deep Roblox mastery — because Roblox gives a beginner instant cross-platform publishing (mobile, tablet, PC, console), built-in multiplayer hosting, a native Studio MCP bridge, and a massive open-source Luau ecosystem.
-2. **Phase 2 (Next):** Plug in dedicated engine packs under `engines/<engine>/` for **Godot 4**, **Unity**, **Unreal Engine 5**, and **WebGL (Phaser / Three.js)** — reusing the exact same onboarding cards, Stages 0–14 lifecycle, and 15 core protocols. See [engines/general-gaming-roadmap.md](engines/general-gaming-roadmap.md).
+| [GAMING_BOT_OPERATING_MANUAL.md](GAMING_BOT_OPERATING_MANUAL.md) | Complete standing instructions for Grok Bot to create and run the specialized Game-Building Bot (all 15 protocols + multi-engine routing). |
+| [LIVE_UPSTREAM_SYNC.md](LIVE_UPSTREAM_SYNC.md) | Three-tier Automatic Live Upstream GitHub Sync protocol (GitHub push/release routine, daily/weekly scheduled fallback, pre-stage check). |
+| [UPGRADE_PATCH_DROP_IN.md](UPGRADE_PATCH_DROP_IN.md) | Non-destructive drop-in upgrade protocol for existing Roblox, Godot, WebGL, Unity, Unreal, or Pygame projects and bots. |
+| [skills/gamer-getting-started/SKILL.md](skills/gamer-getting-started/SKILL.md) | Beginner-proof onboarding skill (Fresh Start vs. Drop-In; 5 single-question cards with multi-engine routing + idea confirmation gate). |
+| [engines/ENGINE_ARBITRATION_PANEL.md](engines/ENGINE_ARBITRATION_PANEL.md) | 3-question beginner engine router, hardware/disk gates, licensing reality check, and when to switch engines. |
+| [engines/CROSS_ENGINE_ASSETS_AND_PUBLISHING.md](engines/CROSS_ENGINE_ASSETS_AND_PUBLISHING.md) | Shared 2D art/tilemap tools, shader/asset license trap warnings, ink/Yarn Spinner, audio/FMOD/Wwise, multiplayer backends, itch.io/Steam/mobile publishing, and 4-point accessibility gate. |
+| [lifecycle/GENERAL_GAMING_LIFECYCLE.md](lifecycle/GENERAL_GAMING_LIFECYCLE.md) | Engine-agnostic 12-stage lifecycle for Godot, WebGL, Unity, Unreal, and Pygame-CE from idea to storefront launch. |
+| [lifecycle/ROBLOX_LIFECYCLE_OUTLINE.md](lifecycle/ROBLOX_LIFECYCLE_OUTLINE.md) | Master 15-stage Roblox development guide from Idea Capture to LiveOps. |
+| [engines/godot/PLAYBOOK.md](engines/godot/PLAYBOOK.md) | Godot 4.8 (MIT) playbook + [project.godot](engines/godot/templates/project.godot) + [export_itch.yml](engines/godot/templates/export_itch.yml). |
+| [engines/webgl/PLAYBOOK.md](engines/webgl/PLAYBOOK.md) | WebGL (KAPLAY, Phaser 4, PixiJS, Three.js, Babylon, PlayCanvas) playbook + [playwright_canvas_smoke.spec.ts](engines/webgl/templates/playwright_canvas_smoke.spec.ts). |
+| [engines/unity/PLAYBOOK.md](engines/unity/PLAYBOOK.md) | Unity 6 playbook (Personal $200k licensing, Unity MCPs, GameCI, MIT packages, official starters). |
+| [engines/unreal/PLAYBOOK.md](engines/unreal/PLAYBOOK.md) | Unreal Engine 5.8/5.9 playbook (hardware gate, EULA, native Unreal MCP + Fab MCP, Blueprints+Python, starters). |
+| [engines/pygame/PLAYBOOK.md](engines/pygame/PLAYBOOK.md) | Pygame-CE + Pygbag playbook + [main_pygbag.py](engines/pygame/templates/main_pygbag.py) + [test_headless_smoke.py](engines/pygame/templates/test_headless_smoke.py). |
+| [engines/roblox/TOOLCHAIN_AND_MCP.md](engines/roblox/TOOLCHAIN_AND_MCP.md) | Phase 1 Roblox pack: Built-in Studio MCP, Open Cloud, 57 verified repos, [ASSETS_3D_VFX_AUDIO_UI.md](engines/roblox/ASSETS_3D_VFX_AUDIO_UI.md), [DESIGN_NETCODE_MONETIZATION_LIVEOPS.md](engines/roblox/DESIGN_NETCODE_MONETIZATION_LIVEOPS.md), [LUAU_ARCHITECTURE_AND_PATTERNS.md](engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md), [GENRE_KITS_AND_CHARACTERS.md](engines/roblox/GENRE_KITS_AND_CHARACTERS.md), and [templates/](engines/roblox/templates/rokit.toml). |
+| [engines/roblox/X_COMMUNITY_INDEX.md](engines/roblox/X_COMMUNITY_INDEX.md) & [engines/X_COMMUNITY_INDEX_PHASE2.md](engines/X_COMMUNITY_INDEX_PHASE2.md) | 135 total live-verified X threads (73 Phase 1 Roblox + 62 Phase 2 General Gaming). |
+| [engines/general-gaming-roadmap.md](engines/general-gaming-roadmap.md) | Phase 2 shipped summary (v2.0) and Phase 3 roadmap (consoles, VR/XR, modding ecosystems). |
+| [ontology.json](ontology.json) | Machine-readable typed knowledge graph of stages, protocols, engines, tools, assets, compliance gates, and typed edges. |
+| [X_ARTICLE.md](X_ARTICLE.md) | Companion public explainer post and long-form X Article draft. |
+| [scripts/sync_upstream.sh](scripts/sync_upstream.sh) & [scripts/verify_repo.py](scripts/verify_repo.py) | Non-destructive upstream sync helper and automated release-gate verifier (0 privacy hits, 100% link & template checks). |
 
 ---
 

@@ -1,0 +1,66 @@
+# Unreal Engine 5 Engine Pack — Playbook (UE 5.8 / 5.9 Reality Check)
+
+> **MANDATORY BEGINNER HARDWARE GATE (CHECK BEFORE INSTALLING!):**
+> Only pick Unreal Engine 5 if the owner's PC has a **dedicated DirectX 12 / Vulkan GPU (8+ GB VRAM)**, **16–32 GB RAM** (32 GB recommended), and **100–150+ GB free SSD space**. If the user is on an integrated-graphics laptop or Chromebook, kindly route them to [Godot 4.8](../godot/PLAYBOOK.md), [WebGL](../webgl/PLAYBOOK.md), [Pygame-CE](../pygame/PLAYBOOK.md), or [Roblox](../roblox/TOOLCHAIN_AND_MCP.md) instead!
+
+---
+
+## 1. Licensing, UE 5.9 EULA & Fab Ecosystem (Verified Dec 2026)
+
+- **Game Royalty:** Free to build; **5% royalty on gross revenue exceeding $1,000,000 USD** per title ([unrealengine.com/license](https://www.unrealengine.com/en-US/license)).
+- **UE 5.9 Milestone Update (Dec 2026):** Introduced **Web / Browser target builds**, native **Unreal MCP**, **Unreal Canvas**, expanded Python scripting, a new EULA permitting **public distribution of Unreal Engine source code** (including modified builds), and raised the non-game seat-license threshold to **$10 million**.
+- **Fab + Fab via Unreal MCP:** Epic unified Marketplace and Quixel Megascans into **[Fab](https://www.fab.com)** (Standard Personal <$100k, Standard Pro >$100k, and CC0/CC-BY assets). As of December 2026, AI agents can **search Fab, inspect licenses/prices, and install assets directly into an open UE 5.8+/UEFN project via Unreal MCP**.
+- **UE 5.9 → UE 6 Note:** UE 5.9 is the final major 5.x release before UE 6 shifts toward Scene Graph + Verse. Blueprints + Python remain the fastest visual path to ship a 3D game today; UEFN + Verse is ideal for Fortnite creators.
+
+---
+
+## 2. Official Built-In Unreal MCP & Open-Source Community MCPs
+
+- **Option A (Recommended on UE 5.8 / 5.9 & UEFN):** Enable Epic's **built-in Unreal MCP** — auto-launches with the Editor, stays connected across restarts, and gives Grok Bot viewport screenshots, level building, performance profiling, Python execution, and native Fab catalog installs.
+- **Option B (Open-Source Community MCPs — MIT):**
+
+| Repository | License | Notes |
+| --- | --- | --- |
+| [`ChiR24/Unreal_mcp`](https://github.com/ChiR24/Unreal_mcp) | **MIT** | *EngineWire* — actively maintained MIT MCP server + Unreal Editor plugin supporting UE 5.0+. |
+| [`runreal/unreal-mcp`](https://github.com/runreal/unreal-mcp) | **MIT** | Lightweight MIT MCP server driven via Unreal's built-in **Python Remote Execution** (no C++ plugin compile). |
+| [`timargv/UnrealMCPToolkit`](https://github.com/timargv/UnrealMCPToolkit) | **MIT** | Adds `execute_python` and `execute_console_command` tools onto Epic's official UE 5.8+ MCP server. |
+
+---
+
+## 3. Blueprints + Python First (Zero-Coding Beginner Rule)
+
+- **Start 100% in Blueprints + Python Editor Scripting** for the first playable vertical slice: instant visual feedback and zero Visual Studio/Xcode C++ toolchain headaches.
+- **Add C++ only when needed** (heavy per-tick math, custom GAS `UAttributeSet`s, or C++ SDKs) — and expose clean `UFUNCTION(BlueprintCallable)` / `UPROPERTY(EditAnywhere, BlueprintReadWrite)` hooks so the owner still tunes everything visually.
+- **Core UE5 Systems Checklist:** Always use **Enhanced Input** (`InputAction` + `InputMappingContext`, never legacy mappings), **CommonUI** (automatic keyboard/gamepad/touch focus & prompts), and **Gameplay Ability System (GAS)** for RPG/shooter abilities and multiplayer prediction.
+
+---
+
+## 4. Official Free Starters & Verified Open-Source Reference Repos
+
+**Official Free Epic Starter Kits (Fab / Epic Games Launcher):**
+1. **Stack O Bot** — **#1 first UE5 starter** for beginners (compact 3D third-person platformer built 100% in Blueprints).
+2. **Cropout Sample Project** — Top-down casual builder/RTS demonstrating cross-platform **CommonUI**, **Enhanced Input**, and **PCG**.
+3. **Lyra Starter Game** — Modular production multiplayer sample with **GAS**, **CommonUI**, and Game Feature Plugins (best after your first solo prototype).
+
+**Verified Open-Source Reference Repositories:**
+
+| Repository | License | Core System Covered |
+| --- | --- | --- |
+| [`tranek/GASDocumentation`](https://github.com/tranek/GASDocumentation) | **MIT** | Gold-standard guide + multiplayer sample for **Gameplay Ability System (GAS)**. |
+| [`XistGG/XistCommonGameSample`](https://github.com/XistGG/XistCommonGameSample) | **MIT** | Clean Lyra-style **CommonUI** HUD & **Enhanced Input** without Lyra's full bloat. |
+| [`DarknessFX/UE_MinimalMenuKit`](https://github.com/DarknessFX/UE_MinimalMenuKit) | **MIT** | Minimal drop-in **CommonUI** main/pause/settings menu kit. |
+| [`tomlooman/ActionRoguelike`](https://github.com/tomlooman/ActionRoguelike) | Reference (check repo) | Actively maintained UE5 C++ co-op Action Roguelike with Enhanced Input, AI, and networking. |
+
+---
+
+## 5. Headless `UnrealEditor-Cmd` Automation & Python Scripting
+
+```bash
+# 1. Run repeatable Python level/asset setup headlessly
+UnrealEditor-Cmd.exe MyGame.uproject -ExecutePythonScript="scripts/setup_level.py" -unattended -nopause -NullRHI
+
+# 2. Run Unreal Automation Tests headlessly and export reports
+UnrealEditor-Cmd.exe MyGame.uproject -ExecCmds="Automation RunTests MyGame; Quit" -unattended -nopause -NullRHI -ReportExportPath=TestReports
+```
+
+*(Remember Protocol 5: `-NullRHI` verifies logic only — always capture a real Editor viewport screenshot via Unreal MCP to verify Lumen lighting, shaders, and HUD legibility!)*

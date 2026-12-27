@@ -1,6 +1,6 @@
 # Non-Destructive Drop-In Upgrade Patch (Existing Game Projects & Bots)
 
-**When to use this file:** You already have a Roblox `.rbxl`/`.rbxlx` place file, a Rojo repository, half-finished scripts, 3D assets, or an existing Grok Bot helping you build a game — and you want to upgrade to the **Gaming Grok Bot** operating system **without losing, overwriting, or breaking a single file or rule.**
+**When to use this file:** You already have a **Roblox** `.rbxl`/Rojo repo, a **Godot** `project.godot`, a **WebGL** Vite/TS repo, a **Unity** or **Unreal** project, a **Pygame/Python** folder, or an existing Grok Bot helping you build a game — and you want to upgrade to the **Gaming Grok Bot (v2.0)** operating system **without losing, overwriting, or breaking a single file or rule.**
 
 ---
 
@@ -24,7 +24,7 @@ Follow these steps **in exact order**. Never skip Step 1 or Step 8.
 
 ### Step 2 — Silent Project, Bot & Memory Audit
 Read-only inspection of everything already present:
-- **Files & Engine:** Detect `.rbxl`/`.rbxlx` (Studio binary/XML), `default.project.json` (Rojo), `rokit.toml`/`aftman.toml`/`wally.toml`/`pesde.toml`, Luau scripts, Blender/3D assets, or non-Roblox engine markers (`project.godot`, `ProjectSettings/`, `*.uproject`, `package.json`).
+- **Files & Engine:** Auto-detect the engine from project markers: **Roblox** (`.rbxl`/`.rbxlx`, `default.project.json`, `rokit.toml`, `.luau`), **Godot 4** (`project.godot`, `.tscn`, `.gd`), **WebGL** (`package.json` with `kaplay`/`phaser`/`three`/`pixi.js`/`@babylonjs/core`/`playcanvas`), **Unity 6** (`ProjectSettings/ProjectVersion.txt`, `Assets/`), **Unreal 5** (`*.uproject`, `Content/`), or **Pygame-CE** (`main.py`, `requirements.txt`/`pyproject.toml` with `pygame-ce` or `pygame`).
 - **Bot & Conversation Context:** Review prior chat history, memory facts, and custom bot instructions to capture the owner's game concept, tone, vocabulary, and explicit preferences.
 - **Headless Place Inspection (if `.rbxl`-only):** If the user only has a binary `.rbxl`, inspect it **read-only** with Lune (`@lune/roblox`) to inventory scripts, part counts, services, and asset IDs without modifying the file.
 
@@ -86,6 +86,6 @@ Present a concise, reassuring summary:
 | **Only a binary `.rbxl` file (no source scripts on disk)** | Back up and hash the `.rbxl`. Inspect read-only via Lune to inventory scripts, parts, and assets. Keep the `.rbxl` as source of truth until the owner explicitly approves a side-by-side Rojo export. |
 | **Existing Rojo repo with legacy tools (Aftman, Knit, ProfileService)** | Do **not** rip out working legacy tools unasked. Keep the existing build passing, note modern successors (Rokit, ProfileStore, Blink) in the gap summary, and migrate only when the owner asks. |
 | **Conflicting custom bot rules** | Owner's explicit rules win. Flag the exact conflict in plain English on one card and let the owner decide. |
-| **Non-Roblox project (Godot, Unity, Unreal, WebGL) during Phase 1** | Preserve 100% of the project. Apply the engine-neutral core (Stages 0–14, 15 protocols, onboarding cards, Asset Ledger, Playtest Gate, Live Upstream Sync) immediately, and explain that the dedicated engine pack plugs in under [engines/general-gaming-roadmap.md](engines/general-gaming-roadmap.md). |
+| **Non-Roblox project (Godot, WebGL, Unity, Unreal, Pygame-CE)** | Preserve 100% of the project. Apply the engine-neutral core ([lifecycle/GENERAL_GAMING_LIFECYCLE.md](lifecycle/GENERAL_GAMING_LIFECYCLE.md), 15 protocols, Asset Ledger, 4-Point Accessibility Gate, Live Upstream Sync) and plug in the matching Phase 2 playbook (`engines/godot/`, `engines/webgl/`, `engines/unity/`, `engines/unreal/`, or `engines/pygame/`). |
 | **Pasted into a general-purpose bot with unrelated history** | Do not reset or wipe the general bot. Create a dedicated Game-Building Bot if supported; otherwise scope these gaming protocols strictly to the game project folder. |
 | **Existing third-party assets with unknown licenses** | Keep them intact locally, record them in `ASSET_LEDGER.md` with `license: UNKNOWN`, and block publishing until licenses are verified or swapped for CC0/MIT replacements from [engines/roblox/ASSETS_3D_VFX_AUDIO_UI.md](engines/roblox/ASSETS_3D_VFX_AUDIO_UI.md). |
