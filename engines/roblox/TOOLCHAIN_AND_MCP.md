@@ -274,27 +274,34 @@ jobs:
           # GET https://apis.roblox.com/assets/v1/operations/{operationId} until "done": true.
 ```
 
-### 5.4 Creating a Roblox Open Cloud API Key (Verified Dec 2026 UI)
+### 5.4 Creating & Editing a Roblox Open Cloud API Key (Verified Dec 27, 2026 UI)
 
-> **Verified live on the Roblox Creator Dashboard, December 26, 2026.** Page: [https://create.roblox.com/dashboard/credentials](https://create.roblox.com/dashboard/credentials) — page title **API Extensions**.
+> **Verified live on Roblox Creator Hub, December 26–27, 2026.** Page: [https://create.roblox.com/dashboard/credentials](https://create.roblox.com/dashboard/credentials) — page header **API Extensions** -> **API Keys** (with a blue **Create** button and per-key **Edit**, **Duplicate**, and **Delete** actions).
 
-Use this key when a tool such as **Asphalt**, **rbxcloud**, or the **Roblox Official Blender Plugin** needs to upload audio, models, or meshes through the Open Cloud Assets API. The owner (or a parent/guardian) signs in and creates the key; the bot guides them one step at a time.
+Use this key when a tool such as **Asphalt**, **rbxcloud**, or the **Roblox Official Blender Plugin** needs to upload audio, models, or meshes through the Open Cloud Assets API, or publish places from CI. The owner (or a parent/guardian) signs in and creates or edits the key; the bot guides them one step at a time.
 
-1. **Open the page.** Go to [create.roblox.com/dashboard/credentials](https://create.roblox.com/dashboard/credentials) and start a new API key. The page is titled **API Extensions** and has three sections.
+#### Creating a new API key
+1. **Open the page.** Go to [create.roblox.com/dashboard/credentials](https://create.roblox.com/dashboard/credentials) (**API Extensions** -> **API Keys**) and click **Create**.
 2. **Section 1 — General Information.**
    - Enter a unique **Name** (required), e.g. a short label describing the project and purpose.
    - Optionally add a **Description**.
 3. **Section 2 — Access Permissions.**
-   - Open the **Select API System** dropdown. It contains **four** `asset*` entries: `asset-audio-and-content`, `asset-generation`, `asset-permissions`, and `assets`.
-   - For Open Cloud Assets API audio / model / mesh uploads, pick plain **`assets`**. **Do NOT** pick `asset-audio-and-content`, `asset-generation`, or `asset-permissions`.
-   - Under **Select Operations to Add**, the list splits into two categories: `asset.package` (`read`, `write`) and **`asset`** (`read`, `write`). Pick **`read`** and **`write`** under **`asset`** — skip `asset.package`.
+   - Open the searchable **Select API System** dropdown. It contains **four** `asset*` entries: `asset-audio-and-content`, `asset-generation`, `asset-permissions`, and `assets`.
+   - **For Open Cloud Assets API audio / model / mesh uploads:** pick plain **`assets`**. **Do NOT** pick `asset-audio-and-content`, `asset-generation`, or `asset-permissions`. Under **Select Operations to Add**, the list splits into `asset.package` (`read`, `write`) and **`asset`** (`read`, `write`) — pick **`read`** and **`write`** under **`asset`** (shown as `asset:read` and `asset:write` chips) and skip `asset.package`.
+   - **For place publishing (`universe-places`):** pick **`universe-places`** from **Select API System**. In the **`Select Operations to Add`** dropdown, the option is labeled simply **`write`** (not `universe-places:write`), with helper text: *"\"Write\" will apply to all existing places in the experience."*
    - Leave **Restrict by Creator** toggled **OFF** unless you intentionally want to scope the key to one specific creator.
-   - For other jobs (e.g. publishing places from CI), add the matching API system the same way and grant only the operations that job needs.
+   - For other jobs, add the matching API system the same way and grant only the operations that job needs.
 4. **Section 3 — Security.**
-   - **Restrict which IP addresses this API Key can be used from** now defaults **OFF** — **there is no need to type `0.0.0.0/0` anymore**. Leave it off for cloud/CI runners with changing IPs, or turn it on and list fixed IPs for tighter security.
-   - **Expiration** defaults to **No Expiration**. Note: Roblox still expires API keys after **60 days of inactivity**, so a key that stops working after a long break just needs to be regenerated.
-5. **Create & store.** Click the blue **Create** button at the bottom, then copy the key **immediately** into the user's secure vault / environment secret (e.g. a CI repository secret). Roblox shows the key only once.
+   - **Restrict which IP addresses this API Key can be used from** defaults **OFF** — **there is no need to type `0.0.0.0/0` anymore**. Leave it off for cloud/CI runners with changing IPs, or turn it on and list fixed IPs for tighter security.
+   - **Expiration** defaults to **No Expiration**, with the explicit UI note: *"The API Key will expire either on the specified expiration date or after 60 days of inactivity, whichever comes first."*
+5. **Create & store.** Click the blue **Create** button, then copy the key **immediately** into the user's secure vault / environment secret (e.g. a CI repository secret). Roblox shows the key only once.
    - **Zero-Secrets Rule (Protocol 13):** never paste the key into chat, project files, logs, or Git commits.
+
+#### Editing an existing API key (adding scopes without rotating the secret)
+1. On **API Extensions** -> **API Keys**, click **Edit** on the key row (next to **Duplicate** and **Delete**) to open **Edit API Key**.
+2. **Do NOT click `Regenerate`** when you only want to add or change permissions. Editing scopes and saving preserves the existing secret so you do not break stored vault or CI secrets.
+3. Under **Access Permissions**, existing API systems show their **Restrict by Creator** toggle and operation chips (e.g., `asset:read`, `asset:write`). Use the searchable **Select API System** dropdown to add another system (e.g., `universe-places` -> **Select Operations to Add** -> **`write`**), or toggle **Enable Key** (`Yes`/`No`) at the top left if temporarily disabling a key.
+4. Click **Save Changes To Key** (available at both top-right and bottom-left).
    - Uploading assets is permanent and subject to Roblox moderation — get the owner's approval before the first upload (Protocol 13).
 
 ### 5.5 Compatibility Lighting Is Sunset — Set `Lighting.Technology` in Rojo/Lune Builds (Verified Dec 2026)
