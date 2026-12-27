@@ -39,6 +39,7 @@ Every stage below specifies:
 - **Beginner Goal:** "Set up the behind-the-scenes workshop automatically so everything saves safely."
 - **What the Bot Does:** Initializes Git, copies starter configs from [../engines/roblox/templates/rokit.toml](../engines/roblox/templates/rokit.toml) (`rokit.toml`, `default.project.json`, `selene.toml`, `stylua.toml`, `scripts/build.sh`), connects **Built-in Roblox Studio MCP** (or headless Lune build pipeline), and initializes `builds/RELEASE_LOG.json` and `docs/ASSET_LEDGER.md`.
 - **Deliverables:** Working Git repo, pinned `rokit.toml`, `default.project.json`, green initial `scripts/build.sh` smoke build.
+- **Lighting Check:** The starter [default.project.json](../engines/roblox/templates/default.project.json) explicitly sets `Lighting.Technology` (`ShadowMap`), because Compatibility Lighting is sunset and unset builds trigger Studio's migration dialog ([details](../engines/roblox/TOOLCHAIN_AND_MCP.md#55-compatibility-lighting-is-sunset--set-lightingtechnology-in-rojolune-builds-verified-dec-2026)).
 - **Exit Gate:** Tier 0 `scripts/build.sh` exits 0 and generates `builds/game-v0.1.rbxl` with a SHA-256 hash.
 - **Verified Tools & X References:**
   - **Rokit** (https://github.com/rojo-rbx/rokit), **Rojo** (https://github.com/rojo-rbx/rojo), **Lune** (https://github.com/lune-org/lune)
@@ -168,6 +169,8 @@ Every stage below specifies:
 - **Beginner Goal:** "Launch your game with eye-catching art so players actually click and stay."
 - **What the Bot Does:** Prepares experience title, plain-English description, 512×512 icon, **2+ active 16:9 (1920×1080) thumbnails** to unlock Home Page Thumbnail Personalization, configures Open Cloud / Mantle / Asphalt / `rbxcloud` deployment scripts (staged but **never auto-published**), and runs the **Tier 2 Deep Audit**.
 - **Deliverables:** Storefront kit (icon, 2+ thumbnails, metadata), Tier 2 audit sign-off, private beta launch plan, release notes.
+- **First-Experience Bootstrap (verified Dec 27, 2026):** New accounts have an empty `My Experiences` list, and the first Universe/Place cannot be created from Open Cloud or the web dashboard alone — publish once from Roblox Studio to create the first Private experience ([details](../engines/roblox/TOOLCHAIN_AND_MCP.md#56-new-accounts-have-no-starter-experience--bootstrap-once-from-studio-verified-dec-27-2026)).
+- **Open Cloud Place Publishing (Dec 2026):** Update an existing place with `PATCH https://apis.roblox.com/assets/v1/assets/{placeId}` (`assetType: Place`, `published: true`, permission `universe:publish`) ([details](../engines/roblox/TOOLCHAIN_AND_MCP.md#57-publishing-an-existing-place-via-open-cloud-updated-dec-2026-endpoint)).
 - **Exit Gate:** Tier 2 audit 100% green AND **explicit owner approval** before publishing or running any ads.
 - **Verified Tools & X References:**
   - **Asphalt** (https://github.com/jackTabsCode/asphalt), **Mantle** (https://github.com/blake-mealey/mantle), **rbxcloud** (https://github.com/Sleitnick/rbxcloud)

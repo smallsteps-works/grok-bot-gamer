@@ -33,6 +33,11 @@
         "FilteringEnabled": true,
         "StreamingEnabled": true
       }
+    },
+    "Lighting": {
+      "$properties": {
+        "Technology": "ShadowMap"
+      }
     }
   }
 }

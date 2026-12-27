@@ -110,6 +110,8 @@ Because a Grok Bot typically runs on a **Linux container/box** (where Roblox Stu
    - Compiles a complete playable `.rbxl` or `.rbxlx` place file with `rojo build -o build.rbxl`.
 2. **Cloud Verification (Headless Roblox Engine — No Local Studio Needed)**:
    - Uses **Open Cloud Luau Execution API** (`create.roblox.com/docs/cloud/reference/features/luau-execution`) to run integration tests and procedural generation scripts inside a real Roblox server with full DataModel & engine APIs (up to 5 min/task, 10 concurrent tasks/place, binary payload support, `SerializationService`, and `SavePlaceAsync`).
+   - **Set `Lighting.Technology` explicitly in every generated `.rbxl`** (see [Section 5.5](#55-compatibility-lighting-is-sunset--set-lightingtechnology-in-rojolune-builds-verified-dec-2026)): a Rojo/Lune build that leaves `Lighting` untouched can open in Studio with the *"Migration from Compatibility to Voxel Lighting"* dialog.
+
 3. **Owner's Desktop (Visual Polish & Playtesting)**:
    - Owner opens Roblox Studio on macOS/Windows, syncs via **Rojo** (`rojo serve`) or **Argon**, and optionally connects **Built-in Roblox Studio MCP** (or **Headless Studio MCP** once out of Early Access) so the agent can inspect visuals via `screen_capture`, simulate player input, and debug live console output.
 
@@ -255,16 +257,20 @@ jobs:
       - uses: actions/checkout@v4
       - uses: rojo-rbx/setup-rokit@v0.1.2
       - run: wally install && rojo build default.project.json --output build.rbxl
-      - name: Publish to Staging via Open Cloud (rbxcloud)
+      - name: Publish to Staging via Open Cloud Assets API (see Section 5.7)
         env:
           ROBLOX_API_KEY: ${{ secrets.ROBLOX_STAGING_API_KEY }}
         run: |
-          rbxcloud experience publish \
-            --filename build.rbxl \
-            --universe-id ${{ vars.STAGING_UNIVERSE_ID }} \
-            --place-id ${{ vars.STAGING_PLACE_ID }} \
-            --version-type published \
-            --api-key "$ROBLOX_API_KEY"
+          # Current (Dec 2026) place-publishing endpoint: PATCH /assets/v1/assets/{placeId}
+          # Requires a user-owned API key with universe -> publish (universe:publish).
+          # The staging place must already exist (see Section 5.6 bootstrap rule).
+          curl --fail --silent --show-error --location --request PATCH \
+            "https://apis.roblox.com/assets/v1/assets/${{ vars.STAGING_PLACE_ID }}" \
+            --header "x-api-key: $ROBLOX_API_KEY" \
+            --form 'request={"assetId": ${{ vars.STAGING_PLACE_ID }}, "assetType": "Place", "published": true}' \
+            --form 'fileContent=@build.rbxl;type=application/octet-stream'
+          # The response is {"path": "operations/{operationId}"}; poll
+          # GET https://apis.roblox.com/assets/v1/operations/{operationId} until "done": true.
 ```
 
 ### 5.4 Creating a Roblox Open Cloud API Key (Verified Dec 2026 UI)
@@ -289,6 +295,67 @@ Use this key when a tool such as **Asphalt**, **rbxcloud**, or the **Roblox Offi
 5. **Create & store.** Click the blue **Create** button at the bottom, then copy the key **immediately** into the user's secure vault / environment secret (e.g. a CI repository secret). Roblox shows the key only once.
    - **Zero-Secrets Rule (Protocol 13):** never paste the key into chat, project files, logs, or Git commits.
    - Uploading assets is permanent and subject to Roblox moderation — get the owner's approval before the first upload (Protocol 13).
+
+### 5.5 Compatibility Lighting Is Sunset — Set `Lighting.Technology` in Rojo/Lune Builds (Verified Dec 2026)
+
+> **Verified live in Roblox Studio, December 27, 2026.**
+
+**Compatibility Lighting is sunset.** Opening a Rojo/Lune-built `.rbxl` whose `Lighting` service does not explicitly set `Technology` (leaving it at the old default, Compatibility) triggers a Studio modal:
+
+> *"Migration from Compatibility to Voxel Lighting — Compatibility Lighting is sunset, so your experience was migrated from Compatibility Lighting to Voxel Lighting."*
+
+A plain `rojo build` does not write a `Lighting` instance at all unless the project file declares one, so the fix is to declare it explicitly:
+
+- **Rojo — [`templates/default.project.json`](templates/default.project.json)** now includes a `Lighting` node with an explicit `Technology`:
+
+  ```json
+  "Lighting": {
+    "$properties": {
+      "Technology": "ShadowMap"
+    }
+  }
+  ```
+
+  Enum properties are written as the plain enum-item name string (the same form Rojo's own project template uses). Valid non-sunset values are **`"Voxel"`**, **`"ShadowMap"`**, and **`"Future"`** — never `"Compatibility"`. The starter template uses `"ShadowMap"` (good mobile performance with real shadows); switch to `"Future"` for realistic local-light shadows and PBR highlights, or `"Voxel"` for the lightest option (see [Lighting & Atmosphere Presets](ASSETS_3D_VFX_AUDIO_UI.md#32-roblox-native-vfx-pbr--lighting-best-practices)).
+- **Lune world-baking scripts** (`@lune/roblox`) that assemble or edit places must also set it explicitly before serializing, e.g.:
+
+  ```luau
+  local Lighting = game:GetService("Lighting")
+  Lighting.Technology = Enum.Technology.ShadowMap -- or Voxel / Future; never Compatibility
+  fs.writeFile("build.rbxl", roblox.serializePlace(game))
+  ```
+
+- **Check:** after building, confirm the baked value headlessly (e.g. deserialize the `.rbxl` with Lune and print `Lighting.Technology`), and confirm in Studio that the place opens with no migration dialog.
+
+### 5.6 New Accounts Have No Starter Experience — Bootstrap Once from Studio (Verified Dec 27, 2026)
+
+> **Verified live on the Roblox Creator Dashboard, December 27, 2026.** Page: [https://create.roblox.com/dashboard/creations](https://create.roblox.com/dashboard/creations).
+
+A brand-new Roblox account shows an **empty `My Experiences` list** with a **"Create an experience -> Create in Studio"** prompt. There is no default starter experience, and **you cannot create the initial Universe/Place from Open Cloud or the web dashboard alone**.
+
+- **Bootstrap step:** the owner (or a parent/guardian) opens **Roblox Studio**, creates a new place (e.g. the Baseplate template), and uses **File -> Publish to Roblox** once to create the first **Private** experience. This produces the **Universe ID** and **Place ID** that automation needs.
+- **Only after that** can Open Cloud automated publishing (Section 5.7) target the place. Store the IDs as CI variables (e.g. `STAGING_PLACE_ID`), never the API key in files.
+- Keep the bootstrap experience **Private** until the owner explicitly approves a public release (Protocol 13).
+
+### 5.7 Publishing an Existing Place via Open Cloud (Updated Dec 2026 Endpoint)
+
+Per the official [place publishing usage guide](https://create.roblox.com/docs/cloud/guides/usage-place-publishing) (updated December 2026), publishing a new version to an **existing** place uses the **Assets API**, which treats a place as an asset (the **Place ID** is the place's asset ID):
+
+```bash
+curl --location --request PATCH 'https://apis.roblox.com/assets/v1/assets/{placeId}' \
+  --header "x-api-key: $ROBLOX_API_KEY" \
+  --form 'request={"assetId": {placeId}, "assetType": "Place", "published": true}' \
+  --form 'fileContent=@build.rbxl;type=application/octet-stream'
+```
+
+- **Endpoint:** `PATCH https://apis.roblox.com/assets/v1/assets/{placeId}` (multipart form: `request` JSON + `fileContent`; use `type=application/xml` for `.rbxlx`).
+- **`assetType`: `Place`.**
+- **`published`: `true`** must be set explicitly to publish; otherwise the upload is saved only as a new, unpublished asset version.
+- **API key permissions:** add API system **`universe`** -> operation **`publish`** (`universe:publish`) for the game. For save-only uploads (`published: false`), **`universe-places`** -> **`write`** (`universe-places:write`) is needed instead. Create the key under the **user account, not a group** — group-owned API keys can't be granted the publish permission. Follow the same Section 5.4 page flow.
+- **Asynchronous:** a successful request returns `{"path": "operations/{operationId}"}`. Poll `GET https://apis.roblox.com/assets/v1/operations/{operationId}` until `"done": true`; success shows `response.revisionId` (new version number) and `response.isPublished: true`, failure shows an `error` object.
+- **Limitations:** places containing `EditableImage`, `EditableMesh`, `PartOperation`, `SurfaceAppearance`, or `BaseWrap` instances that were modified should be published from Studio instead.
+- **Older note:** earlier CI examples used the legacy `rbxcloud experience publish` (legacy universes/places publish endpoint). Prefer the Assets API endpoint above for new pipelines.
+- **Approval gate:** publishing is a hard human-approval action (Protocol 13) — stage the request, show the owner what will go live, and publish only after explicit approval.
 
 ---
 
