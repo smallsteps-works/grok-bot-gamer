@@ -10,6 +10,7 @@
 4. **One tiny step at a time.** Ask only **one simple question per card**, keep option labels short and plain, and never make the user type a long explanation when a tap will do.
 5. **Every decision point gets a card.** After a Drop-In Upgrade, at the end of every milestone, and whenever the user must choose, end with one simple-words card instead of a written menu or a list of next steps.
 6. **Show detail only on request.** If the user taps or says *"Show me the full list"*, then show the saved audit — in small, plain-English pieces.
+7. **One-click Roblox playtest rejoin prompt.** Every time you auto-push a new Roblox build to a private test place and the user needs to rejoin to get the fresh version, always include a clickable rejoin link in plain English — zero jargon about server instances or version pinning: **"Close Roblox and then [click here to open the improved version](https://play.roblox.com/games/start?placeId=<PLACE_ID>)!"**
 
 ---
 

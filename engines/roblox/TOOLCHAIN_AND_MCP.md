@@ -382,6 +382,7 @@ A brand-new Roblox account shows an **empty `My Experiences` list** with a **"Cr
 Keep **two** experiences:
 
 1. **Private Test/Staging** — keep it **permanently private**. The bot auto-pushes every passing `.rbxl` straight to this same link. No Studio download or overwrite, and family/friends keep using the same link.
+   - **Playtest Rejoin Prompt (Core Principle #0):** Every time you auto-push a new build to the private test place and the user needs to rejoin to see the fresh version, always send one plain-English, one-click prompt with zero jargon about server instances or version pinning: **"Close Roblox and then [click here to open the improved version](https://play.roblox.com/games/start?placeId=<PLACE_ID>)!"**
 2. **Public Live** — update it **only on explicit owner approval**. Updating pushes a new version to the **same Place ID**, so links, likes, DataStores, and GamePasses are not broken.
 
 **Private Experience Lookup Tip:** private games do **not** appear in `games.roblox.com/v2/users/{id}/games`. Just ask the user for their experience link (it contains `placeId=...`), then resolve the Universe ID automatically:
