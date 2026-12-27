@@ -65,6 +65,7 @@ Modern Roblox development keeps source code as plain `.luau` files on disk (vers
 - **Docs**: https://create.roblox.com/docs/studio/mcp
 - **Open Cloud via MCP Docs**: https://create.roblox.com/docs/studio/mcp-open-cloud
 - **Status**: **Built directly into Roblox Studio** (replaces `Roblox/studio-rust-mcp-server`, which was officially **archived on April 3, 2026** with a warning directing users to the built-in server).
+- **macOS status bar (verified Dec 27, 2026):** the bottom-right status bar shows an **`MCP off`** toggle for Roblox Studio's built-in local Studio MCP server. If it reads **`MCP off`**, the local server is not running yet — turn it on there, or use the Assistant menu path below.
 - **How to enable**: Studio -> **Assistant** -> `…` -> **Manage MCP Servers** -> toggle **Enable Studio as MCP server** -> **Quick connect** (supports Claude Code, Codex CLI, Cursor, VS Code, Claude Desktop, Gemini CLI, Antigravity, or any stdio MCP client).
 
 **Verified Built-in MCP Tool Surface**:
@@ -333,7 +334,7 @@ A plain `rojo build` does not write a `Lighting` instance at all unless the proj
 
 A brand-new Roblox account shows an **empty `My Experiences` list** with a **"Create an experience -> Create in Studio"** prompt. There is no default starter experience, and **you cannot create the initial Universe/Place from Open Cloud or the web dashboard alone**.
 
-- **Bootstrap step:** the owner (or a parent/guardian) opens **Roblox Studio**, creates a new place (e.g. the Baseplate template), and uses **File -> Publish to Roblox** once to create the first **Private** experience. This produces the **Universe ID** and **Place ID** that automation needs.
+- **Bootstrap step:** the owner (or a parent/guardian) opens **Roblox Studio**, creates a new place (e.g. the Baseplate template), and publishes once from Studio to create the first **Private** experience. **macOS File menu (verified Dec 27, 2026):** the labels are now **`Publish`** (`⌥P`), **`Publish As`**, and **`Manage Audience`** (greyed out until the first publish), rather than *"Publish to Roblox..."*. Use **`Publish`** for that first bootstrap publish. This produces the **Universe ID** and **Place ID** that automation needs.
 - **Only after that** can Open Cloud automated publishing (Section 5.7) target the place. Store the IDs as CI variables (e.g. `STAGING_PLACE_ID`), never the API key in files.
 - Keep the bootstrap experience **Private** until the owner explicitly approves a public release (Protocol 13).
 

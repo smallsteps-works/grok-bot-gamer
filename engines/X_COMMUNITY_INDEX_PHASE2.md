@@ -1,6 +1,6 @@
 # Verified X Community Index — Phase 2 (General Gaming)
 
-Every X post below was **live-verified via X Archive Search on December 26, 2026** across Godot 4, WebGL, Unity 6, Unreal Engine 5.9, Pygame-CE, and cross-engine assets/publishing (62 total verified posts across the three Phase 2 sweeps). For Phase 1 Roblox X threads, see [roblox/X_COMMUNITY_INDEX.md](roblox/X_COMMUNITY_INDEX.md).
+Every X post below was **live-verified via X Archive Search on December 26, 2026** across Godot 4, WebGL, Unity 6, Unreal Engine 5.9, Pygame-CE, and cross-engine assets/publishing (62 total verified posts across the three Phase 2 sweeps), plus one later vetted post from December 26, 2026 (63 total). For Phase 1 Roblox X threads, see [roblox/X_COMMUNITY_INDEX.md](roblox/X_COMMUNITY_INDEX.md).
 
 ---
 
@@ -8,7 +8,7 @@ Every X post below was **live-verified via X Archive Search on December 26, 2026
 
 | Handle | Verified X URL | Date | Likes | Concrete Takeaway |
 | --- | --- | --- | ---: | --- |
-| `@hsianghui` | https://x.com/hsianghui/status/2125945423508762903 | 2026-11-26 | 834 | Highlights `arjun988/blender-skills` (MIT): 94 AI agent skills for Blender via `blender-mcp` including rigging, UVs, and Godot `.glb` export. |
+| `@hsianghui` | https://x.com/hsianghui/status/2125945423508762903 | 2026-11-26 | 834 | Highlights `arjun988/blender-skills` (MIT): 94 AI agent skills for Blender via Blender MCP (`ahujasid/mcp-for-blender`, formerly `ahujasid/blender-mcp`; GPL-3.0 from v2.4.0, MIT through v2.3.4) including rigging, UVs, and Godot `.glb` export. |
 | `@jettelly` | https://x.com/jettelly/status/1984321977998553336 | 2025-10-31 | 528 | Announces `@passivestar_`'s modernized UI theme merged as the new default Godot editor interface starting in Godot 4.6. |
 | `@jgrebski` | https://x.com/jgrebski/status/2132579816498925906 | 2026-12-14 | 360 | `charbaby` pipeline: local, headless, MIT/CC0 reference photos → rigged, relightable 3D characters for web/Godot/Unity/Unreal games. |
 | `@jgrebski` | https://x.com/jgrebski/status/2127539192783581379 | 2026-11-30 | 153 | Open-source MIT Three.js WebGPU lighting kit (volumetrics, TSL shaders, GPU lightmapping, BVH ray tracing). |
@@ -47,7 +47,7 @@ Every X post below was **live-verified via X Archive Search on December 26, 2026
 | **Official Fab MCP** | `@fab` | https://x.com/fab/status/2132860392120701027 | 2026-12-15 | 247 | AI agents can now search Fab and install assets directly inside UE 5.8+/UEFN via Unreal MCP (plus external Fab Agent API). |
 | **Epic 2026 Review / UE6** | `@ImmatureGamer` | https://x.com/ImmatureGamer/status/2131124277722427777 | 2026-12-10 | 113 | Summary of Epic's 2026 Year in Review: UEFN, Unreal Engine 6 direction ("build once, publish everywhere"), AI, and monetization. |
 | **UE 5.9 MCP + Canvas** | `@mattworkman` | https://x.com/mattworkman/status/2125770983302713463 | 2026-11-26 | 60 | Real hands-on test of UE 5.9 Preview driven via MCP + Unreal Canvas concept art + Rodin 3D mesh + rigging in-editor. |
-| **Unity MCP + Multi-Engine** | `@0xRicker` | https://x.com/0xRicker/status/2135424026482708482 | 2026-12-22 | 52 | Curated 10-repo AI game-dev starter list pairing `CoplayDev/unity-mcp`, `ahujasid/blender-mcp`, Godot MCP, and WebGL engines. |
+| **Unity MCP + Multi-Engine** | `@0xRicker` | https://x.com/0xRicker/status/2135424026482708482 | 2026-12-22 | 52 | Curated 10-repo AI game-dev starter list pairing `CoplayDev/unity-mcp`, `ahujasid/mcp-for-blender` (formerly `ahujasid/blender-mcp`; GPL-3.0 from v2.4.0, MIT through v2.3.4), Godot MCP, and WebGL engines. |
 | **UE 5.9 Launch** | `@Leartes` | https://x.com/Leartes/status/2132848332292653300 | 2026-12-15 | 49 | Highlights UE 5.9's Unreal Assistant, Unreal MCP, and Unreal Canvas in production environment workflows. |
 | **UE 5.9 New EULA & Web** | `@80Level` | https://x.com/80Level/status/2131350794477683118 | 2026-12-11 | 28 | Coverage of UE 5.9 launch: Unreal MCP, Unreal Canvas, **browser builds**, public source redistribution EULA, and $10M threshold. |
 | **Unity MCP C# Prompting** | `@pixelmind0` | https://x.com/pixelmind0/status/2133170792640794668 | 2026-12-16 | 14 | Compares one-line MCP/engine prompts across Unity MCP (C#), Godot, Bevy, and Three.js + notes the 10-minute playtest reality check. |
@@ -62,7 +62,7 @@ Every X post below was **live-verified via X Archive Search on December 26, 2026
 
 ---
 
-## 3. Cross-Engine Assets, Audio, Narrative & Publishing (18 Verified Posts)
+## 3. Cross-Engine Assets, Audio, Narrative & Publishing (19 Verified Posts)
 
 | Category | Handle | Verified X URL | Date | Likes | Concrete Takeaway |
 | --- | --- | --- | --- | ---: | --- |
@@ -84,3 +84,4 @@ Every X post below was **live-verified via X Archive Search on December 26, 2026
 | **Audio (UE5/FMOD)** | `@HizumiTail` | https://x.com/HizumiTail/status/2132684156916453879 | 2026-12-15 | 2 | Demonstrates no-code beat-synced adaptive music stems and dual-deck crossfades using FMOD + UE5. |
 | **Narrative Tools** | `@sparecomet` | https://x.com/sparecomet/status/2134270403048611873 | 2026-12-19 | 1 | Compares 4 open-source branching dialogue tools (led by MIT Yarn Spinner) to keep writers, localization, and code cleanly separated. |
 | **Wishlist Funnel** | `@LaunchpatHQ` | https://x.com/LaunchpatHQ/status/2130586609430958301 | 2026-12-09 | 1 | Real indie funnel numbers: genre Steam event 300→3,500 wishlists, Next Fest →12k; notes paid YouTubers often underperform ROI. |
+| **AI Game Studio Repos** | `@0xAralez` | https://x.com/0xAralez/status/2136861408415408250 | 2026-12-26 | 621 | Lists 12 open-source "AI game studio" repos. **Vetting note:** the standout clean MIT pick is [`hi-godot/godot-ai`](https://github.com/hi-godot/godot-ai) (Godot 4.7+ MCP server). [`ahujasid/mcp-for-blender`](https://github.com/ahujasid/mcp-for-blender) is the renamed Blender MCP (GPL-3.0 from v2.4.0). Caveated optional tools: ComfyUI (GPL-3.0 tool, local GPU), `diivi/aseprite-mcp` (needs paid Aseprite), `htdt/godogen` (paid API keys or NVIDIA GPU + unlicensed assets repo), LLMUnity and ML-Agents (advanced, not beginner defaults), and HY-World 2.0 (Tencent license excludes the EU, UK, and South Korea). **Not added:** `leigest519/OpenGame` (stale), `resemble-ai/chatterbox` (retired research, watermarks clips), and `Tencent-Hunyuan/HunyuanVideo-Foley` (stale, same territory exclusion, heavy GPU). |

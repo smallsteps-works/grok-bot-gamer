@@ -41,12 +41,15 @@ Pair direct plain-text `.gd`/`.tscn` editing + `--headless` CLI with a live Godo
 
 | Repository | License | Best For |
 | --- | --- | --- |
-| [`Coding-Solo/godot-mcp`](https://github.com/Coding-Solo/godot-mcp) | **MIT** | Most popular Godot MCP server: launches editor, runs projects, captures debug output, edits scenes/nodes. |
+| [`hi-godot/godot-ai`](https://github.com/hi-godot/godot-ai) | **MIT** | **Top actively maintained MIT option** (about 4.4k stars; release **v4.6.6**, Dec 26, 2026). Requires **Godot 4.7 or later** in the 4.x series. Fresher than [`Coding-Solo/godot-mcp`](https://github.com/Coding-Solo/godot-mcp), last pushed April 2026. Connects an MCP client to the running editor to build scenes, edit scripts, connect signals, and run tests. |
+| [`Coding-Solo/godot-mcp`](https://github.com/Coding-Solo/godot-mcp) | **MIT** | Most popular Godot MCP server: launches editor, runs projects, captures debug output, edits scenes/nodes. Last pushed April 2026. |
 | [`hybridindie/godot-mcp`](https://github.com/hybridindie/godot-mcp) | **MIT** | Validated on **Godot 4.4–4.8**; 208 tools across 29 toggleable toolsets (keeps context lean). |
 | [`tomyud1/godot-mcp`](https://github.com/tomyud1/godot-mcp) | **MIT** | Active MCP server + Godot editor plugin pair. |
 | [`ee0pdt/Godot-MCP`](https://github.com/ee0pdt/Godot-MCP) | **MIT** | Scene and script creation/manipulation bridge. |
 | [`bradypp/godot-mcp`](https://github.com/bradypp/godot-mcp) | **MIT** | Lightweight Godot project MCP server. |
-| [`arjun988/blender-skills`](https://github.com/arjun988/blender-skills) | **MIT** | 94 specialist Blender agent skills via `blender-mcp` including rigging, UVs, and Godot `.glb` export. |
+| [`arjun988/blender-skills`](https://github.com/arjun988/blender-skills) | **MIT** | 94 specialist Blender agent skills via Blender MCP ([`ahujasid/mcp-for-blender`](https://github.com/ahujasid/mcp-for-blender), formerly `ahujasid/blender-mcp`) including rigging, UVs, and Godot `.glb` export. |
+
+**Optional, with caveats — prompt-to-game skills:** [`htdt/godogen`](https://github.com/htdt/godogen) (**MIT**) can turn a prompt into a Godot game, but its asset-generation skills need **paid API keys** (OpenAI, xAI, Gemini, or Tripo) or an **NVIDIA GPU** plus [`htdt/godogen_assets`](https://github.com/htdt/godogen_assets), which has **no license file**. Do not treat `godogen_assets` output as commercial-safe, and do not make this the beginner default.
 
 *(Also verify **Render Lens 2.0** at https://godotengine.org/asset-library/asset/5527 [MIT] for live GPU-pass profiling by AI agents.)*
 

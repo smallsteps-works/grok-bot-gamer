@@ -185,7 +185,7 @@ Roblox and indie developers on X are actively combining open-source MCP servers,
 
 | Workflow / Repository | URL | What It Enables for Grok Bot Gaming |
 |---|---|---|
-| **Blender MCP** (`ahujasid/blender-mcp`) | https://github.com/ahujasid/blender-mcp | Connects an AI agent directly to Blender over MCP to create, modify, decimate, UV-unwrap, apply PBR materials, and export `.glb`/`.fbx` meshes programmatically. |
+| **Blender MCP** (`ahujasid/mcp-for-blender`, formerly `ahujasid/blender-mcp`) | https://github.com/ahujasid/mcp-for-blender | Connects an AI agent directly to Blender over MCP to create, modify, decimate, UV-unwrap, apply PBR materials, and export `.glb`/`.fbx` meshes programmatically. **License:** **GPL-3.0 from v2.4.0** (MIT through v2.3.4). The desktop-tool license does not encumber exported `.glb`/`.fbx` meshes. |
 | **Claude Roblox Blender Skill (Hunyuan3D)** | https://github.com/VynoxGames/claude-roblox-blender-skill-uiverse | Open-source agent skill specifically built for Roblox creators: takes a reference image → generates a 3D model via Hunyuan3D → cleans and **part-splits** it in Blender into a Roblox-ready model. |
 | **Hunyuan3D Workbench (CLI / MCP)** | https://github.com/ABOOAI/hunyuan3d-workbench | Multi-view image upload, 3D model generation, task polling, auto-download, and Blender asset handoff via CLI/MCP. |
 | **Tripo Official MCP** | https://github.com/Tripo-Developer/tripo-mcp | Official MCP server for Tripo3D text/image-to-3D generation; commonly paired with Blender MCP for automated retopology & export (see also community skill https://github.com/hiddentao/tripo3d-blender-skill). |
@@ -239,5 +239,5 @@ For a brand-new creator with zero game-dev background, Grok Bot Gaming should de
 - **VFX & Juice**: `Sleitnick/RbxCameraShaker` (MIT) + `boatbeaker/BoatTween` (MIT) + `Sleitnick/RbxUtil` `Trove` (MIT) + Prisma 3D particles (`@spectralwiz`) + `Future` lighting + `Atmosphere`/`Bloom`/`ColorCorrection`.
 - **Audio**: Kenney Audio (CC0) + Sonniss GDC bundles (Royalty-free) + `jsfxr`/`jfxr` for retro SFX + `ffmpeg` loudnorm CLI + Roblox `AudioPlayer`/`AudioEmitter` (or `SoundGroup`s for Music/SFX/UI).
 - **UI/UX**: `dphfox/Fusion` (MIT) + `loneka/onyx-ui` (MIT) + `SirMallard/Iris` (MIT for debug panels) + Lucide (ISC) / Tabler (MIT) white-alpha PNG icons + Figma Importer Assistant (`@iGottic`) + responsive `UIScale`/`AutomaticSize`/`UIAspectRatioConstraint`/`UIFlexItem` rules.
-- **AI & Procedural Acceleration**: `ahujasid/blender-mcp` + `VynoxGames/claude-roblox-blender-skill-uiverse` (with mandatory <5k–20k tri decimation gate) + `Gzeu/roblox-procedural-worlds` (`math.noise()`).
+- **AI & Procedural Acceleration**: `ahujasid/mcp-for-blender` (formerly `ahujasid/blender-mcp`; GPL-3.0 from v2.4.0, MIT through v2.3.4; exported meshes are not encumbered) + `VynoxGames/claude-roblox-blender-skill-uiverse` (with mandatory <5k–20k tri decimation gate) + `Gzeu/roblox-procedural-worlds` (`math.noise()`).
 

@@ -80,7 +80,7 @@ Every stage below specifies:
 - **Deliverables:** Updated `ASSET_LEDGER.md` (100% licensed, verified `rbxassetid://` or baked native geometry), lighting/skybox pass, character/NPC animations.
 - **Exit Gate:** Zero `LOCAL_ONLY` or `rbxassetid://0` placeholders in playtest build; Geometry Gate & Performance Budget Gate green.
 - **Verified Tools & X References:**
-  - **Roblox Blender Plugin** (https://github.com/Roblox/roblox-blender-plugin), **Blender MCP** (https://github.com/ahujasid/blender-mcp), **Kenney** (https://kenney.nl/assets), **Quaternius** (https://quaternius.com), **Poly Haven** (https://polyhaven.com), **ambientCG** (https://ambientcg.com)
+  - **Roblox Blender Plugin** (https://github.com/Roblox/roblox-blender-plugin), **Blender MCP** ([https://github.com/ahujasid/mcp-for-blender](https://github.com/ahujasid/mcp-for-blender), formerly `ahujasid/blender-mcp`; GPL-3.0 from v2.4.0, MIT through v2.3.4; the tool license does not encumber exported `.glb`/`.fbx` meshes), **Kenney** (https://kenney.nl/assets), **Quaternius** (https://quaternius.com), **Poly Haven** (https://polyhaven.com), **ambientCG** (https://ambientcg.com)
   - Procedural IK leg movement — `@luaupawed` (https://x.com/luaupawed/status/2130161331781423120); 33 CC0 4K Roblox skyboxes — `@VSNHRY` (https://x.com/VSNHRY/status/2134294442706370660); Code-driven Roblox animation skill — `@wendy7756` (https://x.com/wendy7756/status/2136139647495643295)
   - Detailed guide: [../engines/roblox/ASSETS_3D_VFX_AUDIO_UI.md](../engines/roblox/ASSETS_3D_VFX_AUDIO_UI.md)
   - **Rigged characters, CC0 animation packs, IK, NPC pathfinding & behavior trees:** [../engines/roblox/GENRE_KITS_AND_CHARACTERS.md](../engines/roblox/GENRE_KITS_AND_CHARACTERS.md)

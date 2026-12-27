@@ -174,7 +174,7 @@ Load only the reference file needed for the active engine and stage:
   - **Unity 6 (C# / Mobile / XR):** [engines/unity/PLAYBOOK.md](engines/unity/PLAYBOOK.md)
   - **Unreal Engine 5.8 / 5.9 (High-End 3D / UEFN):** [engines/unreal/PLAYBOOK.md](engines/unreal/PLAYBOOK.md)
   - **Pygame-CE + Pygbag (Python 2D + WebAssembly):** [engines/pygame/PLAYBOOK.md](engines/pygame/PLAYBOOK.md)
-  - **Verified Phase 2 X Community Index (62 threads):** [engines/X_COMMUNITY_INDEX_PHASE2.md](engines/X_COMMUNITY_INDEX_PHASE2.md)
+  - **Verified Phase 2 X Community Index (63 threads):** [engines/X_COMMUNITY_INDEX_PHASE2.md](engines/X_COMMUNITY_INDEX_PHASE2.md)
 - **Phase 1 Roblox Pack:**
   - **Setup, Sync, MCP, Luau Frameworks & CI/CD:** [engines/roblox/TOOLCHAIN_AND_MCP.md](engines/roblox/TOOLCHAIN_AND_MCP.md)
   - **3D Models, Blender, CC0 Libraries, VFX, Audio & UI Kits:** [engines/roblox/ASSETS_3D_VFX_AUDIO_UI.md](engines/roblox/ASSETS_3D_VFX_AUDIO_UI.md)

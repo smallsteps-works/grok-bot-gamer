@@ -24,6 +24,10 @@ Ignore outdated 2023 rumors about per-install fees (official source: [Unity Anno
 
 **Recommended Loop:** Install `CoplayDev/unity-mcp` (MIT) via Unity Package Manager (Git URL) or `IvanMurzak/Unity-MCP` (Apache-2.0) via CLI. Pair with Blender MCP for 3D `.glb`/`.fbx` meshes, read console errors automatically, and run EditMode/PlayMode tests before asking the owner to press Play.
 
+**Optional advanced AI (not beginner defaults):**
+- [`undreamai/LLMUnity`](https://github.com/undreamai/LLMUnity) (**Apache-2.0**): local talking NPCs. Models are multi-GB, so skip this for a first playable.
+- [`Unity-Technologies/ml-agents`](https://github.com/Unity-Technologies/ml-agents) (**Apache-2.0**): advanced reinforcement-learning toolkit for training agents. It is **not** beginner enemy AI — use simple state machines or behavior trees first.
+
 ---
 
 ## 3. Headless `-batchmode` Builds, Unity Test Framework & GameCI

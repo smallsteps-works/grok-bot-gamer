@@ -9,7 +9,7 @@ Phase 2 expands **Grok Bot Gamer** beyond Roblox into five full, beginner-proof,
 | **0** | **Engine Arbitration Panel** | All (3-question router + hardware gates) | MIT | [ENGINE_ARBITRATION_PANEL.md](ENGINE_ARBITRATION_PANEL.md) |
 | **0b** | **Cross-Engine Assets, Audio, Narrative, Multiplayer & Publishing** | itch.io, Steam, iOS, Google Play, Web | MIT | [CROSS_ENGINE_ASSETS_AND_PUBLISHING.md](CROSS_ENGINE_ASSETS_AND_PUBLISHING.md) |
 | **0c** | **General Gaming Lifecycle (12 Stages)** | All non-Roblox engines | MIT | [../lifecycle/GENERAL_GAMING_LIFECYCLE.md](../lifecycle/GENERAL_GAMING_LIFECYCLE.md) |
-| **0d** | **Phase 2 Verified X Community Index (62 Posts)** | Godot, WebGL, Unity, Unreal, Pygame, Publishing | MIT | [X_COMMUNITY_INDEX_PHASE2.md](X_COMMUNITY_INDEX_PHASE2.md) |
+| **0d** | **Phase 2 Verified X Community Index (63 Posts)** | Godot, WebGL, Unity, Unreal, Pygame, Publishing | MIT | [X_COMMUNITY_INDEX_PHASE2.md](X_COMMUNITY_INDEX_PHASE2.md) |
 | **1** | **Roblox** *(Phase 1)* | Mobile, Tablet, PC, Console | Platform / MIT templates | [roblox/TOOLCHAIN_AND_MCP.md](roblox/TOOLCHAIN_AND_MCP.md) |
 | **2** | **Godot 4.8** *(Phase 2)* | PC, Web, Mobile, itch.io, Steam | **MIT** | [godot/PLAYBOOK.md](godot/PLAYBOOK.md) |
 | **3** | **WebGL / Browser** *(Phase 2)* | Instant Browser (KAPLAY, Phaser 4, PixiJS, Three.js, Babylon, PlayCanvas) | **MIT / Apache-2.0** | [webgl/PLAYBOOK.md](webgl/PLAYBOOK.md) |

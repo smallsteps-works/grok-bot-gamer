@@ -19,6 +19,11 @@
 
 > **License Rule for Art Tools:** GPL licenses on authoring tools (LibreSprite, Krita, Inkscape, LMMS, Audacity) apply to the *software itself*, **not** to the PNG/SVG/WAV files you create. Exported art and audio belong 100% to you for commercial use.
 
+**Optional AI helpers (not beginner defaults):**
+- **Concept art — [`Comfy-Org/ComfyUI`](https://github.com/Comfy-Org/ComfyUI):** **GPL-3.0** offline desktop tool. The GPL covers the software, not the pictures you generate, so generated concept art is commercial-safe. Requires a local GPU. Keep Pixelorama / the CC0 packs above as the beginner path; use generated concept art as reference, not as shipped store screenshots.
+- **Pixel-art MCP — [`diivi/aseprite-mcp`](https://github.com/diivi/aseprite-mcp):** **MIT** MCP server, optional **only if the creator already owns paid Aseprite**. **Pixelorama stays the beginner default.**
+- **Advanced 3D worlds — [`Tencent-Hunyuan/HY-World-2.0`](https://github.com/Tencent-Hunyuan/HY-World-2.0):** advanced CUDA 3D world generator. **Warning:** the Tencent HY-World 2.0 Community License **does not apply in the EU, UK, and South Korea**, and a licensee whose products exceed **1 million monthly active users** must request a separate license from Tencent before using it. Prefer CC0 model libraries (Kenney, Quaternius) for beginner 3D.
+
 ### 1.2 Level & Tilemap Editors (+ Verified Engine Importers)
 
 | Editor | Verified Repo | License | Why Use It |
