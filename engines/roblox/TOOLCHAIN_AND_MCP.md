@@ -100,6 +100,8 @@ Modern Roblox development keeps source code as plain `.luau` files on disk (vers
 | **Adam Does Roblox Vault** | https://github.com/adamdoesroblox/adam-does-roblox-vault | Custom (check repo) | 12 | Active | 2026-12-14 | Obsidian knowledge base (1,480+ notes) teaching AI coding agents Luau, Studio MCP, game systems, UI, monetization, and free CC0 assets. |
 | **Roqer** | https://roqer.dev/ | Open-source | — | Active | Dec 2026 | Open-source desktop AI agent + Studio plugin that reads your active Studio selection, edits the live place, and runs automated playtests. |
 
+> **More AI skills & machine-readable Roblox knowledge (Dec 27, 2026 sweep):** official Creator Docs `llms.txt` / `best-practices.json` / `.md` pages, the official Engine API dump, and 10 newly vetted agent skill packs are cataloged in [AI_SKILLS_AND_KNOWLEDGE.md](AI_SKILLS_AND_KNOWLEDGE.md), including skill supply-chain safety rules.
+
 ### 2.4 Headless / CLI Luau Execution & Grok Bot Linux-to-Studio Architecture
 
 Because a Grok Bot typically runs on a **Linux container/box** (where Roblox Studio Desktop does not run natively), the winning architecture separates **offline engineering on Linux** from **live engine verification**:
@@ -303,6 +305,7 @@ Use this key when a tool such as **Asphalt**, **rbxcloud**, or the **Roblox Offi
 3. Under **Access Permissions**, existing API systems show their **Restrict by Creator** toggle and operation chips (e.g., `asset:read`, `asset:write`). Use the searchable **Select API System** dropdown to add another system (e.g., `universe-places` -> **Select Operations to Add** -> **`write`**), or toggle **Enable Key** (`Yes`/`No`) at the top left if temporarily disabling a key.
 4. Click **Save Changes To Key** (available at both top-right and bottom-left).
    - Uploading assets is permanent and subject to Roblox moderation — get the owner's approval before the first upload (Protocol 13).
+5. **Unrestricted-access warning on `universe-places`.** If you leave the right-hand toggle on `universe-places` **OFF**, clicking **Save Changes To Key** shows an **"Important Security Warning — Unrestricted Experience Access"** modal: *"This API Key will have access to all your current and future experiences, including those owned by all Groups you have permissions on. For secure usage of Open Cloud with group resources, we recommend using dedicated alternate accounts."* The modal has an **`I understand the security risks`** checkbox and a **`Save Changes To Key`** button. To avoid unrestricted access, toggle the switch **ON** instead, which restricts the key to a single experience. Only accept the warning if the owner deliberately wants one key for every experience.
 
 ### 5.5 Compatibility Lighting Is Sunset — Set `Lighting.Technology` in Rojo/Lune Builds (Verified Dec 2026)
 

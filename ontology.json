@@ -1,7 +1,7 @@
 {
   "schema_version": "2.0",
   "title": "Game-building taxonomy and ontology: idea to playable, live game (Phase 1: Roblox, Phase 2: General Gaming v2.0)",
-  "updated": "2026-12-26",
+  "updated": "2026-12-27",
   "authority": "If this ontology disagrees with an active skill or with the project owner's explicit rules, the skill and the owner's rules win until they accept a change.",
   "relation_types": {
     "constrains": "A constrains B: A sets a limit, policy, or condition that B must satisfy.",
@@ -89,20 +89,20 @@
     }
   ],
   "counts": {
-    "nodes": 70,
-    "edges": 95,
+    "nodes": 71,
+    "edges": 97,
     "by_relation": {
       "hands_off_to": 27,
       "constrains": 23,
-      "verifies": 12,
-      "requires": 29,
+      "verifies": 13,
+      "requires": 30,
       "trades_off_against": 1,
       "fails_via": 3
     },
     "by_stage": {
       "0": 5,
       "1": 5,
-      "2": 14,
+      "2": 15,
       "3": 4,
       "4": 4,
       "5": 6,
@@ -695,7 +695,20 @@
       "chapters": [
         "engines/roblox/TOOLCHAIN_AND_MCP.md",
         "engines/roblox/ASSETS_3D_VFX_AUDIO_UI.md",
-        "engines/roblox/DESIGN_NETCODE_MONETIZATION_LIVEOPS.md"
+        "engines/roblox/DESIGN_NETCODE_MONETIZATION_LIVEOPS.md",
+        "engines/roblox/AI_SKILLS_AND_KNOWLEDGE.md"
+      ]
+    },
+    {
+      "id": "catalog_roblox_ai_skills_knowledge",
+      "label": "Roblox AI Agent Skills & Machine-Readable Knowledge Catalog",
+      "kind": "reference",
+      "stage": 2,
+      "summary": "Official machine-readable Roblox knowledge (Creator Docs llms.txt, best-practices.json, Engine API and Open Cloud indexes, .md page variants, docs search, deprecated inventory, official Engine API dump), optional community doc helpers, 10 vetted open-source Roblox agent skill packs with licenses, reference directories, an optional community Studio MCP with docs lookup, and skill supply-chain safety rules after the December 2026 malicious-skill campaign.",
+      "chapters": [
+        "engines/roblox/AI_SKILLS_AND_KNOWLEDGE.md",
+        "engines/roblox/TOOLCHAIN_AND_MCP.md",
+        "engines/roblox/X_COMMUNITY_INDEX.md"
       ]
     },
     {
@@ -1501,6 +1514,18 @@
       "rel": "constrains",
       "to": "stage_00_idea",
       "note": "Fresh Start and Drop-In onboarding lead with one simple-words SendQuestion card per decision, from the very first message."
+    },
+    {
+      "from": "catalog_roblox_ai_skills_knowledge",
+      "to": "engine_roblox_pack",
+      "rel": "requires",
+      "note": "AI skill packs and machine-readable Roblox knowledge are part of the Phase 1 Roblox engine pack"
+    },
+    {
+      "from": "tool_static_qa",
+      "to": "catalog_roblox_ai_skills_knowledge",
+      "rel": "verifies",
+      "note": "Luau-LSP with Roblox global type definitions plus the official API dump and deprecated inventory confirm agent-written Luau uses real, current APIs"
     }
   ]
 }

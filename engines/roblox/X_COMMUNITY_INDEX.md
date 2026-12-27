@@ -1,6 +1,6 @@
 # Roblox Engine Pack — Verified X Community Index
 
-> **Purpose:** Curated, categorized directory of **73 unique live-verified X posts, threads, and open-source builders** surfaced across all four Phase 1 Roblox research sweeps (verified December 26, 2026).  
+> **Purpose:** Curated, categorized directory of **78 unique live-verified X posts, threads, and open-source builders** surfaced across the Phase 1 Roblox research sweeps (verified December 26–27, 2026).  
 > **Usage:** Bots consult this index during Stages 0–14 and during weekly discovery sweeps (Protocol 14 / Stage 14) to find proven workflows, free CC0/MIT releases, and official Roblox platform announcements.
 
 Related deep-dive chapters:
@@ -8,6 +8,7 @@ Related deep-dive chapters:
 - [ASSETS_3D_VFX_AUDIO_UI.md](ASSETS_3D_VFX_AUDIO_UI.md)
 - [DESIGN_NETCODE_MONETIZATION_LIVEOPS.md](DESIGN_NETCODE_MONETIZATION_LIVEOPS.md)
 - [GENRE_KITS_AND_CHARACTERS.md](GENRE_KITS_AND_CHARACTERS.md)
+- [AI_SKILLS_AND_KNOWLEDGE.md](AI_SKILLS_AND_KNOWLEDGE.md)
 
 ---
 
@@ -167,3 +168,17 @@ Already indexed from earlier sweeps (not duplicated here):
 - **`@luaupawed`** (2026-12-08) — https://x.com/luaupawed/status/2130161331781423120
 - **`@0xKense1`** (2026-11-28) — https://x.com/0xKense1/status/2126782790440030653
 - **`@frrazers`** (2026-12-19) — https://x.com/frrazers/status/2134399908694413603
+
+---
+
+## Part 5 — AI Agent Skills, LLM-Ready Knowledge & Newly Found Open-Source Modules (December 27, 2026 Sweep)
+
+All posts below were retrieved and verified live from X on December 27, 2026. Deep-dive catalog: [AI_SKILLS_AND_KNOWLEDGE.md](AI_SKILLS_AND_KNOWLEDGE.md).
+
+| Creator | Date | Likes / Reposts / Bookmarks | Verified X Post URL | Concrete Takeaway |
+|---|---|---|---|---|
+| **`@EcomDems`** | 2026-12-17 | 405 / 21 / 754 | https://x.com/EcomDems/status/2133401332010619004 | Announces the free **Awesome Roblox Skills** directory (`dev-district/awesome-roblox-skills`; 106 entries in `skills.json` on Dec 27), crediting each skill's author. |
+| **`@IcyZ1ne`** | 2026-12-04 | 380 / 53 / 209 | https://x.com/IcyZ1ne/status/2128848132423483568 | Open-source interactive snow system for stud builds. The author states in the thread replies that it is MIT licensed, with credit requested. No public source repository was found, so treat reuse as unverified until the download and license are checked. |
+| **`@CY160909`** | 2026-12-14 | 19 / 1 / 17 | https://x.com/CY160909/status/2132599764441039117 | Reviews **virality-skills** (MIT code): thumbnail research across ~7,900 Roblox games and editable shop/inventory/HUD UI in Figma. |
+| **`@yunaNULL`** | 2026-12-17 | 6 / 1 / 0 | https://x.com/yunaNULL/status/2133414785954058408 | Releases **ink-luau**, a free open-source Luau port of ink narrative scripting with a Studio dialogue editor (MIT: https://github.com/yuna0x0/ink-luau). |
+| **`@iamthebest_ts`** | 2026-12-09 | 1 / 0 / 1 | https://x.com/iamthebest_ts/status/2130755124796465498 | **RoDocs** MCP (MIT) gives coding agents the real Creator Hub API reference, guides, and changelog, with no API key. |
