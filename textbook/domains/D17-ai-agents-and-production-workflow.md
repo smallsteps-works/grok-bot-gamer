@@ -15,12 +15,14 @@
 
 ## 3. Verified AI / Superintelligence Integrations
 - **Ontology Lookup CLI (`scripts/qr.py`):** instant stdlib-only queries over schema 2.1 `ontology.json`.
+- **Minimal-Stack Discipline ("Start with 3, Not 20"):** loading 15–20 repos or MCP servers into an agent at once bloats context and degrades output; start every prototype with **3 core pieces** (renderer + real physics + 1 asset/MCP bridge) and add packages strictly PRN. Follow the token-efficiency triad: *idle is free · pointers, not payloads · code over thinking*.
+- **Open-Source Coding Harness (Optional):** `xai-org/grok-build` (Apache-2.0) — extensible TUI coding agent harness.
 - **Automated Release Gate (`scripts/verify_repo.py`):** verifies privacy, links, templates, `qr.py`, and ontology integrity in one command.
 
 ## 4. Failure Modes & Trade-Offs
-- **Context bloat vs. Depth:** solved by layered routing (`README` → `GRAPH` → `qr.py` → 2–4 chapters).
+- **Context bloat vs. Depth (`fm_tool_overload_context_bloat`):** solved by layered routing (`README` → `GRAPH` → `qr.py` → 2–4 chapters) and the "Start with 3, not 20" minimal-stack rule.
 - **Single-agent blind spots:** solved by separating Builder and fresh-context Independent Reviewer.
 
 ## 5. PRN Triggers & Detailed Playbooks
-- **QR Nodes:** `qr_skill_install_safety`, `qr_review_independently`, `qr_after_failure` (Triggers A–E).
+- **QR Nodes:** `qr_tool_stack_minimal`, `qr_skill_install_safety`, `qr_review_independently`, `qr_after_failure` (Triggers A–E).
 - **Detailed References:** [PRN_REVIEW_ROUTING.md](../PRN_REVIEW_ROUTING.md) · [LIVE_UPSTREAM_SYNC.md](../../LIVE_UPSTREAM_SYNC.md) · [AI_SKILLS_AND_KNOWLEDGE.md](../../engines/roblox/AI_SKILLS_AND_KNOWLEDGE.md) · [scripts/qr.py](../../scripts/qr.py)

@@ -85,3 +85,10 @@ Unity -batchmode -nographics -quit \
 | [`UnityTechnologies/PaddleGameSO`](https://github.com/UnityTechnologies/PaddleGameSO) | Reference (check repo) | Clean ScriptableObject architecture for small 2D/3D arcade games. |
 
 *(For 2D art, audio, narrative, Steam/iOS/Google Play checklists, and the 4-Point Accessibility Gate, see [../CROSS_ENGINE_ASSETS_AND_PUBLISHING.md](../CROSS_ENGINE_ASSETS_AND_PUBLISHING.md).)*
+
+---
+
+## 6. AI Playtesting & Standalone VR (Quest 3 URP) Geometry Notes
+
+- **Continual-Learning AI Playtester (Optional):** [`ramenvr/autopilot`](https://github.com/ramenvr/autopilot) (**Apache-2.0**) provides a real-time playtesting agent with MCP support for Unity 6 (plus Unreal 5, Godot 4, and Roblox Studio) to explore levels and catch soft-locks across runs.
+- **Standalone VR Geometry vs. SDF Shader Trade-Off:** For dense outdoor VR scenes on standalone Meta Quest 3 (URP), hybrid sparse distance-field baking (e.g., Reef Strata v0.7 baking repeated static geometry into shared SDFs, ray-marching distant shapes, and restoring near meshes to cut desktop test tris from 5.5M → 300K) can control mesh budgets — **but shifts cost to GPU fragment/compute work**. Always profile on the actual Quest 3 mobile tile GPU before adopting.

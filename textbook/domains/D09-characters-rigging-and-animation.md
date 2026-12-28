@@ -6,7 +6,9 @@
 - **Character Reference Sheets:** create an original or CC0 **three-view turnaround** (front/side/back) + outfit breakdown + locked color palette before generating variants or modeling.
 - **Identity Consistency Testing:** test stability by generating 10 variants / swapping outfits on one fixed face and zooming into hands, eyes, and accessories.
 - **Rigging & Auto-Skinning:** clean bone hierarchy, deformation checks on extreme poses (squat, reach, twist).
-- **Locomotion & Contact:** world-space foot-sliding check (planted foot stays pinned to ground) and hand-to-prop contact check.
+- **Locomotion & Contact (7 Biomechanical Rules):** (1) ground locomotion in biomechanics before keyframing, (2) specify gait parameters (cadence, stride length, torso lean), (3) enforce anatomical joint limits (rotation, wrist deviation, elbow flexion), (4) pair **IK foot planting** with **hip-driven FK leg recovery**, (5) add pelvis–torso counter-rotation and head stabilization, (6) stagger follow-through timing (shoulders → elbows → wrists), and (7) run automated checks for foot sliding, joint snapping, and loop continuity.
+- **Modular Procedural Hair (VHBM — Virtual Hairdressing-Based Modeling):** instead of sculpting brittle hair meshes from 2D reference art, start with a reusable 3D straight-hair base on the character head and let the agent cut, part, tie, and braid it procedurally in 3D for easy edits across characters.
+- **Layered Cloth Simulation (Offline / Hero Only):** neural solvers like **NeDO** (Neural Deformable Optimizer, arXiv:2612.31513v1) interleave penetration truncation for multi-layer garments (base layer + denim + open outer shirt); use for offline/baked caches or hero desktop scenes, and bake or use bone-driven secondary motion for mobile/Roblox/WebGL.
 
 ## 2. Smart Defaults (Silent)
 - Reject any third-party character gallery with unclear image rights or adult content (e.g., `anhao/ai-pose-gallery-zh` is explicitly rejected for kid-safety and non-MIT third-party images).
@@ -16,6 +18,8 @@
 - **3D Auto-Rigging:** `VAST-AI-Research/UniRig` (MIT, CUDA GPU required; always run deformation check).
 - **2D Skeletal Animation:** `jaisurya-dev-art/rigby2d` (MIT/Apache-2.0, auto-rigs layered PSDs).
 - **Hand Animation:** `kevintngo/handcraft` (MIT, 64 60-fps hand animations to retarget).
+- **Deterministic Locomotion & Ground-Contact Verifier:** `na-bey/gait-motion` (MIT, zero-dependency Python 3.10+) — generates 27-joint `walk`/`run`/`mix` Blender BVH files plus knee-angle and ground-contact (`lowest_cm`) CSV verification tables.
+- **Rejected for Code Reuse (No License):** `gokayfem/conceptual-smooth-rigging` has no license (`NONE`) — do not copy code; keep only the general practice of extreme-pose deformation and planted-hand parkour checks. `patch.gg/blendi/motion-lab` uses dual `MIT / LicenseRef-Patch` terms — verify `LicenseRef-Patch` before commercial asset reuse.
 
 ## 4. Failure Modes & Trade-Offs
 - **Identity drift across character variants (`fm_character_identity_drift`):** solved by turnaround reference sheet + consistency check.

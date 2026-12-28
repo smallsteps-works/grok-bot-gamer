@@ -63,3 +63,19 @@
 | **Colyseus Fullstack Webgame** | [`colyseus/webgame-template`](https://github.com/colyseus/webgame-template) | **MIT** | Authoritative multiplayer room backend + web frontend starter. |
 
 *(For 2D art, audio, narrative, and the 4-Point Accessibility Gate, see [../CROSS_ENGINE_ASSETS_AND_PUBLISHING.md](../CROSS_ENGINE_ASSETS_AND_PUBLISHING.md).)*
+
+---
+
+## 6. Modular Three.js Solo-Studio Stack (Vetted MIT / Apache-2.0)
+
+> **Minimal-Stack Rule ("Start with 3, Not 20"):** Never load a giant 20-package stack into an agent at once — start every browser 3D prototype with **3 core pieces** (`three.js` + `rapier` physics + 1 asset/MCP bridge) and add modules below only PRN.
+
+| Role | Repository | License | Purpose |
+| --- | --- | --- | --- |
+| **glTF Optimization** | [`donmccurdy/glTF-Transform`](https://github.com/donmccurdy/glTF-Transform) | **MIT** | Draco/Meshopt compression, WebP/KTX2 textures, deduplication & pruning for fast web loads. |
+| **Physics** | [`dimforge/rapier`](https://github.com/dimforge/rapier) | **Apache-2.0** | Fast Rust/WASM 2D & 3D physics (vehicles, ragdolls, rigid bodies). |
+| **VFX / Particles** | [`Alchemist0823/three.quarks`](https://github.com/Alchemist0823/three.quarks) | **MIT** | Particle systems, explosions, sparks, and trails for Three.js. |
+| **Post-Processing** | [`pmndrs/postprocessing`](https://github.com/pmndrs/postprocessing) | **Zlib** | Selective bloom, DoF, and tone-mapping passes (budget on mobile). |
+| **Camera & Tweening** | [`yomotsu/camera-controls`](https://github.com/yomotsu/camera-controls) / [`tweenjs/tween.js`](https://github.com/tweenjs/tween.js) | **MIT** | Smooth camera damping/transitions and easing curves. |
+| **Audio & Procedural Music** | [`goldfire/howler.js`](https://github.com/goldfire/howler.js) / [`Tonejs/Tone.js`](https://github.com/Tonejs/Tone.js) | **MIT** | Cross-browser spatial SFX playback (`howler.js`) and code-generated synths/adaptive music (`Tone.js`). |
+| **React 3D & State (Optional)** | [`pmndrs/react-three-fiber`](https://github.com/pmndrs/react-three-fiber), [`pmndrs/drei`](https://github.com/pmndrs/drei), [`pmndrs/zustand`](https://github.com/pmndrs/zustand) | **MIT** | Declarative Three.js scenes, helpers, and lightweight decoupled game state for React-based HUDs. |

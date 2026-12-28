@@ -4,7 +4,7 @@
 
 ## 1. Subdomains
 - **VFX & Shaders:** explosions, hit sparks, trails, weather/rain, ground telegraphs kept within mobile alpha-overdraw budgets.
-- **Game Feel ("Juice"):** recoil curves, brief hit-stop on heavy hits, smoothed camera follow, subtle lane-change lean (~5°), and a **reduced-motion option**.
+- **Game Feel ("Juice"):** AI coding agents default to flat prototypes unless directed to run a dedicated **Game Feel & Juice Pass** (momentum movement, speed-dependent FOV, contextual camera shake, hit-stop, physics-driven particles, reactive audio). **Core rule:** every effect must be **proportional to the underlying gameplay physics** with subtle timing/position/intensity micro-variations to prevent repetition, while preserving readability, real-time FPS, and Protocol 19 comfort toggles.
 - **SFX & Music:** CC0 sound packs, procedural retro SFX, clean gain staging, and mute-safe visual feedback.
 
 ## 2. Smart Defaults (Silent)
@@ -15,6 +15,8 @@
 
 ## 3. Verified AI / Superintelligence Integrations
 - **Agent-Authored Godot VFX:** `francosae/maneki-vfx` (MIT, JSON compiled to GLSL, 63 example effects, ships as an agent skill; requires Godot 4.7+ with GPU/display).
+- **WebGL VFX & Audio Stack (MIT):** `Alchemist0823/three.quarks` (Three.js particle/VFX engine), `goldfire/howler.js` (spatial/SFX playback), `Tonejs/Tone.js` (procedural synth soundtracks & dynamic SFX from code), `tweenjs/tween.js` (smooth easing).
+- **Local Open-Weight Voice & Music:** `hexgrad/kokoro` (Apache-2.0, 82M local TTS for NPC voice acting), `ACE-Music/ACE-Step-1.5` (MIT, local open-source music generation).
 - **Procedural & CC0 Audio:** `chr15m/jsfxr` (Unlicense), Soundza SoundKit (225 CC0 SFX + 25 CC0 music beds), FMOD/Wwise for larger indies.
 
 ## 4. Failure Modes & Trade-Offs

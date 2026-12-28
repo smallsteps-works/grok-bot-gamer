@@ -83,6 +83,8 @@ Keep dialogue in dedicated narrative files so writing, branching, and localizati
 | **Ardour** | https://github.com/Ardour/ardour | **GPL-2.0** | Multi-track DAW for recording, mixing, and mastering game music. |
 | **Audacity** | https://github.com/audacity/audacity | **GPL-3.0 / GPL-2.0+** | Fast trimming, noise reduction, -14 to -16 LUFS normalization, and batch OGG/WAV export. |
 
+- **Local Open-Weight Voice & Music (Optional):** [`hexgrad/kokoro`](https://github.com/hexgrad/kokoro) (**Apache-2.0**, 82M local TTS for NPC voice acting) and [`ACE-Music/ACE-Step-1.5`](https://github.com/ACE-Music/ACE-Step-1.5) (**MIT**, local open-source music generation). Run offline to pre-render compressed OGG/MP3 game clips rather than shipping model weights in the game build.
+
 ### 2.3 Commercial Audio Middleware (Verified Indie Free Tiers)
 
 - **FMOD Studio** (https://www.fmod.com/licensing): **Free Indie License** for commercial games when developer has **< $200,000 USD annual revenue** AND **< $600,000 USD development budget**. Requires project registration and displaying the FMOD logo.
@@ -167,6 +169,9 @@ Distilled from a vetted December 27, 2026 X Article by `@everyonebpup`, "How to 
 - **Character reference sheet & identity-consistency test:** before generating character outfits, poses, or 3D turnarounds, create an original or CC0 **character reference sheet** (front/side/back turnaround + outfit breakdown + locked color palette). Verify stability by generating 10 variants (or swapping outfits on one fixed face) and zooming in on faces, hands, and accessories for drift or repeats. *(Never use third-party galleries with unclear image rights or adult content; see [AI_SKILLS_AND_KNOWLEDGE.md §3](roblox/AI_SKILLS_AND_KNOWLEDGE.md#3-skill-supply-chain-safety-read-before-installing-any-skill).)*
 - **2D sprite check:** play the animation over a plain grid. If a belt or head bobs while the feet should stay still, the art shifted inside its sprite cell. Keep one consistent sprite origin and equal cell sizes.
 
+- **Biomechanical AI Locomotion & Ground-Contact Checks:** Before generating 3D walk/run keyframes with an AI agent, specify explicit gait parameters (cadence, stride length, torso lean), anatomical joint limits (rotation, wrist deviation, elbow flexion), hybrid **IK foot planting + hip-driven FK leg recovery**, pelvis–torso counter-rotation + head stabilization, shoulder→elbow→wrist timing offsets, and automated checks for foot sliding, joint snapping, and loop continuity. For deterministic Blender BVH prototypes with knee-angle and ground-contact (`lowest_cm`) CSV verification, see MIT [`na-bey/gait-motion`](https://github.com/na-bey/gait-motion). *(Note: `gokayfem/conceptual-smooth-rigging` has no license and is rejected for code reuse; `scenario-labs/blender-plugin` is GPL-3.0 offline Blender editor-only.)*
+- **Modular Procedural Hair (VHBM) & Layered Cloth (NeDO):** For complex character hair, prefer **Virtual Hairdressing-Based Modeling (VHBM)** — start from a reusable 3D straight-hair base and cut/part/braid procedurally in 3D rather than sculpting brittle meshes from 2D art. Neural multi-layer cloth solvers like **NeDO** (arXiv:2612.31513v1) are strong for offline/baked cloth caches and hero desktop scenes; bake or use bone-driven secondary motion for mobile/Roblox/WebGL.
+
 ### 6.3 Game Feel & Camera
 - **Weight comes from acceleration and braking.** Compare **A** (instant response) with **B** (short acceleration ramp plus stronger braking) while keeping top speed and collision shape identical, using time-based motion and normalized diagonal input. Show speed, stopping distance, and a short position trail.
 - **Fix feel before enlarging pickup range.** If players keep missing a pickup, try stronger braking or clearer feedback before growing an invisible interaction radius. A huge pickup circle hides the problem until two objects sit close together.
@@ -203,6 +208,8 @@ Before a playtest handoff, run and record these checks from a known reset state:
 - For loops, the frame after the last one should be the first frame again.
 - **Deterministic code-rendered trailer / thumbnail pipeline (`render(t)`):** AI agents are weaker at manual video timelines and great at pure functions. Build animated trailers, store clips, and title cards as deterministic code exposing `render(t)` (zero CSS time transitions, **seeded randomness** instead of `Math.random()`, wait for images to decode), step frames via headless Chrome/Playwright into `ffmpeg` (`x264`, `crf 17`), and mux audio last.
 - **Contact sheet, beat sync & frame-one rule:** before running a full render, export a **keyframe contact sheet** of the busiest moments, review and fix it, sync the main cut to the music's loudness jump (the drop), and ensure **frame 1 already shows the game** (never start on a black frame). Split multi-role motion work via files (`shots.md`, `/scenes`), not raw chat transcripts. Do not repeat the starting pose as an extra end frame. Review the join as a strip of frames across it.
+
+- **Optional Agent HTML-to-Video Editor:** [`heygen-com/hyperframes`](https://github.com/heygen-com/hyperframes) (**Apache-2.0**) complements deterministic `render(t)` + `ffmpeg` pipelines when agents need an HTML-authored trailer/clip editor.
 
 ### 6.8 Vetted Open-Source Tools From the Same Article (Live-Checked December 27, 2026)
 Only permissively licensed, game-relevant repos that were not already listed in this repository are added here. Stars and last-push dates are from the live GitHub API.

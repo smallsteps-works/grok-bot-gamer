@@ -41,7 +41,7 @@
 |---|---|
 | [GRAPH.md](GRAPH.md) | **Symptom / Task Router** — maps creator goals, bugs, and bottlenecks to 1 QR node + 2–4 chapters + PRN trigger. |
 | [DOMAIN_MAP.md](DOMAIN_MAP.md) | **Exhaustive 17-Domain Outline** (`D01`–`D17`) with subdomains, verified resources, and AI/superintelligence integrations. |
-| [QUICK_REFERENCE.md](QUICK_REFERENCE.md) | **28 Quick-Reference Nodes** (`qr_*`) with lookup commands, chapters, resources, PRN triggers, and done-when checks. |
+| [QUICK_REFERENCE.md](QUICK_REFERENCE.md) | **30 Quick-Reference Nodes** (`qr_*`) with lookup commands, chapters, resources, PRN triggers, and done-when checks. |
 | [PRN_REVIEW_ROUTING.md](PRN_REVIEW_ROUTING.md) | **Trigger-Gated Required Review** (Triggers A–E), file-based subagent handoff contract, and periodic retroactive ontology + weekly sweep cadence. |
 | [../ontology.json](../ontology.json) | Schema 2.1 typed knowledge graph (domains, subdomains, resources, quick-reference nodes, failure modes, and X sources). |
 | [../scripts/qr.py](../scripts/qr.py) | Zero-dependency CLI lookup (`--list`, `--id`, `--domain`, `--symptom`, `--trigger`, `--failures`, `--neighbors`, `--check`). |

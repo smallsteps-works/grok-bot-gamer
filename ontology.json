@@ -89,31 +89,31 @@
     }
   ],
   "counts": {
-    "nodes": 361,
-    "edges": 438,
+    "nodes": 394,
+    "edges": 465,
     "by_relation": {
-      "hands_off_to": 198,
-      "constrains": 42,
-      "verifies": 17,
-      "requires": 144,
-      "trades_off_against": 8,
-      "fails_via": 29
+      "hands_off_to": 212,
+      "constrains": 46,
+      "verifies": 20,
+      "requires": 146,
+      "trades_off_against": 9,
+      "fails_via": 32
     },
     "by_stage": {
       "0": 11,
       "1": 12,
-      "2": 26,
-      "3": 24,
-      "4": 14,
-      "5": 80,
-      "6": 50,
-      "7": 10,
+      "2": 34,
+      "3": 25,
+      "4": 15,
+      "5": 89,
+      "6": 51,
+      "7": 17,
       "8": 18,
       "9": 4,
       "10": 20,
-      "11": 44,
+      "11": 47,
       "12": 2,
-      "13": 38,
+      "13": 41,
       "14": 8
     },
     "by_kind": {
@@ -135,29 +135,29 @@
       "catalog": 1,
       "domain": 17,
       "subdomain": 51,
-      "failure_mode": 17,
-      "resource": 26,
-      "quick_reference": 28,
-      "source_x": 146
+      "failure_mode": 19,
+      "resource": 45,
+      "quick_reference": 30,
+      "source_x": 156
     },
     "by_domain": {
       "D01": 6,
       "D02": 7,
       "D03": 7,
-      "D04": 9,
-      "D05": 10,
-      "D06": 13,
+      "D04": 12,
+      "D05": 11,
+      "D06": 14,
       "D07": 7,
-      "D08": 46,
-      "D09": 21,
-      "D10": 7,
+      "D08": 49,
+      "D09": 27,
+      "D10": 15,
       "D11": 47,
       "D12": 16,
-      "D13": 8,
-      "D14": 28,
+      "D13": 10,
+      "D14": 30,
       "D15": 15,
-      "D16": 35,
-      "D17": 7
+      "D16": 38,
+      "D17": 11
     }
   },
   "nodes": [
@@ -5274,6 +5274,522 @@
         "trigger": "B",
         "done_when": "Dark patterns, predatory random purchases, accidental purchases, unsafe chat/UGC, and flashing/motion hazards designed out by default."
       }
+    },
+    {
+      "id": "src_x_2137218262504972557",
+      "name": "@renproton (2137218262504972557)",
+      "stage": 2,
+      "kind": "source_x",
+      "engine": "webgl",
+      "domain": "D04",
+      "summary": "Verified X source from @renproton: 12-repo solo browser/3D stack; integrated net-new MIT picks (glTF-Transform, three.quarks, howler.js, Tone.js, camera-controls, tween.js, zustand).",
+      "chapters": [
+        "engines/X_COMMUNITY_INDEX_PHASE2.md",
+        "engines/webgl/PLAYBOOK.md"
+      ],
+      "url": "https://x.com/renproton/status/2137218262504972557"
+    },
+    {
+      "id": "src_x_2137243973186093369",
+      "name": "@gognaa (2137243973186093369)",
+      "stage": 7,
+      "kind": "source_x",
+      "engine": "core",
+      "domain": "D10",
+      "summary": "Verified X source from @gognaa: dedicated Game Feel & Juice Pass prompt making every effect proportional to gameplay physics with subtle timing/position/intensity variation.",
+      "chapters": [
+        "engines/X_COMMUNITY_INDEX_PHASE2.md",
+        "textbook/domains/D10-vfx-audio-and-game-feel.md"
+      ],
+      "url": "https://x.com/gognaa/status/2137243973186093369"
+    },
+    {
+      "id": "src_x_2137326940222623982",
+      "name": "@choopyplug1 (2137326940222623982)",
+      "stage": 2,
+      "kind": "source_x",
+      "engine": "core",
+      "domain": "D17",
+      "summary": "Verified X source from @choopyplug1: 20-repo 3D/MCP stack + 'Start with 3, not 20' minimal-stack discipline and token-efficiency triad; integrated react-three-fiber, drei, grok-build.",
+      "chapters": [
+        "engines/X_COMMUNITY_INDEX_PHASE2.md",
+        "textbook/domains/D17-ai-agents-and-production-workflow.md"
+      ],
+      "url": "https://x.com/choopyplug1/status/2137326940222623982"
+    },
+    {
+      "id": "src_x_2137178032917930148",
+      "name": "@maxt3chno (2137178032917930148)",
+      "stage": 5,
+      "kind": "source_x",
+      "engine": "core",
+      "domain": "D09",
+      "summary": "Verified X source from @maxt3chno: 7 biomechanical rules for AI 3D locomotion (gait params, joint limits, IK foot-plant + FK recovery, counter-rotation, timing offsets, automated foot-slide/loop checks).",
+      "chapters": [
+        "engines/X_COMMUNITY_INDEX_PHASE2.md",
+        "textbook/domains/D09-characters-rigging-and-animation.md"
+      ],
+      "url": "https://x.com/maxt3chno/status/2137178032917930148"
+    },
+    {
+      "id": "src_x_2137288856588165269",
+      "name": "@Ainne_Queen (2137288856588165269)",
+      "stage": 2,
+      "kind": "source_x",
+      "engine": "core",
+      "domain": "D14",
+      "summary": "Verified X source from @Ainne_Queen: 14-repo blank-to-trailer AI studio stack; added Kokoro TTS, ACE-Step-1.5, RamenVR Autopilot, HyperFrames, and offline-only Infinigen (kept Tencent-Hunyuan repos flagged).",
+      "chapters": [
+        "engines/X_COMMUNITY_INDEX_PHASE2.md",
+        "engines/CROSS_ENGINE_ASSETS_AND_PUBLISHING.md"
+      ],
+      "url": "https://x.com/Ainne_Queen/status/2137288856588165269"
+    },
+    {
+      "id": "src_x_2137208251213398114",
+      "name": "@Goguma_93 (2137208251213398114)",
+      "stage": 5,
+      "kind": "source_x",
+      "engine": "core",
+      "domain": "D09",
+      "summary": "Verified X source from @Goguma_93 quoting @MengTo: added MIT na-bey/gait-motion BVH+CSV ground-contact verifier; flagged GPL-3.0 scenario-labs/blender-plugin offline-only and rejected unlicensed conceptual-smooth-rigging.",
+      "chapters": [
+        "engines/X_COMMUNITY_INDEX_PHASE2.md",
+        "textbook/domains/D09-characters-rigging-and-animation.md"
+      ],
+      "url": "https://x.com/Goguma_93/status/2137208251213398114"
+    },
+    {
+      "id": "src_x_2137305109423878464",
+      "name": "@IndieDevGiulio (2137305109423878464)",
+      "stage": 13,
+      "kind": "source_x",
+      "engine": "core",
+      "domain": "D16",
+      "summary": "Verified X source from @IndieDevGiulio quoting @aaandreev_s: evidence-grounded micro-niche discovery (last 3 real strangers, no invented quotes, 3 solo-reachable niches, non-spam outreach) + Steam demo focus.",
+      "chapters": [
+        "engines/X_COMMUNITY_INDEX_PHASE2.md",
+        "textbook/domains/D16-publishing-marketing-monetization-and-liveops.md"
+      ],
+      "url": "https://x.com/IndieDevGiulio/status/2137305109423878464"
+    },
+    {
+      "id": "src_x_2137154620938182735",
+      "name": "@slot_asuna_ai (2137154620938182735)",
+      "stage": 5,
+      "kind": "source_x",
+      "engine": "core",
+      "domain": "D09",
+      "summary": "Verified X source from @slot_asuna_ai: Virtual Hairdressing-Based Modeling (VHBM) — cut, part, and braid a reusable 3D straight-hair base procedurally instead of sculpting brittle hair from 2D art.",
+      "chapters": [
+        "engines/X_COMMUNITY_INDEX_PHASE2.md",
+        "textbook/domains/D09-characters-rigging-and-animation.md"
+      ],
+      "url": "https://x.com/slot_asuna_ai/status/2137154620938182735"
+    },
+    {
+      "id": "src_x_2137337737174733048",
+      "name": "@swapp19902 (2137337737174733048)",
+      "stage": 5,
+      "kind": "source_x",
+      "engine": "core",
+      "domain": "D09",
+      "summary": "Verified X source from @swapp19902: multi-layer NPC cloth simulation using NeDO (arXiv:2612.31513v1) driven by AI-video motion; gated to offline/baked caches or hero desktop scenes.",
+      "chapters": [
+        "engines/X_COMMUNITY_INDEX_PHASE2.md",
+        "textbook/domains/D09-characters-rigging-and-animation.md"
+      ],
+      "url": "https://x.com/swapp19902/status/2137337737174733048"
+    },
+    {
+      "id": "src_x_2137164008897577226",
+      "name": "@DSkaale (2137164008897577226)",
+      "stage": 11,
+      "kind": "source_x",
+      "engine": "unity",
+      "domain": "D13",
+      "summary": "Verified X source from @DSkaale: Reef Strata v0.7 sparse distance-field hybrid LOD for Unity URP Quest 3 VR (5.5M -> 300K tris), trading lower mesh budget against extra SDF GPU tracing cost.",
+      "chapters": [
+        "engines/X_COMMUNITY_INDEX_PHASE2.md",
+        "textbook/domains/D13-performance-and-platform-optimization.md",
+        "engines/unity/PLAYBOOK.md"
+      ],
+      "url": "https://x.com/DSkaale/status/2137164008897577226"
+    },
+    {
+      "id": "fm_tool_overload_context_bloat",
+      "name": "Tool / MCP Overload Context Bloat",
+      "stage": 2,
+      "kind": "failure_mode",
+      "engine": "core",
+      "domain": "D17",
+      "summary": "Loading 15–20 game-dev repositories or MCP servers into an agent at once bloats context, confuses tool selection, and degrades builds; start with 3 core pieces and expand PRN.",
+      "chapters": [
+        "textbook/domains/D17-ai-agents-and-production-workflow.md",
+        "textbook/QUICK_REFERENCE.md"
+      ]
+    },
+    {
+      "id": "fm_sdf_shader_cost_shift",
+      "name": "Mesh Reduction Shifts Bottleneck to SDF Shader/Compute Cost",
+      "stage": 11,
+      "kind": "failure_mode",
+      "engine": "unity",
+      "domain": "D13",
+      "summary": "Replacing high-poly meshes with sparse distance-field ray-marching cuts triangle counts dramatically but adds GPU fragment/compute tracing work; must profile on actual mobile/VR GPU.",
+      "chapters": [
+        "textbook/domains/D13-performance-and-platform-optimization.md",
+        "engines/unity/PLAYBOOK.md"
+      ]
+    },
+    {
+      "id": "qr_micro_niche_outreach",
+      "name": "QR: Micro-Niche Discovery & Non-Spam Outreach",
+      "stage": 13,
+      "kind": "quick_reference",
+      "engine": "core",
+      "domain": "D16",
+      "summary": "Who is the smallest group who'd love this game, and how do I reach them without spamming?",
+      "chapters": [
+        "textbook/domains/D16-publishing-marketing-monetization-and-liveops.md",
+        "engines/CROSS_ENGINE_ASSETS_AND_PUBLISHING.md"
+      ],
+      "qr": {
+        "question": "Who is the smallest group who'd love this game, and how do I reach them without spamming?",
+        "chapters": [
+          "textbook/domains/D16-publishing-marketing-monetization-and-liveops.md",
+          "engines/CROSS_ENGINE_ASSETS_AND_PUBLISHING.md"
+        ],
+        "resources": [
+          "src_x_2137305109423878464"
+        ],
+        "trigger": "A / B",
+        "done_when": "Zero invented quotes/details; #1 micro-niche picked from 3 solo-reachable options with 5 real communities, non-spam opener, and 1-week checklist."
+      }
+    },
+    {
+      "id": "qr_tool_stack_minimal",
+      "name": "QR: Minimal Tool & MCP Stack (Start With 3, Not 20)",
+      "stage": 2,
+      "kind": "quick_reference",
+      "engine": "core",
+      "domain": "D17",
+      "summary": "A post lists 15–20 game-dev repos or MCP servers — how many should the bot load?",
+      "chapters": [
+        "textbook/domains/D17-ai-agents-and-production-workflow.md",
+        "textbook/domains/D04-engine-selection-and-toolchains.md"
+      ],
+      "qr": {
+        "question": "A post lists 15–20 game-dev repos or MCP servers — how many should the bot load?",
+        "chapters": [
+          "textbook/domains/D17-ai-agents-and-production-workflow.md",
+          "textbook/domains/D04-engine-selection-and-toolchains.md"
+        ],
+        "resources": [
+          "src_x_2137326940222623982",
+          "proto_17_simplification_5step"
+        ],
+        "trigger": "A / D",
+        "done_when": "Prototype starts with 3 core pieces (renderer + physics + 1 asset/MCP bridge); extra repos added only PRN."
+      }
+    },
+    {
+      "id": "res_gltf_transform",
+      "name": "donmccurdy/glTF-Transform",
+      "stage": 5,
+      "kind": "resource",
+      "engine": "webgl",
+      "domain": "D08",
+      "summary": "glTF 2.0 SDK for JS/TS (Web & Node) for Draco/Meshopt compression, WebP/KTX2 textures, deduplication, and pruning.",
+      "chapters": [
+        "engines/webgl/PLAYBOOK.md",
+        "textbook/domains/D08-art-2d-3d-materials-and-lighting.md",
+        "textbook/domains/D13-performance-and-platform-optimization.md"
+      ],
+      "license": "MIT",
+      "status": "vetted",
+      "url": "https://github.com/donmccurdy/glTF-Transform"
+    },
+    {
+      "id": "res_three_quarks",
+      "name": "Alchemist0823/three.quarks",
+      "stage": 7,
+      "kind": "resource",
+      "engine": "webgl",
+      "domain": "D10",
+      "summary": "General-purpose particle system and VFX engine for Three.js.",
+      "chapters": [
+        "engines/webgl/PLAYBOOK.md",
+        "textbook/domains/D10-vfx-audio-and-game-feel.md"
+      ],
+      "license": "MIT",
+      "status": "vetted",
+      "url": "https://github.com/Alchemist0823/three.quarks"
+    },
+    {
+      "id": "res_howler_js",
+      "name": "goldfire/howler.js",
+      "stage": 7,
+      "kind": "resource",
+      "engine": "webgl",
+      "domain": "D10",
+      "summary": "Cross-browser Web Audio library for spatial audio and SFX playback.",
+      "chapters": [
+        "engines/webgl/PLAYBOOK.md",
+        "textbook/domains/D10-vfx-audio-and-game-feel.md"
+      ],
+      "license": "MIT",
+      "status": "vetted",
+      "url": "https://github.com/goldfire/howler.js"
+    },
+    {
+      "id": "res_tone_js",
+      "name": "Tonejs/Tone.js",
+      "stage": 7,
+      "kind": "resource",
+      "engine": "webgl",
+      "domain": "D10",
+      "summary": "Web Audio framework for procedural synths, dynamic SFX, and interactive browser music from code.",
+      "chapters": [
+        "engines/webgl/PLAYBOOK.md",
+        "textbook/domains/D10-vfx-audio-and-game-feel.md"
+      ],
+      "license": "MIT",
+      "status": "vetted",
+      "url": "https://github.com/Tonejs/Tone.js"
+    },
+    {
+      "id": "res_camera_controls",
+      "name": "yomotsu/camera-controls",
+      "stage": 6,
+      "kind": "resource",
+      "engine": "webgl",
+      "domain": "D10",
+      "summary": "Smooth damped camera controls and transitions for Three.js.",
+      "chapters": [
+        "engines/webgl/PLAYBOOK.md"
+      ],
+      "license": "MIT",
+      "status": "optional",
+      "url": "https://github.com/yomotsu/camera-controls"
+    },
+    {
+      "id": "res_tween_js",
+      "name": "tweenjs/tween.js",
+      "stage": 7,
+      "kind": "resource",
+      "engine": "webgl",
+      "domain": "D10",
+      "summary": "Lightweight JS/TS easing and tweening engine for UI and game-feel transitions.",
+      "chapters": [
+        "engines/webgl/PLAYBOOK.md",
+        "textbook/domains/D10-vfx-audio-and-game-feel.md"
+      ],
+      "license": "MIT",
+      "status": "optional",
+      "url": "https://github.com/tweenjs/tween.js"
+    },
+    {
+      "id": "res_zustand",
+      "name": "pmndrs/zustand",
+      "stage": 4,
+      "kind": "resource",
+      "engine": "webgl",
+      "domain": "D05",
+      "summary": "Minimal decoupled state management for React/Three.js HUDs and game state.",
+      "chapters": [
+        "engines/webgl/PLAYBOOK.md"
+      ],
+      "license": "MIT",
+      "status": "optional",
+      "url": "https://github.com/pmndrs/zustand"
+    },
+    {
+      "id": "res_react_three_fiber",
+      "name": "pmndrs/react-three-fiber",
+      "stage": 2,
+      "kind": "resource",
+      "engine": "webgl",
+      "domain": "D04",
+      "summary": "React renderer for Three.js for building interactive 3D games and React HUDs together.",
+      "chapters": [
+        "engines/webgl/PLAYBOOK.md"
+      ],
+      "license": "MIT",
+      "status": "optional",
+      "url": "https://github.com/pmndrs/react-three-fiber"
+    },
+    {
+      "id": "res_drei",
+      "name": "pmndrs/drei",
+      "stage": 2,
+      "kind": "resource",
+      "engine": "webgl",
+      "domain": "D04",
+      "summary": "Ready-made helpers (cameras, skies, shadows, controls) for react-three-fiber.",
+      "chapters": [
+        "engines/webgl/PLAYBOOK.md"
+      ],
+      "license": "MIT",
+      "status": "optional",
+      "url": "https://github.com/pmndrs/drei"
+    },
+    {
+      "id": "res_rapier",
+      "name": "dimforge/rapier",
+      "stage": 3,
+      "kind": "resource",
+      "engine": "webgl",
+      "domain": "D06",
+      "summary": "Fast Rust/WASM 2D & 3D physics engine for vehicles, ragdolls, and rigid-body collisions.",
+      "chapters": [
+        "engines/webgl/PLAYBOOK.md"
+      ],
+      "license": "Apache-2.0",
+      "status": "vetted",
+      "url": "https://github.com/dimforge/rapier"
+    },
+    {
+      "id": "res_kokoro_tts",
+      "name": "hexgrad/kokoro",
+      "stage": 7,
+      "kind": "resource",
+      "engine": "core",
+      "domain": "D10",
+      "summary": "Lightweight 82M-parameter open-weight local TTS model for pre-rendering NPC voice lines offline.",
+      "chapters": [
+        "textbook/domains/D10-vfx-audio-and-game-feel.md",
+        "engines/CROSS_ENGINE_ASSETS_AND_PUBLISHING.md"
+      ],
+      "license": "Apache-2.0",
+      "status": "optional",
+      "url": "https://github.com/hexgrad/kokoro"
+    },
+    {
+      "id": "res_ace_step_15",
+      "name": "ACE-Music/ACE-Step-1.5",
+      "stage": 7,
+      "kind": "resource",
+      "engine": "core",
+      "domain": "D10",
+      "summary": "Local open-source music generation model for pre-rendering game background tracks offline.",
+      "chapters": [
+        "textbook/domains/D10-vfx-audio-and-game-feel.md",
+        "engines/CROSS_ENGINE_ASSETS_AND_PUBLISHING.md"
+      ],
+      "license": "MIT",
+      "status": "optional",
+      "url": "https://github.com/ACE-Music/ACE-Step-1.5"
+    },
+    {
+      "id": "res_ramenvr_autopilot",
+      "name": "ramenvr/autopilot",
+      "stage": 11,
+      "kind": "resource",
+      "engine": "core",
+      "domain": "D14",
+      "summary": "Continual-learning real-time AI playtesting agent with MCP support for Unreal 5, Unity 6, Godot 4, and Roblox Studio.",
+      "chapters": [
+        "textbook/domains/D14-qa-playtesting-and-verification.md",
+        "engines/unity/PLAYBOOK.md"
+      ],
+      "license": "Apache-2.0",
+      "status": "optional",
+      "url": "https://github.com/ramenvr/autopilot"
+    },
+    {
+      "id": "res_hyperframes",
+      "name": "heygen-com/hyperframes",
+      "stage": 13,
+      "kind": "resource",
+      "engine": "core",
+      "domain": "D16",
+      "summary": "Open-source agent-driven HTML-to-video editor complementing deterministic render(t) trailer pipelines.",
+      "chapters": [
+        "textbook/domains/D16-publishing-marketing-monetization-and-liveops.md",
+        "engines/CROSS_ENGINE_ASSETS_AND_PUBLISHING.md"
+      ],
+      "license": "Apache-2.0",
+      "status": "optional",
+      "url": "https://github.com/heygen-com/hyperframes"
+    },
+    {
+      "id": "res_infinigen",
+      "name": "princeton-vl/infinigen",
+      "stage": 5,
+      "kind": "resource",
+      "engine": "core",
+      "domain": "D08",
+      "summary": "Blender procedural photorealistic 3D world/prop generator; offline asset-prep only (must decimate & bake before runtime).",
+      "chapters": [
+        "textbook/domains/D08-art-2d-3d-materials-and-lighting.md"
+      ],
+      "license": "BSD-3-Clause",
+      "status": "optional",
+      "url": "https://github.com/princeton-vl/infinigen"
+    },
+    {
+      "id": "res_gait_motion",
+      "name": "na-bey/gait-motion",
+      "stage": 5,
+      "kind": "resource",
+      "engine": "core",
+      "domain": "D09",
+      "summary": "Zero-dependency Python 3.10+ 27-joint walk/run/mix Blender BVH generator with deterministic knee-angle & ground-contact (lowest_cm) CSV verification.",
+      "chapters": [
+        "textbook/domains/D09-characters-rigging-and-animation.md",
+        "engines/CROSS_ENGINE_ASSETS_AND_PUBLISHING.md"
+      ],
+      "license": "MIT",
+      "status": "vetted",
+      "url": "https://github.com/na-bey/gait-motion"
+    },
+    {
+      "id": "res_conceptual_smooth_rigging",
+      "name": "gokayfem/conceptual-smooth-rigging [REJECTED]",
+      "stage": 5,
+      "kind": "resource",
+      "engine": "core",
+      "domain": "D09",
+      "summary": "REJECTED for code reuse: repository has no license (NONE). Keep only general deformation & planted-hand parkour check concepts.",
+      "chapters": [
+        "textbook/domains/D09-characters-rigging-and-animation.md",
+        "engines/X_COMMUNITY_INDEX_PHASE2.md"
+      ],
+      "license": "NONE",
+      "status": "rejected",
+      "url": "https://github.com/gokayfem/conceptual-smooth-rigging"
+    },
+    {
+      "id": "res_scenario_blender_plugin",
+      "name": "scenario-labs/blender-plugin",
+      "stage": 5,
+      "kind": "resource",
+      "engine": "core",
+      "domain": "D08",
+      "summary": "GPL-3.0 Blender viewport/MCP plugin; offline editor tool only — never bundle into game runtime or proprietary code.",
+      "chapters": [
+        "textbook/domains/D08-art-2d-3d-materials-and-lighting.md",
+        "engines/X_COMMUNITY_INDEX_PHASE2.md"
+      ],
+      "license": "GPL-3.0",
+      "status": "caveated",
+      "url": "https://github.com/scenario-labs/blender-plugin"
+    },
+    {
+      "id": "res_grok_build",
+      "name": "xai-org/grok-build",
+      "stage": 2,
+      "kind": "resource",
+      "engine": "core",
+      "domain": "D17",
+      "summary": "Extensible open-source TUI coding agent harness.",
+      "chapters": [
+        "textbook/domains/D17-ai-agents-and-production-workflow.md"
+      ],
+      "license": "Apache-2.0",
+      "status": "optional",
+      "url": "https://github.com/xai-org/grok-build"
     }
   ],
   "edges": [
@@ -7904,6 +8420,168 @@
       "rel": "trades_off_against",
       "to": "domain_d16",
       "note": "Cutting scope speeds shipping but can remove planned monetized features; keep creator intent."
+    },
+    {
+      "from": "src_x_2137218262504972557",
+      "rel": "hands_off_to",
+      "to": "domain_d04",
+      "note": "12-repo browser 3D stack feeds WebGL/Three.js toolchain selection."
+    },
+    {
+      "from": "src_x_2137218262504972557",
+      "rel": "hands_off_to",
+      "to": "domain_d10",
+      "note": "three.quarks, howler.js, Tone.js, and tween.js enrich WebGL VFX and audio."
+    },
+    {
+      "from": "src_x_2137243973186093369",
+      "rel": "hands_off_to",
+      "to": "domain_d10",
+      "note": "Dedicated physics-proportional Game Feel & Juice Pass."
+    },
+    {
+      "from": "src_x_2137243973186093369",
+      "rel": "constrains",
+      "to": "proto_19_inherent_player_safety",
+      "note": "Juice effects (motion blur, camera shake) must respect comfort toggles."
+    },
+    {
+      "from": "src_x_2137326940222623982",
+      "rel": "hands_off_to",
+      "to": "domain_d17",
+      "note": "'Start with 3, not 20' minimal-stack discipline and token-efficiency triad."
+    },
+    {
+      "from": "src_x_2137326940222623982",
+      "rel": "hands_off_to",
+      "to": "proto_17_simplification_5step",
+      "note": "Reinforces minimal vertical-slice tooling over loading 20 repos at once."
+    },
+    {
+      "from": "src_x_2137178032917930148",
+      "rel": "hands_off_to",
+      "to": "domain_d09",
+      "note": "7 biomechanical rules for AI 3D character locomotion."
+    },
+    {
+      "from": "src_x_2137178032917930148",
+      "rel": "verifies",
+      "to": "fm_foot_sliding",
+      "note": "Requires automated foot-sliding, joint-snapping, and loop-continuity checks."
+    },
+    {
+      "from": "src_x_2137288856588165269",
+      "rel": "hands_off_to",
+      "to": "domain_d10",
+      "note": "Adds local Apache-2.0 Kokoro TTS and MIT ACE-Step-1.5 music."
+    },
+    {
+      "from": "src_x_2137288856588165269",
+      "rel": "hands_off_to",
+      "to": "domain_d14",
+      "note": "Adds Apache-2.0 RamenVR Autopilot AI playtesting MCP."
+    },
+    {
+      "from": "src_x_2137288856588165269",
+      "rel": "hands_off_to",
+      "to": "domain_d16",
+      "note": "Adds Apache-2.0 HyperFrames HTML-to-video trailer editor."
+    },
+    {
+      "from": "src_x_2137208251213398114",
+      "rel": "hands_off_to",
+      "to": "domain_d09",
+      "note": "MIT gait-motion BVH+CSV ground-contact verifier; rejects unlicensed conceptual-smooth-rigging."
+    },
+    {
+      "from": "src_x_2137305109423878464",
+      "rel": "hands_off_to",
+      "to": "domain_d16",
+      "note": "Evidence-grounded micro-niche discovery & non-spam outreach + Steam demo focus."
+    },
+    {
+      "from": "src_x_2137154620938182735",
+      "rel": "hands_off_to",
+      "to": "domain_d09",
+      "note": "VHBM procedural 3D hair modeling from a reusable straight-hair base."
+    },
+    {
+      "from": "src_x_2137337737174733048",
+      "rel": "hands_off_to",
+      "to": "domain_d09",
+      "note": "NeDO multi-layer cloth simulation (offline/baked/hero desktop only)."
+    },
+    {
+      "from": "src_x_2137164008897577226",
+      "rel": "hands_off_to",
+      "to": "domain_d13",
+      "note": "Reef Strata sparse distance-field hybrid LOD for Quest 3 URP VR."
+    },
+    {
+      "from": "domain_d17",
+      "rel": "fails_via",
+      "to": "fm_tool_overload_context_bloat",
+      "note": "Loading 15-20 repos/MCP servers at once bloats agent context."
+    },
+    {
+      "from": "domain_d13",
+      "rel": "fails_via",
+      "to": "fm_sdf_shader_cost_shift",
+      "note": "SDF ray-marching cuts triangles but can overload mobile/VR fragment shaders."
+    },
+    {
+      "from": "domain_d13",
+      "rel": "trades_off_against",
+      "to": "domain_d08",
+      "note": "Sparse distance-field mesh reduction trades vertex savings against GPU tracing cost."
+    },
+    {
+      "from": "res_gait_motion",
+      "rel": "verifies",
+      "to": "fm_foot_sliding",
+      "note": "Outputs deterministic knee-angle and ground-contact (lowest_cm) CSV checks."
+    },
+    {
+      "from": "res_gltf_transform",
+      "rel": "constrains",
+      "to": "domain_d13",
+      "note": "Compresses and prunes glTF 2.0 assets to stay inside web/mobile memory budgets."
+    },
+    {
+      "from": "res_infinigen",
+      "rel": "constrains",
+      "to": "domain_d08",
+      "note": "Offline Blender asset-prep only; must decimate and bake before runtime."
+    },
+    {
+      "from": "res_scenario_blender_plugin",
+      "rel": "constrains",
+      "to": "domain_d15",
+      "note": "GPL-3.0 offline Blender editor tool only; never bundle into game runtime."
+    },
+    {
+      "from": "res_conceptual_smooth_rigging",
+      "rel": "fails_via",
+      "to": "fm_license_trap",
+      "note": "No license (NONE) — rejected for code reuse."
+    },
+    {
+      "from": "res_ramenvr_autopilot",
+      "rel": "verifies",
+      "to": "domain_d14",
+      "note": "Continual-learning AI playtester explores levels across UE5/Unity/Godot/Roblox."
+    },
+    {
+      "from": "qr_micro_niche_outreach",
+      "rel": "requires",
+      "to": "domain_d16",
+      "note": "Grounds marketing in real stranger feedback and solo-reachable micro-niches."
+    },
+    {
+      "from": "qr_tool_stack_minimal",
+      "rel": "requires",
+      "to": "domain_d17",
+      "note": "Enforces 'Start with 3, not 20' minimal-stack rule."
     }
   ]
 }

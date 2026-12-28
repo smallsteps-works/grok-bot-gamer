@@ -19,6 +19,7 @@
 ## 3. Verified AI / Superintelligence Integrations
 - **Visual Critic Loop:** `achimala/dream-loop` (MIT) pattern — target image → build → separate vision critic compares screenshot to target → iterate.
 - **Headless Runners:** `bitwes/Gut` (MIT), Lune `test_boot_integrity.luau`, Open Cloud `luau-execution-sessions`, Playwright.
+- **Real-Time AI Playtesting Agent (Optional):** `ramenvr/autopilot` (Apache-2.0) — continual-learning playtesting agent with MCP support for Unreal Engine 5, Unity 6, Godot 4, and Roblox Studio to explore levels and surface stuck states/bugs across runs.
 
 ## 4. Failure Modes & Trade-Offs
 - **LLM self-grading bias:** cured by fresh-context independent review + frozen deterministic checks.
