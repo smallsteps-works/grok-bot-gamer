@@ -143,3 +143,80 @@ Verified from **Game Accessibility Guidelines — Basic** (https://gameaccessibi
 2. **Text Size & UI Legibility:** Clean scalable fonts, strong contrast (**WCAG AA ≥ 4.5:1** for HUD text), and zero cramped text walls on 1080p or mobile screens.
 3. **Colorblind-Safe Design:** Never encode critical state (teams, rarity, danger telegraphs, puzzles) with **color alone**. Always pair color with distinct shapes, icons, patterns, or text labels, and inspect screenshots through Deuteranopia / Protanopia / Tritanopia filters.
 4. **Subtitles & Visual Audio Cues:** Toggleable subtitles with high-contrast backing boxes and speaker names, separate Master / Music / SFX / Voice volume sliders, and visual indicators for critical gameplay sounds.
+
+---
+
+## 6. AI Creative Review, Game-Feel & Playtest Checks (Smart Defaults)
+
+Distilled from a vetted December 27, 2026 X Article by `@everyonebpup`, "How to Build Almost Anything with AI: 228 GitHub Repos, Skills & Prompts" (https://x.com/everyonebpup/status/2137120456121409974), and rewritten as **silent bot defaults**. These checks support [Protocol 5 (Playtest & Legibility Gate)](../GAMING_BOT_OPERATING_MANUAL.md) and [Protocol 7 (Maker / Checker)](../GAMING_BOT_OPERATING_MANUAL.md). Apply them without quizzing the creator, and keep chat replies short and plain (Core Principle #0).
+
+### 6.1 Revision & Reference Discipline
+- **Say what to keep from a reference.** When a creator shares a picture, pin down the one thing to borrow (for example proportions or stance) and what must not carry over (background, colors, mood). Otherwise the model copies everything.
+- **Never revise toward a vague "better."** Keep the last version the creator liked as **A**. Make **B** change only the named problem, with the same framing, pose, and lighting, and show A and B side by side.
+- **When a new version goes backwards:** keep the new detail the creator likes, restore the lost quality in a separate candidate, and show the tradeoff if the two goals conflict.
+- **Contact-sheet review for 3D assets:** render front, side, rear, and hero views with matching cameras, lighting, and scale. Check silhouette, ground contact, left/right details, and missing parts. Write each issue as *view + location + visible symptom*, and keep observations separate from guessed causes. One flattering angle hides problems.
+- **Review renders in clay or plain shading too.** A painted texture can fake a hole or depth that a clay render exposes.
+- **Image-to-3D check:** if a second photo of the object exists, keep it out of the generation step, rotate the result to match it, and compare. A good front with a melted back is useful information, not a pass.
+
+### 6.2 Animation & Character Checks
+- **Foot sliding (skating):** watch the planted foot against a fixed floor point. Measure drift in **world space after applying the intended forward travel**. In an in-place clip the planted foot moves backward relative to the body, so a flat line in the wrong coordinate space proves nothing.
+- **Stride speed must match movement speed.** Distance traveled per stride divided by stride duration gives the clip's natural speed. If the controller moves the character faster or slower than that while the legs keep the same rhythm, the feet skate. Retime the clip or scale playback to match.
+- **Hand contact is a ruler.** Give the character something to hold and check fingers, wrist, elbow, and shoulder through first contact, tightest grip, and release, from a second angle. Flag sliding, fingers passing through the object, and grip changes with no visible cause.
+- **Secondary motion comes after the body pass.** Block and approve the body first. Then let hair, cloth, and straps follow with a small delay and settle after the body stops, and check that cloth does not pass through the legs. For gameplay distance, a simple hair shape with a strong silhouette often beats expensive simulation.
+- **Auto-rigs still need a deformation test.** A skeleton in the file does not prove the shoulders survive a wave or the arms going up. Check for arms fused to the torso or hair merged into clothing before rigging.
+- **2D sprite check:** play the animation over a plain grid. If a belt or head bobs while the feet should stay still, the art shifted inside its sprite cell. Keep one consistent sprite origin and equal cell sizes.
+
+### 6.3 Game Feel & Camera
+- **Weight comes from acceleration and braking.** Compare **A** (instant response) with **B** (short acceleration ramp plus stronger braking) while keeping top speed and collision shape identical, using time-based motion and normalized diagonal input. Show speed, stopping distance, and a short position trail.
+- **Fix feel before enlarging pickup range.** If players keep missing a pickup, try stronger braking or clearer feedback before growing an invisible interaction radius. A huge pickup circle hides the problem until two objects sit close together.
+- **Follow cameras:** compare a camera attached to the character body (bobs with every step) against one following a smoothed target. Keep the character, feet, and the next stretch of floor in view. Test backing into a corner, circling obstacles, passing under doorways, and sudden stops, and keep walls from hiding the player.
+- **Offer a reduced-motion option** with no head bob or impact shake (pairs with the accessibility gate in §5).
+
+### 6.4 Playable-Route & Edge-Case Tests
+Before a playtest handoff, run and record these checks from a known reset state:
+1. Walk into a wall **diagonally** (corner snagging).
+2. Hold the interact key on the objective.
+3. Try the locked door or goal **before** meeting its condition.
+4. **Restart while carrying** the objective item, then return to where it was. Make sure a second, invisible copy cannot be picked up and the item respawns correctly.
+5. Walk the shortest winning route and save the input sequence.
+6. Record manual checks separately from automated checks.
+
+**Quiet first-time player test:** when possible, watch someone who has not read the design try the game, without coaching. If they find the goal and finish the loop, the game reads clearly. If they spend a long time fighting scenery (for example trying to climb a decorative pipe), fix the signposting, not the scenery.
+
+### 6.5 HUD & Layout Stress
+- At each key moment, show the smallest message that says **what changed and what to do next** (for example "Battery loaded" / "Return to the door").
+- **Stress the layout:** swap in the longest real names, try odd values, and rotate to landscape. Check phone portrait (about 390 x 844) and desktop (about 1280 x 720), plus keyboard focus and failed-media states.
+- **Judge HUDs in motion, not only in stills.** Record about 5 seconds of play and see whether a label crosses the player or the goal while turning.
+
+### 6.6 Independent Review
+- Give the reviewer the brief, the output, and the test criteria. Have it **inspect the result before reading the builder's own notes**.
+- Each issue should name the exact angle, frame, input sequence, or dimension where it can be seen. Separate broken requirements from taste preferences, and rank the few most useful changes.
+- Say which good details the next edit must preserve, and list anything that could not be checked.
+- **Calibrate the reviewer** with a deliberately bad candidate (for example a floating foot or a moved light). If it still says "looks polished," do not trust its praise.
+- Skills worth keeping produce evidence you can look at: a marked-up image, a list of broken links, or a replay of the route where the player got stuck.
+
+### 6.7 Trailers & Clips (Optional)
+- Build launch clips around the game's one-sentence hook, and keep the key moment understandable **on mute**.
+- Make the vertical edit with **its own framing**, not a center crop of the widescreen cut.
+- Check sound sync by trying the effect about 2 frames early and 2 frames late. Leave a short quiet gap around a dramatic beat.
+- For loops, the frame after the last one should be the first frame again. Do not repeat the starting pose as an extra end frame. Review the join as a strip of frames across it.
+
+### 6.8 Vetted Open-Source Tools From the Same Article (Live-Checked December 27, 2026)
+Only permissively licensed, game-relevant repos that were not already listed in this repository are added here. Stars and last-push dates are from the live GitHub API.
+
+| Repository | License | Stars | Last push | Use | Caveat |
+|---|---|---:|---|---|---|
+| [`0x0funky/agent-sprite-forge`](https://github.com/0x0funky/agent-sprite-forge) | MIT | 9,331 | 2026-12-27 | Agent skills that turn a request into 2D game art: characters, animations, maps. | MIT covers the code, not generated images, which follow the image provider's terms. Do not prompt for characters you do not own. Uses the signed-in agent CLI; API keys optional. |
+| [`xikhar/pixelcore`](https://github.com/xikhar/pixelcore) | MIT | 3,825 | 2026-12-27 | Agent skill for pixel-art games and animations. | `ffmpeg` optional for MP4/GIF output. |
+| [`jaisurya-dev-art/rigby2d`](https://github.com/jaisurya-dev-art/rigby2d) | MIT OR Apache-2.0 | 785 | 2026-12-24 | Open-source 2D skeletal animation editor; auto-rigs layered PSDs; PixiJS runtime. | Demo/branding assets carry their own demo license. |
+| [`majidmanzarpour/blender-game-skills`](https://github.com/majidmanzarpour/blender-game-skills) | MIT | 345 | 2026-12-03 | Agent skills from concept art to a rigged game asset, with review renders and round-trip checks. | Review renders can use Workbench/Cycles without a GPU. |
+| [`EL4CTEO/blender-skills`](https://github.com/EL4CTEO/blender-skills) | MIT | 7,879 | 2026-12-26 | Blender workflow agent skills with real-scene tests. | Set `BAS_SKIP_GPU=1` on machines without a graphics context. |
+| [`kevintngo/handcraft`](https://github.com/kevintngo/handcraft) | MIT | 541 | 2026-12-17 | 64 hand animations for both hands at 60 fps, with browser preview and export. | Retarget to the game's rig. |
+| [`VAST-AI-Research/UniRig`](https://github.com/VAST-AI-Research/UniRig) | MIT | 2,947 | 2026-06-04 | Automatic skeleton and skin-weight rigging for varied 3D models. | Needs a CUDA GPU setup. Always run the deformation test in §6.2. |
+| [`gokayfem/image-to-sculpt`](https://github.com/gokayfem/image-to-sculpt) | MIT | 724 | 2026-12-06 | Turns one image into a 3D sculpt measured against that image. | Works without an API key from a cut-out PNG; generated views/depth optionally use a paid key. |
+| [`TiElixir/blender-anything`](https://github.com/TiElixir/blender-anything) | MIT | 2,555 | 2026-12-26 | Agent skill that rebuilds a phone-filmed place in Blender at real size. | Verify scale independently when it matters. |
+| [`avenoxai/subway-game`](https://github.com/avenoxai/subway-game) | MIT | 20 | 2026-12-12 | Small Three.js time trial where the previous lap becomes part of the next lap. | Reference for a "ghost of your last run" feature, not a starter kit. |
+
+**Optional, with caveats:** [`microsoft/TRELLIS.2`](https://github.com/microsoft/TRELLIS.2) (MIT image-to-3D, but needs an NVIDIA GPU with at least 24 GB) and [`lightningpixel/modly`](https://github.com/lightningpixel/modly) (MIT local image-to-3D desktop app; needs a local GPU, about 6 GB VRAM for smaller variants). [`HoldMyBeer-gg/blenderwright`](https://github.com/HoldMyBeer-gg/blenderwright) (MIT, 276 stars) is another Blender MCP bridge; the existing Blender MCP entry remains the default.
+
+**Not added (license or fit):** `Tencent-Hunyuan/Hunyuan3D-2.1` and `Tencent-Hunyuan/HY-Motion-1.0` (Tencent community licenses that exclude the EU, UK, and South Korea), `facebookresearch/sam-3d-objects` (custom SAM License), `Stability-AI/stable-fast-3d` (Stability community license, last push January 2025), `freemocap/freemocap` (AGPL-3.0), `amirmushichge/anime-game-builder`, `amirmushichge/blender-cinematic-loops`, `0xCodez/astra-3d-studio`, and `gregzaal/Gaffer` (no license file), plus the article's CAD, electronics, chip-design, and agent-orchestration sections, which are outside game building.

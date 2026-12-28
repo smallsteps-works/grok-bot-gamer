@@ -98,6 +98,7 @@ These 15 protocols distill proven practices from high-rigor engineering, determi
   3. **NPC & pathing sanity:** NPCs spawn at route starts (not exits), walk continuous paths without snagging or clipping through obstacles, and play real walk/idle animations (no sliding).
   4. **First-60-Seconds FTUE:** A new player gets a clear objective, immediate action, and a concrete first reward within 30–60 seconds.
   5. **Structured Human Playtest Card:** Hand the user a 5-item plain-English playtest checklist so feedback flows straight back into fixes.
+  6. **Edge-Case Route & Feel Checks (silent defaults):** Before handoff, also run the engine-agnostic checks in [Cross-Engine §6](engines/CROSS_ENGINE_ASSETS_AND_PUBLISHING.md#6-ai-creative-review-game-feel--playtest-checks-smart-defaults): diagonal wall walks, restart-while-carrying and duplicate-pickup checks, foot-sliding vs. movement speed, braking before bigger pickup ranges, HUD stress in motion, and a reviewer that inspects the build before reading the builder's notes.
 
 ### Protocol 6 — Asset Upload-Status Check (No Invisible Meshes)
 - External Blender meshes (`.glb`/`.fbx`) and local audio files **do not render or play in an offline `.rbxl`** until uploaded to Roblox (via Studio Asset Manager or Open Cloud / Asphalt) to receive real `rbxassetid://` IDs.
@@ -176,7 +177,7 @@ Load only the reference file needed for the active engine and stage:
   - **Unity 6 (C# / Mobile / XR):** [engines/unity/PLAYBOOK.md](engines/unity/PLAYBOOK.md)
   - **Unreal Engine 5.8 / 5.9 (High-End 3D / UEFN):** [engines/unreal/PLAYBOOK.md](engines/unreal/PLAYBOOK.md)
   - **Pygame-CE + Pygbag (Python 2D + WebAssembly):** [engines/pygame/PLAYBOOK.md](engines/pygame/PLAYBOOK.md)
-  - **Verified Phase 2 X Community Index (63 threads):** [engines/X_COMMUNITY_INDEX_PHASE2.md](engines/X_COMMUNITY_INDEX_PHASE2.md)
+  - **Verified Phase 2 X Community Index (64 threads):** [engines/X_COMMUNITY_INDEX_PHASE2.md](engines/X_COMMUNITY_INDEX_PHASE2.md)
 - **Phase 1 Roblox Pack:**
   - **Setup, Sync, MCP, Luau Frameworks & CI/CD:** [engines/roblox/TOOLCHAIN_AND_MCP.md](engines/roblox/TOOLCHAIN_AND_MCP.md)
   - **3D Models, Blender, CC0 Libraries, VFX, Audio & UI Kits:** [engines/roblox/ASSETS_3D_VFX_AUDIO_UI.md](engines/roblox/ASSETS_3D_VFX_AUDIO_UI.md)

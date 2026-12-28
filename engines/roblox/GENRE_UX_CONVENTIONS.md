@@ -10,6 +10,7 @@ Related chapters:
 - [DESIGN_NETCODE_MONETIZATION_LIVEOPS.md](DESIGN_NETCODE_MONETIZATION_LIVEOPS.md) — genre core loops (§1.1), the First-60-Seconds FTUE timeline (§1.2), and cross-platform input (§4.4)
 - [ASSETS_3D_VFX_AUDIO_UI.md](ASSETS_3D_VFX_AUDIO_UI.md) — UI kits, icons, and sound effects for HUD and feedback
 - [LUAU_ARCHITECTURE_AND_PATTERNS.md](LUAU_ARCHITECTURE_AND_PATTERNS.md) — Tier 0 boot-integrity gate that keeps HUD and remotes alive
+- [Cross-Engine §6](../CROSS_ENGINE_ASSETS_AND_PUBLISHING.md#6-ai-creative-review-game-feel--playtest-checks-smart-defaults) — engine-agnostic game-feel, animation, edge-case route, HUD-stress, and independent-review checks
 
 ---
 
