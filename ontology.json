@@ -89,14 +89,14 @@
     }
   ],
   "counts": {
-    "nodes": 442,
-    "edges": 638,
+    "nodes": 444,
+    "edges": 646,
     "by_relation": {
-      "hands_off_to": 326,
+      "hands_off_to": 330,
       "constrains": 70,
       "verifies": 25,
-      "requires": 157,
-      "trades_off_against": 23,
+      "requires": 158,
+      "trades_off_against": 26,
       "fails_via": 37
     },
     "by_stage": {
@@ -105,7 +105,7 @@
       "2": 42,
       "3": 25,
       "4": 15,
-      "5": 115,
+      "5": 117,
       "6": 52,
       "7": 22,
       "8": 18,
@@ -136,9 +136,9 @@
       "domain": 17,
       "subdomain": 51,
       "failure_mode": 24,
-      "resource": 70,
+      "resource": 71,
       "quick_reference": 32,
-      "source_x": 171
+      "source_x": 172
     },
     "by_domain": {
       "D01": 10,
@@ -149,7 +149,7 @@
       "D06": 14,
       "D07": 12,
       "D08": 58,
-      "D09": 36,
+      "D09": 38,
       "D10": 20,
       "D11": 48,
       "D12": 16,
@@ -6584,6 +6584,37 @@
       "license": "Apache-2.0",
       "status": "optional",
       "url": "https://github.com/google/model-viewer"
+    },
+    {
+      "id": "src_x_2137255781485719698",
+      "name": "@WzrdOfGwendolyn (2137255781485719698)",
+      "stage": 5,
+      "kind": "source_x",
+      "engine": "core",
+      "domain": "D09",
+      "summary": "Verified X source from @WzrdOfGwendolyn: turntable of a realistic head with detailed hair in a custom viewer, no linked repo. Author replies credit Google GNM for head modeling control and call the hair traditional mesh hair; an unreleased field-interaction hair method is announced. Added Google GNM Head as an optional Apache-2.0 realistic head base with pros/cons against existing human and hair approaches.",
+      "chapters": [
+        "engines/X_COMMUNITY_INDEX_PHASE2.md",
+        "engines/CROSS_ENGINE_ASSETS_AND_PUBLISHING.md",
+        "textbook/domains/D09-characters-rigging-and-animation.md"
+      ],
+      "url": "https://x.com/wzrdofgwendolyn/status/2137255781485719698"
+    },
+    {
+      "id": "res_google_gnm",
+      "name": "Google GNM Head (google/GNM)",
+      "stage": 5,
+      "kind": "resource",
+      "engine": "core",
+      "domain": "D09",
+      "summary": "Official Google parametric 3D head model: skin, eyeballs, teeth, and tongue; 253 identity and 383 expression components; 4-joint rig; semantic sampler; optional photo or video fitting. Code and weights Apache-2.0. No hair, clothing, or textures; OBJ export, finish in Blender. Offline generator. Security verdict Clean with caveats: weights download from Hugging Face or Kaggle into a local cache; pin commit and revision. Body model is a preview.",
+      "chapters": [
+        "engines/CROSS_ENGINE_ASSETS_AND_PUBLISHING.md",
+        "textbook/domains/D09-characters-rigging-and-animation.md"
+      ],
+      "license": "Apache-2.0",
+      "status": "optional",
+      "url": "https://github.com/google/GNM"
     }
   ],
   "edges": [
@@ -10414,6 +10445,54 @@
       "rel": "hands_off_to",
       "to": "domain_d16",
       "note": "Preview pages and shareable model showcases for publishing."
+    },
+    {
+      "from": "src_x_2137255781485719698",
+      "rel": "hands_off_to",
+      "to": "res_google_gnm",
+      "note": "Author replies name Google GNM as the head modeling base."
+    },
+    {
+      "from": "domain_d09",
+      "rel": "hands_off_to",
+      "to": "res_google_gnm",
+      "note": "D09 lists GNM Head as an optional realistic head base."
+    },
+    {
+      "from": "res_google_gnm",
+      "rel": "hands_off_to",
+      "to": "asset_blender_pbr",
+      "note": "Exported OBJ heads go through Blender to convert to GLB, add hair and textures, and rig."
+    },
+    {
+      "from": "res_google_gnm",
+      "rel": "requires",
+      "to": "proto_20_assume_compromised_security_gate",
+      "note": "Pin a reviewed commit and weight revision; third-party GNM wrappers are vetted separately."
+    },
+    {
+      "from": "res_google_gnm",
+      "rel": "trades_off_against",
+      "to": "res_makehuman",
+      "note": "GNM gives permissive Apache-2.0 code and weights with fine head identity and expression control but no hair, clothes, or textures and a head-only focus; MakeHuman gives full-body CC0 exports from an AGPL app."
+    },
+    {
+      "from": "res_google_gnm",
+      "rel": "trades_off_against",
+      "to": "res_mediapipe_face_landmarker",
+      "note": "GNM samples many realistic identities and expressions; the MediaPipe canonical face mesh is a light template meant for tracking a reference performance video."
+    },
+    {
+      "from": "res_google_gnm",
+      "rel": "trades_off_against",
+      "to": "res_opengame_gcd",
+      "note": "GNM generates a custom realistic head that still needs hair, texture, and rigging; OpenGame GCD supplies ready rigged, animated characters with fixed designs and heavy meshes."
+    },
+    {
+      "from": "src_x_2137255781485719698",
+      "rel": "hands_off_to",
+      "to": "src_x_2137154620938182735",
+      "note": "Hair in the showcase is traditional mesh hair; compare hair cards or strands with VHBM procedural hair and offline Physika hair previews case by case."
     }
   ]
 }

@@ -555,3 +555,35 @@ Distilled from a vetted December 28, 2026 X post by `@ignora_xyz` (https://x.com
 #### <model-viewer>: easy 3D model previews
 [google/model-viewer](https://github.com/google/model-viewer) is **Apache-2.0**. It is a web component that shows a glTF/GLB model with orbit controls, AR viewing on supported phones, and posters.
 - **Game use:** optional preview pages for characters, props, or asset packs, and shareable model showcases on a game's website or devlog. It is a viewer, not a game engine; gameplay stays in the chosen engine.
+
+### 6.19 Google GNM Parametric Heads as a Realistic Head Base, and Hair Approaches Compared (Vetted December 28, 2026)
+
+Distilled from a vetted X post by `@WzrdOfGwendolyn` (https://x.com/wzrdofgwendolyn/status/2137255781485719698) showing a 20-second turntable of a realistic head with long, detailed hair in a custom viewer. The post links no repository. In replies, the author says the head uses **Google GNM** for modeling control, shown in the author's own temporary viewer as a mesh with a custom WebGPU renderer, and that the hair in this clip is "traditional means". The author's separate "field interaction" hair method (hair drawn from fields instead of geometry) is announced as coming later and is **not released**, so it is not added. Silent bot default: apply without quizzing the creator (Core Principle #0).
+
+#### Google GNM Head: optional parametric realistic head base
+
+[`google/GNM`](https://github.com/google/GNM) (official Google repository, created March 2026, last push December 21, 2026, reviewed at commit `69a73d4`) is **Apache-2.0** for both code and model weights (the Hugging Face releases `google/gnm-v3` and `google/gnm-v4` also say Apache-2.0), for commercial and non-commercial use. GNM Head is a parametric 3D model of the human head: outer skin, eyeballs, teeth and gums, and tongue in one 17,821-vertex topology, with 253 identity components, 383 expression components, and a 4-joint rig (neck, head, left eye, right eye), plus a semantic sampler for identity and expression. A preview GNM Body (full body, head, hands) and a GNM Head Prediction suite that fits the head to images or video were added in December 2026. The documented mesh export is **OBJ** (via trimesh); convert to GLB in Blender for engines.
+
+- **No hair, clothing, or skin texture.** GNM models bare geometry. Hair still comes from a separate hair approach (below), and skin texture, clothing, and rigging cleanup happen in Blender.
+- **Offline generator, not a runtime system.** Generate and sample heads in Python (3.12+), export OBJ, then clean up, add hair, rig, and decimate in Blender before import.
+- **Security verdict: Clean, with ordinary caveats.** Cloned read-only and read, never executed. Official `google` org; standard `pyproject.toml` build with no `setup.py`, install hooks, or compiled binaries; bundled `.npz` files contain plain NumPy arrays, and loaders use `allow_pickle=False`. Model weights download from Hugging Face or Kaggle into `~/.cache/gnm/` with optional SHA-256 checks; a Hugging Face token from the environment is sent only to allowed HTTPS hosts. One `eval()` resolves string type annotations in a restricted namespace. The optional Jupyter viewer loads Three.js r98 from public CDNs. The indicator scan matched only the word "phantom" in a comment (false positive). Pin a reviewed commit and model revision.
+- **Third-party GNM wrappers are separate projects.** Community Blender add-ons, ComfyUI nodes, and desktop studios are not Google releases; some are GPL-3.0. Vet each one on its own before use, and prefer the official repository.
+
+**Alternate approaches for realistic humans (compare case by case):**
+
+| Approach | License | Pros | Cons | Choose when |
+| --- | --- | --- | --- | --- |
+| **Google GNM Head** | Apache-2.0 (code and weights) | Permissive for code and weights; fine identity and expression control; eyes, teeth, and tongue included; scriptable from Python; fits to a photo or video | Head only (body is a preview); no hair, clothes, or textures; OBJ export needs conversion; Python 3.12+ and ML dependencies | A realistic, expressive head or face matters, such as dialogue close-ups, and a permissive license for both tool and output is wanted. |
+| **MakeHuman** (§6.15) | Exports CC0; app AGPL-3.0 | Full realistic body with CC0 exports; desktop app | App is AGPL, so exports only; less facial-expression machinery | A full realistic body is needed and CC0 exports are enough. |
+| **MediaPipe canonical face mesh** (§6.14) | Apache-2.0 | Light topology built for tracking a performance video | A neutral template, not a library of identities | The face must follow a reference performance video. |
+| **OpenGame Game Character Database / Quaternius** (§6.13, §6.11) | Custom (no redistribution) / CC0 | Ready rigged and animated characters | Fixed designs; GCD meshes are heavy | A stylized or ready-made character is fine and speed matters most. |
+
+**Hair approaches (compare case by case):**
+
+| Approach | Status here | Pros | Cons | Choose when |
+| --- | --- | --- | --- | --- |
+| **Hair cards or strand meshes** (traditional, as in this post) | Common engine technique | Works in every engine; artist control; predictable cost with cards | Strand counts get expensive; cards need good alpha textures; physics must be added | Real-time games, especially mobile or browser, where hair cards are the usual budget choice. |
+| **VHBM procedural hair** (D09) | Already covered, method only | Reusable straight-hair base cut, parted, tied, and braided procedurally; easy edits across characters | No released tool; style quality depends on the agent and review | Stylized characters that need several hairstyles from one base. |
+| **Physika hair preview** (§6.17) | Already covered, offline preview | Physics-based look baked offline | Preview only; NVIDIA or Apple-chip GPU needed | Offline renders or trailers, not gameplay hair. |
+| **Field-interaction hair** (announced by this post's author) | Not released | Claimed lower memory and detail that grows as the camera nears | No code, paper, or license to verify; claims unverified | Revisit only if it is released and can be checked. |
+| **Gaussian splats** (Spark, §6.18) | Already covered as a renderer | Captures real appearance | A reply in this thread reports temporal shimmer and weak fine strands unless many splats are used; not editable geometry | Scanned scenes, rarely character hair. |
