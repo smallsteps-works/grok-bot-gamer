@@ -89,29 +89,29 @@
     }
   ],
   "counts": {
-    "nodes": 456,
-    "edges": 691,
+    "nodes": 473,
+    "edges": 727,
     "by_relation": {
-      "hands_off_to": 354,
-      "constrains": 72,
+      "hands_off_to": 369,
+      "constrains": 79,
       "verifies": 26,
-      "requires": 161,
-      "trades_off_against": 41,
-      "fails_via": 37
+      "requires": 168,
+      "trades_off_against": 46,
+      "fails_via": 39
     },
     "by_stage": {
       "0": 15,
       "1": 12,
-      "2": 42,
-      "3": 25,
+      "2": 48,
+      "3": 30,
       "4": 15,
-      "5": 128,
+      "5": 130,
       "6": 52,
       "7": 22,
-      "8": 18,
+      "8": 20,
       "9": 4,
       "10": 21,
-      "11": 49,
+      "11": 51,
       "12": 2,
       "13": 42,
       "14": 9
@@ -133,12 +133,12 @@
       "verification": 1,
       "publishing": 1,
       "catalog": 1,
-      "domain": 17,
-      "subdomain": 51,
-      "failure_mode": 24,
-      "resource": 79,
+      "domain": 18,
+      "subdomain": 56,
+      "failure_mode": 26,
+      "resource": 87,
       "quick_reference": 32,
-      "source_x": 175
+      "source_x": 176
     },
     "by_domain": {
       "D01": 10,
@@ -157,7 +157,8 @@
       "D14": 32,
       "D15": 16,
       "D16": 39,
-      "D17": 13
+      "D17": 13,
+      "D18": 17
     }
   },
   "nodes": [
@@ -6811,6 +6812,246 @@
         "engines/CROSS_ENGINE_ASSETS_AND_PUBLISHING.md"
       ],
       "url": "https://x.com/softpoo/status/2137408848491344170"
+    },
+    {
+      "id": "domain_d18",
+      "name": "D18: VR / XR, Spatial Play & Active-Play / Sports Biomechanics",
+      "stage": 3,
+      "kind": "domain",
+      "engine": "core",
+      "domain": "D18",
+      "summary": "VR/XR stack alternates (WebXR, Godot XR, OpenXR, Roblox VR, Unity/Unreal XR), comfort and frame-time limits, playspace safety, 3-point tracking limits, Tier A real-time muscle-heatmap heuristic vs Tier B offline OpenSim/MuJoCo calibration, and wellness vs clinical guardrails.",
+      "chapters": [
+        "textbook/domains/D18-vr-xr-and-active-play.md",
+        "textbook/DOMAIN_MAP.md"
+      ],
+      "playbooks": [
+        "engines/webgl/PLAYBOOK.md",
+        "engines/godot/PLAYBOOK.md",
+        "engines/unity/PLAYBOOK.md",
+        "engines/unreal/PLAYBOOK.md"
+      ]
+    },
+    {
+      "id": "sub_d18_stacks",
+      "name": "VR / XR Engine & Stack Alternates",
+      "stage": 2,
+      "kind": "subdomain",
+      "engine": "core",
+      "domain": "D18",
+      "summary": "WebXR (Three.js, A-Frame, SnowVR) vs Godot XR + Godot XR Tools vs OpenXR portability layer vs Roblox VR vs Unity XR Interaction Toolkit / Unreal OpenXR, with verified licenses and trade-offs.",
+      "chapters": [
+        "textbook/domains/D18-vr-xr-and-active-play.md"
+      ]
+    },
+    {
+      "id": "sub_d18_comfort_safety",
+      "name": "VR Comfort, Safety & Frame-Time Engineering",
+      "stage": 8,
+      "kind": "subdomain",
+      "engine": "core",
+      "domain": "D18",
+      "summary": "72/90/120 Hz budgets (13.9/11.1/8.3 ms), snap turn, teleport or vignette, stable horizon, no forced camera rotation, and playspace prompts for active sports.",
+      "chapters": [
+        "textbook/domains/D18-vr-xr-and-active-play.md"
+      ]
+    },
+    {
+      "id": "sub_d18_active_play",
+      "name": "VR Sports & Active Play",
+      "stage": 3,
+      "kind": "subdomain",
+      "engine": "core",
+      "domain": "D18",
+      "summary": "Swing, punch, throw, squat, and rhythm loops driven by real movement, with warm-up, cool-down, breaks, and seated or low-intensity options.",
+      "chapters": [
+        "textbook/domains/D18-vr-xr-and-active-play.md"
+      ]
+    },
+    {
+      "id": "sub_d18_biomechanics",
+      "name": "Motion-to-Muscle Estimation & Two-Tier Biomechanics Pipeline",
+      "stage": 3,
+      "kind": "subdomain",
+      "engine": "core",
+      "domain": "D18",
+      "summary": "What 3-point tracking can estimate (swing arcs, strike planes, squat depth, shoulder elevation, cadence) vs cannot measure (isometric tension, foot placement, fiber recruitment); Tier A real-time IK + lookup-table muscle heatmap; Tier B offline OpenSim/MuJoCo calibration.",
+      "chapters": [
+        "textbook/domains/D18-vr-xr-and-active-play.md"
+      ]
+    },
+    {
+      "id": "sub_d18_wellness_guardrails",
+      "name": "Wellness Feedback vs Clinical / Physical-Therapy Guardrails",
+      "stage": 11,
+      "kind": "subdomain",
+      "engine": "core",
+      "domain": "D18",
+      "summary": "Estimated muscle-group feedback, form coaching, and balanced drills are fine for indie games; diagnosing, prescribing rehab, or clinical/FDA claims require licensed clinical validation and regulatory review.",
+      "chapters": [
+        "textbook/domains/D18-vr-xr-and-active-play.md"
+      ]
+    },
+    {
+      "id": "res_threejs_webxr",
+      "name": "Three.js WebXR (mrdoob/three.js)",
+      "stage": 2,
+      "kind": "resource",
+      "engine": "webgl",
+      "domain": "D18",
+      "summary": "MIT browser 3D renderer with built-in WebXR support for headset sessions. Instant link-based VR with no install; lighter visual ceiling on standalone headsets. Reviewed at 3d66caa; LICENSE read directly. Scanner hits were fetch-credentials documentation wording and example .bin assets (false positives).",
+      "chapters": [
+        "textbook/domains/D18-vr-xr-and-active-play.md",
+        "engines/webgl/PLAYBOOK.md"
+      ],
+      "license": "MIT",
+      "status": "optional",
+      "url": "https://github.com/mrdoob/three.js"
+    },
+    {
+      "id": "res_godot_xr_tools",
+      "name": "Godot XR Tools (godotvr/godot-xr-tools)",
+      "stage": 2,
+      "kind": "resource",
+      "engine": "godot",
+      "domain": "D18",
+      "summary": "MIT support scenes for Godot AR/VR: player rig, locomotion including snap turn and teleport, grabbing, climbing, pointers, hands. 4.5.x needs Godot 4.4+; 4.6.0 fixes Godot 4.7 behavior. Reviewed at 6c6189b; LICENSE read directly; security scan 0 findings.",
+      "chapters": [
+        "textbook/domains/D18-vr-xr-and-active-play.md",
+        "engines/godot/PLAYBOOK.md"
+      ],
+      "license": "MIT",
+      "status": "optional",
+      "url": "https://github.com/godotvr/godot-xr-tools"
+    },
+    {
+      "id": "res_openxr_sdk",
+      "name": "OpenXR SDK & Loader (KhronosGroup/OpenXR-SDK)",
+      "stage": 2,
+      "kind": "resource",
+      "engine": "core",
+      "domain": "D18",
+      "summary": "Khronos cross-headset XR standard and loader. Loader sources carry SPDX Apache-2.0 OR MIT; the repository mixes licenses by file (Apache-2.0, MIT, BSL-1.0, CC-BY-4.0 docs), so check files before copying. Reviewed at 955db16; security scan 0 findings.",
+      "chapters": [
+        "textbook/domains/D18-vr-xr-and-active-play.md"
+      ],
+      "license": "Apache-2.0 OR MIT (loader; repo mixed by file)",
+      "status": "optional",
+      "url": "https://github.com/KhronosGroup/OpenXR-SDK"
+    },
+    {
+      "id": "res_roblox_vr",
+      "name": "Roblox VR (OpenXR backend)",
+      "stage": 2,
+      "kind": "resource",
+      "engine": "roblox",
+      "domain": "D18",
+      "summary": "Roblox VR uses OpenXR for Quest and PC VR, with built-in comfort settings (vignette, stepped rotation, fixed third-person camera), default camera modes, and Quest Auto Quality Mode targeting 72 FPS. Instant multiplayer distribution; platform limits and less access to raw kinematics.",
+      "chapters": [
+        "textbook/domains/D18-vr-xr-and-active-play.md"
+      ],
+      "license": "Roblox platform terms (proprietary)",
+      "status": "optional",
+      "url": "https://create.roblox.com/docs/production/publishing/vr-guidelines"
+    },
+    {
+      "id": "res_unity_xr_interaction_toolkit",
+      "name": "Unity XR Interaction Toolkit",
+      "stage": 2,
+      "kind": "resource",
+      "engine": "unity",
+      "domain": "D18",
+      "summary": "Unity's VR interaction and locomotion toolkit. Examples repo licensed under the Unity Companion License (LICENSE.md read directly); engine under Unity Personal/Pro terms. Mature but heavier builds.",
+      "chapters": [
+        "textbook/domains/D18-vr-xr-and-active-play.md",
+        "engines/unity/PLAYBOOK.md"
+      ],
+      "license": "Unity Companion License (examples); Unity engine terms",
+      "status": "optional",
+      "url": "https://github.com/Unity-Technologies/XR-Interaction-Toolkit-Examples"
+    },
+    {
+      "id": "res_opensim",
+      "name": "OpenSim (opensim-org/opensim-core)",
+      "stage": 3,
+      "kind": "resource",
+      "engine": "core",
+      "domain": "D18",
+      "summary": "Apache-2.0 musculoskeletal modeling and simulation toolkit (inverse kinematics and dynamics). Offline Tier B reference to calibrate Tier A muscle lookup tables; not for the 90 Hz headset loop. Reviewed at 7e60ab5; LICENSE and NOTICE read directly; security scan 0 findings.",
+      "chapters": [
+        "textbook/domains/D18-vr-xr-and-active-play.md"
+      ],
+      "license": "Apache-2.0",
+      "status": "optional",
+      "url": "https://github.com/opensim-org/opensim-core"
+    },
+    {
+      "id": "res_mujoco",
+      "name": "MuJoCo (google-deepmind/mujoco)",
+      "stage": 3,
+      "kind": "resource",
+      "engine": "core",
+      "domain": "D18",
+      "summary": "Apache-2.0 physics simulator for articulated bodies with muscle-style actuators. Offline Tier B alternate for checking sports-motion dynamics. Reviewed at 2831bfb; LICENSE read directly; security scan 0 findings.",
+      "chapters": [
+        "textbook/domains/D18-vr-xr-and-active-play.md"
+      ],
+      "license": "Apache-2.0",
+      "status": "optional",
+      "url": "https://github.com/google-deepmind/mujoco"
+    },
+    {
+      "id": "res_booca_all_sports_watch",
+      "name": "WATCH ITEM (UNRELEASED): Booca All Sports muscle-animation repo (@menrva33)",
+      "stage": 5,
+      "kind": "resource",
+      "engine": "core",
+      "domain": "D18",
+      "summary": "Browser viewer showing sports motions with muscle labels, activation bars, phase timelines, and sources. Author says Apache-2.0 is planned but legal checks are pending, and states no clinical accuracy. Not released as of December 28, 2026, so no code or license audit was possible. Do not adopt until published and passed through Protocol 20. Borrow only the presentation idea.",
+      "chapters": [
+        "textbook/domains/D18-vr-xr-and-active-play.md",
+        "engines/X_COMMUNITY_INDEX_PHASE2.md"
+      ],
+      "license": "Unreleased; Apache-2.0 planned by author, not yet granted",
+      "status": "watch"
+    },
+    {
+      "id": "fm_vr_comfort_frame_drop",
+      "name": "VR Frame Drops, Forced Camera Motion & Unsafe Active Play",
+      "stage": 8,
+      "kind": "failure_mode",
+      "engine": "core",
+      "domain": "D18",
+      "summary": "Missing the stereo frame budget (11.1 ms at 90 Hz), smooth artificial turning or forced camera rotation, or sports actions behind the player without a playspace prompt cause nausea or physical risk.",
+      "chapters": [
+        "textbook/domains/D18-vr-xr-and-active-play.md"
+      ]
+    },
+    {
+      "id": "fm_biomechanics_overclaim",
+      "name": "Biomechanics or Clinical Overclaim",
+      "stage": 11,
+      "kind": "failure_mode",
+      "engine": "core",
+      "domain": "D18",
+      "summary": "Presenting heuristic muscle estimates as measurements, or drifting into diagnosis, rehab prescriptions, or medical claims.",
+      "chapters": [
+        "textbook/domains/D18-vr-xr-and-active-play.md"
+      ]
+    },
+    {
+      "id": "src_x_2137139331361816813",
+      "name": "@menrva33 (2137139331361816813)",
+      "stage": 5,
+      "kind": "source_x",
+      "engine": "core",
+      "domain": "D18",
+      "summary": "Verified X source from @menrva33: preview of an upcoming all-sport animation repo, shown as the Booca All Sports viewer with muscle labels and activation bars, quoting the author's earlier sports-tech demo. Repo unreleased and license pending as of December 28, 2026, so it is a watch item only. Prompted the new D18 VR/XR and active-play domain.",
+      "chapters": [
+        "engines/X_COMMUNITY_INDEX_PHASE2.md",
+        "textbook/domains/D18-vr-xr-and-active-play.md"
+      ],
+      "url": "https://x.com/menrva33/status/2137139331361816813"
     }
   ],
   "edges": [
@@ -10959,6 +11200,222 @@
       "rel": "hands_off_to",
       "to": "res_neko_animator",
       "note": "Foot pins and slide checks support grounded locomotion and contact fixes."
+    },
+    {
+      "from": "domain_d18",
+      "rel": "requires",
+      "to": "sub_d18_stacks",
+      "note": "D18 covers VR/XR stack alternates."
+    },
+    {
+      "from": "domain_d18",
+      "rel": "requires",
+      "to": "sub_d18_comfort_safety",
+      "note": "D18 covers comfort, safety, and frame-time limits."
+    },
+    {
+      "from": "domain_d18",
+      "rel": "requires",
+      "to": "sub_d18_active_play",
+      "note": "D18 covers VR sports and active play."
+    },
+    {
+      "from": "domain_d18",
+      "rel": "requires",
+      "to": "sub_d18_biomechanics",
+      "note": "D18 covers motion-to-muscle estimation."
+    },
+    {
+      "from": "domain_d18",
+      "rel": "requires",
+      "to": "sub_d18_wellness_guardrails",
+      "note": "D18 separates wellness feedback from clinical claims."
+    },
+    {
+      "from": "sub_d18_stacks",
+      "rel": "hands_off_to",
+      "to": "res_threejs_webxr",
+      "note": "WebXR option for instant browser VR."
+    },
+    {
+      "from": "sub_d18_stacks",
+      "rel": "hands_off_to",
+      "to": "res_aframe",
+      "note": "Declarative MIT WebXR framework alternate."
+    },
+    {
+      "from": "sub_d18_stacks",
+      "rel": "hands_off_to",
+      "to": "res_snowvr",
+      "note": "Vetted MIT WebXR sports game reference."
+    },
+    {
+      "from": "sub_d18_stacks",
+      "rel": "hands_off_to",
+      "to": "res_godot_xr_tools",
+      "note": "Open-source native Quest/PCVR interaction and locomotion kit."
+    },
+    {
+      "from": "res_godot_xr_tools",
+      "rel": "requires",
+      "to": "engine_godot_pack",
+      "note": "Godot XR Tools runs inside Godot; match versions."
+    },
+    {
+      "from": "res_godot_xr_tools",
+      "rel": "requires",
+      "to": "res_openxr_sdk",
+      "note": "Native headset access goes through OpenXR runtimes."
+    },
+    {
+      "from": "sub_d18_stacks",
+      "rel": "hands_off_to",
+      "to": "res_openxr_sdk",
+      "note": "Cross-headset portability layer under native engines."
+    },
+    {
+      "from": "sub_d18_stacks",
+      "rel": "hands_off_to",
+      "to": "res_roblox_vr",
+      "note": "Instant multiplayer VR distribution."
+    },
+    {
+      "from": "sub_d18_stacks",
+      "rel": "hands_off_to",
+      "to": "res_unity_xr_interaction_toolkit",
+      "note": "High-fidelity commercial VR option."
+    },
+    {
+      "from": "res_threejs_webxr",
+      "rel": "trades_off_against",
+      "to": "res_godot_xr_tools",
+      "note": "WebXR gives link-based reach and zero install; Godot XR gives native standalone performance and a fuller interaction kit with a build/export step."
+    },
+    {
+      "from": "res_godot_xr_tools",
+      "rel": "trades_off_against",
+      "to": "res_unity_xr_interaction_toolkit",
+      "note": "Godot XR is MIT with no fees but a smaller VR ecosystem; Unity XR is mature but carries engine license thresholds and heavier builds."
+    },
+    {
+      "from": "res_roblox_vr",
+      "rel": "trades_off_against",
+      "to": "res_godot_xr_tools",
+      "note": "Roblox VR gives instant multiplayer and built-in comfort settings but platform limits and less raw tracking access; Godot XR gives full control and ownership."
+    },
+    {
+      "from": "res_threejs_webxr",
+      "rel": "trades_off_against",
+      "to": "res_aframe",
+      "note": "Raw Three.js gives full rendering control; A-Frame gives faster declarative scene setup on top of Three.js."
+    },
+    {
+      "from": "sub_d18_comfort_safety",
+      "rel": "constrains",
+      "to": "domain_d18",
+      "note": "Comfort defaults and frame-time budgets are hard constraints for every VR build."
+    },
+    {
+      "from": "sub_d18_comfort_safety",
+      "rel": "constrains",
+      "to": "sub_d18_active_play",
+      "note": "Active sports need playspace prompts and no blind backward or overhead hazards."
+    },
+    {
+      "from": "domain_d13",
+      "rel": "constrains",
+      "to": "domain_d18",
+      "note": "Stereo frame budgets (13.9/11.1/8.3 ms at 72/90/120 Hz) are stricter than flat-screen budgets."
+    },
+    {
+      "from": "domain_d11",
+      "rel": "constrains",
+      "to": "domain_d18",
+      "note": "Comfort, accessibility, and input options such as seated mode and snap turn."
+    },
+    {
+      "from": "domain_d18",
+      "rel": "fails_via",
+      "to": "fm_vr_comfort_frame_drop",
+      "note": "Frame drops, forced camera motion, or unsafe playspaces."
+    },
+    {
+      "from": "domain_d18",
+      "rel": "fails_via",
+      "to": "fm_biomechanics_overclaim",
+      "note": "Estimates presented as measurements or clinical claims."
+    },
+    {
+      "from": "sub_d18_wellness_guardrails",
+      "rel": "constrains",
+      "to": "sub_d18_biomechanics",
+      "note": "Muscle feedback is labeled estimated and stays non-clinical."
+    },
+    {
+      "from": "domain_d15",
+      "rel": "constrains",
+      "to": "sub_d18_wellness_guardrails",
+      "note": "Safety, licensing, and privacy rules govern health-related claims and motion data."
+    },
+    {
+      "from": "sub_d18_biomechanics",
+      "rel": "hands_off_to",
+      "to": "res_opensim",
+      "note": "Offline Tier B musculoskeletal calibration."
+    },
+    {
+      "from": "sub_d18_biomechanics",
+      "rel": "hands_off_to",
+      "to": "res_mujoco",
+      "note": "Offline Tier B articulated-dynamics alternate."
+    },
+    {
+      "from": "res_opensim",
+      "rel": "trades_off_against",
+      "to": "res_mujoco",
+      "note": "OpenSim targets musculoskeletal analysis and inverse dynamics; MuJoCo is a fast general articulated physics simulator with muscle-style actuators. Both are offline calibration tools here."
+    },
+    {
+      "from": "domain_d09",
+      "rel": "hands_off_to",
+      "to": "sub_d18_biomechanics",
+      "note": "Rigging and IK knowledge feeds the real-time body estimate."
+    },
+    {
+      "from": "domain_d04",
+      "rel": "hands_off_to",
+      "to": "domain_d18",
+      "note": "Engine arbitration hands VR/XR projects to the D18 stack alternates."
+    },
+    {
+      "from": "proto_20_assume_compromised_security_gate",
+      "rel": "constrains",
+      "to": "res_booca_all_sports_watch",
+      "note": "Unreleased repo cannot be adopted until published, licensed, and audited."
+    },
+    {
+      "from": "src_x_2137139331361816813",
+      "rel": "hands_off_to",
+      "to": "res_booca_all_sports_watch",
+      "note": "The post previews the unreleased repo; recorded as a watch item."
+    },
+    {
+      "from": "src_x_2137139331361816813",
+      "rel": "hands_off_to",
+      "to": "domain_d18",
+      "note": "Prompted the dedicated VR/XR and active-play sports biomechanics domain."
+    },
+    {
+      "from": "src_x_2137139331361816813",
+      "rel": "hands_off_to",
+      "to": "proto_20_assume_compromised_security_gate",
+      "note": "No released code to audit; adoption deferred until release and review."
+    },
+    {
+      "from": "res_booca_all_sports_watch",
+      "rel": "hands_off_to",
+      "to": "sub_d18_biomechanics",
+      "note": "Presentation idea only: phase-by-phase muscle labels with per-motion evidence labels."
     }
   ]
 }

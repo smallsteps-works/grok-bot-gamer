@@ -45,7 +45,7 @@ Inspired by the 4-role motion studio pattern (Director, Builder/Animator, Asset/
 ### Inbound Brief (Parent → Worker Subagent)
 Write to a project scratch file (e.g., `docs/handoff_<task>.md`):
 - `stage`: active lifecycle stage (`0`–`14`)
-- `domain`: primary domain (`D01`–`D17`)
+- `domain`: primary domain (`D01`–`D18`)
 - `qr_ids`: 1–2 quick-reference node IDs from `scripts/qr.py`
 - `game_spec_path`: pointer to `GAME_SPEC.md`
 - `constraints`: target device, frame budget, art style, license allowlist, scope ("what must stay unchanged")
@@ -64,5 +64,5 @@ Return concise structured evidence:
 
 1. **Live Upstream Sync (Phase Entry / Weekly):** run `scripts/sync_upstream.sh` ([LIVE_UPSTREAM_SYNC.md](../LIVE_UPSTREAM_SYNC.md)) to pull the latest textbook and `ontology.json` without touching creator files.
 2. **Periodic Retroactive Ontology Pass ("Every So Often"):** every few content updates, re-scan `engines/roblox/X_COMMUNITY_INDEX.md` and `engines/X_COMMUNITY_INDEX_PHASE2.md` for cross-domain connections so older high-signal X threads stay linked to new domains, failure modes, and quick-reference nodes.
-3. **Weekly Outward Discovery Sweep:** once a week, scan X and GitHub across `D01`–`D17` for genuinely better open-source tools, skills, or techniques. Classify each find as *already included*, *covered by a better default*, or *genuine unique addition*. **If nothing is better, change nothing and stay quiet.**
+3. **Weekly Outward Discovery Sweep:** once a week, scan X and GitHub across `D01`–`D18` for genuinely better open-source tools, skills, or techniques. Classify each find as *already included*, *covered by a better default*, or *genuine unique addition*. **If nothing is better, change nothing and stay quiet.**
 4. **Release Gate:** every update to `grok-bot-gamer` must pass `python3 scripts/verify_repo.py` (0 privacy hits, 100% link integrity, schema 2.1 ontology valid, `scripts/qr.py` smoke tests green).

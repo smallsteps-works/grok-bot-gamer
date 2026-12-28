@@ -254,7 +254,7 @@ def main() -> int:
     parser.add_argument("positional_id", nargs="?", help="Optional node or QR id")
     parser.add_argument("--list", action="store_true", help="List all quick-reference nodes")
     parser.add_argument("--id", dest="node_id", help="Show details for a QR or ontology node id")
-    parser.add_argument("--domain", help="Show subdomains, QR nodes, resources, and failure modes for D01..D17")
+    parser.add_argument("--domain", help="Show subdomains, QR nodes, resources, and failure modes for D01..D18")
     parser.add_argument("--symptom", help="Search GRAPH.md and ontology by symptom/situation keywords")
     parser.add_argument("--trigger", help="List QR nodes for PRN trigger A, B, C, D, or E")
     parser.add_argument("--failures", help="Show fails_via failure modes for a node id")

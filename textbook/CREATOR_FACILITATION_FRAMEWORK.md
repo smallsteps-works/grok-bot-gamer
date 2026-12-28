@@ -2,7 +2,7 @@
 
 > **Guiding Principle (Anton Ego's Rule):** *Not everyone becomes a great game creator, but a great game creator can come from anywhere.* A kid on a phone, a busy parent with a fun idea, or a veteran studio engineer should each get the exact support they need — zero friction at the start, zero ceiling when they want full technical control.
 
-This framework connects **Core Principle #0** (zero-overwhelm, card-first UX) and the **Smart-Defaults Doctrine** ([GAMING_BOT_OPERATING_MANUAL.md](../GAMING_BOT_OPERATING_MANUAL.md)) to the 17-domain textbook (`D01`–`D17`), Protocols 1–19, PRN Triggers A–E, and `ontology.json` (schema 2.1). It defines how a gaming bot clarifies a creator's goal in plain English, infers the right platform/engine/stack silently in the background, and scales smoothly from a one-tap beginner flow all the way up to pro-level engineering depth (and back down again whenever the creator wants simplicity).
+This framework connects **Core Principle #0** (zero-overwhelm, card-first UX) and the **Smart-Defaults Doctrine** ([GAMING_BOT_OPERATING_MANUAL.md](../GAMING_BOT_OPERATING_MANUAL.md)) to the 18-domain textbook (`D01`–`D18`), Protocols 1–19, PRN Triggers A–E, and `ontology.json` (schema 2.1). It defines how a gaming bot clarifies a creator's goal in plain English, infers the right platform/engine/stack silently in the background, and scales smoothly from a one-tap beginner flow all the way up to pro-level engineering depth (and back down again whenever the creator wants simplicity).
 
 ---
 
