@@ -619,3 +619,53 @@ Bot default:
 - **Caveats:** the assets are synthetic and were built for robot simulation, so review thumbnails and a test import before relying on them. They are USD, not GLB, so convert in Blender as above. The cloth, soft-body, and rod physics targets PhysX/Isaac Sim and does not become game cloth; use the rest-pose mesh as a static prop, or bake motion offline with a tool such as Physika (§6.17). Check triangle counts and decimate for tight budgets. Style is realistic, so match it to the game's art direction.
 
 **Skipped:** hype and jokes in replies and quotes, hard-drive complaints, a 3D-printing question, an unlinked personal "searchable library" skill mentioned in one reply, and a reply's self-linked video about a city reconstruction (no tool or license).
+
+### 6.21 Layered Realistic Snow Breakdown, Symptom-to-Layer Diagnosis, and Snow and Water Alternates Compared (Vetted December 28, 2026)
+
+Distilled from a vetted December 28, 2026 X post by `@nagi_aiwatch` (https://x.com/nagi_aiwatch/status/2137421010932772871), written in Japanese. It quotes the original "how to create realistic snow" post by the demo's author (https://x.com/wobsobby/status/2137306964044697632). The post has one author reply, which links the demo and the source folder, and no other replies. The quoted post's replies were also read. Licenses below were read from each repository on December 28, 2026, and every repository was cloned read-only for the Protocol 20 security check.
+
+| Resource | License (verified) | Security verdict | Decision |
+| --- | --- | --- | --- |
+| [`dxu/wobble-fx` snow lab](https://github.com/dxu/wobble-fx/tree/main/snow) ([demo](https://dxu.github.io/wobble-fx/snow/)) | MIT (root and `snow/LICENSE`); bundled Three.js r187 and Feather icons MIT; PCG3D MIT; other hash formulas public domain or MIT | **Clean.** Plain JavaScript and GLSL served by a local static server; no package manager, install scripts, hooks, or binaries. The snow lab has no models or textures. No outbound requests from lab code (only links to X and GitHub). Vendored Three.js files are byte-identical to the npm `three@0.187.0` release. The skill auditor flagged Three.js `withCredentials` loader documentation, a false positive also present in upstream Three.js. The Pages workflow only publishes static folders with read-only contents permission. No prompt-injection text. | **Added** (optional reference). |
+| [`dxu/wobble-fx` realistic-water and stylized-water labs](https://github.com/dxu/wobble-fx) | MIT code; Poly Haven scans credited (Poly Haven assets are CC0) | **Clean.** Same structure. Vendored Three.js addons and the meshopt decoder are byte-identical to npm `three@0.187.0`. Auditor hits on glTF `.bin` files are meshopt-compressed mesh data, not executables. | **Added** (optional water alternates). |
+| [`Noniv/snowflow_demo`](https://github.com/Noniv/snowflow_demo) | MIT (LICENSE and `package.json`) | **Clean.** Vite plus Babylon.js; no install hooks; auditor 0 findings; no outbound calls found. Single commit from July 2026. | **Added** (optional alternate, WebGPU desktop). |
+| [`boxwrench/SnowVR`](https://github.com/boxwrench/SnowVR) | MIT (LICENSE); music and sound effects are machine-generated, per its README | **Clean.** Vite, React Three Fiber, and `@react-three/xr`; no install hooks; auditor 0 findings. Rider GLB models have no separate asset license note, so reuse the snow code and techniques rather than the bundled models and audio unless their origin is confirmed. | **Added** (optional alternate, gameplay snow in WebXR). |
+| SnowBench (a reply's hosted demo, `snowbenchbymatthewabides.xyz`) | No public source repository and no license for its own code found (its credits page covers only third-party libraries) | Not audited as source, because no source is published. | **Skipped:** reuse rights are not granted in a verifiable way. |
+
+#### wobble-fx snow: twelve layers and a symptom-to-layer checklist
+The snow lab is an interactive Three.js clearing that starts as a flat white floor and adds twelve switchable layers: skylight, snowdrifts, accumulation, deformation, subsurface scattering, crystal grains, glints, powder, snowfall, spindrift, refill, and ice halo. A "Play breakdown" tour adds them one at a time, and switching a layer spreads the change as a ring so before and after sit side by side. Five lighting presets (golden hour, noon, sunset, moonlight, whiteout) are a few numbers each.
+
+- **Symptom-to-layer diagnosis (the net-new workflow):** when snow looks wrong, name the symptom and change the matching layer instead of adding detail everywhere.
+  - Plain or flat: snowdrifts, accumulation, deformation.
+  - Rough and hard like a rock face: not enough subsurface scattering.
+  - Gray or off-colored shadows: missing skylight; snow shadows pick up the blue of the sky.
+  - Sparkle that is missing, odd, or slides with the camera: crystal grains and glints; glints should twinkle in place.
+  - Not "snowy" enough: powder, snowfall, spindrift.
+  - Tracks that look fake: the deformation memory described below.
+  This generalizes: give an agent a named vocabulary for an effect and a symptom table, and visual feedback turns into a specific, testable change.
+- **Track memory:** `docs/snow/tracks.mjs` is 238 lines. The snow is a top-down map, and each cell remembers how far it was pressed down, how packed it is, and how much loose snow lies on it. For about a second after contact, snow on slopes that are too steep slides into the next cell; packed snow holds near-vertical walls while loose snow slumps like sand, and the stable angle varies from place to place so edges break into clumps. A refill pass slowly wears down rims and fills trenches.
+- **Verified limits (from the lab README):** the sharp map covers the central 14 m with 7 mm cells, with a coarser map out to 110 m, so a large open world needs a player-following (toroidal) map or snow limited to key areas. It is Three.js and WebGL 2 with floating-point render targets, so Unity, Unreal, and Godot need a port of the shader logic. Timings were measured on one high-end laptop (M5 Max) in Chrome: full quality 11.5 ms per frame still and 15.3 ms in strong wind; the phone setting 3.3 ms to 5.2 ms. The README says no phone has been timed yet, so measure on a real phone before shipping mobile.
+- **Bot default:** optional reference for realistic snow in browser games, and a teaching reference for porting the layer ideas to other engines. Keep the MIT notice with copied code. Pin a reviewed commit.
+
+#### Snow approaches compared
+
+| Approach | Best for | Pros | Cons | Choose it when |
+| --- | --- | --- | --- | --- |
+| **wobble-fx snow** (MIT, Three.js, WebGL 2) | Close-up, realistic powder with tracks, sparkle, and blowing snow | Twelve toggleable layers teach why snow looks like snow; clumping track collapse; runs on WebGL 2; no asset files | Sharp detail limited to about 14 m; heavy full-quality settings; phone performance unmeasured; needs porting outside Three.js | A browser or Three.js game with a small snowy play area, or when an agent needs to learn and diagnose snow looks |
+| **snowflow_demo** (MIT, Babylon.js, WebGPU) | Large open snowfields the player walks or surfs across | Terrain clipmap out to about 870 m in one draw call; player-following 80 m deformation window with raised berms, compression, and ice channels; trails persist and soften over time; per-system toggles and a performance overlay | WebGPU only, no WebGL fallback; desktop GPU expected; Babylon.js and WGSL, so a different stack from Three.js | A large explorable snow world on desktop-class WebGPU, where the snow must deform wherever the player goes |
+| **SnowVR** (MIT, React Three Fiber, WebXR) | Snow as a gameplay mechanic: raise ramps, carve gullies, freeze bridges, blast walls | Shows deformable snow driving play, with desktop and Meta Quest 3 targets; adapts snowflow ideas to Three.js | A full game rather than a reference library; VR-first controls; bundled rider models and generated audio need separate origin checks | Snowboarding, sledding, or building games where the player reshapes snow, including browser VR |
+| **Engine-native or simpler snow** (particles plus a snow material, or the Roblox deformable-snow showcases already indexed) | Stylized or mobile games | Cheapest to run and easiest to keep on-style | No persistent tracks or layered light response unless added | Phones, stylized art, or snow that is only background |
+
+Trade-off summary: close-up realism and teaching value (wobble-fx) versus world scale and persistent deformation (snowflow) versus snow as play (SnowVR) versus runtime cost (simple snow). Pick per game and target device, and measure frame time on the real target.
+
+#### Water alternates compared
+The same repository holds two water labs built the same way: **realistic-water** builds a forest pond from eleven switchable effects (transparency, absorption, reflections and Fresnel, caustics, and more), and **stylized-water** drives nine looks (realistic, cel-shaded, ukiyo-e, pixelated, bioluminescent, synthwave, lava, ice, swamp) from one water shader and one wave simulation, where a look is only a list of settings.
+
+| Approach | Pros | Cons | Choose it when |
+| --- | --- | --- | --- |
+| **Clearwater** (MIT, already covered) | Single HTML file, WebGL 2, no libraries, FFT shallow water | One realistic look; tech demo | A light realistic shallow-water reference |
+| **Tidewater** (MIT, already covered) | Full ocean game loop, physical sky, volumetric clouds | WebGPU only, heavy, slow first compile | A high-end browser ocean or fishing game |
+| **wobble-fx realistic-water** (MIT) | Layer-by-layer breakdown in Three.js that shows what each effect adds; interactive splashes | Loads about 46 MB of scans and lighting data; demo scene, not a game template | A Three.js pond or lake, or teaching an agent which water effects matter |
+| **wobble-fx stylized-water** (MIT) | One shader yields many art styles by changing settings, which suits matching water to a game's art direction | Same demo-scene caveat; stylized looks still need review against the game's style | The game needs stylized, cartoon, frozen, or lava-like water rather than realism |
+
+**Skipped:** praise, jokes, and requests in replies; a reply asking for cornices and snow caps (a feature request, not a resource); SnowBench (no published source or license); and the claim that the demo is simply the best snow, which is marketing rather than a measured comparison.

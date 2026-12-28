@@ -89,14 +89,14 @@
     }
   ],
   "counts": {
-    "nodes": 447,
-    "edges": 658,
+    "nodes": 453,
+    "edges": 676,
     "by_relation": {
-      "hands_off_to": 337,
+      "hands_off_to": 347,
       "constrains": 71,
       "verifies": 25,
-      "requires": 159,
-      "trades_off_against": 29,
+      "requires": 160,
+      "trades_off_against": 36,
       "fails_via": 37
     },
     "by_stage": {
@@ -105,7 +105,7 @@
       "2": 42,
       "3": 25,
       "4": 15,
-      "5": 120,
+      "5": 126,
       "6": 52,
       "7": 22,
       "8": 18,
@@ -136,9 +136,9 @@
       "domain": 17,
       "subdomain": 51,
       "failure_mode": 24,
-      "resource": 73,
+      "resource": 78,
       "quick_reference": 32,
-      "source_x": 173
+      "source_x": 174
     },
     "by_domain": {
       "D01": 10,
@@ -148,9 +148,9 @@
       "D05": 12,
       "D06": 14,
       "D07": 12,
-      "D08": 61,
+      "D08": 63,
       "D09": 38,
-      "D10": 20,
+      "D10": 24,
       "D11": 48,
       "D12": 16,
       "D13": 10,
@@ -6662,6 +6662,106 @@
       "license": "Apache-2.0",
       "status": "optional",
       "url": "https://huggingface.co/datasets/nvidia/USDCraft-Daily-10K"
+    },
+    {
+      "id": "src_x_2137421010932772871",
+      "name": "@nagi_aiwatch (2137421010932772871)",
+      "stage": 5,
+      "kind": "source_x",
+      "engine": "webgl",
+      "domain": "D10",
+      "summary": "Verified X source from @nagi_aiwatch: Japanese breakdown of a quoted realistic-snow demo linking the MIT wobble-fx snow lab. Added the snow lab, its symptom-to-layer checklist, and the realistic-water and stylized-water labs; added snowflow_demo and SnowVR (both MIT) from the quoted post's replies as snow alternates; skipped SnowBench (no published source or license). All cloned repos security-clean.",
+      "chapters": [
+        "engines/X_COMMUNITY_INDEX_PHASE2.md",
+        "engines/CROSS_ENGINE_ASSETS_AND_PUBLISHING.md",
+        "engines/webgl/PLAYBOOK.md"
+      ],
+      "url": "https://x.com/nagi_aiwatch/status/2137421010932772871"
+    },
+    {
+      "id": "res_wobble_fx_snow",
+      "name": "wobble-fx Snow Lab (dxu/wobble-fx/snow)",
+      "stage": 5,
+      "kind": "resource",
+      "engine": "webgl",
+      "domain": "D10",
+      "summary": "MIT Three.js WebGL2 snow demo built from twelve toggleable layers (skylight, drifts, accumulation, deformation, subsurface scattering, crystal grains, glints, powder, snowfall, spindrift, refill, ice halo) with a symptom-to-layer diagnosis checklist. Track memory stores press, pack, and loose snow and slumps steep edges for about one second. Sharp map covers about 14 m at 7 mm cells; timings from one high-end laptop; no phone timed; port needed outside Three.js. Security verdict Clean.",
+      "chapters": [
+        "engines/CROSS_ENGINE_ASSETS_AND_PUBLISHING.md",
+        "engines/webgl/PLAYBOOK.md",
+        "textbook/domains/D10-vfx-audio-and-game-feel.md"
+      ],
+      "license": "MIT",
+      "status": "optional",
+      "url": "https://github.com/dxu/wobble-fx/tree/main/snow"
+    },
+    {
+      "id": "res_snowflow_demo",
+      "name": "SNOWFLOW (Noniv/snowflow_demo)",
+      "stage": 5,
+      "kind": "resource",
+      "engine": "webgl",
+      "domain": "D10",
+      "summary": "MIT Babylon.js WebGPU procedural snow demo: terrain clipmap to about 870 m in one draw call, player-following 80 m toroidal deformation window with berms, compression, and ice, persistent trails, snow-surf wake, per-system toggles and performance overlay. WebGPU desktop only, no WebGL fallback. Security verdict Clean.",
+      "chapters": [
+        "engines/CROSS_ENGINE_ASSETS_AND_PUBLISHING.md",
+        "engines/webgl/PLAYBOOK.md",
+        "textbook/domains/D10-vfx-audio-and-game-feel.md"
+      ],
+      "license": "MIT",
+      "status": "optional",
+      "url": "https://github.com/Noniv/snowflow_demo"
+    },
+    {
+      "id": "res_snowvr",
+      "name": "SnowVR (boxwrench/SnowVR)",
+      "stage": 5,
+      "kind": "resource",
+      "engine": "webgl",
+      "domain": "D10",
+      "summary": "MIT WebXR snowboarding game in React Three Fiber where GPU-simulated snow is reshaped as gameplay (raise ramps, carve gullies, freeze bridges, blast walls); desktop and Meta Quest 3. Adapts snowflow ideas to Three.js. Reuse snow code and techniques; bundled rider models and generated audio need separate origin checks. Security verdict Clean.",
+      "chapters": [
+        "engines/CROSS_ENGINE_ASSETS_AND_PUBLISHING.md",
+        "engines/webgl/PLAYBOOK.md",
+        "textbook/domains/D10-vfx-audio-and-game-feel.md"
+      ],
+      "license": "MIT",
+      "status": "optional",
+      "url": "https://github.com/boxwrench/SnowVR"
+    },
+    {
+      "id": "res_wobble_fx_realistic_water",
+      "name": "wobble-fx Realistic Water Lab (dxu/wobble-fx/realistic-water)",
+      "stage": 5,
+      "kind": "resource",
+      "engine": "webgl",
+      "domain": "D08",
+      "summary": "MIT Three.js forest pond built from eleven switchable effects (transparency, absorption, reflections and Fresnel, caustics, splashes). Loads about 46 MB of Poly Haven scans (CC0) and lighting data. Optional water reference and teaching breakdown. Security verdict Clean.",
+      "chapters": [
+        "engines/CROSS_ENGINE_ASSETS_AND_PUBLISHING.md",
+        "engines/webgl/PLAYBOOK.md",
+        "textbook/domains/D08-art-2d-3d-materials-and-lighting.md"
+      ],
+      "license": "MIT",
+      "status": "optional",
+      "url": "https://github.com/dxu/wobble-fx/tree/main/realistic-water"
+    },
+    {
+      "id": "res_wobble_fx_stylized_water",
+      "name": "wobble-fx Stylized Water Lab (dxu/wobble-fx/stylized-water)",
+      "stage": 5,
+      "kind": "resource",
+      "engine": "webgl",
+      "domain": "D08",
+      "summary": "MIT Three.js pond where one water shader and one wave simulation produce nine looks (realistic, cel-shaded, ukiyo-e, pixelated, bioluminescent, synthwave, lava, ice, swamp) by changing settings. Useful for matching water to a game's art direction. Security verdict Clean.",
+      "chapters": [
+        "engines/CROSS_ENGINE_ASSETS_AND_PUBLISHING.md",
+        "engines/webgl/PLAYBOOK.md",
+        "textbook/domains/D08-art-2d-3d-materials-and-lighting.md"
+      ],
+      "license": "MIT",
+      "status": "optional",
+      "url": "https://github.com/dxu/wobble-fx/tree/main/stylized-water"
     }
   ],
   "edges": [
@@ -10612,6 +10712,114 @@
       "rel": "hands_off_to",
       "to": "res_usdcraft_daily_10k",
       "note": "D08 lists USDCraft-Daily-10K as an alternate soft-object source."
+    },
+    {
+      "from": "src_x_2137421010932772871",
+      "rel": "hands_off_to",
+      "to": "res_wobble_fx_snow",
+      "note": "Author reply links the MIT snow lab and demo; security-clean."
+    },
+    {
+      "from": "src_x_2137421010932772871",
+      "rel": "hands_off_to",
+      "to": "res_wobble_fx_realistic_water",
+      "note": "The quoted author points to the other effects in the same MIT repo."
+    },
+    {
+      "from": "src_x_2137421010932772871",
+      "rel": "hands_off_to",
+      "to": "res_wobble_fx_stylized_water",
+      "note": "The quoted author points to the other effects in the same MIT repo."
+    },
+    {
+      "from": "src_x_2137421010932772871",
+      "rel": "hands_off_to",
+      "to": "res_snowflow_demo",
+      "note": "Alternate snow approach credited by a reply-linked MIT WebXR snow game in the quoted post's thread."
+    },
+    {
+      "from": "src_x_2137421010932772871",
+      "rel": "hands_off_to",
+      "to": "res_snowvr",
+      "note": "Alternate gameplay snow approach linked in a reply to the quoted post."
+    },
+    {
+      "from": "src_x_2137421010932772871",
+      "rel": "hands_off_to",
+      "to": "proto_20_assume_compromised_security_gate",
+      "note": "Linked and alternate repos were cloned read-only and security-checked before adoption."
+    },
+    {
+      "from": "src_x_2137421010932772871",
+      "rel": "hands_off_to",
+      "to": "domain_d10",
+      "note": "Snow and weather effects for VFX."
+    },
+    {
+      "from": "domain_d10",
+      "rel": "hands_off_to",
+      "to": "res_wobble_fx_snow",
+      "note": "D10 lists the layered snow lab and symptom-to-layer diagnosis."
+    },
+    {
+      "from": "res_wobble_fx_snow",
+      "rel": "requires",
+      "to": "proto_20_assume_compromised_security_gate",
+      "note": "Pin a reviewed commit and keep the MIT notice with copied code."
+    },
+    {
+      "from": "res_wobble_fx_snow",
+      "rel": "trades_off_against",
+      "to": "res_snowflow_demo",
+      "note": "wobble-fx gives close-up layered realism, a teaching breakdown, and WebGL 2 support but sharp detail only around 14 m; snowflow covers large player-following snowfields with persistent deformation but needs desktop WebGPU and Babylon.js."
+    },
+    {
+      "from": "res_wobble_fx_snow",
+      "rel": "trades_off_against",
+      "to": "res_snowvr",
+      "note": "wobble-fx is a visual reference for realistic snow looks; SnowVR shows snow reshaped as gameplay in a WebXR game, with VR-first controls and bundled assets that need separate origin checks."
+    },
+    {
+      "from": "res_snowflow_demo",
+      "rel": "trades_off_against",
+      "to": "domain_d13",
+      "note": "Large WebGPU snowfields with deformation cost GPU time and exclude browsers without WebGPU, including many phones."
+    },
+    {
+      "from": "res_wobble_fx_snow",
+      "rel": "trades_off_against",
+      "to": "domain_d13",
+      "note": "Full-quality layered snow, powder simulation, and glints cost frame time; use the phone setting and measure on a real phone."
+    },
+    {
+      "from": "res_wobble_fx_realistic_water",
+      "rel": "trades_off_against",
+      "to": "res_clearwater",
+      "note": "realistic-water is a Three.js layer-by-layer pond breakdown but loads about 46 MB of scans; Clearwater is a single-file WebGL2 shallow-water demo with no libraries or assets."
+    },
+    {
+      "from": "res_wobble_fx_stylized_water",
+      "rel": "trades_off_against",
+      "to": "res_wobble_fx_realistic_water",
+      "note": "stylized-water trades physical realism for nine art-directed looks from one shader; realistic-water explains each realistic effect in isolation."
+    },
+    {
+      "from": "res_wobble_fx_realistic_water",
+      "rel": "trades_off_against",
+      "to": "res_tidewater",
+      "note": "realistic-water runs in Three.js on WebGL2 for a pond or lake; Tidewater targets a high-end WebGPU ocean with a full game loop."
+    },
+    {
+      "from": "domain_d08",
+      "rel": "hands_off_to",
+      "to": "res_wobble_fx_stylized_water",
+      "note": "D08 lists stylized water looks as an art-direction alternate."
+    },
+    {
+      "from": "res_wobble_fx_realistic_water",
+      "rel": "hands_off_to",
+      "to": "domain_d08",
+      "note": "Reference for realistic pond and lake materials in browser scenes."
     }
   ]
 }
