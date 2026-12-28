@@ -1,0 +1,2940 @@
+{
+  "schema_version": "1.0",
+  "updated_at": "2026-12-28",
+  "radar_doc": "textbook/OPEN_SOURCE_PRODUCER_RADAR.md",
+  "companion_discovery": {
+    "doc": "textbook/DISCOVERY_SEARCH_STRATEGY.md",
+    "query_bank": "scripts/search_strategy.json"
+  },
+  "phases": {
+    "phase_1_roblox": "Phase 1: Roblox",
+    "phase_2_general": "Phase 2: General Gaming (PC, web, and mobile including iOS and Android)",
+    "phase_3_vr_xr": "Phase 3: VR / XR & Spatial"
+  },
+  "provenance_tiers": {
+    "established_org": "Established organization or long-running project with a stable public track record in the corpus.",
+    "verified_indie_builder": "Verified independent builder whose resource passed vetting and Protocol 20.",
+    "emerging_watch": "New or fast-moving producer, or one with unresolved caveats; monitor closely and re-audit every change."
+  },
+  "producers": [
+    {
+      "id": "prod_kenney",
+      "name": "Kenney",
+      "github_org_or_user": "KenneyNL",
+      "github_url": "https://github.com/KenneyNL",
+      "source_url": "https://kenney.nl/assets",
+      "tracked_repos": [
+        "KenneyNL/Starter-Kit-3D-Platformer",
+        "KenneyNL/Starter-Kit-FPS",
+        "KenneyNL/Starter-Kit-City-Builder",
+        "KenneyNL/Starter-Kit-Racing"
+      ],
+      "phases": [
+        "phase_1_roblox",
+        "phase_2_general"
+      ],
+      "domains": [
+        "D03",
+        "D04",
+        "D08",
+        "D11"
+      ],
+      "typical_licenses": [
+        "CC0-1.0 (asset packs)",
+        "MIT (Godot starter kits; assets CC0)"
+      ],
+      "provenance_tier": "established_org",
+      "cadence_notes": "Release cadence not measured in the corpus; compare releases, tags, and the default-branch head on each weekly check.",
+      "notable_vetted_nodes": [
+        "asset_cc0_libraries",
+        "asset_2d_tilemaps_and_traps"
+      ],
+      "watch_for": [
+        "New CC0 asset packs and new engine starter kits",
+        "Any license change away from CC0 on existing packs"
+      ],
+      "corpus_evidence": [
+        "engines/CROSS_ENGINE_ASSETS_AND_PUBLISHING.md",
+        "engines/godot/PLAYBOOK.md"
+      ],
+      "yield_stats": {
+        "checks": 0,
+        "new_releases_spotted": 0,
+        "accepted_net_new": 0,
+        "rejected_or_cautioned": 0,
+        "last_checked": null
+      }
+    },
+    {
+      "id": "prod_quaternius",
+      "name": "Quaternius",
+      "github_org_or_user": null,
+      "github_url": null,
+      "source_url": "https://quaternius.com",
+      "phases": [
+        "phase_1_roblox",
+        "phase_2_general"
+      ],
+      "domains": [
+        "D08",
+        "D09"
+      ],
+      "typical_licenses": [
+        "CC0-1.0 (82 of 84 packs)",
+        "Quaternius Asset License (QAL) v1.0 (2 packs: no resale or redistribution of the assets themselves)"
+      ],
+      "provenance_tier": "established_org",
+      "cadence_notes": "Release cadence not measured in the corpus; compare releases, tags, and the default-branch head on each weekly check.",
+      "notable_vetted_nodes": [
+        "asset_cc0_libraries"
+      ],
+      "watch_for": [
+        "New rigged character, animation-library, and kit packs",
+        "Packs moving from CC0 to QAL or another license",
+        "More packs split into free Standard and paid Source versions"
+      ],
+      "corpus_evidence": [
+        "engines/roblox/ASSETS_3D_VFX_AUDIO_UI.md",
+        "engines/CROSS_ENGINE_ASSETS_AND_PUBLISHING.md"
+      ],
+      "yield_stats": {
+        "checks": 0,
+        "new_releases_spotted": 0,
+        "accepted_net_new": 0,
+        "rejected_or_cautioned": 0,
+        "last_checked": null
+      }
+    },
+    {
+      "id": "prod_kaykit",
+      "name": "KayKit (Kay Lousberg)",
+      "github_org_or_user": "KayKit-Game-Assets",
+      "github_url": "https://github.com/KayKit-Game-Assets",
+      "source_url": "https://kaylousberg.itch.io",
+      "phases": [
+        "phase_1_roblox",
+        "phase_2_general"
+      ],
+      "domains": [
+        "D08",
+        "D09"
+      ],
+      "typical_licenses": [
+        "CC0-1.0"
+      ],
+      "provenance_tier": "established_org",
+      "cadence_notes": "Release cadence not measured in the corpus; compare releases, tags, and the default-branch head on each weekly check.",
+      "notable_vetted_nodes": [
+        "asset_cc0_libraries"
+      ],
+      "watch_for": [
+        "New modular 3D packs and character animation sets",
+        "License changes on itch.io or GitHub pack pages"
+      ],
+      "corpus_evidence": [
+        "engines/roblox/ASSETS_3D_VFX_AUDIO_UI.md",
+        "engines/roblox/GENRE_KITS_AND_CHARACTERS.md"
+      ],
+      "yield_stats": {
+        "checks": 0,
+        "new_releases_spotted": 0,
+        "accepted_net_new": 0,
+        "rejected_or_cautioned": 0,
+        "last_checked": null
+      }
+    },
+    {
+      "id": "prod_poly_haven",
+      "name": "Poly Haven",
+      "github_org_or_user": null,
+      "github_url": null,
+      "source_url": "https://polyhaven.com",
+      "phases": [
+        "phase_1_roblox",
+        "phase_2_general"
+      ],
+      "domains": [
+        "D08",
+        "D10"
+      ],
+      "typical_licenses": [
+        "CC0-1.0"
+      ],
+      "provenance_tier": "established_org",
+      "cadence_notes": "Release cadence not measured in the corpus; compare releases, tags, and the default-branch head on each weekly check.",
+      "notable_vetted_nodes": [
+        "asset_cc0_libraries"
+      ],
+      "watch_for": [
+        "New CC0 models, PBR textures, and HDRIs",
+        "License or API terms changes (use the API or downloads, do not scrape the site)"
+      ],
+      "corpus_evidence": [
+        "engines/roblox/ASSETS_3D_VFX_AUDIO_UI.md",
+        "engines/CROSS_ENGINE_ASSETS_AND_PUBLISHING.md"
+      ],
+      "yield_stats": {
+        "checks": 0,
+        "new_releases_spotted": 0,
+        "accepted_net_new": 0,
+        "rejected_or_cautioned": 0,
+        "last_checked": null
+      }
+    },
+    {
+      "id": "prod_ambientcg",
+      "name": "ambientCG",
+      "github_org_or_user": null,
+      "github_url": null,
+      "source_url": "https://ambientcg.com",
+      "phases": [
+        "phase_1_roblox",
+        "phase_2_general"
+      ],
+      "domains": [
+        "D08"
+      ],
+      "typical_licenses": [
+        "CC0-1.0"
+      ],
+      "provenance_tier": "established_org",
+      "cadence_notes": "Release cadence not measured in the corpus; compare releases, tags, and the default-branch head on each weekly check.",
+      "notable_vetted_nodes": [
+        "asset_cc0_libraries"
+      ],
+      "watch_for": [
+        "New PBR material sets and HDRIs",
+        "License changes"
+      ],
+      "corpus_evidence": [
+        "engines/roblox/ASSETS_3D_VFX_AUDIO_UI.md"
+      ],
+      "yield_stats": {
+        "checks": 0,
+        "new_releases_spotted": 0,
+        "accepted_net_new": 0,
+        "rejected_or_cautioned": 0,
+        "last_checked": null
+      }
+    },
+    {
+      "id": "prod_opengameart",
+      "name": "OpenGameArt.org",
+      "github_org_or_user": "OpenGameArt",
+      "github_url": "https://github.com/OpenGameArt",
+      "source_url": "https://opengameart.org",
+      "phases": [
+        "phase_1_roblox",
+        "phase_2_general"
+      ],
+      "domains": [
+        "D08",
+        "D09",
+        "D10",
+        "D15"
+      ],
+      "typical_licenses": [
+        "Mixed per asset: filter to CC0",
+        "Liberated Pixel Cup assets are GPL-3.0 / CC-BY-SA 3.0 (copyleft trap)"
+      ],
+      "provenance_tier": "established_org",
+      "cadence_notes": "Release cadence not measured in the corpus; compare releases, tags, and the default-branch head on each weekly check.",
+      "notable_vetted_nodes": [
+        "asset_cc0_libraries",
+        "asset_2d_tilemaps_and_traps"
+      ],
+      "watch_for": [
+        "New CC0 art, tiles, and audio",
+        "Collections whose per-asset license is copyleft or unclear"
+      ],
+      "corpus_evidence": [
+        "engines/CROSS_ENGINE_ASSETS_AND_PUBLISHING.md"
+      ],
+      "yield_stats": {
+        "checks": 0,
+        "new_releases_spotted": 0,
+        "accepted_net_new": 0,
+        "rejected_or_cautioned": 0,
+        "last_checked": null
+      }
+    },
+    {
+      "id": "prod_polygonal_mind_toxsam",
+      "name": "Polygonal Mind CC0 models (ToxSam mirror and index)",
+      "github_org_or_user": "ToxSam",
+      "github_url": "https://github.com/ToxSam",
+      "tracked_repos": [
+        "ToxSam/cc0-models-Polygonal-Mind",
+        "ToxSam/open-source-3D-assets"
+      ],
+      "phases": [
+        "phase_1_roblox",
+        "phase_2_general"
+      ],
+      "domains": [
+        "D08"
+      ],
+      "typical_licenses": [
+        "CC0-1.0 (model repository; confirm CC0 per collection)"
+      ],
+      "provenance_tier": "verified_indie_builder",
+      "cadence_notes": "Release cadence not measured in the corpus; compare releases, tags, and the default-branch head on each weekly check.",
+      "notable_vetted_nodes": [
+        "res_polygonal_mind_cc0_glb"
+      ],
+      "watch_for": [
+        "New collections added to the CC0 registry",
+        "Per-collection license differences"
+      ],
+      "corpus_evidence": [
+        "ontology.json res_polygonal_mind_cc0_glb"
+      ],
+      "yield_stats": {
+        "checks": 0,
+        "new_releases_spotted": 0,
+        "accepted_net_new": 0,
+        "rejected_or_cautioned": 0,
+        "last_checked": null
+      }
+    },
+    {
+      "id": "prod_nvidia_sim_assets",
+      "name": "NVIDIA simulation-ready asset datasets (Hugging Face organization nvidia)",
+      "github_org_or_user": null,
+      "github_url": null,
+      "source_url": "https://huggingface.co/nvidia",
+      "phases": [
+        "phase_1_roblox",
+        "phase_2_general"
+      ],
+      "domains": [
+        "D08"
+      ],
+      "typical_licenses": [
+        "CC-BY-4.0 (SimReady assets; credit NVIDIA)",
+        "Apache-2.0 (USDCraft-Daily-10K)"
+      ],
+      "provenance_tier": "established_org",
+      "cadence_notes": "Release cadence not measured in the corpus; compare releases, tags, and the default-branch head on each weekly check.",
+      "notable_vetted_nodes": [
+        "res_nvidia_simready_usd",
+        "res_usdcraft_daily_10k",
+        "res_simready_glb"
+      ],
+      "watch_for": [
+        "New simulation-ready or synthetic asset datasets",
+        "Dataset license changes",
+        "Triangle budgets that exceed platform limits (Roblox MeshPart 20,000)"
+      ],
+      "corpus_evidence": [
+        "ontology.json",
+        "engines/CROSS_ENGINE_ASSETS_AND_PUBLISHING.md"
+      ],
+      "yield_stats": {
+        "checks": 0,
+        "new_releases_spotted": 0,
+        "accepted_net_new": 0,
+        "rejected_or_cautioned": 0,
+        "last_checked": null
+      }
+    },
+    {
+      "id": "prod_opengame",
+      "name": "OpenGame (game character and UI databases)",
+      "github_org_or_user": "opengamehq",
+      "github_url": "https://github.com/opengamehq",
+      "tracked_repos": [
+        "opengamehq/game-character-database",
+        "opengamehq/game-ui-database"
+      ],
+      "phases": [
+        "phase_1_roblox",
+        "phase_2_general"
+      ],
+      "domains": [
+        "D09",
+        "D11",
+        "D15"
+      ],
+      "typical_licenses": [
+        "Custom OpenGame GCD license (in-game use OK, no redistribution)",
+        "Custom OpenGame GUI license v1.1 (reference use OK, do not sell the pictures)"
+      ],
+      "provenance_tier": "established_org",
+      "cadence_notes": "Release cadence not measured in the corpus; compare releases, tags, and the default-branch head on each weekly check.",
+      "notable_vetted_nodes": [
+        "res_opengame_gcd",
+        "res_opengame_gui"
+      ],
+      "watch_for": [
+        "New database releases or MCP endpoints",
+        "Custom license version changes"
+      ],
+      "corpus_evidence": [
+        "ontology.json"
+      ],
+      "yield_stats": {
+        "checks": 0,
+        "new_releases_spotted": 0,
+        "accepted_net_new": 0,
+        "rejected_or_cautioned": 0,
+        "last_checked": null
+      }
+    },
+    {
+      "id": "prod_game_icons",
+      "name": "game-icons.net",
+      "github_org_or_user": "game-icons",
+      "github_url": "https://github.com/game-icons",
+      "tracked_repos": [
+        "game-icons/icons"
+      ],
+      "phases": [
+        "phase_1_roblox",
+        "phase_2_general"
+      ],
+      "domains": [
+        "D08",
+        "D11"
+      ],
+      "typical_licenses": [
+        "CC BY 3.0 (credit the artist)"
+      ],
+      "provenance_tier": "established_org",
+      "cadence_notes": "Release cadence not measured in the corpus; compare releases, tags, and the default-branch head on each weekly check.",
+      "notable_vetted_nodes": [
+        "asset_cc0_libraries"
+      ],
+      "watch_for": [
+        "New icon batches",
+        "Attribution requirement changes"
+      ],
+      "corpus_evidence": [
+        "engines/CROSS_ENGINE_ASSETS_AND_PUBLISHING.md"
+      ],
+      "yield_stats": {
+        "checks": 0,
+        "new_releases_spotted": 0,
+        "accepted_net_new": 0,
+        "rejected_or_cautioned": 0,
+        "last_checked": null
+      }
+    },
+    {
+      "id": "prod_roblox",
+      "name": "Roblox (official)",
+      "github_org_or_user": "Roblox",
+      "github_url": "https://github.com/Roblox",
+      "tracked_repos": [
+        "Roblox/creator-docs",
+        "Roblox/roblox-blender-plugin",
+        "Roblox/roblox-studio-agent-plugin",
+        "Roblox/studio-rust-mcp-server",
+        "Roblox/open-game-eval"
+      ],
+      "x_handle": "@Roblox",
+      "phases": [
+        "phase_1_roblox",
+        "phase_3_vr_xr"
+      ],
+      "domains": [
+        "D04",
+        "D05",
+        "D08",
+        "D10",
+        "D14",
+        "D17",
+        "D18"
+      ],
+      "typical_licenses": [
+        "MIT (roblox-blender-plugin, roblox-studio-agent-plugin)",
+        "CC-BY-4.0 (creator-docs)",
+        "Roblox platform terms (Studio features and VR)"
+      ],
+      "provenance_tier": "established_org",
+      "cadence_notes": "Release cadence not measured in the corpus; compare releases, tags, and the default-branch head on each weekly check.",
+      "notable_vetted_nodes": [
+        "tool_studio_mcp",
+        "res_roblox_studio_agent_plugin",
+        "res_roblox_llms_txt",
+        "res_roblox_game_server_api",
+        "res_roblox_audio_debug_tools",
+        "res_roblox_vr",
+        "asset_blender_pbr",
+        "catalog_roblox_ai_skills_knowledge"
+      ],
+      "watch_for": [
+        "New official Studio, MCP, Open Cloud, and agent-plugin releases",
+        "Roblox VR guideline changes",
+        "Beta APIs graduating or changing scopes"
+      ],
+      "corpus_evidence": [
+        "engines/roblox/AI_SKILLS_AND_KNOWLEDGE.md",
+        "engines/roblox/X_COMMUNITY_INDEX.md",
+        "ontology.json"
+      ],
+      "yield_stats": {
+        "checks": 0,
+        "new_releases_spotted": 0,
+        "accepted_net_new": 0,
+        "rejected_or_cautioned": 0,
+        "last_checked": null
+      }
+    },
+    {
+      "id": "prod_rojo_rbx",
+      "name": "rojo-rbx (Rojo, Rokit, rbx-dom)",
+      "github_org_or_user": "rojo-rbx",
+      "github_url": "https://github.com/rojo-rbx",
+      "tracked_repos": [
+        "rojo-rbx/rojo",
+        "rojo-rbx/rokit",
+        "rojo-rbx/rbx-dom"
+      ],
+      "phases": [
+        "phase_1_roblox"
+      ],
+      "domains": [
+        "D04",
+        "D05"
+      ],
+      "typical_licenses": [
+        "MPL-2.0 (Rojo)",
+        "MIT (Rokit)"
+      ],
+      "provenance_tier": "established_org",
+      "cadence_notes": "Release cadence not measured in the corpus; compare releases, tags, and the default-branch head on each weekly check.",
+      "notable_vetted_nodes": [
+        "tool_rojo",
+        "tool_rokit"
+      ],
+      "watch_for": [
+        "Rojo and Rokit releases",
+        "Toolchain manager changes"
+      ],
+      "corpus_evidence": [
+        "engines/roblox/TOOLCHAIN_AND_MCP.md",
+        "ontology.json"
+      ],
+      "yield_stats": {
+        "checks": 0,
+        "new_releases_spotted": 0,
+        "accepted_net_new": 0,
+        "rejected_or_cautioned": 0,
+        "last_checked": null
+      }
+    },
+    {
+      "id": "prod_lune",
+      "name": "Lune",
+      "github_org_or_user": "lune-org",
+      "github_url": "https://github.com/lune-org",
+      "tracked_repos": [
+        "lune-org/lune"
+      ],
+      "phases": [
+        "phase_1_roblox"
+      ],
+      "domains": [
+        "D05",
+        "D14"
+      ],
+      "typical_licenses": [
+        "MPL-2.0"
+      ],
+      "provenance_tier": "established_org",
+      "cadence_notes": "Release cadence not measured in the corpus; compare releases, tags, and the default-branch head on each weekly check.",
+      "notable_vetted_nodes": [
+        "tool_lune"
+      ],
+      "watch_for": [
+        "Lune runtime releases and .rbxl API changes"
+      ],
+      "corpus_evidence": [
+        "engines/roblox/TOOLCHAIN_AND_MCP.md"
+      ],
+      "yield_stats": {
+        "checks": 0,
+        "new_releases_spotted": 0,
+        "accepted_net_new": 0,
+        "rejected_or_cautioned": 0,
+        "last_checked": null
+      }
+    },
+    {
+      "id": "prod_luau_static_qa",
+      "name": "JohnnyMorganz (StyLua, Luau-LSP)",
+      "github_org_or_user": "JohnnyMorganz",
+      "github_url": "https://github.com/JohnnyMorganz",
+      "tracked_repos": [
+        "JohnnyMorganz/StyLua",
+        "JohnnyMorganz/luau-lsp"
+      ],
+      "phases": [
+        "phase_1_roblox"
+      ],
+      "domains": [
+        "D05",
+        "D14"
+      ],
+      "typical_licenses": [
+        "MPL-2.0 (StyLua)",
+        "MIT (Luau-LSP)"
+      ],
+      "provenance_tier": "verified_indie_builder",
+      "cadence_notes": "Release cadence not measured in the corpus; compare releases, tags, and the default-branch head on each weekly check.",
+      "notable_vetted_nodes": [
+        "tool_static_qa"
+      ],
+      "watch_for": [
+        "Formatter and language-server releases",
+        "Roblox API type-definition updates"
+      ],
+      "corpus_evidence": [
+        "engines/roblox/TOOLCHAIN_AND_MCP.md"
+      ],
+      "yield_stats": {
+        "checks": 0,
+        "new_releases_spotted": 0,
+        "accepted_net_new": 0,
+        "rejected_or_cautioned": 0,
+        "last_checked": null
+      }
+    },
+    {
+      "id": "prod_selene",
+      "name": "Kampfkarren (Selene)",
+      "github_org_or_user": "Kampfkarren",
+      "github_url": "https://github.com/Kampfkarren",
+      "tracked_repos": [
+        "Kampfkarren/selene"
+      ],
+      "phases": [
+        "phase_1_roblox"
+      ],
+      "domains": [
+        "D05",
+        "D14"
+      ],
+      "typical_licenses": [
+        "MPL-2.0"
+      ],
+      "provenance_tier": "verified_indie_builder",
+      "cadence_notes": "Release cadence not measured in the corpus; compare releases, tags, and the default-branch head on each weekly check.",
+      "notable_vetted_nodes": [
+        "tool_static_qa"
+      ],
+      "watch_for": [
+        "Selene linter releases"
+      ],
+      "corpus_evidence": [
+        "engines/roblox/TOOLCHAIN_AND_MCP.md"
+      ],
+      "yield_stats": {
+        "checks": 0,
+        "new_releases_spotted": 0,
+        "accepted_net_new": 0,
+        "rejected_or_cautioned": 0,
+        "last_checked": null
+      }
+    },
+    {
+      "id": "prod_luau_packages",
+      "name": "Wally and Pesde package managers",
+      "github_org_or_user": null,
+      "github_url": null,
+      "tracked_repos": [
+        "UpliftGames/wally",
+        "pesde-pkg/pesde"
+      ],
+      "phases": [
+        "phase_1_roblox"
+      ],
+      "domains": [
+        "D04",
+        "D05"
+      ],
+      "typical_licenses": [
+        "MPL-2.0 (UpliftGames/wally)",
+        "MIT (pesde-pkg/pesde)"
+      ],
+      "provenance_tier": "established_org",
+      "cadence_notes": "Release cadence not measured in the corpus; compare releases, tags, and the default-branch head on each weekly check.",
+      "notable_vetted_nodes": [
+        "tool_pkg_managers"
+      ],
+      "watch_for": [
+        "Package manager releases",
+        "Registry or lockfile format changes"
+      ],
+      "corpus_evidence": [
+        "engines/roblox/TOOLCHAIN_AND_MCP.md"
+      ],
+      "yield_stats": {
+        "checks": 0,
+        "new_releases_spotted": 0,
+        "accepted_net_new": 0,
+        "rejected_or_cautioned": 0,
+        "last_checked": null
+      }
+    },
+    {
+      "id": "prod_sleitnick",
+      "name": "Sleitnick (RbxUtil, RbxCameraShaker, rbxcloud, and more)",
+      "github_org_or_user": "Sleitnick",
+      "github_url": "https://github.com/Sleitnick",
+      "tracked_repos": [
+        "Sleitnick/RbxUtil",
+        "Sleitnick/RbxCameraShaker",
+        "Sleitnick/rbxcloud",
+        "Sleitnick/RbxObservers",
+        "Sleitnick/rbx-doc-search"
+      ],
+      "phases": [
+        "phase_1_roblox"
+      ],
+      "domains": [
+        "D04",
+        "D05",
+        "D10",
+        "D16"
+      ],
+      "typical_licenses": [
+        "MIT"
+      ],
+      "provenance_tier": "verified_indie_builder",
+      "cadence_notes": "Release cadence not measured in the corpus; compare releases, tags, and the default-branch head on each weekly check.",
+      "notable_vetted_nodes": [
+        "fw_luau_core",
+        "tool_cicd_opencloud",
+        "asset_vfx_audio"
+      ],
+      "watch_for": [
+        "New RbxUtil modules",
+        "Open Cloud deployment tooling releases",
+        "Knit is archived boilerplate; prefer modular strict Luau"
+      ],
+      "corpus_evidence": [
+        "engines/roblox/ASSETS_3D_VFX_AUDIO_UI.md",
+        "engines/roblox/AI_SKILLS_AND_KNOWLEDGE.md"
+      ],
+      "yield_stats": {
+        "checks": 0,
+        "new_releases_spotted": 0,
+        "accepted_net_new": 0,
+        "rejected_or_cautioned": 0,
+        "last_checked": null
+      }
+    },
+    {
+      "id": "prod_evaera",
+      "name": "evaera (Promise, Cmdr)",
+      "github_org_or_user": "evaera",
+      "github_url": "https://github.com/evaera",
+      "tracked_repos": [
+        "evaera/roblox-lua-promise",
+        "evaera/Cmdr"
+      ],
+      "phases": [
+        "phase_1_roblox"
+      ],
+      "domains": [
+        "D05",
+        "D14"
+      ],
+      "typical_licenses": [
+        "MIT"
+      ],
+      "provenance_tier": "verified_indie_builder",
+      "cadence_notes": "Release cadence not measured in the corpus; compare releases, tags, and the default-branch head on each weekly check.",
+      "notable_vetted_nodes": [
+        "fw_luau_core"
+      ],
+      "watch_for": [
+        "Promise and Cmdr releases"
+      ],
+      "corpus_evidence": [
+        "engines/roblox/TOOLCHAIN_AND_MCP.md"
+      ],
+      "yield_stats": {
+        "checks": 0,
+        "new_releases_spotted": 0,
+        "accepted_net_new": 0,
+        "rejected_or_cautioned": 0,
+        "last_checked": null
+      }
+    },
+    {
+      "id": "prod_roblox_data",
+      "name": "Roblox data libraries (MadStudioRoblox ProfileStore, frrazer Accord)",
+      "github_org_or_user": null,
+      "github_url": null,
+      "tracked_repos": [
+        "MadStudioRoblox/ProfileStore",
+        "frrazer/accord"
+      ],
+      "phases": [
+        "phase_1_roblox"
+      ],
+      "domains": [
+        "D12"
+      ],
+      "typical_licenses": [
+        "Apache-2.0 (ProfileStore)",
+        "MIT (Accord)"
+      ],
+      "provenance_tier": "verified_indie_builder",
+      "cadence_notes": "Release cadence not measured in the corpus; compare releases, tags, and the default-branch head on each weekly check.",
+      "notable_vetted_nodes": [
+        "data_profilestore_accord"
+      ],
+      "watch_for": [
+        "ProfileStore and Accord releases",
+        "Session-locking or migration changes",
+        "Compare with the Geode + Loupe watch item"
+      ],
+      "corpus_evidence": [
+        "engines/roblox/DESIGN_NETCODE_MONETIZATION_LIVEOPS.md"
+      ],
+      "yield_stats": {
+        "checks": 0,
+        "new_releases_spotted": 0,
+        "accepted_net_new": 0,
+        "rejected_or_cautioned": 0,
+        "last_checked": null
+      }
+    },
+    {
+      "id": "prod_roblox_netcode",
+      "name": "Roblox networking libraries (ByteNet, Blink, Zap)",
+      "github_org_or_user": null,
+      "github_url": null,
+      "tracked_repos": [
+        "ffrostfall/ByteNet",
+        "1Axen/blink",
+        "red-blox/zap"
+      ],
+      "phases": [
+        "phase_1_roblox"
+      ],
+      "domains": [
+        "D12"
+      ],
+      "typical_licenses": [
+        "MIT"
+      ],
+      "provenance_tier": "verified_indie_builder",
+      "cadence_notes": "Release cadence not measured in the corpus; compare releases, tags, and the default-branch head on each weekly check.",
+      "notable_vetted_nodes": [
+        "net_server_authority"
+      ],
+      "watch_for": [
+        "Buffer-networking library releases",
+        "Compatibility with native Server Authority"
+      ],
+      "corpus_evidence": [
+        "ontology.json net_server_authority"
+      ],
+      "yield_stats": {
+        "checks": 0,
+        "new_releases_spotted": 0,
+        "accepted_net_new": 0,
+        "rejected_or_cautioned": 0,
+        "last_checked": null
+      }
+    },
+    {
+      "id": "prod_roblox_ui",
+      "name": "Roblox reactive UI libraries (Vide, Charm, Fusion, Onyx UI)",
+      "github_org_or_user": null,
+      "github_url": null,
+      "tracked_repos": [
+        "centau/vide",
+        "littensy/charm",
+        "dphfox/Fusion",
+        "loneka/onyx-ui"
+      ],
+      "phases": [
+        "phase_1_roblox"
+      ],
+      "domains": [
+        "D11"
+      ],
+      "typical_licenses": [
+        "MIT"
+      ],
+      "provenance_tier": "verified_indie_builder",
+      "cadence_notes": "Release cadence not measured in the corpus; compare releases, tags, and the default-branch head on each weekly check.",
+      "notable_vetted_nodes": [
+        "fw_ui_reactive"
+      ],
+      "watch_for": [
+        "Reactive UI library releases and API breaks"
+      ],
+      "corpus_evidence": [
+        "ontology.json fw_ui_reactive"
+      ],
+      "yield_stats": {
+        "checks": 0,
+        "new_releases_spotted": 0,
+        "accepted_net_new": 0,
+        "rejected_or_cautioned": 0,
+        "last_checked": null
+      }
+    },
+    {
+      "id": "prod_godot",
+      "name": "Godot Engine",
+      "github_org_or_user": "godotengine",
+      "github_url": "https://github.com/godotengine",
+      "tracked_repos": [
+        "godotengine/godot",
+        "godotengine/godot-demo-projects"
+      ],
+      "phases": [
+        "phase_2_general",
+        "phase_3_vr_xr"
+      ],
+      "domains": [
+        "D04",
+        "D13",
+        "D18"
+      ],
+      "typical_licenses": [
+        "MIT"
+      ],
+      "provenance_tier": "established_org",
+      "cadence_notes": "Release cadence not measured in the corpus; compare releases, tags, and the default-branch head on each weekly check.",
+      "notable_vetted_nodes": [
+        "engine_godot_pack"
+      ],
+      "watch_for": [
+        "Godot releases (playbooks cite Godot 4.8)",
+        "XR and OpenXR changes",
+        "Export template changes for PC and mobile"
+      ],
+      "corpus_evidence": [
+        "ontology.json engine_godot_pack"
+      ],
+      "yield_stats": {
+        "checks": 0,
+        "new_releases_spotted": 0,
+        "accepted_net_new": 0,
+        "rejected_or_cautioned": 0,
+        "last_checked": null
+      }
+    },
+    {
+      "id": "prod_godot_addons",
+      "name": "Godot add-on authors (Terrain3D, Sky3D, LimboAI, GUT, ProtonScatter, Road Generator, Dialogic, Phantom Camera, Beehave)",
+      "github_org_or_user": null,
+      "github_url": null,
+      "tracked_repos": [
+        "TokisanGames/Terrain3D",
+        "TokisanGames/Sky3D",
+        "limbonaut/limboai",
+        "bitwes/Gut",
+        "HungryProton/scatter",
+        "TheDuckCow/godot-road-generator",
+        "dialogic-godot/dialogic",
+        "ramokz/phantom-camera",
+        "bitbrain/beehave"
+      ],
+      "phases": [
+        "phase_2_general"
+      ],
+      "domains": [
+        "D06",
+        "D07",
+        "D10",
+        "D14"
+      ],
+      "typical_licenses": [
+        "MIT"
+      ],
+      "provenance_tier": "verified_indie_builder",
+      "cadence_notes": "Release cadence not measured in the corpus; compare releases, tags, and the default-branch head on each weekly check.",
+      "notable_vetted_nodes": [
+        "res_godot_terrain3d",
+        "res_godot_sky3d",
+        "res_godot_limboai",
+        "res_godot_gut",
+        "res_protonscatter",
+        "res_godot_road_generator"
+      ],
+      "watch_for": [
+        "Add-on releases and Godot version compatibility",
+        "Road Generator is marked not feature complete"
+      ],
+      "corpus_evidence": [
+        "engines/godot/PLAYBOOK.md",
+        "ontology.json"
+      ],
+      "yield_stats": {
+        "checks": 0,
+        "new_releases_spotted": 0,
+        "accepted_net_new": 0,
+        "rejected_or_cautioned": 0,
+        "last_checked": null
+      }
+    },
+    {
+      "id": "prod_godot_ai_mcp",
+      "name": "hi-godot (Godot AI MCP)",
+      "github_org_or_user": "hi-godot",
+      "github_url": "https://github.com/hi-godot",
+      "tracked_repos": [
+        "hi-godot/godot-ai"
+      ],
+      "phases": [
+        "phase_2_general"
+      ],
+      "domains": [
+        "D04",
+        "D17"
+      ],
+      "typical_licenses": [
+        "MIT"
+      ],
+      "provenance_tier": "verified_indie_builder",
+      "cadence_notes": "Actively maintained per the Godot playbook (release v4.6.6, December 26, 2026).",
+      "notable_vetted_nodes": [
+        "engine_godot_pack"
+      ],
+      "watch_for": [
+        "Godot AI MCP releases (v4.6.6 on December 26, 2026; needs Godot 4.7+)",
+        "New MCP tools that execute code or reach the network"
+      ],
+      "corpus_evidence": [
+        "engines/godot/PLAYBOOK.md"
+      ],
+      "yield_stats": {
+        "checks": 0,
+        "new_releases_spotted": 0,
+        "accepted_net_new": 0,
+        "rejected_or_cautioned": 0,
+        "last_checked": null
+      }
+    },
+    {
+      "id": "prod_maaack",
+      "name": "Maaack's Godot Game Template",
+      "github_org_or_user": "Maaack",
+      "github_url": "https://github.com/Maaack",
+      "tracked_repos": [
+        "Maaack/Godot-Game-Template"
+      ],
+      "phases": [
+        "phase_2_general"
+      ],
+      "domains": [
+        "D03",
+        "D04",
+        "D11"
+      ],
+      "typical_licenses": [
+        "MIT"
+      ],
+      "provenance_tier": "verified_indie_builder",
+      "cadence_notes": "Release cadence not measured in the corpus; compare releases, tags, and the default-branch head on each weekly check.",
+      "notable_vetted_nodes": [
+        "engine_godot_pack",
+        "res_maaack_godot_game_template"
+      ],
+      "watch_for": [
+        "Template releases and Godot version support",
+        "PC menu, options, and input-remapping changes"
+      ],
+      "corpus_evidence": [
+        "engines/godot/PLAYBOOK.md",
+        "engines/pc/PLAYBOOK.md"
+      ],
+      "yield_stats": {
+        "checks": 0,
+        "new_releases_spotted": 0,
+        "accepted_net_new": 0,
+        "rejected_or_cautioned": 0,
+        "last_checked": null
+      }
+    },
+    {
+      "id": "prod_threejs",
+      "name": "Three.js (mrdoob)",
+      "github_org_or_user": "mrdoob",
+      "github_url": "https://github.com/mrdoob",
+      "tracked_repos": [
+        "mrdoob/three.js"
+      ],
+      "phases": [
+        "phase_2_general",
+        "phase_3_vr_xr"
+      ],
+      "domains": [
+        "D04",
+        "D08",
+        "D18"
+      ],
+      "typical_licenses": [
+        "MIT"
+      ],
+      "provenance_tier": "established_org",
+      "cadence_notes": "Release cadence not measured in the corpus; compare releases, tags, and the default-branch head on each weekly check.",
+      "notable_vetted_nodes": [
+        "engine_webgl_pack",
+        "res_threejs_webxr"
+      ],
+      "watch_for": [
+        "Three.js releases and WebXR API changes",
+        "Addon changes that downstream demos vendor"
+      ],
+      "corpus_evidence": [
+        "engines/webgl/PLAYBOOK.md",
+        "ontology.json res_threejs_webxr"
+      ],
+      "yield_stats": {
+        "checks": 0,
+        "new_releases_spotted": 0,
+        "accepted_net_new": 0,
+        "rejected_or_cautioned": 0,
+        "last_checked": null
+      }
+    },
+    {
+      "id": "prod_pmndrs",
+      "name": "Poimandres (react-three-fiber, drei, postprocessing, zustand)",
+      "github_org_or_user": "pmndrs",
+      "github_url": "https://github.com/pmndrs",
+      "tracked_repos": [
+        "pmndrs/react-three-fiber",
+        "pmndrs/drei",
+        "pmndrs/postprocessing",
+        "pmndrs/zustand",
+        "pmndrs/xr"
+      ],
+      "phases": [
+        "phase_2_general",
+        "phase_3_vr_xr"
+      ],
+      "domains": [
+        "D04",
+        "D05",
+        "D08",
+        "D18"
+      ],
+      "typical_licenses": [
+        "MIT",
+        "Zlib (postprocessing)"
+      ],
+      "provenance_tier": "established_org",
+      "cadence_notes": "Release cadence not measured in the corpus; compare releases, tags, and the default-branch head on each weekly check.",
+      "notable_vetted_nodes": [
+        "res_react_three_fiber",
+        "res_drei",
+        "res_pmndrs_postprocessing",
+        "res_zustand",
+        "res_pmndrs_xr"
+      ],
+      "watch_for": [
+        "Renderer, helper, and post-processing releases",
+        "React Three Fiber XR helpers"
+      ],
+      "corpus_evidence": [
+        "ontology.json"
+      ],
+      "yield_stats": {
+        "checks": 0,
+        "new_releases_spotted": 0,
+        "accepted_net_new": 0,
+        "rejected_or_cautioned": 0,
+        "last_checked": null
+      }
+    },
+    {
+      "id": "prod_babylonjs",
+      "name": "Babylon.js",
+      "github_org_or_user": "BabylonJS",
+      "github_url": "https://github.com/BabylonJS",
+      "tracked_repos": [
+        "BabylonJS/Babylon.js"
+      ],
+      "phases": [
+        "phase_2_general",
+        "phase_3_vr_xr"
+      ],
+      "domains": [
+        "D04",
+        "D08",
+        "D18"
+      ],
+      "typical_licenses": [
+        "Apache-2.0"
+      ],
+      "provenance_tier": "established_org",
+      "cadence_notes": "Release cadence not measured in the corpus; compare releases, tags, and the default-branch head on each weekly check.",
+      "notable_vetted_nodes": [
+        "engine_webgl_pack",
+        "res_snowflow_demo"
+      ],
+      "watch_for": [
+        "Babylon.js releases (playbook cites 9.40.0)",
+        "WebGPU and WebXR changes"
+      ],
+      "corpus_evidence": [
+        "engines/webgl/PLAYBOOK.md"
+      ],
+      "yield_stats": {
+        "checks": 0,
+        "new_releases_spotted": 0,
+        "accepted_net_new": 0,
+        "rejected_or_cautioned": 0,
+        "last_checked": null
+      }
+    },
+    {
+      "id": "prod_playcanvas",
+      "name": "PlayCanvas",
+      "github_org_or_user": "playcanvas",
+      "github_url": "https://github.com/playcanvas",
+      "tracked_repos": [
+        "playcanvas/engine",
+        "playcanvas/supersplat"
+      ],
+      "phases": [
+        "phase_2_general"
+      ],
+      "domains": [
+        "D04",
+        "D08",
+        "D16"
+      ],
+      "typical_licenses": [
+        "MIT"
+      ],
+      "provenance_tier": "established_org",
+      "cadence_notes": "Release cadence not measured in the corpus; compare releases, tags, and the default-branch head on each weekly check.",
+      "notable_vetted_nodes": [
+        "engine_webgl_pack",
+        "res_playcanvas_supersplat"
+      ],
+      "watch_for": [
+        "Engine releases",
+        "SuperSplat editor releases"
+      ],
+      "corpus_evidence": [
+        "engines/webgl/PLAYBOOK.md",
+        "ontology.json"
+      ],
+      "yield_stats": {
+        "checks": 0,
+        "new_releases_spotted": 0,
+        "accepted_net_new": 0,
+        "rejected_or_cautioned": 0,
+        "last_checked": null
+      }
+    },
+    {
+      "id": "prod_aframe",
+      "name": "A-Frame",
+      "github_org_or_user": "aframevr",
+      "github_url": "https://github.com/aframevr",
+      "tracked_repos": [
+        "aframevr/aframe"
+      ],
+      "phases": [
+        "phase_2_general",
+        "phase_3_vr_xr"
+      ],
+      "domains": [
+        "D04",
+        "D18"
+      ],
+      "typical_licenses": [
+        "MIT"
+      ],
+      "provenance_tier": "established_org",
+      "cadence_notes": "Release cadence not measured in the corpus; compare releases, tags, and the default-branch head on each weekly check.",
+      "notable_vetted_nodes": [
+        "res_aframe"
+      ],
+      "watch_for": [
+        "A-Frame releases and WebXR component changes"
+      ],
+      "corpus_evidence": [
+        "ontology.json res_aframe"
+      ],
+      "yield_stats": {
+        "checks": 0,
+        "new_releases_spotted": 0,
+        "accepted_net_new": 0,
+        "rejected_or_cautioned": 0,
+        "last_checked": null
+      }
+    },
+    {
+      "id": "prod_web_2d",
+      "name": "Browser 2D engines (Phaser, KAPLAY, PixiJS)",
+      "github_org_or_user": null,
+      "github_url": null,
+      "tracked_repos": [
+        "phaserjs/phaser",
+        "kaplayjs/kaplay",
+        "pixijs/pixijs"
+      ],
+      "phases": [
+        "phase_2_general"
+      ],
+      "domains": [
+        "D04"
+      ],
+      "typical_licenses": [
+        "MIT"
+      ],
+      "provenance_tier": "established_org",
+      "cadence_notes": "Release cadence not measured in the corpus; compare releases, tags, and the default-branch head on each weekly check.",
+      "notable_vetted_nodes": [
+        "engine_webgl_pack"
+      ],
+      "watch_for": [
+        "Engine major releases (Phaser 4 shader guide is indexed)",
+        "Template changes"
+      ],
+      "corpus_evidence": [
+        "engines/webgl/PLAYBOOK.md",
+        "engines/X_COMMUNITY_INDEX_PHASE2.md"
+      ],
+      "yield_stats": {
+        "checks": 0,
+        "new_releases_spotted": 0,
+        "accepted_net_new": 0,
+        "rejected_or_cautioned": 0,
+        "last_checked": null
+      }
+    },
+    {
+      "id": "prod_pygame",
+      "name": "Pygame Community Edition and Pygbag",
+      "github_org_or_user": null,
+      "github_url": null,
+      "tracked_repos": [
+        "pygame-community/pygame-ce",
+        "pygame-web/pygbag"
+      ],
+      "phases": [
+        "phase_2_general"
+      ],
+      "domains": [
+        "D04",
+        "D16"
+      ],
+      "typical_licenses": [
+        "LGPL-2.1 (pygame-ce)",
+        "MIT (pygbag)"
+      ],
+      "provenance_tier": "established_org",
+      "cadence_notes": "Release cadence not measured in the corpus; compare releases, tags, and the default-branch head on each weekly check.",
+      "notable_vetted_nodes": [
+        "engine_pygame_pack"
+      ],
+      "watch_for": [
+        "pygame-ce releases",
+        "Pygbag web export changes"
+      ],
+      "corpus_evidence": [
+        "engines/pygame/PLAYBOOK.md"
+      ],
+      "yield_stats": {
+        "checks": 0,
+        "new_releases_spotted": 0,
+        "accepted_net_new": 0,
+        "rejected_or_cautioned": 0,
+        "last_checked": null
+      }
+    },
+    {
+      "id": "prod_other_engines",
+      "name": "Other engines already indexed (Bevy, GDevelop, Ren'Py)",
+      "github_org_or_user": null,
+      "github_url": null,
+      "tracked_repos": [
+        "bevyengine/bevy",
+        "4ian/GDevelop",
+        "renpy/renpy"
+      ],
+      "phases": [
+        "phase_2_general"
+      ],
+      "domains": [
+        "D03",
+        "D04"
+      ],
+      "typical_licenses": [
+        "MIT OR Apache-2.0 (Bevy)",
+        "MIT (GDevelop core, engine, IDE, extensions)",
+        "MIT with LGPL portions (Ren'Py)"
+      ],
+      "provenance_tier": "established_org",
+      "cadence_notes": "Release cadence not measured in the corpus; compare releases, tags, and the default-branch head on each weekly check.",
+      "notable_vetted_nodes": [
+        "engine_phase2_general",
+        "res_gdevelop",
+        "res_renpy"
+      ],
+      "watch_for": [
+        "Engine releases and license changes"
+      ],
+      "corpus_evidence": [
+        "engines/CROSS_ENGINE_ASSETS_AND_PUBLISHING.md",
+        "ontology.json"
+      ],
+      "yield_stats": {
+        "checks": 0,
+        "new_releases_spotted": 0,
+        "accepted_net_new": 0,
+        "rejected_or_cautioned": 0,
+        "last_checked": null
+      }
+    },
+    {
+      "id": "prod_unity",
+      "name": "Unity Technologies (official packages and samples)",
+      "github_org_or_user": "Unity-Technologies",
+      "github_url": "https://github.com/Unity-Technologies",
+      "tracked_repos": [
+        "Unity-Technologies/XR-Interaction-Toolkit-Examples",
+        "Unity-Technologies/InputSystem",
+        "Unity-Technologies/com.unity.cinemachine",
+        "Unity-Technologies/ml-agents"
+      ],
+      "phases": [
+        "phase_2_general",
+        "phase_3_vr_xr"
+      ],
+      "domains": [
+        "D04",
+        "D06",
+        "D11",
+        "D12",
+        "D18"
+      ],
+      "typical_licenses": [
+        "Unity Companion License (samples and examples)",
+        "Unity engine terms"
+      ],
+      "provenance_tier": "established_org",
+      "cadence_notes": "Release cadence not measured in the corpus; compare releases, tags, and the default-branch head on each weekly check.",
+      "notable_vetted_nodes": [
+        "engine_unity_pack",
+        "res_unity_xr_interaction_toolkit"
+      ],
+      "watch_for": [
+        "XR Interaction Toolkit, Input System, Cinemachine, and multiplayer sample updates",
+        "Unity licensing or pricing changes"
+      ],
+      "corpus_evidence": [
+        "engines/unity/PLAYBOOK.md",
+        "ontology.json res_unity_xr_interaction_toolkit"
+      ],
+      "yield_stats": {
+        "checks": 0,
+        "new_releases_spotted": 0,
+        "accepted_net_new": 0,
+        "rejected_or_cautioned": 0,
+        "last_checked": null
+      }
+    },
+    {
+      "id": "prod_unity_tooling",
+      "name": "Unity tooling (game-ci, CoplayDev unity-mcp, IvanMurzak Unity-MCP)",
+      "github_org_or_user": null,
+      "github_url": null,
+      "tracked_repos": [
+        "game-ci/unity-builder",
+        "game-ci/unity-test-runner",
+        "CoplayDev/unity-mcp",
+        "IvanMurzak/Unity-MCP"
+      ],
+      "phases": [
+        "phase_2_general"
+      ],
+      "domains": [
+        "D04",
+        "D14",
+        "D16",
+        "D17"
+      ],
+      "typical_licenses": [
+        "MIT (game-ci, CoplayDev/unity-mcp)",
+        "Apache-2.0 (IvanMurzak/Unity-MCP)"
+      ],
+      "provenance_tier": "verified_indie_builder",
+      "cadence_notes": "Release cadence not measured in the corpus; compare releases, tags, and the default-branch head on each weekly check.",
+      "notable_vetted_nodes": [
+        "engine_unity_pack"
+      ],
+      "watch_for": [
+        "CI builder and test-runner releases",
+        "Unity MCP server releases and new tool permissions"
+      ],
+      "corpus_evidence": [
+        "engines/unity/PLAYBOOK.md"
+      ],
+      "yield_stats": {
+        "checks": 0,
+        "new_releases_spotted": 0,
+        "accepted_net_new": 0,
+        "rejected_or_cautioned": 0,
+        "last_checked": null
+      }
+    },
+    {
+      "id": "prod_multiplayer",
+      "name": "Multiplayer backends and netcode (Colyseus, Nakama, Mirror)",
+      "github_org_or_user": null,
+      "github_url": null,
+      "tracked_repos": [
+        "colyseus/colyseus",
+        "heroiclabs/nakama",
+        "MirrorNetworking/Mirror"
+      ],
+      "phases": [
+        "phase_2_general"
+      ],
+      "domains": [
+        "D12"
+      ],
+      "typical_licenses": [
+        "MIT (Colyseus, Mirror)",
+        "Apache-2.0 (Nakama)"
+      ],
+      "provenance_tier": "established_org",
+      "cadence_notes": "Release cadence not measured in the corpus; compare releases, tags, and the default-branch head on each weekly check.",
+      "notable_vetted_nodes": [
+        "engine_phase2_general"
+      ],
+      "watch_for": [
+        "Server and SDK releases",
+        "License changes"
+      ],
+      "corpus_evidence": [
+        "engines/CROSS_ENGINE_ASSETS_AND_PUBLISHING.md"
+      ],
+      "yield_stats": {
+        "checks": 0,
+        "new_releases_spotted": 0,
+        "accepted_net_new": 0,
+        "rejected_or_cautioned": 0,
+        "last_checked": null
+      }
+    },
+    {
+      "id": "prod_narrative",
+      "name": "Narrative tools (ink, Yarn Spinner)",
+      "github_org_or_user": null,
+      "github_url": null,
+      "tracked_repos": [
+        "inkle/ink",
+        "YarnSpinnerTool/YarnSpinner",
+        "YarnSpinnerTool/YarnSpinner-Godot-GDScript",
+        "YarnSpinnerTool/YarnSpinner-Unity"
+      ],
+      "phases": [
+        "phase_1_roblox",
+        "phase_2_general"
+      ],
+      "domains": [
+        "D02",
+        "D03",
+        "D11"
+      ],
+      "typical_licenses": [
+        "MIT"
+      ],
+      "provenance_tier": "established_org",
+      "cadence_notes": "Release cadence not measured in the corpus; compare releases, tags, and the default-branch head on each weekly check.",
+      "notable_vetted_nodes": [
+        "tool_narrative_audio_cross_engine"
+      ],
+      "watch_for": [
+        "ink and Yarn Spinner releases",
+        "Engine integration updates (Godot pure-GDScript plugin, Unity, Unreal)"
+      ],
+      "corpus_evidence": [
+        "engines/CROSS_ENGINE_ASSETS_AND_PUBLISHING.md"
+      ],
+      "yield_stats": {
+        "checks": 0,
+        "new_releases_spotted": 0,
+        "accepted_net_new": 0,
+        "rejected_or_cautioned": 0,
+        "last_checked": null
+      }
+    },
+    {
+      "id": "prod_2d_art_tools",
+      "name": "2D art and tilemap tools (Pixelorama, LDtk, Tiled)",
+      "github_org_or_user": null,
+      "github_url": null,
+      "tracked_repos": [
+        "Orama-Interactive/Pixelorama",
+        "deepnight/ldtk",
+        "mapeditor/tiled"
+      ],
+      "phases": [
+        "phase_1_roblox",
+        "phase_2_general"
+      ],
+      "domains": [
+        "D07",
+        "D08"
+      ],
+      "typical_licenses": [
+        "MIT (Pixelorama, LDtk)",
+        "GPL editor / BSD-2-Clause libtiled (Tiled)"
+      ],
+      "provenance_tier": "established_org",
+      "cadence_notes": "Release cadence not measured in the corpus; compare releases, tags, and the default-branch head on each weekly check.",
+      "notable_vetted_nodes": [
+        "asset_2d_tilemaps_and_traps"
+      ],
+      "watch_for": [
+        "Editor releases and export format changes",
+        "Importer compatibility"
+      ],
+      "corpus_evidence": [
+        "engines/CROSS_ENGINE_ASSETS_AND_PUBLISHING.md"
+      ],
+      "yield_stats": {
+        "checks": 0,
+        "new_releases_spotted": 0,
+        "accepted_net_new": 0,
+        "rejected_or_cautioned": 0,
+        "last_checked": null
+      }
+    },
+    {
+      "id": "prod_blender_mcp",
+      "name": "Blender MCP (ahujasid)",
+      "github_org_or_user": "ahujasid",
+      "github_url": "https://github.com/ahujasid",
+      "tracked_repos": [
+        "ahujasid/mcp-for-blender"
+      ],
+      "phases": [
+        "phase_1_roblox",
+        "phase_2_general"
+      ],
+      "domains": [
+        "D08",
+        "D17"
+      ],
+      "typical_licenses": [
+        "GPL-3.0 from v2.4.0; MIT through v2.3.4 (exported meshes are not encumbered)"
+      ],
+      "provenance_tier": "verified_indie_builder",
+      "cadence_notes": "Release cadence not measured in the corpus; compare releases, tags, and the default-branch head on each weekly check.",
+      "notable_vetted_nodes": [
+        "asset_blender_pbr"
+      ],
+      "watch_for": [
+        "Blender MCP releases",
+        "License changes",
+        "New install steps or add-on permissions"
+      ],
+      "corpus_evidence": [
+        "engines/roblox/ASSETS_3D_VFX_AUDIO_UI.md"
+      ],
+      "yield_stats": {
+        "checks": 0,
+        "new_releases_spotted": 0,
+        "accepted_net_new": 0,
+        "rejected_or_cautioned": 0,
+        "last_checked": null
+      }
+    },
+    {
+      "id": "prod_dxu_wobble_fx",
+      "name": "dxu (wobble-fx labs)",
+      "github_org_or_user": "dxu",
+      "github_url": "https://github.com/dxu",
+      "tracked_repos": [
+        "dxu/wobble-fx"
+      ],
+      "phases": [
+        "phase_2_general"
+      ],
+      "domains": [
+        "D08",
+        "D10"
+      ],
+      "typical_licenses": [
+        "MIT"
+      ],
+      "provenance_tier": "verified_indie_builder",
+      "cadence_notes": "Release cadence not measured in the corpus; compare releases, tags, and the default-branch head on each weekly check.",
+      "notable_vetted_nodes": [
+        "res_wobble_fx_snow",
+        "res_wobble_fx_realistic_water",
+        "res_wobble_fx_stylized_water"
+      ],
+      "watch_for": [
+        "New effect labs (snow, water, and others)",
+        "Vendored Three.js addon changes"
+      ],
+      "corpus_evidence": [
+        "engines/CROSS_ENGINE_ASSETS_AND_PUBLISHING.md"
+      ],
+      "yield_stats": {
+        "checks": 0,
+        "new_releases_spotted": 0,
+        "accepted_net_new": 0,
+        "rejected_or_cautioned": 0,
+        "last_checked": null
+      }
+    },
+    {
+      "id": "prod_snow_demos",
+      "name": "Snow demo authors (Noniv snowflow_demo, boxwrench SnowVR)",
+      "github_org_or_user": null,
+      "github_url": null,
+      "tracked_repos": [
+        "Noniv/snowflow_demo",
+        "boxwrench/SnowVR"
+      ],
+      "phases": [
+        "phase_2_general",
+        "phase_3_vr_xr"
+      ],
+      "domains": [
+        "D10",
+        "D18"
+      ],
+      "typical_licenses": [
+        "MIT"
+      ],
+      "provenance_tier": "verified_indie_builder",
+      "cadence_notes": "Release cadence not measured in the corpus; compare releases, tags, and the default-branch head on each weekly check.",
+      "notable_vetted_nodes": [
+        "res_snowflow_demo",
+        "res_snowvr"
+      ],
+      "watch_for": [
+        "Snow rendering and deformation updates",
+        "SnowVR bundled rider models and audio still need separate origin checks"
+      ],
+      "corpus_evidence": [
+        "ontology.json"
+      ],
+      "yield_stats": {
+        "checks": 0,
+        "new_releases_spotted": 0,
+        "accepted_net_new": 0,
+        "rejected_or_cautioned": 0,
+        "last_checked": null
+      }
+    },
+    {
+      "id": "prod_manifold",
+      "name": "Manifold (elalish)",
+      "github_org_or_user": "elalish",
+      "github_url": "https://github.com/elalish",
+      "tracked_repos": [
+        "elalish/manifold"
+      ],
+      "phases": [
+        "phase_1_roblox",
+        "phase_2_general"
+      ],
+      "domains": [
+        "D08"
+      ],
+      "typical_licenses": [
+        "Apache-2.0"
+      ],
+      "provenance_tier": "verified_indie_builder",
+      "cadence_notes": "Release cadence not measured in the corpus; compare releases, tags, and the default-branch head on each weekly check.",
+      "notable_vetted_nodes": [
+        "res_manifold"
+      ],
+      "watch_for": [
+        "Manifold releases and language bindings"
+      ],
+      "corpus_evidence": [
+        "ontology.json res_manifold"
+      ],
+      "yield_stats": {
+        "checks": 0,
+        "new_releases_spotted": 0,
+        "accepted_net_new": 0,
+        "rejected_or_cautioned": 0,
+        "last_checked": null
+      }
+    },
+    {
+      "id": "prod_gltf_tools",
+      "name": "glTF pipeline tools (donmccurdy glTF-Transform)",
+      "github_org_or_user": "donmccurdy",
+      "github_url": "https://github.com/donmccurdy",
+      "tracked_repos": [
+        "donmccurdy/glTF-Transform"
+      ],
+      "phases": [
+        "phase_1_roblox",
+        "phase_2_general"
+      ],
+      "domains": [
+        "D08",
+        "D13"
+      ],
+      "typical_licenses": [
+        "MIT"
+      ],
+      "provenance_tier": "verified_indie_builder",
+      "cadence_notes": "Release cadence not measured in the corpus; compare releases, tags, and the default-branch head on each weekly check.",
+      "notable_vetted_nodes": [
+        "res_gltf_transform"
+      ],
+      "watch_for": [
+        "Compression, texture, and pruning releases"
+      ],
+      "corpus_evidence": [
+        "ontology.json res_gltf_transform"
+      ],
+      "yield_stats": {
+        "checks": 0,
+        "new_releases_spotted": 0,
+        "accepted_net_new": 0,
+        "rejected_or_cautioned": 0,
+        "last_checked": null
+      }
+    },
+    {
+      "id": "prod_web_vfx_audio",
+      "name": "Browser VFX, audio, camera, and tween libraries (three.quarks, howler.js, Tone.js, camera-controls, tween.js, jsfxr)",
+      "github_org_or_user": null,
+      "github_url": null,
+      "tracked_repos": [
+        "Alchemist0823/three.quarks",
+        "goldfire/howler.js",
+        "Tonejs/Tone.js",
+        "yomotsu/camera-controls",
+        "tweenjs/tween.js",
+        "chr15m/jsfxr"
+      ],
+      "phases": [
+        "phase_2_general"
+      ],
+      "domains": [
+        "D10"
+      ],
+      "typical_licenses": [
+        "MIT",
+        "Unlicense (jsfxr)"
+      ],
+      "provenance_tier": "verified_indie_builder",
+      "cadence_notes": "Release cadence not measured in the corpus; compare releases, tags, and the default-branch head on each weekly check.",
+      "notable_vetted_nodes": [
+        "res_three_quarks",
+        "res_howler_js",
+        "res_tone_js",
+        "res_camera_controls",
+        "res_tween_js",
+        "res_jsfxr"
+      ],
+      "watch_for": [
+        "Library releases and Web Audio changes"
+      ],
+      "corpus_evidence": [
+        "ontology.json"
+      ],
+      "yield_stats": {
+        "checks": 0,
+        "new_releases_spotted": 0,
+        "accepted_net_new": 0,
+        "rejected_or_cautioned": 0,
+        "last_checked": null
+      }
+    },
+    {
+      "id": "prod_google_3d",
+      "name": "Google 3D and perception (GNM, model-viewer, MediaPipe)",
+      "github_org_or_user": null,
+      "github_url": null,
+      "tracked_repos": [
+        "google/GNM",
+        "google/model-viewer",
+        "google-ai-edge/mediapipe"
+      ],
+      "phases": [
+        "phase_1_roblox",
+        "phase_2_general"
+      ],
+      "domains": [
+        "D09",
+        "D16"
+      ],
+      "typical_licenses": [
+        "Apache-2.0"
+      ],
+      "provenance_tier": "established_org",
+      "cadence_notes": "Release cadence not measured in the corpus; compare releases, tags, and the default-branch head on each weekly check.",
+      "notable_vetted_nodes": [
+        "res_google_gnm",
+        "res_model_viewer",
+        "res_mediapipe_face_landmarker"
+      ],
+      "watch_for": [
+        "GNM head model versions and weights",
+        "model-viewer releases",
+        "MediaPipe task model updates"
+      ],
+      "corpus_evidence": [
+        "ontology.json"
+      ],
+      "yield_stats": {
+        "checks": 0,
+        "new_releases_spotted": 0,
+        "accepted_net_new": 0,
+        "rejected_or_cautioned": 0,
+        "last_checked": null
+      }
+    },
+    {
+      "id": "prod_shader_splat",
+      "name": "Shader and splat renderers (paper-design shaders, sparkjsdev Spark)",
+      "github_org_or_user": null,
+      "github_url": null,
+      "tracked_repos": [
+        "paper-design/shaders",
+        "sparkjsdev/spark"
+      ],
+      "phases": [
+        "phase_2_general"
+      ],
+      "domains": [
+        "D08",
+        "D11"
+      ],
+      "typical_licenses": [
+        "Apache-2.0 (paper-design/shaders)",
+        "MIT (sparkjsdev/spark)"
+      ],
+      "provenance_tier": "verified_indie_builder",
+      "cadence_notes": "Release cadence not measured in the corpus; compare releases, tags, and the default-branch head on each weekly check.",
+      "notable_vetted_nodes": [
+        "res_paper_shaders",
+        "res_spark_splats"
+      ],
+      "watch_for": [
+        "Shader collection releases (pin 0.0.x paper shaders)",
+        "Splat renderer releases"
+      ],
+      "corpus_evidence": [
+        "ontology.json"
+      ],
+      "yield_stats": {
+        "checks": 0,
+        "new_releases_spotted": 0,
+        "accepted_net_new": 0,
+        "rejected_or_cautioned": 0,
+        "last_checked": null
+      }
+    },
+    {
+      "id": "prod_water_refs",
+      "name": "Browser water references (Aureliengmz Clearwater, dgreenheck Tidewater)",
+      "github_org_or_user": null,
+      "github_url": null,
+      "tracked_repos": [
+        "Aureliengmz/clearwater",
+        "dgreenheck/tidewater"
+      ],
+      "phases": [
+        "phase_2_general"
+      ],
+      "domains": [
+        "D08"
+      ],
+      "typical_licenses": [
+        "MIT"
+      ],
+      "provenance_tier": "verified_indie_builder",
+      "cadence_notes": "Release cadence not measured in the corpus; compare releases, tags, and the default-branch head on each weekly check.",
+      "notable_vetted_nodes": [
+        "res_clearwater",
+        "res_tidewater"
+      ],
+      "watch_for": [
+        "Water shader updates",
+        "Third-party asset credits changes"
+      ],
+      "corpus_evidence": [
+        "ontology.json"
+      ],
+      "yield_stats": {
+        "checks": 0,
+        "new_releases_spotted": 0,
+        "accepted_net_new": 0,
+        "rejected_or_cautioned": 0,
+        "last_checked": null
+      }
+    },
+    {
+      "id": "prod_agent_art_skills",
+      "name": "Agent art and modeling skills (agent-sprite-forge, pixelcore, blender-agent-skills, threejs-skills, 3DWorldBuilding.skill, bob)",
+      "github_org_or_user": null,
+      "github_url": null,
+      "tracked_repos": [
+        "0x0funky/agent-sprite-forge",
+        "xikhar/pixelcore",
+        "digitalkeed/blender-agent-skills",
+        "CloudAI-X/threejs-skills",
+        "Newzil-git/3DWorldBuilding.skill",
+        "Bndrwe/bob"
+      ],
+      "phases": [
+        "phase_1_roblox",
+        "phase_2_general"
+      ],
+      "domains": [
+        "D05",
+        "D07",
+        "D08"
+      ],
+      "typical_licenses": [
+        "MIT"
+      ],
+      "provenance_tier": "verified_indie_builder",
+      "cadence_notes": "Release cadence not measured in the corpus; compare releases, tags, and the default-branch head on each weekly check.",
+      "notable_vetted_nodes": [
+        "res_agent_sprite_forge",
+        "res_pixelcore",
+        "res_blender_agent_skills",
+        "res_threejs_skills",
+        "res_3dworldbuilding_skill",
+        "res_bob_modeler"
+      ],
+      "watch_for": [
+        "Skill updates; re-scan skill text for prompt injection on every update"
+      ],
+      "corpus_evidence": [
+        "ontology.json"
+      ],
+      "yield_stats": {
+        "checks": 0,
+        "new_releases_spotted": 0,
+        "accepted_net_new": 0,
+        "rejected_or_cautioned": 0,
+        "last_checked": null
+      }
+    },
+    {
+      "id": "prod_rigging_motion",
+      "name": "Rigging and motion tools (UniRig, rigby2d, handcraft, gait-motion, Physika)",
+      "github_org_or_user": null,
+      "github_url": null,
+      "tracked_repos": [
+        "VAST-AI-Research/UniRig",
+        "jaisurya-dev-art/rigby2d",
+        "kevintngo/handcraft",
+        "na-bey/gait-motion",
+        "voyager-so/physika"
+      ],
+      "phases": [
+        "phase_1_roblox",
+        "phase_2_general"
+      ],
+      "domains": [
+        "D09"
+      ],
+      "typical_licenses": [
+        "MIT (UniRig, handcraft, gait-motion)",
+        "MIT OR Apache-2.0 (rigby2d; Physika engine)",
+        "GPL-3.0-or-later (Physika Blender add-on)"
+      ],
+      "provenance_tier": "verified_indie_builder",
+      "cadence_notes": "Release cadence not measured in the corpus; compare releases, tags, and the default-branch head on each weekly check.",
+      "notable_vetted_nodes": [
+        "res_unirig",
+        "res_rigby2d",
+        "res_handcraft",
+        "res_gait_motion",
+        "res_physika"
+      ],
+      "watch_for": [
+        "Auto-rigging and motion-generation releases",
+        "Model weight license changes"
+      ],
+      "corpus_evidence": [
+        "ontology.json"
+      ],
+      "yield_stats": {
+        "checks": 0,
+        "new_releases_spotted": 0,
+        "accepted_net_new": 0,
+        "rejected_or_cautioned": 0,
+        "last_checked": null
+      }
+    },
+    {
+      "id": "prod_rapier",
+      "name": "Rapier physics (dimforge)",
+      "github_org_or_user": "dimforge",
+      "github_url": "https://github.com/dimforge",
+      "tracked_repos": [
+        "dimforge/rapier"
+      ],
+      "phases": [
+        "phase_2_general"
+      ],
+      "domains": [
+        "D06"
+      ],
+      "typical_licenses": [
+        "Apache-2.0"
+      ],
+      "provenance_tier": "verified_indie_builder",
+      "cadence_notes": "Release cadence not measured in the corpus; compare releases, tags, and the default-branch head on each weekly check.",
+      "notable_vetted_nodes": [
+        "res_rapier"
+      ],
+      "watch_for": [
+        "Rapier releases and WASM bindings"
+      ],
+      "corpus_evidence": [
+        "ontology.json res_rapier"
+      ],
+      "yield_stats": {
+        "checks": 0,
+        "new_releases_spotted": 0,
+        "accepted_net_new": 0,
+        "rejected_or_cautioned": 0,
+        "last_checked": null
+      }
+    },
+    {
+      "id": "prod_neko_animator",
+      "name": "Neko Legends (Neko Animator)",
+      "github_org_or_user": "neko-legends",
+      "github_url": "https://github.com/neko-legends",
+      "tracked_repos": [
+        "neko-legends/neko-animator"
+      ],
+      "phases": [
+        "phase_1_roblox",
+        "phase_2_general"
+      ],
+      "domains": [
+        "D09"
+      ],
+      "typical_licenses": [
+        "MIT"
+      ],
+      "provenance_tier": "emerging_watch",
+      "cadence_notes": "Repository created December 26, 2026 (two days old at vetting); fast-moving.",
+      "notable_vetted_nodes": [
+        "res_neko_animator"
+      ],
+      "watch_for": [
+        "Animation editor releases",
+        "Prebuilt AppImage and Control Center installer (not audited)",
+        "Desktop shell platform support"
+      ],
+      "corpus_evidence": [
+        "engines/CROSS_ENGINE_ASSETS_AND_PUBLISHING.md"
+      ],
+      "yield_stats": {
+        "checks": 0,
+        "new_releases_spotted": 0,
+        "accepted_net_new": 0,
+        "rejected_or_cautioned": 0,
+        "last_checked": null
+      }
+    },
+    {
+      "id": "prod_photohuman",
+      "name": "super3 (Photohuman)",
+      "github_org_or_user": "super3",
+      "github_url": "https://github.com/super3",
+      "tracked_repos": [
+        "super3/photohuman"
+      ],
+      "phases": [
+        "phase_1_roblox",
+        "phase_2_general"
+      ],
+      "domains": [
+        "D09"
+      ],
+      "typical_licenses": [
+        "MIT (app); bundled parts Apache-2.0, MIT, CC0"
+      ],
+      "provenance_tier": "emerging_watch",
+      "cadence_notes": "Repository created December 25, 2026 and described as very active, changing daily.",
+      "notable_vetted_nodes": [
+        "res_photohuman"
+      ],
+      "watch_for": [
+        "GLB export and rig changes",
+        "Likeness and consent limits",
+        "Daily changes in a very new repository"
+      ],
+      "corpus_evidence": [
+        "engines/CROSS_ENGINE_ASSETS_AND_PUBLISHING.md"
+      ],
+      "yield_stats": {
+        "checks": 0,
+        "new_releases_spotted": 0,
+        "accepted_net_new": 0,
+        "rejected_or_cautioned": 0,
+        "last_checked": null
+      }
+    },
+    {
+      "id": "prod_tailfin",
+      "name": "felixpy (Tailfin)",
+      "github_org_or_user": "felixpy",
+      "github_url": "https://github.com/felixpy",
+      "tracked_repos": [
+        "felixpy/tailfin"
+      ],
+      "x_handle": "@gofelixpy",
+      "phases": [
+        "phase_2_general"
+      ],
+      "domains": [
+        "D09"
+      ],
+      "typical_licenses": [
+        "MIT (code); third-party data, audio, and marks keep their own terms"
+      ],
+      "provenance_tier": "emerging_watch",
+      "cadence_notes": "Release cadence not measured in the corpus; compare releases, tags, and the default-branch head on each weekly check.",
+      "notable_vetted_nodes": [
+        "res_tailfin",
+        "ref_sole_contact_two_bone_walk",
+        "ref_3d_dope_sheet_review"
+      ],
+      "watch_for": [
+        "Walk-cycle fix reaching public main",
+        "Unsigned desktop builds (do not run)"
+      ],
+      "corpus_evidence": [
+        "engines/CROSS_ENGINE_ASSETS_AND_PUBLISHING.md",
+        "engines/X_COMMUNITY_INDEX_PHASE2.md"
+      ],
+      "yield_stats": {
+        "checks": 0,
+        "new_releases_spotted": 0,
+        "accepted_net_new": 0,
+        "rejected_or_cautioned": 0,
+        "last_checked": null
+      }
+    },
+    {
+      "id": "prod_photonic_apex",
+      "name": "jacksonjp0311-gif (Photonic Apex)",
+      "github_org_or_user": "jacksonjp0311-gif",
+      "github_url": "https://github.com/jacksonjp0311-gif",
+      "tracked_repos": [
+        "jacksonjp0311-gif/photonic-apex"
+      ],
+      "phases": [
+        "phase_2_general"
+      ],
+      "domains": [
+        "D08"
+      ],
+      "typical_licenses": [
+        "MIT (code); weights vary: Apache-2.0, BSD-3-Clause, FLUX non-commercial, CC BY-NC-SA 4.0"
+      ],
+      "provenance_tier": "emerging_watch",
+      "cadence_notes": "Repository created December 27, 2026; 4 commits at vetting.",
+      "notable_vetted_nodes": [
+        "res_photonic_apex"
+      ],
+      "watch_for": [
+        "New model packs and their licenses",
+        "Installer changes (one-command installer is Windows-only)"
+      ],
+      "corpus_evidence": [
+        "engines/CROSS_ENGINE_ASSETS_AND_PUBLISHING.md"
+      ],
+      "yield_stats": {
+        "checks": 0,
+        "new_releases_spotted": 0,
+        "accepted_net_new": 0,
+        "rejected_or_cautioned": 0,
+        "last_checked": null
+      }
+    },
+    {
+      "id": "prod_godot_xr",
+      "name": "Godot XR (Godot XR Tools)",
+      "github_org_or_user": "godotvr",
+      "github_url": "https://github.com/godotvr",
+      "tracked_repos": [
+        "godotvr/godot-xr-tools",
+        "godotvr/godot_openxr_vendors"
+      ],
+      "phases": [
+        "phase_3_vr_xr"
+      ],
+      "domains": [
+        "D18"
+      ],
+      "typical_licenses": [
+        "MIT"
+      ],
+      "provenance_tier": "established_org",
+      "cadence_notes": "Release cadence not measured in the corpus; compare releases, tags, and the default-branch head on each weekly check.",
+      "notable_vetted_nodes": [
+        "res_godot_xr_tools",
+        "res_godot_openxr_vendors"
+      ],
+      "watch_for": [
+        "OpenXR vendor plugin releases (Meta Quest passthrough, hand tracking, scene mesh, foveated rendering)",
+        "XR Tools releases and Godot version compatibility (4.5.x needs Godot 4.4+; 4.6.0 fixes Godot 4.7 behavior)",
+        "Locomotion and hand-tracking scenes"
+      ],
+      "corpus_evidence": [
+        "ontology.json res_godot_xr_tools",
+        "engines/vr/PLAYBOOK.md"
+      ],
+      "yield_stats": {
+        "checks": 0,
+        "new_releases_spotted": 0,
+        "accepted_net_new": 0,
+        "rejected_or_cautioned": 0,
+        "last_checked": null
+      }
+    },
+    {
+      "id": "prod_khronos_openxr",
+      "name": "Khronos Group (OpenXR SDK)",
+      "github_org_or_user": "KhronosGroup",
+      "github_url": "https://github.com/KhronosGroup",
+      "tracked_repos": [
+        "KhronosGroup/OpenXR-SDK"
+      ],
+      "phases": [
+        "phase_3_vr_xr"
+      ],
+      "domains": [
+        "D18"
+      ],
+      "typical_licenses": [
+        "Apache-2.0 OR MIT (loader); repository mixes Apache-2.0, MIT, BSL-1.0, and CC-BY-4.0 docs by file"
+      ],
+      "provenance_tier": "established_org",
+      "cadence_notes": "Release cadence not measured in the corpus; compare releases, tags, and the default-branch head on each weekly check.",
+      "notable_vetted_nodes": [
+        "res_openxr_sdk"
+      ],
+      "watch_for": [
+        "OpenXR specification and loader releases",
+        "New extensions (hand tracking, passthrough)"
+      ],
+      "corpus_evidence": [
+        "ontology.json res_openxr_sdk"
+      ],
+      "yield_stats": {
+        "checks": 0,
+        "new_releases_spotted": 0,
+        "accepted_net_new": 0,
+        "rejected_or_cautioned": 0,
+        "last_checked": null
+      }
+    },
+    {
+      "id": "prod_opensim",
+      "name": "OpenSim",
+      "github_org_or_user": "opensim-org",
+      "github_url": "https://github.com/opensim-org",
+      "tracked_repos": [
+        "opensim-org/opensim-core"
+      ],
+      "phases": [
+        "phase_3_vr_xr"
+      ],
+      "domains": [
+        "D18"
+      ],
+      "typical_licenses": [
+        "Apache-2.0"
+      ],
+      "provenance_tier": "established_org",
+      "cadence_notes": "Release cadence not measured in the corpus; compare releases, tags, and the default-branch head on each weekly check.",
+      "notable_vetted_nodes": [
+        "res_opensim"
+      ],
+      "watch_for": [
+        "OpenSim releases",
+        "Musculoskeletal model updates"
+      ],
+      "corpus_evidence": [
+        "ontology.json res_opensim"
+      ],
+      "yield_stats": {
+        "checks": 0,
+        "new_releases_spotted": 0,
+        "accepted_net_new": 0,
+        "rejected_or_cautioned": 0,
+        "last_checked": null
+      }
+    },
+    {
+      "id": "prod_mujoco",
+      "name": "Google DeepMind (MuJoCo)",
+      "github_org_or_user": "google-deepmind",
+      "github_url": "https://github.com/google-deepmind",
+      "tracked_repos": [
+        "google-deepmind/mujoco"
+      ],
+      "phases": [
+        "phase_3_vr_xr"
+      ],
+      "domains": [
+        "D06",
+        "D18"
+      ],
+      "typical_licenses": [
+        "Apache-2.0"
+      ],
+      "provenance_tier": "established_org",
+      "cadence_notes": "Release cadence not measured in the corpus; compare releases, tags, and the default-branch head on each weekly check.",
+      "notable_vetted_nodes": [
+        "res_mujoco"
+      ],
+      "watch_for": [
+        "MuJoCo releases",
+        "Muscle actuator and model changes"
+      ],
+      "corpus_evidence": [
+        "ontology.json res_mujoco"
+      ],
+      "yield_stats": {
+        "checks": 0,
+        "new_releases_spotted": 0,
+        "accepted_net_new": 0,
+        "rejected_or_cautioned": 0,
+        "last_checked": null
+      }
+    },
+    {
+      "id": "prod_godotsteam",
+      "name": "GodotSteam",
+      "github_org_or_user": null,
+      "github_url": null,
+      "source_url": "https://codeberg.org/godotsteam/godotsteam",
+      "phases": [
+        "phase_2_general"
+      ],
+      "domains": [
+        "D16"
+      ],
+      "typical_licenses": [
+        "MIT"
+      ],
+      "provenance_tier": "verified_indie_builder",
+      "cadence_notes": "Audited at bc2a881 (November 10, 2026) in the PC playbook.",
+      "notable_vetted_nodes": [
+        "res_godotsteam"
+      ],
+      "watch_for": [
+        "GodotSteam releases and Steamworks API changes",
+        "Repository moves (canonical repo moved from an archived GitHub mirror to Codeberg)"
+      ],
+      "corpus_evidence": [
+        "engines/pc/PLAYBOOK.md"
+      ],
+      "yield_stats": {
+        "checks": 0,
+        "new_releases_spotted": 0,
+        "accepted_net_new": 0,
+        "rejected_or_cautioned": 0,
+        "last_checked": null
+      }
+    },
+    {
+      "id": "prod_sdl",
+      "name": "SDL (libsdl-org)",
+      "github_org_or_user": "libsdl-org",
+      "github_url": "https://github.com/libsdl-org",
+      "tracked_repos": [
+        "libsdl-org/SDL"
+      ],
+      "phases": [
+        "phase_2_general"
+      ],
+      "domains": [
+        "D04",
+        "D11",
+        "D13"
+      ],
+      "typical_licenses": [
+        "Zlib"
+      ],
+      "provenance_tier": "established_org",
+      "cadence_notes": "Release cadence not measured in the corpus; compare releases, tags, and the default-branch head on each weekly check.",
+      "notable_vetted_nodes": [
+        "res_sdl3"
+      ],
+      "watch_for": [
+        "SDL3 releases",
+        "Gamepad, haptics, and GPU backend changes"
+      ],
+      "corpus_evidence": [
+        "engines/pc/PLAYBOOK.md"
+      ],
+      "yield_stats": {
+        "checks": 0,
+        "new_releases_spotted": 0,
+        "accepted_net_new": 0,
+        "rejected_or_cautioned": 0,
+        "last_checked": null
+      }
+    },
+    {
+      "id": "prod_itchio",
+      "name": "itch.io (butler)",
+      "github_org_or_user": "itchio",
+      "github_url": "https://github.com/itchio",
+      "tracked_repos": [
+        "itchio/butler"
+      ],
+      "phases": [
+        "phase_2_general"
+      ],
+      "domains": [
+        "D16"
+      ],
+      "typical_licenses": [
+        "MIT"
+      ],
+      "provenance_tier": "established_org",
+      "cadence_notes": "Release cadence not measured in the corpus; compare releases, tags, and the default-branch head on each weekly check.",
+      "notable_vetted_nodes": [
+        "res_itchio_butler"
+      ],
+      "watch_for": [
+        "butler releases and upload channel changes"
+      ],
+      "corpus_evidence": [
+        "engines/pc/PLAYBOOK.md"
+      ],
+      "yield_stats": {
+        "checks": 0,
+        "new_releases_spotted": 0,
+        "accepted_net_new": 0,
+        "rejected_or_cautioned": 0,
+        "last_checked": null
+      }
+    },
+    {
+      "id": "prod_mobile_kits",
+      "name": "Mobile engines and wrappers (Flame, libGDX, Capacitor, Virtual Joystick for Godot)",
+      "github_org_or_user": null,
+      "github_url": null,
+      "tracked_repos": [
+        "flame-engine/flame",
+        "libgdx/libgdx",
+        "ionic-team/capacitor",
+        "MarcoFazioRandom/Virtual-Joystick-Godot"
+      ],
+      "phases": [
+        "phase_2_general"
+      ],
+      "domains": [
+        "D04",
+        "D11",
+        "D16"
+      ],
+      "typical_licenses": [
+        "MIT (Flame, Capacitor, Virtual-Joystick-Godot)",
+        "Apache-2.0 (libGDX)"
+      ],
+      "provenance_tier": "established_org",
+      "cadence_notes": "Release cadence not measured in the corpus; compare releases, tags, and the default-branch head on each weekly check.",
+      "notable_vetted_nodes": [
+        "res_flame_engine",
+        "res_libgdx",
+        "res_capacitor",
+        "res_virtual_joystick_godot"
+      ],
+      "watch_for": [
+        "iOS and Android export changes",
+        "Store policy-relevant plugin changes (Kids Category, Families)",
+        "Touch control updates"
+      ],
+      "corpus_evidence": [
+        "engines/mobile/PLAYBOOK.md"
+      ],
+      "yield_stats": {
+        "checks": 0,
+        "new_releases_spotted": 0,
+        "accepted_net_new": 0,
+        "rejected_or_cautioned": 0,
+        "last_checked": null
+      }
+    },
+    {
+      "id": "prod_meta_quest",
+      "name": "Meta Quest (Immersive Web Emulation Runtime)",
+      "github_org_or_user": "meta-quest",
+      "github_url": "https://github.com/meta-quest",
+      "tracked_repos": [
+        "meta-quest/immersive-web-emulation-runtime"
+      ],
+      "phases": [
+        "phase_3_vr_xr"
+      ],
+      "domains": [
+        "D14",
+        "D18"
+      ],
+      "typical_licenses": [
+        "MIT"
+      ],
+      "provenance_tier": "established_org",
+      "cadence_notes": "Release cadence not measured in the corpus; compare releases, tags, and the default-branch head on each weekly check.",
+      "notable_vetted_nodes": [
+        "res_meta_iwer"
+      ],
+      "watch_for": [
+        "IWER releases for headless WebXR device and hand emulation",
+        "New emulator features for automated VR tests"
+      ],
+      "corpus_evidence": [
+        "engines/vr/PLAYBOOK.md",
+        "engines/vr/X_COMMUNITY_INDEX_PHASE3.md"
+      ],
+      "yield_stats": {
+        "checks": 0,
+        "new_releases_spotted": 0,
+        "accepted_net_new": 0,
+        "rejected_or_cautioned": 0,
+        "last_checked": null
+      }
+    },
+    {
+      "id": "prod_immersive_web",
+      "name": "W3C Immersive Web (WebXR Samples)",
+      "github_org_or_user": "immersive-web",
+      "github_url": "https://github.com/immersive-web",
+      "tracked_repos": [
+        "immersive-web/webxr-samples"
+      ],
+      "phases": [
+        "phase_3_vr_xr"
+      ],
+      "domains": [
+        "D18"
+      ],
+      "typical_licenses": [
+        "MIT"
+      ],
+      "provenance_tier": "established_org",
+      "cadence_notes": "Release cadence not measured in the corpus; compare releases, tags, and the default-branch head on each weekly check.",
+      "notable_vetted_nodes": [
+        "res_webxr_samples"
+      ],
+      "watch_for": [
+        "New WebXR samples (hit-testing, anchors, layers, input profiles)"
+      ],
+      "corpus_evidence": [
+        "engines/vr/PLAYBOOK.md",
+        "engines/vr/X_COMMUNITY_INDEX_PHASE3.md"
+      ],
+      "yield_stats": {
+        "checks": 0,
+        "new_releases_spotted": 0,
+        "accepted_net_new": 0,
+        "rejected_or_cautioned": 0,
+        "last_checked": null
+      }
+    },
+    {
+      "id": "prod_valve_steam_audio",
+      "name": "Valve (Steam Audio)",
+      "github_org_or_user": "ValveSoftware",
+      "github_url": "https://github.com/ValveSoftware",
+      "tracked_repos": [
+        "ValveSoftware/steam-audio"
+      ],
+      "phases": [
+        "phase_2_general",
+        "phase_3_vr_xr"
+      ],
+      "domains": [
+        "D10",
+        "D18"
+      ],
+      "typical_licenses": [
+        "Apache-2.0"
+      ],
+      "provenance_tier": "established_org",
+      "cadence_notes": "Release cadence not measured in the corpus; compare releases, tags, and the default-branch head on each weekly check.",
+      "notable_vetted_nodes": [
+        "res_steam_audio"
+      ],
+      "watch_for": [
+        "Steam Audio releases",
+        "Engine plugin changes for Godot, Unity, and Unreal"
+      ],
+      "corpus_evidence": [
+        "engines/vr/PLAYBOOK.md",
+        "engines/vr/X_COMMUNITY_INDEX_PHASE3.md"
+      ],
+      "yield_stats": {
+        "checks": 0,
+        "new_releases_spotted": 0,
+        "accepted_net_new": 0,
+        "rejected_or_cautioned": 0,
+        "last_checked": null
+      }
+    },
+    {
+      "id": "prod_resonance_audio",
+      "name": "Resonance Audio Web SDK",
+      "github_org_or_user": "resonance-audio",
+      "github_url": "https://github.com/resonance-audio",
+      "tracked_repos": [
+        "resonance-audio/resonance-audio-web-sdk"
+      ],
+      "phases": [
+        "phase_3_vr_xr"
+      ],
+      "domains": [
+        "D10",
+        "D18"
+      ],
+      "typical_licenses": [
+        "Apache-2.0"
+      ],
+      "provenance_tier": "established_org",
+      "cadence_notes": "Archived; unmaintained since 2018 per the Phase 3 index.",
+      "notable_vetted_nodes": [
+        "res_resonance_audio_web"
+      ],
+      "watch_for": [
+        "Any revival of the archived repository",
+        "Prefer native Web Audio HRTF PannerNode for new WebXR projects"
+      ],
+      "corpus_evidence": [
+        "engines/vr/PLAYBOOK.md"
+      ],
+      "yield_stats": {
+        "checks": 0,
+        "new_releases_spotted": 0,
+        "accepted_net_new": 0,
+        "rejected_or_cautioned": 0,
+        "last_checked": null
+      }
+    },
+    {
+      "id": "prod_vrm_avatars",
+      "name": "VRM avatar loaders (pixiv three-vrm, V-Sekai godot-vrm)",
+      "github_org_or_user": null,
+      "github_url": null,
+      "tracked_repos": [
+        "pixiv/three-vrm",
+        "V-Sekai/godot-vrm"
+      ],
+      "phases": [
+        "phase_2_general",
+        "phase_3_vr_xr"
+      ],
+      "domains": [
+        "D09",
+        "D18"
+      ],
+      "typical_licenses": [
+        "MIT",
+        "godot-vrm sample AliciaSolid model is under separate DWANGO non-MIT terms; never bundle it"
+      ],
+      "provenance_tier": "established_org",
+      "cadence_notes": "Release cadence not measured in the corpus; compare releases, tags, and the default-branch head on each weekly check.",
+      "notable_vetted_nodes": [
+        "res_three_vrm",
+        "res_godot_vrm"
+      ],
+      "watch_for": [
+        "VRM loader releases and VRM specification changes",
+        "Sample asset license changes"
+      ],
+      "corpus_evidence": [
+        "engines/vr/PLAYBOOK.md",
+        "engines/vr/X_COMMUNITY_INDEX_PHASE3.md"
+      ],
+      "yield_stats": {
+        "checks": 0,
+        "new_releases_spotted": 0,
+        "accepted_net_new": 0,
+        "rejected_or_cautioned": 0,
+        "last_checked": null
+      }
+    }
+  ],
+  "in_development_watch_queue": [
+    {
+      "id": "watch_booca_all_sports",
+      "name": "Booca All Sports sports-motion and muscle-activation viewer (@menrva33)",
+      "domains": [
+        "D18"
+      ],
+      "phases": [
+        "phase_3_vr_xr"
+      ],
+      "status": "open_unreleased",
+      "ontology_node": "res_booca_all_sports_watch",
+      "source": "https://x.com/menrva33/status/2137139331361816813",
+      "trigger_condition": "A public repository and license are published (author says Apache-2.0 is planned, legal checks pending).",
+      "security_preconditions": "Full Protocol 20 assume-compromised audit of code, dependencies, and license; keep wellness wording only, since the author states no clinical accuracy.",
+      "adoption_state": "not_adopted"
+    },
+    {
+      "id": "watch_field_interaction_hair",
+      "name": "Unreleased field-interaction hair method (announced in @WzrdOfGwendolyn replies)",
+      "domains": [
+        "D08",
+        "D09"
+      ],
+      "phases": [
+        "phase_1_roblox",
+        "phase_2_general"
+      ],
+      "status": "open_unreleased",
+      "ontology_node": null,
+      "source": "https://x.com/wzrdofgwendolyn/status/2137255781485719698",
+      "trigger_condition": "Code, paper, or license is released so the memory and detail claims can be checked.",
+      "security_preconditions": "Full Protocol 20 license and security audit; verify claimed memory and detail behavior before recording it.",
+      "adoption_state": "not_adopted"
+    },
+    {
+      "id": "watch_snowbench",
+      "name": "SnowBench hosted snow demo (from replies to the layered-snow thread)",
+      "domains": [
+        "D10"
+      ],
+      "phases": [
+        "phase_2_general"
+      ],
+      "status": "open_no_source_or_license",
+      "ontology_node": null,
+      "source": "engines/CROSS_ENGINE_ASSETS_AND_PUBLISHING.md",
+      "trigger_condition": "Public source repository and a license for its own code are published.",
+      "security_preconditions": "Full Protocol 20 audit of source and license; do not reuse a hosted demo without reuse rights.",
+      "adoption_state": "not_adopted"
+    },
+    {
+      "id": "watch_tailfin_walk_cycle",
+      "name": "Tailfin walk-cycle fix (felixpy/tailfin)",
+      "domains": [
+        "D09"
+      ],
+      "phases": [
+        "phase_2_general"
+      ],
+      "status": "open_partially_published",
+      "ontology_node": "res_tailfin",
+      "source": "https://github.com/felixpy/tailfin",
+      "trigger_condition": "The walk-cycle fix shown in the post appears on public main (public main at 6421b24 has the rider contact solver, not the walk demo).",
+      "security_preconditions": "Re-audit the new code under Protocol 20; do not run unsigned desktop builds.",
+      "adoption_state": "technique_adopted_walk_code_pending"
+    },
+    {
+      "id": "watch_geode_loupe",
+      "name": "Geode 0.8.0 + Loupe Roblox data framework (@quivery_dev)",
+      "domains": [
+        "D12"
+      ],
+      "phases": [
+        "phase_1_roblox"
+      ],
+      "status": "open_maturing",
+      "ontology_node": null,
+      "source": "https://x.com/quivery_dev/status/2133937714550682066",
+      "trigger_condition": "The framework matures and a public repository with a license can be verified.",
+      "security_preconditions": "Full Protocol 20 audit; compare against ProfileStore and Accord before any recommendation.",
+      "adoption_state": "not_adopted"
+    },
+    {
+      "id": "watch_photohuman_fast_moving",
+      "name": "Photohuman (super3/photohuman), very new and changing daily",
+      "domains": [
+        "D09"
+      ],
+      "phases": [
+        "phase_1_roblox",
+        "phase_2_general"
+      ],
+      "status": "monitoring_adopted_optional",
+      "ontology_node": "res_photohuman",
+      "source": "https://github.com/super3/photohuman",
+      "trigger_condition": "Any new release or default-branch change, especially export, rig, or bundled-model changes.",
+      "security_preconditions": "Re-audit each new revision under Protocol 20; keep the consent rule (creator's own photo or a consenting adult).",
+      "adoption_state": "adopted_optional"
+    },
+    {
+      "id": "watch_neko_animator_fast_moving",
+      "name": "Neko Animator (neko-legends/neko-animator), two days old at vetting",
+      "domains": [
+        "D09"
+      ],
+      "phases": [
+        "phase_1_roblox",
+        "phase_2_general"
+      ],
+      "status": "monitoring_adopted_optional",
+      "ontology_node": "res_neko_animator",
+      "source": "https://github.com/neko-legends/neko-animator",
+      "trigger_condition": "Any new release, especially prebuilt AppImage or Control Center installer changes.",
+      "security_preconditions": "Re-audit source under Protocol 20; build from reviewed source; audit prebuilt installers separately before any use.",
+      "adoption_state": "adopted_optional"
+    },
+    {
+      "id": "watch_photonic_apex_weights",
+      "name": "Photonic Apex (jacksonjp0311-gif/photonic-apex), non-commercial weight caveats",
+      "domains": [
+        "D08"
+      ],
+      "phases": [
+        "phase_2_general"
+      ],
+      "status": "monitoring_adopted_optional_with_caution",
+      "ontology_node": "res_photonic_apex",
+      "source": "https://github.com/jacksonjp0311-gif/photonic-apex",
+      "trigger_condition": "New model packs, installer changes, or license changes.",
+      "security_preconditions": "Re-audit under Protocol 20 and check each downloadable pack's license; non-commercial packs (FLUX.2 klein 9B, 4x-UltraSharp CC BY-NC-SA 4.0) stay excluded from commercial games.",
+      "adoption_state": "adopted_optional_with_caution"
+    }
+  ],
+  "retired_producers": [],
+  "radar_rules": {
+    "unknown_contributor_principle": "Anton Ego rule: the Producer Radar is strictly additive and NEVER replaces wide, extensive open-net searches. Great breakthroughs frequently come from tiny, first-time, or unknown contributors (low followers, low GitHub stars, brand-new repos). Every sweep keeps a broad, non-gatekept search allocation for unknown builders through the query clusters in scripts/search_strategy.json, paired every single time with full Protocol 20 assume-compromised security and license verification.",
+    "protocol_20_hard_rule": "Trusted producer status NEVER bypasses the full assume-compromised security and license audit on any new release. Every new release, tag, or default-branch change from any producer, including established organizations, is re-audited from scratch for provenance, license, install hooks, scripts, binaries, network calls, and prompt injection before adoption.",
+    "account_takeover_and_license_rug_pull": "Treat a sudden maintainer change, ownership transfer, new install script, new binary download, new network endpoint, or license change as a compromise signal: quarantine the release, re-audit, and demote the producer until cleared.",
+    "zero_fabrication": "Add a producer only when its organization, handle, URL, and license are verified in this repository or by a fresh Protocol 20 vetting pass. Never invent handles, URLs, or licenses. Record an X handle only when the corpus ties that account to the producer.",
+    "promotion": [
+      "emerging_watch -> verified_indie_builder: at least 2 vetted releases that each passed Protocol 20, and no unresolved license or security caveat.",
+      "verified_indie_builder -> established_org: a sustained multi-release or multi-repository track record with stable permissive licensing, recorded in cadence_notes.",
+      "A watch-queue item is promoted to a vetted ontology resource only when a repository and license are published and the release passes Protocol 20."
+    ],
+    "demotion": [
+      "Any release rejected or cautioned for license or security moves the producer down one tier and records the reason in cadence_notes.",
+      "A license change to non-commercial, copyleft-for-runtime, source-available, or no license demotes the producer and flags its vetted nodes for re-review."
+    ],
+    "retirement": [
+      "Retire a producer after 8 consecutive weekly checks with no new releases and no open watch items, or when its repositories are archived; move it to retired_producers with the reason instead of deleting it.",
+      "Close a watch item when it is adopted after Protocol 20, or when it is withdrawn or superseded; keep the record with the outcome."
+    ],
+    "yield_tracking": "After each weekly check, update yield_stats (checks, new_releases_spotted, accepted_net_new, rejected_or_cautioned, last_checked). Producers with repeated rejects lose check priority, but unknown-contributor open-net search allocation is never reduced to fund producer checks.",
+    "new_producer_intake": "When open-net discovery or a field report surfaces a new high-output producer, add it as emerging_watch after its first release passes Protocol 20."
+  },
+  "change_log": [
+    {
+      "date": "2026-12-28",
+      "change": "Baseline radar mined from ontology.json, engine playbooks (including Phase 2 PC and Mobile and Phase 3 VR / XR), cross-engine assets guide, Phase 1, Phase 2, and Phase 3 X community indexes, and D01-D18. Yield stats start at zero."
+    }
+  ]
+}

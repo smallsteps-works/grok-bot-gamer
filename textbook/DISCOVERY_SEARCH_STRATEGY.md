@@ -145,8 +145,9 @@ The weekly Monday sweep runs this loop after discovery and after `python3 script
 5. **Prune.** Demote, and after repeated failure retire, a query that has 0 accepted results across 3 runs with at least 5 candidates reviewed. Keep at least one query per domain so thin domains are never abandoned. Move retired queries to `retired_queries` with the reason.
 6. **Add new vocabulary.** When a vetting pass finds a new failure mode, protocol term, or technique name (for example "centerline drift", "sole-contact IK", "symptom-to-layer"), add it to the matching cluster's queries and positive signals.
 7. **Feed back field reports.** Read [RESOURCE_BENCHMARKS.md](RESOURCE_BENCHMARKS.md). For resources tiered `caution`, and for domains where alternates have no benchmark yet, add targeted queries for better alternates. Adopt rubric suggestions that improve measurement, and add any new metric words to positive signals.
-8. **Re-check watch items.** Search for each open watch item by name. Promote it only when a repo and license are published and it passes §4.
-9. **Record and verify.** Update `updated_at`, append a short entry to the change log in the query bank, run `python3 scripts/verify_repo.py`, and commit. Stay quiet if nothing changed (D17 weekly discovery rule). Never post to X.
+8. **Re-check watch items.** Search for each open watch item by name. Promote it only when a repo and license are published and it passes §4. Include the watch queue in [OPEN_SOURCE_PRODUCER_RADAR.md](OPEN_SOURCE_PRODUCER_RADAR.md).
+9. **Run the producer radar.** Check each producer in [`scripts/producer_radar.json`](../scripts/producer_radar.json) for new releases, tags, and default-branch changes, update its `yield_stats`, apply the promotion, demotion, and retirement rules, and add newly discovered high-output producers from open-net search as `emerging_watch` after Protocol 20. Re-audit every new release under Protocol 20 even when the producer is an established organization.
+10. **Record and verify.** Update `updated_at`, append a short entry to the change log in the query bank, run `python3 scripts/verify_repo.py`, and commit. Stay quiet if nothing changed (D17 weekly discovery rule). Never post to X.
 
 ### Guardrails
 
@@ -154,3 +155,4 @@ The weekly Monday sweep runs this loop after discovery and after `python3 script
 - Popularity is not quality or safety (Protocol 16, Protocol 20).
 - Field reports can change search priority and rankings of vetted resources; they never add an unvetted resource.
 - Keep the strategy files free of personal names, business names, secrets, and local paths.
+- **Unknown-Contributor Principle (Anton Ego rule):** the [Producer Radar](OPEN_SOURCE_PRODUCER_RADAR.md) is strictly additive and never replaces wide, extensive open-net searches. Great breakthroughs frequently come from tiny, first-time, or unknown contributors (low followers, low GitHub stars, brand-new repos). Every sweep keeps a broad, non-gatekept search allocation for unknown builders, paired every single time with full Protocol 20 assume-compromised security and license verification.

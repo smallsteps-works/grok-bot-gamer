@@ -98,6 +98,8 @@ REQUIRED_FILES = [
     'textbook/DISCOVERY_SEARCH_STRATEGY.md',
     'scripts/search_strategy.json',
     'scripts/intent_taxonomy.json',
+    'textbook/OPEN_SOURCE_PRODUCER_RADAR.md',
+    'scripts/producer_radar.json',
 ]
 
 # Constructed via concatenation so this script never triggers its own scan
@@ -415,6 +417,98 @@ def check_intent_taxonomy() -> list[str]:
     return errors
 
 
+def check_producer_radar() -> list[str]:
+    errors = []
+    path = REPO_ROOT / 'scripts/producer_radar.json'
+    if not path.is_file():
+        return ['scripts/producer_radar.json missing']
+    try:
+        data = json.loads(path.read_text(encoding='utf-8'))
+    except Exception as exc:
+        return [f'scripts/producer_radar.json does not parse as JSON: {exc}']
+    if data.get('schema_version') != '1.0':
+        errors.append('scripts/producer_radar.json schema_version must be "1.0"')
+    for key in ('updated_at', 'producers', 'in_development_watch_queue', 'radar_rules'):
+        if key not in data:
+            errors.append(f'scripts/producer_radar.json missing {key}')
+    onto = json.loads((REPO_ROOT / 'ontology.json').read_text(encoding='utf-8'))
+    node_ids = {n['id'] for n in onto.get('nodes', []) if n.get('id')}
+    valid_domains = {f'D{i:02d}' for i in range(1, 19)}
+    valid_phases = {'phase_1_roblox', 'phase_2_general', 'phase_3_vr_xr'}
+    valid_tiers = {'established_org', 'verified_indie_builder', 'emerging_watch'}
+    producers = data.get('producers')
+    if not isinstance(producers, list) or not producers:
+        errors.append('scripts/producer_radar.json producers must be a non-empty list')
+        producers = []
+    required = ('id', 'name', 'github_org_or_user', 'github_url', 'phases', 'domains', 'typical_licenses', 'provenance_tier', 'cadence_notes', 'notable_vetted_nodes', 'watch_for', 'yield_stats')
+    stats = ('checks', 'new_releases_spotted', 'accepted_net_new', 'rejected_or_cautioned', 'last_checked')
+    seen = set()
+    for pr in producers:
+        pid = pr.get('id')
+        if not pid or pid in seen:
+            errors.append(f'scripts/producer_radar.json missing or duplicate producer id: {pid}')
+        seen.add(pid)
+        for key in required:
+            if key not in pr:
+                errors.append(f'scripts/producer_radar.json producer {pid} missing {key}')
+        repos = pr.get('tracked_repos') or []
+        if not pr.get('github_url') and not pr.get('source_url') and not repos:
+            errors.append(f'scripts/producer_radar.json producer {pid} has no github_url, source_url, or tracked_repos')
+        for rp in repos:
+            if not isinstance(rp, str) or '/' not in rp or rp.startswith('http'):
+                errors.append(f'scripts/producer_radar.json producer {pid} tracked_repos entry must be owner/repo: {rp}')
+        owner, url = pr.get('github_org_or_user'), pr.get('github_url')
+        if url and owner and url.rstrip('/').lower() != f'https://github.com/{owner}'.lower():
+            errors.append(f'scripts/producer_radar.json producer {pid} github_url does not match github_org_or_user')
+        phases = pr.get('phases') or []
+        if not phases:
+            errors.append(f'scripts/producer_radar.json producer {pid} has no phases')
+        for ph in phases:
+            if ph not in valid_phases:
+                errors.append(f'scripts/producer_radar.json producer {pid} invalid phase: {ph}')
+        doms = pr.get('domains') or []
+        if not doms:
+            errors.append(f'scripts/producer_radar.json producer {pid} has no domains')
+        for dm in doms:
+            if dm not in valid_domains:
+                errors.append(f'scripts/producer_radar.json producer {pid} invalid domain: {dm}')
+        if pr.get('provenance_tier') not in valid_tiers:
+            errors.append(f'scripts/producer_radar.json producer {pid} invalid provenance_tier: {pr.get("provenance_tier")}')
+        for nid in pr.get('notable_vetted_nodes') or []:
+            if nid not in node_ids:
+                errors.append(f'scripts/producer_radar.json producer {pid} unknown ontology node: {nid}')
+        ys = pr.get('yield_stats')
+        for key in stats:
+            if not isinstance(ys, dict) or key not in ys:
+                errors.append(f'scripts/producer_radar.json producer {pid} yield_stats missing {key}')
+    watch = data.get('in_development_watch_queue')
+    if not isinstance(watch, list):
+        errors.append('scripts/producer_radar.json in_development_watch_queue must be a list')
+        watch = []
+    wseen = set()
+    for w in watch:
+        wid = w.get('id')
+        if not wid or wid in wseen:
+            errors.append(f'scripts/producer_radar.json missing or duplicate watch id: {wid}')
+        wseen.add(wid)
+        for key in ('id', 'name', 'domains', 'status', 'trigger_condition', 'security_preconditions'):
+            if key not in w:
+                errors.append(f'scripts/producer_radar.json watch item {wid} missing {key}')
+        for dm in w.get('domains') or []:
+            if dm not in valid_domains:
+                errors.append(f'scripts/producer_radar.json watch item {wid} invalid domain: {dm}')
+        node = w.get('ontology_node')
+        if node and node not in node_ids:
+            errors.append(f'scripts/producer_radar.json watch item {wid} unknown ontology node: {node}')
+    rules = data.get('radar_rules') or {}
+    for key in ('protocol_20_hard_rule', 'unknown_contributor_principle', 'promotion', 'demotion', 'retirement'):
+        if not isinstance(rules, dict) or key not in rules:
+            errors.append(f'scripts/producer_radar.json radar_rules missing {key}')
+    if 'ref_open_source_producer_radar' not in node_ids:
+        errors.append('ontology.json missing ref_open_source_producer_radar node')
+    return errors
+
+
 def main() -> int:
     all_errors: list[str] = []
     all_errors.extend(check_required_files())
@@ -430,6 +524,8 @@ def main() -> int:
     all_errors.extend(strat_errs)
     intent_errs = check_intent_taxonomy()
     all_errors.extend(intent_errs)
+    radar_errs = check_producer_radar()
+    all_errors.extend(radar_errs)
     qr_errs: list[str] = []
     try:
         py_compile.compile(str(REPO_ROOT / 'scripts/qr.py'), doraise=True)
@@ -466,6 +562,7 @@ def main() -> int:
     print(f'Template JSON + YAML + Python + bash -n + Luau checks: {"PASS" if not tmpl_errs else "FAIL"}')
     print(f'Discovery search strategy JSON (scripts/search_strategy.json): {"PASS" if not strat_errs else "FAIL"}')
     print(f'Design-intent taxonomy JSON (scripts/intent_taxonomy.json): {"PASS" if not intent_errs else "FAIL"}')
+    print(f'Open-source producer radar JSON (scripts/producer_radar.json): {"PASS" if not radar_errs else "FAIL"}')
     print(f'Quick-Reference CLI (scripts/qr.py) syntax & smoke tests: {"PASS" if not qr_errs else "FAIL"}')
 
     if all_errors:
