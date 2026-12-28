@@ -89,14 +89,14 @@
     }
   ],
   "counts": {
-    "nodes": 399,
-    "edges": 481,
+    "nodes": 401,
+    "edges": 492,
     "by_relation": {
-      "hands_off_to": 215,
-      "constrains": 49,
+      "hands_off_to": 223,
+      "constrains": 50,
       "verifies": 20,
-      "requires": 150,
-      "trades_off_against": 12,
+      "requires": 151,
+      "trades_off_against": 13,
       "fails_via": 35
     },
     "by_stage": {
@@ -105,7 +105,7 @@
       "2": 35,
       "3": 25,
       "4": 15,
-      "5": 89,
+      "5": 91,
       "6": 51,
       "7": 17,
       "8": 18,
@@ -136,9 +136,9 @@
       "domain": 17,
       "subdomain": 51,
       "failure_mode": 22,
-      "resource": 45,
+      "resource": 46,
       "quick_reference": 32,
-      "source_x": 156
+      "source_x": 157
     },
     "by_domain": {
       "D01": 10,
@@ -148,7 +148,7 @@
       "D05": 11,
       "D06": 14,
       "D07": 7,
-      "D08": 49,
+      "D08": 51,
       "D09": 27,
       "D10": 15,
       "D11": 47,
@@ -2635,7 +2635,8 @@
         "resources": [
           "asset_cc0_libraries",
           "res_agent_sprite_forge",
-          "res_img2threejs"
+          "res_img2threejs",
+          "res_simready_glb"
         ],
         "trigger": "A/D",
         "done_when": "Asset reused, logged in license ledger, fits scene style."
@@ -5892,6 +5893,38 @@
         "textbook/domains/D01-creator-intent-and-onboarding.md",
         "GAMING_BOT_OPERATING_MANUAL.md"
       ]
+    },
+    {
+      "id": "src_x_2137173904590594256",
+      "name": "@ryuhyun_dev (2137173904590594256)",
+      "stage": 5,
+      "kind": "source_x",
+      "engine": "core",
+      "domain": "D08",
+      "summary": "Verified X source from @ryuhyun_dev: 4 free 3D model sources for AI game-building (SimReady GLB CC BY 4.0, Poly Haven CC0, Kenney CC0, Quaternius CC0/QAL) and the Reuse-First workflow of downloading a model file and telling the AI to use it instead of coding every shape.",
+      "chapters": [
+        "engines/X_COMMUNITY_INDEX_PHASE2.md",
+        "engines/CROSS_ENGINE_ASSETS_AND_PUBLISHING.md",
+        "textbook/domains/D08-art-2d-3d-materials-and-lighting.md"
+      ],
+      "url": "https://x.com/ryuhyun_dev/status/2137173904590594256"
+    },
+    {
+      "id": "res_simready_glb",
+      "name": "SimReady GLB (NVIDIA SimReady models, codepawl conversion)",
+      "stage": 5,
+      "kind": "resource",
+      "engine": "core",
+      "domain": "D08",
+      "summary": "2,595 realistic NVIDIA SimReady props as web-ready .glb (228.1 GB -> 3.2 GB). CC BY 4.0: credit NVIDIA, link source and license, note changes. Use engine/ variant for Roblox/Godot/Unity/Unreal (default glb/ requires meshopt + WebP); median ~28K triangles, so decimate to platform budgets (Roblox MeshPart <= 20,000).",
+      "chapters": [
+        "engines/CROSS_ENGINE_ASSETS_AND_PUBLISHING.md",
+        "textbook/domains/D08-art-2d-3d-materials-and-lighting.md",
+        "engines/roblox/ASSETS_3D_VFX_AUDIO_UI.md"
+      ],
+      "license": "CC-BY-4.0",
+      "status": "caveated",
+      "url": "https://huggingface.co/datasets/codepawl/simready-glb"
     }
   ],
   "edges": [
@@ -8780,6 +8813,72 @@
       "rel": "trades_off_against",
       "to": "engine_unreal_pack",
       "note": "WebGL gives instant 1-click zero-install prototyping vs. Unreal 5 gives high-end desktop 3D fidelity on heavy hardware."
+    },
+    {
+      "from": "src_x_2137173904590594256",
+      "rel": "hands_off_to",
+      "to": "res_simready_glb",
+      "note": "Lists SimReady GLB; added as caveated CC BY 4.0 source (attribution required)."
+    },
+    {
+      "from": "src_x_2137173904590594256",
+      "rel": "hands_off_to",
+      "to": "asset_cc0_libraries",
+      "note": "Poly Haven, Kenney, and Quaternius already in the CC0 library set; Quaternius license detail corrected (2 QAL kits, 14 partly free kits)."
+    },
+    {
+      "from": "src_x_2137173904590594256",
+      "rel": "hands_off_to",
+      "to": "domain_d08",
+      "note": "Reuse-First: download a model file and tell the AI to use it instead of coding every shape."
+    },
+    {
+      "from": "src_x_2137173904590594256",
+      "rel": "hands_off_to",
+      "to": "domain_d09",
+      "note": "Quaternius rigged characters/monsters; QAL kits usable in games but not redistributable as assets."
+    },
+    {
+      "from": "src_x_2137173904590594256",
+      "rel": "hands_off_to",
+      "to": "qr_reuse_asset",
+      "note": "Adds SimReady GLB and the download-and-hand-to-AI workflow to the reuse card."
+    },
+    {
+      "from": "src_x_2137173904590594256",
+      "rel": "hands_off_to",
+      "to": "proto_16_question_everything",
+      "note": "Post says all four are commercial-safe; verified, with NVIDIA attribution and Quaternius QAL/paid-Source caveats."
+    },
+    {
+      "from": "res_simready_glb",
+      "rel": "constrains",
+      "to": "asset_blender_pbr",
+      "note": "CC BY 4.0 attribution must be logged; realistic models often exceed the 20,000-triangle Roblox MeshPart limit and need decimation."
+    },
+    {
+      "from": "res_simready_glb",
+      "rel": "trades_off_against",
+      "to": "asset_cc0_libraries",
+      "note": "Photoreal detail and realism vs. CC0 low-poly kits (Kenney/Quaternius) that are lighter and need no credit."
+    },
+    {
+      "from": "res_simready_glb",
+      "rel": "requires",
+      "to": "res_gltf_transform",
+      "note": "Heavy or meshopt/WebP-compressed SimReady files may need decompression, decimation, or texture conversion before engine import."
+    },
+    {
+      "from": "qr_reuse_asset",
+      "rel": "hands_off_to",
+      "to": "res_simready_glb",
+      "note": "Realistic prop option when CC0 stylized kits do not fit; credit NVIDIA."
+    },
+    {
+      "from": "domain_d08",
+      "rel": "hands_off_to",
+      "to": "res_simready_glb",
+      "note": "D08 lists SimReady GLB among Reuse-First 3D sources."
     }
   ]
 }

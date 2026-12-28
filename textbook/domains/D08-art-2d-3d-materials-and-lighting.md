@@ -3,7 +3,8 @@
 > **Scope:** Commercial-safe asset reuse first, editable multi-part 3D/2D pipelines, causal surface wear, and named-technique visual polish.
 
 ## 1. Subdomains
-- **Reuse-First CC0 / MIT Libraries:** Kenney, KayKit, Quaternius, Poly Haven, Tabler Icons, Game-Icons, Nieobie SVG pack.
+- **Reuse-First CC0 / MIT Libraries:** Kenney, KayKit, Quaternius, Poly Haven, Tabler Icons, Game-Icons, Nieobie SVG pack, plus **SimReady GLB** (2,595 realistic NVIDIA props as `.glb`, **CC BY 4.0 — credit NVIDIA**).
+- **Download the Model, Don't Code the Shape (§6.11):** when a game needs a 3D object, fetch a license-checked model file and tell the AI *"use this model to build it"* instead of generating every shape from code; code-built props (§6.10) are the fallback for simple hard-surface shapes no library covers.
 - **2D Sprites & Pixel Art:** palette-locked sprites, layered PSD rigs, clean tilemaps.
 - **3D Modeling, Editable Parts & Retopo:** build assets as **separately editable named parts** (housing, joints, arms) for easy iteration, then merge/atlas and bake procedural materials for runtime.
 - **Causal Surface Wear & PBR:** give wear a physical cause — separate masks for **edge wear, cavity grime, oxidation, scratches, and dust** (contact points wear, sheltered joints collect dust).
@@ -13,6 +14,8 @@
 - Inspect 3D assets from multiple angles + clay render before approving.
 - Never apply realism techniques blindly to stylized/blocky/cartoon games; match the chosen art style.
 - Bake procedural shaders into textures before importing into game engines; verify material/draw-call counts.
+- **SimReady GLB import (§6.11):** use the `engine/` `.glb` variant for Roblox/Godot/Unity/Unreal (the default `glb/` requires meshopt + WebP), decimate to the platform triangle budget (median SimReady model is ~28K triangles; Roblox `MeshPart` limit is 20,000), and record the CC BY 4.0 credit in `ASSET_LEDGER.md`.
+- **Quaternius license check (§6.11):** most packs are CC0, but the Bestiary – Dungeon Monsters and Characters – Fantasy Races kits use QAL v1.0 (commercial game use OK, no reselling the assets themselves); 14 packs offer only a free portion plus a paid Source version — use the free download and never buy without creator approval.
 - **Question Asset-Tool Demos (Protocol 16):** judge generated or code-built 3D by whether it loads in the target engine, stays editable as separate parts, survives a second revision request, and holds FPS on the target device — not by one flattering render.
 
 ## 3. Verified AI / Superintelligence Integrations
