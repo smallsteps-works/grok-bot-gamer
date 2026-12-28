@@ -91,6 +91,8 @@ REQUIRED_FILES = [
     '.github/ISSUE_TEMPLATE/resource-field-report.yml',
     'scripts/field_report.py',
     'scripts/aggregate_field_reports.py',
+    'textbook/DISCOVERY_SEARCH_STRATEGY.md',
+    'scripts/search_strategy.json',
 ]
 
 # Constructed via concatenation so this script never triggers its own scan
@@ -320,6 +322,43 @@ def check_templates() -> list[str]:
     return errors
 
 
+
+def check_search_strategy() -> list[str]:
+    errors = []
+    path = REPO_ROOT / 'scripts/search_strategy.json'
+    if not path.is_file():
+        return ['scripts/search_strategy.json missing']
+    try:
+        data = json.loads(path.read_text(encoding='utf-8'))
+    except Exception as exc:
+        return [f'scripts/search_strategy.json does not parse as JSON: {exc}']
+    if data.get('schema_version') != '1.0':
+        errors.append('scripts/search_strategy.json schema_version must be "1.0"')
+    clusters = data.get('clusters')
+    if not isinstance(clusters, list) or not clusters:
+        errors.append('scripts/search_strategy.json clusters must be a non-empty list')
+        return errors
+    required = ('id', 'name', 'domains', 'priority_weight', 'x_queries', 'web_queries', 'positive_signals', 'negative_filters', 'watch_items', 'yield_stats')
+    stats = ('runs', 'candidates_reviewed', 'accepted_net_new', 'duplicates_or_hype', 'rejected_license_or_security', 'last_run')
+    seen = set()
+    for c in clusters:
+        cid = c.get('id')
+        if cid in seen:
+            errors.append(f'scripts/search_strategy.json duplicate cluster id: {cid}')
+        seen.add(cid)
+        for key in required:
+            if key not in c:
+                errors.append(f'scripts/search_strategy.json cluster {cid} missing {key}')
+        ys = c.get('yield_stats', {})
+        for key in stats:
+            if not isinstance(ys, dict) or key not in ys:
+                errors.append(f'scripts/search_strategy.json cluster {cid} yield_stats missing {key}')
+    for key in ('updated_at', 'corpus_baseline', 'global_negative_filters', 'optimization_rules'):
+        if key not in data:
+            errors.append(f'scripts/search_strategy.json missing {key}')
+    return errors
+
+
 def main() -> int:
     all_errors: list[str] = []
     all_errors.extend(check_required_files())
@@ -331,6 +370,8 @@ def main() -> int:
     all_errors.extend(link_errs)
     tmpl_errs = check_templates()
     all_errors.extend(tmpl_errs)
+    strat_errs = check_search_strategy()
+    all_errors.extend(strat_errs)
     qr_errs: list[str] = []
     try:
         py_compile.compile(str(REPO_ROOT / 'scripts/qr.py'), doraise=True)
@@ -360,6 +401,7 @@ def main() -> int:
     print(f'Ontology: {n_nodes} nodes, {n_edges} edges')
     print(f'Internal relative Markdown links verified: {n_links}')
     print(f'Template JSON + YAML + Python + bash -n + Luau checks: {"PASS" if not tmpl_errs else "FAIL"}')
+    print(f'Discovery search strategy JSON (scripts/search_strategy.json): {"PASS" if not strat_errs else "FAIL"}')
     print(f'Quick-Reference CLI (scripts/qr.py) syntax & smoke tests: {"PASS" if not qr_errs else "FAIL"}')
 
     if all_errors:

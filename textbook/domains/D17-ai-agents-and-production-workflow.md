@@ -6,7 +6,7 @@
 - **Multi-Agent Studio & File Handoffs:** split complex work across focused roles (Director/Spec, Builder/Animator, Asset/Modeler, Independent Reviewer) exchanging structured files (`GAME_SPEC.md`, `shots.md`, handoff briefs), never raw chat dumps.
 - **PRN Required-Review Routing:** consult `GRAPH.md` and `scripts/qr.py` only on Triggers A–E (phase entry, pre-freeze, post-failure, new resource, pre-report).
 - **Live Upstream Sync:** pull `smallsteps-works/grok-bot-gamer` non-destructively via `scripts/sync_upstream.sh`.
-- **Retroactive Ontology & Weekly Discovery:** periodically re-link prior X posts across domains; run a weekly outward sweep and stay quiet if nothing is better.
+- **Retroactive Ontology & Weekly Discovery:** periodically re-link prior X posts across domains; run a weekly outward sweep and stay quiet if nothing is better. Drive the sweep with [DISCOVERY_SEARCH_STRATEGY.md](../DISCOVERY_SEARCH_STRATEGY.md) and [search_strategy.json](../../scripts/search_strategy.json), and update their query weights and yield stats after each run.
 - **Polish One Cell, Then Multiply (§6.15):** finish and polish one complete cell (place, hero, enemies, light, sound) before building more areas, because later areas reuse it; run waves with one goal each and the creator's fixes first; build later cells two or three at a time in isolated copies, let only the lead change shared parts, and merge one at a time with a whole-game check after each merge ([CROSS_ENGINE §6.15](../../engines/CROSS_ENGINE_ASSETS_AND_PUBLISHING.md#615-polish-one-complete-cell-then-multiply-it-waves-plain-words-feedback-and-parallel-copies-vetted-december-28-2026)).
 
 ## 2. Smart Defaults (Silent)

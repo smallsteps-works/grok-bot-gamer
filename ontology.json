@@ -89,11 +89,11 @@
     }
   ],
   "counts": {
-    "nodes": 484,
-    "edges": 769,
+    "nodes": 485,
+    "edges": 772,
     "by_relation": {
-      "hands_off_to": 389,
-      "constrains": 81,
+      "hands_off_to": 391,
+      "constrains": 82,
       "verifies": 28,
       "requires": 170,
       "trades_off_against": 62,
@@ -114,7 +114,7 @@
       "11": 51,
       "12": 2,
       "13": 42,
-      "14": 9
+      "14": 10
     },
     "by_kind": {
       "lifecycle": 16,
@@ -126,7 +126,7 @@
       "asset_class": 3,
       "platform": 2,
       "engine": 7,
-      "reference": 8,
+      "reference": 9,
       "template": 1,
       "asset": 1,
       "architecture": 1,
@@ -157,7 +157,7 @@
       "D14": 32,
       "D15": 16,
       "D16": 39,
-      "D17": 13,
+      "D17": 14,
       "D18": 17
     }
   },
@@ -7209,6 +7209,22 @@
       "license": "MIT (code); third-party data, audio, and marks keep their own terms",
       "status": "optional",
       "url": "https://github.com/felixpy/tailfin"
+    },
+    {
+      "id": "ref_discovery_search_strategy",
+      "name": "Living Discovery Search Strategy (X and Web)",
+      "stage": 14,
+      "kind": "reference",
+      "engine": "core",
+      "domain": "D17",
+      "summary": "Self-optimizing discovery playbook and query bank built from the 176 verified X threads, D01-D18, and Protocols 1-21. It records which signals produced net-new, commercial-safe, security-clean wins versus duplicates, hype, and license or security traps; clusters queries across all 18 domains; requires reply and quote mining; runs the five-step Protocol 20 triage funnel; and updates query weights and yield stats each weekly sweep, raising priority for thin domains, open watch items, and Protocol 21 benchmark gaps.",
+      "chapters": [
+        "textbook/DISCOVERY_SEARCH_STRATEGY.md",
+        "textbook/domains/D17-ai-agents-and-production-workflow.md"
+      ],
+      "playbooks": [
+        "scripts/search_strategy.json"
+      ]
     }
   ],
   "edges": [
@@ -11825,6 +11841,24 @@
       "rel": "hands_off_to",
       "to": "ref_sole_contact_two_bone_walk",
       "note": "If a procedural walk fails the knee or foot check, measure the knee offset and repair the sole contact."
+    },
+    {
+      "from": "ref_discovery_search_strategy",
+      "rel": "hands_off_to",
+      "to": "domain_d17",
+      "note": "Weekly discovery candidates and updated query weights feed the D17 weekly sweep and retroactive ontology pass."
+    },
+    {
+      "from": "proto_20_assume_compromised_security_gate",
+      "rel": "constrains",
+      "to": "ref_discovery_search_strategy",
+      "note": "Every candidate found by the search strategy must pass the assume-compromised license, provenance, and security gate before adoption."
+    },
+    {
+      "from": "proto_21_anonymized_field_reports",
+      "rel": "hands_off_to",
+      "to": "ref_discovery_search_strategy",
+      "note": "Anonymized field-report tiers and rubric suggestions feed search priorities, such as finding alternates for caution-tier resources."
     }
   ]
 }

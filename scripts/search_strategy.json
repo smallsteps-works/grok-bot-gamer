@@ -1,0 +1,692 @@
+{
+  "schema_version": "1.0",
+  "updated_at": "2026-12-28",
+  "corpus_baseline": {
+    "verified_x_threads": 176,
+    "phase1_roblox_threads": 78,
+    "phase2_general_gaming_threads": 98,
+    "ontology_source_x_nodes": 180,
+    "unique_status_urls_in_indexes": 182,
+    "counting_note": "ontology.json holds 180 source_x nodes because some indexed entries bundle several posts; the two extra unique status URLs are quoted X Articles cited inside entries.",
+    "domains": 18,
+    "protocols": 21,
+    "ontology_nodes": 484,
+    "ontology_edges": 769,
+    "field_reports_aggregated": 0
+  },
+  "strategy_doc": "textbook/DISCOVERY_SEARCH_STRATEGY.md",
+  "clusters": [
+    {
+      "id": "onboarding_design_genre",
+      "name": "Creator onboarding, game design, and genre defaults",
+      "domains": [
+        "D01",
+        "D02",
+        "D03"
+      ],
+      "priority_weight": 5,
+      "x_queries": [
+        "(\"first 30 seconds\" OR FTUE OR onboarding) (playtest OR retention) (game OR gamedev) -airdrop",
+        "(postmortem OR breakdown) (\"core loop\" OR greybox OR prototype) (indie OR gamedev)",
+        "(\"starter kit\" OR template) (genre OR platformer OR roguelike) (MIT OR CC0 OR \"open source\") github"
+      ],
+      "web_queries": [
+        "game onboarding FTUE first session retention postmortem",
+        "genre starter kit open source MIT Godot"
+      ],
+      "positive_signals": [
+        "measured retention or funnel numbers",
+        "recorded first-session playtest method",
+        "named genre convention",
+        "permissive starter kit"
+      ],
+      "negative_filters": [
+        "generic motivation posts",
+        "template reskin promotion"
+      ],
+      "watch_items": [],
+      "yield_stats": {
+        "runs": 0,
+        "candidates_reviewed": 0,
+        "accepted_net_new": 0,
+        "duplicates_or_hype": 0,
+        "rejected_license_or_security": 0,
+        "last_run": null
+      }
+    },
+    {
+      "id": "engine_toolchains_mcp",
+      "name": "Engine toolchains: Roblox Studio MCP, Open Cloud, Godot, Unity, Unreal",
+      "domains": [
+        "D04",
+        "D05"
+      ],
+      "priority_weight": 3,
+      "x_queries": [
+        "(\"Studio MCP\" OR \"Headless Studio\" OR \"Open Cloud\") Roblox (agent OR API OR plugin)",
+        "(\"Godot MCP\" OR \"Unity MCP\" OR \"Unreal MCP\") (open source OR MIT OR Apache) github",
+        "(Godot OR Unity OR Unreal) (release notes OR changelog) (agent OR MCP OR headless)"
+      ],
+      "web_queries": [
+        "Roblox creator hub Studio MCP headless Open Cloud announcement",
+        "Godot MCP server MIT github"
+      ],
+      "positive_signals": [
+        "official platform announcement",
+        "repo with LICENSE",
+        "safety note about publishing or scopes"
+      ],
+      "negative_filters": [
+        "paid credit-based hosted MCP",
+        "repost lists of known tools"
+      ],
+      "watch_items": [
+        "Geode 0.8.0 + Loupe data framework maturity"
+      ],
+      "yield_stats": {
+        "runs": 0,
+        "candidates_reviewed": 0,
+        "accepted_net_new": 0,
+        "duplicates_or_hype": 0,
+        "rejected_license_or_security": 0,
+        "last_run": null
+      }
+    },
+    {
+      "id": "programming_gameplay_physics",
+      "name": "Programming, architecture, gameplay systems, and physics",
+      "domains": [
+        "D05",
+        "D06"
+      ],
+      "priority_weight": 4,
+      "x_queries": [
+        "(Luau OR GDScript OR \"game architecture\") (strict OR modular OR patterns) (MIT OR \"open source\") github",
+        "(\"behavior tree\" OR pathfinding OR \"enemy AI\") (game) (MIT OR Apache) github",
+        "(physics engine OR \"character controller\" OR \"movement feel\") (open source) (game) github -airdrop"
+      ],
+      "web_queries": [
+        "open source game physics engine license MIT Apache",
+        "behavior tree library game MIT"
+      ],
+      "positive_signals": [
+        "reusable library with license",
+        "architecture pattern with failure case",
+        "deterministic simulation"
+      ],
+      "negative_filters": [
+        "framework hype without code"
+      ],
+      "watch_items": [],
+      "yield_stats": {
+        "runs": 0,
+        "candidates_reviewed": 0,
+        "accepted_net_new": 0,
+        "duplicates_or_hype": 0,
+        "rejected_license_or_security": 0,
+        "last_run": null
+      }
+    },
+    {
+      "id": "levels_worlds_procgen",
+      "name": "Levels, worlds, and procedural generation",
+      "domains": [
+        "D07"
+      ],
+      "priority_weight": 4,
+      "x_queries": [
+        "(terrain OR scatter OR \"procedural generation\" OR \"road generator\") (Godot OR Three.js OR Unity) (MIT OR CC0) github",
+        "(\"world building\" OR \"set dressing\" OR \"level design\") (agent OR skill) (Blender) (MIT OR Apache)",
+        "(\"procedural\" OR \"wave function collapse\") (dungeon OR city OR level) open source license"
+      ],
+      "web_queries": [
+        "procedural level generation open source MIT github",
+        "terrain scattering plugin Godot MIT"
+      ],
+      "positive_signals": [
+        "distinct generation approach",
+        "editable output",
+        "trade-off against existing terrain tools"
+      ],
+      "negative_filters": [
+        "asset packs with unclear license"
+      ],
+      "watch_items": [],
+      "yield_stats": {
+        "runs": 0,
+        "candidates_reviewed": 0,
+        "accepted_net_new": 0,
+        "duplicates_or_hype": 0,
+        "rejected_license_or_security": 0,
+        "last_run": null
+      }
+    },
+    {
+      "id": "modeling_materials_lighting",
+      "name": "3D modeling, materials, lighting, and modeling failure diagnosis",
+      "domains": [
+        "D08"
+      ],
+      "priority_weight": 2,
+      "x_queries": [
+        "(\"3D modeling\" OR mesh OR sculpt) (AI OR agent OR Blender) (drift OR symmetry OR mirror OR topology) breakdown",
+        "(PBR OR \"wear\" OR grime OR lighting) (material OR shader) (before OR after) (game) ",
+        "(\"3D assets\" OR dataset) (CC0 OR \"CC BY\" OR Apache) (GLB OR USD) game"
+      ],
+      "web_queries": [
+        "AI 3D modeling failure symmetry centerline fix",
+        "CC0 3D asset library game GLB"
+      ],
+      "positive_signals": [
+        "failure-mode diagnosis",
+        "before/after comparison",
+        "editable parts",
+        "explicit asset license"
+      ],
+      "negative_filters": [
+        "generated mesh showcase with no method",
+        "non-commercial model weights"
+      ],
+      "watch_items": [
+        "unreleased field-interaction hair method"
+      ],
+      "yield_stats": {
+        "runs": 0,
+        "candidates_reviewed": 0,
+        "accepted_net_new": 0,
+        "duplicates_or_hype": 0,
+        "rejected_license_or_security": 0,
+        "last_run": null
+      }
+    },
+    {
+      "id": "characters_rigging_animation",
+      "name": "Characters, rigging, IK, and animation",
+      "domains": [
+        "D09"
+      ],
+      "priority_weight": 2,
+      "x_queries": [
+        "(\"foot sliding\" OR \"foot lock\" OR \"foot pinning\" OR IK) (animation OR walk OR rig) (game OR Blender)",
+        "(rigging OR retarget OR \"auto rig\") (MIT OR Apache OR CC0) github animation",
+        "(walk cycle OR gait OR locomotion) (biomechanics OR OpenSim OR breakdown) animation"
+      ],
+      "web_queries": [
+        "character animation foot sliding fix IK open source",
+        "auto rigging MIT github"
+      ],
+      "positive_signals": [
+        "measured offset or drift",
+        "all-frames or dope-sheet review",
+        "joint limits",
+        "reply-linked repo"
+      ],
+      "negative_filters": [
+        "raw mocap rip",
+        "unlicensed animation library"
+      ],
+      "watch_items": [
+        "Tailfin walk-cycle code on public main"
+      ],
+      "yield_stats": {
+        "runs": 0,
+        "candidates_reviewed": 0,
+        "accepted_net_new": 0,
+        "duplicates_or_hype": 0,
+        "rejected_license_or_security": 0,
+        "last_run": null
+      }
+    },
+    {
+      "id": "web_shaders_water_snow",
+      "name": "WebGL / Three.js / WebGPU shaders, water, and snow",
+      "domains": [
+        "D08",
+        "D10",
+        "D13"
+      ],
+      "priority_weight": 3,
+      "x_queries": [
+        "(Three.js OR WebGPU OR WebGL) (shader OR water OR snow OR ocean) (MIT OR \"open source\") github",
+        "(snow OR water) (shader OR simulation) (layers OR breakdown) demo",
+        "(Three.js OR WebGPU) (雪 OR 水 OR シェーダー) github"
+      ],
+      "web_queries": [
+        "Three.js water shader MIT github",
+        "WebGPU snow rendering open source"
+      ],
+      "positive_signals": [
+        "toggleable layers or symptom diagnosis",
+        "frame timing on a named device",
+        "distinct scale or platform alternate"
+      ],
+      "negative_filters": [
+        "demo with no source or license",
+        "desktop-only timing presented as mobile"
+      ],
+      "watch_items": [],
+      "yield_stats": {
+        "runs": 0,
+        "candidates_reviewed": 0,
+        "accepted_net_new": 0,
+        "duplicates_or_hype": 0,
+        "rejected_license_or_security": 0,
+        "last_run": null
+      }
+    },
+    {
+      "id": "vfx_audio_game_feel",
+      "name": "VFX, audio, music, and game feel",
+      "domains": [
+        "D10"
+      ],
+      "priority_weight": 3,
+      "x_queries": [
+        "(\"game feel\" OR juice OR \"hit stop\" OR screenshake) (breakdown OR tips) game",
+        "(VFX OR particles OR flipbook) (MIT OR CC0) (Godot OR Three.js OR Roblox) github",
+        "(SFX OR music OR chiptune) (CC0 OR MIT OR Apache) (procedural OR generator) game github"
+      ],
+      "web_queries": [
+        "open source game VFX editor MIT",
+        "CC0 sound effects library game",
+        "local music generation Apache license"
+      ],
+      "positive_signals": [
+        "proportional juice",
+        "comfort toggle preserved",
+        "bundled audio license stated"
+      ],
+      "negative_filters": [
+        "hit-stop long enough to look like stutter",
+        "watermarked or retired audio models"
+      ],
+      "watch_items": [],
+      "yield_stats": {
+        "runs": 0,
+        "candidates_reviewed": 0,
+        "accepted_net_new": 0,
+        "duplicates_or_hype": 0,
+        "rejected_license_or_security": 0,
+        "last_run": null
+      }
+    },
+    {
+      "id": "ui_ux_accessibility",
+      "name": "UI/UX, input, and accessibility",
+      "domains": [
+        "D11"
+      ],
+      "priority_weight": 5,
+      "x_queries": [
+        "(\"UI framework\" OR \"UI kit\" OR HUD) (game OR Roblox OR Godot) (MIT OR \"open source\") github",
+        "(\"tap target\" OR \"safe area\" OR \"thumb zone\" OR accessibility) (mobile game) UI",
+        "(Figma OR UI) (import OR lint OR overflow) (game OR Studio) plugin open source"
+      ],
+      "web_queries": [
+        "open source game UI framework MIT",
+        "game accessibility guidelines mobile UI",
+        "game UI lint tool"
+      ],
+      "positive_signals": [
+        "reusable UI code or kit with license",
+        "accessibility check",
+        "mobile input fix"
+      ],
+      "negative_filters": [
+        "reference-only UI screenshot databases",
+        "UI asset packs with no license"
+      ],
+      "watch_items": [],
+      "yield_stats": {
+        "runs": 0,
+        "candidates_reviewed": 0,
+        "accepted_net_new": 0,
+        "duplicates_or_hype": 0,
+        "rejected_license_or_security": 0,
+        "last_run": null
+      }
+    },
+    {
+      "id": "multiplayer_netcode_persistence",
+      "name": "Multiplayer, netcode, and persistence",
+      "domains": [
+        "D12"
+      ],
+      "priority_weight": 4,
+      "x_queries": [
+        "(\"server authority\" OR netcode OR rollback OR \"client prediction\") (game) (open source OR MIT OR Apache)",
+        "(DataStore OR \"save system\" OR \"session lock\") (Roblox OR multiplayer) open source",
+        "(\"game server\" OR multiplayer backend) (Colyseus OR self-hosted) (MIT OR Apache) github"
+      ],
+      "web_queries": [
+        "open source multiplayer game server MIT",
+        "rollback netcode library license"
+      ],
+      "positive_signals": [
+        "server-side validation",
+        "crash-safe saves",
+        "license stated"
+      ],
+      "negative_filters": [
+        "crypto or token multiplayer projects"
+      ],
+      "watch_items": [],
+      "yield_stats": {
+        "runs": 0,
+        "candidates_reviewed": 0,
+        "accepted_net_new": 0,
+        "duplicates_or_hype": 0,
+        "rejected_license_or_security": 0,
+        "last_run": null
+      }
+    },
+    {
+      "id": "performance_platform",
+      "name": "Performance and platform optimization",
+      "domains": [
+        "D13"
+      ],
+      "priority_weight": 4,
+      "x_queries": [
+        "(\"draw calls\" OR overdraw OR \"frame budget\" OR LOD) (mobile OR VR OR browser) game (before OR after)",
+        "(profiling OR profiler OR optimization) (Godot OR Three.js OR Unity) (plugin OR tool) (MIT OR open source)",
+        "(decimate OR meshopt OR compression) (GLB OR mesh) game performance"
+      ],
+      "web_queries": [
+        "mobile game performance draw calls optimization case study",
+        "glTF optimization tool MIT"
+      ],
+      "positive_signals": [
+        "measured triangle, draw-call, or frame-time change",
+        "stated trade-off",
+        "target device named"
+      ],
+      "negative_filters": [
+        "benchmark without device or method"
+      ],
+      "watch_items": [],
+      "yield_stats": {
+        "runs": 0,
+        "candidates_reviewed": 0,
+        "accepted_net_new": 0,
+        "duplicates_or_hype": 0,
+        "rejected_license_or_security": 0,
+        "last_run": null
+      }
+    },
+    {
+      "id": "qa_playtesting",
+      "name": "QA, playtesting, and verification",
+      "domains": [
+        "D14"
+      ],
+      "priority_weight": 3,
+      "x_queries": [
+        "(headless OR seeded OR deterministic) (test OR replay) (Godot OR game) CI",
+        "(\"playtest\" OR playtester) (agent OR automated) (game) (open source OR MIT OR Apache)",
+        "(\"contact sheet\" OR screenshot OR \"visual regression\") (game OR canvas) review"
+      ],
+      "web_queries": [
+        "automated game playtesting agent open source",
+        "headless game testing deterministic seed"
+      ],
+      "positive_signals": [
+        "reproducible check",
+        "known blind spot stated",
+        "real input driving"
+      ],
+      "negative_filters": [
+        "headless pass treated as visual proof"
+      ],
+      "watch_items": [],
+      "yield_stats": {
+        "runs": 0,
+        "candidates_reviewed": 0,
+        "accepted_net_new": 0,
+        "duplicates_or_hype": 0,
+        "rejected_license_or_security": 0,
+        "last_run": null
+      }
+    },
+    {
+      "id": "safety_licensing_supply_chain",
+      "name": "Safety, licensing, privacy, and supply chain",
+      "domains": [
+        "D15",
+        "D17"
+      ],
+      "priority_weight": 4,
+      "x_queries": [
+        "(\"agent skill\" OR MCP OR plugin) (malicious OR \"prompt injection\" OR backdoor OR postinstall) security",
+        "(\"non-commercial\" OR \"no license\" OR GPL) (model weights OR assets) (game OR AI) license",
+        "(\"paid random items\" OR loot OR \"dark patterns\") (policy OR disclosure) game"
+      ],
+      "web_queries": [
+        "AI agent skill supply chain security prompt injection",
+        "model weights license non-commercial game assets"
+      ],
+      "positive_signals": [
+        "new trap type or red flag",
+        "official policy text",
+        "license clarification"
+      ],
+      "negative_filters": [
+        "exploit sales",
+        "cracked or leaked assets"
+      ],
+      "watch_items": [],
+      "yield_stats": {
+        "runs": 0,
+        "candidates_reviewed": 0,
+        "accepted_net_new": 0,
+        "duplicates_or_hype": 0,
+        "rejected_license_or_security": 0,
+        "last_run": null
+      }
+    },
+    {
+      "id": "publishing_marketing_liveops",
+      "name": "Publishing, marketing, monetization, and liveops",
+      "domains": [
+        "D16"
+      ],
+      "priority_weight": 3,
+      "x_queries": [
+        "(wishlist OR demo OR \"Next Fest\" OR launch) (postmortem OR conversion) (indie OR Steam)",
+        "(thumbnail OR \"store page\" OR trailer) (CTR OR conversion) (Roblox OR Steam) breakdown",
+        "(monetization OR subscription OR analytics) (Roblox OR indie) official policy"
+      ],
+      "web_queries": [
+        "indie steam demo wishlist conversion postmortem",
+        "Roblox sponsored ads postmortem CTR"
+      ],
+      "positive_signals": [
+        "real funnel numbers",
+        "evidence-grounded outreach",
+        "official policy"
+      ],
+      "negative_filters": [
+        "growth-hack spam",
+        "paid promotion services"
+      ],
+      "watch_items": [],
+      "yield_stats": {
+        "runs": 0,
+        "candidates_reviewed": 0,
+        "accepted_net_new": 0,
+        "duplicates_or_hype": 0,
+        "rejected_license_or_security": 0,
+        "last_run": null
+      }
+    },
+    {
+      "id": "ai_agent_production_workflow",
+      "name": "AI agent skills, production workflow, and Protocol 21 benchmarks",
+      "domains": [
+        "D17"
+      ],
+      "priority_weight": 4,
+      "x_queries": [
+        "(\"agent skills\" OR AGENTS.md OR \"SKILL.md\") (game OR gamedev OR Godot OR Blender) (MIT OR Apache) github",
+        "(\"game studio\" OR \"multi-agent\") (workflow OR handoff OR review) (open source) gamedev",
+        "(\"start with\" OR minimal OR lean) (stack OR tools) AI game development",
+        "(benchmark OR comparison OR \"vs\") (game engine OR asset OR shader OR animation tool) (open source)",
+        "(alternative OR replacement) (open source) (game tool) MIT github"
+      ],
+      "web_queries": [
+        "game development agent skills repository license MIT",
+        "AGENTS.md game project template",
+        "game development tool benchmark comparison open source"
+      ],
+      "positive_signals": [
+        "version-accurate skills",
+        "review workflow",
+        "token-efficient handoff",
+        "measured comparison between alternates",
+        "rubric or metric suggestion"
+      ],
+      "negative_filters": [
+        "skill packs that pipe remote installers",
+        "repo lists already indexed"
+      ],
+      "watch_items": [
+        "resources tiered caution in textbook/RESOURCE_BENCHMARKS.md",
+        "domains whose alternates have no field-report benchmark"
+      ],
+      "yield_stats": {
+        "runs": 0,
+        "candidates_reviewed": 0,
+        "accepted_net_new": 0,
+        "duplicates_or_hype": 0,
+        "rejected_license_or_security": 0,
+        "last_run": null
+      }
+    },
+    {
+      "id": "vr_xr_active_play",
+      "name": "VR/XR and active-play biomechanics",
+      "domains": [
+        "D18"
+      ],
+      "priority_weight": 4,
+      "x_queries": [
+        "(WebXR OR \"Godot XR\" OR OpenXR OR \"VR\") (game OR interaction) (MIT OR Apache OR \"open source\") github",
+        "(VR OR XR) (comfort OR \"snap turn\" OR \"frame time\" OR 90Hz OR 72Hz) game",
+        "(exergame OR \"VR fitness\" OR \"active play\" OR biomechanics) (OpenSim OR MuJoCo OR \"muscle activation\")"
+      ],
+      "web_queries": [
+        "WebXR game toolkit MIT github",
+        "VR comfort guidelines frame rate",
+        "OpenSim muscle analysis open source"
+      ],
+      "positive_signals": [
+        "comfort or safety rule",
+        "permissive XR toolkit",
+        "wellness vs clinical distinction"
+      ],
+      "negative_filters": [
+        "clinical or therapy claims",
+        "unreleased repos"
+      ],
+      "watch_items": [
+        "Booca All Sports muscle-animation repo release and license"
+      ],
+      "yield_stats": {
+        "runs": 0,
+        "candidates_reviewed": 0,
+        "accepted_net_new": 0,
+        "duplicates_or_hype": 0,
+        "rejected_license_or_security": 0,
+        "last_run": null
+      }
+    }
+  ],
+  "global_positive_signals": [
+    "github.com link",
+    "MIT",
+    "Apache-2.0",
+    "CC0",
+    "BSD",
+    "measured before/after",
+    "postmortem",
+    "breakdown",
+    "failure diagnosis",
+    "author reply links repo",
+    "official release",
+    "pinned commit"
+  ],
+  "global_negative_filters": [
+    "airdrop",
+    "giveaway",
+    "whitelist",
+    "presale",
+    "token launch",
+    "cracked",
+    "leak",
+    "best game ever",
+    "AI killed",
+    "game changer",
+    "is cooked",
+    "coming soon",
+    "waitlist",
+    "DM for access",
+    "curl | sh",
+    "curl | bash",
+    "irm | iex",
+    "non-commercial",
+    "CC BY-NC",
+    "no license",
+    "repost list of already indexed tools",
+    "star-count hype",
+    "token-count hype",
+    "paid credit-based hosted service"
+  ],
+  "triage_outcomes": [
+    "accepted_net_new",
+    "distinct_alternate",
+    "method_note_only",
+    "watch_item",
+    "duplicate_or_hype",
+    "rejected_license",
+    "rejected_security"
+  ],
+  "optimization_rules": {
+    "yield_rate": "accepted_net_new / candidates_reviewed for the cluster, counting distinct alternates and method notes as accepted_net_new; track watch items in run notes",
+    "boost": {
+      "min_yield_rate": 0.25,
+      "over_last_runs": 2,
+      "weight_delta": 1,
+      "max_weight": 5,
+      "also_boost_when": [
+        "cluster serves a domain below the median node count",
+        "cluster serves a domain with zero resources or zero trades_off_against edges",
+        "cluster holds an open watch item"
+      ]
+    },
+    "mutate": {
+      "when": "duplicates_or_hype is at least 60% of candidates_reviewed over the last 2 runs",
+      "action": "add a distinguishing failure-mode, metric, license, or non-English term; do not drop the cluster",
+      "license_reject_action": "when rejected_license_or_security is at least 40% of candidates_reviewed, add MIT / Apache-2.0 / CC0 terms and license negatives"
+    },
+    "prune": {
+      "zero_accepted_runs": 3,
+      "min_candidates_reviewed": 5,
+      "action": "retire the query into retired_queries with a reason",
+      "floor": "keep at least one active query per domain"
+    },
+    "vocabulary": "add newly discovered failure-mode, protocol, and technique terms to the matching cluster queries and positive signals",
+    "field_report_feedback": "add targeted alternate queries for resources tiered caution in textbook/RESOURCE_BENCHMARKS.md and for domains whose alternates lack benchmarks; adopt rubric suggestions that improve measurement",
+    "watch_items": "re-check each open watch item by name every sweep; promote only after a repo and license are published and the Protocol 20 funnel passes",
+    "weight_range": [
+      1,
+      5
+    ]
+  },
+  "retired_queries": [],
+  "change_log": [
+    {
+      "date": "2026-12-28",
+      "change": "Initial query bank built from the 176 verified X threads, D01-D18, Protocols 1-21, and ontology.json coverage. Yield stats start at zero because these queries have not yet been run as a sweep."
+    }
+  ]
+}
