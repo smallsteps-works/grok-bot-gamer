@@ -89,14 +89,14 @@
     }
   ],
   "counts": {
-    "nodes": 419,
-    "edges": 566,
+    "nodes": 421,
+    "edges": 574,
     "by_relation": {
-      "hands_off_to": 276,
-      "constrains": 58,
-      "verifies": 21,
+      "hands_off_to": 281,
+      "constrains": 59,
+      "verifies": 22,
       "requires": 156,
-      "trades_off_against": 18,
+      "trades_off_against": 19,
       "fails_via": 37
     },
     "by_stage": {
@@ -105,7 +105,7 @@
       "2": 39,
       "3": 25,
       "4": 15,
-      "5": 97,
+      "5": 99,
       "6": 52,
       "7": 22,
       "8": 18,
@@ -136,9 +136,9 @@
       "domain": 17,
       "subdomain": 51,
       "failure_mode": 24,
-      "resource": 54,
+      "resource": 55,
       "quick_reference": 32,
-      "source_x": 165
+      "source_x": 166
     },
     "by_domain": {
       "D01": 10,
@@ -149,7 +149,7 @@
       "D06": 14,
       "D07": 7,
       "D08": 53,
-      "D09": 31,
+      "D09": 33,
       "D10": 20,
       "D11": 48,
       "D12": 16,
@@ -6213,6 +6213,37 @@
       "license": "MIT",
       "status": "optional",
       "url": "https://github.com/georgevibing/raysynapse"
+    },
+    {
+      "id": "src_x_2137202552768798763",
+      "name": "@davydov_ai (2137202552768798763)",
+      "stage": 5,
+      "kind": "source_x",
+      "engine": "core",
+      "domain": "D09",
+      "summary": "Verified X source from @davydov_ai: side-by-side facial performance (Opus 5.0 + Blender vs Opus 5.6 + Blender + UE MetaHuman + Suno + WebGL + shaders; video by @LOOKMOM). The author's reply posts the prompt: headless Blender bpy, MediaPipe canonical face mesh, per-frame Face Landmarker tracking, and 8 paired test frames checked against the source video before the full render. The model comparison is uncontrolled because the tool stacks differ.",
+      "chapters": [
+        "engines/X_COMMUNITY_INDEX_PHASE2.md",
+        "engines/CROSS_ENGINE_ASSETS_AND_PUBLISHING.md",
+        "textbook/domains/D09-characters-rigging-and-animation.md"
+      ],
+      "url": "https://x.com/davydov_ai/status/2137202552768798763"
+    },
+    {
+      "id": "res_mediapipe_face_landmarker",
+      "name": "MediaPipe Face Landmarker (google-ai-edge/mediapipe)",
+      "stage": 5,
+      "kind": "resource",
+      "engine": "core",
+      "domain": "D09",
+      "summary": "Apache-2.0 face tracking for video-driven facial performance: 478 3D landmarks including 10 iris landmarks, 52 blendshape scores, and facial transformation matrices, in IMAGE, VIDEO, and LIVE_STREAM modes. The canonical face mesh has 468 vertices (478 with irises) and can seed a Blender face built with bpy. Offline animation and reference use.",
+      "chapters": [
+        "engines/CROSS_ENGINE_ASSETS_AND_PUBLISHING.md",
+        "textbook/domains/D09-characters-rigging-and-animation.md"
+      ],
+      "license": "Apache-2.0",
+      "status": "optional",
+      "url": "https://developers.google.com/edge/mediapipe/solutions/vision/face_landmarker"
     }
   ],
   "edges": [
@@ -9611,6 +9642,54 @@
       "rel": "hands_off_to",
       "to": "res_raysynapse",
       "note": "Agent loop: play the game without a window, return pictures and errors that name their fix, and compare performance before and after a change."
+    },
+    {
+      "from": "src_x_2137202552768798763",
+      "rel": "hands_off_to",
+      "to": "res_mediapipe_face_landmarker",
+      "note": "The posted prompt builds the face on the MediaPipe canonical face mesh and tracks the video with Face Landmarker."
+    },
+    {
+      "from": "src_x_2137202552768798763",
+      "rel": "hands_off_to",
+      "to": "domain_d09",
+      "note": "Adds a video-driven facial performance workflow with paired test-frame review."
+    },
+    {
+      "from": "domain_d09",
+      "rel": "hands_off_to",
+      "to": "res_mediapipe_face_landmarker",
+      "note": "D09 lists Face Landmarker for driving a face from a reference video."
+    },
+    {
+      "from": "res_mediapipe_face_landmarker",
+      "rel": "verifies",
+      "to": "domain_d14",
+      "note": "Tracked landmarks give reference frames to compare against 8 paired test renders before the full render."
+    },
+    {
+      "from": "res_mediapipe_face_landmarker",
+      "rel": "hands_off_to",
+      "to": "proto_07_maker_checker",
+      "note": "Render test frames, compare each with the matching video frame, list differences, fix, and repeat before the full render."
+    },
+    {
+      "from": "fm_single_frame_animation_review",
+      "rel": "trades_off_against",
+      "to": "res_mediapipe_face_landmarker",
+      "note": "Paired test frames check fidelity to a reference pose; the all-frames strip and playback check continuity between frames."
+    },
+    {
+      "from": "res_mediapipe_face_landmarker",
+      "rel": "constrains",
+      "to": "domain_d15",
+      "note": "Drive a face only from video the creator owns or may use; do not recreate a real person's face or voice without consent."
+    },
+    {
+      "from": "res_mediapipe_face_landmarker",
+      "rel": "hands_off_to",
+      "to": "asset_blender_pbr",
+      "note": "Offline Blender facial performance can inform a game character or cutscene, then export through the normal mesh pipeline."
     }
   ]
 }
