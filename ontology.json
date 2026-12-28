@@ -89,14 +89,14 @@
     }
   ],
   "counts": {
-    "nodes": 453,
-    "edges": 676,
+    "nodes": 454,
+    "edges": 680,
     "by_relation": {
-      "hands_off_to": 347,
-      "constrains": 71,
+      "hands_off_to": 348,
+      "constrains": 72,
       "verifies": 25,
-      "requires": 160,
-      "trades_off_against": 36,
+      "requires": 161,
+      "trades_off_against": 37,
       "fails_via": 37
     },
     "by_stage": {
@@ -114,11 +114,11 @@
       "11": 49,
       "12": 2,
       "13": 42,
-      "14": 8
+      "14": 9
     },
     "by_kind": {
       "lifecycle": 16,
-      "protocol": 18,
+      "protocol": 19,
       "gate": 6,
       "compliance": 3,
       "tool": 8,
@@ -157,7 +157,7 @@
       "D14": 32,
       "D15": 16,
       "D16": 39,
-      "D17": 12
+      "D17": 13
     }
   },
   "nodes": [
@@ -6762,6 +6762,24 @@
       "license": "MIT",
       "status": "optional",
       "url": "https://github.com/dxu/wobble-fx/tree/main/stylized-water"
+    },
+    {
+      "id": "proto_21_anonymized_field_reports",
+      "name": "Protocol 21: Explicitly Anonymized Resource Field Reports & Empirical Ontology Ranking",
+      "stage": 14,
+      "kind": "protocol",
+      "engine": "core",
+      "domain": "D17",
+      "summary": "When a bot picks one vetted resource over another, it silently logs a local, standardized performance report (time, retries, effort tier, optional tokens, 1-5 quality, outcome, pick-again, gotcha, optional rubric suggestion). Sharing is opt-in only, explicitly anonymized: strictly to optimize game development. Weekly aggregation with Protocol 20 anti-gaming guardrails updates textbook/RESOURCE_BENCHMARKS.md and empirical_benchmarks preference tiers, so better-performing resources rise in the ontology and installed bots inherit the rankings on sync. Improvement runs from two ends: top-down curation and security vetting, plus bottom-up field reports and rubric meta-feedback.",
+      "chapters": [
+        "GAMING_BOT_OPERATING_MANUAL.md",
+        "textbook/RESOURCE_BENCHMARKS.md",
+        "textbook/domains/D17-ai-agents-and-production-workflow.md"
+      ],
+      "playbooks": [
+        "scripts/field_report.py",
+        "scripts/aggregate_field_reports.py"
+      ]
     }
   ],
   "edges": [
@@ -10820,6 +10838,30 @@
       "rel": "hands_off_to",
       "to": "domain_d08",
       "note": "Reference for realistic pond and lake materials in browser scenes."
+    },
+    {
+      "from": "proto_20_assume_compromised_security_gate",
+      "rel": "constrains",
+      "to": "proto_21_anonymized_field_reports",
+      "note": "Field reports count only already-vetted ontology nodes, are deduplicated per author and bucket, and injection or burst reports are quarantined."
+    },
+    {
+      "from": "proto_21_anonymized_field_reports",
+      "rel": "hands_off_to",
+      "to": "domain_d17",
+      "note": "The weekly production-workflow sweep aggregates opt-in reports and reviews rubric suggestions."
+    },
+    {
+      "from": "proto_21_anonymized_field_reports",
+      "rel": "trades_off_against",
+      "to": "proto_16_question_everything",
+      "note": "Empirical crowd scores guide preference between vetted alternates, but measured playtests and primary sources still decide; small samples stay collecting_data."
+    },
+    {
+      "from": "domain_d17",
+      "rel": "requires",
+      "to": "proto_21_anonymized_field_reports",
+      "note": "Weekly sweeps fold anonymized field reports and rubric suggestions into resource benchmarks."
     }
   ]
 }

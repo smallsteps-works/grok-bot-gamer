@@ -51,6 +51,8 @@ def print_qr(node: dict, nodes_by_id: dict[str, dict]) -> None:
                 print(f"    - {rid}: {rn['name']}{extra}")
             else:
                 print(f"    - {rid}")
+            if rn:
+                print_benchmarks(rn, indent="      ")
     if qr.get("done_when"):
         print(f"  Done when: {qr['done_when']}")
 
@@ -81,7 +83,20 @@ def cmd_id(data: dict, node_id: str) -> int:
             print(f"  Chapter: {ch}")
         for pb in node.get("playbooks", []):
             print(f"  Playbook: {pb}")
+        print_benchmarks(node)
     return 0
+
+
+def print_benchmarks(node: dict, indent: str = "  ") -> None:
+    """Surface Protocol 21 empirical_benchmarks metadata when a node has it."""
+    eb = node.get("empirical_benchmarks")
+    if not eb:
+        return
+    print(
+        f"{indent}Field benchmark: tier={eb.get('preference_tier', '-')} "
+        f"score={eb.get('composite_score', '-')} authors={eb.get('distinct_authors', '-')} "
+        f"reports={eb.get('reports', '-')} quality={eb.get('avg_quality', '-')}"
+    )
 
 
 def cmd_domain(data: dict, code: str) -> int:
@@ -111,6 +126,9 @@ def cmd_domain(data: dict, code: str) -> int:
             print(f"\n{label} ({len(subset)}):")
             for n in subset:
                 extra = f" [{n['license']} / {n['status']}]" if n.get("license") else ""
+                eb = n.get("empirical_benchmarks") or {}
+                if eb:
+                    extra += f" (field tier: {eb.get('preference_tier', '-')}, score: {eb.get('composite_score', '-')})"
                 print(f"  - {n['id']}: {n['name']}{extra}")
     sources = [n for n in nodes if n.get("kind") == "source_x"]
     print(f"\nLinked Verified X Sources: {len(sources)}")

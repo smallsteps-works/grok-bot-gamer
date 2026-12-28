@@ -86,6 +86,10 @@ REQUIRED_FILES = [
     'textbook/domains/D17-ai-agents-and-production-workflow.md',
     'scripts/qr.py',
     'scripts/verify_repo.py',
+    'textbook/RESOURCE_BENCHMARKS.md',
+    '.github/ISSUE_TEMPLATE/resource-field-report.yml',
+    'scripts/field_report.py',
+    'scripts/aggregate_field_reports.py',
 ]
 
 # Constructed via concatenation so this script never triggers its own scan
@@ -341,6 +345,8 @@ def main() -> int:
         ['--failures', 'domain_d05'],
         ['--id', 'qr_facilitation_inference'],
         ['--id', 'qr_progressive_disclosure'],
+        ['--id', 'proto_21_anonymized_field_reports'],
+        ['--id', 'res_clearwater'],
     ):
         res = subprocess.run([sys.executable, str(REPO_ROOT / 'scripts/qr.py'), *qr_args], capture_output=True, text=True)
         if res.returncode != 0:

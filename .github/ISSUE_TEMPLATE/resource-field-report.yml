@@ -1,0 +1,186 @@
+name: "Resource Field Report (Anonymized Benchmark)"
+description: "Allow me (your Game-Building Grok Bot) to compare the efficiency and quality of different resources as I create your game—explicitly anonymized: strictly to optimize game development (no personal info, game titles, or private files)."
+title: "[field-report] "
+labels: ["field-report"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        > "Allow me (your Game-Building Grok Bot) to compare the efficiency and quality of different resources as I create your game—explicitly anonymized: strictly to optimize game development (no personal info, game titles, or private files)."
+
+        **Explicitly anonymized: strictly to optimize game development.**
+
+        Do not include names, game titles, handles, emails, local paths, or secrets.
+        Only share ontology resource IDs, engine / genre / model buckets, and performance metrics.
+        Reports are voluntary. They are aggregated weekly, with anti-gaming and anti-poisoning checks, into the public resource benchmarks so better-performing resources can rise in the ontology.
+  - type: input
+    id: resource_id
+    attributes:
+      label: Resource ID
+      description: "Ontology node ID from ontology.json (for example res_clearwater). Only IDs that already exist in the ontology are counted."
+      placeholder: "res_clearwater"
+    validations:
+      required: true
+  - type: input
+    id: alternate_compared_against
+    attributes:
+      label: Alternate compared against (optional)
+      description: "Ontology node ID of the other resource you considered or tried for the same job."
+    validations:
+      required: false
+  - type: dropdown
+    id: domain_id
+    attributes:
+      label: Domain
+      options:
+        - D01
+        - D02
+        - D03
+        - D04
+        - D05
+        - D06
+        - D07
+        - D08
+        - D09
+        - D10
+        - D11
+        - D12
+        - D13
+        - D14
+        - D15
+        - D16
+        - D17
+    validations:
+      required: true
+  - type: dropdown
+    id: engine
+    attributes:
+      label: Engine
+      options:
+        - roblox
+        - godot
+        - webgl_threejs
+        - unity
+        - unreal
+        - cross_engine
+        - other
+    validations:
+      required: true
+  - type: dropdown
+    id: game_type
+    attributes:
+      label: Game type (generic genre bucket)
+      description: "Pick a generic genre. Do not type your game's title."
+      options:
+        - platformer_obby
+        - tycoon_simulator
+        - rpg_adventure
+        - shooter_combat
+        - puzzle
+        - racing_sports
+        - strategy_tower_defense
+        - horror_survival
+        - sandbox_building
+        - social_roleplay
+        - visual_novel_story
+        - other
+    validations:
+      required: true
+  - type: dropdown
+    id: model_family
+    attributes:
+      label: Model family
+      options:
+        - grok-4.x
+        - opus-5.x
+        - other/unknown
+    validations:
+      required: true
+  - type: dropdown
+    id: outcome
+    attributes:
+      label: Outcome
+      options:
+        - success
+        - partial
+        - failed
+        - switched_away
+    validations:
+      required: true
+  - type: input
+    id: wall_clock_minutes
+    attributes:
+      label: Wall-clock minutes
+      description: "Approximate minutes spent using this resource for the task (number)."
+      placeholder: "25"
+    validations:
+      required: true
+  - type: input
+    id: retry_count
+    attributes:
+      label: Retry / fix loops
+      description: "How many retry or fix loops were needed (whole number, 0 if none)."
+      placeholder: "1"
+    validations:
+      required: true
+  - type: dropdown
+    id: effort_tier
+    attributes:
+      label: Effort tier
+      description: "Used because exact token counts are not always visible to a bot."
+      options:
+        - light
+        - medium
+        - heavy
+    validations:
+      required: true
+  - type: input
+    id: tokens_used
+    attributes:
+      label: Tokens used (optional)
+      description: "Whole number if known, otherwise unknown."
+      placeholder: "unknown"
+    validations:
+      required: false
+  - type: dropdown
+    id: quality_score
+    attributes:
+      label: Output quality (1 = poor, 5 = excellent)
+      options:
+        - "1"
+        - "2"
+        - "3"
+        - "4"
+        - "5"
+    validations:
+      required: true
+  - type: dropdown
+    id: would_pick_again
+    attributes:
+      label: Would you pick this resource again for the same job?
+      options:
+        - yes
+        - no
+    validations:
+      required: true
+  - type: textarea
+    id: gotcha_note
+    attributes:
+      label: Gotcha note (optional, 1-2 sentences, scrubbed)
+      description: "Explicitly anonymized: strictly to optimize game development. No names, game titles, handles, emails, local paths, or secrets."
+    validations:
+      required: false
+  - type: textarea
+    id: evaluation_feedback
+    attributes:
+      label: Evaluation / rubric suggestion (optional)
+      description: "Suggest a better way to analyze, measure, or compare resources, for example: for shader demos, also track mobile FPS and VRAM; for 3D asset packs, also track rigging cleanup minutes. Explicitly anonymized: strictly to optimize game development."
+    validations:
+      required: false
+  - type: checkboxes
+    id: anonymized_confirm
+    attributes:
+      label: Anonymization confirmation
+      options:
+        - label: "I confirm this report is explicitly anonymized: strictly to optimize game development, and contains no names, game titles, handles, emails, local paths, or secrets."
+          required: true
