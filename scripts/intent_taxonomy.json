@@ -956,6 +956,146 @@
         "flame",
         "families policy"
       ]
+    },
+    {
+      "intent_id": "vr_hand_interaction_physics",
+      "label": "VR 6DoF Hand Tracking, Grab & Throwing Physics",
+      "summary": "Implementing responsive 6DoF controller or pure hand-tracking grab, static grab poses, velocity-averaged throwing, two-handed tools, and diegetic palm/wrist UI in VR.",
+      "primary_domain": "D18",
+      "secondary_domains": [
+        "D06",
+        "D11"
+      ],
+      "target_chapter": "textbook/domains/D18-vr-xr-and-active-play.md",
+      "competing_resources": [
+        "res_godot_xr_tools",
+        "res_pmndrs_xr",
+        "res_threejs_webxr",
+        "res_unity_xr_interaction_toolkit"
+      ],
+      "aliases": [
+        "vr hand tracking grab",
+        "vr throwing velocity",
+        "physics hands vs kinematic hands",
+        "diegetic wrist menu vr",
+        "quest 3 hand pinch ui"
+      ],
+      "keywords": [
+        "hand tracking",
+        "6dof",
+        "grab",
+        "throw",
+        "physics hands",
+        "pinch",
+        "wrist menu",
+        "palm menu",
+        "diegetic ui",
+        "webxr",
+        "godot xr"
+      ]
+    },
+    {
+      "intent_id": "vr_spatial_audio_hrtf",
+      "label": "VR 3D Spatial Audio (HRTF, Occlusion & Reverb)",
+      "summary": "Adding binaural HRTF 3D spatialized sound, geometry occlusion, and directional cues so VR players locate objects and teammates by ear without disorientation.",
+      "primary_domain": "D18",
+      "secondary_domains": [
+        "D10",
+        "D13"
+      ],
+      "target_chapter": "textbook/domains/D18-vr-xr-and-active-play.md",
+      "competing_resources": [
+        "res_steam_audio",
+        "res_resonance_audio_web"
+      ],
+      "aliases": [
+        "vr spatial audio",
+        "hrtf 3d audio vr",
+        "steam audio occlusion",
+        "webxr pannernode hrtf",
+        "binaural audio quest"
+      ],
+      "keywords": [
+        "hrtf",
+        "spatial audio",
+        "steam audio",
+        "resonance audio",
+        "pannernode",
+        "binaural",
+        "occlusion",
+        "reverb",
+        "3d audio"
+      ]
+    },
+    {
+      "intent_id": "vr_passthrough_mixed_reality",
+      "label": "Passthrough Mixed Reality (MR) & Room-Mesh Anchors",
+      "summary": "Building color passthrough mixed reality games with instant VR/MR toggling, wall/table plane anchors, real-room depth occlusion, and safe physical-boundary design.",
+      "primary_domain": "D18",
+      "secondary_domains": [
+        "D07",
+        "D11",
+        "D15"
+      ],
+      "target_chapter": "textbook/domains/D18-vr-xr-and-active-play.md",
+      "competing_resources": [
+        "res_godot_openxr_vendors",
+        "res_pmndrs_xr",
+        "res_threejs_webxr",
+        "res_webxr_samples"
+      ],
+      "aliases": [
+        "quest 3 passthrough mr",
+        "mixed reality room mesh",
+        "webxr immersive-ar",
+        "xr_fb_passthrough",
+        "hybrid vr passthrough"
+      ],
+      "keywords": [
+        "passthrough",
+        "mixed reality",
+        "mr",
+        "immersive-ar",
+        "scene mesh",
+        "plane anchor",
+        "hit-test",
+        "quest 3",
+        "openxr vendors"
+      ]
+    },
+    {
+      "intent_id": "vr_multiplayer_avatar_sync",
+      "label": "Multiplayer VR Avatar Sync (3-Point IK, VRM & Comfort Bubbles)",
+      "summary": "Synchronizing networked head + two-hand VR rigs at 15-20 Hz with local 2-bone IK, commercial-safe VRM avatars, spatialized voice, and personal-space fade bubbles.",
+      "primary_domain": "D18",
+      "secondary_domains": [
+        "D09",
+        "D12",
+        "D15"
+      ],
+      "target_chapter": "textbook/domains/D18-vr-xr-and-active-play.md",
+      "competing_resources": [
+        "res_three_vrm",
+        "res_godot_vrm",
+        "res_roblox_vr"
+      ],
+      "aliases": [
+        "vr multiplayer avatar",
+        "networked vr ik",
+        "vrm avatar webxr",
+        "vrm avatar godot vr",
+        "vr personal space bubble"
+      ],
+      "keywords": [
+        "multiplayer vr",
+        "vrm",
+        "three-vrm",
+        "godot-vrm",
+        "3-point ik",
+        "avatar sync",
+        "spatial voice",
+        "comfort bubble"
+      ]
     }
   ]
 }

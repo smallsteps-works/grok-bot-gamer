@@ -245,7 +245,7 @@ Load only the reference file needed for the active engine and stage (use `python
 - **Shared 2D Art, Tilemaps, Narrative, Audio, Multiplayer, Storefronts & Accessibility:** [engines/CROSS_ENGINE_ASSETS_AND_PUBLISHING.md](engines/CROSS_ENGINE_ASSETS_AND_PUBLISHING.md)
 - **Phase 2 Engine Packs:**
   - **Godot 4.8 (MIT):** [engines/godot/PLAYBOOK.md](engines/godot/PLAYBOOK.md)
-  - **WebGL / Browser (KAPLAY, Phaser 4, PixiJS, Three.js, Babylon, PlayCanvas):** [engines/webgl/PLAYBOOK.md](engines/webgl/PLAYBOOK.md)
+  - **WebGL / Browser (KAPLAY, Phaser 4, PixiJS, Three.js, Babylon, PlayCanvas):** [engines/webgl/PLAYBOOK.md`, `engines/pc/PLAYBOOK.md`, `engines/mobile/PLAYBOOK.md`, `engines/vr/PLAYBOOK.md` (Phase 3 VR/XR), `](engines/webgl/PLAYBOOK.md)
   - **Unity 6 (C# / Mobile / XR):** [engines/unity/PLAYBOOK.md](engines/unity/PLAYBOOK.md)
   - **Unreal Engine 5.8 / 5.9 (High-End 3D / UEFN):** [engines/unreal/PLAYBOOK.md](engines/unreal/PLAYBOOK.md)
   - **Pygame-CE + Pygbag (Python 2D + WebAssembly):** [engines/pygame/PLAYBOOK.md](engines/pygame/PLAYBOOK.md)

@@ -1,4 +1,4 @@
-# Grok Bot Gamer (v2.0 — Roblox + General Gaming)
+# Grok Bot Gamer (v3.0 — Roblox + General Gaming + VR / XR & Spatial)
 
 > *"Anyone can imagine a great world. Now anyone can build one."*
 
@@ -8,6 +8,7 @@ This repository is a **meta-builder**: a complete set of directions that tells y
 
 - **Phase 1 (Ready Now):** Deep **Roblox** game development mastery — from a napkin idea through a playable Studio build, automated geometry/performance/playtest gates, and LiveOps.
 - **Phase 2 (Shipped — v2.0):** Full **General Gaming (Web, PC, and Mobile — iOS & Android)** expansion with verified engine packs for **Godot 4.8**, **WebGL / Browser (KAPLAY, Phaser 4, PixiJS, Three.js, Babylon.js, PlayCanvas)**, **Unity 6**, **Unreal Engine 5.9**, and **Pygame-CE (Python 2D + WebAssembly)**, dedicated **PC Gaming (Windows/macOS/Linux/Steam Deck)** and **Mobile App Gaming (iOS & Android)** playbooks, plus an **Engine Arbitration Panel** and **Cross-Engine Assets, Audio, Narrative, Multiplayer & Storefront Publishing** playbook.
+- **Phase 3 (Shipped — v3.0):** Dedicated **VR / XR & Spatial Gaming** pillar — full end-to-end [VR / XR Playbook](engines/vr/PLAYBOOK.md), [Phase 3 VR / XR Community Index](engines/vr/X_COMMUNITY_INDEX_PHASE3.md), and [D18](textbook/domains/D18-vr-xr-and-active-play.md) covering **WebXR**, **Meta Quest / Horizon Store**, **SteamVR / PCVR**, **Roblox VR**, and **Apple visionOS**, plus Protocol 20-audited hand tracking, HRTF spatial audio, VRM multiplayer avatars, passthrough MR, automated Playwright+IWER testing, and active-play biomechanics.
 
 ---
 
@@ -86,6 +87,7 @@ Treat `https://github.com/smallsteps-works/grok-bot-gamer` (`main`) as a **live 
 | **Pygame-CE** *(Phase 2)* | Kids, first-time Python coders, 2D arcade/platformer/RPG prototypes | Python 3.12+ | **1-cmd WASM** (`pygbag` → itch.io) | **LGPL-2.1 + MIT** ($0 forever) | [engines/pygame/PLAYBOOK.md](engines/pygame/PLAYBOOK.md) |
 | **Unity 6** *(Phase 2)* | Mobile (iOS/Android), VR/XR, cross-platform 2D/3D, Asset Store | C# | WebGL build | Free Personal <$200k (no Runtime Fee) | [engines/unity/PLAYBOOK.md](engines/unity/PLAYBOOK.md) |
 | **Unreal Engine 5.9** *(Phase 2)* | Photorealistic / AA-AAA 3D, Lumen/Nanite, Fortnite/UEFN *(dedicated GPU gate)* | Blueprints + Python (+ C++) | UE 5.9 Browser builds | 5% royalty after $1M/title | [engines/unreal/PLAYBOOK.md](engines/unreal/PLAYBOOK.md) |
+| **VR / XR & Spatial** *(Phase 3)* | WebXR, Meta Quest / Horizon Store, SteamVR / PCVR, Roblox VR, passthrough MR, active-play sports | TypeScript / GDScript / C# / OpenXR | **Instant WebXR URL** + Quest APK / PCVR | **MIT / Apache-2.0** ($0 forever on WebXR/Godot) | [engines/vr/PLAYBOOK.md](engines/vr/PLAYBOOK.md) |
 
 Not sure which engine fits your idea and computer? See the plain-English **[Engine Arbitration Panel](engines/ENGINE_ARBITRATION_PANEL.md)**.
 

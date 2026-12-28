@@ -2,7 +2,7 @@
   "schema_version": "1.0",
   "updated_at": "2026-12-28",
   "corpus_baseline": {
-    "verified_x_threads": 176,
+    "verified_x_threads": 179,
     "phase1_roblox_threads": 78,
     "phase2_general_gaming_threads": 98,
     "ontology_source_x_nodes": 180,
@@ -568,16 +568,20 @@
       "domains": [
         "D18"
       ],
-      "priority_weight": 4,
+      "priority_weight": 5,
       "x_queries": [
         "(WebXR OR \"Godot XR\" OR OpenXR OR \"VR\") (game OR interaction) (MIT OR Apache OR \"open source\") github",
         "(VR OR XR) (comfort OR \"snap turn\" OR \"frame time\" OR 90Hz OR 72Hz) game",
-        "(exergame OR \"VR fitness\" OR \"active play\" OR biomechanics) (OpenSim OR MuJoCo OR \"muscle activation\")"
+        "(exergame OR \"VR fitness\" OR \"active play\" OR biomechanics) (OpenSim OR MuJoCo OR \"muscle activation\")",
+        "(WebXR OR \"Godot XR\" OR OpenXR) (\"hand tracking\" OR passthrough OR \"mixed reality\") (90fps OR 72fps OR Quest)",
+        "(\"Steam Audio\" OR HRTF OR \"three-vrm\" OR \"godot-vrm\" OR IWER) (VR OR WebXR OR OpenXR) (MIT OR Apache)"
       ],
       "web_queries": [
         "WebXR game toolkit MIT github",
         "VR comfort guidelines frame rate",
-        "OpenSim muscle analysis open source"
+        "OpenSim muscle analysis open source",
+        "Meta Quest Horizon Store OpenXR VRC comfort requirements",
+        "Playwright WebXR automated testing IWER MIT"
       ],
       "positive_signals": [
         "comfort or safety rule",

@@ -86,6 +86,8 @@ REQUIRED_FILES = [
     'textbook/domains/D15-safety-compliance-licensing-and-privacy.md',
     'textbook/domains/D16-publishing-marketing-monetization-and-liveops.md',
     'textbook/domains/D17-ai-agents-and-production-workflow.md',
+    'engines/vr/PLAYBOOK.md',
+    'engines/vr/X_COMMUNITY_INDEX_PHASE3.md',
     'textbook/domains/D18-vr-xr-and-active-play.md',
     'scripts/qr.py',
     'scripts/verify_repo.py',

@@ -1,6 +1,6 @@
 {
   "schema_version": "2.1",
-  "title": "Game-building taxonomy and ontology: idea to playable, live game (Phase 1: Roblox, Phase 2: General Gaming v2.0)",
+  "title": "Game-building taxonomy and ontology: idea to playable, live game (Phase 1: Roblox, Phase 2: General Gaming [Web, PC, Mobile iOS & Android], Phase 3: VR / XR & Spatial Gaming)",
   "updated": "2026-12-28",
   "authority": "If this ontology disagrees with an active skill or with the project owner's explicit rules, the skill and the owner's rules win until they accept a change.",
   "relation_types": {
@@ -89,8 +89,8 @@
     }
   ],
   "counts": {
-    "nodes": 495,
-    "edges": 790,
+    "nodes": 507,
+    "edges": 804,
     "by_relation": {
       "hands_off_to": 400,
       "constrains": 84,
@@ -7374,6 +7374,196 @@
       "license": "Apache-2.0",
       "status": "optional",
       "url": "https://github.com/libgdx/libgdx"
+    },
+    {
+      "id": "engine_vr_xr_pack",
+      "name": "Phase 3: VR / XR & Spatial Gaming Playbook",
+      "stage": 2,
+      "kind": "engine",
+      "engine": "vr",
+      "domain": "D18",
+      "summary": "Standalone Phase 3 end-to-end VR / XR & Spatial Gaming pillar covering WebXR, Meta Quest / Horizon Store, SteamVR / PCVR, Roblox VR, Apple visionOS, 6DoF hand/controller physics, comfort/frame-time gates, HRTF spatial audio, multiplayer VRM avatars, passthrough MR, and active-play biomechanics.",
+      "chapters": [
+        "engines/vr/PLAYBOOK.md",
+        "engines/vr/X_COMMUNITY_INDEX_PHASE3.md",
+        "textbook/domains/D18-vr-xr-and-active-play.md"
+      ]
+    },
+    {
+      "id": "res_godot_openxr_vendors",
+      "name": "Godot OpenXR Vendors (GodotVR/godot_openxr_vendors)",
+      "stage": 2,
+      "kind": "resource",
+      "engine": "godot",
+      "domain": "D18",
+      "summary": "Official MIT Godot 4 OpenXR vendor extensions unlocking Meta Quest passthrough (XR_FB_passthrough), hand tracking, scene mesh, fixed foveated rendering, and Pico/HTC loaders. Audited Clean at 20d6183 (Dec 2026; 3 benign false positives on gradlew.bat, docs/make.bat, sample glTF face.bin).",
+      "chapters": [
+        "engines/vr/PLAYBOOK.md",
+        "engines/vr/X_COMMUNITY_INDEX_PHASE3.md",
+        "textbook/domains/D18-vr-xr-and-active-play.md"
+      ],
+      "license": "MIT",
+      "status": "recommended",
+      "url": "https://github.com/GodotVR/godot_openxr_vendors"
+    },
+    {
+      "id": "res_pmndrs_xr",
+      "name": "@react-three/xr (pmndrs/xr)",
+      "stage": 2,
+      "kind": "resource",
+      "engine": "webgl",
+      "domain": "D18",
+      "summary": "Declarative MIT React Three Fiber WebXR library with hand tracking, pointer/grab interactions, and passthrough AR/MR. Audited Clean at 0e1acd8 (Oct 2026; 0 findings across 254 files).",
+      "chapters": [
+        "engines/vr/PLAYBOOK.md",
+        "engines/vr/X_COMMUNITY_INDEX_PHASE3.md",
+        "textbook/domains/D18-vr-xr-and-active-play.md"
+      ],
+      "license": "MIT",
+      "status": "optional",
+      "url": "https://github.com/pmndrs/xr"
+    },
+    {
+      "id": "res_meta_iwer",
+      "name": "Meta IWER (meta-quest/immersive-web-emulation-runtime)",
+      "stage": 11,
+      "kind": "resource",
+      "engine": "webgl",
+      "domain": "D18",
+      "summary": "MIT Immersive Web Emulation Runtime for headless/desktop Playwright WebXR testing (emulates Quest 3 headset, 6DoF controllers, and articulated hands without physical hardware). Audited Clean at ce123c1 (Dec 2026; fetch.ts cookie comments verified benign).",
+      "chapters": [
+        "engines/vr/PLAYBOOK.md",
+        "engines/vr/X_COMMUNITY_INDEX_PHASE3.md",
+        "textbook/domains/D18-vr-xr-and-active-play.md"
+      ],
+      "license": "MIT",
+      "status": "recommended",
+      "url": "https://github.com/meta-quest/immersive-web-emulation-runtime"
+    },
+    {
+      "id": "res_webxr_samples",
+      "name": "W3C WebXR Samples (immersive-web/webxr-samples)",
+      "stage": 2,
+      "kind": "resource",
+      "engine": "webgl",
+      "domain": "D18",
+      "summary": "Official MIT W3C Immersive Web reference examples for hit-testing, anchors, layers, and input profiles. Audited Clean at 6d54846 (Nov 2026; false positives only on sample glTF .bin meshes).",
+      "chapters": [
+        "engines/vr/PLAYBOOK.md",
+        "engines/vr/X_COMMUNITY_INDEX_PHASE3.md"
+      ],
+      "license": "MIT",
+      "status": "optional",
+      "url": "https://github.com/immersive-web/webxr-samples"
+    },
+    {
+      "id": "res_steam_audio",
+      "name": "Steam Audio (ValveSoftware/steam-audio)",
+      "stage": 7,
+      "kind": "resource",
+      "engine": "core",
+      "domain": "D18",
+      "summary": "Apache-2.0 binaural HRTF, geometry-based occlusion, real-time reflections, and physics-based reverb for Godot, Unity, Unreal, FMOD, Wwise, and C/C++ VR games. Audited Clean at b93101c (Dec 2026; 0 findings across 79 files).",
+      "chapters": [
+        "engines/vr/PLAYBOOK.md",
+        "engines/vr/X_COMMUNITY_INDEX_PHASE3.md",
+        "textbook/domains/D18-vr-xr-and-active-play.md"
+      ],
+      "license": "Apache-2.0",
+      "status": "recommended",
+      "url": "https://github.com/ValveSoftware/steam-audio"
+    },
+    {
+      "id": "res_resonance_audio_web",
+      "name": "Resonance Audio Web SDK (resonance-audio/resonance-audio-web-sdk)",
+      "stage": 7,
+      "kind": "resource",
+      "engine": "webgl",
+      "domain": "D18",
+      "summary": "Apache-2.0 Ambisonic room-acoustics SDK for Web Audio / WebXR. Audited Clean at c69e41d (0 findings across 42 files), but archived/unmaintained since 2018—prefer native Web Audio HRTF PannerNode for simple scenes.",
+      "chapters": [
+        "engines/vr/PLAYBOOK.md",
+        "engines/vr/X_COMMUNITY_INDEX_PHASE3.md",
+        "textbook/domains/D18-vr-xr-and-active-play.md"
+      ],
+      "license": "Apache-2.0",
+      "status": "optional",
+      "url": "https://github.com/resonance-audio/resonance-audio-web-sdk"
+    },
+    {
+      "id": "res_three_vrm",
+      "name": "three-vrm (pixiv/three-vrm)",
+      "stage": 6,
+      "kind": "resource",
+      "engine": "webgl",
+      "domain": "D18",
+      "summary": "MIT VRM 0.x/1.0 humanoid avatar loader for Three.js / WebXR multiplayer avatars with blendshapes, look-at eyes, and spring bones. Audited Clean at d381848 (Dec 2026; false positives only on example glTF .bin cubes).",
+      "chapters": [
+        "engines/vr/PLAYBOOK.md",
+        "engines/vr/X_COMMUNITY_INDEX_PHASE3.md",
+        "textbook/domains/D18-vr-xr-and-active-play.md"
+      ],
+      "license": "MIT",
+      "status": "optional",
+      "url": "https://github.com/pixiv/three-vrm"
+    },
+    {
+      "id": "res_godot_vrm",
+      "name": "godot-vrm (V-Sekai/godot-vrm)",
+      "stage": 6,
+      "kind": "resource",
+      "engine": "godot",
+      "domain": "D18",
+      "summary": "MIT-code VRM humanoid avatar importer for Godot 4 VR multiplayer. Audited Clean at e15199f (Jul 2026; 0 findings) with sample-asset license caveat: never bundle vrm_samples/AliciaSolid_vrm-0.51.vrm (non-MIT DWANGO terms).",
+      "chapters": [
+        "engines/vr/PLAYBOOK.md",
+        "engines/vr/X_COMMUNITY_INDEX_PHASE3.md",
+        "textbook/domains/D18-vr-xr-and-active-play.md"
+      ],
+      "license": "MIT",
+      "status": "optional",
+      "url": "https://github.com/V-Sekai/godot-vrm"
+    },
+    {
+      "id": "src_x_2131054177199546799",
+      "name": "@moxous1 (2131054177199546799)",
+      "stage": 5,
+      "kind": "source_x",
+      "engine": "webgl",
+      "domain": "D18",
+      "summary": "Verified X builder thread: 90 FPS pure hand-tracking WebXR on Quest 3 with wireless in-headset hot-reload, left-palm quick menu, magnetic auto-aim UI panels, instant hybrid VR/Passthrough toggle, alternating-eye stereo mirror (>80 FPS), and room-placeable physics arcade sports.",
+      "chapters": [
+        "engines/vr/X_COMMUNITY_INDEX_PHASE3.md",
+        "engines/vr/PLAYBOOK.md"
+      ],
+      "url": "https://x.com/moxous1/status/2131054177199546799"
+    },
+    {
+      "id": "src_x_2133280440119169214",
+      "name": "@gherget (2133280440119169214)",
+      "stage": 5,
+      "kind": "source_x",
+      "engine": "webgl",
+      "domain": "D18",
+      "summary": "Verified X builder thread: browser-based VR racing sim built with Three.js + WebXR + real-time hand tracking and pinch controls for throttle and braking.",
+      "chapters": [
+        "engines/vr/X_COMMUNITY_INDEX_PHASE3.md"
+      ],
+      "url": "https://x.com/gherget/status/2133280440119169214"
+    },
+    {
+      "id": "src_x_2128850062075703367",
+      "name": "@assethoardapp (2128850062075703367)",
+      "stage": 2,
+      "kind": "source_x",
+      "engine": "godot",
+      "domain": "D18",
+      "summary": "Verified X platform milestone: Godot 4.8 native Apple Vision Pro (visionOS) XR support for immersive and volume modes with hand tracking, PSVR2 Sense controllers, and gamepads.",
+      "chapters": [
+        "engines/vr/X_COMMUNITY_INDEX_PHASE3.md",
+        "engines/vr/PLAYBOOK.md"
+      ],
+      "url": "https://x.com/assethoardapp/status/2128850062075703367"
     }
   ],
   "edges": [
@@ -12116,6 +12306,90 @@
       "rel": "trades_off_against",
       "to": "res_libgdx",
       "note": "TypeScript WebGL wrapper vs. native Java/Kotlin framework."
+    },
+    {
+      "from": "engine_vr_xr_pack",
+      "rel": "hands_off_to",
+      "to": "domain_d18",
+      "note": "Phase 3 VR/XR playbook executes D18 comfort, interaction, spatial audio, MR, and active-play biomechanics rules."
+    },
+    {
+      "from": "sub_d18_comfort_safety",
+      "rel": "constrains",
+      "to": "engine_vr_xr_pack",
+      "note": "Hard 72/90/120 Hz frame-time budgets, snap-turn/teleport defaults, and no face-locked HUDs constrain all Phase 3 VR builds."
+    },
+    {
+      "from": "res_godot_openxr_vendors",
+      "rel": "requires",
+      "to": "res_openxr_sdk",
+      "note": "Godot OpenXR vendor extensions build on top of the Khronos OpenXR standard."
+    },
+    {
+      "from": "res_godot_openxr_vendors",
+      "rel": "trades_off_against",
+      "to": "res_openxr_sdk",
+      "note": "Unlocks Meta Quest passthrough, scene mesh, and foveated rendering vs. pure vendor-neutral core OpenXR."
+    },
+    {
+      "from": "res_pmndrs_xr",
+      "rel": "trades_off_against",
+      "to": "res_threejs_webxr",
+      "note": "Declarative React Three Fiber WebXR hand-tracking & passthrough helpers vs. minimal vanilla Three.js WebXR footprint."
+    },
+    {
+      "from": "res_pmndrs_xr",
+      "rel": "trades_off_against",
+      "to": "res_godot_xr_tools",
+      "note": "Instant zero-install browser URL WebXR vs. native standalone Meta Quest / SteamVR OpenXR performance."
+    },
+    {
+      "from": "res_meta_iwer",
+      "rel": "verifies",
+      "to": "res_threejs_webxr",
+      "note": "IWER emulates Quest 3 headset, 6DoF controllers, and articulated hands in headless Playwright CI without physical hardware."
+    },
+    {
+      "from": "res_meta_iwer",
+      "rel": "verifies",
+      "to": "res_pmndrs_xr",
+      "note": "Automates WebXR session entry, pose updates, and pinch/grab verification in desktop Chromium."
+    },
+    {
+      "from": "res_steam_audio",
+      "rel": "trades_off_against",
+      "to": "res_resonance_audio_web",
+      "note": "Actively maintained native HRTF + geometry occlusion/reverb (Godot/Unity/Unreal/C++) vs. archived 2018 Web Audio room-acoustics SDK."
+    },
+    {
+      "from": "res_three_vrm",
+      "rel": "trades_off_against",
+      "to": "res_godot_vrm",
+      "note": "WebXR/Three.js VRM multiplayer avatars vs. native Godot 4 XR VRM avatars (remember to exclude non-MIT AliciaSolid sample)."
+    },
+    {
+      "from": "res_webxr_samples",
+      "rel": "hands_off_to",
+      "to": "res_threejs_webxr",
+      "note": "W3C hit-test, anchor, and input-profile reference patterns inform WebXR game implementations."
+    },
+    {
+      "from": "src_x_2131054177199546799",
+      "rel": "hands_off_to",
+      "to": "engine_vr_xr_pack",
+      "note": "Quest 3 90 FPS hand-tracking palm-menu, magnetic UI, hybrid passthrough, and alternating-eye mirror patterns."
+    },
+    {
+      "from": "src_x_2133280440119169214",
+      "rel": "hands_off_to",
+      "to": "engine_vr_xr_pack",
+      "note": "Browser Three.js WebXR hand-pinch cockpit control pattern."
+    },
+    {
+      "from": "src_x_2128850062075703367",
+      "rel": "hands_off_to",
+      "to": "engine_vr_xr_pack",
+      "note": "Godot 4.8 native Apple Vision Pro XR target guidance."
     }
   ]
 }
