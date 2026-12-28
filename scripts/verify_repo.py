@@ -66,6 +66,7 @@ REQUIRED_FILES = [
     'textbook/DOMAIN_MAP.md',
     'textbook/QUICK_REFERENCE.md',
     'textbook/PRN_REVIEW_ROUTING.md',
+    'textbook/CREATOR_FACILITATION_FRAMEWORK.md',
     'textbook/domains/D01-creator-intent-and-onboarding.md',
     'textbook/domains/D02-game-design-and-player-experience.md',
     'textbook/domains/D03-genre-design-and-smart-defaults.md',
@@ -338,6 +339,8 @@ def main() -> int:
         ['--symptom', 'lag'],
         ['--trigger', 'B'],
         ['--failures', 'domain_d05'],
+        ['--id', 'qr_facilitation_inference'],
+        ['--id', 'qr_progressive_disclosure'],
     ):
         res = subprocess.run([sys.executable, str(REPO_ROOT / 'scripts/qr.py'), *qr_args], capture_output=True, text=True)
         if res.returncode != 0:

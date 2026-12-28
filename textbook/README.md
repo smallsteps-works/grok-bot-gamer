@@ -9,7 +9,8 @@
 1. **Start at the router, not the corpus:** open [GRAPH.md](GRAPH.md) or run `python3 scripts/qr.py --symptom "<issue>"` to find the exact **Quick-Reference Node** and **2–4 chapters** for the active task.
 2. **Load only what can change a decision:** follow [PRN_REVIEW_ROUTING.md](PRN_REVIEW_ROUTING.md) (Triggers A–E). Never do blind full-repo re-reads.
 3. **Domain chapters are maps, not copies:** each file in `textbook/domains/` summarizes subdomains, smart defaults, AI/superintelligence integrations, and failure modes, then points straight to the detailed engine playbooks and lifecycle docs.
-4. **Keep project folders lean:** never paste textbook chapters into a creator's game repo. Reference paths or record only the resulting decision/check.
+4. **Facilitate before routing:** for a new or returning creator — especially one who doesn't know whether they want Roblox, browser, mobile, or Steam, or who signals they want more (or less) technical depth — use [CREATOR_FACILITATION_FRAMEWORK.md](CREATOR_FACILITATION_FRAMEWORK.md). It bridges the creator-facing surface (Core Principle #0 + the bidirectional L0–L3 progressive-disclosure depth dial) and this agent-side 17-domain ontology: simple goal clarification through at most 3 plain-English signals, silent background platform/engine inference, and full technical depth on demand.
+5. **Keep project folders lean:** never paste textbook chapters into a creator's game repo. Reference paths or record only the resulting decision/check.
 
 ---
 
@@ -41,7 +42,8 @@
 |---|---|
 | [GRAPH.md](GRAPH.md) | **Symptom / Task Router** — maps creator goals, bugs, and bottlenecks to 1 QR node + 2–4 chapters + PRN trigger. |
 | [DOMAIN_MAP.md](DOMAIN_MAP.md) | **Exhaustive 17-Domain Outline** (`D01`–`D17`) with subdomains, verified resources, and AI/superintelligence integrations. |
-| [QUICK_REFERENCE.md](QUICK_REFERENCE.md) | **30 Quick-Reference Nodes** (`qr_*`) with lookup commands, chapters, resources, PRN triggers, and done-when checks. |
+| [CREATOR_FACILITATION_FRAMEWORK.md](CREATOR_FACILITATION_FRAMEWORK.md) | **Creator Facilitation & Silent Background-Inference Framework** — silent creator modes, bidirectional L0–L3 depth dial, 3 human-native goal signals, platform/engine inference matrix, full creator lifecycle loop, and drop-in/multi-session continuity. |
+| [QUICK_REFERENCE.md](QUICK_REFERENCE.md) | **32 Quick-Reference Nodes** (`qr_*`) with lookup commands, chapters, resources, PRN triggers, and done-when checks. |
 | [PRN_REVIEW_ROUTING.md](PRN_REVIEW_ROUTING.md) | **Trigger-Gated Required Review** (Triggers A–E), file-based subagent handoff contract, and periodic retroactive ontology + weekly sweep cadence. |
 | [../ontology.json](../ontology.json) | Schema 2.1 typed knowledge graph (domains, subdomains, resources, quick-reference nodes, failure modes, and X sources). |
 | [../scripts/qr.py](../scripts/qr.py) | Zero-dependency CLI lookup (`--list`, `--id`, `--domain`, `--symptom`, `--trigger`, `--failures`, `--neighbors`, `--check`). |

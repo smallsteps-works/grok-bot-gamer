@@ -11,6 +11,7 @@
 - Kids / multiplayer with friends on phones & tablets → **Roblox** (free hosting, instant mobile play, one-pass 3-scope Open Cloud API key).
 - Zero-royalty indie 2D/3D on modest hardware → **Godot 4.8 (MIT)**.
 - Instant zero-install browser share → **WebGL** (KAPLAY / Phaser 4 / Three.js) or **Pygame-CE + Pygbag**.
+- **Silent Background Inference & Graduation Path:** when a creator doesn't know whether they want Roblox, browser, mobile, or Steam, infer silently from [CREATOR_FACILITATION_FRAMEWORK.md](../CREATOR_FACILITATION_FRAMEWORK.md) §3 (defaulting ambiguous solo ideas to instant-play WebGL and friend-multiplayer ideas to Roblox) with a 1-line echo-back and an engine-agnostic `GAME_SPEC.md` so pivoting later is painless.
 - **Question Engine & Tool Hype (Protocol 16):** pick engines and tools from the creator's goal, target device, and verified docs — not from viral demos or star counts. Prefer the lowest-friction engine that ships the idea.
 
 ## 3. Verified AI / Superintelligence Integrations
@@ -20,7 +21,8 @@
 ## 4. Failure Modes & Trade-Offs
 - **Engine mismatch vs. Hardware:** picking Unreal on an integrated-GPU laptop stalls the creator before Stage 2.
 - **Fabricated CLI flags / API endpoints:** prevented by Protocol 2 (Zero-Fabrication Rule) and Tool Review Ritual Step 1.
+- **`fm_premature_engine_lockin`:** committing a vague or low-bandwidth idea to a heavy toolchain (large downloads, complex store setup) before proving a 60-second playable vertical slice stalls momentum; prototype first on the lowest-friction path and keep `GAME_SPEC.md` portable.
 
 ## 5. PRN Triggers & Detailed Playbooks
-- **QR Nodes:** `qr_pick_engine`, `qr_genre_stack` (Triggers A & B).
-- **Detailed References:** [ENGINE_ARBITRATION_PANEL.md](../../engines/ENGINE_ARBITRATION_PANEL.md) · [TOOLCHAIN_AND_MCP.md](../../engines/roblox/TOOLCHAIN_AND_MCP.md) · [godot/PLAYBOOK.md](../../engines/godot/PLAYBOOK.md) · [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md) · [unity/PLAYBOOK.md](../../engines/unity/PLAYBOOK.md) · [unreal/PLAYBOOK.md](../../engines/unreal/PLAYBOOK.md) · [pygame/PLAYBOOK.md](../../engines/pygame/PLAYBOOK.md)
+- **QR Nodes:** `qr_pick_engine`, `qr_genre_stack`, `qr_facilitation_inference` (Triggers A & B).
+- **Detailed References:** [CREATOR_FACILITATION_FRAMEWORK.md](../CREATOR_FACILITATION_FRAMEWORK.md) · [ENGINE_ARBITRATION_PANEL.md](../../engines/ENGINE_ARBITRATION_PANEL.md) · [TOOLCHAIN_AND_MCP.md](../../engines/roblox/TOOLCHAIN_AND_MCP.md) · [godot/PLAYBOOK.md](../../engines/godot/PLAYBOOK.md) · [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md) · [unity/PLAYBOOK.md](../../engines/unity/PLAYBOOK.md) · [unreal/PLAYBOOK.md](../../engines/unreal/PLAYBOOK.md) · [pygame/PLAYBOOK.md](../../engines/pygame/PLAYBOOK.md)

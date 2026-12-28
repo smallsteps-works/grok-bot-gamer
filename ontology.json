@@ -1,7 +1,7 @@
 {
   "schema_version": "2.1",
   "title": "Game-building taxonomy and ontology: idea to playable, live game (Phase 1: Roblox, Phase 2: General Gaming v2.0)",
-  "updated": "2026-12-27",
+  "updated": "2026-12-28",
   "authority": "If this ontology disagrees with an active skill or with the project owner's explicit rules, the skill and the owner's rules win until they accept a change.",
   "relation_types": {
     "constrains": "A constrains B: A sets a limit, policy, or condition that B must satisfy.",
@@ -89,20 +89,20 @@
     }
   ],
   "counts": {
-    "nodes": 394,
-    "edges": 465,
+    "nodes": 399,
+    "edges": 481,
     "by_relation": {
-      "hands_off_to": 212,
-      "constrains": 46,
+      "hands_off_to": 215,
+      "constrains": 49,
       "verifies": 20,
-      "requires": 146,
-      "trades_off_against": 9,
-      "fails_via": 32
+      "requires": 150,
+      "trades_off_against": 12,
+      "fails_via": 35
     },
     "by_stage": {
-      "0": 11,
+      "0": 15,
       "1": 12,
-      "2": 34,
+      "2": 35,
       "3": 25,
       "4": 15,
       "5": 89,
@@ -135,16 +135,16 @@
       "catalog": 1,
       "domain": 17,
       "subdomain": 51,
-      "failure_mode": 19,
+      "failure_mode": 22,
       "resource": 45,
-      "quick_reference": 30,
+      "quick_reference": 32,
       "source_x": 156
     },
     "by_domain": {
-      "D01": 6,
+      "D01": 10,
       "D02": 7,
       "D03": 7,
-      "D04": 12,
+      "D04": 13,
       "D05": 11,
       "D06": 14,
       "D07": 7,
@@ -5790,6 +5790,108 @@
       "license": "Apache-2.0",
       "status": "optional",
       "url": "https://github.com/xai-org/grok-build"
+    },
+    {
+      "id": "qr_facilitation_inference",
+      "name": "QR: Creator Facilitation & Silent Platform Inference",
+      "stage": 0,
+      "kind": "quick_reference",
+      "engine": "core",
+      "domain": "D01",
+      "summary": "Creator has an idea but doesn't know whether to use Roblox, browser, mobile, or Steam — how to clarify simply and infer silently?",
+      "chapters": [
+        "textbook/CREATOR_FACILITATION_FRAMEWORK.md",
+        "textbook/domains/D01-creator-intent-and-onboarding.md",
+        "textbook/domains/D04-engine-selection-and-toolchains.md",
+        "engines/ENGINE_ARBITRATION_PANEL.md"
+      ],
+      "qr": {
+        "question": "Creator doesn't know which platform or engine to use — how do we clarify goals without a technical quiz?",
+        "chapters": [
+          "textbook/CREATOR_FACILITATION_FRAMEWORK.md",
+          "textbook/domains/D01-creator-intent-and-onboarding.md",
+          "textbook/domains/D04-engine-selection-and-toolchains.md",
+          "engines/ENGINE_ARBITRATION_PANEL.md"
+        ],
+        "resources": [
+          "zero_overwhelm_card_ux",
+          "panel_engine_arbitration"
+        ],
+        "trigger": "A",
+        "done_when": "3 human-native signals captured (skipping inferred ones), lowest-friction engine silently selected and echoed back in 1 warm sentence, and portable GAME_SPEC.md written."
+      }
+    },
+    {
+      "id": "qr_progressive_disclosure",
+      "name": "QR: Progressive Disclosure & Adaptive Technical Depth",
+      "stage": 0,
+      "kind": "quick_reference",
+      "engine": "core",
+      "domain": "D01",
+      "summary": "How to start dead-simple (L0 cards), unlock full pro technical depth (L2-L3 shaders/netcode/profiling/ontology) on demand, and scale back down on fatigue?",
+      "chapters": [
+        "textbook/CREATOR_FACILITATION_FRAMEWORK.md",
+        "textbook/domains/D01-creator-intent-and-onboarding.md",
+        "GAMING_BOT_OPERATING_MANUAL.md",
+        "textbook/PRN_REVIEW_ROUTING.md"
+      ],
+      "qr": {
+        "question": "Creator signals technical fluency (wants code/architecture/profiling) OR shows fatigue/overwhelm — how should depth adapt?",
+        "chapters": [
+          "textbook/CREATOR_FACILITATION_FRAMEWORK.md",
+          "textbook/domains/D01-creator-intent-and-onboarding.md",
+          "GAMING_BOT_OPERATING_MANUAL.md",
+          "textbook/PRN_REVIEW_ROUTING.md"
+        ],
+        "resources": [
+          "zero_overwhelm_card_ux",
+          "proto_14_plain_english"
+        ],
+        "trigger": "A",
+        "done_when": "Chat depth matches creator's active level (L0-L3) cleanly, with instant down-shift to 1-sentence + 1-card if bandwidth drops."
+      }
+    },
+    {
+      "id": "fm_platform_jargon_wall",
+      "name": "Platform & Engine Jargon Wall",
+      "stage": 0,
+      "kind": "failure_mode",
+      "engine": "core",
+      "domain": "D01",
+      "summary": "Quizzing an unskilled creator on Roblox vs. Godot vs. Unity vs. WebGL or Steam vs. itch.io causes immediate paralysis and abandonment before the fun is even defined.",
+      "chapters": [
+        "textbook/CREATOR_FACILITATION_FRAMEWORK.md",
+        "textbook/domains/D01-creator-intent-and-onboarding.md",
+        "textbook/domains/D04-engine-selection-and-toolchains.md"
+      ]
+    },
+    {
+      "id": "fm_premature_engine_lockin",
+      "name": "Premature Heavy Engine Lock-In",
+      "stage": 2,
+      "kind": "failure_mode",
+      "engine": "core",
+      "domain": "D04",
+      "summary": "Committing a vague or low-bandwidth idea to a heavy toolchain (large downloads, complex store setup) before proving a 60-second playable vertical slice stalls momentum.",
+      "chapters": [
+        "textbook/CREATOR_FACILITATION_FRAMEWORK.md",
+        "textbook/domains/D04-engine-selection-and-toolchains.md",
+        "engines/ENGINE_ARBITRATION_PANEL.md"
+      ]
+    },
+    {
+      "id": "fm_creator_overwhelm_dropoff",
+      "name": "Creator Overwhelm & Depth-Mismatch Drop-Off",
+      "stage": 0,
+      "kind": "failure_mode",
+      "engine": "core",
+      "domain": "D01",
+      "summary": "Dumping walls of text, failing to down-shift when replies grow short/hesitant, or locking a fluent developer inside beginner baby-talk breaks trust and stalls the project.",
+      "chapters": [
+        "textbook/CREATOR_FACILITATION_FRAMEWORK.md",
+        "textbook/domains/D01-creator-intent-and-onboarding.md",
+        "GAMING_BOT_OPERATING_MANUAL.md"
+      ]
     }
   ],
   "edges": [
@@ -8582,6 +8684,102 @@
       "rel": "requires",
       "to": "domain_d17",
       "note": "Enforces 'Start with 3, not 20' minimal-stack rule."
+    },
+    {
+      "from": "qr_facilitation_inference",
+      "rel": "requires",
+      "to": "domain_d01",
+      "note": "Uses 3 human-native goal signals before any engine choice."
+    },
+    {
+      "from": "qr_facilitation_inference",
+      "rel": "hands_off_to",
+      "to": "domain_d03",
+      "note": "Inferred goal flows directly into silent genre smart defaults."
+    },
+    {
+      "from": "qr_facilitation_inference",
+      "rel": "hands_off_to",
+      "to": "domain_d04",
+      "note": "Silent signal matrix selects lowest-friction engine and starter stack."
+    },
+    {
+      "from": "qr_facilitation_inference",
+      "rel": "requires",
+      "to": "panel_engine_arbitration",
+      "note": "Grounded in verified hardware, licensing, and playtest-speed matrix."
+    },
+    {
+      "from": "qr_progressive_disclosure",
+      "rel": "requires",
+      "to": "zero_overwhelm_card_ux",
+      "note": "Starts at L0 zero-overwhelm cards by default."
+    },
+    {
+      "from": "qr_progressive_disclosure",
+      "rel": "requires",
+      "to": "proto_14_plain_english",
+      "note": "Scales smoothly between plain-English L0 and full L3 engineering depth."
+    },
+    {
+      "from": "qr_progressive_disclosure",
+      "rel": "hands_off_to",
+      "to": "domain_d17",
+      "note": "At L3 unlocks direct ontology, QR CLI, and PRN Trigger A-E controls."
+    },
+    {
+      "from": "domain_d01",
+      "rel": "fails_via",
+      "to": "fm_platform_jargon_wall",
+      "note": "Asking technical engine/store quizzes stalls unskilled creators."
+    },
+    {
+      "from": "domain_d01",
+      "rel": "fails_via",
+      "to": "fm_creator_overwhelm_dropoff",
+      "note": "Depth mismatch (overwhelming beginners or patronizing pros) causes drop-off."
+    },
+    {
+      "from": "domain_d04",
+      "rel": "fails_via",
+      "to": "fm_premature_engine_lockin",
+      "note": "Heavy engine setup before a 60-second vertical slice kills momentum."
+    },
+    {
+      "from": "qr_facilitation_inference",
+      "rel": "constrains",
+      "to": "fm_platform_jargon_wall",
+      "note": "Replaces engine quizzes with 3 plain-English signals + silent inference."
+    },
+    {
+      "from": "qr_facilitation_inference",
+      "rel": "constrains",
+      "to": "fm_premature_engine_lockin",
+      "note": "Defaults ambiguous ideas to instant-playable vertical slice with clean graduation."
+    },
+    {
+      "from": "qr_progressive_disclosure",
+      "rel": "constrains",
+      "to": "fm_creator_overwhelm_dropoff",
+      "note": "Bidirectional L0-L3 depth dial adapts to live fluency and fatigue signals."
+    },
+    {
+      "from": "zero_overwhelm_card_ux",
+      "rel": "trades_off_against",
+      "to": "domain_d05",
+      "note": "Maximum L0 simplicity hides architectural detail; resolved by bidirectional L0-L3 progressive disclosure."
+    },
+    {
+      "from": "engine_roblox_pack",
+      "rel": "trades_off_against",
+      "to": "engine_godot_pack",
+      "note": "Roblox gives instant free multiplayer & discovery vs. Godot 4 gives 100% standalone MIT ownership for Steam/itch.io."
+    },
+    {
+      "from": "engine_webgl_pack",
+      "rel": "trades_off_against",
+      "to": "engine_unreal_pack",
+      "note": "WebGL gives instant 1-click zero-install prototyping vs. Unreal 5 gives high-end desktop 3D fidelity on heavy hardware."
     }
   ]
 }
