@@ -89,14 +89,14 @@
     }
   ],
   "counts": {
-    "nodes": 454,
-    "edges": 680,
+    "nodes": 456,
+    "edges": 691,
     "by_relation": {
-      "hands_off_to": 348,
+      "hands_off_to": 354,
       "constrains": 72,
-      "verifies": 25,
+      "verifies": 26,
       "requires": 161,
-      "trades_off_against": 37,
+      "trades_off_against": 41,
       "fails_via": 37
     },
     "by_stage": {
@@ -105,7 +105,7 @@
       "2": 42,
       "3": 25,
       "4": 15,
-      "5": 126,
+      "5": 128,
       "6": 52,
       "7": 22,
       "8": 18,
@@ -136,9 +136,9 @@
       "domain": 17,
       "subdomain": 51,
       "failure_mode": 24,
-      "resource": 78,
+      "resource": 79,
       "quick_reference": 32,
-      "source_x": 174
+      "source_x": 175
     },
     "by_domain": {
       "D01": 10,
@@ -149,7 +149,7 @@
       "D06": 14,
       "D07": 12,
       "D08": 63,
-      "D09": 38,
+      "D09": 40,
       "D10": 24,
       "D11": 48,
       "D12": 16,
@@ -6780,6 +6780,37 @@
         "scripts/field_report.py",
         "scripts/aggregate_field_reports.py"
       ]
+    },
+    {
+      "id": "res_neko_animator",
+      "name": "Neko Animator (neko-legends/neko-animator, formerly Neko Animation)",
+      "stage": 5,
+      "kind": "resource",
+      "engine": "core",
+      "domain": "D09",
+      "summary": "MIT 3D animation editor for rigged GLB, glTF, VRM, and FBX characters, built for AI assistants: MCP or single-command control, foot and hand pins that keep contacts planted, key-pose tweening, finger posing, poses from pictures and OpenPose skeletons, retargeted imports, props, spins and flips, and GLB/VRM/FBX export with pins baked. Agent commands picture and check review frames and measure sliding or sinking feet, pins out of reach, jumps, and loop gaps. Bundles an MIT rigged ninja, sword, and seven animations. Browser build is static; desktop shell and headless agent mode use Electron on Linux; Node 22+. Very new (December 2026); no curve editor. Security verdict Clean with caveats (prebuilt AppImage and separate installer not audited).",
+      "chapters": [
+        "engines/CROSS_ENGINE_ASSETS_AND_PUBLISHING.md",
+        "textbook/domains/D09-characters-rigging-and-animation.md",
+        "engines/webgl/PLAYBOOK.md"
+      ],
+      "license": "MIT",
+      "status": "optional",
+      "url": "https://github.com/neko-legends/neko-animator"
+    },
+    {
+      "id": "src_x_2137408848491344170",
+      "name": "@softpoo (2137408848491344170)",
+      "stage": 5,
+      "kind": "source_x",
+      "engine": "core",
+      "domain": "D09",
+      "summary": "Verified X source from @softpoo: open-source release of Neko Animation (now Neko Animator), an AI-drivable 3D animation app with foot pinning, quoting the author's ninja fight demo with timing and polish lessons. Added Neko Animator (MIT, security Clean with caveats) as an optional authoring tool with comparisons to library clips, Blender/Blender MCP, and gait-motion, plus a reply caution that freezing on every impact can look like stutter.",
+      "chapters": [
+        "engines/X_COMMUNITY_INDEX_PHASE2.md",
+        "engines/CROSS_ENGINE_ASSETS_AND_PUBLISHING.md"
+      ],
+      "url": "https://x.com/softpoo/status/2137408848491344170"
     }
   ],
   "edges": [
@@ -10862,6 +10893,72 @@
       "rel": "requires",
       "to": "proto_21_anonymized_field_reports",
       "note": "Weekly sweeps fold anonymized field reports and rubric suggestions into resource benchmarks."
+    },
+    {
+      "from": "src_x_2137408848491344170",
+      "rel": "hands_off_to",
+      "to": "res_neko_animator",
+      "note": "The post links the MIT repository; cloned read-only and security-checked before adoption."
+    },
+    {
+      "from": "src_x_2137408848491344170",
+      "rel": "hands_off_to",
+      "to": "proto_20_assume_compromised_security_gate",
+      "note": "The linked repository was cloned read-only and security-checked before adoption."
+    },
+    {
+      "from": "src_x_2137408848491344170",
+      "rel": "hands_off_to",
+      "to": "domain_d09",
+      "note": "Character animation authoring and foot-contact fixes."
+    },
+    {
+      "from": "domain_d09",
+      "rel": "hands_off_to",
+      "to": "res_neko_animator",
+      "note": "Optional AI-drivable editor for custom moves and pinned foot or hand contacts."
+    },
+    {
+      "from": "qr_rig_animation_check",
+      "rel": "hands_off_to",
+      "to": "res_neko_animator",
+      "note": "Optional editor whose pins and check command help fix sliding feet and missed hand contacts."
+    },
+    {
+      "from": "res_neko_animator",
+      "rel": "verifies",
+      "to": "fm_foot_sliding",
+      "note": "Its check command measures feet that slide or sink along the floor, and pins hold planted feet in place."
+    },
+    {
+      "from": "res_neko_animator",
+      "rel": "trades_off_against",
+      "to": "asset_cc0_libraries",
+      "note": "Authoring custom moves with pins gives control over contacts but costs time; reusing CC0 library clips is faster when a fitting walk, run, idle, or attack already exists."
+    },
+    {
+      "from": "res_neko_animator",
+      "rel": "trades_off_against",
+      "to": "res_blender_agent_skills",
+      "note": "Neko Animator is a focused MIT animation editor with agent commands and pins; Blender agent skills cover a full suite including modeling, rigging, and rendering but work through Blender's human-oriented interface."
+    },
+    {
+      "from": "res_neko_animator",
+      "rel": "trades_off_against",
+      "to": "res_gait_motion",
+      "note": "Neko Animator authors and repairs arbitrary keyed moves with pinned contacts; gait-motion procedurally generates walk/run BVH and deterministic ground-contact checks without an editor."
+    },
+    {
+      "from": "res_neko_animator",
+      "rel": "trades_off_against",
+      "to": "res_opengame_gcd",
+      "note": "Ready rigged characters with Mixamo clips avoid authoring but have fixed moves and no-redistribution terms; Neko Animator builds or edits custom clips and exports GLB, VRM, or FBX."
+    },
+    {
+      "from": "sub_d09_locomotion",
+      "rel": "hands_off_to",
+      "to": "res_neko_animator",
+      "note": "Foot pins and slide checks support grounded locomotion and contact fixes."
     }
   ]
 }

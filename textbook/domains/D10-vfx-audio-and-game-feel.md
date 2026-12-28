@@ -11,6 +11,7 @@
 - Every critical audio cue (countdown, damage, coin pickup, win) also has a clear visual cue so the game plays great on mute.
 - Keep alpha-blended particles (rain, smoke, telegraphs) strictly budgeted on phones.
 - Always provide a reduced-motion / screen-shake toggle in Settings.
+- **Impact pauses stay short:** a freeze on every hit can look like stuttering, especially in crowded fights. Keep hit-stop very short, scale it to the hit, and save longer pauses for big or finishing blows (§6.22 in CROSS_ENGINE).
 - **Comfort by Default (Protocol 19):** reduced-motion option on by default for sensitive players, no rapid full-screen flashing (photosensitivity), and gentle default camera shake.
 
 ## 3. Verified AI / Superintelligence Integrations
