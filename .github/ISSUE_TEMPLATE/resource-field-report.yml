@@ -28,6 +28,14 @@ body:
       description: "Ontology node ID of the other resource you considered or tried for the same job."
     validations:
       required: false
+  - type: input
+    id: design_intent
+    attributes:
+      label: Conceptual design intent (optional)
+      description: "Canonical intent ID from scripts/intent_taxonomy.json (for example small_detailed_snow_zone, pond_or_lake_water, rigged_character_animation) or a short generic phrase describing what you were building. Explicitly anonymized: no game titles, names, or private details."
+      placeholder: "small_detailed_snow_zone"
+    validations:
+      required: false
   - type: dropdown
     id: domain_id
     attributes:
@@ -50,6 +58,7 @@ body:
         - D15
         - D16
         - D17
+        - D18
     validations:
       required: true
   - type: dropdown

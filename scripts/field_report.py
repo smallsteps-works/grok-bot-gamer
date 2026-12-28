@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Protocol 21: local resource field-report logger, privacy scrubber, and opt-in submitter.
+"""Protocol 21: local resource field-report logger, privacy scrubber, design-intent classifier, and opt-in submitter.
 
 Reports are explicitly anonymized: strictly to optimize game development.
 
@@ -28,12 +28,13 @@ from urllib.parse import urlencode
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 ONTOLOGY_PATH = REPO_ROOT / "ontology.json"
+TAXONOMY_PATH = REPO_ROOT / "scripts" / "intent_taxonomy.json"
 DEFAULT_LOG = Path(".grok-bot-local") / "resource_field_log.jsonl"
 UPSTREAM_REPO = "smallsteps-works/grok-bot-gamer"
 ISSUE_TEMPLATE = "resource-field-report.yml"
 SCHEMA_VERSION = "field-report-1"
 
-DOMAINS = [f"D{i:02d}" for i in range(1, 18)]
+DOMAINS = [f"D{i:02d}" for i in range(1, 19)]
 ENGINES = ["roblox", "godot", "webgl_threejs", "unity", "unreal", "cross_engine", "other"]
 GAME_TYPES = [
     "platformer_obby", "tycoon_simulator", "rpg_adventure", "shooter_combat", "puzzle",
@@ -46,7 +47,7 @@ EFFORT_TIERS = ["light", "medium", "heavy"]
 PICK_AGAIN = ["yes", "no"]
 
 FIELDS = [
-    "resource_id", "alternate_compared_against", "domain_id", "engine", "game_type",
+    "resource_id", "alternate_compared_against", "design_intent", "domain_id", "engine", "game_type",
     "model_family", "outcome", "wall_clock_minutes", "retry_count", "effort_tier",
     "tokens_used", "quality_score", "would_pick_again", "gotcha_note", "evaluation_feedback",
 ]
@@ -103,13 +104,18 @@ INJECTION_PATTERNS = [
     "prompt injection", "exfiltrate",
 ]
 
+_STOPWORDS = {
+    "a", "an", "and", "are", "as", "at", "be", "build", "building", "by", "create", "creating",
+    "for", "from", "game", "games", "get", "in", "into", "is", "it", "make", "making", "my",
+    "of", "on", "or", "our", "the", "this", "to", "use", "using", "with", "your",
+}
+
 
 def _url_allowed(url: str) -> bool:
     host = re.sub(r"^(?:https?://|www\.)", "", url, flags=re.I).split("/", 1)[0].lower()
     host = host.split(":", 1)[0]
     if any(host == h or host.endswith("." + h) for h in _ALLOWED_URL_HOSTS):
         return True
-    # Documentation hosts or documentation paths are allowed.
     return host.startswith("docs.") or ".docs." in host or "/docs" in url.lower() or "docs" in host
 
 
@@ -163,6 +169,184 @@ def residual_private_data(text: str) -> list[str]:
 
 
 # ---------------------------------------------------------------------------
+# Conceptual design-intent taxonomy & deterministic classifier
+# ---------------------------------------------------------------------------
+def load_intent_taxonomy(path: Path = TAXONOMY_PATH) -> dict:
+    if not path.is_file():
+        return {"schema_version": "1.0", "domain_chapters": {}, "intents": []}
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+def _slugify(text: str) -> str:
+    return re.sub(r"[^a-z0-9]+", "_", (text or "").strip().lower()).strip("_")
+
+
+def _norm_phrase(text: str) -> str:
+    return re.sub(r"\s+", " ", re.sub(r"[^a-z0-9\-]+", " ", (text or "").strip().lower())).strip()
+
+
+def _tokenize(text: str) -> set[str]:
+    raw_tokens = re.findall(r"[a-z0-9]+(?:-[a-z0-9]+)?", (text or "").lower())
+    out: set[str] = set()
+    for t in raw_tokens:
+        if len(t) >= 2 and t not in _STOPWORDS:
+            out.add(t)
+            if "-" in t:
+                for sub_t in t.split("-"):
+                    if len(sub_t) >= 2 and sub_t not in _STOPWORDS:
+                        out.add(sub_t)
+    return out
+
+
+def classify_design_intent(
+    raw_intent: str,
+    domain_id: str = "",
+    resource_id: str = "",
+    taxonomy: dict | None = None,
+) -> dict:
+    """Deterministically map a raw design_intent string to a canonical intent bucket.
+
+    Order:
+      1. Exact intent_id match
+      2. Alias match (exact phrase or multi-word substring match)
+      3. Keyword overlap score (with small domain/resource tie-break bonus)
+      4. Domain general fallback (<domain>_general), flagged as unmapped if raw_intent was non-empty
+    """
+    tax = taxonomy if taxonomy is not None else load_intent_taxonomy()
+    intents = tax.get("intents") or []
+    domain_chapters = tax.get("domain_chapters") or {}
+    dom = (domain_id or "").strip().upper()
+    rid = (resource_id or "").strip()
+    cleaned = (raw_intent or "").strip()
+
+    def _canonical_result(item: dict, match_kind: str, score: float) -> dict:
+        return {
+            "intent_id": item["intent_id"],
+            "label": item["label"],
+            "primary_domain": item["primary_domain"],
+            "secondary_domains": list(item.get("secondary_domains") or []),
+            "target_chapter": item["target_chapter"],
+            "competing_resources": list(item.get("competing_resources") or []),
+            "match_kind": match_kind,
+            "score": round(score, 2),
+            "is_canonical": True,
+            "unmapped": False,
+            "raw_intent": cleaned,
+        }
+
+    def _fallback_result(match_kind: str, unmapped: bool) -> dict:
+        fb_dom = dom if dom in DOMAINS else ""
+        fb_id = f"{fb_dom.lower()}_general" if fb_dom else "general_unclassified"
+        fb_label = f"{fb_dom} General" if fb_dom else "General / Unclassified"
+        return {
+            "intent_id": fb_id,
+            "label": fb_label,
+            "primary_domain": fb_dom,
+            "secondary_domains": [],
+            "target_chapter": domain_chapters.get(fb_dom, ""),
+            "competing_resources": [],
+            "match_kind": match_kind,
+            "score": 0.0,
+            "is_canonical": False,
+            "unmapped": unmapped,
+            "raw_intent": cleaned,
+        }
+
+    if not cleaned:
+        return _fallback_result("domain_fallback", unmapped=False)
+
+    slug = _slugify(cleaned)
+    phrase = _norm_phrase(cleaned)
+    tokens = _tokenize(cleaned)
+
+    # Pass 1: exact intent_id match
+    for item in intents:
+        if slug == item["intent_id"] or phrase == _norm_phrase(item["label"]):
+            return _canonical_result(item, "exact_id", 100.0)
+
+    # Pass 2: alias match (exact or multi-word phrase containment)
+    best_alias: tuple[float, dict] | None = None
+    for item in intents:
+        for alias in item.get("aliases") or []:
+            a_slug = _slugify(alias)
+            a_phrase = _norm_phrase(alias)
+            if not a_phrase:
+                continue
+            if slug == a_slug or phrase == a_phrase:
+                return _canonical_result(item, "alias", 50.0)
+            a_words = a_phrase.split()
+            p_words = phrase.split()
+            if len(a_words) >= 2 and a_phrase in phrase:
+                sc = 20.0 + len(a_words)
+                if best_alias is None or sc > best_alias[0]:
+                    best_alias = (sc, item)
+            elif len(p_words) >= 2 and phrase in a_phrase:
+                sc = 15.0 + len(p_words)
+                if best_alias is None or sc > best_alias[0]:
+                    best_alias = (sc, item)
+    if best_alias is not None:
+        return _canonical_result(best_alias[1], "alias", best_alias[0])
+
+    # Pass 3: keyword overlap score
+    best_kw: tuple[float, int, dict] | None = None
+    for item in intents:
+        kw_tokens = set()
+        for kw in item.get("keywords") or []:
+            kw_tokens |= _tokenize(kw)
+        kw_tokens |= _tokenize(item["intent_id"].replace("_", " "))
+        overlap = tokens & kw_tokens
+        hits = len(overlap)
+        if hits == 0:
+            continue
+        dom_match = dom and (dom == item["primary_domain"] or dom in (item.get("secondary_domains") or []))
+        res_match = bool(rid and rid in (item.get("competing_resources") or []))
+        if hits < 2 and not (hits == 1 and (dom_match or res_match)):
+            continue
+        score = float(hits) * 2.0
+        if dom == item["primary_domain"]:
+            score += 0.75
+        elif dom_match:
+            score += 0.4
+        if res_match:
+            score += 0.75
+        # Prefer higher coverage of the query tokens on ties
+        score += (hits / max(len(tokens), 1)) * 0.5
+        if best_kw is None or (score, hits) > (best_kw[0], best_kw[1]):
+            best_kw = (score, hits, item)
+
+    if best_kw is not None:
+        return _canonical_result(best_kw[2], "keyword", best_kw[0])
+
+    # Pass 4: unmapped fallback
+    return _fallback_result("unmapped_fallback", unmapped=True)
+
+
+def search_intents(query: str, taxonomy: dict | None = None) -> list[dict]:
+    """Return matching canonical intents sorted by relevance for CLI lookup (qr.py --intent)."""
+    tax = taxonomy if taxonomy is not None else load_intent_taxonomy()
+    intents = tax.get("intents") or []
+    primary = classify_design_intent(query, taxonomy=tax)
+    tokens = _tokenize(query)
+    scored: list[tuple[float, dict]] = []
+    for item in intents:
+        if primary["is_canonical"] and item["intent_id"] == primary["intent_id"]:
+            scored.append((100.0 + primary["score"], item))
+            continue
+        hay = " ".join([
+            item["intent_id"].replace("_", " "),
+            item["label"],
+            item.get("summary", ""),
+            " ".join(item.get("aliases") or []),
+            " ".join(item.get("keywords") or []),
+        ]).lower()
+        hits = sum(1 for t in tokens if t in hay)
+        if hits > 0:
+            scored.append((float(hits), item))
+    scored.sort(key=lambda pair: (-pair[0], pair[1]["intent_id"]))
+    return [item for _, item in scored]
+
+
+# ---------------------------------------------------------------------------
 # Validation
 # ---------------------------------------------------------------------------
 def load_ontology_ids(path: Path = ONTOLOGY_PATH) -> set[str] | None:
@@ -202,7 +386,7 @@ def _number(name: str, value, errors: list[str], integer: bool):
     return round(f, 2)
 
 
-def validate_entry(raw: dict, ontology_ids: set[str] | None) -> tuple[dict, list[str], list[str]]:
+def validate_entry(raw: dict, ontology_ids: set[str] | None, taxonomy: dict | None = None) -> tuple[dict, list[str], list[str]]:
     errors: list[str] = []
     notes: list[str] = []
     e: dict = {}
@@ -243,7 +427,7 @@ def validate_entry(raw: dict, ontology_ids: set[str] | None) -> tuple[dict, list
     e["quality_score"] = q
     e["would_pick_again"] = _choice("would_pick_again", raw.get("would_pick_again"), PICK_AGAIN, errors)
 
-    for key, limit in (("gotcha_note", 400), ("evaluation_feedback", 600)):
+    for key, limit in (("design_intent", 120), ("gotcha_note", 400), ("evaluation_feedback", 600)):
         res = scrub_text(raw.get(key) or "")
         text = res["text"]
         if len(text) > limit:
@@ -256,6 +440,26 @@ def validate_entry(raw: dict, ontology_ids: set[str] | None) -> tuple[dict, list
         if inj:
             errors.append(f"{key} contains instruction-like or injection text ({', '.join(inj)}); rewrite it as a plain observation")
         e[key] = text
+
+    classified = classify_design_intent(
+        e["design_intent"],
+        domain_id=e.get("domain_id") or "",
+        resource_id=e.get("resource_id") or "",
+        taxonomy=taxonomy,
+    )
+    e["canonical_intent"] = classified["intent_id"]
+    e["intent_match_kind"] = classified["match_kind"]
+    if e["design_intent"]:
+        if classified["is_canonical"]:
+            notes.append(
+                f"design_intent classified -> {classified['intent_id']} "
+                f"({classified['primary_domain']}, {classified['target_chapter']}) via {classified['match_kind']}"
+            )
+        else:
+            notes.append(
+                f"design_intent {e['design_intent']!r} unmapped -> fallback bucket {classified['intent_id']} "
+                f"(will be queued for weekly taxonomy review)"
+            )
     return e, errors, notes
 
 
@@ -288,8 +492,15 @@ def pick_entry(path: Path, index: int) -> dict:
 
 def rescrub_entry(entry: dict) -> dict:
     clean = dict(entry)
-    for key in ("gotcha_note", "evaluation_feedback"):
+    for key in ("design_intent", "gotcha_note", "evaluation_feedback"):
         clean[key] = scrub_text(clean.get(key) or "")["text"]
+    if not clean.get("canonical_intent"):
+        classified = classify_design_intent(
+            clean.get("design_intent", ""),
+            domain_id=clean.get("domain_id") or "",
+            resource_id=clean.get("resource_id") or "",
+        )
+        clean["canonical_intent"] = classified["intent_id"]
     return clean
 
 
@@ -299,6 +510,7 @@ def rescrub_entry(entry: dict) -> dict:
 LABELS = {
     "resource_id": "Resource ID",
     "alternate_compared_against": "Alternate compared against (optional)",
+    "design_intent": "Conceptual design intent (optional)",
     "domain_id": "Domain",
     "engine": "Engine",
     "game_type": "Game type (generic genre bucket)",
@@ -322,6 +534,8 @@ def issue_body(entry: dict) -> str:
     ]
     for key in FIELDS:
         val = entry.get(key, "")
+        if key == "design_intent" and entry.get("canonical_intent") and entry.get("intent_match_kind") in ("exact_id", "alias", "keyword"):
+            val = entry["canonical_intent"]
         if val in (None, ""):
             val = "_No response_"
         lines += [f"### {LABELS[key]}", "", str(val), ""]
@@ -338,6 +552,8 @@ def build_issue_url(entry: dict) -> str:
     params = {"template": ISSUE_TEMPLATE, "title": f"[field-report] {entry.get('resource_id', '')}"}
     for key in FIELDS:
         val = entry.get(key, "")
+        if key == "design_intent" and entry.get("canonical_intent") and entry.get("intent_match_kind") in ("exact_id", "alias", "keyword"):
+            val = entry["canonical_intent"]
         if val not in (None, ""):
             params[key] = str(val)
     return f"https://github.com/{UPSTREAM_REPO}/issues/new?" + urlencode(params)
@@ -351,7 +567,8 @@ def cmd_log(args) -> int:
     ids = load_ontology_ids(Path(args.ontology) if args.ontology else ONTOLOGY_PATH)
     if ids is None:
         print("note: ontology.json not found; resource_id format checked but not verified", file=sys.stderr)
-    entry, errors, notes = validate_entry(raw, ids)
+    tax = load_intent_taxonomy(Path(args.taxonomy) if args.taxonomy else TAXONOMY_PATH)
+    entry, errors, notes = validate_entry(raw, ids, taxonomy=tax)
     for n in notes:
         print(f"note: {n}", file=sys.stderr)
     if errors:
@@ -363,7 +580,8 @@ def cmd_log(args) -> int:
     path.parent.mkdir(parents=True, exist_ok=True)
     with path.open("a", encoding="utf-8") as fh:
         fh.write(json.dumps(entry, ensure_ascii=False) + "\n")
-    print(f"Logged field report for {entry['resource_id']} locally (entry #{len(read_log(path)) - 1}). Nothing was shared.")
+    intent_tag = f" [intent: {entry['canonical_intent']}]" if entry.get("canonical_intent") else ""
+    print(f"Logged field report for {entry['resource_id']}{intent_tag} locally (entry #{len(read_log(path)) - 1}). Nothing was shared.")
     return 0
 
 
@@ -395,7 +613,7 @@ def cmd_submit(args) -> int:
     entry = rescrub_entry(pick_entry(Path(args.log), args.index))
     body = issue_body(entry)
     leftovers = []
-    for key in ("gotcha_note", "evaluation_feedback"):
+    for key in ("design_intent", "gotcha_note", "evaluation_feedback"):
         leftovers += residual_private_data(entry.get(key, ""))
         if find_injection(entry.get(key, "")):
             leftovers.append("injection-like text")
@@ -412,7 +630,8 @@ def cmd_submit(args) -> int:
         print("gh CLI not found. Use this 1-click link instead:", file=sys.stderr)
         print(build_issue_url(entry))
         return 4
-    title = f"[field-report] {entry['resource_id']} ({entry['engine']}, {entry['outcome']})"
+    intent_part = f", {entry['canonical_intent']}" if entry.get("canonical_intent") else ""
+    title = f"[field-report] {entry['resource_id']} ({entry['engine']}{intent_part}, {entry['outcome']})"
     proc = subprocess.run(
         ["gh", "issue", "create", "--repo", UPSTREAM_REPO, "--label", "field-report", "--title", title, "--body", body],
         capture_output=True, text=True,
@@ -431,13 +650,22 @@ def cmd_summary(args) -> int:
     if not entries:
         print("No local field reports yet.")
         return 0
-    groups: dict[str, list[dict]] = {}
+    tax = load_intent_taxonomy()
+    groups: dict[tuple[str, str], list[dict]] = {}
     for e in entries:
-        groups.setdefault(e.get("resource_id", "?"), []).append(e)
+        ci = e.get("canonical_intent")
+        if not ci:
+            ci = classify_design_intent(
+                e.get("design_intent", ""),
+                domain_id=e.get("domain_id") or "",
+                resource_id=e.get("resource_id") or "",
+                taxonomy=tax,
+            )["intent_id"]
+        groups.setdefault((e.get("resource_id", "?"), ci), []).append(e)
     print(f"Local field reports: {len(entries)} (local only; nothing shared)")
-    print(f"{'resource_id':40s} {'uses':>4s} {'ok%':>5s} {'qual':>5s} {'again%':>6s} {'retry':>5s} {'min':>6s}  tier")
+    print(f"{'resource_id':32s} {'intent':28s} {'uses':>4s} {'ok%':>5s} {'qual':>5s} {'again%':>6s} {'retry':>5s} {'min':>6s}  score")
     rows = []
-    for rid, es in groups.items():
+    for (rid, ci), es in groups.items():
         n = len(es)
         ok = sum(1 for e in es if e.get("outcome") == "success") / n
         qual = sum(float(e.get("quality_score") or 0) for e in es) / n
@@ -445,9 +673,9 @@ def cmd_summary(args) -> int:
         retry = sum(float(e.get("retry_count") or 0) for e in es) / n
         mins = sum(float(e.get("wall_clock_minutes") or 0) for e in es) / n
         score = 0.35 * ok + 0.30 * (qual - 1) / 4 + 0.20 * again + 0.15 * (1 / (1 + retry))
-        rows.append((score, rid, n, ok, qual, again, retry, mins))
-    for score, rid, n, ok, qual, again, retry, mins in sorted(rows, key=lambda r: (-r[0], r[1])):
-        print(f"{rid:40s} {n:4d} {ok*100:5.0f} {qual:5.2f} {again*100:6.0f} {retry:5.1f} {mins:6.1f}  {score:.2f}")
+        rows.append((score, rid, ci, n, ok, qual, again, retry, mins))
+    for score, rid, ci, n, ok, qual, again, retry, mins in sorted(rows, key=lambda r: (-r[0], r[1], r[2])):
+        print(f"{rid:32s} {ci:28s} {n:4d} {ok*100:5.0f} {qual:5.2f} {again*100:6.0f} {retry:5.1f} {mins:6.1f}  {score:.2f}")
     suggestions = [e["evaluation_feedback"] for e in entries if e.get("evaluation_feedback")]
     if suggestions:
         print("\nLocal evaluation / rubric suggestions:")
@@ -463,8 +691,11 @@ def build_parser() -> argparse.ArgumentParser:
     lg = sub.add_parser("log", help="Append a validated, scrubbed entry to the local log")
     lg.add_argument("--log", default=str(DEFAULT_LOG))
     lg.add_argument("--ontology", help="Path to ontology.json (default: repo ontology.json)")
+    lg.add_argument("--taxonomy", help="Path to intent_taxonomy.json (default: repo scripts/intent_taxonomy.json)")
     lg.add_argument("--resource-id", dest="resource_id", required=True)
     lg.add_argument("--alternate", dest="alternate_compared_against", default="")
+    lg.add_argument("--design-intent", "--intent", dest="design_intent", default="",
+                    help="Canonical design intent ID or short generic phrase describing what you were building")
     lg.add_argument("--domain", dest="domain_id", required=True)
     lg.add_argument("--engine", required=True)
     lg.add_argument("--game-type", dest="game_type", required=True)

@@ -93,6 +93,7 @@ REQUIRED_FILES = [
     'scripts/aggregate_field_reports.py',
     'textbook/DISCOVERY_SEARCH_STRATEGY.md',
     'scripts/search_strategy.json',
+    'scripts/intent_taxonomy.json',
 ]
 
 # Constructed via concatenation so this script never triggers its own scan
@@ -359,6 +360,57 @@ def check_search_strategy() -> list[str]:
     return errors
 
 
+def check_intent_taxonomy() -> list[str]:
+    errors = []
+    path = REPO_ROOT / 'scripts/intent_taxonomy.json'
+    if not path.is_file():
+        return ['scripts/intent_taxonomy.json missing']
+    try:
+        data = json.loads(path.read_text(encoding='utf-8'))
+    except Exception as exc:
+        return [f'scripts/intent_taxonomy.json does not parse as JSON: {exc}']
+    if data.get('schema_version') != '1.0':
+        errors.append('scripts/intent_taxonomy.json schema_version must be "1.0"')
+    intents = data.get('intents')
+    if not isinstance(intents, list) or not intents:
+        errors.append('scripts/intent_taxonomy.json intents must be a non-empty list')
+        return errors
+    onto = json.loads((REPO_ROOT / 'ontology.json').read_text(encoding='utf-8'))
+    nodes_by_id = {n['id']: n for n in onto.get('nodes', []) if n.get('id')}
+    valid_domains = {f'D{i:02d}' for i in range(1, 19)}
+    required = ('intent_id', 'label', 'summary', 'primary_domain', 'target_chapter', 'competing_resources', 'aliases', 'keywords')
+    seen = set()
+    for item in intents:
+        iid = item.get('intent_id')
+        if not iid or iid in seen:
+            errors.append(f'scripts/intent_taxonomy.json missing or duplicate intent_id: {iid}')
+        seen.add(iid)
+        for key in required:
+            if key not in item:
+                errors.append(f'scripts/intent_taxonomy.json intent {iid} missing {key}')
+        pdom = item.get('primary_domain')
+        if pdom not in valid_domains:
+            errors.append(f'scripts/intent_taxonomy.json intent {iid} invalid primary_domain: {pdom}')
+        for sdom in item.get('secondary_domains') or []:
+            if sdom not in valid_domains:
+                errors.append(f'scripts/intent_taxonomy.json intent {iid} invalid secondary_domain: {sdom}')
+        ch = item.get('target_chapter') or ''
+        if not (REPO_ROOT / ch).is_file():
+            errors.append(f'scripts/intent_taxonomy.json intent {iid} target_chapter does not exist: {ch}')
+        for rid in item.get('competing_resources') or []:
+            node = nodes_by_id.get(rid)
+            if node is None:
+                errors.append(f'scripts/intent_taxonomy.json intent {iid} competing_resource not in ontology.json: {rid}')
+            elif node.get('status') == 'rejected':
+                errors.append(f'scripts/intent_taxonomy.json intent {iid} competing_resource is rejected: {rid}')
+    dom_ch = data.get('domain_chapters') or {}
+    for d in sorted(valid_domains):
+        ch = dom_ch.get(d)
+        if not ch or not (REPO_ROOT / ch).is_file():
+            errors.append(f'scripts/intent_taxonomy.json domain_chapters missing or invalid chapter for {d}: {ch}')
+    return errors
+
+
 def main() -> int:
     all_errors: list[str] = []
     all_errors.extend(check_required_files())
@@ -372,6 +424,8 @@ def main() -> int:
     all_errors.extend(tmpl_errs)
     strat_errs = check_search_strategy()
     all_errors.extend(strat_errs)
+    intent_errs = check_intent_taxonomy()
+    all_errors.extend(intent_errs)
     qr_errs: list[str] = []
     try:
         py_compile.compile(str(REPO_ROOT / 'scripts/qr.py'), doraise=True)
@@ -390,6 +444,8 @@ def main() -> int:
         ['--id', 'qr_progressive_disclosure'],
         ['--id', 'proto_21_anonymized_field_reports'],
         ['--id', 'res_clearwater'],
+        ['--intent', 'small_detailed_snow_zone'],
+        ['--intent', 'snowy village path'],
     ):
         res = subprocess.run([sys.executable, str(REPO_ROOT / 'scripts/qr.py'), *qr_args], capture_output=True, text=True)
         if res.returncode != 0:
@@ -402,6 +458,7 @@ def main() -> int:
     print(f'Internal relative Markdown links verified: {n_links}')
     print(f'Template JSON + YAML + Python + bash -n + Luau checks: {"PASS" if not tmpl_errs else "FAIL"}')
     print(f'Discovery search strategy JSON (scripts/search_strategy.json): {"PASS" if not strat_errs else "FAIL"}')
+    print(f'Design-intent taxonomy JSON (scripts/intent_taxonomy.json): {"PASS" if not intent_errs else "FAIL"}')
     print(f'Quick-Reference CLI (scripts/qr.py) syntax & smoke tests: {"PASS" if not qr_errs else "FAIL"}')
 
     if all_errors:

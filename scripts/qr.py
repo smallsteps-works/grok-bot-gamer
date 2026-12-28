@@ -7,6 +7,7 @@ Examples:
   python3 scripts/qr.py qr_visual_polish
   python3 scripts/qr.py --domain D08
   python3 scripts/qr.py --symptom "lag on phones"
+  python3 scripts/qr.py --intent "snowy village path"
   python3 scripts/qr.py --trigger B
   python3 scripts/qr.py --failures domain_d05
   python3 scripts/qr.py --neighbors domain_d08
@@ -18,6 +19,9 @@ import argparse
 import json
 import sys
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from field_report import load_intent_taxonomy, classify_design_intent, search_intents
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 ONTO_PATH = REPO_ROOT / "ontology.json"
@@ -88,7 +92,7 @@ def cmd_id(data: dict, node_id: str) -> int:
 
 
 def print_benchmarks(node: dict, indent: str = "  ") -> None:
-    """Surface Protocol 21 empirical_benchmarks metadata when a node has it."""
+    """Surface Protocol 21 empirical_benchmarks metadata (overall + by_intent) when a node has it."""
     eb = node.get("empirical_benchmarks")
     if not eb:
         return
@@ -97,6 +101,18 @@ def print_benchmarks(node: dict, indent: str = "  ") -> None:
         f"score={eb.get('composite_score', '-')} authors={eb.get('distinct_authors', '-')} "
         f"reports={eb.get('reports', '-')} quality={eb.get('avg_quality', '-')}"
     )
+    by_intent = eb.get("by_intent") or {}
+    if by_intent:
+        order = {"preferred": 0, "standard": 1, "caution": 2, "collecting_data": 3}
+        for iid, ist in sorted(
+            by_intent.items(),
+            key=lambda kv: (order.get(kv[1].get("preference_tier", ""), 4), -float(kv[1].get("composite_score", 0)), kv[0]),
+        ):
+            print(
+                f"{indent}  Intent [{iid}]: tier={ist.get('preference_tier', '-')} "
+                f"score={ist.get('composite_score', '-')} authors={ist.get('distinct_authors', '-')} "
+                f"samples={ist.get('samples', '-')} median_min={ist.get('median_minutes', '-')}"
+            )
 
 
 def cmd_domain(data: dict, code: str) -> int:
@@ -224,6 +240,70 @@ def cmd_neighbors(data: dict, node_id: str) -> int:
     return 0
 
 
+def cmd_intent(data: dict, query: str) -> int:
+    tax = load_intent_taxonomy()
+    matches = search_intents(query, taxonomy=tax)
+    if not matches:
+        fb = classify_design_intent(query, taxonomy=tax)
+        print(f"No canonical design intent matched '{query}'. Fallback bucket: {fb['intent_id']}")
+        return 1
+    nodes_by_id = index_nodes(data)
+    tier_rank = {"preferred": 0, "standard": 1, "caution": 2, "collecting_data": 3}
+    print(f"Design-intent matches for '{query}' ({len(matches)}):")
+    for item in matches[:5]:
+        iid = item["intent_id"]
+        sec = ", ".join(item.get("secondary_domains") or [])
+        dom_str = item["primary_domain"] + (f" (also {sec})" if sec else "")
+        print(f"\n[{iid}] {item['label']}")
+        print(f"  Domain:  {dom_str}")
+        print(f"  Chapter: {item['target_chapter']}")
+        print(f"  Summary: {item['summary']}")
+        # Collect competing resources + any ontology nodes carrying by_intent stats for this intent
+        rids = list(item.get("competing_resources") or [])
+        for n in data.get("nodes", []):
+            eb = n.get("empirical_benchmarks") or {}
+            if iid in (eb.get("by_intent") or {}) and n["id"] not in rids:
+                rids.append(n["id"])
+        ranked = []
+        for rid in rids:
+            rn = nodes_by_id.get(rid)
+            ist = ((rn or {}).get("empirical_benchmarks") or {}).get("by_intent", {}).get(iid)
+            if ist:
+                key = (tier_rank.get(ist.get("preference_tier", ""), 4), -float(ist.get("composite_score", 0)), rid)
+            else:
+                key = (5, 0.0, rid)
+            ranked.append((key, rid, rn, ist))
+        ranked.sort(key=lambda x: x[0])
+        verified_winners = [
+            (rid, ist) for _, rid, _, ist in ranked
+            if ist and ist.get("preference_tier") == "preferred"
+        ]
+        if verified_winners:
+            w_rid, w_ist = verified_winners[0]
+            print(
+                f"  Verified empirical leader: {w_rid} "
+                f"(tier=preferred score={w_ist['composite_score']} authors={w_ist['distinct_authors']} "
+                f"samples={w_ist['samples']} median_min={w_ist['median_minutes']})"
+            )
+        else:
+            print("  Verified empirical leader: none yet (curated default order applies)")
+        print("  Competing vetted resources:")
+        for _, rid, rn, ist in ranked:
+            if rn:
+                extra = f" [{rn['license']} / {rn['status']}]" if rn.get("license") else ""
+                line = f"    - {rid}: {rn['name']}{extra}"
+            else:
+                line = f"    - {rid}"
+            if ist:
+                line += (
+                    f" -> tier={ist['preference_tier']} score={ist['composite_score']} "
+                    f"authors={ist['distinct_authors']} samples={ist['samples']} "
+                    f"quality={ist['avg_quality']} median_min={ist['median_minutes']}"
+                )
+            print(line)
+    return 0
+
+
 def cmd_check(data: dict) -> int:
     nodes = index_nodes(data)
     errors: list[str] = []
@@ -256,6 +336,7 @@ def main() -> int:
     parser.add_argument("--id", dest="node_id", help="Show details for a QR or ontology node id")
     parser.add_argument("--domain", help="Show subdomains, QR nodes, resources, and failure modes for D01..D18")
     parser.add_argument("--symptom", help="Search GRAPH.md and ontology by symptom/situation keywords")
+    parser.add_argument("--intent", help="Match a conceptual design intent (ID, alias, or keywords) and show competing resources + empirical winner")
     parser.add_argument("--trigger", help="List QR nodes for PRN trigger A, B, C, D, or E")
     parser.add_argument("--failures", help="Show fails_via failure modes for a node id")
     parser.add_argument("--neighbors", help="Show all incoming/outgoing typed edges for a node id")
@@ -273,6 +354,8 @@ def main() -> int:
         return cmd_domain(data, args.domain)
     if args.symptom:
         return cmd_symptom(data, args.symptom)
+    if args.intent:
+        return cmd_intent(data, args.intent)
     if args.trigger:
         return cmd_trigger(data, args.trigger)
     if args.failures:

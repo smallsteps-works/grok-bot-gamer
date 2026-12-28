@@ -1,0 +1,843 @@
+{
+  "schema_version": "1.0",
+  "updated_at": "2026-12-28",
+  "description": "Canonical conceptual design-intent taxonomy for Protocol 21 anonymized field reports. Groups synonymous creator design intents into canonical buckets so empirical resource rankings are intent-scoped and automatically distributed to ontology.json and owning textbook/domains/D01-D18 chapters.",
+  "domain_chapters": {
+    "D01": "textbook/domains/D01-creator-intent-and-onboarding.md",
+    "D02": "textbook/domains/D02-game-design-and-player-experience.md",
+    "D03": "textbook/domains/D03-genre-design-and-smart-defaults.md",
+    "D04": "textbook/domains/D04-engine-selection-and-toolchains.md",
+    "D05": "textbook/domains/D05-programming-architecture-and-scripting.md",
+    "D06": "textbook/domains/D06-gameplay-systems-ai-and-physics.md",
+    "D07": "textbook/domains/D07-levels-worlds-and-procedural-generation.md",
+    "D08": "textbook/domains/D08-art-2d-3d-materials-and-lighting.md",
+    "D09": "textbook/domains/D09-characters-rigging-and-animation.md",
+    "D10": "textbook/domains/D10-vfx-audio-and-game-feel.md",
+    "D11": "textbook/domains/D11-ui-ux-input-and-accessibility.md",
+    "D12": "textbook/domains/D12-multiplayer-netcode-and-persistence.md",
+    "D13": "textbook/domains/D13-performance-and-platform-optimization.md",
+    "D14": "textbook/domains/D14-qa-playtesting-and-verification.md",
+    "D15": "textbook/domains/D15-safety-compliance-licensing-and-privacy.md",
+    "D16": "textbook/domains/D16-publishing-marketing-monetization-and-liveops.md",
+    "D17": "textbook/domains/D17-ai-agents-and-production-workflow.md",
+    "D18": "textbook/domains/D18-vr-xr-and-active-play.md"
+  },
+  "intents": [
+    {
+      "intent_id": "small_detailed_snow_zone",
+      "label": "Small Detailed Snow Zone",
+      "summary": "Close-up interactive snow (~10-20 m zone) with footprints, sparkle, blue skylight shadows, and subsurface scattering.",
+      "primary_domain": "D10",
+      "secondary_domains": [
+        "D08"
+      ],
+      "target_chapter": "textbook/domains/D10-vfx-audio-and-game-feel.md",
+      "competing_resources": [
+        "res_wobble_fx_snow",
+        "res_snowflow_demo",
+        "res_snowvr"
+      ],
+      "aliases": [
+        "snowy village path",
+        "small snow zone",
+        "detailed snow courtyard",
+        "close up snow footprints",
+        "winter cabin yard snow",
+        "12 layer snow shader"
+      ],
+      "keywords": [
+        "snow",
+        "snowy",
+        "village",
+        "path",
+        "courtyard",
+        "footprint",
+        "footprints",
+        "tracks",
+        "sparkle",
+        "subsurface",
+        "detail",
+        "detailed",
+        "zone",
+        "small",
+        "winter"
+      ]
+    },
+    {
+      "intent_id": "large_open_snowfield",
+      "label": "Large Open Snowfield",
+      "summary": "Wide multi-hundred-meter snowy terrain or ski mountain with continuous trails and distant snowfields.",
+      "primary_domain": "D10",
+      "secondary_domains": [
+        "D07",
+        "D13"
+      ],
+      "target_chapter": "textbook/domains/D10-vfx-audio-and-game-feel.md",
+      "competing_resources": [
+        "res_snowflow_demo",
+        "res_wobble_fx_snow"
+      ],
+      "aliases": [
+        "wide snow terrain",
+        "ski mountain snow",
+        "open world snowfield",
+        "large snow map",
+        "huge winter landscape"
+      ],
+      "keywords": [
+        "snowfield",
+        "snowfields",
+        "ski",
+        "mountain",
+        "wide",
+        "large",
+        "open",
+        "vast",
+        "terrain",
+        "landscape",
+        "snow",
+        "trails",
+        "webgpu"
+      ]
+    },
+    {
+      "intent_id": "reshapable_gameplay_snow",
+      "label": "Reshapable Gameplay Snow",
+      "summary": "Player-sculptable snow piles, ramps, trenches, or gullies where snow height affects gameplay or VR play.",
+      "primary_domain": "D10",
+      "secondary_domains": [
+        "D18"
+      ],
+      "target_chapter": "textbook/domains/D10-vfx-audio-and-game-feel.md",
+      "competing_resources": [
+        "res_snowvr",
+        "res_snowflow_demo",
+        "res_wobble_fx_snow"
+      ],
+      "aliases": [
+        "diggable snow",
+        "build snow ramps",
+        "sculptable snow",
+        "vr snow shoveling",
+        "snowball fort snow"
+      ],
+      "keywords": [
+        "reshapable",
+        "sculpt",
+        "sculptable",
+        "dig",
+        "diggable",
+        "shovel",
+        "ramp",
+        "ramps",
+        "gully",
+        "gullies",
+        "snow",
+        "vr",
+        "pile"
+      ]
+    },
+    {
+      "intent_id": "pond_or_lake_water",
+      "label": "Pond or Lake Realistic Water",
+      "summary": "Calm, realistic freshwater pond, pool, or lake surface with ripples, shoreline depth tint, and reflections.",
+      "primary_domain": "D08",
+      "secondary_domains": [
+        "D10"
+      ],
+      "target_chapter": "textbook/domains/D08-art-2d-3d-materials-and-lighting.md",
+      "competing_resources": [
+        "res_wobble_fx_realistic_water",
+        "res_clearwater",
+        "res_tidewater"
+      ],
+      "aliases": [
+        "realistic pond water",
+        "calm lake surface",
+        "garden pond shader",
+        "freshwater lake water",
+        "pool water reflections"
+      ],
+      "keywords": [
+        "pond",
+        "lake",
+        "pool",
+        "freshwater",
+        "calm",
+        "ripples",
+        "realistic",
+        "water",
+        "reflection",
+        "reflections",
+        "shoreline"
+      ]
+    },
+    {
+      "intent_id": "stylized_water_surface",
+      "label": "Stylized or Cartoon Water Surface",
+      "summary": "Non-photorealistic anime, toon, painterly, or cozy stylized water with foam bands and crisp colors.",
+      "primary_domain": "D08",
+      "secondary_domains": [
+        "D10"
+      ],
+      "target_chapter": "textbook/domains/D08-art-2d-3d-materials-and-lighting.md",
+      "competing_resources": [
+        "res_wobble_fx_stylized_water",
+        "res_clearwater"
+      ],
+      "aliases": [
+        "cartoon water",
+        "anime water shader",
+        "toon water surface",
+        "cozy stylized water",
+        "painterly water"
+      ],
+      "keywords": [
+        "stylized",
+        "cartoon",
+        "toon",
+        "anime",
+        "painterly",
+        "cozy",
+        "foam",
+        "water",
+        "shader",
+        "cel"
+      ]
+    },
+    {
+      "intent_id": "open_ocean_water",
+      "label": "Open Ocean & Sea Waves",
+      "summary": "Large-scale ocean swells, Gerstner/FFT waves, sailing sea, or coastal surf.",
+      "primary_domain": "D08",
+      "secondary_domains": [
+        "D10",
+        "D13"
+      ],
+      "target_chapter": "textbook/domains/D08-art-2d-3d-materials-and-lighting.md",
+      "competing_resources": [
+        "res_clearwater",
+        "res_tidewater",
+        "res_wobble_fx_realistic_water"
+      ],
+      "aliases": [
+        "ocean waves",
+        "open sea water",
+        "sailing ocean shader",
+        "coastal surf water",
+        "deep sea waves"
+      ],
+      "keywords": [
+        "ocean",
+        "sea",
+        "waves",
+        "swell",
+        "swells",
+        "sailing",
+        "boat",
+        "coastal",
+        "surf",
+        "tide",
+        "water"
+      ]
+    },
+    {
+      "intent_id": "photo_to_cutscene_character",
+      "label": "Photo-to-3D Hero or Cutscene Character",
+      "summary": "Generating a realistic human head or full-body likeness from a consenting photo for hero portraits or cutscenes.",
+      "primary_domain": "D09",
+      "secondary_domains": [
+        "D08"
+      ],
+      "target_chapter": "textbook/domains/D09-characters-rigging-and-animation.md",
+      "competing_resources": [
+        "res_photohuman",
+        "res_google_gnm",
+        "res_makehuman"
+      ],
+      "aliases": [
+        "photo to 3d person",
+        "realistic face from photo",
+        "scan person into 3d character",
+        "cutscene human avatar",
+        "single photo 3d human"
+      ],
+      "keywords": [
+        "photo",
+        "selfie",
+        "portrait",
+        "likeness",
+        "photoreal",
+        "human",
+        "face",
+        "head",
+        "cutscene",
+        "avatar",
+        "person",
+        "3d"
+      ]
+    },
+    {
+      "intent_id": "stylized_or_crowd_character",
+      "label": "Stylized, Low-Poly, or Crowd Character",
+      "summary": "Lightweight rigged game characters for gameplay crowds, NPCs, or stylized heroes within mobile/web triangle budgets.",
+      "primary_domain": "D09",
+      "secondary_domains": [
+        "D13"
+      ],
+      "target_chapter": "textbook/domains/D09-characters-rigging-and-animation.md",
+      "competing_resources": [
+        "res_opengame_gcd",
+        "asset_cc0_libraries",
+        "res_makehuman",
+        "res_photohuman"
+      ],
+      "aliases": [
+        "npc crowd characters",
+        "low poly game character",
+        "stylized hero mesh",
+        "ready made rigged characters",
+        "cc0 characters"
+      ],
+      "keywords": [
+        "crowd",
+        "npc",
+        "npcs",
+        "stylized",
+        "lowpoly",
+        "low-poly",
+        "character",
+        "characters",
+        "cc0",
+        "budget",
+        "mobile"
+      ]
+    },
+    {
+      "intent_id": "rigged_character_animation",
+      "label": "Rigged Character Posing & Animation Authoring",
+      "summary": "Authoring, pinning, tweening, or auto-rigging keyframe animations for GLB/VRM/FBX characters.",
+      "primary_domain": "D09",
+      "secondary_domains": [
+        "D10"
+      ],
+      "target_chapter": "textbook/domains/D09-characters-rigging-and-animation.md",
+      "competing_resources": [
+        "res_neko_animator",
+        "res_blender_agent_skills",
+        "res_gait_motion",
+        "res_unirig",
+        "asset_cc0_libraries"
+      ],
+      "aliases": [
+        "animate rigged character",
+        "character keyframe animation",
+        "foot pinning animation",
+        "auto rig 3d character",
+        "attack and idle clips"
+      ],
+      "keywords": [
+        "animate",
+        "animation",
+        "animations",
+        "rig",
+        "rigged",
+        "rigging",
+        "pose",
+        "posing",
+        "keyframe",
+        "tween",
+        "pinning",
+        "vrm",
+        "glb",
+        "fbx",
+        "clip",
+        "clips"
+      ]
+    },
+    {
+      "intent_id": "procedural_walk_ik_repair",
+      "label": "Procedural Walk Cycle & Two-Bone IK Repair",
+      "summary": "Fixing bow-legged, sliding, or robotic procedural character walks using sole-contact IK, planted foot locking, and gait data.",
+      "primary_domain": "D09",
+      "secondary_domains": [
+        "D06"
+      ],
+      "target_chapter": "textbook/domains/D09-characters-rigging-and-animation.md",
+      "competing_resources": [
+        "res_tailfin",
+        "res_gait_motion",
+        "res_neko_animator",
+        "res_opensim"
+      ],
+      "aliases": [
+        "fix procedural walk cycle",
+        "bow legged ik walk",
+        "foot sliding ik fix",
+        "two bone leg ik",
+        "procedural locomotion gait"
+      ],
+      "keywords": [
+        "walk",
+        "walking",
+        "gait",
+        "ik",
+        "procedural",
+        "bow-legged",
+        "knee",
+        "sole",
+        "foot",
+        "sliding",
+        "stride",
+        "locomotion"
+      ]
+    },
+    {
+      "intent_id": "realistic_3d_prop_staging",
+      "label": "Realistic 3D Props & Interior Staging",
+      "summary": "Placing physically scaled realistic props, furniture, or soft objects into 3D rooms and simulation scenes.",
+      "primary_domain": "D08",
+      "secondary_domains": [
+        "D07"
+      ],
+      "target_chapter": "textbook/domains/D08-art-2d-3d-materials-and-lighting.md",
+      "competing_resources": [
+        "res_simready_glb",
+        "res_nvidia_simready_usd",
+        "res_usdcraft_daily_10k",
+        "res_polygonal_mind_cc0_glb",
+        "asset_cc0_libraries"
+      ],
+      "aliases": [
+        "3d room props",
+        "realistic furniture assets",
+        "simready 3d models",
+        "stage interior scene props",
+        "usd or glb props"
+      ],
+      "keywords": [
+        "prop",
+        "props",
+        "furniture",
+        "interior",
+        "room",
+        "staging",
+        "simready",
+        "usd",
+        "glb",
+        "realistic",
+        "objects",
+        "assets"
+      ]
+    },
+    {
+      "intent_id": "key_art_or_backdrop_upscale",
+      "label": "Key Art, Menu Backdrop & Local Image Upscaling",
+      "summary": "Generating or upscaling high-res promotional key art, title screens, or menu backdrops with commercial-safe weights.",
+      "primary_domain": "D08",
+      "secondary_domains": [
+        "D15",
+        "D16"
+      ],
+      "target_chapter": "textbook/domains/D08-art-2d-3d-materials-and-lighting.md",
+      "competing_resources": [
+        "res_photonic_apex",
+        "asset_2d_tilemaps_and_traps",
+        "asset_cc0_libraries"
+      ],
+      "aliases": [
+        "upscale key art",
+        "title screen backdrop",
+        "8k menu background",
+        "local concept art upscale",
+        "store capsule art"
+      ],
+      "keywords": [
+        "upscale",
+        "upscaling",
+        "key",
+        "backdrop",
+        "background",
+        "menu",
+        "title",
+        "concept",
+        "poster",
+        "capsule",
+        "8k",
+        "4k",
+        "stills"
+      ]
+    },
+    {
+      "intent_id": "hard_surface_3d_modeling",
+      "label": "Hard-Surface & Volume-First 3D Modeling",
+      "summary": "Modeling solid mechanical parts, vehicles, weapons, or architectural meshes with clean manifold geometry and symmetry.",
+      "primary_domain": "D08",
+      "secondary_domains": [
+        "D13"
+      ],
+      "target_chapter": "textbook/domains/D08-art-2d-3d-materials-and-lighting.md",
+      "competing_resources": [
+        "res_blender_agent_skills",
+        "res_bob_modeler",
+        "res_manifold",
+        "res_partcrafter",
+        "res_gltf_transform"
+      ],
+      "aliases": [
+        "3d mech modeling",
+        "hard surface 3d asset",
+        "volume first 3d carving",
+        "clean manifold mesh",
+        "blender 3d modeling"
+      ],
+      "keywords": [
+        "modeling",
+        "model",
+        "mesh",
+        "mech",
+        "hard-surface",
+        "blender",
+        "manifold",
+        "symmetry",
+        "carving",
+        "subtractive",
+        "optimize",
+        "gltf"
+      ]
+    },
+    {
+      "intent_id": "sprite_and_2d_art_pipeline",
+      "label": "2D Sprites, Pixel Art & Tilemap Pipeline",
+      "summary": "Creating crisp 2D sprite sheets, pixel art characters, and license-safe tilemaps without muddy neural upscaling.",
+      "primary_domain": "D08",
+      "secondary_domains": [
+        "D15"
+      ],
+      "target_chapter": "textbook/domains/D08-art-2d-3d-materials-and-lighting.md",
+      "competing_resources": [
+        "res_agent_sprite_forge",
+        "res_opengamekit",
+        "res_pixelcore",
+        "asset_2d_tilemaps_and_traps"
+      ],
+      "aliases": [
+        "pixel art sprites",
+        "2d sprite sheet",
+        "2d tilemap art",
+        "retro 2d game assets",
+        "pixel character animation"
+      ],
+      "keywords": [
+        "sprite",
+        "sprites",
+        "pixel",
+        "2d",
+        "tilemap",
+        "tilemaps",
+        "tileset",
+        "spritesheet",
+        "retro",
+        "icon",
+        "icons"
+      ]
+    },
+    {
+      "intent_id": "browser_particle_vfx",
+      "label": "Particle Systems & Gameplay VFX",
+      "summary": "Adding explosions, magic trails, hit sparks, and stylized particle bursts with stable frame times.",
+      "primary_domain": "D10",
+      "secondary_domains": [
+        "D13"
+      ],
+      "target_chapter": "textbook/domains/D10-vfx-audio-and-game-feel.md",
+      "competing_resources": [
+        "res_three_quarks",
+        "res_tsubunova",
+        "res_godot_maneki_vfx"
+      ],
+      "aliases": [
+        "particle effects",
+        "threejs particles",
+        "spell and hit sparks",
+        "explosion vfx",
+        "godot particle vfx"
+      ],
+      "keywords": [
+        "particle",
+        "particles",
+        "vfx",
+        "explosion",
+        "sparks",
+        "trails",
+        "emitter",
+        "burst",
+        "magic",
+        "hit"
+      ]
+    },
+    {
+      "intent_id": "sound_and_music_polish",
+      "label": "SFX, Procedural Audio, Music & Voice Polish",
+      "summary": "Adding crisp sound effects, adaptive background music, and lightweight voice lines without audio clipping or bloat.",
+      "primary_domain": "D10",
+      "secondary_domains": [
+        "D13"
+      ],
+      "target_chapter": "textbook/domains/D10-vfx-audio-and-game-feel.md",
+      "competing_resources": [
+        "res_howler_js",
+        "res_tone_js",
+        "res_jsfxr",
+        "res_kokoro_tts",
+        "res_ace_step_15",
+        "tool_narrative_audio_cross_engine"
+      ],
+      "aliases": [
+        "game sound effects",
+        "background music audio",
+        "retro sfx generator",
+        "voiceover tts lines",
+        "browser game audio"
+      ],
+      "keywords": [
+        "audio",
+        "sound",
+        "sfx",
+        "music",
+        "bgm",
+        "voice",
+        "tts",
+        "synth",
+        "howler",
+        "tone",
+        "jsfxr"
+      ]
+    },
+    {
+      "intent_id": "starter_genre_loop",
+      "label": "Starter Genre Loop & Engine Fit",
+      "summary": "Choosing the fastest engine or genre kit to get a playable core loop running for visual novels, 2D arcade, or 3D multiplayer.",
+      "primary_domain": "D03",
+      "secondary_domains": [
+        "D04"
+      ],
+      "target_chapter": "textbook/domains/D03-genre-design-and-smart-defaults.md",
+      "competing_resources": [
+        "res_renpy",
+        "res_gdevelop",
+        "engine_roblox_pack",
+        "engine_godot_pack",
+        "engine_webgl_pack"
+      ],
+      "aliases": [
+        "visual novel starter",
+        "no code 2d starter",
+        "pick engine for genre",
+        "fast playable prototype",
+        "genre starter template"
+      ],
+      "keywords": [
+        "starter",
+        "genre",
+        "prototype",
+        "visual",
+        "novel",
+        "engine",
+        "template",
+        "loop",
+        "core",
+        "playable"
+      ]
+    },
+    {
+      "intent_id": "terrain_and_world_layout",
+      "label": "3D Terrain, Sky, Roads & Biome Scattering",
+      "summary": "Building outdoor 3D worlds with heightmap terrain, dynamic skies, spline roads, and instanced foliage scatter.",
+      "primary_domain": "D07",
+      "secondary_domains": [
+        "D08",
+        "D13"
+      ],
+      "target_chapter": "textbook/domains/D07-levels-worlds-and-procedural-generation.md",
+      "competing_resources": [
+        "res_godot_terrain3d",
+        "res_godot_sky3d",
+        "res_godot_road_generator",
+        "res_protonscatter",
+        "res_3dworldbuilding_skill"
+      ],
+      "aliases": [
+        "3d outdoor terrain",
+        "world building foliage",
+        "spline roads and hills",
+        "dynamic day night sky",
+        "open world biome layout"
+      ],
+      "keywords": [
+        "terrain",
+        "world",
+        "worldbuilding",
+        "biome",
+        "foliage",
+        "scatter",
+        "roads",
+        "road",
+        "sky",
+        "outdoor",
+        "heightmap",
+        "level"
+      ]
+    },
+    {
+      "intent_id": "hud_and_mobile_ui",
+      "label": "HUD, Menus & Mobile-Friendly UI",
+      "summary": "Building legible, touch-friendly game HUDs, inventory menus, and responsive screens across desktop and mobile.",
+      "primary_domain": "D11",
+      "secondary_domains": [
+        "D13"
+      ],
+      "target_chapter": "textbook/domains/D11-ui-ux-input-and-accessibility.md",
+      "competing_resources": [
+        "res_opengame_gui",
+        "fw_ui_reactive"
+      ],
+      "aliases": [
+        "game hud design",
+        "mobile touch ui",
+        "inventory menu interface",
+        "reactive game ui",
+        "clean menus and hud"
+      ],
+      "keywords": [
+        "hud",
+        "ui",
+        "ux",
+        "menu",
+        "menus",
+        "button",
+        "buttons",
+        "touch",
+        "mobile",
+        "interface",
+        "inventory",
+        "gui"
+      ]
+    },
+    {
+      "intent_id": "multiplayer_session_sync",
+      "label": "Multiplayer Netcode, Authority & Persistence",
+      "summary": "Syncing players reliably with server authority, low-bandwidth packets, and safe save-data persistence.",
+      "primary_domain": "D12",
+      "secondary_domains": [
+        "D06"
+      ],
+      "target_chapter": "textbook/domains/D12-multiplayer-netcode-and-persistence.md",
+      "competing_resources": [
+        "net_server_authority",
+        "net_cross_engine_backends",
+        "data_profilestore_accord"
+      ],
+      "aliases": [
+        "multiplayer sync",
+        "server authoritative netcode",
+        "coop lobby backend",
+        "player save persistence",
+        "datastore save system"
+      ],
+      "keywords": [
+        "multiplayer",
+        "netcode",
+        "sync",
+        "server",
+        "authority",
+        "lobby",
+        "coop",
+        "pvp",
+        "persistence",
+        "save",
+        "datastore",
+        "backend"
+      ]
+    },
+    {
+      "intent_id": "vr_active_sports_exergame",
+      "label": "VR Active Sports, Exergaming & Muscle Estimation",
+      "summary": "Building physical VR sports or fitness games with swing/motion tracking and estimated muscle-engagement coaching.",
+      "primary_domain": "D18",
+      "secondary_domains": [
+        "D09",
+        "D10"
+      ],
+      "target_chapter": "textbook/domains/D18-vr-xr-and-active-play.md",
+      "competing_resources": [
+        "res_godot_xr_tools",
+        "res_threejs_webxr",
+        "res_opensim",
+        "res_mujoco",
+        "res_roblox_vr"
+      ],
+      "aliases": [
+        "vr sports game",
+        "vr fitness exergame",
+        "muscle engagement vr",
+        "active play vr workout",
+        "biomechanics sports motion"
+      ],
+      "keywords": [
+        "vr",
+        "xr",
+        "sports",
+        "fitness",
+        "exergame",
+        "workout",
+        "muscle",
+        "muscles",
+        "biomechanics",
+        "active",
+        "swing",
+        "tennis",
+        "boxing"
+      ]
+    },
+    {
+      "intent_id": "vr_comfort_locomotion",
+      "label": "VR Comfort Locomotion, Interaction & Frame Budget",
+      "summary": "Setting up nausea-free VR movement (teleport, snap turn, vignette), hand grabbing, and steady 72-120 Hz frame pacing.",
+      "primary_domain": "D18",
+      "secondary_domains": [
+        "D11",
+        "D13"
+      ],
+      "target_chapter": "textbook/domains/D18-vr-xr-and-active-play.md",
+      "competing_resources": [
+        "res_godot_xr_tools",
+        "res_threejs_webxr",
+        "res_aframe",
+        "res_openxr_sdk",
+        "res_unity_xr_interaction_toolkit"
+      ],
+      "aliases": [
+        "vr locomotion comfort",
+        "vr teleport and snap turn",
+        "webxr headset controls",
+        "vr hand grabbing",
+        "openxr headset setup"
+      ],
+      "keywords": [
+        "vr",
+        "xr",
+        "webxr",
+        "openxr",
+        "comfort",
+        "teleport",
+        "snap",
+        "vignette",
+        "headset",
+        "grab",
+        "controller",
+        "nausea"
+      ]
+    }
+  ]
+}
