@@ -89,14 +89,14 @@
     }
   ],
   "counts": {
-    "nodes": 444,
-    "edges": 646,
+    "nodes": 447,
+    "edges": 658,
     "by_relation": {
-      "hands_off_to": 330,
-      "constrains": 70,
+      "hands_off_to": 337,
+      "constrains": 71,
       "verifies": 25,
-      "requires": 158,
-      "trades_off_against": 26,
+      "requires": 159,
+      "trades_off_against": 29,
       "fails_via": 37
     },
     "by_stage": {
@@ -105,7 +105,7 @@
       "2": 42,
       "3": 25,
       "4": 15,
-      "5": 117,
+      "5": 120,
       "6": 52,
       "7": 22,
       "8": 18,
@@ -136,9 +136,9 @@
       "domain": 17,
       "subdomain": 51,
       "failure_mode": 24,
-      "resource": 71,
+      "resource": 73,
       "quick_reference": 32,
-      "source_x": 172
+      "source_x": 173
     },
     "by_domain": {
       "D01": 10,
@@ -148,7 +148,7 @@
       "D05": 12,
       "D06": 14,
       "D07": 12,
-      "D08": 58,
+      "D08": 61,
       "D09": 38,
       "D10": 20,
       "D11": 48,
@@ -6615,6 +6615,53 @@
       "license": "Apache-2.0",
       "status": "optional",
       "url": "https://github.com/google/GNM"
+    },
+    {
+      "id": "src_x_2137394357275676761",
+      "name": "@Tanghulu188 (2137394357275676761)",
+      "stage": 5,
+      "kind": "source_x",
+      "engine": "core",
+      "domain": "D08",
+      "summary": "Verified X source from @Tanghulu188: NVIDIA SimReady Assets (3,285 USD models, CC BY 4.0), with 35 replies and 8 quotes read. SimReady GLB already covered; added the official USD source (857 props missing from the GLB conversion) and reply-linked USDCraft-Daily-10K (Apache-2.0 soft objects) as distinct alternates. Both security-checked as data only.",
+      "chapters": [
+        "engines/X_COMMUNITY_INDEX_PHASE2.md",
+        "engines/CROSS_ENGINE_ASSETS_AND_PUBLISHING.md",
+        "textbook/domains/D08-art-2d-3d-materials-and-lighting.md"
+      ],
+      "url": "https://x.com/Tanghulu188/status/2137394357275676761"
+    },
+    {
+      "id": "res_nvidia_simready_usd",
+      "name": "NVIDIA SimReady Assets (official USD source)",
+      "stage": 5,
+      "kind": "resource",
+      "engine": "core",
+      "domain": "D08",
+      "summary": "Official NVIDIA dataset of 3,285 simulation-ready USD props, about 506 GB total. CC BY 4.0: credit NVIDIA. 857 assets are missing from the 2,595-model SimReady GLB conversion. Download single asset folders only, convert USD to GLB in Blender, remove helper prims, check scale (Z-up, metres), decimate, and skip branded packaging.",
+      "chapters": [
+        "engines/CROSS_ENGINE_ASSETS_AND_PUBLISHING.md",
+        "textbook/domains/D08-art-2d-3d-materials-and-lighting.md"
+      ],
+      "license": "CC-BY-4.0",
+      "status": "caveated",
+      "url": "https://huggingface.co/datasets/nvidia/simready-assets"
+    },
+    {
+      "id": "res_usdcraft_daily_10k",
+      "name": "USDCraft-Daily-10K (NVIDIA synthetic soft-object USD assets)",
+      "stage": 5,
+      "kind": "resource",
+      "engine": "core",
+      "domain": "D08",
+      "summary": "10,000 synthetic everyday objects in 2,500 categories, focused on soft and deformable items: apparel, textiles, bags, plush toys, soft food, paper, cables. Apache-2.0. USD PhysX stages (about 27 GB total, median model about 0.7 MB); convert to GLB in Blender and use the rest pose as a static prop, since the cloth physics targets Isaac Sim. Review synthetic quality before use.",
+      "chapters": [
+        "engines/CROSS_ENGINE_ASSETS_AND_PUBLISHING.md",
+        "textbook/domains/D08-art-2d-3d-materials-and-lighting.md"
+      ],
+      "license": "Apache-2.0",
+      "status": "optional",
+      "url": "https://huggingface.co/datasets/nvidia/USDCraft-Daily-10K"
     }
   ],
   "edges": [
@@ -10493,6 +10540,78 @@
       "rel": "hands_off_to",
       "to": "src_x_2137154620938182735",
       "note": "Hair in the showcase is traditional mesh hair; compare hair cards or strands with VHBM procedural hair and offline Physika hair previews case by case."
+    },
+    {
+      "from": "src_x_2137394357275676761",
+      "rel": "hands_off_to",
+      "to": "res_nvidia_simready_usd",
+      "note": "Links the official NVIDIA SimReady USD dataset; added as a caveated CC BY 4.0 alternate source."
+    },
+    {
+      "from": "src_x_2137394357275676761",
+      "rel": "hands_off_to",
+      "to": "res_usdcraft_daily_10k",
+      "note": "A reply links USDCraft-Daily-10K; added as an optional Apache-2.0 soft-object source."
+    },
+    {
+      "from": "src_x_2137394357275676761",
+      "rel": "hands_off_to",
+      "to": "res_simready_glb",
+      "note": "Promotes the same NVIDIA SimReady models already covered through the SimReady GLB conversion."
+    },
+    {
+      "from": "res_nvidia_simready_usd",
+      "rel": "trades_off_against",
+      "to": "res_simready_glb",
+      "note": "Official USD source: 857 extra props and first-party provenance vs. much larger files and a Blender conversion step; GLB conversion: small and engine-ready but fewer assets and a third-party conversion."
+    },
+    {
+      "from": "res_usdcraft_daily_10k",
+      "rel": "trades_off_against",
+      "to": "res_simready_glb",
+      "note": "Synthetic soft objects under Apache-2.0 vs. captured rigid photoreal props under CC BY 4.0; USDCraft needs USD conversion and quality review."
+    },
+    {
+      "from": "res_usdcraft_daily_10k",
+      "rel": "trades_off_against",
+      "to": "res_physika",
+      "note": "USDCraft gives static soft-object meshes; Physika bakes cloth and soft-body motion offline."
+    },
+    {
+      "from": "res_nvidia_simready_usd",
+      "rel": "constrains",
+      "to": "asset_blender_pbr",
+      "note": "CC BY 4.0 attribution must be logged; USD assets are large, Z-up, and include helper prims that must be removed before export."
+    },
+    {
+      "from": "res_nvidia_simready_usd",
+      "rel": "requires",
+      "to": "res_gltf_transform",
+      "note": "Converted USD props are heavy and usually need decimation and texture resizing before engine import."
+    },
+    {
+      "from": "qr_reuse_asset",
+      "rel": "hands_off_to",
+      "to": "res_nvidia_simready_usd",
+      "note": "Fallback realistic-prop source when the needed model is missing from SimReady GLB."
+    },
+    {
+      "from": "qr_reuse_asset",
+      "rel": "hands_off_to",
+      "to": "res_usdcraft_daily_10k",
+      "note": "Soft-object prop option (clothing, textiles, plush toys, cables)."
+    },
+    {
+      "from": "domain_d08",
+      "rel": "hands_off_to",
+      "to": "res_nvidia_simready_usd",
+      "note": "D08 lists the official SimReady USD source as an alternate realistic-prop source."
+    },
+    {
+      "from": "domain_d08",
+      "rel": "hands_off_to",
+      "to": "res_usdcraft_daily_10k",
+      "note": "D08 lists USDCraft-Daily-10K as an alternate soft-object source."
     }
   ]
 }
