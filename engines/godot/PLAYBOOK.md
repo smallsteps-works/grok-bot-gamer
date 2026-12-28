@@ -89,6 +89,8 @@ Pair direct plain-text `.gd`/`.tscn` editing + `--headless` CLI with a live Godo
 | **Maneki VFX** | [`francosae/maneki-vfx`](https://github.com/francosae/maneki-vfx) | **MIT** | Agent-authored Godot 4 VFX written as JSON compiled to GLSL (63 example effects, ships as an agent skill; requires Godot 4.7+ with display/GPU). |
 | **LDtk / Tiled Importers** | [`heygleeson/godot-ldtk-importer`](https://github.com/heygleeson/godot-ldtk-importer) / [`Kiamo2/YATI`](https://github.com/Kiamo2/YATI) | **MIT** | Clean 2D level import from LDtk and Tiled. |
 | **GodotSteam** | [`codeberg.org/godotsteam/godotsteam`](https://codeberg.org/godotsteam/godotsteam) | **MIT** | Steamworks achievements, cloud saves, lobbies, and P2P relays. |
+| **Godot Road Generator** | [`TheDuckCow/godot-road-generator`](https://github.com/TheDuckCow/godot-road-generator) | **MIT** | Editable 3D highways and streets with lane transitions, intersections, and lane-following traffic (Godot 4.4+; not feature complete). |
+| **ProtonScatter** | [`HungryProton/scatter`](https://github.com/HungryProton/scatter) (`main` branch) | **MIT** | Procedural, non-destructive placement of props, grass, and trees with shapes, negative shapes, and surface projection (Godot 4). Follow Reasoned Set Dressing; do not scatter evenly. |
 
 ---
 

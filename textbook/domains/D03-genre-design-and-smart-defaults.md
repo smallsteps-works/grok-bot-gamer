@@ -16,6 +16,7 @@
 ## 3. Verified AI / Superintelligence Integrations
 - **Automatic Genre Classification & Kit Retrieval:** map the creator's plain-English pitch to the matching genre UX playbook and vetted starter kit.
 - **Role-Decomposed Stack Assembly:** assemble a complete MIT/CC0 stack (e.g., Godot FPS: `godot-mcp` + `Godot-simple-FPS-weapon-system` + `LimboAI` + `Terrain3D` + `Sky3D` + `maneki-vfx` + `jsfxr` + `GUT`).
+- **Racing roads and story games (§6.16):** for racing or driving games in Godot, the MIT Godot Road Generator builds editable roads and lane traffic on top of a racing starter kit. For visual novels, Dialogic 2 (MIT) stays the Godot default; Ren'Py (MIT with LGPL portions) is an optional dedicated story engine ([CROSS_ENGINE §6.16](../../engines/CROSS_ENGINE_ASSETS_AND_PUBLISHING.md#616-godot-road-generator-protonscatter-gdevelop-a-frame-and-renpy-plus-webcam-steering-and-push--kill--leave-alone-notes-vetted-december-28-2026)).
 
 ## 4. Failure Modes & Trade-Offs
 - **Reuse vs. Originality:** reuse vetted mechanics and CC0 kits for the 80% expected baseline, then customize the creator's 1–2 signature twists.

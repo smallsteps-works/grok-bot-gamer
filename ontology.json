@@ -89,23 +89,23 @@
     }
   ],
   "counts": {
-    "nodes": 426,
-    "edges": 593,
+    "nodes": 432,
+    "edges": 607,
     "by_relation": {
-      "hands_off_to": 295,
-      "constrains": 62,
+      "hands_off_to": 307,
+      "constrains": 63,
       "verifies": 23,
       "requires": 156,
-      "trades_off_against": 20,
+      "trades_off_against": 21,
       "fails_via": 37
     },
     "by_stage": {
       "0": 15,
       "1": 12,
-      "2": 39,
+      "2": 42,
       "3": 25,
       "4": 15,
-      "5": 104,
+      "5": 107,
       "6": 52,
       "7": 22,
       "8": 18,
@@ -136,18 +136,18 @@
       "domain": 17,
       "subdomain": 51,
       "failure_mode": 24,
-      "resource": 59,
+      "resource": 64,
       "quick_reference": 32,
-      "source_x": 167
+      "source_x": 168
     },
     "by_domain": {
       "D01": 10,
       "D02": 7,
-      "D03": 7,
-      "D04": 17,
+      "D03": 8,
+      "D04": 19,
       "D05": 11,
       "D06": 14,
-      "D07": 7,
+      "D07": 10,
       "D08": 56,
       "D09": 34,
       "D10": 20,
@@ -6323,6 +6323,103 @@
       "license": "CC0-1.0 (exports and bundled assets); AGPL-3.0 (application source)",
       "status": "optional",
       "url": "https://static.makehumancommunity.org/makehuman.html"
+    },
+    {
+      "id": "src_x_2137495036556177776",
+      "name": "@cryptowluha (2137495036556177776)",
+      "stage": 5,
+      "kind": "source_x",
+      "engine": "godot",
+      "domain": "D07",
+      "summary": "Verified X source from @cryptowluha: list of 20 GitHub repos for AI-built games, quoting the 'Opus 5.6 Playbook' X Article; comments read in full with no added tools. Adds MIT Godot Road Generator and ProtonScatter, optional GDevelop (MIT), A-Frame (MIT), and Ren'Py (MIT with LGPL portions), plus optional webcam steering with privacy guardrails and Push / Kill / Leave-alone revision notes. Skipped GPL SuperTuxKart and Veloren, LGPL JSBSim, and custom-license Defold.",
+      "chapters": [
+        "engines/X_COMMUNITY_INDEX_PHASE2.md",
+        "engines/CROSS_ENGINE_ASSETS_AND_PUBLISHING.md",
+        "engines/godot/PLAYBOOK.md"
+      ],
+      "url": "https://x.com/cryptowluha/status/2137495036556177776"
+    },
+    {
+      "id": "res_godot_road_generator",
+      "name": "Godot Road Generator (TheDuckCow/godot-road-generator)",
+      "stage": 5,
+      "kind": "resource",
+      "engine": "godot",
+      "domain": "D07",
+      "summary": "MIT Godot plugin for editable 3D highways and streets with lane-count transitions, intersections, and lane-following traffic. Godot 4.4+ on main; not feature complete.",
+      "chapters": [
+        "engines/godot/PLAYBOOK.md",
+        "engines/CROSS_ENGINE_ASSETS_AND_PUBLISHING.md",
+        "textbook/domains/D07-levels-worlds-and-procedural-generation.md"
+      ],
+      "license": "MIT",
+      "status": "optional",
+      "url": "https://github.com/TheDuckCow/godot-road-generator"
+    },
+    {
+      "id": "res_protonscatter",
+      "name": "ProtonScatter (HungryProton/scatter)",
+      "stage": 5,
+      "kind": "resource",
+      "engine": "godot",
+      "domain": "D07",
+      "summary": "MIT Godot 4 add-on (main branch) for procedural, non-destructive placement of props, grass, and trees with a modifier stack, shapes, negative shapes, and surface projection. Use with Reasoned Set Dressing, never even random scatter.",
+      "chapters": [
+        "engines/godot/PLAYBOOK.md",
+        "engines/CROSS_ENGINE_ASSETS_AND_PUBLISHING.md",
+        "textbook/domains/D07-levels-worlds-and-procedural-generation.md"
+      ],
+      "license": "MIT",
+      "status": "optional",
+      "url": "https://github.com/HungryProton/scatter"
+    },
+    {
+      "id": "res_gdevelop",
+      "name": "GDevelop (4ian/GDevelop)",
+      "stage": 2,
+      "kind": "resource",
+      "engine": "core",
+      "domain": "D04",
+      "summary": "Free no-code, event-based 2D/3D game engine. MIT for core, engine, IDE, and extensions; name and logo reserved. Optional alternative only when a creator wants to build without code.",
+      "chapters": [
+        "engines/CROSS_ENGINE_ASSETS_AND_PUBLISHING.md",
+        "textbook/domains/D04-engine-selection-and-toolchains.md"
+      ],
+      "license": "MIT (core, engine, IDE, extensions)",
+      "status": "optional",
+      "url": "https://github.com/4ian/GDevelop"
+    },
+    {
+      "id": "res_aframe",
+      "name": "A-Frame (aframevr/aframe)",
+      "stage": 2,
+      "kind": "resource",
+      "engine": "webgl",
+      "domain": "D04",
+      "summary": "MIT HTML-based WebXR framework for browser VR/AR scenes. Optional for browser VR; keep comfort and frame-budget guardrails and a non-VR fallback.",
+      "chapters": [
+        "engines/CROSS_ENGINE_ASSETS_AND_PUBLISHING.md",
+        "textbook/domains/D04-engine-selection-and-toolchains.md"
+      ],
+      "license": "MIT",
+      "status": "optional",
+      "url": "https://github.com/aframevr/aframe"
+    },
+    {
+      "id": "res_renpy",
+      "name": "Ren'Py (renpy/renpy)",
+      "stage": 2,
+      "kind": "resource",
+      "engine": "core",
+      "domain": "D03",
+      "summary": "Visual novel and choice-story engine. MIT with LGPL portions; generated starter files CC0. Optional dedicated story engine; Dialogic 2 (MIT) remains the Godot default for visual novels.",
+      "chapters": [
+        "engines/CROSS_ENGINE_ASSETS_AND_PUBLISHING.md",
+        "textbook/domains/D03-genre-design-and-smart-defaults.md"
+      ],
+      "license": "MIT (with LGPL portions)",
+      "status": "optional",
+      "url": "https://github.com/renpy/renpy"
     }
   ],
   "edges": [
@@ -9883,6 +9980,90 @@
       "rel": "hands_off_to",
       "to": "domain_d17",
       "note": "Run graphics polish on the first cell before multiplying it; find cheap-looking parts by comparing screenshots with references, then fix them with named techniques."
+    },
+    {
+      "from": "src_x_2137495036556177776",
+      "rel": "hands_off_to",
+      "to": "res_godot_road_generator",
+      "note": "Lists Road Generator for 3D racing roads."
+    },
+    {
+      "from": "src_x_2137495036556177776",
+      "rel": "hands_off_to",
+      "to": "res_protonscatter",
+      "note": "Lists Scatter for filling worlds with grass and trees."
+    },
+    {
+      "from": "src_x_2137495036556177776",
+      "rel": "hands_off_to",
+      "to": "res_gdevelop",
+      "note": "Lists GDevelop as a no-code game maker."
+    },
+    {
+      "from": "src_x_2137495036556177776",
+      "rel": "hands_off_to",
+      "to": "res_aframe",
+      "note": "Lists A-Frame for browser VR games."
+    },
+    {
+      "from": "src_x_2137495036556177776",
+      "rel": "hands_off_to",
+      "to": "res_renpy",
+      "note": "Lists Ren'Py for choice-based story games."
+    },
+    {
+      "from": "src_x_2137495036556177776",
+      "rel": "hands_off_to",
+      "to": "domain_d07",
+      "note": "Adds MIT road and prop placement add-ons for Godot worlds."
+    },
+    {
+      "from": "src_x_2137495036556177776",
+      "rel": "hands_off_to",
+      "to": "domain_d04",
+      "note": "Adds optional engines GDevelop, A-Frame, and Ren'Py outside the defaults."
+    },
+    {
+      "from": "src_x_2137495036556177776",
+      "rel": "hands_off_to",
+      "to": "domain_d03",
+      "note": "Adds racing-road and story-game engine options."
+    },
+    {
+      "from": "src_x_2137495036556177776",
+      "rel": "hands_off_to",
+      "to": "domain_d11",
+      "note": "Quoted article adds optional webcam steering with on-device privacy guardrails."
+    },
+    {
+      "from": "src_x_2137495036556177776",
+      "rel": "hands_off_to",
+      "to": "domain_d14",
+      "note": "Quoted article adds Push / Kill / Leave-alone revision notes."
+    },
+    {
+      "from": "res_protonscatter",
+      "rel": "constrains",
+      "to": "domain_d07",
+      "note": "Procedural placement must still follow Reasoned Set Dressing, not even random scatter."
+    },
+    {
+      "from": "res_godot_road_generator",
+      "rel": "hands_off_to",
+      "to": "domain_d03",
+      "note": "Road layouts feed racing and driving genre defaults."
+    },
+    {
+      "from": "res_renpy",
+      "rel": "trades_off_against",
+      "to": "domain_d04",
+      "note": "Dedicated story engine vs. staying in the default engine with Dialogic 2."
+    },
+    {
+      "from": "src_x_2137495036556177776",
+      "rel": "hands_off_to",
+      "to": "res_mediapipe_face_landmarker",
+      "note": "MediaPipe (Apache-2.0) is an on-device option for webcam pose tracking."
     }
   ]
 }

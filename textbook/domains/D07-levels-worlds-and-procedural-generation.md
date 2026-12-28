@@ -16,6 +16,7 @@
 - **Godot World Pair:** `TokisanGames/Terrain3D` (MIT) + `TokisanGames/Sky3D` (MIT atmospheric day/night cycle).
 - **Real-World Reconstruction:** `TiElixir/blender-anything` (MIT) for rebuilding filmed real-world spaces in Blender at scale (verify scale independently).
 - **2D Tilemaps:** `LDtk` + `godot-ldtk-importer` / `YATI` (MIT).
+- **Road and prop placement add-ons (§6.16):** optional MIT Godot tools: [Godot Road Generator](https://github.com/TheDuckCow/godot-road-generator) for editable 3D roads, intersections, and lane traffic (Godot 4.4+, not feature complete), and [ProtonScatter](https://github.com/HungryProton/scatter) (`main`, Godot 4) for procedural prop, grass, and tree placement. Use ProtonScatter's shapes, negative shapes, and masks so placement still follows Reasoned Set Dressing ([CROSS_ENGINE §6.16](../../engines/CROSS_ENGINE_ASSETS_AND_PUBLISHING.md#616-godot-road-generator-protonscatter-gdevelop-a-frame-and-renpy-plus-webcam-steering-and-push--kill--leave-alone-notes-vetted-december-28-2026)).
 
 ## 4. Failure Modes & Trade-Offs
 - **Lighting mismatch across asset sources (`fm_lighting_mismatch`):** combining free packs from different authors without a shared lighting/material pass makes the world look pasted together.
