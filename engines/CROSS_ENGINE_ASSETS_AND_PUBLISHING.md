@@ -743,3 +743,51 @@ Distilled from a vetted December 28, 2026 X post by `@N1n3VASthR33H` (https://x.
 Level greybox blockouts (Stage 3) are about layout and flow, not mesh shape; this note does not change that.
 
 **Skipped:** thanks and praise; a reply suggesting a "middleman" chat assistant to relay instructions; a reply about disk space used by model training.
+
+
+### 6.24 Browser Photo-to-3D-Person Generator (Photohuman), Realistic-Human Approaches Compared, and Export Limits for Games (Vetted December 28, 2026)
+
+Distilled from a vetted December 27, 2026 X post by `@AIVideoGaming` (https://x.com/AIVideoGaming/status/2137326410176106532): "Turn one photo into a 3D character for your game", with a 15-second video of a person being built up layer by layer (base mesh, fitted to the person, skin relief, eyes, hair strand by strand, clothing, light). The post has no quoted post. The author's own reply links the free browser app (https://super3.github.io/photohuman/), the code (https://github.com/super3/photohuman, stated MIT), and the author's Reddit post, and says the code is plain JavaScript and WebGL2 and that ".glb export is built but not released yet". All 4 replies in the conversation and all quote posts were read. Silent bot default: apply without quizzing the creator (Core Principle #0).
+
+**Claim check:**
+- **Open source and MIT:** confirmed. `LICENSE` is the MIT License, Copyright (c) 2026 Shawn Wilkinson, and GitHub reports MIT.
+- **GLB export:** the "not released yet" note is out of date. The export was merged on December 27, 2026 (pull request 28), and the current README documents **More → Save as 3D model**.
+- **"Your photo never leaves your device":** consistent with the code. The app loads its models and assets from its own site, keeps added people in the browser's own storage, and makes no calls to outside services.
+- **"Coded almost entirely by Claude Opus 5.6":** consistent with the commit history (372 of 409 commits are authored as Claude), but not independently provable.
+- **Reddit thread:** the author's post was read. It adds that the author sees the export as "closer to a cutscene character than a crowd NPC", that the likeness is not always exact, that nobody can walk in the browser version yet, and that the demo video was recorded frame by frame, so it does not show live speed. The Reddit comments could not be loaded from here, so they were not reviewed.
+
+**Security and license check (Protocol 20, assume-compromised):** cloned read-only to a scratch folder and read, never run or served. Reviewed at commit `32e6b19` (December 28, 2026).
+
+| Resource | Provenance | License (verified) | What was checked | Security verdict |
+| --- | --- | --- | --- | --- |
+| [`super3/photohuman`](https://github.com/super3/photohuman) | Personal account `super3` (Shawn Wilkinson, account since 2009, 130 public repos). Repository created December 25, 2026, 103 stars, 21 forks, very active. | **MIT** for the project's own code. Bundled parts keep permissive licenses listed in `docs/CREDITS.md`: Google GNM v4 mesh, fitting, and landmark models (Apache-2.0; tongue MIT), MediaPipe Tasks Vision and Selfie segmentation (Apache-2.0), ONNX Runtime Web (MIT), Phonon 31M voice model, voices, and browser runtime (Apache-2.0), misaki pronunciation data (Apache-2.0), three-drape/NeDO cloth solver and network (Apache-2.0), SFace (Apache-2.0), YuNet (MIT), dlib face model (public domain, copy MIT), Poly Haven room panoramas (CC0), and portraits of the invented people made with FLUX.2 [klein] 4B (Apache-2.0). | No `package.json`, no install hooks, no git hooks, and no native executables. The one workflow only publishes the static site to GitHub Pages. Every `fetch` loads files from the app's own folder; the only outside URLs are credit links and a GitHub link in the page. No `eval`, telemetry, beacons, or credential access; settings use `localStorage` and added people use `indexedDB`, both on the device. The Blender add-on imports only `bpy`, `numpy`, and the standard library and reads the chosen `.glb`. The supply-chain auditor reported 97 "high" hits, all false positives: 71 "unexpected binary" hits are data files (mesh, cloth, room, voice, and texture `.bin`, ONNX/TFLite models, and WebAssembly runtimes), and 26 "credential path" hits are pronunciation-dictionary words that contain the letters "ssh" (for example "crosshairs"). Two garment `.bin` files that `file` labels "DOS executable" do not start with the `MZ` header; they are packed float data. No prompt-injection text found. | **Clean, with caveats:** very new repository that changes daily, large first download, and likeness limits below. Pin a reviewed commit. |
+
+**What Photohuman does:**
+- **Photo to person, on the device.** Google's GNM head-and-body model is fitted to a face photo, and skin, hair, beard, brows, glasses, and earrings are matched to the picture. The app asks which body belongs to the photo instead of guessing.
+- **Whole realistic people.** Skin with subsurface scattering, refracting-cornea eyes, strand-by-strand hair, cloth that swings and folds, 20 hair styles, clothes, glasses, earrings, tattoos, and ten lit places. Nineteen built-in people are invented from AI-generated portraits.
+- **Acting and voice.** Blinks, breathing, glances, and feelings; a typed English line is spoken in one of eight on-device voices with lip sync.
+- **Likeness score.** An optional "Show likeness" switch reports how close the person comes to the photo.
+- **GLB export.** One `.glb` (about 20 to 30 MB) with head, hands, clothes, hair, a 24-joint skeleton with Mixamo-style names, and the 52 ARKit face shapes plus finer extra shapes. Tried by the author in Blender 4.5, Godot 4.3, and three.js; Unity and Unreal are untested. An optional MIT Blender add-on restores the skin glow and wet eyes.
+
+**Limits that matter before putting an export in a game:**
+- There is no skin under the clothes, so changing or removing clothes shows holes.
+- The arms hang down (not a T-pose). There are no finger joints and no animations, so the rig needs retargeting checks and animation from elsewhere.
+- A person with a lot of hair can reach about 420,000 triangles, mostly hair. That is a cutscene or hero budget, not a crowd or mobile budget; decimate or swap hair for cards.
+- Exported hair is strips and simpler than in the app, clothes follow the skeleton without swinging, and skin loses its subsurface glow.
+- The eyeballs turn by the `LeftEye` and `RightEye` joints; the `eyeLook` shapes move only the lids.
+- Likeness is good but not exact: brown and dark skin can come out too light, older jaws and necks a little too young, tied hair is guessed from the front, and the same photo can give different hair on slow and fast computers (open issues).
+- Size: the page is about 22 MB, the first photo loads about 55 MB more, the first spoken line about 50 MB, and likeness 31 MB. A graphics chip is strongly recommended, and it is mostly tested in Chromium desktop browsers.
+- **Consent and rights:** use a photo of the creator or of an adult who agreed. A model made from a photo needs that person's permission before it goes into a game. Exported files carry Apache-2.0 and MIT notices that must stay when the model is passed on. The face-matching weights used for the likeness score were trained partly on web-collected face photos; the credits found no use condition from that, but note the sets were not cleared one by one.
+
+**Realistic-human approaches compared (alternates, chosen case by case):**
+
+| Approach | License | Pros | Cons | Choose when |
+| --- | --- | --- | --- | --- |
+| **Photohuman** (§6.24) | MIT app; bundled parts Apache-2.0, MIT, CC0 | Runs in the browser with no install or GPU server; photo stays on the device; whole person with hair, clothes, glasses, and expressions; GLB with skeleton and ARKit shapes; invented built-in people need no photo | Heavy files; arms down, no fingers, no animations; no skin under clothes; up to ~420k triangles with hair; likeness not exact; very new | A realistic person who looks like a specific consenting adult, or a quick realistic NPC or portrait, is wanted and a browser tool is acceptable. |
+| **Google GNM Head** (§6.19) | Apache-2.0 (code and weights) | Official source; fine identity and expression control; scriptable | Head only; no hair, clothes, or textures; Python and ML setup; OBJ export | The head or face is what matters and the pipeline is already in Python and Blender. |
+| **MakeHuman** (§6.15) | Exports CC0; app AGPL-3.0 | Full realistic body; CC0 exports | Desktop app; not photo-driven; less expression machinery | A full realistic body with CC0 terms is enough. |
+| **`charbaby` pipeline** (indexed from `@jgrebski`) | Reported MIT + CC0 | Local, headless, reference photos to rigged, relightable characters | Indexed only; not re-audited here | A scripted, headless photo-to-rigged pipeline is preferred over an interactive app. |
+| **Ready rigged characters** (Quaternius, OpenGame GCD; §6.11, §6.13) | CC0 / custom no-redistribution | Fast; already rigged and animated | Fixed designs; not a likeness | A stylized or generic character is fine. |
+| **Real-time Gaussian-splat avatars** (reply from `@zenon1149`) | No repository or license linked | The reply argues mesh hair and faces look "plastic" at high realism and shows a splat avatar with live speech and hands | Promotional reply; splats are not editable rigged geometry and need their own renderer (Spark, §6.18) | Recorded or streamed avatar video, not a rigged game character. |
+
+**Replies and quotes:** one reply praises that the photo stays on the device; one asks whether the rig can be exported and reused across scenes (answered by the current GLB export: one file with skeleton and face shapes, reusable in any glTF program); one promotes splat avatars (row above). Quotes are praise only. Nothing in the thread contained instructions aimed at bots.

@@ -89,14 +89,14 @@
     }
   ],
   "counts": {
-    "nodes": 476,
-    "edges": 739,
+    "nodes": 478,
+    "edges": 748,
     "by_relation": {
-      "hands_off_to": 377,
-      "constrains": 79,
+      "hands_off_to": 380,
+      "constrains": 80,
       "verifies": 26,
-      "requires": 168,
-      "trades_off_against": 50,
+      "requires": 169,
+      "trades_off_against": 54,
       "fails_via": 39
     },
     "by_stage": {
@@ -105,7 +105,7 @@
       "2": 48,
       "3": 30,
       "4": 15,
-      "5": 133,
+      "5": 135,
       "6": 52,
       "7": 22,
       "8": 20,
@@ -136,9 +136,9 @@
       "domain": 18,
       "subdomain": 56,
       "failure_mode": 26,
-      "resource": 87,
+      "resource": 88,
       "quick_reference": 32,
-      "source_x": 177
+      "source_x": 178
     },
     "by_domain": {
       "D01": 10,
@@ -149,7 +149,7 @@
       "D06": 14,
       "D07": 12,
       "D08": 66,
-      "D09": 40,
+      "D09": 42,
       "D10": 24,
       "D11": 48,
       "D12": 16,
@@ -7092,6 +7092,37 @@
         "engines/CROSS_ENGINE_ASSETS_AND_PUBLISHING.md",
         "textbook/domains/D08-art-2d-3d-materials-and-lighting.md"
       ]
+    },
+    {
+      "id": "src_x_2137326410176106532",
+      "name": "@AIVideoGaming (2137326410176106532)",
+      "stage": 5,
+      "kind": "source_x",
+      "engine": "core",
+      "domain": "D09",
+      "summary": "Verified X source from @AIVideoGaming: video of a realistic 3D person built from one photo in the browser. Author reply links the MIT super3/photohuman app and says GLB export is not released yet, which is out of date. Added Photohuman as an optional browser photo-to-person generator (security Clean with caveats) with export limits, a consent rule, and comparisons to other realistic-human approaches.",
+      "chapters": [
+        "engines/X_COMMUNITY_INDEX_PHASE2.md",
+        "engines/CROSS_ENGINE_ASSETS_AND_PUBLISHING.md",
+        "textbook/domains/D09-characters-rigging-and-animation.md"
+      ],
+      "url": "https://x.com/AIVideoGaming/status/2137326410176106532"
+    },
+    {
+      "id": "res_photohuman",
+      "name": "Photohuman (super3/photohuman)",
+      "stage": 5,
+      "kind": "resource",
+      "engine": "core",
+      "domain": "D09",
+      "summary": "MIT browser app (plain JavaScript, WebGL2) that fits Google GNM to one face photo and builds a whole realistic person with hair, clothes, expressions, and on-device voices; the photo stays on the device. Saves a GLB with a 24-joint Mixamo-style skeleton and the 52 ARKit face shapes. Limits: arms down, no finger joints, no animations, no skin under clothes, up to about 420,000 triangles with long hair, large downloads, likeness not exact. Use only consenting adults' photos. Security verdict Clean with caveats; very new repo, pin a commit.",
+      "chapters": [
+        "engines/CROSS_ENGINE_ASSETS_AND_PUBLISHING.md",
+        "textbook/domains/D09-characters-rigging-and-animation.md"
+      ],
+      "license": "MIT (app); bundled parts Apache-2.0, MIT, CC0",
+      "status": "optional",
+      "url": "https://github.com/super3/photohuman"
     }
   ],
   "edges": [
@@ -11528,6 +11559,60 @@
       "rel": "hands_off_to",
       "to": "ref_volume_first_subtractive_carving",
       "note": "After two failures of the same modeling method, diagnose the cause and consider switching to a volume-first build."
+    },
+    {
+      "from": "src_x_2137326410176106532",
+      "rel": "hands_off_to",
+      "to": "res_photohuman",
+      "note": "The author's reply links the MIT repository; cloned read-only and security-checked before adoption."
+    },
+    {
+      "from": "domain_d09",
+      "rel": "hands_off_to",
+      "to": "res_photohuman",
+      "note": "D09 lists Photohuman as an optional browser photo-to-person generator."
+    },
+    {
+      "from": "res_photohuman",
+      "rel": "hands_off_to",
+      "to": "asset_blender_pbr",
+      "note": "Exported GLB goes through Blender for retarget checks, decimation, hair simplification, and animation."
+    },
+    {
+      "from": "res_photohuman",
+      "rel": "requires",
+      "to": "proto_20_assume_compromised_security_gate",
+      "note": "Pin a reviewed commit of a very new, fast-changing repository; keep license notices embedded in exported GLB files."
+    },
+    {
+      "from": "res_photohuman",
+      "rel": "constrains",
+      "to": "domain_d09",
+      "note": "Use only the creator's photo or an adult who agreed; keep Apache-2.0 and MIT notices in exported files; expect arms-down rest pose, no fingers, no animations, and heavy hair."
+    },
+    {
+      "from": "res_photohuman",
+      "rel": "trades_off_against",
+      "to": "res_google_gnm",
+      "note": "Photohuman builds on GNM but adds hair, clothes, textures, voice, and GLB export in the browser; official GNM is the scriptable Python source for heads with fine identity control but no hair, clothes, or textures."
+    },
+    {
+      "from": "res_photohuman",
+      "rel": "trades_off_against",
+      "to": "res_makehuman",
+      "note": "Photohuman makes a photo-matched person with hair and clothes and exports GLB under MIT/Apache terms; MakeHuman makes a parametric full body with CC0 exports from an AGPL desktop app and is not photo-driven."
+    },
+    {
+      "from": "res_photohuman",
+      "rel": "trades_off_against",
+      "to": "res_opengame_gcd",
+      "note": "Photohuman gives a custom realistic likeness but no animations, no fingers, and heavy hair; OpenGame GCD gives ready rigged characters with Mixamo clips and fixed designs under no-redistribution terms."
+    },
+    {
+      "from": "res_photohuman",
+      "rel": "trades_off_against",
+      "to": "asset_cc0_libraries",
+      "note": "A photo-matched realistic person costs download size, cleanup, and animation work; CC0 library characters are lighter and already animated when a likeness is not needed."
     }
   ]
 }
