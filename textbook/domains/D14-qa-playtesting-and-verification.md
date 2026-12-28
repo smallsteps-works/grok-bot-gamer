@@ -19,6 +19,8 @@
 ## 3. Verified AI / Superintelligence Integrations
 - **Visual Critic Loop:** `achimala/dream-loop` (MIT) pattern — target image → build → separate vision critic compares screenshot to target → iterate.
 - **Headless Runners:** `bitwes/Gut` (MIT), Lune `test_boot_integrity.luau`, Open Cloud `luau-execution-sessions`, Playwright.
+- **Roblox Multi-Step Server Checks (Beta):** the Open Cloud Game Server API keeps a Team Test server alive (until stopped or idle 3 minutes) so an agent can run several scripts against the same game state; same `luau-execution-sessions` scopes; prefer `TEAM_TEST` over `TEAM_CREATE` ([TOOLCHAIN §2.4.1](../../engines/roblox/TOOLCHAIN_AND_MCP.md)).
+- **Audio QA in Roblox Studio:** use the Audio Activity Monitor and Audio Viewport Visualizations to catch clipping, stuck loops, and misplaced 3D sounds ([ASSETS §4.3](../../engines/roblox/ASSETS_3D_VFX_AUDIO_UI.md)).
 - **Real-Time AI Playtesting Agent (Optional):** `ramenvr/autopilot` (Apache-2.0) — continual-learning playtesting agent with MCP support for Unreal Engine 5, Unity 6, Godot 4, and Roblox Studio to explore levels and surface stuck states/bugs across runs.
 
 ## 4. Failure Modes & Trade-Offs

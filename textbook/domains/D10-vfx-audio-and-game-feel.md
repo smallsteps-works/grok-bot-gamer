@@ -18,6 +18,8 @@
 - **WebGL VFX & Audio Stack (MIT):** `Alchemist0823/three.quarks` (Three.js particle/VFX engine), `goldfire/howler.js` (spatial/SFX playback), `Tonejs/Tone.js` (procedural synth soundtracks & dynamic SFX from code), `tweenjs/tween.js` (smooth easing).
 - **Local Open-Weight Voice & Music:** `hexgrad/kokoro` (Apache-2.0, 82M local TTS for NPC voice acting), `ACE-Music/ACE-Step-1.5` (MIT, local open-source music generation).
 - **Procedural & CC0 Audio:** `chr15m/jsfxr` (Unlicense), Soundza SoundKit (225 CC0 SFX + 25 CC0 music beds), FMOD/Wwise for larger indies.
+- **Offline Browser 3D VFX Editor (Optional):** `HarukiExplorer/TsubuNova` (MIT; bundled sounds CC0) — particles + shaders exported to Unreal 5.8, Unity 6, Godot 4.8 .NET, or PNG flipbooks usable in Roblox `ParticleEmitter` flipbooks ([CROSS_ENGINE §6.12](../../engines/CROSS_ENGINE_ASSETS_AND_PUBLISHING.md)).
+- **Roblox Studio Audio Debugging:** built-in Audio Viewport Visualizations (Visualization Modes → Audio) and Audio Activity Monitor (Window → Audio) show source positions, rolloff ranges, clipping colors, and every playing sound ([ASSETS §4.3](../../engines/roblox/ASSETS_3D_VFX_AUDIO_UI.md)).
 
 ## 4. Failure Modes & Trade-Offs
 - **Alpha-overdraw frame drop (`fm_alpha_overdraw_drop`):** full-screen rain/smoke particles tank mobile FPS even when triangle count is low.

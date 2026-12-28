@@ -5,7 +5,7 @@
 ## 1. Subdomains
 - **Engine Arbitration:** 3-question plain-English router across Roblox, Godot 4.8, WebGL, Unity 6, Unreal 5.8/5.9, and Pygame-CE.
 - **Hardware & License Gates:** disk/GPU checks (Unreal/Unity) and revenue/royalty thresholds before writing code.
-- **MCP Bridges & Headless CI:** built-in Roblox Studio MCP, Open Cloud 3-scope key (`assets`, `universe-places`, `luau-execution-sessions`), `godot-mcp`, `unity-mcp`, Unreal MCP, GitHub Actions/butler.
+- **MCP Bridges & Headless CI:** built-in Roblox Studio MCP (plus Roblox's optional official plugin for Claude / ChatGPT / Codex, [TOOLCHAIN §2.2.1](../../engines/roblox/TOOLCHAIN_AND_MCP.md)), Open Cloud 3-scope key (`assets`, `universe-places`, `luau-execution-sessions`), `godot-mcp`, `unity-mcp`, Unreal MCP, GitHub Actions/butler.
 
 ## 2. Smart Defaults (Silent)
 - Kids / multiplayer with friends on phones & tablets → **Roblox** (free hosting, instant mobile play, one-pass 3-scope Open Cloud API key).

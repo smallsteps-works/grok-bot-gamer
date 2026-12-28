@@ -86,6 +86,15 @@ Modern Roblox development keeps source code as plain `.luau` files on disk (vers
 - **Announcement**: https://devforum.roblox.com/t/early-access-program-headless-roblox-studio-mcp/5038555
 - Allows AI agents to spin up Roblox Studio without a desktop GUI to edit and playtest places with dramatically lower RAM/CPU overhead, pairing with the 350+ new Open Cloud endpoints.
 
+### 2.2.1 Official Roblox Studio Plugin for AI Assistants (MIT, vetted December 28, 2026)
+
+- **Repository:** [`Roblox/roblox-studio-agent-plugin`](https://github.com/Roblox/roblox-studio-agent-plugin) — **MIT** (LICENSE file: "Copyright (c) 2026 Roblox Corporation"), latest release v0.2.3, 150 stars.
+- **What it is:** Roblox's own plugin that connects **Claude** (Claude Code, Cowork) and **ChatGPT / Codex** (desktop app, Codex CLI) to Studio's **built-in** MCP server. It ships configuration and one setup skill (`roblox-get-started`) and **contains no code of its own**; it runs the `StudioMCP` binary installed with Studio.
+- **Setup flow:** the creator asks *"Get me set up with Roblox Studio."* The skill checks what is missing and asks once. After one approval it may download the Studio installer from `setup.rbxcdn.com`, verify Roblox's signature, and open Studio. The creator signs in, opens a place, and turns on **Assistant → … → Settings → MCP Servers → Enable Studio as MCP server** themselves (ChatGPT/Codex also enable **Quick Connect → ChatGPT (codex)**). Verify with *"list my open Roblox Studio windows"*.
+- **Safety properties (from its SECURITY notes):** never asks for, reads, or stores passwords or sign-in tokens; never edits Studio settings files; never installs third-party MCP servers, proxies, or `npx` packages; never registers a second Studio MCP server. Supply-chain audit of the repo: clean.
+- **Undo caveat (official README):** the assistant edits scripts and instances and runs Luau directly, and *not every change can be undone from Studio* — save or publish a version of the place before bigger agent changes.
+- **When to use:** only when the creator already works in Claude or ChatGPT/Codex on macOS/Windows. It is an optional convenience wrapper around the same built-in Studio MCP in §2.1, not a new default. Web/mobile chats cannot reach Studio's local MCP server.
+
 ### 2.3 Community Open-Source MCPs, Agents & Skill Packs
 
 | Project | Repository / URL | License | Stars | Status (Dec 2026) | Last Push | What It Adds |
@@ -118,6 +127,18 @@ Because a Grok Bot typically runs on a **Linux container/box** (where Roblox Stu
 > **Plain-English testing split (share this with beginners):**
 > - **Open Cloud Luau Execution** runs real headless Roblox server tests straight from the Linux bot (zero Mac/PC setup).
 > - **Roblox Studio's built-in MCP** runs locally on the user's Mac/PC when they want live visual playtest screenshots.
+
+#### 2.4.1 Beta Game Server API: Multi-Step Server Tests Without Studio (Open Cloud, announced Dec 17, 2026)
+
+Verified from the official announcement [*[Beta] Game Server APIs for Team Test and Team Create*](https://devforum.roblox.com/t/beta-game-server-apis-for-team-test-and-team-create/5035788) and resurfaced on X on December 28, 2026.
+
+- **What it adds:** start and stop a **Team Test** or **Team Create** server for any place the key's owner can edit, without Studio being open; list running servers; send Luau scripts to a running server and read return values plus prints, warnings, and errors; track each script's state.
+- **Difference from Luau Execution:** a Luau Execution task runs one script and ends. A game server **stays up until stopped or idle for three minutes**, so several scripts can run in sequence against the same game state (set something up → act → check what happened).
+- **Server types:** `TEAM_TEST` — playtest server on the latest or a chosen place version, up to **five** concurrent per place. `TEAM_CREATE` — joins the place's live editing session, so scripts **can edit the place**; only **one** per place, shared with Studio.
+- **Scopes:** the same `universe.place.luau-execution-session:read` / `:write` scopes as Luau Execution (the `luau-execution-sessions` permission in the API-key UI, §5.4). Team Create scripts need a user-owned API key or OAuth app.
+- **Limits:** start up to 1 server/second and 12/minute; other requests 45/minute. Errors return message and severity only — **no stack traces yet**. Beta: behavior may change.
+- **Scope-forwarding warning:** tasks on Team Create servers authorize cloud-backed calls with the scopes on the API key (at launch, `SavePlaceAsync` with `universe:write` to save and `universe:publish` to publish), and coverage may expand later. Keep the key least-privilege.
+- **Smart default:** use `TEAM_TEST` for agent self-checks and pre-release version checks. Do **not** use `TEAM_CREATE` servers, and never publish from them, without the owner's explicit approval. Human visual playtest is still required before "ready to test".
 
 3. **Owner's Desktop (Visual Polish & Playtesting)**:
    - Owner opens Roblox Studio on macOS/Windows, syncs via **Rojo** (`rojo serve`) or **Argon**, and optionally connects **Built-in Roblox Studio MCP** (or **Headless Studio MCP** once out of Early Access) so the agent can inspect visuals via `screen_capture`, simulate player input, and debug live console output.

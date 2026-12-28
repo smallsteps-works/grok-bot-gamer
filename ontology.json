@@ -89,29 +89,29 @@
     }
   ],
   "counts": {
-    "nodes": 401,
-    "edges": 492,
+    "nodes": 414,
+    "edges": 548,
     "by_relation": {
-      "hands_off_to": 223,
-      "constrains": 50,
-      "verifies": 20,
-      "requires": 151,
-      "trades_off_against": 13,
-      "fails_via": 35
+      "hands_off_to": 265,
+      "constrains": 54,
+      "verifies": 21,
+      "requires": 155,
+      "trades_off_against": 16,
+      "fails_via": 37
     },
     "by_stage": {
       "0": 15,
       "1": 12,
-      "2": 35,
+      "2": 37,
       "3": 25,
       "4": 15,
-      "5": 91,
+      "5": 95,
       "6": 51,
-      "7": 17,
+      "7": 22,
       "8": 18,
       "9": 4,
       "10": 20,
-      "11": 47,
+      "11": 49,
       "12": 2,
       "13": 41,
       "14": 8
@@ -135,26 +135,26 @@
       "catalog": 1,
       "domain": 17,
       "subdomain": 51,
-      "failure_mode": 22,
-      "resource": 46,
+      "failure_mode": 24,
+      "resource": 51,
       "quick_reference": 32,
-      "source_x": 157
+      "source_x": 163
     },
     "by_domain": {
       "D01": 10,
       "D02": 7,
       "D03": 7,
-      "D04": 13,
+      "D04": 15,
       "D05": 11,
       "D06": 14,
       "D07": 7,
-      "D08": 51,
-      "D09": 27,
-      "D10": 15,
+      "D08": 53,
+      "D09": 29,
+      "D10": 20,
       "D11": 47,
       "D12": 16,
       "D13": 10,
-      "D14": 30,
+      "D14": 32,
       "D15": 15,
       "D16": 38,
       "D17": 11
@@ -2636,7 +2636,8 @@
           "asset_cc0_libraries",
           "res_agent_sprite_forge",
           "res_img2threejs",
-          "res_simready_glb"
+          "res_simready_glb",
+          "res_opengamekit"
         ],
         "trigger": "A/D",
         "done_when": "Asset reused, logged in license ledger, fits scene style."
@@ -2747,7 +2748,8 @@
         "resources": [
           "res_unirig",
           "res_rigby2d",
-          "res_handcraft"
+          "res_handcraft",
+          "res_gait_motion"
         ],
         "trigger": "C",
         "done_when": "World-space foot-slide, hand contact, and extreme-pose deformation pass."
@@ -2806,7 +2808,9 @@
         "resources": [
           "res_godot_maneki_vfx",
           "res_jsfxr",
-          "asset_vfx_audio"
+          "asset_vfx_audio",
+          "res_tsubunova",
+          "res_roblox_audio_debug_tools"
         ],
         "trigger": "A",
         "done_when": "Cues readable on mute and mobile; reduced-motion toggle works."
@@ -2977,7 +2981,8 @@
         "resources": [
           "res_test_boot_integrity",
           "res_godot_gut",
-          "proto_05_playtest_legibility"
+          "proto_05_playtest_legibility",
+          "res_roblox_game_server_api"
         ],
         "trigger": "B",
         "done_when": "Machine checks green, screenshots legible, integration gate passed."
@@ -5925,6 +5930,205 @@
       "license": "CC-BY-4.0",
       "status": "caveated",
       "url": "https://huggingface.co/datasets/codepawl/simready-glb"
+    },
+    {
+      "id": "src_x_2137503835820265948",
+      "name": "@boilerplatedev (2137503835820265948)",
+      "stage": 2,
+      "kind": "source_x",
+      "engine": "roblox",
+      "domain": "D04",
+      "summary": "Verified X source pointing to Roblox's official Studio plugin for AI assistants (Roblox/roblox-studio-agent-plugin, MIT): connects Claude and ChatGPT/Codex to the built-in Studio MCP; configuration and one setup skill, no code of its own.",
+      "chapters": [
+        "engines/roblox/X_COMMUNITY_INDEX.md",
+        "engines/roblox/TOOLCHAIN_AND_MCP.md",
+        "engines/roblox/AI_SKILLS_AND_KNOWLEDGE.md"
+      ],
+      "url": "https://x.com/boilerplatedev/status/2137503835820265948"
+    },
+    {
+      "id": "src_x_2137340646033621251",
+      "name": "@CeloAlze (2137340646033621251)",
+      "stage": 11,
+      "kind": "source_x",
+      "engine": "roblox",
+      "domain": "D14",
+      "summary": "Verified X source summarizing the beta Open Cloud Game Server API: start Team Test or Team Create servers without Studio, send Luau, read results and logs.",
+      "chapters": [
+        "engines/roblox/X_COMMUNITY_INDEX.md",
+        "engines/roblox/TOOLCHAIN_AND_MCP.md",
+        "textbook/domains/D14-qa-playtesting-and-verification.md"
+      ],
+      "url": "https://x.com/CeloAlze/status/2137340646033621251"
+    },
+    {
+      "id": "src_x_2137428755899396535",
+      "name": "@Lunahzn0v (2137428755899396535)",
+      "stage": 7,
+      "kind": "source_x",
+      "engine": "roblox",
+      "domain": "D10",
+      "summary": "Verified X source highlighting Roblox Studio's built-in visual audio debugging tools (Audio Viewport Visualizations and Audio Activity Monitor).",
+      "chapters": [
+        "engines/roblox/X_COMMUNITY_INDEX.md",
+        "engines/roblox/ASSETS_3D_VFX_AUDIO_UI.md"
+      ],
+      "url": "https://x.com/Lunahzn0v/status/2137428755899396535"
+    },
+    {
+      "id": "src_x_2137246312387010917",
+      "name": "@NAAGStudio (2137246312387010917)",
+      "stage": 5,
+      "kind": "source_x",
+      "engine": "roblox",
+      "domain": "D09",
+      "summary": "Verified X Article on agent-made Roblox animations: single-frame review missed foot sliding; an all-frames strip review exposed it, and repeated prop mistakes became script-checkable rules.",
+      "chapters": [
+        "engines/roblox/X_COMMUNITY_INDEX.md",
+        "engines/roblox/ASSETS_3D_VFX_AUDIO_UI.md",
+        "textbook/domains/D09-characters-rigging-and-animation.md"
+      ],
+      "url": "https://x.com/NAAGStudio/status/2137246312387010917"
+    },
+    {
+      "id": "src_x_2137130134226526300",
+      "name": "@MYS_Game (2137130134226526300)",
+      "stage": 7,
+      "kind": "source_x",
+      "engine": "core",
+      "domain": "D10",
+      "summary": "Verified X source for TsubuNova, an MIT offline browser 3D VFX editor exporting to Unreal, Unity, Godot, or PNG flipbooks.",
+      "chapters": [
+        "engines/X_COMMUNITY_INDEX_PHASE2.md",
+        "engines/CROSS_ENGINE_ASSETS_AND_PUBLISHING.md",
+        "textbook/domains/D10-vfx-audio-and-game-feel.md"
+      ],
+      "url": "https://x.com/MYS_Game/status/2137130134226526300"
+    },
+    {
+      "id": "src_x_2137227201158451208",
+      "name": "@AlexLunder (2137227201158451208)",
+      "stage": 5,
+      "kind": "source_x",
+      "engine": "core",
+      "domain": "D08",
+      "summary": "Verified X source for OpenGameKit (MIT), a local pixel-art and retro-audio toolkit with agent skills; notices mark some reference sheets non-redistributable.",
+      "chapters": [
+        "engines/X_COMMUNITY_INDEX_PHASE2.md",
+        "engines/CROSS_ENGINE_ASSETS_AND_PUBLISHING.md",
+        "textbook/domains/D08-art-2d-3d-materials-and-lighting.md"
+      ],
+      "url": "https://x.com/AlexLunder/status/2137227201158451208"
+    },
+    {
+      "id": "res_roblox_studio_agent_plugin",
+      "name": "Roblox/roblox-studio-agent-plugin (official)",
+      "stage": 2,
+      "kind": "resource",
+      "engine": "roblox",
+      "domain": "D04",
+      "summary": "Roblox's official plugin connecting Claude (Claude Code, Cowork) and ChatGPT/Codex to Studio's built-in MCP server. Config + roblox-get-started setup skill, no code of its own. Never handles passwords or installs third-party MCP servers. Not every agent change can be undone: save a version first. Optional; only for creators already using Claude or ChatGPT/Codex.",
+      "chapters": [
+        "engines/roblox/TOOLCHAIN_AND_MCP.md",
+        "engines/roblox/AI_SKILLS_AND_KNOWLEDGE.md",
+        "textbook/domains/D04-engine-selection-and-toolchains.md"
+      ],
+      "license": "MIT",
+      "status": "optional",
+      "url": "https://github.com/Roblox/roblox-studio-agent-plugin"
+    },
+    {
+      "id": "res_roblox_game_server_api",
+      "name": "Roblox Open Cloud Game Server API (Beta)",
+      "stage": 11,
+      "kind": "resource",
+      "engine": "roblox",
+      "domain": "D14",
+      "summary": "Beta Open Cloud API that starts Team Test or Team Create servers without Studio and runs several Luau scripts against the same game state (server lives until stopped or idle 3 minutes). Same universe.place.luau-execution-session read/write scopes as Luau Execution. TEAM_CREATE scripts can edit the place and inherit the key's forwarded scopes (save/publish via SavePlaceAsync). No stack traces yet.",
+      "chapters": [
+        "engines/roblox/TOOLCHAIN_AND_MCP.md",
+        "textbook/domains/D14-qa-playtesting-and-verification.md"
+      ],
+      "license": "Official Roblox API",
+      "status": "caveated",
+      "url": "https://devforum.roblox.com/t/beta-game-server-apis-for-team-test-and-team-create/5035788"
+    },
+    {
+      "id": "res_roblox_audio_debug_tools",
+      "name": "Roblox Studio Audio Debugging Tools (Viewport Visualizations + Activity Monitor)",
+      "stage": 7,
+      "kind": "resource",
+      "engine": "roblox",
+      "domain": "D10",
+      "summary": "Built-in Studio-only plugins: Visualization Modes > Audio shows every Sound/AudioEmitter with state colors (grey idle, green playing, yellow near clipping, red clipping) and rolloff ranges; Window > Audio > Audio Activity Monitor lists playing audio with live meters and pause/lookback.",
+      "chapters": [
+        "engines/roblox/ASSETS_3D_VFX_AUDIO_UI.md",
+        "textbook/domains/D10-vfx-audio-and-game-feel.md",
+        "textbook/domains/D14-qa-playtesting-and-verification.md"
+      ],
+      "license": "Official Roblox Studio feature",
+      "status": "default",
+      "url": "https://devforum.roblox.com/t/new-visual-audio-debugging-tools-in-studio/5027755"
+    },
+    {
+      "id": "res_tsubunova",
+      "name": "HarukiExplorer/TsubuNova",
+      "stage": 7,
+      "kind": "resource",
+      "engine": "core",
+      "domain": "D10",
+      "summary": "Offline browser 3D VFX editor (particles + shaders, 256 parts, 88 presets) exporting to Unreal Engine 5.8, Unity 6, Godot 4.8 .NET, or transparent PNG flipbooks (64 frames fits Roblox Grid8x8). Optional local MCP. Bundled sound bank is CC0. Optional Stable Audio SFX uses separately licensed model weights.",
+      "chapters": [
+        "engines/CROSS_ENGINE_ASSETS_AND_PUBLISHING.md",
+        "textbook/domains/D10-vfx-audio-and-game-feel.md",
+        "engines/roblox/ASSETS_3D_VFX_AUDIO_UI.md"
+      ],
+      "license": "MIT",
+      "status": "optional",
+      "url": "https://github.com/HarukiExplorer/TsubuNova"
+    },
+    {
+      "id": "res_opengamekit",
+      "name": "selimagirel/OpenGameKit",
+      "stage": 5,
+      "kind": "resource",
+      "engine": "core",
+      "domain": "D08",
+      "summary": "Local-first pixel-art and retro-audio toolkit (OpenFX, OpenSFX, OpenTile, OpenSprite): 223 presets, 7 agent skills, CLI, Godot 4 and Tiled export, no cloud keys. Procedural art is MIT; supplied Onyx/Sky/Ruby reference sheets are marked redistributable: false.",
+      "chapters": [
+        "engines/CROSS_ENGINE_ASSETS_AND_PUBLISHING.md",
+        "textbook/domains/D08-art-2d-3d-materials-and-lighting.md"
+      ],
+      "license": "MIT",
+      "status": "caveated",
+      "url": "https://github.com/selimagirel/OpenGameKit"
+    },
+    {
+      "id": "fm_single_frame_animation_review",
+      "name": "Single-Frame Animation Review Misses Motion Bugs",
+      "stage": 5,
+      "kind": "failure_mode",
+      "engine": "core",
+      "domain": "D09",
+      "summary": "Judging an animation from isolated still frames passes clips whose feet slide, limbs splay, or props detach or face the wrong way once played.",
+      "chapters": [
+        "textbook/domains/D09-characters-rigging-and-animation.md",
+        "engines/CROSS_ENGINE_ASSETS_AND_PUBLISHING.md",
+        "engines/roblox/ASSETS_3D_VFX_AUDIO_UI.md"
+      ]
+    },
+    {
+      "id": "fm_audio_clipping_misplaced_sources",
+      "name": "Clipping, Stuck, or Misplaced Game Audio",
+      "stage": 7,
+      "kind": "failure_mode",
+      "engine": "roblox",
+      "domain": "D10",
+      "summary": "Sounds clip, keep playing after they should stop, sit in the wrong place, or have the wrong rolloff range, and are hard to find by digging through the Explorer.",
+      "chapters": [
+        "engines/roblox/ASSETS_3D_VFX_AUDIO_UI.md",
+        "textbook/domains/D10-vfx-audio-and-game-feel.md"
+      ]
     }
   ],
   "edges": [
@@ -8879,6 +9083,342 @@
       "rel": "hands_off_to",
       "to": "res_simready_glb",
       "note": "D08 lists SimReady GLB among Reuse-First 3D sources."
+    },
+    {
+      "from": "src_x_2137503835820265948",
+      "rel": "hands_off_to",
+      "to": "res_roblox_studio_agent_plugin",
+      "note": "Post points to Roblox's official Studio plugin for AI assistants."
+    },
+    {
+      "from": "src_x_2137340646033621251",
+      "rel": "hands_off_to",
+      "to": "res_roblox_game_server_api",
+      "note": "Post summarizes the beta Game Server API."
+    },
+    {
+      "from": "src_x_2137428755899396535",
+      "rel": "hands_off_to",
+      "to": "res_roblox_audio_debug_tools",
+      "note": "Post highlights Studio's visual audio debugging tools."
+    },
+    {
+      "from": "src_x_2137246312387010917",
+      "rel": "hands_off_to",
+      "to": "fm_single_frame_animation_review",
+      "note": "Article documents still-frame review missing motion bugs."
+    },
+    {
+      "from": "src_x_2137130134226526300",
+      "rel": "hands_off_to",
+      "to": "res_tsubunova",
+      "note": "Post introduces TsubuNova."
+    },
+    {
+      "from": "src_x_2137227201158451208",
+      "rel": "hands_off_to",
+      "to": "res_opengamekit",
+      "note": "Post introduces OpenGameKit."
+    },
+    {
+      "from": "sub_d04_mcp",
+      "rel": "hands_off_to",
+      "to": "res_roblox_studio_agent_plugin",
+      "note": "Optional official connector for Claude / ChatGPT / Codex users."
+    },
+    {
+      "from": "res_roblox_studio_agent_plugin",
+      "rel": "requires",
+      "to": "tool_studio_mcp",
+      "note": "The plugin runs Studio's built-in MCP server; it adds no server of its own."
+    },
+    {
+      "from": "res_roblox_studio_agent_plugin",
+      "rel": "constrains",
+      "to": "domain_d15",
+      "note": "Setup may install and open Studio only after one approval; never handles passwords."
+    },
+    {
+      "from": "sub_d14_headless",
+      "rel": "hands_off_to",
+      "to": "res_roblox_game_server_api",
+      "note": "Multi-step headless Roblox server checks without Studio."
+    },
+    {
+      "from": "res_roblox_game_server_api",
+      "rel": "requires",
+      "to": "tool_cicd_opencloud",
+      "note": "Uses Open Cloud with the luau-execution-sessions scopes."
+    },
+    {
+      "from": "res_roblox_game_server_api",
+      "rel": "trades_off_against",
+      "to": "tool_studio_mcp",
+      "note": "Headless multi-step server checks are fast and scriptable but return logs without visuals; Studio MCP screen capture is still needed for visual playtest evidence."
+    },
+    {
+      "from": "res_roblox_game_server_api",
+      "rel": "constrains",
+      "to": "qr_roblox_publish_test",
+      "note": "TEAM_CREATE servers can edit the place and may save or publish through forwarded key scopes; require explicit owner approval."
+    },
+    {
+      "from": "sub_d10_audio",
+      "rel": "hands_off_to",
+      "to": "res_roblox_audio_debug_tools",
+      "note": "Built-in Studio tools for inspecting sound sources."
+    },
+    {
+      "from": "res_roblox_audio_debug_tools",
+      "rel": "verifies",
+      "to": "sub_d10_audio",
+      "note": "Shows source positions, rolloff ranges, clipping colors, and every playing sound during a playtest."
+    },
+    {
+      "from": "sub_d10_audio",
+      "rel": "fails_via",
+      "to": "fm_audio_clipping_misplaced_sources",
+      "note": "Audio can clip, stick, or sit out of range without visible signs."
+    },
+    {
+      "from": "qr_vfx_sfx",
+      "rel": "hands_off_to",
+      "to": "res_roblox_audio_debug_tools",
+      "note": "Roblox audio QA pointer."
+    },
+    {
+      "from": "qr_vfx_sfx",
+      "rel": "hands_off_to",
+      "to": "res_tsubunova",
+      "note": "Optional offline VFX authoring and flipbook export."
+    },
+    {
+      "from": "sub_d09_locomotion",
+      "rel": "fails_via",
+      "to": "fm_single_frame_animation_review",
+      "note": "Still-frame checks miss sliding, splaying, and prop errors."
+    },
+    {
+      "from": "qr_rig_animation_check",
+      "rel": "requires",
+      "to": "sub_d09_locomotion",
+      "note": "Animation checks include reviewing the whole motion as an all-frames strip."
+    },
+    {
+      "from": "qr_rig_animation_check",
+      "rel": "hands_off_to",
+      "to": "res_gait_motion",
+      "note": "Deterministic ground-contact verification for walk/run clips."
+    },
+    {
+      "from": "domain_d10",
+      "rel": "hands_off_to",
+      "to": "res_tsubunova",
+      "note": "D10 lists TsubuNova as an optional VFX editor."
+    },
+    {
+      "from": "res_tsubunova",
+      "rel": "hands_off_to",
+      "to": "asset_vfx_audio",
+      "note": "PNG flipbook export feeds engine particle flipbooks."
+    },
+    {
+      "from": "res_tsubunova",
+      "rel": "trades_off_against",
+      "to": "res_three_quarks",
+      "note": "Pre-rendered flipbooks are cheap and portable across engines but fixed-view; runtime particle systems stay dynamic and interactive but cost more on mobile."
+    },
+    {
+      "from": "domain_d08",
+      "rel": "hands_off_to",
+      "to": "res_opengamekit",
+      "note": "D08 lists OpenGameKit as a caveated 2D toolkit."
+    },
+    {
+      "from": "res_opengamekit",
+      "rel": "constrains",
+      "to": "domain_d15",
+      "note": "Reference sheets marked redistributable: false cannot ship in shared kits."
+    },
+    {
+      "from": "res_opengamekit",
+      "rel": "trades_off_against",
+      "to": "res_agent_sprite_forge",
+      "note": "Deterministic local presets with no image model vs. agent-generated sprite sets; pick one per project."
+    },
+    {
+      "from": "qr_reuse_asset",
+      "rel": "hands_off_to",
+      "to": "res_opengamekit",
+      "note": "Caveated pixel-art/retro-audio reuse option."
+    },
+    {
+      "from": "qr_license_check",
+      "rel": "constrains",
+      "to": "res_opengamekit",
+      "note": "Check third-party notices, not only the MIT LICENSE."
+    },
+    {
+      "from": "domain_d10",
+      "rel": "hands_off_to",
+      "to": "res_three_quarks",
+      "note": "D10 lists three.quarks for WebGL VFX."
+    },
+    {
+      "from": "domain_d10",
+      "rel": "hands_off_to",
+      "to": "res_howler_js",
+      "note": "D10 lists howler.js for WebGL SFX playback."
+    },
+    {
+      "from": "domain_d10",
+      "rel": "hands_off_to",
+      "to": "res_tone_js",
+      "note": "D10 lists Tone.js for procedural browser audio."
+    },
+    {
+      "from": "engine_webgl_pack",
+      "rel": "hands_off_to",
+      "to": "res_camera_controls",
+      "note": "WebGL stack lists camera-controls."
+    },
+    {
+      "from": "domain_d10",
+      "rel": "hands_off_to",
+      "to": "res_tween_js",
+      "note": "Tweening for game-feel transitions."
+    },
+    {
+      "from": "engine_webgl_pack",
+      "rel": "hands_off_to",
+      "to": "res_zustand",
+      "note": "Optional React/Three.js state."
+    },
+    {
+      "from": "engine_webgl_pack",
+      "rel": "hands_off_to",
+      "to": "res_react_three_fiber",
+      "note": "Optional React renderer for Three.js."
+    },
+    {
+      "from": "res_drei",
+      "rel": "requires",
+      "to": "res_react_three_fiber",
+      "note": "drei helpers are built for react-three-fiber."
+    },
+    {
+      "from": "domain_d06",
+      "rel": "hands_off_to",
+      "to": "res_rapier",
+      "note": "D06 physics option for web games."
+    },
+    {
+      "from": "engine_webgl_pack",
+      "rel": "hands_off_to",
+      "to": "res_rapier",
+      "note": "WebGL stack physics."
+    },
+    {
+      "from": "sub_d10_audio",
+      "rel": "hands_off_to",
+      "to": "res_kokoro_tts",
+      "note": "Optional offline NPC voice pre-render."
+    },
+    {
+      "from": "sub_d10_audio",
+      "rel": "hands_off_to",
+      "to": "res_ace_step_15",
+      "note": "Optional offline music pre-render."
+    },
+    {
+      "from": "sub_d16_trailers",
+      "rel": "hands_off_to",
+      "to": "res_hyperframes",
+      "note": "Optional agent-driven HTML-to-video for trailers."
+    },
+    {
+      "from": "domain_d17",
+      "rel": "hands_off_to",
+      "to": "res_grok_build",
+      "note": "Optional open-source coding harness."
+    },
+    {
+      "from": "qr_vfx_sfx",
+      "rel": "hands_off_to",
+      "to": "res_three_quarks",
+      "note": "WebGL particle option."
+    },
+    {
+      "from": "qr_vfx_sfx",
+      "rel": "hands_off_to",
+      "to": "res_jsfxr",
+      "note": "Procedural retro SFX option."
+    },
+    {
+      "from": "qr_reuse_asset",
+      "rel": "hands_off_to",
+      "to": "res_agent_sprite_forge",
+      "note": "2D sprite reuse/generation option."
+    },
+    {
+      "from": "qr_reuse_asset",
+      "rel": "hands_off_to",
+      "to": "res_pixelcore",
+      "note": "Pixel-art skill option."
+    },
+    {
+      "from": "qr_rig_animation_check",
+      "rel": "hands_off_to",
+      "to": "res_unirig",
+      "note": "3D auto-rig option (CUDA)."
+    },
+    {
+      "from": "qr_rig_animation_check",
+      "rel": "hands_off_to",
+      "to": "res_rigby2d",
+      "note": "2D skeletal auto-rig option."
+    },
+    {
+      "from": "qr_rig_animation_check",
+      "rel": "hands_off_to",
+      "to": "res_handcraft",
+      "note": "Hand animation retarget option."
+    },
+    {
+      "from": "qr_character_consistency",
+      "rel": "hands_off_to",
+      "to": "fm_character_identity_drift",
+      "note": "Identity drift is the failure this check prevents."
+    },
+    {
+      "from": "qr_trailer_thumbnail",
+      "rel": "hands_off_to",
+      "to": "fm_nondeterministic_render",
+      "note": "Trailer check covers render jitter."
+    },
+    {
+      "from": "qr_trailer_thumbnail",
+      "rel": "hands_off_to",
+      "to": "fm_black_first_frame",
+      "note": "Trailer check covers black first frames."
+    },
+    {
+      "from": "qr_player_safety",
+      "rel": "hands_off_to",
+      "to": "fm_player_harm_dark_pattern",
+      "note": "Safety review covers dark patterns."
+    },
+    {
+      "from": "qr_tool_stack_minimal",
+      "rel": "hands_off_to",
+      "to": "fm_tool_overload_context_bloat",
+      "note": "Minimal-stack rule prevents tool overload."
+    },
+    {
+      "from": "qr_boot_broken",
+      "rel": "hands_off_to",
+      "to": "res_test_boot_integrity",
+      "note": "Tier 0 boot-integrity gate."
     }
   ]
 }

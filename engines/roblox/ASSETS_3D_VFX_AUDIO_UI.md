@@ -38,6 +38,7 @@ Every Grok Bot Gaming 3D prompt or Blender export script **must** enforce these 
 - **Open-Source Procedural IK Movement**:
   - `@luaupawed` released a fully open-source **Procedural IK Movement System** for Roblox where character legs react dynamically to terrain without hand-keyed walk cycles (2,643 likes on X: https://x.com/luaupawed/status/2130161331781423120).
 - **Rigged Character & Animation Packs, Official R15 Reference Rigs & Genre Kits**: Official Roblox R15 reference rigs, CC0 Quaternius Universal Animation Library and KayKit character packs, the Mixamo -> Blender -> R15 pipeline, and NPC pathfinding/behavior-tree modules are cataloged in [GENRE_KITS_AND_CHARACTERS.md](GENRE_KITS_AND_CHARACTERS.md).
+- **Review Agent-Made Animations as a Frame Strip, Not Single Frames (technique, vetted December 28, 2026):** a studio's X Article on making 846 Roblox animations with an AI agent (52 likes, 107 bookmarks) reports that reviewing single still frames passed a sprint whose feet slid and whose limbs splayed when played. Switching the review to a **strip image showing all frames of the clip at once** let the agent find and fix those bugs itself. Prop errors still slipped through small strips (a backwards guitar, a ball passing through a leg, a bowstring on the far side, a spear that never left the hand), so each fix became a **script-checkable rule** (hand stays over the ball, blade leads the swing, arrow points forward on release, feet do not sink, loops line up, no pose jumps). Apply the same loop to any agent-authored R15/R6 or engine animation; see [CROSS_ENGINE_ASSETS_AND_PUBLISHING.md §6.2](../CROSS_ENGINE_ASSETS_AND_PUBLISHING.md#62-animation--character-checks). The article's free animation library is **not** added as a reusable asset: its download link and license were not verified.
 
 ### 1.4 Procedural Worldgen & Open-Source Studio Building Tools
 | Tool / Repository | URL | License | What It Does |
@@ -106,6 +107,7 @@ Every Grok Bot Gaming 3D prompt or Blender export script **must** enforce these 
 - **ParticleEmitter Flipbooks**:
   - Per [Roblox Particle Emitters Docs](https://create.roblox.com/docs/effects/particle-emitters), `FlipbookLayout` supports `Grid2x2`, `Grid4x4`, `Grid8x8` (e.g., 1024×1024 image = 64 frames at 128×128 each), and `Custom`.
   - Pair with `FlipbookMode` (`Loop`, `OneShot`, `PingPong`, `Random`) and `LightEmission = 1` for additive fire/magic/energy bursts.
+  - **Authoring option (vetted December 28, 2026):** [`HarukiExplorer/TsubuNova`](https://github.com/HarukiExplorer/TsubuNova) (MIT) exports fixed-view transparent PNG flipbook atlases with JSON frame timing; a 64-frame sheet maps to Roblox `Grid8x8`. Upload the PNG through the normal image path and keep it within mobile texture budgets. Details: [CROSS_ENGINE_ASSETS_AND_PUBLISHING.md §6.12](../CROSS_ENGINE_ASSETS_AND_PUBLISHING.md).
 - **Lighting & Atmosphere Presets**:
   - Set `Lighting.Technology = Enum.Technology.Future` (for realistic local light shadows and PBR specular highlights) or `ShadowMap` (for higher mobile FPS).
   - **Compatibility Lighting is sunset** (verified Dec 27, 2026 Studio modal: *"Migration from Compatibility to Voxel Lighting"*). Never leave `Lighting.Technology` unset or at `Compatibility`; Rojo/Lune-built `.rbxl` files must set `Voxel`, `ShadowMap`, or `Future` explicitly — see [Compatibility Lighting Is Sunset](TOOLCHAIN_AND_MCP.md#55-compatibility-lighting-is-sunset--set-lightingtechnology-in-rojolune-builds-verified-dec-2026).
@@ -153,6 +155,14 @@ Verified from [Roblox Audio Assets](https://create.roblox.com/docs/audio/assets)
   - **Modern Graph**: `AudioPlayer` (loads asset ID) → `Wire` → `AudioEmitter` (3D virtual speaker on a `BasePart` or `Attachment`) → `AudioListener` → `AudioDeviceOutput`. Supports playing **one `AudioPlayer` out of multiple 3D `AudioEmitter` locations simultaneously**, plus real-time DSP nodes (`AudioFader`, `AudioEqualizer`, `AudioReverb`, `AudioPitchShifter`).
   - **Legacy `Sound` + `SoundGroup`**: Still widely used for simple beginner prototypes. Always route sounds into three `SoundGroup`s inside `SoundService` (`Music`, `SFX`, `UI`) so a single Settings slider controls volume cleanly.
   - **Game-Juice Audio Tip**: Randomize pitch slightly (`PlaybackSpeed = 0.92 + math.random() * 0.16`) on repeated SFX (footsteps, coin pickups, sword swings) so players never hear robotic repetition.
+
+### 4.3 Built-In Studio Audio Debugging Tools (Announced Dec 11, 2026; resurfaced on X Dec 28, 2026)
+
+Verified from the official announcement [*New Visual Audio Debugging Tools in Studio*](https://devforum.roblox.com/t/new-visual-audio-debugging-tools-in-studio/5027755). Two built-in Studio plugins, Studio-only (nothing appears in the live game):
+
+- **Audio Viewport Visualizations** — **Visualization Modes** menu (top right of the viewport) → **Audio** → **Show sources**; **Show inactive sources** also shows sources that are not playing. Works in edit and play mode. Each `Sound` and `AudioEmitter` gets a speaker icon colored by state: grey = not playing, green = playing, yellow = close to clipping, red = likely clipping. Overlapping icons cluster with a count; icons behind geometry fade. Selecting one source draws its rolloff range (`RollOffMinDistance`/`RollOffMaxDistance` for `Sound`, the distance-attenuation curve for `AudioEmitter`); **Zoom To (F)** frames a source even without a part.
+- **Audio Activity Monitor** — **Window → Audio → Audio Activity Monitor**. A table of every playing audio instance with live volume bars and pause/lookback; Audio Wiring API outputs (`AudioEmitter`, `AudioDeviceOutput`) are listed first with sources (`AudioPlayer`, `AudioDeviceInput`) nested under them, including copies played via `Sound.PlayOnRemove` and `SoundService:PlayLocalSound()`.
+- **Use in QA:** during a playtest, turn on Show sources to find misplaced, overlapping, or out-of-range 3D sounds, and check the monitor for yellow/red clipping or sounds that keep playing after they should stop.
 
 ---
 

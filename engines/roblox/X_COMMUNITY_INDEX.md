@@ -182,3 +182,18 @@ All posts below were retrieved and verified live from X on December 27, 2026. De
 | **`@CY160909`** | 2026-12-14 | 19 / 1 / 17 | https://x.com/CY160909/status/2132599764441039117 | Reviews **virality-skills** (MIT code): thumbnail research across ~7,900 Roblox games and editable shop/inventory/HUD UI in Figma. |
 | **`@yunaNULL`** | 2026-12-17 | 6 / 1 / 0 | https://x.com/yunaNULL/status/2133414785954058408 | Releases **ink-luau**, a free open-source Luau port of ink narrative scripting with a Studio dialogue editor (MIT: https://github.com/yuna0x0/ink-luau). |
 | **`@iamthebest_ts`** | 2026-12-09 | 1 / 0 / 1 | https://x.com/iamthebest_ts/status/2130755124796465498 | **RoDocs** MCP (MIT) gives coding agents the real Creator Hub API reference, guides, and changelog, with no API key. |
+
+---
+
+## Part 6 — Weekly Discovery Sweep (December 28, 2026)
+
+Posts below were retrieved live from X on December 28, 2026 and checked against primary sources (official Roblox announcements and repository LICENSE files).
+
+| Creator | Date | Likes / Reposts / Bookmarks | Verified X Post URL | Concrete Takeaway |
+|---|---|---|---|---|
+| **`@boilerplatedev`** | 2026-12-28 | 3 / 0 / 2 | https://x.com/boilerplatedev/status/2137503835820265948 | Points to **Roblox's official Studio plugin for AI assistants** (`Roblox/roblox-studio-agent-plugin`, MIT verified from LICENSE). Vetted and added as an optional Claude / ChatGPT / Codex connector in [TOOLCHAIN_AND_MCP.md §2.2.1](TOOLCHAIN_AND_MCP.md) and [AI_SKILLS_AND_KNOWLEDGE.md](AI_SKILLS_AND_KNOWLEDGE.md). |
+| **`@CeloAlze`** | 2026-12-28 | 0 / 0 / 0 | https://x.com/CeloAlze/status/2137340646033621251 | Summarizes the beta **Game Server API**: start Team Test / Team Create servers without Studio, send Luau, read results and logs. Verified against the official announcement; added with `TEAM_CREATE` and scope-forwarding caveats in [TOOLCHAIN_AND_MCP.md §2.4.1](TOOLCHAIN_AND_MCP.md). |
+| **`@Lunahzn0v`** | 2026-12-28 | 7 / 3 / 5 | https://x.com/Lunahzn0v/status/2137428755899396535 | Highlights Studio's **visual audio debugging tools**. Verified against the official Dec 11 announcement; menu paths and color meanings added in [ASSETS_3D_VFX_AUDIO_UI.md §4.3](ASSETS_3D_VFX_AUDIO_UI.md). |
+| **`@NAAGStudio`** | 2026-12-27 | 52 / 5 / 107 | https://x.com/NAAGStudio/status/2137246312387010917 | X Article on making 846 Roblox animations with an AI agent. Technique kept: review clips as an **all-frames strip** instead of single stills, then turn repeated prop/contact mistakes into script checks ([ASSETS_3D_VFX_AUDIO_UI.md §1.3](ASSETS_3D_VFX_AUDIO_UI.md), [D09](../../textbook/domains/D09-characters-rigging-and-animation.md)). The free animation library itself was not added (license unverified). |
+
+Reviewed and not added: a multi-platform mini-game publisher skill (MIT, but its README and references pipe remote installers into a shell and the supply-chain audit flagged it); "14 Roblox repos for Claude Code" list posts (repost lists of already-indexed tools); Higgsfield MCP 3.0 posts (paid credit-based hosted service, not an open-source integration).
