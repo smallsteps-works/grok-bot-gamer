@@ -11,6 +11,7 @@
 - **Lane runners / track racers:** lock character facing forward down the track (~5° yaw lean on lane change); keep 360° free-roam in lobbies.
 - **Obbies:** generous coyote time, instant checkpoint feedback, zero progress-wiping traps.
 - **Mixed genres:** pick one primary genre's camera and HUD; borrow only mechanics from the secondary genre.
+- **Question Genre Cargo Cults (Protocol 16):** genre conventions are player expectations, not laws. Keep a convention only if it helps this game's players; drop copied systems (extra currencies, battle passes, daily-reward mazes) that add friction without fun.
 
 ## 3. Verified AI / Superintelligence Integrations
 - **Automatic Genre Classification & Kit Retrieval:** map the creator's plain-English pitch to the matching genre UX playbook and vetted starter kit.

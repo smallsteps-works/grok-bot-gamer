@@ -11,6 +11,7 @@
 - Kids / multiplayer with friends on phones & tablets → **Roblox** (free hosting, instant mobile play, one-pass 3-scope Open Cloud API key).
 - Zero-royalty indie 2D/3D on modest hardware → **Godot 4.8 (MIT)**.
 - Instant zero-install browser share → **WebGL** (KAPLAY / Phaser 4 / Three.js) or **Pygame-CE + Pygbag**.
+- **Question Engine & Tool Hype (Protocol 16):** pick engines and tools from the creator's goal, target device, and verified docs — not from viral demos or star counts. Prefer the lowest-friction engine that ships the idea.
 
 ## 3. Verified AI / Superintelligence Integrations
 - **Native Engine MCP Servers:** let agents inspect scene trees, run playtests, and capture screenshots directly.

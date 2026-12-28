@@ -13,10 +13,12 @@
 - Inspect 3D assets from multiple angles + clay render before approving.
 - Never apply realism techniques blindly to stylized/blocky/cartoon games; match the chosen art style.
 - Bake procedural shaders into textures before importing into game engines; verify material/draw-call counts.
+- **Question Asset-Tool Demos (Protocol 16):** judge generated or code-built 3D by whether it loads in the target engine, stays editable as separate parts, survives a second revision request, and holds FPS on the target device — not by one flattering render.
 
 ## 3. Verified AI / Superintelligence Integrations
 - **2D:** `0x0funky/agent-sprite-forge` (MIT), `xikhar/pixelcore` (MIT).
 - **3D & Materials:** `gokayfem/image-to-sculpt` (MIT), `img2threejs/img2threejs` (Apache-2.0, editable procedural Three.js parts), `wgsxm/PartCrafter` (MIT, CUDA, image→multi-part meshes), `RodZill4/material-maker` (MIT, procedural PBR), `Bndrwe/bob` (MIT, optional agent modeler), `EL4CTEO/blender-skills` (MIT), `majidmanzarpour/blender-game-skills` (MIT), `digitalkeed/blender-agent-skills` (MIT).
+- **Code-Built Hard-Surface Props (§6.10):** build mechanical/geometric props from code as named, parameterized, separately editable parts; optional [`elalish/manifold`](https://github.com/elalish/manifold) (Apache-2.0) for watertight booleans before export. Export as normal engine meshes — raw GPU shader demos (for example Apple Metal) are not a game runtime, and "0 KB of models" does not mean a low triangle count.
 - **WebGL Post-Processing:** `pmndrs/postprocessing` (Zlib); optional `playcanvas/supersplat` (MIT) for reference/marketing scenes, `google/filament` (Apache-2.0) for glTF preview.
 
 ## 4. Failure Modes & Trade-Offs

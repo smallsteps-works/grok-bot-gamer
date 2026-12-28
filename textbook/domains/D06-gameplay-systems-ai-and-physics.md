@@ -11,6 +11,7 @@
 ## 2. Smart Defaults (Silent)
 - Tune braking distance against pickup/interaction radius so players do not overshoot coins, pads, or doors.
 - Prefer deterministic behavior trees/FSMs (`LimboAI`, `Beehave`) over live LLM calls for real-time NPCs (zero latency, zero API cost, kid-safe).
+- **Simplest Fun System (Protocol 17):** start with the smallest gameplay system that is fun (for example simple chase AI before behavior trees) and add depth only when playtests show the loop needs it.
 
 ## 3. Verified AI / Superintelligence Integrations
 - **Behavior-Tree Tooling:** `limbonaut/limboai` (MIT, C++ GDExtension) and `bitbrain/beehave` (MIT) for Godot; modular Luau state machines for Roblox.

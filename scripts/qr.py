@@ -145,7 +145,7 @@ def cmd_symptom(data: dict, query: str) -> int:
             hits.append((score, n))
     hits.sort(key=lambda x: (-x[0], x[1]["kind"] != "quick_reference", x[1]["id"]))
     if not hits:
-        print(f"No matches for symptom '{query}'. Try --list to view all 24 QR nodes.")
+        print(f"No matches for symptom '{query}'. Try --list to view all QR nodes.")
         return 0
     print(f"Top matches for '{query}':")
     for score, n in hits[:5]:

@@ -16,6 +16,13 @@ This protocol governs when the main gaming bot and its worker subagents **must**
 | **D — New Resource Adoption** | Before adopting any new GitHub repo, asset pack, shader, audio library, or AI skill | Run `qr_license_check` and (for skills/MCPs) `qr_skill_install_safety`. Deduplicate against existing `resource` nodes in `ontology.json`. Reject NC, unlicensed, GPL-dependency, or non-kid-safe sources. | Decision recorded: `default`, `optional`, `caveat`, or `rejected` (with reason). |
 | **E — Pre-Report Independent Review** | Before reporting any substantive build, visual polish pass, or milestone as "done" | Hand the brief, build/screenshots, and test criteria to a **fresh-context reviewer** who inspects the output *before* reading the builder's own notes ([CROSS_ENGINE_ASSETS_AND_PUBLISHING.md §6.6](../engines/CROSS_ENGINE_ASSETS_AND_PUBLISHING.md#66-independent-review)). | Three-way internal verdict: **(1) Machine-verified facts**, **(2) Playtest checks still needed**, **(3) Open risks**. |
 
+**Protocol hooks on the same triggers (silent, agent-side):**
+- **Trigger A:** run the 5-Step Simplification pass (Protocol 17) on the planned scope, and question any borrowed claim or AI-tool demo before relying on it (Protocol 16).
+- **Trigger B:** run the Cross-Discipline Red-Team Pass (Protocol 18) and the Inherent Player & Child Safety check (Protocol 19) alongside the neighbor check.
+- **Trigger C:** question the check itself before blaming the game (Protocol 16), then add scar tissue (Protocol 9).
+- **Trigger D:** judge a new resource by what it delivers into the real game on the target device, not by stars or demo videos (Protocol 16).
+- **Trigger E:** the independent reviewer also asks "what could still be deleted?" (Protocol 17).
+
 **Anti-Bloat Rules:**
 - Never run scheduled full-corpus re-reads.
 - Never paste textbook chapters into a creator's game repo.

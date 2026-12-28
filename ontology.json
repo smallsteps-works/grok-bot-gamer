@@ -89,36 +89,36 @@
     }
   ],
   "counts": {
-    "nodes": 347,
-    "edges": 407,
+    "nodes": 361,
+    "edges": 438,
     "by_relation": {
-      "hands_off_to": 192,
-      "constrains": 31,
-      "verifies": 14,
-      "requires": 138,
-      "trades_off_against": 7,
-      "fails_via": 25
+      "hands_off_to": 198,
+      "constrains": 42,
+      "verifies": 17,
+      "requires": 144,
+      "trades_off_against": 8,
+      "fails_via": 29
     },
     "by_stage": {
       "0": 11,
-      "1": 9,
-      "2": 25,
+      "1": 12,
+      "2": 26,
       "3": 24,
       "4": 14,
-      "5": 77,
+      "5": 80,
       "6": 50,
       "7": 10,
       "8": 18,
       "9": 4,
-      "10": 17,
-      "11": 40,
+      "10": 20,
+      "11": 44,
       "12": 2,
       "13": 38,
       "14": 8
     },
     "by_kind": {
       "lifecycle": 16,
-      "protocol": 13,
+      "protocol": 17,
       "gate": 6,
       "compliance": 3,
       "tool": 8,
@@ -135,29 +135,29 @@
       "catalog": 1,
       "domain": 17,
       "subdomain": 51,
-      "failure_mode": 13,
-      "resource": 25,
-      "quick_reference": 24,
-      "source_x": 145
+      "failure_mode": 17,
+      "resource": 26,
+      "quick_reference": 28,
+      "source_x": 146
     },
     "by_domain": {
       "D01": 6,
-      "D02": 4,
+      "D02": 7,
       "D03": 7,
       "D04": 9,
       "D05": 10,
       "D06": 13,
       "D07": 7,
-      "D08": 43,
+      "D08": 46,
       "D09": 21,
       "D10": 7,
       "D11": 47,
       "D12": 16,
       "D13": 8,
-      "D14": 26,
-      "D15": 12,
+      "D14": 28,
+      "D15": 15,
       "D16": 35,
-      "D17": 4
+      "D17": 7
     }
   },
   "nodes": [
@@ -5030,6 +5030,250 @@
         "engines/X_COMMUNITY_INDEX_PHASE2.md"
       ],
       "url": "https://x.com/heynexushq/status/2137254463631155366"
+    },
+    {
+      "id": "proto_16_question_everything",
+      "name": "Protocol 16: \"Question Everything\" Skepticism",
+      "stage": 11,
+      "kind": "protocol",
+      "engine": "core",
+      "domain": "D17",
+      "summary": "Treat forum/Reddit/YouTube/X tips, AI-tool demos, unverified benchmarks, best-practice habits, and the bot's own assumptions as ideas to test against official docs, deterministic checks, measured FPS, and real playtests.",
+      "chapters": [
+        "GAMING_BOT_OPERATING_MANUAL.md",
+        "textbook/domains/D17-ai-agents-and-production-workflow.md"
+      ]
+    },
+    {
+      "id": "proto_17_simplification_5step",
+      "name": "Protocol 17: 5-Step Simplification & Complexity Check",
+      "stage": 1,
+      "kind": "protocol",
+      "engine": "core",
+      "domain": "D02",
+      "summary": "Question requirements, delete unneeded features/menus/systems, simplify what remains, speed up the playable loop, automate last; flag custom systems when a vetted kit, engine built-in, or ~30-line script gives the same fun; treat extra player input as friction.",
+      "chapters": [
+        "GAMING_BOT_OPERATING_MANUAL.md",
+        "textbook/domains/D02-game-design-and-player-experience.md"
+      ]
+    },
+    {
+      "id": "proto_18_cross_discipline_red_team",
+      "name": "Protocol 18: Cross-Discipline Red-Team Pass (Milestones Only)",
+      "stage": 11,
+      "kind": "protocol",
+      "engine": "core",
+      "domain": "D14",
+      "summary": "At greybox-to-art, pre-playtest, and pre-publish, a fresh-context reviewer attacks fun, mobile UX, FPS, netcode/saves, player safety, and scope; each finding is fixed, rejected with reason, or turned into a permanent check.",
+      "chapters": [
+        "GAMING_BOT_OPERATING_MANUAL.md",
+        "textbook/PRN_REVIEW_ROUTING.md",
+        "textbook/domains/D14-qa-playtesting-and-verification.md"
+      ]
+    },
+    {
+      "id": "proto_19_inherent_player_safety",
+      "name": "Protocol 19: Inherent Player & Child Safety",
+      "stage": 10,
+      "kind": "protocol",
+      "engine": "core",
+      "domain": "D15",
+      "summary": "Design out dark patterns, predatory random purchases, FOMO pressure, accidental purchases, unsafe chat/UGC, and flashing/motion discomfort by default, upstream of platform policy.",
+      "chapters": [
+        "GAMING_BOT_OPERATING_MANUAL.md",
+        "textbook/domains/D15-safety-compliance-licensing-and-privacy.md"
+      ]
+    },
+    {
+      "id": "fm_hype_cargo_cult",
+      "name": "Hype / Cargo-Cult Adoption",
+      "stage": 2,
+      "kind": "failure_mode",
+      "engine": "core",
+      "domain": "D17",
+      "summary": "Adopting a tool, technique, or benchmark from a demo, star count, or forum claim without checking it in the real game on the target device.",
+      "chapters": [
+        "textbook/domains/D17-ai-agents-and-production-workflow.md",
+        "GAMING_BOT_OPERATING_MANUAL.md"
+      ]
+    },
+    {
+      "id": "fm_over_engineered_scope",
+      "name": "Over-Engineered Scope",
+      "stage": 1,
+      "kind": "failure_mode",
+      "engine": "core",
+      "domain": "D02",
+      "summary": "Custom frameworks, extra menus, currencies, or systems that delay a playable, fun core loop when a kit, built-in, or short script would do.",
+      "chapters": [
+        "textbook/domains/D02-game-design-and-player-experience.md",
+        "GAMING_BOT_OPERATING_MANUAL.md"
+      ]
+    },
+    {
+      "id": "fm_player_harm_dark_pattern",
+      "name": "Player Harm / Dark Pattern",
+      "stage": 10,
+      "kind": "failure_mode",
+      "engine": "core",
+      "domain": "D15",
+      "summary": "Predatory random purchases, FOMO timers, accidental purchase buttons, unsafe chat/UGC, or flashing/motion discomfort reaching players, especially kids.",
+      "chapters": [
+        "textbook/domains/D15-safety-compliance-licensing-and-privacy.md",
+        "GAMING_BOT_OPERATING_MANUAL.md"
+      ]
+    },
+    {
+      "id": "fm_code_built_3d_runtime_cost",
+      "name": "Code-Built 3D Runtime Cost / Non-Portable Shader Demo",
+      "stage": 5,
+      "kind": "failure_mode",
+      "engine": "core",
+      "domain": "D08",
+      "summary": "A \"0 KB model\" or raw GPU-shader demo (for example Apple Metal) hides a high triangle count or cannot ship inside a game engine or on mobile.",
+      "chapters": [
+        "engines/CROSS_ENGINE_ASSETS_AND_PUBLISHING.md",
+        "textbook/domains/D08-art-2d-3d-materials-and-lighting.md"
+      ]
+    },
+    {
+      "id": "res_manifold",
+      "name": "elalish/manifold",
+      "stage": 5,
+      "kind": "resource",
+      "engine": "core",
+      "domain": "D08",
+      "summary": "Geometry library for robust, guaranteed-manifold mesh booleans (C++, Python, JavaScript). Optional offline tool for watertight booleans on code-built hard-surface props before export.",
+      "chapters": [
+        "engines/CROSS_ENGINE_ASSETS_AND_PUBLISHING.md",
+        "textbook/domains/D08-art-2d-3d-materials-and-lighting.md"
+      ],
+      "license": "Apache-2.0",
+      "status": "optional",
+      "url": "https://github.com/elalish/manifold"
+    },
+    {
+      "id": "src_x_2137170889233907760",
+      "name": "@kenonews (2137170889233907760)",
+      "stage": 5,
+      "kind": "source_x",
+      "engine": "core",
+      "domain": "D08",
+      "summary": "Verified X source from @kenonews: code-built 3D watch demo and 12 GPU/shader/code-to-video repos; kept editable code-built props, Manifold, and reply lessons; questioned runtime-cost and portability claims.",
+      "chapters": [
+        "engines/X_COMMUNITY_INDEX_PHASE2.md",
+        "engines/CROSS_ENGINE_ASSETS_AND_PUBLISHING.md"
+      ],
+      "url": "https://x.com/kenonews/status/2137170889233907760"
+    },
+    {
+      "id": "qr_question_claims",
+      "name": "QR: Question Unverified Claims & Hype",
+      "stage": 11,
+      "kind": "quick_reference",
+      "engine": "core",
+      "domain": "D17",
+      "summary": "A forum tip, AI-tool demo, benchmark, or \"best practice\" says to do X — should we trust it?",
+      "chapters": [
+        "textbook/domains/D17-ai-agents-and-production-workflow.md",
+        "textbook/domains/D14-qa-playtesting-and-verification.md",
+        "GAMING_BOT_OPERATING_MANUAL.md"
+      ],
+      "qr": {
+        "question": "A forum tip, AI-tool demo, benchmark, or \"best practice\" says to do X — should we trust it?",
+        "chapters": [
+          "textbook/domains/D17-ai-agents-and-production-workflow.md",
+          "textbook/domains/D14-qa-playtesting-and-verification.md",
+          "GAMING_BOT_OPERATING_MANUAL.md"
+        ],
+        "resources": [
+          "proto_16_question_everything",
+          "proto_02_zero_fabrication"
+        ],
+        "trigger": "A / D",
+        "done_when": "Claim confirmed by official docs + deterministic check or real playtest, or marked UNVERIFIED."
+      }
+    },
+    {
+      "id": "qr_simplify_scope",
+      "name": "QR: Simplify Scope & Cut Over-Engineering",
+      "stage": 1,
+      "kind": "quick_reference",
+      "engine": "core",
+      "domain": "D02",
+      "summary": "The game feels bloated, slow to build, or full of menus and systems?",
+      "chapters": [
+        "textbook/domains/D02-game-design-and-player-experience.md",
+        "textbook/domains/D05-programming-architecture-and-scripting.md",
+        "GAMING_BOT_OPERATING_MANUAL.md"
+      ],
+      "qr": {
+        "question": "The game feels bloated, slow to build, or full of menus and systems?",
+        "chapters": [
+          "textbook/domains/D02-game-design-and-player-experience.md",
+          "textbook/domains/D05-programming-architecture-and-scripting.md",
+          "GAMING_BOT_OPERATING_MANUAL.md"
+        ],
+        "resources": [
+          "proto_17_simplification_5step"
+        ],
+        "trigger": "A / B",
+        "done_when": "Unneeded features/menus deleted; simplest kit/built-in/short script chosen; core loop playable fast."
+      }
+    },
+    {
+      "id": "qr_red_team",
+      "name": "QR: Milestone Cross-Discipline Red-Team",
+      "stage": 11,
+      "kind": "quick_reference",
+      "engine": "core",
+      "domain": "D14",
+      "summary": "Milestone reached (greybox to art, ready to test, pre-publish) — what did we miss?",
+      "chapters": [
+        "textbook/domains/D14-qa-playtesting-and-verification.md",
+        "textbook/domains/D17-ai-agents-and-production-workflow.md",
+        "textbook/PRN_REVIEW_ROUTING.md"
+      ],
+      "qr": {
+        "question": "Milestone reached (greybox to art, ready to test, pre-publish) — what did we miss?",
+        "chapters": [
+          "textbook/domains/D14-qa-playtesting-and-verification.md",
+          "textbook/domains/D17-ai-agents-and-production-workflow.md",
+          "textbook/PRN_REVIEW_ROUTING.md"
+        ],
+        "resources": [
+          "proto_18_cross_discipline_red_team"
+        ],
+        "trigger": "B",
+        "done_when": "Fresh-context lens review logged; each issue fixed, rejected with reason, or made a check."
+      }
+    },
+    {
+      "id": "qr_player_safety",
+      "name": "QR: Inherent Player & Child Safety",
+      "stage": 10,
+      "kind": "quick_reference",
+      "engine": "core",
+      "domain": "D15",
+      "summary": "Could players (especially kids) be pressured, tricked into buying, harassed, or made uncomfortable?",
+      "chapters": [
+        "textbook/domains/D15-safety-compliance-licensing-and-privacy.md",
+        "textbook/domains/D16-publishing-marketing-monetization-and-liveops.md",
+        "textbook/domains/D11-ui-ux-input-and-accessibility.md"
+      ],
+      "qr": {
+        "question": "Could players (especially kids) be pressured, tricked into buying, harassed, or made uncomfortable?",
+        "chapters": [
+          "textbook/domains/D15-safety-compliance-licensing-and-privacy.md",
+          "textbook/domains/D16-publishing-marketing-monetization-and-liveops.md",
+          "textbook/domains/D11-ui-ux-input-and-accessibility.md"
+        ],
+        "resources": [
+          "proto_19_inherent_player_safety"
+        ],
+        "trigger": "B",
+        "done_when": "Dark patterns, predatory random purchases, accidental purchases, unsafe chat/UGC, and flashing/motion hazards designed out by default."
+      }
     }
   ],
   "edges": [
@@ -7474,6 +7718,192 @@
       "rel": "hands_off_to",
       "to": "res_rejected_sculta",
       "note": "@heynexushq sculta rejected as GPL-3.0 dependency."
+    },
+    {
+      "from": "proto_16_question_everything",
+      "rel": "constrains",
+      "to": "domain_d17",
+      "note": "Skepticism governs adoption of outside claims and AI tools."
+    },
+    {
+      "from": "proto_16_question_everything",
+      "rel": "verifies",
+      "to": "domain_d04",
+      "note": "Engine/tool choices checked against docs and target device, not hype."
+    },
+    {
+      "from": "proto_16_question_everything",
+      "rel": "verifies",
+      "to": "domain_d13",
+      "note": "Performance claims measured on the target device."
+    },
+    {
+      "from": "domain_d17",
+      "rel": "fails_via",
+      "to": "fm_hype_cargo_cult",
+      "note": "Adopting hype without verification."
+    },
+    {
+      "from": "proto_16_question_everything",
+      "rel": "constrains",
+      "to": "fm_hype_cargo_cult",
+      "note": "Questioning claims prevents cargo-cult adoption."
+    },
+    {
+      "from": "proto_17_simplification_5step",
+      "rel": "constrains",
+      "to": "domain_d02",
+      "note": "Scope is cut to the fun core loop first."
+    },
+    {
+      "from": "proto_17_simplification_5step",
+      "rel": "constrains",
+      "to": "domain_d05",
+      "note": "Simplest architecture that delivers the same fun."
+    },
+    {
+      "from": "proto_17_simplification_5step",
+      "rel": "constrains",
+      "to": "domain_d01",
+      "note": "Creator feature lists reduced to the playable outcome."
+    },
+    {
+      "from": "domain_d02",
+      "rel": "fails_via",
+      "to": "fm_over_engineered_scope",
+      "note": "Over-built systems delay a fun playable loop."
+    },
+    {
+      "from": "proto_17_simplification_5step",
+      "rel": "constrains",
+      "to": "fm_over_engineered_scope",
+      "note": "Deletion and complexity check prevent over-engineering."
+    },
+    {
+      "from": "proto_18_cross_discipline_red_team",
+      "rel": "verifies",
+      "to": "domain_d14",
+      "note": "Milestone adversarial review across fun, UX, FPS, netcode, safety, scope."
+    },
+    {
+      "from": "proto_18_cross_discipline_red_team",
+      "rel": "requires",
+      "to": "proto_19_inherent_player_safety",
+      "note": "Red-team lens includes player safety."
+    },
+    {
+      "from": "proto_18_cross_discipline_red_team",
+      "rel": "requires",
+      "to": "proto_17_simplification_5step",
+      "note": "Red-team lens includes scope and simplicity."
+    },
+    {
+      "from": "proto_18_cross_discipline_red_team",
+      "rel": "hands_off_to",
+      "to": "proto_09_codebase_gardening",
+      "note": "Repeated red-team misses become permanent checks."
+    },
+    {
+      "from": "proto_19_inherent_player_safety",
+      "rel": "constrains",
+      "to": "domain_d15",
+      "note": "Safety designed in before compliance checks."
+    },
+    {
+      "from": "proto_19_inherent_player_safety",
+      "rel": "constrains",
+      "to": "domain_d16",
+      "note": "Monetization stays optional, clear, and unpressured."
+    },
+    {
+      "from": "proto_19_inherent_player_safety",
+      "rel": "constrains",
+      "to": "domain_d10",
+      "note": "Comfort defaults for flashing and motion."
+    },
+    {
+      "from": "proto_19_inherent_player_safety",
+      "rel": "constrains",
+      "to": "domain_d11",
+      "note": "Purchase buttons kept away from spam-tap zones."
+    },
+    {
+      "from": "domain_d15",
+      "rel": "fails_via",
+      "to": "fm_player_harm_dark_pattern",
+      "note": "Unsafe or predatory design reaching players."
+    },
+    {
+      "from": "qr_question_claims",
+      "rel": "requires",
+      "to": "domain_d17",
+      "note": "qr_question_claims routes into D17."
+    },
+    {
+      "from": "qr_simplify_scope",
+      "rel": "requires",
+      "to": "domain_d02",
+      "note": "qr_simplify_scope routes into D02."
+    },
+    {
+      "from": "qr_red_team",
+      "rel": "requires",
+      "to": "domain_d14",
+      "note": "qr_red_team routes into D14."
+    },
+    {
+      "from": "qr_player_safety",
+      "rel": "requires",
+      "to": "domain_d15",
+      "note": "qr_player_safety routes into D15."
+    },
+    {
+      "from": "src_x_2137170889233907760",
+      "rel": "hands_off_to",
+      "to": "res_manifold",
+      "note": "@kenonews lists Manifold (Apache-2.0), added as optional offline tool."
+    },
+    {
+      "from": "src_x_2137170889233907760",
+      "rel": "hands_off_to",
+      "to": "res_rejected_sculta",
+      "note": "@kenonews lists sculta, already rejected as GPL-3.0."
+    },
+    {
+      "from": "src_x_2137170889233907760",
+      "rel": "hands_off_to",
+      "to": "domain_d08",
+      "note": "Code-built editable hard-surface props guidance in D08."
+    },
+    {
+      "from": "src_x_2137170889233907760",
+      "rel": "hands_off_to",
+      "to": "domain_d16",
+      "note": "Code-to-video list overlaps trailer pipeline; Remotion stays rejected."
+    },
+    {
+      "from": "src_x_2137170889233907760",
+      "rel": "hands_off_to",
+      "to": "proto_16_question_everything",
+      "note": "Demo claims (0 KB models, raw Metal) questioned for game runtime use."
+    },
+    {
+      "from": "domain_d08",
+      "rel": "fails_via",
+      "to": "fm_code_built_3d_runtime_cost",
+      "note": "Code-built or shader-demo assets can be heavy or non-portable."
+    },
+    {
+      "from": "res_manifold",
+      "rel": "constrains",
+      "to": "domain_d08",
+      "note": "Offline boolean tool; export result as a normal engine mesh."
+    },
+    {
+      "from": "proto_17_simplification_5step",
+      "rel": "trades_off_against",
+      "to": "domain_d16",
+      "note": "Cutting scope speeds shipping but can remove planned monetized features; keep creator intent."
     }
   ]
 }

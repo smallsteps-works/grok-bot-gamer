@@ -11,6 +11,7 @@
 ## 2. Smart Defaults (Silent)
 - Never start a trailer on a black frame; keep the hook understandable on mute; frame vertical edits separately rather than center-cropping widescreen.
 - Never push to Public Live or create paid items without explicit owner approval.
+- **Ethical by Default (Protocol 19):** monetization is optional, clearly priced, and never pressured; no dark patterns, fake countdowns, or pay-to-win surprises. Question growth hacks and ad-spend advice against real retention data (Protocol 16).
 
 ## 3. Verified AI / Superintelligence Integrations
 - **Deterministic `render(t)` Motion Pipeline:** Playwright + `ffmpeg` (x264 crf 17) + beat-sync loudness jump detection + keyframe contact sheets.

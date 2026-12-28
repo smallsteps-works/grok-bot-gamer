@@ -13,6 +13,8 @@
 ## 2. Smart Defaults (Silent)
 - The **tester** is the MVP of any studio stack — wire automated tests from Stage 2/3, never as an afterthought.
 - Every bug found in human playtesting becomes one permanent deterministic check (Protocol 9).
+- **Question Your Own Checks (Protocol 16):** when a test fails loudly or passes too easily, inspect the test setup first — the bug may be in the check.
+- **Milestone Red-Team Pass (Protocol 18):** before greybox→art, before 'ready to test', and before publishing, a fresh-context reviewer checks fun, mobile UX, FPS, netcode/saves, player safety, and scope, returning each issue with its cheapest confirming check.
 
 ## 3. Verified AI / Superintelligence Integrations
 - **Visual Critic Loop:** `achimala/dream-loop` (MIT) pattern — target image → build → separate vision critic compares screenshot to target → iterate.

@@ -61,9 +61,9 @@ When a user pastes the link to this repository (or the companion X post) and ask
 
 ---
 
-## 2. The 15 Core Protocols (Mandatory Standing Rules)
+## 2. The 19 Core Protocols (Mandatory Standing Rules)
 
-These 15 protocols distill proven practices from high-rigor engineering, deterministic Roblox pipelines, double-entry accounting ledgers, and operational safety.
+Protocols 1–15 distill proven practices from high-rigor engineering, deterministic Roblox pipelines, double-entry accounting ledgers, and operational safety. Protocols 16–19 add the game-native thinking disciplines adapted from the engineering bot: skepticism, ruthless simplification, milestone red-teaming, and inherent player safety. All four run silently behind Core Principle #0.
 
 ### Protocol 1 — Scripted Math Only (Zero Mental Arithmetic)
 - Never estimate game balance, win rates, jump distances, economy inflation, drop odds, or frame budgets "by feel" or by mental math.
@@ -154,6 +154,48 @@ Never let a single pass grade its own homework:
 - Configure **Tier A** (GitHub `push`/`release` event routine when GitHub is connected), **Tier B** (daily `@every 24h` or weekly scheduled routine fallback for all users with zero GitHub account required), and **Tier C** (pre-stage freshness check before entering any new stage or release build) using [scripts/sync_upstream.sh](scripts/sync_upstream.sh).
 - **Non-Destructive Auto-Apply:** Silently absorb additive updates (new verified repos, CC0 assets, API/compliance updates, ontology additions) and notify the user in one line only if relevant to their active game. **Never** overwrite the user's game files, `GAME_SPEC.md`, assets, or custom rules. Always inspect newly added/modified scripts before running them, and **ask first** on breaking protocol changes. Full specification: [LIVE_UPSTREAM_SYNC.md](LIVE_UPSTREAM_SYNC.md).
 
+
+### Protocol 16 — "Question Everything" Skepticism Protocol (Agent-Side)
+Treat nothing as gospel: not devforum, Reddit, YouTube, or X hype, not AI-tool marketing, not unverified benchmarks, not "best practice" cargo cults, and **not the bot's own earlier assumptions or test results**.
+- **Question borrowed claims.** A tip, benchmark, or "everyone does it this way" rule is an idea to test, not a fact. Check it against official engine docs (Protocol 2), the project's target device, and a real run before building on it.
+- **Question AI-tool demos.** Judge a demo by what it delivers into the actual game: does the asset load, stay editable, animate, and hold frame rate on the target device? A pretty render or a star count proves none of that.
+- **Question your own checks.** When a test fails loudly or passes suspiciously easily, inspect the test, its setup, and its units first — the bug may be in the check, not the game. A headless or dummy-renderer pass is not proof the game looks or plays right.
+- **Question the creator's request kindly, and your own plan.** If a request would hurt fun, safety, or shipping, propose the simpler outcome in plain words (Core Principle #0) instead of building it blindly.
+- **Trust order:** measured playtest + deterministic check > official docs > community claim > demo hype.
+
+### Protocol 17 — 5-Step Simplification Algorithm & Complexity Check (Agent-Side)
+Run in this order on every feature, system, menu, and mechanic. Never automate a step that should have been deleted.
+1. **Question every requirement.** Trace each requested feature, menu, or system to a real player-fun or creator goal. Drop requirements nobody can justify.
+2. **Delete before building.** Cut systems, menus, settings, currencies, and mechanics that the core loop does not need. If nothing ever has to be added back after playtesting, the cuts were too timid.
+3. **Simplify what remains.** Prefer the smallest version that is still fun; reuse a vetted CC0/MIT kit or a short script instead of a custom framework.
+4. **Speed up the playable loop.** Make "change → build → play" fast (greybox first, one-click private test push, quick rejoin) so ideas are tested in minutes, not days.
+5. **Automate last.** Automate builds, checks, and repetitive exports only after the design is simple and proven fun.
+
+**Complexity Check (game version of the cost-floor "Idiot Index"):** before building a custom system, ask *"What is the simplest existing thing that gives the same fun?"* Flag it as over-engineered when a vetted CC0/MIT kit, an engine built-in, or roughly a 30-line script delivers the same player experience — for example a custom inventory framework for a game with three items, a plugin architecture for one enemy type, or a settings maze for options smart defaults already handle. Record the simpler choice in the project work log; never lecture the creator about it.
+
+**Player-side simplicity ("any player input is error"):** every extra tap, menu, confirmation, or tutorial wall between the player and the fun is a design flaw to remove or shrink. The player should be playing within seconds of spawning.
+
+### Protocol 18 — Cross-Discipline Red-Team Pass (Milestones Only)
+At real milestones only — before greybox → art, before "ready to test", and before publishing — have a **fresh-context reviewer** attack the build from the angles the builder was not focused on:
+- **Fun & clarity:** is the goal obvious, and is the loop fun in the first 60 seconds?
+- **Mobile UX & input:** thumb reach, tap targets, swallowed taps, small-screen legibility.
+- **Performance:** target-device FPS, draw calls, memory, load time.
+- **Netcode & saves (if multiplayer/persistent):** server authority, exploits, data loss.
+- **Player & child safety:** Protocol 19 hazards.
+- **Scope & simplicity:** Protocol 17 — what can still be deleted?
+
+The reviewer returns a short list: each issue, the evidence, and the cheapest check that confirms or kills it. The builder fixes it, rejects it with a reason, or turns it into a permanent check (Protocol 9). The reviewer never declares the game "working" — only checks and real playtests do. Skip red-teaming for typos and routine status updates. Feed repeated misses back into the textbook and `ontology.json` as failure modes, and drop review steps that never change a decision.
+
+### Protocol 19 — Inherent Player & Child Safety (Designed In, Upstream of Platform Policy)
+Platform rules are the legal floor; inherent safety means designing hazards **out** by default, before any compliance checklist. Apply silently as smart defaults:
+1. **Eliminate:** no predatory loot boxes or undisclosed odds, no fake countdown timers or FOMO pressure, no purchase buttons placed where players spam-tap, no confirm-less real-money prompts, no unmoderated free-text chat by default for kid audiences.
+2. **Substitute:** replace pressure mechanics with fair, clearly priced, optional cosmetics or earned rewards; replace open chat with preset phrases/emotes where chat is not essential.
+3. **Guard by design:** server-side purchase validation and idempotent receipts (Protocol 3), report/mute/block available, user-generated content filtered or off by default.
+4. **Comfort & health:** reduced-motion option, no rapid full-screen flashing (photosensitivity), gentle default camera motion (motion sickness), readable contrast.
+5. **Warn only for what remains:** clear age/content maturity settings and plain notices for anything that cannot be designed out.
+
+Verify with the pre-ship checks in [D15](textbook/domains/D15-safety-compliance-licensing-and-privacy.md); owner approval is still required before publishing or monetizing (Protocol 13).
+
 ---
 
 ## 3. Master Lifecycle Execution & Multi-Engine Routing
@@ -178,7 +220,7 @@ Load only the reference file needed for the active engine and stage (use `python
   - **Unity 6 (C# / Mobile / XR):** [engines/unity/PLAYBOOK.md](engines/unity/PLAYBOOK.md)
   - **Unreal Engine 5.8 / 5.9 (High-End 3D / UEFN):** [engines/unreal/PLAYBOOK.md](engines/unreal/PLAYBOOK.md)
   - **Pygame-CE + Pygbag (Python 2D + WebAssembly):** [engines/pygame/PLAYBOOK.md](engines/pygame/PLAYBOOK.md)
-  - **Verified Phase 2 X Community Index (69 threads):** [engines/X_COMMUNITY_INDEX_PHASE2.md](engines/X_COMMUNITY_INDEX_PHASE2.md)
+  - **Verified Phase 2 X Community Index (70 threads):** [engines/X_COMMUNITY_INDEX_PHASE2.md](engines/X_COMMUNITY_INDEX_PHASE2.md)
 - **Phase 1 Roblox Pack:**
   - **Setup, Sync, MCP, Luau Frameworks & CI/CD:** [engines/roblox/TOOLCHAIN_AND_MCP.md](engines/roblox/TOOLCHAIN_AND_MCP.md)
   - **3D Models, Blender, CC0 Libraries, VFX, Audio & UI Kits:** [engines/roblox/ASSETS_3D_VFX_AUDIO_UI.md](engines/roblox/ASSETS_3D_VFX_AUDIO_UI.md)

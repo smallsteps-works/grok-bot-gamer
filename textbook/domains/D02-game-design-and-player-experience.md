@@ -12,6 +12,7 @@
 - Never start art polish until the greybox core loop is playable and fun.
 - Run all progression, drop-rate, and economy math through scripts (Protocol 1 — no mental arithmetic).
 - Give every player an immediate sightline from spawn to the main objective.
+- **5-Step Simplification (Protocol 17):** question every feature → delete mechanics, menus, and currencies the core loop does not need → simplify what remains → speed up the playable loop → automate last. Every extra tap, menu, or tutorial wall between the player and the fun is a flaw to remove.
 
 ## 3. Verified AI / Superintelligence Integrations
 - **Simulated Player & Economy Runs:** headless Luau/Python simulations (`economy_sim.luau`) to catch runaway inflation or dead-end progression.

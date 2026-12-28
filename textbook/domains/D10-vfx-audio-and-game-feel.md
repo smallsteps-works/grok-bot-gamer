@@ -11,6 +11,7 @@
 - Every critical audio cue (countdown, damage, coin pickup, win) also has a clear visual cue so the game plays great on mute.
 - Keep alpha-blended particles (rain, smoke, telegraphs) strictly budgeted on phones.
 - Always provide a reduced-motion / screen-shake toggle in Settings.
+- **Comfort by Default (Protocol 19):** reduced-motion option on by default for sensitive players, no rapid full-screen flashing (photosensitivity), and gentle default camera shake.
 
 ## 3. Verified AI / Superintelligence Integrations
 - **Agent-Authored Godot VFX:** `francosae/maneki-vfx` (MIT, JSON compiled to GLSL, 63 example effects, ships as an agent skill; requires Godot 4.7+ with GPU/display).

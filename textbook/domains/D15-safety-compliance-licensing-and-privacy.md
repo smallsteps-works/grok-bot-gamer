@@ -12,6 +12,7 @@
 ## 2. Smart Defaults (Silent)
 - Every reused asset, library, and skill is recorded with its URL, license, and commit/date.
 - Every rejected resource is recorded with its exact reason so no future sweep re-adds it.
+- **Inherent Player & Child Safety (Protocol 19):** design hazards out by default, upstream of platform policy — no predatory random purchases or hidden odds, no fake timers or FOMO pressure, no accidental-purchase buttons, chat/UGC filtered or preset-only for kid audiences, report/mute/block available, and comfort options for flashing and motion.
 
 ## 3. Verified AI / Superintelligence Integrations
 - **Automated Gatekeepers:** `scripts/verify_repo.py` (privacy/path/link/ontology/template scan) + safe-forking backdoor scan for Roblox kits.

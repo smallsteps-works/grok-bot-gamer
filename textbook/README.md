@@ -27,6 +27,10 @@
 - **Junior Curiosity → Senior Rigor:** diverge briefly on core-loop variants in greybox, then converge with measurable kill criteria (fun in 60 seconds, clear goal, playable on target device).
 - **Deterministic Proof-of-Reality Gate:** prefer scripted checks, frozen test cases, and real screenshots over self-praise. Split internal verification records into **(a) machine-verified facts**, **(b) playtest checks still needed**, and **(c) open risks**.
 - **Scar Tissue:** every real build or playtest failure becomes a permanent deterministic check (Protocol 9) and, when recurring, a `failure_mode` node in `ontology.json`.
+- **"Question Everything" (Protocol 16):** treat forum/Reddit/YouTube/X tips, AI-tool demos, unverified benchmarks, "best practice" habits, and the bot's own earlier assumptions as ideas to test — confirm against official engine docs, deterministic checks, measured FPS, and real playtests.
+- **5-Step Simplification & Complexity Check (Protocol 17):** question requirements → delete unneeded features/menus/systems → simplify what remains → speed up the playable loop → automate last. Flag custom systems when a vetted CC0/MIT kit, engine built-in, or ~30-line script gives the same fun. Every extra player tap or menu is a flaw to remove.
+- **Milestone Red-Team Pass (Protocol 18):** at greybox→art, pre-playtest, and pre-publish, a fresh-context reviewer attacks fun, mobile UX, FPS, netcode/saves, player safety, and scope; findings become fixes or permanent checks.
+- **Inherent Player & Child Safety (Protocol 19):** design out dark patterns, predatory random purchases, FOMO pressure, chat/UGC griefing, flashing/motion discomfort, and accidental purchases by default — before any platform checklist.
 - **Anti-Bloat & Quiet Maintenance:** add a node or resource only when it brings unique commercial-safe value. Record rejected resources with reasons. Stay quiet on weekly discovery sweeps when nothing is better.
 
 ---
@@ -37,7 +41,7 @@
 |---|---|
 | [GRAPH.md](GRAPH.md) | **Symptom / Task Router** — maps creator goals, bugs, and bottlenecks to 1 QR node + 2–4 chapters + PRN trigger. |
 | [DOMAIN_MAP.md](DOMAIN_MAP.md) | **Exhaustive 17-Domain Outline** (`D01`–`D17`) with subdomains, verified resources, and AI/superintelligence integrations. |
-| [QUICK_REFERENCE.md](QUICK_REFERENCE.md) | **24 Quick-Reference Nodes** (`qr_*`) with lookup commands, chapters, resources, PRN triggers, and done-when checks. |
+| [QUICK_REFERENCE.md](QUICK_REFERENCE.md) | **28 Quick-Reference Nodes** (`qr_*`) with lookup commands, chapters, resources, PRN triggers, and done-when checks. |
 | [PRN_REVIEW_ROUTING.md](PRN_REVIEW_ROUTING.md) | **Trigger-Gated Required Review** (Triggers A–E), file-based subagent handoff contract, and periodic retroactive ontology + weekly sweep cadence. |
 | [../ontology.json](../ontology.json) | Schema 2.1 typed knowledge graph (domains, subdomains, resources, quick-reference nodes, failure modes, and X sources). |
 | [../scripts/qr.py](../scripts/qr.py) | Zero-dependency CLI lookup (`--list`, `--id`, `--domain`, `--symptom`, `--trigger`, `--failures`, `--neighbors`, `--check`). |

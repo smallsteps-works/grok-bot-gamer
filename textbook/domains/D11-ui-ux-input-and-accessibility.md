@@ -11,6 +11,7 @@
 ## 2. Smart Defaults (Silent)
 - Dismissing a welcome card returns players to a roamable lobby — never immediately yanks them into a match.
 - Put Settings/Menu in the safe top-right/top-left corner with guaranteed top `DisplayOrder`.
+- **Any Player Input Is Friction (Protocol 17):** remove or shrink every extra tap, confirmation, or menu between the player and play; keep purchase buttons away from spam-tap zones (Protocol 19).
 
 ## 3. Verified AI / Superintelligence Integrations
 - **UI Kits & Skills:** `TemporaryLooker22/Stud-UI-Clean-Roblox` (MIT), `Vide` / `React-Lua` reactive HUDs, Tabler & Nieobie CC0/MIT icon packs.

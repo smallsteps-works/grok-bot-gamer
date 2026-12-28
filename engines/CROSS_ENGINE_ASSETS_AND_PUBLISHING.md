@@ -259,3 +259,39 @@ Distilled from a vetted December 27, 2026 X post by `@mikewty` (https://x.com/mi
 - **Show, don't lecture.** When presenting a polish pass, show the before and after and describe the change in plain words (for example "I added sunbeams and made far buildings look farther away"). Keep technique names out of beginner chat (Core Principle #0).
 
 - **Causal surface wear, editable parts & bake-and-budget check:** give wear a physical cause — split procedural masks into **edge wear, cavity grime, oxidation, scratches, and dust** (exposed edges and contact points wear; sheltered joints collect dust). Author complex 3D assets as **separately editable named parts** for easy revision/animation, then **bake procedural layers into PBR textures** and merge/atlas parts before engine import to avoid **draw-call explosions**. Verify material count and FPS with a **crowd / multi-instance stress test** and ensure all asset sources share **one unified lighting mood**.
+
+
+### 6.10 Code-Built 3D: When It Helps a Game, and When It Doesn't (Vetted December 28, 2026)
+
+Distilled from a vetted December 27, 2026 X post by `@kenonews` (https://x.com/kenonews/status/2137170889233907760) and its replies, rewritten as **silent bot defaults**. The post shows a detailed Swiss-watch animation rendered from 578 lines of GPU shader/geometry code with no model or texture files, and lists 12 GPU, shader, and code-to-video repos. Apply the useful parts without quizzing the creator (Core Principle #0).
+
+**Unique value kept:**
+- **Code-built props are a real option for hard-surface objects.** For mechanical or geometric props (vehicles, machines, crates, stylized buildings), an agent can build the shape from code as **named, separately editable parts** instead of accepting a bloated or broken generated mesh. This matches the editable-parts rule in §6.9 and the Apache-2.0 `img2threejs` procedural-parts approach in §6.8.
+- **Watertight procedural booleans:** [`elalish/manifold`](https://github.com/elalish/manifold) (Apache-2.0) is a geometry library for robust, guaranteed-manifold mesh booleans, with C++, Python, and JavaScript bindings. Optional offline tool for cutting holes, combining, or splitting code-built hard-surface props before export. Export the result as a normal mesh/glTF for the engine; it is not a runtime dependency.
+- **Second-brief editability test (from a reply):** the real test of a code-built asset is the next request — *"same object, different part and a brushed finish."* If that change means rewriting most of the code, the asset is not really editable. Build parameters (sizes, parts, materials) as named values so revisions are small.
+- **Judge surfaces, not just shapes (from replies):** on metal and glossy props, reflections and highlights expose bad surfaces. Review roughness/metalness and highlights from several angles, and check the clay render (§6.1).
+- **Keep parts separate (from a reply):** generated models often fuse parts that should move separately (for example wheels fused to a car body). Check that moving parts are separate before rigging or animating.
+
+**Question the hype (Protocol 16):**
+- "0 KB of 3D models" describes the source code, not the runtime cost: the post itself reports **614,028 triangles** for one watch. Triangle count, draw calls, and shader cost still decide mobile FPS.
+- The demo is a raw **Apple Metal** shader render on an M1 laptop — an offline product-reveal pipeline, not a game runtime. Roblox, Godot, Unity, and mobile browsers cannot ship raw Metal code. For games, code-built geometry must be exported or rebuilt as engine-native parts, meshes, or engine shaders.
+- Code-built 3D suits hard-surface props and product/trailer shots. Characters, organic shapes, rigs, and animation still need normal modeling, rigging, and the checks in §6.2.
+
+**Repo vetting (licenses read from each repository's license file, December 28, 2026):**
+
+| Repository | License | Decision |
+|---|---|---|
+| [`elalish/manifold`](https://github.com/elalish/manifold) | Apache-2.0 | **Added (optional offline tool)** — robust watertight booleans for code-built props. |
+| [`mrdoob/three.js`](https://github.com/mrdoob/three.js) | MIT | Already covered (WebGL pack). |
+| [`bevyengine/bevy`](https://github.com/bevyengine/bevy) | MIT OR Apache-2.0 | Already covered (optional Rust pack in the roadmap). |
+| [`FFmpeg/FFmpeg`](https://github.com/FFmpeg/FFmpeg) | LGPL-2.1+ as a CLI tool (GPL parts only if enabled) | Already covered (trailer pipeline, §6.7). Use as a command-line tool only. |
+| [`gfx-rs/wgpu`](https://github.com/gfx-rs/wgpu) | Apache-2.0 OR MIT | Not added — low-level Rust GPU API; engines already hide it from beginner game work. |
+| [`shader-slang/slang`](https://github.com/shader-slang/slang) | Apache-2.0 WITH LLVM-exception | Not added — shader compiler for custom renderers; no beginner game-building need. |
+| [`taichi-dev/taichi`](https://github.com/taichi-dev/taichi) | Apache-2.0 | Not added — Python GPU kernels for simulation/graphics research; not a game runtime for this audience. |
+| [`mitsuba-renderer/mitsuba3`](https://github.com/mitsuba-renderer/mitsuba3) | BSD-3-Clause | Not added — offline differentiable research renderer; engines' own renderers cover game lighting. |
+| [`ManimCommunity/manim`](https://github.com/ManimCommunity/manim) | MIT | Not added — math explainer animation; not gameplay. Could be revisited only for tutorial/explainer videos. |
+| [`rerun-io/rerun`](https://github.com/rerun-io/rerun) | Apache-2.0 OR MIT | Not added — robotics/spatial telemetry visualizer; not a game tool. |
+| [`wrong-nebula/sculta`](https://github.com/wrong-nebula/sculta) | GPL-3.0 | **Rejected** (already recorded) — copyleft dependency. |
+| [`remotion-dev/remotion`](https://github.com/remotion-dev/remotion) | Source-available Remotion License (company license for larger for-profit teams) | **Rejected** (already recorded) — not an open-source license. |
+
+A reply suggested `mfranzon/print3d` (MIT), a 3D-printing skill; skipped as unrelated to building playable games.

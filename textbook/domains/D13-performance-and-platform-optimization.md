@@ -11,6 +11,7 @@
 ## 2. Smart Defaults (Silent)
 - Run the **Integration Gate** on multi-repo builds: check frame budget on target device, recoil/hit-stop feel, and unified lighting mood together.
 - Disable or downscale planar reflections and heavy DoF on mobile quality tiers.
+- **Question Benchmarks (Protocol 16):** distrust FPS or load-time claims from other hardware, empty scenes, or dummy renderers; measure on the target device with a realistic crowd/stress scene.
 
 ## 3. Verified AI / Superintelligence Integrations
 - **Automated Frame & Draw-Call Checks:** engine profiler captures + Playwright FPS smoke tests for WebGL.

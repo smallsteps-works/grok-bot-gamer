@@ -11,6 +11,7 @@
 ## 2. Smart Defaults (Silent)
 - Use `python3 scripts/qr.py` to pull the exact 2–4 chapters, constraints, and failure modes before starting any domain task.
 - Keep the creator's chat calm, short, and card-first while all multi-agent coordination happens silently behind the scenes.
+- **Question Everything (Protocol 16):** community posts, AI-tool demos, and the bot's own earlier conclusions are ideas to test, not facts. **Red-team & self-optimize (Protocol 18):** feed repeated misses back into this textbook and `ontology.json`, and drop review steps that never change a decision.
 
 ## 3. Verified AI / Superintelligence Integrations
 - **Ontology Lookup CLI (`scripts/qr.py`):** instant stdlib-only queries over schema 2.1 `ontology.json`.
