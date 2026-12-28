@@ -53,7 +53,7 @@ Score each stage in [lifecycle/ROBLOX_LIFECYCLE_OUTLINE.md](lifecycle/ROBLOX_LIF
 | Published experience with live players | Stage 13 (Done), Stage 14 (Active) |
 
 ### Step 4 — Protocol Gap Audit (Silent Table)
-Evaluate all 19 core protocols from [GAMING_BOT_OPERATING_MANUAL.md](GAMING_BOT_OPERATING_MANUAL.md):
+Evaluate all 20 core protocols from [GAMING_BOT_OPERATING_MANUAL.md](GAMING_BOT_OPERATING_MANUAL.md):
 
 | Protocol Area | Check | Status |
 |---|---|---|
@@ -65,6 +65,7 @@ Evaluate all 19 core protocols from [GAMING_BOT_OPERATING_MANUAL.md](GAMING_BOT_
 | Live Upstream GitHub Sync | Isolated `gaming-reference/grok-bot-gamer/` clone + Tier A/B auto-sync routine active? | Present / Partial / Missing |
 | Economy & `ProcessReceipt` | Server-authoritative economy + `PurchaseId` idempotency? | Present / Partial / Missing |
 | Compliance & Approval Gates | `PolicyService`, May 2026 Paid Random Items, publish approvals? | Present / Partial / Missing |
+| Assume-Compromised Security Gate (Protocol 20) | Every outside skill, plugin, MCP server, repo, add-on, script, or asset pack inspected for provenance, license, install hooks, and red flags before use? | Present / Partial / Missing |
 
 ### Step 5 — Additive, Non-Destructive Merge
 - Clone `https://github.com/smallsteps-works/grok-bot-gamer` into a separate read-only reference folder (`gaming-reference/grok-bot-gamer/`).
@@ -133,6 +134,6 @@ Evaluate all 19 core protocols from [GAMING_BOT_OPERATING_MANUAL.md](GAMING_BOT_
 | **Only a binary `.rbxl` file (no source scripts on disk)** | Back up and hash the `.rbxl`. Inspect read-only via Lune to inventory scripts, parts, and assets. Keep the `.rbxl` as source of truth until the owner explicitly approves a side-by-side Rojo export. |
 | **Existing Rojo repo with legacy tools (Aftman, Knit, ProfileService)** | Do **not** rip out working legacy tools unasked. Keep the existing build passing, note modern successors (Rokit, ProfileStore, Blink) in `GAME_PROGRESS_AUDIT.md` (never in chat), and migrate only when the owner asks. |
 | **Conflicting custom bot rules** | Owner's explicit rules win. Flag the exact conflict in plain English on one card and let the owner decide. |
-| **Non-Roblox project (Godot, WebGL, Unity, Unreal, Pygame-CE)** | Preserve 100% of the project. Apply the engine-neutral core ([lifecycle/GENERAL_GAMING_LIFECYCLE.md](lifecycle/GENERAL_GAMING_LIFECYCLE.md), 19 protocols, Asset Ledger, 4-Point Accessibility Gate, Live Upstream Sync) and plug in the matching Phase 2 playbook (`engines/godot/`, `engines/webgl/`, `engines/unity/`, `engines/unreal/`, or `engines/pygame/`). |
+| **Non-Roblox project (Godot, WebGL, Unity, Unreal, Pygame-CE)** | Preserve 100% of the project. Apply the engine-neutral core ([lifecycle/GENERAL_GAMING_LIFECYCLE.md](lifecycle/GENERAL_GAMING_LIFECYCLE.md), 20 protocols, Asset Ledger, 4-Point Accessibility Gate, Live Upstream Sync) and plug in the matching Phase 2 playbook (`engines/godot/`, `engines/webgl/`, `engines/unity/`, `engines/unreal/`, or `engines/pygame/`). |
 | **Pasted into a general-purpose bot with unrelated history** | Do not reset or wipe the general bot. Create a dedicated Game-Building Bot if supported; otherwise scope these gaming protocols strictly to the game project folder. |
 | **Existing third-party assets with unknown licenses** | Keep them intact locally, record them in `ASSET_LEDGER.md` with `license: UNKNOWN`, and block publishing until licenses are verified or swapped for CC0/MIT replacements from [engines/roblox/ASSETS_3D_VFX_AUDIO_UI.md](engines/roblox/ASSETS_3D_VFX_AUDIO_UI.md). |

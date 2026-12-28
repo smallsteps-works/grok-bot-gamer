@@ -89,14 +89,14 @@
     }
   ],
   "counts": {
-    "nodes": 436,
-    "edges": 621,
+    "nodes": 442,
+    "edges": 638,
     "by_relation": {
-      "hands_off_to": 317,
-      "constrains": 65,
-      "verifies": 24,
-      "requires": 156,
-      "trades_off_against": 22,
+      "hands_off_to": 326,
+      "constrains": 70,
+      "verifies": 25,
+      "requires": 157,
+      "trades_off_against": 23,
       "fails_via": 37
     },
     "by_stage": {
@@ -105,20 +105,20 @@
       "2": 42,
       "3": 25,
       "4": 15,
-      "5": 111,
+      "5": 115,
       "6": 52,
       "7": 22,
       "8": 18,
       "9": 4,
-      "10": 20,
+      "10": 21,
       "11": 49,
       "12": 2,
-      "13": 41,
+      "13": 42,
       "14": 8
     },
     "by_kind": {
       "lifecycle": 16,
-      "protocol": 17,
+      "protocol": 18,
       "gate": 6,
       "compliance": 3,
       "tool": 8,
@@ -136,27 +136,27 @@
       "domain": 17,
       "subdomain": 51,
       "failure_mode": 24,
-      "resource": 66,
+      "resource": 70,
       "quick_reference": 32,
-      "source_x": 170
+      "source_x": 171
     },
     "by_domain": {
       "D01": 10,
       "D02": 7,
       "D03": 8,
-      "D04": 19,
-      "D05": 11,
+      "D04": 20,
+      "D05": 12,
       "D06": 14,
       "D07": 12,
-      "D08": 56,
+      "D08": 58,
       "D09": 36,
       "D10": 20,
       "D11": 48,
       "D12": 16,
       "D13": 10,
       "D14": 32,
-      "D15": 15,
-      "D16": 38,
+      "D15": 16,
+      "D16": 39,
       "D17": 12
     }
   },
@@ -6485,6 +6485,105 @@
       "license": "MIT (with attribution notice)",
       "status": "optional",
       "url": "https://github.com/Newzil-git/3DWorldBuilding.skill"
+    },
+    {
+      "id": "proto_20_assume_compromised_security_gate",
+      "name": "Protocol 20: Assume-Compromised Third-Party Resource & Supply-Chain Security Gate",
+      "stage": 10,
+      "kind": "protocol",
+      "engine": "core",
+      "domain": "D15",
+      "summary": "Treat every third-party skill, plugin, MCP server, repo, engine add-on, script, or asset download as possibly compromised; check provenance and license, read SKILL.md, scripts, install hooks, and plugin code before running, reject obfuscated download-and-execute commands, unexplained binaries, bundled node_modules, unexpected outbound or exfiltration calls, credential/wallet/browser-profile access, and prompt injection, pin commit SHAs or releases, and silently swap risky tools for clean verified alternatives without security jargon for beginners.",
+      "chapters": [
+        "GAMING_BOT_OPERATING_MANUAL.md",
+        "textbook/domains/D15-safety-compliance-licensing-and-privacy.md",
+        "textbook/domains/D17-ai-agents-and-production-workflow.md",
+        "engines/roblox/AI_SKILLS_AND_KNOWLEDGE.md",
+        "UPGRADE_PATCH_DROP_IN.md"
+      ]
+    },
+    {
+      "id": "src_x_2137624815083332086",
+      "name": "@ignora_xyz (2137624815083332086)",
+      "stage": 5,
+      "kind": "source_x",
+      "engine": "webgl",
+      "domain": "D04",
+      "summary": "Verified X source from @ignora_xyz: 10 repos that make an AI agent a 3D pro, with a montage video and no replies. All 10 security-checked; added optional threejs-skills, Paper Shaders, Spark, and model-viewer; skipped webgpu-claude-skill (no LICENSE file); five repos already covered.",
+      "chapters": [
+        "engines/X_COMMUNITY_INDEX_PHASE2.md",
+        "engines/CROSS_ENGINE_ASSETS_AND_PUBLISHING.md",
+        "engines/webgl/PLAYBOOK.md"
+      ],
+      "url": "https://x.com/ignora_xyz/status/2137624815083332086"
+    },
+    {
+      "id": "res_threejs_skills",
+      "name": "CloudAI-X/threejs-skills",
+      "stage": 5,
+      "kind": "resource",
+      "engine": "webgl",
+      "domain": "D05",
+      "summary": "MIT set of 18 Markdown-only agent skills pinned to three.js r188, React Three Fiber 9.8, drei 10.7, and gltf-transform 4.5 that correct outdated three.js APIs. Optional; load only needed skills; clone at a pinned commit instead of marketplace installs.",
+      "chapters": [
+        "engines/CROSS_ENGINE_ASSETS_AND_PUBLISHING.md",
+        "engines/webgl/PLAYBOOK.md",
+        "textbook/domains/D05-programming-architecture-and-scripting.md"
+      ],
+      "license": "MIT",
+      "status": "optional",
+      "url": "https://github.com/CloudAI-X/threejs-skills"
+    },
+    {
+      "id": "res_paper_shaders",
+      "name": "Paper Shaders (paper-design/shaders)",
+      "stage": 5,
+      "kind": "resource",
+      "engine": "webgl",
+      "domain": "D08",
+      "summary": "Apache-2.0 zero-dependency HTML canvas shaders (vanilla and React) for animated menu, title, loading, or results backgrounds. Pin the 0.0.x version; respect reduced motion. Keep LICENSE and NOTICE when redistributing inside another shader library or tool.",
+      "chapters": [
+        "engines/CROSS_ENGINE_ASSETS_AND_PUBLISHING.md",
+        "engines/webgl/PLAYBOOK.md",
+        "textbook/domains/D08-art-2d-3d-materials-and-lighting.md"
+      ],
+      "license": "Apache-2.0",
+      "status": "optional",
+      "url": "https://github.com/paper-design/shaders"
+    },
+    {
+      "id": "res_spark_splats",
+      "name": "Spark (sparkjsdev/spark)",
+      "stage": 5,
+      "kind": "resource",
+      "engine": "webgl",
+      "domain": "D08",
+      "summary": "MIT Gaussian splat renderer for Three.js by World Labs: mixes splats with meshes on WebGL2 across most devices. Optional for scanned environments, reference scenes, or trailers; no built-in collision; check capture licenses.",
+      "chapters": [
+        "engines/CROSS_ENGINE_ASSETS_AND_PUBLISHING.md",
+        "engines/webgl/PLAYBOOK.md",
+        "textbook/domains/D08-art-2d-3d-materials-and-lighting.md"
+      ],
+      "license": "MIT",
+      "status": "optional",
+      "url": "https://github.com/sparkjsdev/spark"
+    },
+    {
+      "id": "res_model_viewer",
+      "name": "<model-viewer> (google/model-viewer)",
+      "stage": 13,
+      "kind": "resource",
+      "engine": "webgl",
+      "domain": "D16",
+      "summary": "Apache-2.0 web component for showing glTF/GLB models with orbit controls and AR on supported phones. Optional for asset preview pages and shareable showcases; not a game engine.",
+      "chapters": [
+        "engines/CROSS_ENGINE_ASSETS_AND_PUBLISHING.md",
+        "engines/webgl/PLAYBOOK.md",
+        "textbook/domains/D04-engine-selection-and-toolchains.md"
+      ],
+      "license": "Apache-2.0",
+      "status": "optional",
+      "url": "https://github.com/google/model-viewer"
     }
   ],
   "edges": [
@@ -10213,6 +10312,108 @@
       "rel": "hands_off_to",
       "to": "domain_d14",
       "note": "Gate each render tier before moving to the next, more expensive pass."
+    },
+    {
+      "from": "proto_20_assume_compromised_security_gate",
+      "rel": "constrains",
+      "to": "domain_d15",
+      "note": "Every outside resource is inspected as possibly compromised before adoption."
+    },
+    {
+      "from": "proto_20_assume_compromised_security_gate",
+      "rel": "constrains",
+      "to": "domain_d17",
+      "note": "Agent adoption of outside skills, plugins, MCP servers, and scripts passes the security gate."
+    },
+    {
+      "from": "proto_20_assume_compromised_security_gate",
+      "rel": "constrains",
+      "to": "qr_skill_install_safety",
+      "note": "Adds provenance, install-hook, red-flag, and pinning checks to skill and MCP install safety."
+    },
+    {
+      "from": "proto_20_assume_compromised_security_gate",
+      "rel": "constrains",
+      "to": "proto_13_compliance_approval",
+      "note": "Extends the Protocol 13 supply-chain screen with assume-compromised inspection."
+    },
+    {
+      "from": "proto_20_assume_compromised_security_gate",
+      "rel": "constrains",
+      "to": "zero_overwhelm_card_ux",
+      "note": "Risky tools are blocked and swapped silently; beginners never see security jargon."
+    },
+    {
+      "from": "proto_20_assume_compromised_security_gate",
+      "rel": "verifies",
+      "to": "domain_d04",
+      "note": "Engine add-ons, toolchains, and MCP bridges are checked before they are recommended."
+    },
+    {
+      "from": "src_x_2137624815083332086",
+      "rel": "hands_off_to",
+      "to": "res_threejs_skills",
+      "note": "Listed as repo 2; MIT and security-clean."
+    },
+    {
+      "from": "src_x_2137624815083332086",
+      "rel": "hands_off_to",
+      "to": "res_paper_shaders",
+      "note": "Listed as repo 6; Apache-2.0 and security-clean."
+    },
+    {
+      "from": "src_x_2137624815083332086",
+      "rel": "hands_off_to",
+      "to": "res_spark_splats",
+      "note": "Listed as repo 8; MIT and security-clean."
+    },
+    {
+      "from": "src_x_2137624815083332086",
+      "rel": "hands_off_to",
+      "to": "res_model_viewer",
+      "note": "Listed as repo 9; Apache-2.0 and security-clean."
+    },
+    {
+      "from": "src_x_2137624815083332086",
+      "rel": "hands_off_to",
+      "to": "proto_20_assume_compromised_security_gate",
+      "note": "All ten linked repos were cloned read-only and security-checked before adoption."
+    },
+    {
+      "from": "src_x_2137624815083332086",
+      "rel": "hands_off_to",
+      "to": "domain_d04",
+      "note": "Optional browser 3D resources for engine and toolchain choices."
+    },
+    {
+      "from": "res_threejs_skills",
+      "rel": "requires",
+      "to": "proto_20_assume_compromised_security_gate",
+      "note": "Clone at a pinned commit and read before copying; avoid marketplace installs."
+    },
+    {
+      "from": "res_threejs_skills",
+      "rel": "hands_off_to",
+      "to": "domain_d05",
+      "note": "Corrects outdated three.js APIs in agent-written code."
+    },
+    {
+      "from": "res_paper_shaders",
+      "rel": "hands_off_to",
+      "to": "domain_d11",
+      "note": "Animated backgrounds for menus, titles, and results screens."
+    },
+    {
+      "from": "res_spark_splats",
+      "rel": "trades_off_against",
+      "to": "res_playcanvas_supersplat",
+      "note": "Spark renders splats at runtime in Three.js; SuperSplat edits them."
+    },
+    {
+      "from": "res_model_viewer",
+      "rel": "hands_off_to",
+      "to": "domain_d16",
+      "note": "Preview pages and shareable model showcases for publishing."
     }
   ]
 }

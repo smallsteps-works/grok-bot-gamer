@@ -104,6 +104,7 @@ Rules for Grok Bot:
 4. **Prefer the official knowledge sources in §1** and the vetted packs in §2; record the repo URL, license, and commit used.
 5. Installing third-party skills or plugins on the owner's machine needs the owner's approval (Protocol 13).
 6. **Verify asset/data licenses and kid safety separately from code badges:** a repo with an MIT code badge can still bundle third-party images outside MIT or 18+ content behind a toggle (for example, `anhao/ai-pose-gallery-zh` is **explicitly rejected** because its `img/`/`thumbs/`/`data/` belong to third-party authors outside MIT and include 18+ adult pose/outfit references behind a default toggle; similarly, `remotion-dev/remotion` is skipped due to its source-available company license). Keep only clean, transferable techniques (such as original/CC0 turnaround character reference sheets) and never adopt unsafe galleries.
+7. **Protocol 20 (Assume-Compromised Security Gate)** in [GAMING_BOT_OPERATING_MANUAL.md](../../GAMING_BOT_OPERATING_MANUAL.md) extends these rules to every outside repo, plugin, MCP server, add-on, script, and asset pack, and keeps the creator-facing response jargon-free.
 
 ---
 

@@ -518,3 +518,40 @@ The showcase image looks photoreal because of ordinary, repeatable craft rather 
 **Game-dev adaptation:** use this for offline Blender world and environment art, pre-rendered backdrops, key art, and trailers. A Cycles render is not a runtime game scene: before import, decimate, bake materials to textures, and check the engine frame budget (D13). The skill itself says it is not for non-Blender engines. Its historical-reconstruction evidence tiers (directly supported, reasonably inferred, artistically estimated) are useful when a game recreates a real place.
 
 **Already covered or skipped:** Blender MCP, headless `bpy`, greybox-first layout, polish-one-cell-first (§6.15), and side-by-side baseline comparison (§6.1, §6.16) already exist here. Render-farm provider lists and agent-specific install commands are not bot defaults. "Photorealistic" and "production-ready" in the post are marketing claims; judge results from actual renders.
+
+### 6.18 Three.js Version-Accurate Agent Skills, Paper Shaders, Spark Splat Rendering, and <model-viewer> Previews (Vetted December 28, 2026)
+
+Distilled from a vetted December 28, 2026 X post by `@ignora_xyz` (https://x.com/ignora_xyz/status/2137624815083332086), "10 repos that make your AI agent a 3D pro". The post has no replies, quotes, or quoted post; its 16-second video is a montage of credited 3D clips with no extra links. All 10 linked repositories were cloned read-only and checked for provenance, license, install hooks, bundled binaries, network calls, and skill-auditor findings before any adoption decision.
+
+| # | Repository | License (verified) | Security verdict | Decision |
+| ---: | --- | --- | --- | --- |
+| 1 | [`mrdoob/three.js`](https://github.com/mrdoob/three.js) | MIT | Clean. Auditor hits are glTF `.bin` mesh data and `withCredentials` loader docs (false positives). | Already covered (WebGL pack). |
+| 2 | [`CloudAI-X/threejs-skills`](https://github.com/CloudAI-X/threejs-skills) | MIT | Clean. 18 Markdown-only skills plus LICENSE; no scripts, binaries, or hooks; auditor 0 findings. | **Added** (optional, pinned). |
+| 3 | [`ahujasid/mcp-for-blender`](https://github.com/ahujasid/mcp-for-blender) | GPL-3.0 from v2.4.0 (MIT through v2.3.4) | Caution. README and installers advertise `curl ... \| sh` and `irm ... \| iex` remote installers; optional anonymous usage telemetry runs unless disabled, and content collection is opt-in; connects to third-party generation services. Credential-path hits were false positives. | Already covered with the GPL caveat. Never use the piped remote installers; clone and read first. |
+| 4 | [`pmndrs/react-three-fiber`](https://github.com/pmndrs/react-three-fiber) | MIT | Clean. Its `postinstall` runs only when developing from a Git checkout, not for npm installs. | Already covered. |
+| 5 | [`pmndrs/drei`](https://github.com/pmndrs/drei) | MIT | Clean. | Already covered. |
+| 6 | [`paper-design/shaders`](https://github.com/paper-design/shaders) | Apache-2.0 (LICENSE and NOTICE) | Clean. No install hooks; only local blob reads; auditor 0 findings. | **Added** (optional). |
+| 7 | [`pmndrs/postprocessing`](https://github.com/pmndrs/postprocessing) | Zlib | Clean. Auditor hits are demo glTF `.bin` mesh data. | Already covered. |
+| 8 | [`sparkjsdev/spark`](https://github.com/sparkjsdev/spark) | MIT (World Labs) | Clean. The `curl ... \| sh` text is only a printed Rust install hint in a build script; credential hits are `withCredentials` fetch options. Ships prebuilt `dist/` bundles; prefer the npm package pinned to a version. | **Added** (optional). |
+| 9 | [`google/model-viewer`](https://github.com/google/model-viewer) | Apache-2.0 | Clean for consumers. `postinstall` only edits local version strings; a CI VM provisioning script pipes nvm's installer to bash and is not part of the published component. | **Added** (optional). |
+| 10 | [`dgreenheck/webgpu-claude-skill`](https://github.com/dgreenheck/webgpu-claude-skill) | No LICENSE file (README and plugin manifest say MIT) | Clean content (Markdown, examples, Cursor rules; auditor 0 findings), but last updated April 2026. | **Skipped:** no license file, so reuse rights are not granted in a verifiable way, and Three.js WebGPU/TSL is already covered. |
+
+#### threejs-skills: version-accurate Three.js knowledge for coding agents
+[CloudAI-X/threejs-skills](https://github.com/CloudAI-X/threejs-skills) is **MIT** (LICENSE file), created January 2026 and actively updated through December 23, 2026. It holds 18 short Markdown skills pinned to **three.js r188**, React Three Fiber 9.8, drei 10.7, and gltf-transform 4.5: fundamentals, geometry, materials, lighting, textures, animation, loaders, shaders, post-processing, interaction, performance, React Three Fiber, asset pipeline, WebXR, labels, Rapier physics, audio, and exporters.
+- **Why it helps:** coding agents mix three.js releases from training data. The skills list breaking changes between r160 and r188 (for example `RGBELoader` became `HDRLoader`, `Clock` gave way to `Timer`, and `PostProcessing` became `RenderPipeline`), which directly reduces outdated-API bugs.
+- **Bot default:** optional reference for browser Three.js work. Load only the one or two skills a task needs (minimal-stack rule), and check the pinned three.js version against the installed one before trusting an API note.
+- **Install safely:** the README suggests `npx skills add` from a public skill marketplace. Prefer cloning the repository at a pinned commit, reading the files, and copying only the needed Markdown folders.
+
+#### Paper Shaders: lightweight animated backgrounds
+[paper-design/shaders](https://github.com/paper-design/shaders) is **Apache-2.0**. It provides zero-dependency HTML canvas shaders (mesh gradients, dot orbits, and similar) as vanilla or React packages, meant for backgrounds and masked shapes or text.
+- **Game use:** optional animated title, menu, loading, or results-screen backgrounds in browser games. It is a 2D canvas effect library, not a 3D engine.
+- **Caveats:** it uses `0.0.x` versioning and warns of breaking changes, so pin the exact version. Keep it behind menus, respect reduced-motion settings, and pause it when the tab is hidden. Commercial end products need no visible attribution; redistributing the code inside another shader library, plugin, or tool should keep LICENSE and NOTICE.
+
+#### Spark: Gaussian splats inside Three.js scenes
+[sparkjsdev/spark](https://github.com/sparkjsdev/spark) is **MIT**. It renders 3D Gaussian splats inside the Three.js pipeline, mixed with ordinary meshes, on WebGL2 across most devices, and supports common splat formats (`.ply`, `.spz`, `.splat`, `.ksplat`, `.sog`).
+- **Relation to existing notes:** `playcanvas/supersplat` is the splat *editor*; Spark is the *runtime renderer* for Three.js games and scenes.
+- **Bot default:** optional, for scanned environments, reference scenes, or trailers in browser Three.js projects. Splats are captured data, not editable game geometry: they have no built-in collision, can be large downloads, and their capture license must be checked separately. Keep ordinary meshes and colliders for gameplay.
+
+#### <model-viewer>: easy 3D model previews
+[google/model-viewer](https://github.com/google/model-viewer) is **Apache-2.0**. It is a web component that shows a glTF/GLB model with orbit controls, AR viewing on supported phones, and posters.
+- **Game use:** optional preview pages for characters, props, or asset packs, and shareable model showcases on a game's website or devlog. It is a viewer, not a game engine; gameplay stays in the chosen engine.

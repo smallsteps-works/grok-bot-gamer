@@ -19,6 +19,7 @@
 - **Native Engine MCP Servers:** let agents inspect scene trees, run playtests, and capture screenshots directly.
 - **One-Pass Open Cloud Setup:** headless Linux server tests via `luau-execution-sessions` + auto-push to private staging via `universe-places:write`.
 - **Optional engines outside the defaults (§6.16):** GDevelop (MIT core/IDE/extensions; no-code 2D/3D), A-Frame (MIT; browser WebXR/VR), and Ren'Py (MIT with LGPL portions; visual novels and choice stories). Offer them only when the creator's goal calls for them; defaults stay Roblox, Godot, WebGL, Unity, Unreal, and Pygame-CE ([CROSS_ENGINE §6.16](../../engines/CROSS_ENGINE_ASSETS_AND_PUBLISHING.md#616-godot-road-generator-protonscatter-gdevelop-a-frame-and-renpy-plus-webcam-steering-and-push--kill--leave-alone-notes-vetted-december-28-2026)).
+- **Model previews (§6.18):** `google/model-viewer` (Apache-2.0) is an optional web component for previewing glTF/GLB assets on websites and devlogs; it is a viewer, not a game engine. [CROSS_ENGINE §6.18](../../engines/CROSS_ENGINE_ASSETS_AND_PUBLISHING.md##618-threejs-version-accurate-agent-skills-paper-shaders-spark-splat-rendering-and-model-viewer-previews-vetted-december-28-2026).
 
 ## 4. Failure Modes & Trade-Offs
 - **Engine mismatch vs. Hardware:** picking Unreal on an integrated-GPU laptop stalls the creator before Stage 2.
