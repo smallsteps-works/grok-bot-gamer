@@ -791,3 +791,60 @@ Distilled from a vetted December 27, 2026 X post by `@AIVideoGaming` (https://x.
 | **Real-time Gaussian-splat avatars** (reply from `@zenon1149`) | No repository or license linked | The reply argues mesh hair and faces look "plastic" at high realism and shows a splat avatar with live speech and hands | Promotional reply; splats are not editable rigged geometry and need their own renderer (Spark, §6.18) | Recorded or streamed avatar video, not a rigged game character. |
 
 **Replies and quotes:** one reply praises that the photo stays on the device; one asks whether the rig can be exported and reused across scenes (answered by the current GLB export: one file with skeleton and face shapes, reusable in any glTF program); one promotes splat avatars (row above). Quotes are praise only. Nothing in the thread contained instructions aimed at bots.
+
+### 6.25 Local 8K Image Generation and Detail-Focused Refinement (Photonic Apex), High-Resolution Art Approaches Compared, and Model-Weight License Traps (Vetted December 28, 2026)
+
+Distilled from a vetted December 28, 2026 X post by `@unifiedenergy11` (https://x.com/unifiedenergy11/status/2137647018818572461): "What if an 8K image isn't 33.4 million pixels? It's a sparse energy map." The post announces **Photonic Apex v3.0**, a local image generator and upscaler, links https://github.com/jacksonjp0311-gif/photonic-apex, and shows three showcase images (a portrait by a window, an Iceland-style waterfall cove, and a Patagonia-style mountain dawn). There is no quoted post, and the conversation had no replies and no quote posts when checked. The author's earlier December 27 post about the 4K version of the same project was read for context. Silent bot default: apply without quizzing the creator (Core Principle #0). Beginners keep the existing art path (CC0 packs, Pixelorama, ComfyUI only as an optional concept-art helper).
+
+**What it claims, and how far the claims hold:**
+- **What it is:** a Python wrapper (NumPy and Pillow, optional SciPy) around the native C++ `stable-diffusion.cpp` runtime. It generates images locally and enlarges them to 4K or 8K (up to 7680 x 4352).
+- **Detail-focused refinement:** instead of refining every tile of a fixed grid with the diffusion model, it scores detail on the CPU and spends GPU refinement only on a few "hotspot" windows placed over eyes and other fine detail. It then blends those refined patches back with a gradient-domain (screened-Poisson / Hodge-Helmholtz) solve so brightness and seams do not drift.
+- **"8K in 11.35 s":** this is the `flash-8k` preset, which the repository's own notes describe as a base render, an 8x Lanczos resize, and a CPU sharpening-style "monogenic lift", with **no neural refinement tiles**. The neural-refined presets are listed at 46.70 s and 149.25 s. All timings are the author's own, on one AMD laptop (ASUS ROG Flow Z13). Nobody independent has reproduced the 8K numbers.
+- **"Zero PyTorch, zero pickle":** true for the Python side. The GPU work still runs in downloaded native `stable-diffusion.cpp` binaries and downloaded model weights.
+- **Offline proof:** `papex bench-8k` measures its own math on a supplied image on the CPU. It checks the algorithm, not image quality against other upscalers, and the repository itself says its scores "are not a substitute for human aesthetic evaluation".
+- **Earlier 4K thread, open questions:** one reply asked how the tile skipping holds up on images that are busy edge to edge, and another asked whether a thin line (a power line across a pale sky) stays continuous where a refined tile meets a skipped one. Neither was answered there. One reply reported reproducing the 4K benchmark numbers on a CPU.
+
+**Security and license check (Protocol 20, assume-compromised):** cloned read-only to a scratch folder and read, never installed or run. Reviewed at commit `fa4ec3f` (v3.0.0, December 28, 2026).
+
+| Resource | Provenance | License (verified) | What was checked | Security verdict |
+| --- | --- | --- | --- | --- |
+| [`jacksonjp0311-gif/photonic-apex`](https://github.com/jacksonjp0311-gif/photonic-apex) | Personal account `jacksonjp0311-gif` (since October 2025, 199 public repos, 61 followers). Repository created December 27, 2026; 4 commits, all by the author; 13 stars. Split out from the author's SymbioteOS project. | **MIT** for the project's own code (`LICENSE`, and GitHub reports MIT). Model weights and binaries it downloads keep their own licenses (see traps below). | No install hooks in `pyproject.toml` (setuptools, dependencies only NumPy and Pillow), no git hooks, and no bundled binaries or weight files. Downloads happen only on the explicit `papex install` command, from pinned GitHub release files and Hugging Face files, each checked against a pinned SHA-256. Zip extraction flattens names and rejects `..` and absolute paths. Runtime network calls go to the local `sd-server` on 127.0.0.1; the web studio binds to 127.0.0.1 with a per-session CSRF token and its page calls only its own `/api` routes. No `shell=True`, `eval`, `exec`, or pickle loading; weight checks reject pickle formats (`.ckpt`, `.pt`, `.pth`, `.pkl`, `.bin`). No telemetry. The supply-chain auditor reported 0 findings across 32 files. No prompt-injection text found in the README, skill file, or source. | **Clean code, Caution on what it downloads:** very new single-author repository; the one-command runtime installer fetches **Windows-only** `stable-diffusion.cpp` builds (Linux and macOS users must supply their own build); and some downloadable model packs are non-commercial. Pin a reviewed commit and do not install the bundled agent skill without review. |
+
+**Model-weight license traps (the code is MIT, the weights are not all commercial-safe):**
+
+| Downloadable pack or file | License (verified) | Commercial game use |
+| --- | --- | --- |
+| `z_image_turbo_hero` (Z-Image-Turbo, `leejet/Z-Image-Turbo-GGUF`) | Apache-2.0 | Yes |
+| `flux2_klein_lite` / `flux2_klein_turbo` (FLUX.2 [klein] 4B) | Apache-2.0 | Yes |
+| `flux2_klein_9b_pro` (FLUX.2 [klein] 9B) | **FLUX Non-Commercial License** | **No** |
+| `neural_upscalers_vulkan`: RealESRGAN_x4plus | BSD-3-Clause | Yes |
+| `neural_upscalers_vulkan`: **4x-UltraSharp** (downloaded in the same pack) | **CC BY-NC-SA 4.0** | **No** |
+| `seedvr2_3b_upscaler` (SeedVR2 3B) | Apache-2.0 | Yes |
+| Realism LoRA (`suayptalha/Z-Image-Turbo-Realism-LoRA`) | Apache-2.0 | Yes |
+| `stable-diffusion.cpp` runtime | MIT | Yes (a tool; outputs are yours) |
+
+Rule for bots: for anything that ships in a commercial game, use only the Apache-2.0 or BSD packs, and use **RealESRGAN_x4plus** rather than 4x-UltraSharp. Do not install `flux2_klein_9b_pro` or rely on 4x-UltraSharp for commercial work.
+
+**Where it could help a game project (optional, offline art preparation only):**
+- Large still images: key art, store-page and capsule backgrounds, title and menu backdrops, visual-novel or cutscene backgrounds, and concept art that needs to be enlarged.
+- The useful idea is general and does not require this tool: spend expensive refinement on the detailed parts of an image, keep flat areas (sky, blur) cheap, and blend refined patches in the gradient domain to avoid seams and brightness shifts.
+
+**Limits that matter for games:**
+- It is an image tool, not a game runtime. Large 8K stills are rarely needed in-game; downscale and compress (for example with glTF-Transform, KTX2/WebP) to the platform budget.
+- **Never neural-upscale pixel art.** Use nearest-neighbor scaling or the engine's pixelated resample mode so pixels stay crisp.
+- Upscaled or generated textures are not automatically tileable or PBR-consistent; check seams when tiled and do not treat an upscaled color image as normal/roughness maps.
+- Generated key art is for store headers and marketing, not for required gameplay screenshots.
+- Thin lines and busy, edge-to-edge images are untested edge cases for the skip-quiet-tiles approach; inspect results at 100% zoom.
+
+**High-resolution art approaches compared (alternates, chosen case by case):**
+
+| Approach | License | Pros | Cons | Choose when |
+| --- | --- | --- | --- | --- |
+| **Photonic Apex v3.0** (§6.25) | MIT code; weights vary (see traps) | Local; detail-focused refinement and gradient-domain seam blending; CPU-only refine and benchmark modes; SHA-256 receipts | Very new; self-reported timings; one-command runtime is Windows-only; some packs non-commercial; bundled agent skill | A creator on Windows wants local generation plus large enlargements and accepts vetting each model pack's license. |
+| **ComfyUI** (§1.1) | GPL-3.0 tool (outputs unaffected) | Mature, large ecosystem of upscaling and generation workflows; cross-platform | Heavier setup; usually PyTorch-based | A flexible, well-known local image pipeline is wanted. |
+| **Real-ESRGAN x4plus directly** (via `stable-diffusion.cpp` or its own tools) | BSD-3-Clause | Simple, commercial-safe neural upscale of existing art | Uniform upscale; can invent texture; not for pixel art | Existing concept art or a background just needs to be bigger. |
+| **Plain resize (Lanczos) or engine scaling** | Built-in | No downloads, no license questions, predictable | No new detail | The source is already sharp enough, or the art is pixel art (nearest-neighbor). |
+| **Render or paint at target size** (Blender backdrops §6.17, Krita) | Tool licenses; outputs yours | Full control, consistent style, no invented detail | More artist or render time | Hero key art or a backdrop where control matters more than speed. |
+| **CC0 texture and art libraries** | CC0 | Ready, commercial-safe, often tileable | Fixed designs | Stock textures, skies, or backgrounds are good enough. |
+
+**Replies and quotes:** none on this post. Nothing in the post or repository contained instructions aimed at bots.

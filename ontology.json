@@ -89,14 +89,14 @@
     }
   ],
   "counts": {
-    "nodes": 478,
-    "edges": 748,
+    "nodes": 480,
+    "edges": 755,
     "by_relation": {
-      "hands_off_to": 380,
-      "constrains": 80,
+      "hands_off_to": 382,
+      "constrains": 81,
       "verifies": 26,
-      "requires": 169,
-      "trades_off_against": 54,
+      "requires": 170,
+      "trades_off_against": 57,
       "fails_via": 39
     },
     "by_stage": {
@@ -105,7 +105,7 @@
       "2": 48,
       "3": 30,
       "4": 15,
-      "5": 135,
+      "5": 137,
       "6": 52,
       "7": 22,
       "8": 20,
@@ -136,9 +136,9 @@
       "domain": 18,
       "subdomain": 56,
       "failure_mode": 26,
-      "resource": 88,
+      "resource": 89,
       "quick_reference": 32,
-      "source_x": 178
+      "source_x": 179
     },
     "by_domain": {
       "D01": 10,
@@ -148,7 +148,7 @@
       "D05": 12,
       "D06": 14,
       "D07": 12,
-      "D08": 66,
+      "D08": 68,
       "D09": 42,
       "D10": 24,
       "D11": 48,
@@ -7123,6 +7123,37 @@
       "license": "MIT (app); bundled parts Apache-2.0, MIT, CC0",
       "status": "optional",
       "url": "https://github.com/super3/photohuman"
+    },
+    {
+      "id": "src_x_2137647018818572461",
+      "name": "@unifiedenergy11 (2137647018818572461)",
+      "stage": 5,
+      "kind": "source_x",
+      "engine": "core",
+      "domain": "D08",
+      "summary": "Verified X source from @unifiedenergy11: announces Photonic Apex v3.0, a local 8K image generator and upscaler that refines only detail hotspots and blends patches with a gradient-domain solve; links the MIT jacksonjp0311-gif/photonic-apex repo. No quoted post, replies, or quotes. Added as an optional offline large-still art resource with model-weight license traps and comparisons to other high-resolution art approaches.",
+      "chapters": [
+        "engines/X_COMMUNITY_INDEX_PHASE2.md",
+        "engines/CROSS_ENGINE_ASSETS_AND_PUBLISHING.md",
+        "textbook/domains/D08-art-2d-3d-materials-and-lighting.md"
+      ],
+      "url": "https://x.com/unifiedenergy11/status/2137647018818572461"
+    },
+    {
+      "id": "res_photonic_apex",
+      "name": "Photonic Apex (jacksonjp0311-gif/photonic-apex)",
+      "stage": 5,
+      "kind": "resource",
+      "engine": "core",
+      "domain": "D08",
+      "summary": "MIT local image generator and upscaler (Python over native stable-diffusion.cpp) that refines only detail hotspots instead of a fixed tile grid and blends refined patches with a gradient-domain solve, up to 8K. Optional offline preparation of key art, menu backdrops, and concept art. Caution: very new repo, one-command runtime installer is Windows-only, and some downloadable packs are non-commercial (FLUX.2 klein 9B FLUX Non-Commercial; 4x-UltraSharp CC BY-NC-SA 4.0). Timings are self-reported; the 11.35 s flash-8k preset has no neural refinement tiles. Never neural-upscale pixel art.",
+      "chapters": [
+        "engines/CROSS_ENGINE_ASSETS_AND_PUBLISHING.md",
+        "textbook/domains/D08-art-2d-3d-materials-and-lighting.md"
+      ],
+      "license": "MIT (code); weights vary: Z-Image-Turbo and FLUX.2 klein 4B Apache-2.0, RealESRGAN_x4plus BSD-3-Clause, FLUX.2 klein 9B non-commercial, 4x-UltraSharp CC BY-NC-SA 4.0",
+      "status": "optional",
+      "url": "https://github.com/jacksonjp0311-gif/photonic-apex"
     }
   ],
   "edges": [
@@ -11613,6 +11644,48 @@
       "rel": "trades_off_against",
       "to": "asset_cc0_libraries",
       "note": "A photo-matched realistic person costs download size, cleanup, and animation work; CC0 library characters are lighter and already animated when a likeness is not needed."
+    },
+    {
+      "from": "src_x_2137647018818572461",
+      "rel": "hands_off_to",
+      "to": "res_photonic_apex",
+      "note": "The post links the MIT repository; cloned read-only and security-checked before adoption."
+    },
+    {
+      "from": "domain_d08",
+      "rel": "hands_off_to",
+      "to": "res_photonic_apex",
+      "note": "D08 lists Photonic Apex as an optional offline tool for large still images and upscaling."
+    },
+    {
+      "from": "res_photonic_apex",
+      "rel": "requires",
+      "to": "proto_20_assume_compromised_security_gate",
+      "note": "Pin a reviewed commit of a very new repository; review downloaded runtime binaries and check each model pack's license before use."
+    },
+    {
+      "from": "res_photonic_apex",
+      "rel": "constrains",
+      "to": "domain_d08",
+      "note": "For commercial games use only commercial-safe packs (Apache-2.0 Z-Image-Turbo or FLUX.2 klein 4B, BSD-3-Clause RealESRGAN_x4plus); avoid FLUX.2 klein 9B and 4x-UltraSharp; never neural-upscale pixel art; downscale large stills to the platform budget."
+    },
+    {
+      "from": "res_photonic_apex",
+      "rel": "trades_off_against",
+      "to": "asset_cc0_libraries",
+      "note": "Generated or enlarged stills give custom key art and backdrops but need GPU setup, license checks per model pack, and inspection at full zoom; CC0 libraries give ready commercial-safe art with fixed designs."
+    },
+    {
+      "from": "res_photonic_apex",
+      "rel": "trades_off_against",
+      "to": "asset_2d_tilemaps_and_traps",
+      "note": "Neural enlargement can add detail to painted or photographic stills, but pixel art and tile sets should keep crisp pixels through nearest-neighbor or pixelated resampling instead."
+    },
+    {
+      "from": "res_photonic_apex",
+      "rel": "trades_off_against",
+      "to": "asset_blender_pbr",
+      "note": "Local generation and upscaling is fast for stills but can invent detail; rendering a backdrop or key art in Blender at the target size gives more control and consistent materials at the cost of setup and render time."
     }
   ]
 }
