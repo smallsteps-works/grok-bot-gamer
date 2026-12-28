@@ -16,6 +16,8 @@
 ## 3. Verified AI / Superintelligence Integrations
 - **UI Kits & Skills:** `TemporaryLooker22/Stud-UI-Clean-Roblox` (MIT), `Vide` / `React-Lua` reactive HUDs, Tabler & Nieobie CC0/MIT icon packs.
 - **Screenshot-Based Layout Audits:** automated HUD stress screenshots at phone (360–390px) and desktop resolutions.
+- **UI Reference Library (§6.13):** [OpenGame Game UI Database](https://opengame.io/gui) — 15,112 original interface screens in 1,574 complete sets with gameplay clips, searchable by screen type, style, or the game that inspired a set (remote MCP, no key). Custom license allows reference and in-product use but not selling the pictures; named games keep their own rights, so use screens as reference and build an original UI.
+- **Console-Game Feel for Menus (§6.13):** make loading screens, onboarding, menus, and HUD interactions look, feel, and sound like a console game rather than a website — tasteful hover/click sounds, tactile buttons with depth instead of flat SaaS-style buttons, and cinematic in-game backgrounds behind menus instead of flat gradients.
 
 ## 4. Failure Modes & Trade-Offs
 - **Swallowed taps by invisible overlay (`fm_swallowed_taps_overlay`):** full-screen movement or fade frame steals input from HUD buttons.

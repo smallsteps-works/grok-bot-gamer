@@ -16,6 +16,7 @@
 - Bake procedural shaders into textures before importing into game engines; verify material/draw-call counts.
 - **SimReady GLB import (§6.11):** use the `engine/` `.glb` variant for Roblox/Godot/Unity/Unreal (the default `glb/` requires meshopt + WebP), decimate to the platform triangle budget (median SimReady model is ~28K triangles; Roblox `MeshPart` limit is 20,000), and record the CC BY 4.0 credit in `ASSET_LEDGER.md`.
 - **Quaternius license check (§6.11):** most packs are CC0, but the Bestiary – Dungeon Monsters and Characters – Fantasy Races kits use QAL v1.0 (commercial game use OK, no reselling the assets themselves); 14 packs offer only a free portion plus a paid Source version — use the free download and never buy without creator approval.
+- **OpenGame GCD characters (§6.13):** a large library of rigged, animated characters that is free in commercial games but not redistributable; meshes are very heavy (median ~189K triangles), so decimate for tight budgets and prefer low-poly CC0 characters on Roblox.
 - **Question Asset-Tool Demos (Protocol 16):** judge generated or code-built 3D by whether it loads in the target engine, stays editable as separate parts, survives a second revision request, and holds FPS on the target device — not by one flattering render.
 
 ## 3. Verified AI / Superintelligence Integrations

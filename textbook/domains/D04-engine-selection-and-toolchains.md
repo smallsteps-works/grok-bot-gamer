@@ -12,6 +12,7 @@
 - Zero-royalty indie 2D/3D on modest hardware → **Godot 4.8 (MIT)**.
 - Instant zero-install browser share → **WebGL** (KAPLAY / Phaser 4 / Three.js) or **Pygame-CE + Pygbag**.
 - **Silent Background Inference & Graduation Path:** when a creator doesn't know whether they want Roblox, browser, mobile, or Steam, infer silently from [CREATOR_FACILITATION_FRAMEWORK.md](../CREATOR_FACILITATION_FRAMEWORK.md) §3 (defaulting ambiguous solo ideas to instant-play WebGL and friend-multiplayer ideas to Roblox) with a 1-line echo-back and an engine-agnostic `GAME_SPEC.md` so pivoting later is painless.
+- **RaySynapse (optional, alpha, §6.13):** MIT C++23 renderer that ships one codebase as a Windows Direct3D 12 executable and a WebGPU page, with virtual geometry and an agent check loop that plays the game headless and reports floating, sunken, or too-dark results. Developer preview (`v0.1.0-alpha.12`), no native macOS/Linux/mobile backend; never replace the default engines with it.
 - **Question Engine & Tool Hype (Protocol 16):** pick engines and tools from the creator's goal, target device, and verified docs — not from viral demos or star counts. Prefer the lowest-friction engine that ships the idea.
 
 ## 3. Verified AI / Superintelligence Integrations

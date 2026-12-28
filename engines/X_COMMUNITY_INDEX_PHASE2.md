@@ -1,10 +1,10 @@
 # Verified X Community Index — Phase 2 (General Gaming)
 
-Every X post below was **live-verified via X Archive Search on December 26, 2026** across Godot 4, WebGL, Unity 6, Unreal Engine 5.9, Pygame-CE, and cross-engine assets/publishing (62 total verified posts across the three Phase 2 sweeps), plus one later vetted post from December 26, 2026, one vetted X Article from December 27, 2026, five later vetted posts from December 27, 2026, and twelve later vetted posts from December 28, 2026 (81 total). For Phase 1 Roblox X threads, see [roblox/X_COMMUNITY_INDEX.md](roblox/X_COMMUNITY_INDEX.md).
+Every X post below was **live-verified via X Archive Search on December 26, 2026** across Godot 4, WebGL, Unity 6, Unreal Engine 5.9, Pygame-CE, and cross-engine assets/publishing (62 total verified posts across the three Phase 2 sweeps), plus one later vetted post from December 26, 2026, one vetted X Article from December 27, 2026, five later vetted posts from December 27, 2026, twelve later vetted posts from December 28, 2026, and two vetted posts shared later on December 28, 2026 (83 total). For Phase 1 Roblox X threads, see [roblox/X_COMMUNITY_INDEX.md](roblox/X_COMMUNITY_INDEX.md).
 
 ---
 
-## 1. Godot 4 & WebGL / Browser Games (24 Verified Posts)
+## 1. Godot 4 & WebGL / Browser Games (25 Verified Posts)
 
 | Handle | Verified X URL | Date | Likes | Concrete Takeaway |
 | --- | --- | --- | ---: | --- |
@@ -32,6 +32,7 @@ Every X post below was **live-verified via X Archive Search on December 26, 2026
 | `@missingpagedev` | https://x.com/missingpagedev/status/2130731544327434449 | 2026-12-09 | 2 | Plain-text Godot advantage: AI edits `.tscn`/`.gd` directly, runs `godot --headless` tests, and grabs screenshots to self-verify. |
 | `@metatransformr` | https://x.com/metatransformr/status/2070970955875123551 | 2026-06-27 | 1 | Critical warning: `godot --headless` uses the dummy renderer (no GPU buffers), so GPU/shader crashes stay invisible to headless-only CI! |
 | `@shipthejam` | https://x.com/shipthejam/status/2120082446486061549 | 2026-11-10 | 1 | Deterministic headless testing pattern: use a dedicated `RandomNumberGenerator`, print `rng.seed`, and replay via `godot --headless -- --seed=1234` + `OS.get_cmdline_user_args()`. |
+| `@georgevibing` | https://x.com/georgevibing/status/2137553829398806776 | 2026-12-28 | 84 | Introduces **RaySynapse** ([`georgevibing/raysynapse`](https://github.com/georgevibing/raysynapse)), a C++23 renderer with shared Slang shaders for Windows Direct3D 12 and WebGPU browsers, with virtual geometry. **MIT verified from LICENSE.** Developer preview (`v0.1.0-alpha.12`); author confirmed it is alpha and called "Unreal is cooked" clickbait; no native macOS/Linux/mobile backend. Added as optional in [CROSS_ENGINE_ASSETS_AND_PUBLISHING.md §6.13](CROSS_ENGINE_ASSETS_AND_PUBLISHING.md) and [webgl/PLAYBOOK.md](webgl/PLAYBOOK.md). |
 
 ---
 
@@ -62,7 +63,7 @@ Every X post below was **live-verified via X Archive Search on December 26, 2026
 
 ---
 
-## 3. Cross-Engine Assets, Audio, Narrative & Publishing (37 Verified Posts)
+## 3. Cross-Engine Assets, Audio, Narrative & Publishing (38 Verified Posts)
 
 | Category | Handle | Verified X URL | Date | Likes | Concrete Takeaway |
 | --- | --- | --- | --- | ---: | --- |
@@ -105,3 +106,4 @@ Every X post below was **live-verified via X Archive Search on December 26, 2026
 | **Free 3D Model Sources for AI Games** | `@ryuhyun_dev` | https://x.com/ryuhyun_dev/status/2137173904590594256 | 2026-12-27 | 36 | Korean post: 4 free 3D model sources for AI game-building, with the workflow *download the model file and tell the AI "use this"* instead of making the AI code every shape. Links (author reply): [SimReady GLB](https://huggingface.co/spaces/codepawl/simready-glb-viewer) (2,595 NVIDIA SimReady models, 228 GB → 3.2 GB, **CC BY 4.0 — credit NVIDIA**), [Poly Haven Models](https://polyhaven.com/models) (522 CC0 realistic props), [Kenney 3D](https://kenney.nl/assets/category:3D) (CC0 toy-like kits), [Quaternius](https://quaternius.com/) (rigged characters, monsters, city kits). **Vetting:** Poly Haven, Kenney, and Quaternius were already documented; **SimReady GLB added** with caveats — use the `engine/` `.glb` variant for engine importers (default `glb/` requires meshopt + WebP), decimate (median ~28K triangles; Roblox limit 20,000 per `MeshPart`), and log the CC BY 4.0 credit. **Correction:** Quaternius is not all CC0 — Bestiary – Dungeon Monsters and Characters – Fantasy Races use **QAL v1.0** (no reselling the assets themselves), and 14 packs have only a free portion plus a paid Source version. Integrated in [CROSS_ENGINE_ASSETS_AND_PUBLISHING.md §6.11](CROSS_ENGINE_ASSETS_AND_PUBLISHING.md), [D08](../textbook/domains/D08-art-2d-3d-materials-and-lighting.md), and [D09](../textbook/domains/D09-characters-rigging-and-animation.md). |
 | **Browser 3D VFX Editor (TsubuNova)** | `@MYS_Game` | https://x.com/MYS_Game/status/2137130134226526300 | 2026-12-27 | 1 | Open-source offline browser 3D VFX editor with Unreal, Unity, Godot, and PNG flipbook export and optional MCP. **MIT verified from LICENSE**; bundled sound bank is CC0 (BigSoundBank). Added in [CROSS_ENGINE_ASSETS_AND_PUBLISHING.md §6.12](CROSS_ENGINE_ASSETS_AND_PUBLISHING.md) and [D10](../textbook/domains/D10-vfx-audio-and-game-feel.md). |
 | **OpenGameKit Pixel & Retro Audio Toolkit** | `@AlexLunder` | https://x.com/AlexLunder/status/2137227201158451208 | 2026-12-27 | 1 | 223 pixel-art and retro-audio presets, 7 agent skills, local MCP, Godot 4 and Tiled export, no API keys. **MIT verified from LICENSE**, but its notices mark the Onyx/Sky/Ruby reference sheets `redistributable: false`. Added as caveated in [CROSS_ENGINE_ASSETS_AND_PUBLISHING.md §6.12](CROSS_ENGINE_ASSETS_AND_PUBLISHING.md) and [D08](../textbook/domains/D08-art-2d-3d-materials-and-lighting.md). |
+| **OpenGame Character & UI Databases** | `@0xRishi` | https://x.com/0xRishi/status/2137546230096134358 | 2026-12-28 | 546 | Introduces the **OpenGame Game Character Database**: 2,375 rigged, animated characters (168 animations), GLB/FBX, no-key remote MCP, CLI, and API. **Custom license** (GitHub `NOASSERTION`): free inside games you sell with no credit, but no redistribution or bundling into packs/templates. Median ~189K triangles, none ≤ 20K. Quoted post adds the **Game UI Database** (15,112 reference screens, custom license, reference use). Added as caveated in [CROSS_ENGINE_ASSETS_AND_PUBLISHING.md §6.13](CROSS_ENGINE_ASSETS_AND_PUBLISHING.md). |

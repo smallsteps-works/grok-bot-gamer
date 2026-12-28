@@ -15,6 +15,8 @@
 | **Babylon.js** | [`BabylonJS/Babylon.js`](https://github.com/BabylonJS/Babylon.js) | **`9.40.0`** | **Apache-2.0** | 3D Engine | Batteries-included 3D engine (built-in physics plugins, GUI, Inspector, PBR, WebGPU, WebXR). |
 | **PlayCanvas** | [`playcanvas/engine`](https://github.com/playcanvas/engine) | **`v2.25.0`** | **MIT** | 3D Engine | Tiny-bundle WebGPU/WebGL2 3D engine built for fast-loading mobile portals (Poki/CrazyGames). |
 
+**Optional experimental renderer (not a default):** [`georgevibing/raysynapse`](https://github.com/georgevibing/raysynapse) (**MIT**, `v0.1.0-alpha.12` developer preview) renders one C++23/Slang codebase on Windows Direct3D 12 and in WebGPU browsers, with a TypeScript path via `npx raysynapse new`. Alpha APIs change between releases, and there is no native macOS, Linux, or mobile backend. See [CROSS_ENGINE_ASSETS_AND_PUBLISHING.md §6.13](../CROSS_ENGINE_ASSETS_AND_PUBLISHING.md).
+
 **Grok Bot Picker Rule:** First 2D arcade/mini-game → **KAPLAY** · Polished 2D platformer/RPG/portal game → **Phaser 4** · Card/board/UI game → **PixiJS v8** · Flexible 3D → **Three.js** · Batteries-included 3D → **Babylon.js** or **PlayCanvas**.
 
 ---

@@ -15,6 +15,7 @@
 - Always run extreme-pose deformation and foot-slide checks before shipping a new rig or walk cycle.
 - **Review the whole motion:** judge agent-made or imported clips from an all-frames strip plus real-time playback, never single stills; convert repeated prop/contact mistakes into script checks ([CROSS_ENGINE §6.2](../../engines/CROSS_ENGINE_ASSETS_AND_PUBLISHING.md#62-animation--character-checks)).
 - **Rigged character reuse (Quaternius, §6.11):** prefer free rigged, retargetable Quaternius characters, monsters, and the Universal Animation Library (CC0). The Bestiary – Dungeon Monsters Kit and Characters – Fantasy Races kit are **QAL v1.0**, not CC0: fine inside a commercial game with no credit, but never redistribute those files as an asset pack or template. Their free Standard download is only a portion of each kit; the full Source version is paid — never buy it without the creator's approval.
+- **OpenGame Game Character Database (§6.13):** 2,375 rigged characters with 168 Mixamo animations, Mixamo bone names, GLB or FBX, searchable by style, genre, role, and body through a no-key remote MCP or open API. Custom license: free inside games you sell, no credit, but never redistribute the files or bundle them into packs or templates. Median ~189K triangles and none ≤ 20K, so not a Roblox default; 42 characters do not have the usual 52 bones, so check retargeting.
 
 ## 3. Verified AI / Superintelligence Integrations
 - **3D Auto-Rigging:** `VAST-AI-Research/UniRig` (MIT, CUDA GPU required; always run deformation check).

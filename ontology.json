@@ -89,24 +89,24 @@
     }
   ],
   "counts": {
-    "nodes": 414,
-    "edges": 548,
+    "nodes": 419,
+    "edges": 566,
     "by_relation": {
-      "hands_off_to": 265,
-      "constrains": 54,
+      "hands_off_to": 276,
+      "constrains": 58,
       "verifies": 21,
-      "requires": 155,
-      "trades_off_against": 16,
+      "requires": 156,
+      "trades_off_against": 18,
       "fails_via": 37
     },
     "by_stage": {
       "0": 15,
       "1": 12,
-      "2": 37,
+      "2": 39,
       "3": 25,
       "4": 15,
-      "5": 95,
-      "6": 51,
+      "5": 97,
+      "6": 52,
       "7": 22,
       "8": 18,
       "9": 4,
@@ -136,22 +136,22 @@
       "domain": 17,
       "subdomain": 51,
       "failure_mode": 24,
-      "resource": 51,
+      "resource": 54,
       "quick_reference": 32,
-      "source_x": 163
+      "source_x": 165
     },
     "by_domain": {
       "D01": 10,
       "D02": 7,
       "D03": 7,
-      "D04": 15,
+      "D04": 17,
       "D05": 11,
       "D06": 14,
       "D07": 7,
       "D08": 53,
-      "D09": 29,
+      "D09": 31,
       "D10": 20,
-      "D11": 47,
+      "D11": 48,
       "D12": 16,
       "D13": 10,
       "D14": 32,
@@ -2637,7 +2637,8 @@
           "res_agent_sprite_forge",
           "res_img2threejs",
           "res_simready_glb",
-          "res_opengamekit"
+          "res_opengamekit",
+          "res_opengame_gcd"
         ],
         "trigger": "A/D",
         "done_when": "Asset reused, logged in license ledger, fits scene style."
@@ -6129,6 +6130,89 @@
         "engines/roblox/ASSETS_3D_VFX_AUDIO_UI.md",
         "textbook/domains/D10-vfx-audio-and-game-feel.md"
       ]
+    },
+    {
+      "id": "src_x_2137546230096134358",
+      "name": "@0xRishi (2137546230096134358)",
+      "stage": 5,
+      "kind": "source_x",
+      "engine": "core",
+      "domain": "D09",
+      "summary": "Verified X source from @0xRishi: OpenGame Game Character Database, 2,375 rigged and animated characters (168 Mixamo animations) with a no-key remote MCP, CLI, and API. Custom license allows use in games you sell with no credit but forbids redistribution. Quoted post adds the OpenGame Game UI Database.",
+      "chapters": [
+        "engines/X_COMMUNITY_INDEX_PHASE2.md",
+        "engines/CROSS_ENGINE_ASSETS_AND_PUBLISHING.md",
+        "textbook/domains/D09-characters-rigging-and-animation.md"
+      ],
+      "url": "https://x.com/0xRishi/status/2137546230096134358"
+    },
+    {
+      "id": "src_x_2137553829398806776",
+      "name": "@georgevibing (2137553829398806776)",
+      "stage": 2,
+      "kind": "source_x",
+      "engine": "webgl",
+      "domain": "D04",
+      "summary": "Verified X source from @georgevibing: RaySynapse, an MIT C++23 renderer for Windows Direct3D 12 and WebGPU with virtual geometry. Developer preview (alpha); author called the 'Unreal is cooked' headline clickbait.",
+      "chapters": [
+        "engines/X_COMMUNITY_INDEX_PHASE2.md",
+        "engines/CROSS_ENGINE_ASSETS_AND_PUBLISHING.md",
+        "engines/webgl/PLAYBOOK.md",
+        "textbook/domains/D04-engine-selection-and-toolchains.md"
+      ],
+      "url": "https://x.com/georgevibing/status/2137553829398806776"
+    },
+    {
+      "id": "res_opengame_gcd",
+      "name": "OpenGame Game Character Database",
+      "stage": 5,
+      "kind": "resource",
+      "engine": "core",
+      "domain": "D09",
+      "summary": "2,375 original rigged characters with 168 Mixamo animations, GLB and FBX, Mixamo bone names, no-key remote MCP at characters.opengame.io/mcp. Custom license: free inside games you sell, no credit, no redistribution or bundling into packs or templates. Triangle counts 44,999-223,239 (median 188,756), none at or under 20,000, so not a Roblox default. 42 characters do not use the usual 52-bone skeleton.",
+      "chapters": [
+        "engines/CROSS_ENGINE_ASSETS_AND_PUBLISHING.md",
+        "textbook/domains/D09-characters-rigging-and-animation.md",
+        "textbook/domains/D08-art-2d-3d-materials-and-lighting.md",
+        "engines/roblox/ASSETS_3D_VFX_AUDIO_UI.md",
+        "textbook/QUICK_REFERENCE.md"
+      ],
+      "license": "LicenseRef-OpenGame-GCD (custom; in-game use OK, no redistribution)",
+      "status": "caveated",
+      "url": "https://opengame.io/gcd"
+    },
+    {
+      "id": "res_opengame_gui",
+      "name": "OpenGame Game UI Database",
+      "stage": 6,
+      "kind": "resource",
+      "engine": "core",
+      "domain": "D11",
+      "summary": "15,112 original game interface screens in 1,574 complete sets, each with a gameplay clip, for UI reference. No-key remote MCP at gui.opengame.io/mcp. Custom license v1.1 allows reference and in-product use but not selling the pictures; games named as inspiration keep their own rights, so rebuild an original UI.",
+      "chapters": [
+        "engines/CROSS_ENGINE_ASSETS_AND_PUBLISHING.md",
+        "textbook/domains/D11-ui-ux-input-and-accessibility.md"
+      ],
+      "license": "LicenseRef-OpenGame-GUI-1.1 (custom; reference use OK, do not sell the pictures)",
+      "status": "caveated",
+      "url": "https://opengame.io/gui"
+    },
+    {
+      "id": "res_raysynapse",
+      "name": "georgevibing/raysynapse",
+      "stage": 2,
+      "kind": "resource",
+      "engine": "webgl",
+      "domain": "D04",
+      "summary": "MIT C++23 renderer with shared Slang shaders: one codebase for Windows Direct3D 12 and WebGPU browsers, virtual geometry on by default, Blender level import, and headless agent checks that report floating, sunken, or too-dark results. Developer preview v0.1.0-alpha.12; no native macOS, Linux, mobile, or console backend. Optional only.",
+      "chapters": [
+        "engines/CROSS_ENGINE_ASSETS_AND_PUBLISHING.md",
+        "engines/webgl/PLAYBOOK.md",
+        "textbook/domains/D04-engine-selection-and-toolchains.md"
+      ],
+      "license": "MIT",
+      "status": "optional",
+      "url": "https://github.com/georgevibing/raysynapse"
     }
   ],
   "edges": [
@@ -9419,6 +9503,114 @@
       "rel": "hands_off_to",
       "to": "res_test_boot_integrity",
       "note": "Tier 0 boot-integrity gate."
+    },
+    {
+      "from": "src_x_2137546230096134358",
+      "rel": "hands_off_to",
+      "to": "res_opengame_gcd",
+      "note": "Post launches the Game Character Database; added as caveated custom-license character source."
+    },
+    {
+      "from": "src_x_2137546230096134358",
+      "rel": "hands_off_to",
+      "to": "res_opengame_gui",
+      "note": "Quoted post launches the Game UI Database, a UI reference library."
+    },
+    {
+      "from": "domain_d09",
+      "rel": "hands_off_to",
+      "to": "res_opengame_gcd",
+      "note": "D09 lists GCD as a rigged-character reuse option with license and triangle caveats."
+    },
+    {
+      "from": "domain_d08",
+      "rel": "hands_off_to",
+      "to": "res_opengame_gcd",
+      "note": "D08 notes GCD characters are free in commercial games but heavy and not redistributable."
+    },
+    {
+      "from": "qr_reuse_asset",
+      "rel": "hands_off_to",
+      "to": "res_opengame_gcd",
+      "note": "Rigged character option when the license and triangle budget fit."
+    },
+    {
+      "from": "res_opengame_gcd",
+      "rel": "trades_off_against",
+      "to": "asset_cc0_libraries",
+      "note": "Large animated character library vs CC0 low-poly Quaternius/KayKit characters that are redistributable and far lighter for Roblox."
+    },
+    {
+      "from": "res_opengame_gcd",
+      "rel": "constrains",
+      "to": "domain_d15",
+      "note": "Custom license permits shipping characters inside a game but forbids redistributing the files or bundling them into packs, templates, or libraries."
+    },
+    {
+      "from": "res_opengame_gcd",
+      "rel": "requires",
+      "to": "res_gltf_transform",
+      "note": "Median character is about 189K triangles; decimate or compress before tight platform budgets, and avoid the Draco/WebP small copy outside web loaders."
+    },
+    {
+      "from": "res_opengame_gcd",
+      "rel": "constrains",
+      "to": "domain_d13",
+      "note": "Every GCD character exceeds the 20,000-triangle Roblox MeshPart limit and is heavy for mobile."
+    },
+    {
+      "from": "domain_d11",
+      "rel": "hands_off_to",
+      "to": "res_opengame_gui",
+      "note": "D11 lists the Game UI Database as a reference library for menus, HUDs, and screens."
+    },
+    {
+      "from": "res_opengame_gui",
+      "rel": "constrains",
+      "to": "domain_d15",
+      "note": "Reference use is allowed, but named games keep rights in their art, names, and trade dress; do not sell the pictures themselves."
+    },
+    {
+      "from": "res_opengame_gcd",
+      "rel": "hands_off_to",
+      "to": "res_opengame_gui",
+      "note": "Character database points to the UI database for matching menus and HUDs."
+    },
+    {
+      "from": "src_x_2137553829398806776",
+      "rel": "hands_off_to",
+      "to": "res_raysynapse",
+      "note": "Post introduces RaySynapse; added as an optional alpha renderer."
+    },
+    {
+      "from": "domain_d04",
+      "rel": "hands_off_to",
+      "to": "res_raysynapse",
+      "note": "D04 records RaySynapse as an optional experimental renderer, not a default."
+    },
+    {
+      "from": "engine_webgl_pack",
+      "rel": "hands_off_to",
+      "to": "res_raysynapse",
+      "note": "WebGL playbook lists RaySynapse as an optional experimental WebGPU renderer."
+    },
+    {
+      "from": "res_raysynapse",
+      "rel": "trades_off_against",
+      "to": "engine_webgl_pack",
+      "note": "Alpha C++ renderer for Windows and WebGPU vs stable MIT/Apache browser engines (Three.js, Babylon.js, PlayCanvas)."
+    },
+    {
+      "from": "res_raysynapse",
+      "rel": "constrains",
+      "to": "domain_d14",
+      "note": "Headless shot checks flag floating, sunken, or too-dark results, but the docs note numbers do not judge beauty; a person or agent must still look."
+    },
+    {
+      "from": "domain_d17",
+      "rel": "hands_off_to",
+      "to": "res_raysynapse",
+      "note": "Agent loop: play the game without a window, return pictures and errors that name their fix, and compare performance before and after a change."
     }
   ]
 }
