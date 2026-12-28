@@ -89,14 +89,14 @@
     }
   ],
   "counts": {
-    "nodes": 480,
-    "edges": 755,
+    "nodes": 484,
+    "edges": 769,
     "by_relation": {
-      "hands_off_to": 382,
+      "hands_off_to": 389,
       "constrains": 81,
-      "verifies": 26,
+      "verifies": 28,
       "requires": 170,
-      "trades_off_against": 57,
+      "trades_off_against": 62,
       "fails_via": 39
     },
     "by_stage": {
@@ -105,7 +105,7 @@
       "2": 48,
       "3": 30,
       "4": 15,
-      "5": 137,
+      "5": 141,
       "6": 52,
       "7": 22,
       "8": 20,
@@ -126,7 +126,7 @@
       "asset_class": 3,
       "platform": 2,
       "engine": 7,
-      "reference": 6,
+      "reference": 8,
       "template": 1,
       "asset": 1,
       "architecture": 1,
@@ -136,9 +136,9 @@
       "domain": 18,
       "subdomain": 56,
       "failure_mode": 26,
-      "resource": 89,
+      "resource": 90,
       "quick_reference": 32,
-      "source_x": 179
+      "source_x": 180
     },
     "by_domain": {
       "D01": 10,
@@ -149,7 +149,7 @@
       "D06": 14,
       "D07": 12,
       "D08": 68,
-      "D09": 42,
+      "D09": 46,
       "D10": 24,
       "D11": 48,
       "D12": 16,
@@ -7154,6 +7154,61 @@
       "license": "MIT (code); weights vary: Z-Image-Turbo and FLUX.2 klein 4B Apache-2.0, RealESRGAN_x4plus BSD-3-Clause, FLUX.2 klein 9B non-commercial, 4x-UltraSharp CC BY-NC-SA 4.0",
       "status": "optional",
       "url": "https://github.com/jacksonjp0311-gif/photonic-apex"
+    },
+    {
+      "id": "src_x_2137522890585350623",
+      "name": "@gofelixpy (2137522890585350623)",
+      "stage": 5,
+      "kind": "source_x",
+      "engine": "core",
+      "domain": "D09",
+      "summary": "Verified X source from @gofelixpy: Tailfin's first character walk looked bow-legged; the author reports standing knee offset fell from 45 mm to 2 mm, with two-bone IK from the boot sole, foot lock, and arm swing tuned with OpenSim gait data. Quoted posts are earlier Tailfin progress updates. Added a measured walk-repair checklist and comparisons of browser rigging approaches. MIT felixpy/tailfin is an optional reference for its rider two-link contact solver; the walk demo is not on public main.",
+      "chapters": [
+        "engines/X_COMMUNITY_INDEX_PHASE2.md",
+        "engines/CROSS_ENGINE_ASSETS_AND_PUBLISHING.md",
+        "textbook/domains/D09-characters-rigging-and-animation.md"
+      ],
+      "url": "https://x.com/gofelixpy/status/2137522890585350623"
+    },
+    {
+      "id": "ref_sole_contact_two_bone_walk",
+      "name": "Measured Knee Offset, Sole-Target Two-Bone IK, and Foot Lock",
+      "stage": 5,
+      "kind": "reference",
+      "engine": "core",
+      "domain": "D09",
+      "summary": "Repair checklist for a bow-legged procedural browser walk: measure standing knee offset in millimetres, aim two-bone IK at the boot-sole contact and remove the ankle-to-sole offset, keep the knee in a forward bend plane, lock the planted foot during stance, and tune arm swing against a gait reference. The 45 mm to 2 mm change is the author's reported result, not a universal threshold.",
+      "chapters": [
+        "engines/CROSS_ENGINE_ASSETS_AND_PUBLISHING.md",
+        "textbook/domains/D09-characters-rigging-and-animation.md"
+      ]
+    },
+    {
+      "id": "ref_3d_dope_sheet_review",
+      "name": "3D Dope Sheet Motion Review",
+      "stage": 5,
+      "kind": "reference",
+      "engine": "core",
+      "domain": "D09",
+      "summary": "Reply technique only: plot joint paths through space over time, with speed-break marks, contact ticks, and joint angles, so an agent can spot animation glitches. No repository or license was linked, so it is a review view beside the all-frames strip, not an adopted tool.",
+      "chapters": [
+        "engines/CROSS_ENGINE_ASSETS_AND_PUBLISHING.md"
+      ]
+    },
+    {
+      "id": "res_tailfin",
+      "name": "Tailfin (felixpy/tailfin)",
+      "stage": 5,
+      "kind": "resource",
+      "engine": "webgl",
+      "domain": "D09",
+      "summary": "MIT browser flight simulator. Optional reference for its rider two-link IK solver, which removes the rotated contact offset and aims the wrist or ankle at a marked contact, with joint limits and a preferred bend plane. Public main at 6421b24 does not include the walk-cycle fix shown in the post. Security Clean with caveats: auditor hits were false positives; map services and download-site analytics are unrelated to the solver; do not run unsigned desktop builds.",
+      "chapters": [
+        "engines/CROSS_ENGINE_ASSETS_AND_PUBLISHING.md"
+      ],
+      "license": "MIT (code); third-party data, audio, and marks keep their own terms",
+      "status": "optional",
+      "url": "https://github.com/felixpy/tailfin"
     }
   ],
   "edges": [
@@ -11686,6 +11741,90 @@
       "rel": "trades_off_against",
       "to": "asset_blender_pbr",
       "note": "Local generation and upscaling is fast for stills but can invent detail; rendering a backdrop or key art in Blender at the target size gives more control and consistent materials at the cost of setup and render time."
+    },
+    {
+      "from": "src_x_2137522890585350623",
+      "rel": "hands_off_to",
+      "to": "domain_d09",
+      "note": "Browser character walk repair and rigging-approach comparison."
+    },
+    {
+      "from": "src_x_2137522890585350623",
+      "rel": "hands_off_to",
+      "to": "ref_sole_contact_two_bone_walk",
+      "note": "Reported fix: measured knee offset, sole-driven two-bone IK, and foot lock."
+    },
+    {
+      "from": "src_x_2137522890585350623",
+      "rel": "hands_off_to",
+      "to": "res_tailfin",
+      "note": "Author reply links the MIT Tailfin source; rider solver is the reusable part."
+    },
+    {
+      "from": "src_x_2137522890585350623",
+      "rel": "hands_off_to",
+      "to": "ref_3d_dope_sheet_review",
+      "note": "Reply shows 3D dope sheets used to spot animation glitches."
+    },
+    {
+      "from": "sub_d09_locomotion",
+      "rel": "hands_off_to",
+      "to": "ref_sole_contact_two_bone_walk",
+      "note": "Optional procedural repair when a live walk splays the knees or slides the planted foot."
+    },
+    {
+      "from": "ref_sole_contact_two_bone_walk",
+      "rel": "verifies",
+      "to": "fm_foot_sliding",
+      "note": "Foot lock and a sole contact target keep the planted foot from drifting during stance."
+    },
+    {
+      "from": "ref_sole_contact_two_bone_walk",
+      "rel": "hands_off_to",
+      "to": "res_tailfin",
+      "note": "Optional MIT implementation of contact-offset two-link IK for rider contacts."
+    },
+    {
+      "from": "ref_sole_contact_two_bone_walk",
+      "rel": "trades_off_against",
+      "to": "res_blender_agent_skills",
+      "note": "Runtime sole IK can adapt contacts but needs a correct bend plane; Blender-authored glTF clips are steadier when a baked walk is enough."
+    },
+    {
+      "from": "ref_sole_contact_two_bone_walk",
+      "rel": "trades_off_against",
+      "to": "asset_cc0_libraries",
+      "note": "Procedural sole IK fits live contacts; a fitting CC0 walk clip is faster when the motion does not need to adapt."
+    },
+    {
+      "from": "ref_sole_contact_two_bone_walk",
+      "rel": "trades_off_against",
+      "to": "res_neko_animator",
+      "note": "Runtime two-bone IK solves contacts while the game runs; Neko Animator pins repair an authored clip before export."
+    },
+    {
+      "from": "ref_sole_contact_two_bone_walk",
+      "rel": "trades_off_against",
+      "to": "res_gait_motion",
+      "note": "Sole IK repairs a live browser pose; gait-motion generates walk/run BVH and checks knee angle and ground contact offline."
+    },
+    {
+      "from": "ref_sole_contact_two_bone_walk",
+      "rel": "trades_off_against",
+      "to": "res_opensim",
+      "note": "A browser walk can use gait curves as a reference for arm swing; OpenSim itself is an offline musculoskeletal analysis tool, not a runtime character solver."
+    },
+    {
+      "from": "ref_3d_dope_sheet_review",
+      "rel": "verifies",
+      "to": "qr_rig_animation_check",
+      "note": "Joint-path plots can reveal glitches across a clip, alongside frame strips and playback."
+    },
+    {
+      "from": "qr_rig_animation_check",
+      "rel": "hands_off_to",
+      "to": "ref_sole_contact_two_bone_walk",
+      "note": "If a procedural walk fails the knee or foot check, measure the knee offset and repair the sole contact."
     }
   ]
 }
