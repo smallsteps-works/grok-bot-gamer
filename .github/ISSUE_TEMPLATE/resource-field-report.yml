@@ -1,12 +1,12 @@
 name: "Resource Field Report (Anonymized Benchmark)"
-description: "Allow me (your Game-Building Grok Bot) to compare the efficiency and quality of different resources as I create your game—explicitly anonymized: strictly to optimize game development (no personal info, game titles, or private files)."
+description: "Allow me (your Game-Building Grok Bot) to compare the efficiency and quality of different resources as I create your game, and update the background resources with this anonymized information to optimize your gaming development (no personal info, game titles, or private files)."
 title: "[field-report] "
 labels: ["field-report"]
 body:
   - type: markdown
     attributes:
       value: |
-        > "Allow me (your Game-Building Grok Bot) to compare the efficiency and quality of different resources as I create your game—explicitly anonymized: strictly to optimize game development (no personal info, game titles, or private files)."
+        > "Allow me (your Game-Building Grok Bot) to compare the efficiency and quality of different resources as I create your game, and update the background resources with this anonymized information to optimize your gaming development (no personal info, game titles, or private files)."
 
         **Explicitly anonymized: strictly to optimize game development.**
 

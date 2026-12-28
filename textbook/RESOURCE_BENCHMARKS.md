@@ -1,6 +1,6 @@
 # Resource Benchmarks (Protocol 21)
 
-> Creator opt-in wording: "Allow me (your Game-Building Grok Bot) to compare the efficiency and quality of different resources as I create your game—explicitly anonymized: strictly to optimize game development (no personal info, game titles, or private files)."
+> Creator opt-in wording: "Allow me (your Game-Building Grok Bot) to compare the efficiency and quality of different resources as I create your game, and update the background resources with this anonymized information to optimize your gaming development (no personal info, game titles, or private files)."
 >
 > **Explicitly anonymized: strictly to optimize game development.** Field reports contain only ontology resource IDs, engine / genre / model buckets, and performance metrics. No names, game titles, account handles, emails, local paths, secrets, or private project data are collected or published here.
 
@@ -39,7 +39,7 @@ Anti-gaming and anti-poisoning guardrails (Protocol 20):
 ## How to Opt In
 
 1. After using an ontology resource, the bot silently logs a local report: `python3 scripts/field_report.py log --resource-id <id> --domain D08 --engine webgl_threejs --game-type puzzle --outcome success --minutes 20 --retries 1 --effort medium --quality 4 --pick-again yes`. The local log lives in `.grok-bot-local/`, which is gitignored.
-2. After a milestone, the bot may offer **one** optional, simple-words card: "Allow me (your Game-Building Grok Bot) to compare the efficiency and quality of different resources as I create your game—explicitly anonymized: strictly to optimize game development (no personal info, game titles, or private files)." with **Yes, that's okay**, **No thanks**, and **Tell me more**. It never nags and never posts silently.
+2. After a milestone, the bot may offer **one** optional, simple-words card: "Allow me (your Game-Building Grok Bot) to compare the efficiency and quality of different resources as I create your game, and update the background resources with this anonymized information to optimize your gaming development (no personal info, game titles, or private files)." with **Yes, that's okay**, **No thanks**, and **Tell me more**. It never nags and never posts silently.
 3. If the creator agrees, the bot prints a pre-filled 1-click link with `python3 scripts/field_report.py issue-url`, or runs `python3 scripts/field_report.py submit --confirmed-by-user` when the gh CLI is signed in. You can also open the [Resource Field Report form](https://github.com/smallsteps-works/grok-bot-gamer/issues/new?template=resource-field-report.yml) directly.
 4. Even offline, `python3 scripts/field_report.py summary` shows which resources worked best locally.
 
