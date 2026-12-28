@@ -24,6 +24,7 @@
 - **Audio QA in Roblox Studio:** use the Audio Activity Monitor and Audio Viewport Visualizations to catch clipping, stuck loops, and misplaced 3D sounds ([ASSETS §4.3](../../engines/roblox/ASSETS_3D_VFX_AUDIO_UI.md)).
 - **Real-Time AI Playtesting Agent (Optional):** `ramenvr/autopilot` (Apache-2.0) — continual-learning playtesting agent with MCP support for Unreal Engine 5, Unity 6, Godot 4, and Roblox Studio to explore levels and surface stuck states/bugs across runs.
 - **Push / Kill / Leave-Alone Notes (§6.16):** sort creator review notes into Push (make stronger), Kill (remove), and Leave alone (do not touch); change only Push and Kill items, then compare old and new side by side and restore any part where the old version wins ([CROSS_ENGINE §6.16](../../engines/CROSS_ENGINE_ASSETS_AND_PUBLISHING.md#616-godot-road-generator-protonscatter-gdevelop-a-frame-and-renpy-plus-webcam-steering-and-push--kill--leave-alone-notes-vetted-december-28-2026)).
+- **Gate Each Render Tier (§6.17):** do not move from Workbench layout to EEVEE look, or from EEVEE to Cycles finals, until the earlier frame is checked; verify every visual fix with an actual render ([CROSS_ENGINE §6.17](../../engines/CROSS_ENGINE_ASSETS_AND_PUBLISHING.md#617-physika-offline-cloth-and-soft-body-bakes-and-the-3dworldbuilding-staged-blender-world-workflow-vetted-december-28-2026)).
 
 ## 4. Failure Modes & Trade-Offs
 - **LLM self-grading bias:** cured by fresh-context independent review + frozen deterministic checks.

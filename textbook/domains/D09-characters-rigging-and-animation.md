@@ -25,6 +25,7 @@
 - **Hand Animation:** `kevintngo/handcraft` (MIT, 64 60-fps hand animations to retarget).
 - **Deterministic Locomotion & Ground-Contact Verifier:** `na-bey/gait-motion` (MIT, zero-dependency Python 3.10+) — generates 27-joint `walk`/`run`/`mix` Blender BVH files plus knee-angle and ground-contact (`lowest_cm`) CSV verification tables.
 - **Rejected for Code Reuse (No License):** `gokayfem/conceptual-smooth-rigging` has no license (`NONE`) — do not copy code; keep only the general practice of extreme-pose deformation and planted-hand parkour checks. `patch.gg/blendi/motion-lab` uses dual `MIT / LicenseRef-Patch` terms — verify `LicenseRef-Patch` before commercial asset reuse.
+- **Offline Cloth and Soft-Body Bakes with Physika (§6.17):** [Physika](https://github.com/voyager-so/physika) (engine MIT or Apache-2.0; Blender add-on GPL-3.0-or-later, offline editor use only) bakes cloth, soft bodies, and destruction ahead of time. Export rigid bakes as GLB, deforming cloth as vertex animation textures, or short cloth clips as morph-target GLBs. Not realtime; needs a supported NVIDIA or Apple-chip GPU ([CROSS_ENGINE §6.17](../../engines/CROSS_ENGINE_ASSETS_AND_PUBLISHING.md#617-physika-offline-cloth-and-soft-body-bakes-and-the-3dworldbuilding-staged-blender-world-workflow-vetted-december-28-2026)).
 
 ## 4. Failure Modes & Trade-Offs
 - **Identity drift across character variants (`fm_character_identity_drift`):** solved by turnaround reference sheet + consistency check.

@@ -16,6 +16,7 @@
 
 ## 3. Verified AI / Superintelligence Integrations
 - **Automated Gatekeepers:** `scripts/verify_repo.py` (privacy/path/link/ontology/template scan) + safe-forking backdoor scan for Roblox kits.
+- **Split-License Tools (§6.17):** Physika's engine is MIT or Apache-2.0, but its Blender add-on and bundled extension ZIPs include GPL-3.0-or-later code; use it offline and ship only exported bakes. 3DWorldBuilding.skill is MIT and asks redistributions to keep its attribution notice ([CROSS_ENGINE §6.17](../../engines/CROSS_ENGINE_ASSETS_AND_PUBLISHING.md#617-physika-offline-cloth-and-soft-body-bakes-and-the-3dworldbuilding-staged-blender-world-workflow-vetted-december-28-2026)).
 
 ## 4. Failure Modes & Trade-Offs
 - **License trap (`fm_license_trap`):** shipping Shadertoy CC BY-NC-SA, LPC GPL/CC-BY-SA, or non-MIT third-party images inside an MIT-badged repo.

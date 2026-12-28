@@ -89,14 +89,14 @@
     }
   ],
   "counts": {
-    "nodes": 432,
-    "edges": 607,
+    "nodes": 436,
+    "edges": 621,
     "by_relation": {
-      "hands_off_to": 307,
-      "constrains": 63,
-      "verifies": 23,
+      "hands_off_to": 317,
+      "constrains": 65,
+      "verifies": 24,
       "requires": 156,
-      "trades_off_against": 21,
+      "trades_off_against": 22,
       "fails_via": 37
     },
     "by_stage": {
@@ -105,7 +105,7 @@
       "2": 42,
       "3": 25,
       "4": 15,
-      "5": 107,
+      "5": 111,
       "6": 52,
       "7": 22,
       "8": 18,
@@ -136,9 +136,9 @@
       "domain": 17,
       "subdomain": 51,
       "failure_mode": 24,
-      "resource": 64,
+      "resource": 66,
       "quick_reference": 32,
-      "source_x": 168
+      "source_x": 170
     },
     "by_domain": {
       "D01": 10,
@@ -147,9 +147,9 @@
       "D04": 19,
       "D05": 11,
       "D06": 14,
-      "D07": 10,
+      "D07": 12,
       "D08": 56,
-      "D09": 34,
+      "D09": 36,
       "D10": 20,
       "D11": 48,
       "D12": 16,
@@ -6420,6 +6420,71 @@
       "license": "MIT (with LGPL portions)",
       "status": "optional",
       "url": "https://github.com/renpy/renpy"
+    },
+    {
+      "id": "src_x_2137637143711531039",
+      "name": "@ravisparikh (2137637143711531039)",
+      "stage": 5,
+      "kind": "source_x",
+      "engine": "core",
+      "domain": "D09",
+      "summary": "Verified X source from @ravisparikh: launches cloth and soft bodies in Physika (hair preview), an offline physics engine for Blender and agents; author says it is not realtime. Adds the offline bake-then-export path for games. Engine MIT or Apache-2.0; Blender add-on GPL-3.0-or-later, offline editor use only.",
+      "chapters": [
+        "engines/X_COMMUNITY_INDEX_PHASE2.md",
+        "engines/CROSS_ENGINE_ASSETS_AND_PUBLISHING.md",
+        "textbook/domains/D09-characters-rigging-and-animation.md"
+      ],
+      "url": "https://x.com/ravisparikh/status/2137637143711531039"
+    },
+    {
+      "id": "res_physika",
+      "name": "Physika (voyager-so/physika)",
+      "stage": 5,
+      "kind": "resource",
+      "engine": "core",
+      "domain": "D09",
+      "summary": "Offline physics engine for Blender and agents: cloth, soft bodies, rigid bodies, fracture and destruction; hair, smoke, fire, and liquids are previews. Exports rigid GLB, vertex animation textures, short morph-target cloth clips, and flipbooks. Not realtime. Cloth needs a supported NVIDIA (GTX 16/RTX 20+) or Apple-chip GPU. Engine MIT or Apache-2.0; Blender add-on GPL-3.0-or-later, offline editor use only, never bundled.",
+      "chapters": [
+        "engines/CROSS_ENGINE_ASSETS_AND_PUBLISHING.md",
+        "textbook/domains/D09-characters-rigging-and-animation.md",
+        "textbook/domains/D10-vfx-audio-and-game-feel.md",
+        "textbook/domains/D15-safety-compliance-licensing-and-privacy.md"
+      ],
+      "license": "MIT OR Apache-2.0 (engine, CLI); GPL-3.0-or-later (Blender add-on)",
+      "status": "caveated",
+      "url": "https://github.com/voyager-so/physika"
+    },
+    {
+      "id": "src_x_2137421621233430740",
+      "name": "@samsom32450 (2137421621233430740)",
+      "stage": 5,
+      "kind": "source_x",
+      "engine": "core",
+      "domain": "D07",
+      "summary": "Verified X source from @samsom32450: photoreal Blender valley showcase for 3DWorldBuilding.skill (MIT), not previously in this repo. Adds staged Blender world building: representative sample first, Workbench to EEVEE to Cycles render tiers with gates, scene-health metrics against a fixed baseline, approval before multi-hour or paid renders, editable .blend delivery.",
+      "chapters": [
+        "engines/X_COMMUNITY_INDEX_PHASE2.md",
+        "engines/CROSS_ENGINE_ASSETS_AND_PUBLISHING.md",
+        "textbook/domains/D07-levels-worlds-and-procedural-generation.md"
+      ],
+      "url": "https://x.com/samsom32450/status/2137421621233430740"
+    },
+    {
+      "id": "res_3dworldbuilding_skill",
+      "name": "3DWorldBuilding.skill (Newzil-git/3DWorldBuilding.skill)",
+      "stage": 5,
+      "kind": "resource",
+      "engine": "core",
+      "domain": "D07",
+      "summary": "MIT agent skill (keep its attribution notice) that drives Blender through Python, headless CLI, or optional Blender MCP to build reusable worlds: sample first, progressive Workbench/EEVEE/Cycles validation, scene-health inspector, approval before heavy or paid renders, editable .blend delivery. Workflow skill, not a text-to-3D generator; offline art, backdrops, and trailers, then decimate and bake for runtime.",
+      "chapters": [
+        "engines/CROSS_ENGINE_ASSETS_AND_PUBLISHING.md",
+        "textbook/domains/D07-levels-worlds-and-procedural-generation.md",
+        "textbook/domains/D08-art-2d-3d-materials-and-lighting.md"
+      ],
+      "license": "MIT (with attribution notice)",
+      "status": "optional",
+      "url": "https://github.com/Newzil-git/3DWorldBuilding.skill"
     }
   ],
   "edges": [
@@ -10064,6 +10129,90 @@
       "rel": "hands_off_to",
       "to": "res_mediapipe_face_landmarker",
       "note": "MediaPipe (Apache-2.0) is an on-device option for webcam pose tracking."
+    },
+    {
+      "from": "src_x_2137637143711531039",
+      "rel": "hands_off_to",
+      "to": "res_physika",
+      "note": "Author's reply links the Physika repository."
+    },
+    {
+      "from": "src_x_2137637143711531039",
+      "rel": "hands_off_to",
+      "to": "domain_d09",
+      "note": "Adds offline cloth and soft-body bakes for characters and garments."
+    },
+    {
+      "from": "src_x_2137637143711531039",
+      "rel": "hands_off_to",
+      "to": "domain_d10",
+      "note": "Pre-baked destruction, cloth, and smoke or fire flipbooks as background effects."
+    },
+    {
+      "from": "res_physika",
+      "rel": "constrains",
+      "to": "domain_d15",
+      "note": "Blender add-on and bundled ZIPs are GPL-3.0-or-later: offline editor use only, ship only exported bakes."
+    },
+    {
+      "from": "res_physika",
+      "rel": "trades_off_against",
+      "to": "domain_d13",
+      "note": "Recorded cloth playback is cheap and portable but fixed; it cannot react to the player, and VAT textures add memory."
+    },
+    {
+      "from": "res_physika",
+      "rel": "hands_off_to",
+      "to": "asset_blender_pbr",
+      "note": "Bakes are authored in Blender and exported as GLB or VAT for engine import."
+    },
+    {
+      "from": "src_x_2137421621233430740",
+      "rel": "hands_off_to",
+      "to": "res_3dworldbuilding_skill",
+      "note": "Follow-up thread links the MIT skill repository."
+    },
+    {
+      "from": "src_x_2137421621233430740",
+      "rel": "hands_off_to",
+      "to": "domain_d07",
+      "note": "Adds staged Blender world building that starts from one representative sample."
+    },
+    {
+      "from": "src_x_2137421621233430740",
+      "rel": "hands_off_to",
+      "to": "domain_d08",
+      "note": "Progressive Workbench, EEVEE, and Cycles render tiers for materials and lighting."
+    },
+    {
+      "from": "res_3dworldbuilding_skill",
+      "rel": "hands_off_to",
+      "to": "stage_03_greybox",
+      "note": "Workbench layout and camera checks extend greybox-first before look development."
+    },
+    {
+      "from": "res_3dworldbuilding_skill",
+      "rel": "verifies",
+      "to": "sub_d08_polish",
+      "note": "Fixed-camera baseline comparisons and actual renders verify each visual fix."
+    },
+    {
+      "from": "res_3dworldbuilding_skill",
+      "rel": "constrains",
+      "to": "domain_d17",
+      "note": "Explicit approval before scaling past the sample, multi-hour renders, or paid cloud rendering."
+    },
+    {
+      "from": "res_3dworldbuilding_skill",
+      "rel": "hands_off_to",
+      "to": "domain_d13",
+      "note": "Scene-health metrics track polygons, instancing, textures, and missing images before scaling."
+    },
+    {
+      "from": "res_3dworldbuilding_skill",
+      "rel": "hands_off_to",
+      "to": "domain_d14",
+      "note": "Gate each render tier before moving to the next, more expensive pass."
     }
   ]
 }

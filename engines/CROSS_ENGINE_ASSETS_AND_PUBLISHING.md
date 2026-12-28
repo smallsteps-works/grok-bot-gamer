@@ -466,3 +466,55 @@ Distilled from a vetted December 28, 2026 X post by `@cryptowluha` (https://x.co
 **Net-new workflow notes from the quoted article:**
 - **Optional webcam steering, with privacy guardrails.** A game can offer body movement as a second way to play: lean left or right to steer, crouch to speed up, stand up to brake. Rules: start with a short (about 5-second) calibration that shows the player what the camera sees; process video on the device only, never record, store, or send it anywhere; always keep keyboard, touch, or controller as the normal controls and fall back to them when there is no camera or permission is denied; ask before turning the camera on. Treat this as opt-in, and be extra careful in games for kids. MediaPipe (Apache-2.0, §6.14) is one on-device option for pose tracking.
 - **Push / Kill / Leave alone revision notes.** When the creator reviews a version, sort their notes into three piles: **Push** (make this stronger), **Kill** (remove this), and **Leave alone** (do not touch this). Change only Push and Kill items. Then put the old and new versions side by side; if the old one wins anywhere, bring that part back. This complements the plain-words playtest notes in §6.15.
+
+### 6.17 Physika Offline Cloth and Soft-Body Bakes, and the 3DWorldBuilding Staged Blender World Workflow (Vetted December 28, 2026)
+
+Distilled from two vetted December 28, 2026 X posts: `@ravisparikh` launching cloth and soft bodies in Physika (https://x.com/ravisparikh/status/2137637143711531039), and `@samsom32450` showcasing 3DWorldBuilding.skill (https://x.com/samsom32450/status/2137421621233430740). Both conversations were read in full, including the author's own link replies and the follow-up thread under the second post. Licenses were read from each repository's license files on December 28, 2026.
+
+#### Physika: offline cloth, soft-body, and destruction bakes for game assets
+
+[Physika](https://github.com/voyager-so/physika) (`voyager-so/physika`, latest release 0.4.2 on December 28, 2026) is a physics engine for Blender and AI agents. Version 0.4 added cloth and soft bodies, with hair and fur as a preview; earlier versions covered rigid bodies, fracture, and destruction. The post says it can pre-bake cloth, destruction, or other effects and export them to glTF for game development. The author confirmed in a reply that it is **not built for realtime**.
+
+| Part | License (verified) | Game-dev use |
+|---|---|---|
+| Engine (`engine/`) and `physika` command-line package (`python/`) | MIT **or** Apache-2.0, at your option | Standalone bakes in plain Python; export USD, Alembic, glTF, or vertex animation textures (VAT). |
+| Blender add-on (`blender/physika/`) | **GPL-3.0-or-later** | Offline Blender editor tool only, the same rule as other GPL Blender add-ons: never bundle it into a game runtime or proprietary code. |
+| Example scripts, docs, agent skill | MIT (examples); MIT or Apache-2.0 (docs and skill) | Reference scenes and agent instructions. |
+| Exported bakes (GLB, VAT, morph-target clips, flipbooks) | Your scene's own content | Ship the exported animation, not the tool. Keep third-party notices if you redistribute the engine itself. |
+
+The extension ZIPs and `physika` wheels bundle the GPL add-on with the engine, so those downloads carry both licenses. Third-party code includes Jolt Physics (MIT) and Manifold (Apache-2.0).
+
+**Net-new for games: bake once, play back the recording.**
+- **Rigid bakes to Godot 4 as GLB.** Physika's glTF export animates rigid transforms. Godot 4.4.1 ran the project's pose checks. Import at the bake's frame rate and play the `Physika` animation.
+- **Cloth and deforming meshes as VAT.** When vertices themselves move, export a VAT folder (`mesh.glb`, two EXR textures, `vat.json`) and play it with the matching shader. The Godot VAT shader is tested; the Unity URP and Unreal Engine 5 setups are marked **untested** by the project.
+- **Short cloth clips in one GLB.** Sample up to about twelve frames of a cloth bake into shape keys (morph targets) and export one GLB with Blender's glTF exporter. Good for a looping flag, banner, or cape idle.
+- **Smoke, fire, and dust as flipbooks.** Optional; these solvers are previews.
+- Recorded playback carries **no physics solver and no interactive collisions**. Use it for background motion (flags, banners, curtains, capes on idle characters, pre-broken props), not for cloth the player pushes.
+
+**Caveats (from the project's own limits page):**
+- Cloth, soft bodies, and hair need an NVIDIA GTX 16 / RTX 20 or newer GPU (driver 520+) on Windows or Linux, or an Apple-chip Mac on macOS 13+. AMD and Intel graphics, machines without a GPU, and Intel Macs are not supported.
+- Blender's own bake can be faster for small scenes (under about 1,000 points, or under about 4,000 points for small cloth on a Mac).
+- Coarse cloth (faces larger than about 2 cm) hangs too stiff; soft fabrics such as thin silk hang slightly stiff; creases do not stay; cloth pressed into a deep body fold (a seated skirt, a deep squat) can sink a few millimetres into the body.
+- Smoke, fire, liquids, hair, and fur are previews.
+- The speed and accuracy figures in the post (up to 28x faster than Blender's bake; 58 of 61 scenes clean on the first try; fewer cloth self-intersections than NVIDIA's NeDO) are the author's own benchmarks, not independent tests.
+
+**Relation to existing notes:** NeDO (§D09 layered cloth) stays the reference for neural multi-layer garment simulation. Physika is a classical GPU solver that also covers soft bodies and destruction, and it exports game-ready recordings. Both are offline, baked-cache tools.
+
+#### 3DWorldBuilding.skill: staged Blender world building with progressive render checks
+
+[3DWorldBuilding.skill](https://github.com/Newzil-git/3DWorldBuilding.skill) (`Newzil-git/3DWorldBuilding.skill`) is **MIT** (LICENSE file). Its NOTICE asks redistributions to keep an attribution line saying it was adapted, with permission, from a public Blender worldbuilding workflow article. It is an agent skill, **not** a text-to-3D generator and not a replacement for Blender: it teaches a coding agent to drive Blender through Python, the headless `blender -b` CLI, or an optional Blender MCP connection, and to hand back an editable `.blend` project. Blender 4.0+ is recommended. It was **not previously in this repository**.
+
+The showcase image looks photoreal because of ordinary, repeatable craft rather than a special renderer: warm low sun with atmospheric haze and depth, layered foreground cliffs, midground village and river, and distant snow peaks; dense instanced trees and rocks; consistent half-timbered materials; and a Cycles-style final render. The skill's value is the process that gets an agent to that level without wasting renders.
+
+**Net-new workflow:**
+1. **Check the setup first.** Confirm the Blender version, GPU, add-ons, free disk and memory, and any project `AGENTS.md`; run a tiny save, reopen, and test-render check before modeling.
+2. **Build one small representative sample** with modular collections, linked datablocks, instancing, shared materials, capped texture sizes, and baked simulation caches.
+3. **Validate in render tiers, with a gate between them.** Workbench for layout, scale, and camera timing (near-instant, ignores materials); EEVEE for materials, lighting mood, and atmosphere; Cycles only for final physical lighting, water, glass, and delivery. Do not start Cycles until the EEVEE frame is approved. A reply in the follow-up thread notes that agents tend to jump straight to Cycles unless each pass is explicitly gated.
+4. **Measure scene health.** The included `scripts/inspect_blender_scene.py` reports polygon counts, shared mesh datablocks (instancing), orphan datablocks, largest texture, missing external images, heavy or uncached simulation modifiers, and file size. Compare each revision with the last accepted baseline from fixed benchmark cameras, and log measured numbers separately from estimates.
+5. **Ask before expensive steps.** Get explicit approval before scaling past the sample, changing art direction, locking final render settings, starting multi-hour renders, or using any paid cloud render farm. Never delete source assets or approved `.blend` versions automatically.
+6. **Iterate cheaply.** Use crop (region) renders for fine details while the camera, lighting, and color management stay locked; review complex scenes through separate lenses (proportions, materials, lighting, composition, depth).
+7. **Deliver reusable work:** editable `.blend` files, linked assets, baked caches, scene-health reports, and approved renders.
+
+**Game-dev adaptation:** use this for offline Blender world and environment art, pre-rendered backdrops, key art, and trailers. A Cycles render is not a runtime game scene: before import, decimate, bake materials to textures, and check the engine frame budget (D13). The skill itself says it is not for non-Blender engines. Its historical-reconstruction evidence tiers (directly supported, reasonably inferred, artistically estimated) are useful when a game recreates a real place.
+
+**Already covered or skipped:** Blender MCP, headless `bpy`, greybox-first layout, polish-one-cell-first (§6.15), and side-by-side baseline comparison (§6.1, §6.16) already exist here. Render-farm provider lists and agent-specific install commands are not bot defaults. "Photorealistic" and "production-ready" in the post are marketing claims; judge results from actual renders.

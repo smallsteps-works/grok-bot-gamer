@@ -19,6 +19,7 @@
 - **Minimal-Stack Discipline ("Start with 3, Not 20"):** loading 15–20 repos or MCP servers into an agent at once bloats context and degrades output; start every prototype with **3 core pieces** (renderer + real physics + 1 asset/MCP bridge) and add packages strictly PRN. Follow the token-efficiency triad: *idle is free · pointers, not payloads · code over thinking*.
 - **Open-Source Coding Harness (Optional):** `xai-org/grok-build` (Apache-2.0) — extensible TUI coding agent harness.
 - **Automated Release Gate (`scripts/verify_repo.py`):** verifies privacy, links, templates, `qr.py`, and ontology integrity in one command.
+- **Approval Before Expensive Renders (§6.17):** ask before scaling past a sample scene, starting multi-hour renders, or using paid cloud render farms; never delete source assets or approved versions automatically ([CROSS_ENGINE §6.17](../../engines/CROSS_ENGINE_ASSETS_AND_PUBLISHING.md#617-physika-offline-cloth-and-soft-body-bakes-and-the-3dworldbuilding-staged-blender-world-workflow-vetted-december-28-2026)).
 
 ## 4. Failure Modes & Trade-Offs
 - **Context bloat vs. Depth (`fm_tool_overload_context_bloat`):** solved by layered routing (`README` → `GRAPH` → `qr.py` → 2–4 chapters) and the "Start with 3, not 20" minimal-stack rule.
