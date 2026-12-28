@@ -13,6 +13,7 @@
 - Run all progression, drop-rate, and economy math through scripts (Protocol 1 — no mental arithmetic).
 - Give every player an immediate sightline from spawn to the main objective.
 - **5-Step Simplification (Protocol 17):** question every feature → delete mechanics, menus, and currencies the core loop does not need → simplify what remains → speed up the playable loop → automate last. Every extra tap, menu, or tutorial wall between the player and the fun is a flaw to remove.
+- **Story Plan Before More Areas (§6.15):** after the first polished cell, agree on the hero's goal, opposition, the question that keeps the player going, twist and ending, side quests, and difficulty rewards; keep it retellable in one minute; then split it into cells, one cell per chapter, before building more ([CROSS_ENGINE §6.15](../../engines/CROSS_ENGINE_ASSETS_AND_PUBLISHING.md#615-polish-one-complete-cell-then-multiply-it-waves-plain-words-feedback-and-parallel-copies-vetted-december-28-2026)).
 
 ## 3. Verified AI / Superintelligence Integrations
 - **Simulated Player & Economy Runs:** headless Luau/Python simulations (`economy_sim.luau`) to catch runaway inflation or dead-end progression.

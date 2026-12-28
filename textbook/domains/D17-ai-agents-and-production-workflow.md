@@ -7,6 +7,7 @@
 - **PRN Required-Review Routing:** consult `GRAPH.md` and `scripts/qr.py` only on Triggers A–E (phase entry, pre-freeze, post-failure, new resource, pre-report).
 - **Live Upstream Sync:** pull `smallsteps-works/grok-bot-gamer` non-destructively via `scripts/sync_upstream.sh`.
 - **Retroactive Ontology & Weekly Discovery:** periodically re-link prior X posts across domains; run a weekly outward sweep and stay quiet if nothing is better.
+- **Polish One Cell, Then Multiply (§6.15):** finish and polish one complete cell (place, hero, enemies, light, sound) before building more areas, because later areas reuse it; run waves with one goal each and the creator's fixes first; build later cells two or three at a time in isolated copies, let only the lead change shared parts, and merge one at a time with a whole-game check after each merge ([CROSS_ENGINE §6.15](../../engines/CROSS_ENGINE_ASSETS_AND_PUBLISHING.md#615-polish-one-complete-cell-then-multiply-it-waves-plain-words-feedback-and-parallel-copies-vetted-december-28-2026)).
 
 ## 2. Smart Defaults (Silent)
 - Use `python3 scripts/qr.py` to pull the exact 2–4 chapters, constraints, and failure modes before starting any domain task.

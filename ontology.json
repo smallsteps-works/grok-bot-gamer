@@ -89,14 +89,14 @@
     }
   ],
   "counts": {
-    "nodes": 421,
-    "edges": 574,
+    "nodes": 426,
+    "edges": 593,
     "by_relation": {
-      "hands_off_to": 281,
-      "constrains": 59,
-      "verifies": 22,
+      "hands_off_to": 295,
+      "constrains": 62,
+      "verifies": 23,
       "requires": 156,
-      "trades_off_against": 19,
+      "trades_off_against": 20,
       "fails_via": 37
     },
     "by_stage": {
@@ -105,7 +105,7 @@
       "2": 39,
       "3": 25,
       "4": 15,
-      "5": 99,
+      "5": 104,
       "6": 52,
       "7": 22,
       "8": 18,
@@ -136,9 +136,9 @@
       "domain": 17,
       "subdomain": 51,
       "failure_mode": 24,
-      "resource": 55,
+      "resource": 59,
       "quick_reference": 32,
-      "source_x": 166
+      "source_x": 167
     },
     "by_domain": {
       "D01": 10,
@@ -148,8 +148,8 @@
       "D05": 11,
       "D06": 14,
       "D07": 7,
-      "D08": 53,
-      "D09": 33,
+      "D08": 56,
+      "D09": 34,
       "D10": 20,
       "D11": 48,
       "D12": 16,
@@ -157,7 +157,7 @@
       "D14": 32,
       "D15": 15,
       "D16": 38,
-      "D17": 11
+      "D17": 12
     }
   },
   "nodes": [
@@ -6244,6 +6244,85 @@
       "license": "Apache-2.0",
       "status": "optional",
       "url": "https://developers.google.com/edge/mediapipe/solutions/vision/face_landmarker"
+    },
+    {
+      "id": "src_x_2137574387012518383",
+      "name": "@iamfounder_ (2137574387012518383)",
+      "stage": 5,
+      "kind": "source_x",
+      "engine": "core",
+      "domain": "D17",
+      "summary": "Verified X source from @iamfounder_: browser WW1 sniper showcase quoting the full course article 'How to build your own game with Opus 5.6 in 24 hours'. Net-new workflow: polish one complete cell before multiplying it, one-goal waves with creator fixes first, story planned and split into one cell per chapter, later cells built in parallel isolated copies and merged one at a time, and plain-words playtest feedback. Adds Clearwater and Tidewater (MIT), Polygonal Mind CC0 GLB models, and MakeHuman (exports CC0).",
+      "chapters": [
+        "engines/X_COMMUNITY_INDEX_PHASE2.md",
+        "engines/CROSS_ENGINE_ASSETS_AND_PUBLISHING.md",
+        "textbook/domains/D17-ai-agents-and-production-workflow.md"
+      ],
+      "url": "https://x.com/iamfounder_/status/2137574387012518383"
+    },
+    {
+      "id": "res_clearwater",
+      "name": "Clearwater (Aureliengmz/clearwater)",
+      "stage": 5,
+      "kind": "resource",
+      "engine": "webgl",
+      "domain": "D08",
+      "summary": "MIT single-file WebGL2 shallow-water demo: FFT waves, interactive ripples, caustics, refraction, adaptive resolution, no libraries or build step. Optional reference for browser water shaders.",
+      "chapters": [
+        "engines/CROSS_ENGINE_ASSETS_AND_PUBLISHING.md",
+        "textbook/domains/D08-art-2d-3d-materials-and-lighting.md"
+      ],
+      "license": "MIT",
+      "status": "optional",
+      "url": "https://github.com/Aureliengmz/clearwater"
+    },
+    {
+      "id": "res_tidewater",
+      "name": "Tidewater (dgreenheck/tidewater)",
+      "stage": 5,
+      "kind": "resource",
+      "engine": "webgl",
+      "domain": "D08",
+      "summary": "MIT browser island fishing game and WebGPU ocean reference: FFT ocean, shore waves, swash, wakes, caustics, underwater view, physical sky and volumetric clouds. Heavy: WebGPU only, high-end GPU target, slow first shader compile. Third-party assets listed in CREDITS.md (CC0, MIT, OFL).",
+      "chapters": [
+        "engines/CROSS_ENGINE_ASSETS_AND_PUBLISHING.md",
+        "textbook/domains/D08-art-2d-3d-materials-and-lighting.md"
+      ],
+      "license": "MIT",
+      "status": "optional",
+      "url": "https://github.com/dgreenheck/tidewater"
+    },
+    {
+      "id": "res_polygonal_mind_cc0_glb",
+      "name": "Open Source 3D Assets / Polygonal Mind CC0 GLB models",
+      "stage": 5,
+      "kind": "resource",
+      "engine": "core",
+      "domain": "D08",
+      "summary": "991 stylized GLB models from Polygonal Mind projects (2018-2023) across 18 collections, indexed by a CC0 JSON registry with direct .glb links. Model repository is CC0-1.0. Check triangle budgets and confirm CC0 per collection.",
+      "chapters": [
+        "engines/CROSS_ENGINE_ASSETS_AND_PUBLISHING.md",
+        "textbook/domains/D08-art-2d-3d-materials-and-lighting.md"
+      ],
+      "license": "CC0-1.0",
+      "status": "optional",
+      "url": "https://github.com/ToxSam/cc0-models-Polygonal-Mind"
+    },
+    {
+      "id": "res_makehuman",
+      "name": "MakeHuman",
+      "stage": 5,
+      "kind": "resource",
+      "engine": "core",
+      "domain": "D09",
+      "summary": "Offline realistic human body generator. Application source AGPL-3.0; bundled assets and exported models CC0; third-party community assets have their own licenses. Use exports only, never bundle the app; decimate for tight budgets.",
+      "chapters": [
+        "engines/CROSS_ENGINE_ASSETS_AND_PUBLISHING.md",
+        "textbook/domains/D09-characters-rigging-and-animation.md"
+      ],
+      "license": "CC0-1.0 (exports and bundled assets); AGPL-3.0 (application source)",
+      "status": "optional",
+      "url": "https://static.makehumancommunity.org/makehuman.html"
     }
   ],
   "edges": [
@@ -9690,6 +9769,120 @@
       "rel": "hands_off_to",
       "to": "asset_blender_pbr",
       "note": "Offline Blender facial performance can inform a game character or cutscene, then export through the normal mesh pipeline."
+    },
+    {
+      "from": "src_x_2137574387012518383",
+      "rel": "hands_off_to",
+      "to": "domain_d17",
+      "note": "Adds the polish-one-cell-then-multiply workflow, one-goal waves, and parallel isolated copies merged one at a time."
+    },
+    {
+      "from": "src_x_2137574387012518383",
+      "rel": "hands_off_to",
+      "to": "domain_d02",
+      "note": "Adds story planning after the first polished cell, split into one cell per chapter."
+    },
+    {
+      "from": "src_x_2137574387012518383",
+      "rel": "hands_off_to",
+      "to": "domain_d14",
+      "note": "Adds plain-words playtest notes: where, what I saw, what I wanted, and what to keep."
+    },
+    {
+      "from": "src_x_2137574387012518383",
+      "rel": "hands_off_to",
+      "to": "res_clearwater",
+      "note": "Lists Clearwater as free browser water."
+    },
+    {
+      "from": "src_x_2137574387012518383",
+      "rel": "hands_off_to",
+      "to": "res_tidewater",
+      "note": "Lists Tidewater as free browser water."
+    },
+    {
+      "from": "src_x_2137574387012518383",
+      "rel": "hands_off_to",
+      "to": "res_polygonal_mind_cc0_glb",
+      "note": "Lists Open Source 3D Assets as a big collection of ready models."
+    },
+    {
+      "from": "src_x_2137574387012518383",
+      "rel": "hands_off_to",
+      "to": "res_makehuman",
+      "note": "Lists MakeHuman for realistic human bodies."
+    },
+    {
+      "from": "domain_d17",
+      "rel": "hands_off_to",
+      "to": "domain_d08",
+      "note": "Polish the first cell's look, models, and lighting before its style is reused by later cells."
+    },
+    {
+      "from": "domain_d17",
+      "rel": "constrains",
+      "to": "domain_d05",
+      "note": "Parallel cell copies stay isolated; only the lead changes shared parts; merge one at a time and check the whole game after each merge."
+    },
+    {
+      "from": "domain_d14",
+      "rel": "verifies",
+      "to": "domain_d17",
+      "note": "Creator playtest notes and a polish checklist gate decide when a cell is ready to multiply."
+    },
+    {
+      "from": "domain_d02",
+      "rel": "hands_off_to",
+      "to": "domain_d17",
+      "note": "The agreed story split into chapters sets which cells later waves build."
+    },
+    {
+      "from": "domain_d08",
+      "rel": "hands_off_to",
+      "to": "res_polygonal_mind_cc0_glb",
+      "note": "D08 lists Polygonal Mind CC0 GLB models as a reuse source."
+    },
+    {
+      "from": "res_polygonal_mind_cc0_glb",
+      "rel": "constrains",
+      "to": "proto_03_asset_economy_ledger",
+      "note": "Log each reused model and its CC0 license in the asset ledger."
+    },
+    {
+      "from": "res_tidewater",
+      "rel": "trades_off_against",
+      "to": "domain_d13",
+      "note": "High-end WebGPU ocean effects cost frame time and load time; scale down or skip on weaker devices and phones."
+    },
+    {
+      "from": "res_clearwater",
+      "rel": "hands_off_to",
+      "to": "domain_d08",
+      "note": "Reference shader code for shallow water, caustics, and refraction in browser scenes."
+    },
+    {
+      "from": "domain_d09",
+      "rel": "hands_off_to",
+      "to": "res_makehuman",
+      "note": "D09 lists MakeHuman as an optional source of realistic CC0 human body exports."
+    },
+    {
+      "from": "res_makehuman",
+      "rel": "constrains",
+      "to": "domain_d15",
+      "note": "Use CC0 exports only; do not bundle the AGPL application; check third-party MakeHuman asset licenses."
+    },
+    {
+      "from": "res_makehuman",
+      "rel": "hands_off_to",
+      "to": "asset_blender_pbr",
+      "note": "Exported bodies go through Blender for rigging, cleanup, and export."
+    },
+    {
+      "from": "qr_visual_polish",
+      "rel": "hands_off_to",
+      "to": "domain_d17",
+      "note": "Run graphics polish on the first cell before multiplying it; find cheap-looking parts by comparing screenshots with references, then fix them with named techniques."
     }
   ]
 }

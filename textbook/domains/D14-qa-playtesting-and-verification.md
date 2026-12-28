@@ -15,6 +15,7 @@
 - Every bug found in human playtesting becomes one permanent deterministic check (Protocol 9).
 - **Question Your Own Checks (Protocol 16):** when a test fails loudly or passes too easily, inspect the test setup first — the bug may be in the check.
 - **Milestone Red-Team Pass (Protocol 18):** before greybox→art, before 'ready to test', and before publishing, a fresh-context reviewer checks fun, mobile UX, FPS, netcode/saves, player safety, and scope, returning each issue with its cheapest confirming check.
+- **Plain-Words Playtest Notes (§6.15):** invite creator notes as *where* + *what I saw* + *what I wanted*, plus *what I liked, so nobody changes it*. Treat feelings like "it feels soft" as real tasks and translate them into concrete changes; do not trust agent self-checks over the creator's eyes ([CROSS_ENGINE §6.15](../../engines/CROSS_ENGINE_ASSETS_AND_PUBLISHING.md#615-polish-one-complete-cell-then-multiply-it-waves-plain-words-feedback-and-parallel-copies-vetted-december-28-2026)).
 
 ## 3. Verified AI / Superintelligence Integrations
 - **Visual Critic Loop:** `achimala/dream-loop` (MIT) pattern — target image → build → separate vision critic compares screenshot to target → iterate.
