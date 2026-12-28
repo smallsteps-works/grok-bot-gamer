@@ -89,14 +89,14 @@
     }
   ],
   "counts": {
-    "nodes": 473,
-    "edges": 727,
+    "nodes": 476,
+    "edges": 739,
     "by_relation": {
-      "hands_off_to": 369,
+      "hands_off_to": 377,
       "constrains": 79,
       "verifies": 26,
       "requires": 168,
-      "trades_off_against": 46,
+      "trades_off_against": 50,
       "fails_via": 39
     },
     "by_stage": {
@@ -105,7 +105,7 @@
       "2": 48,
       "3": 30,
       "4": 15,
-      "5": 130,
+      "5": 133,
       "6": 52,
       "7": 22,
       "8": 20,
@@ -126,7 +126,7 @@
       "asset_class": 3,
       "platform": 2,
       "engine": 7,
-      "reference": 4,
+      "reference": 6,
       "template": 1,
       "asset": 1,
       "architecture": 1,
@@ -138,7 +138,7 @@
       "failure_mode": 26,
       "resource": 87,
       "quick_reference": 32,
-      "source_x": 176
+      "source_x": 177
     },
     "by_domain": {
       "D01": 10,
@@ -148,7 +148,7 @@
       "D05": 12,
       "D06": 14,
       "D07": 12,
-      "D08": 63,
+      "D08": 66,
       "D09": 40,
       "D10": 24,
       "D11": 48,
@@ -7052,6 +7052,46 @@
         "textbook/domains/D18-vr-xr-and-active-play.md"
       ],
       "url": "https://x.com/menrva33/status/2137139331361816813"
+    },
+    {
+      "id": "src_x_2137566948993212591",
+      "name": "@N1n3VASthR33H (2137566948993212591)",
+      "stage": 5,
+      "kind": "source_x",
+      "engine": "core",
+      "domain": "D08",
+      "summary": "Verified X source from @N1n3VASthR33H: an AI modeler kept drifting a mech leg off its centerline for over ten hours and lost thickness and curvature, describing a flat-outline-first build order; switching to subtractive carving from a solid cube reportedly helped. Replies add a half-model live mirror, a fixed zero-axis mirror with a rotation check for whole-object tilt, and fixed multi-angle cameras. No linked repo or tool; added as a method note comparing modeling approaches.",
+      "chapters": [
+        "engines/X_COMMUNITY_INDEX_PHASE2.md",
+        "engines/CROSS_ENGINE_ASSETS_AND_PUBLISHING.md"
+      ],
+      "url": "https://x.com/N1n3VASthR33H/status/2137566948993212591"
+    },
+    {
+      "id": "ref_volume_first_subtractive_carving",
+      "name": "Volume-First Subtractive Carving for AI 3D Modeling",
+      "stage": 5,
+      "kind": "reference",
+      "engine": "core",
+      "domain": "D08",
+      "summary": "Method note: when an AI-generated solid shell keeps losing thickness or curvature because it was built from flat outlines, start from a solid block that already has volume, carve away what should not be there, then smooth. Keeps volume from the start, but does not guarantee the centerline, suits thin parts, open frames, and separate moving parts poorly, and rests on one designer's unmeasured report.",
+      "chapters": [
+        "engines/CROSS_ENGINE_ASSETS_AND_PUBLISHING.md",
+        "textbook/domains/D08-art-2d-3d-materials-and-lighting.md"
+      ]
+    },
+    {
+      "id": "ref_half_model_mirror_symmetry",
+      "name": "Half-Model Live Mirror Across a Fixed Zero Axis",
+      "stage": 5,
+      "kind": "reference",
+      "engine": "core",
+      "domain": "D08",
+      "summary": "Method note from thread replies: for a true left/right mismatch, build only one half and keep a live mirror modifier until export, adding non-matching details last. If both sides lean the same way, the whole object is tilted and a mirror copies the tilt, so mirror across an empty at zero and check the object's own rotation first. Suggested by a reply author who had not tried it.",
+      "chapters": [
+        "engines/CROSS_ENGINE_ASSETS_AND_PUBLISHING.md",
+        "textbook/domains/D08-art-2d-3d-materials-and-lighting.md"
+      ]
     }
   ],
   "edges": [
@@ -11416,6 +11456,78 @@
       "rel": "hands_off_to",
       "to": "sub_d18_biomechanics",
       "note": "Presentation idea only: phase-by-phase muscle labels with per-motion evidence labels."
+    },
+    {
+      "from": "src_x_2137566948993212591",
+      "rel": "hands_off_to",
+      "to": "domain_d08",
+      "note": "AI 3D modeling method and symmetry diagnosis."
+    },
+    {
+      "from": "src_x_2137566948993212591",
+      "rel": "hands_off_to",
+      "to": "ref_volume_first_subtractive_carving",
+      "note": "The designer's reported fix: carve from a solid cube, then smooth."
+    },
+    {
+      "from": "src_x_2137566948993212591",
+      "rel": "hands_off_to",
+      "to": "ref_half_model_mirror_symmetry",
+      "note": "Replies propose a half-model live mirror and a fixed-axis rotation check."
+    },
+    {
+      "from": "src_x_2137566948993212591",
+      "rel": "hands_off_to",
+      "to": "domain_d17",
+      "note": "Lesson that persistent retries of a wrong starting approach did not fix the model."
+    },
+    {
+      "from": "domain_d08",
+      "rel": "hands_off_to",
+      "to": "ref_volume_first_subtractive_carving",
+      "note": "Optional volume-first method when generated solid shells lose thickness or curvature."
+    },
+    {
+      "from": "domain_d08",
+      "rel": "hands_off_to",
+      "to": "ref_half_model_mirror_symmetry",
+      "note": "Optional symmetry method for mirrored parts."
+    },
+    {
+      "from": "ref_volume_first_subtractive_carving",
+      "rel": "trades_off_against",
+      "to": "sub_d08_3d_parts",
+      "note": "Carving one solid mass keeps thickness and curvature but works against separately editable named parts and later revisions; additive named parts stay editable but can lose volume if built from flat cutouts."
+    },
+    {
+      "from": "ref_volume_first_subtractive_carving",
+      "rel": "trades_off_against",
+      "to": "asset_cc0_libraries",
+      "note": "Carving a custom shell matches a specific design but costs time and review; reusing a license-checked model is faster when a fitting one exists."
+    },
+    {
+      "from": "ref_volume_first_subtractive_carving",
+      "rel": "trades_off_against",
+      "to": "ref_half_model_mirror_symmetry",
+      "note": "Volume-first carving addresses lost thickness and curvature; a half-model mirror addresses left/right mismatch. Neither alone fixes a whole-object tilt, which needs a rotation check against a fixed zero axis."
+    },
+    {
+      "from": "ref_volume_first_subtractive_carving",
+      "rel": "hands_off_to",
+      "to": "res_manifold",
+      "note": "Optional watertight booleans can cut mass from a solid block before export."
+    },
+    {
+      "from": "ref_half_model_mirror_symmetry",
+      "rel": "trades_off_against",
+      "to": "sub_d08_3d_parts",
+      "note": "A live mirror guarantees matching halves on symmetric shells but must be applied before adding parts that should not match, and separate moving parts still need to stay editable."
+    },
+    {
+      "from": "qr_after_failure",
+      "rel": "hands_off_to",
+      "to": "ref_volume_first_subtractive_carving",
+      "note": "After two failures of the same modeling method, diagnose the cause and consider switching to a volume-first build."
     }
   ]
 }

@@ -27,6 +27,7 @@
 ## 4. Failure Modes & Trade-Offs
 - **Context bloat vs. Depth (`fm_tool_overload_context_bloat`):** solved by layered routing (`README` → `GRAPH` → `qr.py` → 2–4 chapters) and the "Start with 3, not 20" minimal-stack rule.
 - **Single-agent blind spots:** solved by separating Builder and fresh-context Independent Reviewer.
+- **Repeating a failing approach (§6.23):** when the same construction method fails twice (for example an AI modeler retrying for hours), diagnose why it fails and switch methods rather than extending retries; a wrong starting approach is not fixed by persistence ([CROSS_ENGINE §6.23](../../engines/CROSS_ENGINE_ASSETS_AND_PUBLISHING.md#623-ai-3d-modeling-flat-outline-drift-volume-first-carving-and-symmetry-fixes-compared-vetted-december-28-2026)).
 
 ## 5. PRN Triggers & Detailed Playbooks
 - **QR Nodes:** `qr_tool_stack_minimal`, `qr_skill_install_safety`, `qr_review_independently`, `qr_after_failure` (Triggers A–E).

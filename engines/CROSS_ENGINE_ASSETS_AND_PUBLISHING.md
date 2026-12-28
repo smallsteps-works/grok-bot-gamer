@@ -701,3 +701,45 @@ These are alternates, not replacements: start from a library clip when one fits,
 The quoted demo lists polish lessons: fast, split-second attacks; a slight pause on impact together with sound and VFX; impact stars, flying debris, a small screen bounce, and distortion around fast slices instead of glowing weapon trails; and syncing action to music. Hit-stop, game juice, and beat sync are already covered in D10 and §6.3. One net-new caution came from the replies: a freeze on **every** hit can look like the game is stuttering, especially in crowded fights, so keep impact pauses very short, scale them to the hit, and save longer pauses for big or finishing blows. Always respect the reduced-motion option (Protocol 19). "Never use glowing weapon trails" is the author's style preference, not a rule; choose trails to match the game's art style.
 
 **Skipped:** praise and thanks in replies; a reply promoting an unrelated fan game; a reply offering a local character tool with only a preview and no link, source, or license; and a suggestion to add Bézier motion shaping (a feature request).
+
+### 6.23 AI 3D Modeling: Flat-Outline Drift, Volume-First Carving, and Symmetry Fixes Compared (Vetted December 28, 2026)
+
+Distilled from a vetted December 28, 2026 X post by `@N1n3VASthR33H` (https://x.com/N1n3VASthR33H/status/2137566948993212591) and its replies, rewritten as **silent bot defaults**. The post is a designer's account of modeling a mech leg with an AI assistant ("Astra 6.3"). No repository, tool, or asset is linked, so there was nothing to license-check or security-audit; this is a method note only. Two images show clay renders of the mech leg.
+
+**What happened (as reported):**
+- The AI kept drifting off the centerline while building the mech leg, so the left and right sides looked offset by about 20 degrees. It kept trying on its own for over ten hours and did not fix it.
+- The designer locked the axis and rotated the reference and the flawed model so the error was obvious. The next attempt was closer, but the model lost thickness and surface curvature.
+- Asked why, the AI described its usual order: define outline → split → build structure → connect parts → symmetry correction → smooth surfaces. The designer's reading: the AI starts from a flat outline, like a tailor cutting fabric or trimming cardboard and then bending it into shape, while the designer pictures an outline as a solid that already has thickness (an eggshell, a box).
+- The designer then asked for **subtractive sculpting**: start with a cube that already has volume, carve away what should not be there, then smooth. The designer reports this "really solved a lot of the issues" so far. The designer also notes that both sides knew about this option, yet neither raised it; the AI stayed with parametric modeling and the designer hoped persistent retries would fix it.
+
+**Objective reading:** the useful part is the **diagnosis**, not a rule that carving is always best. A flat-outline-first build can match a silhouette in one view while losing depth, thickness, and curvature, and a symmetry fix applied late (step five) cannot repair a form that was built crooked. "Start with a block and chip away" is one way to force volume to exist before details. It is a single designer's "so far" report, with no measured before-and-after, and the images do not label which render came from which method.
+
+**Failure modes to tell apart before choosing a fix:**
+1. **Lost volume:** thickness or curvature disappears. Points to a flat-outline or shell-first build.
+2. **Left/right mismatch:** one side differs from the other. A mirror can fix this.
+3. **Whole-object tilt:** both sides lean the same way off the centerline. This is a rotation error, not asymmetry. A mirror copies it, because it mirrors along the object's own crooked axis (reply from `@xinxuai`, after the designer said both sides skewed like a tilted whisk).
+
+**Approaches compared (alternates, chosen case by case):**
+
+| Approach | Pros | Cons | Choose when |
+|---|---|---|---|
+| **Reuse a license-checked model** (D08 default, §6.11) | Fastest; known quality and license | May not match the exact design | A fitting mech, prop, or character already exists |
+| **Additive named parts / parametric hard-surface** (§6.10, `img2threejs`) | Separately editable parts, named sizes, easy revisions, moving parts stay separate | If parts start as flat cutouts, thickness and curvature can be lost; symmetry fixed late can fail | Mechanical assemblies with parts that move or change later |
+| **Flat outline → extrude or assemble** ("tailor" method) | Quick for panels and plates; one reply (`@Franciscoy2h`) uses it to draw each change, then fill or remove | Weak on thick, curved shells; the failure in this post | Thin panels, signs, flat armor plates |
+| **Volume-first subtractive carving** (start from a solid block, carve, then smooth) | Volume, thickness, and curvature exist from the start; one mass suits chunky armor shells | Does not guarantee the centerline; a cube is a poor start for thin parts, open frames, or limbs; carving away most of the block can leave lumpy topology; works against separately editable moving parts | A generated solid shell keeps losing thickness or curvature, and the shape is mostly one mass |
+| **Model one half, keep a live mirror until export** (reply; untested by the reply author) | No second side to drift; symmetry is structural, not a late repair | Fails when the whole object is tilted; the designer said asking for symmetry "more than once" still ended warped, which is why the reply suggests deleting the other half instead of asking | True left/right mismatch on a symmetric part |
+| **Mirror across a fixed zero axis and check object rotation first** (reply) | Catches whole-object tilt that a plain mirror would copy | Extra check; still needs the volume to be right | Both sides lean the same way |
+| **Fixed cameras from several angles, with the reference overlaid** (reply and the designer's axis-lock step) | Shows drift, lost thickness, and tilt that one view hides | Verification only; does not build anything | Every review pass, whatever method built the model |
+
+**Silent default for the bot:**
+1. Prefer a license-checked existing model.
+2. If generating, decide whether the object is an assembly of separate parts or mostly one solid shell.
+3. If a generated shape keeps losing thickness or curvature, or the AI treats it as flat cutouts, switch to a volume-first build (a solid block to carve, or solid primitives that already have thickness) instead of repeating the outline build.
+4. If left and right differ, build one half and mirror it across a fixed world axis; add parts that should not match (bolts, a one-sided vent) last.
+5. If both sides lean the same way, reset the object's rotation against a zeroed axis before mirroring.
+6. If the same construction method fails twice, change the method instead of letting retries run on. Ten hours of retries in this post did not fix a wrong starting approach.
+7. Review clay renders from several fixed angles, checking thickness, curvature, and the centerline (D08 multi-angle clay check).
+
+Level greybox blockouts (Stage 3) are about layout and flow, not mesh shape; this note does not change that.
+
+**Skipped:** thanks and praise; a reply suggesting a "middleman" chat assistant to relay instructions; a reply about disk space used by model training.
