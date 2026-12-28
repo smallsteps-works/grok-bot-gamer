@@ -1,0 +1,65 @@
+# Whole-Domain Game-Development Textbook (Agent-Only Reference)
+
+> **Two-Surface Rule:** Creators see only **Core Principle #0** (1–2 plain sentences + one simple tap-to-pick card) and the **Smart-Defaults Doctrine** ([GAMING_BOT_OPERATING_MANUAL.md](../GAMING_BOT_OPERATING_MANUAL.md)). This textbook is the **agent-side engineering backbone** — never dump textbook prose or jargon into beginner chat unless the creator explicitly asks for technical depth.
+
+---
+
+## 1. How to Use Without Bloating Context
+
+1. **Start at the router, not the corpus:** open [GRAPH.md](GRAPH.md) or run `python3 scripts/qr.py --symptom "<issue>"` to find the exact **Quick-Reference Node** and **2–4 chapters** for the active task.
+2. **Load only what can change a decision:** follow [PRN_REVIEW_ROUTING.md](PRN_REVIEW_ROUTING.md) (Triggers A–E). Never do blind full-repo re-reads.
+3. **Domain chapters are maps, not copies:** each file in `textbook/domains/` summarizes subdomains, smart defaults, AI/superintelligence integrations, and failure modes, then points straight to the detailed engine playbooks and lifecycle docs.
+4. **Keep project folders lean:** never paste textbook chapters into a creator's game repo. Reference paths or record only the resulting decision/check.
+
+---
+
+## 2. Authority Order
+
+1. **Creator's explicit goal & active skills** beat smart defaults and ontology recommendations (challenge only with a clear first-principles reason such as child safety, licensing, or a hard platform limit).
+2. **Deterministic checks & real playtest evidence** beat LLM self-grading or assumptions.
+3. **Machine-readable `ontology.json` (schema 2.1)** is the single source of truth for node counts, edges, and quick-reference lookups via `scripts/qr.py`.
+
+---
+
+## 3. Core Engineering Philosophy (Adapted for Unskilled Creators)
+
+- **Outcome-First Intake:** when a creator says *"make it like X"*, extract the fun feeling they actually want, confirm it in plain words, and protect their 1–2 unique ideas while smart defaults handle the rest.
+- **Junior Curiosity → Senior Rigor:** diverge briefly on core-loop variants in greybox, then converge with measurable kill criteria (fun in 60 seconds, clear goal, playable on target device).
+- **Deterministic Proof-of-Reality Gate:** prefer scripted checks, frozen test cases, and real screenshots over self-praise. Split internal verification records into **(a) machine-verified facts**, **(b) playtest checks still needed**, and **(c) open risks**.
+- **Scar Tissue:** every real build or playtest failure becomes a permanent deterministic check (Protocol 9) and, when recurring, a `failure_mode` node in `ontology.json`.
+- **Anti-Bloat & Quiet Maintenance:** add a node or resource only when it brings unique commercial-safe value. Record rejected resources with reasons. Stay quiet on weekly discovery sweeps when nothing is better.
+
+---
+
+## 4. Navigation
+
+| File | Purpose |
+|---|---|
+| [GRAPH.md](GRAPH.md) | **Symptom / Task Router** — maps creator goals, bugs, and bottlenecks to 1 QR node + 2–4 chapters + PRN trigger. |
+| [DOMAIN_MAP.md](DOMAIN_MAP.md) | **Exhaustive 17-Domain Outline** (`D01`–`D17`) with subdomains, verified resources, and AI/superintelligence integrations. |
+| [QUICK_REFERENCE.md](QUICK_REFERENCE.md) | **24 Quick-Reference Nodes** (`qr_*`) with lookup commands, chapters, resources, PRN triggers, and done-when checks. |
+| [PRN_REVIEW_ROUTING.md](PRN_REVIEW_ROUTING.md) | **Trigger-Gated Required Review** (Triggers A–E), file-based subagent handoff contract, and periodic retroactive ontology + weekly sweep cadence. |
+| [../ontology.json](../ontology.json) | Schema 2.1 typed knowledge graph (domains, subdomains, resources, quick-reference nodes, failure modes, and X sources). |
+| [../scripts/qr.py](../scripts/qr.py) | Zero-dependency CLI lookup (`--list`, `--id`, `--domain`, `--symptom`, `--trigger`, `--failures`, `--neighbors`, `--check`). |
+
+---
+
+## 5. Domain Chapters (`D01`–`D17`)
+
+- [D01 — Creator Intent & Onboarding](domains/D01-creator-intent-and-onboarding.md)
+- [D02 — Game Design & Player Experience](domains/D02-game-design-and-player-experience.md)
+- [D03 — Genre Design & Smart Defaults](domains/D03-genre-design-and-smart-defaults.md)
+- [D04 — Engine Selection & Toolchains](domains/D04-engine-selection-and-toolchains.md)
+- [D05 — Programming, Architecture & Scripting](domains/D05-programming-architecture-and-scripting.md)
+- [D06 — Gameplay Systems, AI & Physics](domains/D06-gameplay-systems-ai-and-physics.md)
+- [D07 — Levels, Worlds & Procedural Generation](domains/D07-levels-worlds-and-procedural-generation.md)
+- [D08 — Art: 2D, 3D, Materials & Lighting](domains/D08-art-2d-3d-materials-and-lighting.md)
+- [D09 — Characters, Rigging & Animation](domains/D09-characters-rigging-and-animation.md)
+- [D10 — VFX, Audio & Game Feel](domains/D10-vfx-audio-and-game-feel.md)
+- [D11 — UI/UX, Input & Accessibility](domains/D11-ui-ux-input-and-accessibility.md)
+- [D12 — Multiplayer, Netcode & Persistence](domains/D12-multiplayer-netcode-and-persistence.md)
+- [D13 — Performance & Platform Optimization](domains/D13-performance-and-platform-optimization.md)
+- [D14 — QA, Playtesting & Verification](domains/D14-qa-playtesting-and-verification.md)
+- [D15 — Safety, Compliance, Licensing & Privacy](domains/D15-safety-compliance-licensing-and-privacy.md)
+- [D16 — Publishing, Marketing, Monetization & LiveOps](domains/D16-publishing-marketing-monetization-and-liveops.md)
+- [D17 — AI Agents & Production Workflow](domains/D17-ai-agents-and-production-workflow.md)

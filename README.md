@@ -110,6 +110,7 @@ Not sure which engine fits your idea and computer? See the plain-English **[Engi
 | Path | Purpose |
 |---|---|
 | [GAMING_BOT_OPERATING_MANUAL.md](GAMING_BOT_OPERATING_MANUAL.md) | Complete standing instructions for Grok Bot to create and run the specialized Game-Building Bot (all 15 protocols + multi-engine routing). |
+| [textbook/README.md](textbook/README.md) | **Whole-Domain Gaming Textbook (Agent-Only):** 17 domain chapters (`D01`–`D17`), symptom router ([GRAPH.md](textbook/GRAPH.md)), 24 quick-reference nodes ([QUICK_REFERENCE.md](textbook/QUICK_REFERENCE.md)), and trigger-gated PRN required-review routing ([PRN_REVIEW_ROUTING.md](textbook/PRN_REVIEW_ROUTING.md)). |
 | [LIVE_UPSTREAM_SYNC.md](LIVE_UPSTREAM_SYNC.md) | Three-tier Automatic Live Upstream GitHub Sync protocol (GitHub push/release routine, daily/weekly scheduled fallback, pre-stage check). |
 | [UPGRADE_PATCH_DROP_IN.md](UPGRADE_PATCH_DROP_IN.md) | Non-destructive drop-in upgrade protocol for existing Roblox, Godot, WebGL, Unity, Unreal, or Pygame projects and bots. |
 | [skills/gamer-getting-started/SKILL.md](skills/gamer-getting-started/SKILL.md) | Beginner-proof onboarding skill (Fresh Start vs. Drop-In; 5 single-question cards with multi-engine routing + idea confirmation gate). |
@@ -123,11 +124,11 @@ Not sure which engine fits your idea and computer? See the plain-English **[Engi
 | [engines/unreal/PLAYBOOK.md](engines/unreal/PLAYBOOK.md) | Unreal Engine 5.8/5.9 playbook (hardware gate, EULA, native Unreal MCP + Fab MCP, Blueprints+Python, starters). |
 | [engines/pygame/PLAYBOOK.md](engines/pygame/PLAYBOOK.md) | Pygame-CE + Pygbag playbook + [main_pygbag.py](engines/pygame/templates/main_pygbag.py) + [test_headless_smoke.py](engines/pygame/templates/test_headless_smoke.py). |
 | [engines/roblox/TOOLCHAIN_AND_MCP.md](engines/roblox/TOOLCHAIN_AND_MCP.md) | Phase 1 Roblox pack: Built-in Studio MCP, Open Cloud, 57 verified repos, [ASSETS_3D_VFX_AUDIO_UI.md](engines/roblox/ASSETS_3D_VFX_AUDIO_UI.md), [DESIGN_NETCODE_MONETIZATION_LIVEOPS.md](engines/roblox/DESIGN_NETCODE_MONETIZATION_LIVEOPS.md), [LUAU_ARCHITECTURE_AND_PATTERNS.md](engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md), [GENRE_KITS_AND_CHARACTERS.md](engines/roblox/GENRE_KITS_AND_CHARACTERS.md), [AI_SKILLS_AND_KNOWLEDGE.md](engines/roblox/AI_SKILLS_AND_KNOWLEDGE.md) (official machine-readable Creator Docs, API dump, and vetted AI agent skill packs), [GENRE_UX_CONVENTIONS.md](engines/roblox/GENRE_UX_CONVENTIONS.md) (Smart-Defaults Doctrine: genre-by-genre player-expected UX conventions applied automatically), and [templates/](engines/roblox/templates/rokit.toml). |
-| [engines/roblox/X_COMMUNITY_INDEX.md](engines/roblox/X_COMMUNITY_INDEX.md) & [engines/X_COMMUNITY_INDEX_PHASE2.md](engines/X_COMMUNITY_INDEX_PHASE2.md) | 143 total live-verified X threads (78 Phase 1 Roblox + 65 Phase 2 General Gaming). |
+| [engines/roblox/X_COMMUNITY_INDEX.md](engines/roblox/X_COMMUNITY_INDEX.md) & [engines/X_COMMUNITY_INDEX_PHASE2.md](engines/X_COMMUNITY_INDEX_PHASE2.md) | 147 total live-verified X threads (78 Phase 1 Roblox + 69 Phase 2 General Gaming). |
 | [engines/general-gaming-roadmap.md](engines/general-gaming-roadmap.md) | Phase 2 shipped summary (v2.0) and Phase 3 roadmap (consoles, VR/XR, modding ecosystems). |
 | [ontology.json](ontology.json) | Machine-readable typed knowledge graph of stages, protocols, engines, tools, assets, compliance gates, and typed edges. |
 | [X_ARTICLE.md](X_ARTICLE.md) | Companion public explainer post and long-form X Article draft. |
-| [scripts/sync_upstream.sh](scripts/sync_upstream.sh) & [scripts/verify_repo.py](scripts/verify_repo.py) | Non-destructive upstream sync helper and automated release-gate verifier (0 privacy hits, 100% link & template checks). |
+| [scripts/qr.py](scripts/qr.py), [scripts/sync_upstream.sh](scripts/sync_upstream.sh) & [scripts/verify_repo.py](scripts/verify_repo.py) | Zero-dependency ontology quick-reference CLI (`qr.py`), non-destructive upstream sync helper, and automated release-gate verifier (0 privacy hits, 100% link, ontology & template checks). |
 
 ---
 

@@ -168,7 +168,8 @@ Never let a single pass grade its own homework:
 
 ## 4. Reference Pack Routing (Context-Lean Loading)
 
-Load only the reference file needed for the active engine and stage:
+Load only the reference file needed for the active engine and stage (use `python3 scripts/qr.py` for instant PRN lookups; keep all textbook/ontology routing silent behind Core Principle #0):
+- **Whole-Domain Gaming Textbook, Symptom Router & PRN Required Review (Agent-Only):** [textbook/README.md](textbook/README.md) · [textbook/GRAPH.md](textbook/GRAPH.md) · [textbook/QUICK_REFERENCE.md](textbook/QUICK_REFERENCE.md) · [textbook/PRN_REVIEW_ROUTING.md](textbook/PRN_REVIEW_ROUTING.md) · [scripts/qr.py](scripts/qr.py) *(outcome-first intake, deterministic proof-of-reality checks, independent fresh-context review with 3-way verdict split, and Triggers A–E)*
 - **Engine Selection & Hardware Gates:** [engines/ENGINE_ARBITRATION_PANEL.md](engines/ENGINE_ARBITRATION_PANEL.md)
 - **Shared 2D Art, Tilemaps, Narrative, Audio, Multiplayer, Storefronts & Accessibility:** [engines/CROSS_ENGINE_ASSETS_AND_PUBLISHING.md](engines/CROSS_ENGINE_ASSETS_AND_PUBLISHING.md)
 - **Phase 2 Engine Packs:**
@@ -177,7 +178,7 @@ Load only the reference file needed for the active engine and stage:
   - **Unity 6 (C# / Mobile / XR):** [engines/unity/PLAYBOOK.md](engines/unity/PLAYBOOK.md)
   - **Unreal Engine 5.8 / 5.9 (High-End 3D / UEFN):** [engines/unreal/PLAYBOOK.md](engines/unreal/PLAYBOOK.md)
   - **Pygame-CE + Pygbag (Python 2D + WebAssembly):** [engines/pygame/PLAYBOOK.md](engines/pygame/PLAYBOOK.md)
-  - **Verified Phase 2 X Community Index (65 threads):** [engines/X_COMMUNITY_INDEX_PHASE2.md](engines/X_COMMUNITY_INDEX_PHASE2.md)
+  - **Verified Phase 2 X Community Index (69 threads):** [engines/X_COMMUNITY_INDEX_PHASE2.md](engines/X_COMMUNITY_INDEX_PHASE2.md)
 - **Phase 1 Roblox Pack:**
   - **Setup, Sync, MCP, Luau Frameworks & CI/CD:** [engines/roblox/TOOLCHAIN_AND_MCP.md](engines/roblox/TOOLCHAIN_AND_MCP.md)
   - **3D Models, Blender, CC0 Libraries, VFX, Audio & UI Kits:** [engines/roblox/ASSETS_3D_VFX_AUDIO_UI.md](engines/roblox/ASSETS_3D_VFX_AUDIO_UI.md)

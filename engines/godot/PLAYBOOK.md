@@ -84,6 +84,9 @@ Pair direct plain-text `.gd`/`.tscn` editing + `--headless` CLI with a live Godo
 | **Beehave** | [`bitbrain/beehave`](https://github.com/bitbrain/beehave) | **MIT** | Pure-GDScript behavior trees for enemy/NPC AI. |
 | **LimboAI** | [`limbonaut/limboai`](https://github.com/limbonaut/limboai) | **MIT** | High-performance C++ GDExtension behavior trees + state machines + visual debugger. |
 | **Terrain3D** | [`TokisanGames/Terrain3D`](https://github.com/TokisanGames/Terrain3D) | **MIT** | Editable clipmap 3D terrain for open worlds. |
+| **Sky3D** | [`TokisanGames/Sky3D`](https://github.com/TokisanGames/Sky3D) | **MIT** | Atmospheric day/night sky cycle for Godot 4; pairs cleanly with Terrain3D. |
+| **Simple FPS Weapon System** | [`Jeh3no/Godot-simple-FPS-weapon-system`](https://github.com/Jeh3no/Godot-simple-FPS-weapon-system) | **MIT** | Resource-based FPS weapons (Godot 4.4–4.7) with separate shoot/reload/ammo/animation scripts + weapon manager. *(Code only — showcase sprites/SFX are not included; supply CC0 assets.)* |
+| **Maneki VFX** | [`francosae/maneki-vfx`](https://github.com/francosae/maneki-vfx) | **MIT** | Agent-authored Godot 4 VFX written as JSON compiled to GLSL (63 example effects, ships as an agent skill; requires Godot 4.7+ with display/GPU). |
 | **LDtk / Tiled Importers** | [`heygleeson/godot-ldtk-importer`](https://github.com/heygleeson/godot-ldtk-importer) / [`Kiamo2/YATI`](https://github.com/Kiamo2/YATI) | **MIT** | Clean 2D level import from LDtk and Tiled. |
 | **GodotSteam** | [`codeberg.org/godotsteam/godotsteam`](https://codeberg.org/godotsteam/godotsteam) | **MIT** | Steamworks achievements, cloud saves, lobbies, and P2P relays. |
 
@@ -113,3 +116,18 @@ Pair direct plain-text `.gd`/`.tscn` editing + `--headless` CLI with a live Godo
 - **macOS & iOS:** Commercial signing/notarization requires a macOS runner + Apple Developer account.
 - **Android:** Exports `.apk`/`.aab` from Linux via Android SDK + OpenJDK.
 - **Shared Publishing & Accessibility Checklist:** See [../CROSS_ENGINE_ASSETS_AND_PUBLISHING.md](../CROSS_ENGINE_ASSETS_AND_PUBLISHING.md).
+
+---
+
+## 7. Role-Decomposed Studio Stack & Integration Gate
+
+When assembling a multi-repo Godot game (e.g., an FPS or action adventure), pick **one vetted MIT/CC0 piece per role** rather than mixing overlapping frameworks:
+1. **Engine control:** `tugcantopaloglu/godot-mcp`
+2. **Assets:** CC0 libraries (Kenney / KayKit / Quaternius) + Blender
+3. **Gameplay systems:** e.g., `Jeh3no/Godot-simple-FPS-weapon-system`
+4. **Enemy brains:** `limbonaut/limboai` or `bitbrain/beehave`
+5. **World & sky:** `TokisanGames/Terrain3D` + `TokisanGames/Sky3D`
+6. **VFX & SFX:** `francosae/maneki-vfx` + `chr15m/jsfxr` / Soundza SoundKit
+7. **Tester (the MVP):** `bitwes/Gut` or `GdUnit4`
+
+**Integration Gate (before calling a multi-repo build "done"):** repos lower the floor, but quality is won in integration — verify **(a) frame budget** on target devices (especially alpha-blended rain, particles, and ground telegraphs), **(b) game feel** (recoil, hit-stop, braking), and **(c) one unified lighting mood** across assets from different sources.

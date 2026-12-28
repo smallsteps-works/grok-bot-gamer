@@ -60,6 +60,30 @@ REQUIRED_FILES = [
     'engines/pygame/templates/main_pygbag.py',
     'engines/pygame/templates/test_headless_smoke.py',
     'scripts/sync_upstream.sh',
+    'engines/roblox/AI_SKILLS_AND_KNOWLEDGE.md',
+    'textbook/README.md',
+    'textbook/GRAPH.md',
+    'textbook/DOMAIN_MAP.md',
+    'textbook/QUICK_REFERENCE.md',
+    'textbook/PRN_REVIEW_ROUTING.md',
+    'textbook/domains/D01-creator-intent-and-onboarding.md',
+    'textbook/domains/D02-game-design-and-player-experience.md',
+    'textbook/domains/D03-genre-design-and-smart-defaults.md',
+    'textbook/domains/D04-engine-selection-and-toolchains.md',
+    'textbook/domains/D05-programming-architecture-and-scripting.md',
+    'textbook/domains/D06-gameplay-systems-ai-and-physics.md',
+    'textbook/domains/D07-levels-worlds-and-procedural-generation.md',
+    'textbook/domains/D08-art-2d-3d-materials-and-lighting.md',
+    'textbook/domains/D09-characters-rigging-and-animation.md',
+    'textbook/domains/D10-vfx-audio-and-game-feel.md',
+    'textbook/domains/D11-ui-ux-input-and-accessibility.md',
+    'textbook/domains/D12-multiplayer-netcode-and-persistence.md',
+    'textbook/domains/D13-performance-and-platform-optimization.md',
+    'textbook/domains/D14-qa-playtesting-and-verification.md',
+    'textbook/domains/D15-safety-compliance-licensing-and-privacy.md',
+    'textbook/domains/D16-publishing-marketing-monetization-and-liveops.md',
+    'textbook/domains/D17-ai-agents-and-production-workflow.md',
+    'scripts/qr.py',
     'scripts/verify_repo.py',
 ]
 
@@ -151,6 +175,49 @@ def check_ontology() -> tuple[int, int, list[str]]:
         errors.append('ontology.json counts.nodes mismatch')
     if counts.get('edges') != len(data.get('edges', [])):
         errors.append('ontology.json counts.edges mismatch')
+    # Schema 2.1 checks: playbooks paths, quick_reference, resource, source_x, and domain chapter links
+    edge_endpoints = set()
+    for edge in data.get('edges', []):
+        edge_endpoints.add(edge.get('from'))
+        edge_endpoints.add(edge.get('to'))
+    for node in data.get('nodes', []):
+        nid = node.get('id', '?')
+        kind = node.get('kind')
+        for pb in node.get('playbooks', []):
+            if not (REPO_ROOT / pb).is_file():
+                errors.append(f'ontology.json node {nid} references missing playbook: {pb}')
+        if kind == 'quick_reference':
+            qr = node.get('qr') or {}
+            q_chapters = qr.get('chapters') or node.get('chapters') or []
+            if not q_chapters:
+                errors.append(f'ontology.json QR node {nid} has no chapters')
+            for ch in q_chapters:
+                if not (REPO_ROOT / ch).is_file():
+                    errors.append(f'ontology.json QR node {nid} missing chapter: {ch}')
+            for rid in qr.get('resources', []):
+                if rid not in node_ids:
+                    errors.append(f'ontology.json QR node {nid} unknown resource: {rid}')
+        elif kind == 'resource':
+            if not node.get('license') or not node.get('status'):
+                errors.append(f'ontology.json resource {nid} missing license or status')
+            if node.get('status') == 'rejected' and 'REJECTED' not in node.get('name', '').upper():
+                errors.append(f'ontology.json rejected resource {nid} should be clearly labeled')
+            if 'rejected' in nid and node.get('status') == 'default':
+                errors.append(f'ontology.json rejected resource {nid} cannot have status=default')
+        elif kind == 'source_x':
+            if nid not in edge_endpoints:
+                errors.append(f'ontology.json source_x {nid} has zero edges')
+
+    # Verify every domain chapter is linked from textbook/README.md and textbook/DOMAIN_MAP.md
+    tb_readme = (REPO_ROOT / 'textbook/README.md').read_text(encoding='utf-8')
+    tb_map = (REPO_ROOT / 'textbook/DOMAIN_MAP.md').read_text(encoding='utf-8')
+    for dom_file in sorted((REPO_ROOT / 'textbook/domains').glob('D*.md')):
+        rel_link = f'domains/{dom_file.name}'
+        if rel_link not in tb_readme:
+            errors.append(f'textbook/README.md missing link to {rel_link}')
+        if rel_link not in tb_map:
+            errors.append(f'textbook/DOMAIN_MAP.md missing link to {rel_link}')
+
     return len(data.get('nodes', [])), len(data.get('edges', [])), errors
 
 
@@ -258,12 +325,31 @@ def main() -> int:
     all_errors.extend(link_errs)
     tmpl_errs = check_templates()
     all_errors.extend(tmpl_errs)
+    qr_errs: list[str] = []
+    try:
+        py_compile.compile(str(REPO_ROOT / 'scripts/qr.py'), doraise=True)
+    except Exception as exc:
+        qr_errs.append(f'scripts/qr.py py_compile failed: {exc}')
+    for qr_args in (
+        ['--check'],
+        ['--list'],
+        ['--id', 'qr_performance'],
+        ['--domain', 'D08'],
+        ['--symptom', 'lag'],
+        ['--trigger', 'B'],
+        ['--failures', 'domain_d05'],
+    ):
+        res = subprocess.run([sys.executable, str(REPO_ROOT / 'scripts/qr.py'), *qr_args], capture_output=True, text=True)
+        if res.returncode != 0:
+            qr_errs.append(f'scripts/qr.py {" ".join(qr_args)} failed ({res.returncode}): {res.stderr.strip()}')
+    all_errors.extend(qr_errs)
 
     print(f'Required files checked: {len(REQUIRED_FILES)}')
     print(f'Privacy/local-path hits: {priv_hits}')
     print(f'Ontology: {n_nodes} nodes, {n_edges} edges')
     print(f'Internal relative Markdown links verified: {n_links}')
     print(f'Template JSON + YAML + Python + bash -n + Luau checks: {"PASS" if not tmpl_errs else "FAIL"}')
+    print(f'Quick-Reference CLI (scripts/qr.py) syntax & smoke tests: {"PASS" if not qr_errs else "FAIL"}')
 
     if all_errors:
         print('\nFAILURES:')

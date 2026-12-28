@@ -1,5 +1,5 @@
 {
-  "schema_version": "2.0",
+  "schema_version": "2.1",
   "title": "Game-building taxonomy and ontology: idea to playable, live game (Phase 1: Roblox, Phase 2: General Gaming v2.0)",
   "updated": "2026-12-27",
   "authority": "If this ontology disagrees with an active skill or with the project owner's explicit rules, the skill and the owner's rules win until they accept a change.",
@@ -89,32 +89,75 @@
     }
   ],
   "counts": {
-    "nodes": 72,
-    "edges": 103,
+    "nodes": 347,
+    "edges": 407,
     "by_relation": {
-      "hands_off_to": 27,
-      "constrains": 27,
-      "verifies": 13,
-      "requires": 32,
-      "trades_off_against": 1,
-      "fails_via": 3
+      "hands_off_to": 192,
+      "constrains": 31,
+      "verifies": 14,
+      "requires": 138,
+      "trades_off_against": 7,
+      "fails_via": 25
     },
     "by_stage": {
-      "0": 5,
-      "1": 5,
-      "2": 15,
-      "3": 4,
-      "4": 4,
-      "5": 6,
-      "6": 3,
-      "7": 3,
-      "8": 3,
-      "9": 3,
-      "10": 5,
-      "11": 7,
-      "12": 1,
-      "13": 5,
-      "14": 3
+      "0": 11,
+      "1": 9,
+      "2": 25,
+      "3": 24,
+      "4": 14,
+      "5": 77,
+      "6": 50,
+      "7": 10,
+      "8": 18,
+      "9": 4,
+      "10": 17,
+      "11": 40,
+      "12": 2,
+      "13": 38,
+      "14": 8
+    },
+    "by_kind": {
+      "lifecycle": 16,
+      "protocol": 13,
+      "gate": 6,
+      "compliance": 3,
+      "tool": 8,
+      "framework": 4,
+      "asset_class": 3,
+      "platform": 2,
+      "engine": 7,
+      "reference": 4,
+      "template": 1,
+      "asset": 1,
+      "architecture": 1,
+      "verification": 1,
+      "publishing": 1,
+      "catalog": 1,
+      "domain": 17,
+      "subdomain": 51,
+      "failure_mode": 13,
+      "resource": 25,
+      "quick_reference": 24,
+      "source_x": 145
+    },
+    "by_domain": {
+      "D01": 6,
+      "D02": 4,
+      "D03": 7,
+      "D04": 9,
+      "D05": 10,
+      "D06": 13,
+      "D07": 7,
+      "D08": 43,
+      "D09": 21,
+      "D10": 7,
+      "D11": 47,
+      "D12": 16,
+      "D13": 8,
+      "D14": 26,
+      "D15": 12,
+      "D16": 35,
+      "D17": 4
     }
   },
   "nodes": [
@@ -954,6 +997,4039 @@
       "chapters": [
         "engines/X_COMMUNITY_INDEX_PHASE2.md"
       ]
+    },
+    {
+      "id": "domain_d01",
+      "name": "D01: Creator Intent & Onboarding",
+      "stage": 0,
+      "kind": "domain",
+      "engine": "core",
+      "domain": "D01",
+      "summary": "Outcome-first intake, 5-card zero-jargon onboarding, silent workspace audit, and GAME_SPEC echo-back.",
+      "chapters": [
+        "textbook/domains/D01-creator-intent-and-onboarding.md",
+        "textbook/DOMAIN_MAP.md"
+      ],
+      "playbooks": [
+        "skills/gamer-getting-started/SKILL.md",
+        "UPGRADE_PATCH_DROP_IN.md"
+      ]
+    },
+    {
+      "id": "sub_d01_intake",
+      "name": "Outcome-First Intake & 5-Card Flow",
+      "stage": 0,
+      "kind": "subdomain",
+      "engine": "core",
+      "domain": "D01",
+      "summary": "Outcome-First Intake & 5-Card Flow (subdomain of D01).",
+      "chapters": [
+        "textbook/domains/D01-creator-intent-and-onboarding.md"
+      ]
+    },
+    {
+      "id": "sub_d01_dropin",
+      "name": "Non-Destructive Drop-In Upgrade",
+      "stage": 0,
+      "kind": "subdomain",
+      "engine": "core",
+      "domain": "D01",
+      "summary": "Non-Destructive Drop-In Upgrade (subdomain of D01).",
+      "chapters": [
+        "textbook/domains/D01-creator-intent-and-onboarding.md"
+      ]
+    },
+    {
+      "id": "sub_d01_spec",
+      "name": "GAME_SPEC & Plain-English Echo-Back",
+      "stage": 0,
+      "kind": "subdomain",
+      "engine": "core",
+      "domain": "D01",
+      "summary": "GAME_SPEC & Plain-English Echo-Back (subdomain of D01).",
+      "chapters": [
+        "textbook/domains/D01-creator-intent-and-onboarding.md"
+      ]
+    },
+    {
+      "id": "domain_d02",
+      "name": "D02: Game Design & Player Experience",
+      "stage": 1,
+      "kind": "domain",
+      "engine": "core",
+      "domain": "D02",
+      "summary": "Core loop, 60-second FTUE, scripted progression/difficulty curves, and greybox fun validation.",
+      "chapters": [
+        "textbook/domains/D02-game-design-and-player-experience.md",
+        "textbook/DOMAIN_MAP.md"
+      ],
+      "playbooks": [
+        "lifecycle/ROBLOX_LIFECYCLE_OUTLINE.md",
+        "lifecycle/GENERAL_GAMING_LIFECYCLE.md"
+      ]
+    },
+    {
+      "id": "sub_d02_loop",
+      "name": "Core Loop & Greybox Fun Gate",
+      "stage": 1,
+      "kind": "subdomain",
+      "engine": "core",
+      "domain": "D02",
+      "summary": "Core Loop & Greybox Fun Gate (subdomain of D02).",
+      "chapters": [
+        "textbook/domains/D02-game-design-and-player-experience.md"
+      ]
+    },
+    {
+      "id": "sub_d02_ftue",
+      "name": "60-Second FTUE & Sightlines",
+      "stage": 1,
+      "kind": "subdomain",
+      "engine": "core",
+      "domain": "D02",
+      "summary": "60-Second FTUE & Sightlines (subdomain of D02).",
+      "chapters": [
+        "textbook/domains/D02-game-design-and-player-experience.md"
+      ]
+    },
+    {
+      "id": "sub_d02_balance",
+      "name": "Scripted Pacing & Economy Math",
+      "stage": 1,
+      "kind": "subdomain",
+      "engine": "core",
+      "domain": "D02",
+      "summary": "Scripted Pacing & Economy Math (subdomain of D02).",
+      "chapters": [
+        "textbook/domains/D02-game-design-and-player-experience.md"
+      ]
+    },
+    {
+      "id": "domain_d03",
+      "name": "D03: Genre Design & Smart Defaults",
+      "stage": 3,
+      "kind": "domain",
+      "engine": "core",
+      "domain": "D03",
+      "summary": "Smart-Defaults Doctrine across 7+ genres, Play Zone lobby flow, and role-decomposed genre stacks.",
+      "chapters": [
+        "textbook/domains/D03-genre-design-and-smart-defaults.md",
+        "textbook/DOMAIN_MAP.md"
+      ],
+      "playbooks": [
+        "engines/roblox/GENRE_UX_CONVENTIONS.md",
+        "engines/roblox/GENRE_KITS_AND_CHARACTERS.md"
+      ]
+    },
+    {
+      "id": "sub_d03_ux_defaults",
+      "name": "Genre UX Conventions & Play Zones",
+      "stage": 3,
+      "kind": "subdomain",
+      "engine": "core",
+      "domain": "D03",
+      "summary": "Genre UX Conventions & Play Zones (subdomain of D03).",
+      "chapters": [
+        "textbook/domains/D03-genre-design-and-smart-defaults.md"
+      ]
+    },
+    {
+      "id": "sub_d03_kits",
+      "name": "Vetted Genre Starter Kits",
+      "stage": 3,
+      "kind": "subdomain",
+      "engine": "core",
+      "domain": "D03",
+      "summary": "Vetted Genre Starter Kits (subdomain of D03).",
+      "chapters": [
+        "textbook/domains/D03-genre-design-and-smart-defaults.md"
+      ]
+    },
+    {
+      "id": "sub_d03_stacks",
+      "name": "Role-Decomposed Studio Stacks",
+      "stage": 3,
+      "kind": "subdomain",
+      "engine": "core",
+      "domain": "D03",
+      "summary": "Role-Decomposed Studio Stacks (subdomain of D03).",
+      "chapters": [
+        "textbook/domains/D03-genre-design-and-smart-defaults.md"
+      ]
+    },
+    {
+      "id": "domain_d04",
+      "name": "D04: Engine Selection & Toolchains",
+      "stage": 2,
+      "kind": "domain",
+      "engine": "core",
+      "domain": "D04",
+      "summary": "Engine arbitration, hardware/license gates, MCP bridges, Open Cloud 3-scope setup, and headless CI.",
+      "chapters": [
+        "textbook/domains/D04-engine-selection-and-toolchains.md",
+        "textbook/DOMAIN_MAP.md"
+      ],
+      "playbooks": [
+        "engines/ENGINE_ARBITRATION_PANEL.md",
+        "engines/roblox/TOOLCHAIN_AND_MCP.md",
+        "engines/godot/PLAYBOOK.md"
+      ]
+    },
+    {
+      "id": "sub_d04_arbitration",
+      "name": "Engine Arbitration & Hardware Gates",
+      "stage": 2,
+      "kind": "subdomain",
+      "engine": "core",
+      "domain": "D04",
+      "summary": "Engine Arbitration & Hardware Gates (subdomain of D04).",
+      "chapters": [
+        "textbook/domains/D04-engine-selection-and-toolchains.md"
+      ]
+    },
+    {
+      "id": "sub_d04_mcp",
+      "name": "Engine MCP Bridges & Open Cloud",
+      "stage": 2,
+      "kind": "subdomain",
+      "engine": "core",
+      "domain": "D04",
+      "summary": "Engine MCP Bridges & Open Cloud (subdomain of D04).",
+      "chapters": [
+        "textbook/domains/D04-engine-selection-and-toolchains.md"
+      ]
+    },
+    {
+      "id": "sub_d04_ci",
+      "name": "Headless Builds & CI Pipelines",
+      "stage": 2,
+      "kind": "subdomain",
+      "engine": "core",
+      "domain": "D04",
+      "summary": "Headless Builds & CI Pipelines (subdomain of D04).",
+      "chapters": [
+        "textbook/domains/D04-engine-selection-and-toolchains.md"
+      ]
+    },
+    {
+      "id": "domain_d05",
+      "name": "D05: Programming, Architecture & Scripting",
+      "stage": 4,
+      "kind": "domain",
+      "engine": "core",
+      "domain": "D05",
+      "summary": "Strict typing, modular server/client layout, isolated boot integrity, LLM-ready API docs, and immutable builds.",
+      "chapters": [
+        "textbook/domains/D05-programming-architecture-and-scripting.md",
+        "textbook/DOMAIN_MAP.md"
+      ],
+      "playbooks": [
+        "engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md",
+        "engines/roblox/AI_SKILLS_AND_KNOWLEDGE.md"
+      ]
+    },
+    {
+      "id": "sub_d05_arch",
+      "name": "Modular Server/Client Architecture",
+      "stage": 4,
+      "kind": "subdomain",
+      "engine": "core",
+      "domain": "D05",
+      "summary": "Modular Server/Client Architecture (subdomain of D05).",
+      "chapters": [
+        "textbook/domains/D05-programming-architecture-and-scripting.md"
+      ]
+    },
+    {
+      "id": "sub_d05_boot",
+      "name": "Isolated Boot & Tier 0 Integrity",
+      "stage": 4,
+      "kind": "subdomain",
+      "engine": "core",
+      "domain": "D05",
+      "summary": "Isolated Boot & Tier 0 Integrity (subdomain of D05).",
+      "chapters": [
+        "textbook/domains/D05-programming-architecture-and-scripting.md"
+      ]
+    },
+    {
+      "id": "sub_d05_static_qa",
+      "name": "Static QA, API Docs & Code Gardening",
+      "stage": 4,
+      "kind": "subdomain",
+      "engine": "core",
+      "domain": "D05",
+      "summary": "Static QA, API Docs & Code Gardening (subdomain of D05).",
+      "chapters": [
+        "textbook/domains/D05-programming-architecture-and-scripting.md"
+      ]
+    },
+    {
+      "id": "domain_d06",
+      "name": "D06: Gameplay Systems, AI & Physics",
+      "stage": 3,
+      "kind": "domain",
+      "engine": "core",
+      "domain": "D06",
+      "summary": "Modular combat/weapons, inventories, behavior-tree NPC AI, narrative dialogue, and responsive physics.",
+      "chapters": [
+        "textbook/domains/D06-gameplay-systems-ai-and-physics.md",
+        "textbook/DOMAIN_MAP.md"
+      ],
+      "playbooks": [
+        "engines/godot/PLAYBOOK.md",
+        "engines/roblox/GENRE_KITS_AND_CHARACTERS.md"
+      ]
+    },
+    {
+      "id": "sub_d06_combat",
+      "name": "Combat, Weapons & Abilities",
+      "stage": 3,
+      "kind": "subdomain",
+      "engine": "core",
+      "domain": "D06",
+      "summary": "Combat, Weapons & Abilities (subdomain of D06).",
+      "chapters": [
+        "textbook/domains/D06-gameplay-systems-ai-and-physics.md"
+      ]
+    },
+    {
+      "id": "sub_d06_ai",
+      "name": "Behavior Trees, FSMs & Pathfinding",
+      "stage": 3,
+      "kind": "subdomain",
+      "engine": "core",
+      "domain": "D06",
+      "summary": "Behavior Trees, FSMs & Pathfinding (subdomain of D06).",
+      "chapters": [
+        "textbook/domains/D06-gameplay-systems-ai-and-physics.md"
+      ]
+    },
+    {
+      "id": "sub_d06_physics",
+      "name": "Movement Feel, Braking & Narrative",
+      "stage": 3,
+      "kind": "subdomain",
+      "engine": "core",
+      "domain": "D06",
+      "summary": "Movement Feel, Braking & Narrative (subdomain of D06).",
+      "chapters": [
+        "textbook/domains/D06-gameplay-systems-ai-and-physics.md"
+      ]
+    },
+    {
+      "id": "domain_d07",
+      "name": "D07: Levels, Worlds & Procedural Generation",
+      "stage": 5,
+      "kind": "domain",
+      "engine": "core",
+      "domain": "D07",
+      "summary": "Greybox sightlines, terrain and sky cycles, unified lighting mood, reasoned set dressing, and procedural maps.",
+      "chapters": [
+        "textbook/domains/D07-levels-worlds-and-procedural-generation.md",
+        "textbook/DOMAIN_MAP.md"
+      ],
+      "playbooks": [
+        "engines/godot/PLAYBOOK.md",
+        "engines/roblox/ASSETS_3D_VFX_AUDIO_UI.md"
+      ]
+    },
+    {
+      "id": "sub_d07_terrain_sky",
+      "name": "Terrain, Sky & Day-Night Atmosphere",
+      "stage": 5,
+      "kind": "subdomain",
+      "engine": "core",
+      "domain": "D07",
+      "summary": "Terrain, Sky & Day-Night Atmosphere (subdomain of D07).",
+      "chapters": [
+        "textbook/domains/D07-levels-worlds-and-procedural-generation.md"
+      ]
+    },
+    {
+      "id": "sub_d07_dressing",
+      "name": "Reasoned Set Dressing & Unified Lighting",
+      "stage": 5,
+      "kind": "subdomain",
+      "engine": "core",
+      "domain": "D07",
+      "summary": "Reasoned Set Dressing & Unified Lighting (subdomain of D07).",
+      "chapters": [
+        "textbook/domains/D07-levels-worlds-and-procedural-generation.md"
+      ]
+    },
+    {
+      "id": "sub_d07_procgen",
+      "name": "Procedural Layouts & Real-World Scale",
+      "stage": 5,
+      "kind": "subdomain",
+      "engine": "core",
+      "domain": "D07",
+      "summary": "Procedural Layouts & Real-World Scale (subdomain of D07).",
+      "chapters": [
+        "textbook/domains/D07-levels-worlds-and-procedural-generation.md"
+      ]
+    },
+    {
+      "id": "domain_d08",
+      "name": "D08: Art: 2D, 3D, Materials & Lighting",
+      "stage": 5,
+      "kind": "domain",
+      "engine": "core",
+      "domain": "D08",
+      "summary": "CC0 reuse-first libraries, editable multi-part 3D/2D pipelines, causal surface wear, and named-technique visual polish.",
+      "chapters": [
+        "textbook/domains/D08-art-2d-3d-materials-and-lighting.md",
+        "textbook/DOMAIN_MAP.md"
+      ],
+      "playbooks": [
+        "engines/CROSS_ENGINE_ASSETS_AND_PUBLISHING.md",
+        "engines/roblox/ASSETS_3D_VFX_AUDIO_UI.md"
+      ]
+    },
+    {
+      "id": "sub_d08_cc0",
+      "name": "CC0 Libraries & 2D Sprite Pipelines",
+      "stage": 5,
+      "kind": "subdomain",
+      "engine": "core",
+      "domain": "D08",
+      "summary": "CC0 Libraries & 2D Sprite Pipelines (subdomain of D08).",
+      "chapters": [
+        "textbook/domains/D08-art-2d-3d-materials-and-lighting.md"
+      ]
+    },
+    {
+      "id": "sub_d08_3d_parts",
+      "name": "Editable Multi-Part 3D & PBR Baking",
+      "stage": 5,
+      "kind": "subdomain",
+      "engine": "core",
+      "domain": "D08",
+      "summary": "Editable Multi-Part 3D & PBR Baking (subdomain of D08).",
+      "chapters": [
+        "textbook/domains/D08-art-2d-3d-materials-and-lighting.md"
+      ]
+    },
+    {
+      "id": "sub_d08_polish",
+      "name": "Named-Technique Polish & Causal Wear",
+      "stage": 5,
+      "kind": "subdomain",
+      "engine": "core",
+      "domain": "D08",
+      "summary": "Named-Technique Polish & Causal Wear (subdomain of D08).",
+      "chapters": [
+        "textbook/domains/D08-art-2d-3d-materials-and-lighting.md"
+      ]
+    },
+    {
+      "id": "domain_d09",
+      "name": "D09: Characters, Rigging & Animation",
+      "stage": 5,
+      "kind": "domain",
+      "engine": "core",
+      "domain": "D09",
+      "summary": "Character turnaround reference sheets, identity-consistency tests, auto-rigging, deformation, and foot-slide checks.",
+      "chapters": [
+        "textbook/domains/D09-characters-rigging-and-animation.md",
+        "textbook/DOMAIN_MAP.md"
+      ],
+      "playbooks": [
+        "engines/CROSS_ENGINE_ASSETS_AND_PUBLISHING.md",
+        "engines/roblox/GENRE_KITS_AND_CHARACTERS.md"
+      ]
+    },
+    {
+      "id": "sub_d09_refsheet",
+      "name": "Character Reference Sheets & Consistency",
+      "stage": 5,
+      "kind": "subdomain",
+      "engine": "core",
+      "domain": "D09",
+      "summary": "Character Reference Sheets & Consistency (subdomain of D09).",
+      "chapters": [
+        "textbook/domains/D09-characters-rigging-and-animation.md"
+      ]
+    },
+    {
+      "id": "sub_d09_rigging",
+      "name": "2D/3D Rigging & Deformation Checks",
+      "stage": 5,
+      "kind": "subdomain",
+      "engine": "core",
+      "domain": "D09",
+      "summary": "2D/3D Rigging & Deformation Checks (subdomain of D09).",
+      "chapters": [
+        "textbook/domains/D09-characters-rigging-and-animation.md"
+      ]
+    },
+    {
+      "id": "sub_d09_locomotion",
+      "name": "Locomotion, Foot-Slide & Hand Contact",
+      "stage": 5,
+      "kind": "subdomain",
+      "engine": "core",
+      "domain": "D09",
+      "summary": "Locomotion, Foot-Slide & Hand Contact (subdomain of D09).",
+      "chapters": [
+        "textbook/domains/D09-characters-rigging-and-animation.md"
+      ]
+    },
+    {
+      "id": "domain_d10",
+      "name": "D10: VFX, Audio & Game Feel",
+      "stage": 7,
+      "kind": "domain",
+      "engine": "core",
+      "domain": "D10",
+      "summary": "Agent-authored VFX, recoil/hit-stop feel, CC0 SFX/music, mute-safe cues, and reduced-motion toggles.",
+      "chapters": [
+        "textbook/domains/D10-vfx-audio-and-game-feel.md",
+        "textbook/DOMAIN_MAP.md"
+      ],
+      "playbooks": [
+        "engines/roblox/ASSETS_3D_VFX_AUDIO_UI.md",
+        "engines/CROSS_ENGINE_ASSETS_AND_PUBLISHING.md"
+      ]
+    },
+    {
+      "id": "sub_d10_vfx",
+      "name": "Particles, Shaders & Alpha Overdraw",
+      "stage": 7,
+      "kind": "subdomain",
+      "engine": "core",
+      "domain": "D10",
+      "summary": "Particles, Shaders & Alpha Overdraw (subdomain of D10).",
+      "chapters": [
+        "textbook/domains/D10-vfx-audio-and-game-feel.md"
+      ]
+    },
+    {
+      "id": "sub_d10_audio",
+      "name": "Procedural & CC0 SFX / Music Mixing",
+      "stage": 7,
+      "kind": "subdomain",
+      "engine": "core",
+      "domain": "D10",
+      "summary": "Procedural & CC0 SFX / Music Mixing (subdomain of D10).",
+      "chapters": [
+        "textbook/domains/D10-vfx-audio-and-game-feel.md"
+      ]
+    },
+    {
+      "id": "sub_d10_feel",
+      "name": "Recoil, Hit-Stop & Reduced Motion",
+      "stage": 7,
+      "kind": "subdomain",
+      "engine": "core",
+      "domain": "D10",
+      "summary": "Recoil, Hit-Stop & Reduced Motion (subdomain of D10).",
+      "chapters": [
+        "textbook/domains/D10-vfx-audio-and-game-feel.md"
+      ]
+    },
+    {
+      "id": "domain_d11",
+      "name": "D11: UI/UX, Input & Accessibility",
+      "stage": 6,
+      "kind": "domain",
+      "engine": "core",
+      "domain": "D11",
+      "summary": "Mobile thumb zones, 44–52px tap targets, strict ZIndex/Active layer hygiene, HUD stress tests, and 4-point accessibility.",
+      "chapters": [
+        "textbook/domains/D11-ui-ux-input-and-accessibility.md",
+        "textbook/DOMAIN_MAP.md"
+      ],
+      "playbooks": [
+        "engines/roblox/GENRE_UX_CONVENTIONS.md",
+        "engines/CROSS_ENGINE_ASSETS_AND_PUBLISHING.md"
+      ]
+    },
+    {
+      "id": "sub_d11_mobile_hud",
+      "name": "Thumb Zones, Safe Areas & Tap Targets",
+      "stage": 6,
+      "kind": "subdomain",
+      "engine": "core",
+      "domain": "D11",
+      "summary": "Thumb Zones, Safe Areas & Tap Targets (subdomain of D11).",
+      "chapters": [
+        "textbook/domains/D11-ui-ux-input-and-accessibility.md"
+      ]
+    },
+    {
+      "id": "sub_d11_layers",
+      "name": "ZIndex, DisplayOrder & Hit-Test Hygiene",
+      "stage": 6,
+      "kind": "subdomain",
+      "engine": "core",
+      "domain": "D11",
+      "summary": "ZIndex, DisplayOrder & Hit-Test Hygiene (subdomain of D11).",
+      "chapters": [
+        "textbook/domains/D11-ui-ux-input-and-accessibility.md"
+      ]
+    },
+    {
+      "id": "sub_d11_a11y",
+      "name": "4-Point Accessibility & Cross-Platform Input",
+      "stage": 6,
+      "kind": "subdomain",
+      "engine": "core",
+      "domain": "D11",
+      "summary": "4-Point Accessibility & Cross-Platform Input (subdomain of D11).",
+      "chapters": [
+        "textbook/domains/D11-ui-ux-input-and-accessibility.md"
+      ]
+    },
+    {
+      "id": "domain_d12",
+      "name": "D12: Multiplayer, Netcode & Persistence",
+      "stage": 8,
+      "kind": "domain",
+      "engine": "core",
+      "domain": "D12",
+      "summary": "Server-authoritative remotes, runtime type validation, ProfileStore session locking, and double-entry economy ledgers.",
+      "chapters": [
+        "textbook/domains/D12-multiplayer-netcode-and-persistence.md",
+        "textbook/DOMAIN_MAP.md"
+      ],
+      "playbooks": [
+        "engines/roblox/DESIGN_NETCODE_MONETIZATION_LIVEOPS.md",
+        "engines/CROSS_ENGINE_ASSETS_AND_PUBLISHING.md"
+      ]
+    },
+    {
+      "id": "sub_d12_authority",
+      "name": "Server Authority & Anti-Cheat Validation",
+      "stage": 8,
+      "kind": "subdomain",
+      "engine": "core",
+      "domain": "D12",
+      "summary": "Server Authority & Anti-Cheat Validation (subdomain of D12).",
+      "chapters": [
+        "textbook/domains/D12-multiplayer-netcode-and-persistence.md"
+      ]
+    },
+    {
+      "id": "sub_d12_saves",
+      "name": "Session-Locked Saves & Migrations",
+      "stage": 8,
+      "kind": "subdomain",
+      "engine": "core",
+      "domain": "D12",
+      "summary": "Session-Locked Saves & Migrations (subdomain of D12).",
+      "chapters": [
+        "textbook/domains/D12-multiplayer-netcode-and-persistence.md"
+      ]
+    },
+    {
+      "id": "sub_d12_backends",
+      "name": "Cross-Engine Multiplayer Backends",
+      "stage": 8,
+      "kind": "subdomain",
+      "engine": "core",
+      "domain": "D12",
+      "summary": "Cross-Engine Multiplayer Backends (subdomain of D12).",
+      "chapters": [
+        "textbook/domains/D12-multiplayer-netcode-and-persistence.md"
+      ]
+    },
+    {
+      "id": "domain_d13",
+      "name": "D13: Performance & Platform Optimization",
+      "stage": 11,
+      "kind": "domain",
+      "engine": "core",
+      "domain": "D13",
+      "summary": "Mobile/PC frame budgets, baking procedural materials, draw-call control, crowd stress tests, and integration gates.",
+      "chapters": [
+        "textbook/domains/D13-performance-and-platform-optimization.md",
+        "textbook/DOMAIN_MAP.md"
+      ],
+      "playbooks": [
+        "engines/CROSS_ENGINE_ASSETS_AND_PUBLISHING.md",
+        "lifecycle/ROBLOX_LIFECYCLE_OUTLINE.md"
+      ]
+    },
+    {
+      "id": "sub_d13_budget",
+      "name": "Mobile & PC Frame Budgets",
+      "stage": 11,
+      "kind": "subdomain",
+      "engine": "core",
+      "domain": "D13",
+      "summary": "Mobile & PC Frame Budgets (subdomain of D13).",
+      "chapters": [
+        "textbook/domains/D13-performance-and-platform-optimization.md"
+      ]
+    },
+    {
+      "id": "sub_d13_drawcalls",
+      "name": "Texture Baking, Merging & Draw Calls",
+      "stage": 11,
+      "kind": "subdomain",
+      "engine": "core",
+      "domain": "D13",
+      "summary": "Texture Baking, Merging & Draw Calls (subdomain of D13).",
+      "chapters": [
+        "textbook/domains/D13-performance-and-platform-optimization.md"
+      ]
+    },
+    {
+      "id": "sub_d13_profiling",
+      "name": "Crowd Stress Tests & Integration Gate",
+      "stage": 11,
+      "kind": "subdomain",
+      "engine": "core",
+      "domain": "D13",
+      "summary": "Crowd Stress Tests & Integration Gate (subdomain of D13).",
+      "chapters": [
+        "textbook/domains/D13-performance-and-platform-optimization.md"
+      ]
+    },
+    {
+      "id": "domain_d14",
+      "name": "D14: QA, Playtesting & Verification",
+      "stage": 11,
+      "kind": "domain",
+      "engine": "core",
+      "domain": "D14",
+      "summary": "Tier 0 boot integrity, headless server/engine tests, edge-case playtest routes, visual critics, and independent veracity review.",
+      "chapters": [
+        "textbook/domains/D14-qa-playtesting-and-verification.md",
+        "textbook/DOMAIN_MAP.md"
+      ],
+      "playbooks": [
+        "textbook/PRN_REVIEW_ROUTING.md",
+        "engines/CROSS_ENGINE_ASSETS_AND_PUBLISHING.md"
+      ]
+    },
+    {
+      "id": "sub_d14_headless",
+      "name": "Tier 0 Boot & Headless Test Runners",
+      "stage": 11,
+      "kind": "subdomain",
+      "engine": "core",
+      "domain": "D14",
+      "summary": "Tier 0 Boot & Headless Test Runners (subdomain of D14).",
+      "chapters": [
+        "textbook/domains/D14-qa-playtesting-and-verification.md"
+      ]
+    },
+    {
+      "id": "sub_d14_routes",
+      "name": "Edge-Case Playtest Routes & Screenshots",
+      "stage": 11,
+      "kind": "subdomain",
+      "engine": "core",
+      "domain": "D14",
+      "summary": "Edge-Case Playtest Routes & Screenshots (subdomain of D14).",
+      "chapters": [
+        "textbook/domains/D14-qa-playtesting-and-verification.md"
+      ]
+    },
+    {
+      "id": "sub_d14_veracity",
+      "name": "Independent Fresh-Context Review & 3-Way Split",
+      "stage": 11,
+      "kind": "subdomain",
+      "engine": "core",
+      "domain": "D14",
+      "summary": "Independent Fresh-Context Review & 3-Way Split (subdomain of D14).",
+      "chapters": [
+        "textbook/domains/D14-qa-playtesting-and-verification.md"
+      ]
+    },
+    {
+      "id": "domain_d15",
+      "name": "D15: Safety, Compliance, Licensing & Privacy",
+      "stage": 10,
+      "kind": "domain",
+      "engine": "core",
+      "domain": "D15",
+      "summary": "Commercial-safe license allowlist, child safety screening, skill supply-chain defense, platform policies, and privacy gates.",
+      "chapters": [
+        "textbook/domains/D15-safety-compliance-licensing-and-privacy.md",
+        "textbook/DOMAIN_MAP.md"
+      ],
+      "playbooks": [
+        "engines/roblox/AI_SKILLS_AND_KNOWLEDGE.md",
+        "engines/roblox/DESIGN_NETCODE_MONETIZATION_LIVEOPS.md"
+      ]
+    },
+    {
+      "id": "sub_d15_licensing",
+      "name": "Commercial-Safe License & Rejection Ledger",
+      "stage": 10,
+      "kind": "subdomain",
+      "engine": "core",
+      "domain": "D15",
+      "summary": "Commercial-Safe License & Rejection Ledger (subdomain of D15).",
+      "chapters": [
+        "textbook/domains/D15-safety-compliance-licensing-and-privacy.md"
+      ]
+    },
+    {
+      "id": "sub_d15_supply_chain",
+      "name": "Skill Supply-Chain & Kid-Safety Screening",
+      "stage": 10,
+      "kind": "subdomain",
+      "engine": "core",
+      "domain": "D15",
+      "summary": "Skill Supply-Chain & Kid-Safety Screening (subdomain of D15).",
+      "chapters": [
+        "textbook/domains/D15-safety-compliance-licensing-and-privacy.md"
+      ]
+    },
+    {
+      "id": "sub_d15_compliance",
+      "name": "Platform Policies, Privacy & Owner Approvals",
+      "stage": 10,
+      "kind": "subdomain",
+      "engine": "core",
+      "domain": "D15",
+      "summary": "Platform Policies, Privacy & Owner Approvals (subdomain of D15).",
+      "chapters": [
+        "textbook/domains/D15-safety-compliance-licensing-and-privacy.md"
+      ]
+    },
+    {
+      "id": "domain_d16",
+      "name": "D16: Publishing, Marketing, Monetization & LiveOps",
+      "stage": 13,
+      "kind": "domain",
+      "engine": "core",
+      "domain": "D16",
+      "summary": "Private staging vs. public live, one-click rejoin prompt, deterministic render(t) trailers, ethical monetization, and LiveOps.",
+      "chapters": [
+        "textbook/domains/D16-publishing-marketing-monetization-and-liveops.md",
+        "textbook/DOMAIN_MAP.md"
+      ],
+      "playbooks": [
+        "engines/roblox/TOOLCHAIN_AND_MCP.md",
+        "engines/CROSS_ENGINE_ASSETS_AND_PUBLISHING.md"
+      ]
+    },
+    {
+      "id": "sub_d16_staging",
+      "name": "Private Staging, Public Live & Rejoin Prompt",
+      "stage": 13,
+      "kind": "subdomain",
+      "engine": "core",
+      "domain": "D16",
+      "summary": "Private Staging, Public Live & Rejoin Prompt (subdomain of D16).",
+      "chapters": [
+        "textbook/domains/D16-publishing-marketing-monetization-and-liveops.md"
+      ]
+    },
+    {
+      "id": "sub_d16_trailers",
+      "name": "Deterministic render(t) Trailers & Thumbnails",
+      "stage": 13,
+      "kind": "subdomain",
+      "engine": "core",
+      "domain": "D16",
+      "summary": "Deterministic render(t) Trailers & Thumbnails (subdomain of D16).",
+      "chapters": [
+        "textbook/domains/D16-publishing-marketing-monetization-and-liveops.md"
+      ]
+    },
+    {
+      "id": "sub_d16_monetization",
+      "name": "Storefronts, Ethical Monetization & LiveOps",
+      "stage": 13,
+      "kind": "subdomain",
+      "engine": "core",
+      "domain": "D16",
+      "summary": "Storefronts, Ethical Monetization & LiveOps (subdomain of D16).",
+      "chapters": [
+        "textbook/domains/D16-publishing-marketing-monetization-and-liveops.md"
+      ]
+    },
+    {
+      "id": "domain_d17",
+      "name": "D17: AI Agents & Production Workflow",
+      "stage": 14,
+      "kind": "domain",
+      "engine": "core",
+      "domain": "D17",
+      "summary": "Multi-agent file-handoff studio, PRN required-review triggers A–E, live upstream sync, retroactive ontology, and weekly sweeps.",
+      "chapters": [
+        "textbook/domains/D17-ai-agents-and-production-workflow.md",
+        "textbook/DOMAIN_MAP.md"
+      ],
+      "playbooks": [
+        "textbook/PRN_REVIEW_ROUTING.md",
+        "LIVE_UPSTREAM_SYNC.md"
+      ]
+    },
+    {
+      "id": "sub_d17_handoffs",
+      "name": "Multi-Agent File-Handoff Studio",
+      "stage": 14,
+      "kind": "subdomain",
+      "engine": "core",
+      "domain": "D17",
+      "summary": "Multi-Agent File-Handoff Studio (subdomain of D17).",
+      "chapters": [
+        "textbook/domains/D17-ai-agents-and-production-workflow.md"
+      ]
+    },
+    {
+      "id": "sub_d17_prn",
+      "name": "PRN Required-Review Routing (A–E)",
+      "stage": 14,
+      "kind": "subdomain",
+      "engine": "core",
+      "domain": "D17",
+      "summary": "PRN Required-Review Routing (A–E) (subdomain of D17).",
+      "chapters": [
+        "textbook/domains/D17-ai-agents-and-production-workflow.md"
+      ]
+    },
+    {
+      "id": "sub_d17_maintenance",
+      "name": "Upstream Sync, Retroactive Links & Weekly Sweeps",
+      "stage": 14,
+      "kind": "subdomain",
+      "engine": "core",
+      "domain": "D17",
+      "summary": "Upstream Sync, Retroactive Links & Weekly Sweeps (subdomain of D17).",
+      "chapters": [
+        "textbook/domains/D17-ai-agents-and-production-workflow.md"
+      ]
+    },
+    {
+      "id": "fm_circular_require_boot_hang",
+      "name": "Circular Require Boot Hang",
+      "stage": 4,
+      "kind": "failure_mode",
+      "engine": "core",
+      "domain": "D05",
+      "summary": "Circular ModuleScript require kills Main.server before Remotes exist, hanging every client HUD.",
+      "chapters": [
+        "textbook/domains/D05-programming-architecture-and-scripting.md",
+        "engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md"
+      ]
+    },
+    {
+      "id": "fm_missing_remote",
+      "name": "Missing Remote WaitForChild Hang",
+      "stage": 8,
+      "kind": "failure_mode",
+      "engine": "core",
+      "domain": "D12",
+      "summary": "Client waits forever on a remote name missing from Remotes.luau.",
+      "chapters": [
+        "textbook/domains/D05-programming-architecture-and-scripting.md",
+        "textbook/domains/D12-multiplayer-netcode-and-persistence.md"
+      ]
+    },
+    {
+      "id": "fm_stray_spawn_location",
+      "name": "Stray Non-Lobby SpawnLocation",
+      "stage": 3,
+      "kind": "failure_mode",
+      "engine": "core",
+      "domain": "D03",
+      "summary": "SpawnLocation placed on a track/arena strands joining players outside the lobby.",
+      "chapters": [
+        "textbook/domains/D03-genre-design-and-smart-defaults.md",
+        "engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md"
+      ]
+    },
+    {
+      "id": "fm_swallowed_taps_overlay",
+      "name": "Invisible Overlay Swallows Mobile Taps",
+      "stage": 6,
+      "kind": "failure_mode",
+      "engine": "core",
+      "domain": "D11",
+      "summary": "Full-screen movement or fade frame with Active=true or wrong DisplayOrder blocks Settings/action taps.",
+      "chapters": [
+        "textbook/domains/D11-ui-ux-input-and-accessibility.md",
+        "engines/roblox/GENRE_UX_CONVENTIONS.md"
+      ]
+    },
+    {
+      "id": "fm_foot_sliding",
+      "name": "Locomotion Foot Sliding (Skating)",
+      "stage": 5,
+      "kind": "failure_mode",
+      "engine": "core",
+      "domain": "D09",
+      "summary": "Character stride speed mismatches movement speed; planted foot drifts in world space.",
+      "chapters": [
+        "textbook/domains/D09-characters-rigging-and-animation.md",
+        "engines/CROSS_ENGINE_ASSETS_AND_PUBLISHING.md"
+      ]
+    },
+    {
+      "id": "fm_invisible_mesh_upload",
+      "name": "Invisible / Inverted Mesh After Upload",
+      "stage": 5,
+      "kind": "failure_mode",
+      "engine": "core",
+      "domain": "D08",
+      "summary": "Uploaded 3D mesh renders invisible or inside-out due to normals, scale, or moderation.",
+      "chapters": [
+        "textbook/domains/D08-art-2d-3d-materials-and-lighting.md",
+        "engines/roblox/ASSETS_3D_VFX_AUDIO_UI.md"
+      ]
+    },
+    {
+      "id": "fm_license_trap",
+      "name": "Non-Commercial / Unlicensed Asset Trap",
+      "stage": 10,
+      "kind": "failure_mode",
+      "engine": "core",
+      "domain": "D15",
+      "summary": "Shipping NC, GPL-runtime, company-restricted, or third-party non-MIT images inside an MIT-badged repo.",
+      "chapters": [
+        "textbook/domains/D15-safety-compliance-licensing-and-privacy.md",
+        "engines/roblox/AI_SKILLS_AND_KNOWLEDGE.md"
+      ]
+    },
+    {
+      "id": "fm_alpha_overdraw_drop",
+      "name": "Alpha-Overdraw Mobile Frame Drop",
+      "stage": 11,
+      "kind": "failure_mode",
+      "engine": "core",
+      "domain": "D13",
+      "summary": "Layered alpha-blended rain, smoke, or ground telegraphs choke mobile fill-rate.",
+      "chapters": [
+        "textbook/domains/D10-vfx-audio-and-game-feel.md",
+        "textbook/domains/D13-performance-and-platform-optimization.md"
+      ]
+    },
+    {
+      "id": "fm_draw_call_explosion",
+      "name": "Draw-Call Explosion from Unmerged Parts",
+      "stage": 11,
+      "kind": "failure_mode",
+      "engine": "core",
+      "domain": "D13",
+      "summary": "Importing many separately editable parts with unbaked procedural materials spikes draw calls in crowds.",
+      "chapters": [
+        "textbook/domains/D08-art-2d-3d-materials-and-lighting.md",
+        "textbook/domains/D13-performance-and-platform-optimization.md"
+      ]
+    },
+    {
+      "id": "fm_lighting_mismatch",
+      "name": "Lighting Mood Mismatch Across Asset Pipelines",
+      "stage": 5,
+      "kind": "failure_mode",
+      "engine": "core",
+      "domain": "D07",
+      "summary": "Mixing assets from multiple repos without a unified lighting/material pass makes scenes look pasted together.",
+      "chapters": [
+        "textbook/domains/D07-levels-worlds-and-procedural-generation.md",
+        "engines/godot/PLAYBOOK.md"
+      ]
+    },
+    {
+      "id": "fm_character_identity_drift",
+      "name": "Character Identity Drift Across Variants",
+      "stage": 5,
+      "kind": "failure_mode",
+      "engine": "core",
+      "domain": "D09",
+      "summary": "Face, proportions, or palette drift across poses/outfits when no turnaround reference sheet is locked.",
+      "chapters": [
+        "textbook/domains/D09-characters-rigging-and-animation.md",
+        "engines/CROSS_ENGINE_ASSETS_AND_PUBLISHING.md"
+      ]
+    },
+    {
+      "id": "fm_nondeterministic_render",
+      "name": "Nondeterministic Trailer Render Jitter",
+      "stage": 13,
+      "kind": "failure_mode",
+      "engine": "core",
+      "domain": "D16",
+      "summary": "CSS time transitions or unseeded Math.random() produce irreproducible, jittery video captures.",
+      "chapters": [
+        "textbook/domains/D16-publishing-marketing-monetization-and-liveops.md",
+        "engines/CROSS_ENGINE_ASSETS_AND_PUBLISHING.md"
+      ]
+    },
+    {
+      "id": "fm_black_first_frame",
+      "name": "Black First Frame on Store Trailer",
+      "stage": 13,
+      "kind": "failure_mode",
+      "engine": "core",
+      "domain": "D16",
+      "summary": "Starting a gameplay clip with a fade-in from black kills autoplay thumbnails and store clicks.",
+      "chapters": [
+        "textbook/domains/D16-publishing-marketing-monetization-and-liveops.md",
+        "engines/CROSS_ENGINE_ASSETS_AND_PUBLISHING.md"
+      ]
+    },
+    {
+      "id": "res_godot_fps_weapons",
+      "name": "Jeh3no/Godot-simple-FPS-weapon-system",
+      "stage": 3,
+      "kind": "resource",
+      "engine": "core",
+      "domain": "D06",
+      "summary": "Modular resource-based Godot 4.4–4.7 FPS weapon scripts (code only; supply own CC0 assets).",
+      "chapters": [
+        "engines/godot/PLAYBOOK.md",
+        "textbook/domains/D06-gameplay-systems-ai-and-physics.md"
+      ],
+      "license": "MIT",
+      "status": "default",
+      "url": "https://github.com/Jeh3no/Godot-simple-FPS-weapon-system"
+    },
+    {
+      "id": "res_godot_sky3d",
+      "name": "TokisanGames/Sky3D",
+      "stage": 5,
+      "kind": "resource",
+      "engine": "core",
+      "domain": "D07",
+      "summary": "Atmospheric day/night sky cycle for Godot 4; pairs with Terrain3D.",
+      "chapters": [
+        "engines/godot/PLAYBOOK.md",
+        "textbook/domains/D07-levels-worlds-and-procedural-generation.md"
+      ],
+      "license": "MIT",
+      "status": "default",
+      "url": "https://github.com/TokisanGames/Sky3D"
+    },
+    {
+      "id": "res_godot_terrain3d",
+      "name": "TokisanGames/Terrain3D",
+      "stage": 5,
+      "kind": "resource",
+      "engine": "core",
+      "domain": "D07",
+      "summary": "Editable clipmap 3D terrain for Godot 4 open worlds.",
+      "chapters": [
+        "engines/godot/PLAYBOOK.md",
+        "textbook/domains/D07-levels-worlds-and-procedural-generation.md"
+      ],
+      "license": "MIT",
+      "status": "default",
+      "url": "https://github.com/TokisanGames/Terrain3D"
+    },
+    {
+      "id": "res_godot_maneki_vfx",
+      "name": "francosae/maneki-vfx",
+      "stage": 7,
+      "kind": "resource",
+      "engine": "core",
+      "domain": "D10",
+      "summary": "Agent-authored Godot 4.7+ VFX (JSON compiled to GLSL, 63 examples, agent skill; needs GPU/display).",
+      "chapters": [
+        "engines/godot/PLAYBOOK.md",
+        "textbook/domains/D10-vfx-audio-and-game-feel.md"
+      ],
+      "license": "MIT",
+      "status": "optional",
+      "url": "https://github.com/francosae/maneki-vfx"
+    },
+    {
+      "id": "res_godot_limboai",
+      "name": "limbonaut/limboai",
+      "stage": 3,
+      "kind": "resource",
+      "engine": "core",
+      "domain": "D06",
+      "summary": "High-performance C++ GDExtension behavior trees and state machines for Godot 4.",
+      "chapters": [
+        "engines/godot/PLAYBOOK.md",
+        "textbook/domains/D06-gameplay-systems-ai-and-physics.md"
+      ],
+      "license": "MIT",
+      "status": "default",
+      "url": "https://github.com/limbonaut/limboai"
+    },
+    {
+      "id": "res_godot_gut",
+      "name": "bitwes/Gut",
+      "stage": 11,
+      "kind": "resource",
+      "engine": "core",
+      "domain": "D14",
+      "summary": "Godot Unit Testing framework — the MVP tester in a Godot studio stack.",
+      "chapters": [
+        "engines/godot/PLAYBOOK.md",
+        "textbook/domains/D14-qa-playtesting-and-verification.md"
+      ],
+      "license": "MIT",
+      "status": "default",
+      "url": "https://github.com/bitwes/Gut"
+    },
+    {
+      "id": "res_jsfxr",
+      "name": "chr15m/jsfxr",
+      "stage": 7,
+      "kind": "resource",
+      "engine": "core",
+      "domain": "D10",
+      "summary": "Procedural retro sound-effects generator.",
+      "chapters": [
+        "engines/CROSS_ENGINE_ASSETS_AND_PUBLISHING.md",
+        "textbook/domains/D10-vfx-audio-and-game-feel.md"
+      ],
+      "license": "Unlicense",
+      "status": "default",
+      "url": "https://github.com/chr15m/jsfxr"
+    },
+    {
+      "id": "res_pmndrs_postprocessing",
+      "name": "pmndrs/postprocessing",
+      "stage": 5,
+      "kind": "resource",
+      "engine": "core",
+      "domain": "D08",
+      "summary": "Three.js post-processing pipeline (bloom, tone mapping, DoF).",
+      "chapters": [
+        "engines/CROSS_ENGINE_ASSETS_AND_PUBLISHING.md",
+        "textbook/domains/D08-art-2d-3d-materials-and-lighting.md"
+      ],
+      "license": "Zlib",
+      "status": "default",
+      "url": "https://github.com/pmndrs/postprocessing"
+    },
+    {
+      "id": "res_playcanvas_supersplat",
+      "name": "playcanvas/supersplat",
+      "stage": 13,
+      "kind": "resource",
+      "engine": "core",
+      "domain": "D16",
+      "summary": "Browser 3D Gaussian-splat editor for optional reference or marketing scenes.",
+      "chapters": [
+        "engines/CROSS_ENGINE_ASSETS_AND_PUBLISHING.md",
+        "textbook/domains/D08-art-2d-3d-materials-and-lighting.md"
+      ],
+      "license": "MIT",
+      "status": "optional",
+      "url": "https://github.com/playcanvas/supersplat"
+    },
+    {
+      "id": "res_img2threejs",
+      "name": "img2threejs/img2threejs",
+      "stage": 5,
+      "kind": "resource",
+      "engine": "core",
+      "domain": "D08",
+      "summary": "Rebuilds reference objects as editable procedural Three.js parts with rendered views.",
+      "chapters": [
+        "engines/CROSS_ENGINE_ASSETS_AND_PUBLISHING.md",
+        "textbook/domains/D08-art-2d-3d-materials-and-lighting.md"
+      ],
+      "license": "Apache-2.0",
+      "status": "default",
+      "url": "https://github.com/img2threejs/img2threejs"
+    },
+    {
+      "id": "res_dream_loop",
+      "name": "achimala/dream-loop",
+      "stage": 11,
+      "kind": "resource",
+      "engine": "core",
+      "domain": "D14",
+      "summary": "Target-image -> build -> separate vision critic comparison loop for visual QA.",
+      "chapters": [
+        "engines/CROSS_ENGINE_ASSETS_AND_PUBLISHING.md",
+        "textbook/domains/D14-qa-playtesting-and-verification.md"
+      ],
+      "license": "MIT",
+      "status": "optional",
+      "url": "https://github.com/achimala/dream-loop"
+    },
+    {
+      "id": "res_material_maker",
+      "name": "RodZill4/material-maker",
+      "stage": 5,
+      "kind": "resource",
+      "engine": "core",
+      "domain": "D08",
+      "summary": "Procedural PBR texture authoring and 3D painting tool built on Godot.",
+      "chapters": [
+        "engines/CROSS_ENGINE_ASSETS_AND_PUBLISHING.md",
+        "textbook/domains/D08-art-2d-3d-materials-and-lighting.md"
+      ],
+      "license": "MIT",
+      "status": "optional",
+      "url": "https://github.com/RodZill4/material-maker"
+    },
+    {
+      "id": "res_blender_agent_skills",
+      "name": "digitalkeed/blender-agent-skills",
+      "stage": 5,
+      "kind": "resource",
+      "engine": "core",
+      "domain": "D08",
+      "summary": "8 Blender agent skills for modeling, materials, lighting, composition, and rendering.",
+      "chapters": [
+        "engines/CROSS_ENGINE_ASSETS_AND_PUBLISHING.md",
+        "textbook/domains/D08-art-2d-3d-materials-and-lighting.md"
+      ],
+      "license": "MIT",
+      "status": "optional",
+      "url": "https://github.com/digitalkeed/blender-agent-skills"
+    },
+    {
+      "id": "res_partcrafter",
+      "name": "wgsxm/PartCrafter",
+      "stage": 5,
+      "kind": "resource",
+      "engine": "core",
+      "domain": "D08",
+      "summary": "Image to separately editable multi-part 3D meshes (requires CUDA/PyTorch GPU).",
+      "chapters": [
+        "engines/CROSS_ENGINE_ASSETS_AND_PUBLISHING.md",
+        "textbook/domains/D08-art-2d-3d-materials-and-lighting.md"
+      ],
+      "license": "MIT",
+      "status": "caveat",
+      "url": "https://github.com/wgsxm/PartCrafter"
+    },
+    {
+      "id": "res_bob_modeler",
+      "name": "Bndrwe/bob",
+      "stage": 5,
+      "kind": "resource",
+      "engine": "core",
+      "domain": "D08",
+      "summary": "Compact agent-oriented 3D modeler and path tracer with assert-style geometry checks.",
+      "chapters": [
+        "engines/CROSS_ENGINE_ASSETS_AND_PUBLISHING.md",
+        "textbook/domains/D08-art-2d-3d-materials-and-lighting.md"
+      ],
+      "license": "MIT",
+      "status": "optional",
+      "url": "https://github.com/Bndrwe/bob"
+    },
+    {
+      "id": "res_agent_sprite_forge",
+      "name": "0x0funky/agent-sprite-forge",
+      "stage": 5,
+      "kind": "resource",
+      "engine": "core",
+      "domain": "D08",
+      "summary": "Agent skills for 2D game sprites, animations, and maps.",
+      "chapters": [
+        "engines/CROSS_ENGINE_ASSETS_AND_PUBLISHING.md",
+        "textbook/domains/D08-art-2d-3d-materials-and-lighting.md"
+      ],
+      "license": "MIT",
+      "status": "default",
+      "url": "https://github.com/0x0funky/agent-sprite-forge"
+    },
+    {
+      "id": "res_pixelcore",
+      "name": "xikhar/pixelcore",
+      "stage": 5,
+      "kind": "resource",
+      "engine": "core",
+      "domain": "D08",
+      "summary": "Agent skill for pixel-art games and animations.",
+      "chapters": [
+        "engines/CROSS_ENGINE_ASSETS_AND_PUBLISHING.md",
+        "textbook/domains/D08-art-2d-3d-materials-and-lighting.md"
+      ],
+      "license": "MIT",
+      "status": "default",
+      "url": "https://github.com/xikhar/pixelcore"
+    },
+    {
+      "id": "res_rigby2d",
+      "name": "jaisurya-dev-art/rigby2d",
+      "stage": 5,
+      "kind": "resource",
+      "engine": "core",
+      "domain": "D09",
+      "summary": "2D skeletal animation editor that auto-rigs layered PSDs.",
+      "chapters": [
+        "engines/CROSS_ENGINE_ASSETS_AND_PUBLISHING.md",
+        "textbook/domains/D09-characters-rigging-and-animation.md"
+      ],
+      "license": "MIT OR Apache-2.0",
+      "status": "default",
+      "url": "https://github.com/jaisurya-dev-art/rigby2d"
+    },
+    {
+      "id": "res_unirig",
+      "name": "VAST-AI-Research/UniRig",
+      "stage": 5,
+      "kind": "resource",
+      "engine": "core",
+      "domain": "D09",
+      "summary": "Automatic 3D skeleton and skin-weight rigging (requires CUDA GPU + deformation check).",
+      "chapters": [
+        "engines/CROSS_ENGINE_ASSETS_AND_PUBLISHING.md",
+        "textbook/domains/D09-characters-rigging-and-animation.md"
+      ],
+      "license": "MIT",
+      "status": "caveat",
+      "url": "https://github.com/VAST-AI-Research/UniRig"
+    },
+    {
+      "id": "res_handcraft",
+      "name": "kevintngo/handcraft",
+      "stage": 5,
+      "kind": "resource",
+      "engine": "core",
+      "domain": "D09",
+      "summary": "64 60-fps hand animations with browser preview and export.",
+      "chapters": [
+        "engines/CROSS_ENGINE_ASSETS_AND_PUBLISHING.md",
+        "textbook/domains/D09-characters-rigging-and-animation.md"
+      ],
+      "license": "MIT",
+      "status": "default",
+      "url": "https://github.com/kevintngo/handcraft"
+    },
+    {
+      "id": "res_roblox_llms_txt",
+      "name": "Roblox Official LLM-Ready Docs (llms.txt & API Dump)",
+      "stage": 2,
+      "kind": "resource",
+      "engine": "core",
+      "domain": "D05",
+      "summary": "Official machine-readable Roblox Creator Docs, best-practices.json, and 682-class API dump.",
+      "chapters": [
+        "engines/roblox/AI_SKILLS_AND_KNOWLEDGE.md",
+        "textbook/domains/D05-programming-architecture-and-scripting.md"
+      ],
+      "license": "Official Roblox Docs",
+      "status": "default",
+      "url": "https://create.roblox.com/docs/llms.txt"
+    },
+    {
+      "id": "res_test_boot_integrity",
+      "name": "Tier 0 Boot-Integrity Gate (test_boot_integrity.luau)",
+      "stage": 4,
+      "kind": "resource",
+      "engine": "core",
+      "domain": "D14",
+      "summary": "Lune check catching circular requires, missing remotes, stray SpawnLocations, and disabled entry scripts.",
+      "chapters": [
+        "engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md",
+        "textbook/domains/D14-qa-playtesting-and-verification.md"
+      ],
+      "license": "MIT",
+      "status": "default",
+      "url": "https://github.com/smallsteps-works/grok-bot-gamer"
+    },
+    {
+      "id": "res_rejected_ai_pose_gallery",
+      "name": "anhao/ai-pose-gallery-zh (REJECTED)",
+      "stage": 10,
+      "kind": "resource",
+      "engine": "core",
+      "domain": "D15",
+      "summary": "REJECTED: third-party images are not MIT-covered and gallery includes 18+ adult references behind a toggle (unsafe for kids).",
+      "chapters": [
+        "engines/roblox/AI_SKILLS_AND_KNOWLEDGE.md",
+        "textbook/domains/D15-safety-compliance-licensing-and-privacy.md"
+      ],
+      "license": "MIT code only; third-party images excluded",
+      "status": "rejected",
+      "url": "https://github.com/anhao/ai-pose-gallery-zh"
+    },
+    {
+      "id": "res_rejected_remotion",
+      "name": "remotion-dev/remotion (REJECTED)",
+      "stage": 10,
+      "kind": "resource",
+      "engine": "core",
+      "domain": "D15",
+      "summary": "REJECTED: non-permissive company license; use the deterministic render(t) + Playwright + ffmpeg pipeline instead.",
+      "chapters": [
+        "engines/CROSS_ENGINE_ASSETS_AND_PUBLISHING.md",
+        "textbook/domains/D15-safety-compliance-licensing-and-privacy.md"
+      ],
+      "license": "Remotion Company License (source-available)",
+      "status": "rejected",
+      "url": "https://github.com/remotion-dev/remotion"
+    },
+    {
+      "id": "res_rejected_sculta",
+      "name": "wrong-nebula/sculta (REJECTED as dependency)",
+      "stage": 10,
+      "kind": "resource",
+      "engine": "core",
+      "domain": "D15",
+      "summary": "REJECTED as default/dependency due to GPL-3.0; Blender and MIT Bob cover scripted modeling.",
+      "chapters": [
+        "engines/CROSS_ENGINE_ASSETS_AND_PUBLISHING.md",
+        "textbook/domains/D15-safety-compliance-licensing-and-privacy.md"
+      ],
+      "license": "GPL-3.0",
+      "status": "rejected",
+      "url": "https://github.com/wrong-nebula/sculta"
+    },
+    {
+      "id": "qr_start_new_game",
+      "name": "QR: Start a New Game",
+      "stage": 0,
+      "kind": "quick_reference",
+      "engine": "core",
+      "domain": "D01",
+      "summary": "A creator has a new idea — what first?",
+      "chapters": [
+        "textbook/domains/D01-creator-intent-and-onboarding.md",
+        "skills/gamer-getting-started/SKILL.md",
+        "lifecycle/ROBLOX_LIFECYCLE_OUTLINE.md"
+      ],
+      "qr": {
+        "question": "A creator has a new idea — what first?",
+        "chapters": [
+          "textbook/domains/D01-creator-intent-and-onboarding.md",
+          "skills/gamer-getting-started/SKILL.md",
+          "lifecycle/ROBLOX_LIFECYCLE_OUTLINE.md"
+        ],
+        "resources": [
+          "zero_overwhelm_card_ux"
+        ],
+        "trigger": "A",
+        "done_when": "GAME_SPEC.md written and echoed back in plain words."
+      }
+    },
+    {
+      "id": "qr_drop_in_existing",
+      "name": "QR: Drop-In Upgrade Existing Game/Bot",
+      "stage": 0,
+      "kind": "quick_reference",
+      "engine": "core",
+      "domain": "D01",
+      "summary": "Existing game or bot to upgrade safely?",
+      "chapters": [
+        "textbook/domains/D01-creator-intent-and-onboarding.md",
+        "UPGRADE_PATCH_DROP_IN.md",
+        "LIVE_UPSTREAM_SYNC.md"
+      ],
+      "qr": {
+        "question": "Existing game or bot to upgrade safely?",
+        "chapters": [
+          "textbook/domains/D01-creator-intent-and-onboarding.md",
+          "UPGRADE_PATCH_DROP_IN.md",
+          "LIVE_UPSTREAM_SYNC.md"
+        ],
+        "resources": [
+          "proto_12_dual_mode",
+          "proto_15_live_upstream_sync"
+        ],
+        "trigger": "A",
+        "done_when": "Silent audit saved; zero user files overwritten."
+      }
+    },
+    {
+      "id": "qr_pick_engine",
+      "name": "QR: Pick the Right Engine",
+      "stage": 2,
+      "kind": "quick_reference",
+      "engine": "core",
+      "domain": "D04",
+      "summary": "Which engine fits the idea and hardware?",
+      "chapters": [
+        "textbook/domains/D04-engine-selection-and-toolchains.md",
+        "engines/ENGINE_ARBITRATION_PANEL.md",
+        "lifecycle/GENERAL_GAMING_LIFECYCLE.md"
+      ],
+      "qr": {
+        "question": "Which engine fits the idea and hardware?",
+        "chapters": [
+          "textbook/domains/D04-engine-selection-and-toolchains.md",
+          "engines/ENGINE_ARBITRATION_PANEL.md",
+          "lifecycle/GENERAL_GAMING_LIFECYCLE.md"
+        ],
+        "resources": [
+          "panel_engine_arbitration"
+        ],
+        "trigger": "A/B",
+        "done_when": "Engine locked with hardware and license gates passed."
+      }
+    },
+    {
+      "id": "qr_genre_defaults",
+      "name": "QR: Genre Smart Defaults",
+      "stage": 3,
+      "kind": "quick_reference",
+      "engine": "core",
+      "domain": "D03",
+      "summary": "What do players instinctively expect in this genre?",
+      "chapters": [
+        "textbook/domains/D03-genre-design-and-smart-defaults.md",
+        "engines/roblox/GENRE_UX_CONVENTIONS.md",
+        "engines/roblox/GENRE_KITS_AND_CHARACTERS.md"
+      ],
+      "qr": {
+        "question": "What do players instinctively expect in this genre?",
+        "chapters": [
+          "textbook/domains/D03-genre-design-and-smart-defaults.md",
+          "engines/roblox/GENRE_UX_CONVENTIONS.md",
+          "engines/roblox/GENRE_KITS_AND_CHARACTERS.md"
+        ],
+        "resources": [
+          "guide_roblox_genre_ux_conventions",
+          "catalog_genre_kits_characters"
+        ],
+        "trigger": "A",
+        "done_when": "Lobby, camera, input, and HUD match genre defaults."
+      }
+    },
+    {
+      "id": "qr_genre_stack",
+      "name": "QR: Role-Decomposed Studio Stack",
+      "stage": 3,
+      "kind": "quick_reference",
+      "engine": "core",
+      "domain": "D03",
+      "summary": "Which one vetted piece per studio role (control, assets, systems, AI, world, sky, VFX, SFX, tester)?",
+      "chapters": [
+        "textbook/domains/D03-genre-design-and-smart-defaults.md",
+        "textbook/domains/D04-engine-selection-and-toolchains.md",
+        "engines/godot/PLAYBOOK.md"
+      ],
+      "qr": {
+        "question": "Which one vetted piece per studio role (control, assets, systems, AI, world, sky, VFX, SFX, tester)?",
+        "chapters": [
+          "textbook/domains/D03-genre-design-and-smart-defaults.md",
+          "textbook/domains/D04-engine-selection-and-toolchains.md",
+          "engines/godot/PLAYBOOK.md"
+        ],
+        "resources": [
+          "res_godot_fps_weapons",
+          "res_godot_limboai",
+          "res_godot_terrain3d",
+          "res_godot_sky3d",
+          "res_godot_maneki_vfx",
+          "res_jsfxr",
+          "res_godot_gut"
+        ],
+        "trigger": "A",
+        "done_when": "One MIT/CC0 piece picked per role including automated tester."
+      }
+    },
+    {
+      "id": "qr_reuse_asset",
+      "name": "QR: Reuse Commercial-Safe Assets",
+      "stage": 5,
+      "kind": "quick_reference",
+      "engine": "core",
+      "domain": "D08",
+      "summary": "Is there a commercial-safe asset or kit to reuse?",
+      "chapters": [
+        "textbook/domains/D08-art-2d-3d-materials-and-lighting.md",
+        "engines/roblox/ASSETS_3D_VFX_AUDIO_UI.md",
+        "engines/CROSS_ENGINE_ASSETS_AND_PUBLISHING.md"
+      ],
+      "qr": {
+        "question": "Is there a commercial-safe asset or kit to reuse?",
+        "chapters": [
+          "textbook/domains/D08-art-2d-3d-materials-and-lighting.md",
+          "engines/roblox/ASSETS_3D_VFX_AUDIO_UI.md",
+          "engines/CROSS_ENGINE_ASSETS_AND_PUBLISHING.md"
+        ],
+        "resources": [
+          "asset_cc0_libraries",
+          "res_agent_sprite_forge",
+          "res_img2threejs"
+        ],
+        "trigger": "A/D",
+        "done_when": "Asset reused, logged in license ledger, fits scene style."
+      }
+    },
+    {
+      "id": "qr_license_check",
+      "name": "QR: License & Commercial Safety Check",
+      "stage": 10,
+      "kind": "quick_reference",
+      "engine": "core",
+      "domain": "D15",
+      "summary": "Can we legally ship this repo, asset, or shader?",
+      "chapters": [
+        "textbook/domains/D15-safety-compliance-licensing-and-privacy.md",
+        "engines/CROSS_ENGINE_ASSETS_AND_PUBLISHING.md",
+        "GAMING_BOT_OPERATING_MANUAL.md"
+      ],
+      "qr": {
+        "question": "Can we legally ship this repo, asset, or shader?",
+        "chapters": [
+          "textbook/domains/D15-safety-compliance-licensing-and-privacy.md",
+          "engines/CROSS_ENGINE_ASSETS_AND_PUBLISHING.md",
+          "GAMING_BOT_OPERATING_MANUAL.md"
+        ],
+        "resources": [
+          "proto_13_compliance_approval",
+          "res_rejected_ai_pose_gallery",
+          "res_rejected_remotion"
+        ],
+        "trigger": "D",
+        "done_when": "Actual LICENSE file verified; NC/GPL-dep/unlicensed rejected."
+      }
+    },
+    {
+      "id": "qr_skill_install_safety",
+      "name": "QR: AI Skill & MCP Supply-Chain Safety",
+      "stage": 10,
+      "kind": "quick_reference",
+      "engine": "core",
+      "domain": "D15",
+      "summary": "Is this AI skill or MCP server safe to install?",
+      "chapters": [
+        "textbook/domains/D15-safety-compliance-licensing-and-privacy.md",
+        "textbook/domains/D17-ai-agents-and-production-workflow.md",
+        "engines/roblox/AI_SKILLS_AND_KNOWLEDGE.md"
+      ],
+      "qr": {
+        "question": "Is this AI skill or MCP server safe to install?",
+        "chapters": [
+          "textbook/domains/D15-safety-compliance-licensing-and-privacy.md",
+          "textbook/domains/D17-ai-agents-and-production-workflow.md",
+          "engines/roblox/AI_SKILLS_AND_KNOWLEDGE.md"
+        ],
+        "resources": [
+          "catalog_roblox_ai_skills_knowledge",
+          "res_roblox_llms_txt"
+        ],
+        "trigger": "D",
+        "done_when": "Cloned and read first; zero remote pipe installers; owner approved."
+      }
+    },
+    {
+      "id": "qr_character_consistency",
+      "name": "QR: Character Reference Sheet & Consistency",
+      "stage": 5,
+      "kind": "quick_reference",
+      "engine": "core",
+      "domain": "D09",
+      "summary": "How do we keep a character consistent across poses and outfits?",
+      "chapters": [
+        "textbook/domains/D09-characters-rigging-and-animation.md",
+        "engines/CROSS_ENGINE_ASSETS_AND_PUBLISHING.md",
+        "engines/roblox/GENRE_KITS_AND_CHARACTERS.md"
+      ],
+      "qr": {
+        "question": "How do we keep a character consistent across poses and outfits?",
+        "chapters": [
+          "textbook/domains/D09-characters-rigging-and-animation.md",
+          "engines/CROSS_ENGINE_ASSETS_AND_PUBLISHING.md",
+          "engines/roblox/GENRE_KITS_AND_CHARACTERS.md"
+        ],
+        "resources": [
+          "res_rejected_ai_pose_gallery"
+        ],
+        "trigger": "A/B",
+        "done_when": "Original/CC0 turnaround sheet locked; 10-variant face/hand check passes."
+      }
+    },
+    {
+      "id": "qr_rig_animation_check",
+      "name": "QR: Rigging & Animation Checks",
+      "stage": 5,
+      "kind": "quick_reference",
+      "engine": "core",
+      "domain": "D09",
+      "summary": "Rig deforms badly, feet slide, or hands miss props?",
+      "chapters": [
+        "textbook/domains/D09-characters-rigging-and-animation.md",
+        "engines/CROSS_ENGINE_ASSETS_AND_PUBLISHING.md"
+      ],
+      "qr": {
+        "question": "Rig deforms badly, feet slide, or hands miss props?",
+        "chapters": [
+          "textbook/domains/D09-characters-rigging-and-animation.md",
+          "engines/CROSS_ENGINE_ASSETS_AND_PUBLISHING.md"
+        ],
+        "resources": [
+          "res_unirig",
+          "res_rigby2d",
+          "res_handcraft"
+        ],
+        "trigger": "C",
+        "done_when": "World-space foot-slide, hand contact, and extreme-pose deformation pass."
+      }
+    },
+    {
+      "id": "qr_visual_polish",
+      "name": "QR: Visual Polish & Causal Wear",
+      "stage": 5,
+      "kind": "quick_reference",
+      "engine": "core",
+      "domain": "D08",
+      "summary": "Creator asks to 'make it look better / more realistic / pop'?",
+      "chapters": [
+        "textbook/domains/D08-art-2d-3d-materials-and-lighting.md",
+        "engines/CROSS_ENGINE_ASSETS_AND_PUBLISHING.md",
+        "engines/roblox/ASSETS_3D_VFX_AUDIO_UI.md"
+      ],
+      "qr": {
+        "question": "Creator asks to 'make it look better / more realistic / pop'?",
+        "chapters": [
+          "textbook/domains/D08-art-2d-3d-materials-and-lighting.md",
+          "engines/CROSS_ENGINE_ASSETS_AND_PUBLISHING.md",
+          "engines/roblox/ASSETS_3D_VFX_AUDIO_UI.md"
+        ],
+        "resources": [
+          "res_pmndrs_postprocessing",
+          "res_material_maker",
+          "res_partcrafter",
+          "res_blender_agent_skills"
+        ],
+        "trigger": "A/B",
+        "done_when": "One named technique changed at a time; A/B verified + FPS checked."
+      }
+    },
+    {
+      "id": "qr_vfx_sfx",
+      "name": "QR: VFX, Audio & Game Feel",
+      "stage": 7,
+      "kind": "quick_reference",
+      "engine": "core",
+      "domain": "D10",
+      "summary": "Need impactful VFX, recoil, hit-stop, or audio?",
+      "chapters": [
+        "textbook/domains/D10-vfx-audio-and-game-feel.md",
+        "engines/roblox/ASSETS_3D_VFX_AUDIO_UI.md",
+        "engines/CROSS_ENGINE_ASSETS_AND_PUBLISHING.md"
+      ],
+      "qr": {
+        "question": "Need impactful VFX, recoil, hit-stop, or audio?",
+        "chapters": [
+          "textbook/domains/D10-vfx-audio-and-game-feel.md",
+          "engines/roblox/ASSETS_3D_VFX_AUDIO_UI.md",
+          "engines/CROSS_ENGINE_ASSETS_AND_PUBLISHING.md"
+        ],
+        "resources": [
+          "res_godot_maneki_vfx",
+          "res_jsfxr",
+          "asset_vfx_audio"
+        ],
+        "trigger": "A",
+        "done_when": "Cues readable on mute and mobile; reduced-motion toggle works."
+      }
+    },
+    {
+      "id": "qr_hud_mobile",
+      "name": "QR: Mobile HUD & Touch Ergonomics",
+      "stage": 6,
+      "kind": "quick_reference",
+      "engine": "core",
+      "domain": "D11",
+      "summary": "Fix mobile touch layout or swallowed button taps?",
+      "chapters": [
+        "textbook/domains/D11-ui-ux-input-and-accessibility.md",
+        "engines/roblox/GENRE_UX_CONVENTIONS.md",
+        "engines/CROSS_ENGINE_ASSETS_AND_PUBLISHING.md"
+      ],
+      "qr": {
+        "question": "Fix mobile touch layout or swallowed button taps?",
+        "chapters": [
+          "textbook/domains/D11-ui-ux-input-and-accessibility.md",
+          "engines/roblox/GENRE_UX_CONVENTIONS.md",
+          "engines/CROSS_ENGINE_ASSETS_AND_PUBLISHING.md"
+        ],
+        "resources": [
+          "guide_roblox_genre_ux_conventions",
+          "gate_accessibility_4point"
+        ],
+        "trigger": "B/C",
+        "done_when": "44-52px targets, safe areas respected, zero swallowed taps."
+      }
+    },
+    {
+      "id": "qr_boot_broken",
+      "name": "QR: Boot Integrity & Hang Recovery",
+      "stage": 4,
+      "kind": "quick_reference",
+      "engine": "core",
+      "domain": "D05",
+      "summary": "Game hangs on load, HUD dead, or bad spawn?",
+      "chapters": [
+        "textbook/domains/D05-programming-architecture-and-scripting.md",
+        "textbook/domains/D14-qa-playtesting-and-verification.md",
+        "engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md"
+      ],
+      "qr": {
+        "question": "Game hangs on load, HUD dead, or bad spawn?",
+        "chapters": [
+          "textbook/domains/D05-programming-architecture-and-scripting.md",
+          "textbook/domains/D14-qa-playtesting-and-verification.md",
+          "engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md"
+        ],
+        "resources": [
+          "res_test_boot_integrity",
+          "tool_lune",
+          "tool_static_qa"
+        ],
+        "trigger": "C",
+        "done_when": "Tier 0 boot gate 100% green (0 cycles, remotes exist, lobby-only spawn)."
+      }
+    },
+    {
+      "id": "qr_multiplayer_bug",
+      "name": "QR: Multiplayer Sync & Anti-Cheat",
+      "stage": 8,
+      "kind": "quick_reference",
+      "engine": "core",
+      "domain": "D12",
+      "summary": "Sync glitches, client authority leaks, or exploits?",
+      "chapters": [
+        "textbook/domains/D12-multiplayer-netcode-and-persistence.md",
+        "engines/roblox/DESIGN_NETCODE_MONETIZATION_LIVEOPS.md",
+        "engines/CROSS_ENGINE_ASSETS_AND_PUBLISHING.md"
+      ],
+      "qr": {
+        "question": "Sync glitches, client authority leaks, or exploits?",
+        "chapters": [
+          "textbook/domains/D12-multiplayer-netcode-and-persistence.md",
+          "engines/roblox/DESIGN_NETCODE_MONETIZATION_LIVEOPS.md",
+          "engines/CROSS_ENGINE_ASSETS_AND_PUBLISHING.md"
+        ],
+        "resources": [
+          "net_server_authority",
+          "net_cross_engine_backends"
+        ],
+        "trigger": "B/C",
+        "done_when": "Server rejects spoofed inputs; multi-client test passes."
+      }
+    },
+    {
+      "id": "qr_save_data",
+      "name": "QR: Save Data & Economy Integrity",
+      "stage": 9,
+      "kind": "quick_reference",
+      "engine": "core",
+      "domain": "D12",
+      "summary": "Protect player saves and currency economy?",
+      "chapters": [
+        "textbook/domains/D12-multiplayer-netcode-and-persistence.md",
+        "engines/roblox/DESIGN_NETCODE_MONETIZATION_LIVEOPS.md",
+        "GAMING_BOT_OPERATING_MANUAL.md"
+      ],
+      "qr": {
+        "question": "Protect player saves and currency economy?",
+        "chapters": [
+          "textbook/domains/D12-multiplayer-netcode-and-persistence.md",
+          "engines/roblox/DESIGN_NETCODE_MONETIZATION_LIVEOPS.md",
+          "GAMING_BOT_OPERATING_MANUAL.md"
+        ],
+        "resources": [
+          "data_profilestore_accord",
+          "proto_03_asset_economy_ledger",
+          "tmpl_lune_economy_sim"
+        ],
+        "trigger": "B/C",
+        "done_when": "Session-locked saves + economy simulation pass."
+      }
+    },
+    {
+      "id": "qr_performance",
+      "name": "QR: Mobile & PC Performance Optimization",
+      "stage": 11,
+      "kind": "quick_reference",
+      "engine": "core",
+      "domain": "D13",
+      "summary": "Phone lag, draw-call spikes, or alpha overdraw?",
+      "chapters": [
+        "textbook/domains/D13-performance-and-platform-optimization.md",
+        "textbook/domains/D08-art-2d-3d-materials-and-lighting.md",
+        "engines/CROSS_ENGINE_ASSETS_AND_PUBLISHING.md"
+      ],
+      "qr": {
+        "question": "Phone lag, draw-call spikes, or alpha overdraw?",
+        "chapters": [
+          "textbook/domains/D13-performance-and-platform-optimization.md",
+          "textbook/domains/D08-art-2d-3d-materials-and-lighting.md",
+          "engines/CROSS_ENGINE_ASSETS_AND_PUBLISHING.md"
+        ],
+        "resources": [
+          "res_material_maker",
+          "res_img2threejs"
+        ],
+        "trigger": "B/C",
+        "done_when": "Baked textures, merged parts, and crowd stress test meet target FPS."
+      }
+    },
+    {
+      "id": "qr_playtest_ready",
+      "name": "QR: Playtest Readiness Gate",
+      "stage": 11,
+      "kind": "quick_reference",
+      "engine": "core",
+      "domain": "D14",
+      "summary": "Is this build truly ready for human playtest?",
+      "chapters": [
+        "textbook/domains/D14-qa-playtesting-and-verification.md",
+        "engines/roblox/GENRE_UX_CONVENTIONS.md",
+        "textbook/PRN_REVIEW_ROUTING.md"
+      ],
+      "qr": {
+        "question": "Is this build truly ready for human playtest?",
+        "chapters": [
+          "textbook/domains/D14-qa-playtesting-and-verification.md",
+          "engines/roblox/GENRE_UX_CONVENTIONS.md",
+          "textbook/PRN_REVIEW_ROUTING.md"
+        ],
+        "resources": [
+          "res_test_boot_integrity",
+          "res_godot_gut",
+          "proto_05_playtest_legibility"
+        ],
+        "trigger": "B",
+        "done_when": "Machine checks green, screenshots legible, integration gate passed."
+      }
+    },
+    {
+      "id": "qr_review_independently",
+      "name": "QR: Independent Fresh-Context Review",
+      "stage": 11,
+      "kind": "quick_reference",
+      "engine": "core",
+      "domain": "D14",
+      "summary": "Who verifies the builder's work objectively?",
+      "chapters": [
+        "textbook/domains/D14-qa-playtesting-and-verification.md",
+        "engines/CROSS_ENGINE_ASSETS_AND_PUBLISHING.md",
+        "textbook/PRN_REVIEW_ROUTING.md"
+      ],
+      "qr": {
+        "question": "Who verifies the builder's work objectively?",
+        "chapters": [
+          "textbook/domains/D14-qa-playtesting-and-verification.md",
+          "engines/CROSS_ENGINE_ASSETS_AND_PUBLISHING.md",
+          "textbook/PRN_REVIEW_ROUTING.md"
+        ],
+        "resources": [
+          "res_dream_loop",
+          "proto_07_maker_checker"
+        ],
+        "trigger": "E",
+        "done_when": "Fresh-context reviewer inspects output before builder notes; 3-way split saved."
+      }
+    },
+    {
+      "id": "qr_roblox_publish_test",
+      "name": "QR: Roblox Private Staging Push & Rejoin",
+      "stage": 13,
+      "kind": "quick_reference",
+      "engine": "core",
+      "domain": "D16",
+      "summary": "Auto-push to private staging and prompt creator to rejoin?",
+      "chapters": [
+        "textbook/domains/D16-publishing-marketing-monetization-and-liveops.md",
+        "engines/roblox/TOOLCHAIN_AND_MCP.md",
+        "GAMING_BOT_OPERATING_MANUAL.md"
+      ],
+      "qr": {
+        "question": "Auto-push to private staging and prompt creator to rejoin?",
+        "chapters": [
+          "textbook/domains/D16-publishing-marketing-monetization-and-liveops.md",
+          "engines/roblox/TOOLCHAIN_AND_MCP.md",
+          "GAMING_BOT_OPERATING_MANUAL.md"
+        ],
+        "resources": [
+          "tool_cicd_opencloud"
+        ],
+        "trigger": "B",
+        "done_when": "Pushed to private test place + plain-English one-click rejoin link sent."
+      }
+    },
+    {
+      "id": "qr_trailer_thumbnail",
+      "name": "QR: Deterministic Trailer & Thumbnail Pipeline",
+      "stage": 13,
+      "kind": "quick_reference",
+      "engine": "core",
+      "domain": "D16",
+      "summary": "Make a deterministic gameplay clip or store thumbnail?",
+      "chapters": [
+        "textbook/domains/D16-publishing-marketing-monetization-and-liveops.md",
+        "engines/CROSS_ENGINE_ASSETS_AND_PUBLISHING.md"
+      ],
+      "qr": {
+        "question": "Make a deterministic gameplay clip or store thumbnail?",
+        "chapters": [
+          "textbook/domains/D16-publishing-marketing-monetization-and-liveops.md",
+          "engines/CROSS_ENGINE_ASSETS_AND_PUBLISHING.md"
+        ],
+        "resources": [
+          "res_playcanvas_supersplat",
+          "res_rejected_remotion"
+        ],
+        "trigger": "A/B",
+        "done_when": "render(t) + contact sheet reviewed, beat-synced, frame 1 shows the game."
+      }
+    },
+    {
+      "id": "qr_monetization",
+      "name": "QR: Monetization & Compliance",
+      "stage": 12,
+      "kind": "quick_reference",
+      "engine": "core",
+      "domain": "D16",
+      "summary": "Add GamePasses, products, or paid random items safely?",
+      "chapters": [
+        "textbook/domains/D16-publishing-marketing-monetization-and-liveops.md",
+        "textbook/domains/D15-safety-compliance-licensing-and-privacy.md",
+        "engines/roblox/DESIGN_NETCODE_MONETIZATION_LIVEOPS.md"
+      ],
+      "qr": {
+        "question": "Add GamePasses, products, or paid random items safely?",
+        "chapters": [
+          "textbook/domains/D16-publishing-marketing-monetization-and-liveops.md",
+          "textbook/domains/D15-safety-compliance-licensing-and-privacy.md",
+          "engines/roblox/DESIGN_NETCODE_MONETIZATION_LIVEOPS.md"
+        ],
+        "resources": [
+          "comp_paid_random_items",
+          "proto_13_compliance_approval"
+        ],
+        "trigger": "B",
+        "done_when": "Compliance gate passed + explicit owner approval logged."
+      }
+    },
+    {
+      "id": "qr_liveops_update",
+      "name": "QR: Safe LiveOps Update",
+      "stage": 14,
+      "kind": "quick_reference",
+      "engine": "core",
+      "domain": "D16",
+      "summary": "Ship an update to a live game without breaking saves or links?",
+      "chapters": [
+        "textbook/domains/D16-publishing-marketing-monetization-and-liveops.md",
+        "engines/roblox/TOOLCHAIN_AND_MCP.md",
+        "engines/roblox/DESIGN_NETCODE_MONETIZATION_LIVEOPS.md"
+      ],
+      "qr": {
+        "question": "Ship an update to a live game without breaking saves or links?",
+        "chapters": [
+          "textbook/domains/D16-publishing-marketing-monetization-and-liveops.md",
+          "engines/roblox/TOOLCHAIN_AND_MCP.md",
+          "engines/roblox/DESIGN_NETCODE_MONETIZATION_LIVEOPS.md"
+        ],
+        "resources": [
+          "proto_04_immutable_builds",
+          "proto_08_release_log"
+        ],
+        "trigger": "B",
+        "done_when": "Staging verified, SHA-256 logged, owner approved public push."
+      }
+    },
+    {
+      "id": "qr_after_failure",
+      "name": "QR: Post-Failure Autopsy & Scar Tissue",
+      "stage": 11,
+      "kind": "quick_reference",
+      "engine": "core",
+      "domain": "D14",
+      "summary": "A build, check, upload, or playtest just failed — what now?",
+      "chapters": [
+        "textbook/PRN_REVIEW_ROUTING.md",
+        "textbook/domains/D14-qa-playtesting-and-verification.md",
+        "GAMING_BOT_OPERATING_MANUAL.md"
+      ],
+      "qr": {
+        "question": "A build, check, upload, or playtest just failed — what now?",
+        "chapters": [
+          "textbook/PRN_REVIEW_ROUTING.md",
+          "textbook/domains/D14-qa-playtesting-and-verification.md",
+          "GAMING_BOT_OPERATING_MANUAL.md"
+        ],
+        "resources": [
+          "proto_09_codebase_gardening"
+        ],
+        "trigger": "C",
+        "done_when": "5-line autopsy logged + 1 permanent deterministic check added."
+      }
+    },
+    {
+      "id": "src_x_2135010056932348236",
+      "name": "@SilentHacks0 (2135010056932348236)",
+      "stage": 5,
+      "kind": "source_x",
+      "engine": "roblox",
+      "domain": "D08",
+      "summary": "Verified X source from @SilentHacks0 (Part 1 — Toolchain, Studio MCP, AI Agent Workflows & Luau Stack).",
+      "chapters": [
+        "engines/roblox/X_COMMUNITY_INDEX.md"
+      ],
+      "url": "https://x.com/SilentHacks0/status/2135010056932348236"
+    },
+    {
+      "id": "src_x_2135990603309863224",
+      "name": "@Lunahzn0v (2135990603309863224)",
+      "stage": 5,
+      "kind": "source_x",
+      "engine": "roblox",
+      "domain": "D08",
+      "summary": "Verified X source from @Lunahzn0v (Part 1 — Toolchain, Studio MCP, AI Agent Workflows & Luau Stack).",
+      "chapters": [
+        "engines/roblox/X_COMMUNITY_INDEX.md"
+      ],
+      "url": "https://x.com/Lunahzn0v/status/2135990603309863224"
+    },
+    {
+      "id": "src_x_2133564528042692716",
+      "name": "@samsom32450 (2133564528042692716)",
+      "stage": 5,
+      "kind": "source_x",
+      "engine": "roblox",
+      "domain": "D08",
+      "summary": "Verified X source from @samsom32450 (Part 1 — Toolchain, Studio MCP, AI Agent Workflows & Luau Stack).",
+      "chapters": [
+        "engines/roblox/X_COMMUNITY_INDEX.md"
+      ],
+      "url": "https://x.com/samsom32450/status/2133564528042692716"
+    },
+    {
+      "id": "src_x_2136392070940021230",
+      "name": "@CeloAlze (2136392070940021230)",
+      "stage": 5,
+      "kind": "source_x",
+      "engine": "roblox",
+      "domain": "D08",
+      "summary": "Verified X source from @CeloAlze (Part 1 — Toolchain, Studio MCP, AI Agent Workflows & Luau Stack).",
+      "chapters": [
+        "engines/roblox/X_COMMUNITY_INDEX.md"
+      ],
+      "url": "https://x.com/CeloAlze/status/2136392070940021230"
+    },
+    {
+      "id": "src_x_2125995941274521723",
+      "name": "@AndyImpLabs (2125995941274521723)",
+      "stage": 6,
+      "kind": "source_x",
+      "engine": "roblox",
+      "domain": "D11",
+      "summary": "Verified X source from @AndyImpLabs (Part 1 — Toolchain, Studio MCP, AI Agent Workflows & Luau Stack).",
+      "chapters": [
+        "engines/roblox/X_COMMUNITY_INDEX.md"
+      ],
+      "url": "https://x.com/AndyImpLabs/status/2125995941274521723"
+    },
+    {
+      "id": "src_x_2127080969219772653",
+      "name": "@AndyImpLabs (2127080969219772653)",
+      "stage": 5,
+      "kind": "source_x",
+      "engine": "roblox",
+      "domain": "D08",
+      "summary": "Verified X source from @AndyImpLabs (Part 1 — Toolchain, Studio MCP, AI Agent Workflows & Luau Stack).",
+      "chapters": [
+        "engines/roblox/X_COMMUNITY_INDEX.md"
+      ],
+      "url": "https://x.com/AndyImpLabs/status/2127080969219772653"
+    },
+    {
+      "id": "src_x_2128460322860077461",
+      "name": "@AndyImpLabs (2128460322860077461)",
+      "stage": 5,
+      "kind": "source_x",
+      "engine": "roblox",
+      "domain": "D08",
+      "summary": "Verified X source from @AndyImpLabs (Part 1 — Toolchain, Studio MCP, AI Agent Workflows & Luau Stack).",
+      "chapters": [
+        "engines/roblox/X_COMMUNITY_INDEX.md"
+      ],
+      "url": "https://x.com/AndyImpLabs/status/2128460322860077461"
+    },
+    {
+      "id": "src_x_2127131099872612598",
+      "name": "@Saniorz (2127131099872612598)",
+      "stage": 13,
+      "kind": "source_x",
+      "engine": "roblox",
+      "domain": "D16",
+      "summary": "Verified X source from @Saniorz (Part 1 — Toolchain, Studio MCP, AI Agent Workflows & Luau Stack).",
+      "chapters": [
+        "engines/roblox/X_COMMUNITY_INDEX.md"
+      ],
+      "url": "https://x.com/Saniorz/status/2127131099872612598"
+    },
+    {
+      "id": "src_x_2126117807608004756",
+      "name": "@OfficialZidiam (2126117807608004756)",
+      "stage": 5,
+      "kind": "source_x",
+      "engine": "roblox",
+      "domain": "D08",
+      "summary": "Verified X source from @OfficialZidiam (Part 1 — Toolchain, Studio MCP, AI Agent Workflows & Luau Stack).",
+      "chapters": [
+        "engines/roblox/X_COMMUNITY_INDEX.md"
+      ],
+      "url": "https://x.com/OfficialZidiam/status/2126117807608004756"
+    },
+    {
+      "id": "src_x_2129638801069035768",
+      "name": "@zerolinesdev (2129638801069035768)",
+      "stage": 6,
+      "kind": "source_x",
+      "engine": "roblox",
+      "domain": "D11",
+      "summary": "Verified X source from @zerolinesdev (Part 1 — Toolchain, Studio MCP, AI Agent Workflows & Luau Stack).",
+      "chapters": [
+        "engines/roblox/X_COMMUNITY_INDEX.md"
+      ],
+      "url": "https://x.com/zerolinesdev/status/2129638801069035768"
+    },
+    {
+      "id": "src_x_2134399908694413603",
+      "name": "@frrazers (2134399908694413603)",
+      "stage": 5,
+      "kind": "source_x",
+      "engine": "roblox",
+      "domain": "D08",
+      "summary": "Verified X source from @frrazers (Part 1 — Toolchain, Studio MCP, AI Agent Workflows & Luau Stack).",
+      "chapters": [
+        "engines/roblox/X_COMMUNITY_INDEX.md"
+      ],
+      "url": "https://x.com/frrazers/status/2134399908694413603"
+    },
+    {
+      "id": "src_x_2134113613879415097",
+      "name": "@frrazers (2134113613879415097)",
+      "stage": 5,
+      "kind": "source_x",
+      "engine": "roblox",
+      "domain": "D08",
+      "summary": "Verified X source from @frrazers (Part 1 — Toolchain, Studio MCP, AI Agent Workflows & Luau Stack).",
+      "chapters": [
+        "engines/roblox/X_COMMUNITY_INDEX.md"
+      ],
+      "url": "https://x.com/frrazers/status/2134113613879415097"
+    },
+    {
+      "id": "src_x_2126782790440030653",
+      "name": "@0xKense1 (2126782790440030653)",
+      "stage": 5,
+      "kind": "source_x",
+      "engine": "roblox",
+      "domain": "D08",
+      "summary": "Verified X source from @0xKense1 (Part 1 — Toolchain, Studio MCP, AI Agent Workflows & Luau Stack).",
+      "chapters": [
+        "engines/roblox/X_COMMUNITY_INDEX.md"
+      ],
+      "url": "https://x.com/0xKense1/status/2126782790440030653"
+    },
+    {
+      "id": "src_x_2133933065483252076",
+      "name": "@0xKense1 (2133933065483252076)",
+      "stage": 5,
+      "kind": "source_x",
+      "engine": "roblox",
+      "domain": "D08",
+      "summary": "Verified X source from @0xKense1 (Part 1 — Toolchain, Studio MCP, AI Agent Workflows & Luau Stack).",
+      "chapters": [
+        "engines/roblox/X_COMMUNITY_INDEX.md"
+      ],
+      "url": "https://x.com/0xKense1/status/2133933065483252076"
+    },
+    {
+      "id": "src_x_2131471581268394168",
+      "name": "@cutetoxicguy (2131471581268394168)",
+      "stage": 6,
+      "kind": "source_x",
+      "engine": "roblox",
+      "domain": "D11",
+      "summary": "Verified X source from @cutetoxicguy (Part 1 — Toolchain, Studio MCP, AI Agent Workflows & Luau Stack).",
+      "chapters": [
+        "engines/roblox/X_COMMUNITY_INDEX.md"
+      ],
+      "url": "https://x.com/cutetoxicguy/status/2131471581268394168"
+    },
+    {
+      "id": "src_x_2129765340347245022",
+      "name": "@cutetoxicguy (2129765340347245022)",
+      "stage": 5,
+      "kind": "source_x",
+      "engine": "roblox",
+      "domain": "D08",
+      "summary": "Verified X source from @cutetoxicguy (Part 1 — Toolchain, Studio MCP, AI Agent Workflows & Luau Stack).",
+      "chapters": [
+        "engines/roblox/X_COMMUNITY_INDEX.md"
+      ],
+      "url": "https://x.com/cutetoxicguy/status/2129765340347245022"
+    },
+    {
+      "id": "src_x_2126918948700471693",
+      "name": "@cutetoxicguy (2126918948700471693)",
+      "stage": 5,
+      "kind": "source_x",
+      "engine": "roblox",
+      "domain": "D08",
+      "summary": "Verified X source from @cutetoxicguy (Part 1 — Toolchain, Studio MCP, AI Agent Workflows & Luau Stack).",
+      "chapters": [
+        "engines/roblox/X_COMMUNITY_INDEX.md"
+      ],
+      "url": "https://x.com/cutetoxicguy/status/2126918948700471693"
+    },
+    {
+      "id": "src_x_2130652697091031120",
+      "name": "@iamappceo (2130652697091031120)",
+      "stage": 5,
+      "kind": "source_x",
+      "engine": "roblox",
+      "domain": "D08",
+      "summary": "Verified X source from @iamappceo (Part 1 — Toolchain, Studio MCP, AI Agent Workflows & Luau Stack).",
+      "chapters": [
+        "engines/roblox/X_COMMUNITY_INDEX.md"
+      ],
+      "url": "https://x.com/iamappceo/status/2130652697091031120"
+    },
+    {
+      "id": "src_x_2131831834216419662",
+      "name": "@Kiiiiira777 (2131831834216419662)",
+      "stage": 5,
+      "kind": "source_x",
+      "engine": "roblox",
+      "domain": "D08",
+      "summary": "Verified X source from @Kiiiiira777 (Part 1 — Toolchain, Studio MCP, AI Agent Workflows & Luau Stack).",
+      "chapters": [
+        "engines/roblox/X_COMMUNITY_INDEX.md"
+      ],
+      "url": "https://x.com/Kiiiiira777/status/2131831834216419662"
+    },
+    {
+      "id": "src_x_2126784206848376988",
+      "name": "@tecknewsreport (2126784206848376988)",
+      "stage": 5,
+      "kind": "source_x",
+      "engine": "roblox",
+      "domain": "D08",
+      "summary": "Verified X source from @tecknewsreport (Part 1 — Toolchain, Studio MCP, AI Agent Workflows & Luau Stack).",
+      "chapters": [
+        "engines/roblox/X_COMMUNITY_INDEX.md"
+      ],
+      "url": "https://x.com/tecknewsreport/status/2126784206848376988"
+    },
+    {
+      "id": "src_x_2126685046048178479",
+      "name": "@tejasshaha25 (2126685046048178479)",
+      "stage": 5,
+      "kind": "source_x",
+      "engine": "roblox",
+      "domain": "D08",
+      "summary": "Verified X source from @tejasshaha25 (Part 1 — Toolchain, Studio MCP, AI Agent Workflows & Luau Stack).",
+      "chapters": [
+        "engines/roblox/X_COMMUNITY_INDEX.md"
+      ],
+      "url": "https://x.com/tejasshaha25/status/2126685046048178479"
+    },
+    {
+      "id": "src_x_2133937714550682066",
+      "name": "@quivery_dev (2133937714550682066)",
+      "stage": 6,
+      "kind": "source_x",
+      "engine": "roblox",
+      "domain": "D11",
+      "summary": "Verified X source from @quivery_dev (Part 1 — Toolchain, Studio MCP, AI Agent Workflows & Luau Stack).",
+      "chapters": [
+        "engines/roblox/X_COMMUNITY_INDEX.md"
+      ],
+      "url": "https://x.com/quivery_dev/status/2133937714550682066"
+    },
+    {
+      "id": "src_x_2130161331781423120",
+      "name": "@luaupawed (2130161331781423120)",
+      "stage": 6,
+      "kind": "source_x",
+      "engine": "roblox",
+      "domain": "D11",
+      "summary": "Verified X source from @luaupawed (Part 2 — 3D Assets, Animation, VFX, Audio, UI & AI Asset Pipelines).",
+      "chapters": [
+        "engines/roblox/X_COMMUNITY_INDEX.md"
+      ],
+      "url": "https://x.com/luaupawed/status/2130161331781423120"
+    },
+    {
+      "id": "src_x_2130110988250919295",
+      "name": "@spectralwiz (2130110988250919295)",
+      "stage": 11,
+      "kind": "source_x",
+      "engine": "roblox",
+      "domain": "D13",
+      "summary": "Verified X source from @spectralwiz (Part 2 — 3D Assets, Animation, VFX, Audio, UI & AI Asset Pipelines).",
+      "chapters": [
+        "engines/roblox/X_COMMUNITY_INDEX.md"
+      ],
+      "url": "https://x.com/spectralwiz/status/2130110988250919295"
+    },
+    {
+      "id": "src_x_2135241218057723956",
+      "name": "@Zorgraxion (2135241218057723956)",
+      "stage": 6,
+      "kind": "source_x",
+      "engine": "roblox",
+      "domain": "D11",
+      "summary": "Verified X source from @Zorgraxion (Part 2 — 3D Assets, Animation, VFX, Audio, UI & AI Asset Pipelines).",
+      "chapters": [
+        "engines/roblox/X_COMMUNITY_INDEX.md"
+      ],
+      "url": "https://x.com/Zorgraxion/status/2135241218057723956"
+    },
+    {
+      "id": "src_x_2128242175011909789",
+      "name": "@Pharao13RBLX (2128242175011909789)",
+      "stage": 6,
+      "kind": "source_x",
+      "engine": "roblox",
+      "domain": "D11",
+      "summary": "Verified X source from @Pharao13RBLX (Part 2 — 3D Assets, Animation, VFX, Audio, UI & AI Asset Pipelines).",
+      "chapters": [
+        "engines/roblox/X_COMMUNITY_INDEX.md"
+      ],
+      "url": "https://x.com/Pharao13RBLX/status/2128242175011909789"
+    },
+    {
+      "id": "src_x_2130906832743145805",
+      "name": "@aquifye_ (2130906832743145805)",
+      "stage": 6,
+      "kind": "source_x",
+      "engine": "roblox",
+      "domain": "D11",
+      "summary": "Verified X source from @aquifye_ (Part 2 — 3D Assets, Animation, VFX, Audio, UI & AI Asset Pipelines).",
+      "chapters": [
+        "engines/roblox/X_COMMUNITY_INDEX.md"
+      ],
+      "url": "https://x.com/aquifye_/status/2130906832743145805"
+    },
+    {
+      "id": "src_x_2134588673848983889",
+      "name": "@ManuelCortesRBX (2134588673848983889)",
+      "stage": 6,
+      "kind": "source_x",
+      "engine": "roblox",
+      "domain": "D11",
+      "summary": "Verified X source from @ManuelCortesRBX (Part 2 — 3D Assets, Animation, VFX, Audio, UI & AI Asset Pipelines).",
+      "chapters": [
+        "engines/roblox/X_COMMUNITY_INDEX.md"
+      ],
+      "url": "https://x.com/ManuelCortesRBX/status/2134588673848983889"
+    },
+    {
+      "id": "src_x_2133797118527918484",
+      "name": "@juminoz (2133797118527918484)",
+      "stage": 8,
+      "kind": "source_x",
+      "engine": "roblox",
+      "domain": "D12",
+      "summary": "Verified X source from @juminoz (Part 2 — 3D Assets, Animation, VFX, Audio, UI & AI Asset Pipelines).",
+      "chapters": [
+        "engines/roblox/X_COMMUNITY_INDEX.md"
+      ],
+      "url": "https://x.com/juminoz/status/2133797118527918484"
+    },
+    {
+      "id": "src_x_2128612595070357621",
+      "name": "@LohanRBX (2128612595070357621)",
+      "stage": 6,
+      "kind": "source_x",
+      "engine": "roblox",
+      "domain": "D11",
+      "summary": "Verified X source from @LohanRBX (Part 2 — 3D Assets, Animation, VFX, Audio, UI & AI Asset Pipelines).",
+      "chapters": [
+        "engines/roblox/X_COMMUNITY_INDEX.md"
+      ],
+      "url": "https://x.com/LohanRBX/status/2128612595070357621"
+    },
+    {
+      "id": "src_x_2136264630854963602",
+      "name": "@NiftyyD24 (2136264630854963602)",
+      "stage": 6,
+      "kind": "source_x",
+      "engine": "roblox",
+      "domain": "D11",
+      "summary": "Verified X source from @NiftyyD24 (Part 2 — 3D Assets, Animation, VFX, Audio, UI & AI Asset Pipelines).",
+      "chapters": [
+        "engines/roblox/X_COMMUNITY_INDEX.md"
+      ],
+      "url": "https://x.com/NiftyyD24/status/2136264630854963602"
+    },
+    {
+      "id": "src_x_2128962246529167391",
+      "name": "@iGottic (2128962246529167391)",
+      "stage": 6,
+      "kind": "source_x",
+      "engine": "roblox",
+      "domain": "D11",
+      "summary": "Verified X source from @iGottic (Part 2 — 3D Assets, Animation, VFX, Audio, UI & AI Asset Pipelines).",
+      "chapters": [
+        "engines/roblox/X_COMMUNITY_INDEX.md"
+      ],
+      "url": "https://x.com/iGottic/status/2128962246529167391"
+    },
+    {
+      "id": "src_x_2130732484946272650",
+      "name": "@iGottic (2130732484946272650)",
+      "stage": 6,
+      "kind": "source_x",
+      "engine": "roblox",
+      "domain": "D11",
+      "summary": "Verified X source from @iGottic (Part 2 — 3D Assets, Animation, VFX, Audio, UI & AI Asset Pipelines).",
+      "chapters": [
+        "engines/roblox/X_COMMUNITY_INDEX.md"
+      ],
+      "url": "https://x.com/iGottic/status/2130732484946272650"
+    },
+    {
+      "id": "src_x_2127409938540487091",
+      "name": "@0xnicc0 (2127409938540487091)",
+      "stage": 6,
+      "kind": "source_x",
+      "engine": "roblox",
+      "domain": "D11",
+      "summary": "Verified X source from @0xnicc0 (Part 2 — 3D Assets, Animation, VFX, Audio, UI & AI Asset Pipelines).",
+      "chapters": [
+        "engines/roblox/X_COMMUNITY_INDEX.md"
+      ],
+      "url": "https://x.com/0xnicc0/status/2127409938540487091"
+    },
+    {
+      "id": "src_x_2136139647495643295",
+      "name": "@wendy7756 (2136139647495643295)",
+      "stage": 6,
+      "kind": "source_x",
+      "engine": "roblox",
+      "domain": "D11",
+      "summary": "Verified X source from @wendy7756 (Part 2 — 3D Assets, Animation, VFX, Audio, UI & AI Asset Pipelines).",
+      "chapters": [
+        "engines/roblox/X_COMMUNITY_INDEX.md"
+      ],
+      "url": "https://x.com/wendy7756/status/2136139647495643295"
+    },
+    {
+      "id": "src_x_2134374315370086555",
+      "name": "@UILint (2134374315370086555)",
+      "stage": 6,
+      "kind": "source_x",
+      "engine": "roblox",
+      "domain": "D11",
+      "summary": "Verified X source from @UILint (Part 2 — 3D Assets, Animation, VFX, Audio, UI & AI Asset Pipelines).",
+      "chapters": [
+        "engines/roblox/X_COMMUNITY_INDEX.md"
+      ],
+      "url": "https://x.com/UILint/status/2134374315370086555"
+    },
+    {
+      "id": "src_x_2128490366840004829",
+      "name": "@Alosh3D (2128490366840004829)",
+      "stage": 6,
+      "kind": "source_x",
+      "engine": "roblox",
+      "domain": "D11",
+      "summary": "Verified X source from @Alosh3D (Part 2 — 3D Assets, Animation, VFX, Audio, UI & AI Asset Pipelines).",
+      "chapters": [
+        "engines/roblox/X_COMMUNITY_INDEX.md"
+      ],
+      "url": "https://x.com/Alosh3D/status/2128490366840004829"
+    },
+    {
+      "id": "src_x_2131589015316857049",
+      "name": "@dXvinDEV (2131589015316857049)",
+      "stage": 6,
+      "kind": "source_x",
+      "engine": "roblox",
+      "domain": "D11",
+      "summary": "Verified X source from @dXvinDEV (Part 2 — 3D Assets, Animation, VFX, Audio, UI & AI Asset Pipelines).",
+      "chapters": [
+        "engines/roblox/X_COMMUNITY_INDEX.md"
+      ],
+      "url": "https://x.com/dXvinDEV/status/2131589015316857049"
+    },
+    {
+      "id": "src_x_2134294442706370660",
+      "name": "@VSNHRY (2134294442706370660)",
+      "stage": 6,
+      "kind": "source_x",
+      "engine": "roblox",
+      "domain": "D11",
+      "summary": "Verified X source from @VSNHRY (Part 2 — 3D Assets, Animation, VFX, Audio, UI & AI Asset Pipelines).",
+      "chapters": [
+        "engines/roblox/X_COMMUNITY_INDEX.md"
+      ],
+      "url": "https://x.com/VSNHRY/status/2134294442706370660"
+    },
+    {
+      "id": "src_x_2125914974413345094",
+      "name": "@cutetoxicguy (2125914974413345094)",
+      "stage": 6,
+      "kind": "source_x",
+      "engine": "roblox",
+      "domain": "D11",
+      "summary": "Verified X source from @cutetoxicguy (Part 2 — 3D Assets, Animation, VFX, Audio, UI & AI Asset Pipelines).",
+      "chapters": [
+        "engines/roblox/X_COMMUNITY_INDEX.md"
+      ],
+      "url": "https://x.com/cutetoxicguy/status/2125914974413345094"
+    },
+    {
+      "id": "src_x_2132430905394466994",
+      "name": "@moonspiid (2132430905394466994)",
+      "stage": 6,
+      "kind": "source_x",
+      "engine": "roblox",
+      "domain": "D11",
+      "summary": "Verified X source from @moonspiid (Part 2 — 3D Assets, Animation, VFX, Audio, UI & AI Asset Pipelines).",
+      "chapters": [
+        "engines/roblox/X_COMMUNITY_INDEX.md"
+      ],
+      "url": "https://x.com/moonspiid/status/2132430905394466994"
+    },
+    {
+      "id": "src_x_2127398492482191786",
+      "name": "@Bond_Dev_ (2127398492482191786)",
+      "stage": 6,
+      "kind": "source_x",
+      "engine": "roblox",
+      "domain": "D11",
+      "summary": "Verified X source from @Bond_Dev_ (Part 2 — 3D Assets, Animation, VFX, Audio, UI & AI Asset Pipelines).",
+      "chapters": [
+        "engines/roblox/X_COMMUNITY_INDEX.md"
+      ],
+      "url": "https://x.com/Bond_Dev_/status/2127398492482191786"
+    },
+    {
+      "id": "src_x_2124248203629306061",
+      "name": "@0xKense1 (2124248203629306061)",
+      "stage": 8,
+      "kind": "source_x",
+      "engine": "roblox",
+      "domain": "D12",
+      "summary": "Verified X source from @0xKense1 (7.1 Verified X Posts & Creator Takeaways).",
+      "chapters": [
+        "engines/roblox/X_COMMUNITY_INDEX.md"
+      ],
+      "url": "https://x.com/0xKense1/status/2124248203629306061"
+    },
+    {
+      "id": "src_x_2128881302178775406",
+      "name": "@EvanZir (2128881302178775406)",
+      "stage": 6,
+      "kind": "source_x",
+      "engine": "roblox",
+      "domain": "D11",
+      "summary": "Verified X source from @EvanZir (7.1 Verified X Posts & Creator Takeaways).",
+      "chapters": [
+        "engines/roblox/X_COMMUNITY_INDEX.md"
+      ],
+      "url": "https://x.com/EvanZir/status/2128881302178775406"
+    },
+    {
+      "id": "src_x_1924559244881494278",
+      "name": "@Roblox (1924559244881494278)",
+      "stage": 2,
+      "kind": "source_x",
+      "engine": "roblox",
+      "domain": "D04",
+      "summary": "Verified X source from @Roblox (7.1 Verified X Posts & Creator Takeaways).",
+      "chapters": [
+        "engines/roblox/X_COMMUNITY_INDEX.md"
+      ],
+      "url": "https://x.com/Roblox/status/1924559244881494278"
+    },
+    {
+      "id": "src_x_2076704750897070371",
+      "name": "@Roblox (2076704750897070371)",
+      "stage": 8,
+      "kind": "source_x",
+      "engine": "roblox",
+      "domain": "D12",
+      "summary": "Verified X source from @Roblox (7.1 Verified X Posts & Creator Takeaways).",
+      "chapters": [
+        "engines/roblox/X_COMMUNITY_INDEX.md"
+      ],
+      "url": "https://x.com/Roblox/status/2076704750897070371"
+    },
+    {
+      "id": "src_x_2042634412316357054",
+      "name": "@Roblox (2042634412316357054)",
+      "stage": 6,
+      "kind": "source_x",
+      "engine": "roblox",
+      "domain": "D11",
+      "summary": "Verified X source from @Roblox (7.1 Verified X Posts & Creator Takeaways).",
+      "chapters": [
+        "engines/roblox/X_COMMUNITY_INDEX.md"
+      ],
+      "url": "https://x.com/Roblox/status/2042634412316357054"
+    },
+    {
+      "id": "src_x_1906746417991000244",
+      "name": "@Roblox (1906746417991000244)",
+      "stage": 2,
+      "kind": "source_x",
+      "engine": "roblox",
+      "domain": "D04",
+      "summary": "Verified X source from @Roblox (7.1 Verified X Posts & Creator Takeaways).",
+      "chapters": [
+        "engines/roblox/X_COMMUNITY_INDEX.md"
+      ],
+      "url": "https://x.com/Roblox/status/1906746417991000244"
+    },
+    {
+      "id": "src_x_1934666444660150570",
+      "name": "@lolerismad (1934666444660150570)",
+      "stage": 8,
+      "kind": "source_x",
+      "engine": "roblox",
+      "domain": "D12",
+      "summary": "Verified X source from @lolerismad (7.1 Verified X Posts & Creator Takeaways).",
+      "chapters": [
+        "engines/roblox/X_COMMUNITY_INDEX.md"
+      ],
+      "url": "https://x.com/lolerismad/status/1934666444660150570"
+    },
+    {
+      "id": "src_x_2065136799790293135",
+      "name": "@RoUtil (2065136799790293135)",
+      "stage": 4,
+      "kind": "source_x",
+      "engine": "roblox",
+      "domain": "D05",
+      "summary": "Verified X source from @RoUtil (7.1 Verified X Posts & Creator Takeaways).",
+      "chapters": [
+        "engines/roblox/X_COMMUNITY_INDEX.md"
+      ],
+      "url": "https://x.com/RoUtil/status/2065136799790293135"
+    },
+    {
+      "id": "src_x_2059344970994053348",
+      "name": "@RoUtil (2059344970994053348)",
+      "stage": 3,
+      "kind": "source_x",
+      "engine": "roblox",
+      "domain": "D06",
+      "summary": "Verified X source from @RoUtil (7.1 Verified X Posts & Creator Takeaways).",
+      "chapters": [
+        "engines/roblox/X_COMMUNITY_INDEX.md"
+      ],
+      "url": "https://x.com/RoUtil/status/2059344970994053348"
+    },
+    {
+      "id": "src_x_1994386565678703010",
+      "name": "@script_ing (1994386565678703010)",
+      "stage": 5,
+      "kind": "source_x",
+      "engine": "roblox",
+      "domain": "D09",
+      "summary": "Verified X source from @script_ing (7.1 Verified X Posts & Creator Takeaways).",
+      "chapters": [
+        "engines/roblox/X_COMMUNITY_INDEX.md"
+      ],
+      "url": "https://x.com/script_ing/status/1994386565678703010"
+    },
+    {
+      "id": "src_x_2075276876017258895",
+      "name": "@HelloItsVG (2075276876017258895)",
+      "stage": 8,
+      "kind": "source_x",
+      "engine": "roblox",
+      "domain": "D12",
+      "summary": "Verified X source from @HelloItsVG (7.1 Verified X Posts & Creator Takeaways).",
+      "chapters": [
+        "engines/roblox/X_COMMUNITY_INDEX.md"
+      ],
+      "url": "https://x.com/HelloItsVG/status/2075276876017258895"
+    },
+    {
+      "id": "src_x_2107134750049919193",
+      "name": "@smartyrbx (2107134750049919193)",
+      "stage": 5,
+      "kind": "source_x",
+      "engine": "roblox",
+      "domain": "D08",
+      "summary": "Verified X source from @smartyrbx (7.1 Verified X Posts & Creator Takeaways).",
+      "chapters": [
+        "engines/roblox/X_COMMUNITY_INDEX.md"
+      ],
+      "url": "https://x.com/smartyrbx/status/2107134750049919193"
+    },
+    {
+      "id": "src_x_2036344430140006862",
+      "name": "@amirthekingg (2036344430140006862)",
+      "stage": 8,
+      "kind": "source_x",
+      "engine": "roblox",
+      "domain": "D12",
+      "summary": "Verified X source from @amirthekingg (7.1 Verified X Posts & Creator Takeaways).",
+      "chapters": [
+        "engines/roblox/X_COMMUNITY_INDEX.md"
+      ],
+      "url": "https://x.com/amirthekingg/status/2036344430140006862"
+    },
+    {
+      "id": "src_x_2073142321537761535",
+      "name": "@TrevorJoey (2073142321537761535)",
+      "stage": 2,
+      "kind": "source_x",
+      "engine": "roblox",
+      "domain": "D04",
+      "summary": "Verified X source from @TrevorJoey (7.1 Verified X Posts & Creator Takeaways).",
+      "chapters": [
+        "engines/roblox/X_COMMUNITY_INDEX.md"
+      ],
+      "url": "https://x.com/TrevorJoey/status/2073142321537761535"
+    },
+    {
+      "id": "src_x_2132170298548191443",
+      "name": "@FundsaMentalism (2132170298548191443)",
+      "stage": 13,
+      "kind": "source_x",
+      "engine": "roblox",
+      "domain": "D16",
+      "summary": "Verified X source from @FundsaMentalism (7.1 Verified X Posts & Creator Takeaways).",
+      "chapters": [
+        "engines/roblox/X_COMMUNITY_INDEX.md"
+      ],
+      "url": "https://x.com/FundsaMentalism/status/2132170298548191443"
+    },
+    {
+      "id": "src_x_2101045605447680107",
+      "name": "@Veximo_ (2101045605447680107)",
+      "stage": 2,
+      "kind": "source_x",
+      "engine": "roblox",
+      "domain": "D04",
+      "summary": "Verified X source from @Veximo_ (7.1 Verified X Posts & Creator Takeaways).",
+      "chapters": [
+        "engines/roblox/X_COMMUNITY_INDEX.md"
+      ],
+      "url": "https://x.com/Veximo_/status/2101045605447680107"
+    },
+    {
+      "id": "src_x_2134291575798718647",
+      "name": "@hervenivon (2134291575798718647)",
+      "stage": 5,
+      "kind": "source_x",
+      "engine": "roblox",
+      "domain": "D09",
+      "summary": "Verified X source from @hervenivon (Part 4 — Genre Starter Kits, Rigged Characters, Animation & Drop-In Gameplay Systems).",
+      "chapters": [
+        "engines/roblox/X_COMMUNITY_INDEX.md"
+      ],
+      "url": "https://x.com/hervenivon/status/2134291575798718647"
+    },
+    {
+      "id": "src_x_2128200841190375668",
+      "name": "@0xclayo (2128200841190375668)",
+      "stage": 5,
+      "kind": "source_x",
+      "engine": "roblox",
+      "domain": "D09",
+      "summary": "Verified X source from @0xclayo (Part 4 — Genre Starter Kits, Rigged Characters, Animation & Drop-In Gameplay Systems).",
+      "chapters": [
+        "engines/roblox/X_COMMUNITY_INDEX.md"
+      ],
+      "url": "https://x.com/0xclayo/status/2128200841190375668"
+    },
+    {
+      "id": "src_x_2136719965575319855",
+      "name": "@Paperhatterned (2136719965575319855)",
+      "stage": 6,
+      "kind": "source_x",
+      "engine": "roblox",
+      "domain": "D11",
+      "summary": "Verified X source from @Paperhatterned (Part 4 — Genre Starter Kits, Rigged Characters, Animation & Drop-In Gameplay Systems).",
+      "chapters": [
+        "engines/roblox/X_COMMUNITY_INDEX.md"
+      ],
+      "url": "https://x.com/Paperhatterned/status/2136719965575319855"
+    },
+    {
+      "id": "src_x_2126964389609721948",
+      "name": "@achxvi (2126964389609721948)",
+      "stage": 6,
+      "kind": "source_x",
+      "engine": "roblox",
+      "domain": "D11",
+      "summary": "Verified X source from @achxvi (Part 4 — Genre Starter Kits, Rigged Characters, Animation & Drop-In Gameplay Systems).",
+      "chapters": [
+        "engines/roblox/X_COMMUNITY_INDEX.md"
+      ],
+      "url": "https://x.com/achxvi/status/2126964389609721948"
+    },
+    {
+      "id": "src_x_2126452050410037699",
+      "name": "@0xKense1 (2126452050410037699)",
+      "stage": 5,
+      "kind": "source_x",
+      "engine": "roblox",
+      "domain": "D09",
+      "summary": "Verified X source from @0xKense1 (Part 4 — Genre Starter Kits, Rigged Characters, Animation & Drop-In Gameplay Systems).",
+      "chapters": [
+        "engines/roblox/X_COMMUNITY_INDEX.md"
+      ],
+      "url": "https://x.com/0xKense1/status/2126452050410037699"
+    },
+    {
+      "id": "src_x_2134594325954928669",
+      "name": "@NPCAcid (2134594325954928669)",
+      "stage": 5,
+      "kind": "source_x",
+      "engine": "roblox",
+      "domain": "D09",
+      "summary": "Verified X source from @NPCAcid (Part 4 — Genre Starter Kits, Rigged Characters, Animation & Drop-In Gameplay Systems).",
+      "chapters": [
+        "engines/roblox/X_COMMUNITY_INDEX.md"
+      ],
+      "url": "https://x.com/NPCAcid/status/2134594325954928669"
+    },
+    {
+      "id": "src_x_2136795712893714644",
+      "name": "@asphyxihe23 (2136795712893714644)",
+      "stage": 5,
+      "kind": "source_x",
+      "engine": "roblox",
+      "domain": "D09",
+      "summary": "Verified X source from @asphyxihe23 (Part 4 — Genre Starter Kits, Rigged Characters, Animation & Drop-In Gameplay Systems).",
+      "chapters": [
+        "engines/roblox/X_COMMUNITY_INDEX.md"
+      ],
+      "url": "https://x.com/asphyxihe23/status/2136795712893714644"
+    },
+    {
+      "id": "src_x_2133743309877313759",
+      "name": "@EcomDems (2133743309877313759)",
+      "stage": 5,
+      "kind": "source_x",
+      "engine": "roblox",
+      "domain": "D09",
+      "summary": "Verified X source from @EcomDems (Part 4 — Genre Starter Kits, Rigged Characters, Animation & Drop-In Gameplay Systems).",
+      "chapters": [
+        "engines/roblox/X_COMMUNITY_INDEX.md"
+      ],
+      "url": "https://x.com/EcomDems/status/2133743309877313759"
+    },
+    {
+      "id": "src_x_2136383550706336016",
+      "name": "@YorusDevs (2136383550706336016)",
+      "stage": 6,
+      "kind": "source_x",
+      "engine": "roblox",
+      "domain": "D11",
+      "summary": "Verified X source from @YorusDevs (Part 4 — Genre Starter Kits, Rigged Characters, Animation & Drop-In Gameplay Systems).",
+      "chapters": [
+        "engines/roblox/X_COMMUNITY_INDEX.md"
+      ],
+      "url": "https://x.com/YorusDevs/status/2136383550706336016"
+    },
+    {
+      "id": "src_x_2128182227104411705",
+      "name": "@joshanon (2128182227104411705)",
+      "stage": 6,
+      "kind": "source_x",
+      "engine": "roblox",
+      "domain": "D11",
+      "summary": "Verified X source from @joshanon (Part 4 — Genre Starter Kits, Rigged Characters, Animation & Drop-In Gameplay Systems).",
+      "chapters": [
+        "engines/roblox/X_COMMUNITY_INDEX.md"
+      ],
+      "url": "https://x.com/joshanon/status/2128182227104411705"
+    },
+    {
+      "id": "src_x_2125815752469119460",
+      "name": "@SyncdStudios (2125815752469119460)",
+      "stage": 6,
+      "kind": "source_x",
+      "engine": "roblox",
+      "domain": "D11",
+      "summary": "Verified X source from @SyncdStudios (Part 4 — Genre Starter Kits, Rigged Characters, Animation & Drop-In Gameplay Systems).",
+      "chapters": [
+        "engines/roblox/X_COMMUNITY_INDEX.md"
+      ],
+      "url": "https://x.com/SyncdStudios/status/2125815752469119460"
+    },
+    {
+      "id": "src_x_2129305060911767592",
+      "name": "@YorusDevs (2129305060911767592)",
+      "stage": 6,
+      "kind": "source_x",
+      "engine": "roblox",
+      "domain": "D11",
+      "summary": "Verified X source from @YorusDevs (Part 4 — Genre Starter Kits, Rigged Characters, Animation & Drop-In Gameplay Systems).",
+      "chapters": [
+        "engines/roblox/X_COMMUNITY_INDEX.md"
+      ],
+      "url": "https://x.com/YorusDevs/status/2129305060911767592"
+    },
+    {
+      "id": "src_x_2128866076696228000",
+      "name": "@0xAlhimik (2128866076696228000)",
+      "stage": 6,
+      "kind": "source_x",
+      "engine": "roblox",
+      "domain": "D11",
+      "summary": "Verified X source from @0xAlhimik (Part 4 — Genre Starter Kits, Rigged Characters, Animation & Drop-In Gameplay Systems).",
+      "chapters": [
+        "engines/roblox/X_COMMUNITY_INDEX.md"
+      ],
+      "url": "https://x.com/0xAlhimik/status/2128866076696228000"
+    },
+    {
+      "id": "src_x_2132309395858235513",
+      "name": "@MohammedAshraf (2132309395858235513)",
+      "stage": 5,
+      "kind": "source_x",
+      "engine": "roblox",
+      "domain": "D09",
+      "summary": "Verified X source from @MohammedAshraf (Part 4 — Genre Starter Kits, Rigged Characters, Animation & Drop-In Gameplay Systems).",
+      "chapters": [
+        "engines/roblox/X_COMMUNITY_INDEX.md"
+      ],
+      "url": "https://x.com/MohammedAshraf/status/2132309395858235513"
+    },
+    {
+      "id": "src_x_2132349582055244079",
+      "name": "@daniel_nguyenx (2132349582055244079)",
+      "stage": 5,
+      "kind": "source_x",
+      "engine": "roblox",
+      "domain": "D09",
+      "summary": "Verified X source from @daniel_nguyenx (Part 4 — Genre Starter Kits, Rigged Characters, Animation & Drop-In Gameplay Systems).",
+      "chapters": [
+        "engines/roblox/X_COMMUNITY_INDEX.md"
+      ],
+      "url": "https://x.com/daniel_nguyenx/status/2132349582055244079"
+    },
+    {
+      "id": "src_x_2133401332010619004",
+      "name": "@EcomDems (2133401332010619004)",
+      "stage": 5,
+      "kind": "source_x",
+      "engine": "roblox",
+      "domain": "D08",
+      "summary": "Verified X source from @EcomDems (Part 5 — AI Agent Skills, LLM-Ready Knowledge & Newly Found Open-Source Modules (December 27, 2026 Sweep)).",
+      "chapters": [
+        "engines/roblox/X_COMMUNITY_INDEX.md"
+      ],
+      "url": "https://x.com/EcomDems/status/2133401332010619004"
+    },
+    {
+      "id": "src_x_2128848132423483568",
+      "name": "@IcyZ1ne (2128848132423483568)",
+      "stage": 10,
+      "kind": "source_x",
+      "engine": "roblox",
+      "domain": "D15",
+      "summary": "Verified X source from @IcyZ1ne (Part 5 — AI Agent Skills, LLM-Ready Knowledge & Newly Found Open-Source Modules (December 27, 2026 Sweep)).",
+      "chapters": [
+        "engines/roblox/X_COMMUNITY_INDEX.md"
+      ],
+      "url": "https://x.com/IcyZ1ne/status/2128848132423483568"
+    },
+    {
+      "id": "src_x_2132599764441039117",
+      "name": "@CY160909 (2132599764441039117)",
+      "stage": 13,
+      "kind": "source_x",
+      "engine": "roblox",
+      "domain": "D16",
+      "summary": "Verified X source from @CY160909 (Part 5 — AI Agent Skills, LLM-Ready Knowledge & Newly Found Open-Source Modules (December 27, 2026 Sweep)).",
+      "chapters": [
+        "engines/roblox/X_COMMUNITY_INDEX.md"
+      ],
+      "url": "https://x.com/CY160909/status/2132599764441039117"
+    },
+    {
+      "id": "src_x_2133414785954058408",
+      "name": "@yunaNULL (2133414785954058408)",
+      "stage": 5,
+      "kind": "source_x",
+      "engine": "roblox",
+      "domain": "D08",
+      "summary": "Verified X source from @yunaNULL (Part 5 — AI Agent Skills, LLM-Ready Knowledge & Newly Found Open-Source Modules (December 27, 2026 Sweep)).",
+      "chapters": [
+        "engines/roblox/X_COMMUNITY_INDEX.md"
+      ],
+      "url": "https://x.com/yunaNULL/status/2133414785954058408"
+    },
+    {
+      "id": "src_x_2130755124796465498",
+      "name": "@iamthebest_ts (2130755124796465498)",
+      "stage": 6,
+      "kind": "source_x",
+      "engine": "roblox",
+      "domain": "D11",
+      "summary": "Verified X source from @iamthebest_ts (Part 5 — AI Agent Skills, LLM-Ready Knowledge & Newly Found Open-Source Modules (December 27, 2026 Sweep)).",
+      "chapters": [
+        "engines/roblox/X_COMMUNITY_INDEX.md"
+      ],
+      "url": "https://x.com/iamthebest_ts/status/2130755124796465498"
+    },
+    {
+      "id": "src_x_2125945423508762903",
+      "name": "@hsianghui (2125945423508762903)",
+      "stage": 6,
+      "kind": "source_x",
+      "engine": "core",
+      "domain": "D11",
+      "summary": "Verified X source from @hsianghui (1. Godot 4 & WebGL / Browser Games (24 Verified Posts)).",
+      "chapters": [
+        "engines/X_COMMUNITY_INDEX_PHASE2.md"
+      ],
+      "url": "https://x.com/hsianghui/status/2125945423508762903"
+    },
+    {
+      "id": "src_x_1984321977998553336",
+      "name": "@jettelly (1984321977998553336)",
+      "stage": 6,
+      "kind": "source_x",
+      "engine": "core",
+      "domain": "D11",
+      "summary": "Verified X source from @jettelly (1. Godot 4 & WebGL / Browser Games (24 Verified Posts)).",
+      "chapters": [
+        "engines/X_COMMUNITY_INDEX_PHASE2.md"
+      ],
+      "url": "https://x.com/jettelly/status/1984321977998553336"
+    },
+    {
+      "id": "src_x_2132579816498925906",
+      "name": "@jgrebski (2132579816498925906)",
+      "stage": 5,
+      "kind": "source_x",
+      "engine": "core",
+      "domain": "D09",
+      "summary": "Verified X source from @jgrebski (1. Godot 4 & WebGL / Browser Games (24 Verified Posts)).",
+      "chapters": [
+        "engines/X_COMMUNITY_INDEX_PHASE2.md"
+      ],
+      "url": "https://x.com/jgrebski/status/2132579816498925906"
+    },
+    {
+      "id": "src_x_2127539192783581379",
+      "name": "@jgrebski (2127539192783581379)",
+      "stage": 5,
+      "kind": "source_x",
+      "engine": "core",
+      "domain": "D08",
+      "summary": "Verified X source from @jgrebski (1. Godot 4 & WebGL / Browser Games (24 Verified Posts)).",
+      "chapters": [
+        "engines/X_COMMUNITY_INDEX_PHASE2.md"
+      ],
+      "url": "https://x.com/jgrebski/status/2127539192783581379"
+    },
+    {
+      "id": "src_x_1944164341500326088",
+      "name": "@lateasusual_ (1944164341500326088)",
+      "stage": 3,
+      "kind": "source_x",
+      "engine": "core",
+      "domain": "D06",
+      "summary": "Verified X source from @lateasusual_ (1. Godot 4 & WebGL / Browser Games (24 Verified Posts)).",
+      "chapters": [
+        "engines/X_COMMUNITY_INDEX_PHASE2.md"
+      ],
+      "url": "https://x.com/lateasusual_/status/1944164341500326088"
+    },
+    {
+      "id": "src_x_2135573106811105525",
+      "name": "@AKhomssi (2135573106811105525)",
+      "stage": 8,
+      "kind": "source_x",
+      "engine": "core",
+      "domain": "D12",
+      "summary": "Verified X source from @AKhomssi (1. Godot 4 & WebGL / Browser Games (24 Verified Posts)).",
+      "chapters": [
+        "engines/X_COMMUNITY_INDEX_PHASE2.md"
+      ],
+      "url": "https://x.com/AKhomssi/status/2135573106811105525"
+    },
+    {
+      "id": "src_x_2125317903599980702",
+      "name": "@PixiJS (2125317903599980702)",
+      "stage": 8,
+      "kind": "source_x",
+      "engine": "core",
+      "domain": "D12",
+      "summary": "Verified X source from @PixiJS (1. Godot 4 & WebGL / Browser Games (24 Verified Posts)).",
+      "chapters": [
+        "engines/X_COMMUNITY_INDEX_PHASE2.md"
+      ],
+      "url": "https://x.com/PixiJS/status/2125317903599980702"
+    },
+    {
+      "id": "src_x_2036564116740121028",
+      "name": "@InduTripat82427 (2036564116740121028)",
+      "stage": 4,
+      "kind": "source_x",
+      "engine": "core",
+      "domain": "D05",
+      "summary": "Verified X source from @InduTripat82427 (1. Godot 4 & WebGL / Browser Games (24 Verified Posts)).",
+      "chapters": [
+        "engines/X_COMMUNITY_INDEX_PHASE2.md"
+      ],
+      "url": "https://x.com/InduTripat82427/status/2036564116740121028"
+    },
+    {
+      "id": "src_x_2045144267388051955",
+      "name": "@chongdashu (2045144267388051955)",
+      "stage": 8,
+      "kind": "source_x",
+      "engine": "core",
+      "domain": "D12",
+      "summary": "Verified X source from @chongdashu (1. Godot 4 & WebGL / Browser Games (24 Verified Posts)).",
+      "chapters": [
+        "engines/X_COMMUNITY_INDEX_PHASE2.md"
+      ],
+      "url": "https://x.com/chongdashu/status/2045144267388051955"
+    },
+    {
+      "id": "src_x_2132514169224138846",
+      "name": "@jgrebski (2132514169224138846)",
+      "stage": 3,
+      "kind": "source_x",
+      "engine": "core",
+      "domain": "D06",
+      "summary": "Verified X source from @jgrebski (1. Godot 4 & WebGL / Browser Games (24 Verified Posts)).",
+      "chapters": [
+        "engines/X_COMMUNITY_INDEX_PHASE2.md"
+      ],
+      "url": "https://x.com/jgrebski/status/2132514169224138846"
+    },
+    {
+      "id": "src_x_2127447574613209271",
+      "name": "@dextune (2127447574613209271)",
+      "stage": 6,
+      "kind": "source_x",
+      "engine": "core",
+      "domain": "D11",
+      "summary": "Verified X source from @dextune (1. Godot 4 & WebGL / Browser Games (24 Verified Posts)).",
+      "chapters": [
+        "engines/X_COMMUNITY_INDEX_PHASE2.md"
+      ],
+      "url": "https://x.com/dextune/status/2127447574613209271"
+    },
+    {
+      "id": "src_x_2130385721135636652",
+      "name": "@0xSlyth (2130385721135636652)",
+      "stage": 10,
+      "kind": "source_x",
+      "engine": "core",
+      "domain": "D15",
+      "summary": "Verified X source from @0xSlyth (1. Godot 4 & WebGL / Browser Games (24 Verified Posts)).",
+      "chapters": [
+        "engines/X_COMMUNITY_INDEX_PHASE2.md"
+      ],
+      "url": "https://x.com/0xSlyth/status/2130385721135636652"
+    },
+    {
+      "id": "src_x_2135374956359746006",
+      "name": "@marfinxx (2135374956359746006)",
+      "stage": 11,
+      "kind": "source_x",
+      "engine": "core",
+      "domain": "D14",
+      "summary": "Verified X source from @marfinxx (1. Godot 4 & WebGL / Browser Games (24 Verified Posts)).",
+      "chapters": [
+        "engines/X_COMMUNITY_INDEX_PHASE2.md"
+      ],
+      "url": "https://x.com/marfinxx/status/2135374956359746006"
+    },
+    {
+      "id": "src_x_2044072952262426710",
+      "name": "@gamefromscratch (2044072952262426710)",
+      "stage": 5,
+      "kind": "source_x",
+      "engine": "core",
+      "domain": "D08",
+      "summary": "Verified X source from @gamefromscratch (1. Godot 4 & WebGL / Browser Games (24 Verified Posts)).",
+      "chapters": [
+        "engines/X_COMMUNITY_INDEX_PHASE2.md"
+      ],
+      "url": "https://x.com/gamefromscratch/status/2044072952262426710"
+    },
+    {
+      "id": "src_x_2043783994429379060",
+      "name": "@Stiggstogg (2043783994429379060)",
+      "stage": 4,
+      "kind": "source_x",
+      "engine": "core",
+      "domain": "D05",
+      "summary": "Verified X source from @Stiggstogg (1. Godot 4 & WebGL / Browser Games (24 Verified Posts)).",
+      "chapters": [
+        "engines/X_COMMUNITY_INDEX_PHASE2.md"
+      ],
+      "url": "https://x.com/Stiggstogg/status/2043783994429379060"
+    },
+    {
+      "id": "src_x_2118443184011522174",
+      "name": "@rryssf (2118443184011522174)",
+      "stage": 11,
+      "kind": "source_x",
+      "engine": "core",
+      "domain": "D14",
+      "summary": "Verified X source from @rryssf (1. Godot 4 & WebGL / Browser Games (24 Verified Posts)).",
+      "chapters": [
+        "engines/X_COMMUNITY_INDEX_PHASE2.md"
+      ],
+      "url": "https://x.com/rryssf/status/2118443184011522174"
+    },
+    {
+      "id": "src_x_2118623872236855753",
+      "name": "@thedarrellbest (2118623872236855753)",
+      "stage": 11,
+      "kind": "source_x",
+      "engine": "core",
+      "domain": "D14",
+      "summary": "Verified X source from @thedarrellbest (1. Godot 4 & WebGL / Browser Games (24 Verified Posts)).",
+      "chapters": [
+        "engines/X_COMMUNITY_INDEX_PHASE2.md"
+      ],
+      "url": "https://x.com/thedarrellbest/status/2118623872236855753"
+    },
+    {
+      "id": "src_x_2064408062564159804",
+      "name": "@phaser_ (2064408062564159804)",
+      "stage": 6,
+      "kind": "source_x",
+      "engine": "core",
+      "domain": "D11",
+      "summary": "Verified X source from @phaser_ (1. Godot 4 & WebGL / Browser Games (24 Verified Posts)).",
+      "chapters": [
+        "engines/X_COMMUNITY_INDEX_PHASE2.md"
+      ],
+      "url": "https://x.com/phaser_/status/2064408062564159804"
+    },
+    {
+      "id": "src_x_2131601189615608302",
+      "name": "@indietoolingcom (2131601189615608302)",
+      "stage": 11,
+      "kind": "source_x",
+      "engine": "core",
+      "domain": "D14",
+      "summary": "Verified X source from @indietoolingcom (1. Godot 4 & WebGL / Browser Games (24 Verified Posts)).",
+      "chapters": [
+        "engines/X_COMMUNITY_INDEX_PHASE2.md"
+      ],
+      "url": "https://x.com/indietoolingcom/status/2131601189615608302"
+    },
+    {
+      "id": "src_x_2111069465609932877",
+      "name": "@CKaramoustos (2111069465609932877)",
+      "stage": 3,
+      "kind": "source_x",
+      "engine": "core",
+      "domain": "D06",
+      "summary": "Verified X source from @CKaramoustos (1. Godot 4 & WebGL / Browser Games (24 Verified Posts)).",
+      "chapters": [
+        "engines/X_COMMUNITY_INDEX_PHASE2.md"
+      ],
+      "url": "https://x.com/CKaramoustos/status/2111069465609932877"
+    },
+    {
+      "id": "src_x_2127396803930738990",
+      "name": "@NotInYourFeed (2127396803930738990)",
+      "stage": 5,
+      "kind": "source_x",
+      "engine": "core",
+      "domain": "D08",
+      "summary": "Verified X source from @NotInYourFeed (1. Godot 4 & WebGL / Browser Games (24 Verified Posts)).",
+      "chapters": [
+        "engines/X_COMMUNITY_INDEX_PHASE2.md"
+      ],
+      "url": "https://x.com/NotInYourFeed/status/2127396803930738990"
+    },
+    {
+      "id": "src_x_2130731544327434449",
+      "name": "@missingpagedev (2130731544327434449)",
+      "stage": 11,
+      "kind": "source_x",
+      "engine": "core",
+      "domain": "D14",
+      "summary": "Verified X source from @missingpagedev (1. Godot 4 & WebGL / Browser Games (24 Verified Posts)).",
+      "chapters": [
+        "engines/X_COMMUNITY_INDEX_PHASE2.md"
+      ],
+      "url": "https://x.com/missingpagedev/status/2130731544327434449"
+    },
+    {
+      "id": "src_x_2070970955875123551",
+      "name": "@metatransformr (2070970955875123551)",
+      "stage": 11,
+      "kind": "source_x",
+      "engine": "core",
+      "domain": "D14",
+      "summary": "Verified X source from @metatransformr (1. Godot 4 & WebGL / Browser Games (24 Verified Posts)).",
+      "chapters": [
+        "engines/X_COMMUNITY_INDEX_PHASE2.md"
+      ],
+      "url": "https://x.com/metatransformr/status/2070970955875123551"
+    },
+    {
+      "id": "src_x_2120082446486061549",
+      "name": "@shipthejam (2120082446486061549)",
+      "stage": 11,
+      "kind": "source_x",
+      "engine": "core",
+      "domain": "D14",
+      "summary": "Verified X source from @shipthejam (1. Godot 4 & WebGL / Browser Games (24 Verified Posts)).",
+      "chapters": [
+        "engines/X_COMMUNITY_INDEX_PHASE2.md"
+      ],
+      "url": "https://x.com/shipthejam/status/2120082446486061549"
+    },
+    {
+      "id": "src_x_2133949526553567667",
+      "name": "@0xMovez (2133949526553567667)",
+      "stage": 5,
+      "kind": "source_x",
+      "engine": "core",
+      "domain": "D08",
+      "summary": "Verified X source from @0xMovez (2. Unity 6, Unreal Engine 5.9 & Pygame-CE (20 Verified Posts)).",
+      "chapters": [
+        "engines/X_COMMUNITY_INDEX_PHASE2.md"
+      ],
+      "url": "https://x.com/0xMovez/status/2133949526553567667"
+    },
+    {
+      "id": "src_x_2130244173743964310",
+      "name": "@bobopig57 (2130244173743964310)",
+      "stage": 6,
+      "kind": "source_x",
+      "engine": "core",
+      "domain": "D11",
+      "summary": "Verified X source from @bobopig57 (2. Unity 6, Unreal Engine 5.9 & Pygame-CE (20 Verified Posts)).",
+      "chapters": [
+        "engines/X_COMMUNITY_INDEX_PHASE2.md"
+      ],
+      "url": "https://x.com/bobopig57/status/2130244173743964310"
+    },
+    {
+      "id": "src_x_2129984708838895641",
+      "name": "@UnrealEngine (2129984708838895641)",
+      "stage": 11,
+      "kind": "source_x",
+      "engine": "core",
+      "domain": "D14",
+      "summary": "Verified X source from @UnrealEngine (2. Unity 6, Unreal Engine 5.9 & Pygame-CE (20 Verified Posts)).",
+      "chapters": [
+        "engines/X_COMMUNITY_INDEX_PHASE2.md"
+      ],
+      "url": "https://x.com/UnrealEngine/status/2129984708838895641"
+    },
+    {
+      "id": "src_x_2132626438348227042",
+      "name": "@jl19831113 (2132626438348227042)",
+      "stage": 6,
+      "kind": "source_x",
+      "engine": "core",
+      "domain": "D11",
+      "summary": "Verified X source from @jl19831113 (2. Unity 6, Unreal Engine 5.9 & Pygame-CE (20 Verified Posts)).",
+      "chapters": [
+        "engines/X_COMMUNITY_INDEX_PHASE2.md"
+      ],
+      "url": "https://x.com/jl19831113/status/2132626438348227042"
+    },
+    {
+      "id": "src_x_2132860392120701027",
+      "name": "@fab (2132860392120701027)",
+      "stage": 3,
+      "kind": "source_x",
+      "engine": "core",
+      "domain": "D06",
+      "summary": "Verified X source from @fab (2. Unity 6, Unreal Engine 5.9 & Pygame-CE (20 Verified Posts)).",
+      "chapters": [
+        "engines/X_COMMUNITY_INDEX_PHASE2.md"
+      ],
+      "url": "https://x.com/fab/status/2132860392120701027"
+    },
+    {
+      "id": "src_x_2131124277722427777",
+      "name": "@ImmatureGamer (2131124277722427777)",
+      "stage": 13,
+      "kind": "source_x",
+      "engine": "core",
+      "domain": "D16",
+      "summary": "Verified X source from @ImmatureGamer (2. Unity 6, Unreal Engine 5.9 & Pygame-CE (20 Verified Posts)).",
+      "chapters": [
+        "engines/X_COMMUNITY_INDEX_PHASE2.md"
+      ],
+      "url": "https://x.com/ImmatureGamer/status/2131124277722427777"
+    },
+    {
+      "id": "src_x_2125770983302713463",
+      "name": "@mattworkman (2125770983302713463)",
+      "stage": 11,
+      "kind": "source_x",
+      "engine": "core",
+      "domain": "D14",
+      "summary": "Verified X source from @mattworkman (2. Unity 6, Unreal Engine 5.9 & Pygame-CE (20 Verified Posts)).",
+      "chapters": [
+        "engines/X_COMMUNITY_INDEX_PHASE2.md"
+      ],
+      "url": "https://x.com/mattworkman/status/2125770983302713463"
+    },
+    {
+      "id": "src_x_2135424026482708482",
+      "name": "@0xRicker (2135424026482708482)",
+      "stage": 5,
+      "kind": "source_x",
+      "engine": "core",
+      "domain": "D08",
+      "summary": "Verified X source from @0xRicker (2. Unity 6, Unreal Engine 5.9 & Pygame-CE (20 Verified Posts)).",
+      "chapters": [
+        "engines/X_COMMUNITY_INDEX_PHASE2.md"
+      ],
+      "url": "https://x.com/0xRicker/status/2135424026482708482"
+    },
+    {
+      "id": "src_x_2132848332292653300",
+      "name": "@Leartes (2132848332292653300)",
+      "stage": 5,
+      "kind": "source_x",
+      "engine": "core",
+      "domain": "D08",
+      "summary": "Verified X source from @Leartes (2. Unity 6, Unreal Engine 5.9 & Pygame-CE (20 Verified Posts)).",
+      "chapters": [
+        "engines/X_COMMUNITY_INDEX_PHASE2.md"
+      ],
+      "url": "https://x.com/Leartes/status/2132848332292653300"
+    },
+    {
+      "id": "src_x_2131350794477683118",
+      "name": "@80Level (2131350794477683118)",
+      "stage": 6,
+      "kind": "source_x",
+      "engine": "core",
+      "domain": "D11",
+      "summary": "Verified X source from @80Level (2. Unity 6, Unreal Engine 5.9 & Pygame-CE (20 Verified Posts)).",
+      "chapters": [
+        "engines/X_COMMUNITY_INDEX_PHASE2.md"
+      ],
+      "url": "https://x.com/80Level/status/2131350794477683118"
+    },
+    {
+      "id": "src_x_2133170792640794668",
+      "name": "@pixelmind0 (2133170792640794668)",
+      "stage": 11,
+      "kind": "source_x",
+      "engine": "core",
+      "domain": "D14",
+      "summary": "Verified X source from @pixelmind0 (2. Unity 6, Unreal Engine 5.9 & Pygame-CE (20 Verified Posts)).",
+      "chapters": [
+        "engines/X_COMMUNITY_INDEX_PHASE2.md"
+      ],
+      "url": "https://x.com/pixelmind0/status/2133170792640794668"
+    },
+    {
+      "id": "src_x_2136390820551152019",
+      "name": "@evanjawadx (2136390820551152019)",
+      "stage": 5,
+      "kind": "source_x",
+      "engine": "core",
+      "domain": "D08",
+      "summary": "Verified X source from @evanjawadx (2. Unity 6, Unreal Engine 5.9 & Pygame-CE (20 Verified Posts)).",
+      "chapters": [
+        "engines/X_COMMUNITY_INDEX_PHASE2.md"
+      ],
+      "url": "https://x.com/evanjawadx/status/2136390820551152019"
+    },
+    {
+      "id": "src_x_2127372831596195932",
+      "name": "@samsom32450 (2127372831596195932)",
+      "stage": 3,
+      "kind": "source_x",
+      "engine": "core",
+      "domain": "D06",
+      "summary": "Verified X source from @samsom32450 (2. Unity 6, Unreal Engine 5.9 & Pygame-CE (20 Verified Posts)).",
+      "chapters": [
+        "engines/X_COMMUNITY_INDEX_PHASE2.md"
+      ],
+      "url": "https://x.com/samsom32450/status/2127372831596195932"
+    },
+    {
+      "id": "src_x_2133719854913925339",
+      "name": "@TheEmporium83 (2133719854913925339)",
+      "stage": 6,
+      "kind": "source_x",
+      "engine": "core",
+      "domain": "D11",
+      "summary": "Verified X source from @TheEmporium83 (2. Unity 6, Unreal Engine 5.9 & Pygame-CE (20 Verified Posts)).",
+      "chapters": [
+        "engines/X_COMMUNITY_INDEX_PHASE2.md"
+      ],
+      "url": "https://x.com/TheEmporium83/status/2133719854913925339"
+    },
+    {
+      "id": "src_x_2131853365520847005",
+      "name": "@0xnoonez (2131853365520847005)",
+      "stage": 3,
+      "kind": "source_x",
+      "engine": "core",
+      "domain": "D06",
+      "summary": "Verified X source from @0xnoonez (2. Unity 6, Unreal Engine 5.9 & Pygame-CE (20 Verified Posts)).",
+      "chapters": [
+        "engines/X_COMMUNITY_INDEX_PHASE2.md"
+      ],
+      "url": "https://x.com/0xnoonez/status/2131853365520847005"
+    },
+    {
+      "id": "src_x_2131035066277216648",
+      "name": "@impathiksarkar (2131035066277216648)",
+      "stage": 6,
+      "kind": "source_x",
+      "engine": "core",
+      "domain": "D11",
+      "summary": "Verified X source from @impathiksarkar (2. Unity 6, Unreal Engine 5.9 & Pygame-CE (20 Verified Posts)).",
+      "chapters": [
+        "engines/X_COMMUNITY_INDEX_PHASE2.md"
+      ],
+      "url": "https://x.com/impathiksarkar/status/2131035066277216648"
+    },
+    {
+      "id": "src_x_2135959250358915454",
+      "name": "@x0g3ndrysogx (2135959250358915454)",
+      "stage": 13,
+      "kind": "source_x",
+      "engine": "core",
+      "domain": "D16",
+      "summary": "Verified X source from @x0g3ndrysogx (2. Unity 6, Unreal Engine 5.9 & Pygame-CE (20 Verified Posts)).",
+      "chapters": [
+        "engines/X_COMMUNITY_INDEX_PHASE2.md"
+      ],
+      "url": "https://x.com/x0g3ndrysogx/status/2135959250358915454"
+    },
+    {
+      "id": "src_x_2136231662245511497",
+      "name": "@iamitrovics (2136231662245511497)",
+      "stage": 5,
+      "kind": "source_x",
+      "engine": "core",
+      "domain": "D08",
+      "summary": "Verified X source from @iamitrovics (2. Unity 6, Unreal Engine 5.9 & Pygame-CE (20 Verified Posts)).",
+      "chapters": [
+        "engines/X_COMMUNITY_INDEX_PHASE2.md"
+      ],
+      "url": "https://x.com/iamitrovics/status/2136231662245511497"
+    },
+    {
+      "id": "src_x_2134822913316651437",
+      "name": "@leolee_log (2134822913316651437)",
+      "stage": 13,
+      "kind": "source_x",
+      "engine": "core",
+      "domain": "D16",
+      "summary": "Verified X source from @leolee_log (3. Cross-Engine Assets, Audio, Narrative & Publishing (20 Verified Posts)).",
+      "chapters": [
+        "engines/X_COMMUNITY_INDEX_PHASE2.md"
+      ],
+      "url": "https://x.com/leolee_log/status/2134822913316651437"
+    },
+    {
+      "id": "src_x_2133255334353309738",
+      "name": "@AKhomssi (2133255334353309738)",
+      "stage": 13,
+      "kind": "source_x",
+      "engine": "core",
+      "domain": "D16",
+      "summary": "Verified X source from @AKhomssi (3. Cross-Engine Assets, Audio, Narrative & Publishing (20 Verified Posts)).",
+      "chapters": [
+        "engines/X_COMMUNITY_INDEX_PHASE2.md"
+      ],
+      "url": "https://x.com/AKhomssi/status/2133255334353309738"
+    },
+    {
+      "id": "src_x_2134589583673213004",
+      "name": "@RagerrrYT (2134589583673213004)",
+      "stage": 13,
+      "kind": "source_x",
+      "engine": "core",
+      "domain": "D16",
+      "summary": "Verified X source from @RagerrrYT (3. Cross-Engine Assets, Audio, Narrative & Publishing (20 Verified Posts)).",
+      "chapters": [
+        "engines/X_COMMUNITY_INDEX_PHASE2.md"
+      ],
+      "url": "https://x.com/RagerrrYT/status/2134589583673213004"
+    },
+    {
+      "id": "src_x_2129023294984860085",
+      "name": "@0xqyzo (2129023294984860085)",
+      "stage": 13,
+      "kind": "source_x",
+      "engine": "core",
+      "domain": "D16",
+      "summary": "Verified X source from @0xqyzo (3. Cross-Engine Assets, Audio, Narrative & Publishing (20 Verified Posts)).",
+      "chapters": [
+        "engines/X_COMMUNITY_INDEX_PHASE2.md"
+      ],
+      "url": "https://x.com/0xqyzo/status/2129023294984860085"
+    },
+    {
+      "id": "src_x_2134385056273862705",
+      "name": "@scarfpinkgirl (2134385056273862705)",
+      "stage": 13,
+      "kind": "source_x",
+      "engine": "core",
+      "domain": "D16",
+      "summary": "Verified X source from @scarfpinkgirl (3. Cross-Engine Assets, Audio, Narrative & Publishing (20 Verified Posts)).",
+      "chapters": [
+        "engines/X_COMMUNITY_INDEX_PHASE2.md"
+      ],
+      "url": "https://x.com/scarfpinkgirl/status/2134385056273862705"
+    },
+    {
+      "id": "src_x_2127674881898594430",
+      "name": "@Knoebelbroet (2127674881898594430)",
+      "stage": 13,
+      "kind": "source_x",
+      "engine": "core",
+      "domain": "D16",
+      "summary": "Verified X source from @Knoebelbroet (3. Cross-Engine Assets, Audio, Narrative & Publishing (20 Verified Posts)).",
+      "chapters": [
+        "engines/X_COMMUNITY_INDEX_PHASE2.md"
+      ],
+      "url": "https://x.com/Knoebelbroet/status/2127674881898594430"
+    },
+    {
+      "id": "src_x_2127795572455485463",
+      "name": "@gamedevdotcom (2127795572455485463)",
+      "stage": 13,
+      "kind": "source_x",
+      "engine": "core",
+      "domain": "D16",
+      "summary": "Verified X source from @gamedevdotcom (3. Cross-Engine Assets, Audio, Narrative & Publishing (20 Verified Posts)).",
+      "chapters": [
+        "engines/X_COMMUNITY_INDEX_PHASE2.md"
+      ],
+      "url": "https://x.com/gamedevdotcom/status/2127795572455485463"
+    },
+    {
+      "id": "src_x_2130621089009029345",
+      "name": "@vizca75 (2130621089009029345)",
+      "stage": 13,
+      "kind": "source_x",
+      "engine": "core",
+      "domain": "D16",
+      "summary": "Verified X source from @vizca75 (3. Cross-Engine Assets, Audio, Narrative & Publishing (20 Verified Posts)).",
+      "chapters": [
+        "engines/X_COMMUNITY_INDEX_PHASE2.md"
+      ],
+      "url": "https://x.com/vizca75/status/2130621089009029345"
+    },
+    {
+      "id": "src_x_2135812311940251780",
+      "name": "@imcrimsonstrife (2135812311940251780)",
+      "stage": 13,
+      "kind": "source_x",
+      "engine": "core",
+      "domain": "D16",
+      "summary": "Verified X source from @imcrimsonstrife (3. Cross-Engine Assets, Audio, Narrative & Publishing (20 Verified Posts)).",
+      "chapters": [
+        "engines/X_COMMUNITY_INDEX_PHASE2.md"
+      ],
+      "url": "https://x.com/imcrimsonstrife/status/2135812311940251780"
+    },
+    {
+      "id": "src_x_2131358593148707217",
+      "name": "@spacetimedb (2131358593148707217)",
+      "stage": 13,
+      "kind": "source_x",
+      "engine": "core",
+      "domain": "D16",
+      "summary": "Verified X source from @spacetimedb (3. Cross-Engine Assets, Audio, Narrative & Publishing (20 Verified Posts)).",
+      "chapters": [
+        "engines/X_COMMUNITY_INDEX_PHASE2.md"
+      ],
+      "url": "https://x.com/spacetimedb/status/2131358593148707217"
+    },
+    {
+      "id": "src_x_2132672976541651111",
+      "name": "@dtempestx (2132672976541651111)",
+      "stage": 13,
+      "kind": "source_x",
+      "engine": "core",
+      "domain": "D16",
+      "summary": "Verified X source from @dtempestx (3. Cross-Engine Assets, Audio, Narrative & Publishing (20 Verified Posts)).",
+      "chapters": [
+        "engines/X_COMMUNITY_INDEX_PHASE2.md"
+      ],
+      "url": "https://x.com/dtempestx/status/2132672976541651111"
+    },
+    {
+      "id": "src_x_2127536044660670907",
+      "name": "@Lynqoid (2127536044660670907)",
+      "stage": 13,
+      "kind": "source_x",
+      "engine": "core",
+      "domain": "D16",
+      "summary": "Verified X source from @Lynqoid (3. Cross-Engine Assets, Audio, Narrative & Publishing (20 Verified Posts)).",
+      "chapters": [
+        "engines/X_COMMUNITY_INDEX_PHASE2.md"
+      ],
+      "url": "https://x.com/Lynqoid/status/2127536044660670907"
+    },
+    {
+      "id": "src_x_2130769372599697606",
+      "name": "@DRAKE62325244 (2130769372599697606)",
+      "stage": 13,
+      "kind": "source_x",
+      "engine": "core",
+      "domain": "D16",
+      "summary": "Verified X source from @DRAKE62325244 (3. Cross-Engine Assets, Audio, Narrative & Publishing (20 Verified Posts)).",
+      "chapters": [
+        "engines/X_COMMUNITY_INDEX_PHASE2.md"
+      ],
+      "url": "https://x.com/DRAKE62325244/status/2130769372599697606"
+    },
+    {
+      "id": "src_x_2134983309809844591",
+      "name": "@gamingwitharvii (2134983309809844591)",
+      "stage": 13,
+      "kind": "source_x",
+      "engine": "core",
+      "domain": "D16",
+      "summary": "Verified X source from @gamingwitharvii (3. Cross-Engine Assets, Audio, Narrative & Publishing (20 Verified Posts)).",
+      "chapters": [
+        "engines/X_COMMUNITY_INDEX_PHASE2.md"
+      ],
+      "url": "https://x.com/gamingwitharvii/status/2134983309809844591"
+    },
+    {
+      "id": "src_x_2132684156916453879",
+      "name": "@HizumiTail (2132684156916453879)",
+      "stage": 13,
+      "kind": "source_x",
+      "engine": "core",
+      "domain": "D16",
+      "summary": "Verified X source from @HizumiTail (3. Cross-Engine Assets, Audio, Narrative & Publishing (20 Verified Posts)).",
+      "chapters": [
+        "engines/X_COMMUNITY_INDEX_PHASE2.md"
+      ],
+      "url": "https://x.com/HizumiTail/status/2132684156916453879"
+    },
+    {
+      "id": "src_x_2134270403048611873",
+      "name": "@sparecomet (2134270403048611873)",
+      "stage": 13,
+      "kind": "source_x",
+      "engine": "core",
+      "domain": "D16",
+      "summary": "Verified X source from @sparecomet (3. Cross-Engine Assets, Audio, Narrative & Publishing (20 Verified Posts)).",
+      "chapters": [
+        "engines/X_COMMUNITY_INDEX_PHASE2.md"
+      ],
+      "url": "https://x.com/sparecomet/status/2134270403048611873"
+    },
+    {
+      "id": "src_x_2130586609430958301",
+      "name": "@LaunchpatHQ (2130586609430958301)",
+      "stage": 13,
+      "kind": "source_x",
+      "engine": "core",
+      "domain": "D16",
+      "summary": "Verified X source from @LaunchpatHQ (3. Cross-Engine Assets, Audio, Narrative & Publishing (20 Verified Posts)).",
+      "chapters": [
+        "engines/X_COMMUNITY_INDEX_PHASE2.md"
+      ],
+      "url": "https://x.com/LaunchpatHQ/status/2130586609430958301"
+    },
+    {
+      "id": "src_x_2136861408415408250",
+      "name": "@0xAralez (2136861408415408250)",
+      "stage": 13,
+      "kind": "source_x",
+      "engine": "core",
+      "domain": "D16",
+      "summary": "Verified X source from @0xAralez (3. Cross-Engine Assets, Audio, Narrative & Publishing (20 Verified Posts)).",
+      "chapters": [
+        "engines/X_COMMUNITY_INDEX_PHASE2.md"
+      ],
+      "url": "https://x.com/0xAralez/status/2136861408415408250"
+    },
+    {
+      "id": "src_x_2137120456121409974",
+      "name": "@everyonebpup (2137120456121409974)",
+      "stage": 11,
+      "kind": "source_x",
+      "engine": "core",
+      "domain": "D14",
+      "summary": "Verified X source from @everyonebpup (3. Cross-Engine Assets, Audio, Narrative & Publishing (20 Verified Posts)).",
+      "chapters": [
+        "engines/X_COMMUNITY_INDEX_PHASE2.md"
+      ],
+      "url": "https://x.com/everyonebpup/status/2137120456121409974"
+    },
+    {
+      "id": "src_x_2137124212347212060",
+      "name": "@mikewty (2137124212347212060)",
+      "stage": 13,
+      "kind": "source_x",
+      "engine": "core",
+      "domain": "D16",
+      "summary": "Verified X source from @mikewty (3. Cross-Engine Assets, Audio, Narrative & Publishing (20 Verified Posts)).",
+      "chapters": [
+        "engines/X_COMMUNITY_INDEX_PHASE2.md"
+      ],
+      "url": "https://x.com/mikewty/status/2137124212347212060"
+    },
+    {
+      "id": "src_x_2137314097234317819",
+      "name": "@HoodieFade_ (2137314097234317819)",
+      "stage": 11,
+      "kind": "source_x",
+      "engine": "core",
+      "domain": "D14",
+      "summary": "Verified X source from @HoodieFade_ (3. Cross-Engine Assets, Audio, Narrative & Publishing (20 Verified Posts)).",
+      "chapters": [
+        "engines/X_COMMUNITY_INDEX_PHASE2.md"
+      ],
+      "url": "https://x.com/HoodieFade_/status/2137314097234317819"
+    },
+    {
+      "id": "src_x_2137293928286331029",
+      "name": "@0x_rody (2137293928286331029)",
+      "stage": 11,
+      "kind": "source_x",
+      "engine": "core",
+      "domain": "D14",
+      "summary": "Verified X source from @0x_rody (3. Cross-Engine Assets, Audio, Narrative & Publishing (20 Verified Posts)).",
+      "chapters": [
+        "engines/X_COMMUNITY_INDEX_PHASE2.md"
+      ],
+      "url": "https://x.com/0x_rody/status/2137293928286331029"
+    },
+    {
+      "id": "src_x_2129165674765295713",
+      "name": "@i (2129165674765295713)",
+      "stage": 11,
+      "kind": "source_x",
+      "engine": "core",
+      "domain": "D14",
+      "summary": "Verified X source from @i (3. Cross-Engine Assets, Audio, Narrative & Publishing (20 Verified Posts)).",
+      "chapters": [
+        "engines/X_COMMUNITY_INDEX_PHASE2.md"
+      ],
+      "url": "https://x.com/i/status/2129165674765295713"
+    },
+    {
+      "id": "src_x_2137039888683835669",
+      "name": "@bwxx_9020 (2137039888683835669)",
+      "stage": 11,
+      "kind": "source_x",
+      "engine": "core",
+      "domain": "D14",
+      "summary": "Verified X source from @bwxx_9020 (3. Cross-Engine Assets, Audio, Narrative & Publishing (20 Verified Posts)).",
+      "chapters": [
+        "engines/X_COMMUNITY_INDEX_PHASE2.md"
+      ],
+      "url": "https://x.com/bwxx_9020/status/2137039888683835669"
+    },
+    {
+      "id": "src_x_2137254463631155366",
+      "name": "@heynexushq (2137254463631155366)",
+      "stage": 11,
+      "kind": "source_x",
+      "engine": "core",
+      "domain": "D14",
+      "summary": "Verified X source from @heynexushq (3. Cross-Engine Assets, Audio, Narrative & Publishing (20 Verified Posts)).",
+      "chapters": [
+        "engines/X_COMMUNITY_INDEX_PHASE2.md"
+      ],
+      "url": "https://x.com/heynexushq/status/2137254463631155366"
     }
   ],
   "edges": [
@@ -1574,6 +5650,1830 @@
       "to": "guide_roblox_genre_ux_conventions",
       "rel": "constrains",
       "note": "Conventions are applied silently and never turned into decision cards for the creator"
+    },
+    {
+      "from": "domain_d01",
+      "rel": "requires",
+      "to": "sub_d01_intake",
+      "note": "D01 covers Outcome-First Intake & 5-Card Flow."
+    },
+    {
+      "from": "domain_d01",
+      "rel": "requires",
+      "to": "sub_d01_dropin",
+      "note": "D01 covers Non-Destructive Drop-In Upgrade."
+    },
+    {
+      "from": "domain_d01",
+      "rel": "requires",
+      "to": "sub_d01_spec",
+      "note": "D01 covers GAME_SPEC & Plain-English Echo-Back."
+    },
+    {
+      "from": "domain_d02",
+      "rel": "requires",
+      "to": "sub_d02_loop",
+      "note": "D02 covers Core Loop & Greybox Fun Gate."
+    },
+    {
+      "from": "domain_d02",
+      "rel": "requires",
+      "to": "sub_d02_ftue",
+      "note": "D02 covers 60-Second FTUE & Sightlines."
+    },
+    {
+      "from": "domain_d02",
+      "rel": "requires",
+      "to": "sub_d02_balance",
+      "note": "D02 covers Scripted Pacing & Economy Math."
+    },
+    {
+      "from": "domain_d03",
+      "rel": "requires",
+      "to": "sub_d03_ux_defaults",
+      "note": "D03 covers Genre UX Conventions & Play Zones."
+    },
+    {
+      "from": "domain_d03",
+      "rel": "requires",
+      "to": "sub_d03_kits",
+      "note": "D03 covers Vetted Genre Starter Kits."
+    },
+    {
+      "from": "domain_d03",
+      "rel": "requires",
+      "to": "sub_d03_stacks",
+      "note": "D03 covers Role-Decomposed Studio Stacks."
+    },
+    {
+      "from": "domain_d04",
+      "rel": "requires",
+      "to": "sub_d04_arbitration",
+      "note": "D04 covers Engine Arbitration & Hardware Gates."
+    },
+    {
+      "from": "domain_d04",
+      "rel": "requires",
+      "to": "sub_d04_mcp",
+      "note": "D04 covers Engine MCP Bridges & Open Cloud."
+    },
+    {
+      "from": "domain_d04",
+      "rel": "requires",
+      "to": "sub_d04_ci",
+      "note": "D04 covers Headless Builds & CI Pipelines."
+    },
+    {
+      "from": "domain_d05",
+      "rel": "requires",
+      "to": "sub_d05_arch",
+      "note": "D05 covers Modular Server/Client Architecture."
+    },
+    {
+      "from": "domain_d05",
+      "rel": "requires",
+      "to": "sub_d05_boot",
+      "note": "D05 covers Isolated Boot & Tier 0 Integrity."
+    },
+    {
+      "from": "domain_d05",
+      "rel": "requires",
+      "to": "sub_d05_static_qa",
+      "note": "D05 covers Static QA, API Docs & Code Gardening."
+    },
+    {
+      "from": "domain_d06",
+      "rel": "requires",
+      "to": "sub_d06_combat",
+      "note": "D06 covers Combat, Weapons & Abilities."
+    },
+    {
+      "from": "domain_d06",
+      "rel": "requires",
+      "to": "sub_d06_ai",
+      "note": "D06 covers Behavior Trees, FSMs & Pathfinding."
+    },
+    {
+      "from": "domain_d06",
+      "rel": "requires",
+      "to": "sub_d06_physics",
+      "note": "D06 covers Movement Feel, Braking & Narrative."
+    },
+    {
+      "from": "domain_d07",
+      "rel": "requires",
+      "to": "sub_d07_terrain_sky",
+      "note": "D07 covers Terrain, Sky & Day-Night Atmosphere."
+    },
+    {
+      "from": "domain_d07",
+      "rel": "requires",
+      "to": "sub_d07_dressing",
+      "note": "D07 covers Reasoned Set Dressing & Unified Lighting."
+    },
+    {
+      "from": "domain_d07",
+      "rel": "requires",
+      "to": "sub_d07_procgen",
+      "note": "D07 covers Procedural Layouts & Real-World Scale."
+    },
+    {
+      "from": "domain_d08",
+      "rel": "requires",
+      "to": "sub_d08_cc0",
+      "note": "D08 covers CC0 Libraries & 2D Sprite Pipelines."
+    },
+    {
+      "from": "domain_d08",
+      "rel": "requires",
+      "to": "sub_d08_3d_parts",
+      "note": "D08 covers Editable Multi-Part 3D & PBR Baking."
+    },
+    {
+      "from": "domain_d08",
+      "rel": "requires",
+      "to": "sub_d08_polish",
+      "note": "D08 covers Named-Technique Polish & Causal Wear."
+    },
+    {
+      "from": "domain_d09",
+      "rel": "requires",
+      "to": "sub_d09_refsheet",
+      "note": "D09 covers Character Reference Sheets & Consistency."
+    },
+    {
+      "from": "domain_d09",
+      "rel": "requires",
+      "to": "sub_d09_rigging",
+      "note": "D09 covers 2D/3D Rigging & Deformation Checks."
+    },
+    {
+      "from": "domain_d09",
+      "rel": "requires",
+      "to": "sub_d09_locomotion",
+      "note": "D09 covers Locomotion, Foot-Slide & Hand Contact."
+    },
+    {
+      "from": "domain_d10",
+      "rel": "requires",
+      "to": "sub_d10_vfx",
+      "note": "D10 covers Particles, Shaders & Alpha Overdraw."
+    },
+    {
+      "from": "domain_d10",
+      "rel": "requires",
+      "to": "sub_d10_audio",
+      "note": "D10 covers Procedural & CC0 SFX / Music Mixing."
+    },
+    {
+      "from": "domain_d10",
+      "rel": "requires",
+      "to": "sub_d10_feel",
+      "note": "D10 covers Recoil, Hit-Stop & Reduced Motion."
+    },
+    {
+      "from": "domain_d11",
+      "rel": "requires",
+      "to": "sub_d11_mobile_hud",
+      "note": "D11 covers Thumb Zones, Safe Areas & Tap Targets."
+    },
+    {
+      "from": "domain_d11",
+      "rel": "requires",
+      "to": "sub_d11_layers",
+      "note": "D11 covers ZIndex, DisplayOrder & Hit-Test Hygiene."
+    },
+    {
+      "from": "domain_d11",
+      "rel": "requires",
+      "to": "sub_d11_a11y",
+      "note": "D11 covers 4-Point Accessibility & Cross-Platform Input."
+    },
+    {
+      "from": "domain_d12",
+      "rel": "requires",
+      "to": "sub_d12_authority",
+      "note": "D12 covers Server Authority & Anti-Cheat Validation."
+    },
+    {
+      "from": "domain_d12",
+      "rel": "requires",
+      "to": "sub_d12_saves",
+      "note": "D12 covers Session-Locked Saves & Migrations."
+    },
+    {
+      "from": "domain_d12",
+      "rel": "requires",
+      "to": "sub_d12_backends",
+      "note": "D12 covers Cross-Engine Multiplayer Backends."
+    },
+    {
+      "from": "domain_d13",
+      "rel": "requires",
+      "to": "sub_d13_budget",
+      "note": "D13 covers Mobile & PC Frame Budgets."
+    },
+    {
+      "from": "domain_d13",
+      "rel": "requires",
+      "to": "sub_d13_drawcalls",
+      "note": "D13 covers Texture Baking, Merging & Draw Calls."
+    },
+    {
+      "from": "domain_d13",
+      "rel": "requires",
+      "to": "sub_d13_profiling",
+      "note": "D13 covers Crowd Stress Tests & Integration Gate."
+    },
+    {
+      "from": "domain_d14",
+      "rel": "requires",
+      "to": "sub_d14_headless",
+      "note": "D14 covers Tier 0 Boot & Headless Test Runners."
+    },
+    {
+      "from": "domain_d14",
+      "rel": "requires",
+      "to": "sub_d14_routes",
+      "note": "D14 covers Edge-Case Playtest Routes & Screenshots."
+    },
+    {
+      "from": "domain_d14",
+      "rel": "requires",
+      "to": "sub_d14_veracity",
+      "note": "D14 covers Independent Fresh-Context Review & 3-Way Split."
+    },
+    {
+      "from": "domain_d15",
+      "rel": "requires",
+      "to": "sub_d15_licensing",
+      "note": "D15 covers Commercial-Safe License & Rejection Ledger."
+    },
+    {
+      "from": "domain_d15",
+      "rel": "requires",
+      "to": "sub_d15_supply_chain",
+      "note": "D15 covers Skill Supply-Chain & Kid-Safety Screening."
+    },
+    {
+      "from": "domain_d15",
+      "rel": "requires",
+      "to": "sub_d15_compliance",
+      "note": "D15 covers Platform Policies, Privacy & Owner Approvals."
+    },
+    {
+      "from": "domain_d16",
+      "rel": "requires",
+      "to": "sub_d16_staging",
+      "note": "D16 covers Private Staging, Public Live & Rejoin Prompt."
+    },
+    {
+      "from": "domain_d16",
+      "rel": "requires",
+      "to": "sub_d16_trailers",
+      "note": "D16 covers Deterministic render(t) Trailers & Thumbnails."
+    },
+    {
+      "from": "domain_d16",
+      "rel": "requires",
+      "to": "sub_d16_monetization",
+      "note": "D16 covers Storefronts, Ethical Monetization & LiveOps."
+    },
+    {
+      "from": "domain_d17",
+      "rel": "requires",
+      "to": "sub_d17_handoffs",
+      "note": "D17 covers Multi-Agent File-Handoff Studio."
+    },
+    {
+      "from": "domain_d17",
+      "rel": "requires",
+      "to": "sub_d17_prn",
+      "note": "D17 covers PRN Required-Review Routing (A–E)."
+    },
+    {
+      "from": "domain_d17",
+      "rel": "requires",
+      "to": "sub_d17_maintenance",
+      "note": "D17 covers Upstream Sync, Retroactive Links & Weekly Sweeps."
+    },
+    {
+      "from": "domain_d01",
+      "rel": "hands_off_to",
+      "to": "stage_00_idea",
+      "note": "D01 guides Stage 0 idea capture and onboarding."
+    },
+    {
+      "from": "domain_d02",
+      "rel": "hands_off_to",
+      "to": "stage_01_gdd",
+      "note": "D02 governs core loop, FTUE, and greybox fun."
+    },
+    {
+      "from": "domain_d03",
+      "rel": "requires",
+      "to": "guide_roblox_genre_ux_conventions",
+      "note": "D03 enforces smart-default genre UX conventions."
+    },
+    {
+      "from": "domain_d03",
+      "rel": "requires",
+      "to": "catalog_genre_kits_characters",
+      "note": "D03 routes creators to vetted genre starter kits."
+    },
+    {
+      "from": "domain_d04",
+      "rel": "requires",
+      "to": "panel_engine_arbitration",
+      "note": "D04 uses the Engine Arbitration Panel before setup."
+    },
+    {
+      "from": "domain_d05",
+      "rel": "requires",
+      "to": "arch_luau_starter_patterns",
+      "note": "D05 enforces strict modular architecture and Tier 0 boot checks."
+    },
+    {
+      "from": "domain_d08",
+      "rel": "requires",
+      "to": "asset_cc0_libraries",
+      "note": "D08 starts from commercial-safe CC0 libraries."
+    },
+    {
+      "from": "domain_d11",
+      "rel": "requires",
+      "to": "gate_accessibility_4point",
+      "note": "D11 enforces the 4-Point Accessibility Gate."
+    },
+    {
+      "from": "domain_d12",
+      "rel": "requires",
+      "to": "net_server_authority",
+      "note": "D12 enforces server authority on all gameplay remotes."
+    },
+    {
+      "from": "domain_d12",
+      "rel": "requires",
+      "to": "data_profilestore_accord",
+      "note": "D12 enforces session-locked persistence."
+    },
+    {
+      "from": "domain_d14",
+      "rel": "verifies",
+      "to": "stage_11_playtest_qa",
+      "note": "D14 verifies playtest readiness via deterministic checks and independent review."
+    },
+    {
+      "from": "domain_d15",
+      "rel": "constrains",
+      "to": "stage_10_compliance",
+      "note": "D15 constrains licensing, kid safety, supply-chain security, and compliance."
+    },
+    {
+      "from": "domain_d16",
+      "rel": "hands_off_to",
+      "to": "stage_13_publishing",
+      "note": "D16 governs private staging, trailers, storefronts, and live publishing."
+    },
+    {
+      "from": "domain_d17",
+      "rel": "requires",
+      "to": "proto_15_live_upstream_sync",
+      "note": "D17 keeps agent knowledge synced via live upstream updates."
+    },
+    {
+      "from": "domain_d05",
+      "rel": "fails_via",
+      "to": "fm_circular_require_boot_hang",
+      "note": "domain_d05 can fail via Circular Require Boot Hang."
+    },
+    {
+      "from": "stage_04_architecture",
+      "rel": "fails_via",
+      "to": "fm_circular_require_boot_hang",
+      "note": "stage_04_architecture can fail via Circular Require Boot Hang."
+    },
+    {
+      "from": "domain_d05",
+      "rel": "fails_via",
+      "to": "fm_missing_remote",
+      "note": "domain_d05 can fail via Missing Remote WaitForChild Hang."
+    },
+    {
+      "from": "domain_d12",
+      "rel": "fails_via",
+      "to": "fm_missing_remote",
+      "note": "domain_d12 can fail via Missing Remote WaitForChild Hang."
+    },
+    {
+      "from": "domain_d03",
+      "rel": "fails_via",
+      "to": "fm_stray_spawn_location",
+      "note": "domain_d03 can fail via Stray Non-Lobby SpawnLocation."
+    },
+    {
+      "from": "domain_d05",
+      "rel": "fails_via",
+      "to": "fm_stray_spawn_location",
+      "note": "domain_d05 can fail via Stray Non-Lobby SpawnLocation."
+    },
+    {
+      "from": "domain_d11",
+      "rel": "fails_via",
+      "to": "fm_swallowed_taps_overlay",
+      "note": "domain_d11 can fail via Invisible Overlay Swallows Mobile Taps."
+    },
+    {
+      "from": "stage_06_ui_ux",
+      "rel": "fails_via",
+      "to": "fm_swallowed_taps_overlay",
+      "note": "stage_06_ui_ux can fail via Invisible Overlay Swallows Mobile Taps."
+    },
+    {
+      "from": "domain_d09",
+      "rel": "fails_via",
+      "to": "fm_foot_sliding",
+      "note": "domain_d09 can fail via Locomotion Foot Sliding (Skating)."
+    },
+    {
+      "from": "domain_d08",
+      "rel": "fails_via",
+      "to": "fm_invisible_mesh_upload",
+      "note": "domain_d08 can fail via Invisible / Inverted Mesh After Upload."
+    },
+    {
+      "from": "stage_05_world_3d",
+      "rel": "fails_via",
+      "to": "fm_invisible_mesh_upload",
+      "note": "stage_05_world_3d can fail via Invisible / Inverted Mesh After Upload."
+    },
+    {
+      "from": "domain_d15",
+      "rel": "fails_via",
+      "to": "fm_license_trap",
+      "note": "domain_d15 can fail via Non-Commercial / Unlicensed Asset Trap."
+    },
+    {
+      "from": "stage_10_compliance",
+      "rel": "fails_via",
+      "to": "fm_license_trap",
+      "note": "stage_10_compliance can fail via Non-Commercial / Unlicensed Asset Trap."
+    },
+    {
+      "from": "domain_d10",
+      "rel": "fails_via",
+      "to": "fm_alpha_overdraw_drop",
+      "note": "domain_d10 can fail via Alpha-Overdraw Mobile Frame Drop."
+    },
+    {
+      "from": "domain_d13",
+      "rel": "fails_via",
+      "to": "fm_alpha_overdraw_drop",
+      "note": "domain_d13 can fail via Alpha-Overdraw Mobile Frame Drop."
+    },
+    {
+      "from": "domain_d08",
+      "rel": "fails_via",
+      "to": "fm_draw_call_explosion",
+      "note": "domain_d08 can fail via Draw-Call Explosion from Unmerged Parts."
+    },
+    {
+      "from": "domain_d13",
+      "rel": "fails_via",
+      "to": "fm_draw_call_explosion",
+      "note": "domain_d13 can fail via Draw-Call Explosion from Unmerged Parts."
+    },
+    {
+      "from": "domain_d07",
+      "rel": "fails_via",
+      "to": "fm_lighting_mismatch",
+      "note": "domain_d07 can fail via Lighting Mood Mismatch Across Asset Pipelines."
+    },
+    {
+      "from": "domain_d08",
+      "rel": "fails_via",
+      "to": "fm_lighting_mismatch",
+      "note": "domain_d08 can fail via Lighting Mood Mismatch Across Asset Pipelines."
+    },
+    {
+      "from": "domain_d09",
+      "rel": "fails_via",
+      "to": "fm_character_identity_drift",
+      "note": "domain_d09 can fail via Character Identity Drift Across Variants."
+    },
+    {
+      "from": "domain_d16",
+      "rel": "fails_via",
+      "to": "fm_nondeterministic_render",
+      "note": "domain_d16 can fail via Nondeterministic Trailer Render Jitter."
+    },
+    {
+      "from": "domain_d16",
+      "rel": "fails_via",
+      "to": "fm_black_first_frame",
+      "note": "domain_d16 can fail via Black First Frame on Store Trailer."
+    },
+    {
+      "from": "domain_d08",
+      "rel": "trades_off_against",
+      "to": "domain_d13",
+      "note": "Higher visual polish (volumetrics, planar reflections, high-res shaders) trades off against mobile frame budget."
+    },
+    {
+      "from": "sub_d08_3d_parts",
+      "rel": "trades_off_against",
+      "to": "sub_d13_drawcalls",
+      "note": "Separately editable 3D parts ease iteration but increase draw calls unless merged and baked for runtime."
+    },
+    {
+      "from": "domain_d03",
+      "rel": "trades_off_against",
+      "to": "domain_d02",
+      "note": "Reusing genre kits speeds delivery and matches player expectations, trading off against pure originality unless customized."
+    },
+    {
+      "from": "domain_d02",
+      "rel": "trades_off_against",
+      "to": "stage_03_greybox",
+      "note": "Expanding feature scope trades off against time-to-playable greybox validation."
+    },
+    {
+      "from": "sub_d10_vfx",
+      "rel": "trades_off_against",
+      "to": "sub_d13_budget",
+      "note": "Dense alpha-blended VFX spectacle trades off against mobile fill-rate and gameplay readability."
+    },
+    {
+      "from": "sub_d12_authority",
+      "rel": "trades_off_against",
+      "to": "sub_d06_physics",
+      "note": "Strict server-authoritative validation trades off against instant client-perceived responsiveness without local prediction."
+    },
+    {
+      "from": "domain_d06",
+      "rel": "requires",
+      "to": "res_godot_fps_weapons",
+      "note": "D06 leverages Jeh3no/Godot-simple-FPS-weapon-system."
+    },
+    {
+      "from": "domain_d07",
+      "rel": "requires",
+      "to": "res_godot_sky3d",
+      "note": "D07 leverages TokisanGames/Sky3D."
+    },
+    {
+      "from": "domain_d07",
+      "rel": "requires",
+      "to": "res_godot_terrain3d",
+      "note": "D07 leverages TokisanGames/Terrain3D."
+    },
+    {
+      "from": "domain_d10",
+      "rel": "requires",
+      "to": "res_godot_maneki_vfx",
+      "note": "D10 leverages francosae/maneki-vfx."
+    },
+    {
+      "from": "domain_d06",
+      "rel": "requires",
+      "to": "res_godot_limboai",
+      "note": "D06 leverages limbonaut/limboai."
+    },
+    {
+      "from": "domain_d14",
+      "rel": "requires",
+      "to": "res_godot_gut",
+      "note": "D14 leverages bitwes/Gut."
+    },
+    {
+      "from": "domain_d10",
+      "rel": "requires",
+      "to": "res_jsfxr",
+      "note": "D10 leverages chr15m/jsfxr."
+    },
+    {
+      "from": "domain_d08",
+      "rel": "requires",
+      "to": "res_pmndrs_postprocessing",
+      "note": "D08 leverages pmndrs/postprocessing."
+    },
+    {
+      "from": "domain_d16",
+      "rel": "requires",
+      "to": "res_playcanvas_supersplat",
+      "note": "D16 leverages playcanvas/supersplat."
+    },
+    {
+      "from": "domain_d08",
+      "rel": "requires",
+      "to": "res_img2threejs",
+      "note": "D08 leverages img2threejs/img2threejs."
+    },
+    {
+      "from": "domain_d14",
+      "rel": "requires",
+      "to": "res_dream_loop",
+      "note": "D14 leverages achimala/dream-loop."
+    },
+    {
+      "from": "domain_d08",
+      "rel": "requires",
+      "to": "res_material_maker",
+      "note": "D08 leverages RodZill4/material-maker."
+    },
+    {
+      "from": "domain_d08",
+      "rel": "requires",
+      "to": "res_blender_agent_skills",
+      "note": "D08 leverages digitalkeed/blender-agent-skills."
+    },
+    {
+      "from": "domain_d08",
+      "rel": "requires",
+      "to": "res_partcrafter",
+      "note": "D08 leverages wgsxm/PartCrafter."
+    },
+    {
+      "from": "domain_d08",
+      "rel": "requires",
+      "to": "res_bob_modeler",
+      "note": "D08 leverages Bndrwe/bob."
+    },
+    {
+      "from": "domain_d08",
+      "rel": "requires",
+      "to": "res_agent_sprite_forge",
+      "note": "D08 leverages 0x0funky/agent-sprite-forge."
+    },
+    {
+      "from": "domain_d08",
+      "rel": "requires",
+      "to": "res_pixelcore",
+      "note": "D08 leverages xikhar/pixelcore."
+    },
+    {
+      "from": "domain_d09",
+      "rel": "requires",
+      "to": "res_rigby2d",
+      "note": "D09 leverages jaisurya-dev-art/rigby2d."
+    },
+    {
+      "from": "domain_d09",
+      "rel": "requires",
+      "to": "res_unirig",
+      "note": "D09 leverages VAST-AI-Research/UniRig."
+    },
+    {
+      "from": "domain_d09",
+      "rel": "requires",
+      "to": "res_handcraft",
+      "note": "D09 leverages kevintngo/handcraft."
+    },
+    {
+      "from": "domain_d05",
+      "rel": "requires",
+      "to": "res_roblox_llms_txt",
+      "note": "D05 leverages Roblox Official LLM-Ready Docs (llms.txt & API Dump)."
+    },
+    {
+      "from": "domain_d14",
+      "rel": "requires",
+      "to": "res_test_boot_integrity",
+      "note": "D14 leverages Tier 0 Boot-Integrity Gate (test_boot_integrity.luau)."
+    },
+    {
+      "from": "domain_d15",
+      "rel": "constrains",
+      "to": "res_rejected_ai_pose_gallery",
+      "note": "Rejects anhao/ai-pose-gallery-zh (REJECTED) under commercial-safe/kid-safety rules."
+    },
+    {
+      "from": "domain_d15",
+      "rel": "constrains",
+      "to": "res_rejected_remotion",
+      "note": "Rejects remotion-dev/remotion (REJECTED) under commercial-safe/kid-safety rules."
+    },
+    {
+      "from": "domain_d15",
+      "rel": "constrains",
+      "to": "res_rejected_sculta",
+      "note": "Rejects wrong-nebula/sculta (REJECTED as dependency) under commercial-safe/kid-safety rules."
+    },
+    {
+      "from": "qr_start_new_game",
+      "rel": "requires",
+      "to": "domain_d01",
+      "note": "qr_start_new_game routes into D01."
+    },
+    {
+      "from": "qr_drop_in_existing",
+      "rel": "requires",
+      "to": "domain_d01",
+      "note": "qr_drop_in_existing routes into D01."
+    },
+    {
+      "from": "qr_pick_engine",
+      "rel": "requires",
+      "to": "domain_d04",
+      "note": "qr_pick_engine routes into D04."
+    },
+    {
+      "from": "qr_genre_defaults",
+      "rel": "requires",
+      "to": "domain_d03",
+      "note": "qr_genre_defaults routes into D03."
+    },
+    {
+      "from": "qr_genre_stack",
+      "rel": "requires",
+      "to": "domain_d03",
+      "note": "qr_genre_stack routes into D03."
+    },
+    {
+      "from": "qr_reuse_asset",
+      "rel": "requires",
+      "to": "domain_d08",
+      "note": "qr_reuse_asset routes into D08."
+    },
+    {
+      "from": "qr_license_check",
+      "rel": "requires",
+      "to": "domain_d15",
+      "note": "qr_license_check routes into D15."
+    },
+    {
+      "from": "qr_skill_install_safety",
+      "rel": "requires",
+      "to": "domain_d15",
+      "note": "qr_skill_install_safety routes into D15."
+    },
+    {
+      "from": "qr_character_consistency",
+      "rel": "requires",
+      "to": "domain_d09",
+      "note": "qr_character_consistency routes into D09."
+    },
+    {
+      "from": "qr_rig_animation_check",
+      "rel": "requires",
+      "to": "domain_d09",
+      "note": "qr_rig_animation_check routes into D09."
+    },
+    {
+      "from": "qr_visual_polish",
+      "rel": "requires",
+      "to": "domain_d08",
+      "note": "qr_visual_polish routes into D08."
+    },
+    {
+      "from": "qr_vfx_sfx",
+      "rel": "requires",
+      "to": "domain_d10",
+      "note": "qr_vfx_sfx routes into D10."
+    },
+    {
+      "from": "qr_hud_mobile",
+      "rel": "requires",
+      "to": "domain_d11",
+      "note": "qr_hud_mobile routes into D11."
+    },
+    {
+      "from": "qr_boot_broken",
+      "rel": "requires",
+      "to": "domain_d05",
+      "note": "qr_boot_broken routes into D05."
+    },
+    {
+      "from": "qr_multiplayer_bug",
+      "rel": "requires",
+      "to": "domain_d12",
+      "note": "qr_multiplayer_bug routes into D12."
+    },
+    {
+      "from": "qr_save_data",
+      "rel": "requires",
+      "to": "domain_d12",
+      "note": "qr_save_data routes into D12."
+    },
+    {
+      "from": "qr_performance",
+      "rel": "requires",
+      "to": "domain_d13",
+      "note": "qr_performance routes into D13."
+    },
+    {
+      "from": "qr_playtest_ready",
+      "rel": "requires",
+      "to": "domain_d14",
+      "note": "qr_playtest_ready routes into D14."
+    },
+    {
+      "from": "qr_review_independently",
+      "rel": "requires",
+      "to": "domain_d14",
+      "note": "qr_review_independently routes into D14."
+    },
+    {
+      "from": "qr_roblox_publish_test",
+      "rel": "requires",
+      "to": "domain_d16",
+      "note": "qr_roblox_publish_test routes into D16."
+    },
+    {
+      "from": "qr_trailer_thumbnail",
+      "rel": "requires",
+      "to": "domain_d16",
+      "note": "qr_trailer_thumbnail routes into D16."
+    },
+    {
+      "from": "qr_monetization",
+      "rel": "requires",
+      "to": "domain_d16",
+      "note": "qr_monetization routes into D16."
+    },
+    {
+      "from": "qr_liveops_update",
+      "rel": "requires",
+      "to": "domain_d16",
+      "note": "qr_liveops_update routes into D16."
+    },
+    {
+      "from": "qr_after_failure",
+      "rel": "requires",
+      "to": "domain_d14",
+      "note": "qr_after_failure routes into D14."
+    },
+    {
+      "from": "src_x_2135010056932348236",
+      "rel": "hands_off_to",
+      "to": "domain_d08",
+      "note": "Retroactive cross-domain link to D08."
+    },
+    {
+      "from": "src_x_2135990603309863224",
+      "rel": "hands_off_to",
+      "to": "domain_d08",
+      "note": "Retroactive cross-domain link to D08."
+    },
+    {
+      "from": "src_x_2133564528042692716",
+      "rel": "hands_off_to",
+      "to": "domain_d08",
+      "note": "Retroactive cross-domain link to D08."
+    },
+    {
+      "from": "src_x_2136392070940021230",
+      "rel": "hands_off_to",
+      "to": "domain_d08",
+      "note": "Retroactive cross-domain link to D08."
+    },
+    {
+      "from": "src_x_2125995941274521723",
+      "rel": "hands_off_to",
+      "to": "domain_d11",
+      "note": "Retroactive cross-domain link to D11."
+    },
+    {
+      "from": "src_x_2127080969219772653",
+      "rel": "hands_off_to",
+      "to": "domain_d08",
+      "note": "Retroactive cross-domain link to D08."
+    },
+    {
+      "from": "src_x_2128460322860077461",
+      "rel": "hands_off_to",
+      "to": "domain_d08",
+      "note": "Retroactive cross-domain link to D08."
+    },
+    {
+      "from": "src_x_2127131099872612598",
+      "rel": "hands_off_to",
+      "to": "domain_d16",
+      "note": "Retroactive cross-domain link to D16."
+    },
+    {
+      "from": "src_x_2126117807608004756",
+      "rel": "hands_off_to",
+      "to": "domain_d08",
+      "note": "Retroactive cross-domain link to D08."
+    },
+    {
+      "from": "src_x_2129638801069035768",
+      "rel": "hands_off_to",
+      "to": "domain_d11",
+      "note": "Retroactive cross-domain link to D11."
+    },
+    {
+      "from": "src_x_2134399908694413603",
+      "rel": "hands_off_to",
+      "to": "domain_d08",
+      "note": "Retroactive cross-domain link to D08."
+    },
+    {
+      "from": "src_x_2134113613879415097",
+      "rel": "hands_off_to",
+      "to": "domain_d08",
+      "note": "Retroactive cross-domain link to D08."
+    },
+    {
+      "from": "src_x_2126782790440030653",
+      "rel": "hands_off_to",
+      "to": "domain_d08",
+      "note": "Retroactive cross-domain link to D08."
+    },
+    {
+      "from": "src_x_2133933065483252076",
+      "rel": "hands_off_to",
+      "to": "domain_d08",
+      "note": "Retroactive cross-domain link to D08."
+    },
+    {
+      "from": "src_x_2131471581268394168",
+      "rel": "hands_off_to",
+      "to": "domain_d11",
+      "note": "Retroactive cross-domain link to D11."
+    },
+    {
+      "from": "src_x_2129765340347245022",
+      "rel": "hands_off_to",
+      "to": "domain_d08",
+      "note": "Retroactive cross-domain link to D08."
+    },
+    {
+      "from": "src_x_2126918948700471693",
+      "rel": "hands_off_to",
+      "to": "domain_d08",
+      "note": "Retroactive cross-domain link to D08."
+    },
+    {
+      "from": "src_x_2130652697091031120",
+      "rel": "hands_off_to",
+      "to": "domain_d08",
+      "note": "Retroactive cross-domain link to D08."
+    },
+    {
+      "from": "src_x_2131831834216419662",
+      "rel": "hands_off_to",
+      "to": "domain_d08",
+      "note": "Retroactive cross-domain link to D08."
+    },
+    {
+      "from": "src_x_2126784206848376988",
+      "rel": "hands_off_to",
+      "to": "domain_d08",
+      "note": "Retroactive cross-domain link to D08."
+    },
+    {
+      "from": "src_x_2126685046048178479",
+      "rel": "hands_off_to",
+      "to": "domain_d08",
+      "note": "Retroactive cross-domain link to D08."
+    },
+    {
+      "from": "src_x_2133937714550682066",
+      "rel": "hands_off_to",
+      "to": "domain_d11",
+      "note": "Retroactive cross-domain link to D11."
+    },
+    {
+      "from": "src_x_2130161331781423120",
+      "rel": "hands_off_to",
+      "to": "domain_d11",
+      "note": "Retroactive cross-domain link to D11."
+    },
+    {
+      "from": "src_x_2130110988250919295",
+      "rel": "hands_off_to",
+      "to": "domain_d13",
+      "note": "Retroactive cross-domain link to D13."
+    },
+    {
+      "from": "src_x_2135241218057723956",
+      "rel": "hands_off_to",
+      "to": "domain_d11",
+      "note": "Retroactive cross-domain link to D11."
+    },
+    {
+      "from": "src_x_2128242175011909789",
+      "rel": "hands_off_to",
+      "to": "domain_d11",
+      "note": "Retroactive cross-domain link to D11."
+    },
+    {
+      "from": "src_x_2130906832743145805",
+      "rel": "hands_off_to",
+      "to": "domain_d11",
+      "note": "Retroactive cross-domain link to D11."
+    },
+    {
+      "from": "src_x_2134588673848983889",
+      "rel": "hands_off_to",
+      "to": "domain_d11",
+      "note": "Retroactive cross-domain link to D11."
+    },
+    {
+      "from": "src_x_2133797118527918484",
+      "rel": "hands_off_to",
+      "to": "domain_d12",
+      "note": "Retroactive cross-domain link to D12."
+    },
+    {
+      "from": "src_x_2128612595070357621",
+      "rel": "hands_off_to",
+      "to": "domain_d11",
+      "note": "Retroactive cross-domain link to D11."
+    },
+    {
+      "from": "src_x_2136264630854963602",
+      "rel": "hands_off_to",
+      "to": "domain_d11",
+      "note": "Retroactive cross-domain link to D11."
+    },
+    {
+      "from": "src_x_2128962246529167391",
+      "rel": "hands_off_to",
+      "to": "domain_d11",
+      "note": "Retroactive cross-domain link to D11."
+    },
+    {
+      "from": "src_x_2130732484946272650",
+      "rel": "hands_off_to",
+      "to": "domain_d11",
+      "note": "Retroactive cross-domain link to D11."
+    },
+    {
+      "from": "src_x_2127409938540487091",
+      "rel": "hands_off_to",
+      "to": "domain_d11",
+      "note": "Retroactive cross-domain link to D11."
+    },
+    {
+      "from": "src_x_2136139647495643295",
+      "rel": "hands_off_to",
+      "to": "domain_d11",
+      "note": "Retroactive cross-domain link to D11."
+    },
+    {
+      "from": "src_x_2134374315370086555",
+      "rel": "hands_off_to",
+      "to": "domain_d11",
+      "note": "Retroactive cross-domain link to D11."
+    },
+    {
+      "from": "src_x_2128490366840004829",
+      "rel": "hands_off_to",
+      "to": "domain_d11",
+      "note": "Retroactive cross-domain link to D11."
+    },
+    {
+      "from": "src_x_2131589015316857049",
+      "rel": "hands_off_to",
+      "to": "domain_d11",
+      "note": "Retroactive cross-domain link to D11."
+    },
+    {
+      "from": "src_x_2134294442706370660",
+      "rel": "hands_off_to",
+      "to": "domain_d11",
+      "note": "Retroactive cross-domain link to D11."
+    },
+    {
+      "from": "src_x_2125914974413345094",
+      "rel": "hands_off_to",
+      "to": "domain_d11",
+      "note": "Retroactive cross-domain link to D11."
+    },
+    {
+      "from": "src_x_2132430905394466994",
+      "rel": "hands_off_to",
+      "to": "domain_d11",
+      "note": "Retroactive cross-domain link to D11."
+    },
+    {
+      "from": "src_x_2127398492482191786",
+      "rel": "hands_off_to",
+      "to": "domain_d11",
+      "note": "Retroactive cross-domain link to D11."
+    },
+    {
+      "from": "src_x_2124248203629306061",
+      "rel": "hands_off_to",
+      "to": "domain_d12",
+      "note": "Retroactive cross-domain link to D12."
+    },
+    {
+      "from": "src_x_2128881302178775406",
+      "rel": "hands_off_to",
+      "to": "domain_d11",
+      "note": "Retroactive cross-domain link to D11."
+    },
+    {
+      "from": "src_x_1924559244881494278",
+      "rel": "hands_off_to",
+      "to": "domain_d04",
+      "note": "Retroactive cross-domain link to D04."
+    },
+    {
+      "from": "src_x_2076704750897070371",
+      "rel": "hands_off_to",
+      "to": "domain_d12",
+      "note": "Retroactive cross-domain link to D12."
+    },
+    {
+      "from": "src_x_2042634412316357054",
+      "rel": "hands_off_to",
+      "to": "domain_d11",
+      "note": "Retroactive cross-domain link to D11."
+    },
+    {
+      "from": "src_x_1906746417991000244",
+      "rel": "hands_off_to",
+      "to": "domain_d04",
+      "note": "Retroactive cross-domain link to D04."
+    },
+    {
+      "from": "src_x_1934666444660150570",
+      "rel": "hands_off_to",
+      "to": "domain_d12",
+      "note": "Retroactive cross-domain link to D12."
+    },
+    {
+      "from": "src_x_2065136799790293135",
+      "rel": "hands_off_to",
+      "to": "domain_d05",
+      "note": "Retroactive cross-domain link to D05."
+    },
+    {
+      "from": "src_x_2059344970994053348",
+      "rel": "hands_off_to",
+      "to": "domain_d06",
+      "note": "Retroactive cross-domain link to D06."
+    },
+    {
+      "from": "src_x_1994386565678703010",
+      "rel": "hands_off_to",
+      "to": "domain_d09",
+      "note": "Retroactive cross-domain link to D09."
+    },
+    {
+      "from": "src_x_2075276876017258895",
+      "rel": "hands_off_to",
+      "to": "domain_d12",
+      "note": "Retroactive cross-domain link to D12."
+    },
+    {
+      "from": "src_x_2107134750049919193",
+      "rel": "hands_off_to",
+      "to": "domain_d08",
+      "note": "Retroactive cross-domain link to D08."
+    },
+    {
+      "from": "src_x_2036344430140006862",
+      "rel": "hands_off_to",
+      "to": "domain_d12",
+      "note": "Retroactive cross-domain link to D12."
+    },
+    {
+      "from": "src_x_2073142321537761535",
+      "rel": "hands_off_to",
+      "to": "domain_d04",
+      "note": "Retroactive cross-domain link to D04."
+    },
+    {
+      "from": "src_x_2132170298548191443",
+      "rel": "hands_off_to",
+      "to": "domain_d16",
+      "note": "Retroactive cross-domain link to D16."
+    },
+    {
+      "from": "src_x_2101045605447680107",
+      "rel": "hands_off_to",
+      "to": "domain_d04",
+      "note": "Retroactive cross-domain link to D04."
+    },
+    {
+      "from": "src_x_2134291575798718647",
+      "rel": "hands_off_to",
+      "to": "domain_d09",
+      "note": "Retroactive cross-domain link to D09."
+    },
+    {
+      "from": "src_x_2128200841190375668",
+      "rel": "hands_off_to",
+      "to": "domain_d09",
+      "note": "Retroactive cross-domain link to D09."
+    },
+    {
+      "from": "src_x_2136719965575319855",
+      "rel": "hands_off_to",
+      "to": "domain_d11",
+      "note": "Retroactive cross-domain link to D11."
+    },
+    {
+      "from": "src_x_2126964389609721948",
+      "rel": "hands_off_to",
+      "to": "domain_d11",
+      "note": "Retroactive cross-domain link to D11."
+    },
+    {
+      "from": "src_x_2126452050410037699",
+      "rel": "hands_off_to",
+      "to": "domain_d09",
+      "note": "Retroactive cross-domain link to D09."
+    },
+    {
+      "from": "src_x_2134594325954928669",
+      "rel": "hands_off_to",
+      "to": "domain_d09",
+      "note": "Retroactive cross-domain link to D09."
+    },
+    {
+      "from": "src_x_2136795712893714644",
+      "rel": "hands_off_to",
+      "to": "domain_d09",
+      "note": "Retroactive cross-domain link to D09."
+    },
+    {
+      "from": "src_x_2133743309877313759",
+      "rel": "hands_off_to",
+      "to": "domain_d09",
+      "note": "Retroactive cross-domain link to D09."
+    },
+    {
+      "from": "src_x_2136383550706336016",
+      "rel": "hands_off_to",
+      "to": "domain_d11",
+      "note": "Retroactive cross-domain link to D11."
+    },
+    {
+      "from": "src_x_2128182227104411705",
+      "rel": "hands_off_to",
+      "to": "domain_d11",
+      "note": "Retroactive cross-domain link to D11."
+    },
+    {
+      "from": "src_x_2125815752469119460",
+      "rel": "hands_off_to",
+      "to": "domain_d11",
+      "note": "Retroactive cross-domain link to D11."
+    },
+    {
+      "from": "src_x_2129305060911767592",
+      "rel": "hands_off_to",
+      "to": "domain_d11",
+      "note": "Retroactive cross-domain link to D11."
+    },
+    {
+      "from": "src_x_2128866076696228000",
+      "rel": "hands_off_to",
+      "to": "domain_d11",
+      "note": "Retroactive cross-domain link to D11."
+    },
+    {
+      "from": "src_x_2132309395858235513",
+      "rel": "hands_off_to",
+      "to": "domain_d09",
+      "note": "Retroactive cross-domain link to D09."
+    },
+    {
+      "from": "src_x_2132349582055244079",
+      "rel": "hands_off_to",
+      "to": "domain_d09",
+      "note": "Retroactive cross-domain link to D09."
+    },
+    {
+      "from": "src_x_2133401332010619004",
+      "rel": "hands_off_to",
+      "to": "domain_d08",
+      "note": "Retroactive cross-domain link to D08."
+    },
+    {
+      "from": "src_x_2128848132423483568",
+      "rel": "hands_off_to",
+      "to": "domain_d15",
+      "note": "Retroactive cross-domain link to D15."
+    },
+    {
+      "from": "src_x_2132599764441039117",
+      "rel": "hands_off_to",
+      "to": "domain_d16",
+      "note": "Retroactive cross-domain link to D16."
+    },
+    {
+      "from": "src_x_2133414785954058408",
+      "rel": "hands_off_to",
+      "to": "domain_d08",
+      "note": "Retroactive cross-domain link to D08."
+    },
+    {
+      "from": "src_x_2130755124796465498",
+      "rel": "hands_off_to",
+      "to": "domain_d11",
+      "note": "Retroactive cross-domain link to D11."
+    },
+    {
+      "from": "src_x_2125945423508762903",
+      "rel": "hands_off_to",
+      "to": "domain_d11",
+      "note": "Retroactive cross-domain link to D11."
+    },
+    {
+      "from": "src_x_1984321977998553336",
+      "rel": "hands_off_to",
+      "to": "domain_d11",
+      "note": "Retroactive cross-domain link to D11."
+    },
+    {
+      "from": "src_x_2132579816498925906",
+      "rel": "hands_off_to",
+      "to": "domain_d09",
+      "note": "Retroactive cross-domain link to D09."
+    },
+    {
+      "from": "src_x_2127539192783581379",
+      "rel": "hands_off_to",
+      "to": "domain_d08",
+      "note": "Retroactive cross-domain link to D08."
+    },
+    {
+      "from": "src_x_1944164341500326088",
+      "rel": "hands_off_to",
+      "to": "domain_d06",
+      "note": "Retroactive cross-domain link to D06."
+    },
+    {
+      "from": "src_x_2135573106811105525",
+      "rel": "hands_off_to",
+      "to": "domain_d12",
+      "note": "Retroactive cross-domain link to D12."
+    },
+    {
+      "from": "src_x_2125317903599980702",
+      "rel": "hands_off_to",
+      "to": "domain_d12",
+      "note": "Retroactive cross-domain link to D12."
+    },
+    {
+      "from": "src_x_2036564116740121028",
+      "rel": "hands_off_to",
+      "to": "domain_d05",
+      "note": "Retroactive cross-domain link to D05."
+    },
+    {
+      "from": "src_x_2045144267388051955",
+      "rel": "hands_off_to",
+      "to": "domain_d12",
+      "note": "Retroactive cross-domain link to D12."
+    },
+    {
+      "from": "src_x_2132514169224138846",
+      "rel": "hands_off_to",
+      "to": "domain_d06",
+      "note": "Retroactive cross-domain link to D06."
+    },
+    {
+      "from": "src_x_2127447574613209271",
+      "rel": "hands_off_to",
+      "to": "domain_d11",
+      "note": "Retroactive cross-domain link to D11."
+    },
+    {
+      "from": "src_x_2130385721135636652",
+      "rel": "hands_off_to",
+      "to": "domain_d15",
+      "note": "Retroactive cross-domain link to D15."
+    },
+    {
+      "from": "src_x_2135374956359746006",
+      "rel": "hands_off_to",
+      "to": "domain_d14",
+      "note": "Retroactive cross-domain link to D14."
+    },
+    {
+      "from": "src_x_2044072952262426710",
+      "rel": "hands_off_to",
+      "to": "domain_d08",
+      "note": "Retroactive cross-domain link to D08."
+    },
+    {
+      "from": "src_x_2043783994429379060",
+      "rel": "hands_off_to",
+      "to": "domain_d05",
+      "note": "Retroactive cross-domain link to D05."
+    },
+    {
+      "from": "src_x_2118443184011522174",
+      "rel": "hands_off_to",
+      "to": "domain_d14",
+      "note": "Retroactive cross-domain link to D14."
+    },
+    {
+      "from": "src_x_2118623872236855753",
+      "rel": "hands_off_to",
+      "to": "domain_d14",
+      "note": "Retroactive cross-domain link to D14."
+    },
+    {
+      "from": "src_x_2064408062564159804",
+      "rel": "hands_off_to",
+      "to": "domain_d11",
+      "note": "Retroactive cross-domain link to D11."
+    },
+    {
+      "from": "src_x_2131601189615608302",
+      "rel": "hands_off_to",
+      "to": "domain_d14",
+      "note": "Retroactive cross-domain link to D14."
+    },
+    {
+      "from": "src_x_2111069465609932877",
+      "rel": "hands_off_to",
+      "to": "domain_d06",
+      "note": "Retroactive cross-domain link to D06."
+    },
+    {
+      "from": "src_x_2127396803930738990",
+      "rel": "hands_off_to",
+      "to": "domain_d08",
+      "note": "Retroactive cross-domain link to D08."
+    },
+    {
+      "from": "src_x_2130731544327434449",
+      "rel": "hands_off_to",
+      "to": "domain_d14",
+      "note": "Retroactive cross-domain link to D14."
+    },
+    {
+      "from": "src_x_2070970955875123551",
+      "rel": "hands_off_to",
+      "to": "domain_d14",
+      "note": "Retroactive cross-domain link to D14."
+    },
+    {
+      "from": "src_x_2120082446486061549",
+      "rel": "hands_off_to",
+      "to": "domain_d14",
+      "note": "Retroactive cross-domain link to D14."
+    },
+    {
+      "from": "src_x_2133949526553567667",
+      "rel": "hands_off_to",
+      "to": "domain_d08",
+      "note": "Retroactive cross-domain link to D08."
+    },
+    {
+      "from": "src_x_2130244173743964310",
+      "rel": "hands_off_to",
+      "to": "domain_d11",
+      "note": "Retroactive cross-domain link to D11."
+    },
+    {
+      "from": "src_x_2129984708838895641",
+      "rel": "hands_off_to",
+      "to": "domain_d14",
+      "note": "Retroactive cross-domain link to D14."
+    },
+    {
+      "from": "src_x_2132626438348227042",
+      "rel": "hands_off_to",
+      "to": "domain_d11",
+      "note": "Retroactive cross-domain link to D11."
+    },
+    {
+      "from": "src_x_2132860392120701027",
+      "rel": "hands_off_to",
+      "to": "domain_d06",
+      "note": "Retroactive cross-domain link to D06."
+    },
+    {
+      "from": "src_x_2131124277722427777",
+      "rel": "hands_off_to",
+      "to": "domain_d16",
+      "note": "Retroactive cross-domain link to D16."
+    },
+    {
+      "from": "src_x_2125770983302713463",
+      "rel": "hands_off_to",
+      "to": "domain_d14",
+      "note": "Retroactive cross-domain link to D14."
+    },
+    {
+      "from": "src_x_2135424026482708482",
+      "rel": "hands_off_to",
+      "to": "domain_d08",
+      "note": "Retroactive cross-domain link to D08."
+    },
+    {
+      "from": "src_x_2132848332292653300",
+      "rel": "hands_off_to",
+      "to": "domain_d08",
+      "note": "Retroactive cross-domain link to D08."
+    },
+    {
+      "from": "src_x_2131350794477683118",
+      "rel": "hands_off_to",
+      "to": "domain_d11",
+      "note": "Retroactive cross-domain link to D11."
+    },
+    {
+      "from": "src_x_2133170792640794668",
+      "rel": "hands_off_to",
+      "to": "domain_d14",
+      "note": "Retroactive cross-domain link to D14."
+    },
+    {
+      "from": "src_x_2136390820551152019",
+      "rel": "hands_off_to",
+      "to": "domain_d08",
+      "note": "Retroactive cross-domain link to D08."
+    },
+    {
+      "from": "src_x_2127372831596195932",
+      "rel": "hands_off_to",
+      "to": "domain_d06",
+      "note": "Retroactive cross-domain link to D06."
+    },
+    {
+      "from": "src_x_2133719854913925339",
+      "rel": "hands_off_to",
+      "to": "domain_d11",
+      "note": "Retroactive cross-domain link to D11."
+    },
+    {
+      "from": "src_x_2131853365520847005",
+      "rel": "hands_off_to",
+      "to": "domain_d06",
+      "note": "Retroactive cross-domain link to D06."
+    },
+    {
+      "from": "src_x_2131035066277216648",
+      "rel": "hands_off_to",
+      "to": "domain_d11",
+      "note": "Retroactive cross-domain link to D11."
+    },
+    {
+      "from": "src_x_2135959250358915454",
+      "rel": "hands_off_to",
+      "to": "domain_d16",
+      "note": "Retroactive cross-domain link to D16."
+    },
+    {
+      "from": "src_x_2136231662245511497",
+      "rel": "hands_off_to",
+      "to": "domain_d08",
+      "note": "Retroactive cross-domain link to D08."
+    },
+    {
+      "from": "src_x_2134822913316651437",
+      "rel": "hands_off_to",
+      "to": "domain_d16",
+      "note": "Retroactive cross-domain link to D16."
+    },
+    {
+      "from": "src_x_2133255334353309738",
+      "rel": "hands_off_to",
+      "to": "domain_d16",
+      "note": "Retroactive cross-domain link to D16."
+    },
+    {
+      "from": "src_x_2134589583673213004",
+      "rel": "hands_off_to",
+      "to": "domain_d16",
+      "note": "Retroactive cross-domain link to D16."
+    },
+    {
+      "from": "src_x_2129023294984860085",
+      "rel": "hands_off_to",
+      "to": "domain_d16",
+      "note": "Retroactive cross-domain link to D16."
+    },
+    {
+      "from": "src_x_2134385056273862705",
+      "rel": "hands_off_to",
+      "to": "domain_d16",
+      "note": "Retroactive cross-domain link to D16."
+    },
+    {
+      "from": "src_x_2127674881898594430",
+      "rel": "hands_off_to",
+      "to": "domain_d16",
+      "note": "Retroactive cross-domain link to D16."
+    },
+    {
+      "from": "src_x_2127795572455485463",
+      "rel": "hands_off_to",
+      "to": "domain_d16",
+      "note": "Retroactive cross-domain link to D16."
+    },
+    {
+      "from": "src_x_2130621089009029345",
+      "rel": "hands_off_to",
+      "to": "domain_d16",
+      "note": "Retroactive cross-domain link to D16."
+    },
+    {
+      "from": "src_x_2135812311940251780",
+      "rel": "hands_off_to",
+      "to": "domain_d16",
+      "note": "Retroactive cross-domain link to D16."
+    },
+    {
+      "from": "src_x_2131358593148707217",
+      "rel": "hands_off_to",
+      "to": "domain_d16",
+      "note": "Retroactive cross-domain link to D16."
+    },
+    {
+      "from": "src_x_2132672976541651111",
+      "rel": "hands_off_to",
+      "to": "domain_d16",
+      "note": "Retroactive cross-domain link to D16."
+    },
+    {
+      "from": "src_x_2127536044660670907",
+      "rel": "hands_off_to",
+      "to": "domain_d16",
+      "note": "Retroactive cross-domain link to D16."
+    },
+    {
+      "from": "src_x_2130769372599697606",
+      "rel": "hands_off_to",
+      "to": "domain_d16",
+      "note": "Retroactive cross-domain link to D16."
+    },
+    {
+      "from": "src_x_2134983309809844591",
+      "rel": "hands_off_to",
+      "to": "domain_d16",
+      "note": "Retroactive cross-domain link to D16."
+    },
+    {
+      "from": "src_x_2132684156916453879",
+      "rel": "hands_off_to",
+      "to": "domain_d16",
+      "note": "Retroactive cross-domain link to D16."
+    },
+    {
+      "from": "src_x_2134270403048611873",
+      "rel": "hands_off_to",
+      "to": "domain_d16",
+      "note": "Retroactive cross-domain link to D16."
+    },
+    {
+      "from": "src_x_2130586609430958301",
+      "rel": "hands_off_to",
+      "to": "domain_d16",
+      "note": "Retroactive cross-domain link to D16."
+    },
+    {
+      "from": "src_x_2136861408415408250",
+      "rel": "hands_off_to",
+      "to": "domain_d16",
+      "note": "Retroactive cross-domain link to D16."
+    },
+    {
+      "from": "src_x_2137120456121409974",
+      "rel": "hands_off_to",
+      "to": "domain_d14",
+      "note": "Retroactive cross-domain link to D14."
+    },
+    {
+      "from": "src_x_2137124212347212060",
+      "rel": "hands_off_to",
+      "to": "domain_d16",
+      "note": "Retroactive cross-domain link to D16."
+    },
+    {
+      "from": "src_x_2137314097234317819",
+      "rel": "hands_off_to",
+      "to": "domain_d14",
+      "note": "Retroactive cross-domain link to D14."
+    },
+    {
+      "from": "src_x_2137293928286331029",
+      "rel": "hands_off_to",
+      "to": "domain_d14",
+      "note": "Retroactive cross-domain link to D14."
+    },
+    {
+      "from": "src_x_2129165674765295713",
+      "rel": "hands_off_to",
+      "to": "domain_d14",
+      "note": "Retroactive cross-domain link to D14."
+    },
+    {
+      "from": "src_x_2137039888683835669",
+      "rel": "hands_off_to",
+      "to": "domain_d14",
+      "note": "Retroactive cross-domain link to D14."
+    },
+    {
+      "from": "src_x_2137254463631155366",
+      "rel": "hands_off_to",
+      "to": "domain_d14",
+      "note": "Retroactive cross-domain link to D14."
+    },
+    {
+      "from": "src_x_2137314097234317819",
+      "rel": "hands_off_to",
+      "to": "res_godot_fps_weapons",
+      "note": "@HoodieFade_ FPS stack weapon module."
+    },
+    {
+      "from": "src_x_2137314097234317819",
+      "rel": "hands_off_to",
+      "to": "res_godot_sky3d",
+      "note": "@HoodieFade_ FPS stack sky module."
+    },
+    {
+      "from": "src_x_2137314097234317819",
+      "rel": "hands_off_to",
+      "to": "res_godot_maneki_vfx",
+      "note": "@HoodieFade_ FPS stack VFX module."
+    },
+    {
+      "from": "src_x_2137314097234317819",
+      "rel": "hands_off_to",
+      "to": "res_godot_gut",
+      "note": "@HoodieFade_ FPS stack tester MVP."
+    },
+    {
+      "from": "src_x_2137293928286331029",
+      "rel": "hands_off_to",
+      "to": "res_pmndrs_postprocessing",
+      "note": "@0x_rody postprocessing pick."
+    },
+    {
+      "from": "src_x_2137293928286331029",
+      "rel": "hands_off_to",
+      "to": "res_playcanvas_supersplat",
+      "note": "@0x_rody Gaussian splat editor pick."
+    },
+    {
+      "from": "src_x_2137293928286331029",
+      "rel": "hands_off_to",
+      "to": "res_rejected_remotion",
+      "note": "@0x_rody Remotion skipped on license."
+    },
+    {
+      "from": "src_x_2129165674765295713",
+      "rel": "hands_off_to",
+      "to": "qr_trailer_thumbnail",
+      "note": "Motion Engineering article feeds deterministic render(t) trailer pipeline."
+    },
+    {
+      "from": "src_x_2137039888683835669",
+      "rel": "hands_off_to",
+      "to": "res_rejected_ai_pose_gallery",
+      "note": "@bwxx_9020 repo rejected for kid safety & non-MIT images."
+    },
+    {
+      "from": "src_x_2137039888683835669",
+      "rel": "hands_off_to",
+      "to": "qr_character_consistency",
+      "note": "@bwxx_9020 transferable turnaround reference-sheet technique."
+    },
+    {
+      "from": "src_x_2137254463631155366",
+      "rel": "hands_off_to",
+      "to": "res_img2threejs",
+      "note": "@heynexushq editable procedural Three.js parts."
+    },
+    {
+      "from": "src_x_2137254463631155366",
+      "rel": "hands_off_to",
+      "to": "res_dream_loop",
+      "note": "@heynexushq vision critic loop."
+    },
+    {
+      "from": "src_x_2137254463631155366",
+      "rel": "hands_off_to",
+      "to": "res_material_maker",
+      "note": "@heynexushq procedural PBR texture tool."
+    },
+    {
+      "from": "src_x_2137254463631155366",
+      "rel": "hands_off_to",
+      "to": "res_blender_agent_skills",
+      "note": "@heynexushq Blender agent skills."
+    },
+    {
+      "from": "src_x_2137254463631155366",
+      "rel": "hands_off_to",
+      "to": "res_partcrafter",
+      "note": "@heynexushq multi-part 3D mesh generator."
+    },
+    {
+      "from": "src_x_2137254463631155366",
+      "rel": "hands_off_to",
+      "to": "res_bob_modeler",
+      "note": "@heynexushq optional agent 3D modeler."
+    },
+    {
+      "from": "src_x_2137254463631155366",
+      "rel": "hands_off_to",
+      "to": "res_rejected_sculta",
+      "note": "@heynexushq sculta rejected as GPL-3.0 dependency."
     }
   ]
 }
