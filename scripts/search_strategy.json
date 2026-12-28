@@ -599,6 +599,81 @@
         "rejected_license_or_security": 0,
         "last_run": null
       }
+    },
+    {
+      "id": "pc_desktop_steam_deck",
+      "name": "PC desktop, Steamworks, itch.io, and Steam Deck",
+      "domains": [
+        "D11",
+        "D13",
+        "D16"
+      ],
+      "priority_weight": 4,
+      "x_queries": [
+        "(\"Steam Deck\" OR \"Steamworks\" OR \"GodotSteam\") (Verified OR gamepad OR export OR template) (MIT OR \"open source\") github",
+        "(butler OR itch.io OR \"Steam Direct\") (postmortem OR pipeline OR signing OR notarization) (indie OR gamedev)",
+        "(SDL3 OR \"Godot-Game-Template\") (input OR settings OR remapping) (MIT OR Zlib) github"
+      ],
+      "web_queries": [
+        "Steam Deck Verified checklist Godot Unity indie PC postmortem",
+        "Windows SmartScreen macOS notarization indie PC game signing guide"
+      ],
+      "positive_signals": [
+        "verified MIT/Zlib/Apache-2.0 PC template or Steamworks/packaging tool",
+        "measured Steam Deck FPS/TDP or Steam demo conversion data",
+        "concrete Windows/macOS/Linux signing or save-path fix"
+      ],
+      "negative_filters": [
+        "generic wishlist hype threads without data",
+        "paid marketing agency pitches"
+      ],
+      "watch_items": [],
+      "yield_stats": {
+        "runs": 0,
+        "candidates_reviewed": 0,
+        "accepted_net_new": 0,
+        "duplicates_or_hype": 0,
+        "rejected_license_or_security": 0,
+        "last_run": null
+      }
+    },
+    {
+      "id": "mobile_ios_android_games",
+      "name": "Mobile app games: iOS (App Store/Metal) & Android (Google Play/AAB)",
+      "domains": [
+        "D11",
+        "D13",
+        "D15",
+        "D16"
+      ],
+      "priority_weight": 4,
+      "x_queries": [
+        "(iOS OR TestFlight OR \"App Store\") (Godot OR Capacitor OR Flame OR Unity) (game OR gamedev) (MIT OR \"open source\") github",
+        "(Android OR \"Google Play\" OR AAB) (Vulkan OR \"OpenGL ES\" OR libGDX OR Godot) (game OR mobile) (optimization OR thermal)",
+        "(\"virtual joystick\" OR \"touch controls\" OR \"safe area\") (mobile OR iOS OR Android) (Godot OR WebGL) github"
+      ],
+      "web_queries": [
+        "Godot 4 iOS Metal Android AAB mobile game export optimization guide",
+        "Capacitor Flame libGDX mobile game open source MIT Apache-2.0"
+      ],
+      "positive_signals": [
+        "verified MIT/Apache-2.0 mobile input, export, or wrapper tool",
+        "measured low-end Android RAM/FPS or iOS thermal throttling numbers",
+        "concrete App Store Kids Category or Google Play 14-day closed-test lessons"
+      ],
+      "negative_filters": [
+        "hypercasual ad-arbitrage spam",
+        "closed-source ad mediation SDK promotions"
+      ],
+      "watch_items": [],
+      "yield_stats": {
+        "runs": 0,
+        "candidates_reviewed": 0,
+        "accepted_net_new": 0,
+        "duplicates_or_hype": 0,
+        "rejected_license_or_security": 0,
+        "last_run": null
+      }
     }
   ],
   "global_positive_signals": [

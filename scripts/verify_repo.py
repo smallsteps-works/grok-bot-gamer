@@ -57,6 +57,8 @@ REQUIRED_FILES = [
     'engines/unity/PLAYBOOK.md',
     'engines/unreal/PLAYBOOK.md',
     'engines/pygame/PLAYBOOK.md',
+    'engines/pc/PLAYBOOK.md',
+    'engines/mobile/PLAYBOOK.md',
     'engines/pygame/templates/main_pygbag.py',
     'engines/pygame/templates/test_headless_smoke.py',
     'scripts/sync_upstream.sh',
@@ -446,6 +448,9 @@ def main() -> int:
         ['--id', 'res_clearwater'],
         ['--intent', 'small_detailed_snow_zone'],
         ['--intent', 'snowy village path'],
+        ['--intent', 'pc_steam_itch_publishing'],
+        ['--intent', 'ios_app_store_mobile_game'],
+        ['--intent', 'android_google_play_mobile_game'],
     ):
         res = subprocess.run([sys.executable, str(REPO_ROOT / 'scripts/qr.py'), *qr_args], capture_output=True, text=True)
         if res.returncode != 0:

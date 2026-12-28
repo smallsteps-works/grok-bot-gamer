@@ -838,6 +838,124 @@
         "controller",
         "nausea"
       ]
+    },
+    {
+      "intent_id": "pc_steam_itch_publishing",
+      "label": "PC Game Packaging & Steam / itch.io Publishing",
+      "summary": "Building, configuring (KBM + gamepad, settings menu, Steam Deck Verified), and publishing a standalone Windows/macOS/Linux PC game to itch.io or Steam.",
+      "primary_domain": "D16",
+      "secondary_domains": [
+        "D11",
+        "D13",
+        "D15"
+      ],
+      "target_chapter": "textbook/domains/D16-publishing-marketing-monetization-and-liveops.md",
+      "competing_resources": [
+        "res_itchio_butler",
+        "res_godotsteam",
+        "res_maaack_godot_game_template",
+        "res_sdl3"
+      ],
+      "aliases": [
+        "publish pc game to steam",
+        "ship desktop game on itch.io",
+        "steam deck verified settings",
+        "windows mac linux game release",
+        "pc game settings menu and gamepad"
+      ],
+      "keywords": [
+        "pc",
+        "desktop",
+        "steam",
+        "steamworks",
+        "steam deck",
+        "itch",
+        "butler",
+        "windows",
+        "macos",
+        "linux",
+        "notarization",
+        "smartscreen",
+        "gamepad"
+      ]
+    },
+    {
+      "intent_id": "ios_app_store_mobile_game",
+      "label": "iOS Mobile Game (App Store, TestFlight & Metal)",
+      "summary": "Building, testing via TestFlight, and shipping a native iOS iPhone/iPad game with Metal rendering, Dynamic Island safe areas, touch controls, and App Store/COPPA compliance.",
+      "primary_domain": "D16",
+      "secondary_domains": [
+        "D11",
+        "D15"
+      ],
+      "target_chapter": "textbook/domains/D16-publishing-marketing-monetization-and-liveops.md",
+      "competing_resources": [
+        "res_capacitor",
+        "res_flame_engine",
+        "res_virtual_joystick_godot",
+        "res_libgdx"
+      ],
+      "aliases": [
+        "iphone game app store",
+        "ios mobile game testflight",
+        "ipad game metal export",
+        "wrap webgl game for ios",
+        "kids category ios game"
+      ],
+      "keywords": [
+        "ios",
+        "iphone",
+        "ipad",
+        "app store",
+        "testflight",
+        "xcode",
+        "metal",
+        "dynamic island",
+        "capacitor",
+        "flame",
+        "coppa",
+        "parental gate"
+      ]
+    },
+    {
+      "intent_id": "android_google_play_mobile_game",
+      "label": "Android Mobile Game (Google Play, AAB & Vulkan/GLES3)",
+      "summary": "Building, optimizing for device fragmentation, and publishing an Android App Bundle (.aab) game to Google Play with Vulkan/GLES 3.0 fallback, touch controls, and Families Policy compliance.",
+      "primary_domain": "D16",
+      "secondary_domains": [
+        "D11",
+        "D13",
+        "D15"
+      ],
+      "target_chapter": "textbook/domains/D16-publishing-marketing-monetization-and-liveops.md",
+      "competing_resources": [
+        "res_capacitor",
+        "res_flame_engine",
+        "res_libgdx",
+        "res_virtual_joystick_godot"
+      ],
+      "aliases": [
+        "android game google play",
+        "export android aab game",
+        "vulkan vs opengl es android",
+        "google play closed testing 12 testers",
+        "mobile touch joystick android"
+      ],
+      "keywords": [
+        "android",
+        "google play",
+        "aab",
+        "apk",
+        "gradle",
+        "vulkan",
+        "gles",
+        "opengl es",
+        "arm64",
+        "libgdx",
+        "capacitor",
+        "flame",
+        "families policy"
+      ]
     }
   ]
 }

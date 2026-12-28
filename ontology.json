@@ -89,31 +89,31 @@
     }
   ],
   "counts": {
-    "nodes": 485,
-    "edges": 772,
+    "nodes": 495,
+    "edges": 790,
     "by_relation": {
-      "hands_off_to": 391,
-      "constrains": 82,
+      "hands_off_to": 400,
+      "constrains": 84,
       "verifies": 28,
-      "requires": 170,
-      "trades_off_against": 62,
+      "requires": 171,
+      "trades_off_against": 68,
       "fails_via": 39
     },
     "by_stage": {
       "0": 15,
       "1": 12,
-      "2": 48,
+      "2": 52,
       "3": 30,
       "4": 15,
       "5": 141,
-      "6": 52,
+      "6": 53,
       "7": 22,
       "8": 20,
       "9": 4,
       "10": 21,
       "11": 51,
       "12": 2,
-      "13": 42,
+      "13": 47,
       "14": 10
     },
     "by_kind": {
@@ -124,7 +124,7 @@
       "tool": 8,
       "framework": 4,
       "asset_class": 3,
-      "platform": 2,
+      "platform": 4,
       "engine": 7,
       "reference": 9,
       "template": 1,
@@ -136,7 +136,7 @@
       "domain": 18,
       "subdomain": 56,
       "failure_mode": 26,
-      "resource": 90,
+      "resource": 98,
       "quick_reference": 32,
       "source_x": 180
     },
@@ -144,19 +144,19 @@
       "D01": 10,
       "D02": 7,
       "D03": 8,
-      "D04": 20,
+      "D04": 23,
       "D05": 12,
       "D06": 14,
       "D07": 12,
       "D08": 68,
       "D09": 46,
       "D10": 24,
-      "D11": 48,
+      "D11": 50,
       "D12": 16,
       "D13": 10,
       "D14": 32,
       "D15": 16,
-      "D16": 39,
+      "D16": 44,
       "D17": 14,
       "D18": 17
     }
@@ -7225,6 +7225,155 @@
       "playbooks": [
         "scripts/search_strategy.json"
       ]
+    },
+    {
+      "id": "playbook_pc_gaming",
+      "name": "Phase 2 Platform Playbook: PC Gaming (Windows, macOS, Linux & Steam Deck)",
+      "stage": 13,
+      "kind": "platform",
+      "engine": "core",
+      "domain": "D16",
+      "summary": "End-to-end PC & Steam Deck playbook: silent engine defaults, itch.io/Steam/EGS trade-offs, KBM+gamepad auto-switching, OS save paths, signing/notarization, and audited PC kits.",
+      "chapters": [
+        "engines/pc/PLAYBOOK.md"
+      ]
+    },
+    {
+      "id": "playbook_mobile_ios_android",
+      "name": "Phase 2 Platform Playbook: Mobile App Gaming (iOS & Android)",
+      "stage": 13,
+      "kind": "platform",
+      "engine": "core",
+      "domain": "D16",
+      "summary": "End-to-end iOS (App Store, TestFlight, Metal, Kids/COPPA) and Android (Google Play, AAB, Vulkan vs. GLES 3.0, Families Policy, 14-day closed test) playbook with touch UX defaults and audited mobile kits.",
+      "chapters": [
+        "engines/mobile/PLAYBOOK.md"
+      ]
+    },
+    {
+      "id": "res_godotsteam",
+      "name": "GodotSteam (Codeberg, MIT)",
+      "stage": 13,
+      "kind": "resource",
+      "engine": "godot",
+      "domain": "D16",
+      "summary": "Steamworks API bindings for Godot 4 (achievements, Steam Cloud, lobbies, Steam Input); audited Clean at bc2a881 (Codeberg canonical repo; Valve Steamworks SDK linked under partner agreement).",
+      "chapters": [
+        "engines/pc/PLAYBOOK.md",
+        "engines/godot/PLAYBOOK.md"
+      ],
+      "license": "MIT",
+      "status": "optional",
+      "url": "https://codeberg.org/godotsteam/godotsteam"
+    },
+    {
+      "id": "res_sdl3",
+      "name": "libsdl-org/SDL (SDL3, Zlib)",
+      "stage": 2,
+      "kind": "resource",
+      "engine": "core",
+      "domain": "D04",
+      "summary": "Cross-platform low-level PC/mobile windowing, gamepad/haptics database, audio, and GPU abstraction for custom C/C++/Rust engines; audited Clean at 27a6641.",
+      "chapters": [
+        "engines/pc/PLAYBOOK.md"
+      ],
+      "license": "Zlib",
+      "status": "optional",
+      "url": "https://github.com/libsdl-org/SDL"
+    },
+    {
+      "id": "res_itchio_butler",
+      "name": "itchio/butler (MIT)",
+      "stage": 13,
+      "kind": "resource",
+      "engine": "core",
+      "domain": "D16",
+      "summary": "Automated itch.io CLI uploader with binary delta patching for Windows/macOS/Linux/Web channels; audited Clean at 92d7dd6.",
+      "chapters": [
+        "engines/pc/PLAYBOOK.md",
+        "engines/CROSS_ENGINE_ASSETS_AND_PUBLISHING.md"
+      ],
+      "license": "MIT",
+      "status": "default",
+      "url": "https://github.com/itchio/butler"
+    },
+    {
+      "id": "res_maaack_godot_game_template",
+      "name": "maaack/Godot-Game-Template (MIT)",
+      "stage": 2,
+      "kind": "resource",
+      "engine": "godot",
+      "domain": "D11",
+      "summary": "Drop-in Godot 4 PC starter template with main/pause menus, video/audio/controls settings, input remapping, credits, and async scene loader; audited Clean at 7b7701b.",
+      "chapters": [
+        "engines/pc/PLAYBOOK.md",
+        "engines/godot/PLAYBOOK.md"
+      ],
+      "license": "MIT",
+      "status": "optional",
+      "url": "https://github.com/maaack/Godot-Game-Template"
+    },
+    {
+      "id": "res_virtual_joystick_godot",
+      "name": "MarcoFazioRandom/Virtual-Joystick-Godot (MIT)",
+      "stage": 6,
+      "kind": "resource",
+      "engine": "godot",
+      "domain": "D11",
+      "summary": "Plug-and-play Godot 4 touchscreen virtual joystick (dynamic or fixed origin, deadzone, 2D & 3D input actions) for iOS and Android; audited Clean at b90891e.",
+      "chapters": [
+        "engines/mobile/PLAYBOOK.md",
+        "engines/godot/PLAYBOOK.md"
+      ],
+      "license": "MIT",
+      "status": "optional",
+      "url": "https://github.com/MarcoFazioRandom/Virtual-Joystick-Godot"
+    },
+    {
+      "id": "res_capacitor",
+      "name": "ionic-team/capacitor (MIT)",
+      "stage": 13,
+      "kind": "resource",
+      "engine": "webgl",
+      "domain": "D16",
+      "summary": "Wraps WebGL/HTML5 games (KAPLAY, Phaser, PixiJS, Three.js) into native iOS (.ipa) and Android (.aab) store apps with haptics and safe-area plugins; audited Clean at 0297b37.",
+      "chapters": [
+        "engines/mobile/PLAYBOOK.md",
+        "engines/webgl/PLAYBOOK.md"
+      ],
+      "license": "MIT",
+      "status": "optional",
+      "url": "https://github.com/ionic-team/capacitor"
+    },
+    {
+      "id": "res_flame_engine",
+      "name": "flame-engine/flame (MIT)",
+      "stage": 2,
+      "kind": "resource",
+      "engine": "core",
+      "domain": "D04",
+      "summary": "Flutter/Dart 2D mobile game engine for iOS and Android combining rich Flutter UI widgets with a 60/120 FPS component game loop; audited Clean at 739144e.",
+      "chapters": [
+        "engines/mobile/PLAYBOOK.md"
+      ],
+      "license": "MIT",
+      "status": "optional",
+      "url": "https://github.com/flame-engine/flame"
+    },
+    {
+      "id": "res_libgdx",
+      "name": "libgdx/libgdx (Apache-2.0)",
+      "stage": 2,
+      "kind": "resource",
+      "engine": "core",
+      "domain": "D04",
+      "summary": "Mature cross-platform Java/Kotlin 2D/3D game framework with tiny Android builds and iOS/desktop/HTML5 targets; audited Clean at 75732cf.",
+      "chapters": [
+        "engines/mobile/PLAYBOOK.md"
+      ],
+      "license": "Apache-2.0",
+      "status": "optional",
+      "url": "https://github.com/libgdx/libgdx"
     }
   ],
   "edges": [
@@ -11859,6 +12008,114 @@
       "rel": "hands_off_to",
       "to": "ref_discovery_search_strategy",
       "note": "Anonymized field-report tiers and rubric suggestions feed search priorities, such as finding alternates for caution-tier resources."
+    },
+    {
+      "from": "playbook_pc_gaming",
+      "rel": "hands_off_to",
+      "to": "pub_storefronts_itch_steam_mobile",
+      "note": "PC playbook feeds storefront publishing & capsule checklists."
+    },
+    {
+      "from": "playbook_mobile_ios_android",
+      "rel": "hands_off_to",
+      "to": "pub_storefronts_itch_steam_mobile",
+      "note": "Mobile playbook feeds App Store & Google Play publishing."
+    },
+    {
+      "from": "engine_godot_pack",
+      "rel": "hands_off_to",
+      "to": "playbook_pc_gaming",
+      "note": "Godot 4.8 is the silent default standalone PC engine."
+    },
+    {
+      "from": "engine_godot_pack",
+      "rel": "hands_off_to",
+      "to": "playbook_mobile_ios_android",
+      "note": "Godot 4.8 exports native iOS (Metal) and Android (AAB/GLES3/Vulkan)."
+    },
+    {
+      "from": "engine_webgl_pack",
+      "rel": "hands_off_to",
+      "to": "res_capacitor",
+      "note": "WebGL games wrap into native iOS/Android apps via Capacitor."
+    },
+    {
+      "from": "domain_d15",
+      "rel": "constrains",
+      "to": "playbook_mobile_ios_android",
+      "note": "Enforces Apple Kids Category, COPPA, parental gates, and Google Play Families Policy."
+    },
+    {
+      "from": "domain_d15",
+      "rel": "constrains",
+      "to": "playbook_pc_gaming",
+      "note": "Enforces commercial-safe licenses, Steam disclosures, and Protocol 13/20 gates."
+    },
+    {
+      "from": "domain_d16",
+      "rel": "hands_off_to",
+      "to": "playbook_pc_gaming",
+      "note": "D16 publishing links to dedicated PC & Steam Deck playbook."
+    },
+    {
+      "from": "domain_d16",
+      "rel": "hands_off_to",
+      "to": "playbook_mobile_ios_android",
+      "note": "D16 publishing links to dedicated iOS & Android mobile playbook."
+    },
+    {
+      "from": "playbook_pc_gaming",
+      "rel": "requires",
+      "to": "res_itchio_butler",
+      "note": "Default automated delta-upload CLI for first PC/itch.io releases."
+    },
+    {
+      "from": "res_godotsteam",
+      "rel": "trades_off_against",
+      "to": "res_itchio_butler",
+      "note": "Steamworks commercial PC launch ($100 Steam Direct + SDK) vs. instant $0 itch.io delta launch."
+    },
+    {
+      "from": "res_sdl3",
+      "rel": "trades_off_against",
+      "to": "engine_godot_pack",
+      "note": "Low-level C/C++ hardware control (SDL3) vs. full MIT editor and rapid prototyping (Godot 4)."
+    },
+    {
+      "from": "res_maaack_godot_game_template",
+      "rel": "hands_off_to",
+      "to": "playbook_pc_gaming",
+      "note": "Provides PC settings menu, input remapping, and audio sliders out of the box."
+    },
+    {
+      "from": "res_virtual_joystick_godot",
+      "rel": "hands_off_to",
+      "to": "playbook_mobile_ios_android",
+      "note": "Provides floating touch-joystick ergonomics for Godot mobile builds."
+    },
+    {
+      "from": "res_capacitor",
+      "rel": "trades_off_against",
+      "to": "engine_godot_pack",
+      "note": "Instant web + WebView mobile wrapper vs. native Metal/GLES3 GPU rendering."
+    },
+    {
+      "from": "res_flame_engine",
+      "rel": "trades_off_against",
+      "to": "engine_godot_pack",
+      "note": "Flutter/Dart UI-heavy 2D mobile apps vs. full Godot 2D/3D engine."
+    },
+    {
+      "from": "res_libgdx",
+      "rel": "trades_off_against",
+      "to": "res_flame_engine",
+      "note": "Code-first Java/Kotlin 2D/3D with tiny Android builds vs. Flutter/Dart 2D."
+    },
+    {
+      "from": "res_capacitor",
+      "rel": "trades_off_against",
+      "to": "res_libgdx",
+      "note": "TypeScript WebGL wrapper vs. native Java/Kotlin framework."
     }
   ]
 }

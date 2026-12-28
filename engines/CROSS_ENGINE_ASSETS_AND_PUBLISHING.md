@@ -106,6 +106,8 @@ Keep dialogue in dedicated narrative files so writing, branching, and localizati
 
 ## 4. Storefront Publishing, Discovery & Compliance
 
+> **Deep-Dive Platform Playbooks:** For full end-to-end packaging, input/UX defaults, signing, Steam Deck Verified, TestFlight/Metal, Google Play AAB/Vulkan-vs-GLES, and audited open-source kits, see **[PC Gaming Playbook](pc/PLAYBOOK.md)** and **[Mobile App Game Development Playbook (iOS & Android)](mobile/PLAYBOOK.md)**.
+
 ### 4.1 itch.io — #1 Recommended First Launchpad for Beginners
 - **Fee & Rev Share:** **$0 upfront**. Open revenue share (default 10%, configurable 0%–100%).
 - **Why First:** Instant in-browser HTML5/WebGL play removes download friction for friends & playtesters, built-in Game Jams bring free feedback, and there is no 21-day waiting period.
