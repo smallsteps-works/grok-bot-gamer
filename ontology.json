@@ -946,11 +946,11 @@
     },
     {
       "id": "index_x_community_phase2",
-      "name": "Verified Phase 2 X Community Index (64 Live-Verified Threads)",
+      "name": "Verified Phase 2 X Community Index (65 Live-Verified Threads)",
       "stage": 14,
       "kind": "catalog",
       "engine": "core",
-      "summary": "64 live-verified X posts across Godot 4, WebGL, Unity 6, Unreal Engine 5.9, Pygame-CE, and cross-engine assets/publishing.",
+      "summary": "65 live-verified X posts across Godot 4, WebGL, Unity 6, Unreal Engine 5.9, Pygame-CE, and cross-engine assets/publishing.",
       "chapters": [
         "engines/X_COMMUNITY_INDEX_PHASE2.md"
       ]
@@ -1507,7 +1507,7 @@
       "from": "index_x_community_phase2",
       "rel": "verifies",
       "to": "engine_phase2_general",
-      "note": "64 live-verified X posts ground Phase 2 toolchains, licenses, and Next Fest guidance."
+      "note": "65 live-verified X posts ground Phase 2 toolchains, licenses, and Next Fest guidance."
     },
     {
       "from": "zero_overwhelm_card_ux",

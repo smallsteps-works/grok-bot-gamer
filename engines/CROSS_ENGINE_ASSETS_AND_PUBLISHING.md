@@ -220,3 +220,29 @@ Only permissively licensed, game-relevant repos that were not already listed in 
 **Optional, with caveats:** [`microsoft/TRELLIS.2`](https://github.com/microsoft/TRELLIS.2) (MIT image-to-3D, but needs an NVIDIA GPU with at least 24 GB) and [`lightningpixel/modly`](https://github.com/lightningpixel/modly) (MIT local image-to-3D desktop app; needs a local GPU, about 6 GB VRAM for smaller variants). [`HoldMyBeer-gg/blenderwright`](https://github.com/HoldMyBeer-gg/blenderwright) (MIT, 276 stars) is another Blender MCP bridge; the existing Blender MCP entry remains the default.
 
 **Not added (license or fit):** `Tencent-Hunyuan/Hunyuan3D-2.1` and `Tencent-Hunyuan/HY-Motion-1.0` (Tencent community licenses that exclude the EU, UK, and South Korea), `facebookresearch/sam-3d-objects` (custom SAM License), `Stability-AI/stable-fast-3d` (Stability community license, last push January 2025), `freemocap/freemocap` (AGPL-3.0), `amirmushichge/anime-game-builder`, `amirmushichge/blender-cinematic-loops`, `0xCodez/astra-3d-studio`, and `gregzaal/Gaffer` (no license file), plus the article's CAD, electronics, chip-design, and agent-orchestration sections, which are outside game building.
+
+### 6.9 Name the Technique, Not the Vibe (Visual Polish Smart Defaults)
+
+Distilled from a vetted December 27, 2026 X post by `@mikewty` (https://x.com/mikewty/status/2137124212347212060) and its replies, rewritten as **silent bot defaults**. The post shows five pro graphics terms, each with a short prompt, turning a browser Three.js scene from flat to cinematic in labeled before/after comparisons.
+
+- **Translate vague visual wishes yourself.** When a creator says "make it more realistic," "make it look cooler," "make it pop," or "make it AAA," do not pass that phrase straight to the builder. Rewrite it internally as the specific techniques that produce the look, each with a visible result to check. Never ask a beginner to learn the vocabulary; the creator only sees the improved result.
+- **Match the art style the creator chose.** Use the realism techniques below only when the game's style is realistic or the creator asked for realism. For cartoon, stylized, or pixel-art games, name the techniques that fit that style instead (for example flat shading, outlines, or a limited palette) and keep the same one-technique-at-a-time method.
+- **Five named graphics techniques** (use the ones that fit the scene, and only where the engine and target device can afford them):
+
+| Technique | What to ask the builder for | Check in the result |
+| --- | --- | --- |
+| **Volumetric lighting** | Light rays that break through gaps (tree canopy, windows, doorways) and fade gradually into mist. | Rays are visible and soften with distance; the scene is not just brighter. |
+| **Physically based rendering (PBR)** | Materials with roughness, metallic, and normal maps, plus subtle surface imperfections and roughness variation. | Metal, stone, wood, and wet surfaces react differently to light; nothing looks like uniform shiny plastic. |
+| **Planar reflections** | Real-time reflections on flat water or mirrors, with slight distortion from ripples. | Surroundings mirror correctly as the camera moves. Reflections redraw the scene, so check frame cost, especially on phones. |
+| **Atmospheric perspective** | Gradually lower contrast and saturation on distant objects, plus a subtle haze. | Far buildings and hills read as farther away, giving depth and scale. |
+| **Cinematic depth of field (DOF)** | Keep the subject (for example the character's eyes) sharp while the background blurs softly. | Use for portraits, cutscenes, menus, and title shots. Keep strong blur off during gameplay so paths, hazards, and targets stay readable. |
+
+- **Change one technique at a time.** Keep the camera, framing, and the other effects fixed, then compare before and after from the same view (same rule as the A/B revisions in §6.1). This shows which technique actually helped.
+- **Name the defect, not the direction.** "The bevels are wrong" or "the water looks flat" gets further than "push it." When reviewing, write each visual issue as a specific, visible problem.
+- **Say what must stay the same.** Add a short scope line (for example "keep the character, colors, and camera unchanged") so a polish pass does not restyle the rest of the scene.
+- **Pair words with a reference.** When the creator shares a picture or clip, combine it with the named technique and say what to borrow from it (§6.1).
+- **Check highlights and tone.** If bright areas blow out to flat white or the image looks over-contrasted, review tone mapping and roughness variation before adding more glow or contrast.
+- **Give placed objects a reason.** Plants, props, and clutter should suit where they stand (vines on the sunny side, reeds along the water) instead of being scattered evenly.
+- **Watch performance.** After adding expensive effects (reflections, volumetrics, depth of field), check frame rate on the target device and scale effects down on phones.
+- **Engine fit:** use each engine's own features. In Roblox, see the lighting and atmosphere presets in [ASSETS_3D_VFX_AUDIO_UI.md §3.2](roblox/ASSETS_3D_VFX_AUDIO_UI.md#32-roblox-native-vfx-pbr--lighting-best-practices). In browsers, Three.js and Babylon.js support PBR materials and post-processing. If an engine lacks a technique, use its closest built-in approximation.
+- **Show, don't lecture.** When presenting a polish pass, show the before and after and describe the change in plain words (for example "I added sunbeams and made far buildings look farther away"). Keep technique names out of beginner chat (Core Principle #0).
