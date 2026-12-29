@@ -1250,6 +1250,180 @@ Merged from the Wave 12 failure-class research streams (December 29, 2026). Each
 - **Sources:** [1](https://gamedev.stackexchange.com/q/38829)
 - **Evidence prior:** single practitioner report, validity 0.68, novelty 0.66.
 
+### Wave 13 challenge nodes (11)
+
+Merged from the Wave 13 failure-class research streams (December 29, 2026). Each entry mirrors one failure-mode shard node; linked challenges include cross-domain edges, and links marked as hypotheses are untested.
+
+### A Babylon.js WebGPU scene stops updating with "used in submit while destroyed" after thin-instance buffers are replaced on a mesh that uses a WGSL shader material (`fm_babylon_webgpu_thin_instance_buffer_stale_render_bundle`)
+- **Symptom:** After I change the thin instances of an object, the browser canvas freezes and stops updating.
+- **Failure class:** rendering_animation
+- **Root cause:** A cached GPU command bundle records the buffers bound when it was built. If a buffer is replaced and destroyed without invalidating the bundle, the bundle keeps submitting a destroyed resource.
+- **Fix:** Replacing a mesh geometry buffer destroys the old GPU buffer, but with WebGPU render bundles enabled (compatibility mode off) a cached render bundle can still point at the old buffer, so every later submit fails. Upgrade to a Babylon.js release that invalidates cached render bundles when vertex buffers are added, replaced or removed. On older versions, reset the mesh draw cache once after replacing the thin-instance buffers; it does not need to run every frame. Updating a buffer in place keeps its bundle valid.
+- **Signals:** used in submit while destroyed; thinInstanceSetBuffer; compatibilityMode = false
+- **Versions:** Babylon.js WebGPU non-compatibility mode; fix in BabylonJS/Babylon.js PR 19051.
+- **Self-check (runtime):** In a WebGPU build with compatibility mode off, replace thin-instance buffers after the mesh has rendered, then watch the console and the canvas for several frames. Pass when: No "used in submit while destroyed" errors appear and the canvas keeps updating after the buffers are replaced.
+- **Concrete settings & micro-insights:**
+  - Babylon.js forum thread: with engine.compatibilityMode = false, replacing the thin-instance buffers of a mesh that uses a WGSL ShaderMaterial after it had been drawn left its cached render bundle pointing at the old, destroyed buffer, and every submit failed afterwards.
+  - The Babylon.js team reproduced it and opened fix PR 19051, which invalidates cached render bundles when geometry vertex buffers are added, replaced or removed, without disposing draw contexts and without extra per-frame tracking.
+  - Workaround until the fix is available: call resetDrawCache() once on the mesh after the thinInstanceSetBuffer() calls.
+- **Trade-off:** Invalidating bundles after buffer changes costs a bundle rebuild on those frames; in-place buffer updates avoid the rebuild.
+- **Sources:** [1](https://forum.babylonjs.com/t/webgpu-non-compatibility-mode-thininstancesetbuffer-on-a-wgsl-shadermaterial-mesh-leaves-a-stale-render-bundle-used-in-submit-while-destroyed/64385) [2](https://github.com/BabylonJS/Babylon.js/pull/19051)
+- **Linked challenges:** `same_root_cause` `fm_babylon_webgpu_init_resolves_before_internal_clear_ready`: Both are Babylon.js WebGPU lifecycle failures around GPU resources.
+- **Evidence prior:** primary code or spec, validity 0.92, novelty 0.62.
+
+### A model renders correctly in WebGL2 but some of its textures are black in WebGPU on Firefox (`fm_babylon_webgpu_firefox_paints_textures_black`)
+- **Symptom:** My model looks right in most browsers, but parts of it turn black in Firefox.
+- **Failure class:** rendering_animation
+- **Root cause:** A browser WebGPU implementation bug can mishandle texture painting that the same engine performs correctly through WebGL2, so the failure follows the browser and backend, not the asset.
+- **Fix:** When a model renders correctly with WebGL2 but textures come out black only with WebGPU in Firefox, suspect the browser rather than the material. Compare the same scene in another browser and in WebGL2, check the Firefox version, and update Firefox: the black-texture problem and a related playground-saving problem were fixed in Firefox 160. Keep a WebGL2 fallback for players on older Firefox versions.
+- **Signals:** webGPU painting textures as black; Firefox
+- **Versions:** Firefox before version 160.
+- **Self-check (runtime):** Render the model with WebGL2 and with WebGPU in Firefox and in another browser, and record the Firefox version. Pass when: Textures look the same across backends, or the black result is limited to Firefox older than version 160 and a fallback is in place.
+- **Concrete settings & micro-insights:**
+  - Babylon.js forum thread: a model rendered perfectly in WebGL2, but its armor texture was black in WebGPU; building the textures through the node material editor gave the same result.
+  - Replies found that both the black texture and a failure to save the playground were specific to Firefox.
+  - Solution post: Firefox fixed it in upcoming version 160.
+- **Trade-off:** Falling back to WebGL2 avoids the browser bug but gives up WebGPU features on that browser.
+- **Sources:** [1](https://forum.babylonjs.com/t/webgpu-painting-textures-as-black-firefox/63991)
+- **Linked challenges:** `pairs_with` `fm_babylon_webgpu_thin_instance_buffer_stale_render_bundle`: Other Babylon.js WebGPU rendering failures.
+- **Evidence prior:** single practitioner report, validity 0.68, novelty 0.66.
+
+### A screen-reading shader looks wrong across several sprites because each sprite runs it in its own local space (`fm_screen_shader_applied_per_node_misaligned`)
+- **Symptom:** My shader effect looks fine on one sprite, but when it covers several sprites that are not aligned, it looks broken or shifted.
+- **Failure class:** rendering_animation
+- **Root cause:** A canvas item shader runs per item, with coordinates relative to that item. Grouping the items first gives the shader one shared image and coordinate space.
+- **Fix:** When one effect should treat several nodes as one image, do not attach the shader to each node separately. Put the nodes under a CanvasGroup and apply the shader to the group, so the effect runs once over the combined rendering.
+- **Signals:** CanvasGroup
+- **Versions:** Reported on Godot 4.8.
+- **Self-check (runtime):** Apply the effect to a group of offset sprites and capture the result. Pass when: The effect is continuous across all grouped sprites, with no per-sprite shift.
+- **Concrete settings & micro-insights:**
+  - Godot forum thread (Godot 4.8): a shader applied to several sprite nodes looked wrong when the sprites were not aligned; the asker considered a SubViewport but thought it excessive.
+  - The asker found the answer and noted it: use a CanvasGroup.
+- **Trade-off:** A CanvasGroup renders its children to an intermediate buffer, which costs some performance compared with drawing them directly.
+- **Sources:** [1](https://forum.godotengine.org/t/how-to-make-a-shader-apply-to-several-nodes-uniformly/148891)
+- **Evidence prior:** single practitioner report, validity 0.68, novelty 0.66.
+
+### An Armory3D material value cannot be animated or changed from script because its shader node is not marked as a Parameter (`fm_armory_shader_value_not_marked_parameter`)
+- **Symptom:** I try to fade an object by changing a material value from script, but nothing changes.
+- **Failure class:** rendering_animation
+- **Root cause:** Only shader inputs marked for export become runtime uniforms; unmarked values are compiled as constants.
+- **Fix:** In Armory, a shader value is exposed to scripts and logic nodes at runtime only if it is marked as a Parameter in the shader editor (Armory Material Node panel, Parameter tick). Mark the value node as a Parameter, then set it from script or with the set material value node.
+- **Signals:** Parameter
+- **Versions:** Armory3D forum report.
+- **Self-check (runtime):** Change each script-driven material parameter at runtime and capture the frame. Pass when: Every parameter marked for script control visibly changes the material.
+- **Concrete settings & micro-insights:**
+  - Armory forum thread: animating an alpha fade by driving a value into the alpha connection did nothing.
+  - Solution: the shader uniform was not exported from Blender; a Shader Data node works at runtime only if the value is marked as a Parameter, found in the shader editor right panel under Armory Material Node.
+  - After ticking Parameter on the value nodes, the engine exposed those uniforms to Haxe and logic nodes.
+- **Trade-off:** Exposing values as parameters adds a small amount of runtime control overhead.
+- **Sources:** [1](https://forums.armory3d.org/t/how-to-animate-alpha-fade/5989)
+- **Evidence prior:** single practitioner report, validity 0.68, novelty 0.66.
+
+### Pixel art is blurred in SDL2 even though the scale-quality hint is set to nearest, because the hint was set after the textures were created (`fm_sdl_scale_quality_hint_set_after_texture_creation`)
+- **Symptom:** My pixel art looks blurry even though I set the scaling hint to nearest.
+- **Failure class:** rendering_animation
+- **Root cause:** A creation-time texture property does not change when a global hint changes later.
+- **Fix:** The interpolation mode is stored on each texture when it is created. Set the scale-quality hint before creating textures, or set the scale mode on the texture after creation.
+- **Signals:** SDL_HINT_RENDER_SCALE_QUALITY
+- **Versions:** SDL2.
+- **Self-check (runtime):** Create textures after setting nearest filtering, scale the pixel art up, and inspect edges. Pass when: Scaled pixel art keeps sharp pixel edges.
+- **Concrete settings & micro-insights:**
+  - Game Dev Stack Exchange question 157578 (accepted answer): the hint must be set before texture creation, because interpolation mode is a property of created textures, not of the rendering pipeline.
+- **Trade-off:** None.
+- **Sources:** [1](https://gamedev.stackexchange.com/q/157578)
+- **Linked challenges:** `pairs_with` `ch_pixel_art_non_integer_window_scale`: Other pixel-art scaling problems.
+- **Evidence prior:** single practitioner report, validity 0.68, novelty 0.66.
+
+### An OpenGL texture renders as white or not at all because the default minification filter expects mipmaps that were never uploaded (`fm_opengl_texture_incomplete_without_mipmaps`)
+- **Symptom:** My texture does not show unless I set texture parameters.
+- **Failure class:** rendering_animation
+- **Root cause:** Texture completeness depends on the filter requiring every mipmap level it samples. A default filter that samples mipmaps fails when those levels are missing.
+- **Fix:** By default OpenGL assumes a texture has mipmaps. If none were uploaded, the texture is incomplete and is not sampled. Either set the minification filter to a mode that does not use mipmaps, such as nearest or linear, or generate mipmaps, or set the maximum mipmap level to 0.
+- **Signals:** texture is incomplete; displaying just white
+- **Versions:** OpenGL default texture parameters.
+- **Self-check (runtime):** Draw a textured quad with default texture parameters and with the minification filter set to linear, and check for GL errors. Pass when: The texture appears, and no incomplete-texture sampling occurs.
+- **Concrete settings & micro-insights:**
+  - Game Dev Stack Exchange question 92320 (accepted answer): default minification expects mipmaps; without them the texture is incomplete. Set GL_TEXTURE_MIN_FILTER to GL_NEAREST or GL_LINEAR, or set GL_TEXTURE_MAX_LEVEL to 0.
+- **Trade-off:** Disabling mipmaps can cause shimmering when the texture is minified.
+- **Sources:** [1](https://gamedev.stackexchange.com/q/92320)
+- **Linked challenges:** `pairs_with` `fm_webgl_npot_texture_black_with_default_wrap`: Other textures that fail because of default sampling parameters.
+- **Evidence prior:** single practitioner report, validity 0.68, novelty 0.66.
+
+### Only square textures load correctly because the pixel index multiplies x by width instead of y by width (`fm_texture_pixel_index_swaps_row_and_column`)
+- **Symptom:** Square images load fine, but rectangular images look scrambled or fail.
+- **Failure class:** rendering_animation
+- **Root cause:** A linear index encodes row and column asymmetrically. Swapping them is invisible only when width equals height.
+- **Fix:** In a row-major pixel array, the index is x plus y times width. Using x times width plus y swaps the roles of row and column, which happens to stay in range for square images and goes wrong for rectangular ones. Use x + y * width.
+- **Signals:** Only Square Textures loading correctly
+- **Versions:** Manual texture uploads.
+- **Self-check (static):** Load a non-square test texture with known corner colors and compare sampled pixels. Pass when: Corner pixels match the source image for non-square textures.
+- **Concrete settings & micro-insights:**
+  - Game Dev Stack Exchange question 197778 (accepted answer): the pixel lookup multiplied x by width and added y, and should use x plus width times y.
+- **Trade-off:** None.
+- **Sources:** [1](https://gamedev.stackexchange.com/q/197778)
+- **Evidence prior:** single practitioner report, validity 0.68, novelty 0.66.
+
+### Instance colors set after the first render are ignored because the instanced material was compiled without the instance color attribute (`fm_threejs_instanced_color_set_after_first_render`)
+- **Symptom:** Colors I assign to instances later never appear.
+- **Failure class:** rendering_animation
+- **Root cause:** Shader variants are chosen from the attributes present at compile time. Adding an attribute later does not change an already compiled program unless the material is marked for update.
+- **Fix:** If instance colors are assigned only after the mesh has already rendered, the material may have been compiled without instance colors. Update three.js to a version that marks the instanced material for update when instanceColor is set or cleared, or set at least one instance color before the first render.
+- **Signals:** instanceColor attribute is not defined
+- **Versions:** three.js before PR 26430, merged July 2023.
+- **Self-check (runtime):** Render an instanced mesh, then assign instance colors asynchronously and render again. Pass when: Late instance colors appear.
+- **Concrete settings & micro-insights:**
+  - three.js issue 21786: instanceColor was not defined when an InstancedMesh was populated asynchronously; setting a color right after creation avoided it.
+  - Fixed by merged PR 26430 (July 2023): flags the instanced material for update whenever instanceColor is set or unset.
+- **Trade-off:** A material update recompiles the shader once.
+- **Sources:** [1](https://github.com/mrdoob/three.js/issues/21786)
+- **Evidence prior:** primary code or spec, validity 0.92, novelty 0.62.
+
+### Two WebGPU materials that differ only in whether the color map and emissive map share a texture reuse one compiled shader and show the wrong color (`fm_threejs_webgpu_materials_merge_distinct_texture_slots`)
+- **Symptom:** A material shows the emissive color of a different material.
+- **Failure class:** rendering_animation
+- **Root cause:** Shader caching keys must include every difference that changes sampling. If two texture slots being the same texture is optimized away, materials with different slot relationships collide in the cache.
+- **Fix:** The renderer could merge texture nodes and reuse a compiled shader for materials whose texture-slot relationships differ. Update three.js to a version that keeps these texture nodes unmerged, so materials that use different textures for map and emissive map compile separately.
+- **Signals:** reuse the same compiled shader
+- **Versions:** three.js before PR 35553, merged November 2026.
+- **Self-check (runtime):** Render both material variants, in both orders, and compare the unlit emissive result. Pass when: Each material shows its own emissive texture regardless of render order.
+- **Concrete settings & micro-insights:**
+  - three.js issue 35389: with WebGPURenderer, two materials that differed only in whether map and emissiveMap shared a texture reused one compiled shader; if the shared-texture material rendered first, the other rendered with the wrong emissive sample.
+  - Fixed by merged PR 35553 (November 2026): texture nodes from references are no longer merged.
+- **Trade-off:** Not merging texture nodes can compile more shader variants.
+- **Sources:** [1](https://github.com/mrdoob/three.js/issues/35389)
+- **Evidence prior:** primary code or spec, validity 0.92, novelty 0.62.
+
+### A new WebGPU bind group uploads a texture node's old texture after that texture was disposed, because cloning the sampler kept the stale binding (`fm_threejs_cloned_sampler_keeps_disposed_texture`)
+- **Symptom:** After replacing a texture, rendering still uses the old one, or a disposed texture is uploaded again.
+- **Failure class:** rendering_animation
+- **Root cause:** A clone that copies a binding snapshot instead of following the source node keeps a reference to a texture that has been replaced or disposed.
+- **Fix:** Cloned sampler nodes must read the texture node's current value, the same way construction and update do. Update three.js to a version that fixes sampler cloning. Do not rely on manually updating the binding, because that can prevent a texture disposed while still in use from being uploaded again.
+- **Signals:** old texture
+- **Versions:** three.js before PR 35094, merged October 2026.
+- **Self-check (runtime):** Replace and dispose a texture used by a node material, then render and inspect which texture is uploaded. Pass when: The current texture is uploaded, and disposed textures are not reused.
+- **Concrete settings & micro-insights:**
+  - three.js issue 34999: new bind groups uploaded a texture node's old texture even after it was disposed.
+  - Fixed by merged PR 35094 (October 2026): clone in both node sampler classes makes the binding see the latest value from the texture node.
+  - A collaborator noted that manually calling binding update fixes the stale reference but can stop a texture disposed while still in use from being uploaded again.
+- **Trade-off:** None beyond upgrading.
+- **Sources:** [1](https://github.com/mrdoob/three.js/issues/34999)
+- **Evidence prior:** primary code or spec, validity 0.92, novelty 0.62.
+
+### The Babylon.js display grid draws an extra border on the left and top, so the grid is unbalanced (`fm_babylon_display_grid_draws_extra_border`)
+- **Symptom:** The editor grid looks uneven, with an extra line on two sides.
+- **Failure class:** rendering_animation
+- **Root cause:** An inclusive loop bound draws one extra line on the starting edges.
+- **Fix:** The grid drawing started at an index that included the left and top borders. Start one step later so those borders are not drawn and the grid matches the bottom and right sides. Update Babylon.js to a version with that fix.
+- **Signals:** display grid
+- **Versions:** Babylon.js before PR 10956, merged August 2021.
+- **Self-check (runtime):** Display the grid and compare the border lines on all four sides. Pass when: Opposite borders match, with no extra line on the left or top.
+- **Concrete settings & micro-insights:**
+  - Babylon.js issue 10952: the display grid had rendering issues.
+  - Fixed by merged PR 10956 (August 2021): increased the starting index by 1 so the left and top borders are not drawn, balancing them with the bottom and right.
+- **Trade-off:** None.
+- **Sources:** [1](https://github.com/BabylonJS/Babylon.js/issues/10952)
+- **Evidence prior:** primary code or spec, validity 0.92, novelty 0.62.
+
 ## Subdomain Synopses & Meta-Thoughts
 
 Category-level synthesis written by the subdomain leads and domain stewards over the Wave 3 worker findings. Each synopsis explains the recurring mechanism behind a group of challenges; each meta-thought records the design principle or process lesson that follows. Hypotheses are labelled and remain untested until a playtest or field report confirms them.
@@ -1367,6 +1541,22 @@ Build-only visual failures come from content that the editor resolves but the pl
 Thin-engine rendering bugs cluster around caches and driver limits: depth textures cached without sample count, material binding caches not invalidated by overlay passes, visibility cached across reparenting, and mobile drivers misreading storage-buffer matrices. Overlay cameras must also skip clearing.
 
 **Meta-thought:** Test mixed camera settings, shared materials with outlines, reparenting under hidden parents, and skinned meshes on Adreno devices.
+
+### Wave 13 Rendering and animation failures (rendering_animation)
+
+**Nodes:** `fm_animation_restarted_every_frame_shows_first_frame`, `fm_babylon_webgpu_thin_instance_buffer_stale_render_bundle`, `fm_babylon_webgpu_firefox_paints_textures_black`, `fm_camera_pitch_yaw_on_one_node_adds_roll`, `fm_screen_shader_applied_per_node_misaligned`, `fm_armory_shader_value_not_marked_parameter`
+
+Harvester rendering reports cluster around restarts and stale GPU state: an animation replayed every frame stays on its first frame, a WebGPU render bundle keeps a destroyed thin-instance buffer, and a screen shader applied per node does not line up.
+
+**Meta-thought:** Run the self-check on each node: reproduce the failure, apply the fix, and confirm the pass condition.
+
+### Wave 13 Rendering and animation failures (rendering_animation)
+
+**Nodes:** `fm_perlin_opposite_corner_offset_uses_one_minus_x`, `fm_noise_bilinear_blend_uses_wrong_corner`, `fm_perlin_threshold_near_midpoint_shows_grid`, `fm_cross_platform_noise_differs_by_random_generator`, `fm_sdl_scale_quality_hint_set_after_texture_creation`, `fm_opengl_texture_incomplete_without_mipmaps`, `fm_texture_pixel_index_swaps_row_and_column`, `fm_threejs_instanced_mesh_missing_above_ubo_limit`, `fm_threejs_instanced_color_set_after_first_render`, `fm_threejs_webgpu_materials_merge_distinct_texture_slots`, `fm_threejs_cloned_sampler_keeps_disposed_texture`, `fm_babylon_display_grid_draws_extra_border`
+
+Procedural and texture artifacts come from lattice math, thresholds near the noise midpoint, incomplete textures, and stale or merged GPU bindings.
+
+**Meta-thought:** Run the self-check on each node: reproduce the failure, apply the fix, and confirm the pass condition.
 
 ### Cross-domain links
 

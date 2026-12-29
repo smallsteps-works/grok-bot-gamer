@@ -1047,6 +1047,24 @@ Condensed rules distilled by the researching stream from practitioner threads, c
 - Rerun flaky tests many times. If a test asserts an order of task results the task system does not guarantee, compare results without relying on order.
 - If a blocking CI check fails because an outside website returns 403 to the runner, ignore that host or make the outside-link check non-blocking.
 
+### Wave 13 challenge nodes (1)
+
+Merged from the Wave 13 failure-class research streams (December 29, 2026). Each entry mirrors one failure-mode shard node; linked challenges include cross-domain edges, and links marked as hypotheses are untested.
+
+### An object disappears or is disabled and there is no built-in way to see which code destroyed or disabled it (`fm_destroyed_object_has_no_caller_trace`)
+- **Symptom:** Something in my scene vanishes, and I cannot tell which script removed it.
+- **Failure class:** script_errors
+- **Root cause:** Destruction is a side effect with no automatic provenance. Without a choke point, the caller is unknown after the object is gone.
+- **Fix:** The engine does not record which code destroyed or disabled an object. Route destroys and active-state changes through a small wrapper that checks a watch list and breaks or logs a stack trace when a watched object is destroyed or disabled.
+- **Signals:** destroyed or disabled
+- **Versions:** Unity.
+- **Self-check (runtime):** Watch an object that disappears unexpectedly and reproduce the disappearance with the wrapper enabled. Pass when: The log or breakpoint identifies the call that destroyed or disabled the watched object.
+- **Concrete settings & micro-insights:**
+  - Game Dev Stack Exchange question 199389 (accepted answer): there is no native way to see which code destroyed or disabled a GameObject; wrap Destroy and SetActive and break when the target is on a watch list.
+- **Trade-off:** Wrappers only catch calls that go through them.
+- **Sources:** [1](https://gamedev.stackexchange.com/q/199389)
+- **Evidence prior:** single practitioner report, validity 0.68, novelty 0.66.
+
 ## Subdomain Synopses & Meta-Thoughts
 
 Category-level synthesis written by the subdomain leads and domain stewards over the Wave 3 worker findings. Each synopsis explains the recurring mechanism behind a group of challenges; each meta-thought records the design principle or process lesson that follows. Hypotheses are labelled and remain untested until a playtest or field report confirms them.
@@ -1235,6 +1253,7 @@ Typed edges that connect this domain to other domains after the Wave 3 merge. Hy
 - `fm_playthrough_passes_while_progress_stalled` (D14) **same_root_cause** `ch_softlock_detection_all_reachable_states` (D07): Both look for states where the goal can no longer be reached; one checks play traces, the other model-checks the state graph.
 - `fm_process_global_logger_breaks_later_test_apps` (D14) **same_root_cause** `fm_bevy_states_never_run_without_states_plugin` (D05): Both are headless Bevy App setup failures, but one is a process-wide logger installed twice and the other is a missing StatesPlugin.
 - `fm_replication_disabled_before_pending_updates_sent` (D12) **same_root_cause** `ch_remote_undelivered_on_disconnect` (D14): Both lose messages that were queued but not yet delivered when the channel closes.
+- `fm_godot_floor_state_read_before_move_and_slide` (D06) **pairs_with** `ch_godot_characterbody3d_corner_wedge` (D14): Other CharacterBody3D collision-state problems.
 
 ## 5. PRN Triggers & Detailed Playbooks
 - **QR Nodes:** `qr_boot_broken`, `qr_playtest_ready`, `qr_review_independently`, `qr_after_failure` (Triggers B, C, E).

@@ -1112,6 +1112,10 @@
     {
       "date": "2026-12-29",
       "change": "Wave 12 merged 10 net-new collocations and 0 net-new negative-prosody anti-patterns from three lean streams (VR/XR input and rendering, Bevy, Phaser, PlayCanvas, Babylon.js and Luau failures, procedural generation, animation, project setup and store publishing), and recorded 2 additional high-signal venues under research_lenses.high_signal_venues."
+    },
+    {
+      "date": "2026-12-29",
+      "change": "Wave 13 merged 0 net-new collocations and 0 net-new negative-prosody anti-patterns from three lean streams (VR/XR input and rendering, Bevy, Phaser, PlayCanvas, Babylon.js and Luau failures, procedural generation, animation, project setup and store publishing), and recorded 0 additional high-signal venues under research_lenses.high_signal_venues."
     }
   ],
   "research_lenses": {

@@ -1402,6 +1402,86 @@ Merged from the Wave 12 failure-class research streams (December 29, 2026). Each
 - **Sources:** [1](https://github.com/playcanvas/engine/issues/1989)
 - **Evidence prior:** primary code or spec, validity 0.92, novelty 0.62.
 
+### Wave 13 challenge nodes (5)
+
+Merged from the Wave 13 failure-class research streams (December 29, 2026). Each entry mirrors one failure-mode shard node; linked challenges include cross-domain edges, and links marked as hypotheses are untested.
+
+### A full-screen overlay shader such as a CRT effect never affects the mouse cursor, because the operating system draws the cursor above everything the game renders (`fm_screen_overlay_shader_cannot_cover_os_cursor`)
+- **Symptom:** My screen effect covers the whole game, but the mouse pointer stays sharp and unaffected.
+- **Failure class:** ui_scaling
+- **Root cause:** The operating system composites the hardware cursor after the application window, so in-game render order cannot place anything above it.
+- **Fix:** No game layer can draw above the operating system cursor, even a CanvasLayer at the highest layer value. To apply the effect to the pointer, hide the system cursor without disabling it, draw a custom cursor sprite at the mouse position inside the game, and let the overlay shader process it. Ask the UI which cursor shape applies under the mouse (Godot Control.get_cursor_shape) so the drawn cursor still changes shape. A drawn cursor can feel slightly floaty; higher frame rates reduce that, and it can be a settings option.
+- **Signals:** Rendering shader over cursor; get_cursor_shape
+- **Versions:** Reported on Godot 4.8.
+- **Self-check (runtime):** Capture the screen with the overlay shader enabled and the pointer over the game. Pass when: The visible cursor shows the overlay effect, and cursor shapes still change over interactive controls.
+- **Concrete settings & micro-insights:**
+  - Godot forum thread (Godot 4.8): a CRT shader on a CanvasLayer at layer 2147483647 rendered over everything except the OS cursor.
+  - Accepted reply: nothing can render above the OS cursor, so the only option is to draw a custom cursor; query Control.get_cursor_shape at the mouse position and render that shape.
+  - Another reply hid the cursor instead of disabling it and rendered its own at the same spot, keeping OS cursor behavior; the drawn cursor felt more floaty, less so at higher frame rates.
+- **Trade-off:** A software cursor can receive the effect but adds a little perceived latency compared with the hardware cursor.
+- **Sources:** [1](https://forum.godotengine.org/t/rendering-shader-over-cursor/148813)
+- **Evidence prior:** single practitioner report, validity 0.68, novelty 0.66.
+
+### Bevy UI images that use a texture atlas with an offset show the wrong part of the atlas (`fm_bevy_ui_atlas_offset_scaled_by_layout_size`)
+- **Symptom:** An icon in my UI shows the wrong slice of the sprite sheet.
+- **Failure class:** ui_scaling
+- **Root cause:** Atlas offsets are in texture pixels. Scaling them by the laid-out node size instead of the texture size shifts the sampled rectangle.
+- **Fix:** When a UI image uses a texture atlas with an offset, the atlas rectangle must be scaled using the texture dimensions, not the layout size of the UI node. Update Bevy to a version that includes the fix, or avoid offsets in UI atlas images on affected versions.
+- **Signals:** Texture atlases with offset
+- **Versions:** Bevy 0.12.1; fixed by PR 13620, merged July 2024.
+- **Self-check (runtime):** Render UI images that use atlas entries with offsets at several node sizes and compare with the expected atlas slices. Pass when: Each UI image shows its intended atlas slice at every node size.
+- **Concrete settings & micro-insights:**
+  - Bevy issue 11219 (Bevy 0.12.1): texture atlases with offset did not work properly in UI.
+  - Fixed by merged PR 13620 (July 2024): scaling calculations use texture dimensions instead of layout dimensions.
+- **Trade-off:** None beyond upgrading.
+- **Sources:** [1](https://github.com/bevyengine/bevy/issues/11219)
+- **Evidence prior:** primary code or spec, validity 0.92, novelty 0.62.
+
+### Thin gaps appear between adjacent Bevy UI grid cells because UI coordinates are rounded before display scaling (`fm_bevy_ui_grid_pixel_gaps_from_early_rounding`)
+- **Symptom:** Thin lines show between tiles or panels that should touch.
+- **Failure class:** ui_scaling
+- **Root cause:** Rounding in logical units and then scaling magnifies rounding differences between neighbours, so edges that should meet land on different pixels.
+- **Fix:** Round UI coordinates only after they have been multiplied by the inverse scale factor. Rounding earlier leaves fractional differences that become gaps between neighbouring cells. Update Bevy to a version with the fix.
+- **Signals:** Pixel gap between adjacent UI grid cells
+- **Versions:** Bevy 0.11.2; fixed by PR 9784, merged September 2023.
+- **Self-check (runtime):** Render a grid of adjacent UI cells at several window scale factors and scan for background-colored lines between cells. Pass when: No gaps appear between adjacent cells at any scale factor.
+- **Concrete settings & micro-insights:**
+  - Bevy issue 9754 (Bevy 11.2): a pixel gap appeared between adjacent UI grid cells.
+  - Fixed by merged PR 9784 (September 2023): do not round UI coordinates until they have been multiplied by the inverse scale factor.
+- **Trade-off:** None beyond upgrading.
+- **Sources:** [1](https://github.com/bevyengine/bevy/issues/9754)
+- **Evidence prior:** primary code or spec, validity 0.92, novelty 0.62.
+
+### Bevy directional UI navigation moves focus to buttons hidden by a parent, because only each node's own visibility was checked (`fm_bevy_directional_navigation_includes_parent_hidden_nodes`)
+- **Symptom:** Using a controller or arrow keys, the selection jumps to something I cannot see.
+- **Failure class:** ui_scaling
+- **Root cause:** Local visibility does not say whether an entity is actually drawn; inherited visibility does. Navigation that checks only local visibility includes invisible nodes.
+- **Fix:** A node can be hidden because a parent is hidden while its own Visibility stays Inherited. Filter navigation candidates by InheritedVisibility, not only by Visibility, so nodes hidden through their parents are left out of the navigation graph. Update Bevy to a version with the fix.
+- **Signals:** InheritedVisibility; auto_rebuild_ui_navigation_graph
+- **Versions:** Fixed by PR 22123, merged December 2025.
+- **Self-check (runtime):** Hide a menu panel through its parent and move focus with directional navigation through every reachable node. Pass when: Focus never lands on a node hidden by itself or by a parent.
+- **Concrete settings & micro-insights:**
+  - Bevy issue 21950: auto_rebuild_ui_navigation_graph filtered nodes by Visibility, so nodes hidden through parents stayed in the graph.
+  - Fixed by merged PR 22123 (December 2025): also check InheritedVisibility, and ignore entities with Visibility::Inherited and InheritedVisibility::Hidden.
+- **Trade-off:** None beyond upgrading.
+- **Sources:** [1](https://github.com/bevyengine/bevy/issues/21950)
+- **Evidence prior:** primary code or spec, validity 0.92, novelty 0.62.
+
+### Bevy UI attached to a camera is positioned wrong after its target camera changes in a multi-camera scene (`fm_bevy_ui_target_camera_change_leaves_stale_layout`)
+- **Symptom:** UI that follows the cursor jumps to the wrong place when it moves between camera views.
+- **Failure class:** ui_scaling
+- **Root cause:** UI layout is built under the camera that owns it. Changing the owner without removing the old layout leaves the node measured in the wrong camera tree.
+- **Fix:** When the target camera of UI changes, the previous camera layout children must be cleaned up before layout is calculated again. Update Bevy to a version that clears those children and removes layout nodes for cameras that are removed.
+- **Signals:** TargetCamera
+- **Versions:** Bevy 0.13; fixed by PR 12268, merged March 2024.
+- **Self-check (runtime):** Move UI from one camera viewport to another by changing its target camera and compare its position with the cursor. Pass when: UI stays positioned correctly after the target camera changes.
+- **Concrete settings & micro-insights:**
+  - Bevy issue 12255 (Bevy 0.13): updating TargetCamera while the cursor moved between viewports positioned UI incorrectly.
+  - Fixed by merged PR 12268 (March 2024): cleans up children previously set whenever TargetCamera is updated, and cleans up camera layout nodes when cameras are removed.
+- **Trade-off:** None beyond upgrading.
+- **Sources:** [1](https://github.com/bevyengine/bevy/issues/12255)
+- **Evidence prior:** primary code or spec, validity 0.92, novelty 0.62.
+
 ## Subdomain Synopses & Meta-Thoughts
 
 Category-level synthesis written by the subdomain leads and domain stewards over the Wave 4 worker findings. Each synopsis explains the recurring mechanism behind a group of challenges; each meta-thought records the design principle or process lesson that follows. Hypotheses are labelled and remain untested until a playtest or field report confirms them.
@@ -1541,6 +1621,30 @@ UI created from code can skip setup when its type is set after enabling.
 Browser input settings only affect the element they are attached to.
 
 **Meta-thought:** Right-click inside and outside the game canvas.
+
+### Wave 13 UI layout and scaling failures (ui_scaling)
+
+**Nodes:** `fm_screen_overlay_shader_cannot_cover_os_cursor`
+
+A screen overlay shader cannot cover the operating-system cursor.
+
+**Meta-thought:** Run the self-check on each node: reproduce the failure, apply the fix, and confirm the pass condition.
+
+### Wave 13 UI layout and scaling failures (ui_scaling)
+
+**Nodes:** `fm_bevy_ui_atlas_offset_scaled_by_layout_size`, `fm_bevy_ui_grid_pixel_gaps_from_early_rounding`, `fm_bevy_directional_navigation_includes_parent_hidden_nodes`
+
+Bevy UI bugs come from scaling atlas offsets by layout size, rounding before display scale, and treating parent-hidden nodes as visible.
+
+**Meta-thought:** Run the self-check on each node: reproduce the failure, apply the fix, and confirm the pass condition.
+
+### Wave 13 UI layout and scaling failures (ui_scaling)
+
+**Nodes:** `fm_bevy_ui_target_camera_change_leaves_stale_layout`
+
+Changing a UI target camera without clearing the old layout places UI in the wrong view.
+
+**Meta-thought:** Run the self-check on each node: reproduce the failure, apply the fix, and confirm the pass condition.
 
 ### Cross-domain links
 

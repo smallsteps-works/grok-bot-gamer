@@ -564,6 +564,25 @@ Condensed rules distilled by the researching stream from practitioner threads, c
 
 - Track Unity .meta files and keep package edits in a local package outside the cache.
 
+### Wave 13 challenge nodes (1)
+
+Merged from the Wave 13 failure-class research streams (December 29, 2026). Each entry mirrors one failure-mode shard node; linked challenges include cross-domain edges, and links marked as hypotheses are untested.
+
+### A game runs in slow motion instead of dropping frames when a slow frame is clamped to a maximum delta time (`fm_slow_frame_clamped_delta_makes_game_slow_motion`)
+- **Symptom:** When the game gets heavy, everything slows down instead of just becoming choppy.
+- **Failure class:** script_errors
+- **Root cause:** Simulation time follows accumulated frame time. Clamping that accumulation drops time, so the game clock runs slower than real time.
+- **Fix:** Movement added once per frame without multiplying by elapsed time runs in slow motion when the frame rate drops. Scaling by delta time or using a fixed step avoids that while frames are only somewhat slow. A fixed-step loop can still slow down if the engine clamps elapsed time: when one frame takes longer than the maximum delta time, the extra time is discarded, so simulation falls behind real time. Profile the slow frame, and treat a clamp as a hitch limit rather than a speed control.
+- **Signals:** slow mo; maximumDeltaTime
+- **Versions:** Engines that clamp frame delta, including Unity maximum delta time.
+- **Self-check (measure):** Force frames longer than the maximum delta time and compare simulation time with wall-clock time. Pass when: Either simulation time stays aligned with wall-clock time, or the clamp and its slow-motion effect are an intentional, documented choice.
+- **Concrete settings & micro-insights:**
+  - Game Dev Stack Exchange question 208938 (accepted answer): adding a constant amount each update makes speed depend on frame rate, and slow frames produce slow motion.
+  - Same answer: in Unity, if a frame takes longer than the maximum delta time, elapsed time is clipped, and even fixed updates fall behind real time.
+- **Trade-off:** Not clamping lets a hitch advance the simulation by a large step, which can cause tunneling or a spiral of death.
+- **Sources:** [1](https://gamedev.stackexchange.com/q/208938)
+- **Evidence prior:** single practitioner report, validity 0.68, novelty 0.66.
+
 ## Subdomain Synopses & Meta-Thoughts
 
 Category-level synthesis written by the subdomain leads and domain stewards over the Wave 4 worker findings. Each synopsis explains the recurring mechanism behind a group of challenges; each meta-thought records the design principle or process lesson that follows. Hypotheses are labelled and remain untested until a playtest or field report confirms them.

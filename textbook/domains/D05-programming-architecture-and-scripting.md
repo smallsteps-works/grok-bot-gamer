@@ -2145,6 +2145,56 @@ Merged from the Wave 12 failure-class research streams (December 29, 2026). Each
 - **Sources:** [1](https://gamedev.stackexchange.com/q/168988)
 - **Evidence prior:** single practitioner report, validity 0.68, novelty 0.66.
 
+### Wave 13 challenge nodes (3)
+
+Merged from the Wave 13 failure-class research streams (December 29, 2026). Each entry mirrors one failure-mode shard node; linked challenges include cross-domain edges, and links marked as hypotheses are untested.
+
+### A pickup never triggers its effect because the object is freed before it emits its collected signal (`fm_collectible_freed_before_signal_emitted`)
+- **Symptom:** Collecting an item removes it, but the flash or score effect that should follow never happens.
+- **Failure class:** script_errors
+- **Root cause:** Once an object is queued for deletion, later logic on it may not run as expected; a notification sent after removal can be lost. Order side effects before freeing.
+- **Fix:** Emit the collected signal before freeing the object, and keep shared pickup behavior in a base class so every pickup emits and then frees in the same order. Subclasses call the base method instead of repeating the emit and free.
+- **Signals:** queue_free; Collected.emit
+- **Versions:** Reported on Godot 4.8.
+- **Self-check (static):** In pickup scripts, check that signal emits and other notifications happen before queue_free(). Pass when: Every pickup emits its collected signal before it is freed, and the effect plays for each pickup type.
+- **Concrete settings & micro-insights:**
+  - Godot forum thread (Godot 4.8): a yellow flash tied to a collected signal never appeared when collectibles were picked up.
+  - A reply asked whether the collectible was deleted before the signal was emitted; the reporter confirmed that was the issue and that emitting before queue_free() fixed it.
+  - Accepted reply: move the logic into the Collectible base class and call super() from each collectible subclass, so the emit happens before the free in one place.
+- **Trade-off:** A base class removes repetition but requires subclasses to call the base implementation.
+- **Sources:** [1](https://forum.godotengine.org/t/signal-emit-connected-to-body-entered-not-working/148491)
+- **Evidence prior:** single practitioner report, validity 0.68, novelty 0.66.
+
+### Luau type checking fails on declared classes that refer to each other (`fm_luau_cyclic_class_definitions_fail_typecheck`)
+- **Symptom:** Type definitions for classes that reference each other produce errors.
+- **Failure class:** script_errors
+- **Root cause:** Resolving types in one pass needs every referenced type to be complete already. Mutual references have no such order unless declarations are registered before their members are checked.
+- **Fix:** A single pass cannot resolve a class that refers to another class that refers back. Use a Luau version that first creates a prototype for each declared class, so other types can reference it, and then fills in properties and methods.
+- **Signals:** cyclically referenced types
+- **Versions:** Luau before PR 729, merged November 2022.
+- **Self-check (build):** Type-check definition files that contain mutually referencing declared classes. Pass when: Mutually referencing class definitions type-check without errors.
+- **Concrete settings & micro-insights:**
+  - Luau issue 631: declared classes that referenced each other, such as a channel and a message that point at each other, could not be handled.
+  - Fixed by merged PR 729 (November 2022): a two-pass approach prototypes each class first, then checks and fills properties and methods.
+- **Trade-off:** None beyond upgrading.
+- **Sources:** [1](https://github.com/luau-lang/luau/issues/631)
+- **Evidence prior:** primary code or spec, validity 0.92, novelty 0.62.
+
+### PlayCanvas array equality can report arrays as different or the same incorrectly because it compares a size property that arrays do not have (`fm_playcanvas_array_equals_compares_size_not_length`)
+- **Symptom:** An array comparison in the engine utility gives the wrong result.
+- **Failure class:** script_errors
+- **Root cause:** Reading a property that arrays do not define yields undefined, so a length check based on it does not test the array length.
+- **Fix:** JavaScript arrays use length, not size. An equality helper that compares size does not compare the array lengths correctly. Update PlayCanvas to a version that fixes the array equality helper, or compare length directly.
+- **Signals:** Array util function is buggy
+- **Versions:** PlayCanvas engine before PR 6823, merged July 2024.
+- **Self-check (static):** Compare arrays of equal and unequal lengths with the engine helper. Pass when: Equal arrays compare equal and arrays of different lengths compare unequal.
+- **Concrete settings & micro-insights:**
+  - PlayCanvas issue 6813: the array utility equals function compared size instead of length.
+  - Fixed by merged PR 6823 (July 2024).
+- **Trade-off:** None.
+- **Sources:** [1](https://github.com/playcanvas/engine/issues/6813)
+- **Evidence prior:** primary code or spec, validity 0.92, novelty 0.62.
+
 ## Subdomain Synopses & Meta-Thoughts
 
 Category-level synthesis written by the subdomain leads and domain stewards over the Wave 4 worker findings. Each synopsis explains the recurring mechanism behind a group of challenges; each meta-thought records the design principle or process lesson that follows. Hypotheses are labelled and remain untested until a playtest or field report confirms them.
@@ -2292,6 +2342,22 @@ Lifecycle events that treat a transition to the same state as no transition skip
 Unreal C++ crashes during spawning or editor load trace to wrong spawn classes, spawning in constructors, and components stored by value; negative coordinate remainder errors return wrong voxel cells.
 
 **Meta-thought:** Start play and open the editor after C++ changes, and query negative chunk coordinates.
+
+### Wave 13 Script errors and silent non-execution failures (script_errors)
+
+**Nodes:** `fm_collectible_freed_before_signal_emitted`
+
+A collectible freed before its signal is emitted never reports the pickup.
+
+**Meta-thought:** Run the self-check on each node: reproduce the failure, apply the fix, and confirm the pass condition.
+
+### Wave 13 Script errors and silent non-execution failures (script_errors)
+
+**Nodes:** `fm_slow_frame_clamped_delta_makes_game_slow_motion`, `fm_destroyed_object_has_no_caller_trace`, `fm_luau_cyclic_class_definitions_fail_typecheck`, `fm_playcanvas_array_equals_compares_size_not_length`
+
+Slow frames clamped to a maximum delta make the game run in slow motion, and array helpers that read the wrong length property compare incorrectly.
+
+**Meta-thought:** Run the self-check on each node: reproduce the failure, apply the fix, and confirm the pass condition.
 
 ### Cross-domain links
 

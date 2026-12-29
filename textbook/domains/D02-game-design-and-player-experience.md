@@ -1013,6 +1013,7 @@ Typed edges that connect this domain to other domains after the Wave 4 merge. Hy
 - `fm_shared_cached_resource_carries_runtime_edits` (D05) **same_root_cause** `ch_unity_scriptableobject_progress_lost_in_build` (D02): Same shared asset, seen as progress that survives editor play but not a build.
 - `fm_sticky_grab_blocks_normal_release` (D18) **same_root_cause** `ch_vr_grab_interactable_setup_requirements` (D02): Both leave a VR object not behaving as the player expects when grabbing or releasing.
 - `fm_teleport_loading_gui_scripts_do_not_run` (D02) **pairs_with** `ch_roblox_teleport_init_failed_retry` (D03): A failed teleport leaves players on the teleport screen; recovery should also clear it.
+- `fm_godot_save_with_resourcesaver_allows_code_execution` (D15) **pairs_with** `ch_godot_json_save_numeric_keys_lost` (D02): JSON saves are safer but have their own data pitfalls.
 
 ## 5. PRN Triggers & Detailed Playbooks
 - **QR Nodes:** `qr_start_new_game`, `qr_playtest_ready` (Triggers A & B).

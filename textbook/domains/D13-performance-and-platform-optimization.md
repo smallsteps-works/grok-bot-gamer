@@ -1743,6 +1743,86 @@ Condensed rules distilled by the researching stream from practitioner threads, c
 
 - Key 2D depth texture caches by target and MSAA sample count.
 
+### Wave 13 challenge nodes (5)
+
+Merged from the Wave 13 failure-class research streams (December 29, 2026). Each entry mirrors one failure-mode shard node; linked challenges include cross-domain edges, and links marked as hypotheses are untested.
+
+### An Armory3D game slowly runs out of memory when physics objects are set up with Blender rigid body settings instead of Armory rigid body nodes (`fm_armory_blender_rigid_body_setup_leaks_memory`)
+- **Symptom:** If I leave my game running, memory keeps climbing until it crashes.
+- **Failure class:** performance_memory
+- **Root cause:** Physics setup meant for Blender playback is not the runtime physics path Armory uses, and mixing the two can leave resources that grow over time.
+- **Fix:** In Armory3D, configure physics with the Armory rigid body logic nodes rather than Blender built-in rigid body settings, which the reporter found caused memory to grow until the game ran out of memory. The Armory rigid body nodes also differ in behavior, for example needing continuous collision detection enabled for correct bouncing.
+- **Signals:** out of memory
+- **Versions:** Armory3D forum report.
+- **Self-check (measure):** Leave the game running idle for an extended period and record memory use over time. Pass when: Memory stays stable over the idle run.
+- **Concrete settings & micro-insights:**
+  - Armory forum thread: a billiards game showed memory climbing until an out-of-memory crash, even while idle.
+  - Solution by the reporter: using the rigid body nodes in Armory3D for setup stopped the leak; Blender built-in rigid body physics caused it.
+  - A reply noted Armory rigid body nodes include angular friction but lack interpolation, and need CCD enabled to handle bouncing correctly.
+- **Trade-off:** Armory nodes are the supported path but differ slightly from Blender physics settings.
+- **Sources:** [1](https://forums.armory3d.org/t/does-armory3d-s-physics-engine-have-a-memory-leak-issue-has-it-been-fixed-now/6022)
+- **Evidence prior:** single practitioner report, validity 0.68, novelty 0.66.
+
+### A canvas tile game runs slowly because it redraws every tile of every layer each frame (`fm_canvas_redraws_every_tile_each_frame`)
+- **Symptom:** My browser tile game is slow even though the map is not large.
+- **Failure class:** performance_memory
+- **Root cause:** Per-tile draw calls scale with map area times layers, while the visible area is bounded by the screen.
+- **Fix:** Count draw calls: a 100 by 100 map with two layers is 20,000 tile draws per frame if everything is redrawn. Draw only tiles visible to the camera, then combine the visible tiles into fewer draw calls, for example by caching static layers to an offscreen canvas.
+- **Signals:** drawImage
+- **Versions:** HTML5 canvas.
+- **Self-check (measure):** Count tile draw calls per frame and measure frame time with the whole map drawn versus only visible tiles. Pass when: Draw calls per frame stay near the number of visible tiles, and frame time meets the target.
+- **Concrete settings & micro-insights:**
+  - Game Dev Stack Exchange question 189394 (canvas tile game, accepted answer): a 100x100 map with two layers still means 20,000 draw calls per frame.
+  - Accepted answer: draw only tiles visible to the camera, limiting the view so no more than a few hundred tiles show at once, then group the visible tiles into one big draw call.
+- **Trade-off:** Culling needs a visibility query, and cached layers must be redrawn when tiles change.
+- **Sources:** [1](https://gamedev.stackexchange.com/q/189394)
+- **Evidence prior:** single practitioner report, validity 0.68, novelty 0.66.
+
+### A three.js instanced mesh with 508 or more instances does not render on older iOS when the WebGPU renderer falls back to WebGL2, because the instance uniform buffer was assumed to be 64 KB (`fm_threejs_instanced_mesh_missing_above_ubo_limit`)
+- **Symptom:** My instanced centerpiece is missing on an older iPhone, with no error.
+- **Failure class:** rendering_animation
+- **Root cause:** A fallback threshold based on a larger buffer than the platform guarantees keeps data in a buffer that cannot hold it, so the draw produces nothing.
+- **Fix:** The WebGPU renderer tries to store instance data in a uniform buffer and falls back to a matrix attribute when the data exceeds the uniform buffer limit. The guaranteed WebGL2 uniform buffer size is 16 KB, not 64 KB, so the fallback decision was wrong, and a dynamic-usage check could also skip updating instance data. Update three.js to a version that uses the 16 KB limit and the corrected update check.
+- **Signals:** Instanced mesh fails
+- **Versions:** three.js WebGPURenderer before PR 32615, merged December 2025; reported on iOS 16.2.
+- **Self-check (runtime):** Render instanced meshes with 507 and 508 or more instances on a WebGL2 fallback path, including older iOS. Pass when: Both counts render.
+- **Concrete settings & micro-insights:**
+  - three.js issue 32597: an instanced mesh with more than 507 instances did not render on iOS 16.2 with the WebGPU renderer WebGL2 fallback, and no error was shown.
+  - Fixed by merged PR 32615 (December 2025): the guaranteed UBO size in WebGL 2 is 16 KB, not 64 KB, and the dynamic draw usage check prevented an instance data update.
+- **Trade-off:** Falling back to attributes earlier uses attribute slots but works within the smaller uniform limit.
+- **Sources:** [1](https://github.com/mrdoob/three.js/issues/32597)
+- **Evidence prior:** primary code or spec, validity 0.92, novelty 0.62.
+
+### Repeatedly clearing and redrawing PixiJS Graphics leaks WebGL buffers (`fm_pixi_graphics_redraw_leaks_webgl_buffers`)
+- **Symptom:** Memory keeps growing while I redraw shapes every frame.
+- **Failure class:** performance_memory
+- **Root cause:** Redraw rebuilds GPU buffers. If the previous buffers are not released or pooled, memory grows with each redraw.
+- **Fix:** In affected PixiJS 8 versions after 8.9.2, clearing and redrawing a Graphics object allocated new WebGL buffers without releasing the old ones. Update to a version that cleans up renderer systems on destroy, and destroy graphics that are no longer used.
+- **Signals:** Memory leak regression in PIXI.Graphics
+- **Versions:** PixiJS after 8.9.2, fixed by PR 11581 merged September 2025.
+- **Self-check (measure):** Clear and redraw a Graphics object thousands of times and record GPU or heap memory. Pass when: Memory stays stable across repeated redraws.
+- **Concrete settings & micro-insights:**
+  - PixiJS issue 11550: repeatedly clearing and redrawing Graphics, for example with quadratic curves, allocated new WebGL buffers that were not deallocated; the leak was a regression after 8.9.2.
+  - Fixed by merged PR 11581 (September 2025): adds cleanup of pools and caches, a full cleanup option on renderer destroy, and destroy callbacks on instruction pipes.
+- **Trade-off:** Full cleanup is more expensive and is meant for teardown.
+- **Sources:** [1](https://github.com/pixijs/pixijs/issues/11550)
+- **Evidence prior:** primary code or spec, validity 0.92, novelty 0.62.
+
+### WebGPU rendering creates hundreds of bind group layouts because equivalent layouts are not reused (`fm_threejs_bind_group_layout_cache_misses_equivalent_layouts`)
+- **Symptom:** Memory and layout counts grow even after meshes, materials and textures are disposed.
+- **Failure class:** performance_memory
+- **Root cause:** If equivalent GPU layout objects are created separately, their count grows with materials and passes instead of with distinct layouts.
+- **Fix:** Reuse bind group layouts by a key built from the binding layout entries, so equivalent layouts share one object. Update three.js to a version with the improved bind group layout cache.
+- **Signals:** Bind Group Layouts
+- **Versions:** three.js before PR 32249, merged December 2025.
+- **Self-check (measure):** Load a scene with many similar materials and count bind group layouts before and after disposal. Pass when: Equivalent layouts are shared, and the layout count stays small.
+- **Concrete settings & micro-insights:**
+  - three.js issue 32409: disposing geometry, materials and textures did not release renderer objects created behind the scenes, including render objects from override materials and passes.
+  - Merged PR 32249 (December 2025) improved the bind group layout cache by keying layouts from binding entries; a toon materials example went from 440 bind group layouts to 4.
+- **Trade-off:** Cache keys must include every layout difference, or unrelated layouts could be reused.
+- **Sources:** [1](https://github.com/mrdoob/three.js/issues/32409)
+- **Evidence prior:** primary code or spec, validity 0.92, novelty 0.62.
+
 ## Subdomain Synopses & Meta-Thoughts
 
 Category-level synthesis written by the subdomain leads and domain stewards over the Wave 4 worker findings. Each synopsis explains the recurring mechanism behind a group of challenges; each meta-thought records the design principle or process lesson that follows. Hypotheses are labelled and remain untested until a playtest or field report confirms them.
@@ -1890,6 +1970,30 @@ Browser builds can slow after focus changes because the event loop keeps a waiti
 Canvas paths that are never reset grow every frame and slow the game over time.
 
 **Meta-thought:** Compare frame time at start and after long sessions.
+
+### Wave 13 Performance and memory failures (performance_memory)
+
+**Nodes:** `fm_armory_blender_rigid_body_setup_leaks_memory`
+
+A rigid-body setup leaks memory across scene reloads.
+
+**Meta-thought:** Run the self-check on each node: reproduce the failure, apply the fix, and confirm the pass condition.
+
+### Wave 13 Performance and memory failures (performance_memory)
+
+**Nodes:** `fm_canvas_redraws_every_tile_each_frame`
+
+Redrawing every canvas tile each frame multiplies draw calls by map area.
+
+**Meta-thought:** Run the self-check on each node: reproduce the failure, apply the fix, and confirm the pass condition.
+
+### Wave 13 Performance and memory failures (performance_memory)
+
+**Nodes:** `fm_pixi_graphics_redraw_leaks_webgl_buffers`, `fm_threejs_bind_group_layout_cache_misses_equivalent_layouts`
+
+Repeated graphics redraws and unshared bind group layouts leak or multiply GPU objects.
+
+**Meta-thought:** Run the self-check on each node: reproduce the failure, apply the fix, and confirm the pass condition.
 
 ### Cross-domain links
 

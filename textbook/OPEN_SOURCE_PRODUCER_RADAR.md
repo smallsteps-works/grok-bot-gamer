@@ -558,6 +558,16 @@ Wave 12 added no new producers. 2 already-tracked producers were extended with t
 | Godot Engine | `fm_editor_crash_on_open_from_stale_script_cache`, `fm_godot_animation_scale_tracks_combined_in_parent_space` |
 | Other engines already indexed (Bevy, GDevelop, Ren'Py) | `fm_bevy_2d_cameras_different_msaa_share_depth_texture`, `fm_bevy_despawn_on_exit_skips_same_state_transition`, `fm_bevy_dev_overlay_crashes_webgl_build`, `fm_bevy_overlay_camera_without_clear_none_wipes_scene`, `fm_bevy_reparent_under_hidden_parent_keeps_old_visibility`, `fm_bevy_skinned_mesh_storage_buffer_corrupt_on_adreno`, `fm_bevy_wasm_firefox_slows_after_refocus` |
 
+## 3.7 Wave 13 Producer Updates (December 29, 2026)
+
+Wave 13 added no new producers. 3 already-tracked producers were extended with the failure-mode nodes that cite them; the machine-readable records are in [`scripts/producer_radar.json`](../scripts/producer_radar.json). No new repositories were added as tracked repos.
+
+| Producer | Newly cited failure-mode nodes |
+| --- | --- |
+| Godot Engine | `fm_animation_restarted_every_frame_shows_first_frame`, `fm_camera_pitch_yaw_on_one_node_adds_roll`, `fm_collectible_freed_before_signal_emitted`, `fm_godot_floor_state_read_before_move_and_slide`, `fm_godot_save_with_resourcesaver_allows_code_execution`, `fm_screen_overlay_shader_cannot_cover_os_cursor`, `fm_screen_shader_applied_per_node_misaligned` |
+| Other engines already indexed (Bevy, GDevelop, Ren'Py) | `fm_bevy_directional_navigation_includes_parent_hidden_nodes`, `fm_bevy_ui_atlas_offset_scaled_by_layout_size`, `fm_bevy_ui_grid_pixel_gaps_from_early_rounding`, `fm_bevy_ui_target_camera_change_leaves_stale_layout`, `fm_bevy_viewport_larger_than_window_panics_on_fullscreen` |
+| Unity Technologies (official packages and samples) | `fm_cinemachine_confiner_corner_jump_or_edge_overshoot`, `fm_cinemachine_confiner_uses_stale_bounding_cache` |
+
 
 ## 4. Producers by Phase
 
