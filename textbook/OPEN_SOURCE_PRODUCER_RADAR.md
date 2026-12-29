@@ -540,6 +540,15 @@ Wave 10 added no new producers. 4 already-tracked producers were extended with t
 | Other engines already indexed (Bevy, GDevelop, Ren'Py) | `fm_bevy_despawn_related_hides_relationship_from_removal_observers`, `fm_bevy_plugin_added_twice_through_plugin_groups`, `fm_bevy_removal_hook_runs_before_removal_observers`, `fm_ci_check_depends_on_external_site_response`, `fm_process_global_logger_breaks_later_test_apps`, `fm_test_asserts_unguaranteed_task_result_order`, `fm_upgrade_behavior_change_survives_successful_compile` |
 | Unity Technologies (official packages and samples) | `fm_unity_humanoid_avatar_invalid_or_not_tpose`, `fm_unity_mesh_compression_quantizes_skin_weights`, `fm_upgrade_behavior_change_survives_successful_compile` |
 
+## 3.7 Wave 11 Producer Updates (December 29, 2026)
+
+Wave 11 added no new producers. 2 already-tracked producers were extended with the failure-mode nodes that cite them; the machine-readable records are in [`scripts/producer_radar.json`](../scripts/producer_radar.json). No new repositories were added as tracked repos.
+
+| Producer | Newly cited failure-mode nodes |
+| --- | --- |
+| Godot Engine | `fm_godot_alpha_material_joins_transparent_pass_sorted_by_aabb`, `fm_godot_child_bones_inherit_blender_non_inherited_scale`, `fm_godot_ragdoll_starts_from_pose_before_skeleton_modifiers`, `fm_godot_spawned_node_runs_before_setup_call`, `fm_imported_facial_animation_loses_small_bone_motion` |
+| Unity Technologies (official packages and samples) | `fm_unity_touch_fingerid_assumed_zero_after_resume` |
+
 
 ## 4. Producers by Phase
 

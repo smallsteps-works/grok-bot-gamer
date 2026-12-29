@@ -238,6 +238,14 @@ Venues already listed above and confirmed again in Wave 9: support.unity.com, ro
 
 Venues already listed above and confirmed again in Wave 10: the Roblox creator-docs Rojo guides, forum.godotengine.org, forums.unrealengine.com, the Roblox Developer Forum and the Roblox and Godot docs on raw.githubusercontent.com. GitHub issue and pull request pages were read through browser captures.
 
+**Wave 11 additions (December 29, 2026):** three lean streams added 14 collocations and 4 anti-patterns to `research_lenses` in [`scripts/search_strategy.json`](../scripts/search_strategy.json). High-signal venues discovered in Wave 11:
+
+- **Babylon.js forum and pull requests:** Maintainer replies and merged fixes for web rendering startup races, with versions.
+- **Unity Support Help Center:** Official platform articles such as iOS memory footprint tracking.
+- **MacBook forum harvester output (Godot, Phaser, Babylon.js and course community forums):** Solved threads collected slowly on a separate connection and copied in for distillation.
+
+Venues already listed above and used again in Wave 11: Unity docs and Discussions captures, forums.unrealengine.com captures, forum.godotengine.org threads from the harvester, and raw source files on raw.githubusercontent.com read through the authenticated GitHub API.
+
 ---
 
 ## 3. Reply-Mining and Quote-Mining Rule

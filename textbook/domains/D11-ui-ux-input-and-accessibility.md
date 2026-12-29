@@ -1322,6 +1322,35 @@ Condensed rules distilled by the researching stream from practitioner threads, c
 - End drags and holds on cancel as well as release, and decide nested scroll drag ownership from the initial direction.
 - Check that accessibility text-size settings are not overridden by TextScaled or size constraints.
 
+### Wave 11 challenge nodes (1)
+
+Merged from the Wave 11 failure-class research streams (December 29, 2026). Each entry mirrors one failure-mode shard node; linked challenges include cross-domain edges, and links marked as hypotheses are untested.
+
+### Android touch controls stop responding after the app resumes because the code expects fingerId 0 (`fm_unity_touch_fingerid_assumed_zero_after_resume`)
+- **Symptom:** On my Android phone the touch buttons work until I press Home or the screen sleeps; when I come back, touching them does nothing.
+- **Failure class:** input_platform
+- **Root cause:** A touch identifier is an opaque id for one finger contact, not a slot number. Code that compares it with a fixed value such as 0 works only while ids happen to start at 0, and an app sleep can leave earlier ids locked so later touches get different ids.
+- **Fix:** Never assume a touch has fingerId 0 or that finger ids start at 0. Record the fingerId of the touch when its phase is Began, match later Moved, Ended and Canceled events by that stored id, clear the stored id to -1 when that touch ends or is canceled, and clear every stored id when touchCount is 0. On resume, treat any stored id as stale and reset it.
+- **Signals:** Input.GetTouch(0).fingerId == 0; touch controls no longer work after returning; fingerId
+- **Versions:** Reported with legacy input on Android; the fingerId contract is unchanged in current Unity docs.
+  - Variant (unity): Store fingerId at TouchPhase.Began, match by that id, clear to -1 on Ended or Canceled, and reset stored ids when Input.touchCount == 0.
+- **Self-check (runtime):** Scan touch code for comparisons of fingerId with 0 or with a touch index. On an Android device or emulator, start the game, press Home, return to the game, and tap every touch control; repeat after letting the screen sleep. Pass when: Every touch control responds to the first touch after resume, and no control logic requires fingerId to equal 0.
+- **Concrete settings & micro-insights:**
+  - Unity Discussions thread (2013, legacy input, Android, marked solved and confirmed by the poster): after leaving with the hardware Home button and returning, touch controls stopped working because the code checked Input.GetTouch(0).fingerId == 0.
+  - Accepted reply: finger ids are not guaranteed to start at 0, and ids that were in use before the application slept stay locked afterwards, so the first touch after resume can carry a non-zero id.
+  - Accepted reply's pattern: store the fingerId at Began, set it back to -1 on Ended or Canceled, and reset all saved ids when touchCount == 0.
+  - Unity Touch.fingerId docs: the index passed to Input.GetTouch is not guaranteed to be the same from one frame to the next, while fingerId consistently refers to the same touch across frames; fingerId is not the same as first touch or second touch, and virtual touches mean no assumption can be made from the number of fingers on screen.
+- **Trade-off:** Tracking touches by id costs a little bookkeeping per control, but it survives resume, multitouch and reordered touch arrays.
+- **Sources:** [1](https://discussions.unity.com/t/when-backing-out-of-game-on-android-h-w-home-button-and-returns-to-play-touch-controls-no-longer-work-solved/70145) [2](https://docs.unity3d.com/ScriptReference/Touch-fingerId.html)
+- **Linked challenges:** `same_root_cause` `ch_multitouch_track_by_id`: Both fail when touch code treats array position or a fixed id as the finger identity; here the trigger is resume on Android.; `same_root_cause` `fm_held_input_stuck_after_focus_loss`: Both are input state left wrong by leaving and returning to a mobile app; here touches are ignored rather than stuck.
+- **Evidence prior:** measured postmortem or peer consensus, validity 0.8, novelty 0.66.
+
+### Wave 11 practitioner notes
+
+Condensed rules distilled by the researching stream from practitioner threads, code-change comments and measured reports. The matching challenge nodes carry the sources.
+
+- Track touches by stored fingerId, never by fingerId 0.
+
 ## Subdomain Synopses & Meta-Thoughts
 
 Category-level synthesis written by the subdomain leads and domain stewards over the Wave 4 worker findings. Each synopsis explains the recurring mechanism behind a group of challenges; each meta-thought records the design principle or process lesson that follows. Hypotheses are labelled and remain untested until a playtest or field report confirms them.
@@ -1429,6 +1458,14 @@ Localized text shows its key when a lookup finds no message and the engine retur
 No new resume-input node was added. The browser job for input after mobile resume found no exact match. The lead list names cancel and focus-loss cases, but the lead text does not describe a confirmed fix for queued input replayed after resume on Unity, Unreal or Roblox.
 
 **Meta-thought:** A resume-cycle test that backgrounds the app while a touch is held, releases or cancels it while away, and checks that nothing stays held and no burst of old presses fires after return.
+
+### Wave 11 Input and platform controls failures (input_platform)
+
+**Nodes:** `fm_unity_touch_fingerid_assumed_zero_after_resume`
+
+Touch code that treats fingerId as a slot number breaks when ids do not start at 0, and Android can keep ids from before an app sleep locked, so the first touch after resume carries a different id.
+
+**Meta-thought:** Resume tests on a device catch this: background the app, return, and tap every touch control.
 
 ### Cross-domain links
 

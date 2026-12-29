@@ -971,13 +971,14 @@
         "D11",
         "D06",
         "D03",
-        "D17"
+        "D17",
+        "D09"
       ],
       "typical_licenses": [
         "MIT"
       ],
       "provenance_tier": "established_org",
-      "cadence_notes": "Release cadence not measured in the corpus; compare releases, tags, and the default-branch head on each weekly check. Wave 8 (December 29, 2026): cited as evidence for 19 more failure-mode nodes. Wave 9 (December 29, 2026): cited as evidence for 2 more failure-mode nodes. Wave 10 (December 29, 2026): cited as evidence for 4 more failure-mode nodes.",
+      "cadence_notes": "Release cadence not measured in the corpus; compare releases, tags, and the default-branch head on each weekly check. Wave 8 (December 29, 2026): cited as evidence for 19 more failure-mode nodes. Wave 9 (December 29, 2026): cited as evidence for 2 more failure-mode nodes. Wave 10 (December 29, 2026): cited as evidence for 4 more failure-mode nodes. Wave 11 (December 29, 2026): cited as evidence for 5 more failure-mode nodes.",
       "notable_vetted_nodes": [
         "engine_godot_pack",
         "fm_assigning_stream_cuts_off_playing_sound",
@@ -1004,7 +1005,12 @@
         "fm_follow_camera_holds_freed_target_after_reload",
         "fm_follow_camera_smoothing_glides_in_on_spawn",
         "fm_turn_order_tie_left_to_unstable_sort",
-        "fm_upgrade_behavior_change_survives_successful_compile"
+        "fm_upgrade_behavior_change_survives_successful_compile",
+        "fm_godot_alpha_material_joins_transparent_pass_sorted_by_aabb",
+        "fm_godot_child_bones_inherit_blender_non_inherited_scale",
+        "fm_godot_ragdoll_starts_from_pose_before_skeleton_modifiers",
+        "fm_godot_spawned_node_runs_before_setup_call",
+        "fm_imported_facial_animation_loses_small_bone_motion"
       ],
       "watch_for": [
         "Godot releases (playbooks cite Godot 4.8)",
@@ -1023,7 +1029,8 @@
         "textbook/domains/D06-gameplay-systems-ai-and-physics.md",
         "textbook/domains/D04-engine-selection-and-toolchains.md",
         "textbook/domains/D03-genre-design-and-smart-defaults.md",
-        "textbook/domains/D17-ai-agents-and-production-workflow.md"
+        "textbook/domains/D17-ai-agents-and-production-workflow.md",
+        "textbook/domains/D09-characters-rigging-and-animation.md"
       ],
       "yield_stats": {
         "checks": 0,
@@ -1551,13 +1558,14 @@
         "Unity engine terms"
       ],
       "provenance_tier": "established_org",
-      "cadence_notes": "Release cadence not measured in the corpus; compare releases, tags, and the default-branch head on each weekly check. Wave 10 (December 29, 2026): cited as evidence for 3 more failure-mode nodes.",
+      "cadence_notes": "Release cadence not measured in the corpus; compare releases, tags, and the default-branch head on each weekly check. Wave 10 (December 29, 2026): cited as evidence for 3 more failure-mode nodes. Wave 11 (December 29, 2026): cited as evidence for 1 more failure-mode node.",
       "notable_vetted_nodes": [
         "engine_unity_pack",
         "res_unity_xr_interaction_toolkit",
         "fm_unity_humanoid_avatar_invalid_or_not_tpose",
         "fm_unity_mesh_compression_quantizes_skin_weights",
-        "fm_upgrade_behavior_change_survives_successful_compile"
+        "fm_upgrade_behavior_change_survives_successful_compile",
+        "fm_unity_touch_fingerid_assumed_zero_after_resume"
       ],
       "watch_for": [
         "XR Interaction Toolkit, Input System, Cinemachine, and multiplayer sample updates",
@@ -1567,7 +1575,8 @@
         "engines/unity/PLAYBOOK.md",
         "ontology.json res_unity_xr_interaction_toolkit",
         "textbook/domains/D09-characters-rigging-and-animation.md",
-        "textbook/domains/D17-ai-agents-and-production-workflow.md"
+        "textbook/domains/D17-ai-agents-and-production-workflow.md",
+        "textbook/domains/D11-ui-ux-input-and-accessibility.md"
       ],
       "yield_stats": {
         "checks": 0,
@@ -9346,6 +9355,10 @@
     {
       "date": "2026-12-29",
       "change": "Wave 10 added no new producers. 4 already-tracked producers were extended with the failure-mode nodes that cite them: Roblox (official), Godot Engine, Other engines already indexed (Bevy, GDevelop, Ren'Py), Unity Technologies (official packages and samples). No new repositories were added as tracked repos."
+    },
+    {
+      "date": "2026-12-29",
+      "change": "Wave 11 added no new producers. 2 already-tracked producers were extended with the failure-mode nodes that cite them: Godot Engine, Unity Technologies (official packages and samples). No new repositories were added as tracked repos."
     }
   ]
 }

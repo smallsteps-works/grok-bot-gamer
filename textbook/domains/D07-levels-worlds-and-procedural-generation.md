@@ -946,6 +946,37 @@ Condensed rules distilled by the researching stream from practitioner threads, c
 - Do not make one Atomic model that holds most of a Roblox map; use a non-atomic root with smaller Atomic children.
 - Keep SLIM models spatially small, or split large ones, so a partly streamed model does not show an offset level-of-detail stand-in.
 
+### Wave 11 challenge nodes (1)
+
+Merged from the Wave 11 failure-class research streams (December 29, 2026). Each entry mirrors one failure-mode shard node; linked challenges include cross-domain edges, and links marked as hypotheses are untested.
+
+### Live terrain sculpting either leaves shoreline, foam and scatter out of date or stalls because every brush edit rebuilds derived fields for the whole map (`fm_editable_terrain_derived_fields_rebuilt_globally_or_stale`)
+- **Symptom:** When I reshape the island, the shoreline and waves lag behind or the editor freezes for a moment, and plants pop in late.
+- **Failure class:** performance_memory
+- **Root cause:** Derived world data such as shoreline distance, foam and props depends on the terrain. After an edit it must be recomputed, which is costly for the whole map on every dab, or it stays stale.
+- **Fix:** Separate the edited data from the fields derived from it. Keep the heightfield on the CPU as the source of truth, grow one dirty rectangle per edit, and upload only that rectangle to the GPU once per frame. Mark derived fields that depend on the whole map, such as a shoreline distance field built by flood fill and jump flooding, as stale when any height changes, and rebuild them at most once per frame in a prepass rather than after every dab. Let settling simulation finish over several frames within a small time slice, and regrow scatter only on ground that changed from sea to land. Store undo entries as the changed rectangle of each layer, not full snapshots, and cap the history length.
+- **Signals:** terrain.edited; stale; dirty; colonise
+- **Versions:** Source read December 2026.
+  - Variant (webgl2): Upload dirty height rectangles once per frame, rebuild global shoreline fields once per frame when stale, spread stroke settling across frames, and store undo as changed rectangles.
+- **Self-check (runtime):** Run an automated sculpt script that raises, lowers and flattens terrain across a shoreline for several seconds, recording frame time and, after each stroke settles, comparing the shoreline field and scatter with a full rebuild from the final heights. Undo and redo every stroke and compare heights with the saved state. Pass when: No frame during sculpting exceeds the frame budget by more than the allowed margin, derived fields match a full rebuild once the stroke settles, and undo followed by redo restores identical heights.
+- **Concrete settings & micro-insights:**
+  - MIT-licensed browser island editor source (read as raw files): the editable heightfield keeps CPU arrays as the source of truth, and flush mirrors edits to the GPU once per frame using the union of dirty texel rectangles.
+  - Same source: heights are rounded to a 1/1024 m grid when a stroke settles, so saved heights are exact.
+  - Same source, shoreline field: any terrain change that moved heights, or a tide change, marks the shore field stale; the prepass rebuilds the whole field once, using a flood for water access and jump flooding for distance, then clears the stale flag. Paint-only changes do not rebuild it.
+  - Same source, history: finishing a stroke lets the ground come to rest for at most 48 steps, works on the closing stroke for about 3 ms per frame, and stores only the rectangle of each layer that differs from the previous entry; undo history keeps 40 entries.
+  - Same source, scatter: after a stroke, plants and shore items colonise only the edited rectangle, only where ground that was not dry before is now above max(1, tide + wet margin), and only if that fresh area is at least 4 square metres; each item carries its own seed so the same terrain and seed regrow the same result.
+  - Same source: a push brush is split into steps of at most a fifth of the brush radius so fast drags do not skip ground.
+- **Trade-off:** Rebuilding global derived fields once per frame is simple and seam-free but costs a full-map pass while sculpting; dirty-rectangle uploads keep the height data cheap.
+- **Sources:** [1](https://github.com/xikhar/shadeland) [2](https://raw.githubusercontent.com/xikhar/shadeland/main/src/world/terrain.js) [3](https://raw.githubusercontent.com/xikhar/shadeland/main/src/world/history.js) [4](https://raw.githubusercontent.com/xikhar/shadeland/main/src/world/scatter.js) [5](https://raw.githubusercontent.com/xikhar/shadeland/main/src/water/shore.js)
+- **Linked challenges:** `same_root_cause` `ch_godot_voxel_realtime_edit_backlog`: Both concern terrain edits arriving faster than derived meshes and fields can be rebuilt.
+- **Evidence prior:** primary code or spec, validity 0.9, novelty 0.7.
+
+### Wave 11 practitioner notes
+
+Condensed rules distilled by the researching stream from practitioner threads, code-change comments and measured reports. The matching challenge nodes carry the sources.
+
+- Rebuild global derived terrain fields at most once per frame when stale.
+
 ## Subdomain Synopses & Meta-Thoughts
 
 Category-level synthesis written by the subdomain leads and domain stewards over the Wave 3 worker findings. Each synopsis explains the recurring mechanism behind a group of challenges; each meta-thought records the design principle or process lesson that follows. Hypotheses are labelled and remain untested until a playtest or field report confirms them.
@@ -1085,6 +1116,14 @@ Sources on vertical dungeons describe how to build multiple floors, and reachabi
 Streaming and PSO systems fail when the unit of work is wrong or coverage is incomplete. One Roblox Atomic model that holds nearly the whole map makes streaming replicate the world as one unit, so the fix is structural: smaller Atomic models under a non-atomic root. Unreal PSO captures mostly confirmed existing coverage: precaching still misses post-processing PSOs at camera cuts, widening precaching adds far more permutations than the few that were missed, and bundled caches remain the complement. Offscreen captures can show low Nanite LODs or untextured meshes because there is no readiness callback.
 
 **Meta-thought:** Check model grouping before tuning radii: flag Atomic or SLIM models that contain a large share of the world. For PSO hitches, run a cleared-driver-cache flythrough and list missed PSOs by pass, then decide between bundled coverage and targeted precaching.
+
+### Wave 11 Performance and memory failures (performance_memory)
+
+**Nodes:** `fm_editable_terrain_derived_fields_rebuilt_globally_or_stale`
+
+The editable island editor keeps CPU height arrays as the truth, uploads dirty rectangles once per frame, rebuilds whole-map shoreline fields once per frame when stale, spreads stroke settling over frames within a few milliseconds, and stores undo as changed rectangles. Its context-loss rescue reloads instead of rebuilding, counts crashes, waits out the browser's refusal period and skips the effect that was drawing when the driver died.
+
+**Meta-thought:** Script a sculpt session and compare derived fields with a full rebuild; force context loss with WEBGL_lose_context and check that rescue restores the world without looping.
 
 ### Cross-domain links
 

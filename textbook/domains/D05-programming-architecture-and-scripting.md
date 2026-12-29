@@ -2022,6 +2022,30 @@ Condensed rules distilled by the researching stream from practitioner threads, c
 - On Bevy before 0.17, do not expect child removal observers to see ChildOf during despawn_related; on Bevy before 0.16, removal hooks ran before removal observers.
 - When combining Bevy plugin groups, disable a plugin that both groups add.
 
+### Wave 11 challenge nodes (1)
+
+Merged from the Wave 11 failure-class research streams (December 29, 2026). Each entry mirrors one failure-mode shard node; linked challenges include cross-domain edges, and links marked as hypotheses are untested.
+
+### A spawned node starts moving and processing at its scene-file position because _ready runs as soon as it is added, before the spawner calls its setup function (`fm_godot_spawned_node_runs_before_setup_call`)
+- **Symptom:** Enemies flash at the wrong spot or start moving before the game begins, and the player appears before I press Start.
+- **Failure class:** script_errors
+- **Root cause:** A node becomes live when it enters the tree, not when the code that spawned it finishes configuring it. Any frames between add_child and the setup call run the node's logic with its default scene state.
+- **Fix:** Adding a newly instantiated node to the tree runs its _ready immediately, and _process starts on the next frame, before the caller gets to call a setup function such as start(position). Keep the node inactive in _ready (hide it, turn off processing and physics processing, and disable its collision shape with set_deferred), then place it and switch it on inside the setup function, which the spawner calls right after add_child.
+- **Signals:** starts the moment the application starts; instantiate(); add_child(); start(pos)
+- **Versions:** Reported on Godot 4.7.2.
+  - Variant (godot): Disable visibility, processing and collision in _ready, and enable them in the setup function called right after add_child.
+- **Self-check (runtime):** Find instantiate() followed by add_child() and a later setup call. Start the game and record the position and visibility of each spawned node on the frame it is added and the next two frames, including before the start button is pressed. Pass when: Spawned nodes are invisible and do not process until their setup call, and they first appear at the position the setup call gives them.
+- **Concrete settings & micro-insights:**
+  - Godot forum thread (Godot 4.7.2, December 2026, solved): the player node and the mob spawner started as soon as the application started, unlike the documentation tutorial project.
+  - Accepted reply: spawnscene.instantiate() followed by add_child() runs the new node's _ready immediately, and process runs on the next frame, before start(pos) is called, so for one or more frames the mob sits at the position stored in the scene file.
+  - Accepted reply's fix: in _ready call hide(), set_process(false), set_physics_process(false) and $CollisionShape2D.set_deferred("disabled", true); in start(pos) set the position, show the node and re-enable processing and collision.
+  - Same reply, second bug: Mob.gd was copied from Player.gd and still read Input, so every mob moved with the arrow keys and fired when the player shot.
+  - Same reply: two consecutive if blocks in the spawner reversed direction in the same frame at the edge; use elif so only one branch runs.
+- **Trade-off:** Deferring activation until setup adds a small convention every spawner must follow, but it removes one-frame flashes and early movement.
+- **Sources:** [1](https://forum.godotengine.org/t/nodes-functions-for-the-player-and-mob-spawner-start-early/149168)
+- **Linked challenges:** `same_root_cause` `fm_child_ready_runs_before_parent_ready`: Both are Godot lifecycle ordering traps around _ready; here the gap is between entering the tree and the spawner's setup call.
+- **Evidence prior:** single practitioner report, validity 0.66, novelty 0.62.
+
 ## Subdomain Synopses & Meta-Thoughts
 
 Category-level synthesis written by the subdomain leads and domain stewards over the Wave 4 worker findings. Each synopsis explains the recurring mechanism behind a group of challenges; each meta-thought records the design principle or process lesson that follows. Hypotheses are labelled and remain untested until a playtest or field report confirms them.
@@ -2145,6 +2169,14 @@ This wave's script failures are mostly silent sharing and silent loss of error i
 Script wiring failures in this stream are mostly about when shared code is loaded and in what order callbacks see state. A Roblox module loaded by asset id must be a ModuleScript named MainModule and can only be loaded that way on the server, so an uploaded Script with that name fails. Roblox circular requires can hang forever without the recursive-require error, and a child ModuleScript indexed before it is available fails in the live game even when Studio works. A module runs once per Luau environment, so separate environments such as the Command Bar get separate state. In Bevy, removal-time observers can miss relationship data or run after cleanup hooks on older versions, and two plugin groups that each add the same plugin crash at startup. Godot RefCounted lifetime issues from the captures matched existing lambda and Callable nodes.
 
 **Meta-thought:** The checks that catch most of these: require child and replicated modules with WaitForChild; treat a require that never returns as a possible cycle; load each module from one environment and one launcher; on Bevy, check the version before trusting removal observer order or relationship data, and start the app once with every plugin group enabled.
+
+### Wave 11 Script errors and silent non-execution failures (script_errors)
+
+**Nodes:** `fm_godot_spawned_node_runs_before_setup_call`, `fm_babylon_webgpu_init_resolves_before_internal_clear_ready`
+
+Two startup-order failures: a spawned Godot node runs between entering the tree and its setup call, and a WebGPU initializer resolved before an internal clear effect was ready.
+
+**Meta-thought:** Check what runs between object creation and configuration, and between async initialization resolving and the first frame.
 
 ### Cross-domain links
 
@@ -2271,6 +2303,8 @@ Typed edges that connect this domain to other domains after the Wave 4 merge. Hy
 - `fm_follow_camera_holds_freed_target_after_reload` (D06) **same_root_cause** `fm_restart_keeps_state_outside_restarted_scope` (D05): Both are stale state that survives outside what a restart recreates; this node is the camera-target case.
 - `fm_process_global_logger_breaks_later_test_apps` (D14) **same_root_cause** `fm_bevy_states_never_run_without_states_plugin` (D05): Both are headless Bevy App setup failures, but one is a process-wide logger installed twice and the other is a missing StatesPlugin.
 - `fm_roblox_require_asset_id_not_mainmodule` (D05) **pairs_with** `ch_roblox_free_model_remote_require_backdoor` (D15): require by asset id is also how free-model backdoors load remote code; review any asset id a project requires.
+- `fm_phaser_stopped_scene_stays_in_memory` (D13) **same_root_cause** `fm_scene_restart_duplicates_long_lived_listeners` (D05): Both are Phaser scene lifecycle leftovers; here the leftover is the stopped scene itself rather than its listeners.
+- `fm_unity_saveable_entity_id_differs_between_scenes` (D12) **same_root_cause** `fm_save_folder_moves_when_identity_changes` (D05): Both lose saved progress because the key used to find it changed; here the key is the per-object identifier across scenes.
 
 ## 5. PRN Triggers & Detailed Playbooks
 - **QR Nodes:** `qr_boot_broken` (Trigger C), `qr_playtest_ready` (Trigger B).
