@@ -1691,6 +1691,97 @@ Merged from the Wave 13 failure-class research streams (December 29, 2026). Each
 - **Linked challenges:** `pairs_with` `fm_monogame_effect_built_for_other_graphics_target`: Other MonoGame effects built for the wrong graphics target.
 - **Evidence prior:** single practitioner report, validity 0.68, novelty 0.66.
 
+### Wave 14 challenge nodes (5)
+
+Merged from the Wave 14 failure-class research streams (December 29, 2026). Each entry mirrors one failure-mode shard node; linked challenges include cross-domain edges, and links marked as hypotheses are untested.
+
+### Importing only the Babylon.js WebGPU engine leaves depth-texture side effects unregistered, so depth-based occlusion silently fails (`fm_babylon_webgpu_engine_import_missing_depth_texture_side_effect`)
+- **Symptom:** Objects behind other objects show through, with no error, and the problem disappears when I add a debug tool.
+- **Failure class:** build_publish_toolchain
+- **Root cause:** Side-effect imports register features at load time. When one engine entry point omits a side-effect import that another includes, the feature is missing only for that entry point, often without an error.
+- **Fix:** When importing Babylon.js modules individually, make sure the side-effect modules each engine needs are imported. In the report, a project imported only the WebGPU engine; the WebGL engines import the abstract engine texture module, but the WebGPU engine did not, so RegisterAbstractEngineTexture and createDepthStencilTexture were missing and depth handling for translucent objects silently failed. Import the missing module, or update to a version that includes the fix that adds the side-effect import to the WebGPU engine.
+- **Signals:** side-effect import; createDepthStencilTexture; shows through; WebGPU engine
+- **Versions:** Reported for the Babylon.js WebGPU engine with selective imports.
+- **Self-check (runtime):** Build the tree-shaken WebGPU bundle and check translucent objects that rely on depth occlusion, with and without post-processing. Pass when: Occluded translucent objects are hidden correctly in the WebGPU build.
+- **Concrete settings & micro-insights:**
+  - Babylon.js forum thread: with a custom post-process, a sun and its additive halo showed through an opaque planet; no errors were logged.
+  - The bug disappeared when the Scene Inspector was added; a binary search over the inspector's imports found the abstract engine texture module.
+  - Cause: the project imported only the WebGPU engine, which did not import that module, so depth-stencil texture creation was not registered.
+  - Solution: maintainer confirmed WebGL engines import the module while the WebGPU engine did not, and opened a fix.
+- **Trade-off:** Importing whole engine bundles avoids missing side effects but increases bundle size.
+- **Sources:** [1](https://forum.babylonjs.com/t/not-enough-imports-with-side-effects-when-import-webgpu-engine-separately/63761)
+- **Linked challenges:** `same_root_cause` `ch_babylon_dual_shader_bundle`: Both concern which Babylon.js modules selective imports pull in.; `same_root_cause` `ch_playcanvas_explicit_component_registration`: Both are missing registrations that fail silently.
+- **Evidence prior:** single practitioner report, validity 0.68, novelty 0.66.
+
+### MonoGame fails to load content because the content builder writes .xnb files outside the Content folder the game loads from (`fm_monogame_built_content_written_outside_content_folder`)
+- **Symptom:** My content builds without errors, but the game says the content file was not found.
+- **Failure class:** build_publish_toolchain
+- **Root cause:** Content loading uses a fixed relative folder, so any build or packaging step that puts the built files somewhere else produces a missing-content error at runtime even though the build succeeded.
+- **Fix:** Compare where the built .xnb files are written with where the game looks, which is the Content folder under the output directory. If the builder writes them one folder up, add /outputDir:bin/$(Platform)/Content to the .mgcb file so the built files land in the Content folder. For installers, make sure the Content folder and its built .xnb files are included: in a Visual Studio installer project, create a Content folder under the Application Folder and add the .xnb files to it.
+- **Signals:** ContentLoadException; content file was not found; outputDir
+- **Versions:** Reported on MonoGame desktop projects.
+- **Self-check (build):** Build the game and any installer, list the Content folder in the output and in the installed location, and load every content asset. Pass when: Every built content file is in the Content folder the game loads from, and no content load errors occur.
+- **Concrete settings & micro-insights:**
+  - MonoGame community thread: after adding an image with the MGCB tool and building it, loading it into a Texture2D failed; the builder wrote the .xnb into bin/Windows and the output bin folder, while the project looked in the Content subfolder of each.
+  - Solution by the reporter: added /outputDir:bin/$(Platform)/Content to the MGCB file.
+  - MonoGame community thread: a Visual Studio installer skipped a content file ("Skipping ... Content/rocket_45x100.png"), and the installed game threw ContentLoadException because the .xnb was missing.
+  - Solution: create a Content folder in the Application Folder and add the files there; the reporter confirmed that adding the .xnb files worked.
+- **Trade-off:** An explicit output directory is predictable but must match Content.RootDirectory.
+- **Sources:** [1](https://community.monogame.net/t/content-not-found-when-i-run-my-program/19876) [2](https://community.monogame.net/t/troubles-with-visual-studio-installer-content-is-missing-in-msi-file/19864)
+- **Linked challenges:** `pairs_with` `fm_monogame_content_build_parallel_file_conflict`: Both are MonoGame content build problems.
+- **Evidence prior:** single practitioner report, validity 0.68, novelty 0.66.
+
+### The MonoGame.Extended NuGet package fails to build Tiled maps with MonoGame 3.8.1 (`fm_monogame_extended_nuget_incompatible_with_monogame_version`)
+- **Symptom:** After adding a Tiled map library, the content pipeline fails to build my map.
+- **Failure class:** build_publish_toolchain
+- **Root cause:** A prebuilt package targets a specific engine version; with a different engine version its content importers fail, and build-only libraries can leak into the shipped game.
+- **Fix:** The MonoGame.Extended NuGet package did not work with MonoGame 3.8.1. Clone the MonoGame.Extended repository, build its libraries, copy them into the project, then reference the importers in content.mgcb and the runtime libraries in the .csproj. Do not add the Content.Pipeline libraries to the game project; they add about 50 MB of tools and libraries to the published game that it does not need.
+- **Signals:** MonoGame.Extended; content pipeline; tmx
+- **Versions:** Reported with MonoGame 3.8.1.303.
+- **Self-check (build):** Build the content project and inspect the published output size and files. Pass when: Tiled maps build, and the published game does not contain Content.Pipeline libraries.
+- **Concrete settings & micro-insights:**
+  - MonoGame community thread (MonoGame 3.8.1.303): adding MonoGame.Extended.Tiled made the content pipeline tool fail to build the Tiled map.
+  - Solution: do not use the NuGet package of Extended because it will not work with MonoGame 3.8.1; build the libraries from the repository and reference the importers in content.mgcb and the runtime libraries in the project.
+  - Same reply: Content.Pipeline libraries are not needed in the main project and add about 50 MB to the published game.
+- **Trade-off:** Building a library from source avoids version mismatches but adds a manual update step.
+- **Sources:** [1](https://community.monogame.net/t/failed-to-build-map-tmx-file-with-monogame-extended/19561)
+- **Linked challenges:** `pairs_with` `fm_monogame_built_content_written_outside_content_folder`: Both are MonoGame content pipeline problems.
+- **Evidence prior:** single practitioner report, validity 0.68, novelty 0.66.
+
+### Cocos Creator cannot load a scene because it was not included in the build settings (`fm_cocos_preview_scene_not_included_in_build`)
+- **Symptom:** Loading a scene fails with a message that it was not in the build settings.
+- **Failure class:** build_publish_toolchain
+- **Root cause:** Only scenes listed for the build are packaged, so a scene loaded by name fails if it was left out of that list.
+- **Fix:** Scenes that are loaded by name must be part of the build. In the Build panel, include the scene in the scene list, then preview or build again.
+- **Signals:** was not in the build settings; loadScene
+- **Versions:** Reported on Cocos Creator.
+- **Self-check (build):** Load every scene the game can switch to in preview and in a build. Pass when: Every scene loads without a build-settings error.
+- **Concrete settings & micro-insights:**
+  - Cocos forum thread: preview failed with "loadScene: Can not load the scene ... because it was not in the build settings before playing".
+  - Solution: when creating the build, select the scene in the include section of the build window.
+- **Trade-off:** Including every scene is simplest; excluding unused scenes keeps builds smaller but requires keeping the list current.
+- **Sources:** [1](https://forum.cocosengine.org/t/how-to-fix-this-error-previewineditor-loadscene-can-not-load-the-scene-home-screen-scenes-because-it-was-not-in-the-build-settings-before-playing/61784)
+- **Linked challenges:** `pairs_with` `fm_cocos_native_node_position_mutation_ignored`: Both are Cocos Creator pitfalls.
+- **Evidence prior:** single practitioner report, validity 0.68, novelty 0.66.
+
+### A Bevy glTF scene takes minutes to load and its animation is choppy after an engine change to entity mapping (`fm_bevy_gltf_scene_loads_very_slowly_after_relations_change`)
+- **Symptom:** My model used to load instantly, but now it takes minutes and its animation stutters.
+- **Failure class:** performance_memory
+- **Root cause:** Scene spawning remaps entity references inside components; an inefficient mapping path makes load time grow badly and can duplicate entities.
+- **Fix:** On Bevy main after 0.15.1, a glTF file that loaded nearly instantly in 0.15.1 took a very long time in dev builds and played animation choppily. The cause was entity mapping during scene spawning after the Relations change, which also introduced duplicate entities. Update to a Bevy version that includes the fix for entity mapping and cloning (pull request 17687). Testing in release mode alone can hide how bad the slowdown is in dev builds.
+- **Signals:** gltf file never finishes loading; choppy; entity mapping
+- **Versions:** Regression after Bevy 0.15.1; fixed by PR 17687.
+- **Self-check (measure):** Load each glTF scene in a dev build and record load time and animation smoothness. Pass when: Scenes load in about the expected time and animations play smoothly.
+- **Concrete settings & micro-insights:**
+  - Bevy issue: a glTF file never finished loading in the dev profile, or took minutes, and animation playback was choppy even in release.
+  - Same report: the file loaded nearly instantly with v0.15.1 and animation was smooth, even in the dev profile.
+  - Fix pull request: the Relations change introduced a duplicate entities bug when spawning scenes and exposed weaknesses in entity mapping.
+  - Solution: fixed by merged pull request 17687, Improved Entity Mapping and Cloning.
+- **Trade-off:** Updating Bevy can require migrating other APIs.
+- **Sources:** [1](https://github.com/bevyengine/bevy/issues/17535)
+- **Linked challenges:** `pairs_with` `fm_bevy_shadows_ignore_render_layers`: Both are Bevy engine bugs fixed upstream.
+- **Evidence prior:** primary code or spec, validity 0.92, novelty 0.62.
+
 ## Subdomain Synopses & Meta-Thoughts
 
 Category-level synthesis written by the subdomain leads and domain stewards over the Wave 4 worker findings. Each synopsis explains the recurring mechanism behind a group of challenges; each meta-thought records the design principle or process lesson that follows. Hypotheses are labelled and remain untested until a playtest or field report confirms them.
@@ -1810,6 +1901,30 @@ A sync tool that stops without a visible warning leaves stale content, and impor
 **Nodes:** `fm_gpl_engine_runtime_linked_into_distributed_game`, `fm_cc_by_sa_does_not_control_other_assets_in_same_game`, `fm_bevy_viewport_larger_than_window_panics_on_fullscreen`, `fm_cocos_static_zlib_built_with_dllimport`, `fm_monogame_effect_shader_model_exceeds_opengl`
 
 License assumptions fail when engine runtime code ships in the game or when share-alike is expected to cover other assets.
+
+**Meta-thought:** Run the self-check on each node: reproduce the failure, apply the fix, and confirm the pass condition.
+
+### Wave 14 Build, publish and toolchain failures (build_publish_toolchain)
+
+**Nodes:** `fm_babylon_webgpu_engine_import_missing_depth_texture_side_effect`
+
+Selective Babylon.js WebGPU imports can miss a side-effect module, so depth handling fails silently.
+
+**Meta-thought:** Run the self-check on each node: reproduce the failure, apply the fix, and confirm the pass condition.
+
+### Wave 14 Build, publish and toolchain failures (build_publish_toolchain)
+
+**Nodes:** `fm_monogame_built_content_written_outside_content_folder`, `fm_monogame_extended_nuget_incompatible_with_monogame_version`, `fm_cocos_preview_scene_not_included_in_build`, `fm_unreal_beginplay_missing_when_class_inherits_uobject`, `fm_selene_standard_library_files_not_found_outside_config_directory`
+
+MonoGame content must land in the Content folder the game loads, installers must include it, and library packages must match the engine version. Cocos scenes must be included in the build, and the Luau linter looked for library files in the working directory.
+
+**Meta-thought:** Run the self-check on each node: reproduce the failure, apply the fix, and confirm the pass condition.
+
+### Wave 14 Performance and memory failures (performance_memory)
+
+**Nodes:** `fm_bevy_gltf_scene_loads_very_slowly_after_relations_change`
+
+Bevy glTF scene loading slowed sharply after an entity-mapping change.
 
 **Meta-thought:** Run the self-check on each node: reproduce the failure, apply the fix, and confirm the pass condition.
 
@@ -1937,6 +2052,12 @@ Typed edges that connect this domain to other domains after the Wave 4 merge. Hy
 - `fm_unity_webgl_blank_when_opened_from_file_in_chrome` (D16) **same_root_cause** `fm_web_asset_url_root_or_base_path` (D04): Both leave a web build blank because of how its files are delivered.
 - `fm_unreal_root_motion_without_root_bone_snaps_back` (D09) **same_root_cause** `fm_blender_fbx_leaf_bones_bone_axes_root` (D04): Both are rig export problems caused by the root or bone hierarchy not matching what the engine expects.
 - `fm_rojo_sync_silently_not_running` (D04) **pairs_with** `fm_rojo_live_sync_overwrites_studio_edits` (D17): Other Rojo sync surprises.
+- `ch_development_only_assets_excluded_from_release_builds` (D14) **pairs_with** `fm_cooked_build_missing_runtime_referenced_assets` (D04): Both concern which assets end up in a build.
+- `fm_babylon_lite_shader_material_custom_uniforms_named_shaderuniforms` (D08) **pairs_with** `ch_babylon_dual_shader_bundle` (D04): Both concern how Babylon.js and Babylon Lite package and generate shader code.
+- `fm_bevy_gltf_scene_loads_very_slowly_after_relations_change` (D04) **pairs_with** `fm_bevy_shadows_ignore_render_layers` (D08): Both are Bevy engine bugs fixed upstream.
+- `fm_cocos_native_node_position_mutation_ignored` (D05) **pairs_with** `fm_cocos_preview_scene_not_included_in_build` (D04): Both are Cocos Creator platform and build pitfalls.
+- `fm_cocos_preview_scene_not_included_in_build` (D04) **pairs_with** `fm_cocos_native_node_position_mutation_ignored` (D05): Both are Cocos Creator pitfalls.
+- `fm_selene_standard_library_files_not_found_outside_config_directory` (D17) **pairs_with** `fm_rojo_sync_silently_not_running` (D04): Both are Roblox toolchain setup problems.
 
 ## 5. PRN Triggers & Detailed Playbooks
 - **QR Nodes:** `qr_pick_engine`, `qr_genre_stack`, `qr_facilitation_inference` (Triggers A & B).

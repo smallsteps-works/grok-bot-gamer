@@ -1254,6 +1254,44 @@ Merged from the Wave 13 failure-class research streams (December 29, 2026). Each
 - **Linked challenges:** `same_root_cause` `fm_sound_restarted_every_frame_inaudible`: Same mechanism: restarting playback every frame keeps it at the start.; `same_root_cause` `fm_animation_overwritten_by_state_logic_same_frame`: Both come from per-frame state logic deciding which animation plays.
 - **Evidence prior:** single practitioner report, validity 0.68, novelty 0.66.
 
+### Wave 14 challenge nodes (2)
+
+Merged from the Wave 14 failure-class research streams (December 29, 2026). Each entry mirrors one failure-mode shard node; linked challenges include cross-domain edges, and links marked as hypotheses are untested.
+
+### A Godot AnimatedTexture shows no animation when its frames are AtlasTextures cut from a sprite sheet (`fm_godot_animated_texture_does_not_support_atlas_frames`)
+- **Symptom:** My sprite sheet animation does not move when I use atlas frames.
+- **Failure class:** rendering_animation
+- **Root cause:** A deprecated animation resource that only accepts full textures silently shows nothing useful when given atlas sub-regions.
+- **Fix:** AnimatedTexture is deprecated and does not support AtlasTexture frames; each frame must be a separate Texture2D. To animate a sprite sheet, give the node its own AtlasTexture and change AtlasTexture.region over time with an AnimationPlayer or from code. When using an AnimationPlayer, set the track update mode to Discrete so the region jumps between frames instead of blending.
+- **Signals:** AnimatedTexture; AtlasTexture; nothing moves
+- **Versions:** Reported on Godot 4.6.
+- **Self-check (runtime):** Play each sprite-sheet animation and check that the displayed region changes over time. Pass when: Every sprite-sheet animation advances through its frames.
+- **Concrete settings & micro-insights:**
+  - Godot forum thread (Godot 4.6): a TextureButton used AnimatedTexture with AtlasTexture frames from sprite sheets, and nothing moved; splitting the sheet into separate images worked.
+  - Solution: AnimatedTexture is deprecated and does not support AtlasTextures; use an AtlasTexture unique to the node and change its region with an AnimationPlayer or code, with the track update mode set to Discrete.
+- **Trade-off:** Animating the atlas region keeps one sheet texture, but each animated node needs its own AtlasTexture.
+- **Sources:** [1](https://forum.godotengine.org/t/animated-texture-resourece-wont-work-with-a-sprite-sheet/148421)
+- **Linked challenges:** `pairs_with` `fm_sprite_atlas_late_binding_not_supplied`: Both concern atlas textures.
+- **Evidence prior:** single practitioner report, validity 0.68, novelty 0.66.
+
+### An Armory animation never starts because it is driven by an object constraint, which Armory does not support (`fm_armory_object_constraint_animation_not_exported`)
+- **Symptom:** My animation plays in the editor setup but never starts in the game.
+- **Failure class:** rendering_animation
+- **Root cause:** A runtime that does not evaluate editor constraints plays only stored keyframes, so constraint-driven motion is missing unless it is baked into keyframes.
+- **Fix:** Armory does not support object constraints, so animation driven by constraints must be baked first. Bake the action onto the object or the bones (Pose > Animation > Bake Action in Pose mode, or Object > Animation > Bake Action in Object mode), and bake only the intended object. Animate bones in Pose mode rather than animating the Armature object itself. After baking, remove the constraint so only the baked animation remains.
+- **Signals:** object constraints are not supported; bake; animation never changes
+- **Versions:** Reported on Armory 3D.
+- **Self-check (build):** Export the scene and play every animation, checking that objects and bones actually move. Pass when: Every animation moves its target in the exported game.
+- **Concrete settings & micro-insights:**
+  - Armory forum thread: an animation did not start; a reply said object constraints are not supported, so animations must be baked and then used.
+  - Solution: the animation was not baked properly, and the object transform stayed constant through the animation.
+  - Same reply: animating the Armature object itself does not work well in Armory; animate the bones, or animate only the object.
+  - Same reply: remove the curve constraint after baking, and take care that baking can also bake other object animations.
+- **Trade-off:** Baking turns constraints into keyframes, which increases animation data and must be redone when the constraint setup changes.
+- **Sources:** [1](https://forums.armory3d.org/t/solved-why-wont-my-animation-start/5180)
+- **Linked challenges:** `pairs_with` `fm_animation_clip_bound_to_wrong_root_or_clone`: Both are animation export and binding problems.
+- **Evidence prior:** single practitioner report, validity 0.68, novelty 0.66.
+
 ## Subdomain Synopses & Meta-Thoughts
 
 Category-level synthesis written by the subdomain leads and domain stewards over the Wave 3 worker findings. Each synopsis explains the recurring mechanism behind a group of challenges; each meta-thought records the design principle or process lesson that follows. Hypotheses are labelled and remain untested until a playtest or field report confirms them.
@@ -1412,6 +1450,8 @@ Typed edges that connect this domain to other domains after the Wave 3 merge. Hy
 - `fm_unity_dynamic_batching_breaks_local_space_vertex_animation` (D09) **same_root_cause** `fm_static_batch_split_by_material_lightmap_scale_or_limit` (D13): Both concern Unity batching changing how objects are rendered.
 - `fm_unreal_root_motion_without_root_bone_snaps_back` (D09) **same_root_cause** `fm_blender_fbx_leaf_bones_bone_axes_root` (D04): Both are rig export problems caused by the root or bone hierarchy not matching what the engine expects.
 - `fm_animation_restarted_every_frame_shows_first_frame` (D09) **same_root_cause** `fm_sound_restarted_every_frame_inaudible` (D10): Same mechanism: restarting playback every frame keeps it at the start.
+- `fm_godot_animated_texture_does_not_support_atlas_frames` (D09) **pairs_with** `fm_sprite_atlas_late_binding_not_supplied` (D08): Both concern atlas textures.
+- `fm_godot_else_after_separate_ifs_runs_for_earlier_branch` (D05) **same_root_cause** `fm_animation_overwritten_by_state_logic_same_frame` (D09): Both end with the wrong animation because of how movement logic chooses animations.
 
 ## 5. PRN Triggers & Detailed Playbooks
 - **QR Nodes:** `qr_character_consistency`, `qr_rig_animation_check` (Triggers A, B, C).

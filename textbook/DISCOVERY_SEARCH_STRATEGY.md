@@ -258,6 +258,13 @@ Venues already listed above and confirmed again in Wave 12: the Roblox creator-d
 
 Venues already listed above and confirmed again in Wave 13: the Roblox creator-docs Rojo guides, forum.godotengine.org, forums.unrealengine.com, the Roblox Developer Forum and the Roblox and Godot docs on raw.githubusercontent.com. GitHub issue and pull request pages were read through browser captures.
 
+**Wave 14 additions (December 29, 2026):** three lean streams added 0 collocations and 0 anti-patterns to `research_lenses` in [`scripts/search_strategy.json`](../scripts/search_strategy.json). High-signal venues discovered in Wave 14:
+
+- **Babylon.js forum solved threads:** Engine-team answers on Babylon.js and Babylon Lite shader, WebGPU and physics failures.
+- **MonoGame community and Cocos forum solved threads:** Content pipeline, platform and native-build fixes for thin engines.
+
+Venues already listed above and confirmed again in Wave 14: the Roblox creator-docs Rojo guides, forum.godotengine.org, forums.unrealengine.com, the Roblox Developer Forum and the Roblox and Godot docs on raw.githubusercontent.com. GitHub issue and pull request pages were read through browser captures.
+
 ---
 
 ## 3. Reply-Mining and Quote-Mining Rule

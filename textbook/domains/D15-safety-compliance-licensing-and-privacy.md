@@ -1012,6 +1012,112 @@ Merged from the Wave 13 failure-class research streams (December 29, 2026). Each
 - **Linked challenges:** `pairs_with` `fm_open_source_game_assets_under_separate_license`: Other asset-license misunderstandings.
 - **Evidence prior:** single practitioner report, validity 0.68, novelty 0.66.
 
+### Wave 14 challenge nodes (6)
+
+Merged from the Wave 14 failure-class research streams (December 29, 2026). Each entry mirrors one failure-mode shard node; linked challenges include cross-domain edges, and links marked as hypotheses are untested.
+
+### A game sold as a binary uses an MPL 2.0 library without telling players where to get its source (`ch_mpl_licensed_library_needs_source_notice_in_credits`)
+- **Symptom:** I want to sell my game without publishing my own source, but it uses a library under the Mozilla Public License.
+- **Failure class:** build_publish_toolchain
+- **Root cause:** Some licenses allow closed-source use but still require a notice and access to the covered source, so shipping the binary alone leaves the obligation unmet.
+- **Fix:** MPL 2.0 is file-level copyleft: the game's own code can stay closed, but recipients must be told that the MPL-covered library is used and be given a way to get its source, such as a link to where it can be downloaded. Put that notice and link in the license or credits file or credits screen with the other copyright notices. If the library's own files were modified, those modified files must be made available under the MPL. This is a summary of community guidance, not legal advice.
+- **Signals:** MPL 2.0; credits; source code link
+- **Versions:** License guidance; check the current license text.
+- **Self-check (static):** List every third-party library and its license, and check the credits or license file for a source notice for each MPL-licensed library. Pass when: Every MPL-licensed library is named in the credits with a working link to its source.
+- **Concrete settings & micro-insights:**
+  - Game Dev Stack Exchange question: a developer wanted to sell a game using an MPL 2.0 math library without distributing the game's source, and asked how to provide the library source.
+  - Accepted answer: provide a link where the library source can be downloaded, and the usual place is a license.txt or credits file or screen listing copyright-related notices.
+  - Same answer: if the library is only used and not modified, there is no obligation to distribute modifications.
+- **Trade-off:** A credits entry is cheap, but the link must keep working for as long as the game is distributed.
+- **Sources:** [1](https://gamedev.stackexchange.com/q/134880)
+- **Linked challenges:** `pairs_with` `fm_bundled_font_or_third_party_component_missing_license_copy`: Both require shipping third-party license notices.
+- **Evidence prior:** single practitioner report, validity 0.68, novelty 0.66.
+
+### An old real-world design, such as a vintage vehicle, is used on the assumption that age or a defunct company put it in the public domain (`ch_old_or_abandoned_design_not_assumed_public_domain`)
+- **Symptom:** I want to use old real-world designs in my game because the companies that made them no longer exist.
+- **Failure class:** build_publish_toolchain
+- **Root cause:** Rights do not disappear when a work gets old or its owner disappears; they pass to successors, so age is not evidence of public domain status.
+- **Fix:** Do not assume a design is free to use because it is old or its maker no longer exists. Copyright, trademarks, design patents and trade dress can still apply, and when a company ceases to exist its intellectual property is usually transferred or sold to others. Use such a design only if it can be documented, preferably by an expert, that it entered the public domain, or get permission from the current rights holder. Original designs avoid the problem. This is community guidance, not legal advice.
+- **Signals:** public domain; no longer exists; vintage
+- **Versions:** General guidance.
+- **Self-check (static):** For every real-world brand, product or design used in the game, record the rights holder and the permission or public-domain evidence. Pass when: Every real-world design has documented permission, public-domain evidence, or is replaced by an original design.
+- **Concrete settings & micro-insights:**
+  - Game Dev Stack Exchange question: asked whether classic vehicle designs from before 1950, including from companies that no longer exist, have different licensing rules.
+  - Accepted answer: the licensing issues are basically the same, and trademarks, design patents and trade dress may also apply.
+  - Same answer: do not assume something is public domain because it is old or the company no longer exists; assets are usually transferred or sold when companies cease to exist.
+- **Trade-off:** Researching rights takes time; original designs cost art effort but avoid rights risk.
+- **Sources:** [1](https://gamedev.stackexchange.com/q/156906)
+- **Linked challenges:** `pairs_with` `fm_asset_license_label_misread_as_unrestricted`: Both are cases where an asset is assumed usable without checking its rights.
+- **Evidence prior:** single practitioner report, validity 0.68, novelty 0.66.
+
+### A free asset store download has no license on its page or in its files, so its allowed uses and credit requirements are unknown (`ch_marketplace_asset_without_license_text_needs_author_confirmation`)
+- **Symptom:** I downloaded a free asset, but I cannot find what license it uses or whether I must credit the author.
+- **Failure class:** build_publish_toolchain
+- **Root cause:** A price label says nothing about license terms, and missing license text leaves the permitted uses undefined rather than unrestricted.
+- **Fix:** Free does not mean one license. Some asset store items have their own license terms that require showing a license logo or credit, some are covered by standard terms with no credit requirement, and some packages contain no license at all. Check the store page and the downloaded files for license text; if none is found, ask the author for the terms before using the asset, and record the answer in the asset ledger.
+- **Signals:** free asset; no license; credit the author
+- **Versions:** General guidance.
+- **Self-check (static):** For every third-party asset, check that a license is recorded and that any required credit appears in the game. Pass when: Every asset has a recorded license, and required credits are present.
+- **Concrete settings & micro-insights:**
+  - Game Dev Stack Exchange question: asked whether the author of a free asset store model must be credited.
+  - Accepted answer: it depends on the asset; one model's license required displaying a license logo or sign, while standard assets had no credit requirement.
+  - Same answer: one free package had no license on the store page and no readme or license file, and the advice was to ask the author before committing to it.
+- **Trade-off:** Asking authors takes time, but using an asset with unknown terms risks a later takedown or credit dispute.
+- **Sources:** [1](https://gamedev.stackexchange.com/q/173430)
+- **Linked challenges:** `same_root_cause` `fm_asset_license_label_misread_as_unrestricted`: Both misread a label as permission.; `pairs_with` `ch_asset_license_drift_keep_downloaded_license`: Both rely on keeping each asset's license record.
+- **Evidence prior:** single practitioner report, validity 0.68, novelty 0.66.
+
+### A font that came with the operating system is bundled into a game, including builds for other platforms, without checking its license (`ch_operating_system_font_may_not_be_redistributable_with_game`)
+- **Symptom:** I want to use a font from my computer's font folder in my game.
+- **Failure class:** build_publish_toolchain
+- **Root cause:** Having a font installed grants use on that system, not necessarily the right to redistribute it inside a game on every platform.
+- **Fix:** A font installed with the operating system is licensed by its maker, and that license may limit where and how it can be redistributed, especially with builds for other platforms. Read the font's license, or use fonts published under licenses that allow embedding and redistribution, such as many open font licenses, and keep their license files with the game.
+- **Signals:** fonts; redistribute; operating system
+- **Versions:** General guidance.
+- **Self-check (static):** List every font shipped with the game and record its license and whether redistribution is allowed. Pass when: Every shipped font has a license that allows redistribution with the game.
+- **Concrete settings & micro-insights:**
+  - Game Dev Stack Exchange question: asked whether fonts installed with the operating system can be used for text in a game, and whether distributing the game counts as distributing the font.
+  - Accepted answer: fonts that come with the operating system have their own license, use on other platforms may not be allowed, and the license of the actual font decides.
+  - Same answer: free fonts are widely available as an alternative.
+- **Trade-off:** Open fonts are easy to license but may differ in style from system fonts.
+- **Sources:** [1](https://gamedev.stackexchange.com/q/120274)
+- **Linked challenges:** `pairs_with` `ch_ofl_reserved_font_name`: Both concern font licensing.; `pairs_with` `fm_bundled_font_or_third_party_component_missing_license_copy`: Both concern fonts shipped with a game.
+- **Evidence prior:** single practitioner report, validity 0.68, novelty 0.66.
+
+### A game project is published as open source with asset store assets whose license treats public upload as distribution (`ch_licensed_marketplace_assets_kept_out_of_public_repository`)
+- **Symptom:** I want to put my game on a public code repository, but it includes paid or licensed asset store content.
+- **Failure class:** build_publish_toolchain
+- **Root cause:** A public repository distributes every file it contains, so licensed content committed there is redistributed regardless of whether the game is sold.
+- **Fix:** Uploading licensed assets to a public repository can count as distributing and sublicensing them, even if the project is not sold. Keep licensed assets out of the public repository: put them in a separate folder or asset bundle that is ignored by version control, and document that anyone using the project must supply their own replacement assets. Check the specific license terms. This is community guidance, not legal advice.
+- **Signals:** Asset Store EULA; open source; distribute
+- **Versions:** Depends on the asset license terms.
+- **Self-check (static):** List licensed third-party assets and check that none are tracked in the public repository. Pass when: No licensed asset that forbids redistribution is present in the public repository.
+- **Concrete settings & micro-insights:**
+  - Game Dev Stack Exchange question: asked whether a Unity project using Asset Store assets under the standard EULA may be uploaded to a public repository as open source.
+  - Accepted answer: packaging the asset in a public open-source project would constitute distributing and sublicensing it, even if not commercialized.
+  - Same answer: put licensed assets into a separate asset bundle in a gitignored folder, so people using the project substitute their own assets.
+- **Trade-off:** Excluding assets means the public project does not run as a complete game without replacements.
+- **Sources:** [1](https://gamedev.stackexchange.com/q/217388)
+- **Linked challenges:** `pairs_with` `fm_vcs_ignore_rules_miss_generated_or_secret_files`: Both concern what version control should exclude.
+- **Evidence prior:** single practitioner report, validity 0.68, novelty 0.66.
+
+### A Roblox developer payout request is declined because the payment provider registration email never arrived (`ch_roblox_payout_declined_when_payment_registration_email_missing`)
+- **Symptom:** My payout request was declined for incomplete payment registration, but I never received the registration email.
+- **Failure class:** build_publish_toolchain
+- **Root cause:** A payout depends on an external registration step; if its invitation email is lost, the request expires and is declined even though the developer did nothing wrong.
+- **Fix:** If a payout request is declined because payment provider registration was not completed and the registration email never arrived, contact platform support and ask for a new registration email. In the reported case this worked, and a new payout request could be submitted in the same month when the earlier one was cancelled for this reason. Check spam folders and the email address on the account first.
+- **Signals:** registration email; payout declined; payment registration
+- **Versions:** Reported November 2026.
+- **Self-check (static):** Before submitting a payout request, confirm the payment provider registration is complete. Pass when: Payment registration is complete before the payout request is submitted.
+- **Concrete settings & micro-insights:**
+  - Roblox Developer Forum thread (November 2026): a payout request was declined for failed payment provider registration, while the registration email had not arrived since the request.
+  - Another developer reported waiting 14 days without the email and then being rejected.
+  - Solution: contacting support and asking for a new registration email worked, and a new request could be resubmitted in the same month after cancellation for this issue.
+- **Trade-off:** Support replies can take days, so start registration well before a payout is needed.
+- **Sources:** [1](https://devforum.roblox.com/t/devex-request-declined-due-to-missing-tipalti-registration-email/4996365)
+- **Linked challenges:** `pairs_with` `ch_roblox_maturity_audience_access`: Both are Roblox account and publishing processes.
+- **Evidence prior:** single practitioner report, validity 0.68, novelty 0.66.
+
 ## Subdomain Synopses & Meta-Thoughts
 
 Category-level synthesis written by the subdomain leads and domain stewards over the Wave 3 worker findings. Each synopsis explains the recurring mechanism behind a group of challenges; each meta-thought records the design principle or process lesson that follows. Hypotheses are labelled and remain untested until a playtest or field report confirms them.
@@ -1088,6 +1194,14 @@ Saving games as resources can execute code when the save is loaded.
 
 **Meta-thought:** Run the self-check on each node: reproduce the failure, apply the fix, and confirm the pass condition.
 
+### Wave 14 Build, publish and toolchain failures (build_publish_toolchain)
+
+**Nodes:** `ch_mpl_licensed_library_needs_source_notice_in_credits`, `ch_old_or_abandoned_design_not_assumed_public_domain`, `ch_marketplace_asset_without_license_text_needs_author_confirmation`, `ch_operating_system_font_may_not_be_redistributable_with_game`, `ch_licensed_marketplace_assets_kept_out_of_public_repository`, `ch_roblox_payout_declined_when_payment_registration_email_missing`, `ch_development_only_assets_excluded_from_release_builds`, `ch_addressables_group_schemas_must_stay_in_version_control`, `ch_unreal_binary_assets_need_exclusive_checkout_and_split_files`, `ch_version_control_source_content_not_rebuildable_outputs`
+
+Licensing and repository rules fail when labels are trusted: MPL libraries need a source notice, old designs are not automatically public domain, free assets may have no license text, system fonts may not be redistributable, and licensed assets should stay out of public repositories. Version control should keep Addressables schemas and source content, and Unreal binary assets need exclusive checkout. Development-only assets need a marker so release builds skip them.
+
+**Meta-thought:** Run the self-check on each node: reproduce the failure, apply the fix, and confirm the pass condition.
+
 ### Cross-domain links
 
 Typed edges that connect this domain to other domains after the Wave 3 merge. Hypothesis links are untested.
@@ -1139,6 +1253,8 @@ Typed edges that connect this domain to other domains after the Wave 3 merge. Hy
 - `fm_roblox_require_asset_id_not_mainmodule` (D05) **pairs_with** `ch_roblox_free_model_remote_require_backdoor` (D15): require by asset id is also how free-model backdoors load remote code; review any asset id a project requires.
 - `fm_google_play_rejects_debuggable_build` (D16) **same_root_cause** `fm_android_manifest_merger_adds_unexpected_permissions` (D15): Both are Android manifest contents changed by settings or packages that block publishing.
 - `fm_godot_save_with_resourcesaver_allows_code_execution` (D15) **pairs_with** `ch_godot_json_save_numeric_keys_lost` (D02): JSON saves are safer but have their own data pitfalls.
+- `ch_licensed_marketplace_assets_kept_out_of_public_repository` (D15) **pairs_with** `fm_vcs_ignore_rules_miss_generated_or_secret_files` (D01): Both concern what version control should exclude.
+- `ch_marketplace_asset_without_license_text_needs_author_confirmation` (D15) **pairs_with** `ch_asset_license_drift_keep_downloaded_license` (D08): Both rely on keeping each asset's license record.
 
 ## 5. PRN Triggers & Detailed Playbooks
 - **QR Nodes:** `qr_license_check`, `qr_skill_install_safety`, `qr_monetization` (Triggers B & D).

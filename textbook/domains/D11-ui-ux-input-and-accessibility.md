@@ -1482,6 +1482,26 @@ Merged from the Wave 13 failure-class research streams (December 29, 2026). Each
 - **Sources:** [1](https://github.com/bevyengine/bevy/issues/12255)
 - **Evidence prior:** primary code or spec, validity 0.92, novelty 0.62.
 
+### Wave 14 challenge nodes (1)
+
+Merged from the Wave 14 failure-class research streams (December 29, 2026). Each entry mirrors one failure-mode shard node; linked challenges include cross-domain edges, and links marked as hypotheses are untested.
+
+### A Godot collision object never emits mouse_entered because input_pickable is off (`fm_godot_mouse_entered_silent_when_not_pickable`)
+- **Symptom:** The mouse_entered signal is connected, but its handler never runs when the mouse moves over the object.
+- **Failure class:** input_platform
+- **Root cause:** Mouse hover signals on physics bodies depend on an opt-in picking flag; without it the body is skipped by mouse hit testing even though the signal exists and is connected.
+- **Fix:** Collision objects only receive mouse events when picking is enabled. Turn on input_pickable on the CollisionObject2D or CollisionObject3D (for example the StaticBody2D) that owns the collision shape, then connect mouse_entered. Also make sure no Control node above it stops the mouse.
+- **Signals:** mouse_entered; input_pickable; never running
+- **Versions:** Reported on Godot 4.
+- **Self-check (runtime):** Move the mouse over each object that should react to hover and log whether mouse_entered fires. Pass when: Every hover-enabled object emits mouse_entered when the mouse enters it.
+- **Concrete settings & micro-insights:**
+  - Godot forum thread: a StaticBody2D with an AnimatedSprite2D and a CollisionShape2D had mouse_entered connected, _process ran, but the mouse_entered handler never ran.
+  - Solution reply: asked whether input_pickable was enabled for the static body.
+- **Trade-off:** Enabling picking adds the object to mouse hit testing, which is usually cheap but matters for very large numbers of objects.
+- **Sources:** [1](https://forum.godotengine.org/t/trouble-with-mouse-signals/148482)
+- **Linked challenges:** `pairs_with` `fm_ui_blocked_by_noninteractive_overlay`: Both are cases where pointer events never reach the intended node.
+- **Evidence prior:** single practitioner report, validity 0.68, novelty 0.66.
+
 ## Subdomain Synopses & Meta-Thoughts
 
 Category-level synthesis written by the subdomain leads and domain stewards over the Wave 4 worker findings. Each synopsis explains the recurring mechanism behind a group of challenges; each meta-thought records the design principle or process lesson that follows. Hypotheses are labelled and remain untested until a playtest or field report confirms them.
@@ -1646,6 +1666,14 @@ Changing a UI target camera without clearing the old layout places UI in the wro
 
 **Meta-thought:** Run the self-check on each node: reproduce the failure, apply the fix, and confirm the pass condition.
 
+### Wave 14 Input and platform controls failures (input_platform)
+
+**Nodes:** `fm_godot_mouse_entered_silent_when_not_pickable`
+
+Mouse hover signals on Godot collision objects need input_pickable.
+
+**Meta-thought:** Run the self-check on each node: reproduce the failure, apply the fix, and confirm the pass condition.
+
 ### Cross-domain links
 
 Typed edges that connect this domain to other domains after the Wave 4 merge. Hypothesis links are untested.
@@ -1688,6 +1716,7 @@ Typed edges that connect this domain to other domains after the Wave 4 merge. Hy
 - `fm_touch_just_pressed_missed_in_physics_step` (D11) **same_root_cause** `fm_unity_input_pressed_checked_in_wrong_update_phase` (D05): Same edge-versus-update-phase mechanism.
 - `fm_web_canvas_not_resized_after_orientation_change` (D01) **same_root_cause** `fm_godot_portrait_landscape_stretch_scale_mismatch` (D11): Orientation changes that leave scaling wrong.
 - `fm_preferred_text_size_ignored_or_capped_by_text_settings` (D11) **pairs_with** `ch_reduced_motion_flash_options` (D10): Roblox GuiService exposes the text size, reduced motion and transparency preferences together.
+- `fm_monogame_android_fullscreen_leaves_cutout_gap` (D18) **same_root_cause** `ch_mobile_cutout_safe_area` (D11): Both concern display cutouts on mobile.
 
 ## 5. PRN Triggers & Detailed Playbooks
 - **QR Nodes:** `qr_hud_mobile`, `qr_genre_defaults` (Triggers B & C).

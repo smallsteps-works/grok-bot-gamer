@@ -2125,6 +2125,61 @@ Merged from the Wave 13 failure-class research streams (December 29, 2026). Each
 - **Sources:** [1](https://gamedev.stackexchange.com/q/141727)
 - **Evidence prior:** single practitioner report, validity 0.68, novelty 0.66.
 
+### Wave 14 challenge nodes (3)
+
+Merged from the Wave 14 failure-class research streams (December 29, 2026). Each entry mirrors one failure-mode shard node; linked challenges include cross-domain edges, and links marked as hypotheses are untested.
+
+### A scene saved with ResourceSaver fails to load with "Class hides a global script class" because external scripts were bundled into it (`fm_godot_saved_scene_bundles_scripts_and_hides_global_class`)
+- **Symptom:** I save a scene from code, and loading it later fails with an error that a class hides a global script class.
+- **Failure class:** persistence_data_loss
+- **Root cause:** A save flag that embeds external resources turns shared script files into copies inside the scene, and a copied script with a global class name conflicts with the original when the scene loads.
+- **Fix:** Check the flags passed to ResourceSaver.save(). The flag that bundles external resources copies scripts into the saved scene, and loading it then fails because the bundled script hides the global script class already loaded from the project. Save without that flag so scripts stay external references. Also remember that res:// is writable from the editor but not at runtime in an exported game, so runtime saves belong in user://. Only exported (@export or @export_storage) variables are saved with the scene.
+- **Signals:** hides a global script class; ResourceSaver.save; bundling external resources
+- **Versions:** Reported on Godot 4.8 stable.
+- **Self-check (runtime):** Save scenes from code, reload each saved scene, and check the console for load errors. Pass when: Every saved scene reloads without class or path errors.
+- **Concrete settings & micro-insights:**
+  - Godot forum thread (Godot 4.8 stable): a scene saved as .tscn loaded with "Error loading scene, it must be inside the project path" and "Class hides a global script class".
+  - Solution: the save bundled external resources, which scripts are, so loading failed while parsing the bundled script that was already loaded from the project; removing the flag value 2 from the ResourceSaver.save() call fixed it.
+  - Reply: res:// cannot be written at runtime; it is only writable from the editor.
+  - Replies: variables must be exported to be saved, and @export_storage saves them without showing them in the inspector.
+- **Trade-off:** Bundling makes a scene self-contained for sharing, but it duplicates scripts and breaks global class names.
+- **Sources:** [1](https://forum.godotengine.org/t/can-i-save-and-a-scene-as-tscn-during-runtime-to-res-without-errors/148468)
+- **Linked challenges:** `pairs_with` `fm_save_written_to_readonly_project_path`: Both concern where and how Godot writes saved files.
+- **Evidence prior:** single practitioner report, validity 0.68, novelty 0.66.
+
+### A respawned Godot multiplayer player has no authority because the old spectator node is only queued for deletion and still holds the player name (`fm_godot_respawn_loses_authority_because_queued_node_keeps_name`)
+- **Symptom:** After respawning, the player cannot control the character and its UI does not appear, and the authority check always returns false.
+- **Failure class:** replication_desync
+- **Root cause:** Deferred deletion keeps the old node in the tree for the rest of the frame, and a sibling added meanwhile with the same name is renamed, so name-based lookups and authority point at the wrong node.
+- **Fix:** queue_free() deletes a node later, at the end of the frame, so a node freed that way still occupies its name when the replacement is added. If multiplayer authority or node paths depend on the node name, rename the old node immediately, for example to a random string, and then call queue_free(), because renaming happens at once.
+- **Signals:** authority always returns false; queue_free; respawn
+- **Versions:** Reported on Godot 4.8.
+- **Self-check (runtime):** Respawn each player several times in a multiplayer session and check is_multiplayer_authority() and the node name of the new player. Pass when: Every respawned player keeps its expected name and reports authority on its owning peer.
+- **Concrete settings & micro-insights:**
+  - Godot forum thread (Godot 4.8): when players respawned during gameplay, the new player spawned and its authority was set, but authority checks always returned false, so the UI did not spawn and the player could not be controlled.
+  - Solution by the reporter: queue_free() takes time, and the player was instantiated before the spectator was freed; renaming the spectator to a random string and then calling queue_free() fixed it, because changing the name is instantaneous.
+- **Trade-off:** Renaming before freeing is simple, but code that stored the old node path must not rely on it.
+- **Sources:** [1](https://forum.godotengine.org/t/player-upon-respawns-authority-always-returns-false/148452)
+- **Linked challenges:** `same_root_cause` `ch_godot_double_death_before_free`: Both come from queue_free deleting nodes later.
+- **Evidence prior:** single practitioner report, validity 0.68, novelty 0.66.
+
+### Roblox DataStore data seems missing because it was written under a different scope, and omitting the scope uses the default scope global (`ch_roblox_datastore_scope_partitions_keys_and_defaults_to_global`)
+- **Symptom:** My saved data cannot be found, even though the DataStore name and key are correct.
+- **Failure class:** persistence_data_loss
+- **Root cause:** A key is identified by store, scope and key together, so a different scope points to a different stored value.
+- **Fix:** A DataStore scope partitions data like a subfolder inside the DataStore. When no scope is given, the default scope "global" is used. A key written with one scope is not found when read with another scope, so use the same DataStore name, scope and key for writing and reading. Scopes are optional and mainly help organize data.
+- **Signals:** scope; global; DataStore
+- **Versions:** Roblox DataStore.
+- **Self-check (runtime):** Save and load player data and log the DataStore name and scope used for each call. Pass when: Loads use the same store and scope as saves, and saved data is found.
+- **Concrete settings & micro-insights:**
+  - Roblox Developer Forum thread: asked how scopes work and how the DataStore hierarchy looks.
+  - Solution: scopes partition data into sections like subfolders; when no scope is specified, the default scope "global" is used.
+  - Same post: getting a DataStore opens the named store, and the scope selects the subfolder, defaulting to global.
+- **Trade-off:** Scopes organize data but add another name that must match between reads and writes.
+- **Sources:** [1](https://devforum.roblox.com/t/how-does-scope-in-datastores-work/301521)
+- **Linked challenges:** `pairs_with` `fm_profilestore_steal_and_studio_live_keys`: Both concern Roblox DataStore keys.
+- **Evidence prior:** single practitioner report, validity 0.68, novelty 0.66.
+
 ## Subdomain Synopses & Meta-Thoughts
 
 Category-level synthesis written by the subdomain leads and domain stewards over the Wave 4 worker findings. Each synopsis explains the recurring mechanism behind a group of challenges; each meta-thought records the design principle or process lesson that follows. Hypotheses are labelled and remain untested until a playtest or field report confirms them.
@@ -2241,6 +2296,22 @@ Network updates applied outside the update step, or written to the sprite instea
 
 **Meta-thought:** Run the self-check on each node: reproduce the failure, apply the fix, and confirm the pass condition.
 
+### Wave 14 Persistence and data loss failures (persistence_data_loss)
+
+**Nodes:** `fm_godot_saved_scene_bundles_scripts_and_hides_global_class`
+
+Bundling scripts into a saved Godot scene makes it fail to load.
+
+**Meta-thought:** Run the self-check on each node: reproduce the failure, apply the fix, and confirm the pass condition.
+
+### Wave 14 Replication and desync failures (replication_desync)
+
+**Nodes:** `fm_godot_respawn_loses_authority_because_queued_node_keeps_name`
+
+A node queued for deletion still holds its name, so a respawned player can lose authority.
+
+**Meta-thought:** Run the self-check on each node: reproduce the failure, apply the fix, and confirm the pass condition.
+
 ### Cross-domain links
 
 Typed edges that connect this domain to other domains after the Wave 4 merge. Hypothesis links are untested.
@@ -2327,6 +2398,8 @@ Typed edges that connect this domain to other domains after the Wave 4 merge. Hy
 - `fm_replication_disabled_before_pending_updates_sent` (D12) **same_root_cause** `ch_remote_undelivered_on_disconnect` (D14): Both lose messages that were queued but not yet delivered when the channel closes.
 - `fm_turn_order_tie_left_to_unstable_sort` (D03) **same_root_cause** `fm_lockstep_iteration_order_and_input_desync` (D12): Both come from an order the engine leaves undefined, such as hash iteration or unstable sorting.
 - `fm_unity_saveable_entity_id_differs_between_scenes` (D12) **same_root_cause** `fm_save_folder_moves_when_identity_changes` (D05): Both lose saved progress because the key used to find it changed; here the key is the per-object identifier across scenes.
+- `fm_godot_respawn_loses_authority_because_queued_node_keeps_name` (D12) **same_root_cause** `ch_godot_double_death_before_free` (D05): Both come from queue_free deleting nodes later.
+- `fm_godot_saved_scene_bundles_scripts_and_hides_global_class` (D12) **pairs_with** `fm_save_written_to_readonly_project_path` (D05): Both concern where and how Godot writes saved files.
 
 ## 5. PRN Triggers & Detailed Playbooks
 - **QR Nodes:** `qr_multiplayer_bug`, `qr_save_data` (Triggers B & C).

@@ -2183,6 +2183,167 @@ Merged from the Wave 13 failure-class research streams (December 29, 2026). Each
 - **Sources:** [1](https://gamedev.stackexchange.com/q/205103)
 - **Evidence prior:** single practitioner report, validity 0.68, novelty 0.66.
 
+### Wave 14 challenge nodes (9)
+
+Merged from the Wave 14 failure-class research streams (December 29, 2026). Each entry mirrors one failure-mode shard node; linked challenges include cross-domain edges, and links marked as hypotheses are untested.
+
+### Changing maxStepHeight on the Babylon.js PhysicsCharacterController seems to do nothing because the slope limit treats the step face as too steep (`fm_babylon_character_step_height_limited_by_max_slope`)
+- **Symptom:** My character cannot climb steps, and raising the maximum step height does not change anything.
+- **Failure class:** physics_collision
+- **Root cause:** Step climbing is gated by more than one controller setting: a surface check such as the slope limit can reject a step before the step-height allowance is applied.
+- **Fix:** Check the slope limit together with the step height. In the reported Babylon.js character controller setup, maxStepHeight only took effect once maxSlopeCosine was small enough; with the slope limit too strict, the vertical face of a step is rejected as too steep before the step height is considered. Tune both values together and test on the actual stairs.
+- **Signals:** maxStepHeight; maxSlopeCosine; PhysicsCharacterController; cannot walk up stairs
+- **Versions:** Reported for the Babylon.js PhysicsCharacterController.
+- **Self-check (runtime):** Walk the character into steps of the intended height while varying maxStepHeight and maxSlopeCosine, and record which combinations climb. Pass when: The character climbs steps up to the intended height and still cannot climb slopes meant to be too steep.
+- **Concrete settings & micro-insights:**
+  - Babylon.js forum thread: changing maxStepHeight on PhysicsCharacterController showed no visible difference in the playground.
+  - Solution found by the reporter: maxSlopeCosine had to be small enough before maxStepHeight worked as expected.
+  - An earlier reply noted that making the value extra small prevented climbing the stairs, so both extremes fail.
+- **Trade-off:** Loosening the slope limit lets the character climb steps but can also let it walk up slopes that should be too steep.
+- **Sources:** [1](https://forum.babylonjs.com/t/how-could-i-know-that-the-maxstepheight-in-physicscharactercontroller-works-as-expected/63939)
+- **Linked challenges:** `pairs_with` `fm_babylon_character_crouch_shape_recenters_capsule`: Both tune the Babylon.js physics character controller.
+- **Evidence prior:** single practitioner report, validity 0.68, novelty 0.66.
+
+### Swapping the Babylon.js character controller to a shorter crouch capsule makes the character sink or hop because the shape stays centered on the character position (`fm_babylon_character_crouch_shape_recenters_capsule`)
+- **Symptom:** When my character crouches, it sinks into the floor or jumps up instead of staying grounded.
+- **Failure class:** physics_collision
+- **Root cause:** A collision shape centered on the character position moves its bottom when its height changes, so resizing it without keeping the bottom fixed pushes the character into or off the ground.
+- **Fix:** PhysicsCharacterController has no separate height setter; assign a new shape through its shape setter. The character shape is centered on the character position by default, so build the crouching capsule with the same bottom point as the standing capsule and only a lower top point, which keeps the character grounded while switching.
+- **Signals:** PhysicsCharacterController; shape setter; crouch; capsule
+- **Versions:** Reported for the Babylon.js PhysicsCharacterController.
+- **Self-check (runtime):** Crouch and stand repeatedly on flat ground and on a slope, and log the character's feet height. Pass when: The feet stay on the ground through every crouch and stand transition.
+- **Concrete settings & micro-insights:**
+  - Babylon.js forum thread: asked whether the capsule height of PhysicsCharacterController could be changed, for example halved for crouching.
+  - Solution: the controller exposes a setter for the shape, so any PhysicsShape can be assigned, switching between a standing shape and a crouching capsule.
+  - Same reply: keep the bottom capsule point the same and lower only the top point so the character stays grounded during the transition.
+- **Trade-off:** Keeping two shapes and swapping them is simple, but the swap must also check that there is room to stand up again.
+- **Sources:** [1](https://forum.babylonjs.com/t/physicscharactercontroller-question/63912)
+- **Linked challenges:** `pairs_with` `fm_babylon_character_step_height_limited_by_max_slope`: Both tune the Babylon.js physics character controller.
+- **Evidence prior:** single practitioner report, validity 0.68, novelty 0.66.
+
+### Switching a Babylon.js physics body between dynamic and animated motion to force a pose or play an effect fights the physics simulation (`fm_babylon_physics_motion_type_switching_breaks_control_or_animation`)
+- **Symptom:** I try to place a physics object exactly or animate it after a hit, but it snaps back or the animation does not show.
+- **Failure class:** physics_collision
+- **Root cause:** A physics body has one motion mode at a time; flipping it between simulated and scripted control lets the simulation overwrite scripted changes, and a body still owned by physics can override an animation.
+- **Fix:** Do not mix motion types on one body to alternate between physics and scripted control. Keep a body dynamic and steer it with forces or by setting linear and angular velocity, or keep it animated and move it by setting translation and rotation. For a hit effect, remove the projectile's physics body when the collision is detected and spawn a separate explosion effect at that place.
+- **Signals:** setMotionType; PhysicsMotionType.ANIMATED; PhysicsMotionType.DYNAMIC
+- **Versions:** Reported on Babylon.js 9.5.2 with Havok.
+- **Self-check (runtime):** Trigger the scripted placement and the hit effect several times and watch for snapping back or missing animation. Pass when: Scripted moves hold and hit effects play fully.
+- **Concrete settings & micro-insights:**
+  - Babylon.js forum thread (Babylon.js 9.5.2, Havok, WebGPU): a spaceship was switched to animated motion to set its rotation exactly, then back to dynamic on the next frame.
+  - Second issue: a projectile switched to animated motion and scaled up as an explosion did not show the scaling animation.
+  - Solution: mixing motion types is not a good idea; use dynamic and control with forces or velocities, or animated and set translation or rotation.
+  - Same solution: for the explosion, delete the projectile physics body on collision and spawn an explosion at that place.
+- **Trade-off:** Dynamic control through forces is less exact than setting a pose directly; animated bodies ignore physics forces.
+- **Sources:** [1](https://forum.babylonjs.com/t/some-questions-regarding-the-integration-of-physics-engines-and-custom-animation/63965)
+- **Linked challenges:** `pairs_with` `fm_havok_body_count_off_by_one_releases_occupied_world`: Both concern Babylon.js Havok physics bodies.
+- **Evidence prior:** single practitioner report, validity 0.68, novelty 0.66.
+
+### Havok reports one fewer physics body than exist, so a physics world can be released while it still holds a body and crash (`fm_havok_body_count_off_by_one_releases_occupied_world`)
+- **Symptom:** My physics scene crashes when areas are unloaded, and the body count looks one too low.
+- **Failure class:** physics_collision
+- **Root cause:** Cleanup logic that trusts an engine counter fails when the counter is off by one: it frees a resource that is still in use.
+- **Fix:** If code decides when to release a Havok world or region from HP_World_GetNumBodies, do not trust that count on the affected Havok version: it returned one less than the real number, and an empty world reported -1. The bug was fixed upstream in the Havok repository; update to a Havok package that includes the fix, or track body counts yourself before releasing a world.
+- **Signals:** HP_World_GetNumBodies; -1 bodies; released a world
+- **Versions:** Reported while migrating to Babylon.js 9, before the Havok fix.
+- **Self-check (runtime):** Add and remove bodies, unload regions, and compare the reported body count with the bodies actually created. Pass when: The reported count matches the real number of bodies, and unloading never releases a world that still holds bodies.
+- **Concrete settings & micro-insights:**
+  - Babylon.js forum thread: HP_World_GetNumBodies returned one less than the actual number of bodies.
+  - The count was used to decide when physics regions are removed, so the miscount could release a world that still had one body inside, which crashes.
+  - A reply reproduced it: an empty world reported -1 bodies.
+  - Solution: the fix was merged in the Havok repository (pull request 35).
+- **Trade-off:** Tracking bodies in game code duplicates engine bookkeeping but protects against engine counting bugs.
+- **Sources:** [1](https://forum.babylonjs.com/t/havok-hp-world-getnumbodies-returns-n-1-instead-of-n/63855)
+- **Linked challenges:** `pairs_with` `fm_babylon_physics_motion_type_switching_breaks_control_or_animation`: Both concern Babylon.js Havok physics bodies.
+- **Evidence prior:** single practitioner report, validity 0.68, novelty 0.66.
+
+### Phaser Matter physics runs too fast on 120 Hz or 144 Hz displays because its variable step clamps deltas below 16 ms (`fm_phaser_matter_runs_fast_on_high_refresh_displays`)
+- **Symptom:** My physics game runs at normal speed on some computers but about twice as fast on high-refresh monitors.
+- **Failure class:** physics_collision
+- **Root cause:** A physics step sized from frame deltas and clamped to a minimum assumes a frame-rate range; outside that range the simulated time per real second changes with the display.
+- **Fix:** On Phaser versions before 3.88, Matter used a variable step from the smallest delta of the last 60 frames, clamped to 16-33 ms, which suits 30-60 fps but runs ahead above 60 fps. Options: limit the Phaser loop to 60 fps with fps.forceSetTimeOut true and fps.target 60; make Matter use Phaser's delta with runner.isFixed true and a getDelta returning the loop delta; or turn off Matter autoUpdate and step it manually at a fixed rate. Do not enable runner.isFixed alone, because Matter then runs a fixed 60 Hz step regardless of Phaser's delta. From Phaser 3.88, Matter uses a fixed-step loop, so these workarounds are not needed. applyForce() and thrust() remain timestep dependent.
+- **Signals:** Matter; 144 Hz; isFixed; forceSetTimeOut
+- **Versions:** Affects Phaser 3.60 to 3.80; fixed-step Matter from Phaser 3.88.
+- **Self-check (runtime):** Run the game on a 120 Hz or 144 Hz display and on a 60 Hz display, and compare how far objects move in one real second. Pass when: Physics moves at the same real-time speed on both displays.
+- **Concrete settings & micro-insights:**
+  - Phaser forum thread (Phaser 3.60 to 3.80): by default Matter made a variable-sized step using the minimum delta from the last 60 frames, clamped within 16-33 ms.
+  - Same post: those values suit 30-60 fps, but above or below that Matter runs ahead or behind the game step rate.
+  - A user reported Matter running twice as fast on some monitors; the reply explained this comes from clamping deltas below 16 ms to 16 ms.
+  - Later reply: in Phaser 3.88 and after, Matter Physics uses a fixed-step update loop, so none of the workarounds should be used.
+- **Trade-off:** Capping the frame rate to 60 fixes speed but gives up smoother high-refresh rendering; a fixed-step loop keeps rendering smooth but needs interpolation.
+- **Sources:** [1](https://phaser.discourse.group/t/matter-physics-in-phaser-v3-60-to-v3-80/13398)
+- **Linked challenges:** `same_root_cause` `fm_time_scale_speedup_stretches_physics_step`: Both change physics speed through the step size.
+- **Evidence prior:** single practitioner report, validity 0.68, novelty 0.66.
+
+### A dynamic Arcade Physics body resting on another dynamic body keeps making tiny jumps, and touching.down flickers (`fm_phaser_stacked_dynamic_bodies_micro_bounce`)
+- **Symptom:** Boxes stacked on each other keep jittering, and the game keeps thinking the top box is landing and leaving the ground.
+- **Failure class:** physics_collision
+- **Root cause:** Default separation between two moving bodies can overshoot and re-separate every step, so resting contact flickers instead of settling.
+- **Fix:** For stacked dynamic bodies, take over vertical separation: set body.customSeparateY = true on the upper body, and in the collider callback move the upper body so its bottom meets the lower body's top, then stop it with body.stop(). Keep the bodies dynamic if they must stay draggable.
+- **Signals:** customSeparateY; touching.down; micro jumps
+- **Versions:** Reported on Phaser 3.
+- **Self-check (runtime):** Stack two dynamic boxes and log body.touching.down of the upper box for several seconds. Pass when: The upper box stays still and touching.down stays true while stacked.
+- **Concrete settings & micro-insights:**
+  - Phaser forum thread: with one static floor and two dynamic boxes, the upper box made micro jumps on the lower box, and box.body.touching.down alternated between true and false.
+  - The boxes had to stay draggable by mouse, so they were dynamic bodies.
+  - Solution: set customSeparateY on the upper box and, in the collider callback, reposition the upper body against the lower body's top and stop it.
+- **Trade-off:** Custom separation gives stable stacks but replaces the default bounce and separation behaviour for that pair.
+- **Sources:** [1](https://phaser.discourse.group/t/the-interaction-of-two-dynamic-bodies-in-arcade-physics/15264)
+- **Linked challenges:** `pairs_with` `fm_phaser_physics_body_offset_from_sprite`: Both are Phaser Arcade Physics contact problems.
+- **Evidence prior:** single practitioner report, validity 0.68, novelty 0.66.
+
+### A player falls through PlayCanvas floor tiles that were duplicated and moved, because static bodies were moved with teleport or the player entity was rotated with lookAt (`fm_playcanvas_static_tiles_lose_collision_after_move_or_lookat`)
+- **Symptom:** My character falls through floor tiles that were copied from a template and placed around the level.
+- **Failure class:** physics_collision
+- **Root cause:** A physics engine tracks body positions itself; moving or rotating entities through paths it does not follow leaves collision shapes where the visuals no longer are.
+- **Fix:** When placing a copied tile, enable the tile, disable its collision and rigidbody, move it with entity.setPosition, then enable collision and rigidbody again. Do not use rigidbody.teleport on static rigidbodies, which caused problems in the report. Also check what rotates the player: applying lookAt to the whole player entity was the main cause of random tunnelling, and rotating the model instead fixed it. Make sure the tile creation is not triggered twice by duplicate listeners.
+- **Signals:** rigidbody.teleport; lookAt; falling through the floor; static rigidbody
+- **Versions:** Reported on PlayCanvas (April 2026).
+- **Self-check (runtime):** Walk the player across every placed tile, including after frame-rate drops, and log falls below the floor. Pass when: The player never falls through a placed tile.
+- **Concrete settings & micro-insights:**
+  - PlayCanvas forum thread: floor templates with a static rigidbody and box collision were duplicated, enabled and moved, but the player kept falling through.
+  - A reply warned that a newly instantiated template can sit at (0,0,0) during the first frame, and that moving an active rigidbody with setPosition can cause split and sync issues.
+  - Solution by the reporter: two listeners triggered floor creation twice; tiles were placed by disabling collision and rigidbody, calling setPosition, and enabling them again, using setPosition instead of rigidbody.teleport on static bodies.
+  - Same solution: the main culprit of random tunnelling was lookAt applied on the whole player entity; using the rotation of the model instead resolved it.
+- **Trade-off:** Disabling and re-enabling physics components while moving costs a little setup code but keeps the physics world in sync.
+- **Sources:** [1](https://forum.playcanvas.com/t/tiled-floor-collision-issue/42178)
+- **Linked challenges:** `pairs_with` `fm_playcanvas_compound_setposition_every_frame_crash`: Both concern moving PlayCanvas physics bodies.
+- **Evidence prior:** single practitioner report, validity 0.68, novelty 0.66.
+
+### Moving a parent node by setting its position leaves a child RigidBody2D collision shape behind at the old place (`fm_godot_child_rigidbody_collision_left_behind_when_parent_moves`)
+- **Symptom:** I drag an object with the mouse and it looks like it moves, but I can only click it again where it used to be.
+- **Failure class:** physics_collision
+- **Root cause:** Physics bodies own their transform in the physics world; moving an ancestor through the scene tree does not move the body, so visuals and collision separate.
+- **Fix:** A RigidBody2D is moved by the physics engine, so setting the position of a parent node moves the visible children but leaves the rigid body and its collision where physics last placed it. Make the RigidBody2D the parent of the object, and move it by applying forces or impulses toward the target, or by setting its position through the physics body, instead of changing a parent position directly.
+- **Signals:** rigid body left behind; click its last position; collision shape
+- **Versions:** Reported on Godot 4.
+- **Self-check (runtime):** Drag each physics object around and then click or collide with it at its new position and at its old position. Pass when: The object responds at its new position, and nothing responds at the old position.
+- **Concrete settings & micro-insights:**
+  - Godot forum thread: an object moved by the mouse contained a label and a rigid body with a collision shape; the visuals moved, but something not shown in the node list was left behind.
+  - Follow-up: after moving the object, it could not be clicked again except at its last position.
+  - Solution by the reporter: rebuilt the node with the rigid body as the parent and applied forces relative to the mouse position instead of changing the position directly.
+- **Trade-off:** Moving rigid bodies with forces follows physics correctly but is less exact than setting a position.
+- **Sources:** [1](https://forum.godotengine.org/t/when-i-move-my-objects-something-doesnt/148334)
+- **Linked challenges:** `pairs_with` `fm_playcanvas_static_tiles_lose_collision_after_move_or_lookat`: Both leave collision behind when objects are moved outside the physics engine.
+- **Evidence prior:** single practitioner report, validity 0.68, novelty 0.66.
+
+### Pixel-perfect collision gives wrong results after rotation because the sprite position is treated as the top-left corner in one place and the centre in another (`fm_pixel_perfect_collision_origin_center_vs_top_left`)
+- **Symptom:** My pixel collision works for unrotated sprites but hits the wrong pixels once sprites rotate.
+- **Failure class:** physics_collision
+- **Root cause:** A transform matrix maps pixels correctly only if drawing and collision agree on which point of the sprite its position describes.
+- **Fix:** Decide whether a sprite's position means its centre or its top-left corner, and use that choice in both drawing and collision transforms. Tutorial transforms that translate by the origin assume the position is also the rotation origin, usually the centre. If the position is the top-left corner and the origin is only the rotation centre, the transform must translate to the origin, rotate, and translate back. Centre-based positions are usually simpler once rotation is involved, because the axis-aligned bounds of a rotated sprite no longer start at the top-left corner.
+- **Signals:** pixel-perfect collision; origin; top-left
+- **Versions:** Reported on MonoGame.
+- **Self-check (runtime):** Rotate and scale sprites through many angles and compare pixel-perfect hits with the visible overlap. Pass when: Pixel-perfect collisions match the visible overlap at every rotation and scale.
+- **Concrete settings & micro-insights:**
+  - MonoGame community thread: pixel-perfect collision for rotated, scaled and moved sprites worked only with an extra translation by the positive origin, unlike the transform shown in tutorials.
+  - Solution: in most systems the rotation origin is also the point the position is relative to; the reporter used the position as the top-left corner of the unrotated sprite and the origin only as the rotation centre.
+  - Same reply: it is a choice between centre and top-left coordinates, and most people use centre coordinates for position when rotation is involved.
+- **Trade-off:** Switching to centre coordinates changes drawing offsets across the project.
+- **Sources:** [1](https://community.monogame.net/t/question-about-pixel-perfect-collision-detection-using-matrix-transforms/20206)
+- **Linked challenges:** `pairs_with` `ch_godot_snap_vertices_rotated_pixel_art`: Both concern rotated sprite coordinates.
+- **Evidence prior:** single practitioner report, validity 0.68, novelty 0.66.
+
 ## Subdomain Synopses & Meta-Thoughts
 
 Category-level synthesis written by the subdomain leads and domain stewards over the Wave 3 worker findings. Each synopsis explains the recurring mechanism behind a group of challenges; each meta-thought records the design principle or process lesson that follows. Hypotheses are labelled and remain untested until a playtest or field report confirms them.
@@ -2355,6 +2516,22 @@ Physics worlds reject structural changes made during a step, and uninterpolated 
 
 **Meta-thought:** Run the self-check on each node: reproduce the failure, apply the fix, and confirm the pass condition.
 
+### Wave 14 Physics and collision failures (physics_collision)
+
+**Nodes:** `fm_babylon_character_step_height_limited_by_max_slope`, `fm_babylon_character_crouch_shape_recenters_capsule`, `fm_babylon_physics_motion_type_switching_breaks_control_or_animation`, `fm_havok_body_count_off_by_one_releases_occupied_world`, `fm_phaser_matter_runs_fast_on_high_refresh_displays`, `fm_phaser_stacked_dynamic_bodies_micro_bounce`, `fm_playcanvas_static_tiles_lose_collision_after_move_or_lookat`
+
+Character and body tuning depends on related settings and on who owns the transform: Babylon.js step height only works when the slope limit allows it, crouch shapes must keep the bottom point, mixed motion types fight the simulation, and Havok body counts can be off by one. Phaser Matter ran fast on high-refresh displays before fixed-step updates, stacked dynamic bodies jitter, and PlayCanvas static tiles lose collision when moved or rotated outside physics.
+
+**Meta-thought:** Run the self-check on each node: reproduce the failure, apply the fix, and confirm the pass condition.
+
+### Wave 14 Physics and collision failures (physics_collision)
+
+**Nodes:** `fm_godot_child_rigidbody_collision_left_behind_when_parent_moves`, `fm_pixel_perfect_collision_origin_center_vs_top_left`
+
+A child rigid body stays behind when its parent is moved by setting position.
+
+**Meta-thought:** Run the self-check on each node: reproduce the failure, apply the fix, and confirm the pass condition.
+
 ### Cross-domain links
 
 Typed edges that connect this domain to other domains after the Wave 3 merge. Hypothesis links are untested.
@@ -2449,6 +2626,8 @@ Typed edges that connect this domain to other domains after the Wave 3 merge. Hy
 - `fm_follow_camera_holds_freed_target_after_reload` (D06) **same_root_cause** `fm_restart_keeps_state_outside_restarted_scope` (D05): Both are stale state that survives outside what a restart recreates; this node is the camera-target case.
 - `fm_phaser_camera_jitter_following_tweened_target` (D06) **same_root_cause** `fm_unity_camera_reads_rigidbody_position_not_transform` (D05): Both are follow-camera jitter from reading the target at the wrong time or source.
 - `fm_godot_floor_state_read_before_move_and_slide` (D06) **pairs_with** `ch_godot_characterbody3d_corner_wedge` (D14): Other CharacterBody3D collision-state problems.
+- `fm_phaser_matter_runs_fast_on_high_refresh_displays` (D06) **same_root_cause** `fm_time_scale_speedup_stretches_physics_step` (D10): Both change physics speed through the step size.
+- `fm_pixel_perfect_collision_origin_center_vs_top_left` (D06) **pairs_with** `ch_godot_snap_vertices_rotated_pixel_art` (D08): Both concern rotated sprite coordinates.
 
 ## 5. PRN Triggers & Detailed Playbooks
 - **QR Nodes:** `qr_genre_stack`, `qr_save_data` (Triggers A & B).

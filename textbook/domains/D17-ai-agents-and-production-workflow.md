@@ -1114,6 +1114,79 @@ Merged from the Wave 12 failure-class research streams (December 29, 2026). Each
 - **Linked challenges:** `same_root_cause` `fm_rojo_live_sync_overwrites_studio_edits`: Both are Rojo toolchain failures that interrupt or corrupt a synced Roblox project.
 - **Evidence prior:** measured postmortem or peer consensus, validity 0.86, novelty 0.62.
 
+### Wave 14 challenge nodes (4)
+
+Merged from the Wave 14 failure-class research streams (December 29, 2026). Each entry mirrors one failure-mode shard node; linked challenges include cross-domain edges, and links marked as hypotheses are untested.
+
+### The Luau linter cannot find its standard library files when run from a different working directory than its config (`fm_selene_standard_library_files_not_found_outside_config_directory`)
+- **Symptom:** The linter reports that standard library files could not be found, unless I run it from the folder that holds its config.
+- **Failure class:** build_publish_toolchain
+- **Root cause:** Resolving supporting files relative to the process working directory breaks when a tool is launched from elsewhere, such as by an editor.
+- **Fix:** Older Selene versions looked for standard library files relative to the working directory, so passing --config from another directory failed with "Could not find all standard library files". Update to a Selene version that includes the fix that checks the config directory for library files. As a workaround on older versions, run the linter from the directory that contains the config.
+- **Signals:** Could not find all standard library files; selene; --config
+- **Versions:** Fixed by Selene PR 462.
+- **Self-check (build):** Run the linter from the project root and from another directory with --config, and compare results. Pass when: The linter finds its standard library files from any working directory.
+- **Concrete settings & micro-insights:**
+  - Selene issue: running selene with --config pointing at a config in another directory reported that standard library files could not be found; running from the config directory succeeded.
+  - Maintainer reply: it is the standard library that cannot be found, and the config itself is fine.
+  - Solution: fixed by merged pull request 462, "Check config directory for library files".
+- **Trade-off:** Changing the working directory can affect other relative paths used by editor integrations.
+- **Sources:** [1](https://github.com/Kampfkarren/selene/issues/339)
+- **Linked challenges:** `pairs_with` `fm_rojo_sync_silently_not_running`: Both are Roblox toolchain setup problems.
+- **Evidence prior:** primary code or spec, validity 0.92, novelty 0.62.
+
+### Unity Addressables are silently missing from the build because group schema or template folders were excluded from version control (`ch_addressables_group_schemas_must_stay_in_version_control`)
+- **Symptom:** After cloning the project, the build succeeds but addressable assets are missing.
+- **Failure class:** build_publish_toolchain
+- **Root cause:** Generated-looking settings folders can hold required configuration; excluding them removes packing rules without an error.
+- **Fix:** Keep the Addressables settings that define groups and packing in version control: AssetGroups, DataBuilders, the Schemas inside AssetGroups, and AssetGroupTemplates. Removing Schemas produced no obvious errors, but the build silently left out packed addressables because each group's packing schema was missing. Ignore only generated packed binaries, for example with a rule matching the .bin files under AddressableAssetsData.
+- **Signals:** AddressableAssetsData; Schemas; addressables missing
+- **Versions:** Reported on Unity Addressables.
+- **Self-check (build):** Clone the repository fresh, build the project, and check that every addressable asset loads. Pass when: All addressable assets are packed and load in a build from a fresh clone.
+- **Concrete settings & micro-insights:**
+  - Game Dev Stack Exchange question: asked which generated Addressables files can be excluded from Git while keeping builds identical.
+  - Accepted answer: removing AssetGroups or DataBuilders broke the setup.
+  - Same answer: removing Schemas or AssetGroupTemplates showed no obvious errors, but the built application was missing Addressables because group packing schemas were missing.
+  - Same answer: an ignore rule for the generated .bin files removes only packed binaries and keeps the settings.
+- **Trade-off:** Committing settings adds files to the repository but keeps builds reproducible.
+- **Sources:** [1](https://gamedev.stackexchange.com/q/179103)
+- **Linked challenges:** `same_root_cause` `fm_vcs_ignore_rules_miss_generated_or_secret_files`: Both concern ignore rules that exclude needed files or include unwanted ones.
+- **Evidence prior:** single practitioner report, validity 0.68, novelty 0.66.
+
+### Unreal team members overwrite each other's work because binary assets cannot be merged (`ch_unreal_binary_assets_need_exclusive_checkout_and_split_files`)
+- **Symptom:** Two people edit the same level or asset, and one person's changes are lost.
+- **Failure class:** build_publish_toolchain
+- **Root cause:** Binary files cannot be combined line by line, so concurrent edits to one file force one version to replace the other.
+- **Fix:** Unreal assets use a binary format that does not merge well, if at all. Use source control integration with exclusive checkout so only one person edits an asset at a time. Split work into separate asset files, and use sub-levels to divide a world, for example terrain, large environment art, set dressing and audio in separate sub-levels, so several people can work on the same area at once.
+- **Signals:** binary assets; exclusive checkout; sub-levels
+- **Versions:** Reported on Unreal Engine 4.
+- **Self-check (static):** Check that binary assets use locking in source control and that large levels are split into sub-levels. Pass when: Binary assets are locked while edited, and shared levels are split so people edit different files.
+- **Concrete settings & micro-insights:**
+  - Game Dev Stack Exchange accepted answer: stock Unreal uses a binary file format for assets, and binary assets do not merge well, if at all.
+  - Same answer: source control integration encourages exclusive checkout so only one developer modifies a file at a time; merging support is not really a thing.
+  - Same answer: break data into different asset files and use sub-levels to partition the world so different people can work concurrently.
+- **Trade-off:** Exclusive checkout avoids lost work but makes people wait for locked files.
+- **Sources:** [1](https://gamedev.stackexchange.com/q/146399)
+- **Linked challenges:** `pairs_with` `fm_unity_scene_prefab_line_merge_drops_or_breaks_changes`: Both concern merging scene and asset files.
+- **Evidence prior:** single practitioner report, validity 0.68, novelty 0.66.
+
+### A game repository is cluttered with generated build outputs, or loses source assets, because it is unclear what belongs in version control (`ch_version_control_source_content_not_rebuildable_outputs`)
+- **Symptom:** My repository is huge, or teammates cannot rebuild the game from it.
+- **Failure class:** build_publish_toolchain
+- **Root cause:** Version control should hold the inputs needed to rebuild the game; storing rebuildable outputs adds noise and conflicts, while missing inputs break builds.
+- **Fix:** Put assets loaded by the game, source data used to build those assets, and design or process documents in version control. Leave out files that can be rebuilt from versioned sources, such as executables, compiled objects and generated output folders. For libGDX projects, generated bin, war and Android gen folders can be ignored, and IDE settings folders often contain local paths. Share temporary files with collaborators outside version control.
+- **Signals:** generated files; version control; ignore
+- **Versions:** General practice.
+- **Self-check (build):** Clone the repository fresh and build the game, and list tracked files that are generated outputs. Pass when: A fresh clone builds the game, and no rebuildable outputs are tracked.
+- **Concrete settings & micro-insights:**
+  - Game Dev Stack Exchange accepted answer: assets loaded by the game, data used to build them, and design documents belong in version control; files that can be rebuilt, such as executables and linker objects, generally do not.
+  - Game Dev Stack Exchange accepted answer for libGDX: ignore bin directories and the war hierarchy, which contain generated files, and the Android gen directory; settings folders can contain local paths.
+  - Game Dev Stack Exchange accepted answer on continuous integration: binary assets are replaced as a whole, and validation tests should load art assets to reveal corruption.
+- **Trade-off:** Ignoring outputs keeps the repository small, but builds must be reproducible from the stored sources.
+- **Sources:** [1](https://gamedev.stackexchange.com/q/20402) [2](https://gamedev.stackexchange.com/q/44901) [3](https://gamedev.stackexchange.com/q/31634)
+- **Linked challenges:** `same_root_cause` `fm_vcs_ignore_rules_miss_generated_or_secret_files`: Both concern which files version control should track.
+- **Evidence prior:** single practitioner report, validity 0.68, novelty 0.66.
+
 ## Subdomain Synopses & Meta-Thoughts
 
 Category-level synthesis written by the subdomain leads and domain stewards over the Wave 3 worker findings. Each synopsis explains the recurring mechanism behind a group of challenges; each meta-thought records the design principle or process lesson that follows. Hypotheses are labelled and remain untested until a playtest or field report confirms them.
@@ -1298,6 +1371,9 @@ Typed edges that connect this domain to other domains after the Wave 3 merge. Hy
 - `fm_upgrade_behavior_change_survives_successful_compile` (D17) **same_root_cause** `fm_upgrade_runtime_textures_ignore_mipmap_limits` (D04): The mipmap-limit change is one Unity 6 default flip that compiles and changes runtime results.
 - `fm_upgrade_behavior_change_survives_successful_compile` (D17) **same_root_cause** `fm_upgrade_stops_automatic_environment_lighting_bake` (D04): Removed automatic lighting bake is another Unity 6 behavior change that does not fail compilation.
 - `fm_rojo_sync_silently_not_running` (D04) **pairs_with** `fm_rojo_live_sync_overwrites_studio_edits` (D17): Other Rojo sync surprises.
+- `ch_addressables_group_schemas_must_stay_in_version_control` (D17) **same_root_cause** `fm_vcs_ignore_rules_miss_generated_or_secret_files` (D01): Both concern ignore rules that exclude needed files or include unwanted ones.
+- `ch_version_control_source_content_not_rebuildable_outputs` (D17) **same_root_cause** `fm_vcs_ignore_rules_miss_generated_or_secret_files` (D01): Both concern which files version control should track.
+- `fm_selene_standard_library_files_not_found_outside_config_directory` (D17) **pairs_with** `fm_rojo_sync_silently_not_running` (D04): Both are Roblox toolchain setup problems.
 
 ## 5. PRN Triggers & Detailed Playbooks
 - **QR Nodes:** `qr_tool_stack_minimal`, `qr_skill_install_safety`, `qr_review_independently`, `qr_after_failure` (Triggers A–E).

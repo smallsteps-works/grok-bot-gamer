@@ -568,6 +568,16 @@ Wave 13 added no new producers. 3 already-tracked producers were extended with t
 | Other engines already indexed (Bevy, GDevelop, Ren'Py) | `fm_bevy_directional_navigation_includes_parent_hidden_nodes`, `fm_bevy_ui_atlas_offset_scaled_by_layout_size`, `fm_bevy_ui_grid_pixel_gaps_from_early_rounding`, `fm_bevy_ui_target_camera_change_leaves_stale_layout`, `fm_bevy_viewport_larger_than_window_panics_on_fullscreen` |
 | Unity Technologies (official packages and samples) | `fm_cinemachine_confiner_corner_jump_or_edge_overshoot`, `fm_cinemachine_confiner_uses_stale_bounding_cache` |
 
+## 3.7 Wave 14 Producer Updates (December 29, 2026)
+
+Wave 14 added no new producers. 3 already-tracked producers were extended with the failure-mode nodes that cite them; the machine-readable records are in [`scripts/producer_radar.json`](../scripts/producer_radar.json). No new repositories were added as tracked repos.
+
+| Producer | Newly cited failure-mode nodes |
+| --- | --- |
+| Roblox (official) | `ch_roblox_datastore_scope_partitions_keys_and_defaults_to_global`, `ch_roblox_payout_declined_when_payment_registration_email_missing`, `ch_unfinished_game_stalls_without_good_enough_playable_release` |
+| Godot Engine | `fm_godot_2d_node_drawn_behind_later_siblings`, `fm_godot_animated_texture_does_not_support_atlas_frames`, `fm_godot_child_rigidbody_collision_left_behind_when_parent_moves`, `fm_godot_else_after_separate_ifs_runs_for_earlier_branch`, `fm_godot_fullscreen_postprocess_misses_ui_on_higher_canvas_layer`, `fm_godot_instance_signal_not_heard_by_other_instances`, `fm_godot_instance_uniform_set_on_material_has_no_effect`, `fm_godot_mouse_entered_silent_when_not_pickable`, `fm_godot_respawn_loses_authority_because_queued_node_keeps_name`, `fm_godot_saved_scene_bundles_scripts_and_hides_global_class`, `fm_godot_state_setter_reconnects_signal_already_connected` |
+| Other engines already indexed (Bevy, GDevelop, Ren'Py) | `fm_bevy_gltf_scene_loads_very_slowly_after_relations_change`, `fm_bevy_shadows_ignore_render_layers` |
+
 
 ## 4. Producers by Phase
 

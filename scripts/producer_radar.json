@@ -463,7 +463,7 @@
         "Roblox platform terms (Studio features and VR)"
       ],
       "provenance_tier": "established_org",
-      "cadence_notes": "Release cadence not measured in the corpus; compare releases, tags, and the default-branch head on each weekly check. Wave 8 (December 29, 2026): cited as evidence for 7 more failure-mode nodes. Wave 9 (December 29, 2026): cited as evidence for 13 more failure-mode nodes. Wave 10 (December 29, 2026): cited as evidence for 3 more failure-mode nodes.",
+      "cadence_notes": "Release cadence not measured in the corpus; compare releases, tags, and the default-branch head on each weekly check. Wave 8 (December 29, 2026): cited as evidence for 7 more failure-mode nodes. Wave 9 (December 29, 2026): cited as evidence for 13 more failure-mode nodes. Wave 10 (December 29, 2026): cited as evidence for 3 more failure-mode nodes. Wave 14 (December 29, 2026): cited as evidence for 3 more failure-mode nodes.",
       "notable_vetted_nodes": [
         "tool_studio_mcp",
         "res_roblox_studio_agent_plugin",
@@ -495,7 +495,10 @@
         "fm_teleport_loading_gui_scripts_do_not_run",
         "fm_roblox_atomic_container_model_streams_whole_map",
         "fm_roblox_require_asset_id_not_mainmodule",
-        "fm_roblox_slim_lod_offset_on_large_partial_model"
+        "fm_roblox_slim_lod_offset_on_large_partial_model",
+        "ch_roblox_datastore_scope_partitions_keys_and_defaults_to_global",
+        "ch_roblox_payout_declined_when_payment_registration_email_missing",
+        "ch_unfinished_game_stalls_without_good_enough_playable_release"
       ],
       "watch_for": [
         "New official Studio, MCP, Open Cloud, and agent-plugin releases",
@@ -973,13 +976,14 @@
         "D03",
         "D17",
         "D09",
-        "D15"
+        "D15",
+        "D12"
       ],
       "typical_licenses": [
         "MIT"
       ],
       "provenance_tier": "established_org",
-      "cadence_notes": "Release cadence not measured in the corpus; compare releases, tags, and the default-branch head on each weekly check. Wave 8 (December 29, 2026): cited as evidence for 19 more failure-mode nodes. Wave 9 (December 29, 2026): cited as evidence for 2 more failure-mode nodes. Wave 10 (December 29, 2026): cited as evidence for 4 more failure-mode nodes. Wave 11 (December 29, 2026): cited as evidence for 5 more failure-mode nodes. Wave 12 (December 29, 2026): cited as evidence for 2 more failure-mode nodes. Wave 13 (December 29, 2026): cited as evidence for 7 more failure-mode nodes.",
+      "cadence_notes": "Release cadence not measured in the corpus; compare releases, tags, and the default-branch head on each weekly check. Wave 8 (December 29, 2026): cited as evidence for 19 more failure-mode nodes. Wave 9 (December 29, 2026): cited as evidence for 2 more failure-mode nodes. Wave 10 (December 29, 2026): cited as evidence for 4 more failure-mode nodes. Wave 11 (December 29, 2026): cited as evidence for 5 more failure-mode nodes. Wave 12 (December 29, 2026): cited as evidence for 2 more failure-mode nodes. Wave 13 (December 29, 2026): cited as evidence for 7 more failure-mode nodes. Wave 14 (December 29, 2026): cited as evidence for 11 more failure-mode nodes.",
       "notable_vetted_nodes": [
         "engine_godot_pack",
         "fm_assigning_stream_cuts_off_playing_sound",
@@ -1020,7 +1024,18 @@
         "fm_godot_floor_state_read_before_move_and_slide",
         "fm_godot_save_with_resourcesaver_allows_code_execution",
         "fm_screen_overlay_shader_cannot_cover_os_cursor",
-        "fm_screen_shader_applied_per_node_misaligned"
+        "fm_screen_shader_applied_per_node_misaligned",
+        "fm_godot_2d_node_drawn_behind_later_siblings",
+        "fm_godot_animated_texture_does_not_support_atlas_frames",
+        "fm_godot_child_rigidbody_collision_left_behind_when_parent_moves",
+        "fm_godot_else_after_separate_ifs_runs_for_earlier_branch",
+        "fm_godot_fullscreen_postprocess_misses_ui_on_higher_canvas_layer",
+        "fm_godot_instance_signal_not_heard_by_other_instances",
+        "fm_godot_instance_uniform_set_on_material_has_no_effect",
+        "fm_godot_mouse_entered_silent_when_not_pickable",
+        "fm_godot_respawn_loses_authority_because_queued_node_keeps_name",
+        "fm_godot_saved_scene_bundles_scripts_and_hides_global_class",
+        "fm_godot_state_setter_reconnects_signal_already_connected"
       ],
       "watch_for": [
         "Godot releases (playbooks cite Godot 4.8)",
@@ -1041,7 +1056,8 @@
         "textbook/domains/D03-genre-design-and-smart-defaults.md",
         "textbook/domains/D17-ai-agents-and-production-workflow.md",
         "textbook/domains/D09-characters-rigging-and-animation.md",
-        "textbook/domains/D15-safety-compliance-licensing-and-privacy.md"
+        "textbook/domains/D15-safety-compliance-licensing-and-privacy.md",
+        "textbook/domains/D12-multiplayer-netcode-and-persistence.md"
       ],
       "yield_stats": {
         "checks": 0,
@@ -1513,7 +1529,7 @@
         "MIT with LGPL portions (Ren'Py)"
       ],
       "provenance_tier": "established_org",
-      "cadence_notes": "Release cadence not measured in the corpus; compare releases, tags, and the default-branch head on each weekly check. Wave 10 (December 29, 2026): cited as evidence for 7 more failure-mode nodes. Wave 12 (December 29, 2026): cited as evidence for 7 more failure-mode nodes. Wave 13 (December 29, 2026): cited as evidence for 5 more failure-mode nodes.",
+      "cadence_notes": "Release cadence not measured in the corpus; compare releases, tags, and the default-branch head on each weekly check. Wave 10 (December 29, 2026): cited as evidence for 7 more failure-mode nodes. Wave 12 (December 29, 2026): cited as evidence for 7 more failure-mode nodes. Wave 13 (December 29, 2026): cited as evidence for 5 more failure-mode nodes. Wave 14 (December 29, 2026): cited as evidence for 2 more failure-mode nodes.",
       "notable_vetted_nodes": [
         "engine_phase2_general",
         "res_gdevelop",
@@ -1536,7 +1552,9 @@
         "fm_bevy_ui_atlas_offset_scaled_by_layout_size",
         "fm_bevy_ui_grid_pixel_gaps_from_early_rounding",
         "fm_bevy_ui_target_camera_change_leaves_stale_layout",
-        "fm_bevy_viewport_larger_than_window_panics_on_fullscreen"
+        "fm_bevy_viewport_larger_than_window_panics_on_fullscreen",
+        "fm_bevy_gltf_scene_loads_very_slowly_after_relations_change",
+        "fm_bevy_shadows_ignore_render_layers"
       ],
       "watch_for": [
         "Engine releases and license changes"
@@ -9402,6 +9420,10 @@
     {
       "date": "2026-12-29",
       "change": "Wave 13 added no new producers. 3 already-tracked producers were extended with the failure-mode nodes that cite them: Godot Engine, Other engines already indexed (Bevy, GDevelop, Ren'Py), Unity Technologies (official packages and samples). No new repositories were added as tracked repos."
+    },
+    {
+      "date": "2026-12-29",
+      "change": "Wave 14 added no new producers. 3 already-tracked producers were extended with the failure-mode nodes that cite them: Roblox (official), Godot Engine, Other engines already indexed (Bevy, GDevelop, Ren'Py). No new repositories were added as tracked repos."
     }
   ]
 }

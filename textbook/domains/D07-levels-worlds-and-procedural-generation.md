@@ -1202,6 +1202,113 @@ Merged from the Wave 13 failure-class research streams (December 29, 2026). Each
 - **Sources:** [1](https://gamedev.stackexchange.com/q/178399)
 - **Evidence prior:** single practitioner report, validity 0.68, novelty 0.66.
 
+### Wave 14 challenge nodes (6)
+
+Merged from the Wave 14 failure-class research streams (December 29, 2026). Each entry mirrors one failure-mode shard node; linked challenges include cross-domain edges, and links marked as hypotheses are untested.
+
+### A Phaser tilemap loaded from Tiled appears shifted even though its position is correct, because the map tile size differs from the tileset image tile size (`fm_phaser_tilemap_offset_when_tileset_tile_size_differs`)
+- **Symptom:** My tilemap looks shifted or drawn wrong, but the debug output says its position is right.
+- **Failure class:** rendering_animation
+- **Root cause:** A tilemap cuts its tileset image into tiles using the map's tile size; if the image was drawn with a different tile size, every tile is cut from the wrong place.
+- **Fix:** Make the tile size set in the Tiled map match the tile size of every tileset image it uses. In the report the map tile size was 10 px while the added tilesets used 20x20 or 50x50 px tiles, which caused the visual offset and rendering problems.
+- **Signals:** tile size mismatch; tilemap shifted; addTilesetImage
+- **Versions:** Reported on Phaser 3.
+- **Self-check (static):** Compare the tilewidth and tileheight in the Tiled map with the tile size of each tileset image. Pass when: Every tileset image uses the map's tile size, and the map renders without offsets.
+- **Concrete settings & micro-insights:**
+  - Phaser forum thread (Phaser 3, Tiled map): the rendered map appeared shifted down by about 80 px while debug information showed the correct position.
+  - Replies suggested checking the origin marker and the camera scroll.
+  - Solution found by the reporter: the map tile size was 10 px, but the tilesets used tile sizes such as 20x20 or 50x50 px.
+- **Trade-off:** Re-exporting the map or tileset at one tile size takes art work but avoids scaling hacks.
+- **Sources:** [1](https://phaser.discourse.group/t/tilemap-appears-visually-shifted-down-by-80px-but-debugging-shows-correct-position/15245)
+- **Linked challenges:** `pairs_with` `fm_phaser_tall_tiles_align_top_instead_of_bottom`: Both are Phaser tileset alignment problems.
+- **Evidence prior:** single practitioner report, validity 0.68, novelty 0.66.
+
+### Taller tiles in a Phaser isometric tilemap align to the top of the cell and sink below the terrain (`fm_phaser_tall_tiles_align_top_instead_of_bottom`)
+- **Symptom:** My buildings are taller than the ground tiles and appear sunk into the map.
+- **Failure class:** rendering_animation
+- **Root cause:** Tiles of different heights share one anchor point at the top of the cell, so taller tiles extend downward unless an offset moves them.
+- **Fix:** Tiles are aligned to the top of their cell by default. Shift taller tiles down with the tileset's tileOffset so their bottoms line up with the terrain tiles; in the report, setting tileset.tileOffset.y to a positive value (229) after creating the tileset worked when the offset passed at creation was not applied.
+- **Signals:** tileOffset; isometric; sink underneath
+- **Versions:** Reported on Phaser 3.
+- **Self-check (runtime):** Render the isometric map and compare the bottom edges of tall tiles with the terrain tiles. Pass when: Tall tiles line up with the bottom of the terrain tiles.
+- **Concrete settings & micro-insights:**
+  - Phaser forum thread: an isometric map used terrain tiles and building tiles of double height; buildings aligned to the top and sank underneath the map.
+  - Solution found by the reporter: the tileOffset values were not being set, and setting tileset.tileOffset.y after creating the tileset worked.
+  - Same post: a positive offset was needed.
+- **Trade-off:** A per-tileset offset is simple but must be recalculated if tile art sizes change.
+- **Sources:** [1](https://phaser.discourse.group/t/tilemap-with-varying-height-tiles-aligned-to-bottom/15196)
+- **Linked challenges:** `pairs_with` `fm_phaser_tilemap_offset_when_tileset_tile_size_differs`: Both are Phaser tileset alignment problems.
+- **Evidence prior:** single practitioner report, validity 0.68, novelty 0.66.
+
+### Levels contain gaps, passages or ledges that the character cannot navigate because sizes were never tested against the controls (`ch_level_design_metrics_gym_for_navigable_sizes`)
+- **Symptom:** Players get stuck on gaps or ledges that looked fine in the editor.
+- **Failure class:** physics_collision
+- **Root cause:** Whether a layout is navigable depends on the character's movement abilities, so sizes chosen by eye can exceed what the controls can do.
+- **Fix:** Build a test level, often called a gym, with passages of different widths, corners of different sharpness and gaps of different lengths, and try each with the current character, controls and camera. From the results, write down metrics: sizes of passages, features and spacings that are navigable and comfortable. Record jump trajectories to see how much room and timing a jump allows. Designers then build levels from these metrics. For harder games, metrics can be tightened toward what is just possible.
+- **Signals:** level design metrics; gym level; navigable
+- **Versions:** General practice.
+- **Self-check (runtime):** Compare every gap, passage and ledge in each level with the recorded metrics, and run a traversal test. Pass when: Every required route is within the navigable metrics and can be completed.
+- **Concrete settings & micro-insights:**
+  - Game Dev Stack Exchange accepted answer: build a gym level with passages of varying widths, corners of varying sharpness and pits of varying lengths, tested alone or in combination.
+  - Same answer: derive metrics, specified sizes and spacings, so level designers know layouts are navigable.
+  - Same answer: for most games the focus is comfort, enough space for player, camera and AI, and clearly telling a reachable ledge from a wall.
+  - Same answer: recording a jump trajectory shows room for obstacles and timing windows for moving hazards; a script can try input combinations to cover possible trajectories.
+- **Trade-off:** Metrics constrain level variety, but they prevent unplayable layouts.
+- **Sources:** [1](https://gamedev.stackexchange.com/q/153657)
+- **Linked challenges:** `pairs_with` `ch_procgen_dungeon_connectivity`: Both concern whether levels can be traversed.
+- **Evidence prior:** single practitioner report, validity 0.68, novelty 0.66.
+
+### A saved tilemap or chunk loads rotated or scrambled because the load index uses a different row and column order than the save (`fm_saved_tilemap_loads_transposed_from_index_order`)
+- **Symptom:** My saved map loads, but the tiles are rotated or rearranged.
+- **Failure class:** persistence_data_loss
+- **Root cause:** A flat list has no row and column structure, so swapping the index formula swaps rows and columns when reading.
+- **Fix:** Use the same index formula when saving and loading a 2D grid stored as a flat list. For row-major order, index = row * width + column. In the report, loading used i + j * size instead of i * size + j, which transposed the data. Saving values separated by spaces and reading them in the same nested loop order avoids mismatched parsing.
+- **Signals:** loaded rotated; index; chunk
+- **Versions:** General practice.
+- **Self-check (runtime):** Save a map with an asymmetric pattern, load it, and compare every tile with the saved map. Pass when: The loaded map matches the saved map exactly.
+- **Concrete settings & micro-insights:**
+  - Game Dev Stack Exchange question: tilemap data saved from a 2D array loaded rotated.
+  - Accepted answer: the rotation came from the index calculation in loading, which should be i * size + j.
+  - Same answer: saving with spaces instead of commas lets the file be read back in the same loop order.
+- **Trade-off:** A fixed format is simple but must include width and height if map sizes can change.
+- **Sources:** [1](https://gamedev.stackexchange.com/q/183767)
+- **Linked challenges:** `pairs_with` `fm_texture_pixel_index_swaps_row_and_column`: Both swap rows and columns through an index formula.
+- **Evidence prior:** single practitioner report, validity 0.68, novelty 0.66.
+
+### A marching cubes terrain generated from a displaced plane has holes because the displacement pushes the surface outside the sampled volume (`fm_marching_cubes_holes_when_displaced_surface_leaves_sampled_volume`)
+- **Symptom:** My generated terrain mesh has empty patches where the surface should be.
+- **Failure class:** rendering_animation
+- **Root cause:** An isosurface algorithm only finds surfaces inside its sample grid, so displaced surfaces that leave the grid are not generated.
+- **Fix:** Marching cubes only creates triangles where the surface crosses the sampled cells. If noise displaces a plane so that parts of it move outside the sampled range, those cells find no crossing and leave holes. Move the base plane inside the sampled volume, or enlarge the sampled volume so it contains the whole displaced surface.
+- **Signals:** marching cubes; empty spots; holes
+- **Versions:** General technique.
+- **Self-check (runtime):** Generate terrain with the largest expected displacement and check the mesh for holes. Pass when: The generated terrain has no unintended holes.
+- **Concrete settings & micro-insights:**
+  - Game Dev Stack Exchange question: marching cubes terrain based on a displaced plane had empty spots.
+  - Accepted answer: the empty spots result from the plane being distorted away; the density moved plane points up or down, roughly half below and half above.
+  - Same answer: put the plane higher as a test, and if that works, make the marching cubes area larger so it contains the entire distorted plane.
+- **Trade-off:** A larger sampled volume costs more memory and generation time.
+- **Sources:** [1](https://gamedev.stackexchange.com/q/69106)
+- **Linked challenges:** `pairs_with` `fm_heightmap_quad_diagonal_split_shows_grid`: Both are terrain mesh generation artifacts.
+- **Evidence prior:** single practitioner report, validity 0.68, novelty 0.66.
+
+### A heightmap brush leaves a jagged rim around raised hills because its effect stops abruptly at the brush radius (`fm_terrain_brush_hard_radius_cutoff_makes_jagged_rim`)
+- **Symptom:** Hills I paint on the terrain have rough, stepped edges.
+- **Failure class:** rendering_animation
+- **Root cause:** Repeated additions with a hard edge accumulate a step at the boundary, which shows as a jagged rim on a grid.
+- **Fix:** A brush that applies its full effect inside a radius and nothing outside creates a sharp discontinuity at the edge, which becomes more visible as elevation accumulates. Use a falloff that fades smoothly toward zero at and beyond the radius, or adjust the radius so boundary grid cells are not skipped.
+- **Signals:** jagged; brush; radius cutoff
+- **Versions:** General technique.
+- **Self-check (runtime):** Raise terrain with the brush several times and inspect the hill edges. Pass when: Brush edges are smooth without jagged rims.
+- **Concrete settings & micro-insights:**
+  - Game Dev Stack Exchange question: raising terrain with a brush produced jagged edges around the hill.
+  - Accepted answer: the likely cause is the harsh cutoff at the radius, which makes the boundary very discontinuous as elevation accumulates.
+  - Same answer: use a slightly wider filter that tends toward zero outside the radius, or shrink the filter to avoid missing boundary grid cells.
+- **Trade-off:** A smooth falloff spreads the brush slightly beyond the nominal radius.
+- **Sources:** [1](https://gamedev.stackexchange.com/q/113775)
+- **Linked challenges:** `pairs_with` `fm_marching_cubes_holes_when_displaced_surface_leaves_sampled_volume`: Both are terrain generation artifacts.
+- **Evidence prior:** single practitioner report, validity 0.68, novelty 0.66.
+
 ## Subdomain Synopses & Meta-Thoughts
 
 Category-level synthesis written by the subdomain leads and domain stewards over the Wave 3 worker findings. Each synopsis explains the recurring mechanism behind a group of challenges; each meta-thought records the design principle or process lesson that follows. Hypotheses are labelled and remain untested until a playtest or field report confirms them.
@@ -1350,6 +1457,30 @@ The editable island editor keeps CPU height arrays as the truth, uploads dirty r
 
 **Meta-thought:** Script a sculpt session and compare derived fields with a full rebuild; force context loss with WEBGL_lose_context and check that rescue restores the world without looping.
 
+### Wave 14 Persistence and data loss failures (persistence_data_loss)
+
+**Nodes:** `fm_saved_tilemap_loads_transposed_from_index_order`, `ch_roblox_datastore_scope_partitions_keys_and_defaults_to_global`
+
+Saved grids load transposed when the index order differs, and Roblox DataStore scopes separate the same key.
+
+**Meta-thought:** Run the self-check on each node: reproduce the failure, apply the fix, and confirm the pass condition.
+
+### Wave 14 Physics and collision failures (physics_collision)
+
+**Nodes:** `ch_level_design_metrics_gym_for_navigable_sizes`
+
+Level sizes need metrics tested against the character controls.
+
+**Meta-thought:** Run the self-check on each node: reproduce the failure, apply the fix, and confirm the pass condition.
+
+### Wave 14 Rendering and animation failures (rendering_animation)
+
+**Nodes:** `fm_marching_cubes_holes_when_displaced_surface_leaves_sampled_volume`, `fm_terrain_brush_hard_radius_cutoff_makes_jagged_rim`, `ch_vr_spectator_view_uses_mirror_output_not_frame_streaming`, `fm_pixi_shapes_not_rendered_on_some_android_chrome_vulkan`
+
+Terrain generation leaves holes when a displaced surface leaves the sampled volume, and hard brush cutoffs make jagged rims. VR spectators need an undistorted mirror view.
+
+**Meta-thought:** Run the self-check on each node: reproduce the failure, apply the fix, and confirm the pass condition.
+
 ### Cross-domain links
 
 Typed edges that connect this domain to other domains after the Wave 3 merge. Hypothesis links are untested.
@@ -1390,6 +1521,7 @@ Typed edges that connect this domain to other domains after the Wave 3 merge. Hy
 - `fm_roblox_slim_lod_offset_on_large_partial_model` (D07) **same_root_cause** `ch_roblox_slim_distant_composites` (D13): Same SLIM stand-in system; that node covers what SLIM supports and excludes, this one covers misalignment when a large SLIM model is partly streamed.
 - `fm_phaser_tile_seams_flash_when_camera_scrolls` (D07) **same_root_cause** `ch_texture_atlas_mip_bleeding` (D08): Both show seams at tile or atlas edges from sampling across boundaries.
 - `fm_tile_linear_filter_bleeds_diagonal_seams` (D07) **same_root_cause** `ch_texture_atlas_mip_bleeding` (D08): Both bleed neighbouring texels across tile or atlas boundaries.
+- `fm_saved_tilemap_loads_transposed_from_index_order` (D07) **pairs_with** `fm_texture_pixel_index_swaps_row_and_column` (D08): Both swap rows and columns through an index formula.
 
 ## 5. PRN Triggers & Detailed Playbooks
 - **QR Nodes:** `qr_genre_stack`, `qr_visual_polish` (Triggers A & B).

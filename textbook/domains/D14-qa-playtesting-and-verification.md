@@ -1065,6 +1065,110 @@ Merged from the Wave 13 failure-class research streams (December 29, 2026). Each
 - **Sources:** [1](https://gamedev.stackexchange.com/q/199389)
 - **Evidence prior:** single practitioner report, validity 0.68, novelty 0.66.
 
+### Wave 14 challenge nodes (6)
+
+Merged from the Wave 14 failure-class research streams (December 29, 2026). Each entry mirrors one failure-mode shard node; linked challenges include cross-domain edges, and links marked as hypotheses are untested.
+
+### Playtest results are misleading because observers help testers or take their suggestions literally (`ch_playtest_observer_does_not_coach_and_reads_behaviour`)
+- **Symptom:** Testers seem fine during sessions, but players struggle once they play alone.
+- **Failure class:** script_errors
+- **Root cause:** Help during a test hides the problems players meet alone, and stated suggestions describe symptoms rather than causes.
+- **Fix:** Do not help testers during a session: watch where they get stuck or frustrated, because nobody will guide them when they play alone, and do not assume they are playing it wrong. After the session, do not take specific suggestions at face value; look for the underlying cause behind them. Record what players do, such as where they fail, which pickups they miss and which options they choose, and look closely where most players behave the same way. Crash dumps and an in-game bug report with a screenshot help capture failures.
+- **Signals:** playtest; don't help them; feedback
+- **Versions:** General practice.
+- **Self-check (static):** Review playtest notes and confirm sessions were unaided and that findings are tied to observed behaviour. Pass when: Playtest findings come from unaided observation and recorded behaviour.
+- **Concrete settings & micro-insights:**
+  - Game Dev Stack Exchange accepted answer: do not help testers, because frustration is the top thing to check, and designers watching where people get stuck is very useful.
+  - Same answer: specific suggestions from questionnaires are usually not wise to take at face value; find the root cause triggering the responses.
+  - Same answer: track what players do, such as where they die or which pickups they miss, and investigate areas where everybody behaves alike.
+- **Trade-off:** Not helping can frustrate testers, so explain beforehand that the session observes unaided play.
+- **Sources:** [1](https://gamedev.stackexchange.com/q/1993)
+- **Linked challenges:** `pairs_with` `ch_creator_cannot_judge_own_game_fun_objectively`: Both concern getting reliable playtest feedback.
+- **Evidence prior:** single practitioner report, validity 0.68, novelty 0.66.
+
+### A creator judges whether the game is fun by playing it alone, which misses problems new players meet (`ch_creator_cannot_judge_own_game_fun_objectively`)
+- **Symptom:** The game feels fine to me, but new players get confused or bored.
+- **Failure class:** script_errors
+- **Root cause:** The creator knows the intended controls and goals, so their own play cannot reveal what a new player does not understand.
+- **Fix:** Play your own game often to check that features work, but test whether it is fun and clear with people who have not played it. No special lab is needed: hand the game to someone and take notes while they play. In early stages, almost anyone who has not seen the game gives useful information.
+- **Signals:** playtesting your own game; fun
+- **Versions:** General practice.
+- **Self-check (static):** Check that fun and clarity were tested with people who had not played the game before. Pass when: At least one playtest with new players is recorded for each major build.
+- **Concrete settings & micro-insights:**
+  - Game Dev Stack Exchange accepted answer: you cannot be objective playtesting your own game; play it to make sure features work, but recruit new people to test fun.
+  - Same answer: playtesting does not need an elaborate setup; hand the device to someone and take notes while they play.
+  - Same answer: in early stages, useful information comes from anyone playing the game.
+- **Trade-off:** Outside testers need a build that runs without the creator's help.
+- **Sources:** [1](https://gamedev.stackexchange.com/q/25540)
+- **Linked challenges:** `pairs_with` `ch_playtest_observer_does_not_coach_and_reads_behaviour`: Both concern reliable playtest feedback.
+- **Evidence prior:** single practitioner report, validity 0.68, novelty 0.66.
+
+### A Unity test fails Assert.IsNull on a destroyed object because the assertion checks for real null, not Unity's destroyed pseudo-null (`ch_unity_isnull_assertion_fails_for_destroyed_object`)
+- **Symptom:** My test says a destroyed object is not null, even though comparing it with null in game code says it is null.
+- **Failure class:** script_errors
+- **Root cause:** Unity keeps a destroyed object wrapper that compares equal to null only through its overloaded operator, so checks that test reference identity see a live object.
+- **Fix:** A destroyed Unity object is not a real null reference; Unity overloads == so that destroyed objects compare equal to null. Assert.IsNull checks for real null, so it fails for destroyed objects. In tests, assert with the overloaded comparison, for example Assert.IsTrue(obj == null). DestroyImmediate marks the object destroyed immediately, while Destroy does so at the end of the frame.
+- **Signals:** Assert.IsNull; pseudo-null; MissingReferenceException
+- **Versions:** Reported on Unity.
+- **Self-check (runtime):** Run tests that destroy objects and check for destroyed state. Pass when: Tests correctly detect destroyed objects.
+- **Concrete settings & micro-insights:**
+  - Game Dev Stack Exchange accepted answer: Unity has real null and pseudo-null, a destroyed object that compares equal to null through an overloaded operator.
+  - Same answer: ReferenceEquals(destroyedObject, null) returns false, and accessing members gives MissingReferenceException rather than a null reference exception.
+  - Same answer: Assert.IsNull likely checks for real null instead of using the overloaded operator.
+- **Trade-off:** Using == null in assertions matches Unity behaviour but differs from normal C# null checks.
+- **Sources:** [1](https://gamedev.stackexchange.com/q/115716)
+- **Linked challenges:** `same_root_cause` `fm_destroyed_unity_object_compares_unequal_with_csharp_null`: Both come from Unity destroyed objects that are not real null.
+- **Evidence prior:** single practitioner report, validity 0.68, novelty 0.66.
+
+### Test and development-only assets ship in the release build because nothing marks them as development-only (`ch_development_only_assets_excluded_from_release_builds`)
+- **Symptom:** Test textures or debug content appear in the released game, or bloat the download.
+- **Failure class:** build_publish_toolchain
+- **Root cause:** Without a marker that the build understands, test content is packaged like game content.
+- **Fix:** Use a naming convention for development-only assets, such as a leading underscore on file or folder names, and make the game's file loading and directory listing skip those names outside development mode. Keep test assets in the same repository as game data so they stay versioned, while release builds leave them out.
+- **Signals:** development-only; underscore prefix; test assets
+- **Versions:** General practice.
+- **Self-check (build):** List the files in the release package and search for development-only names. Pass when: No development-only asset is included in the release package.
+- **Concrete settings & micro-insights:**
+  - Game Dev Stack Exchange accepted answer: development-only files were prefixed with an underscore, and the convention was supported in the game's directory listing and file opening code.
+  - Same answer: test and development-only assets were checked into the same repository as the real game data.
+  - Same answer: the convention was easy to use with tools such as grep and simple for everyone to understand.
+- **Trade-off:** A naming convention depends on everyone following it, so a build check should verify it.
+- **Sources:** [1](https://gamedev.stackexchange.com/q/7234)
+- **Linked challenges:** `pairs_with` `fm_cooked_build_missing_runtime_referenced_assets`: Both concern which assets end up in a build.
+- **Evidence prior:** single practitioner report, validity 0.68, novelty 0.66.
+
+### A multiplayer server is not tested under many simultaneous players because each test client needs a full game window (`ch_headless_clients_stress_test_multiplayer_server`)
+- **Symptom:** I cannot tell whether my server holds up with many players.
+- **Failure class:** performance_memory
+- **Root cause:** Rendering is the expensive part of a client, so removing it lets one machine simulate many players against the server.
+- **Fix:** Build a headless client: a client driven by scripted or AI input with graphics disabled, so many copies can run on one machine or on servers. Run a supervisor that starts, monitors and stops the clients, logs results and reruns clients after crashes.
+- **Signals:** headless client; stress test; supervisor
+- **Versions:** General practice.
+- **Self-check (measure):** Run the target number of headless clients against the server and record server tick time, errors and disconnects. Pass when: The server stays within its tick budget with the target number of clients and no errors.
+- **Concrete settings & micro-insights:**
+  - Game Dev Stack Exchange accepted answer: a headless client is an AI-driven client with graphics bypassed, so many copies can run on one machine or on servers.
+  - Same answer: a supervisor above the clients starts, monitors and stops them, logs, and reruns after client crashes.
+- **Trade-off:** Headless clients test server load and logic but not rendering or real player behaviour.
+- **Sources:** [1](https://gamedev.stackexchange.com/q/29095)
+- **Linked challenges:** `pairs_with` `ch_browser_multiplayer_test_stalls_when_window_unfocused`: Both concern testing multiplayer with several clients.
+- **Evidence prior:** single practitioner report, validity 0.68, novelty 0.66.
+
+### Testing a browser multiplayer game with two windows fails because the unfocused window stops updating (`ch_browser_multiplayer_test_stalls_when_window_unfocused`)
+- **Symptom:** When I switch to the second game window, the first one stops updating, so I cannot watch both players.
+- **Failure class:** performance_memory
+- **Root cause:** Engines pause their loop when unfocused to save resources, which stops one client of a local multiplayer test.
+- **Fix:** requestAnimationFrame itself does not pause when a window loses focus; game engines often add that pause. Check the engine's documentation for an option that keeps the game running when unfocused, and turn it off for multiplayer testing. Two visible windows side by side also avoid the problem.
+- **Signals:** loses focus; requestAnimationFrame; pauses
+- **Versions:** General browser behaviour.
+- **Self-check (runtime):** Open two clients, focus each in turn, and check that the other keeps updating. Pass when: Both clients keep updating regardless of focus during testing.
+- **Concrete settings & micro-insights:**
+  - Game Dev Stack Exchange question: in a browser multiplayer game, a window that lost focus stopped running requestAnimationFrame calls, pausing the game.
+  - Accepted answer: by default requestAnimationFrame does not pause when switching focus; the game engine probably adds this behaviour, and it can probably be turned off.
+- **Trade-off:** Keeping unfocused games running uses more CPU during normal play.
+- **Sources:** [1](https://gamedev.stackexchange.com/q/175501)
+- **Linked challenges:** `pairs_with` `ch_headless_clients_stress_test_multiplayer_server`: Both concern testing multiplayer with several clients.
+- **Evidence prior:** single practitioner report, validity 0.68, novelty 0.66.
+
 ## Subdomain Synopses & Meta-Thoughts
 
 Category-level synthesis written by the subdomain leads and domain stewards over the Wave 3 worker findings. Each synopsis explains the recurring mechanism behind a group of challenges; each meta-thought records the design principle or process lesson that follows. Hypotheses are labelled and remain untested until a playtest or field report confirms them.
@@ -1140,6 +1244,22 @@ Headless Bevy tests fail together when a plugin installs process-wide state. Log
 Store and upgrade failures this wave come from a check that looks only at the project's own files. The Data safety form must include data collected by SDKs, and an ad SDK can merge the advertising ID permission into the manifest by default, so the uploaded build can disagree with a form filled from the project manifest. Engine upgrades can also change behavior while the project still compiles: stored path formats, default settings, serialization and tuned physics or query results. Flaky CI also comes from checks that assert something the system does not promise or does not control: a Bevy doc test asserted an order of nested-task results that is nondeterministic, and a CI link check failed when an outside documentation site returned 403 to CI runners. The fixes removed the unguaranteed order assertion, and ignored the refusing host or stopped the outside-link check from blocking merges.
 
 **Meta-thought:** Two checks catch most of these: a pre-upload comparison of the merged manifest and SDK list against the Data safety answers, and an upgrade check that reads behavior-change notes and compares reference runs instead of stopping at a clean compile. For flaky CI, rerun the suite many times, then ask whether each intermittent failure asserts an unguaranteed order or depends on an outside site's response.
+
+### Wave 14 Performance and memory failures (performance_memory)
+
+**Nodes:** `ch_headless_clients_stress_test_multiplayer_server`, `ch_browser_multiplayer_test_stalls_when_window_unfocused`
+
+Multiplayer tests need headless clients, and browser clients can pause when unfocused.
+
+**Meta-thought:** Run the self-check on each node: reproduce the failure, apply the fix, and confirm the pass condition.
+
+### Wave 14 Script errors and silent non-execution failures (script_errors)
+
+**Nodes:** `ch_playtest_observer_does_not_coach_and_reads_behaviour`, `ch_creator_cannot_judge_own_game_fun_objectively`, `ch_unity_isnull_assertion_fails_for_destroyed_object`, `ch_unfinished_game_stalls_without_good_enough_playable_release`, `ch_feature_creep_without_basic_design_wastes_prototypes`, `ch_prototype_tool_chosen_for_iteration_speed`
+
+Playtests mislead when observers coach testers or creators judge fun alone, and unfinished games stall without a good-enough playable build. Prototypes lose direction without a basic design, and Unity null assertions miss destroyed objects.
+
+**Meta-thought:** Run the self-check on each node: reproduce the failure, apply the fix, and confirm the pass condition.
 
 ### Cross-domain links
 
@@ -1254,6 +1374,9 @@ Typed edges that connect this domain to other domains after the Wave 3 merge. Hy
 - `fm_process_global_logger_breaks_later_test_apps` (D14) **same_root_cause** `fm_bevy_states_never_run_without_states_plugin` (D05): Both are headless Bevy App setup failures, but one is a process-wide logger installed twice and the other is a missing StatesPlugin.
 - `fm_replication_disabled_before_pending_updates_sent` (D12) **same_root_cause** `ch_remote_undelivered_on_disconnect` (D14): Both lose messages that were queued but not yet delivered when the channel closes.
 - `fm_godot_floor_state_read_before_move_and_slide` (D06) **pairs_with** `ch_godot_characterbody3d_corner_wedge` (D14): Other CharacterBody3D collision-state problems.
+- `ch_development_only_assets_excluded_from_release_builds` (D14) **pairs_with** `fm_cooked_build_missing_runtime_referenced_assets` (D04): Both concern which assets end up in a build.
+- `ch_unfinished_game_stalls_without_good_enough_playable_release` (D01) **pairs_with** `ch_creator_cannot_judge_own_game_fun_objectively` (D14): Both rely on having other people play the game.
+- `ch_unity_isnull_assertion_fails_for_destroyed_object` (D14) **same_root_cause** `fm_destroyed_unity_object_compares_unequal_with_csharp_null` (D05): Both come from Unity destroyed objects that are not real null.
 
 ## 5. PRN Triggers & Detailed Playbooks
 - **QR Nodes:** `qr_boot_broken`, `qr_playtest_ready`, `qr_review_independently`, `qr_after_failure` (Triggers B, C, E).
