@@ -1366,3 +1366,26 @@ Merged from the Wave 15 research streams (December 29, 2026). Each entry mirrors
   - Root cause: Store device filtering is driven by required hardware features, and permissions can imply features, so an optional capability can silently exclude devices.
   - Self-check (build): Inspect the merged manifest and the store device catalogue for implied required features. Pass when: Every optional feature is declared with required false, and supported device types are not filtered out.
   - Sources: https://gamedev.stackexchange.com/q/112865
+
+### Wave 16 challenge nodes (3)
+
+Merged from verified local-triage drafts (December 29, 2026). Each entry mirrors one shard node: symptom, fix, root-cause principle and self-check.
+
+- **Cocos hot-update check does nothing the second time in one session** (`fm_cocos_assetsmanager_second_checkupdate_ignored`; engine cocos; platforms mobile; code type cpp; game types any)
+  - Symptom: After cancelling a detected hot update, checking again without restarting the game does nothing.
+  - Fix: The reporter patched the engine so that a check made while _updateState is UP_TO_DATE downloads the version information again instead of returning early.
+  - Root cause: An update manager that latches its state after one check will refuse or short-circuit later checks in the same session.
+  - Self-check (runtime): Run checkUpdate, cancel, then run checkUpdate again in the same session. Pass when: The second check fetches the version again.
+  - Sources: https://forum.cocos.org/t/topic/102334
+- **Cocos jsb.fileUtils.removeDirectory fails without a trailing slash** (`fm_cocos_removedirectory_needs_trailing_slash`; engine cocos; platforms mobile; code type js_ts; game types any)
+  - Symptom: removeDirectory returns false and the hot-update folder is not removed.
+  - Fix: Pass an absolute path that ends with a forward slash, such as remote-asset/.
+  - Root cause: File-system helpers that expect a directory path can reject paths without the trailing separator.
+  - Self-check (runtime): Create a test folder, remove it with removeDirectory, and check the return value. Pass when: removeDirectory returns true and the folder is gone.
+  - Sources: https://forum.cocos.org/t/topic/39566
+- **Unity Android app icon appears inside a white circle or border** (`fm_unity_android_adaptive_icon_white_border`; engine unity; platforms mobile; code type none; game types any)
+  - Symptom: When targeting Android API 26 or higher, the app icon shows up inside a white circle.
+  - Fix: In Unity Player Settings for Android, set the Adaptive icon with an opaque background layer and a foreground layer with alpha, keeping the foreground art within the central two-thirds.
+  - Root cause: Android's adaptive icons are composed from separate background and foreground layers, so a single legacy icon is padded by the launcher.
+  - Self-check (runtime): Install the build on an Android 8 or newer device and inspect the launcher icon. Pass when: The icon fills the launcher mask without a white border.
+  - Sources: https://gamedev.stackexchange.com/q/162091, https://gamedev.stackexchange.com/q/149713

@@ -22,7 +22,7 @@ PATTERNS = {
     "roblox": r"\broblox\b|\bluau\b", "bevy": r"\bbevy\b", "babylon": r"\bbabylon",
     "phaser": r"\bphaser\b", "playcanvas": r"\bplaycanvas\b", "threejs": r"\bthree\.js\b|\bthreejs\b",
     "pixijs": r"\bpixi", "monogame": r"\bmonogame\b", "cocos": r"\bcocos\b", "armory": r"\barmory\b",
-    "gdevelop": r"\bgdevelop\b", "colyseus": r"\bcolyseus\b",
+    "gdevelop": r"\bgdevelop\b", "colyseus": r"\bcolyseus\b", "libgdx": r"\blibgdx\b", "gamemaker": r"\bgamemaker\b",
 }
 
 

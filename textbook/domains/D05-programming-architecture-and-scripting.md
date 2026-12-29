@@ -2664,3 +2664,26 @@ Merged from the Wave 15 research streams (December 29, 2026). Each entry mirrors
   - Root cause: A class definition and an instance of that class are different things; an exported property typed as a resource expects an instance, and static typing can drop mismatched assignments silently.
   - Self-check (static): Inspect every exported property typed as a custom Resource and list what is assigned. Pass when: Each assigned value is a resource instance of the expected class, not a script file.
   - Sources: https://forum.godotengine.org/t/exported-static-typing-with-gdscript-files-that-extend-classes/147691
+
+### Wave 16 challenge nodes (3)
+
+Merged from verified local-triage drafts (December 29, 2026). Each entry mirrors one shard node: symptom, fix, root-cause principle and self-check.
+
+- **Custom Phaser game object disappears when physics is added** (`fm_phaser_custom_object_needs_both_scene_and_physics_add_existing`; engine phaser; platforms web; code type js_ts; game types any)
+  - Symptom: A custom game object vanishes from the screen once physics code is added to it.
+  - Fix: In the object's constructor keep scene.add.existing(this) and also call scene.physics.add.existing(this). Check the browser console for errors and a null body.
+  - Root cause: Display registration and physics registration are separate steps; replacing one with the other leaves the object without a body or off the display list.
+  - Self-check (runtime): Create the custom object and assert it is on the display list and has a physics body. Pass when: The object is visible and its body is not null.
+  - Sources: https://phaser.discourse.group/t/phaser-physics-gameobject-disappearing-when-applying-physics/14703
+- **Phaser shows a white screen when a scene class is referenced before it is defined** (`fm_phaser_scene_class_used_before_definition_or_methods_in_constructor`; engine phaser; platforms web; code type js_ts; game types any)
+  - Symptom: A new Phaser scene shows a blank white screen.
+  - Fix: Define the scene class before the game config that references it, extend Phaser.Scene with a capital S, and declare preload, create and update as class methods rather than functions nested inside the constructor.
+  - Root cause: JavaScript classes cannot be used before their declaration, and functions nested in a constructor are not methods the engine can call.
+  - Self-check (static): Lint scene files so each scene class is declared before new Phaser.Game and lifecycle methods sit directly on the class. Pass when: No scene class is referenced before its declaration.
+  - Sources: https://phaser.discourse.group/t/why-isnt-this-scene-working/14394
+- **Embedded Cocos game crashes the host iOS app when exiting** (`fm_cocos_embedded_ios_game_exit_crashes_without_director_end`; engine cocos; platforms mobile; code type js_ts; game types any)
+  - Symptom: After leaving an embedded Cocos game scene, the host iOS app crashes.
+  - Fix: Call cc.director.end() from the Cocos project when exiting the game.
+  - Root cause: Pausing the engine loop does not tear down engine state, so the host can later touch objects that are no longer valid.
+  - Self-check (runtime): Enter and exit the embedded game several times. Pass when: The host app keeps running.
+  - Sources: https://forum.cocos.org/t/ios-cc-ccdirectorcaller-ios-mm/52226

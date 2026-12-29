@@ -2092,3 +2092,32 @@ Merged from the Wave 15 research streams (December 29, 2026). Each entry mirrors
   - Root cause: Only scenes included in the build are packaged, so loading an excluded scene fails at run time.
   - Self-check (runtime): Load every scene the game can navigate to in a built package. Pass when: Every scene loads.
   - Sources: https://forum.cocosengine.org/t/how-to-fix-this-error-previewineditor-loadscene-can-not-load-the-scene-home-screen-scenes-because-it-was-not-in-the-build-settings-before-playing/61784
+
+### Wave 16 challenge nodes (4)
+
+Merged from verified local-triage drafts (December 29, 2026). Each entry mirrors one shard node: symptom, fix, root-cause principle and self-check.
+
+- **Cocos Creator build fails at run time when scripts are placed in an Asset Bundle** (`fm_cocos_scripts_inside_asset_bundle_fail_to_instantiate`; engine cocos; platforms web, mobile; code type js_ts; game types any)
+  - Symptom: A built Cocos Creator project fails to start with an error that a script chunk cannot be instantiated.
+  - Fix: Do not put scripts in an Asset Bundle; remove the script folder from the bundle configuration.
+  - Root cause: Script modules packaged inside a separately loaded bundle cannot be resolved by the main module loader at startup.
+  - Self-check (static): Scan bundle folders for script files before building. Pass when: No Asset Bundle contains script files.
+  - Sources: https://forum.cocos.org/t/topic/161278
+- **Cocos Creator Android build fails with apk not found when split packaging is enabled** (`fm_cocos_android_split_apk_breaks_make_hook`; engine cocos; platforms mobile; code type none; game types any)
+  - Symptom: The native build hook fails because the expected release APK is not found.
+  - Fix: Remove the per-architecture split packaging from the Android build configuration, or check which APK name was actually generated in the output folder.
+  - Root cause: A build step that looks for one fixed output name breaks when packaging produces several differently named outputs.
+  - Self-check (build): Run the Android build and confirm the expected APK path exists. Pass when: The make stage succeeds.
+  - Sources: https://forum.cocos.org/t/topic/164798
+- **Unity Android build fails because the main manifest minSdkVersion is lower than a library's** (`fm_unity_android_manifest_minsdk_below_library`; engine unity; platforms mobile; code type none; game types any)
+  - Symptom: The Android build fails with a manifest error that minSdkVersion is below what a library requires.
+  - Fix: Raise the Minimum API Level in Player Settings, or supply a custom AndroidManifest.xml in Plugins/Android.
+  - Root cause: The merged manifest must satisfy the highest minimum SDK required by any included library.
+  - Self-check (build): Build the Android player after adding each plugin. Pass when: The manifest merge succeeds.
+  - Sources: https://gamedev.stackexchange.com/q/101531
+- **Android APK export fails when the keystore path has accents or spaces** (`fm_gamemaker_android_export_fails_on_non_ascii_keystore_path`; engine gamemaker; platforms mobile; code type none; game types any)
+  - Symptom: Exporting an APK fails even though the keystore and SDK appear configured.
+  - Fix: Move the keystore to a short path with only ASCII characters and no spaces, and point the export preferences there.
+  - Root cause: Build tools that pass paths through scripts can mishandle non-ASCII characters and spaces.
+  - Self-check (static): Check keystore, cache and project paths for non-ASCII characters or spaces before export. Pass when: All paths are plain ASCII without spaces.
+  - Sources: https://gamedev.stackexchange.com/q/141369

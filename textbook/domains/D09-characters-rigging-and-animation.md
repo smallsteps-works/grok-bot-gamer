@@ -1515,3 +1515,20 @@ Merged from the Wave 15 research streams (December 29, 2026). Each entry mirrors
   - Root cause: Retargeting changes bone rest orientations, and attached nodes that are not skinned must be adjusted to match or they keep the old orientation.
   - Self-check (runtime): Import a model with rigid meshes attached to bones and apply retargeting. Pass when: Attached meshes keep the expected orientation.
   - Sources: https://github.com/godotengine/godot/issues/76891
+
+### Wave 16 challenge nodes (2)
+
+Merged from verified local-triage drafts (December 29, 2026). Each entry mirrors one shard node: symptom, fix, root-cause principle and self-check.
+
+- **Cocos Creator Spine crashes on Android when this._skeleton.data is accessed directly** (`fm_cocos_spine_skeleton_data_access_crashes_jsb`; engine cocos; platforms mobile; code type js_ts; game types any)
+  - Symptom: An Android build with many Spine animations crashes after running for a while.
+  - Fix: Use this.skeletonData.getRuntimeData() in TypeScript instead of reading this._skeleton.data directly.
+  - Root cause: Reaching into a native binding object converts a raw pointer that may already be freed.
+  - Self-check (static): Search project scripts for direct _skeleton.data access. Pass when: No direct access remains.
+  - Sources: https://forum.cocos.org/t/topic/171562
+- **Sprite animation skips its first frames when triggered** (`fm_animation_frame_index_from_wall_clock_skips_frames`; engine android; platforms mobile; code type java_kotlin; game types any)
+  - Symptom: A triggered sprite animation starts partway through and skips frames.
+  - Fix: Store a timestamp when the animation starts and compute the frame index from the time elapsed since that timestamp.
+  - Root cause: Indexing an animation by absolute wall-clock time starts it at an arbitrary frame.
+  - Self-check (runtime): Trigger the animation at random times and record the first frame shown. Pass when: The first frame is always frame 0.
+  - Sources: https://gamedev.stackexchange.com/q/37709

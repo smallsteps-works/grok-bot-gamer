@@ -1958,3 +1958,44 @@ Merged from the Wave 15 research streams (December 29, 2026). Each entry mirrors
   - Root cause: A view matrix is defined by camera position, target and up; a wrong target or range moves the scene outside the view volume.
   - Self-check (runtime): Render with the identity view and with lookAt set to the identity-equivalent parameters. Pass when: Both views show the model the same way.
   - Sources: https://gamedev.stackexchange.com/q/150173
+
+### Wave 16 challenge nodes (6)
+
+Merged from verified local-triage drafts (December 29, 2026). Each entry mirrors one shard node: symptom, fix, root-cause principle and self-check.
+
+- **Phaser isometric tiles get clipped as the camera moves** (`fm_phaser_isometric_tiles_clipped_when_camera_moves`; engine phaser; platforms web; code type js_ts; game types any)
+  - Symptom: An isometric tilemap looks correct at start, but tiles are clipped as the camera scrolls.
+  - Fix: Call setCullPadding() to widen the culling area so tiles near the view edge are still drawn.
+  - Root cause: Culling that uses a tile's grid bounds can drop tiles whose artwork extends outside those bounds.
+  - Self-check (runtime): Scroll the camera across the isometric map and capture the view edges. Pass when: No tiles are missing or clipped at the edges.
+  - Sources: https://phaser.discourse.group/t/odd-behavior-with-tile-maps-and-moving-the-camera/14999
+- **Cocos Creator prefab appears blank for a moment after loading** (`fm_cocos_prefab_textures_blank_with_asyncloadassets`; engine cocos; platforms web, pc, mobile; code type js_ts; game types any)
+  - Symptom: A prefab loaded from resources is placed in the scene, but its images stay blank briefly.
+  - Fix: Wait for the load event on every SpriteFrame in the prefab, and call spriteFrame.ensureLoadTexture() to start loading textures early.
+  - Root cause: When a prefab loads assets asynchronously, textures referenced by custom components are only fetched when first rendered.
+  - Self-check (runtime): Instantiate the prefab and assert spriteFrame.textureLoaded() for each sprite before showing it. Pass when: All sprite textures are loaded before the prefab is shown.
+  - Sources: https://forum.cocos.org/t/topic/155228
+- **Sprites have dark fringes because premultiplied textures use straight-alpha blending** (`fm_premultiplied_alpha_texture_dark_fringe_with_straight_blend`; engine ios; platforms mobile; code type swift_objc; game types any)
+  - Symptom: Sprites are surrounded by thin dark lines.
+  - Fix: For premultiplied-alpha textures, blend with glBlendFunc(GL_ONE, GL_ONE_MINUS_SRC_ALPHA) instead of GL_SRC_ALPHA.
+  - Root cause: Blending a premultiplied texture as if it had straight alpha multiplies the color by alpha twice and darkens the edges.
+  - Self-check (runtime): Render a sprite with soft edges over a light background and inspect the edges. Pass when: No dark fringe appears.
+  - Sources: https://gamedev.stackexchange.com/q/21199
+- **libGDX: flipping one texture region flips another** (`fm_libgdx_findregion_returns_shared_texture_region`; engine libgdx; platforms mobile; code type java_kotlin; game types any)
+  - Symptom: Flipping one texture region also flips another region taken from the same atlas entry.
+  - Fix: Wrap the result of TextureAtlas.findRegion in a new TextureRegion before modifying it.
+  - Root cause: A lookup that returns the shared atlas entry exposes one mutable object to every caller.
+  - Self-check (runtime): Flip one copy and check the other copy's texture coordinates. Pass when: The other copy is unchanged.
+  - Sources: https://gamedev.stackexchange.com/q/104062
+- **WebGL point-light shadow cubemap appears mirrored** (`fm_webgl_cubemap_shadow_map_mirrored`; engine webgl; platforms web; code type js_ts, glsl_hlsl_wgsl; game types any)
+  - Symptom: An omnidirectional shadow map rendered into a cubemap comes out mirrored or misaligned.
+  - Fix: Scale the projection matrix used for the cubemap faces by (1, -1, 1) and sample the cubemap with the vector from the light to the world-space vertex.
+  - Root cause: Cubemap face orientation differs from the usual render-target orientation, so an unmodified projection stores mirrored faces.
+  - Self-check (runtime): Render a point light with one occluder and check the shadow falls away from the light. Pass when: The shadow is on the correct side and not mirrored.
+  - Sources: https://gamedev.stackexchange.com/q/75854
+- **Translucent overlay blends with the background when it should blend only with foreground objects** (`fm_webgl_stencil_blends_overlay_only_over_foreground`; engine webgl; platforms web; code type js_ts, glsl_hlsl_wgsl; game types any)
+  - Symptom: A semi-transparent overlay also tints the background instead of only the objects beneath it.
+  - Fix: Write the foreground objects into the stencil buffer, then draw the overlay twice: alpha-blended where the stencil is set and unblended where it is clear.
+  - Root cause: One blend mode applies the same compositing to every pixel, so different behavior per region needs a mask and separate passes.
+  - Self-check (runtime): Render the overlay across a foreground object and the background and sample both regions. Pass when: The overlay is blended over the object and opaque over the background.
+  - Sources: https://gamedev.stackexchange.com/q/59098

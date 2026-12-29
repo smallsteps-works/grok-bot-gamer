@@ -1739,3 +1739,62 @@ Merged from the Wave 15 research streams (December 29, 2026). Each entry mirrors
   - Root cause: Controls hit-test their bounding rectangle by default, so non-rectangular visuals need a custom hit test.
   - Self-check (runtime): Send clicks to the corners of the control outside the visible shape and to points inside it. Pass when: Only points inside the visible shape activate the control.
   - Sources: https://forum.godotengine.org/t/handle-gui-input-for-only-part-of-a-controls-area/147700
+
+### Wave 16 challenge nodes (9)
+
+Merged from verified local-triage drafts (December 29, 2026). Each entry mirrors one shard node: symptom, fix, root-cause principle and self-check.
+
+- **Cocos Creator node position read in start() is the pre-alignment value** (`fm_cocos_widget_position_read_before_alignment`; engine cocos; platforms web, pc, mobile; code type js_ts; game types any)
+  - Symptom: Reading a node's position in start() returns the position from before its Widget alignment.
+  - Fix: Call updateAlignment on the Widget before reading the node's position.
+  - Root cause: Layout components apply their alignment at their own point in the frame, so reading transforms earlier returns stale values.
+  - Self-check (runtime): Read the node position at startup on two screen sizes and compare it with the position one frame later. Pass when: Both readings match.
+  - Sources: https://forum.cocos.org/t/creator-widget/75928
+- **Cocos Creator 3.7 Android crashes in SystemWindow::getViewSize during touch input** (`fm_cocos_getviewsize_crash_on_queued_touch_after_surface_destroyed`; engine cocos; platforms mobile; code type js_ts; game types any)
+  - Symptom: Live Android builds report frequent crashes in cc::SystemWindow::getViewSize after upgrading to Cocos Creator 3.7.
+  - Fix: The reporter changed touch-input.ts and mouse-input.ts to read screenAdapter.windowSize, as 3.5.2 did, and the crashes stopped in production.
+  - Root cause: Querying a native window handle on every input event can hit a dangling handle when the surface was destroyed while input events were still queued.
+  - Self-check (runtime): Bind a long-running callback to a button, tap repeatedly, and destroy the surface before the queued events finish. Pass when: The app does not crash.
+  - Sources: https://forum.cocos.org/t/topic/153368
+- **Cocos Creator WeChat mini game shows a black gap between the first screen and the game** (`fm_cocos_minigame_black_gap_after_first_screen`; engine cocos; platforms mobile; code type js_ts; game types any)
+  - Symptom: A WeChat mini game goes black briefly between the launch image and the start of the game.
+  - Fix: In the startup scripts, replace firstScreen.end().then(() => application.start()) with firstScreen.end().then(application.start()), disable SCISSOR_TEST, CULL_FACE and DEPTH_TEST at the start of draw(), and enable them again at the start of end().
+  - Root cause: The engine clears the launch image during initialization, before built-in assets and the launch scene have finished loading.
+  - Self-check (runtime): Record the launch of the mini game and inspect the frames between the splash and the first scene. Pass when: No black frames appear.
+  - Sources: https://forum.cocos.org/t/topic/148820
+- **Accelerometer-controlled movement is choppy on Android** (`fm_android_accelerometer_choppy_with_normal_sensor_delay`; engine android; platforms mobile; code type java_kotlin; game types any)
+  - Symptom: Tilt-controlled movement stays choppy even with a smoothing filter.
+  - Fix: Register the accelerometer listener with SensorManager.SENSOR_DELAY_GAME and apply a low-pass filter to the readings.
+  - Root cause: A sensor sampled at a slow default rate delivers too few updates for smooth game input.
+  - Self-check (measure): Log the interval between sensor events during play. Pass when: Events arrive at the game sampling rate and movement looks smooth.
+  - Sources: https://gamedev.stackexchange.com/q/73087
+- **Android view animation is clipped by its parent layout** (`fm_android_view_animation_clipped_by_parent_layout`; engine android; platforms mobile; code type none; game types puzzle)
+  - Symptom: A translate animation on a board tile is cut off at the tile's bounds.
+  - Fix: Set android:clipChildren="false" on every parent layout that contains the animated view.
+  - Root cause: Parent layouts clip children to their own bounds by default, so animated movement outside those bounds is hidden.
+  - Self-check (runtime): Play the animation and capture a mid-animation frame. Pass when: The whole animated view is visible.
+  - Sources: https://gamedev.stackexchange.com/q/81364
+- **Touch areas in a custom-rendered Android UI are the wrong size on other devices** (`fm_android_touch_areas_not_scaled_by_density`; engine android; platforms mobile; code type java_kotlin; game types any)
+  - Symptom: Touch regions designed in pixels do not fit devices with different screen densities.
+  - Fix: Design touch areas at 160 dpi and scale them by DisplayMetrics.density on the target device.
+  - Root cause: Touch events arrive in raw pixels, so fixed pixel regions change physical size with screen density.
+  - Self-check (runtime): Run on emulators with different densities and check each touch target's physical size. Pass when: Targets keep the same physical size.
+  - Sources: https://gamedev.stackexchange.com/q/59987
+- **2D HUD drawn over a 3D OpenGL scene is missing or moves with the camera** (`fm_opengl_hud_over_3d_should_skip_view_matrix`; engine android; platforms mobile; code type cpp; game types any)
+  - Symptom: A 2D HUD drawn after the 3D scene is invisible with the orthographic and view matrices combined, or sits in the 3D world with the perspective matrix.
+  - Fix: Draw the HUD with only the orthographic projection and leave out the view matrix.
+  - Root cause: The view matrix transforms objects relative to the camera, which a screen-space overlay must not use.
+  - Self-check (runtime): Move the 3D camera and check the HUD's screen position. Pass when: The HUD stays in place.
+  - Sources: https://gamedev.stackexchange.com/q/87918
+- **libGDX swipe handling moves the wrong way on vertical or weak swipes** (`fm_libgdx_fling_swipe_misreads_zero_or_vertical_velocity`; engine libgdx; platforms mobile; code type java_kotlin; game types any)
+  - Symptom: Some swipes move an object left even when the user did not swipe left.
+  - Fix: In fling(), act only when the absolute horizontal velocity exceeds the vertical one, and handle positive, negative and zero velocity separately.
+  - Root cause: Treating every non-positive velocity as one direction maps zero and vertical gestures onto that direction.
+  - Self-check (runtime): Feed fling() left, right, vertical and zero velocities. Pass when: Only horizontal swipes move the object, in the matching direction.
+  - Sources: https://gamedev.stackexchange.com/q/50303
+- **Taps and drags on the same object are confused** (`fm_tap_and_drag_confused_without_distance_threshold`; engine cocos; platforms mobile; code type swift_objc; game types any)
+  - Symptom: Dragging an object sometimes triggers its tap action.
+  - Fix: Store the touch start position, treat the gesture as a drag once it moves beyond a distance threshold, and treat a release before that as a tap.
+  - Root cause: Without tracking movement from the touch start, small motions and drags cannot be told apart.
+  - Self-check (runtime): Simulate a tap and a drag on the object. Pass when: Only the tap fires the tap action and only the drag moves the object.
+  - Sources: https://gamedev.stackexchange.com/q/22106
