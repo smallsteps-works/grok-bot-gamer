@@ -407,7 +407,7 @@ Merged from the Wave 4 parallel research streams (December 28, 2026). Each entry
   - Sound.IsLoaded is true when the sound has loaded and is ready to play; the Loaded event fires only at load time, so check IsLoaded before connecting to Loaded.
   - Search snippets (threads not opened; archive returned 503): cloned sounds that used to play immediately began taking a split second in November 2025, and staff said larger audio files are streamed, buffering a portion around TimePosition. Treat as unverified.
 - **Trade-off:** Keeping and preloading sounds uses memory and adds loading-screen time.
-- **Sources:** [1](https://web.archive.org/web/2026/https://devforum.roblox.com/t/sound-playing-delay/4623477) [2](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/reference/engine/classes/Sound.yaml) [3](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/reference/engine/classes/ContentProvider.yaml)
+- **Sources:** [1](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/reference/engine/classes/Sound.yaml) [2](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/reference/engine/classes/ContentProvider.yaml)
 - **Linked challenges:** `pairs_with` `ch_unity_audio_clip_first_play_stall`: First-play audio stalls recur across engines.; `pairs_with` `ch_roblox_streaming_waitforchild`: Roblox asset availability timing.
 - **Evidence prior:** single practitioner report, validity 0.7, novelty 0.6.
 

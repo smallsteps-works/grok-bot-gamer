@@ -222,7 +222,7 @@ Merged from the Wave 4 parallel research streams (December 28, 2026). Each entry
   - Access-control docs: keeping development and test places in separate private universes is described as the only reliable way to keep unreleased content confidential; content gated by in-game logic can still be data-mined once published.
   - DevForum 1268367: a server Script in Workspace that requires a module in ServerStorage stays server-side; the module itself is not exposed by that require.
 - **Trade-off:** Splitting shared modules into server and client halves adds files, but keeps server rules and secrets off the client.
-- **Sources:** [1](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/scripting/security/access-control.md) [2](https://web.archive.org/web/2025/https://devforum.roblox.com/t/how-to-securely-use-modulescript-in-client-and-server/1152907) [3](https://web.archive.org/web/2025/https://devforum.roblox.com/t/can-exploiters-access-module-script-through-require-of-a-serverscript/1268367)
+- **Sources:** [1](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/scripting/security/access-control.md)
 - **Linked challenges:** `pairs_with` `ch_server_authoritative_validation`: Readable client code means the server must enforce rules.; `pairs_with` `ch_roblox_shared_module_server_branch`: Mixed server/client modules leak the server branch.
 - **Evidence prior:** primary code or spec, validity 0.93, novelty 0.55.
 
@@ -235,7 +235,7 @@ Merged from the Wave 4 parallel research streams (December 28, 2026). Each entry
   - DevForum 3627849: the server replicates ReplicatedStorage to every client; the client copy of a module can be manipulated, the server copy cannot.
   - Same thread: client and server run separate Lua contexts, so requiring the same module on each side returns a different table; tables passed through remotes are copied.
 - **Trade-off:** Two modules instead of one shared file, in exchange for not shipping server rules to clients.
-- **Sources:** [1](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/scripting/security/access-control.md) [2](https://web.archive.org/web/2025/https://devforum.roblox.com/t/question-about-replicatedstorage-security-and-server-side-behavior/3627849)
+- **Sources:** [1](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/scripting/security/access-control.md)
 - **Linked challenges:** `pairs_with` `ch_roblox_remote_nan_payload`: Server handlers must validate what clients send.
 - **Evidence prior:** primary code or spec, validity 0.92, novelty 0.5.
 
@@ -304,7 +304,7 @@ Merged from the Wave 4 parallel research streams (December 28, 2026). Each entry
   - Same thread: server Scripts do not run in PlayerScripts, and the server cannot see PlayerScripts contents, so it cannot delete a LocalScript there without asking the client through a remote.
   - Input handling is given as the example that belongs in StarterPlayerScripts so it does not stop on respawn.
 - **Trade-off:** Persistent scripts must reconnect to each new character instead of capturing it once.
-- **Sources:** [1](https://web.archive.org/web/2025/https://devforum.roblox.com/t/is-there-a-difference-between-placing-localscripts-in-startercharacterscripts-and-starterplayerscripts/3292566) [2](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/scripting/attributes.md)
+- **Sources:** [1](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/scripting/attributes.md) [2](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/reference/engine/classes/StarterCharacterScripts.yaml) [3](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/reference/engine/classes/StarterPlayerScripts.yaml)
 - **Linked challenges:** `pairs_with` `ch_roblox_boot_replication_order`: Respawn re-runs only the character scripts.; `pairs_with` `ch_roblox_streamout_cleanup_leak`: D13: respawn and stream-out both invalidate held instance references.
 - **Evidence prior:** measured postmortem or peer consensus, validity 0.84, novelty 0.5.
 
@@ -1955,7 +1955,7 @@ Merged from the Wave 10 failure-class research streams (December 29, 2026). Each
   - Roblox require reference: if the ModuleScript has been uploaded to Roblox with the instance named MainModule, it can be loaded by calling require on the asset id, though only on the server.
   - Requiring code by asset id runs code from outside the place. Treat third-party asset ids as untrusted, the same way free-model backdoors load remote modules.
 - **Trade-off:** Loading by asset id lets a library update outside the place, but the place then depends on an external asset and its permissions; a copy inside the place is easier to review and version.
-- **Sources:** [1](https://devforum.roblox.com/t/error-loading-module-script-get-error-unable-to-find-module-for-asset-id-6717001828-does-the-asset-have-a-modulescript-named-mainmodule/1183385) [2](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/reference/engine/globals/LuaGlobals.yaml)
+- **Sources:** [1](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/reference/engine/globals/LuaGlobals.yaml)
 - **Linked challenges:** `pairs_with` `ch_roblox_free_model_remote_require_backdoor`: require by asset id is also how free-model backdoors load remote code; review any asset id a project requires.
 - **Evidence prior:** single practitioner report, validity 0.7, novelty 0.62.
 
