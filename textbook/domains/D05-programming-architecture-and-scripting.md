@@ -2687,3 +2687,14 @@ Merged from verified local-triage drafts (December 29, 2026). Each entry mirrors
   - Root cause: Pausing the engine loop does not tear down engine state, so the host can later touch objects that are no longer valid.
   - Self-check (runtime): Enter and exit the embedded game several times. Pass when: The host app keeps running.
   - Sources: https://forum.cocos.org/t/ios-cc-ccdirectorcaller-ios-mm/52226
+
+### Wave 17 challenge nodes (1)
+
+Merged from verified local-triage drafts (December 29, 2026). Each entry mirrors one shard node: symptom, fix, root-cause principle and self-check.
+
+- **Phaser background animation scene stops when other scenes start** (`ch_phaser_persistent_background_scene_runs_behind_other_scenes`; engine phaser; platforms web; code type js_ts; game types puzzle)
+  - Symptom: A separate scene meant to show an animated background behind the menu, level select and game scenes does not keep running as scenes change.
+  - Fix: Start the background scene once and leave it running behind the others while switching between the other scenes, since scenes run independently.
+  - Root cause: Scenes run independently, so a background scene can stay running while other scenes are switched.
+  - Self-check (runtime): Switch between menu, level select and game scenes. Pass when: The background animation keeps running throughout.
+  - Sources: https://phaser.discourse.group/t/use-a-scene-as-a-fullscreen-background-animation-for-all-other-game-scenes/14483

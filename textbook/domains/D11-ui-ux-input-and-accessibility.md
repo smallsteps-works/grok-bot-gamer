@@ -1798,3 +1798,56 @@ Merged from verified local-triage drafts (December 29, 2026). Each entry mirrors
   - Root cause: Without tracking movement from the touch start, small motions and drags cannot be told apart.
   - Self-check (runtime): Simulate a tap and a drag on the object. Pass when: Only the tap fires the tap action and only the drag moves the object.
   - Sources: https://gamedev.stackexchange.com/q/22106
+
+### Wave 17 challenge nodes (8)
+
+Merged from verified local-triage drafts (December 29, 2026). Each entry mirrors one shard node: symptom, fix, root-cause principle and self-check.
+
+- **SpriteKit node size does not include its child nodes** (`ch_spritekit_node_size_excludes_children_use_accumulated_frame`; engine ios; platforms mobile; code type swift_objc; game types any)
+  - Symptom: Reading a node's own size or frame gives the wrong total width when the node holds several child sprites laid out side by side, or returns zero for a plain SKNode layer.
+  - Fix: Call calculateAccumulatedFrame on the SKNode to get the bounding rectangle of the node and all its children, then read width and height from that CGRect.
+  - Root cause: A node's own size covers only the node itself, not the bounding box of its children.
+  - Self-check (runtime): Lay out child sprites in a row and compare calculateAccumulatedFrame width with the span from the first to the last child. Pass when: The widths match.
+  - Sources: https://gamedev.stackexchange.com/q/77782
+- **Cocos2d touch selection hits non-rectangular sprites outside their real shape** (`fm_cocos2d_touch_hit_uses_bounding_box_for_shaped_sprites`; engine cocos; platforms mobile; code type swift_objc; game types puzzle)
+  - Symptom: In a jigsaw-style game, touching near a oddly shaped sprite selects it even when the touch is outside the sprite's actual outline.
+  - Fix: Store a CGPath for each sprite's shape and test the touch with CGPathContainsPoint instead of CGRectContainsPoint on the bounding box.
+  - Root cause: CGRectContainsPoint on the sprite bounding box treats the whole rectangle as the sprite.
+  - Self-check (runtime): Tap inside the bounding box but outside the shaped outline. Pass when: The sprite is not selected.
+  - Sources: https://gamedev.stackexchange.com/q/37342
+- **Cocos2d CCScrollView page indicator does not change while scrolling** (`fm_cocos2d_scrollview_page_indicator_not_updating_without_delegate`; engine cocos; platforms mobile; code type swift_objc; game types any)
+  - Symptom: A paged CCScrollView scrolls, but the page indicator dots or label do not update.
+  - Fix: Make the scene conform to CCScrollViewDelegate, set the scroll view's delegate to self (for example in didLoadFromCCB), and update the indicator in scrollViewDidScroll using the scroll view's horizontalPage.
+  - Root cause: Without a delegate, the scene never receives scroll events to update the indicator.
+  - Self-check (runtime): Swipe through each page and read the indicator. Pass when: The indicator matches the current page after every swipe.
+  - Sources: https://gamedev.stackexchange.com/q/73487
+- **libGDX touch coordinates are in screen space, not world space** (`ch_libgdx_touch_screen_to_world_coordinates_unproject`; engine libgdx; platforms mobile; code type java_kotlin; game types any)
+  - Symptom: Touch positions from the input handler do not match object positions in the game world when a camera is used.
+  - Fix: Put screenX, screenY and 0 into a Vector3 and call camera.unproject on it to convert to world coordinates.
+  - Root cause: The input handler returns coordinates relative to the screen.
+  - Self-check (runtime): Touch a known world object with the camera moved and zoomed. Pass when: The converted point falls on the object.
+  - Sources: https://gamedev.stackexchange.com/q/73051
+- **libGDX Table ends up in the wrong position after setBounds** (`fm_libgdx_table_setbounds_does_not_size_layout`; engine libgdx; platforms mobile; code type java_kotlin; game types any)
+  - Symptom: A menu Table laid out with setBounds does not fill or sit where expected.
+  - Fix: Call table.setFillParent(true) to fill the parent, or use setSize and setPosition to place the table explicitly.
+  - Root cause: setBounds comes from Actor and is not the way to set the layout size of a Table.
+  - Self-check (runtime): Open the menu on several screen sizes. Pass when: The table fills or sits in the intended area.
+  - Sources: https://gamedev.stackexchange.com/q/92136
+- **AndEngine pause menu buttons do not receive touches after stopping the engine** (`fm_andengine_engine_stop_blocks_pause_menu_touch`; engine android; platforms mobile; code type java_kotlin; game types any)
+  - Symptom: After pausing with the engine stop call, the pause menu options do not respond to touch.
+  - Fix: Do not stop the engine; call scene.setIgnoreUpdate(true) so the scene and its children stop updating while touch events still work, or call it only on the entities to pause.
+  - Root cause: Stopping the engine also stops the processing that delivers touch events.
+  - Self-check (runtime): Pause the game and tap each pause menu option. Pass when: Every option responds while gameplay stays frozen.
+  - Sources: https://gamedev.stackexchange.com/q/60956
+- **libGDX Image actor click fires on transparent parts of the image** (`fm_libgdx_image_click_triggers_on_transparent_pixels`; engine libgdx; platforms mobile; code type java_kotlin; game types any)
+  - Symptom: Touching the transparent area around a diagonal brush image still triggers the image's click listener.
+  - Fix: Keep the source Pixmap, convert the click coordinates to image pixels (flipping y), read the pixel with getPixel, and treat it as a hit only when the alpha byte is not zero.
+  - Root cause: Default actor hit testing uses the rectangular bounds, not the image alpha.
+  - Self-check (runtime): Click transparent and opaque pixels of the image. Pass when: Only opaque pixels trigger the click.
+  - Sources: https://gamedev.stackexchange.com/q/43943
+- **OpenGL ES progress bar stretches its rounded ends as it fills** (`fm_opengl_progress_bar_stretching_distorts_rounded_ends`; engine android; platforms mobile; code type cpp; game types any)
+  - Symptom: A progress bar drawn by stretching a texture squashes or stretches its rounded corners as the value changes.
+  - Fix: Map only the needed part of the texture to the vertices, for example texture region 0,0 to 200,80 of a 300 by 80 texture for two thirds, and shrink the vertices by the same amount.
+  - Root cause: Stretching the whole texture scales the end caps along with the bar.
+  - Self-check (runtime): Draw the bar at 0, 50 and 100 percent. Pass when: The end caps keep their shape at every value.
+  - Sources: https://gamedev.stackexchange.com/q/110086
