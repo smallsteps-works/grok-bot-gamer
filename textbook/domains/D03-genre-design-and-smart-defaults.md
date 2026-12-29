@@ -1297,6 +1297,17 @@ Condensed rules distilled by the researching stream from practitioner threads, c
 
 - Give turn order a total ordering that ends in a unique stable key, because built-in sorts are not stable.
 
+
+### Engagement patterns for genre design
+
+Added after Wave 12 from an engagement-pattern assessment (paraphrased).
+
+- **One unit, weapon or strategy wins everywhere, so players stop adapting** (`ch_counter_triangle_dominant_strategy`): counter loops with readable counters, mixed groups, and counters that tilt rather than decide.
+- **Multiplayer matches stall or end by hiding, or players die to the zone instead of to each other** (`ch_shrinking_zone_match_pacing`): a safe area that starts wide, shrinks in announced steps and ends small.
+- **Time trials and courses give players no reachable rival** (`ch_ghost_replay_personal_best`): replay the player's own best run as a see-through ghost with the live gap.
+- **World interactions are scripted one by one, so players cannot invent solutions** (`ch_systemic_rules_emergent_play`): a few global rules between elements, applied everywhere.
+- Source (paraphrased): https://x.com/gognaa/status/2137959034422776174
+
 ## Subdomain Synopses & Meta-Thoughts
 
 Category-level synthesis written by the subdomain leads and domain stewards over the Wave 4 worker findings. Each synopsis explains the recurring mechanism behind a group of challenges; each meta-thought records the design principle or process lesson that follows. Hypotheses are labelled and remain untested until a playtest or field report confirms them.

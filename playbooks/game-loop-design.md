@@ -50,6 +50,50 @@ Worked examples: [good loop spec](game-loop-examples/good-loop-spec.json) with i
 - **Return hooks, and losses that bank something.** Show the next unlock on the results screen. A lost run still keeps meta currency or unlock progress.
 - **Loops before content.** Fix a weak loop before adding levels, items or visual polish.
 
+## 3a. Engagement patterns (healthy by design)
+
+Engagement patterns make the loops above more fun to repeat. Use them to add clear feedback, goals, fair rewards, mastery and social play. Many players on Roblox are children, so every pattern below is written in its healthy form, and the ethical guard at the end is checked by the script.
+
+**Healthy patterns**
+
+| Pattern | Use it well | Watch out for | Node |
+|---|---|---|---|
+| Risk and reward | Put a risky route beside a safe one that anyone can finish; the risky route pays clearly more, and both risk and prize are visible before the choice. | Paying so much for risk that safe play is pointless, or hiding the danger. | `ch_risk_reward_route_choice` |
+| Bank or risk | Keep an unbanked pot that grows with each success; one always-available button banks it; a slip loses only the unbanked pot. | Banking automatically (no decision), or selling a paid continue that rescues the pot. | `ch_press_your_luck_banking` |
+| Combo meter | A short timer (about 2 s) refills on each success and raises a multiplier; louder feedback as the combo grows; reward variety. | One repeated move keeping the combo alive forever. A combo is in-session skill feedback, not a daily streak. | `ch_combo_meter_momentum_feedback` |
+| Perfect timing | Normal timing still gives a good result; a small perfect window (about 80-120 ms, then playtest) gives a bigger one with a flash, sound and visible bonus. | Hiding the timing cue. | `ch_parry_iframe_windows` |
+| Pick one of a few | Offer about three upgrades, keep one, pause the action, and prefer options that change how play goes. | One option that is always best. | `ch_loop_session_without_end_or_choice` |
+| Synergy | Tag upgrades and let some react to other tags; let a few combinations multiply. | Balancing until nothing is ever exciting. | `ch_upgrade_synergy_multiplicative` |
+| Counters | Give each strong option a clear weakness, make counters readable by shape and colour, and mix types. | Counters so strong the fight is decided before it starts. | `ch_counter_triangle_dominant_strategy` |
+| One resource, two uses | One earned pool pays for two needs, such as healing and a special attack, and refills through active play. | Refilling it for free over time, which rewards hiding and waiting. | `ch_shared_resource_competing_uses` |
+| Power spike | Build pressure, then let the player be briefly unstoppable (about 10 s), and warn before it ends. | Handing it out so often that strong becomes normal. | `ch_power_spike_contrast` |
+| Comeback help | Give trailing players a chance, not a win, and fade the help as they catch up. | Secretly slowing the leader. | `ch_rubber_banding_noticeable` |
+| Closing space | In multiplayer matches, start wide, shrink the safe area in announced steps, and end in a small space. | Closing so fast that players die to the zone instead of each other. | `ch_shrinking_zone_match_pacing` |
+| Honest near miss | On the loss screen, show how far the player got, their best attempt and the goal, with retry right below. | Faking a near miss; players notice and stop trusting the game. | `ch_honest_near_miss_loss_feedback` |
+| Instant retry | Return control in under a second, restart near the hard part, and reset state cleanly. | A long death animation nobody can skip. | `ch_instant_retry_after_failure` |
+| Earned surprise reward | Earned rewards always give something; the big one is rare (about 1 in 20) and guaranteed after a set number (about 30). | Selling random rewards for Robux or real money. | `ch_earned_variable_reward_pity` |
+| Race your ghost | Replay the player's own best run as a see-through, non-colliding ghost and show the live gap. | Offering only the world record, which most players never reach. | `ch_ghost_replay_personal_best` |
+| Hidden shortcut | Leave a small clue, make using it take skill, and make it save real time. | Hiding it so well nobody finds it. | `ch_metroidvania_backtracking_connections` |
+| Tension and release | Follow intense moments with quiet ones, and make each peak a little higher than the last. | Constant action, which turns into noise. | `ch_pacing_director` |
+| Tools that open the world | Show a place the player cannot reach yet, later give a movement tool that opens it, and lead them back. | A tool that opens one door and is never used again. | `ch_metroidvania_ability_gating_optional_powerups` |
+| Systems that collide | Write a few global rules between elements and apply them everywhere, so players invent solutions. | Blocking every clever solution so only the intended one works. | `ch_systemic_rules_emergent_play` |
+
+**Ethical guard for young players**
+
+- **Healthy engagement:** clear feedback, juice, goals, variable but fair rewards, mastery and social play.
+- **Avoid:** streaks that take away saved progress or earned rewards when a day is missed; countdowns or urgent wording that push a purchase; paid random rewards without disclosed odds; fake scarcity; any purchase that rescues a lost bet.
+- **Roblox rules:** paid randomized virtual items, including items bought with currency bought with Robux, must show all possible outcomes and their numerical odds before purchase, and players restricted by `PolicyService` must get an allowed alternative ([paid random items policy](https://create.roblox.com/docs/production/monetization/paid-random-items)). Roblox advises avoiding pushy or urgent messages when interacting with minors ([promoting items to younger audiences](https://en.help.roblox.com/hc/en-us/articles/47965190783892-Promoting-Items-to-Younger-Audiences)). The [Community Standards](https://about.roblox.com/community-standards) also require that every paid random outcome gives some benefit.
+
+Optional `engagement` block in the loop spec, read by the checker:
+
+```json
+"engagement": {
+  "streaks": [{ "id": "daily_login", "on_miss": "keep", "miss_protection": "grace_day" }],
+  "random_rewards": [{ "id": "chest", "paid": false }],
+  "purchase_offers": [{ "id": "starter_pack", "message": "See what is inside" }]
+}
+```
+
 ## 4. The reward-free test
 
 Turn off rewards (currency, drops, unlocks) in a test build and play the core verb alone for 5 minutes. If it stops being fun, improve the verb and its feedback before tuning rewards. Record the result in `core_verb.fun_without_rewards_minutes`.
@@ -181,8 +225,11 @@ python3 scripts/check_game_loop.py --self-test
 | GL12 | warning | The session loop has no clear start or goal. |
 | GL13 | warning | A currency appears in the loop spec but not the economy config, or the reverse. |
 | GL14 | warning | The reward-free test is missing or under 5 minutes. |
+| GL15 | warning | Ethical engagement: a missed streak takes away saved progress or earned rewards, or a streak is a return hook with no miss protection. |
+| GL16 | warning | Ethical engagement: a paid random reward without `odds_disclosed: true`, or without `respects_policy_service: true`. |
+| GL17 | warning | Ethical engagement: a purchase offer with a countdown or urgency timer, urgency wording, or fake limited stock. |
 
-Exit code 0 means no errors, 1 means at least one error (or a warning with `--strict`), and 2 means the input could not be read. `--self-test` checks that the good example is clean, the bad example trips GL01 to GL07, and each single planted fault trips only its own rule; `scripts/verify_repo.py` runs it. A passing check proves the loop is *specified*; the greybox playtest still proves it is *fun*.
+Exit code 0 means no errors, 1 means at least one error (or a warning with `--strict`), and 2 means the input could not be read. `--self-test` checks that the good example is clean, the bad example trips GL01 to GL07, and each single planted fault trips only its own rule, each ethical engagement fault trips only GL15, GL16 or GL17, and a healthy engagement spec stays clean; `scripts/verify_repo.py` runs it. A passing check proves the loop is *specified*; the greybox playtest still proves it is *fun*.
 
 ## 8. Where it sits in the lifecycle
 
@@ -205,3 +252,4 @@ The same spec and checker apply on every engine. Only storage and feedback chang
 - Idea source: https://x.com/jasteinerman/status/2137911043787468819 (paraphrased; wording here is original)
 - Economy sources and sinks: https://lostgarden.com/2021/12/12/value-chains/
 - Core loops and progression: https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/production/game-design/core-loops.md
+- Engagement patterns source (paraphrased): https://x.com/gognaa/status/2137959034422776174
