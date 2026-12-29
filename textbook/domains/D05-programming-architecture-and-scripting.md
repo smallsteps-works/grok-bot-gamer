@@ -208,6 +208,552 @@ Apply these silently under Core Principle #0. Surface a detail only when the cre
 | **Becsy** | [`LastOliveGames/becsy`](https://github.com/LastOliveGames/becsy) (`c92f00b`, 2026-10-01) | **MIT** | Clean with care: runtime codegen via new Function and a prepack step; install the published package | Threaded web simulations; stricter structure and CSP concerns from runtime codegen. |
 | **Godot Open RPG** | [`gdquest-demos/godot-open-rpg`](https://github.com/gdquest-demos/godot-open-rpg) (`d59f2f7`, 2026-10-13) | **MIT (code); demo assets licensed separately** | Caveated: vendored dialogic has no top-level license file and an editor update check; one derived sprite credit cites a source that is normally CC-BY; reuse code and replace assets | Learning turn-based architecture; large to fork wholesale. |
 
+### Wave 4 challenge nodes (33)
+
+Merged from the Wave 4 parallel research streams (December 28, 2026). Each entry mirrors one shard node; linked challenges include cross-domain edges, and links marked as hypotheses are untested.
+
+### Client-visible scripts and secrets can be read by exploiters (`ch_roblox_replicated_script_decompile`)
+- **Symptom:** Server logic, passwords or unreleased content placed in ReplicatedStorage, ReplicatedFirst or other replicated containers is readable by exploiters.
+- **Fix:** Treat everything replicated to a client as public: keep server-only Scripts and ModuleScripts in ServerStorage or ServerScriptService, never put secrets in replicated scripts, and keep unreleased content out of the production universe.
+- **Concrete settings & micro-insights:**
+  - Roblox access-control docs: any LocalScript, Script with RunContext Client, or ModuleScript can be decompiled once replicated, even if it is disabled, never required, or never run on the client.
+  - Server-only Scripts and ModuleScripts in ServerStorage or ServerScriptService cannot be decompiled because they never replicate.
+  - DevForum 1152907: a ModuleScript runs once per Lua environment, so the server and each client hold separate copies; client-side code cannot be kept private, so put checks on the server.
+  - Access-control docs: keeping development and test places in separate private universes is described as the only reliable way to keep unreleased content confidential; content gated by in-game logic can still be data-mined once published.
+  - DevForum 1268367: a server Script in Workspace that requires a module in ServerStorage stays server-side; the module itself is not exposed by that require.
+- **Trade-off:** Splitting shared modules into server and client halves adds files, but keeps server rules and secrets off the client.
+- **Sources:** [1](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/scripting/security/access-control.md) [2](https://web.archive.org/web/2025/https://devforum.roblox.com/t/how-to-securely-use-modulescript-in-client-and-server/1152907) [3](https://web.archive.org/web/2025/https://devforum.roblox.com/t/can-exploiters-access-module-script-through-require-of-a-serverscript/1268367)
+- **Linked challenges:** `pairs_with` `ch_server_authoritative_validation`: Readable client code means the server must enforce rules.; `pairs_with` `ch_roblox_shared_module_server_branch`: Mixed server/client modules leak the server branch.
+- **Evidence prior:** primary code or spec, validity 0.93, novelty 0.55.
+
+### One ModuleScript mixes server-only and client-only code (`ch_roblox_shared_module_server_branch`)
+- **Symptom:** A shared module branches on RunService:IsServer() and the server branch, including hardcoded checks, shows up in the decompiled client copy.
+- **Fix:** Split the module: server logic in ServerStorage or ServerScriptService, client logic in replicated modules, and communication through RemoteEvents.
+- **Concrete settings & micro-insights:**
+  - Access-control docs call a ModuleScript with server-only and client-only code in the same script ill-advised, because decompilation exposes the server logic and makes bugs easier to find.
+  - The docs' example decompiled result keeps the server branch and its hardcoded password string, with local names replaced by generated names.
+  - DevForum 3627849: the server replicates ReplicatedStorage to every client; the client copy of a module can be manipulated, the server copy cannot.
+  - Same thread: client and server run separate Lua contexts, so requiring the same module on each side returns a different table; tables passed through remotes are copied.
+- **Trade-off:** Two modules instead of one shared file, in exchange for not shipping server rules to clients.
+- **Sources:** [1](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/scripting/security/access-control.md) [2](https://web.archive.org/web/2025/https://devforum.roblox.com/t/question-about-replicatedstorage-security-and-server-side-behavior/3627849)
+- **Linked challenges:** `pairs_with` `ch_roblox_remote_nan_payload`: Server handlers must validate what clients send.
+- **Evidence prior:** primary code or spec, validity 0.92, novelty 0.5.
+
+### Client-context Script runs twice or sits where it is replicated (`ch_roblox_runcontext_client_double_run`)
+- **Symptom:** A Script with RunContext Client placed in StarterPlayerScripts or StarterCharacterScripts runs twice, or server code is placed in ReplicatedStorage where clients receive it.
+- **Fix:** Follow the documented layout: one client-context Script in ReplicatedStorage, one server-context Script in ServerScriptService, shared modules in ReplicatedStorage, and LocalScripts only in the Starter containers.
+- **Concrete settings & micro-insights:**
+  - Script locations docs: a Script defaults to RunContext Legacy, a server script that only runs in server containers such as ServerScriptService or Workspace.
+  - RunContext Server can also run in ReplicatedStorage, but the docs call that a poor location because the contents replicate to clients.
+  - RunContext Client in StarterCharacterScripts or StarterPlayerScripts runs both the original script and the copy, which the docs call undesirable.
+  - Recommended pattern: give each ModuleScript a start() so all modules load before any of them begins executing.
+  - Docs advise against attaching scripts directly to Workspace instances; tag them and drive them from one module with CollectionService.
+- **Trade-off:** Single entry scripts make boot order explicit but require modules to separate loading from starting.
+- **Sources:** [1](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/scripting/locations.md)
+- **Linked challenges:** `pairs_with` `ch_roblox_boot_replication_order`: Entry script placement decides when client code starts.
+- **Evidence prior:** primary code or spec, validity 0.94, novelty 0.6.
+
+### Shared module state assumed to sync between client and server (`ch_roblox_client_server_module_copies`)
+- **Symptom:** A value written into a ReplicatedStorage module on the client is expected on the server, or a server module is expected to hide its code from clients.
+- **Fix:** Treat module tables as per-context state. Send changes through remotes and validate them on the server; keep confidential logic out of replicated modules.
+- **Concrete settings & micro-insights:**
+  - DevForum 3627849 (Spacerator): client and server are separate Lua contexts, so requiring the same module on each side gives a new table, not the other side's table.
+  - Same reply: anything sent between client and server is serialized and copied, and functions cannot be transferred between contexts.
+  - Same thread: exploiters can read the logic inside replicated modules even though they cannot change the server's copy.
+  - DevForum 1152907: ModuleScripts are not a bridge between client and server; client modules should call remotes, with handlers in ServerScriptService.
+- **Trade-off:** Explicit remotes add code but make the authority boundary visible.
+- **Sources:** [1](https://web.archive.org/web/2025/https://devforum.roblox.com/t/question-about-replicatedstorage-security-and-server-side-behavior/3627849) [2](https://web.archive.org/web/2025/https://devforum.roblox.com/t/how-to-securely-use-modulescript-in-client-and-server/1152907)
+- **Linked challenges:** `pairs_with` `ch_roblox_replicated_script_decompile`: Separate copies do not make replicated code private.
+- **Evidence prior:** measured postmortem or peer consensus, validity 0.82, novelty 0.5.
+
+### WaitForChild without a timeout hangs client startup (`ch_roblox_waitforchild_no_timeout`)
+- **Symptom:** Output shows 'Infinite yield possible on ... WaitForChild(...)' and nothing after that line runs, so the HUD or client boot never finishes.
+- **Fix:** Pass a timeout to WaitForChild, handle the nil result, and find the earlier cause: a typo, an object that exists only on the other side, streaming, or an earlier error that stopped the creator.
+- **Concrete settings & micro-insights:**
+  - Instance reference: if a WaitForChild call exceeds 5 seconds and no timeOut was given, a warning is printed that the thread may yield indefinitely.
+  - With timeOut, the call returns nil after that many seconds instead of yielding forever.
+  - FindFirstChild is the more efficient alternative for objects assumed to exist.
+  - MattQ checklist: names are case-sensitive and spaces count; a part created by a LocalScript exists only on that client, so a server WaitForChild for it never returns.
+  - ChildAdded on the client does not guarantee descendants replicated with the child; the reference says to WaitForChild those descendants.
+- **Trade-off:** Timeouts turn hangs into handled errors, but callers must decide what to do when the object is missing.
+- **Sources:** [1](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/reference/engine/classes/Instance.yaml) [2](https://mattqdev.github.io/blog/fix-infinite-yield-possible-waitforchild-roblox)
+- **Linked challenges:** `pairs_with` `ch_roblox_streaming_waitforchild`: Streaming is one cause of a missing child.; `fails_via` `fm_circular_require_boot_hang`: A boot that never creates the expected object leaves clients waiting.
+- **Evidence prior:** primary code or spec, validity 0.92, novelty 0.45.
+
+### Client boot code runs before the objects it needs exist (`ch_roblox_boot_replication_order`)
+- **Symptom:** A loading-screen script in ReplicatedFirst requires modules from ReplicatedStorage too early, or client scripts assume a fixed replication order.
+- **Fix:** Use the documented order: ReplicatedFirst scripts run first and can only rely on ReplicatedFirst contents; wait for game.Loaded before depending on the rest; PlayerScripts and client scripts in ReplicatedStorage run after loading.
+- **Concrete settings & micro-insights:**
+  - Replication order docs: ReplicatedFirst LocalScripts can safely get objects from ReplicatedFirst without WaitForChild, but not from other services.
+  - Using WaitForChild in ReplicatedFirst for other services works but negates the benefit of early replication.
+  - Unless parented to ReplicatedFirst, LocalScripts do not run until the game has loaded (DataModel:IsLoaded docs).
+  - After Loaded, LocalScripts in PlayerScripts (copied from StarterPlayerScripts) and client Scripts in ReplicatedStorage run; then the character spawns and StarterCharacterScripts run.
+  - ReplicatedFirst docs: objects used by a ReplicatedFirst LocalScript should also be parented to ReplicatedFirst, or they may replicate late.
+  - The engine does not guarantee the order in which objects replicate; a property change can arrive before or after a RemoteEvent fired after it.
+- **Trade-off:** Early loading screens start sooner but must carry their own dependencies.
+- **Sources:** [1](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/scripting/attributes.md) [2](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/reference/engine/classes/DataModel.yaml) [3](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/reference/engine/classes/ReplicatedFirst.yaml)
+- **Linked challenges:** `pairs_with` `ch_roblox_waitforchild_no_timeout`: Early scripts are where unbounded waits hurt most.
+- **Evidence prior:** primary code or spec, validity 0.94, novelty 0.55.
+
+### Client scripts restart, duplicate or hold stale GUI references after respawn (`ch_roblox_starter_script_respawn_lifecycle`)
+- **Symptom:** Input handling stops or restarts when the character respawns, or code keeps a reference to a GUI that was replaced.
+- **Fix:** Put client code that must survive respawn in StarterPlayerScripts; put per-character code in StarterCharacterScripts and expect it to restart; re-acquire character and GUI references after respawn.
+- **Concrete settings & micro-insights:**
+  - DevForum 3292566: StarterCharacterScripts are cloned into the character every respawn, so the script restarts from the beginning.
+  - StarterPlayerScripts are cloned once, when the player first joins, into PlayerScripts, and persist through death.
+  - Same thread: server Scripts do not run in PlayerScripts, and the server cannot see PlayerScripts contents, so it cannot delete a LocalScript there without asking the client through a remote.
+  - Input handling is given as the example that belongs in StarterPlayerScripts so it does not stop on respawn.
+- **Trade-off:** Persistent scripts must reconnect to each new character instead of capturing it once.
+- **Sources:** [1](https://web.archive.org/web/2025/https://devforum.roblox.com/t/is-there-a-difference-between-placing-localscripts-in-startercharacterscripts-and-starterplayerscripts/3292566) [2](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/scripting/attributes.md)
+- **Linked challenges:** `pairs_with` `ch_roblox_boot_replication_order`: Respawn re-runs only the character scripts.; `pairs_with` `ch_roblox_streamout_cleanup_leak`: D13: respawn and stream-out both invalidate held instance references.
+- **Evidence prior:** measured postmortem or peer consensus, validity 0.84, novelty 0.5.
+
+### Code after change_scene_to_file runs on a scene already removed (`ch_godot_change_scene_immediate_removal`)
+- **Symptom:** After change_scene_to_file(), later lines fail because get_tree() is null, or data meant for the next scene is lost.
+- **Fix:** Make the scene change the last action of the outgoing scene; pass data through an autoload; to reach the new scene, await SceneTree.scene_changed.
+- **Concrete settings & micro-insights:**
+  - SceneTree docs: the current scene node is removed from the tree immediately; from then on get_tree() on the outgoing scene returns null and current_scene is null until the new scene is added.
+  - At the end of the frame the old scene is freed and the new scene is added; the docs compare this to queue_free.
+  - Docs: to reliably access the new scene, await the scene_changed signal.
+  - Issue 85852: in 4.2 change_scene_to_* stopped being deferred internally; the current scene is deleted immediately and the new one added shortly after.
+  - Issue 85251 (search excerpt, not read in full): get_tree() returned null right after change_scene_to_file() in _process, printing Parameter "data.tree" is null.
+- **Trade-off:** Immediate removal keeps both scenes from running together, but code written for the old deferred behavior breaks.
+- **Sources:** [1](https://raw.githubusercontent.com/godotengine/godot-docs/master/classes/class_scenetree.rst) [2](https://gitmemories.com/godotengine/godot/issues/85852) [3](https://saltmire.github.io/godot-4-change-scene-not-working.html)
+- **Linked challenges:** `pairs_with` `ch_godot_pause_timer_default`: Autoloads survive scene changes and carry transition data.
+- **Evidence prior:** primary code or spec, validity 0.92, novelty 0.6.
+
+### Scene change from a physics or area signal throws errors (`ch_godot_change_scene_physics_callback`)
+- **Symptom:** Changing scene inside body_entered or area_entered prints errors such as 'This function can't be used during the in/out signal' or 'Removing a CollisionObject node during a physics callback is not allowed'.
+- **Fix:** Defer the scene change with call_deferred, and guard triggers so a scene change happens once.
+- **Concrete settings & micro-insights:**
+  - Issue 85852: changing scene from a body_entered handler produced locked-state and physics-callback removal errors; the recommended workaround in the issue is change_scene_to_file.bind(path).call_deferred().
+  - Saltmire: body_entered fires during the physics step, and changing scene removes every Area and CollisionShape right then; defer so it runs after the step.
+  - Saltmire: a player can overlap a trigger with more than one shape, so body_entered fires twice; guard with a flag and set_deferred("monitoring", false).
+  - Saltmire: prefer an exported PackedScene over a path string, because the resource is tracked by UID across renames.
+- **Trade-off:** Deferring delays the change to the end of the frame, which is usually invisible.
+- **Sources:** [1](https://gitmemories.com/godotengine/godot/issues/85852) [2](https://saltmire.github.io/godot-4-change-scene-not-working.html)
+- **Linked challenges:** `pairs_with` `ch_godot_change_scene_immediate_removal`: Same immediate-removal behavior seen from physics callbacks.
+- **Evidence prior:** measured postmortem or peer consensus, validity 0.85, novelty 0.55.
+
+### Signal to the next scene is emitted before it connects (`ch_godot_signal_missed_after_scene_change`)
+- **Symptom:** An autoload signal emitted around a scene change never reaches the new scene, because the new scene connects in _ready() after the emit.
+- **Fix:** Store the data in an autoload and read it in the new scene's _ready(), or connect earlier (for example in _init) when the signal can fire before _ready.
+- **Concrete settings & micro-insights:**
+  - Forum 133294: change_scene_to_file frees the old scene immediately, but the new scene is not ready yet; connecting in _ready() was too late because the signal had already been emitted. The reply suggested connecting in _init().
+  - SceneTree docs: the new scene is added at the end of the frame, so there is a gap with no current_scene.
+  - Saltmire: anything the new scene needs goes into an autoload beforehand, and the new scene reads it in its own _ready().
+- **Trade-off:** Pulling state in _ready avoids timing races but requires the autoload to hold the data.
+- **Sources:** [1](https://forum.godotengine.org/t/signals-after-switching-scenes/133294.json) [2](https://raw.githubusercontent.com/godotengine/godot-docs/master/classes/class_scenetree.rst) [3](https://saltmire.github.io/godot-4-change-scene-not-working.html)
+- **Linked challenges:** `pairs_with` `ch_godot_change_scene_immediate_removal`: The gap between removal and addition is where signals get lost.
+- **Evidence prior:** single practitioner report, validity 0.72, novelty 0.55.
+
+### Coroutine resumes after its owner or target was freed (`ch_godot_await_after_free`)
+- **Symptom:** Errors such as "Resumed function 'flash()' after await, but class instance is gone" or 'previously freed instance' appear after a scene change, death or queue_free during an await.
+- **Fix:** Never await something that can outlive the awaiting object; prefer Timer nodes in the same scene; after every await, check is_instance_valid() on captured node references.
+- **Concrete settings & micro-insights:**
+  - Forum 16229 (voidshine): rule 'never await anything that might outlive you'; SceneTree timers and tree idle_frame signals outlive a freed scene, so use Timer nodes that die with the caller.
+  - Forum 16229: one reply said the error can crash exported games, and replaced yields with Timer nodes.
+  - Saltmire: a freed node reference is not null, so if target: and target != null can both pass; is_instance_valid() is the check that catches it.
+  - Saltmire: treat every await as a checkpoint; a hit flash that awaits a timer should re-check the enemy, or use a tween created by the enemy's own create_tween(), which dies with it.
+  - Forum 140845 (Godot 4.7): a coroutine awaiting a 10 s timer never printed after its owner was freed; a reply pointed to cancel_pending_functions() when the script is destroyed. Whether the debugger still reports the resume depends on version.
+- **Trade-off:** Timer nodes and validity checks add setup but remove lifetime races.
+- **Sources:** [1](https://forum.godotengine.org/t/resumed-function-after-yield-but-class-instance-is-gone/16229.json) [2](https://saltmire.github.io/godot-4-previously-freed-instance-error.html) [3](https://forum.godotengine.org/t/any-help-about-orphan-coroutine/140845.json)
+- **Linked challenges:** `pairs_with` `ch_godot_orphan_node_leak`: Both are object-lifetime leaks around scene changes.; `pairs_with` `ch_godot_pause_timer_default`: SceneTree timers outlive scenes and ignore pause by default.
+- **Evidence prior:** measured postmortem or peer consensus, validity 0.8, novelty 0.62.
+
+### Awaited signal emitted again during resume logs errors (`ch_godot_await_signal_reemit_errors`)
+- **Symptom:** Awaiting a signal and emitting it again right after resuming logs "Resumed function '_ready()' after await, but script is gone" and 'Attempt to disconnect a nonexistent connection'.
+- **Fix:** Avoid re-emitting the awaited signal from inside the resumed continuation; treat the logged errors as the known ONE_SHOT ordering bug rather than a freed object.
+- **Concrete settings & micro-insights:**
+  - Issue 89439 (Godot 4.2, closed): await connects GDScriptFunctionState resume with CONNECT_ONE_SHOT; ONE_SHOT connections are disconnected after the connected method runs, so a re-emit during resume calls resume again.
+  - Maintainers described the await behavior as otherwise correct and the errors as superfluous.
+  - Minimal case: async_func() awaits my_signal, then emits it; _ready calls async_func() and emits my_signal.
+- **Trade-off:** Restructuring emission order avoids the error without engine changes.
+- **Sources:** [1](https://errorism.dev/issues/godotengine-godot-errors-when-firing-a-signal-just-after-awaiting-on-that-signal)
+- **Linked challenges:** `pairs_with` `ch_godot_await_after_free`: Similar error text, different cause.
+- **Evidence prior:** measured postmortem or peer consensus, validity 0.8, novelty 0.6.
+
+### Death handled twice because queue_free is deferred (`ch_godot_double_death_before_free`)
+- **Symptom:** Two hits in the same physics frame both see hp <= 0, so XP, death sounds or kill counters fire twice.
+- **Fix:** Guard the death path with a dead flag or is_queued_for_deletion(), and disable a projectile's monitoring right after it hits.
+- **Concrete settings & micro-insights:**
+  - Saltmire: queue_free() deletes at the end of the frame, so both callbacks in the same frame see a valid node.
+  - Guard pattern: if dead: return; set dead = true before died.emit(), drop_xp() and queue_free().
+  - Bullets should set_deferred("monitoring", false) then queue_free() so one bullet cannot register on two enemies in its last frame.
+  - Letting the victim handle its own damage through its hurtbox signal means connections disappear with the victim.
+- **Trade-off:** A flag is simple but must be reset when pooling reuses the node.
+- **Sources:** [1](https://saltmire.github.io/godot-4-previously-freed-instance-error.html)
+- **Linked challenges:** `pairs_with` `ch_multi_hit_registration_priority`: Hit registration rules decide how many hits count.
+- **Evidence prior:** single practitioner report, validity 0.7, novelty 0.45.
+
+### Progress lost when a mobile app is suspended or killed (`ch_mobile_suspend_save_lifecycle`)
+- **Symptom:** Closing the game from the app switcher loses progress because saving was tied to quit.
+- **Fix:** Save when the app is paused or loses focus, keep the save short, and do not rely on quit callbacks on mobile.
+- **Concrete settings & micro-insights:**
+  - Godot quit-request docs: mobile has no equivalent of NOTIFICATION_WM_CLOSE_REQUEST; the only place to run code before quitting is when the app is suspended, via NOTIFICATION_APPLICATION_PAUSED.
+  - On both Android and iOS the app can be killed while suspended at any time by the user or the OS.
+  - On iOS, a task started by the pause notification has approximately 5 seconds; past that iOS kills the app instead of pausing it.
+  - Godot forum 80606: saving on NOTIFICATION_APPLICATION_PAUSED or NOTIFICATION_WM_GO_BACK_REQUEST worked for the asker.
+  - Unity OnApplicationQuit docs: on mobile the OS can quit a suspended app and Unity might be unable to call it; treat every loss of focus as an exit and save in OnApplicationFocus.
+  - Unity: iOS apps suspend rather than quit, so OnApplicationQuit is not called; use OnApplicationPause.
+- **Trade-off:** Saving on every pause costs a write each time the player switches apps.
+- **Sources:** [1](https://raw.githubusercontent.com/godotengine/godot-docs/master/tutorials/inputs/handling_quit_requests.rst) [2](https://raw.githubusercontent.com/godotengine/godot-docs/master/classes/class_node.rst) [3](https://forum.godotengine.org/t/auto-saving-on-adroid/80606.json) [4](https://docs.unity3d.com/6000.3/Documentation/ScriptReference/MonoBehaviour.OnApplicationQuit.html)
+- **Linked challenges:** `pairs_with` `ch_atomic_save_write_recovery`: A save interrupted by a kill must stay recoverable.; `pairs_with` `ch_ios_watchdog_launch_termination`: Long work during lifecycle callbacks risks termination.
+- **Evidence prior:** primary code or spec, validity 0.93, novelty 0.5.
+
+### Android Back button quits the game instead of pausing (`ch_godot_android_back_quit_notification`)
+- **Symptom:** Pressing Back on Android exits the game, and save or pause logic tied to Back never runs as expected.
+- **Fix:** Know that Quit On Go Back is on by default; handle NOTIFICATION_WM_GO_BACK_REQUEST for pause or save, and disable auto quit only if the game handles Back itself.
+- **Concrete settings & micro-insights:**
+  - Godot docs: on Android, Back exits the application if Application > Config > Quit On Go Back is checked, which is the default; it fires NOTIFICATION_WM_GO_BACK_REQUEST.
+  - Node docs: NOTIFICATION_WM_GO_BACK_REQUEST is 1007 and implemented only on Android.
+  - NOTIFICATION_APPLICATION_PAUSED is 2015 and specific to Android and iOS; FOCUS_OUT (2017) is implemented on desktop and mobile.
+- **Trade-off:** Handling Back yourself requires a pause menu path so players can still leave.
+- **Sources:** [1](https://raw.githubusercontent.com/godotengine/godot-docs/master/tutorials/inputs/handling_quit_requests.rst) [2](https://raw.githubusercontent.com/godotengine/godot-docs/master/classes/class_node.rst)
+- **Linked challenges:** `pairs_with` `ch_mobile_suspend_save_lifecycle`: Back-exit is one path to losing unsaved progress.; `pairs_with` `ch_android_predictive_back_handling`: Hypothesis, untested (D11): Android back handling.
+- **Evidence prior:** primary code or spec, validity 0.92, novelty 0.45.
+
+### OnApplicationPause fires at startup and quit is unreliable (`ch_unity_onapplicationpause_initial_call`)
+- **Symptom:** Pause or save logic runs once at startup, or never runs on mobile quit.
+- **Fix:** Expect OnApplicationPause(false) during initialization, ignore that first call if needed, and save on pause or focus loss rather than quit.
+- **Concrete settings & micro-insights:**
+  - Unity docs: all MonoBehaviours receive OnApplicationPause while initializing, just after Awake, with status false on first entering Play mode.
+  - Unity does not call OnApplicationPause when the Editor toolbar Pause button is toggled.
+  - For a standalone Player, OnApplicationPause triggers when the Player is windowed and smaller than full screen and hidden by another application.
+  - As a coroutine, OnApplicationPause is evaluated twice during the initial frame: once early and once in the normal coroutine update.
+  - The Web platform does not support OnApplicationQuit because of how browser tabs close.
+- **Trade-off:** Guarding the startup call adds a flag but prevents false pause handling.
+- **Sources:** [1](https://docs.unity3d.com/6000.0/Documentation/ScriptReference/MonoBehaviour.OnApplicationPause.html) [2](https://docs.unity3d.com/6000.3/Documentation/ScriptReference/MonoBehaviour.OnApplicationQuit.html)
+- **Linked challenges:** `pairs_with` `ch_mobile_suspend_save_lifecycle`: Same suspend-save rule in Unity.
+- **Evidence prior:** primary code or spec, validity 0.93, novelty 0.5.
+
+### Android GL context lost on pause leaves blank or broken rendering (`ch_android_gl_context_loss_resume`)
+- **Symptom:** After returning from the background, the game shows a white or blank screen, missing textures, or lost render targets.
+- **Fix:** Assume the EGL context may be lost on pause: recreate GL resources in the surface-created callback, and keep CPU-side copies or regeneration paths for runtime-only resources such as render targets.
+- **Concrete settings & micro-insights:**
+  - GLSurfaceView reference: setPreserveEGLContextOnPause defaults to false, so the EGL context is released when paused and recreated when resumed.
+  - When preserve is true, the context may be preserved; on devices that support only a limited number of EGL contexts it must still be released.
+  - onPause should be called when rendering should stop, such as in Activity.onStop; onResume is typically called in Activity.onStart and recreates the context if necessary.
+  - GLSurfaceView.Renderer onSurfaceCreated is called when the rendering thread starts and whenever the EGL context is lost (search excerpt of the reference).
+- **Trade-off:** Preserving the context avoids reloads where supported, but cannot be relied on across devices.
+- **Sources:** [1](https://developer.android.com/reference/android/opengl/GLSurfaceView)
+- **Linked challenges:** `pairs_with` `ch_webgl_context_lost_restore`: Same restore-all-GPU-resources problem on the web.; `pairs_with` `ch_android_vulkan_fallback`: Renderer choice affects how surface loss is handled.
+- **Evidence prior:** primary code or spec, validity 0.9, novelty 0.55.
+
+### Game loop stops or slows in a hidden browser tab (`ch_web_hidden_tab_raf_and_timers`)
+- **Symptom:** In a background tab the game freezes, simulation crawls, or timers fire once per second or once per minute.
+- **Fix:** Drive rendering with requestAnimationFrame, which pauses while hidden; do not run simulation on chained setTimeout/setInterval in hidden tabs; handle visibilitychange to pause or resync deliberately.
+- **Concrete settings & micro-insights:**
+  - MDN: requestAnimationFrame calls are paused in most browsers when running in background tabs or hidden iframes.
+  - Chrome 57 post: since Chrome 11 each independent timer runs no more than once per second in background tabs; pages playing audible audio are exempt, and silent streams do not grant the exemption.
+  - Chrome 57 budget throttling applies after 10 seconds in the background; the budget regenerates at 0.01 seconds per second; apps with audio, WebSockets or WebRTC are exempt from the budget but still limited to once per second.
+  - Chrome 88 intensive throttling checks timers once per minute when the page has been hidden more than 5 minutes, the timer chain count is 5 or greater, the page has been silent at least 30 seconds, and WebRTC is not in use.
+  - Chrome advises splitting background work into chunks of 50 ms or less.
+- **Trade-off:** Pausing while hidden is predictable, but multiplayer or idle games may need server-side time instead.
+- **Sources:** [1](https://developer.mozilla.org/en-US/docs/Web/API/Window/requestAnimationFrame) [2](https://developer.chrome.com/blog/background_tabs/) [3](https://developer.chrome.com/blog/timer-throttling-in-chrome-88)
+- **Linked challenges:** `pairs_with` `ch_webxr_visibility_pause`: XR sessions have their own visibility states.; `pairs_with` `ch_fixed_timestep_input`: A resumed loop must clamp the accumulated frame time.; `pairs_with` `ch_web_audio_scheduler_stalls_hidden_tabs`: Hypothesis, untested (D10): hidden-tab throttling measured for audio schedulers.
+- **Evidence prior:** primary code or spec, validity 0.94, novelty 0.55.
+
+### Huge delta time when returning to a background tab (`ch_web_delta_spike_on_tab_return`)
+- **Symptom:** After switching back to a tab, objects jump far away, collisions fail, or animations leap because the frame delta includes the hidden time.
+- **Fix:** Reset the clock when the page becomes visible, clamp delta, and use an accumulator with a maximum frame time; in three.js use Timer.connect(document).
+- **Concrete settings & micro-insights:**
+  - three.js forum 35359: returning from an inactive tab makes Clock.getDelta() produce a large delta that breaks collision detection or moves objects by extreme values.
+  - The asker fixed it by ignoring the update when the delta was above 1 (second).
+  - three.js Timer source: connect(document) listens to visibilitychange; on becoming visible it calls reset(), and update() sets delta to 0 while document.hidden is true.
+  - Timer.update() should be called once per simulation step before getDelta(), so repeated reads return the same value.
+- **Trade-off:** Dropping hidden time means game time does not advance while hidden, which idle games may not want.
+- **Sources:** [1](https://discourse.threejs.org/t/mesh-disappears-at-page-refresh-when-using-timestamp-to-calculate-position-in-render-loop/35359.json) [2](https://raw.githubusercontent.com/mrdoob/three.js/dev/src/core/Timer.js)
+- **Linked challenges:** `pairs_with` `ch_fixed_timestep_input`: Clamped frame time prevents the spiral of death.; `pairs_with` `ch_web_hidden_tab_raf_and_timers`: Hidden-tab throttling is what creates the gap.
+- **Evidence prior:** primary code or spec, validity 0.9, novelty 0.5.
+
+### Browser game loses progress when the tab closes or is discarded (`ch_web_save_on_hidden_not_unload`)
+- **Symptom:** Saving in unload or beforeunload misses mobile tab closes, and progress is lost.
+- **Fix:** Treat the hidden state from visibilitychange as the last reliable time to save; use synchronous or commit-style writes there.
+- **Concrete settings & micro-insights:**
+  - Chrome Page Lifecycle: the unload event does not fire in many typical situations, including closing a tab from the tab switcher on mobile or closing the browser app from the app switcher.
+  - Chrome: rely on visibilitychange and consider hidden the last reliable time to save app and user data.
+  - beforeunload is not reliable as an end-of-session signal; some browsers require user interaction before it fires.
+  - IndexedDB commit() starts the commit right away, which suits freeze or visibilitychange handlers, but onsuccess may not run if the page is freezing or terminating.
+  - MDN Page Visibility example pauses audio when hidden and resumes only if it was playing before.
+- **Trade-off:** Saving on every hide writes more often but survives mobile kills.
+- **Sources:** [1](https://developer.chrome.com/docs/web-platform/page-lifecycle-api) [2](https://developer.mozilla.org/en-US/docs/Web/API/Page_Visibility_API)
+- **Linked challenges:** `pairs_with` `ch_save_storage_location_traps`: Browser storage can also be evicted.; `pairs_with` `ch_atomic_save_write_recovery`: Saves during termination must be atomic.
+- **Evidence prior:** primary code or spec, validity 0.93, novelty 0.5.
+
+### WebGL context lost on mobile background leaves a blank canvas (`ch_webgl_context_lost_restore`)
+- **Symptom:** After backgrounding a mobile browser, the canvas goes blank and the console repeats 'THREE.WebGLRenderer: Context Lost.'
+- **Fix:** Handle webglcontextlost with preventDefault(), rebuild GPU resources on webglcontextrestored, and keep a reload fallback if restore never comes.
+- **Concrete settings & micro-insights:**
+  - MDN: webglcontextlost fires when the user agent detects the drawing buffer was lost; it does not bubble.
+  - three.js WebGLRenderer calls event.preventDefault() on context lost, and on restore re-runs initGLContext() while preserving info and shadow map settings.
+  - three.js forum 55772: iOS/iPadOS Safari 17 beta backgrounding produced Context Lost; a three.js maintainer said apps should listen for webglcontextrestored and recreate WebGL entities such as render targets, and that most demos ignore the event.
+  - Same thread: one user worked around it with canvas.addEventListener('webglcontextlost', () => window.location.reload()).
+  - Forum 56829: context loss was also reported when system RAM was nearly exhausted.
+- **Trade-off:** Full restore logic is more work than reloading, but avoids losing in-memory game state.
+- **Sources:** [1](https://developer.mozilla.org/en-US/docs/Web/API/HTMLCanvasElement/webglcontextlost_event) [2](https://raw.githubusercontent.com/mrdoob/three.js/dev/src/renderers/WebGLRenderer.js) [3](https://discourse.threejs.org/t/context-lost-when-backgrounding-safari-on-ios-17-developer-beta-8/55772.json)
+- **Linked challenges:** `pairs_with` `ch_threejs_dispose_gpu_memory`: Both track GPU resource ownership in three.js.
+- **Evidence prior:** measured postmortem or peer consensus, validity 0.85, novelty 0.55.
+
+### Web audio stays silent after an interruption or tab switch (`ch_web_audio_interrupted_resume`)
+- **Symptom:** Sound does not come back after a phone call, backgrounding or tab switch, or resume logic only handles the suspended state.
+- **Fix:** Watch AudioContext statechange and distinguish suspended (paused by the app) from interrupted (paused by the system); resume when appropriate and allowed.
+- **Concrete settings & micro-insights:**
+  - MDN: suspended means the context was paused by AudioContext.suspend() from a user action inside the app, and is resumed with resume().
+  - interrupted means the context was paused by something outside the app's control; the browser decides when to pause and unpause.
+  - MDN suggests handling interrupted by pausing an audio stream to avoid wasting resources while the app is not used.
+- **Trade-off:** Auto-resuming may be blocked until a user gesture on some browsers.
+- **Sources:** [1](https://developer.mozilla.org/en-US/docs/Web/API/BaseAudioContext/state) [2](https://developer.mozilla.org/en-US/docs/Web/API/Page_Visibility_API)
+- **Linked challenges:** `pairs_with` `ch_web_audio_autoplay_unlock`: Both depend on audio context state and user gestures.
+- **Evidence prior:** primary code or spec, validity 0.9, novelty 0.45.
+
+### Strict mode flags WaitForChild results as plain Instance (`ch_luau_strict_waitforchild_cast`)
+- **Symptom:** Under --!strict, assigning WaitForChild(...) to a typed variable such as TextLabel warns: Type 'Instance' could not be converted into 'TextLabel'.
+- **Fix:** Cast the result to the expected class (for example :: TextLabel), or annotate the variable; do not turn off strict mode to silence it.
+- **Concrete settings & micro-insights:**
+  - DevForum 2765072: local counter: TextLabel = WaveLabel:WaitForChild("Counter") reports Type 'Instance' could not be converted into 'TextLabel'; the code still runs.
+  - A reply suggested removing --!strict and the annotations; that hides the warning by giving up checking.
+  - Luau type docs: casts with :: are themselves checked; one operand must be a subtype of the other, or one must be any.
+  - Roblox type-checking docs show casting through any when types are unrelated.
+- **Trade-off:** Casts assert a class the checker cannot prove; a wrong cast fails at runtime.
+- **Sources:** [1](https://web.archive.org/web/2025/https://devforum.roblox.com/t/wait-for-child-returning-wrong-type/2765072) [2](https://luau.org/types/) [3](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/luau/type-checking.md)
+- **Linked challenges:** `pairs_with` `ch_roblox_waitforchild_no_timeout`: A cast does not protect against a timed-out nil result.
+- **Evidence prior:** measured postmortem or peer consensus, validity 0.82, novelty 0.5.
+
+### FindFirstChild typed as Instance instead of optional (`ch_luau_findfirstchild_non_optional`)
+- **Symptom:** Strict mode does not warn that FindFirstChild can return nil, and downcasting its result to an optional subclass fails.
+- **Fix:** Know this is a deliberate checker choice; check for nil explicitly, and if a cast is needed, cast through any to the optional subclass.
+- **Concrete settings & micro-insights:**
+  - DevForum 2599989: reporter expected Instance? and could not downcast to Folder?; workaround was (player:FindFirstChild("leaderstats") :: any) :: Folder?.
+  - Roblox staff reply: the non-optional return was chosen to balance false positive errors, and might change after type inference improvements; making Base to Derived? casts work was suggested as a short-term fix.
+  - A workaround reply used a cast to the specific class.
+- **Trade-off:** Explicit nil checks are safer than casts but more verbose.
+- **Sources:** [1](https://web.archive.org/web/2025/https://devforum.roblox.com/t/the-return-type-of-findfirstchild-is-incorrect/2599989)
+- **Linked challenges:** `pairs_with` `ch_luau_strict_waitforchild_cast`: Both are Instance lookup typing gaps.
+- **Evidence prior:** measured postmortem or peer consensus, validity 0.8, novelty 0.55.
+
+### Turning on --!strict floods a codebase with warnings (`ch_luau_strict_gradual_migration`)
+- **Symptom:** Adding --!strict to existing scripts produces many errors, and teams respond by removing strict mode.
+- **Fix:** Migrate file by file: keep untouched files in nonstrict, add --!strict to new or cleaned modules, annotate function parameters, returns and module exports first, and fix casts at Instance lookups.
+- **Concrete settings & micro-insights:**
+  - Roblox docs: --!nocheck disables checking, --!nonstrict asserts variable types only when annotated, --!strict asserts all types; Workspace.LuauTypeCheckMode sets the default mode.
+  - Luau types page: in nonstrict, a variable the checker cannot type early is inferred as any, so errors can pass silently.
+  - Luau RFC 'New non-strict mode': strict and non-strict used different inference engines, and changing a module's mode could cause errors in its users; the RFC makes both share one engine and differ only in reported errors.
+  - The RFC's goal for non-strict is to minimize false positives, reporting only likely defects such as runtime errors or values guaranteed to be nil.
+- **Trade-off:** Gradual migration leaves mixed checking for a while, but avoids a single huge fix-up.
+- **Sources:** [1](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/luau/type-checking.md) [2](https://luau.org/types/) [3](https://raw.githubusercontent.com/luau-lang/rfcs/master/docs/new-nonstrict.md)
+- **Linked challenges:** `pairs_with` `ch_luau_new_solver_strict_optin`: Solver choice changes which strict errors appear.
+- **Evidence prior:** primary code or spec, validity 0.9, novelty 0.5.
+
+### Strict scripts behave differently under the new Luau type solver (`ch_luau_new_solver_strict_optin`)
+- **Symptom:** New type errors appear in unchanged --!strict code after a Studio update, or new-solver features do not work in strict scripts.
+- **Fix:** Check Workspace.UseNewLuauTypeSolver before chasing new errors; strict places opt in explicitly, and the property can only be changed in the Properties window.
+- **Concrete settings & micro-insights:**
+  - roblox-dev-skill notes: at general release on 2025-11-20 the new solver was on by default for nonstrict and nocheck scripts only; strict-mode users opt in.
+  - Same notes: Studio 0.742 still publishes DFFlagStudioLuauNewSolverOptOutPlacesWithStrictScripts = True, so a place with --!strict scripts keeps the old solver until Workspace.UseNewLuauTypeSolver is set.
+  - Same notes: the property is NotScriptable; a game script cannot write it (lacking capability PluginOrOpenCloud, tested in Studio 0.742).
+  - Same notes: engine 0.739 typechecks generics more strictly inside function bodies, which can surface new errors in code that used to pass; described as a soundness fix.
+  - Luau 2026 recap: luau-analyze now uses the new solver by default.
+- **Trade-off:** Opting strict projects into the new solver unlocks newer features but can change diagnostics.
+- **Sources:** [1](https://raw.githubusercontent.com/MSayib/roblox-dev-skill/master/references/luau-fundamentals.md) [2](https://luau.org/news/2026-12-18-luau-recap-language-2026/)
+- **Linked challenges:** `pairs_with` `ch_roblox_native_parallel_luau`: Both are Luau toolchain settings with version-dependent behavior.
+- **Evidence prior:** single practitioner report, validity 0.7, novelty 0.6.
+
+### AI writes Godot 3 code or wrong callbacks in Godot 4 projects (`ch_ai_godot_version_drift_review`)
+- **Symptom:** AI-generated GDScript uses KinematicBody2D, move_and_slide(velocity, up), string connect(), or moves physics bodies in _process, and may still lint.
+- **Fix:** Review AI diffs for version drift: renamed classes, changed signatures, deprecated connection syntax, physics in the wrong callback, and upward node paths; add a deterministic guard for known Godot 3 patterns.
+- **Concrete settings & micro-insights:**
+  - Surmado lists five recurring AI mistakes: Godot 3 node types (KinematicBody2D instead of CharacterBody2D), arguments to move_and_slide(), physics movement in _process(), string-based connect(), and hardcoded parent or sibling paths.
+  - Surmado: placing CharacterBody2D movement in _process() lints, compiles and runs, but behaves inconsistently across hardware and frame rates.
+  - Surmado: string connections lose compile-time validation, so a renamed method breaks silently at runtime.
+  - ai-gamedev-kit gd_guard.py is a post-edit hook that blocks Godot 3 syntax such as yield(, export var, onready var, .instance(), Pool*Array, File/Directory.new(), change_scene(, OS.get_ticks_msec and master/puppet func, and prints the Godot 4 form.
+  - The guard strips strings and comments before matching, and checks old class names on extends lines separately.
+- **Trade-off:** Pattern guards catch known drift but not logic errors or hallucinated APIs outside their list.
+- **Sources:** [1](https://www.surmado.com/blog/ai-mistakes-in-godot-4-code) [2](https://raw.githubusercontent.com/Danm72/ai-gamedev-kit/main/tools/hooks/gd_guard.py) [3](https://raw.githubusercontent.com/Danm72/ai-gamedev-kit/main/README.md)
+- **Linked challenges:** `pairs_with` `ch_agent_game_unplayed_done`: Review must be paired with running the game.; `pairs_with` `ch_agent_instruction_file_poisoning`: Hypothesis, untested (D04): agent supply-chain review.
+- **Evidence prior:** measured postmortem or peer consensus, validity 0.8, novelty 0.6.
+
+### AI suggests obsolete Unity APIs (`ch_ai_unity_obsolete_api_review`)
+- **Symptom:** AI-written C# uses FindObjectOfType, Rigidbody.velocity or legacy input, producing obsolete warnings or wrong behavior in Unity 6.
+- **Fix:** Check each API name against the Scripting Reference for the project's Unity version; the obsolete warning names the replacement.
+- **Concrete settings & micro-insights:**
+  - UhiyamaLab: FindObjectOfType<T>() became FindFirstObjectByType<T>(), or FindAnyObjectByType<T>() when any instance will do.
+  - FindObjectsOfType<T>() became FindObjectsByType<T>(FindObjectsSortMode.None); None is fastest but order is not guaranteed.
+  - Rigidbody.velocity was renamed linearVelocity in Unity 6; the 2D version is also linearVelocity.
+  - Unity 6.4 deprecated FindFirstObjectByType and the FindObjectsByType overload taking FindObjectsSortMode; replacements are FindAnyObjectByType<T>() and no-argument FindObjectsByType<T>().
+  - UhiyamaLab notes AI assistants can suggest old APIs depending on training date; specify current Unity 6 APIs and verify names.
+- **Trade-off:** Version-specific replacements mean a fix for one Unity 6 minor can warn again in another.
+- **Sources:** [1](https://uhiyama-lab.com/en/notes/unity/unity6-api-migration-guide/)
+- **Linked challenges:** `pairs_with` `ch_ai_godot_version_drift_review`: Same training-data version drift across engines.
+- **Evidence prior:** single practitioner report, validity 0.72, novelty 0.5.
+
+### AI writes legacy Roblox globals and patterns (`ch_ai_roblox_legacy_api_review`)
+- **Symptom:** AI-generated Luau uses spawn, delay or wait, camelCase methods, or parents instances before configuring them.
+- **Fix:** Review for legacy scheduler globals and replace them with the task library; set Parent last; check renamed Async methods.
+- **Concrete settings & micro-insights:**
+  - roblox-dev-skill migration table: spawn(func) -> task.spawn(func), delay(n, func) -> task.delay(n, func), wait(n) -> task.wait(n); the globals use a legacy scheduler with throttling.
+  - task.wait() returns the actual elapsed time.
+  - Setting Parent triggers replication and ChildAdded, so configure the instance first and set Parent last.
+  - camelCase aliases such as findFirstChild still work, but PascalCase is the documented standard.
+  - GetTranslatorForPlayer() was deprecated in engine 0.740 in favor of GetTranslatorForPlayerAsync(), which yields.
+- **Trade-off:** Mechanical replacements are safe for scheduling, but Async renames can add yielding.
+- **Sources:** [1](https://raw.githubusercontent.com/MSayib/roblox-dev-skill/master/references/legacy-migration.md)
+- **Linked challenges:** `pairs_with` `ch_ai_godot_version_drift_review`: Same review checklist pattern for legacy APIs.
+- **Evidence prior:** single practitioner report, validity 0.7, novelty 0.45.
+
+### Interpolated nodes moved in _process, tweens or animations jitter (`ch_godot_interpolation_moved_outside_physics`)
+- **Symptom:** With physics interpolation on, objects jitter; the jitter may not show on the developer's machine but does for some players.
+- **Fix:** Move interpolated objects and run gameplay logic in _physics_process; set tween, animation and navigation movement that drives transforms to physics timing; remember parents move children.
+- **Concrete settings & micro-insights:**
+  - Godot docs: setting the transform of interpolated objects outside the physics tick makes the interpolated position incorrect and causes jitter, which may not be visible on your machine but will occur for some players.
+  - Godot tries to produce editor warnings when this is detected.
+  - Tweening, animation and navigation should use physics timing if they move interpolated objects.
+  - Test by temporarily setting Physics Ticks per Second to a low value such as 10.
+  - Tick-rate guide: low 10-30 for CPU savings with added input delay; 30-60 for first person; 60+ for racing.
+- **Trade-off:** Running logic on physics ticks adds up to one tick of latency for input-driven visuals.
+- **Sources:** [1](https://raw.githubusercontent.com/godotengine/godot-docs/master/tutorials/physics/interpolation/using_physics_interpolation.rst)
+- **Linked challenges:** `pairs_with` `ch_interpolation_damping`: Extends the existing interpolation node with timing rules.
+- **Evidence prior:** primary code or spec, validity 0.94, novelty 0.45.
+
+### Teleport or spawn streaks because interpolation reset is missing or out of order (`ch_godot_interpolation_reset_order`)
+- **Symptom:** A respawned or spawned object visibly streaks from its old position or the origin, or a spawned bullet stands still for a tick.
+- **Fix:** Set the transform, then call reset_physics_interpolation(); for a moving start, set the transform expected after the first tick right after the reset.
+- **Concrete settings & micro-insights:**
+  - Docs: reset_physics_interpolation() sets the stored previous transform equal to the current transform, so interpolating between them shows no movement.
+  - Standing start: set initial transform, then reset.
+  - Moving start (for example a bullet): set initial transform, reset, then immediately set the transform expected after the first tick of motion, avoiding a one-tick delay standing still.
+  - Docs: call it in the correct order, otherwise unwanted streaking appears.
+  - Humza Tariq: put the reset where the teleport happens, not where the artifact is noticed.
+- **Trade-off:** Resetting is cheap, but missing one call site leaves a one-frame streak.
+- **Sources:** [1](https://raw.githubusercontent.com/godotengine/godot-docs/master/tutorials/physics/interpolation/using_physics_interpolation.rst) [2](https://humzatariq.ca/notes/godot-camera-jitter-physics-interpolation/)
+- **Linked challenges:** `pairs_with` `ch_interpolation_damping`: Adds the moving-start order to the existing reset advice.
+- **Evidence prior:** primary code or spec, validity 0.93, novelty 0.4.
+
+### Camera jitters after enabling physics interpolation (`ch_godot_camera_rig_interpolation_off`)
+- **Symptom:** Enabling physics interpolation smooths the player but makes a first-person or follow camera jitter, especially on high-refresh displays.
+- **Fix:** Keep the body interpolated, but turn physics interpolation off on the camera rig or yaw pivot that is rotated every rendered frame; follow the target's interpolated transform.
+- **Concrete settings & micro-insights:**
+  - Forum 148067: two overlapping causes, fixed-step judder and camera rotations applied in _unhandled_input out of sync with _physics_process.
+  - Fix: CharacterBody3D > YawPivot > PitchPivot > Camera3D; rotate YawPivot, use YawPivot.basis for movement, enable interpolation project-wide but disable it on YawPivot; test at a physics rate like 10.
+  - Without interpolation, cache mouse rotations and apply them in _physics_process; smoother in time with physics but can feel sloppy at low physics rates.
+  - Forum 112804: a Top Level camera rig updated in _process from GetGlobalTransformInterpolated(), with interpolation disabled on the camera nodes, eliminated camera jitter; character meshes then needed interpolation too.
+  - Advanced docs: before Godot 4.5, parents did not propagate interpolated transforms to children, which could cause clunking in the first child with interpolation Off; older tutorials recommended top_level cameras for that reason. Fixed in 4.5.
+  - Advanced docs: interpolation is per local transform; a child set to Off still inherits an interpolated parent transform.
+- **Trade-off:** Manual camera control gives immediate mouse response but moves responsibility for smoothing into camera code.
+- **Sources:** [1](https://forum.godotengine.org/t/jitter-free-camera-3d-guide/148067.json) [2](https://forum.godotengine.org/t/camera-jitter-persists-through-physics-interpolation/112804.json) [3](https://raw.githubusercontent.com/godotengine/godot-docs/master/tutorials/physics/interpolation/advanced_physics_interpolation.rst) [4](https://forum.godotengine.org/t/camera-jitter-with-physics-interpolation/112186.json)
+- **Linked challenges:** `pairs_with` `ch_camera_follow_interpolated_target`: Same follow-the-interpolated-target rule.
+- **Evidence prior:** measured postmortem or peer consensus, validity 0.84, novelty 0.5.
+
+### Physics interpolation behaves differently for 2D particles and server-created bodies (`ch_godot_interpolation_2d_3d_differences`)
+- **Symptom:** GPUParticles2D jitter or misbehave with interpolation on, or bodies created through low-level physics servers are not interpolated.
+- **Fix:** Use CPUParticles2D for interpolated 2D particles or turn interpolation off on the particle node; interpolate server-created 3D bodies manually; do not use get_global_transform_interpolated() in 2D.
+- **Concrete settings & micro-insights:**
+  - 2D/3D docs: only CPUParticles2D are supported for physics interpolation in 2D; GPU 2D particles are not yet interpolated, so convert to CPUParticles2D and keep a backup.
+  - Docs recommend at least 20-30 ticks per second to keep particles looking fluid.
+  - get_global_transform_interpolated() is currently only available for 3D.
+  - 2D interpolation is implemented on the server side, so it affects bodies created with low-level servers; 3D interpolation is on the scene side and does not, so those must be interpolated manually.
+  - Using docs: in 2D, visible collision shapes follow interpolation; in 3D they do not and can appear slightly ahead of the visual, which is not a bug.
+- **Trade-off:** Switching to CPU particles can cost performance for large counts.
+- **Sources:** [1](https://raw.githubusercontent.com/godotengine/godot-docs/master/tutorials/physics/interpolation/2d_and_3d_physics_interpolation.rst) [2](https://raw.githubusercontent.com/godotengine/godot-docs/master/tutorials/physics/interpolation/using_physics_interpolation.rst)
+- **Linked challenges:** `pairs_with` `ch_godot_interpolation_moved_outside_physics`: Same interpolation contract, backend differences.
+- **Evidence prior:** primary code or spec, validity 0.92, novelty 0.6.
+
+### Wave 4 practitioner notes
+
+Condensed rules distilled by the researching stream from practitioner threads, code-change comments and measured reports. The matching challenge nodes carry the sources.
+
+- Roblox: any replicated LocalScript, Client-RunContext Script or ModuleScript can be decompiled, even if disabled or never run; keep server-only code in ServerStorage or ServerScriptService.
+- Roblox layout: one Client-RunContext Script in ReplicatedStorage and one Server-RunContext Script in ServerScriptService; a Client-RunContext Script in Starter containers runs twice.
+- Roblox boot order: ReplicatedFirst scripts run first and can rely only on ReplicatedFirst objects; LocalScripts elsewhere wait for Loaded; PlayerScripts run after loading; StarterCharacterScripts run after the character spawns and restart on respawn.
+- WaitForChild warns after 5 seconds without a timeout; pass a timeout and handle nil.
+- Godot 4.2+: change_scene_to_* removes the current scene immediately; get_tree() is null until the new scene is added at end of frame; await scene_changed to access the new scene; defer changes from physics callbacks.
+- Godot await: never await something that can outlive the caller; re-check is_instance_valid() after await.
+- Mobile: save on pause/suspend; iOS allows about 5 seconds in the pause notification; Android Back quits by default.
+- Android GLSurfaceView releases the EGL context on pause by default; recreate GL resources on surface creation.
+- Browser: rAF pauses in hidden tabs; background timers at most once per second; Chrome intensive throttling once per minute after >5 minutes hidden under its conditions; reset clocks on visibilitychange; save on hidden, not unload.
+- Luau strict: cast WaitForChild results to the expected class; FindFirstChild is typed non-optional by design; strict places opt into the new solver via Workspace.UseNewLuauTypeSolver.
+- AI code review: check for engine-version drift (Godot 3 names, Unity obsolete APIs, Roblox spawn/wait/delay) and run the game.
+- Godot physics interpolation: move interpolated nodes only on physics ticks; reset after teleports in the documented order; turn interpolation off on mouse-driven camera rigs; 2D GPU particles are not interpolated.
+
+## Subdomain Synopses & Meta-Thoughts
+
+Category-level synthesis written by the subdomain leads and domain stewards over the Wave 4 worker findings. Each synopsis explains the recurring mechanism behind a group of challenges; each meta-thought records the design principle or process lesson that follows. Hypotheses are labelled and remain untested until a playtest or field report confirms them.
+
+### D05.1 Modular Server/Client Architecture & Project Layout
+
+**Nodes:** `ch_roblox_replicated_script_decompile`, `ch_roblox_shared_module_server_branch`, `ch_roblox_runcontext_client_double_run`, `ch_roblox_client_server_module_copies`
+
+The Roblox boundary is a replication boundary, not a visibility setting. Roblox's access-control docs say any LocalScript, Client-RunContext Script or ModuleScript can be decompiled once it reaches a client, even if disabled, never required or never run; only server-only scripts in ServerStorage or ServerScriptService stay unreadable. The docs' own example shows a shared module that branches on IsServer() decompiling with its server branch and hardcoded password intact. DevForum threads add the runtime side: a ModuleScript runs once per Lua environment, and client and server are separate Lua contexts, so the same required module yields different tables on each side, and data crossing a remote is serialized and copied. Layout mistakes compound this: the script-locations docs say a Client-RunContext Script in StarterPlayerScripts or StarterCharacterScripts runs both the original and the copy, and a Server-RunContext Script in ReplicatedStorage is replicated to clients. The documented layout is one Client-RunContext Script in ReplicatedStorage, one Server-RunContext Script in ServerScriptService, shared modules in ReplicatedStorage, and module start() functions so every module loads before any starts.
+
+**Meta-thought:** Treat 'is this instance replicated?' as the first review question for any Roblox code or data, and treat separate module copies as a feature: they make the authority boundary explicit. Confidentiality and authority are different problems. Separate copies stop clients from changing server state, but they do nothing to hide code. So the fix for leaks is placement (server-only containers), while the fix for cheating is server validation. Unreleased content follows the same rule: the docs say a separate private universe is the only reliable way to keep it confidential.
+
+### D05.2 Isolated Boot, Lifecycle & Scene Transitions (Roblox boot, Godot scene changes and awaits)
+
+**Nodes:** `ch_roblox_waitforchild_no_timeout`, `ch_roblox_boot_replication_order`, `ch_roblox_starter_script_respawn_lifecycle`, `ch_godot_change_scene_immediate_removal`, `ch_godot_change_scene_physics_callback`, `ch_godot_signal_missed_after_scene_change`, `ch_godot_await_after_free`, `ch_godot_await_signal_reemit_errors`, `ch_godot_double_death_before_free`
+
+Boot and transition bugs are ordering bugs. On Roblox, the replication-order docs lay out a sequence: ReplicatedFirst contents load and its client scripts run first, and they can rely only on ReplicatedFirst objects; then Loaded fires; then PlayerScripts and client scripts in ReplicatedStorage run; then the character spawns and StarterCharacterScripts run. LocalScripts outside ReplicatedFirst do not run until the game has loaded. WaitForChild without a timeout prints the infinite-yield warning after 5 seconds and can wait forever; with a timeout it returns nil. Hangs also come from typos, objects that exist only on the other side, streaming, or an earlier error that stopped the creator. StarterCharacterScripts restart on every respawn, while StarterPlayerScripts are cloned once. In Godot 4.2 and later, change_scene_to_* removes the current scene immediately, so get_tree() and current_scene are null until the new scene is added at the end of the frame. Calling it from body_entered or area_entered produces physics-callback errors unless it is deferred. Signals emitted around the change can arrive before the new scene connects in _ready. Await adds lifetime risk: a coroutine that awaits a SceneTree timer or another longer-lived signal can resume after its owner is freed, and a freed reference is not null, so only is_instance_valid() catches it. A separate Godot 4.2 bug logs similar 'script is gone' errors when an awaited signal is re-emitted during resume, because ONE_SHOT connections disconnect after the callback.
+
+**Meta-thought:** The common fix is to make lifetime and order explicit. Put each wait behind a timeout or a known lifecycle event (Loaded, scene_changed, _ready of the new scene). Make destructive operations (scene change, death, free) the last thing a callback does, deferred when physics is involved. Treat every await as a point where the world may have changed, and prefer waits whose lifetime is tied to the caller, such as Timer nodes in the same scene. Similar error text can have different causes: 'after await, but script is gone' can mean a freed owner or the re-emit bug, so check which object disappeared before changing code.
+
+### D05.2 App lifecycle on mobile and in the browser (suspend, context loss, hidden tabs)
+
+**Nodes:** `ch_mobile_suspend_save_lifecycle`, `ch_godot_android_back_quit_notification`, `ch_unity_onapplicationpause_initial_call`, `ch_android_gl_context_loss_resume`, `ch_web_hidden_tab_raf_and_timers`, `ch_web_delta_spike_on_tab_return`, `ch_web_save_on_hidden_not_unload`, `ch_webgl_context_lost_restore`, `ch_web_audio_interrupted_resume`
+
+Across mobile and web, the reliable moment to save is when the app or page stops being visible, not when it quits. Godot docs say mobile has no close-request equivalent and the app can be killed while suspended; save on NOTIFICATION_APPLICATION_PAUSED, and on iOS finish within about 5 seconds. Android Back exits by default (Quit On Go Back) and fires NOTIFICATION_WM_GO_BACK_REQUEST. Unity says not to rely on OnApplicationQuit on mobile and to save on focus loss; OnApplicationPause is also delivered once with false during initialization. Android's GLSurfaceView releases the EGL context on pause by default (setPreserveEGLContextOnPause defaults to false), so GL resources must be recreated when the surface is created again. In browsers, requestAnimationFrame pauses in hidden tabs; background timers run at most once per second, and Chrome 88 intensive throttling drops chained timers to once per minute after more than 5 minutes hidden, a chain count of 5 or more, at least 30 seconds of silence and no WebRTC. Returning to a tab produces a large delta unless the clock is reset on visibilitychange, as three.js Timer does. Chrome calls hidden the last reliable time to save, because unload often does not fire on mobile. Mobile Safari backgrounding has produced WebGL context loss, which needs preventDefault on loss and resource rebuild on restore.
+
+**Meta-thought:** Model lifecycle as explicit states (visible/running, hidden/paused, suspended, context lost, restored) and decide for each one what pauses, what saves and what must be rebuilt. Wall-clock time keeps moving while frames stop, so any loop that resumes must clamp or reset its delta. GPU resources are caches of CPU-side intent: anything created only on the GPU, such as render targets, needs a regeneration path. Audio is its own lifecycle: Web Audio distinguishes suspended (paused by the app) from interrupted (paused by the system).
+
+### D05.3 Static QA, Typing & Code Gardening (Luau strict, AI code review)
+
+**Nodes:** `ch_luau_strict_waitforchild_cast`, `ch_luau_findfirstchild_non_optional`, `ch_luau_strict_gradual_migration`, `ch_luau_new_solver_strict_optin`, `ch_ai_godot_version_drift_review`, `ch_ai_unity_obsolete_api_review`, `ch_ai_roblox_legacy_api_review`
+
+Strict Luau friction clusters around Instance lookups. WaitForChild returns plain Instance, so assigning it to a TextLabel variable warns under --!strict even though the code runs; the fix is a cast, not removing strict mode. FindFirstChild is typed as non-optional on purpose: Roblox staff said this balances false positives, and downcasting to an optional subclass needed a cast through any. Migration works best file by file, with nonstrict as the default and strict on new or cleaned modules. The Luau RFC on the new non-strict mode notes that strict and non-strict used different inference engines, so changing a module's mode could cause errors in its users. Practitioner notes say the new solver became default for nonstrict and nocheck at general release on 2025-11-20, while places with --!strict scripts stay on the old solver until Workspace.UseNewLuauTypeSolver is set. AI-generated game code fails mostly by version drift: Godot 3 names and signatures in Godot 4, Unity APIs obsoleted in Unity 6 (and again in 6.4 for the Find family), and Roblox legacy scheduler globals spawn/delay/wait. Some of these lint and run, such as physics movement in _process, so review needs engine-version checks and runtime tests, and deterministic guards such as gd_guard.py can block known old patterns.
+
+**Meta-thought:** Separate checker limitations from real defects. A strict warning on a WaitForChild result is a typing gap with a known cast; a FindFirstChild result that may be nil is a real runtime risk the checker deliberately does not flag. For AI code, the recurring failure is confident use of an older engine version, so the cheapest defense is a version-pinned API reference plus small regex guards for known legacy forms, followed by actually running the game. Guards catch drift, not logic errors.
+
+### D05.4 Timestep, Interpolation & Frame-Rate Independence (Godot physics interpolation)
+
+**Nodes:** `ch_godot_interpolation_moved_outside_physics`, `ch_godot_interpolation_reset_order`, `ch_godot_camera_rig_interpolation_off`, `ch_godot_interpolation_2d_3d_differences`
+
+Godot physics interpolation assumes interpolated transforms change only on physics ticks. The docs warn that setting an interpolated transform outside the tick gives jitter that may not show on the developer's machine but will for some players, and that tweens, animations, navigation and parent movement count too. Teleports and spawns need reset_physics_interpolation() after setting the transform; a moving start such as a bullet then sets the transform expected after the first tick, or it stands still for a tick. Cameras are the main exception: mouse-driven rigs rotate every rendered frame, so forum fixes keep the body interpolated but turn interpolation off on the YawPivot or camera rig and follow the interpolated transform. Before Godot 4.5, parents did not propagate interpolated transforms to children, which is why older advice used top_level cameras. 2D and 3D differ: only CPUParticles2D are interpolated in 2D, get_global_transform_interpolated() is 3D only, and 3D interpolation does not affect bodies created through low-level servers.
+
+**Meta-thought:** Interpolation is a per-node contract layered on a project switch. Enabling it changes what transform reads mean for cameras, HUD markers and anything that reads one node in _process and writes another. Test at a low tick rate such as 10 and on a high-refresh display, because 60 Hz can hide alternating offsets. Keep the existing interpolation node for the basics and use these nodes for timing, reset order, camera opt-out and 2D/3D backend differences.
+
+### Cross-domain links
+
+Typed edges that connect this domain to other domains after the Wave 4 merge. Hypothesis links are untested.
+
+- `ch_ai_godot_version_drift_review` (D05) **pairs_with** `ch_agent_game_unplayed_done` (D17): Review must be paired with running the game.
+- `ch_ai_godot_version_drift_review` (D05) **pairs_with** `ch_agent_instruction_file_poisoning` (D04): Hypothesis, untested (D04): agent supply-chain review.
+- `ch_android_gl_context_loss_resume` (D05) **pairs_with** `ch_android_vulkan_fallback` (D13): Renderer choice affects how surface loss is handled.
+- `ch_deckbuilder_action_queue_order` (D03) **pairs_with** `ch_godot_pause_timer_default` (D05): Action delays should use pausable timers.
+- `ch_dropin_editor_stale_buffer_overwrite` (D01) **pairs_with** `ch_atomic_save_write_recovery` (D05): Both recover lost file content from a known-good copy.
+- `ch_godot_android_back_quit_notification` (D05) **pairs_with** `ch_android_predictive_back_handling` (D11): Hypothesis, untested (D11): Android back handling.
+- `ch_godot_await_after_free` (D05) **pairs_with** `ch_godot_orphan_node_leak` (D14): Both are object-lifetime leaks around scene changes.
+- `ch_godot_camera_rig_interpolation_off` (D05) **pairs_with** `ch_camera_follow_interpolated_target` (D06): Same follow-the-interpolated-target rule.
+- `ch_godot_double_death_before_free` (D05) **pairs_with** `ch_multi_hit_registration_priority` (D06): Hit registration rules decide how many hits count.
+- `ch_godot_input_propagation_order` (D11) **pairs_with** `ch_godot_pause_timer_default` (D05): Pause menus combine input handling with pause behaviour (D05).
+- `ch_horde_spatial_grid_data_layout` (D03) **pairs_with** `ch_ecs_entity_lifetime` (D05): Swap removal and stable ids are entity lifetime concerns.
+- `ch_input_to_sound_latency_measurement` (D10) **pairs_with** `ch_fixed_timestep_input` (D05): Physics-tick input adds up to one tick of delay.
+- `ch_interp_timeline_catchup_slowdown` (D12) **pairs_with** `ch_interpolation_damping` (D05): D05 smoothing of visual motion.
+- `ch_levelup_choice_pause_semantics` (D03) **pairs_with** `ch_godot_pause_timer_default` (D05): Godot scene tree timers ignore pause by default.
+- `ch_mobile_suspend_save_lifecycle` (D05) **pairs_with** `ch_ios_watchdog_launch_termination` (D14): Long work during lifecycle callbacks risks termination.
+- `ch_roblox_replicated_script_decompile` (D05) **pairs_with** `ch_server_authoritative_validation` (D15): Readable client code means the server must enforce rules.
+- `ch_roblox_server_authority_misprediction` (D12) **requires** `ch_fixed_timestep_input` (D05): D05 fixed simulation step.
+- `ch_roblox_shared_module_server_branch` (D05) **pairs_with** `ch_roblox_remote_nan_payload` (D12): Server handlers must validate what clients send.
+- `ch_roblox_starter_script_respawn_lifecycle` (D05) **pairs_with** `ch_roblox_streamout_cleanup_leak` (D13): D13: respawn and stream-out both invalidate held instance references.
+- `ch_roblox_waitforchild_no_timeout` (D05) **fails_via** `fm_circular_require_boot_hang` (router): A boot that never creates the expected object leaves clients waiting.
+- `ch_roblox_waitforchild_no_timeout` (D05) **pairs_with** `ch_roblox_streaming_waitforchild` (D13): Streaming is one cause of a missing child.
+- `ch_rollback_partial_restore_and_deferred_deletion` (D12) **pairs_with** `ch_ecs_entity_lifetime` (D05): Entity lifetime handling affects rollback.
+- `ch_rollback_state_scope_and_serialization` (D12) **requires** `ch_cross_platform_determinism` (D05): D05 determinism.
+- `ch_screen_shake_noise_frequency_refresh` (D10) **pairs_with** `ch_interpolation_damping` (D05): Frame-rate-dependent smoothing has the same root cause.
+- `ch_threejs_webgpu_entrypoint_bundle` (D04) **pairs_with** `ch_threejs_dispose_gpu_memory` (D05): three.js runtime memory is a separate concern from download size.
+- `ch_unity_low_level_animation_crowd` (D13) **trades_off_against** `ch_unity_gc_spikes_pooling` (D05): Crowd updates also allocate if characters are spawned and destroyed instead of pooled.
+- `ch_variable_jump_release_cut` (D03) **pairs_with** `ch_fixed_timestep_input` (D05): Hold windows counted in ticks need presses latched between ticks.
+- `ch_web_audio_interrupted_resume` (D05) **pairs_with** `ch_web_audio_autoplay_unlock` (D10): Both depend on audio context state and user gestures.
+- `ch_web_hidden_tab_raf_and_timers` (D05) **pairs_with** `ch_web_audio_scheduler_stalls_hidden_tabs` (D10): Hypothesis, untested (D10): hidden-tab throttling measured for audio schedulers.
+- `ch_web_hidden_tab_raf_and_timers` (D05) **pairs_with** `ch_webxr_visibility_pause` (D18): XR sessions have their own visibility states.
+
 ## 5. PRN Triggers & Detailed Playbooks
 - **QR Nodes:** `qr_boot_broken` (Trigger C), `qr_playtest_ready` (Trigger B).
 - **Detailed References:** [LUAU_ARCHITECTURE_AND_PATTERNS.md](../../engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md) · [test_boot_integrity.luau](../../engines/roblox/templates/tests/test_boot_integrity.luau) · [AI_SKILLS_AND_KNOWLEDGE.md](../../engines/roblox/AI_SKILLS_AND_KNOWLEDGE.md)

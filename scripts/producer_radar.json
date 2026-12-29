@@ -4035,9 +4035,16 @@
         "Article source; no code license claimed"
       ],
       "provenance_tier": "verified_indie_builder",
-      "cadence_notes": "Wave 2 (December 28, 2026): input-delay versus prediction split and rollback CPU budget.",
+      "cadence_notes": "Wave 2 (December 28, 2026): input-delay versus prediction split and rollback CPU budget. Wave 4 (December 28, 2026): Netcode architecture series covering dual time streams, MTU fragmentation and per-client delta CPU cost.",
       "notable_vetted_nodes": [
-        "ch_rollback_input_delay_budget"
+        "ch_rollback_input_delay_budget",
+        "ch_rewind_window_limits_and_history",
+        "ch_interp_timeline_catchup_slowdown",
+        "ch_dual_time_streams_interaction",
+        "ch_snapshot_quantization_position_orientation",
+        "ch_interest_management_spatial_hash",
+        "ch_snapshot_mtu_and_per_client_cost",
+        "ch_rollback_state_scope_and_serialization"
       ],
       "watch_for": [
         "New netcode architecture posts"
@@ -5179,15 +5186,19 @@
       "domains": [
         "D17",
         "D09",
-        "D08"
+        "D08",
+        "D10"
       ],
       "typical_licenses": [
         "Practitioner source; no code adopted"
       ],
       "provenance_tier": "emerging_watch",
-      "cadence_notes": "Wave 3 (December 28, 2026): Dual-agent retopology loop for Tripo characters.",
+      "cadence_notes": "Wave 3 (December 28, 2026): Dual-agent retopology loop for Tripo characters. Wave 4 (December 28, 2026): Trauma, noise frequency and decay ranges, plus Endless Curse before/after values.",
       "notable_vetted_nodes": [
-        "ch_ai_3d_character_modular_retopo"
+        "ch_ai_3d_character_modular_retopo",
+        "ch_screen_shake_noise_frequency_refresh",
+        "ch_screen_shake_trauma_tuning_values",
+        "ch_reduced_motion_flash_options"
       ],
       "watch_for": [
         "New write-ups, releases or follow-up threads on the same topic"
@@ -5327,15 +5338,17 @@
       ],
       "domains": [
         "D17",
-        "D04"
+        "D04",
+        "D01"
       ],
       "typical_licenses": [
         "Practitioner source; no code adopted"
       ],
       "provenance_tier": "emerging_watch",
-      "cadence_notes": "Wave 3 (December 28, 2026): Unity MCP domain reload and duplicate retry analysis citing GitHub issues.",
+      "cadence_notes": "Wave 3 (December 28, 2026): Unity MCP domain reload and duplicate retry analysis citing GitHub issues. Wave 4 (December 28, 2026): GDD template focused on scope, pillars, technical fields and cut rules.",
       "notable_vetted_nodes": [
-        "ch_unity_mcp_domain_reload_retry"
+        "ch_unity_mcp_domain_reload_retry",
+        "ch_game_spec_completeness_fields"
       ],
       "watch_for": [
         "New write-ups, releases or follow-up threads on the same topic"
@@ -5440,9 +5453,11 @@
         "Practitioner source; no code adopted"
       ],
       "provenance_tier": "emerging_watch",
-      "cadence_notes": "Wave 3 (December 28, 2026): Small studio publishing the hitstop from its co-op game Mytheria, with shipped frame values and a Godot method-track pitfall.",
+      "cadence_notes": "Wave 3 (December 28, 2026): Small studio publishing the hitstop from its co-op game Mytheria, with shipped frame values and a Godot method-track pitfall. Wave 4 (December 28, 2026): Directional shake tuning with world-unit strengths, hitstop timing and accessibility switches.",
       "notable_vetted_nodes": [
-        "ch_hitstop_scope_and_duration"
+        "ch_hitstop_scope_and_duration",
+        "ch_directional_screen_shake_kick",
+        "ch_reduced_motion_flash_options"
       ],
       "watch_for": [
         "New write-ups, releases or follow-up threads on the same topic"
@@ -5881,6 +5896,1236 @@
         "rejected_or_cautioned": 0,
         "last_checked": null
       }
+    },
+    {
+      "id": "prod_second_nature",
+      "name": "Second Nature (sunilpai.dev)",
+      "github_org_or_user": null,
+      "github_url": null,
+      "source_url": "https://secondnature.sunilpai.dev/",
+      "tracked_repos": [],
+      "phases": [
+        "phase_2_general"
+      ],
+      "domains": [
+        "D01",
+        "D02",
+        "D03",
+        "D10"
+      ],
+      "typical_licenses": [
+        "Practitioner source; no code adopted"
+      ],
+      "provenance_tier": "emerging_watch",
+      "cadence_notes": "Wave 4 (December 28, 2026): Catalog of game-feel, forgiveness, teaching, hint, retry and catch-up rules with starting ranges and example games.",
+      "notable_vetted_nodes": [
+        "ch_feel_words_to_tuning_parameters",
+        "ch_greybox_kill_gate_criteria",
+        "ch_core_systems_content_order",
+        "ch_spawn_first_seconds_orientation",
+        "ch_tutorial_text_prompts_overlooked",
+        "ch_timed_hint_delay",
+        "ch_instant_retry_after_failure",
+        "ch_hidden_dda_backlash",
+        "ch_rubber_banding_noticeable"
+      ],
+      "watch_for": [
+        "New write-ups, releases or follow-up threads on the same topic"
+      ],
+      "corpus_evidence": [
+        "textbook/domains/D01-creator-intent-and-onboarding.md",
+        "textbook/domains/D02-game-design-and-player-experience.md",
+        "textbook/domains/D03-genre-design-and-smart-defaults.md",
+        "textbook/domains/D10-vfx-audio-and-game-feel.md"
+      ],
+      "yield_stats": {
+        "checks": 0,
+        "new_releases_spotted": 0,
+        "accepted_net_new": 0,
+        "rejected_or_cautioned": 0,
+        "last_checked": null
+      }
+    },
+    {
+      "id": "prod_wefav_game_feel_notes",
+      "name": "wefav game feel notes",
+      "github_org_or_user": null,
+      "github_url": null,
+      "source_url": "https://wefav.com/notes/game-feel/",
+      "tracked_repos": [],
+      "phases": [
+        "phase_2_general"
+      ],
+      "domains": [
+        "D01",
+        "D10"
+      ],
+      "typical_licenses": [
+        "Practitioner source; no code adopted"
+      ],
+      "provenance_tier": "emerging_watch",
+      "cadence_notes": "Wave 4 (December 28, 2026): Game-feel effect timings with notes on which values are published and which are the author's defaults.",
+      "notable_vetted_nodes": [
+        "ch_feel_words_to_tuning_parameters"
+      ],
+      "watch_for": [
+        "New write-ups, releases or follow-up threads on the same topic"
+      ],
+      "corpus_evidence": [
+        "textbook/domains/D01-creator-intent-and-onboarding.md",
+        "textbook/domains/D10-vfx-audio-and-game-feel.md"
+      ],
+      "yield_stats": {
+        "checks": 0,
+        "new_releases_spotted": 0,
+        "accepted_net_new": 0,
+        "rejected_or_cautioned": 0,
+        "last_checked": null
+      }
+    },
+    {
+      "id": "prod_game_designers_hub",
+      "name": "Game Designers Hub (game-designers.net)",
+      "github_org_or_user": null,
+      "github_url": null,
+      "source_url": "https://game-designers.net/game-design-layers-inside-out-approach/",
+      "tracked_repos": [],
+      "phases": [
+        "phase_2_general"
+      ],
+      "domains": [
+        "D02"
+      ],
+      "typical_licenses": [
+        "Practitioner source; no code adopted"
+      ],
+      "provenance_tier": "emerging_watch",
+      "cadence_notes": "Wave 4 (December 28, 2026): Core, systems and content layers with greybox pass-condition examples.",
+      "notable_vetted_nodes": [
+        "ch_greybox_kill_gate_criteria",
+        "ch_core_systems_content_order"
+      ],
+      "watch_for": [
+        "New write-ups, releases or follow-up threads on the same topic"
+      ],
+      "corpus_evidence": [
+        "textbook/domains/D02-game-design-and-player-experience.md"
+      ],
+      "yield_stats": {
+        "checks": 0,
+        "new_releases_spotted": 0,
+        "accepted_net_new": 0,
+        "rejected_or_cautioned": 0,
+        "last_checked": null
+      }
+    },
+    {
+      "id": "prod_joost_van_dongen_dev_blog",
+      "name": "Joost van Dongen dev blog",
+      "github_org_or_user": null,
+      "github_url": null,
+      "source_url": "http://joostdevblog.blogspot.com/2011/11/how-lack-of-art-influences-prototyping.html",
+      "tracked_repos": [],
+      "phases": [
+        "phase_2_general"
+      ],
+      "domains": [
+        "D02"
+      ],
+      "typical_licenses": [
+        "Practitioner source; no code adopted"
+      ],
+      "provenance_tier": "emerging_watch",
+      "cadence_notes": "Wave 4 (December 28, 2026): Awesomenauts prototype where missing animation changed how a mechanic felt.",
+      "notable_vetted_nodes": [
+        "ch_greybox_placeholder_feedback_bias"
+      ],
+      "watch_for": [
+        "New write-ups, releases or follow-up threads on the same topic"
+      ],
+      "corpus_evidence": [
+        "textbook/domains/D02-game-design-and-player-experience.md"
+      ],
+      "yield_stats": {
+        "checks": 0,
+        "new_releases_spotted": 0,
+        "accepted_net_new": 0,
+        "rejected_or_cautioned": 0,
+        "last_checked": null
+      }
+    },
+    {
+      "id": "prod_celia_hodent",
+      "name": "Celia Hodent",
+      "github_org_or_user": null,
+      "github_url": null,
+      "source_url": "https://celiahodent.com/gamers-brain-ux-onboarding/",
+      "tracked_repos": [],
+      "phases": [
+        "phase_2_general"
+      ],
+      "domains": [
+        "D02"
+      ],
+      "typical_licenses": [
+        "Practitioner source; no code adopted"
+      ],
+      "provenance_tier": "emerging_watch",
+      "cadence_notes": "Wave 4 (December 28, 2026): GDC 2016 onboarding talk on working memory, cognitive load and FTUE loss.",
+      "notable_vetted_nodes": [
+        "ch_tutorial_text_prompts_overlooked",
+        "ch_contextual_tutorial_timing",
+        "ch_instant_retry_after_failure"
+      ],
+      "watch_for": [
+        "New write-ups, releases or follow-up threads on the same topic"
+      ],
+      "corpus_evidence": [
+        "textbook/domains/D02-game-design-and-player-experience.md"
+      ],
+      "yield_stats": {
+        "checks": 0,
+        "new_releases_spotted": 0,
+        "accepted_net_new": 0,
+        "rejected_or_cautioned": 0,
+        "last_checked": null
+      }
+    },
+    {
+      "id": "prod_spare_parts_studio",
+      "name": "Spare Parts Studio",
+      "github_org_or_user": null,
+      "github_url": null,
+      "source_url": "https://forum.godotengine.org/t/thousands-of-2d-enemies-in-plain-gdscript-flat-arrays-a-counting-sort-grid-and-multimesh/146378",
+      "tracked_repos": [],
+      "phases": [
+        "phase_2_general"
+      ],
+      "domains": [
+        "D03",
+        "D13"
+      ],
+      "typical_licenses": [
+        "Practitioner source; no code adopted"
+      ],
+      "provenance_tier": "emerging_watch",
+      "cadence_notes": "Wave 4 (December 28, 2026): Measured Godot horde benchmark with counting-sort grid and MultiMesh.",
+      "notable_vetted_nodes": [
+        "ch_horde_separation_clumping",
+        "ch_horde_spatial_grid_data_layout",
+        "ch_godot_2d_horde_packed_arrays"
+      ],
+      "watch_for": [
+        "New write-ups, releases or follow-up threads on the same topic"
+      ],
+      "corpus_evidence": [
+        "textbook/domains/D03-genre-design-and-smart-defaults.md",
+        "textbook/domains/D13-performance-and-platform-optimization.md"
+      ],
+      "yield_stats": {
+        "checks": 0,
+        "new_releases_spotted": 0,
+        "accepted_net_new": 0,
+        "rejected_or_cautioned": 0,
+        "last_checked": null
+      }
+    },
+    {
+      "id": "prod_rocode_guides",
+      "name": "RoCode guides",
+      "github_org_or_user": null,
+      "github_url": null,
+      "source_url": "https://www.rocode.app/guides/roblox-obby-checkpoints",
+      "tracked_repos": [],
+      "phases": [
+        "phase_1_roblox",
+        "phase_2_general"
+      ],
+      "domains": [
+        "D03"
+      ],
+      "typical_licenses": [
+        "Practitioner source; no code adopted"
+      ],
+      "provenance_tier": "emerging_watch",
+      "cadence_notes": "Wave 4 (December 28, 2026): Roblox genre guides with server-authoritative patterns and stated playtest status.",
+      "notable_vetted_nodes": [
+        "ch_obby_checkpoint_stage_order",
+        "ch_obby_respawn_spawn_flash",
+        "ch_roblox_kill_brick_touch",
+        "ch_tycoon_client_drop_cash_exploit",
+        "ch_tycoon_claim_reset_duplicate_loops",
+        "ch_simulator_click_rate_limit",
+        "ch_simulator_pet_equip_validation"
+      ],
+      "watch_for": [
+        "New write-ups, releases or follow-up threads on the same topic"
+      ],
+      "corpus_evidence": [
+        "textbook/domains/D03-genre-design-and-smart-defaults.md"
+      ],
+      "yield_stats": {
+        "checks": 0,
+        "new_releases_spotted": 0,
+        "accepted_net_new": 0,
+        "rejected_or_cautioned": 0,
+        "last_checked": null
+      }
+    },
+    {
+      "id": "prod_vav_labs",
+      "name": "Vav Labs",
+      "github_org_or_user": null,
+      "github_url": null,
+      "source_url": "https://vav-labs.com/blog/fire-emblem-into-the-breach-and-xcom-movement-in-godot/",
+      "tracked_repos": [],
+      "phases": [
+        "phase_2_general"
+      ],
+      "domains": [
+        "D03"
+      ],
+      "typical_licenses": [
+        "Practitioner source; no code adopted"
+      ],
+      "provenance_tier": "emerging_watch",
+      "cadence_notes": "Wave 4 (December 28, 2026): Tactics movement contract comparison verified against Godot 4.7.",
+      "notable_vetted_nodes": [
+        "ch_tactics_reachable_range_costs",
+        "ch_tactics_movement_contracts_intents"
+      ],
+      "watch_for": [
+        "New write-ups, releases or follow-up threads on the same topic"
+      ],
+      "corpus_evidence": [
+        "textbook/domains/D03-genre-design-and-smart-defaults.md"
+      ],
+      "yield_stats": {
+        "checks": 0,
+        "new_releases_spotted": 0,
+        "accepted_net_new": 0,
+        "rejected_or_cautioned": 0,
+        "last_checked": null
+      }
+    },
+    {
+      "id": "prod_kumi0708_jump_lab",
+      "name": "kumi0708 jump lab",
+      "github_org_or_user": null,
+      "github_url": null,
+      "source_url": "https://github.com/kumi0708/2d-platformer-jump-lab",
+      "tracked_repos": [],
+      "phases": [
+        "phase_2_general"
+      ],
+      "domains": [
+        "D03"
+      ],
+      "typical_licenses": [
+        "MIT (LICENSE); techniques recorded, reimplement"
+      ],
+      "provenance_tier": "emerging_watch",
+      "cadence_notes": "Wave 4 (December 28, 2026): MIT lab restating Celeste constants in ticks.",
+      "notable_vetted_nodes": [
+        "ch_variable_jump_release_cut",
+        "ch_apex_hang_gravity",
+        "ch_wall_jump_input_lockout"
+      ],
+      "watch_for": [
+        "New write-ups, releases or follow-up threads on the same topic"
+      ],
+      "corpus_evidence": [
+        "textbook/domains/D03-genre-design-and-smart-defaults.md"
+      ],
+      "yield_stats": {
+        "checks": 0,
+        "new_releases_spotted": 0,
+        "accepted_net_new": 0,
+        "rejected_or_cautioned": 0,
+        "last_checked": null
+      }
+    },
+    {
+      "id": "prod_driftengine_benchmark_notes",
+      "name": "DriftEngine benchmark notes",
+      "github_org_or_user": null,
+      "github_url": null,
+      "source_url": "https://driftengine.dev/blog/webgpu-engines-measured-results.md",
+      "tracked_repos": [],
+      "phases": [
+        "phase_2_general"
+      ],
+      "domains": [
+        "D04",
+        "D08"
+      ],
+      "typical_licenses": [
+        "Practitioner source; no code adopted"
+      ],
+      "provenance_tier": "emerging_watch",
+      "cadence_notes": "Wave 4 (December 28, 2026): Measured web engine download, first frame, memory and ceilings; code private, method published.",
+      "notable_vetted_nodes": [
+        "ch_bevy_official_editor_not_released",
+        "ch_web_engine_startup_download_memory",
+        "ch_web_engine_object_light_ceilings",
+        "ch_godot_web_no_webgpu_or_csharp",
+        "ch_playcanvas_explicit_component_registration"
+      ],
+      "watch_for": [
+        "New write-ups, releases or follow-up threads on the same topic"
+      ],
+      "corpus_evidence": [
+        "textbook/domains/D04-engine-selection-and-toolchains.md",
+        "textbook/domains/D08-art-2d-3d-materials-and-lighting.md"
+      ],
+      "yield_stats": {
+        "checks": 0,
+        "new_releases_spotted": 0,
+        "accepted_net_new": 0,
+        "rejected_or_cautioned": 0,
+        "last_checked": null
+      }
+    },
+    {
+      "id": "prod_godot_size_history",
+      "name": "godot-size-history",
+      "github_org_or_user": null,
+      "github_url": null,
+      "source_url": "https://godot-size-history.github.io/",
+      "tracked_repos": [],
+      "phases": [
+        "phase_2_general"
+      ],
+      "domains": [
+        "D04"
+      ],
+      "typical_licenses": [
+        "Practitioner source; no code adopted"
+      ],
+      "provenance_tier": "emerging_watch",
+      "cadence_notes": "Wave 4 (December 28, 2026): Official Godot binary and template sizes per stable release.",
+      "notable_vetted_nodes": [
+        "ch_editor_install_vs_shipped_game_size"
+      ],
+      "watch_for": [
+        "New write-ups, releases or follow-up threads on the same topic"
+      ],
+      "corpus_evidence": [
+        "textbook/domains/D04-engine-selection-and-toolchains.md"
+      ],
+      "yield_stats": {
+        "checks": 0,
+        "new_releases_spotted": 0,
+        "accepted_net_new": 0,
+        "rejected_or_cautioned": 0,
+        "last_checked": null
+      }
+    },
+    {
+      "id": "prod_gameci_troubleshooting",
+      "name": "GameCI troubleshooting",
+      "github_org_or_user": null,
+      "github_url": null,
+      "source_url": "https://game.ci/docs/troubleshooting/common-issues/",
+      "tracked_repos": [],
+      "phases": [
+        "phase_2_general"
+      ],
+      "domains": [
+        "D04",
+        "D14"
+      ],
+      "typical_licenses": [
+        "Practitioner source; no code adopted"
+      ],
+      "provenance_tier": "emerging_watch",
+      "cadence_notes": "Wave 4 (December 28, 2026): Unity CI license, exit code and cache failure catalog.",
+      "notable_vetted_nodes": [
+        "ch_unity_ci_personal_license_activation",
+        "ch_unity_ci_license_encoding_and_exit_codes",
+        "ch_unity_ci_exit_137_cached_pid",
+        "ch_unity_library_cache_restore_traps"
+      ],
+      "watch_for": [
+        "New write-ups, releases or follow-up threads on the same topic"
+      ],
+      "corpus_evidence": [
+        "textbook/domains/D04-engine-selection-and-toolchains.md",
+        "textbook/domains/D14-qa-playtesting-and-verification.md"
+      ],
+      "yield_stats": {
+        "checks": 0,
+        "new_releases_spotted": 0,
+        "accepted_net_new": 0,
+        "rejected_or_cautioned": 0,
+        "last_checked": null
+      }
+    },
+    {
+      "id": "prod_amann_dev_godot_size_notes",
+      "name": "amann.dev Godot size notes",
+      "github_org_or_user": null,
+      "github_url": null,
+      "source_url": "https://amann.dev/blog/2025/godot_web_size/",
+      "tracked_repos": [],
+      "phases": [
+        "phase_2_general"
+      ],
+      "domains": [
+        "D04"
+      ],
+      "typical_licenses": [
+        "Practitioner source; no code adopted"
+      ],
+      "provenance_tier": "emerging_watch",
+      "cadence_notes": "Wave 4 (December 28, 2026): Step-by-step Godot 4.3 web template size reductions.",
+      "notable_vetted_nodes": [
+        "ch_godot_web_custom_template_size"
+      ],
+      "watch_for": [
+        "New write-ups, releases or follow-up threads on the same topic"
+      ],
+      "corpus_evidence": [
+        "textbook/domains/D04-engine-selection-and-toolchains.md"
+      ],
+      "yield_stats": {
+        "checks": 0,
+        "new_releases_spotted": 0,
+        "accepted_net_new": 0,
+        "rejected_or_cautioned": 0,
+        "last_checked": null
+      }
+    },
+    {
+      "id": "prod_saltmire",
+      "name": "Saltmire",
+      "github_org_or_user": null,
+      "github_url": null,
+      "source_url": "https://saltmire.github.io/godot-4-change-scene-not-working.html",
+      "tracked_repos": [],
+      "phases": [
+        "phase_2_general"
+      ],
+      "domains": [
+        "D05"
+      ],
+      "typical_licenses": [
+        "Practitioner source; no code adopted"
+      ],
+      "provenance_tier": "emerging_watch",
+      "cadence_notes": "Wave 4 (December 28, 2026): Godot 4 scene-change and freed-instance failure catalogs with concrete fixes; pages also promote paid/free kits.",
+      "notable_vetted_nodes": [
+        "ch_godot_change_scene_immediate_removal",
+        "ch_godot_change_scene_physics_callback",
+        "ch_godot_signal_missed_after_scene_change",
+        "ch_godot_await_after_free",
+        "ch_godot_double_death_before_free",
+        "ch_godot_cpu_gpu_particle_choice",
+        "ch_godot_particle_first_emission_hitch",
+        "ch_screen_shake_trauma_tuning_values"
+      ],
+      "watch_for": [
+        "New write-ups, releases or follow-up threads on the same topic"
+      ],
+      "corpus_evidence": [
+        "textbook/domains/D05-programming-architecture-and-scripting.md"
+      ],
+      "yield_stats": {
+        "checks": 0,
+        "new_releases_spotted": 0,
+        "accepted_net_new": 0,
+        "rejected_or_cautioned": 0,
+        "last_checked": null
+      }
+    },
+    {
+      "id": "prod_surmado",
+      "name": "Surmado",
+      "github_org_or_user": null,
+      "github_url": null,
+      "source_url": "https://www.surmado.com/blog/ai-mistakes-in-godot-4-code",
+      "tracked_repos": [],
+      "phases": [
+        "phase_2_general"
+      ],
+      "domains": [
+        "D05",
+        "D17"
+      ],
+      "typical_licenses": [
+        "Practitioner source; no code adopted"
+      ],
+      "provenance_tier": "emerging_watch",
+      "cadence_notes": "Wave 4 (December 28, 2026): Lists recurring AI mistakes in Godot 4 code; vendor of a code review product.",
+      "notable_vetted_nodes": [
+        "ch_ai_godot_version_drift_review"
+      ],
+      "watch_for": [
+        "New write-ups, releases or follow-up threads on the same topic"
+      ],
+      "corpus_evidence": [
+        "textbook/domains/D05-programming-architecture-and-scripting.md",
+        "textbook/domains/D17-ai-agents-and-production-workflow.md"
+      ],
+      "yield_stats": {
+        "checks": 0,
+        "new_releases_spotted": 0,
+        "accepted_net_new": 0,
+        "rejected_or_cautioned": 0,
+        "last_checked": null
+      }
+    },
+    {
+      "id": "prod_uhiyamalab",
+      "name": "UhiyamaLab",
+      "github_org_or_user": null,
+      "github_url": null,
+      "source_url": "https://uhiyama-lab.com/en/notes/unity/unity6-api-migration-guide/",
+      "tracked_repos": [],
+      "phases": [
+        "phase_2_general"
+      ],
+      "domains": [
+        "D05"
+      ],
+      "typical_licenses": [
+        "Practitioner source; no code adopted"
+      ],
+      "provenance_tier": "emerging_watch",
+      "cadence_notes": "Wave 4 (December 28, 2026): Unity 6 obsolete API migration table, including 6.4 Find-family changes.",
+      "notable_vetted_nodes": [
+        "ch_ai_unity_obsolete_api_review"
+      ],
+      "watch_for": [
+        "New write-ups, releases or follow-up threads on the same topic"
+      ],
+      "corpus_evidence": [
+        "textbook/domains/D05-programming-architecture-and-scripting.md"
+      ],
+      "yield_stats": {
+        "checks": 0,
+        "new_releases_spotted": 0,
+        "accepted_net_new": 0,
+        "rejected_or_cautioned": 0,
+        "last_checked": null
+      }
+    },
+    {
+      "id": "prod_mattq",
+      "name": "MattQ",
+      "github_org_or_user": null,
+      "github_url": null,
+      "source_url": "https://mattqdev.github.io/blog/fix-infinite-yield-possible-waitforchild-roblox",
+      "tracked_repos": [],
+      "phases": [
+        "phase_1_roblox",
+        "phase_2_general"
+      ],
+      "domains": [
+        "D05"
+      ],
+      "typical_licenses": [
+        "Practitioner source; no code adopted"
+      ],
+      "provenance_tier": "emerging_watch",
+      "cadence_notes": "Wave 4 (December 28, 2026): WaitForChild infinite-yield causes and timeout checklist.",
+      "notable_vetted_nodes": [
+        "ch_roblox_waitforchild_no_timeout"
+      ],
+      "watch_for": [
+        "New write-ups, releases or follow-up threads on the same topic"
+      ],
+      "corpus_evidence": [
+        "textbook/domains/D05-programming-architecture-and-scripting.md"
+      ],
+      "yield_stats": {
+        "checks": 0,
+        "new_releases_spotted": 0,
+        "accepted_net_new": 0,
+        "rejected_or_cautioned": 0,
+        "last_checked": null
+      }
+    },
+    {
+      "id": "prod_dan_malone",
+      "name": "Dan Malone (ai-gamedev-kit)",
+      "github_org_or_user": null,
+      "github_url": null,
+      "source_url": "https://github.com/Danm72/ai-gamedev-kit",
+      "tracked_repos": [],
+      "phases": [
+        "phase_2_general"
+      ],
+      "domains": [
+        "D05",
+        "D17"
+      ],
+      "typical_licenses": [
+        "Repository cited as evidence; not adopted"
+      ],
+      "provenance_tier": "emerging_watch",
+      "cadence_notes": "Wave 4 (December 28, 2026): Agent guard hooks that block Godot 3 and outdated Unity APIs.",
+      "notable_vetted_nodes": [
+        "ch_ai_godot_version_drift_review"
+      ],
+      "watch_for": [
+        "New write-ups, releases or follow-up threads on the same topic"
+      ],
+      "corpus_evidence": [
+        "textbook/domains/D05-programming-architecture-and-scripting.md",
+        "textbook/domains/D17-ai-agents-and-production-workflow.md"
+      ],
+      "yield_stats": {
+        "checks": 0,
+        "new_releases_spotted": 0,
+        "accepted_net_new": 0,
+        "rejected_or_cautioned": 0,
+        "last_checked": null
+      }
+    },
+    {
+      "id": "prod_abdullah_chaudary_web_audio_drift_measurements",
+      "name": "Abdullah Chaudary Web Audio drift measurements",
+      "github_org_or_user": null,
+      "github_url": null,
+      "source_url": "https://abchaudary.me/blog/web-audio-scheduling-drift",
+      "tracked_repos": [],
+      "phases": [
+        "phase_2_general"
+      ],
+      "domains": [
+        "D10"
+      ],
+      "typical_licenses": [
+        "Practitioner source; no code adopted"
+      ],
+      "provenance_tier": "emerging_watch",
+      "cadence_notes": "Wave 4 (December 28, 2026): Headless Chromium 151 measurements of lookahead, stalls, hidden tabs and output timestamps.",
+      "notable_vetted_nodes": [
+        "ch_web_audio_lookahead_scheduler",
+        "ch_web_audio_scheduler_stalls_hidden_tabs",
+        "ch_web_audio_visual_sync_output_timestamp"
+      ],
+      "watch_for": [
+        "New write-ups, releases or follow-up threads on the same topic"
+      ],
+      "corpus_evidence": [
+        "textbook/domains/D10-vfx-audio-and-game-feel.md"
+      ],
+      "yield_stats": {
+        "checks": 0,
+        "new_releases_spotted": 0,
+        "accepted_net_new": 0,
+        "rejected_or_cautioned": 0,
+        "last_checked": null
+      }
+    },
+    {
+      "id": "prod_tom_looman_pso_caching",
+      "name": "Tom Looman PSO caching",
+      "github_org_or_user": null,
+      "github_url": null,
+      "source_url": "https://tomlooman.com/unreal-engine-psocaching/",
+      "tracked_repos": [],
+      "phases": [
+        "phase_2_general"
+      ],
+      "domains": [
+        "D10",
+        "D13"
+      ],
+      "typical_licenses": [
+        "Practitioner source; no code adopted"
+      ],
+      "provenance_tier": "emerging_watch",
+      "cadence_notes": "Wave 4 (December 28, 2026): Unreal PSO compile costs, precaching coverage and bundled PSO tradeoffs.",
+      "notable_vetted_nodes": [
+        "ch_unreal_pso_precaching_coverage"
+      ],
+      "watch_for": [
+        "New write-ups, releases or follow-up threads on the same topic"
+      ],
+      "corpus_evidence": [
+        "textbook/domains/D10-vfx-audio-and-game-feel.md",
+        "textbook/domains/D13-performance-and-platform-optimization.md"
+      ],
+      "yield_stats": {
+        "checks": 0,
+        "new_releases_spotted": 0,
+        "accepted_net_new": 0,
+        "rejected_or_cautioned": 0,
+        "last_checked": null
+      }
+    },
+    {
+      "id": "prod_google_oboe_technical_notes",
+      "name": "Google Oboe technical notes",
+      "github_org_or_user": null,
+      "github_url": null,
+      "source_url": "https://github.com/google/oboe",
+      "tracked_repos": [],
+      "phases": [
+        "phase_2_general"
+      ],
+      "domains": [
+        "D10"
+      ],
+      "typical_licenses": [
+        "Primary documentation; no code adopted"
+      ],
+      "provenance_tier": "emerging_watch",
+      "cadence_notes": "Wave 4 (December 28, 2026): Buffer terminology and glitch diagnosis for Android audio.",
+      "notable_vetted_nodes": [
+        "ch_android_audio_backend_low_latency_path",
+        "ch_android_audio_buffer_double_burst",
+        "ch_android_audio_crackling_glitches"
+      ],
+      "watch_for": [
+        "New write-ups, releases or follow-up threads on the same topic"
+      ],
+      "corpus_evidence": [
+        "textbook/domains/D10-vfx-audio-and-game-feel.md"
+      ],
+      "yield_stats": {
+        "checks": 0,
+        "new_releases_spotted": 0,
+        "accepted_net_new": 0,
+        "rejected_or_cautioned": 0,
+        "last_checked": null
+      }
+    },
+    {
+      "id": "prod_vervecode",
+      "name": "VerveCode",
+      "github_org_or_user": null,
+      "github_url": null,
+      "source_url": "https://vervecode.dev/en/gamedev/unity-textmeshpro-chinese/",
+      "tracked_repos": [],
+      "phases": [
+        "phase_2_general"
+      ],
+      "domains": [
+        "D11"
+      ],
+      "typical_licenses": [
+        "Practitioner source; no code adopted"
+      ],
+      "provenance_tier": "emerging_watch",
+      "cadence_notes": "Wave 4 (December 28, 2026): Step-by-step Unity UI debugging write-ups with measured atlas capacities and version-specific editor behaviour.",
+      "notable_vetted_nodes": [
+        "ch_unity_ui_raycast_blockers",
+        "ch_unity_multiple_eventsystems",
+        "ch_cjk_font_fallback_tofu",
+        "ch_tmp_dynamic_atlas_capacity"
+      ],
+      "watch_for": [
+        "New write-ups, releases or follow-up threads on the same topic"
+      ],
+      "corpus_evidence": [
+        "textbook/domains/D11-ui-ux-input-and-accessibility.md"
+      ],
+      "yield_stats": {
+        "checks": 0,
+        "new_releases_spotted": 0,
+        "accepted_net_new": 0,
+        "rejected_or_cautioned": 0,
+        "last_checked": null
+      }
+    },
+    {
+      "id": "prod_crob_apps",
+      "name": "Crob Apps (crobmaster.github.io)",
+      "github_org_or_user": null,
+      "github_url": null,
+      "source_url": "https://crobmaster.github.io/blog/cjk-font-fallback-in-godot-4/",
+      "tracked_repos": [],
+      "phases": [
+        "phase_2_general"
+      ],
+      "domains": [
+        "D11"
+      ],
+      "typical_licenses": [
+        "Practitioner source; no code adopted"
+      ],
+      "provenance_tier": "emerging_watch",
+      "cadence_notes": "Wave 4 (December 28, 2026): Shipped seven-language Godot game: CJK fallback chain, baseline metric fix, embolden tiers, build-time subsetting.",
+      "notable_vetted_nodes": [
+        "ch_cjk_font_fallback_tofu",
+        "ch_cjk_fallback_baseline_mismatch",
+        "ch_cjk_font_download_size"
+      ],
+      "watch_for": [
+        "New write-ups, releases or follow-up threads on the same topic"
+      ],
+      "corpus_evidence": [
+        "textbook/domains/D11-ui-ux-input-and-accessibility.md"
+      ],
+      "yield_stats": {
+        "checks": 0,
+        "new_releases_spotted": 0,
+        "accepted_net_new": 0,
+        "rejected_or_cautioned": 0,
+        "last_checked": null
+      }
+    },
+    {
+      "id": "prod_pilvinen",
+      "name": "Pilvinen (pilvimaa.fi)",
+      "github_org_or_user": null,
+      "github_url": null,
+      "source_url": "https://pilvimaa.fi/godot-control-node-mouse-input-handling-order/",
+      "tracked_repos": [],
+      "phases": [
+        "phase_2_general"
+      ],
+      "domains": [
+        "D11"
+      ],
+      "typical_licenses": [
+        "Practitioner source; no code adopted"
+      ],
+      "provenance_tier": "emerging_watch",
+      "cadence_notes": "Wave 4 (December 28, 2026): Clear explanation that Godot mouse_filter Pass only propagates to the direct parent.",
+      "notable_vetted_nodes": [
+        "ch_godot_mouse_filter_pass_vs_ignore"
+      ],
+      "watch_for": [
+        "New write-ups, releases or follow-up threads on the same topic"
+      ],
+      "corpus_evidence": [
+        "textbook/domains/D11-ui-ux-input-and-accessibility.md"
+      ],
+      "yield_stats": {
+        "checks": 0,
+        "new_releases_spotted": 0,
+        "accepted_net_new": 0,
+        "rejected_or_cautioned": 0,
+        "last_checked": null
+      }
+    },
+    {
+      "id": "prod_chrono",
+      "name": "Chrono (parihsz)",
+      "github_org_or_user": null,
+      "github_url": null,
+      "source_url": "https://parihsz.github.io/Chrono/guides/lag-compensation/",
+      "tracked_repos": [],
+      "phases": [
+        "phase_1_roblox",
+        "phase_2_general"
+      ],
+      "domains": [
+        "D12"
+      ],
+      "typical_licenses": [
+        "Practitioner source; no code adopted"
+      ],
+      "provenance_tier": "emerging_watch",
+      "cadence_notes": "Wave 4 (December 28, 2026): Roblox lag compensation library docs with measured median rewind errors for three shot-time methods.",
+      "notable_vetted_nodes": [
+        "ch_roblox_lagcomp_render_time_rewind"
+      ],
+      "watch_for": [
+        "New write-ups, releases or follow-up threads on the same topic"
+      ],
+      "corpus_evidence": [
+        "textbook/domains/D12-multiplayer-netcode-and-persistence.md"
+      ],
+      "yield_stats": {
+        "checks": 0,
+        "new_releases_spotted": 0,
+        "accepted_net_new": 0,
+        "rejected_or_cautioned": 0,
+        "last_checked": null
+      }
+    },
+    {
+      "id": "prod_unrealcode_net",
+      "name": "unrealcode.net (John Farrow)",
+      "github_org_or_user": null,
+      "github_url": null,
+      "source_url": "https://www.unrealcode.net/Networking10Quantization/",
+      "tracked_repos": [],
+      "phases": [
+        "phase_2_general"
+      ],
+      "domains": [
+        "D12"
+      ],
+      "typical_licenses": [
+        "Practitioner source; no code adopted"
+      ],
+      "provenance_tier": "emerging_watch",
+      "cadence_notes": "Wave 4 (December 28, 2026): Walkthrough of Unreal packed vector quantization with bit counts.",
+      "notable_vetted_nodes": [
+        "ch_unreal_packed_vector_quantization"
+      ],
+      "watch_for": [
+        "New write-ups, releases or follow-up threads on the same topic"
+      ],
+      "corpus_evidence": [
+        "textbook/domains/D12-multiplayer-netcode-and-persistence.md"
+      ],
+      "yield_stats": {
+        "checks": 0,
+        "new_releases_spotted": 0,
+        "accepted_net_new": 0,
+        "rejected_or_cautioned": 0,
+        "last_checked": null
+      }
+    },
+    {
+      "id": "prod_rayanux",
+      "name": "rayanux",
+      "github_org_or_user": null,
+      "github_url": null,
+      "source_url": "https://github.com/rayanux/roblox-movement-anticheat",
+      "tracked_repos": [],
+      "phases": [
+        "phase_1_roblox",
+        "phase_2_general"
+      ],
+      "domains": [
+        "D12"
+      ],
+      "typical_licenses": [
+        "MIT; thresholds recorded, not adopted"
+      ],
+      "provenance_tier": "emerging_watch",
+      "cadence_notes": "Wave 4 (December 28, 2026): MIT Roblox movement validator with explicit thresholds.",
+      "notable_vetted_nodes": [
+        "ch_roblox_movement_check_thresholds",
+        "ch_roblox_movement_fly_noclip_checks",
+        "ch_roblox_movement_packet_and_ownership_checks",
+        "ch_roblox_owned_part_exploit_surface"
+      ],
+      "watch_for": [
+        "New write-ups, releases or follow-up threads on the same topic"
+      ],
+      "corpus_evidence": [
+        "textbook/domains/D12-multiplayer-netcode-and-persistence.md"
+      ],
+      "yield_stats": {
+        "checks": 0,
+        "new_releases_spotted": 0,
+        "accepted_net_new": 0,
+        "rejected_or_cautioned": 0,
+        "last_checked": null
+      }
+    },
+    {
+      "id": "prod_dariosamo",
+      "name": "DarioSamo, Godot ubershader PR 90400",
+      "github_org_or_user": null,
+      "github_url": null,
+      "source_url": "http://gitmemories.com/godotengine/godot/issues/90400",
+      "tracked_repos": [],
+      "phases": [
+        "phase_2_general"
+      ],
+      "domains": [
+        "D13"
+      ],
+      "typical_licenses": [
+        "Practitioner source; no code adopted"
+      ],
+      "provenance_tier": "emerging_watch",
+      "cadence_notes": "Wave 4 (December 28, 2026): Ubershader and pipeline precompilation design, test method and TPS demo pipeline counts.",
+      "notable_vetted_nodes": [
+        "ch_godot_ubershader_pipeline_precompilation",
+        "ch_godot_canvas_2d_pipeline_not_precompiled"
+      ],
+      "watch_for": [
+        "New write-ups, releases or follow-up threads on the same topic"
+      ],
+      "corpus_evidence": [
+        "textbook/domains/D13-performance-and-platform-optimization.md"
+      ],
+      "yield_stats": {
+        "checks": 0,
+        "new_releases_spotted": 0,
+        "accepted_net_new": 0,
+        "rejected_or_cautioned": 0,
+        "last_checked": null
+      }
+    },
+    {
+      "id": "prod_arseny_kapoulkine",
+      "name": "Arseny Kapoulkine, pipeline cache serialization",
+      "github_org_or_user": null,
+      "github_url": null,
+      "source_url": "https://zeux.io/2019/07/17/serializing-pipeline-cache/",
+      "tracked_repos": [],
+      "phases": [
+        "phase_2_general"
+      ],
+      "domains": [
+        "D13"
+      ],
+      "typical_licenses": [
+        "Practitioner source; no code adopted"
+      ],
+      "provenance_tier": "emerging_watch",
+      "cadence_notes": "Wave 4 (December 28, 2026): Vulkan pipeline cache header, UUID mismatch and driver crash cases.",
+      "notable_vetted_nodes": [
+        "ch_vulkan_pipeline_cache_uuid_driver_update"
+      ],
+      "watch_for": [
+        "New write-ups, releases or follow-up threads on the same topic"
+      ],
+      "corpus_evidence": [
+        "textbook/domains/D13-performance-and-platform-optimization.md"
+      ],
+      "yield_stats": {
+        "checks": 0,
+        "new_releases_spotted": 0,
+        "accepted_net_new": 0,
+        "rejected_or_cautioned": 0,
+        "last_checked": null
+      }
+    },
+    {
+      "id": "prod_capframex_performance_metrics",
+      "name": "CapFrameX performance metrics",
+      "github_org_or_user": null,
+      "github_url": null,
+      "source_url": "https://www.capframex.com/blog/post/Explanation%20of%20different%20performance%20metrics",
+      "tracked_repos": [],
+      "phases": [
+        "phase_2_general"
+      ],
+      "domains": [
+        "D13"
+      ],
+      "typical_licenses": [
+        "Practitioner source; no code adopted"
+      ],
+      "provenance_tier": "emerging_watch",
+      "cadence_notes": "Wave 4 (December 28, 2026): Definitions of percentile lows, average lows and integral lows.",
+      "notable_vetted_nodes": [
+        "ch_presentmon_percentile_direction",
+        "ch_one_percent_low_metric_definitions"
+      ],
+      "watch_for": [
+        "New write-ups, releases or follow-up threads on the same topic"
+      ],
+      "corpus_evidence": [
+        "textbook/domains/D13-performance-and-platform-optimization.md"
+      ],
+      "yield_stats": {
+        "checks": 0,
+        "new_releases_spotted": 0,
+        "accepted_net_new": 0,
+        "rejected_or_cautioned": 0,
+        "last_checked": null
+      }
+    },
+    {
+      "id": "prod_unagihuman",
+      "name": "UnagiHuman, Unity Low Level Animation crowd benchmark",
+      "github_org_or_user": null,
+      "github_url": null,
+      "source_url": "https://qiita.com/UnagiHuman/items/8e067f8cd350b1cf870e",
+      "tracked_repos": [],
+      "phases": [
+        "phase_2_general"
+      ],
+      "domains": [
+        "D13"
+      ],
+      "typical_licenses": [
+        "Practitioner source; no code adopted"
+      ],
+      "provenance_tier": "emerging_watch",
+      "cadence_notes": "Wave 4 (December 28, 2026): Unity 7000 beta crowd animation, LOD and culling measurements.",
+      "notable_vetted_nodes": [
+        "ch_unity_low_level_animation_crowd"
+      ],
+      "watch_for": [
+        "New write-ups, releases or follow-up threads on the same topic"
+      ],
+      "corpus_evidence": [
+        "textbook/domains/D13-performance-and-platform-optimization.md"
+      ],
+      "yield_stats": {
+        "checks": 0,
+        "new_releases_spotted": 0,
+        "accepted_net_new": 0,
+        "rejected_or_cautioned": 0,
+        "last_checked": null
+      }
+    },
+    {
+      "id": "prod_toanlb",
+      "name": "ToanLB, MaterialPropertyBlock and SRP Batcher",
+      "github_org_or_user": null,
+      "github_url": null,
+      "source_url": "https://toanlb.dev/en/posts/materialpropertyblock-breaks-srp-batcher-why-and-alternatives/",
+      "tracked_repos": [],
+      "phases": [
+        "phase_2_general"
+      ],
+      "domains": [
+        "D13"
+      ],
+      "typical_licenses": [
+        "Practitioner source; no code adopted"
+      ],
+      "provenance_tier": "emerging_watch",
+      "cadence_notes": "Wave 4 (December 28, 2026): Clear versus SetPropertyBlock(null), and Unity 6.3 SetShaderUserValue.",
+      "notable_vetted_nodes": [
+        "ch_unity_materialpropertyblock_srp_batcher"
+      ],
+      "watch_for": [
+        "New write-ups, releases or follow-up threads on the same topic"
+      ],
+      "corpus_evidence": [
+        "textbook/domains/D13-performance-and-platform-optimization.md"
+      ],
+      "yield_stats": {
+        "checks": 0,
+        "new_releases_spotted": 0,
+        "accepted_net_new": 0,
+        "rejected_or_cautioned": 0,
+        "last_checked": null
+      }
+    },
+    {
+      "id": "prod_me7474",
+      "name": "me7474, Roblox NPC split simulation",
+      "github_org_or_user": null,
+      "github_url": null,
+      "source_url": "https://web.archive.org/web/2025/https://devforum.roblox.com/t/simulating-thousands-of-moving-npcs-with-humanoidsphysics-performantly/4603494",
+      "tracked_repos": [],
+      "phases": [
+        "phase_1_roblox",
+        "phase_2_general"
+      ],
+      "domains": [
+        "D13"
+      ],
+      "typical_licenses": [
+        "Practitioner source; no code adopted"
+      ],
+      "provenance_tier": "emerging_watch",
+      "cadence_notes": "Wave 4 (December 28, 2026): Server hitbox and client visual split with bitpacked updates.",
+      "notable_vetted_nodes": [
+        "ch_roblox_npc_client_render_split"
+      ],
+      "watch_for": [
+        "New write-ups, releases or follow-up threads on the same topic"
+      ],
+      "corpus_evidence": [
+        "textbook/domains/D13-performance-and-platform-optimization.md"
+      ],
+      "yield_stats": {
+        "checks": 0,
+        "new_releases_spotted": 0,
+        "accepted_net_new": 0,
+        "rejected_or_cautioned": 0,
+        "last_checked": null
+      }
     }
   ],
   "in_development_watch_queue": [
@@ -6085,6 +7330,10 @@
     {
       "date": "2026-12-28",
       "change": "Wave 3 added 43 producers from six parallel research streams, including small and unknown contributors such as CodingQuests, Xtarsia, liamle12, Donovan Hutchence, Deathkebab, UltraMiners, vidar.games, Humza Tariq, onpont and cknudsen. Glenn Fiedler (Gaffer On Games) was already tracked and was extended with D18. Only mrxz/aframe-locomotion (MIT, npm tarball audited clean) was added as a tracked repo; partially audited, unaudited and rejected repos were not added."
+    },
+    {
+      "date": "2026-12-28",
+      "change": "Wave 4 added 33 producers from eight parallel research streams, including small and unknown contributors. StraySpark, Cobo Makes Games, Terry L and SnapNet (Jay Mattis) were already tracked and were extended rather than duplicated; Spare Parts Studio was proposed by two streams and recorded once. No new repositories were added as tracked repos."
     }
   ]
 }

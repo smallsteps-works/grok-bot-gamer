@@ -137,6 +137,29 @@ Store each newly vetted finding as one line in the owning [`ontology/shards/<dom
 - **Moonjump game-dev forum:** Practitioner threads with concrete tuning numbers for input buffers and perception.
 - **Boris the Brave blog (WFC tag), Grid Sage Games blog, CodingQuests:** Primary practitioner series and measured seed sweeps for procedural generation.
 
+**Wave 4 additions (December 28, 2026):** eight parallel streams added 167 collocations and 62 anti-patterns to `research_lenses` in [`scripts/search_strategy.json`](../scripts/search_strategy.json). High-signal venues discovered or confirmed in Wave 4:
+
+- **secondnature.sunilpai.dev:** Dense starting ranges for feel, teaching, hints and retry.
+- **Game Developer postmortems and Designer Notebook columns:** Practitioner accounts with concrete design changes.
+- **Celia Hodent GDC talk notes:** Cognitive-load thresholds for onboarding.
+- **raw.githubusercontent.com/wiki/<owner>/<repo>/<Page>.md:** Reads GitHub wiki pages while github.com is blocked (429).
+- **platformeratlas.dev:** Mechanic catalog with quoted sources across 337 games.
+- **phaser.io/tutorials/game-mechanics:** Worked mechanic tutorials with exact tuning tables.
+- **scriptinghelpers.org archive:** Preserved Roblox scripting Q&A when DevForum archive fails.
+- **vampire.survivors.wiki:** Mechanic specifics such as level-up pause and options.
+- **driftengine.dev/blog/*.md:** Markdown edition of a measured engine comparison, readable without scripts.
+- **godot-size-history.github.io chart data:** Per-release official binary sizes embedded in page scripts.
+- **game.ci/docs/troubleshooting/common-issues/:** Catalog of Unity CI error strings, exit codes and fixes.
+- **Roblox Open Cloud OpenAPI specification:** create.roblox.com is blocked; the OpenAPI spec includes x-roblox-scopes for Luau execution.
+- **errorism.dev issue mirrors:** Readable mirror of a Godot GitHub issue thread (89439) when gitmemories and archive copies failed.
+- **raw.githubusercontent.com engine docs and source (Godot GLES3 sources, class XML, Roblox creator-docs YAML):** Godot GLES3 particle warnings, class XML and Roblox creator-docs YAML were readable while rendered doc sites were backoff hosts.
+- **Google Oboe wiki raw files:** Glitch and buffer notes are short primary engineering notes with exact buffer and scheduler behavior.
+- **HTTP HEAD content-length on raw.githubusercontent.com font files:** Measured font download sizes directly.
+- **raw.githubusercontent.com engine SDK mirrors (ValveSoftware/source-sdk-2013, gschup/ggrs, pond3r/ggpo, MirrorNetworking/Mirror):** Exact defaults and formulas from code.
+- **parihsz.github.io/Chrono docs:** Measured lag compensation accuracy on Roblox.
+- **nonstrict.eu WWDC transcript index:** WWDC20 Metal binary archive measurements, including the Fortnite pipeline timings.
+- **raw.githubusercontent.com godot-docs:** pipeline_compilations.rst, MultiMesh and internal rendering architecture while docs.godotengine.org was a backoff host.
+
 ---
 
 ## 3. Reply-Mining and Quote-Mining Rule

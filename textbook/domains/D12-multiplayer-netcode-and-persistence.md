@@ -153,6 +153,571 @@ Apply these silently under Core Principle #0. Surface a detail only when the cre
 - **Trade-off:** Strict server checks add a little latency and reject some laggy but honest shots unless distance checks include a latency tolerance. Reliable remotes preserve order under spam but can build a delayed backlog; unreliable remotes stay fresh but drop data.
 - **Sources:** [1](https://create.roblox.com/docs/scripting/security/client-server-boundary) [2](https://create.roblox.com/docs/scripting/events/remote) [3](https://create.roblox.com/docs/reference/engine/classes/RemoteEvent) [4](https://create.roblox.com/docs/reference/engine/classes/UnreliableRemoteEvent)
 
+### Wave 4 challenge nodes (35)
+
+Merged from the Wave 4 parallel research streams (December 28, 2026). Each entry mirrors one shard node; linked challenges include cross-domain edges, and links marked as hypotheses are untested.
+
+### Speed, fly or teleport exploits work because the client owns its character (`ch_roblox_client_owned_movement_authority`)
+- **Symptom:** Players fly, walk through walls, teleport across the map or move far faster than WalkSpeed, and the server accepts it.
+- **Fix:** Assume the client controls its character and any unanchored part it owns. Check movement on the server against game rules, neutralize quietly (rubber-band to the last valid position), and use server authority where cheating must be impossible.
+- **Concrete settings & micro-insights:**
+  - Roblox security docs: a client that owns parts, including its character, can teleport anywhere, fly, change speed, set Humanoid WalkSpeed locally without firing events, bypass obstacles and alter collision.
+  - Local property changes such as WalkSpeed are not readable as events, so detection must compare positions over time rather than read the client's WalkSpeed.
+  - The same ownership lets a client write Inf or NaN into CFrame components or velocities of parts it owns, which can fling other characters and parts it does not own.
+  - Server-side detection guidance: if a player is speed-hacking, rubber-band them to their last valid position instead of kicking immediately, and prefer reversible consequences because false positives happen.
+  - Roblox describes server authority (beta in the docs) as the most reliable fix: the server simulates movement and clients only send inputs, which removes client-reported positions.
+- **Trade-off:** Server-side heuristics catch blatant movement cheats but need tolerances for lag; server authority removes the weakness but requires fixed simulation, prediction and rollback-safe code.
+- **Sources:** [1](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/scripting/security/network-ownership.md) [2](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/scripting/security/security-tactics.md) [3](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/scripting/security/server-side-detection.md) [4](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/projects/server-authority/index.md)
+- **Linked challenges:** `pairs_with` `ch_roblox_remote_nan_payload`: Both come from trusting client-controlled state.; `requires` `ch_server_authoritative_validation`: Movement checks belong on the server.
+- **Evidence prior:** primary code or spec, validity 0.93, novelty 0.62.
+
+### Server movement checks flag laggy or landing players as speed hackers (`ch_roblox_movement_check_thresholds`)
+- **Symptom:** Honest players get rubber-banded or kicked after landing, dashing or a lag spike, while slow speed hacks slip through.
+- **Fix:** Compute horizontal speed from displacement and velocity, compare against WalkSpeed times a multiplier plus a margin, average over recent samples, require consecutive violations, and apply grace windows for spawns, landings and server teleports.
+- **Concrete settings & micro-insights:**
+  - Open-source movement validator defaults (rayanux/roblox-movement-anticheat, MIT): server samples at 20 Hz and client samples at 14 Hz; speed cap = WalkSpeed x 1.30 + 5.0 studs/s, and a reported WalkSpeed above maxSpeed 24 + 0.5 is flagged.
+  - Speed is the max of horizontal displacement over dt and horizontal velocity, averaged over a window; a violation needs speedStreak 4 consecutive samples, and the streak decays by 1 on a clean sample. Above cap x 1.45 the severity rises from 4 to 6.
+  - Grace fudge: within landingGrace 0.45 s of landing add WalkSpeed x 0.5; on the sample where the character first touches floor add WalkSpeed x 0.6; when the floor instance changes add 4. Spawn grace is 3.0 s.
+  - Teleport check: a single-sample displacement above maxTeleport 22 studs is a teleport violation (severity 8). dt is clamped to at least 1/90 s for checks and samples with dt above 0.5 s are bounded, so a hitch does not inflate speed.
+  - Horizontal checks use flat (XZ) magnitude, matching Roblox guidance to project movement onto the ground plane so vertical motion is not penalized while horizontal teleports are caught.
+  - Punishment is scored: fixScore 4 triggers correction to a safe position, kickScore 18 with requireFix; score decays (scoreDecay 2). Corrections have fixCooldown 0.18 s and fixGrace 1.2 s.
+- **Trade-off:** Wider margins and streaks reduce false positives but let small sustained speed boosts through longer; tight margins punish lag and unusual movement abilities.
+- **Sources:** [1](https://raw.githubusercontent.com/rayanux/roblox-movement-anticheat/main/src/ReplicatedStorage/App/Config/MovementConfig.lua) [2](https://raw.githubusercontent.com/rayanux/roblox-movement-anticheat/main/src/ServerScriptService/App/SubServices/MovementChecks.lua) [3](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/scripting/security/network-ownership.md) [4](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/scripting/security/server-side-detection.md)
+- **Linked challenges:** `requires` `ch_roblox_client_owned_movement_authority`: Thresholds exist because the client owns movement.; `pairs_with` `ch_roblox_movement_fly_noclip_checks`: Speed checks pair with air and noclip checks.
+- **Evidence prior:** single practitioner report, validity 0.7, novelty 0.78.
+
+### Fly, hover and noclip slip past speed checks (`ch_roblox_movement_fly_noclip_checks`)
+- **Symptom:** Players float in the air, fall slowly, or walk through walls while their horizontal speed stays normal.
+- **Fix:** Track time airborne, flag hovering when vertical and horizontal speed stay low for several samples, bound vertical velocity, raycast down for ground and along the movement segment for walls, and skip checks in lenient states.
+- **Concrete settings & micro-insights:**
+  - Validator defaults: maxAirTime 2.5 s airborne before fly checks start; hover means |vertical velocity| <= hoverTopY 16 and horizontal speed <= hoverHoldHorizSpeed 4, held for hoverHoldFrames 8 samples.
+  - Slow fall is flagged when vertical velocity is small and air time exceeds maxAirTime + 0.5 s; falling faster than fastFallY -28 studs/s clears the hover counter.
+  - Vertical velocity bounds: upward above maxVyUp 90 or downward faster than maxVyDown 320 studs/s is a physics violation.
+  - Noclip: raycast from the previous to the current position only if the move is at least noclipMinCast 0.25 studs; ignore non-collidable parts, truss parts and surfaces whose normal Y > wallNormalY 0.45 (floors and slopes), and require the hit to be at least 0.05 studs before the end.
+  - Ground check: raycast down groundRay 8 studs; no hit, a hit farther than maxGroundDist 4.5, or a slope above maxSlope 65 degrees is a low-severity bad-ground signal (severity 2-3), not proof.
+  - Climbing resets speed streaks and skips noclip checks; climbing, swimming and ragdoll are treated more leniently to reduce false positives.
+- **Trade-off:** Air and noclip checks catch cheats that speed checks miss, but moving platforms, knockback, trampolines and unusual maps need exemptions.
+- **Sources:** [1](https://raw.githubusercontent.com/rayanux/roblox-movement-anticheat/main/src/ReplicatedStorage/App/Config/MovementConfig.lua) [2](https://raw.githubusercontent.com/rayanux/roblox-movement-anticheat/main/src/ServerScriptService/App/SubServices/MovementChecks.lua) [3](https://raw.githubusercontent.com/rayanux/roblox-movement-anticheat/main/src/ServerScriptService/App/SubServices/PhysicsChecks.lua)
+- **Linked challenges:** `pairs_with` `ch_roblox_client_owned_movement_authority`: Client ownership enables fly and noclip.
+- **Evidence prior:** single practitioner report, validity 0.68, novelty 0.8.
+
+### Client movement samples are replayed, stale, or come from a part owned by someone else (`ch_roblox_movement_packet_and_ownership_checks`)
+- **Symptom:** Movement validation sees bursts of old or out-of-order samples, or a character whose physics owner is not its player.
+- **Fix:** Rate-limit client movement packets per player, reject samples that are too old or too far in the future, compare the last client-reported position with the server position, and flag ownership mismatches.
+- **Concrete settings & micro-insights:**
+  - Validator packet limits: token bucket pkRateLimit 48 packets/s with pkBurst 24; samples older than pkMaxAge 1.5 s or more than pkFutureGrace 0.25 s in the future are outside the accepted window.
+  - Its bucket refills lazily from elapsed time (tokens = min(burst, tokens + gap x rate)) and starts a new key at burst - 1, so no timer loop is needed.
+  - Desync check: if the last client-reported position is more than maxDesync 12 studs from the server position, record a low-severity desync (severity 2).
+  - Ownership check: if GetNetworkOwner() of the root returns a player other than the character's own player, flag an ownership mismatch (severity 4) and correct.
+  - Server teleports should be registered (NoteSafeTeleport) and players can be exempted temporarily, otherwise legitimate teleports look like exploits; Roblox docs likewise say games with legitimate teleport mechanics need explicit exemptions.
+- **Trade-off:** Packet checks add bookkeeping and need clock alignment; without them, replayed samples can hide speed or teleport abuse.
+- **Sources:** [1](https://raw.githubusercontent.com/rayanux/roblox-movement-anticheat/main/src/ReplicatedStorage/App/Config/MovementConfig.lua) [2](https://raw.githubusercontent.com/rayanux/roblox-movement-anticheat/main/src/ServerScriptService/App/SubServices/MovementChecks.lua) [3](https://raw.githubusercontent.com/rayanux/roblox-movement-anticheat/main/src/ServerScriptService/App/SubServices/PhysicsChecks.lua) [4](https://raw.githubusercontent.com/rayanux/roblox-movement-anticheat/main/src/ReplicatedStorage/App/Utilities/RateLimiter.lua) [5](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/scripting/security/network-ownership.md)
+- **Linked challenges:** `pairs_with` `ch_remote_token_bucket_rate_limit`: Uses a token bucket for packet rate.
+- **Evidence prior:** single practitioner report, validity 0.68, novelty 0.8.
+
+### One suspicious action is treated as proof of cheating (`ch_roblox_detection_signals_and_honeypots`)
+- **Symptom:** A fast legitimate player is banned after one heuristic, or exploiters learn exactly which check caught them.
+- **Fix:** Treat each heuristic as a signal, accumulate a suspicion score across different checks, use decoy remotes that legitimate clients never fire, and climb a consequence ladder from logging to bans.
+- **Concrete settings & micro-insights:**
+  - Roblox heuristics: fastest completion time (an obby world record of 30 s finished in 5 s signals teleport or speed exploits), rate of gain (100 coins per minute legitimately vs 10,000 in one second), and action cadence (100 casts at exactly 2.500 s intervals suggests a macro).
+  - Any one heuristic is a signal, not proof; severe actions should wait until multiple varied detections push a suspicion score past a high threshold.
+  - A honeypot RemoteEvent or RemoteFunction that no legitimate client script uses is a very high-confidence signal; the docs suggest logging and kicking. A client firing a server-to-client-only remote is similarly reliable.
+  - Consequence ladder: silent logging, quiet mitigation (drop, clamp, resync), temporary restrictions, then kicks, suspensions or bans; delay visible consequences so exploiters do not learn the trigger.
+  - Use the Ban API (BanAsync) for persistent offenders, version detection rules and track consequence rates to find problematic checks.
+- **Trade-off:** Accumulating evidence delays punishment of real cheaters but avoids banning skilled or lucky legitimate players.
+- **Sources:** [1](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/scripting/security/server-side-detection.md)
+- **Linked challenges:** `pairs_with` `ch_roblox_movement_check_thresholds`: Movement violations feed the score.
+- **Evidence prior:** primary code or spec, validity 0.92, novelty 0.6.
+
+### Remote spam floods the server, but strict limits reject honest bursts (`ch_remote_token_bucket_rate_limit`)
+- **Symptom:** A spammer stalls the server or repeats a purchase or damage action, or honest players lose actions that arrived together after a lag spike.
+- **Fix:** Give each player a bucket per remote: capacity is the allowed burst, refill is the sustained rate, each call costs one token, and empty buckets drop the call. Refill from elapsed time on each call.
+- **Concrete settings & micro-insights:**
+  - Roblox docs recommend the token bucket for server-side rate limiting: the bucket holds a number of tokens, each action spends one, and it refills at a steady rate, allowing short bursts but enforcing an average rate. Never rely only on a client-side limit.
+  - Practitioner starting point: rate = what a fast human can do per second, burst about 2x that; a shop button rate 2, burst 5; a weapon firing every 0.1 s rate 12, burst 15; log rejects for a day before tightening.
+  - Lazy refill: tokens = min(burst, tokens + (now - last) x rate), so nothing runs while the remote is idle; clear the player's buckets on PlayerRemoving or the table grows forever.
+  - Rate-limit before validation work, then check types, NaN, integer-ness and ranges; look up item IDs in a server table instead of trusting client names or prices.
+  - Engine ceiling: client-to-server RemoteEvents and UnreliableRemoteEvents are each limited to about 500 requests per second per client, shared across remotes of that type, so game limits must be far lower.
+  - Rate limiting also applies to Touched events, ProximityPrompts, ClickDetectors and DragDetectors, which exploiters can trigger at any frequency.
+- **Trade-off:** A larger burst absorbs lag-spike bunching and legitimate combos but lets a spammer do more work at once; a small burst rejects honest bursts.
+- **Sources:** [1](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/scripting/security/client-server-boundary.md) [2](https://dev.to/hero_brian_e87c52f044251e/token-bucket-rate-limiting-for-roblox-remoteevents-15-lines-of-luau-jjg) [3](https://create.roblox.com/docs/reference/engine/classes/RemoteEvent)
+- **Linked challenges:** `pairs_with` `ch_roblox_remote_nan_payload`: Rate-limit first, then validate payloads.; `trades_off_against` `ch_fixed_window_boundary_burst`: Burst handling differs between bucket and fixed windows.
+- **Evidence prior:** measured postmortem or peer consensus, validity 0.8, novelty 0.66.
+
+### Fixed-window rate limits admit double the limit at window boundaries (`ch_fixed_window_boundary_burst`)
+- **Symptom:** A limiter set to N calls per window still lets about 2N calls through in a short span around the reset.
+- **Fix:** Prefer a token bucket sized to the burst the server can absorb, or a sliding log or sliding-window counter; if using fixed windows, size downstream work for twice the limit.
+- **Concrete settings & micro-insights:**
+  - Fixed window allows boundary burst amplification of up to twice the configured limit: 100 requests at 12:00:59 plus 100 at 12:01:00 passes a 100-per-minute limit; the 2x factor is independent of window length.
+  - Fixed window state is one counter plus a window id; token bucket state is a token count plus a timestamp, both O(1) updates.
+  - Sliding log is exact but stores a timestamp per request, so an attacker inflating volume inflates memory; sliding-window counters keep two integers and approximate.
+  - Token bucket capacity caps banked credit: capacity 20 with refill 10 per minute admits a burst of 20 then 10 more per minute, and idling two minutes still holds only 20.
+  - Setting capacity equal to the refill makes a cold bucket behave like a fixed-window dump; set capacity to the burst you can absorb and refill to the sustained rate you can afford.
+  - Queue-based leaky bucket smooths output at a constant rate and holds queued work; a meter-style 'leaky bucket' behaves like a token bucket with small capacity, so check the implementation rather than the name.
+- **Trade-off:** Fixed windows are simplest but weakest at boundaries; sliding logs are exact but cost memory; token buckets allow controlled bursts by design.
+- **Sources:** [1](https://blog.arcjet.com/rate-limiting-algorithms-token-bucket-vs-sliding-window-vs-fixed-window/) [2](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/scripting/security/client-server-boundary.md)
+- **Linked challenges:** `pairs_with` `ch_remote_token_bucket_rate_limit`: Token bucket is the usual alternative.
+- **Evidence prior:** measured postmortem or peer consensus, validity 0.78, novelty 0.6.
+
+### A minimum-interval limiter drops legitimate high-rate updates that arrive bunched (`ch_stream_rate_limit_jitter_margin`)
+- **Symptom:** Normal pose, aim or movement updates are dropped intermittently even though the client sends at the allowed rate.
+- **Fix:** Choose a server minimum interval comfortably shorter than the client send interval, drop updates that arrive too soon, and reject non-finite or out-of-range values.
+- **Concrete settings & micro-insights:**
+  - Roblox server authority VR sample: the client sends head and hand poses over an UnreliableRemoteEvent every SEND_INTERVAL = 1/20 s, while the server accepts updates at MIN_UPDATE_INTERVAL = 1/60 s, described as well under the send interval so network jitter doesn't drop normal updates.
+  - The same receiver rejects CFrames with NaN or infinite components and hands farther than MAX_HAND_DISTANCE_FROM_HEAD = 5 studs from the head.
+  - Unreliable events can arrive out of order, so an occasional update may be older than the previous one; send relative poses (head relative to HumanoidRootPart, hands relative to head) so they stay meaningful on the server.
+  - Roblox suggests 20-30 updates per second for such VR pose streams.
+- **Trade-off:** A looser minimum interval tolerates jitter but allows short bursts above the intended rate; pair it with a token bucket if bursts matter.
+- **Sources:** [1](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/projects/server-authority/index.md)
+- **Linked challenges:** `pairs_with` `ch_remote_token_bucket_rate_limit`: Token buckets also absorb jitter bursts.; `pairs_with` `ch_roblox_vr_avatar_tracking_limits`: VR pose streaming limits.
+- **Evidence prior:** primary code or spec, validity 0.92, novelty 0.74.
+
+### Server distance checks reject legitimate actions from laggy players (`ch_latency_tolerant_distance_checks`)
+- **Symptom:** A player standing next to a shop, target or prompt is told they are out of range, mostly when their ping is high or they are moving.
+- **Fix:** Validate distance on the server but allow extra margin that grows with latency and movement speed, or rewind positions; only test static obstructions for line of sight; anchor parts that carry prompts so clients cannot move them.
+- **Concrete settings & micro-insights:**
+  - Roblox client-server boundary docs: the position a client reports shooting from differs slightly from the server due to latency, so extra tolerance will need to be applied.
+  - Line-of-sight checks for shots should only check static geometry to avoid valid shots being rejected due to latency.
+  - ProximityPrompts, ClickDetectors and DragDetectors can be triggered by an exploiter from any distance; Enabled, MaxActivationDistance and RequiresLineOfSight can be changed on the client, and only the Triggered event of a ProximityPrompt has a server-side distance check.
+  - If such objects are children of unanchored parts, an exploiter can take network ownership of the parent and move it to their character, bypassing distance checks; use anchored parts or the network ownership API plus server validation.
+  - Roblox movement validation guidance: simple distance-over-time checks may suffice for competitive shooters but fail with vehicles, flight or complex interactions, and validation must account for network latency.
+- **Trade-off:** More tolerance accepts honest laggy actions but widens the range an exploiter can act from; rewinding is more accurate but needs position history.
+- **Sources:** [1](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/scripting/security/client-server-boundary.md) [2](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/scripting/security/network-ownership.md)
+- **Linked challenges:** `pairs_with` `ch_lag_compensation_rewind`: Rewinding is the accurate alternative to a fixed margin.; `requires` `ch_roblox_remote_nan_payload`: Validate payload types before distance math.; `pairs_with` `ch_client_reported_hit_validation`: D06 client-reported hit validation.
+- **Evidence prior:** primary code or spec, validity 0.92, novelty 0.64.
+
+### Ping-based tolerances are wrong because the ping value is misread (`ch_ping_measurement_for_tolerance`)
+- **Symptom:** Latency compensation is about twice as generous or half as generous as intended, or spikes when one packet is late.
+- **Fix:** Read the API contract: GetNetworkPing returns round-trip latency in seconds. Use RTT for full round-trip allowances, RTT/2 for one way, clamp extreme values, and smooth noisy samples.
+- **Concrete settings & micro-insights:**
+  - Roblox API reference: Player:GetNetworkPing returns the round-trip, isolated network latency of the player in seconds; it does not involve data deserialization or processing.
+  - The reference notes it is useful for masking latency, such as adjusting the speed of throwing animations for projectiles.
+  - Unity Netcode docs: information a client receives is RTT/2 late, and a shot at a target reaches the server another RTT/2 later, so the desync between the shot and the actual hit is a full RTT.
+  - Design tolerance from the geometry of the check: a margin proportional to speed x time covers how far a moving player or target could have moved during the delay.
+- **Trade-off:** Using RTT where one-way delay is meant doubles tolerance and the cheat window; using one-way where RTT is meant rejects honest actions.
+- **Sources:** [1](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/reference/engine/classes/Player.yaml) [2](https://raw.githubusercontent.com/Unity-Technologies/com.unity.multiplayer.docs/main/docs/learn/dealing-with-latency.md)
+- **Linked challenges:** `requires` `ch_latency_tolerant_distance_checks`: Tolerances need a correct latency value.
+- **Evidence prior:** primary code or spec, validity 0.93, novelty 0.7.
+
+### Server cooldowns reject legitimate actions that arrive bunched after lag (`ch_cooldown_arrival_bunching`)
+- **Symptom:** A player attacks or uses an ability at the allowed pace, but the server drops some uses during or right after lag spikes.
+- **Fix:** Enforce cooldowns on the server by sustained rate, but allow a bounded burst (token bucket) so bunched arrivals are not dropped; keep client cooldowns only as UX.
+- **Concrete settings & micro-insights:**
+  - Roblox docs: apply cooldowns on the client and enforce rate limits on the server; for interactions expected to take a minimum time, ensure clients are not completing them too quickly.
+  - The docs' lightning example uses a per-player cooldown of COOLDOWN_TIME = 3 s measured with tick() at arrival, then a 100-stud range check; arrival-time checks see network bunching, not the client's send timing.
+  - Token buckets allow a short burst and then enforce the refill rate, which absorbs actions that arrive together after a stall while still capping sustained spam.
+  - Roblox server authority drops late inputs and reports reasons: too old (arrived late), out of order, or buffer full (network suddenly improved or server behind), showing that arrival timing varies independently of player intent.
+- **Trade-off:** Burst allowance prevents false rejections but lets a cheater fire a few actions faster than the cooldown; cap the burst tightly.
+- **Sources:** [1](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/scripting/security/client-server-boundary.md) [2](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/projects/server-authority/techniques.md)
+- **Linked challenges:** `pairs_with` `ch_remote_token_bucket_rate_limit`: Burst allowance handles bunching.; `pairs_with` `ch_roblox_processreceipt_idempotency`: D16 repeated client requests must also be idempotent.
+- **Evidence prior:** measured postmortem or peer consensus, validity 0.78, novelty 0.72.
+
+### Lag compensation rewinds to the wrong moment because the shot time ignores interpolation (`ch_roblox_lagcomp_render_time_rewind`)
+- **Symptom:** Server hit checks disagree with what the shooter saw by several studs on moving targets.
+- **Fix:** Send the render timestamp of the target as the shooter saw it, convert it to server time, clamp the rewind window, and compare against the stored past position.
+- **Concrete settings & micro-insights:**
+  - Chrono lag compensation docs, tested at 16 studs/s target speed, median error: shot time (client sends GetServerTimeNow, server rewinds by arrival latency) 2-4 studs; ServerClock render time 0.001-0.3 studs; interpolation-buffer estimate (rewind = 2 x latency + buffer) 0.3-2 studs.
+  - Shot time leaves out the interpolation buffer and the snapshot's trip to the shooter, so the rewind lands behind what the shooter saw.
+  - ServerClock.ToServerTime clamps the result to the last second by default; the third argument sets the rewind limit. The interpolation-buffer method has no rewind limit, so clamp it.
+  - Default MAX_SNAPSHOT_COUNT of 30 covers about 1.5 seconds at 20 Hz; times outside history return the nearest snapshot. STORE_SNAPSHOTS = true is needed for server-owned entities.
+  - Chrono's hitscan example uses HIT_RADIUS = 3 studs around the rewound target position.
+- **Trade-off:** Render-time rewind matches the shooter's view but trusts a client timestamp, so the server must clamp it; simpler shot-time rewind is easier but less accurate.
+- **Sources:** [1](https://parihsz.github.io/Chrono/guides/lag-compensation/)
+- **Linked challenges:** `requires` `ch_lag_compensation_rewind`: Builds on server rewind.; `pairs_with` `ch_snapshot_interpolation_buffer`: The interpolation delay is part of the rewind.; `pairs_with` `ch_client_reported_hit_validation`: D06.
+- **Evidence prior:** single practitioner report, validity 0.72, novelty 0.82.
+
+### High-ping shooters hit targets behind cover because rewind is unbounded (`ch_rewind_window_limits_and_history`)
+- **Symptom:** Players die after stepping behind cover, or hits against vehicles and props register differently from hits on players.
+- **Fix:** Store a limited history, clamp the rewind time to a maximum, and decide explicitly which objects are rewound.
+- **Concrete settings & micro-insights:**
+  - Edgegap summary: Valve's Source engine stores at most one second of player location and animation history and rewinds only players by default; other entities can opt in, which Valve advises using sparingly.
+  - Unity's Netcode for Entities keeps a history of up to 32 collision worlds, and queries that reach further back are clamped to the oldest.
+  - Overwatch disables hit impact prediction above approximately 220 ms round-trip time and switches to extrapolation rather than rewinding a target so far back that a victim who dodged behind cover could still die.
+  - Objects outside the history are judged where they are now, so shots at vehicles, doors or physics props can register differently unless added to the history.
+  - SnapNet: Unreal's default smoothing and extrapolation of proxies means characters can be in places they never were on the server, so no stored timestamp matches the client's view; interpolation between two received updates lets the server recreate what the client rendered.
+  - Edgegap reports that Riot caps how far back the VALORANT server rewinds, to keep extreme latency from becoming a weapon.
+- **Trade-off:** Longer windows help high-ping shooters but hurt targets behind cover; shorter windows protect targets and make high-ping players lead shots.
+- **Sources:** [1](https://edgegap.com/glossary/lag-compensation) [2](https://edgegap.com/blog/game-backend-deep-dive-overwatch-2016-netcode-architecture-rollback) [3](https://snapnet.dev/blog/performing-lag-compensation-in-unreal-engine-5)
+- **Linked challenges:** `constrains` `ch_lag_compensation_rewind`: Caps how far rewind may go.; `pairs_with` `ch_roblox_lagcomp_render_time_rewind`: Clamp client-supplied render times.
+- **Evidence prior:** measured postmortem or peer consensus, validity 0.78, novelty 0.66.
+
+### Client-driven targeting feels responsive but can be abused (`ch_client_driven_checks_server_sanity`)
+- **Symptom:** A client picks targets or positions that the server would not allow, or latency makes the server see a different position than the client.
+- **Fix:** Let the client drive low-impact selection for feel, but re-check range and validity on the server; use action anticipation (play the animation) instead of predicting outcomes the server may reject.
+- **Concrete settings & micro-insights:**
+  - Unity Netcode docs (Boss Room): click and AOE selection are client driven, but the AOE distance check is also done server side, so if latency makes the client click and server position differ too much, the server sanity-checks that the click is within range for its own state.
+  - Rule of thumb from the same docs: ask 'Can the server correct me on this?' If it can, use server authority.
+  - Action anticipation: play a melee swing animation client side while waiting for server confirmation; if the server does not confirm, only an animation played for nothing.
+  - Predicting an invulnerability that the server may reject is frustrating when a sniper kills the player anyway; show a 'getting invulnerable' animation and wait for the server.
+- **Trade-off:** Client-driven selection is responsive but needs server sanity checks; server-only decisions are consistent but feel delayed.
+- **Sources:** [1](https://raw.githubusercontent.com/Unity-Technologies/com.unity.multiplayer.docs/main/docs/learn/dealing-with-latency.md)
+- **Linked challenges:** `pairs_with` `ch_latency_tolerant_distance_checks`: Server re-check needs latency tolerance.
+- **Evidence prior:** primary code or spec, validity 0.9, novelty 0.6.
+
+### Interpolation delay stays at 100 ms even when the update rate rises (`ch_interp_delay_from_update_rate`)
+- **Symptom:** Raising the snapshot or update rate does not reduce the view delay of remote players.
+- **Fix:** Set the fixed interpolation floor to 0 and size the delay as a ratio of update intervals (default ratio 2), so delay = ratio / update rate.
+- **Concrete settings & micro-insights:**
+  - Source SDK 2013 code: GetClientInterpAmount() returns MAX(cl_interp, cl_interp_ratio / cl_updaterate).
+  - Defaults in that code: cl_interp 0.1 (bounded 0.0 to 0.5), cl_interp_ratio 2.0, and cl_updaterate default 20, so 2/20 = 100 ms.
+  - Derived from the formula with cl_interp 0 and ratio 2: 30 updates/s gives about 66.7 ms, 60 updates/s gives about 33.3 ms. With cl_interp left at 0.1, all of these stay at 100 ms.
+  - The server can bound the ratio with sv_client_min_interp_ratio and sv_client_max_interp_ratio; the server knows each client's interpolation and adjusts lag compensation accordingly.
+  - Source default tick: 15 ms timestep (66.67 ticks/s); the server never sends more updates than simulated ticks. Tick rates: 66 in CS:S, DoD:S and TF2, 60 in CS 1.6 and HL1, 30 in L4D, L4D2 and TFC.
+- **Trade-off:** A smaller ratio lowers view delay but leaves less margin for lost snapshots; a fixed 100 ms floor is robust but wastes the benefit of higher update rates.
+- **Sources:** [1](https://raw.githubusercontent.com/ValveSoftware/source-sdk-2013/master/src/game/client/cdll_bounded_cvars.cpp) [2](https://web.archive.org/web/2024/https://developer.valvesoftware.com/wiki/Source_Multiplayer_Networking) [3](https://web.archive.org/web/2024/https://developer.valvesoftware.com/wiki/Interpolation)
+- **Linked challenges:** `pairs_with` `ch_snapshot_interpolation_buffer`: Refines buffer sizing by update rate.; `constrains` `ch_lag_compensation_rewind`: Server lag compensation accounts for client interpolation.
+- **Evidence prior:** primary code or spec, validity 0.95, novelty 0.72.
+
+### Remote players hitch on lossy connections with a minimal interpolation buffer (`ch_interp_ratio_packet_loss_margin`)
+- **Symptom:** Other players stutter or freeze briefly when packets drop, especially on Wi-Fi.
+- **Fix:** Keep at least two snapshots of buffer, and raise the buffer to three or four update intervals for lossy connections.
+- **Concrete settings & micro-insights:**
+  - Valve interpolation page: players who suffer from packet loss may want to raise cl_interp_ratio to 3 (protects against one dropped packet) or even 4 (protects against two consecutive dropped packets).
+  - The same page says the default minimum lerp of 100 ms was tuned for the era of dial-up modems, and recommends cl_interp 0 so lerp matches the update rate.
+  - Source Multiplayer Networking: with 20 snapshots per second an update arrives about every 50 ms; the default 100 ms lerp means that if one snapshot is lost there are always two valid snapshots to interpolate between.
+  - If more than one snapshot in a row is dropped, Source extrapolates linearly for at most 0.25 s (cl_extrapolate_amount).
+  - Gaffer On Games: at 2-5% packet loss the delay that worked best was about 3x the send interval, plus jitter of typically one or two frames at 60 fps.
+- **Trade-off:** More buffer survives loss but adds constant view delay that lag compensation must account for.
+- **Sources:** [1](https://web.archive.org/web/2024/https://developer.valvesoftware.com/wiki/Interpolation) [2](https://web.archive.org/web/2024/https://developer.valvesoftware.com/wiki/Source_Multiplayer_Networking) [3](https://gafferongames.com/post/snapshot_interpolation/)
+- **Linked challenges:** `pairs_with` `ch_interp_delay_from_update_rate`: Ratio and update rate set the delay.
+- **Evidence prior:** primary code or spec, validity 0.93, novelty 0.64.
+
+### A fixed interpolation buffer is either too short on jittery links or too long on stable ones (`ch_adaptive_interpolation_buffer_jitter`)
+- **Symptom:** Remote objects stutter on jittery connections, or feel delayed on stable ones, with one fixed buffer setting.
+- **Fix:** Measure delivery-time jitter with an exponential moving average and adjust the buffer multiplier automatically, adding a safety tolerance.
+- **Concrete settings & micro-insights:**
+  - Mirror defaults: bufferTimeMultiplier 2 (local simulation is behind by sendInterval x multiplier), bufferLimit 32 snapshots.
+  - Dynamic adjustment: intervalWithJitter = sendInterval + jitterStandardDeviation; multiplier = intervalWithJitter / sendInterval + dynamicAdjustmentTolerance.
+  - dynamicAdjustmentTolerance default 1; the comments say 1 is realistically fine and 2 is very safe even for 20% jitter, which they call extreme.
+  - Delivery time EMA duration default 2 seconds (1-2 s recommended).
+  - Derived examples: with no jitter the multiplier is 1 + 1 = 2; if jitter standard deviation equals half a send interval, it is 1.5 + 1 = 2.5.
+- **Trade-off:** Adaptive buffers track conditions but change view delay over time, which lag compensation and client timestamps must follow.
+- **Sources:** [1](https://raw.githubusercontent.com/MirrorNetworking/Mirror/master/Assets/Mirror/Core/SnapshotInterpolation/SnapshotInterpolationSettings.cs) [2](https://raw.githubusercontent.com/MirrorNetworking/Mirror/master/Assets/Mirror/Core/SnapshotInterpolation/SnapshotInterpolation.cs)
+- **Linked challenges:** `pairs_with` `ch_interp_timeline_catchup_slowdown`: Buffer changes are absorbed by timeline speed changes.; `pairs_with` `ch_snapshot_interpolation_buffer`: Adaptive sizing of the same buffer.
+- **Evidence prior:** primary code or spec, validity 0.93, novelty 0.8.
+
+### Interpolated objects speed up, slow down or snap when clocks drift (`ch_interp_timeline_catchup_slowdown`)
+- **Symptom:** Remote objects visibly accelerate, decelerate or jump when latency changes or clocks drift.
+- **Fix:** Track drift with an exponential moving average and apply small quantized timescale changes only outside thresholds, keeping normal speed most of the time.
+- **Concrete settings & micro-insights:**
+  - Mirror defaults: catchupPositiveThreshold 1 and catchupNegativeThreshold -1, in frames worth of snapshots; catch-up begins when drift exceeds the positive threshold, slowdown when drift falls below the negative one.
+  - catchupSpeed 0.02 (2% faster; comment says 1% is too slow) and slowdownSpeed 0.04 (4% slower, so the buffer does not run empty and jitter).
+  - Drift is smoothed over driftEmaDuration 1 second; the timescale is quantized between default, catch-up and slowdown so speed is perfectly normal most of the time.
+  - SnapNet: if the next snapshot is not available when needed, the client can stop updating the objects or extrapolate; both degrade the experience, so interpolation time should adapt to network conditions.
+- **Trade-off:** Small speed changes hide drift but alter apparent motion speed slightly; snapping is instant but visible.
+- **Sources:** [1](https://raw.githubusercontent.com/MirrorNetworking/Mirror/master/Assets/Mirror/Core/SnapshotInterpolation/SnapshotInterpolationSettings.cs) [2](https://raw.githubusercontent.com/MirrorNetworking/Mirror/master/Assets/Mirror/Core/SnapshotInterpolation/SnapshotInterpolation.cs) [3](https://snapnet.dev/blog/netcode-architectures-part-3-snapshot-interpolation/)
+- **Linked challenges:** `pairs_with` `ch_adaptive_interpolation_buffer_jitter`: Drift handling complements adaptive buffers.; `pairs_with` `ch_interpolation_damping`: D05 smoothing of visual motion.
+- **Evidence prior:** primary code or spec, validity 0.92, novelty 0.8.
+
+### Predicted local actions interact wrongly with interpolated remote objects (`ch_dual_time_streams_interaction`)
+- **Symptom:** A player lands on an opponent's head or hits a moving object on their screen, but the server and others see a miss.
+- **Fix:** Keep tightly interacting objects in the same time stream (predict them or use rollback), design slower interactions, or use backwards reconciliation for hits.
+- **Concrete settings & micro-insights:**
+  - SnapNet: interpolated objects are shown at a moment in the past and predicted objects at an expected future moment; objects align in time only within the same stream.
+  - A predicted character dodging an interpolated projectile may be hit on the server before the dodge arrives; predicting the projectile aligns it with the character.
+  - Stomping an interpolated opponent targets where they were; the flattened result appears only when the client interpolates to that snapshot, delayed by the player's latency.
+  - Quake III players had to lead targets because hitscan shots were processed against later server state; backwards reconciliation rewinds to what the shooter saw.
+  - Rocket League's predecessor used snapshot interpolation, and Psyonix moved to rollback because predicted cars interacted badly with an interpolated ball.
+- **Trade-off:** Snapshot interpolation needs no input delay and scales to many players, but direct physical interactions between predicted and interpolated objects are inconsistent.
+- **Sources:** [1](https://snapnet.dev/blog/netcode-architectures-part-3-snapshot-interpolation/)
+- **Linked challenges:** `pairs_with` `ch_lag_compensation_rewind`: Backwards reconciliation addresses hitscan mismatch.; `trades_off_against` `ch_rollback_input_delay_budget`: Rollback keeps interacting objects consistent at the cost of determinism.
+- **Evidence prior:** measured postmortem or peer consensus, validity 0.85, novelty 0.7.
+
+### Physics objects look jittery for clients when the server owns them (`ch_roblox_server_owned_physics_jitter`)
+- **Symptom:** Unanchored parts or mechanisms stutter or feel delayed on players' screens after ownership is forced to the server.
+- **Fix:** Use SetNetworkOwner(nil) conservatively for objects clients must not manipulate; otherwise use SetNetworkOwnershipAuto so nearby clients simulate parts.
+- **Concrete settings & micro-insights:**
+  - Roblox docs: manually calling SetNetworkOwner(nil) for the server on gameplay-critical objects may result in jittery physics interactions for clients, so do so conservatively.
+  - By default the server owns parts; automatic ownership assigns an unanchored part to a client based on the client's hardware capacity and the player's character proximity, so parts close to a player are more likely to be player-owned.
+  - The server always owns anchored parts and ownership cannot be changed while anchored; unanchoring a lone assembly loses its previous ownership and returns it to automatic handling.
+  - Setting ownership on one assembly of an unanchored mechanism sets the same ownership for every assembly in that mechanism.
+  - Studio visualization: green means your client owns and simulates the part; red is a buffer zone where your client simulates it but another peer owns it; white/grey means server or another client owns it; black means no owner and physics will not apply.
+- **Trade-off:** Server ownership protects gameplay-critical physics from client manipulation but costs responsiveness and can look jittery; client ownership is smooth for the owner but exploitable.
+- **Sources:** [1](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/physics/network-ownership.md) [2](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/reference/engine/classes/BasePart.yaml)
+- **Linked challenges:** `trades_off_against` `ch_roblox_client_owned_movement_authority`: Security versus responsiveness of ownership.; `pairs_with` `ch_roblox_vehicle_driver_ownership`: Vehicle ownership assignment.
+- **Evidence prior:** primary code or spec, validity 0.93, novelty 0.7.
+
+### Vehicle controls lag because a passenger owns the vehicle (`ch_roblox_vehicle_driver_ownership`)
+- **Symptom:** The driver of a car or the rider of a vehicle feels delayed or unresponsive controls when someone else sat first.
+- **Fix:** On VehicleSeat occupant change, call SetNetworkOwner(driver); when the driver leaves, call SetNetworkOwnershipAuto(). Assign loose parts on top of the vehicle to the same client.
+- **Concrete settings & micro-insights:**
+  - Roblox docs: if a passenger sits in the Seat and then another player jumps into the VehicleSeat, the passenger gains physical ownership of the entire vehicle because they entered first; the driver waits several network cycles before input is recognized.
+  - The documented fix listens to the VehicleSeat Changed event for Occupant, sets the driver as owner, and reverts to automatic ownership when the seat is empty.
+  - Loose BaseParts on top of a vehicle should be assigned to the same client that controls the vehicle for smooth, responsive behavior.
+  - SetNetworkOwner sets ownership for the part and all connected parts; passing nil makes the server the owner.
+- **Trade-off:** Giving the driver ownership makes driving responsive but lets that client simulate the vehicle physics, which needs server checks for competitive play.
+- **Sources:** [1](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/physics/network-ownership.md) [2](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/reference/engine/classes/BasePart.yaml)
+- **Linked challenges:** `pairs_with` `ch_roblox_server_owned_physics_jitter`: Ownership choice affects feel.
+- **Evidence prior:** primary code or spec, validity 0.93, novelty 0.66.
+
+### Client-owned parts are teleported, flung, or used to fake Touched events (`ch_roblox_owned_part_exploit_surface`)
+- **Symptom:** Objects fly away or fling players, parts pass through walls, or a sword damages players across the map.
+- **Fix:** Set critical unanchored parts to server ownership or disable automatic ownership, and on the server check distance and state before honoring Touched-driven damage or pickups.
+- **Concrete settings & micro-insights:**
+  - Roblox docs: Roblox cannot verify physics calculations when a client owns a BasePart; clients can send bad data such as teleporting the part, making it go through walls or fly around.
+  - Touched events are tied to network ownership: a client can fire Touched on a part it owns and send it to the server even if the server doesn't see contact, for example making a sword deal damage across the map.
+  - An exploiter can teleport to quickly gain ownership and control of as many unanchored parts as the server allows.
+  - Security docs advise that gameplay-critical fully unanchored parts or assemblies use the network ownership API to manually set ownership or turn off automatic ownership.
+  - Ownership mismatch check in the movement validator flags a root whose GetNetworkOwner() is a different player.
+- **Trade-off:** Server ownership of many parts increases server physics load and can add jitter; client ownership spreads load but expands the exploit surface.
+- **Sources:** [1](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/physics/network-ownership.md) [2](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/scripting/security/network-ownership.md) [3](https://raw.githubusercontent.com/rayanux/roblox-movement-anticheat/main/src/ServerScriptService/App/SubServices/PhysicsChecks.lua)
+- **Linked challenges:** `pairs_with` `ch_roblox_client_owned_movement_authority`: Same ownership trust problem.; `requires` `ch_server_authoritative_validation`: Touched gameplay needs server checks.
+- **Evidence prior:** primary code or spec, validity 0.93, novelty 0.68.
+
+### Server-authoritative Roblox games show sudden corrections or mispredicted effects (`ch_roblox_server_authority_misprediction`)
+- **Symptom:** Characters or balls jump or rubber-band when the server corrects a prediction, or effects play for events that never happened.
+- **Fix:** Separate rendering from simulation and smooth corrections, store gameplay state in replicated attributes written inside BindToSimulation, use time() for simulation time, and design mechanics with anticipation.
+- **Concrete settings & micro-insights:**
+  - Setup requires Workspace.AuthorityMode = Server, which also sets NextGenerationReplication, PlayerScriptsUseInputActionSystem, SignalBehavior Deferred, UseFixedSimulation and StreamingEnabled.
+  - Doc diagram: the client simulates 2 frames ahead of the server; input for frame 3 arrives on time, server state for frame 3 reaches the client on frame 7, and the client resets to frame 3 and resimulates frames 4, 5 and 6.
+  - Position smoothing sample uses a massless, anchored, non-collidable renderer clone tracking the simulated part with SmoothDamp smoothTime 0.07; the Soccer template smooths the ball only when the simulated ball jumped far enough from the rendered ball.
+  - Attributes on predicted instances trigger rollback on mismatch; only the first 64 attributes replicate, names at most 50 characters, string values at most 50 characters.
+  - Use time() inside simulation: it is synchronized and rewinds during resimulation; tick(), os.time() and os.clock() are local and do not roll back.
+  - By default other players' inputs are not forwarded, so other humanoids render slightly in the past without mispredicting; racing games can store inputs in attributes so other cars are predicted.
+  - Design: slower acceleration and delayed effects (a fuse before an explosion) make network artifacts less noticeable.
+- **Trade-off:** Server authority prevents movement cheats but adds prediction, rollback and rendering complexity, and some features such as Tools and VR AvatarGestures are not fully supported.
+- **Sources:** [1](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/projects/server-authority/index.md) [2](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/projects/server-authority/techniques.md)
+- **Linked challenges:** `solves` `ch_roblox_client_owned_movement_authority`: Removes client-owned movement.; `pairs_with` `ch_client_prediction_reconciliation`: Same prediction and reconciliation pattern.; `requires` `ch_fixed_timestep_input`: D05 fixed simulation step.
+- **Evidence prior:** primary code or spec, validity 0.94, novelty 0.8.
+
+### Server-authoritative Roblox play feels laggy and the cause is unclear (`ch_roblox_server_authority_diagnostics`)
+- **Symptom:** Corrections or dropped inputs happen often, but it is unclear whether the network, the client or the server is at fault.
+- **Fix:** Open the visualizer (Ctrl+Shift+F6) and read prediction success, input accept rate, step delta, server heartbeat FPS and input drop reasons.
+- **Concrete settings & micro-insights:**
+  - Instance prediction success rate is the percentage of correctly predicted instances over the last 8 seconds.
+  - Input accept rate is the percentage of all players' inputs that arrived on time on the server.
+  - Client-server step delta is the number of frames between client and server including join time; its stability reflects connection stability.
+  - RCC heartbeat FPS is the server simulation frame rate; below 59 the server cannot keep up and quality degrades.
+  - Input drop reasons: too old (late arrival), out of order (rearranged and discarded), buffer full (network suddenly improved or server could not keep up).
+  - Automatic prediction radius can be visualized with Are Regions Enabled (Alt+S); the green cylinder grows and shrinks with device performance.
+- **Trade-off:** Diagnostics identify the cause but tuning still trades prediction scope against client performance.
+- **Sources:** [1](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/projects/server-authority/techniques.md)
+- **Linked challenges:** `verifies` `ch_roblox_server_authority_misprediction`: Visualizer measures prediction health.
+- **Evidence prior:** primary code or spec, validity 0.93, novelty 0.78.
+
+### Snapshots are too large because positions, velocities and rotations are sent as full floats (`ch_snapshot_quantization_position_orientation`)
+- **Symptom:** Bandwidth is dominated by per-object transforms sent as 32-bit floats.
+- **Fix:** Quantize orientation with smallest-three, bound and quantize velocity and position, and drop fields that interpolation does not need at high send rates.
+- **Concrete settings & micro-insights:**
+  - Gaffer: uncompressed cube state is 321 bits (quaternion 128, linear velocity 96, position 96, interacting 1).
+  - Smallest three: send the index of the largest quaternion component in 2 bits and the other three in [-0.707107, +0.707107]; 9 bits per component gives 2 + 9 + 9 + 9 = 29 bits instead of 128.
+  - Linear velocity bounded to 32 m/s with 32 values per m/s: 11 bits per component, 33 bits total; an 'at rest' bit skips velocity for stationary cubes.
+  - Position bounded to [-256, 255] m horizontally and [0, 32] m vertically at 512 values per metre (about 2 mm): 18 + 18 + 14 = 50 bits instead of 96; cube state drops to 80 bits.
+  - SnapNet example: a world under 1 km cubed at 1 cm precision needs 17 bits per axis ([0, 131071]); health 0-100 fits in 7 bits.
+  - Gaffer snapshot compression: at 10 snapshots/s the minimum interpolation delay is 100 ms, 150 ms with jitter, and 250-350 ms to cover one or two lost packets; uncompressed 60 Hz snapshots of 901 cubes cost 17.37 megabits per second against a 256 kilobits per second target.
+- **Trade-off:** Coarser quantization saves bits but causes visible stepping or snapping; precision must match what interpolation and gameplay need.
+- **Sources:** [1](https://gafferongames.com/post/snapshot_compression/) [2](https://snapnet.dev/blog/netcode-architectures-part-3-snapshot-interpolation/)
+- **Linked challenges:** `pairs_with` `ch_snapshot_delta_baseline_acks`: Quantization combines with delta compression.; `pairs_with` `ch_snapshot_interpolation_buffer`: Compression pays for higher send rates that shrink interpolation delay.; `pairs_with` `ch_large_world_precision_jitter`: D07 precision far from origin affects quantized positions.
+- **Evidence prior:** measured postmortem or peer consensus, validity 0.88, novelty 0.7.
+
+### Every snapshot resends unchanged objects (`ch_snapshot_delta_baseline_acks`)
+- **Symptom:** Bandwidth stays high even when most objects are stationary.
+- **Fix:** Have receivers ack the latest snapshot, encode against the most recent acked baseline, and choose between changed-bit masks and changed-object indices per snapshot.
+- **Concrete settings & micro-insights:**
+  - Gaffer: the big win is one bit 'not changed' for an object identical to the baseline; the receiver continually acks its most recent snapshot, so the steady-state baseline is roughly RTT in the past.
+  - Before the first ack, a flag marks snapshots encoded relative to the known initial state, or the initial state is sent as one block.
+  - 901 unchanged bits per snapshot at 60 packets/s is 54 kbps; sending only changed cubes with a 10-bit index is cheaper when 90 or fewer cubes changed, and a header bit selects the encoding.
+  - Relative index offsets use 4 bits for [1,8], 7 bits for [9,40] and 12 bits for [41,900], averaging 5.5 bits per index.
+  - Delta positions: 1 bit small per component, 5 bits for [-16,+15] or 9 bits for [-256,+255], else absolute 50 bits; average 26.1 bits per changed position. Delta smallest-three averaged 23.3 bits, 80.3% of absolute.
+  - Source sends delta snapshots of changes since the last acknowledged update; full snapshots are usually sent only at start or after heavy packet loss for a couple of seconds.
+- **Trade-off:** Delta compression saves large amounts of bandwidth but requires per-client baselines and acks, and makes packet generation per client more expensive.
+- **Sources:** [1](https://gafferongames.com/post/snapshot_compression/) [2](https://web.archive.org/web/2024/https://developer.valvesoftware.com/wiki/Source_Multiplayer_Networking)
+- **Linked challenges:** `pairs_with` `ch_snapshot_quantization_position_orientation`: Quantize before delta encoding.; `constrains` `ch_snapshot_mtu_and_per_client_cost`: Per-client deltas cost server CPU.
+- **Evidence prior:** measured postmortem or peer consensus, validity 0.88, novelty 0.72.
+
+### Unreal replicated vectors send full doubles when centimetre precision is enough (`ch_unreal_packed_vector_quantization`)
+- **Symptom:** Hit locations, velocities or positions use far more bandwidth than their needed precision.
+- **Fix:** Use FVector_NetQuantize (whole units), NetQuantize10 (one decimal) or NetQuantize100 (two decimals) according to needed precision.
+- **Concrete settings & micro-insights:**
+  - An FVector is three doubles, 24 bytes or 192 bits in memory.
+  - SerializePackedVector multiplies each component by the scale (1, 10 or 100), rounds to integers, computes the bit count needed for the largest component, writes scale and bit count, then writes the components with that bit count.
+  - Example: location (0, 0, 1) as FVector_NetQuantize takes 7 bits for scale and bit count plus 3 bits for X, Y, Z, 10 bits instead of 192.
+  - Example: (-4512.34, 194.10, -368.125) as NetQuantize10 becomes integers (-451234, 19410, -36813) with 20 bits per component, 67 bits total (the article writes 'bytes' but the values are bits).
+  - Unreal units are centimetres, so whole-number rounding gives 1 cm precision, one decimal 1 mm, two decimals 0.1 mm.
+- **Trade-off:** Lower precision saves bandwidth but can cause visible snapping for fast or precise objects.
+- **Sources:** [1](https://www.unrealcode.net/Networking10Quantization/)
+- **Linked challenges:** `pairs_with` `ch_snapshot_quantization_position_orientation`: Same quantization principle.
+- **Evidence prior:** single practitioner report, validity 0.72, novelty 0.7.
+
+### Server bandwidth and CPU grow with every entity checked against every player (`ch_interest_management_spatial_hash`)
+- **Symptom:** Bandwidth and server CPU climb as player and entity counts grow, even for objects players cannot see.
+- **Fix:** Partition the world into grid cells, rebuild observers periodically, and size the visibility range larger than the camera view.
+- **Concrete settings & micro-insights:**
+  - Mirror spatial hashing: entities go into a grid and each connection receives its cell plus the 8 neighbours; early uMMORPG tests found it 30x faster than distance checking.
+  - Defaults in Mirror code: visRange 30, grid resolution = visRange / 2, rebuildInterval 1 second.
+  - Checks are on two dimensions only (XZ for 3D, XY for 2D), which is faster but ignores vertical distance.
+  - Unlike scene or match interest management, spatial hashing rebuilds all entities every interval; if objects flicker or mis-position, decrease the interval.
+  - SnapNet: snapshots larger than the MTU are fragmented, and losing one fragment loses the whole snapshot, so the chance of losing a snapshot grows quickly with fragment count.
+- **Trade-off:** Smaller visibility ranges save bandwidth but can pop objects in and out; frequent rebuilds cost CPU.
+- **Sources:** [1](https://mirror-networking.gitbook.io/docs/manual/interest-management/spatial-hashing) [2](https://raw.githubusercontent.com/MirrorNetworking/Mirror/master/Assets/Mirror/Components/InterestManagement/SpatialHashing/SpatialHashingInterestManagement.cs) [3](https://snapnet.dev/blog/netcode-architectures-part-3-snapshot-interpolation/)
+- **Linked challenges:** `pairs_with` `ch_snapshot_delta_baseline_acks`: Relevancy reduces what deltas must include.; `pairs_with` `ch_chunk_streaming_hitch_budget`: D07 spatial partitioning.
+- **Evidence prior:** primary code or spec, validity 0.9, novelty 0.7.
+
+### Large snapshots fragment, and per-client delta encoding dominates server CPU (`ch_snapshot_mtu_and_per_client_cost`)
+- **Symptom:** Snapshots stop arriving under mild packet loss as worlds grow, or server CPU is spent mostly on building packets.
+- **Fix:** Keep snapshots within packet limits through compression and relevancy, and cache shared work when generating per-client deltas.
+- **Concrete settings & micro-insights:**
+  - SnapNet: if snapshots exceed the MTU they are fragmented, and if a single fragment is lost the entire snapshot fails to arrive; the probability gets exponentially worse as fragments grow.
+  - Delta encoding requires a unique payload per client because snapshots are encoded from each client's most recently acknowledged snapshot and relevancy differs per client.
+  - SnapNet example: 4 players give 16 object deltas, 8 players give 64, so doubling players roughly quadruples packet generation time.
+  - General compression such as Huffman, arithmetic coding or Oodle Network often needs a model trained on sample traffic; without retraining, payloads can become larger than uncompressed.
+  - Gaffer: context-aware arithmetic coding beat his best bit-packed result by 25%.
+- **Trade-off:** More compression and relevancy reduce packet size and loss risk but add CPU and complexity.
+- **Sources:** [1](https://snapnet.dev/blog/netcode-architectures-part-3-snapshot-interpolation/) [2](https://gafferongames.com/post/snapshot_compression/)
+- **Linked challenges:** `pairs_with` `ch_interest_management_spatial_hash`: Relevancy limits snapshot size.
+- **Evidence prior:** measured postmortem or peer consensus, validity 0.84, novelty 0.74.
+
+### Saving game state every frame is too expensive for rollback (`ch_rollback_sparse_saving_tradeoff`)
+- **Symptom:** Rollback sessions spend too much CPU or memory saving large states every frame.
+- **Fix:** If saving is expensive compared with advancing, enable sparse saving and accept resimulating from the last confirmed frame; otherwise keep per-frame saves.
+- **Concrete settings & micro-insights:**
+  - GGRS docs: by default the state is saved on every frame advance; for a prediction window of 8, GGRS keeps up to 9 save slots (current frame + 8 predicted).
+  - Sparse saving saves only the last confirmed frame, at most one save per update tick instead of one per frame, but a misprediction must resimulate from that older save.
+  - Use sparse saving when saving state is expensive, such as large states or serialization to a buffer; if saves are cheap it may increase average rollback cost.
+  - GGRS source: in sparse mode a rollback loads the last saved frame instead of the first incorrect frame, and saves only when the resimulation reaches the minimum confirmed frame.
+  - Sparse saving is ignored in lockstep mode (max_prediction 0) and cannot be used with SyncTestSession, which returns InvalidRequest.
+- **Trade-off:** Fewer saves reduce per-frame cost but lengthen each rollback; per-frame saves cost more but restore closer frames.
+- **Sources:** [1](https://raw.githubusercontent.com/gschup/ggrs/main/docs/sparse-saving.md) [2](https://raw.githubusercontent.com/gschup/ggrs/main/src/sessions/p2p_session.rs)
+- **Linked challenges:** `requires` `ch_rollback_determinism`: Saves must restore exactly.; `pairs_with` `ch_rollback_input_delay_budget`: Save cost feeds the resimulation budget.; `pairs_with` `ch_desync_replay_divergence_tooling`: D14 desync tooling; sparse saving is incompatible with GGRS sync tests.
+- **Evidence prior:** primary code or spec, validity 0.94, novelty 0.8.
+
+### Rollback save and load is slow or desyncs because too much or hidden state is involved (`ch_rollback_state_scope_and_serialization`)
+- **Symptom:** Saving state takes too long, or rollbacks desync because some state was not saved or pointers broke after loading.
+- **Fix:** Isolate game state in one structure, save only what affects simulation, handle dynamic memory with offsets, and represent effects as rollback-tracked events.
+- **Concrete settings & micro-insights:**
+  - GGPO guide: for most games the state to save is a tiny fraction of the whole game; renderers, lookup tables, textures, sound data and code are constant or not involved and need not be saved.
+  - Encapsulating all game state in a single C structure makes save and load trivial.
+  - Dynamically allocated memory needs pointer rebasing on load; using base plus offset references reduces the number of pointers to fix.
+  - Static local variables in C are hidden state that must be converted into saved state.
+  - SnapNet: audio and particle state may be hard or infeasible to save; track that an effect occurred and cancel it if it was mispredicted, or let very short effects play out.
+  - Ars Technica: Michael Stallone of NetherRealm estimated two man-years to build and optimize serialization in Mortal Kombat X when retrofitting rollback; the whole retrofit took about eight man-years over 10 months, while Skullgirls added GGPO in about two weeks early in development.
+- **Trade-off:** Saving less state is faster but missing any simulation-relevant state causes desyncs; retrofitting serialization late is costly.
+- **Sources:** [1](https://raw.githubusercontent.com/pond3r/ggpo/master/doc/DeveloperGuide.md) [2](https://snapnet.dev/blog/netcode-architectures-part-2-rollback) [3](https://arstechnica.com/gaming/2019/10/explaining-how-fighting-games-use-delay-based-and-rollback-netcode/)
+- **Linked challenges:** `requires` `ch_rollback_determinism`: All simulation state must be saved.; `pairs_with` `ch_rollback_sparse_saving_tradeoff`: Smaller state makes saves cheaper.; `requires` `ch_cross_platform_determinism`: D05 determinism.; `pairs_with` `ch_deterministic_replay_bug_reports`: D14 replay and determinism testing.
+- **Evidence prior:** primary code or spec, validity 0.92, novelty 0.72.
+
+### Rollbacks get expensive when objects are created, destroyed or mostly unchanged (`ch_rollback_partial_restore_and_deferred_deletion`)
+- **Symptom:** Rollbacks hitch when many objects are restored, or destroying short-lived objects such as projectiles causes large costs when rolling back.
+- **Fix:** Keep objects in structures that can restore only changed slots, and keep removed objects alive until no rollback can reach the frame where they existed.
+- **Concrete settings & micro-insights:**
+  - Hacker News discussion of incremental rollback: with state stored in slot maps, if 1000 slots exist and only 10 changed, only those 10 are rolled back; the physics engine itself supports rolling back a subset of the world.
+  - Iron Galaxy engineer on Ars Technica: if a projectile disappears a short distance ahead, rolling back to when it existed makes removing it add a huge performance debt; save projectiles cleverly and do not destroy them until long enough in the future.
+  - Same interview: work that fits in 16 ms once may need to fit in about 1 ms if simulated 10 times in a single frame.
+  - Killer Instinct QA tested with 20% packet loss and 150 ms latency always on.
+- **Trade-off:** Partial restore and deferred deletion save CPU but add bookkeeping and memory for objects kept alive.
+- **Sources:** [1](https://news.ycombinator.com/item?id=47991280) [2](https://arstechnica.com/gaming/2019/10/explaining-how-fighting-games-use-delay-based-and-rollback-netcode/)
+- **Linked challenges:** `pairs_with` `ch_rollback_state_scope_and_serialization`: Both reduce rollback cost.; `pairs_with` `ch_ecs_entity_lifetime`: Entity lifetime handling affects rollback.
+- **Evidence prior:** single practitioner report, validity 0.7, novelty 0.82.
+
+### Players set input delay to 0 and every button press causes a visible rollback (`ch_rollback_fixed_input_delay_choice`)
+- **Symptom:** Remote attacks skip startup frames or teleport on almost every input, even on decent connections.
+- **Fix:** Use a small fixed input delay chosen for the average connection rather than letting players pick 0, and let prediction cover the remaining latency.
+- **Concrete settings & micro-insights:**
+  - Iron Galaxy (Ars Technica): early rollback games let users set delay and players set it to 0; with proper timesync, the other player's input then always arrives in the past, so every button press causes a rollback.
+  - Killer Instinct always adds three frames of delay, giving 45 ms for the input to reach the other side, so pings up to 90 ms have no rollbacks; one or two frames of rollback are described as pretty invisible.
+  - A designer noted three frames of delay gives 90 ms with basically nothing noticeable, and 150 ms ping then needs only a couple of rollback frames.
+  - Three frames missing from the front of a 10-frame jab is less noticeable than from a 3-frame jab; Killer Instinct's fastest normal hits on the fifth frame.
+  - Fast air dashes that travel far in their first frames make characters warp during rollback; two or three stationary or slower startup frames with the same total duration reduce artifacts.
+  - Ars Technica: before switching to rollback, Mortal Kombat X's delay-based netcode fluctuated between five and 20 frames of delay, and spikes inflated delay for many seconds; Killer Instinct allowed online sets between Singapore and the Eastern US at connections approaching 200 ms ping.
+- **Trade-off:** Fixed delay adds constant latency but removes most rollbacks; zero delay feels instant locally but shows frequent corrections to the opponent's actions.
+- **Sources:** [1](https://arstechnica.com/gaming/2019/10/explaining-how-fighting-games-use-delay-based-and-rollback-netcode/)
+- **Linked challenges:** `pairs_with` `ch_rollback_input_delay_budget`: Adds shipped-game delay choices.; `pairs_with` `ch_rollback_prediction_limit_stall`: Delay reduces how often prediction limits are hit.
+- **Evidence prior:** measured postmortem or peer consensus, validity 0.82, novelty 0.7.
+
+### Rollback game stalls or skips frames when remote inputs are late for too long (`ch_rollback_prediction_limit_stall`)
+- **Symptom:** The game freezes, skips frames or ignores inputs during a network stall.
+- **Fix:** Set a prediction window that bounds inconsistency, handle the 'prediction threshold' result by not advancing, and use time-sync slowdown so peers stay close.
+- **Concrete settings & micro-insights:**
+  - GGPO header defines GGPO_MAX_PREDICTION_FRAMES as 8.
+  - GGPO sync.cpp: local input is rejected at the prediction barrier when the frame count is at least max prediction frames and frames behind the last confirmed frame is at least that many.
+  - GGPO guide: if ggpo_synchronize_inputs does not return GGPO_OK, do not advance; this usually means packets stopped arriving and the prediction limit was reached.
+  - GGRS defaults: max prediction window 8, input delay 0; when frames ahead of the last confirmed frame reach max_prediction, the frame is skipped ('Prediction Threshold reached').
+  - GGRS input queue length is 128, so MAX_INPUT_DELAY is 127 frames.
+- **Trade-off:** A larger prediction window tolerates longer stalls before freezing but allows more inconsistency and longer resimulations.
+- **Sources:** [1](https://raw.githubusercontent.com/pond3r/ggpo/master/src/include/ggponet.h) [2](https://raw.githubusercontent.com/pond3r/ggpo/master/src/lib/ggpo/sync.cpp) [3](https://raw.githubusercontent.com/pond3r/ggpo/master/doc/DeveloperGuide.md) [4](https://raw.githubusercontent.com/gschup/ggrs/main/src/sessions/p2p_session.rs) [5](https://raw.githubusercontent.com/gschup/ggrs/main/src/input_queue.rs) [6](https://docs.rs/ggrs/latest/ggrs/struct.SessionBuilder.html)
+- **Linked challenges:** `pairs_with` `ch_rollback_input_delay_budget`: Window and delay jointly bound rollback.; `pairs_with` `ch_rollback_timesync_wait_recommendation`: Time sync reduces running ahead.
+- **Evidence prior:** primary code or spec, validity 0.95, novelty 0.7.
+
+### One peer runs ahead of the other and sees more rollbacks (`ch_rollback_timesync_wait_recommendation`)
+- **Symptom:** One player consistently experiences more rollbacks or delay than the other.
+- **Fix:** Track how far ahead each peer is, and when a peer is ahead by at least the minimum, have it pause for the recommended frames; rate-limit recommendations.
+- **Concrete settings & micro-insights:**
+  - GGRS source: RECOMMENDATION_INTERVAL is 60 frames and MIN_RECOMMENDATION is 3 frames ahead.
+  - When the current frame passes the next recommendation frame and frames_ahead is at least 3, GGRS emits WaitRecommendation with skip_frames equal to frames_ahead, then waits 60 frames before recommending again.
+  - Overwatch uses time dilation instead: when the server detects input starvation it tells the client to simulate slightly faster, treating a 16 ms step as about 15.2 ms, to build up the server input buffer, then dilates back.
+  - Overwatch clients bundle every input since the last acknowledged movement state, a sliding window traced to QuakeWorld, so a lost packet is repaired by the next one.
+- **Trade-off:** Slowing the faster peer equalizes rollbacks but briefly changes game speed.
+- **Sources:** [1](https://raw.githubusercontent.com/gschup/ggrs/main/src/sessions/p2p_session.rs) [2](https://edgegap.com/blog/game-backend-deep-dive-overwatch-2016-netcode-architecture-rollback)
+- **Linked challenges:** `pairs_with` `ch_rollback_prediction_limit_stall`: Keeping peers close avoids prediction limits.
+- **Evidence prior:** primary code or spec, validity 0.93, novelty 0.82.
+
+### Wave 4 practitioner notes
+
+Condensed rules distilled by the researching stream from practitioner threads, code-change comments and measured reports. The matching challenge nodes carry the sources.
+
+- Source interpolation delay = MAX(cl_interp, cl_interp_ratio / cl_updaterate); defaults cl_interp 0.1, ratio 2, updaterate 20. Set cl_interp 0 so higher update rates reduce delay; ratio 3 protects against one dropped packet, 4 against two in a row.
+- Mirror adaptive buffer multiplier = (sendInterval + jitter std dev) / sendInterval + tolerance (default tolerance 1, default multiplier 2); drift correction speeds playback 2% or slows it 4% outside a one-interval threshold.
+- Roblox movement checks: client owns its character; use averaged horizontal speed against WalkSpeed x multiplier + margin, streaks, grace windows, and scored corrections before kicks. One open-source default set: 20 Hz server sampling, x1.30 + 5 studs/s, streak 4, teleport 22 studs.
+- Rate limits: token bucket per player per remote; fixed windows can admit 2x the limit across a boundary. For fixed-rate streams, set the server minimum interval well below the send interval (1/60 s vs 1/20 s in Roblox's VR pose sample).
+- Player:GetNetworkPing() returns round-trip latency in seconds.
+- Lag compensation: send the target render time rather than shot arrival time; Chrono measured median error 2-4 studs vs 0.001-0.3 studs at 16 studs/s. Clamp rewinds (Chrono default last second; Source stores one second).
+- Bandwidth: smallest-three orientation 29 bits, quantized position 50 bits in Gaffer's example; delta baselines are about RTT old; snapshots above the MTU fragment and one lost fragment loses the snapshot.
+- Rollback: GGRS sparse saving saves only the minimum confirmed frame; GGPO and GGRS cap prediction at 8 frames; Killer Instinct uses a fixed 3-frame input delay.
+
+## Subdomain Synopses & Meta-Thoughts
+
+Category-level synthesis written by the subdomain leads and domain stewards over the Wave 4 worker findings. Each synopsis explains the recurring mechanism behind a group of challenges; each meta-thought records the design principle or process lesson that follows. Hypotheses are labelled and remain untested until a playtest or field report confirms them.
+
+### Server authority, movement validation, rate limits and latency-tolerant checks
+
+**Nodes:** `ch_roblox_client_owned_movement_authority`, `ch_roblox_movement_check_thresholds`, `ch_roblox_movement_fly_noclip_checks`, `ch_roblox_movement_packet_and_ownership_checks`, `ch_roblox_detection_signals_and_honeypots`, `ch_remote_token_bucket_rate_limit`, `ch_fixed_window_boundary_burst`, `ch_stream_rate_limit_jitter_margin`, `ch_latency_tolerant_distance_checks`, `ch_ping_measurement_for_tolerance`, `ch_cooldown_arrival_bunching`, `ch_roblox_lagcomp_render_time_rewind`, `ch_rewind_window_limits_and_history`, `ch_client_driven_checks_server_sanity`
+
+Roblox movement exploits start from one engine fact: the client simulates its own character and nearby unanchored parts, so it can teleport, fly, change speed, and write Inf/NaN velocities that fling others. Server checks therefore compare observed positions over time. A concrete open-source validator shows the shape of tuned checks: server sampling at 20 Hz, speed cap = WalkSpeed x 1.30 + 5 studs/s averaged over a window, 4 consecutive violations before flagging, a 22-stud single-step teleport threshold, landing grace of 0.45 s, hover after 2.5 s airborne held for 8 samples, and scored corrections before kicks. Roblox's own guidance adds averaging over time, leaky-bucket accumulators, projecting onto the ground plane, explicit exemptions for legitimate teleports, and suspicion scores across varied heuristics rather than one-signal bans. Rate limiting converges on token buckets: Roblox recommends them, a practitioner starts at rate = fast human rate and burst about 2x, and fixed windows can admit 2x the limit across a boundary. For streams, the server-authority VR sample accepts updates at 1/60 s while the client sends at 1/20 s so jitter does not drop normal updates. Latency-aware validation needs the right ping definition: Player:GetNetworkPing() is round-trip seconds. Chrono's measurements at 16 studs/s show rewinding by shot arrival time is off by a median 2-4 studs, while sending the target's render time is off by 0.001-0.3 studs, and its server clamps rewinds to the last second by default.
+
+**Meta-thought:** Treat every server check as a tolerance budget made of latency, jitter and legitimate movement, not a single threshold. Separate the sustained rule (speed cap, cooldown, rate) from the burst allowance (streaks, grace windows, token bucket capacity), and score repeated or varied violations instead of punishing one sample. For hit and range checks, prefer rewinding to the time the client rendered over padding a distance, but always clamp client-supplied times. Hypothesis to test: cooldown false rejections after lag spikes fall when the cooldown is implemented as a token bucket with burst 1-2 rather than a last-arrival timestamp.
+
+### Replication, interpolation buffers, network ownership and bandwidth
+
+**Nodes:** `ch_interp_delay_from_update_rate`, `ch_interp_ratio_packet_loss_margin`, `ch_adaptive_interpolation_buffer_jitter`, `ch_interp_timeline_catchup_slowdown`, `ch_dual_time_streams_interaction`, `ch_roblox_server_owned_physics_jitter`, `ch_roblox_vehicle_driver_ownership`, `ch_roblox_owned_part_exploit_surface`, `ch_roblox_server_authority_misprediction`, `ch_roblox_server_authority_diagnostics`, `ch_snapshot_quantization_position_orientation`, `ch_snapshot_delta_baseline_acks`, `ch_unreal_packed_vector_quantization`, `ch_interest_management_spatial_hash`, `ch_snapshot_mtu_and_per_client_cost`
+
+Interpolation delay is a ratio of update intervals, not a constant. Source computes it as MAX(cl_interp, cl_interp_ratio / cl_updaterate), with defaults cl_interp 0.1 and ratio 2, so the 100 ms floor hides the benefit of higher update rates unless cl_interp is set to 0; with ratio 2 the delay would be about 66.7 ms at 30 updates/s and 33.3 ms at 60. Valve suggests ratio 3 or 4 for players with packet loss. Mirror makes the buffer adaptive: multiplier = (sendInterval + jitter standard deviation) / sendInterval + tolerance 1, default multiplier 2, and it corrects clock drift by changing playback speed only 2% faster or 4% slower outside a one-interval threshold. Roblox replication adds ownership: forcing server ownership can make physics jittery for clients, the first seated passenger can own a vehicle so the driver waits several network cycles, and client-owned parts can fake Touched events. Roblox server authority (beta) replaces ownership with prediction and rollback, with diagnostics such as server heartbeat below 59 FPS meaning the server cannot keep up. Bandwidth work follows Gaffer's ladder: smallest-three orientation at 29 bits, position at 50 bits, delta baselines about RTT old, and changed-index encodings; Unreal packed vectors send only the bits needed for the largest component; interest management by spatial hashing was 30x faster than distance checks in early uMMORPG tests.
+
+**Meta-thought:** Interpolation, ownership and compression are one budget: view delay, responsiveness and bandwidth trade against each other. Express interpolation delay in snapshot intervals so it scales with send rate, add loss margin as extra intervals, and adapt to measured jitter rather than worst-case guesses. On Roblox, decide ownership per object by asking who must feel responsive and who could exploit it, and treat server authority as the path when both matter. For bandwidth, quantize first, delta against acknowledged baselines second, and limit relevancy third; watch MTU fragmentation because one lost fragment drops the whole snapshot.
+
+### Rollback state saving, input delay and prediction limits
+
+**Nodes:** `ch_rollback_sparse_saving_tradeoff`, `ch_rollback_state_scope_and_serialization`, `ch_rollback_partial_restore_and_deferred_deletion`, `ch_rollback_fixed_input_delay_choice`, `ch_rollback_prediction_limit_stall`, `ch_rollback_timesync_wait_recommendation`
+
+Rollback cost is dominated by saving and resimulating state. GGRS saves every frame by default and keeps up to 9 slots for a prediction window of 8; sparse saving saves only the minimum confirmed frame, at most once per update tick, at the cost of longer rollbacks, and it is incompatible with sync tests and ignored in lockstep. GGPO advises saving only gameplay state, keeping it in one structure, using offsets instead of pointers, and finding hidden static locals; SnapNet suggests tracking effects as flags rather than saving audio and particles. Practitioners report partial rollback of only changed slot-map entries, and delaying destruction of projectiles until they leave the rollback window. Input delay choices from shipped games: Killer Instinct always adds 3 frames (45 ms one way, so up to 90 ms ping without rollback), while players given a setting tend to choose 0 and cause a rollback on every remote button press. Both GGPO and GGRS cap prediction at 8 frames; at the limit GGPO rejects local input and GGRS skips the frame. GGRS time sync recommends the peer ahead skip frames when it is at least 3 frames ahead, at most once per 60 frames.
+
+**Meta-thought:** Design rollback around three budgets: save cost per frame, resimulation cost per rollback, and inconsistency per predicted frame. Reduce save cost by shrinking saved state before changing save frequency; use sparse saving only when saves are expensive. Choose a small fixed input delay for the average connection instead of exposing a 0 option, and keep prediction within the library cap so stalls freeze briefly rather than diverge. Plan serialization early: retrofitting Mortal Kombat X took about eight man-years, while Skullgirls added GGPO in about two weeks early in development.
+
+### Cross-domain links
+
+Typed edges that connect this domain to other domains after the Wave 4 merge. Hypothesis links are untested.
+
+- `ch_cooldown_arrival_bunching` (D12) **pairs_with** `ch_roblox_processreceipt_idempotency` (D16): D16 repeated client requests must also be idempotent.
+- `ch_fighting_input_buffer_leniency` (D03) **pairs_with** `ch_rollback_input_delay_budget` (D12): Rollback delay changes perceived input timing.
+- `ch_interest_management_spatial_hash` (D12) **pairs_with** `ch_chunk_streaming_hitch_budget` (D07): D07 spatial partitioning.
+- `ch_interp_timeline_catchup_slowdown` (D12) **pairs_with** `ch_interpolation_damping` (D05): D05 smoothing of visual motion.
+- `ch_latency_tolerant_distance_checks` (D12) **pairs_with** `ch_client_reported_hit_validation` (D06): D06 client-reported hit validation.
+- `ch_obby_checkpoint_stage_order` (D03) **pairs_with** `ch_roblox_datastore_ordered_retries` (D12): Saving stages depends on reliable data store writes.
+- `ch_open_cloud_luau_concurrency_and_rate_limits` (D04) **pairs_with** `ch_roblox_datastore_ordered_retries` (D12): Backoff patterns for Roblox cloud throttling.
+- `ch_roblox_client_owned_movement_authority` (D12) **requires** `ch_server_authoritative_validation` (D15): Movement checks belong on the server.
+- `ch_roblox_lagcomp_render_time_rewind` (D12) **pairs_with** `ch_client_reported_hit_validation` (D06): D06.
+- `ch_roblox_owned_part_exploit_surface` (D12) **requires** `ch_server_authoritative_validation` (D15): Touched gameplay needs server checks.
+- `ch_roblox_server_authority_misprediction` (D12) **requires** `ch_fixed_timestep_input` (D05): D05 fixed simulation step.
+- `ch_roblox_shared_module_server_branch` (D05) **pairs_with** `ch_roblox_remote_nan_payload` (D12): Server handlers must validate what clients send.
+- `ch_rollback_partial_restore_and_deferred_deletion` (D12) **pairs_with** `ch_ecs_entity_lifetime` (D05): Entity lifetime handling affects rollback.
+- `ch_rollback_sparse_saving_tradeoff` (D12) **pairs_with** `ch_desync_replay_divergence_tooling` (D14): D14 desync tooling; sparse saving is incompatible with GGRS sync tests.
+- `ch_rollback_state_scope_and_serialization` (D12) **pairs_with** `ch_deterministic_replay_bug_reports` (D14): D14 replay and determinism testing.
+- `ch_rollback_state_scope_and_serialization` (D12) **requires** `ch_cross_platform_determinism` (D05): D05 determinism.
+- `ch_round_intermission_late_join` (D03) **pairs_with** `ch_roblox_session_lock_shutdown` (D12): Server lifecycle affects round state.
+- `ch_simulator_click_rate_limit` (D03) **pairs_with** `ch_roblox_remote_nan_payload` (D12): Remote handlers must validate payloads and rates.
+- `ch_simulator_pet_equip_validation` (D03) **pairs_with** `ch_roblox_remote_nan_payload` (D12): Instance arguments from clients must be validated.
+- `ch_snapshot_quantization_position_orientation` (D12) **pairs_with** `ch_large_world_precision_jitter` (D07): D07 precision far from origin affects quantized positions.
+- `ch_stream_rate_limit_jitter_margin` (D12) **pairs_with** `ch_roblox_vr_avatar_tracking_limits` (D18): VR pose streaming limits.
+
 ## 5. PRN Triggers & Detailed Playbooks
 - **QR Nodes:** `qr_multiplayer_bug`, `qr_save_data` (Triggers B & C).
 - **Detailed References:** [DESIGN_NETCODE_MONETIZATION_LIVEOPS.md](../../engines/roblox/DESIGN_NETCODE_MONETIZATION_LIVEOPS.md) · [CROSS_ENGINE_ASSETS_AND_PUBLISHING.md](../../engines/CROSS_ENGINE_ASSETS_AND_PUBLISHING.md) · [LUAU_ARCHITECTURE_AND_PATTERNS.md](../../engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md)

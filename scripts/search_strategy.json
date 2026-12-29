@@ -1076,6 +1076,10 @@
     {
       "date": "2026-12-28",
       "change": "Wave 3 merged 245 net-new collocations and 84 net-new negative-prosody anti-patterns from six parallel streams (D07 levels/procgen, D08/D09 art and animation, D18 VR/XR, D17 AI production workflows, D06 gameplay/combat/AI/camera/physics, D14/D15/D16 QA, compliance and publishing), and recorded 17 high-signal venues under research_lenses.high_signal_venues."
+    },
+    {
+      "date": "2026-12-28",
+      "change": "Wave 4 merged 167 net-new collocations and 62 net-new negative-prosody anti-patterns from eight parallel streams (D01/D02 creator intent and design, D03 genre design, D04 engines and toolchains, D05 programming and architecture, D10 VFX/audio/feel, D11 UI/input/accessibility, D12 multiplayer and netcode, D13 performance), and recorded 20 additional high-signal venues under research_lenses.high_signal_venues."
     }
   ],
   "research_lenses": {
@@ -1518,7 +1522,174 @@
       "conflict resolution",
       "known good",
       "beta branch rollback",
-      "AI disclosure"
+      "AI disclosure",
+      "drop-in preflight",
+      "committed baseline",
+      "config diff",
+      "reload from disk",
+      "fresh place detection",
+      "engine version probe",
+      "reference-game feeling",
+      "protected expression",
+      "feel-word mapping",
+      "easy first question",
+      "question fatigue",
+      "spec completeness",
+      "spec drift",
+      "greybox kill gate",
+      "placeholder feedback bias",
+      "spawn orientation",
+      "timed hint delay",
+      "contextual tutorial",
+      "onboarding funnel",
+      "first play bounce",
+      "instant retry",
+      "hidden DDA",
+      "rubber banding",
+      "sink-source tautness",
+      "idle cost growth",
+      "release cut",
+      "variable jump hold window",
+      "apex hang",
+      "wall jump lockout",
+      "one-way collision margin",
+      "drop-through",
+      "subpixel remainder",
+      "stage skip",
+      "kill brick sensitivity",
+      "level-up pause",
+      "horde separation",
+      "counting-sort spatial grid",
+      "spawn ring",
+      "reachable tiles",
+      "zone of control",
+      "action queue",
+      "add to top",
+      "trigger phase order",
+      "client-side drops",
+      "click rate limit",
+      "flow field maze",
+      "intermission late join",
+      "import pass before export",
+      "Library cache restore",
+      "license activation race",
+      "dynamic linking symbol limit",
+      "dual backend shader bundle",
+      "incomplete Luau tasks",
+      "hidden instruction text",
+      "shipped runtime floor",
+      "infinite yield possible",
+      "replication order",
+      "ReplicatedFirst loading screen",
+      "RunContext Client",
+      "decompiled ModuleScript",
+      "change_scene_to_file deferred",
+      "flushing queries call_deferred",
+      "resumed function after await",
+      "previously freed instance",
+      "is_instance_valid",
+      "NOTIFICATION_APPLICATION_PAUSED",
+      "Quit On Go Back",
+      "preserve EGL context on pause",
+      "background tab throttling",
+      "intensive throttling",
+      "large time delta tab switch",
+      "webglcontextrestored",
+      "strict mode cast",
+      "FindFirstChild optional",
+      "new type solver opt in",
+      "Godot 3 syntax in Godot 4",
+      "obsolete Unity API",
+      "reset_physics_interpolation",
+      "camera rig interpolation off",
+      "compatibility particle feature gap",
+      "first-emission pipeline hitch",
+      "hidden instance precompilation",
+      "particle visibility AABB",
+      "large transparent quad overdraw",
+      "trauma squared amplitude",
+      "time-sampled shake noise",
+      "directional kick inside hitstop",
+      "three flashes per second",
+      "reduced-motion scale",
+      "sound first-play delay",
+      "InverseTapered rolloff",
+      "SoundGroup property assignment",
+      "lookahead scheduler",
+      "audio clock song position",
+      "first beat offset",
+      "double-burst buffer",
+      "audio underrun crackle",
+      "floating joystick",
+      "dynamic thumbstick",
+      "dynamic origin",
+      "clamp zone",
+      "radial dead zone",
+      "touch identifier",
+      "fingerId",
+      "changedTouches",
+      "UserInputState.Begin",
+      "MoveTouchObject",
+      "gesture exclusion rect",
+      "mandatory system gesture insets",
+      "predictive back",
+      "defer system gestures",
+      "suppress UI gesture",
+      "hide home indicator",
+      "InputSink",
+      "gameProcessedEvent",
+      "GetGuiObjectsAtPosition",
+      "mouse_filter Pass",
+      "mouse_behavior_recursive",
+      "IsPointerOverGameObject",
+      "Raycast Target",
+      "Blocks Raycasts",
+      "text expansion",
+      "pseudolocalization",
+      "Best Fit",
+      "UITextSizeConstraint",
+      "tofu",
+      "fallback font assets",
+      "Multi Atlas Textures",
+      "region-specific subset",
+      "network ownership",
+      "token bucket",
+      "fixed window",
+      "sliding window",
+      "cl_interp_ratio",
+      "buffer multiplier",
+      "render time",
+      "rewind window",
+      "smallest three",
+      "delta compression",
+      "baseline snapshot",
+      "interest management",
+      "spatial hashing",
+      "sparse saving",
+      "frame advantage",
+      "misprediction",
+      "pipeline state object",
+      "binary archive miss",
+      "same GPU and OS build",
+      "graphics state collection",
+      "progressive PSO warmup",
+      "ubershader precompilation",
+      "shader baker startup",
+      "canvas pipeline compilation",
+      "truncated pipeline cache",
+      "pipeline cache UUID",
+      "1 percent low integral",
+      "99th percentile frametime",
+      "P99 stutter indicator",
+      "packed array crowd",
+      "animation budget allocator",
+      "fast cluster invalidation",
+      "SRP Batcher variant",
+      "property block detach",
+      "canvas vertex buffer batching",
+      "scene draw call budget",
+      "mesh instancing appearance",
+      "SLIM composite mesh"
     ],
     "semantic_fields": [
       "XR frame economy (foveation, frame synthesis, compositor layers, render-target hygiene)",
@@ -1713,7 +1884,69 @@
       "granting on pcall success without checking handler result",
       "returning PurchaseGranted before persisting PurchaseId",
       "rollback without checking save compatibility",
-      "conflict resolved by newest filename"
+      "conflict resolved by newest filename",
+      "the install said it worked but the autoloads were gone",
+      "saving the script undid the agent's fix",
+      "the poker skin hid the real game",
+      "the tutorial text was skipped",
+      "the pause before jumping felt like lag",
+      "dying cost more time than playing",
+      "the race punished the leader",
+      "the hint arrived before anyone tried",
+      "short hop snaps flat",
+      "wall kick sticks back to the wall",
+      "falls through a one-way platform",
+      "respawns at the start",
+      "level-up menu lets enemies keep moving",
+      "horde clumps into one blob",
+      "movement highlight ignores walls",
+      "thorns damage lands after the whole multi-hit",
+      "tycoon pays out client-edited drops",
+      "autoclicker farms coins",
+      "round loop stalls when someone joins",
+      "Godot is always smaller",
+      "exit code 0 means the export worked",
+      "WebGPU support is the same across web engines",
+      "a bigger editor means a bigger game",
+      "the client script just hangs on WaitForChild",
+      "exploiters can read my LocalScript",
+      "the scene changed but get_tree is null",
+      "await crashed after the enemy died",
+      "progress lost when the phone app was closed",
+      "white screen after returning to the Android game",
+      "the game jumps when I come back to the tab",
+      "strict mode complains but the code runs",
+      "the AI wrote Godot 3 code",
+      "the camera shakes after turning on interpolation",
+      "the particles worked in the editor and vanished on the device",
+      "the first spark froze the whole game for a moment",
+      "the shake got harsher when the display ran faster",
+      "the camera jumped on the contact frame and hid the hit",
+      "the sound loaded, then played, and did it again after reload",
+      "the beat was scheduled, but the timer fired late",
+      "the flash appeared before the note was heard",
+      "the buffer was small enough to crackle and large enough to lag",
+      "clicks pass through the overlay",
+      "buttons clickable through the frame",
+      "joystick jumps back to center",
+      "second finger ignored",
+      "back swipe exits the game",
+      "swipe minimizes the app",
+      "text cut off in German",
+      "shows boxes instead of characters",
+      "looks fine in the editor but breaks on device",
+      "laggy player rejected as out of range",
+      "honest burst dropped after a lag spike",
+      "remote players delayed even at high update rate",
+      "driver controls lag when passenger sat first",
+      "rollback on every button press",
+      "game stalls when remote input is late",
+      "the average stayed at sixty while one frame froze",
+      "the shader was warmed, but the pipeline still compiled",
+      "the cache file was there and the next launch ignored it",
+      "the property block was cleared and the batch stayed broken",
+      "fewer draw calls made the old phone slower",
+      "the crowd animation got cheaper and the frame did not"
     ],
     "micro_insight_capture": "Preserve exact millisecond, frame, unit and threshold values and the mechanism behind them inside challenge nodes (kind: challenge) appended to ontology/shards/<domain>.jsonl with scripts/shard_store.py append, and mirror them in the matching domain chapter.",
     "high_signal_venues": [
@@ -1841,6 +2074,166 @@
         "streams": [
           "A"
         ]
+      },
+      {
+        "venue": "secondnature.sunilpai.dev",
+        "use": "Dense starting ranges for feel, teaching, hints and retry.",
+        "streams": [
+          "A"
+        ],
+        "wave": 4
+      },
+      {
+        "venue": "Game Developer postmortems and Designer Notebook columns",
+        "use": "Practitioner accounts with concrete design changes.",
+        "streams": [
+          "A"
+        ],
+        "wave": 4
+      },
+      {
+        "venue": "Celia Hodent GDC talk notes",
+        "use": "Cognitive-load thresholds for onboarding.",
+        "streams": [
+          "A"
+        ],
+        "wave": 4
+      },
+      {
+        "venue": "raw.githubusercontent.com/wiki/<owner>/<repo>/<Page>.md",
+        "use": "Reads GitHub wiki pages while github.com is blocked (429).",
+        "streams": [
+          "B"
+        ],
+        "wave": 4
+      },
+      {
+        "venue": "platformeratlas.dev",
+        "use": "Mechanic catalog with quoted sources across 337 games.",
+        "streams": [
+          "B"
+        ],
+        "wave": 4
+      },
+      {
+        "venue": "phaser.io/tutorials/game-mechanics",
+        "use": "Worked mechanic tutorials with exact tuning tables.",
+        "streams": [
+          "B"
+        ],
+        "wave": 4
+      },
+      {
+        "venue": "scriptinghelpers.org archive",
+        "use": "Preserved Roblox scripting Q&A when DevForum archive fails.",
+        "streams": [
+          "B"
+        ],
+        "wave": 4
+      },
+      {
+        "venue": "vampire.survivors.wiki",
+        "use": "Mechanic specifics such as level-up pause and options.",
+        "streams": [
+          "B"
+        ],
+        "wave": 4
+      },
+      {
+        "venue": "driftengine.dev/blog/*.md",
+        "use": "Markdown edition of a measured engine comparison, readable without scripts.",
+        "streams": [
+          "C"
+        ],
+        "wave": 4
+      },
+      {
+        "venue": "godot-size-history.github.io chart data",
+        "use": "Per-release official binary sizes embedded in page scripts.",
+        "streams": [
+          "C"
+        ],
+        "wave": 4
+      },
+      {
+        "venue": "game.ci/docs/troubleshooting/common-issues/",
+        "use": "Catalog of Unity CI error strings, exit codes and fixes.",
+        "streams": [
+          "C"
+        ],
+        "wave": 4
+      },
+      {
+        "venue": "Roblox Open Cloud OpenAPI specification",
+        "use": "create.roblox.com is blocked; the OpenAPI spec includes x-roblox-scopes for Luau execution.",
+        "streams": [
+          "C"
+        ],
+        "wave": 4
+      },
+      {
+        "venue": "errorism.dev issue mirrors",
+        "use": "Readable mirror of a Godot GitHub issue thread (89439) when gitmemories and archive copies failed.",
+        "streams": [
+          "D"
+        ],
+        "wave": 4
+      },
+      {
+        "venue": "raw.githubusercontent.com engine docs and source (Godot GLES3 sources, class XML, Roblox creator-docs YAML)",
+        "use": "Godot GLES3 particle warnings, class XML and Roblox creator-docs YAML were readable while rendered doc sites were backoff hosts.",
+        "streams": [
+          "E"
+        ],
+        "wave": 4
+      },
+      {
+        "venue": "Google Oboe wiki raw files",
+        "use": "Glitch and buffer notes are short primary engineering notes with exact buffer and scheduler behavior.",
+        "streams": [
+          "E"
+        ],
+        "wave": 4
+      },
+      {
+        "venue": "HTTP HEAD content-length on raw.githubusercontent.com font files",
+        "use": "Measured font download sizes directly.",
+        "streams": [
+          "F"
+        ],
+        "wave": 4
+      },
+      {
+        "venue": "raw.githubusercontent.com engine SDK mirrors (ValveSoftware/source-sdk-2013, gschup/ggrs, pond3r/ggpo, MirrorNetworking/Mirror)",
+        "use": "Exact defaults and formulas from code.",
+        "streams": [
+          "G"
+        ],
+        "wave": 4
+      },
+      {
+        "venue": "parihsz.github.io/Chrono docs",
+        "use": "Measured lag compensation accuracy on Roblox.",
+        "streams": [
+          "G"
+        ],
+        "wave": 4
+      },
+      {
+        "venue": "nonstrict.eu WWDC transcript index",
+        "use": "WWDC20 Metal binary archive measurements, including the Fortnite pipeline timings.",
+        "streams": [
+          "H"
+        ],
+        "wave": 4
+      },
+      {
+        "venue": "raw.githubusercontent.com godot-docs",
+        "use": "pipeline_compilations.rst, MultiMesh and internal rendering architecture while docs.godotengine.org was a backoff host.",
+        "streams": [
+          "H"
+        ],
+        "wave": 4
       }
     ]
   }
