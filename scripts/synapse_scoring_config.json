@@ -164,5 +164,55 @@
     "candidate_limit": 160,
     "facet_limit": 60,
     "chars_per_token": 4
+  },
+  "discovery_prior": {
+    "description": "Discovery-time prior from source validity (evidence quality, never author popularity: Anton Ego rule) and novelty (uniqueness / original thinking), blended with empirical utility_weight as field votes arrive.",
+    "formula": "discovery_prior = clamp(center + validity_weight*(source_validity-0.5) + novelty_weight*(novelty_score-0.5), min, max); n = helpful_count + unhelpful_count; blended = (prior_strength*discovery_prior + n*utility_weight)/(prior_strength + n); effective_rank_weight = blended * decay_factor",
+    "center": 1.0,
+    "validity_weight": 0.7,
+    "novelty_weight": 0.4,
+    "min": 0.65,
+    "max": 1.55,
+    "prior_strength": 3.0,
+    "prefer_novel_novelty_weight": 0.9,
+    "source_tiers": {
+      "primary_code_or_spec": "Official specs/docs, engine or SDK source, shipped-game source, measured SDK code. Unknown indie authors with working code qualify.",
+      "measured_postmortem_or_peer_consensus": "Measured experiments, developer postmortems with numbers, or several independent practitioners agreeing.",
+      "single_practitioner_report": "One practitioner's blog, forum thread or analysis without independent corroboration.",
+      "early_experimental": "Early-stage, experimental or thinly evidenced claims."
+    },
+    "source_tier_validity_bands": {
+      "primary_code_or_spec": [
+        0.9,
+        1.0
+      ],
+      "measured_postmortem_or_peer_consensus": [
+        0.75,
+        0.89
+      ],
+      "single_practitioner_report": [
+        0.55,
+        0.74
+      ],
+      "early_experimental": [
+        0.3,
+        0.54
+      ]
+    },
+    "novelty_bands": {
+      "well_known_baseline": [
+        0.2,
+        0.45
+      ],
+      "non_obvious_engineering_trick": [
+        0.5,
+        0.74
+      ],
+      "rare_original_breakthrough": [
+        0.75,
+        1.0
+      ]
+    },
+    "blend_points": "n=0: 100% prior; n=prior_strength: 50/50; n>=10: empirical outcomes dominate (>=77% at prior_strength 3)."
   }
 }

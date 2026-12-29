@@ -530,7 +530,7 @@ def _facets_in(text: str, table: dict) -> list[str]:
 # version, or the FTS5 mode changes, or when the cache is missing or unreadable.
 # ---------------------------------------------------------------------------
 GLOBAL_SOURCES = ("ontology.json", "scripts/intent_taxonomy.json", "scripts/synapse_scoring_config.json")
-INDEX_SCHEMA = "5-incremental"
+INDEX_SCHEMA = "6-discovery-prior"  # adds source_tier, source_validity, novelty_score, discovery_prior
 
 
 def _rel(root: Path, f: Path) -> str:
@@ -651,8 +651,8 @@ def _index_text(n: dict, plats: list[str], gens: list[str]) -> tuple[str, str, s
 class _IndexWriter:
     """Inserts node, facet, FTS and edge rows, tagging each with its source file."""
 
-    def __init__(self, db, fts: bool, floor: float, now, start_rid: int = 1):
-        self.db, self.fts, self.floor, self.now = db, fts, floor, now
+    def __init__(self, db, fts: bool, floor: float, now, start_rid: int = 1, cfg: dict | None = None):
+        self.db, self.fts, self.floor, self.now, self.cfg = db, fts, floor, now, cfg
         self.next_rid = start_rid
         self.nrows, self.frows, self.trows, self.erows = [], [], [], []
 
@@ -668,12 +668,17 @@ class _IndexWriter:
         w = float(syn.get("utility_weight", 1.0))
         lv = syn.get("last_validated", "")
         hl = int(syn.get("decay_half_life_days", 0) or 0)
-        prio = -shard_store.effective_weight(syn, self.now, self.floor) if syn else -1.0
+        prio = -shard_store.effective_rank_weight(syn, self.cfg, self.now, self.floor) if syn else -1.0
+        if syn and "source_validity" in syn:
+            tier, sv, nv = syn.get("source_tier"), float(syn["source_validity"]), float(syn["novelty_score"])
+            dp = round(shard_store.discovery_prior(syn, self.cfg), 4)
+        else:
+            tier, sv, nv, dp = None, None, None, None
         kind, dom = n.get("kind"), n.get("domain") or ""
         data = _payload(n)
         if not sharded and n.get("qr"):
             data["qr"] = n["qr"]
-        self.nrows.append((rid, n["id"], kind, dom, hot, w, lv, hl, prio, " ".join(plats), " ".join(gens),
+        self.nrows.append((rid, n["id"], kind, dom, hot, w, lv, hl, prio, tier, sv, nv, dp, " ".join(plats), " ".join(gens),
                            json.dumps(data, ensure_ascii=False, separators=(",", ":")), source))
         if sharded:
             for e in n.get("edges") or []:
@@ -698,7 +703,7 @@ class _IndexWriter:
 
     def flush(self) -> None:
         db = self.db
-        db.executemany("INSERT INTO nodes VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)", self.nrows)
+        db.executemany("INSERT INTO nodes VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)", self.nrows)
         db.executemany("INSERT OR IGNORE INTO facets VALUES(?,?,?)", self.frows)
         if self.fts:
             db.executemany("INSERT INTO fts(rowid,name,tags,body,fac) VALUES(?,?,?,?,?)", self.trows)
@@ -713,7 +718,8 @@ def _create_schema(db, want_fts: bool) -> bool:
     CREATE TABLE meta(k TEXT PRIMARY KEY, v TEXT);
     CREATE TABLE source_meta(path TEXT PRIMARY KEY, mtime_ns INTEGER, size INTEGER, sha256 TEXT, kind TEXT);
     CREATE TABLE nodes(rid INTEGER PRIMARY KEY, id TEXT UNIQUE, kind TEXT, domain TEXT, hot INTEGER,
-      w REAL, lv TEXT, hl INTEGER, prio REAL, plats TEXT, gens TEXT, data TEXT, source_file TEXT);
+      w REAL, lv TEXT, hl INTEGER, prio REAL, source_tier TEXT, source_validity REAL, novelty_score REAL,
+      discovery_prior REAL, plats TEXT, gens TEXT, data TEXT, source_file TEXT);
     CREATE TABLE facets(facet TEXT, prio REAL, rid INTEGER, PRIMARY KEY(facet, prio, rid)) WITHOUT ROWID;
     CREATE TABLE edges(a TEXT, rel TEXT, b TEXT, note TEXT, source_file TEXT);
     """)
@@ -760,7 +766,7 @@ def build_index(root: Path, cache: Path, fp: str | None = None) -> None:
         db.executescript("PRAGMA journal_mode=OFF; PRAGMA synchronous=OFF;")
         fts = _create_schema(db, not os.environ.get("QR_NO_FTS5"))
         cfg = shard_store.load_config(root)
-        wr = _IndexWriter(db, fts, cfg["decay"]["floor"], shard_store.today())
+        wr = _IndexWriter(db, fts, cfg["decay"]["floor"], shard_store.today(), cfg=cfg)
         for e in router.get("edges", []):
             wr.edge(e, "ontology.json")
         for n in router.get("nodes", []):
@@ -808,7 +814,7 @@ def refresh_shards(root: Path, cache: Path, changed: list[str], removed: list[st
         fts = db.execute("SELECT v FROM meta WHERE k='fts'").fetchone()[0] == "1"
         cfg = shard_store.load_config(root)
         start = (db.execute("SELECT max(rid) FROM nodes").fetchone()[0] or 0) + 1
-        wr = _IndexWriter(db, fts, cfg["decay"]["floor"], shard_store.today(), start)
+        wr = _IndexWriter(db, fts, cfg["decay"]["floor"], shard_store.today(), start, cfg=cfg)
         for rel in removed:
             _delete_source_rows(db, rel, fts)
             db.execute("DELETE FROM source_meta WHERE path=?", (rel,))
@@ -938,12 +944,22 @@ class PreflightIndex:
         self.db.close()
 
     def _row(self, r):
-        rid, nid, kind, dom, hot, w, lv, hl, plats, gens, data = r
-        eff = w * shard_store.decay_factor(lv, hl, self.now, self.floor) if hl else w
-        return {"rid": rid, "id": nid, "kind": kind, "domain": dom, "hot": hot, "eff": eff,
+        rid, nid, kind, dom, hot, w, lv, hl, tier, sv, nv, dp, plats, gens, data = r
+        dec = shard_store.decay_factor(lv, hl, self.now, self.floor) if hl else 1.0
+        syn = None
+        if sv is not None:
+            d = json.loads(data)
+            ds = d.get("synapse") or {}
+            syn = {"utility_weight": w, "source_validity": sv, "novelty_score": nv,
+                   "helpful_count": ds.get("helpful_count", 0), "unhelpful_count": ds.get("unhelpful_count", 0)}
+            eff = shard_store.blended_weight(syn, self.cfg) * dec
+        else:
+            eff = w * dec
+        return {"rid": rid, "id": nid, "kind": kind, "domain": dom, "hot": hot, "eff": eff, "decay": dec,
+                "tier": tier, "sv": sv, "nv": nv, "dp": dp, "_syn": syn,
                 "plats": plats.split(), "gens": gens.split(), "_data": data}
 
-    _COLS = "rid,id,kind,domain,hot,w,lv,hl,plats,gens,data"
+    _COLS = "rid,id,kind,domain,hot,w,lv,hl,source_tier,source_validity,novelty_score,discovery_prior,plats,gens,data"
 
     def by_rid(self, rid):
         n = self._memo.get(rid)
@@ -1056,7 +1072,8 @@ def _est_tokens(s: str, cpt: int = 4) -> int:
 
 
 def preflight(idx: PreflightIndex, assignment: str, platform: str | None = None, genre: str | None = None,
-              budget: int | None = None, timing: dict | None = None) -> str:
+              budget: int | None = None, timing: dict | None = None,
+              min_validity: float | None = None, prefer_novel: bool = False) -> str:
     t0 = time.perf_counter()
     pf = idx.cfg["preflight"]
     budget = max(pf["min_budget_tokens"], budget or pf["default_budget_tokens"])
@@ -1217,7 +1234,13 @@ def preflight(idx: PreflightIndex, assignment: str, platform: str | None = None,
         n = idx.by_rid(rid)
         if not n["hot"]:
             continue
-        s = r * n["eff"]
+        if min_validity is not None and n["sv"] is not None and n["sv"] < min_validity:
+            continue
+        ew = n["eff"]
+        if prefer_novel and n["_syn"] is not None:
+            ew = shard_store.blended_weight(n["_syn"], idx.cfg, prefer_novel=True) * n["decay"]
+        n["rank_w"] = ew
+        s = r * ew
         if n["kind"] in KIT_KINDS:
             d = idx.data(n)
             s *= {"default": 1.25, "recommended": 1.25, "vetted": 1.1, "caveated": 0.8, "caveat": 0.8}.get(d.get("status"), 1.0)
@@ -1244,7 +1267,8 @@ def preflight(idx: PreflightIndex, assignment: str, platform: str | None = None,
         if not c and linked & used:
             continue
         used.add(n["id"])
-        wtag = f" [{n['eff']:.2f}]" if abs(n["eff"] - 1) > 0.005 else ""
+        rw = n.get("rank_w", n["eff"])
+        wtag = f" [{rw:.2f}]" if abs(rw - 1) > 0.005 else ""
         if c:
             foot.append(f"- ({n['id']}){wtag} {c['symptom'].rstrip('.')}. Do: {_clip(c['fix'], 230)}")
         else:
@@ -1391,7 +1415,8 @@ def cmd_preflight(args) -> int:
     t0 = time.perf_counter()
     idx = open_index()
     timing: dict = {}
-    text = preflight(idx, args.preflight, args.platform, args.genre, args.budget_tokens, timing)
+    text = preflight(idx, args.preflight, args.platform, args.genre, args.budget_tokens, timing,
+                     getattr(args, "min_validity", None), getattr(args, "prefer_novel", False))
     sys.stdout.write(text)
     if os.environ.get("QR_TIMING"):
         print(f"query_ms={timing['query_ms']:.1f} total_ms={(time.perf_counter() - t0) * 1000:.1f} "
@@ -1487,9 +1512,16 @@ def main() -> int:
     parser.add_argument("--platform", help="Platform hint for --preflight (e.g. vr, ios, android, pc, steam_deck, web, roblox)")
     parser.add_argument("--genre", help="Genre hint for --preflight (e.g. platformer, rpg, shooter)")
     parser.add_argument("--budget-tokens", type=int, default=None, help="Token budget for --preflight (default 1200)")
+    parser.add_argument("--min-validity", type=float, default=None,
+                        help="With --preflight: drop micro-nodes whose discovery source_validity is below this (0.0-1.0)")
+    parser.add_argument("--prefer-novel", action="store_true",
+                        help="With --preflight: raise the novelty_score weight in the discovery prior (creative brainstorming)")
     args = parser.parse_args()
 
     if args.preflight is not None:
+        if args.min_validity is not None and not 0.0 <= args.min_validity <= 1.0:
+            print("Error: --min-validity must be between 0.0 and 1.0", file=sys.stderr)
+            return 1
         if not args.preflight.strip():
             print("Error: provide a non-empty --preflight assignment", file=sys.stderr)
             return 1

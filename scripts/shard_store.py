@@ -35,6 +35,18 @@ ALLOWED_KEYS = set(REQUIRED_KEYS) | {"engine", "challenge", "platforms", "genres
                                      "superseded_by", "sources", "url", "playbooks", "empirical_benchmarks"}
 SYNAPSE_KEYS = ("utility_weight", "helpful_count", "unhelpful_count", "last_validated",
                 "decay_half_life_days", "status", "signal_tags")
+# Discovery-time prior (set once when a node is discovered; never changed by field reports).
+PRIOR_KEYS = ("source_tier", "source_validity", "novelty_score")
+SOURCE_TIERS = ("primary_code_or_spec", "measured_postmortem_or_peer_consensus",
+                "single_practitioner_report", "early_experimental")
+DEFAULT_TIER_BANDS = {
+    "primary_code_or_spec": (0.90, 1.00),
+    "measured_postmortem_or_peer_consensus": (0.75, 0.89),
+    "single_practitioner_report": (0.55, 0.74),
+    "early_experimental": (0.30, 0.54),
+}
+DEFAULT_PRIOR_CFG = {"center": 1.0, "validity_weight": 0.7, "novelty_weight": 0.4, "min": 0.65, "max": 1.55,
+                     "prior_strength": 3.0, "prefer_novel_novelty_weight": 0.9}
 
 
 def config_path(root: Path = REPO_ROOT) -> Path:
@@ -79,9 +91,73 @@ def shard_ids(root: Path = REPO_ROOT) -> set[str]:
 
 
 def default_synapse(half_life: int = 365, validated: str | None = None) -> dict:
+    """Neutral empirical state plus a neutral discovery prior (used by synthetic fixtures).
+
+    Real nodes get source_tier, source_validity and novelty_score assigned from their evidence at discovery;
+    append requires them explicitly.
+    """
     return {"utility_weight": 1.0, "helpful_count": 0, "unhelpful_count": 0,
             "last_validated": validated or today().isoformat(),
-            "decay_half_life_days": half_life, "status": "active", "signal_tags": []}
+            "decay_half_life_days": half_life, "status": "active", "signal_tags": [],
+            "source_tier": "single_practitioner_report", "source_validity": 0.65, "novelty_score": 0.5}
+
+
+def prior_cfg(cfg: dict | None) -> dict:
+    out = dict(DEFAULT_PRIOR_CFG)
+    if cfg and isinstance(cfg.get("discovery_prior"), dict):
+        out.update({k: v for k, v in cfg["discovery_prior"].items() if k in DEFAULT_PRIOR_CFG})
+    return out
+
+
+def tier_bands(cfg: dict | None) -> dict:
+    bands = dict(DEFAULT_TIER_BANDS)
+    dp = (cfg or {}).get("discovery_prior") or {}
+    for t, b in (dp.get("source_tier_validity_bands") or {}).items():
+        if t in bands and isinstance(b, list) and len(b) == 2:
+            bands[t] = (float(b[0]), float(b[1]))
+    return bands
+
+
+def discovery_prior(synapse: dict, cfg: dict | None = None, prefer_novel: bool = False) -> float:
+    """Discovery-time prior multiplier from source validity and novelty, bounded around 1.0.
+
+    prior = clamp(center + validity_weight*(source_validity-0.5) + novelty_weight*(novelty_score-0.5), min, max)
+    Nodes without discovery-prior fields fall back to the neutral center.
+    """
+    p = prior_cfg(cfg)
+    if "source_validity" not in synapse or "novelty_score" not in synapse:
+        return float(p["center"])
+    nw = p["prefer_novel_novelty_weight"] if prefer_novel else p["novelty_weight"]
+    raw = p["center"] + p["validity_weight"] * (float(synapse["source_validity"]) - 0.5)         + nw * (float(synapse["novelty_score"]) - 0.5)
+    return max(float(p["min"]), min(float(p["max"]), raw))
+
+
+def evidence_count(synapse: dict) -> int:
+    return int(synapse.get("helpful_count", 0) or 0) + int(synapse.get("unhelpful_count", 0) or 0)
+
+
+def blended_weight(synapse: dict, cfg: dict | None = None, prefer_novel: bool = False) -> float:
+    """Shrinkage blend of the discovery prior and the empirical utility weight.
+
+    n = helpful_count + unhelpful_count; k = prior_strength
+    blended = (k * discovery_prior + n * utility_weight) / (k + n)
+    n = 0 -> 100% prior; n = k -> 50/50; n >> k -> empirical outcomes dominate.
+    """
+    uw = float(synapse.get("utility_weight", 1.0))
+    if "source_validity" not in synapse or "novelty_score" not in synapse:
+        return uw
+    k = float(prior_cfg(cfg)["prior_strength"])
+    n = evidence_count(synapse)
+    return (k * discovery_prior(synapse, cfg, prefer_novel) + n * uw) / (k + n)
+
+
+def effective_rank_weight(synapse: dict, cfg: dict | None = None, now: date | None = None,
+                         floor: float | None = None, prefer_novel: bool = False) -> float:
+    """Ranking weight: blended prior/posterior times the time-decay factor."""
+    if floor is None:
+        floor = float(((cfg or {}).get("decay") or {}).get("floor", 0.3))
+    return blended_weight(synapse, cfg, prefer_novel) * decay_factor(
+        synapse.get("last_validated", ""), int(synapse.get("decay_half_life_days", 365)), now, floor)
 
 
 def decay_factor(last_validated: str, half_life_days: int, now: date | None = None, floor: float = 0.3) -> float:
@@ -124,7 +200,8 @@ def validate_config(cfg: dict) -> list[str]:
     p = "scripts/synapse_scoring_config.json"
     if cfg.get("schema_version") != "1.0":
         errs.append(f"{p}: schema_version must be '1.0'")
-    for key in ("weight", "gating", "decay", "pruning", "signals", "meta_scoring", "facets", "preflight"):
+    for key in ("weight", "gating", "decay", "pruning", "signals", "meta_scoring", "facets", "preflight",
+                "discovery_prior"):
         if not isinstance(cfg.get(key), dict):
             errs.append(f"{p}: missing object {key}")
     if errs:
@@ -185,6 +262,21 @@ def validate_config(cfg: dict) -> list[str]:
     for key in ("default_budget_tokens", "min_budget_tokens", "candidate_limit", "facet_limit", "chars_per_token"):
         if not _is_int(cfg["preflight"].get(key)) or cfg["preflight"][key] < 1:
             errs.append(f"{p}: preflight.{key} must be a positive int")
+    dp = cfg["discovery_prior"]
+    for key in ("center", "validity_weight", "novelty_weight", "min", "max", "prefer_novel_novelty_weight"):
+        if not _is_num(dp.get(key)) or dp[key] < 0:
+            errs.append(f"{p}: discovery_prior.{key} must be a non-negative number")
+    if not _is_num(dp.get("prior_strength")) or dp["prior_strength"] <= 0:
+        errs.append(f"{p}: discovery_prior.prior_strength must be positive")
+    if not errs and not (0 < dp["min"] <= dp["center"] <= dp["max"]):
+        errs.append(f"{p}: discovery_prior bounds must satisfy 0 < min <= center <= max")
+    bands = dp.get("source_tier_validity_bands")
+    if not isinstance(bands, dict) or set(bands) != set(SOURCE_TIERS):
+        errs.append(f"{p}: discovery_prior.source_tier_validity_bands must list {SOURCE_TIERS}")
+    else:
+        for t, b in bands.items():
+            if not (isinstance(b, list) and len(b) == 2 and all(_is_num(x) for x in b) and 0 <= b[0] <= b[1] <= 1):
+                errs.append(f"{p}: discovery_prior band for {t} invalid")
     return errs
 
 
@@ -194,9 +286,25 @@ def validate_synapse(s, cfg: dict) -> list[str]:
     errs = [f"synapse.{k} missing" for k in SYNAPSE_KEYS if k not in s]
     if errs:
         return errs
-    extra = set(s) - set(SYNAPSE_KEYS)
+    extra = set(s) - set(SYNAPSE_KEYS) - set(PRIOR_KEYS)
     if extra:
         errs.append(f"synapse has unknown keys {sorted(extra)}")
+    missing_prior = [k for k in PRIOR_KEYS if k not in s]
+    if missing_prior:
+        errs.append(f"synapse missing discovery-prior fields {missing_prior}")
+    else:
+        tier = s["source_tier"]
+        if tier not in SOURCE_TIERS:
+            errs.append(f"synapse.source_tier must be one of {SOURCE_TIERS}")
+        sv, nv = s["source_validity"], s["novelty_score"]
+        if not _is_num(sv) or not 0.0 <= sv <= 1.0:
+            errs.append("synapse.source_validity must be a number in [0.0, 1.0]")
+        elif tier in SOURCE_TIERS:
+            lo, hi = tier_bands(cfg)[tier]
+            if not lo - 1e-9 <= sv <= hi + 1e-9:
+                errs.append(f"synapse.source_validity {sv} outside the {tier} band [{lo}, {hi}]")
+        if not _is_num(nv) or not 0.0 <= nv <= 1.0:
+            errs.append("synapse.novelty_score must be a number in [0.0, 1.0]")
     w, d = cfg["weight"], cfg["decay"]
     if not _is_num(s["utility_weight"]) or not w["min"] <= s["utility_weight"] <= w["max"]:
         errs.append("synapse.utility_weight out of bounds")
@@ -443,10 +551,17 @@ def append_nodes(new_nodes: list[dict], root: Path = REPO_ROOT) -> list[str]:
         c = node.get("challenge") or {}
         if "summary" not in node and c:
             node["summary"] = f"{c.get('symptom', '')} {c.get('fix', '')}".strip()[:400]
+        given = node.get("synapse") if isinstance(node.get("synapse"), dict) else {}
         syn = default_synapse(cfg["decay"]["default_half_life_days"])
-        if isinstance(node.get("synapse"), dict) and "decay_half_life_days" in node["synapse"]:
-            syn["decay_half_life_days"] = node["synapse"]["decay_half_life_days"]
-        node["synapse"] = syn  # new nodes always start at the neutral prior; weights come only from field reports
+        if "decay_half_life_days" in given:
+            syn["decay_half_life_days"] = given["decay_half_life_days"]
+        # Discovery-time prior: required, assigned from the node's evidence quality and novelty at discovery.
+        for k in PRIOR_KEYS:
+            if k in given:
+                syn[k] = given[k]
+        if any(k not in given for k in PRIOR_KEYS):
+            errs.append(f"{node.get('id')}: synapse must set source_tier, source_validity and novelty_score at discovery")
+        node["synapse"] = syn  # empirical weights/counts always start neutral; they change only via field reports
         edges = list(node.get("edges") or [])
         if not any(e.get("rel") == "hands_off_to" and e.get("to") == node.get("id") for e in edges):
             edges.insert(0, {"from": man[dom]["domain_node"], "rel": "hands_off_to", "to": node.get("id"),

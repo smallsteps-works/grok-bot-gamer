@@ -216,6 +216,75 @@ def check_preflight() -> list[str]:
     return errs
 
 
+def check_discovery_prior() -> list[str]:
+    """Discovery-time prior (source validity + novelty) and its blend with empirical votes."""
+    errs: list[str] = []
+    sys.path.insert(0, str(REPO_ROOT / 'scripts'))
+    import shard_store
+    cfg = shard_store.load_config(REPO_ROOT)
+    tiers = set(shard_store.SOURCE_TIERS)
+    bands = shard_store.tier_bands(cfg)
+    count = 0
+    for node in shard_store.iter_shard_nodes(REPO_ROOT):
+        syn = node.get('synapse') or {}
+        count += 1
+        if syn.get('source_tier') not in tiers:
+            errs.append(f"{node['id']}: invalid or missing synapse.source_tier")
+        for k in ('source_validity', 'novelty_score'):
+            v = syn.get(k)
+            if isinstance(v, bool) or not isinstance(v, (int, float)) or not 0.0 <= v <= 1.0:
+                errs.append(f"{node['id']}: synapse.{k} must be a number in [0.0, 1.0]")
+        t, v = syn.get('source_tier'), syn.get('source_validity')
+        if t in bands and isinstance(v, (int, float)) and not bands[t][0] - 1e-9 <= v <= bands[t][1] + 1e-9:
+            errs.append(f"{node['id']}: source_validity {v} outside {t} band")
+    if count < 30:
+        errs.append('too few shard nodes checked for discovery priors')
+    # Blend behaviour: n=0 -> prior; n=prior_strength -> 50/50; large n -> empirical.
+    k = float(cfg['discovery_prior']['prior_strength'])
+    base = {'source_validity': 0.95, 'novelty_score': 0.85, 'utility_weight': 1.0, 'helpful_count': 0, 'unhelpful_count': 0}
+    prior = shard_store.discovery_prior(base, cfg)
+    if abs(shard_store.blended_weight(base, cfg) - prior) > 1e-9:
+        errs.append('blend at n=0 is not the discovery prior')
+    half = dict(base, helpful_count=int(k)) if float(k).is_integer() else None
+    if half and abs(shard_store.blended_weight(half, cfg) - (prior + 1.0) / 2) > 1e-9:
+        errs.append('blend at n=prior_strength is not 50/50')
+    many = dict(base, helpful_count=40, utility_weight=2.0)
+    if abs(shard_store.blended_weight(many, cfg) - 2.0) > 0.1:
+        errs.append('blend at large n does not approach the empirical utility weight')
+    strong = shard_store.discovery_prior({'source_validity': 0.97, 'novelty_score': 0.86}, cfg)
+    weak = shard_store.discovery_prior({'source_validity': 0.45, 'novelty_score': 0.30}, cfg)
+    if not strong > 1.0 > weak:
+        errs.append('discovery prior does not separate strong novel sources from weak generic ones')
+    if shard_store.discovery_prior({'source_validity': 0.7, 'novelty_score': 0.9}, cfg, True) <= \
+            shard_store.discovery_prior({'source_validity': 0.7, 'novelty_score': 0.9}, cfg):
+        errs.append('prefer_novel does not raise the prior of a novel node')
+    qr = str(REPO_ROOT / 'scripts/qr.py')
+    q = 'game feel audio sfx variation stacking effects'
+    runs = {}
+    for label, extra in (('base', []), ('novel', ['--prefer-novel']), ('valid', ['--min-validity', '0.75'])):
+        res = subprocess.run([sys.executable, qr, '--preflight', q, '--budget-tokens', '3000', *extra], capture_output=True, text=True)
+        if res.returncode != 0:
+            errs.append(f'qr.py --preflight {label} flags failed: {res.stderr.strip()[-300:]}')
+        runs[label] = set(re.findall(r'\((ch_[a-z0-9_]+|fm_[a-z0-9_]+|mi_[a-z0-9_]+)\)', res.stdout))
+    nodes = shard_store.load_shard_nodes(REPO_ROOT)
+    low = {i for i in runs.get('valid', set()) if i in nodes and nodes[i]['synapse']['source_validity'] < 0.75}
+    if low:
+        errs.append(f'--min-validity 0.75 still returned low-validity nodes {sorted(low)}')
+    if runs.get('base') and runs.get('base') == runs.get('valid') and any(
+            nodes[i]['synapse']['source_validity'] < 0.75 for i in runs['base'] if i in nodes):
+        errs.append('--min-validity did not change the result')
+    bad = subprocess.run([sys.executable, qr, '--preflight', q, '--min-validity', '1.5'], capture_output=True, text=True)
+    if bad.returncode == 0:
+        errs.append('--min-validity 1.5 should be rejected')
+    if runs.get('novel') == runs.get('base') and runs.get('base'):
+        # ordering may change even when the set does not; compare ordered output instead
+        a = subprocess.run([sys.executable, qr, '--preflight', q, '--budget-tokens', '3000'], capture_output=True, text=True).stdout
+        b = subprocess.run([sys.executable, qr, '--preflight', q, '--budget-tokens', '3000', '--prefer-novel'], capture_output=True, text=True).stdout
+        if a == b:
+            errs.append('--prefer-novel did not change preflight output')
+    return errs
+
+
 def check_ontology() -> tuple[int, int, list[str]]:
     errors = []
     onto_path = REPO_ROOT / 'ontology.json'
@@ -586,6 +655,8 @@ def main() -> int:
     all_errors.extend(onto_errs)
     pf_errs = check_preflight() if not shard_errs else ['preflight skipped because shard checks failed']
     all_errors.extend(pf_errs)
+    dp_errs = check_discovery_prior() if not shard_errs else ['discovery prior checks skipped because shard checks failed']
+    all_errors.extend(dp_errs)
     n_links, link_errs = check_internal_links()
     all_errors.extend(link_errs)
     tmpl_errs = check_templates()
@@ -635,6 +706,7 @@ def main() -> int:
     print(f'Ontology: {n_nodes + sn} nodes, {n_edges + se} edges (router {n_nodes}/{n_edges} + shards {sn}/{se})')
     print(f'Shard JSONL + synapse config checks: {"PASS" if not shard_errs else "FAIL"}')
     print(f'qr.py --preflight smoke + scale benchmark: {"PASS" if not pf_errs else "FAIL"}')
+    print(f'Discovery prior (source validity + novelty) + --min-validity/--prefer-novel: {"PASS" if not dp_errs else "FAIL"}')
     print(f'Internal relative Markdown links verified: {n_links}')
     print(f'Template JSON + YAML + Python + bash -n + Luau checks: {"PASS" if not tmpl_errs else "FAIL"}')
     print(f'Discovery search strategy JSON (scripts/search_strategy.json): {"PASS" if not strat_errs else "FAIL"}')

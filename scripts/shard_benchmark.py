@@ -208,9 +208,18 @@ def run(n: int) -> tuple[list[str], dict]:
            == "ch_platformer_forgiveness", "node_outcomes issue round trip failed")
         new = {"id": "ch_bench_new", "domain": "D04", "name": "Bench", "stage": 2,
                "challenge": {"symptom": "a", "fix": "b", "micro_insights": ["1 ms"], "tradeoff": "c", "sources": ["https://example.com/"]},
-               "edges": [{"from": "ch_bench_new", "rel": "requires", "to": "domain_d04"}]}
+               "edges": [{"from": "ch_bench_new", "rel": "requires", "to": "domain_d04"}],
+               "synapse": {"source_tier": "primary_code_or_spec", "source_validity": 0.93, "novelty_score": 0.6,
+                            "utility_weight": 4.0}}
         ok(not ss.append_nodes([new], root), "append failed")
         ok(ss.append_nodes([new], root), "duplicate append accepted")
+        stored = ss.load_shard_nodes(root).get("ch_bench_new", {}).get("synapse", {})
+        ok(stored.get("source_validity") == 0.93 and stored.get("novelty_score") == 0.6
+           and stored.get("utility_weight") == 1.0 and stored.get("helpful_count") == 0,
+           "append did not keep the discovery prior or did not reset empirical weights")
+        missing = dict(new, id="ch_bench_no_prior")
+        missing.pop("synapse")
+        ok(ss.append_nodes([missing], root), "append accepted a node without discovery-prior fields")
     return fails, info
 
 

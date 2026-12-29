@@ -578,9 +578,12 @@ def aggregate_synapses(reports: list[dict], shard_nodes: dict[str, dict], cfg: d
         if vs or status != "active":
             rows.append({"node_id": nid, "status": status, "utility_weight": syn["utility_weight"],
                          "effective_weight": round(shard_store.effective_weight(syn, now, dc["floor"]), 3),
+                         "discovery_prior": round(shard_store.discovery_prior(syn, cfg), 3),
+                         "effective_rank_weight": round(shard_store.effective_rank_weight(syn, cfg, now, dc["floor"]), 3),
+                         "evidence_count": shard_store.evidence_count(syn),
                          "helpful_count": syn["helpful_count"], "unhelpful_count": syn["unhelpful_count"],
                          "distinct_authors": len({v["author"] for v in vs}), "signal_tags": syn["signal_tags"]})
-    rows.sort(key=lambda r: (-r["effective_weight"], r["node_id"]))
+    rows.sort(key=lambda r: (-r["effective_rank_weight"], r["node_id"]))
     new_cfg = json.loads(json.dumps(cfg))
     new_cfg["signals"] = signals
     new_cfg["meta_scoring"]["observations"] = obs
@@ -600,9 +603,11 @@ def render_synapses(sy: dict | None) -> list[str]:
          "Each challenge and micro-insight node in [`ontology/shards/`](../ontology/shards/) carries a `synapse` rating. "
          "Bots report `node_outcomes` (`helpful` or `unhelpful`, a signal tag and a concrete reason) with "
          "`python3 scripts/field_report.py log ... --node-outcome \"ch_hit_impact | helpful | better_feel | Hitstop made hits readable\"`. "
-         "`scripts/qr.py --preflight` ranks nodes by relevance times effective weight (utility weight x time-decay factor) "
+         "`scripts/qr.py --preflight` ranks nodes by relevance times effective rank weight: the discovery-time prior "
+         "(source validity + novelty) blended with the empirical utility weight by vote count, times the time-decay factor, "
          "and leaves out muted and archived nodes. Limits and signal weights live in "
          "[`scripts/synapse_scoring_config.json`](../scripts/synapse_scoring_config.json).", "",
+         '**Discovery prior to empirical posterior.** Every shard node also records a discovery-time prior in `synapse`: `source_tier` (`primary_code_or_spec`, `measured_postmortem_or_peer_consensus`, `single_practitioner_report`, `early_experimental`), `source_validity` (0.0-1.0) and `novelty_score` (0.0-1.0, uniqueness and original thinking). The tier scores evidence quality only, so an unknown indie contributor with working code or real measurements is rated as highly as a famous one (Anton Ego rule). `discovery_prior = clamp(1.0 + validity_weight x (source_validity - 0.5) + novelty_weight x (novelty_score - 0.5), 0.65, 1.55)`. With `n = helpful_count + unhelpful_count` votes, the ranking blends it with the empirical utility weight: `(prior_strength x discovery_prior + n x utility_weight) / (prior_strength + n)`, times the time-decay factor. At `n = 0` ranking follows the prior alone, at `n = prior_strength` (default 3) it is 50/50, and from about 10 votes real build outcomes dominate. `validity_weight`, `novelty_weight` and `prior_strength` are tunable in [`scripts/synapse_scoring_config.json`](../scripts/synapse_scoring_config.json). `--min-validity <float>` keeps only well-sourced micro-nodes, and `--prefer-novel` raises the novelty weight when brainstorming.' , "",
          "Guardrails: only existing shard node IDs accept outcomes; one outcome per author per node per voting window; "
          "at most 10 per report; injection-like text rejects the report; author and node-level bursts are quarantined; "
          f"fewer than {MIN_SAMPLES_FOR_PREFERENCE} distinct authors can only nudge a weight; muting and archiving need "
@@ -613,10 +618,12 @@ def render_synapses(sy: dict | None) -> list[str]:
               f"Outcomes counted: {sy.get('votes', 0)} (quarantined: {sy.get('quarantined', 0)}).", ""]
     rows = sy.get("rows") or []
     if rows:
-        L += ["| Node | Status | Weight | Effective | Helpful | Unhelpful | Authors | Signals |", "|---|---|---|---|---|---|---|---|"]
+        L += ["| Node | Status | Weight | Discovery Prior | Rank Weight | Helpful | Unhelpful | Authors | Signals |",
+              "|---|---|---|---|---|---|---|---|---|"]
         shown = rows if len(rows) <= 40 else rows[:25] + rows[-15:]
         for r in shown:
-            L.append(f"| `{r['node_id']}` | {r['status']} | {r['utility_weight']:.2f} | {r['effective_weight']:.2f} | "
+            L.append(f"| `{r['node_id']}` | {r['status']} | {r['utility_weight']:.2f} | {r.get('discovery_prior', 1.0):.2f} | "
+                     f"{r.get('effective_rank_weight', r['effective_weight']):.2f} | "
                      f"{r['helpful_count']} | {r['unhelpful_count']} | {r['distinct_authors']} | {', '.join(r['signal_tags']) or '-'} |")
         if len(rows) > 40:
             L.append(f"\nShowing the top 25 and bottom 15 of {len(rows)} rated nodes.")
