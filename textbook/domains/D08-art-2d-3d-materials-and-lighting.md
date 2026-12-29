@@ -1999,3 +1999,56 @@ Merged from verified local-triage drafts (December 29, 2026). Each entry mirrors
   - Root cause: One blend mode applies the same compositing to every pixel, so different behavior per region needs a mask and separate passes.
   - Self-check (runtime): Render the overlay across a foreground object and the background and sample both regions. Pass when: The overlay is blended over the object and opaque over the background.
   - Sources: https://gamedev.stackexchange.com/q/59098
+
+### Wave 17 challenge nodes (8)
+
+Merged from verified local-triage drafts (December 29, 2026). Each entry mirrors one shard node: symptom, fix, root-cause principle and self-check.
+
+- **SpriteKit additive particles change color over a light background** (`fm_spritekit_additive_particles_take_scene_background_color`; engine ios; platforms mobile; code type swift_objc; game types any)
+  - Symptom: Particles drawn with the additive blend mode look like fire on a dark background but take on the wrong colors over a lighter background.
+  - Fix: Wrap the SKEmitterNode in an SKEffectNode and add the effect node to the scene. The emitter is rendered into the effect node's own framebuffer first, so the additive blend no longer includes the scene background.
+  - Root cause: Particles blend straight into the main framebuffer, so the scene background color is added into the particle colors.
+  - Self-check (runtime): Render the same additive emitter over a black background and over a light background. Pass when: The particle colors match on both backgrounds.
+  - Sources: https://gamedev.stackexchange.com/q/79727
+- **Phaser scene transition panning misses the target scene because only one camera scrolls** (`fm_phaser_scene_transition_pans_only_one_camera`; engine phaser; platforms web; code type js_ts; game types any)
+  - Symptom: During a left or right scene transition that pans between scenes, the view does not line up with the target scene's content.
+  - Fix: In the transition onUpdate, call setScroll on both the current camera and the target camera so both pan together, while each camera's viewport is resized with the eased progress.
+  - Root cause: Only one of the two cameras was being scrolled during the transition.
+  - Self-check (runtime): Run a panning transition in each direction and compare the camera scroll values at the end. Pass when: Both cameras show the target scene aligned with no jump.
+  - Sources: https://phaser.discourse.group/t/scenetransitionconfig-moveleft-and-moveright/14772
+- **Drawing a cartoon-style outline around a 3D object in OpenGL ES** (`ch_opengl_es_cartoon_outline_scaled_black_backfaces`; engine ios; platforms mobile; code type cpp; game types any)
+  - Symptom: A 3D model needs a black outline like a cartoon stroke.
+  - Fix: Scale the object up slightly, render it black using only its back faces, then render the normal model again on top.
+  - Root cause: not stated
+  - Self-check (runtime): Render the model with the outline pass and capture a frame. Pass when: A continuous outline is visible around the silhouette.
+  - Sources: https://gamedev.stackexchange.com/q/70861
+- **AndEngine sprites look jagged when rotated** (`fm_andengine_rotated_sprite_pixelated_without_bilinear_filter`; engine android; platforms mobile; code type java_kotlin; game types any)
+  - Symptom: Sprites show rough, blocky edges while rotating.
+  - Fix: Create the BitmapTextureAtlas with a filtering TextureOptions such as TextureOptions.BILINEAR, and compare the available options.
+  - Root cause: The texture atlas filtering option controls how rotated pixels are sampled.
+  - Self-check (runtime): Rotate a sprite and capture frames. Pass when: Edges look smooth without blocky steps.
+  - Sources: https://gamedev.stackexchange.com/q/38272
+- **Cocos Creator custom shader renders wrongly in the browser and editor** (`fm_cocos_creator_shader_wrong_with_npot_atlas_bilinear_clamp`; engine cocos; platforms web; code type js_ts; game types any)
+  - Symptom: A custom gradient shader component does not display correctly in the browser or the editor.
+  - Fix: In the atlas texture settings, change the filter from Bilinear to Nearest and the wrap mode to Wrap, and make the atlas texture power-of-two.
+  - Root cause: The atlas texture was non-power-of-two with Bilinear filtering and Clamp wrap mode.
+  - Self-check (runtime): Preview the shader in the editor and browser after changing atlas settings. Pass when: The gradient renders as intended.
+  - Sources: https://forum.cocosengine.org/t/shader-doesnt-work-on-brower-or-run-it-in-the-editor/61278
+- **Drawing fog of war that darkens areas outside unit vision in OpenGL ES 2.0** (`ch_opengl_es_fog_of_war_with_stencil_buffer`; engine android; platforms mobile; code type cpp; game types strategy)
+  - Symptom: A tactics game needs to darken the map outside the vision range of the player's units.
+  - Fix: Request a stencil buffer with setEGLConfigChooser, clear it, draw each unit's vision circle into the stencil with the color mask off, then draw the translucent fog quad only where the stencil is not set, and disable the stencil test.
+  - Root cause: not stated
+  - Self-check (runtime): Move units so their vision overlaps and capture a frame. Pass when: Only areas outside all vision circles are darkened.
+  - Sources: https://gamedev.stackexchange.com/q/37164
+- **WebGL Ward anisotropic specular highlight is too weak** (`fm_webgl_ward_specular_weak_from_tangent_basis_vector`; engine webgl; platforms web; code type glsl_hlsl_wgsl; game types any)
+  - Symptom: An implementation of the Ward anisotropic shading model gives a specular component that is too weak.
+  - Fix: Change the auxiliary vector used to build the tangent from (1, 0, 0) to (0, 0, -1), and clamp the returned color to 0..1.
+  - Root cause: The auxiliary vector used for the tangent basis gave a poor tangent frame for the anisotropic term.
+  - Self-check (runtime): Render a test sphere with the Ward model before and after. Pass when: The specular highlight has the expected strength and no values exceed 1.
+  - Sources: https://gamedev.stackexchange.com/q/66854
+- **Unity 2D sprites flicker on Android but look fine on PC** (`fm_unity_android_2d_sprites_flicker_with_mipmaps`; engine unity; platforms mobile; code type csharp; game types any)
+  - Symptom: Sprites in a Unity 2D game start flickering on an Android phone while looking fine on PC.
+  - Fix: Turn off Generate Mip Maps in the import settings of all sprites.
+  - Root cause: Generated mip maps, which are meant for 3D textures seen at varying distances, cause the flicker on mobile.
+  - Self-check (runtime): Build for Android and watch the sprites during play. Pass when: No sprite flicker.
+  - Sources: https://gamedev.stackexchange.com/q/108747

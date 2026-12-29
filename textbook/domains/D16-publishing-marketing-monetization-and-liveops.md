@@ -1389,3 +1389,14 @@ Merged from verified local-triage drafts (December 29, 2026). Each entry mirrors
   - Root cause: Android's adaptive icons are composed from separate background and foreground layers, so a single legacy icon is padded by the launcher.
   - Self-check (runtime): Install the build on an Android 8 or newer device and inspect the launcher icon. Pass when: The icon fills the launcher mask without a white border.
   - Sources: https://gamedev.stackexchange.com/q/162091, https://gamedev.stackexchange.com/q/149713
+
+### Wave 17 challenge nodes (1)
+
+Merged from verified local-triage drafts (December 29, 2026). Each entry mirrors one shard node: symptom, fix, root-cause principle and self-check.
+
+- **Cocos2d-x Lua game shows a black screen on 64-bit Android 11** (`fm_cocos2dx_lua_android11_arm64_black_screen_luajit_32bit`; engine cocos; platforms mobile; code type unknown; game types any)
+  - Symptom: A cocos2d-x Lua 3.17.2 game shows a black screen on Android 11 phones when built with arm64-v8a and target SDK 30; Android 10 phones and armeabi-v7a builds are fine, and C++ projects are fine.
+  - Fix: Replace the LuaJIT library with a 64-bit compatible build and make sure the compiled Lua bytecode is also 64-bit.
+  - Root cause: The LuaJIT library or bytecode in use was not compatible with 64-bit builds.
+  - Self-check (build): Build with arm64-v8a and target SDK 30 and launch on an Android 11 device. Pass when: The game starts and renders normally.
+  - Sources: https://forum.cocos.org/t/topic/116060

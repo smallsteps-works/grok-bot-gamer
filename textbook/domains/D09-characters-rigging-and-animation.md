@@ -1532,3 +1532,14 @@ Merged from verified local-triage drafts (December 29, 2026). Each entry mirrors
   - Root cause: Indexing an animation by absolute wall-clock time starts it at an arbitrary frame.
   - Self-check (runtime): Trigger the animation at random times and record the first frame shown. Pass when: The first frame is always frame 0.
   - Sources: https://gamedev.stackexchange.com/q/37709
+
+### Wave 17 challenge nodes (1)
+
+Merged from verified local-triage drafts (December 29, 2026). Each entry mirrors one shard node: symptom, fix, root-cause principle and self-check.
+
+- **Cocos2d animation crashes with unrecognized selector rect sent to a string** (`fm_cocos2d_animation_frames_are_strings_unrecognized_selector`; engine cocos; platforms mobile; code type swift_objc; game types any)
+  - Symptom: Creating a CCAnimation crashes with an unrecognized selector message naming rect and a string object.
+  - Fix: Fill the frames array with CCSpriteFrame objects, for example loaded through CCSpriteFrameCache from a sprite sheet, instead of file name strings, before calling animationWithFrames.
+  - Root cause: The array passed to CCAnimation animationWithFrames held NSString file names instead of CCSpriteFrame objects.
+  - Self-check (runtime): Start the animation and watch the console. Pass when: The animation plays with no unrecognized selector error.
+  - Sources: https://gamedev.stackexchange.com/q/23245

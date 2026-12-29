@@ -2721,3 +2721,50 @@ Merged from verified local-triage drafts (December 29, 2026). Each entry mirrors
   - Root cause: Arcade Physics separates bodies in a limited number of passes per step, so some overlap can remain.
   - Self-check (runtime): Push one body into another and measure the overlap depth. Pass when: Overlap stays within the accepted tolerance.
   - Sources: https://phaser.discourse.group/t/two-arcade-bodies-overlap-in-v-3-80-1/14252
+
+### Wave 17 challenge nodes (7)
+
+Merged from verified local-triage drafts (December 29, 2026). Each entry mirrors one shard node: symptom, fix, root-cause principle and self-check.
+
+- **SpriteKit contact handling needs to know which two categories touched** (`ch_spritekit_contact_pair_from_combined_category_mask`; engine ios; platforms mobile; code type swift_objc; game types any)
+  - Symptom: Contact callbacks become long if-else chains that sort bodyA and bodyB, and get confusing when several bodies overlap.
+  - Fix: Combine the two bodies' category bit masks with bitwise OR into one contact mask and switch on it, with a case for each category pair such as RedBallCategory | GreenBarCategory; pick the specific node by comparing one body's mask.
+  - Root cause: not stated
+  - Self-check (runtime): Trigger each category pair, including while bodies overlap. Pass when: Each pair runs only its own case.
+  - Sources: https://gamedev.stackexchange.com/q/118670
+- **Ball bounces the wrong way when it clips the corner of an obstacle** (`fm_ball_corner_hit_reflects_on_wrong_axis`; engine ios; platforms mobile; code type swift_objc; game types arcade)
+  - Symptom: A ball that hits the flat side of an obstacle bounces correctly by inverting one speed component, but a glancing hit on a corner deflects wrongly.
+  - Fix: Reflect the velocity over a surface normal: use axis normals on flat sides, and on corners use the normalized vector from the corner to the ball center, then apply a reflect function for that normal.
+  - Root cause: Inverting x or y speed only handles axis-aligned sides; a corner needs a diagonal normal.
+  - Self-check (runtime): Fire the ball at each corner at several angles. Pass when: The outgoing direction matches reflection about the corner-to-center normal.
+  - Sources: https://gamedev.stackexchange.com/q/183742
+- **Android game timed events run from a TimerTask outside the game loop** (`fm_android_timertask_ignores_pause_and_frame_timing`; engine android; platforms mobile; code type java_kotlin; game types any)
+  - Symptom: Timed game events such as spawning are driven by a TimerTask, so they do not follow game pauses or frame-rate changes.
+  - Fix: Remove the TimerTask and update the game each frame in the main loop using deltaTime from the system clock, accumulating it to trigger timed events.
+  - Root cause: A TimerTask runs on its own thread, independent of the game loop, so it cannot account for pausing or slow frames.
+  - Self-check (runtime): Pause the game during a timed countdown and resume. Pass when: The countdown does not advance while paused.
+  - Sources: https://gamedev.stackexchange.com/q/35261
+- **libGDX Box2D bodies move wrongly when velocity is multiplied by delta time** (`fm_libgdx_box2d_velocity_scaled_by_delta_before_step`; engine libgdx; platforms mobile; code type java_kotlin; game types any)
+  - Symptom: Box2D bodies move at the wrong speed or inconsistently when the code scales their velocity by delta time as it does for non-physics objects.
+  - Fix: Do not scale Box2D velocities by delta time; pass the delta time straight to World.step with the velocity and position iteration counts, and Box2D moves the bodies.
+  - Root cause: Box2D already integrates velocity over the time step it is given.
+  - Self-check (runtime): Run the same scene at different frame rates and compare body positions after a fixed time. Pass when: Bodies end in the same place.
+  - Sources: https://gamedev.stackexchange.com/q/133757
+- **AndEngine shape rotates visually but its physics collisions do not** (`fm_andengine_rotating_shape_does_not_rotate_physics_body`; engine android; platforms mobile; code type java_kotlin; game types any)
+  - Symptom: A physics shape rotated with a rotation modifier turns on screen, but other bodies still collide with it as if it had not rotated.
+  - Fix: Rotate the Box2D physics body instead of the shape; in AndEngine the shapes follow their physics bodies, not the other way round.
+  - Root cause: Only the visual Shape was rotated, while collisions use the physics body.
+  - Self-check (runtime): Rotate the body and drop a test object onto it. Pass when: The collision matches the visible rotation.
+  - Sources: https://gamedev.stackexchange.com/q/33933
+- **libGDX sprite drawn offset from its Box2D body** (`fm_libgdx_sprite_origin_set_after_position_offsets_body`; engine libgdx; platforms mobile; code type java_kotlin; game types any)
+  - Symptom: A sprite linked to a Box2D body appears shifted, as if the body sat at the sprite's lower left corner.
+  - Fix: Set the sprite origin to its center, width/2 and height/2, before setting its position.
+  - Root cause: The origin was set after the position, so the placement used the old origin.
+  - Self-check (runtime): Sync the sprite to its body and compare centers. Pass when: The sprite center matches the body position.
+  - Sources: https://gamedev.stackexchange.com/q/26193
+- **Pixel-perfect collision between rotated bitmap sprites** (`ch_pixel_perfect_collision_rotated_sprites_common_space`; engine android; platforms mobile; code type java_kotlin; game types any)
+  - Symptom: Pixel-perfect collision works for unrotated bitmaps but not when sprites are rotated by arbitrary angles.
+  - Fix: First reject with a bounding box test; then transform each candidate pixel of one sprite into the other sprite's local space with translation, scale and rotation matrices, and compare pixels there.
+  - Root cause: Pixels of rotated sprites live in different local spaces, so they must be compared in one common space.
+  - Self-check (runtime): Rotate two sprites through many angles with known overlaps. Pass when: Collisions are reported only when opaque pixels overlap.
+  - Sources: https://gamedev.stackexchange.com/q/23603

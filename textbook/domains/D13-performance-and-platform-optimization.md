@@ -2139,3 +2139,20 @@ Merged from verified local-triage drafts (December 29, 2026). Each entry mirrors
   - Root cause: On-demand rendering waits for an external wake-up, so requesting a redraw only from inside the draw callback cannot start it.
   - Self-check (runtime): Trigger a state change from the UI thread and confirm onDrawFrame runs. Pass when: Each state change produces a redraw.
   - Sources: https://gamedev.stackexchange.com/q/47606
+
+### Wave 17 challenge nodes (2)
+
+Merged from verified local-triage drafts (December 29, 2026). Each entry mirrors one shard node: symptom, fix, root-cause principle and self-check.
+
+- **Cocos2d bullet pool built on NSMutableArray still drops frame rate** (`fm_cocos2d_bullet_pool_with_mutable_array_drops_fps`; engine cocos; platforms mobile; code type swift_objc; game types shooter)
+  - Symptom: Firing bullets drops the frame rate by about 10 to 15 FPS even after a bullet pool was added.
+  - Fix: Pre-allocate the bullets once into a fixed array of pointers, give each bullet an in-use flag, and find a free bullet by scanning from the last used index instead of allocating and freeing objects.
+  - Root cause: Creating and destroying bullets, and managing them through NSMutableArray, causes memory operations and fragmentation during play.
+  - Self-check (measure): Fire continuously for a minute and record frame rate and allocations. Pass when: Frame rate stays steady and no bullets are allocated during play.
+  - Sources: https://gamedev.stackexchange.com/q/24028
+- **Cocos Creator bundle.load still takes time for an already loaded asset** (`fm_cocos_creator_bundle_load_repeats_work_for_cached_asset`; engine cocos; platforms web, mobile; code type js_ts; game types any)
+  - Symptom: After preloading, calling bundle.load again on the same asset still logs a delay each time.
+  - Fix: Use bundle.get to retrieve an asset that is already loaded in the bundle instead of calling bundle.load again.
+  - Root cause: bundle.load goes through the load path even when the asset is cached; bundle.get returns the cached asset directly.
+  - Self-check (measure): Time repeated retrievals of a preloaded asset with bundle.load and with bundle.get. Pass when: bundle.get returns without the repeated load delay.
+  - Sources: https://forum.cocos.org/t/topic/160469
