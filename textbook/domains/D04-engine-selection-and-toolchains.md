@@ -581,6 +581,454 @@ Condensed rules distilled by the researching stream from practitioner threads, c
 - Unity CI: UNITY_LICENSE holds the .ulf, not the .alf; exit 137 after a Library restore can be stale PID files; Bee cache files contain absolute paths.
 - Bevy compiles: dynamic_linking is the largest win but needs dependency optimization on Windows; a Rust nightly regression doubled a fresh cold build from 48.5 s to about 86 s.
 
+### Wave 6 challenge nodes (32)
+
+Merged from the Wave 6 parallel research streams (December 29, 2026). Each entry mirrors one shard node; linked challenges include cross-domain edges, and links marked as hypotheses are untested.
+
+### Windows AI client cannot connect to Studio MCP: 'Studio couldn't authenticate with the MCP server' and an empty Studio list (`fm_roblox_studio_mcp_windows_401_auth_token`)
+- **Symptom:** The agent says no Roblox Studio is connected, list_roblox_studios returns an empty list, and Studio pops up that it couldn't authenticate with the MCP server.
+- **Fix:** Find every auth.token copy under the local app data folder. If a copy sits in a packaged app's private folder and none sits in the real Roblox StudioMCP folder, quit the AI clients, end every StudioMCP process, copy the same token file to the real folder, remove any override that turns token enforcement off, then start the AI client and then Studio.
+- **Concrete settings & micro-insights:**
+  - Cause (MIT roblox-agent skill, tracking DevForum thread 4960526): from 2026-10-27 the StudioMCP helper v1.0.0 enforces auth.token; StudioMCP.exe started by a packaged (MSIX) app such as Claude Desktop writes auth.token into the app's private AppData (Packages\Claude_...\LocalCache\Local\Roblox\StudioMCP), while Studio looks in %LOCALAPPDATA%\Roblox\StudioMCP.
+  - Diagnostic command from the skill: Get-ChildItem -Path $env:LOCALAPPDATA -Filter "auth.token" -Recurse -File -Force -ErrorAction SilentlyContinue. A copy under the Packages folder and none in the real folder is the packaged-app case.
+  - Staff steps recorded there: with the user's yes, quit the AI clients, end every StudioMCP.exe, copy that same auth.token to %LOCALAPPDATA%\Roblox\StudioMCP\auth.token and to the other places the command listed, remove any FFlagStudioMCPProxyTokenEnforce: false override from ClientAppSettings.json or Studio's Flag Editor, then start the client, then Studio. Staff said on 2026-11-02 that a fix is coming; none had been posted by 2026-12-22.
+  - A bookmarked X workflow article gives only the restart order (quit every AI client, then start the client and then Studio) and calls it part of a temporary Windows fix; the token copy is the part that fixes the packaged-app case.
+  - Do not set FFlagStudioMCPProxyTokenEnforce to false: the skill warns any local program could then drive Studio. The token is a credential; never print its contents.
+  - Self-check: after the fix, call list_roblox_studios and require a non-empty studios list with an id before any edit; if it is still empty, search the Studio log for '401 Unauthorized' on the local Studio MCP port 13469 and report the token-location cause instead of retrying in a loop.
+- **Trade-off:** Copying the token keeps the local authentication check on, but it must be repeated if the packaged app rewrites its token.
+- **Sources:** [1](https://raw.githubusercontent.com/m4bwav/roblox-agent/main/skills/roblox-agent-studio/references/troubleshooting-and-servers.md) [2](https://raw.githubusercontent.com/m4bwav/roblox-agent/main/skills/roblox-agent-studio/RESEARCH.md) [3](https://raw.githubusercontent.com/m4bwav/roblox-agent/main/skills/roblox-agent-studio/SKILL.md) [4](https://x.com/0xKense1/status/2116639754598903932)
+- **Linked challenges:** `pairs_with` `ch_roblox_studio_mcp_agent_write_safety`: Connection and targeting safety for Studio MCP.; `requires` `tool_studio_mcp`: Built-in Studio MCP server.; `pairs_with` `ch_roblox_fresh_vs_existing_place_detection`: Empty Studio lists and wrong-instance targeting.
+- **Evidence prior:** measured postmortem or peer consensus, validity 0.84, novelty 0.7.
+
+### Studio MCP tools missing, connection drops every few minutes, or the setting turns itself off after an update (`fm_roblox_studio_mcp_connection_setup_failures`)
+- **Symptom:** The agent cannot see or change the game in Studio, or it loses the connection every few minutes.
+- **Fix:** Check in order: Studio open (Start Page is enough since 2026-12-16), MCP setting on, restart the client, reopen the place, check the launcher path, then check the client config scope. Prove the connection with list_roblox_studios rather than a config entry.
+- **Concrete settings & micro-insights:**
+  - Skill checklist: a build from before 2026-12-16 needs an open place, otherwise the server reports 0 tools and list_roblox_studios is empty; toggle the setting off and on, which is the only fix listed for drops every 5 to 15 minutes; a place opened before Assistant finished loading may never connect.
+  - On Windows mcp.bat appears only once the setting has been enabled; the binary is StudioMCP.exe in the Studio version folder. A Roblox folder path with spaces broke mcp.bat in 2026-09; staff also ask whether the Windows username has spaces or non-Latin characters.
+  - A client started before the entry was added does not load its tools until it restarts. A local-scope entry belongs to the exact path it was added from, drive-letter case included: a session opened as d: does not see an entry added under D:.
+  - Claude Code 2.1.281 broke the handshake on 2026-09-25; MCP_PROTOCOL_NEGOTIATION=legacy was the workaround until Roblox's fix on 2026-09-27.
+  - The X article notes that asking in plain words ('List my open Roblox Studio windows.') can pass with nothing connected; ask for list_roblox_studios by name and read its result.
+  - Self-check: at session start and after every Studio update, call list_roblox_studios; if empty, run the ordered checklist once, and stop with the first failing step named instead of re-adding config entries.
+- **Trade-off:** Toggling the setting restores dropped connections but interrupts a running agent call.
+- **Sources:** [1](https://raw.githubusercontent.com/m4bwav/roblox-agent/main/skills/roblox-agent-studio/references/troubleshooting-and-servers.md) [2](https://raw.githubusercontent.com/m4bwav/roblox-agent/main/skills/roblox-agent-studio/SKILL.md) [3](https://raw.githubusercontent.com/m4bwav/roblox-agent/main/skills/roblox-agent-studio/RESEARCH.md) [4](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/studio/mcp.md) [5](https://x.com/0xKense1/status/2116639754598903932)
+- **Linked challenges:** `pairs_with` `fm_roblox_studio_mcp_windows_401_auth_token`: 401 case of an empty Studio list.; `pairs_with` `ch_godot_mcp_bridge_connection`: Same symptom class on Godot MCP bridges.; `requires` `tool_studio_mcp`: Built-in Studio MCP server.
+- **Evidence prior:** measured postmortem or peer consensus, validity 0.83, novelty 0.6.
+
+### Two Roblox Studio MCP servers registered, or a lookalike 'Roblox MCP' download recommended (`fm_roblox_studio_mcp_duplicate_or_third_party_server`)
+- **Symptom:** The agent edits the wrong place or behaves inconsistently, or a setup guide tells the creator to download a Roblox MCP server from an unknown site.
+- **Fix:** Use the built-in Studio MCP server through Roblox's official plugin or one manual entry, never both. Do not add third-party servers unless the built-in one cannot do the job and the creator agrees, and never use unlicensed lookalike or executor servers.
+- **Concrete settings & micro-insights:**
+  - Skill rule: never register a second Studio server next to the plugin's, because the tools appear twice and calls go to whichever loads first; check claude mcp list before adding anything.
+  - Roblox's official agent plugin (MIT, created 2026-10-07) holds no code; it registers the server for macOS and Windows, and the entry for the other OS always shows as failed, which is expected.
+  - Community servers noted by the skill: Chrrxs/robloxstudio-mcp (MIT) is the maintained fork of the archived boshyxd server; WEPPY is AGPL and productised; Roblox/studio-rust-mcp-server was archived 2026-04-03.
+  - Lure pattern: a 'Roblox MCP' repo with no license, recent, with near-identical star counts, or with Download buttons linking to github.io pages. Executor MCP servers drive exploit clients in live games against Roblox's terms.
+  - Studio MCP docs: MCP clients can read and modify content in any place the account can open, not only the open place; connect only trusted clients.
+  - Self-check: list configured MCP servers before connecting; fail if more than one entry launches a Roblox Studio server, and fail if a configured server is not the built-in Studio launcher or a license-verified, user-approved third-party server.
+- **Trade-off:** Third-party servers add multi-client playtests and debugging tools but widen the trust boundary.
+- **Sources:** [1](https://raw.githubusercontent.com/m4bwav/roblox-agent/main/skills/roblox-agent-studio/SKILL.md) [2](https://raw.githubusercontent.com/m4bwav/roblox-agent/main/skills/roblox-agent-studio/references/troubleshooting-and-servers.md) [3](https://raw.githubusercontent.com/m4bwav/roblox-agent/main/skills/roblox-agent-studio/RESEARCH.md) [4](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/studio/mcp.md)
+- **Linked challenges:** `requires` `ch_mcp_tool_description_poisoning`: Treat MCP tool metadata as untrusted.; `pairs_with` `ch_agent_skill_registry_supply_chain`: Skill and MCP supply-chain checks.; `pairs_with` `ch_mcp_server_malicious_update`: Trusted servers can turn malicious later.
+- **Evidence prior:** measured postmortem or peer consensus, validity 0.82, novelty 0.62.
+
+### Studio MCP script edit fails or corrupts code because script_read returned stale source or the anchor used aligned whitespace (`fm_roblox_studio_mcp_stale_read_multiedit`)
+- **Symptom:** The agent says it changed a script, but the script still has the old code, the edit fails, or the wrong lines changed.
+- **Fix:** Re-read the exact lines right before each multi_edit, keep each edit small, avoid anchors on aligned whitespace, and read the script back after the edit.
+- **Concrete settings & micro-insights:**
+  - Skill working rule: script_read and script_grep have returned stale source on large scripts; re-read the exact lines right before a multi_edit, keep each edit small, and avoid anchors on aligned whitespace because padded '=' signs make multi_edit fail repeatedly.
+  - Search caps: script_search returns up to 10 results and script_grep up to 50 matches, so a project-wide refactor should work on synced files instead.
+  - execute_luau returns only the first return value; return one string built with string.format or table.concat when checking state.
+  - Self-check: after every multi_edit, call script_read on the edited range and compare it with the intended text; fail if the new text is missing or the old text remains, and retry only from a fresh read.
+- **Trade-off:** Smaller edits and read-backs cost extra calls but prevent silent wrong-line edits.
+- **Sources:** [1](https://raw.githubusercontent.com/m4bwav/roblox-agent/main/skills/roblox-agent-studio/SKILL.md) [2](https://raw.githubusercontent.com/m4bwav/roblox-agent/main/skills/roblox-agent-studio/RESEARCH.md) [3](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/studio/mcp.md)
+- **Linked challenges:** `pairs_with` `ch_roblox_studio_mcp_agent_write_safety`: Write safety and undo limits.; `pairs_with` `ch_roblox_playtest_edit_sync_loss`: Edits that never reach synced files.
+- **Evidence prior:** measured postmortem or peer consensus, validity 0.8, novelty 0.66.
+
+### Agent's execute_luau suddenly cannot require modules, see _G, or create scripts because Studio's capability sandbox returned (`fm_roblox_studio_mcp_execute_luau_capability_sandbox`)
+- **Symptom:** The agent says it cannot add or change a script, and the output shows an error about lacking a capability.
+- **Fix:** Recognise the capability error as Studio's sandbox, write the script through multi_edit or a synced file, ask the creator to restart Studio, and check for a staff rollback. Never suggest overriding Studio feature flags.
+- **Concrete settings & micro-insights:**
+  - Skill: the sandbox is a server-side, flag-gated restriction (missing LoadUnownedAsset, ScriptGlobals, DataStore, Network): no require of unsandboxed ModuleScripts, _G nil, and creating or reparenting scripts fails with an error like 'lacking capability LoadUnownedAsset ... and 3 more'.
+  - It hit users on 2026-09-14 (Studio 0.738, fixed 09-18) and about 2026-10-01 (0.741, staff: 'we are rolling this back', 2026-10-02); it was off on 0.742 in Edit, Server and Client. A third rollout is possible.
+  - Self-check: when execute_luau fails, match the error text for 'lacking capability'; if it matches, switch to multi_edit for script writes and report the sandbox, rather than rewriting the code as if it were a script bug.
+- **Trade-off:** Falling back to multi_edit keeps work moving but cannot run code that inspects runtime state.
+- **Sources:** [1](https://raw.githubusercontent.com/m4bwav/roblox-agent/main/skills/roblox-agent-studio/SKILL.md) [2](https://raw.githubusercontent.com/m4bwav/roblox-agent/main/skills/roblox-agent-studio/RESEARCH.md)
+- **Linked challenges:** `pairs_with` `ch_roblox_studio_mcp_agent_write_safety`: execute_luau runs at plugin privilege.; `pairs_with` `fm_roblox_studio_mcp_stale_read_multiedit`: multi_edit fallback needs fresh reads.
+- **Evidence prior:** measured postmortem or peer consensus, validity 0.8, novelty 0.7.
+
+### Agent cannot edit during a playtest, saves during a playtest, or loses playtest-time changes (`fm_roblox_studio_mcp_edit_during_playtest_and_save`)
+- **Symptom:** A fix made while testing disappears after the test stops, or the agent reports that the Edit datamodel is not available in Play mode.
+- **Fix:** Check the Studio version. If editing during play fails with 'Edit datamodel is not available in Play mode', restart Studio to load the update, or stop the playtest, confirm Edit mode with get_studio_state, then edit. Make lasting changes in Edit, stop the playtest, then save.
+- **Concrete settings & micro-insights:**
+  - Staff announcement of 2026-12-16, as tracked by the MIT skill: MCP edits persist during a live playtest; changes in Edit stay and changes on Server or Client do not; no save during a playtest; the 'Edit datamodel is not available in Play mode' update finished rolling out on 2026-12-17.
+  - Studio MCP docs: save_place saves a new place version for places opened from Roblox, or back to the file for local rbxl/rbxlx places, and never publishes; if the place has never been saved, the creator must save it once before the agent can save it.
+  - A sync plugin can pause Studio-to-file sync during Play, so a fix made during a playtest may stay in Studio but never reach mirrored files or git.
+  - Self-check: after stopping a playtest, re-read the changed script in Edit mode and, if files are synced, grep the mirrored file for the new line; fail if either copy lacks the change, and save only after the check passes.
+- **Trade-off:** Editing during a playtest shortens the fix loop but makes it easier to mistake a temporary runtime change for a saved one.
+- **Sources:** [1](https://raw.githubusercontent.com/m4bwav/roblox-agent/main/skills/roblox-agent-studio/SKILL.md) [2](https://raw.githubusercontent.com/m4bwav/roblox-agent/main/skills/roblox-agent-studio/references/troubleshooting-and-servers.md) [3](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/studio/mcp.md)
+- **Linked challenges:** `pairs_with` `ch_roblox_playtest_edit_sync_loss`: Play-mode edits and sync mirrors.; `pairs_with` `ch_roblox_headless_studio_mcp_limits`: Headless playtest changes are discarded.; `pairs_with` `ch_roblox_studio_mcp_agent_write_safety`: Save points before large requests.
+- **Evidence prior:** measured postmortem or peer consensus, validity 0.82, novelty 0.55.
+
+### Agent's Play-mode screenshot is black or leaves out BillboardGui, ProximityPrompts or the top bar, so visual checks pass wrongly (`fm_roblox_studio_mcp_play_screenshot_missing_ui`)
+- **Symptom:** The agent says the screen looks right, but the player sees a black view, or a floating label or prompt is missing from the agent's picture.
+- **Fix:** Do not trust a single Play screenshot. Check for a black or single-colour frame, confirm UI state by reading properties with execute_luau on the Client data model, and have the creator look at the screen for visual checks.
+- **Concrete settings & micro-insights:**
+  - Chrrxs/robloxstudio-mcp docs (MIT, third-party server): during a solo playtest Studio's capture paths can come back unusable on some builds; StudioCaptureService reports CanCaptureScreenshot() == false in the play client, and CaptureService hands back a fully black frame (observed with the Vulkan renderer), regardless of focus. That server falls back to capturing the Studio window through the OS.
+  - The bookmarked X workflow article tells creators to check anything on screen themselves because the agent's screenshots may not work during Play.
+  - Studio MCP docs: screen_capture captures the Studio viewport; during a playtest it can record video for motion and timing, and screenshots remain the default because they are much cheaper.
+  - A DevForum bug report (topic 4736693, July 2026) says MCP screen_capture omits BillboardGui, default ProximityPrompt and Roblox top-bar UI during Play mode; the thread itself could not be opened in this run, so treat that list as a lead.
+  - Self-check: after each Play capture, reject the image if all sampled pixels are the same colour; for UI checks, query the Client data model for the GuiObject's Visible, AbsoluteSize and text and compare with the expected state instead of relying on the picture.
+- **Trade-off:** Property checks catch missing or hidden UI reliably but cannot judge layout, overlap or visual polish.
+- **Sources:** [1](https://raw.githubusercontent.com/Chrrxs/robloxstudio-mcp/main/docs/configuration.md) [2](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/studio/mcp.md) [3](https://x.com/0xKense1/status/2116639754598903932)
+- **Linked challenges:** `pairs_with` `ch_agent_playtest_structured_state`: Structured state beats screenshot guesses.; `pairs_with` `ch_headless_webgl_black_screenshot_buffer`: Black screenshots in headless web capture.; `pairs_with` `ch_roblox_studio_mcp_role_seats_workflow`: Seat workflow asks creators to check on-screen results.
+- **Evidence prior:** measured postmortem or peer consensus, validity 0.78, novelty 0.68.
+
+### Playtest Agent reports a pass that a human would fail, wanders into platform UI, and leaves multiplayer, leaderboards and data stores unchecked (`fm_roblox_playtest_agent_false_pass_coverage_caps`)
+- **Symptom:** The agent says the game was tested and passed, but playing it shows a broken jump, a shop that does not charge, or progress that is not saved.
+- **Fix:** Treat Playtest Agent reports as leads. Re-check each claim with console output and state read through execute_luau, test multiplayer with Studio's Server & Clients mode, test saving by rejoining, and have the creator play the game.
+- **Concrete settings & micro-insights:**
+  - MIT roblox-agent skill: the subagent tool (playtest type, beta) can run a longer test; it has reported false passes, so check its claims against console output.
+  - DevForum bug report 4655005 (May 2026): asked to 'check out my game', the playtest subagent made the character jump once, then interacted with CoreGui settings, and gave no useful feedback; the reporter proposed command-based queries of visible GUI and state instead of screenshot-and-click.
+  - Studio MCP docs: subagent types include explore and playtest; playtest runs gameplay scenarios and verifies outcomes. The docs do not state reliability, limits or coverage.
+  - The X article says the agent could not jump in the author's run, and says Roblox states the agent can report false passes, has a daily cap and doesn't cover multiplayer, leaderboards or data stores yet. The April 2026 beta announcement (DevForum 4566767) lists a playtest-agent daily usage cap, a turn limit and planned upgrades for leaderboards and persistent data stores in search-result excerpts; the thread could not be opened because DevForum and the archive were unavailable, so the cap value and turn count are not recorded as facts here.
+  - Studio testing modes docs: Server & Clients runs a simulated server and clients for multi-client tests, and Team Test runs the version saved when it started; use these for multiplayer checks the playtest subagent does not cover.
+  - Self-check: for every playtest-agent 'pass', require an independent assertion: a logged value or property read before and after the action (for example coin count before and after a purchase), no new errors in get_console_output, and for saving, a stop-and-restart check that the value persisted. Mark the result inconclusive if the independent assertion did not run.
+- **Trade-off:** Automated playtests save creator time but need independent assertions, which cost extra calls.
+- **Sources:** [1](https://raw.githubusercontent.com/m4bwav/roblox-agent/main/skills/roblox-agent-studio/SKILL.md) [2](https://devforum.roblox.com/t/roblox-assistant-playtest-subagent-is-too-unreliable-for-practical-playtesting-%E2%80%94-includes-suggested-fix/4655005) [3](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/studio/mcp.md) [4](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/studio/testing-modes.md) [5](https://x.com/0xKense1/status/2116639754598903932)
+- **Linked challenges:** `pairs_with` `ch_roblox_studio_mcp_role_seats_workflow`: Role-seat workflow treats playtest reports as leads.; `pairs_with` `ch_agent_playtest_structured_state`: Playtest subagent reliability.; `pairs_with` `ch_reviewer_not_run_is_not_pass`: A check that did not run is not a pass.; `pairs_with` `ch_bot_playtest_fail_vs_inconclusive`: Bot verdicts need inconclusive states.; `verifies` `fm_roblox_studio_mcp_play_screenshot_missing_ui`: Screenshot gaps weaken visual playtest evidence.
+- **Evidence prior:** measured postmortem or peer consensus, validity 0.78, novelty 0.64.
+
+### Save point before a big agent request is confused with publishing, or a new place cannot be saved by the agent (`fm_roblox_studio_mcp_save_point_publish_confusion`)
+- **Symptom:** After a bad agent change the creator cannot get the old version back, or the agent says it saved when nothing was saved.
+- **Fix:** Before a big request, save a version with a note (File > Save to Roblox with Notes) or have the agent call save_place in Edit mode; publish only when the creator decides to release. For a new place, the creator saves once first.
+- **Concrete settings & micro-insights:**
+  - Studio MCP docs: save_place works like File > Save, works with Team Create, opens no dialogs, never publishes so players don't see changes until you publish, and can add a note that appears in version history.
+  - Version History lets creators restore saved and published versions and roll back to a known good state; version notes are required when publishing.
+  - Skill: there is no batch undo for agent edits; before a multi-script change, have the user commit or save a copy of the place, or keep the change in synced files where Git can undo it. Agents can't save while a playtest is running, and agents can't publish a place in a Team Create session.
+  - The X article says to publish a private version before every big request and to leave Continue alone because it starts a public release; the platform term for the recoverable checkpoint is a saved version.
+  - Self-check: before any request that edits more than one script or deletes instances, confirm a save point exists by checking that save_place succeeded in Edit mode (or that the creator saved), and record the version note; refuse the bulk change if no save point can be confirmed.
+- **Trade-off:** Frequent save points make mistakes recoverable but add steps to each request.
+- **Sources:** [1](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/studio/mcp.md) [2](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/projects/version-history.md) [3](https://raw.githubusercontent.com/m4bwav/roblox-agent/main/skills/roblox-agent-studio/SKILL.md) [4](https://x.com/0xKense1/status/2116639754598903932)
+- **Linked challenges:** `pairs_with` `ch_roblox_studio_mcp_agent_write_safety`: Save points and undo limits.; `pairs_with` `ch_roblox_studio_mcp_role_seats_workflow`: Private save point before big requests.; `same_root_cause` `ch_roblox_version_restore_not_published`: Saving or restoring a Roblox version does not publish it.
+- **Evidence prior:** primary code or spec, validity 0.9, novelty 0.45.
+
+### Publishing a new Roblox game shares its data for AI training unless Data Sharing is turned off (`ch_roblox_ai_data_sharing_default_on_publish`)
+- **Symptom:** The creator publishes a game and later learns its data was shared to train Roblox's generative AI models.
+- **Fix:** Check the Data Sharing toggle on the publish screen and the default in Creator Hub Settings > Data Sharing before publishing; turn it off if the creator does not want sharing. Publishing stays a creator-approved step.
+- **Concrete settings & micro-insights:**
+  - Roblox AI data sharing docs: the setting is off by default for games, avatar items and paid assets published prior to July 10, 2024, and on by default for those published on or after July 10, 2024; the default can be changed and overridden whenever you publish.
+  - Free Creator Store assets are shared by default, with no ability to disable sharing, because they are distributed for others to use.
+  - If sharing stops later, Roblox removes the data from the training dataset within 30 days, and models trained with it are updated within 365 days.
+  - Self-check: before an agent-assisted publish, read back the creator's stated Data Sharing preference and confirm the toggle matches; if the preference is unknown, stop and ask rather than accepting the default.
+- **Trade-off:** Sharing helps improve Roblox's AI tools; opting out keeps the creator's work out of training.
+- **Sources:** [1](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/ai-data-sharing.md) [2](https://x.com/0xKense1/status/2116639754598903932)
+- **Linked challenges:** `pairs_with` `ch_roblox_studio_mcp_role_seats_workflow`: Publish step in the seat workflow.; `constrains` `fm_roblox_studio_mcp_save_point_publish_confusion`: Publishing is separate from saving.
+- **Evidence prior:** primary code or spec, validity 0.93, novelty 0.55.
+
+### Generated meshes and MCP asset uploads stay in the creator's account, and failed nested uploads leave leftovers (`fm_roblox_generate_mesh_and_asset_uploads_persist`)
+- **Symptom:** The creator's inventory fills with generated or uploaded models they deleted from the game, or retries create duplicates.
+- **Fix:** Generate or upload only what the creator asked for, confirm before any upload, reuse existing assets instead of regenerating, and list new inventory items after a failed upload before retrying.
+- **Concrete settings & micro-insights:**
+  - Skill: uploads are permanent and need a folder the user approved; confirm both before any upload. Open Cloud upload folders restrict which local files a client can upload, and the client cannot move files into an approved folder.
+  - AssetService docs: MCP callers follow the user's Open Cloud asset:write permission, which the default Balanced preset includes; without it CreateAssetAsync raises NotAllowed. Nested assets created before a failure, including a failed root upload, stay in the creator's inventory, and a retry publishes all nested content again.
+  - Assistant guide: /generate_mesh takes a text prompt or a reference image, not both, and the optional maximum triangle count defaults to 10,000.
+  - The X article says every generated mesh also uploads to the Roblox account as a Model asset, even one deleted from the game, and that creators answer for rights regardless of whether generative AI was used. The inventory claim was not found in the Roblox docs pages read in this run, so it stays a lead consistent with the permanent-upload behavior above.
+  - Self-check: before and after a generation or upload step, list the assets the step created (asset IDs returned by the tool) and report them to the creator; fail the step if an upload ran without recorded confirmation.
+- **Trade-off:** Permanent uploads make assets reusable across places but clutter the account when agents experiment.
+- **Sources:** [1](https://raw.githubusercontent.com/m4bwav/roblox-agent/main/skills/roblox-agent-studio/SKILL.md) [2](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/reference/engine/classes/AssetService.yaml) [3](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/assistant/guide.md) [4](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/studio/mcp-open-cloud.md) [5](https://x.com/0xKense1/status/2116639754598903932)
+- **Linked challenges:** `pairs_with` `ch_roblox_studio_mcp_agent_write_safety`: Confirm before uploads.; `pairs_with` `proto_06_asset_upload_check`: Asset upload checks.; `requires` `ch_roblox_audio_upload_rights`: Creator answers for uploaded content rights.
+- **Evidence prior:** primary code or spec, validity 0.9, novelty 0.6.
+
+### Studio MCP client with broad permissions publishes, spends Robux, bans players or writes live DataStore data (`fm_roblox_studio_mcp_open_cloud_permissions_live_data`)
+- **Symptom:** An agent changes live game settings, prices or player data while the creator thought it was only editing in Studio.
+- **Fix:** Keep the game at Safe or Balanced, enable high-risk sections only for the task and disable them after, test data writes against a separate game, and let only the creator approve permission changes.
+- **Concrete settings & micro-insights:**
+  - Open Cloud MCP docs: each game starts at Balanced; Full access turns on all scopes, including high-risk ones that can cost Robux, affect players, or publish to the live game. High-risk areas include Money & monetization, Player consequences, Security & credentials, universe:write and universe-places:write.
+  - Permissions are per person and per game; unpublished local places can't use them; only the creator can change permissions, and the client can't enable them on its own.
+  - Data stores are reached through DataStoreService and MemoryStoreService in execute_luau, need the Save & load data scopes plus Enable Studio Access to API Services, and Studio uses live data stores, so writes change real player data.
+  - Skill, December 2026 bugs staff marked fixed: 'Full access' made every open_cloud_invoke call fail with 'x-api-key has a value too long' (patched 2026-12-18); get_permissions can return an empty upload_directories list although folders were added, so try one upload with the full path before reporting missing access.
+  - Self-check: call get_permissions before any Open Cloud or DataStore action; fail if a high-risk section is enabled for a task that does not need it, and require recorded creator approval before publish, price, ban or live data writes.
+- **Trade-off:** Broader permissions let agents finish publishing and analytics tasks but raise the cost of a wrong action.
+- **Sources:** [1](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/studio/mcp-open-cloud.md) [2](https://raw.githubusercontent.com/m4bwav/roblox-agent/main/skills/roblox-agent-studio/references/troubleshooting-and-servers.md)
+- **Linked challenges:** `pairs_with` `ch_roblox_studio_mcp_agent_write_safety`: Live data and permission risks.; `pairs_with` `ch_open_cloud_luau_scopes_and_side_effects`: Open Cloud scopes and side effects.; `requires` `ch_mcp_lethal_trifecta_user_data`: Privileged tools plus untrusted content.
+- **Evidence prior:** primary code or spec, validity 0.93, novelty 0.55.
+
+### Agent inserts a Creator Store model that carries a backdoor script (`fm_roblox_studio_mcp_creator_store_insert_backdoor`)
+- **Symptom:** After the agent adds free models, the game behaves strangely, shows unwanted messages, or runs code the creator never wrote.
+- **Fix:** Prefer building props or using vetted assets. After any insert, scan the inserted descendants for scripts and suspicious calls, and remove the model if anything unexpected is found.
+- **Concrete settings & micro-insights:**
+  - Skill: inserting from the Creator Store (search_asset, insert_asset) can bring in backdoors; inspect inserted scripts for require(<number>), loadstring, getfenv and HTTP loaders before keeping them.
+  - Studio MCP docs: search_asset searches the Creator Store and Creator Inventory; insert_asset inserts an asset by numeric ID, including models, meshes, images, audio, video, animations and packages.
+  - Self-check: after insert_asset, enumerate Script, LocalScript and ModuleScript descendants of the inserted instance with search_game_tree, grep them for require with a numeric id, loadstring, getfenv and HttpService calls, and fail if any match is found without creator review.
+- **Trade-off:** Creator Store models save art time but add a code-review step for every insert.
+- **Sources:** [1](https://raw.githubusercontent.com/m4bwav/roblox-agent/main/skills/roblox-agent-studio/SKILL.md) [2](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/studio/mcp.md)
+- **Linked challenges:** `pairs_with` `ch_roblox_toolbox_model_script_vetting`: Vetting Toolbox model scripts.; `pairs_with` `ch_roblox_free_model_remote_require_backdoor`: Remote require backdoors in free models.; `requires` `gate_safe_forking_backdoor_scan`: Backdoor scan gate.
+- **Evidence prior:** measured postmortem or peer consensus, validity 0.82, novelty 0.5.
+
+### After close_place or open_place the agent keeps a stale studio_id, or closes a place it did not open (`fm_roblox_studio_mcp_place_tools_studio_id_change`)
+- **Symptom:** The agent's edits stop working or land somewhere unexpected after it opens or closes a place, or a place the creator was working on gets closed.
+- **Fix:** Call list_roblox_studios again after close_place or open_place, save before closing, and close only a place the agent opened itself.
+- **Concrete settings & micro-insights:**
+  - Studio MCP docs: closing a place can give the Studio instance a new Studio instance ID, so agents call list_roblox_studios again after closing a place. If the place has unsaved changes, Studio shows its save prompt and close_place waits up to 60 seconds for an answer.
+  - list_place and open_place work from the Start Page; each Studio instance can have only one place open, so opening a target closes the current place first.
+  - Skill: list_place and open_place need a Studio with no place open; open_place returns a new studio_id in headless mode; close only a place you opened yourself.
+  - Self-check: after any place tool call, re-run list_roblox_studios and compare the target place name and place ID before the next write; fail if the studio_id is missing from the new list.
+- **Trade-off:** Letting agents open places enables batch work but adds a targeting risk at every switch.
+- **Sources:** [1](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/studio/mcp.md) [2](https://raw.githubusercontent.com/m4bwav/roblox-agent/main/skills/roblox-agent-studio/SKILL.md) [3](https://raw.githubusercontent.com/m4bwav/roblox-agent/main/skills/roblox-agent-studio/references/troubleshooting-and-servers.md)
+- **Linked challenges:** `pairs_with` `ch_roblox_fresh_vs_existing_place_detection`: Targeting the right Studio instance.; `pairs_with` `ch_roblox_studio_mcp_agent_write_safety`: Stale studio_id targets another window.
+- **Evidence prior:** primary code or spec, validity 0.91, novelty 0.5.
+
+### Imported GLB mesh appears rotated in Godot's import preview or MeshLibrary because rotation was not applied in Blender (`fm_gltf_unapplied_object_rotation_godot`)
+- **Symptom:** The model looks tilted or turned in the import preview or when used as a GridMap tile, even though it looks right in Blender.
+- **Fix:** In Blender apply rotation and scale (and location if needed) on the mesh and armature before export, re-export, and reimport in Godot.
+- **Concrete settings & micro-insights:**
+  - Godot forum thread (Godot 4.7.2, October 2026): a GLB mesh was rotated 90 degrees on the Z axis in the GLB import dialog and in the saved tres preview, while an inherited scene placed it correctly; toggling Blender's Y Up export option did not fix it; the author solved it by applying the rotation in Blender.
+  - Godot model export considerations: to avoid issues with 3D selection in the editor, apply the object transform in the 3D modeling software before exporting the scene.
+  - Self-check: after import, compare the mesh AABB orientation and the root node rotation between the imported scene and the source; fail if the imported root or mesh resource carries a rotation that the inherited scene cancels, and ask for a re-export with applied transforms.
+- **Trade-off:** Applying transforms changes the source file, so keep a copy before applying.
+- **Sources:** [1](https://forum.godotengine.org/t/imported-glb-meshes-rotated-by-90-degree/145947) [2](https://raw.githubusercontent.com/godotengine/godot-docs/master/tutorials/assets_pipeline/importing_3d_scenes/model_export_considerations.rst)
+- **Linked challenges:** `pairs_with` `ch_asset_pack_scale_reference_check`: Asset pack scale and transform checks.; `pairs_with` `fm_godot_gltf_forward_axis_convention`: Facing direction after import.
+- **Evidence prior:** measured postmortem or peer consensus, validity 0.8, novelty 0.55.
+
+### Character imported from glTF faces the opposite way from what movement code expects in Godot (`fm_godot_gltf_forward_axis_convention`)
+- **Symptom:** The character walks backwards, faces away from the camera, or turns the wrong way when it looks at a target.
+- **Fix:** Treat +Z as the front of an oriented asset in Godot. Use the use_model_front option on look_at and the Vector3.MODEL_* constants, and fix facing in the asset or with a single parent rotation rather than changing engine conventions.
+- **Concrete settings & micro-insights:**
+  - Godot docs: Godot uses a right-handed, Y-up system with -Z as the camera's forward direction; oriented assets face the opposite direction, so for a character +Z is the front. This is codified in glTF 2.0.
+  - Godot docs: when rotating an oriented asset, use use_model_front on look_at functions and Vector3.MODEL_* constants for calculations in the asset's local space.
+  - Godot proposal 6198 (2023) asked for an import option to flip glTF models 180 degrees around Y; maintainers explained the asset-front convention and rejected changing Godot's axes.
+  - Self-check: spawn the imported character, compute the direction from its root to a marker placed on its face or nose in the source file, and fail if that direction's dot product with the movement forward vector used by the controller is negative.
+- **Trade-off:** A parent rotation fixes appearance quickly but can confuse animation and attachment offsets later.
+- **Sources:** [1](https://raw.githubusercontent.com/godotengine/godot-docs/master/tutorials/assets_pipeline/importing_3d_scenes/model_export_considerations.rst) [2](https://gitmemories.com/godotengine/godot-proposals/issues/6198)
+- **Linked challenges:** `pairs_with` `fm_gltf_unapplied_object_rotation_godot`: Unapplied rotations add to facing errors.; `pairs_with` `ch_retarget_rest_pose_silhouette`: Rest pose affects retargeted orientation.
+- **Evidence prior:** primary code or spec, validity 0.9, novelty 0.5.
+
+### Looping animation stops looping or cannot be found by name after glTF import into Godot 4 (`fm_godot_gltf_loop_suffix_animation_name`)
+- **Symptom:** The walk or idle animation plays once and freezes, or the game reports that an animation name was not found.
+- **Fix:** Name looping actions with loop or cycle at the start or end in the source file, check the loop flag after import, and look animations up by the names Godot actually imported.
+- **Concrete settings & micro-insights:**
+  - Godot docs: animation clips in the source 3D file that start or end with the token loop or cycle are imported with the loop flag set; unlike other suffixes this does not require a hyphen. In Blender this requires the NLA Editor and naming the Action with the loop or cycle prefix or suffix.
+  - Disabling nodes/use_name_suffixes stops the general scene import code from reading suffixes, but format-specific code such as the glTF importer checking for -loop may still read them.
+  - Self-check: after import, list animations from the AnimationPlayer or AnimationLibrary, print each name and loop mode, and fail if a clip whose source name carries loop or cycle is not looping, or if game code references an animation name that is not in the list.
+- **Trade-off:** Name-based loop flags are convenient but couple animation behavior to asset names.
+- **Sources:** [1](https://raw.githubusercontent.com/godotengine/godot-docs/master/tutorials/assets_pipeline/importing_3d_scenes/node_type_customization.rst) [2](https://raw.githubusercontent.com/godotengine/godot-docs/master/tutorials/assets_pipeline/importing_3d_scenes/import_configuration.rst)
+- **Linked challenges:** `pairs_with` `fm_unity_gltfast_animation_runtime_limits`: Loop flags differ by import path in Unity glTFast.; `pairs_with` `ch_godot_ci_import_pass_before_export`: Import pass must run before export.
+- **Evidence prior:** primary code or spec, validity 0.9, novelty 0.6.
+
+### glTF model looks wrong in Godot: backfaces rendered, missing glow texture, or bad shading on blend shapes (`fm_godot_gltf_materials_backface_emissive_blendshapes`)
+- **Symptom:** The model looks see-through or flickers inside, does not glow where it should, or looks oddly shaded when faces change shape.
+- **Fix:** Enable Backface Culling in Blender materials before export, use Blender 3.2 or later for emissive textures, and enable Export Deformation Bones Only when the model has blend shapes. Choose embedded texture handling deliberately.
+- **Concrete settings & micro-insights:**
+  - Godot docs: by default Blender has backface culling disabled on materials and exports materials to match, so materials in Godot have cull mode Disabled, which can decrease performance; enable Backface Culling in Blender's Materials tab and export again.
+  - Blender versions older than 3.2 do not export emissive textures with the glTF file.
+  - If the model contains blend shapes (shape keys, morph targets), Blender's glTF export setting Data > Armature > Export Deformation Bones Only must be Enabled; exporting non-deforming bones anyway leads to incorrect shading.
+  - glTF Embedded Texture Handling options: Discard All Textures, Extract Textures (external images, smaller files, more import control), Embed as Basis Universal, and Embed as Uncompressed.
+  - Self-check: after import, inspect each material's cull mode and emission texture, count rendered primitives with a profiler if available, and fail if cull mode is Disabled on opaque materials or an expected emission texture is missing.
+- **Trade-off:** Extracting textures gives more import control but adds files to manage.
+- **Sources:** [1](https://raw.githubusercontent.com/godotengine/godot-docs/master/tutorials/assets_pipeline/importing_3d_scenes/available_formats.rst) [2](https://raw.githubusercontent.com/godotengine/godot-docs/master/tutorials/assets_pipeline/importing_3d_scenes/import_configuration.rst)
+- **Linked challenges:** `pairs_with` `ch_lowpoly_palette_texture_import_compression`: Texture import and compression.; `pairs_with` `fm_gltf_unapplied_object_rotation_godot`: Other Blender export settings that affect import.
+- **Evidence prior:** primary code or spec, validity 0.91, novelty 0.58.
+
+### three.js glTF model fails to load, shows no textures, or looks black or tiny (`fm_threejs_gltf_decoder_missing_or_black_material`)
+- **Symptom:** The model does not appear, appears black, has no textures, or is the wrong size in the browser game.
+- **Fix:** Inspect the file's extensions, attach DRACOLoader, KTX2Loader and MeshoptDecoder as needed, serve decoder files from the installed three package, set scene.environment for metallic materials, and log the bounding box to check scale.
+- **Concrete settings & micro-insights:**
+  - Apache-2.0 threejs-gltf-loading skill (checked against three r188): errors 'No DRACOLoader instance provided', 'setKTX2Loader must be called before loading KTX2 textures' or 'setMeshoptDecoder must be called before loading compressed files' mean the file uses KHR_draco_mesh_compression, KTX2 or meshopt compression.
+  - Same skill: a 404 for draco_* or basis_* files, or a decode error, means decoder files are not served or come from another three.js release; since r185 DRACOLoader and KTX2Loader find their bundled decoder files without a path. KTX2Loader.detectSupport on a WebGPURenderer before await renderer.init() fails.
+  - Same skill: a model that loads but shows nothing can have PBR materials with no light or environment, or scale off by 100 from a centimetre export; glTF units are metres.
+  - three.js forum thread (2022): a glTF looked wrong in three.js compared with Blender because the scene had no environment map for metallic reflections; assigning an environment map fixed it.
+  - Self-check: run npx @gltf-transform/cli validate on each model, load it in a headless browser test, and fail if the console shows decoder errors, if the mesh count is zero, or if the bounding-box size differs from the expected metre size by about 100x.
+- **Trade-off:** Compression cuts download size but adds decoder setup and hosting.
+- **Sources:** [1](https://raw.githubusercontent.com/gamedev-skills/awesome-gamedev-agent-skills/main/skills/web-engines/threejs-gltf-loading/SKILL.md) [2](https://discourse.threejs.org/t/gltf-model-roughness-metalness-does-not-work/43224)
+- **Linked challenges:** `pairs_with` `res_gltf_transform`: glTF inspection and optimization tool.; `pairs_with` `ch_web_engine_startup_download_memory`: Web download size and startup.; `pairs_with` `fm_threejs_gltf_optimize_renames_parts`: Optimization can remove named parts.
+- **Evidence prior:** measured postmortem or peer consensus, validity 0.8, novelty 0.55.
+
+### Named parts, wheels or sockets disappear after gltf-transform optimize, so game code cannot find them (`fm_threejs_gltf_optimize_renames_parts`)
+- **Symptom:** After shrinking the model file, the wheels, doors or spawn points the game controls stop working.
+- **Fix:** For models that code reaches into, run optimize with flatten, join-named and instance disabled, keep empty marker nodes with join and prune disabled, and validate the output.
+- **Concrete settings & micro-insights:**
+  - Skill: optimize defaults are --compress meshopt, --flatten true, --join true, --join-named true, --instance true (--instance-min 5); in a model without animations it replaces five or more nodes using the same mesh with one unnamed GPU-instanced node (EXT_mesh_gpu_instancing).
+  - Recommended flags for referenced models: --flatten false --join-named false --instance false; empty marker nodes are still pruned unless --join false --prune false is also passed; meshopt quantization moves the mesh of a named node that has children onto a new unnamed child.
+  - The optimized output needs setMeshoptDecoder on GLTFLoader.
+  - Self-check: record the node and animation clip names the code uses before optimization, list names after with gltf-transform inspect, and fail if any required name is missing.
+- **Trade-off:** Default optimization lowers draw calls and size but breaks name-based lookups.
+- **Sources:** [1](https://raw.githubusercontent.com/gamedev-skills/awesome-gamedev-agent-skills/main/skills/web-engines/threejs-gltf-loading/SKILL.md)
+- **Linked challenges:** `pairs_with` `fm_threejs_gltf_decoder_missing_or_black_material`: Meshopt output needs its decoder.; `pairs_with` `res_gltf_transform`: glTF Transform CLI.
+- **Evidence prior:** measured postmortem or peer consensus, validity 0.78, novelty 0.7.
+
+### Unity glTFast animations fail at runtime with Mecanim, or runtime-loaded clips do not loop like editor-imported ones (`fm_unity_gltfast_animation_runtime_limits`)
+- **Symptom:** A model downloaded while the game runs shows no animation, errors in the log, or its animation stops on the last frame instead of looping.
+- **Fix:** Use the default legacy animation method for runtime glTF loads, or import in the Editor. After runtime loading, set clip wrap mode or loop settings explicitly and test playback past the end.
+- **Concrete settings & micro-insights:**
+  - glTFast issue 717 (glTFast 6.4.0 and 6.8.0, Unity 2022.3.19f1, Android): runtime load with animation method Mecanim logs 'Can't use AnimationClip::SetCurve at Runtime on non Legacy AnimationClips'; the maintainer replied that Mecanim support is intended for in-Editor use only and is a Unity limitation.
+  - Unity glTFast issue 18 (glTFast 6.2.0, Unity 6000.0.0f1): a glTF imported in the Editor and played with the Playable Graph looped, while the same animation imported at runtime with Mecanim stuck on the last frame; runtime imported animations did not have Loop Time enabled.
+  - Self-check: in a runtime-load test, play each clip, advance past its length, and fail if the clip is not advancing or if a clip meant to loop is at its end with time stopped; scan the log for the SetCurve runtime error.
+- **Trade-off:** Legacy animation works at runtime but may not match a project's Mecanim controller setup.
+- **Sources:** [1](https://gitmemories.com/atteneder/glTFast/issues/717) [2](https://gitmemories.com/Unity-Technologies/com.unity.cloud.gltfast/issues/18)
+- **Linked challenges:** `pairs_with` `fm_godot_gltf_loop_suffix_animation_name`: Loop flags on glTF import in Godot.; `pairs_with` `ch_unity_low_level_animation_crowd`: Unity animation playback paths.
+- **Evidence prior:** measured postmortem or peer consensus, validity 0.8, novelty 0.66.
+
+### Blender FBX character arrives in Unreal or Unity with armature or root scale 100 or 0.01 (`fm_blender_fbx_armature_scale_100`)
+- **Symptom:** The character is huge or tiny, or animations and physics behave strangely because the skeleton root has a scale of 100 or 0.01.
+- **Fix:** Either set the Blender scene Unit Scale to 0.01 and model at engine size, or keep metres and export with Apply Scalings set to FBX All so the conversion goes into the FBX header. Keep Convert Units enabled in Unity.
+- **Concrete settings & micro-insights:**
+  - Blender FBX exporter source: Apply Scalings options are All Local (FBX_SCALE_NONE: custom and units scaling applied to each object transformation, FBX scale remains 1.0), FBX Units Scale, FBX Custom Scale, and FBX All (FBX_SCALE_ALL: custom and units scaling applied to FBX scale). The Scale tooltip warns that some importers do not support scaled armatures.
+  - Cinevva checklist (secondary, reads exporter source): with Unit Scale 1.0 and All Local, objects are multiplied by 100 and UnitScaleFactor stays 1.0, so Unreal's root bone reads Scale 100; Unit Scale 0.01 makes the factor 1; FBX All writes UnitScaleFactor 100 for Unreal's Convert Scene Unit.
+  - Downside noted there: Unit Scale 0.01 changes displayed units and makes physics and cloth run at the wrong scale in Blender, and existing metre-scale assets need scaling up by 100.
+  - Unity support (updated November 2026): one Unity unit is one meter; for wrong size check that Convert Units is enabled (default) and adjust Scale Factor, for example 0.01 to make it 100 times smaller.
+  - Self-check: after import, read the root or armature scale in the engine; fail if it is not 1 (within rounding), and report which export path to change.
+- **Trade-off:** FBX All keeps Blender in metres but relies on the importer reading FBX units; the 0.01 scene scale suits Unreal-first pipelines but changes Blender physics scale.
+- **Sources:** [1](https://raw.githubusercontent.com/blender/blender-addons/main/io_scene_fbx/__init__.py) [2](https://app.cinevva.com/guides/blender-to-unreal-export-checklist) [3](https://support.unity.com/hc/en-us/articles/10706367652756-Why-does-the-imported-FBX-model-look-different-from-other-applications)
+- **Linked challenges:** `pairs_with` `ch_asset_pack_scale_reference_check`: Scale reference checks across packs.; `pairs_with` `fm_physics_scale_instability`: Wrong scale destabilizes physics.; `pairs_with` `fm_blender_fbx_leaf_bones_bone_axes_root`: Other FBX armature export settings.
+- **Evidence prior:** primary code or spec, validity 0.9, novelty 0.55.
+
+### Blender FBX rig imports with extra _end bones, rotated bones, an extra 'Armature' root, or broken rig after Apply Transform (`fm_blender_fbx_leaf_bones_bone_axes_root`)
+- **Symptom:** The skeleton has extra bones at fingertips and the head, limbs twist when retargeted, an extra root bone appears, or the rig breaks after export.
+- **Fix:** Turn Add Leaf Bones off for engine exports, keep Primary Bone Axis Y and Secondary Bone Axis X, rename the armature object to root for Unreal, leave Apply Transform off on rigged characters, and export in rest pose.
+- **Concrete settings & micro-insights:**
+  - Blender FBX exporter source: Add Leaf Bones default is True (source comment says 'False for commit!'); its tooltip says it appends a final bone to the end of each chain to specify last bone length. Primary Bone Axis default Y, Secondary Bone Axis default X. Armature FBXNode Type default Null.
+  - Apply Transform (bake_space_transform) tooltip: 'WARNING! experimental option, use at own risk, known to be broken with armatures/animations'. Export defaults for axes are -Z Forward and Y Up.
+  - Cinevva checklist (secondary): extra _end bones pollute the hierarchy and break retarget chain auto-matching; changing Primary/Secondary Bone Axis from Y/X is the usual cause of bones importing rotated 90 degrees; Unreal makes the armature object the root bone named after it, so rename the object to root.
+  - Godot docs: make sure the skeleton is reset to its T-pose or default rest pose before exporting.
+  - Self-check: after import, list skeleton bone names and fail if any bone ends in _end, if an unexpected root named Armature exists above the hips, or if the imported bone count differs from the deform-bone count in the source.
+- **Trade-off:** Leaf bones help re-editing exported armatures but clutter engine skeletons.
+- **Sources:** [1](https://raw.githubusercontent.com/blender/blender-addons/main/io_scene_fbx/__init__.py) [2](https://app.cinevva.com/guides/blender-to-unreal-export-checklist) [3](https://raw.githubusercontent.com/godotengine/godot-docs/master/tutorials/assets_pipeline/importing_3d_scenes/model_export_considerations.rst)
+- **Linked challenges:** `pairs_with` `fm_blender_fbx_armature_scale_100`: Scale settings in the same export.; `pairs_with` `ch_retargeted_library_missing_bone_tracks`: Bone mismatches break retargeting.; `pairs_with` `ch_candy_wrapper_twist_export`: Twist and roll problems on export.
+- **Evidence prior:** primary code or spec, validity 0.9, novelty 0.6.
+
+### FBX model imported into Unity has a root rotation of -90 on X, which gets in the way of parenting and animation (`fm_unity_fbx_root_rotation_minus_90`)
+- **Symptom:** The model lies on its side or carries a strange rotation that breaks positioning, parenting or animation.
+- **Fix:** If the root rotation is about (-90, 0, 0), enable Bake Axis Conversion on the Model tab and Apply; if the model was exported Y-up and already has zero root rotation, leave it off. Alternatively export with Y up.
+- **Concrete settings & micro-insights:**
+  - Unity support (Unity 6.0, 6.3, 6.6; updated November 2026): when a file uses Z up, Unity converts it on import by adding a rotation to the model's root GameObject, usually -90 on the X axis.
+  - Bake Axis Conversion applies the axis conversion to vertex and animation data and the root rotation becomes (0, 0, 0). Only use it for models that import with a rotation on the root; if the model was exported with Y up, enabling it adds a -90 rotation rather than removing one.
+  - An AssetPostprocessor in an Editor folder can set bakeAxisConversion for new models only when importSettingsMissing, so later manual changes are kept.
+  - Self-check: after import, read the root transform rotation of the imported model prefab; fail if it is not approximately zero and report whether Bake Axis Conversion should be toggled.
+- **Trade-off:** Baking axis conversion cleans the root but changes vertex data, which matters for some custom shaders or tools.
+- **Sources:** [1](https://support.unity.com/hc/en-us/articles/10706367652756-Why-does-the-imported-FBX-model-look-different-from-other-applications)
+- **Linked challenges:** `pairs_with` `fm_blender_fbx_armature_scale_100`: Scale and axis issues from the same FBX export.; `pairs_with` `fm_godot_gltf_forward_axis_convention`: Axis conventions across engines.
+- **Evidence prior:** primary code or spec, validity 0.92, novelty 0.5.
+
+### Godot export packs non-resource files such as .env, configs or source files that hold secrets (`fm_godot_export_includes_nonresource_secret_files`)
+- **Symptom:** Players or attackers can open the game files and find passwords, API keys or private config.
+- **Fix:** Keep secrets out of the project folder or in dot-prefixed files, keep include filters narrow, add exclude filters for source and config files, and scan the exported PCK listing before release.
+- **Concrete settings & micro-insights:**
+  - Godot export docs: files and folders whose name begin with a period will never be included in the exported project, to prevent version control folders like .git from being included.
+  - Two filters: one allows non-resource files such as .txt, .json and .csv to be exported; the other excludes every file of a certain type, for example .png.
+  - export_presets.cfg can be committed; .godot/export_credentials.cfg holds confidential export options like passwords and encryption keys and should generally not be committed.
+  - Self-check: after export, list PCK contents (for example with a PCK listing tool or by running the export with verbose output) and fail if any file matches secret patterns such as *.env, *secret*, *credentials* or key files, or if export_credentials.cfg is tracked by git.
+- **Trade-off:** Broad include filters make data files easy to ship but can leak files that were never meant to ship.
+- **Sources:** [1](https://raw.githubusercontent.com/godotengine/godot-docs/master/tutorials/export/exporting_projects.rst) [2](https://raw.githubusercontent.com/godotengine/godot-docs/master/classes/class_editorexportpreset.rst)
+- **Linked challenges:** `pairs_with` `ch_godot_export_includes_all_resources`: Default inclusion and export size.; `pairs_with` `ch_godot_headless_ci_export`: CI export contents.; `pairs_with` `fm_godot_pck_encryption_not_secret_protection`: Encryption does not replace keeping secrets out.
+- **Evidence prior:** primary code or spec, validity 0.9, novelty 0.6.
+
+### Godot PCK encryption fails with official templates, encrypts nothing by default, or is treated as real secret protection (`fm_godot_pck_encryption_not_secret_protection`)
+- **Symptom:** The exported game fails to start with a corrupt file error, or the creator believes encrypted scripts or keys cannot be extracted.
+- **Fix:** Compile export templates with SCRIPT_AES256_ENCRYPTION_KEY, use those templates, set the same key for export, add encryption include filters, and never rely on PCK encryption to protect secrets that must stay private.
+- **Concrete settings & micro-insights:**
+  - Godot docs: PCK encryption uses a 256-bit AES key; the key needs to be stored in the binary; it will not work with official precompiled export templates, and compiling your own export templates is required.
+  - By default, include filters are empty and nothing will be encrypted. Command-line exports read GODOT_SCRIPT_ENCRYPTION_KEY, which must match SCRIPT_AES256_ENCRYPTION_KEY used to compile templates.
+  - Key mismatch error: ERROR: open_and_parse: Condition 'String::md5(md5.digest) != String::md5(md5d)' is true. Returning: ERR_FILE_CORRUPT.
+  - Script export modes are Text (0), Binary tokens (1) and Compressed binary tokens (2); binary tokens are not encryption.
+  - Self-check: launch the exported build headless and fail on ERR_FILE_CORRUPT; check that the encryption include filter is non-empty when encryption is enabled; fail a release checklist if secrets are stored in project files even when encryption is on.
+- **Trade-off:** Custom templates add build work; encryption deters casual extraction only.
+- **Sources:** [1](https://raw.githubusercontent.com/godotengine/godot-docs/master/engine_details/development/compiling/compiling_with_script_encryption_key.rst) [2](https://raw.githubusercontent.com/godotengine/godot-docs/master/classes/class_editorexportpreset.rst)
+- **Linked challenges:** `pairs_with` `fm_godot_export_includes_nonresource_secret_files`: Keep secrets out of exports.; `pairs_with` `ch_godot_headless_ci_export`: CI export templates.
+- **Evidence prior:** primary code or spec, validity 0.92, novelty 0.62.
+
+### With domain reload off, static event handlers register again on each Play run and fire twice, or editor-only statics are not reset (`fm_unity_domain_reload_off_static_event_duplicates`)
+- **Symptom:** The second time Play is pressed, sounds, score changes or events happen twice, or an old object still reacts.
+- **Fix:** Unregister static event handlers when exiting Play mode, or reset runtime statics in a RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration) method; use AutoStaticsCleanup for static fields, and run Project Auditor's Domain Reload view.
+- **Concrete settings & micro-insights:**
+  - Unity 6.0 manual: best practice is to always unregister static event handlers on exiting Play mode; waiting until the next Play mode session can cause object reference issues that lead to unregistering the wrong handler.
+  - For runtime scripts, reset state on entering Play mode with [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]; for Editor-only scripts use InitializeOnLoad with EditorApplication.playModeStateChanged, or InitializeOnEnterPlayMode.
+  - Unity 6.7 manual: [AutoStaticsCleanup] re-evaluates inline initializers on every Play transition but never re-runs the type's static constructor; readonly collection fields are preserved and Clear() is called instead; it requires partial declaring and containing types, otherwise analyzer error UAL0012 or compiler error CS0260.
+  - Project Auditor's Domain Reload view warns on types with static fields, automatic properties or events not marked [AutoStaticsCleanup] or [NoAutoStaticsCleanup]; it needs Use Roslyn Analyzers, which is disabled by default because it can increase analysis time.
+  - Self-check: enable Roslyn analyzers, run Project Auditor's Domain Reload view and fail on UAL warnings; then enter Play mode twice in an editor test and fail if any static event invocation count on the second run is a multiple of the first.
+- **Trade-off:** Skipping domain reload speeds entering Play mode but moves reset responsibility into code.
+- **Sources:** [1](https://docs.unity3d.com/6000.0/Documentation/Manual/domain-reloading.html) [2](https://docs.unity3d.com/Manual/domain-reloading.html) [3](https://docs.unity3d.com/6000.6/Documentation/Manual/project-auditor/domain-reloading-issues.html)
+- **Linked challenges:** `pairs_with` `ch_hot_reload_state_pitfalls`: Existing hot reload and domain reload state node.; `pairs_with` `ch_unity_mcp_domain_reload_retry`: Domain reload also drops Unity MCP calls.
+- **Evidence prior:** primary code or spec, validity 0.93, novelty 0.5.
+
+### Creator picks Unity without checking current license thresholds after the Runtime Fee cancellation (`ch_unity_license_thresholds_after_runtime_fee`)
+- **Symptom:** A growing game or a studio working for clients finds out late that its Unity license tier no longer fits.
+- **Fix:** Check total revenue and funding over the last 12 months against the current thresholds before choosing Unity, and re-check when revenue grows or when doing client work.
+- **Concrete settings & micro-insights:**
+  - Unity blog, Sep 12, 2024: Runtime Fee cancelled for games customers effective immediately; Unity Personal remains free with the revenue and funding ceiling doubled from $100,000 to $200,000 USD; splash screen optional for Unity Personal games made with Unity 6.
+  - Same post: effective January 1, 2025, Unity Pro price rises 8% to $2,200 USD annually per seat and is required for customers with more than $200,000 USD of total annual revenue and funding; Unity Enterprise rises 25% and is required above $25 million USD.
+  - Unity pricing page FAQ: individuals, hobbyists and small businesses providing services to others are eligible for Personal only if their clients in aggregate have less than $200K USD of revenue or funds raised in the prior 12 months.
+  - Self-check: record the project's expected 12-month revenue and funding and client totals in the engine decision; flag Unity Personal as ineligible if any total exceeds $200,000 USD, and re-check the official pricing page at decision time.
+- **Trade-off:** Unity offers console and asset ecosystem strengths; Godot and others avoid seat costs but differ in platform support.
+- **Sources:** [1](https://unity.com/blog/unity-is-canceling-the-runtime-fee) [2](https://unity.com/products/pricing-updates)
+- **Linked challenges:** `pairs_with` `ch_engine_choice_iteration_time_same_project`: Engine choice by iteration time.; `pairs_with` `ch_unity_ci_personal_license_activation`: Unity Personal license activation in CI.; `constrains` `engine_unity_pack`: License gate for Unity.
+- **Evidence prior:** primary code or spec, validity 0.92, novelty 0.45.
+
+### Creator starts Unreal Engine 5 on a machine below the recommended hardware and hits slow shader compilation or memory pressure (`ch_unreal_editor_hardware_gate_shader_compile`)
+- **Symptom:** Unreal takes a very long time to open, the editor stutters, or the computer runs out of memory.
+- **Fix:** Check RAM, graphics memory and CPU against the recommended specs before choosing Unreal; use an SSD; let the first shader compile finish; for a beginner on weaker hardware, suggest Roblox, Godot or a web engine.
+- **Concrete settings & micro-insights:**
+  - Secondary guide quoting Epic's requirements page (read 7 December 2026): recommended Windows 11, quad-core Intel or AMD 2.5 GHz or faster, 32 GB RAM, DirectX 12 GPU with 8 GB or more; minimum system memory 16 GB on macOS; Epic search excerpts show the same recommended table.
+  - Same guide: Epic's Performance Notes call at least 12 to 16 cores a practical baseline for local compiles; Puget Systems suggests 64 GB or more for long lighting builds; the Nanite page recommends SSDs for runtime storage.
+  - Forum reports of first-launch shader compilation taking a long time were seen only as search excerpts in this run and are not used as figures.
+  - Self-check: read system RAM, GPU memory and CPU core count before recommending Unreal; if RAM is under 32 GB or graphics memory under 8 GB, warn the creator and offer a lighter engine, and record the first editor launch time as a baseline.
+- **Trade-off:** Unreal offers high-end rendering but needs stronger hardware and longer first-time setup than lighter engines.
+- **Sources:** [1](https://superrendersfarm.com/article/unreal-engine-system-requirements)
+- **Linked challenges:** `pairs_with` `ch_editor_install_vs_shipped_game_size`: Editor footprint versus shipped size.; `pairs_with` `ch_unreal_pso_precaching_coverage`: Shader and PSO hitches at runtime.; `constrains` `engine_unreal_pack`: Hardware gate for Unreal.
+- **Evidence prior:** single practitioner report, validity 0.68, novelty 0.45.
+
+### pygame-ce game slows sharply after a version upgrade, or frame rate drops with many small sprites or particles (`fm_pygame_ce_blit_regression_and_sprite_budget`)
+- **Symptom:** The game suddenly runs much slower after an update, or stutters when many particles or small sprites are on screen.
+- **Fix:** Pin pygame-ce and SDL versions, benchmark the real scene before and after upgrades, use Surface.fblits for batches of small blits, and move to a faster engine only after measuring.
+- **Concrete settings & micro-insights:**
+  - pygame-ce issue 2821: a particle tutorial ran about 20K particles at 60 FPS on pygame-ce 2.4.1 and about 6800 on 2.5.0.dev2; rebuilding with SDL 2.28.5 restored performance (about 400 FPS versus 260-270 in the reporter's test program). The regression was bisected to an SDL commit between 2.29.2 and 2.29.3 and hit smaller surfaces.
+  - pygame-ce performance wiki: a 30,000-particle Vector2 simulation took 2.48 s on pygame-ce 2.5.6, 2.87 s on 2.1.3 and 2.89 s on pygame 2.6.1 (Python 3.11.9, Ryzen 4800H, Windows 11, no visualization); Surface.fblits blits a sequence faster than blits, trading some flexibility.
+  - Self-check: run a fixed-seed stress scene with the target sprite or particle count for a set time on the pinned version and record average and 1% low FPS; fail an upgrade if FPS drops more than a set tolerance versus the baseline.
+- **Trade-off:** Upgrading brings fixes and speedups but can regress specific blit paths.
+- **Sources:** [1](https://gitmemories.com/pygame-community/pygame-ce/issues/2821) [2](https://raw.githubusercontent.com/wiki/pygame-community/pygame-ce/Performance-Comparisons-Against-Upstream-Pygame.md)
+- **Linked challenges:** `pairs_with` `engine_pygame_pack`: Pygame engine pack.; `pairs_with` `tool_playwright_pygame_headless_qa`: Headless pygame QA.
+- **Evidence prior:** measured postmortem or peer consensus, validity 0.82, novelty 0.6.
+
+### pygame-ce game packaged with pygbag freezes the browser because the loop never yields (`fm_pygbag_web_loop_not_async`)
+- **Symptom:** The browser game freezes or never starts after packaging.
+- **Fix:** Name the entry file main.py, make the loop async def main(), add await asyncio.sleep(0) once per frame, call asyncio.run(main()), and do not add code after it.
+- **Concrete settings & micro-insights:**
+  - pygbag README (MIT): main.py loop must be async aware; await asyncio.sleep(0) is 'Very important, and keep it 0'; do not add anything after asyncio.run(main()), especially sys.exit or pygame.quit.
+  - pygbag only supports pygame-ce, not upstream pygame.
+  - pygbag wiki: put assets inside the project folder or they are not packaged; a desktop-only import guarded by sys.platform is still detected unless loaded through importlib.
+  - Self-check: grep main.py for 'async def main' and 'await asyncio.sleep(0)' inside the loop, then load the build in a headless browser and fail if frames do not advance within a few seconds.
+- **Trade-off:** Async loops are required for the browser but differ from desktop pygame structure.
+- **Sources:** [1](https://raw.githubusercontent.com/pygame-web/pygbag/main/README.md) [2](https://pygame-web.github.io/wiki/pygbag/)
+- **Linked challenges:** `pairs_with` `fm_pygbag_ios_start_prompt_and_audio`: Mobile browser start and audio.; `pairs_with` `ch_godot_web_export_threads`: Other web export constraints.
+- **Evidence prior:** primary code or spec, validity 0.9, novelty 0.55.
+
+### pygbag game on iPhone or iPad does not start from 'Ready to Start!' or plays no sound (`fm_pygbag_ios_start_prompt_and_audio`)
+- **Symptom:** On a phone, tapping start does nothing, the game starts only when tapping outside it, or there is no sound.
+- **Fix:** Target iOS 15 or later, test on real devices, use OGG audio, and if the start prompt fails on iOS build with --ume_block 0 and wait for a tap inside the pygame loop before starting music.
+- **Concrete settings & micro-insights:**
+  - pygbag README: safari/chrome mobile will not run until iOS 15.x; if targeting mobile safari, best not to play any sound at the start and add --ume_block 0.
+  - pygbag issue 82: automatic media startup failed and blocked startup on some Safari versions; reports list iOS 12-14 as invalid Wasm builds and 'ume fail' on iOS 15, iOS 16 and Safari 17 before fixes; ume fixed for Safari 15 (August 2023).
+  - pygbag issue 138 (iOS 17.1.1, iPhone 14 Pro): touching 'Ready to Start!' did nothing; maintainer workaround was --ume_block 0 and waiting for a click in the pygame loop before starting background music; use ogg instead of wav. The cause was traced to Safari detection failing on the iPhone user agent, with a fix pushed to the git build.
+  - Self-check: open the hosted build with a mobile Safari user agent and touch emulation in a browser test, tap the start prompt, and fail if the canvas does not start updating; then check that an audio play call after the tap does not reject.
+- **Trade-off:** Skipping the media prompt improves touch start but needs an in-game tap before sound.
+- **Sources:** [1](https://raw.githubusercontent.com/pygame-web/pygbag/main/README.md) [2](https://gitmemories.com/pygame-web/pygbag/issues/82) [3](https://gitmemories.com/pygame-web/pygbag/issues/138)
+- **Linked challenges:** `pairs_with` `fm_pygbag_web_loop_not_async`: Async loop requirement.; `pairs_with` `ch_roblox_sound_first_play_delay`: First-play audio delays on other platforms.; `pairs_with` `ch_ios_silent_switch_mutes_game_audio`: Check the iOS silent switch when a game on iPhone has no sound.
+- **Evidence prior:** measured postmortem or peer consensus, validity 0.8, novelty 0.66.
+
+### Wave 6 practitioner notes
+
+Condensed rules distilled by the researching stream from practitioner threads, code-change comments and measured reports. The matching challenge nodes carry the sources.
+
+- Roblox Studio MCP on Windows: 'Studio couldn't authenticate with the MCP server' plus an empty Studio list can mean a packaged client wrote auth.token into redirected AppData; copy it to the real Roblox StudioMCP folder, keep token enforcement on, then start the client and then Studio.
+- Prove a Studio MCP connection with list_roblox_studios, re-list after close_place, re-read lines before multi_edit, and read scripts back after edits.
+- Playtest Agent reports are leads: confirm with console output and before/after state reads; test multiplayer with Server & Clients and saving by restarting.
+- Play-mode captures can be black or omit some UI; confirm UI state from Client data model properties.
+- save_place saves a version and never publishes; Data Sharing is on by default for games published on or after July 10, 2024.
+- glTF asset front is +Z; apply transforms before export; Godot loops clips named with loop or cycle at the start or end.
+- Blender FBX: Add Leaf Bones defaults on; Apply Transform is broken with armatures; Unit Scale 1.0 with All Local writes a x100 object scale.
+- Godot never exports dot-prefixed files; PCK encryption needs custom templates and encrypts nothing until filters are set.
+- Unity domain reload is off by default; unregister static events on exiting Play mode or reset runtime statics with RuntimeInitializeOnLoadMethod SubsystemRegistration.
+- Unity Personal ceiling is $200,000 USD after the Runtime Fee cancellation; Unreal recommended RAM is 32 GB with 8 GB or more graphics memory.
+- pygbag needs pygame-ce, an async loop with await asyncio.sleep(0), and iOS 15 or later.
+
 ## Subdomain Synopses & Meta-Thoughts
 
 Category-level synthesis written by the subdomain leads and domain stewards over the Wave 4 worker findings. Each synopsis explains the recurring mechanism behind a group of challenges; each meta-thought records the design principle or process lesson that follows. Hypotheses are labelled and remain untested until a playtest or field report confirms them.
@@ -631,6 +1079,30 @@ Shipped size is controlled by inclusion rules, compression choices and backend d
 
 **Meta-thought:** Size optimizations interact: a setting that helps after stripping can hurt before it, and a compression mode named for memory can inflate disk size. Record the order of optimizations and the compression format. Dual-backend web engines pay for the unused backend unless imports or registration are explicit.
 
+### D04.2 Engine MCP Bridges & Open Cloud, Roblox Studio MCP lane: connection and 401 failures, duplicate servers, stale reads, sandbox, playtest edits, Play screenshots, Playtest Agent reliability, save points, Data Sharing, asset uploads, Open Cloud permissions, Creator Store backdoors, studio_id changes
+
+**Nodes:** `fm_roblox_studio_mcp_windows_401_auth_token`, `fm_roblox_studio_mcp_connection_setup_failures`, `fm_roblox_studio_mcp_duplicate_or_third_party_server`, `fm_roblox_studio_mcp_stale_read_multiedit`, `fm_roblox_studio_mcp_execute_luau_capability_sandbox`, `fm_roblox_studio_mcp_edit_during_playtest_and_save`, `fm_roblox_studio_mcp_play_screenshot_missing_ui`, `fm_roblox_playtest_agent_false_pass_coverage_caps`, `fm_roblox_studio_mcp_save_point_publish_confusion`, `ch_roblox_ai_data_sharing_default_on_publish`, `fm_roblox_generate_mesh_and_asset_uploads_persist`, `fm_roblox_studio_mcp_open_cloud_permissions_live_data`, `fm_roblox_studio_mcp_creator_store_insert_backdoor`, `fm_roblox_studio_mcp_place_tools_studio_id_change`
+
+Roblox Studio MCP failures cluster into connection, write and verification faults, and each has a check the bot can run itself. On Windows since 2026-10-27, a packaged client such as Claude Desktop writes the helper's auth.token into redirected AppData, so Studio reports it couldn't authenticate and list_roblox_studios is empty; the fix copies the token to %LOCALAPPDATA%\Roblox\StudioMCP, keeps token enforcement on, and starts the client before Studio. Other empty-list causes are an older build with no place open, the MCP setting switched off by an update, a place opened before Assistant loaded, spaces in the Windows path, a client started before the entry was added, and local-scope entries tied to drive-letter case. Two registered Studio servers send calls to whichever loads first. Writes fail when stale script_read output feeds a line-anchored multi_edit, when aligned whitespace anchors fail, or when the server-side execute_luau capability sandbox returns (September and October 2026). Since 2026-12-16 agents can edit during playtests, but Server or Client changes end with the playtest and save_place does not run during one. Verification is the weakest link: Studio's play-client capture can return a black frame on some builds, and the Playtest Agent has reported false passes, drifted into CoreGui, and is beta. save_place saves a version and never publishes; a new place needs its first save from the creator. Data Sharing is on by default for games published on or after July 10, 2024, while free Creator Store assets cannot opt out. MCP uploads are permanent, and nested assets from a failed upload stay in the inventory. Full access permissions include publishing, spending and bans, and DataStore calls from execute_luau touch live data.
+
+**Meta-thought:** For a zero-tolerance creator, the bot should treat every Studio MCP result as unproven until an independent read-back agrees: list_roblox_studios for connection, script_read after multi_edit, property reads instead of Play screenshots, and logged before/after values instead of a Playtest Agent pass. The X article's operational advice mostly matches platform behavior, but its restart-order fix leaves out the token copy that fixes the packaged-app 401, and its income framing is not evidence of earnings.
+
+### D04.4 Import, Export & Asset Pipeline Settings and D04.5 Editor Iteration: glTF orientation, facing, loop names and materials; three.js decoders and optimization; Unity glTFast runtime animation; Blender FBX scale, leaf bones and axes; Unity FBX root rotation; Godot export filters and PCK encryption; Unity domain reload off
+
+**Nodes:** `fm_gltf_unapplied_object_rotation_godot`, `fm_godot_gltf_forward_axis_convention`, `fm_godot_gltf_loop_suffix_animation_name`, `fm_godot_gltf_materials_backface_emissive_blendshapes`, `fm_threejs_gltf_decoder_missing_or_black_material`, `fm_threejs_gltf_optimize_renames_parts`, `fm_unity_gltfast_animation_runtime_limits`, `fm_blender_fbx_armature_scale_100`, `fm_blender_fbx_leaf_bones_bone_axes_root`, `fm_unity_fbx_root_rotation_minus_90`, `fm_godot_export_includes_nonresource_secret_files`, `fm_godot_pck_encryption_not_secret_protection`, `fm_unity_domain_reload_off_static_event_duplicates`
+
+Import and export bugs are usually a setting or a name that silently changes meaning between tools. A Godot 4.7.2 GLB that looked rotated 90 degrees in the import dialog was fixed by applying rotation in Blender. glTF defines the asset front as +Z, which matches Godot's oriented-asset convention, so facing bugs come from unapplied transforms or controller code that assumes -Z is the model's front; use_model_front and Vector3.MODEL_* keep look_at consistent. Godot sets the loop flag on clips whose names start or end with loop or cycle, without needing a hyphen. Blender's default glTF material export disables backface culling, Blender before 3.2 drops emissive textures, and blend shapes need Export Deformation Bones Only. In three.js, missing DRACO, KTX2 or meshopt decoders stop compressed models, metallic materials look black without an environment map, and gltf-transform optimize joins named parts by default. Unity glTFast Mecanim animation is Editor-only at runtime, and runtime-loaded clips may not loop. Blender FBX export with Unit Scale 1.0 and Apply Scalings All Local multiplies top-level transforms by 100, Add Leaf Bones defaults to on, and Apply Transform is documented as broken with armatures. Unity adds a -90 degree X root rotation to Z-up files, and Bake Axis Conversion fixes it only when that rotation exists. Godot never exports dot-prefixed files, but include filters can ship other non-resource files; PCK encryption needs custom templates, encrypts nothing until filters are set, and stores the key in the binary. With Unity domain reload off by default, static event handlers can register twice, and Project Auditor's Domain Reload view needs Roslyn analyzers enabled.
+
+**Meta-thought:** Most of these failures are detectable without the creator: compare root rotation and scale after import, list bone names for _end suffixes, list animation names and loop flags, list PCK contents for secret-like files, and enter Play mode twice to count static event calls. Asset pipeline checks belong in the bot's import step, before gameplay bugs are blamed on code.
+
+### D04.1 Engine Arbitration & Hardware/License Gates: Unity license thresholds after the Runtime Fee, Unreal hardware gate, pygame-ce performance and pygbag web/iOS failures
+
+**Nodes:** `ch_unity_license_thresholds_after_runtime_fee`, `ch_unreal_editor_hardware_gate_shader_compile`, `fm_pygame_ce_blit_regression_and_sprite_budget`, `fm_pygbag_web_loop_not_async`, `fm_pygbag_ios_start_prompt_and_audio`
+
+Engine choice gates are numeric and checkable. Unity cancelled the Runtime Fee for games customers on Sep 12, 2024 and doubled the Personal ceiling from $100,000 to $200,000 USD; from January 1, 2025 Unity Pro costs $2,200 USD per seat per year and is required above $200,000 USD of annual revenue and funding, and Enterprise above $25 million. Client work counts the clients' aggregate revenue. Epic's recommended Unreal PC, as quoted by a secondary guide that read Epic's page on 7 December 2026, is Windows 11, a quad-core 2.5 GHz CPU, 32 GB RAM and a DirectX 12 GPU with 8 GB or more of graphics memory; Epic's notes call 12 to 16 cores a practical baseline for local compiles. pygame-ce speed depends on SDL: a 2024 SDL regression slowed small-surface blits and cut a particle demo from about 20K particles at 60 FPS to about 6800. pygbag supports only pygame-ce, needs an async loop with await asyncio.sleep(0), needs iOS 15 or later, and had iOS start-prompt and sound failures worked around with --ume_block 0 plus an in-game tap before music.
+
+**Meta-thought:** Arbitration should run as a preflight: license totals, hardware readings and target platforms decide the engine before any building starts, and version pins plus a fixed-seed benchmark catch performance regressions after upgrades.
+
 ### Cross-domain links
 
 Typed edges that connect this domain to other domains after the Wave 4 merge. Hypothesis links are untested.
@@ -651,6 +1123,64 @@ Typed edges that connect this domain to other domains after the Wave 4 merge. Hy
 - `ch_unity_ci_personal_license_activation` (D04) **pairs_with** `ch_unity_test_framework_ci_traps` (D14): Unity CI failures often come from runner flags.
 - `ch_unity_serialized_asset_agent_context` (D04) **pairs_with** `ch_unity_mcp_domain_reload_retry` (D17): Unity editor automation already has reload timing traps.
 - `ch_web_engine_object_light_ceilings` (D04) **pairs_with** `ch_mobile_per_mesh_light_limits` (D08): Per-object light limits also bite on mobile.
+- `ch_godot_web_audio_crackle_output_latency` (D10) **pairs_with** `ch_godot_web_export_threads` (D04): Thread support changes web audio mixing behavior.
+- `ch_roblox_ai_data_sharing_default_on_publish` (D04) **pairs_with** `ch_roblox_studio_mcp_role_seats_workflow` (D17): Publish step in the seat workflow.
+- `ch_roblox_opencloud_publish_saved_not_published` (D16) **pairs_with** `ch_open_cloud_luau_scopes_and_side_effects` (D04): API key scope discipline.
+- `ch_unity_license_thresholds_after_runtime_fee` (D04) **constrains** `engine_unity_pack` (router): License gate for Unity.
+- `ch_unity_static_state_persists_domain_reload_off` (D13) **same_root_cause** `fm_unity_domain_reload_off_static_event_duplicates` (D04): Same Domain Reload off static carry-over; the D04 node adds SubsystemRegistration resets, editor-only resets, AutoStaticsCleanup limits and the Project Auditor Domain Reload view.
+- `ch_unreal_editor_hardware_gate_shader_compile` (D04) **pairs_with** `ch_unreal_pso_precaching_coverage` (D10): Shader and PSO hitches at runtime.
+- `ch_unreal_editor_hardware_gate_shader_compile` (D04) **constrains** `engine_unreal_pack` (router): Hardware gate for Unreal.
+- `ch_webgpu_particle_quality_tiers_budget` (D10) **pairs_with** `ch_godot_web_no_webgpu_or_csharp` (D04): Engine web exports may not expose WebGPU.
+- `fm_bevy_changed_fires_on_mut_deref_without_value_change` (D05) **pairs_with** `ch_bevy_minor_version_breaking_changes` (D04): Bevy APIs change between minor versions; recheck change-detection helpers.
+- `fm_blender_fbx_armature_scale_100` (D04) **pairs_with** `ch_asset_pack_scale_reference_check` (D08): Scale reference checks across packs.
+- `fm_blender_fbx_armature_scale_100` (D04) **pairs_with** `fm_physics_scale_instability` (D06): Wrong scale destabilizes physics.
+- `fm_blender_fbx_leaf_bones_bone_axes_root` (D04) **pairs_with** `ch_candy_wrapper_twist_export` (D09): Twist and roll problems on export.
+- `fm_blender_fbx_leaf_bones_bone_axes_root` (D04) **pairs_with** `ch_retargeted_library_missing_bone_tracks` (D09): Bone mismatches break retargeting.
+- `fm_gltf_unapplied_object_rotation_godot` (D04) **pairs_with** `ch_asset_pack_scale_reference_check` (D08): Asset pack scale and transform checks.
+- `fm_godot_csharp_lambda_event_cannot_unsubscribe` (D05) **same_root_cause** `fm_unity_domain_reload_off_static_event_duplicates` (D04): Duplicate event handlers (D04).
+- `fm_godot_gltf_forward_axis_convention` (D04) **pairs_with** `ch_retarget_rest_pose_silhouette` (D09): Rest pose affects retargeted orientation.
+- `fm_godot_gltf_materials_backface_emissive_blendshapes` (D04) **pairs_with** `ch_lowpoly_palette_texture_import_compression` (D08): Texture import and compression.
+- `fm_pygame_ce_blit_regression_and_sprite_budget` (D04) **pairs_with** `engine_pygame_pack` (router): Pygame engine pack.
+- `fm_pygame_ce_blit_regression_and_sprite_budget` (D04) **pairs_with** `tool_playwright_pygame_headless_qa` (router): Headless pygame QA.
+- `fm_pygbag_ios_start_prompt_and_audio` (D04) **pairs_with** `ch_ios_silent_switch_mutes_game_audio` (D10): Check the iOS silent switch when a game on iPhone has no sound.
+- `fm_pygbag_ios_start_prompt_and_audio` (D04) **pairs_with** `ch_roblox_sound_first_play_delay` (D10): First-play audio delays on other platforms.
+- `fm_roblox_generate_mesh_and_asset_uploads_persist` (D04) **requires** `ch_roblox_audio_upload_rights` (D15): Creator answers for uploaded content rights.
+- `fm_roblox_generate_mesh_and_asset_uploads_persist` (D04) **pairs_with** `ch_roblox_studio_mcp_agent_write_safety` (D17): Confirm before uploads.
+- `fm_roblox_generate_mesh_and_asset_uploads_persist` (D04) **pairs_with** `proto_06_asset_upload_check` (router): Asset upload checks.
+- `fm_roblox_playtest_agent_false_pass_coverage_caps` (D04) **pairs_with** `ch_agent_playtest_structured_state` (D17): Playtest subagent reliability.
+- `fm_roblox_playtest_agent_false_pass_coverage_caps` (D04) **pairs_with** `ch_bot_playtest_fail_vs_inconclusive` (D14): Bot verdicts need inconclusive states.
+- `fm_roblox_playtest_agent_false_pass_coverage_caps` (D04) **pairs_with** `ch_reviewer_not_run_is_not_pass` (D17): A check that did not run is not a pass.
+- `fm_roblox_playtest_agent_false_pass_coverage_caps` (D04) **pairs_with** `ch_roblox_studio_mcp_role_seats_workflow` (D17): Role-seat workflow treats playtest reports as leads.
+- `fm_roblox_studio_mcp_connection_setup_failures` (D04) **pairs_with** `ch_godot_mcp_bridge_connection` (D17): Same symptom class on Godot MCP bridges.
+- `fm_roblox_studio_mcp_connection_setup_failures` (D04) **requires** `tool_studio_mcp` (router): Built-in Studio MCP server.
+- `fm_roblox_studio_mcp_creator_store_insert_backdoor` (D04) **pairs_with** `ch_roblox_free_model_remote_require_backdoor` (D15): Remote require backdoors in free models.
+- `fm_roblox_studio_mcp_creator_store_insert_backdoor` (D04) **pairs_with** `ch_roblox_toolbox_model_script_vetting` (D08): Vetting Toolbox model scripts.
+- `fm_roblox_studio_mcp_creator_store_insert_backdoor` (D04) **requires** `gate_safe_forking_backdoor_scan` (router): Backdoor scan gate.
+- `fm_roblox_studio_mcp_duplicate_or_third_party_server` (D04) **pairs_with** `ch_agent_skill_registry_supply_chain` (D17): Skill and MCP supply-chain checks.
+- `fm_roblox_studio_mcp_duplicate_or_third_party_server` (D04) **pairs_with** `ch_mcp_server_malicious_update` (D15): Trusted servers can turn malicious later.
+- `fm_roblox_studio_mcp_edit_during_playtest_and_save` (D04) **pairs_with** `ch_roblox_headless_studio_mcp_limits` (D17): Headless playtest changes are discarded.
+- `fm_roblox_studio_mcp_edit_during_playtest_and_save` (D04) **pairs_with** `ch_roblox_playtest_edit_sync_loss` (D17): Play-mode edits and sync mirrors.
+- `fm_roblox_studio_mcp_edit_during_playtest_and_save` (D04) **pairs_with** `ch_roblox_studio_mcp_agent_write_safety` (D17): Save points before large requests.
+- `fm_roblox_studio_mcp_execute_luau_capability_sandbox` (D04) **pairs_with** `ch_roblox_studio_mcp_agent_write_safety` (D17): execute_luau runs at plugin privilege.
+- `fm_roblox_studio_mcp_open_cloud_permissions_live_data` (D04) **requires** `ch_mcp_lethal_trifecta_user_data` (D15): Privileged tools plus untrusted content.
+- `fm_roblox_studio_mcp_open_cloud_permissions_live_data` (D04) **pairs_with** `ch_roblox_studio_mcp_agent_write_safety` (D17): Live data and permission risks.
+- `fm_roblox_studio_mcp_place_tools_studio_id_change` (D04) **pairs_with** `ch_roblox_fresh_vs_existing_place_detection` (D01): Targeting the right Studio instance.
+- `fm_roblox_studio_mcp_place_tools_studio_id_change` (D04) **pairs_with** `ch_roblox_studio_mcp_agent_write_safety` (D17): Stale studio_id targets another window.
+- `fm_roblox_studio_mcp_play_screenshot_missing_ui` (D04) **pairs_with** `ch_agent_playtest_structured_state` (D17): Structured state beats screenshot guesses.
+- `fm_roblox_studio_mcp_play_screenshot_missing_ui` (D04) **pairs_with** `ch_headless_webgl_black_screenshot_buffer` (D14): Black screenshots in headless web capture.
+- `fm_roblox_studio_mcp_play_screenshot_missing_ui` (D04) **pairs_with** `ch_roblox_studio_mcp_role_seats_workflow` (D17): Seat workflow asks creators to check on-screen results.
+- `fm_roblox_studio_mcp_save_point_publish_confusion` (D04) **pairs_with** `ch_roblox_studio_mcp_agent_write_safety` (D17): Save points and undo limits.
+- `fm_roblox_studio_mcp_save_point_publish_confusion` (D04) **pairs_with** `ch_roblox_studio_mcp_role_seats_workflow` (D17): Private save point before big requests.
+- `fm_roblox_studio_mcp_save_point_publish_confusion` (D04) **same_root_cause** `ch_roblox_version_restore_not_published` (D16): Saving or restoring a Roblox version does not publish it.
+- `fm_roblox_studio_mcp_stale_read_multiedit` (D04) **pairs_with** `ch_roblox_playtest_edit_sync_loss` (D17): Edits that never reach synced files.
+- `fm_roblox_studio_mcp_stale_read_multiedit` (D04) **pairs_with** `ch_roblox_studio_mcp_agent_write_safety` (D17): Write safety and undo limits.
+- `fm_roblox_studio_mcp_windows_401_auth_token` (D04) **pairs_with** `ch_roblox_fresh_vs_existing_place_detection` (D01): Empty Studio lists and wrong-instance targeting.
+- `fm_roblox_studio_mcp_windows_401_auth_token` (D04) **pairs_with** `ch_roblox_studio_mcp_agent_write_safety` (D17): Connection and targeting safety for Studio MCP.
+- `fm_roblox_studio_mcp_windows_401_auth_token` (D04) **requires** `tool_studio_mcp` (router): Built-in Studio MCP server.
+- `fm_threejs_gltf_decoder_missing_or_black_material` (D04) **pairs_with** `res_gltf_transform` (D08): glTF inspection and optimization tool.
+- `fm_threejs_gltf_optimize_renames_parts` (D04) **pairs_with** `res_gltf_transform` (D08): glTF Transform CLI.
+- `fm_unity_domain_reload_off_static_event_duplicates` (D04) **pairs_with** `ch_unity_mcp_domain_reload_retry` (D17): Domain reload also drops Unity MCP calls.
+- `fm_unity_gltfast_animation_runtime_limits` (D04) **pairs_with** `ch_unity_low_level_animation_crowd` (D13): Unity animation playback paths.
 
 ## 5. PRN Triggers & Detailed Playbooks
 - **QR Nodes:** `qr_pick_engine`, `qr_genre_stack`, `qr_facilitation_inference` (Triggers A & B).

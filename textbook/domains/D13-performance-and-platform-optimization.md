@@ -638,6 +638,560 @@ Condensed rules distilled by the researching stream from practitioner threads, c
 - Godot 4.4 canvas batching regressed some low-end Android GPUs; PR 112481 moved canvas instance data to vertex buffers for 4.6.
 - Roblox staff guidance for broad mobile 60 FPS is about 500 scene draw calls and 500,000 scene triangles; docs also show an example baseline of 1,000 draw calls and 1,000,000 triangles.
 
+### Wave 6 challenge nodes (37)
+
+Merged from the Wave 6 parallel research streams (December 29, 2026). Each entry mirrors one shard node; linked challenges include cross-domain edges, and links marked as hypotheses are untested.
+
+### A game runs on Steam Deck but gets only a Playable badge because its default settings miss 30 FPS at 800p (`ch_steam_deck_default_config_30fps_verified`)
+- **Symptom:** The game launches on the Deck, but it stutters or runs below 30 FPS on the settings it starts with, text is hard to read on the small screen, or the store shows Playable instead of Verified.
+- **Fix:** Add a default graphics preset for Steam Deck that holds 30 FPS at 1280x800 (or 1280x720), keep the smallest text at least 9 px tall at 1280x800 (Valve recommends 12 px), and do not hide settings based on detected hardware.
+- **Concrete settings & micro-insights:**
+  - Steamworks compatibility checklist: for Verified, the default configuration must give a playable frame rate, defined as 30 FPS at 800p on Steam Deck and 30 FPS at 1080p on Steam Machine.
+  - Deck display tests require a supported resolution; Valve recommends the native 1280x800 (preferred) or 1280x720. Display tests are not run for Steam Machine.
+  - Text legibility is judged at 12 inches (30 cm); the smallest character must not fall below 9 px in height at 1280x800, and Valve recommends aiming for 12 px.
+  - Most checklist failures give Playable; Unsupported is reserved for games that do not function because of Proton or hardware incompatibility.
+  - Steamworks recommendations: providing default graphics options for specific hardware such as Steam Deck is fine, but restricting access to settings based on hardware is discouraged.
+  - Self-check: launch the Deck or a Linux Proton test with default settings, record frame times for a representative 10-minute route, and fail if the median frame rate is under 30 FPS or the 1% low frame time exceeds about 50 ms; capture a 1280x800 screenshot and measure the smallest UI text height.
+- **Trade-off:** A lower Deck default preset passes the frame-rate bar but looks worse than the PC default; exposing the preset as a choice keeps both.
+- **Sources:** [1](https://partner.steamgames.com/doc/steamdeck/compat) [2](https://partner.steamgames.com/doc/steamhardware/recommendations)
+- **Linked challenges:** `pairs_with` `ch_steam_deck_proton_compat_test_matrix`: Adds the default-configuration performance and text criteria to the compatibility matrix.; `pairs_with` `ch_steam_deck_40hz_refresh_frame_limit_match`: After passing 30 FPS, a 40 Hz lock can give smoother pacing and longer battery.
+- **Evidence prior:** primary code or spec, validity 0.95, novelty 0.55.
+
+### Steam Deck gameplay feels uneven and drains the battery because the frame rate and refresh rate do not match (`ch_steam_deck_40hz_refresh_frame_limit_match`)
+- **Symptom:** The game runs at an uneven 42-47 FPS on the Deck, the picture judders, the device gets warm, and the battery runs down quickly.
+- **Fix:** Cap the frame rate to the refresh rate, and when the game cannot hold 60, set both refresh rate and cap to 40 (about 25 ms per frame) instead of letting it swing between 40 and 60.
+- **Concrete settings & micro-insights:**
+  - Steam Deck HQ settings guide: the LCD Deck refresh rate can be set to any value from 40 to 60, and changing it also changes the frame-rate cap.
+  - The same guide: the frame limiter steps are 1/4, 1/2, the full refresh rate, or no cap; matching frame rate and refresh rate is smoother than half or quarter rates.
+  - Example from the guide: when a game hovers around 42-47 FPS with a 60 cap or no cap, a 40 refresh rate and 40 cap stabilizes it, saves battery and feels smoother.
+  - Valve OLED product page: LCD Steam Deck supports up to 60 Hz with a 40 Wh battery rated 2-8 hours of gameplay; Steam Deck OLED supports up to 90 Hz with a 50 Wh battery rated 3-12 hours, both content dependent.
+  - Self-check: in a Deck test run, log frame times and flag any window where more than 5% of frames miss the refresh interval; if the game cannot hold 60 FPS but holds 40 FPS, recommend a 40 FPS cap matched to 40 Hz.
+- **Trade-off:** A 40 FPS lock lowers peak smoothness versus 60 but removes judder and saves power when 60 is not sustainable.
+- **Sources:** [1](https://steamdeckhq.com/tips-and-guides/the-sdhq-performance-settings-encyclopedia/) [2](https://www.steamdeck.com/oled)
+- **Linked challenges:** `pairs_with` `ch_pc_vsync_input_lag`: Frame caps and V-Sync interact with presentation latency on PC and handhelds.; `pairs_with` `ch_steam_deck_tdp_limit_gpu_clock_stability`: TDP and GPU clock limits are the other Deck power levers.
+- **Evidence prior:** measured postmortem or peer consensus, validity 0.8, novelty 0.6.
+
+### A light game uses more Steam Deck power than it needs, or stutters because the GPU clock keeps dropping (`ch_steam_deck_tdp_limit_gpu_clock_stability`)
+- **Symptom:** A simple 2D or turn-based game makes the Deck hot and loud and empties the battery fast, or the frame rate stutters even though the GPU is not busy.
+- **Fix:** Set a per-game TDP limit for light games, and if stutter comes from the GPU clock bouncing while under-used, try a fixed GPU clock; keep these as player-side SteamOS profile options rather than hard-coding them.
+- **Concrete settings & micro-insights:**
+  - Steam Deck HQ settings guide: the Thermal Power (TDP) Limit ranges from 3 W to 15 W; the author balances around 9 W for builds that push higher quality.
+  - The same guide names Hades and Tactics Ogre: Reborn as games that use more power than they need, which a TDP limit can fix, and notes lower power correlates with lower CPU and GPU temperature.
+  - Manual GPU Clock Control: the Deck sets clocks automatically, but a fixed clock can help when the GPU is under-utilized; the guide says it is used more for stabilizing CPU/GPU usage and stutter than for battery.
+  - Half-Rate Shading applies variable rate shading that halves shading quality to save power; the guide rarely enables it.
+  - SteamOS scaling filters upscale 16:10 resolutions below 1280x800, listed as 1152x720, 1024x648 and 960x600; FSR is the guide's preferred upscaler for 3D games.
+  - Self-check: during a Deck soak, log APU power and frame times; if average power is well below the TDP limit while frame rate stays capped, the game is a candidate for a lower default preset or a note suggesting a TDP limit.
+- **Trade-off:** Lower TDP saves battery and heat but can drop frame rate in heavier scenes; a fixed GPU clock steadies pacing but can waste power.
+- **Sources:** [1](https://steamdeckhq.com/tips-and-guides/the-sdhq-performance-settings-encyclopedia/)
+- **Linked challenges:** `pairs_with` `ch_steam_deck_40hz_refresh_frame_limit_match`: Frame and refresh caps are usually combined with TDP limits.; `pairs_with` `ch_mobile_thermal_budget`: Same sustained-power trade-off on phones.
+- **Evidence prior:** single practitioner report, validity 0.68, novelty 0.62.
+
+### Choosing a graphics API for a PC game that should also run well on Steam Deck through Proton (`ch_steam_deck_vulkan_graphics_api_choice`)
+- **Symptom:** The Deck version of a game runs slower or uses more battery than expected, or a rushed Vulkan backend performs worse than the DirectX path running through Proton.
+- **Fix:** If the engine has a mature Vulkan backend, enable it for all users; otherwise ship the well-tested DirectX path and let Proton translate it, and compare both on Deck before choosing.
+- **Concrete settings & micro-insights:**
+  - Steamworks recommendations: target Vulkan as the primary graphics API for best performance and battery life; for Unity or Unreal, enabling Vulkan for all users gives the highest performance and longevity.
+  - The same page: Proton includes a DirectX-to-Vulkan translation layer, and if a game or engine has high-quality DirectX support but no Vulkan support, that translation will likely exceed the performance of a custom Vulkan implementation.
+  - Self-check: build both paths where the engine allows, run the same Deck route on each, and keep the path with the lower median frame time and lower average APU power.
+- **Trade-off:** A native Vulkan path can be faster, but only if it is as mature as the DirectX path Proton already translates well.
+- **Sources:** [1](https://partner.steamgames.com/doc/steamhardware/recommendations)
+- **Linked challenges:** `pairs_with` `ch_steam_deck_default_config_30fps_verified`: API choice affects whether the default preset holds 30 FPS.
+- **Evidence prior:** primary code or spec, validity 0.93, novelty 0.5.
+
+### Cutscenes show a color-bar test pattern, a black box, or only audio on Steam Deck and Linux through Proton (`ch_proton_video_test_pattern_missing_codec`)
+- **Symptom:** Instead of the intro movie or an in-game screen video, the player sees colored bars or a black rectangle, sometimes with the sound still playing.
+- **Fix:** Encode cutscenes with standalone codecs such as VP9 or AV1 (or Ogg Theora in Godot) instead of Media Foundation or WMV, and test the Windows build under Proton with shader pre-caching both on and off.
+- **Concrete settings & micro-insights:**
+  - Steamworks Proton page: Media Foundation is a known Proton issue; to save bandwidth and disk use, Valve recommends standalone codecs like VP9 or AV1. The Deck recommendations page likewise prefers VP9 or AV1 over vendor-tied codecs such as WMF.
+  - Proton issue 1464 (codec meta-tracker): games using .wmv cutscenes do not play them on a standard Proton install; a Proton developer noted quartz.dll matters mostly for older .wmv games and mfplat.dll for newer ones, and codec licensing had to be decided.
+  - A Proton developer quoted in issue 1464: a color bars pattern indicates work on certain codecs; Proton 5.13-1 improved some quartz video but brought no improvements for Media Foundation-based games.
+  - Proton issue 6554, Atomic Heart on Steam Deck with Proton 7.0-6: in-game videos were blank or missing while audio played; the files were mp4.
+  - GamingOnLinux explainer (updated 2026): the test card appears when a Windows game under Proton uses a codec Proton does not support, for technical or legal reasons; Valve re-encodes some videos, delivered through Shader Pre-Caching, which also carries shaders.
+  - Self-check: run the Windows export under Proton in a Linux test, capture frames during each cutscene, and fail if a frame matches a color-bar pattern or stays a flat color while the audio track is playing; also grep the Proton log for Media Foundation or winegstreamer missing-decoder lines.
+- **Trade-off:** Open codecs avoid Proton video failures and license issues, but need a re-encode step and may be larger or slower to decode on the CPU.
+- **Sources:** [1](https://partner.steamgames.com/doc/steamdeck/proton) [2](https://partner.steamgames.com/doc/steamhardware/recommendations) [3](https://gitmemories.com/ValveSoftware/Proton/issues/1464) [4](https://gitmemories.com/ValveSoftware/Proton/issues/6554) [5](https://www.gamingonlinux.com/guides/view/why-some-games-on-linux-steamos-steam-deck-have-broken-videos-and-what-you-can-do/)
+- **Linked challenges:** `fails_via` `ch_steam_deck_proton_compat_test_matrix`: Broken media codecs are listed among causes of Unsupported ratings.; `pairs_with` `ch_godot_theora_video_cpu_decode_limits`: Godot core playback uses Ogg Theora, which avoids proprietary codec gaps.
+- **Evidence prior:** primary code or spec, validity 0.9, novelty 0.66.
+
+### A game shows a black screen on launch under a community Proton build because the H.264 decoder is missing (`ch_proton_h264_missing_decoder_black_screen`)
+- **Symptom:** The game starts, then the screen stays black and nothing happens.
+- **Fix:** Read the Proton log for winegstreamer missing-decoder lines, make sure the compatibility tool runs inside the Steam runtime, and prefer video formats Proton decodes; do not treat a black screen as a rendering bug before checking video decode.
+- **Concrete settings & micro-insights:**
+  - GE-Proton issue 356, Marsupilami: Hoobadventure with GE-Proton10-25: the game launched to a black screen; the log showed winegstreamer errors: Missing decoder: H.264 (Constrained Baseline Profile), 1920x1080 at 60 FPS, followed by Failed to play stream.
+  - The maintainer said codecs required for playback are included in GE-Proton and work when used with the Steam runtime, and suspected the Flatpak install was not using the runtime.
+  - Later in the thread, after videos played, one reporter's game stayed on the loading screen and did not start the first area, while it worked on Steam Deck, so fixing decode did not fix every stall.
+  - Self-check: on a black-screen launch under Proton, scan the Proton log for "Missing decoder" or "Failed to play stream" before investigating rendering, and confirm the game advances past the intro within a timeout.
+- **Trade-off:** Community Proton builds can fix codec gaps but add a variable outside the developer's control; shipping open-codec video avoids the dependency.
+- **Sources:** [1](https://gitmemories.com/GloriousEggroll/proton-ge-custom/issues/356)
+- **Linked challenges:** `pairs_with` `ch_proton_video_test_pattern_missing_codec`: Same codec gap, different visible symptom.
+- **Evidence prior:** single practitioner report, validity 0.7, novelty 0.6.
+
+### Godot cutscenes stutter on weak CPUs, or a project expects MP4 or WebM playback from core Godot (`ch_godot_theora_video_cpu_decode_limits`)
+- **Symptom:** A cutscene drops frames or plays choppily on a low-end phone or browser, or an imported MP4 or WebM video does not play.
+- **Fix:** Convert videos to Ogg Theora (.ogv); for desktop keep them at 1080p at most and preferably 30 FPS, and for mobile or web at 720p at most and preferably 30 FPS or lower.
+- **Concrete settings & micro-insights:**
+  - Godot docs, Playing videos: the only format supported in core is Ogg Theora with optional Vorbis audio; extensions can add formats.
+  - H.264 and H.265 cannot be supported in core Godot because both are encumbered by software patents; AV1 is royalty-free but slow to decode on the CPU.
+  - WebM was supported in core in Godot 3.x and removed in 4.0 as too buggy and hard to maintain.
+  - Decoding is on the CPU because GPUs lack Theora hardware decoding; modern desktop CPUs decode 1440p at 60 FPS or more, but low-end mobile CPUs struggle with high-resolution videos.
+  - Recommended encoding: desktop 1080p at most, preferably 30 FPS; mobile or web 720p at most, preferably 30 FPS or lower.
+  - Because Theora is an open codec, Godot cutscenes avoid the proprietary-codec failures seen in Proton video playback.
+  - Self-check: list video files in the project and fail on any .mp4, .webm or .wmv referenced by a VideoStreamPlayer; check resolution and frame rate against the platform limits above.
+- **Trade-off:** Lower resolution and frame rate keep Theora smooth on weak CPUs but reduce video quality.
+- **Sources:** [1](https://raw.githubusercontent.com/godotengine/godot-docs/master/tutorials/animation/playing_videos.rst)
+- **Linked challenges:** `pairs_with` `ch_proton_video_test_pattern_missing_codec`: Open codecs also avoid Proton codec gaps.
+- **Evidence prior:** primary code or spec, validity 0.94, novelty 0.55.
+
+### An online game with anti-cheat will not start or cannot connect on Steam Deck and Linux (`ch_proton_anticheat_linux_enable_steps`)
+- **Symptom:** On the Deck the online game closes at launch, shows an anti-cheat error, or refuses to join servers, even though single-player works.
+- **Fix:** Enable Linux support with the anti-cheat vendor: for the Kamu version of EAC, enable Linux as a client platform, activate a Unix client module, and ship easyanticheat_x64.so next to EasyAntiCheat_x64.dll; for BattlEye, contact Valve or BattlEye for the per-title step; then request a compatibility re-review.
+- **Concrete settings & micro-insights:**
+  - Steamworks Proton page: Proton supports Easy Anti-Cheat without recompilation, but the developer must manually enable support for the build.
+  - Kamu EAC steps: enable Linux as a client platform in SDK Configuration, activate a Unix module in Client Module Releases, rename the SDK's libeasyanticheat.so to easyanticheat_x64.so and add it to the depot next to EasyAntiCheat_x64.dll, then publish a new build; the executable itself does not change.
+  - BattlEye: Proton supports BattlEye-enabled games, but each title needs a manual configuration step through a Valve or BattlEye technical contact.
+  - Valve recommends user-space anti-cheat, which can typically run in Wine; kernel-space solutions are not currently supported.
+  - After enabling support, a title previously blocked by anti-cheat can be resubmitted for a follow-up Deck/Machine review.
+  - Self-check: if the project ships EAC or BattlEye, check the depot for the Linux anti-cheat library beside the Windows one and flag a missing file before a Deck release.
+- **Trade-off:** Enabling Proton anti-cheat support adds vendor steps and review time, but without it online play fails on Deck.
+- **Sources:** [1](https://partner.steamgames.com/doc/steamdeck/proton)
+- **Linked challenges:** `pairs_with` `ch_steam_deck_proton_compat_test_matrix`: Anti-cheat middleware is a listed cause of Unsupported ratings.
+- **Evidence prior:** primary code or spec, validity 0.95, novelty 0.6.
+
+### A separate launcher fails under Proton or cannot be used with a controller, so the game never starts (`ch_proton_launcher_dotnet_wpf_blocks_start`)
+- **Symptom:** Pressing Play opens a small settings window that shows an error or cannot be clicked with the controller, and the game never starts.
+- **Fix:** Put launcher options inside the game itself; if a launcher must stay, avoid .NET/WPF in favor of standalone toolkits, make it controller-navigable, and consider SetGameLauncherMode to translate controller input to mouse and keyboard.
+- **Concrete settings & micro-insights:**
+  - Steamworks Proton page: .NET / WPF launchers are a known Proton issue; Valve recommends standalone technologies like Qt, or skipping separate launchers and integrating them into the game client UI.
+  - Steamworks recommendations: launchers often rely on .NET or WPF and become difficult on a small screen with a controller; native UI launchers can use SetGameLauncherMode to translate controller input to keyboard and mouse events.
+  - Proton issue 5383, Sega Rally: the launcher showed "The method or operation is not implemented"; the stack trace ran through SegaRallyLauncher.AudioOptionsControl and Microsoft.DirectX.DirectSound.DevicesCollection, and a Wine Mono contributor noted something needed adding in monoDX.
+  - Deck compatibility checklist: launchers must meet the same requirements, including full controller navigation; otherwise the game is typically Playable rather than Verified.
+  - Self-check: launch the Windows build under Proton with a virtual gamepad only, and fail if the first interactive window is a separate launcher process or if no input reaches a Start option within a timeout.
+- **Trade-off:** Removing the launcher simplifies Deck play but moves its settings into the game UI.
+- **Sources:** [1](https://partner.steamgames.com/doc/steamdeck/proton) [2](https://partner.steamgames.com/doc/steamhardware/recommendations) [3](https://gitmemories.com/ValveSoftware/Proton/issues/5383) [4](https://partner.steamgames.com/doc/steamdeck/compat)
+- **Linked challenges:** `pairs_with` `ch_steam_deck_proton_compat_test_matrix`: Launcher navigation is part of the Deck compatibility checklist.
+- **Evidence prior:** primary code or spec, validity 0.9, novelty 0.58.
+
+### A Unity game freezes after the Unity logo under Proton when a mouse or keyboard exposes several HID devices (`ch_proton_unity_hid_multidevice_freeze`)
+- **Symptom:** The Unity logo appears and then the game freezes or closes, but only on some computers or when a certain mouse or keyboard is plugged in.
+- **Fix:** Treat a startup freeze that depends on plugged-in USB devices as a HID enumeration problem: reproduce with the device unplugged, collect a PROTON_LOG=+hid log, and try a newer Proton version.
+- **Concrete settings & micro-insights:**
+  - Proton issue 7284: in Proton 8.0-4, HID devices that report multiple sub-devices crashed Unity games such as Phasmophobia and Lethal Company; the reporter's Roccat Tyon mouse reports itself as mouse, keyboard and joystick.
+  - Launching without the mouse connected started the game and exited normally; removing the /dev/input/event node for the mouse's joystick interface also let it start.
+  - GamingOnLinux (March 2022): Unity games crashed under Proton 7 when a Logitech wireless receiver was plugged in, even mid-game; a fix later landed in Proton Experimental.
+  - Self-check: in a Proton smoke test, run once with no extra USB input devices and once with a composite HID device if available; a freeze only in the second run points to HID enumeration rather than game code.
+- **Trade-off:** Asking players to unplug devices is only a diagnostic; fixes belong in Proton or engine updates.
+- **Sources:** [1](https://gitmemories.com/ValveSoftware/Proton/issues/7284) [2](https://www.gamingonlinux.com/2022/03/unity-games-crashing-with-proton-on-linux-or-steam-deck-check-your-usb-devices/)
+- **Linked challenges:** `pairs_with` `ch_proton_unity_uia_quit_crash_steam_deck`: Another Unity-under-Proton failure tied to Proton version.
+- **Evidence prior:** measured postmortem or peer consensus, validity 0.78, novelty 0.62.
+
+### A Unity 6 game crashes with an error dialog every time the player quits on Steam Deck (`ch_proton_unity_uia_quit_crash_steam_deck`)
+- **Symptom:** When the player exits the game on the Deck, an error or crash reporter window pops up, even though progress was saved.
+- **Fix:** Check the Proton log for "unimplemented function UIAutomationCore.DLL.UiaDisconnectAllProviders"; update Proton (one reporter found Proton Hotfix avoided it and a later Deck update fixed it), or ship the reported import workaround that redirects the missing function to a no-op until Proton exports it.
+- **Concrete settings & micro-insights:**
+  - Proton issue 10137: Reality Drift Demo crashed on shutdown on Steam Deck with Proton 11.0-2; Unity attributed it to a missing implementation of UiaDisconnectAllProviders, starting after the Input System package was updated to 1.20.
+  - A second report on an unreleased Unity 6000.6.6f1 Mono title: every quit crashed after OnApplicationQuit on Proton 9.0, 10.0 and Experimental 10.0, while Windows quit cleanly; the stack was CleanupModule_Accessibility to UiaDisconnectAllProviders.
+  - The reporter said Proton 9.0, 10.0 and Experimental 10.0 ship uiautomationcore.spec with UiaDisconnectAllProviders commented out, and Wine binds a missing import to a stub that raises when called.
+  - Shipped workaround: at startup under Proton, if GetProcAddress(uiautomationcore, "UiaDisconnectAllProviders") returns null, point that import at a do-nothing function; the patch turns itself off once Proton exports it.
+  - Later comments: Proton Hotfix avoided the crash for one reporter, and another said a Steam Deck update fixed it.
+  - Self-check: in a Proton smoke test, quit the game after reaching the menu and fail if the process exits abnormally or the log contains "unimplemented function"; confirm saves were written before quit.
+- **Trade-off:** An import patch hides the crash but adds native code to maintain; waiting for a Proton fix is simpler when players can update.
+- **Sources:** [1](https://gitmemories.com/ValveSoftware/Proton/issues/10137)
+- **Linked challenges:** `pairs_with` `ch_proton_unity_hid_multidevice_freeze`: Unity-under-Proton failures that depend on Proton version.
+- **Evidence prior:** measured postmortem or peer consensus, validity 0.8, novelty 0.7.
+
+### A single-player game will not start on Steam Deck without internet, or loads PC graphics settings on the Deck (`ch_steam_deck_offline_first_run_and_graphics_sync`)
+- **Symptom:** On a train or plane the game refuses to start or blocks single-player, or on the Deck it starts with the high desktop settings and runs badly.
+- **Fix:** Make all single-player content work offline, including the first run on a new Steam account, and keep graphics settings out of cloud saves so each device stores its own.
+- **Concrete settings & micro-insights:**
+  - Steamworks recommendations: strongly recommends all single-player content is accessible without an internet connection, including the first run on a new Steam account; especially valuable for Deck customers with sporadic network access.
+  - The same page: do not include graphics settings in clouded save data; graphics settings should be set and saved per device.
+  - Cloud saves themselves are recommended so players can move between Deck and PC, but configuration such as display resolution should not sync.
+  - Self-check: disable networking in a test environment, start the game with a fresh profile, and fail if single-player cannot be reached; then change graphics settings, sync, and confirm another device keeps its own settings.
+- **Trade-off:** Offline support and per-device settings add testing work but prevent blocked starts and bad defaults on handhelds.
+- **Sources:** [1](https://partner.steamgames.com/doc/steamhardware/recommendations)
+- **Linked challenges:** `pairs_with` `ch_steam_deck_suspend_dynamic_cloud_sync`: Suspend can sync cloud saves mid-session.; `pairs_with` `ch_proton_cloud_save_blank_prefix`: Proton first-launch save path problems.
+- **Evidence prior:** primary code or spec, validity 0.93, novelty 0.5.
+
+### Unity memory grows after leaving and reloading scenes, and it is unclear what stayed alive (`ch_unity_memory_profiler_scene_unload_diff`)
+- **Symptom:** Each time the player goes back to the menu and starts again, the game uses more memory, and later it stutters or crashes.
+- **Fix:** Snapshot an empty scene, play the scene under test, unload it, fully unload assets (UnloadUnusedAssets or load an empty scene twice), snapshot again, and diff; objects under New are leak candidates.
+- **Concrete settings & micro-insights:**
+  - Memory Profiler docs: leaks typically come from an object not released manually or an object kept alive by an unintentional reference; both managed and native memory can be tracked.
+  - Scene-unload workflow: load an empty scene and snapshot, load and play the scene under test, unload it, snapshot again, then Diff and group by Deleted, New and Same; objects under New are potential leaks.
+  - To fully unload assets in the last opened scene, call Resources.UnloadUnusedAssets or load into two new scenes, for example load an empty scene twice.
+  - For small continuous allocations, take several snapshots during play and compare the later pairs, grouping by Owned Size and sorting descending, looking for groups present in both Same and New.
+  - Self-check: automate a loop of load scene, play a scripted route, return to an empty scene twice, and record memory; fail if memory after each cycle trends upward over at least 10 cycles instead of returning to baseline.
+- **Trade-off:** Forcing asset unload makes diffs cleaner but adds hitches, so do it only at test transitions or loading screens.
+- **Sources:** [1](https://docs.unity3d.com/Packages/com.unity.memoryprofiler%400.2/manual/workflow-memory-leaks.html) [2](https://docs.unity3d.com/Packages/com.unity.memoryprofiler@1.0/manual/find-memory-leaks.html)
+- **Linked challenges:** `pairs_with` `ch_soak_test_memory_leaks`: Soak tests reveal leaks that short sessions hide.; `pairs_with` `ch_addressables_bundle_refcount_soak`: Addressables memory is freed only when its bundle unloads.
+- **Evidence prior:** primary code or spec, validity 0.94, novelty 0.5.
+
+### After returning to the menu and starting again, music plays twice, saves happen twice, or events fire multiple times (`ch_unity_dontdestroyonload_duplicate_managers`)
+- **Symptom:** The second time the player starts a game from the menu, sounds overlap, scores count twice, or buttons trigger two actions.
+- **Fix:** Guard every DontDestroyOnLoad singleton in Awake: if a static Instance already exists and is not this object, destroy the new object and return; otherwise set Instance and call DontDestroyOnLoad. Alternatively create the manager once with RuntimeInitializeOnLoadMethod before the first scene loads.
+- **Concrete settings & micro-insights:**
+  - Bugnet fix guide: the scene file contains the manager, so reloading it instantiates a fresh one while the old one survives via DontDestroyOnLoad; each reload adds another copy.
+  - DontDestroyOnLoad is one-way; there is no API to undo it, and unloading the original scene does not remove the object.
+  - Guard pattern: a static Instance property; in Awake, if Instance is set and is not this, Destroy(gameObject) and return, else set Instance and call DontDestroyOnLoad(gameObject).
+  - Alternative: spawn the manager from a static method marked [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)], so it is never in a scene file; the downside is no Inspector configuration.
+  - A persistent manager that holds references to scene objects such as canvases or cameras must clear them on scene unload and re-acquire them on sceneLoaded.
+  - Self-check: in an automated test, load the bootstrap scene, return to the menu and reload it three times, then count objects of each DontDestroyOnLoad manager type with FindObjectsByType; fail if any count exceeds 1.
+- **Trade-off:** A runtime-created manager cannot be configured in the Inspector; a guarded scene object can.
+- **Sources:** [1](https://bugnet.io/blog/fix-unity-scene-reload-leaves-dontdestroyonload-duplicates)
+- **Linked challenges:** `pairs_with` `ch_unity_memory_profiler_scene_unload_diff`: Duplicates also show up as growth in snapshot diffs.
+- **Evidence prior:** single practitioner report, validity 0.7, novelty 0.55.
+
+### In the Unity Editor the second Play run behaves differently: counters, static events or subscribers carry over from the last run (`ch_unity_static_state_persists_domain_reload_off`)
+- **Symptom:** The first time Play is pressed everything works, but the next time an event fires twice, a score starts from the old value, or a destroyed object still reacts.
+- **Fix:** Reset static fields and clear static event subscribers explicitly, either with [OnExitingPlayMode] or [OnEnteringPlayMode] methods, or with [AutoStaticsCleanup] on static fields; also unsubscribe instance handlers in OnDisable for normal scene reloads.
+- **Concrete settings & micro-insights:**
+  - Unity 6.6 manual: the Editor does not perform domain reload on entering Play mode by default; static variables keep their values and static events keep their registered subscribers between Play mode sessions.
+  - Non-serialized fields also keep values assigned during Play mode when returning to Edit mode.
+  - Manual reset uses [OnEnteringPlayMode] or [OnExitingPlayMode] on a static method in a partial class; resetting on exit is often most efficient, but scripts that run in Edit mode must reset on entering.
+  - [AutoStaticsCleanup] and [NoAutoStaticsCleanup] use code generation to reset or keep static fields on entering Play mode.
+  - With domain reload off, scripts marked ExecuteInEditMode or ExecuteAlways get no extra OnDisable or OnEnable calls.
+  - Self-check: run an editor test that enters Play mode twice without domain reload and compares static counters and static event invocation counts; fail if the second run differs from the first.
+- **Trade-off:** Skipping domain reload speeds iteration but requires explicit static cleanup.
+- **Sources:** [1](https://docs.unity.com/en-us/engine/6000.6/manual/programming-environment/code-reload-serialization/code-reload/code-reloading-editor/domain-reloading)
+- **Linked challenges:** `pairs_with` `ch_unity_alc_leak_static_roots_gchandles`: Static roots also keep assemblies alive across code reloads.; `same_root_cause` `fm_unity_domain_reload_off_static_event_duplicates`: Same Domain Reload off static carry-over; the D04 node adds SubsystemRegistration resets, editor-only resets, AutoStaticsCleanup limits and the Project Auditor Domain Reload view.
+- **Evidence prior:** primary code or spec, validity 0.94, novelty 0.6.
+
+### Unity reports that code could not be reloaded, or old script state survives a code reload (`ch_unity_alc_leak_static_roots_gchandles`)
+- **Symptom:** After editing a script, changes do not take effect cleanly, memory grows across reloads, or the editor warns about leaked assemblies.
+- **Fix:** Read PathToRoot in the leak report: for StaticField clear the named field; for Handle free the GCHandle, using -record-managed-allocation-callstacks 1 to find where it was allocated; for Stack cancel background work. Free handles and cancel tasks in an [OnCodeUnloading] method.
+- **Concrete settings & micro-insights:**
+  - Unity 7.0 beta manual: the first path item whose assembly is one of yours identifies the leaked object, but the reference keeping it alive is at the root end of the chain.
+  - Root.Kind StaticField names the retaining field in Root.FieldName; Handle means a GCHandle retains the object, and Root.Flags contains Pinning for pinned handles.
+  - A strong or pinning GCHandle keeps its target alive regardless of other references; GCHandleType.Weak does not prevent unloading.
+  - Restart the Editor with -record-managed-allocation-callstacks 1 to record GCHandle allocation stacks, or 2 to also record all managed allocations; level 2 slows the Editor and uses more memory.
+  - A thread running a method from your assemblies keeps that code alive; a lambda passed to Task.Run captures the enclosing instance when it reads an instance member. Copy tokens into locals so lambdas do not capture the instance.
+  - Self-check: after a script recompile in the Editor, check for assembly load context leak reports and fail the check if any report names a project assembly.
+- **Trade-off:** Recording allocation call stacks finds the leak source but slows the Editor while enabled.
+- **Sources:** [1](https://docs.unity3d.com/7000.0/Documentation/Manual/programming-alc-leak-fixes.html)
+- **Linked challenges:** `pairs_with` `ch_unity_static_state_persists_domain_reload_off`: Static state is a common root for both problems.; `pairs_with` `ch_unity_tempjob_leak_detection_gaps`: Native container leaks are detected differently from managed roots.
+- **Evidence prior:** primary code or spec, validity 0.9, novelty 0.68.
+
+### Godot reports stray nodes even though nothing was removed from the scene, and memory creeps up (`ch_godot_orphan_nodes_never_entered_tree`)
+- **Symptom:** The game slowly uses more memory over a session, and the debugger shows stray nodes.
+- **Fix:** Track orphan counts during play, find nodes that are instantiated but added later or never, add them when created or free them if unused, and update add-ons that leak nodes.
+- **Concrete settings & micro-insights:**
+  - rp.wtf, hunting orphan nodes in The Rise of the Golden Idol: after the first scenario the orphan counter showed 36; two appeared as soon as the logos showed.
+  - The two startup orphans came from the Controller Icons add-on; updating the add-on removed them.
+  - The remaining orphans came from a quick travel panel whose buttons were instantiated when the panel loaded but added to the tree only when the panel was toggled, so they stayed orphaned if the panel never opened.
+  - A script that collected nodes through child_entered_tree found zero orphans, showing those nodes were never added to the tree after creation.
+  - print_orphan_nodes() printed only "Stray Node: (Type: Node)" for the add-on orphans, but names paths for orphans with children such as packed scenes.
+  - Godot 4.5 added Node.get_orphan_node_ids(), which returns orphan node ids.
+  - Performance.OBJECT_ORPHAN_NODE_COUNT is available only in debug mode and always returns 0 in release exports; MEMORY_STATIC is also not available in release builds.
+  - Self-check: run the game from a debug build through a scripted route, sample Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT) after each scene, and fail if the count grows across repeated scene visits; print orphan ids with get_orphan_node_ids() on Godot 4.5 or later.
+- **Trade-off:** Pre-instantiating UI makes opening a panel faster but leaks nodes if the panel is never opened and the nodes are never added or freed.
+- **Sources:** [1](https://rp.wtf/articles/hunting-orphan-nodes-in-godot/) [2](https://raw.githubusercontent.com/godotengine/godot-docs/master/classes/class_performance.rst)
+- **Linked challenges:** `pairs_with` `ch_godot_orphan_node_leak`: Extends the orphan-node node with never-added nodes and add-on sources.; `pairs_with` `ch_soak_test_memory_leaks`: Orphan growth shows up in soak tests.
+- **Evidence prior:** measured postmortem or peer consensus, validity 0.8, novelty 0.62.
+
+### Godot 4.8 crashes when the editor or game closes, after a leak warning used to be printed (`ch_godot_refcounted_lambda_cycle_leak_exit_crash`)
+- **Symptom:** Closing the editor or the game shows a crash, or the log ends with a leak warning about objects still alive.
+- **Fix:** Break reference cycles: avoid connecting an object's own signal to a lambda that captures or uses that object, or disconnect and clear stored Callables before exit; on 4.8 pre-release builds, treat exit crashes after leaks as this known regression.
+- **Concrete settings & micro-insights:**
+  - Godot issue 126165: an editor plugin stored a lambda using the plugin in a RefCounted that leaked because of a reference cycle (its own signal connected to a lambda that uses it); on exit Godot 4.8 RC2 crashed instead of printing the leak warning.
+  - Reproducible in 4.8 beta1 through RC2; not reproducible in 4.7.2 stable, where the same project exits 0 with only the leak warning.
+  - Windows exit code -1073741819 (0xC0000005); macOS recursive_mutex lock failed and abort 134; Linux heap corruption messages and abort 134.
+  - Counts on RC2: Windows 10 crashed 5/5 and Linux 3/3; removing the line that stored the plugin lambda gave exit 0 with "1 ObjectDB instance was leaked at exit".
+  - Bisected to PR 120976; labeled confirmed regression.
+  - Self-check: run godot --headless --editor --quit twice in CI and fail on a non-zero exit code or on "ObjectDB instance was leaked"; repeat on the target release build of the game.
+- **Trade-off:** Lambdas are convenient for signal handlers but can create cycles that leak and, on some versions, crash at exit.
+- **Sources:** [1](http://www.gitmemories.com/godotengine/godot/issues/126165)
+- **Linked challenges:** `pairs_with` `ch_godot_orphan_nodes_never_entered_tree`: Both surface as leaks at exit or in monitors.; `pairs_with` `ch_godot_crash_backtrace_needs_symbols`: Exit crashes need symbols for useful backtraces.
+- **Evidence prior:** measured postmortem or peer consensus, validity 0.82, novelty 0.7.
+
+### An Unreal coroutine that is waiting on a timer or async work stays in memory after its object is destroyed (`ch_ue5coro_latent_async_awaiter_leak`)
+- **Symptom:** Over a long session memory grows, and destroyed objects seem to leave timers or waiting tasks behind.
+- **Fix:** Avoid awaiters that may never resume after the owner is destroyed; make sure suspended coroutines have a path to resume or cancel, and test destruction during waits.
+- **Concrete settings & micro-insights:**
+  - UE5Coro issue 27: a latent coroutine bound to an object that suspends and then has its object destroyed leaks; in the example it awaited PlatformSeconds(100000.0).
+  - Suspending marks the promise detached from the game thread; when the object is garbage collected the latent action manager cancels and resumes it, but FLatentPromise::Resume does nothing while detached.
+  - The reporter notes cancellations are processed when the coroutine would resume, and the delegate awaiter workaround does not cover the general case.
+  - Self-check: in an automation test, start latent coroutines that wait, destroy their owners, force garbage collection, and compare memory or live coroutine counts before and after repeated cycles.
+- **Trade-off:** Long waits are simple to write but can outlive their owners unless cancellation is guaranteed.
+- **Sources:** [1](https://www.gitmemories.com/landelare/ue5coro/issues/27)
+- **Linked challenges:** `pairs_with` `ch_soak_test_memory_leaks`: Coroutine leaks appear as gradual growth in soak tests.
+- **Evidence prior:** single practitioner report, validity 0.7, novelty 0.66.
+
+### A wgpu or web game that rebuilds pipelines while running loses memory quickly (`ch_wgpu_pipeline_layout_leak_runtime_recreation`)
+- **Symptom:** The game starts fine but memory climbs fast during play, and on the web the tab slows down or crashes.
+- **Fix:** Create render pipelines and pipeline layouts once at load and reuse them; if pipelines must vary, cache them by key instead of recreating them every frame, and check memory over a soak on the wgpu version in use.
+- **Concrete settings & micro-insights:**
+  - wgpu issue 2546: creating new render pipelines and pipeline layouts at runtime leaked; destroy_pipeline_layout was never called while running, only at exit.
+  - The reporter measured about 1 GB of RAM leaked in about 30 seconds, and separately described about 1 MB per second, on wgpu v0.12 on Linux with proprietary NVIDIA drivers.
+  - A maintainer pointed to PR 2565 as a likely fix and later closed the issue believing it fixed, without confirmation from the reporter.
+  - Self-check: in a soak run, count pipeline creations per minute; fail if pipelines are created repeatedly during steady gameplay, and record memory slope.
+- **Trade-off:** Caching pipelines uses memory up front but avoids repeated creation costs and leak risk.
+- **Sources:** [1](http://www.gitmemories.com/gfx-rs/wgpu/issues/2546)
+- **Linked challenges:** `pairs_with` `ch_soak_test_memory_leaks`: Runtime resource leaks show up in soak tests.; `pairs_with` `ch_windows_handle_leak_soak`: Handle-type leaks also grow without large memory changes.
+- **Evidence prior:** single practitioner report, validity 0.68, novelty 0.6.
+
+### A long session fails in ways memory size does not explain, or Unity native containers leak without a warning (`ch_leak_soak_handle_and_native_container_checks`)
+- **Symptom:** After a long play session the game cannot open files, create windows or play sounds, or memory slowly grows even though no managed leak shows up.
+- **Fix:** Run a soak that repeats scene transitions and logs managed memory, native memory, Windows handle count and engine leak warnings; investigate any steadily rising counter.
+- **Concrete settings & micro-insights:**
+  - Wave 5 D14 node on Windows handles: the Executive caps a process at 16,777,216 handles, and a process with more than ten thousand handles open at any time is likely poorly designed or has a handle leak.
+  - Wave 5 D14 node on Unity TempJob allocations: TempJob allocations must be deallocated within 4 frames; native collection types warn when that is exceeded, but Unsafe collection types skip safety checks and log no warning.
+  - Persistent Unity allocations can remain indefinitely, so safety checks cannot detect that one outlived its intended lifetime.
+  - Self-check: during the soak, sample handle count on Windows every minute and fail if it rises steadily; enable native leak detection and fail on leak reports at exit, and do not rely on TempJob warnings when Unsafe collections are used.
+- **Trade-off:** Extra counters add overhead to soak runs but catch leaks that memory snapshots miss.
+- **Sources:** [1](https://learn.microsoft.com/en-us/archive/blogs/markrussinovich/pushing-the-limits-of-windows-handles) [2](https://docs.unity3d.com/Packages/com.unity.collections@6.4/manual/allocator-overview.html)
+- **Linked challenges:** `pairs_with` `ch_windows_handle_leak_soak`: Carries the handle leak thresholds from D14.; `pairs_with` `ch_unity_tempjob_leak_detection_gaps`: Carries the TempJob detection gaps from D14.; `pairs_with` `ch_unity_memory_profiler_scene_unload_diff`: Snapshot diffs complement counter trends.
+- **Evidence prior:** primary code or spec, validity 0.9, novelty 0.45.
+
+### Unity GraphicsStateCollection warm-up runs but does not shorten loading or stop first-use hitches (`ch_unity_gsc_warmup_fallback_cache_miss_trace`)
+- **Symptom:** The loading screen runs the warm-up, but the first time an effect or character appears the game still freezes for a moment.
+- **Fix:** Check SystemInfo.supportsParallelPSOCreation, warm up with WarmUp(dependency, traceCacheMisses: true), then play through the content and inspect cacheMissCollection for states that were missed; add them and warm again.
+- **Concrete settings & micro-insights:**
+  - Unity 6000.7 script reference: except for WebGPU, full graphics state collection warmup is only supported when SystemInfo.supportsParallelPSOCreation is true; otherwise behavior falls back to the legacy ShaderVariantCollection.WarmUp.
+  - With traceCacheMisses true, cacheMissCollection is created if needed and stores any shader variant state permutation used after warm-up that is not in the collection; it helps when warm-up does not reduce load times as expected.
+  - The returned JobHandle controls synchronous or asynchronous creation; handle.Complete() waits for it.
+  - On the Web platform, shader compilation is always synchronous and the returned JobHandle is empty.
+  - Self-check: in a development build, warm up with cache-miss tracing, run an automated playthrough of every level, and fail if cacheMissCollection contains any graphics states; log the count.
+- **Trade-off:** Tracing misses adds development-build overhead but turns silent warm-up gaps into a list that can be fixed.
+- **Sources:** [1](https://docs.unity3d.com/6000.7/Documentation/ScriptReference/Rendering.GraphicsStateCollection.WarmUp.html)
+- **Linked challenges:** `pairs_with` `ch_unity_graphics_state_collection_warmup`: Adds fallback and cache-miss tracing details to the Unity warm-up node.; `pairs_with` `ch_unity_pso_warmup_pacing_thermal`: Spread warm-up across frames after choosing the right states.; `pairs_with` `ch_unity_pso_warmup_vfx_gap`: Cache-miss tracing finds states that GraphicsStateCollection warm-up did not cover.
+- **Evidence prior:** primary code or spec, validity 0.94, novelty 0.6.
+
+### After reducing build size, some materials look wrong instead of failing loudly (`ch_unity_shader_stripping_substitutes_similar_variant`)
+- **Symptom:** Some objects look different in the built game than in the editor, for example missing fog, lighting or effects, with no error message.
+- **Fix:** Before stripping, list the variants and keyword combinations materials need; keep required shaders in Always Included Shaders, and do not use shader_feature keywords to switch code branches at runtime.
+- **Concrete settings & micro-insights:**
+  - Unity 6000.3 shader variant stripping manual: if a variant a Material needs at runtime is stripped, Unity tries to choose a similar shader variant that is available.
+  - Recommended safeguards: check which variants and keyword combinations materials need at runtime, and add shaders to Always Included Shaders in Graphics settings.
+  - If a shader_feature keyword is used, do not use it to change which code branch executes at runtime.
+  - Variants can also be stripped with IPreprocessShaders.OnProcessShader and IPreprocessComputeShaders.OnProcessComputeShader callbacks in Editor scripts.
+  - Self-check: build the player, run an automated screenshot pass over representative scenes, and compare against editor captures with a tolerance; flag scenes whose look changed after stripping.
+- **Trade-off:** Aggressive stripping shrinks builds and load time but can silently change rendering.
+- **Sources:** [1](https://docs.unity3d.com/6000.3/Documentation/Manual/shader-variant-stripping.html)
+- **Linked challenges:** `pairs_with` `ch_unity_gsc_warmup_fallback_cache_miss_trace`: Stripping changes which variants exist to warm up.
+- **Evidence prior:** primary code or spec, validity 0.93, novelty 0.58.
+
+### An Unreal game still hitches the first time some objects appear even with PSO precaching enabled (`ch_unreal_pso_precaching_incomplete_combine_bundled`)
+- **Symptom:** The first time a decal, effect or object appears, the game freezes briefly, even though precaching is turned on.
+- **Fix:** Enable r.PSOPrecaching=1, confirm remaining hitches are PSOs in Unreal Insights, then record the missing PSOs with -logPSO and bundle them; use r.ShaderPipelineCache.ExcludePrecachePSO=1 to record only PSOs precaching cannot handle.
+- **Concrete settings & micro-insights:**
+  - Tom Looman guide (updated October 2026): since UE 5.1 Unreal ships PSO Precaching and the older Bundled PSOs (ShaderPipelineCache); Epic intended precaching to replace manual gathering.
+  - Without PSO handling, one Insights capture showed a PSO taking 54.1 ms to compile while rendering stalled.
+  - On-demand PSO generation can take 100 or more milliseconds, per the docs quoted in the guide; PSOs depend on GPU make, model and driver, so on PC they cannot be precompiled ahead of time as on consoles.
+  - Precaching starts at PostLoad of supporting objects, which works for loading screens but can be too late for in-game spawning and streaming.
+  - In UE 5.3 even DecalComponent was not covered by precaching; UE 5.6 added coverage including UDecalComponent.
+  - "PSOPrecache: Untracked" in stats and Insights is most likely global shaders, which bundled PSOs can catch.
+  - Self-check: run the packaged game with -trace=default -clearPSODriverCache through an automated flythrough of each level, and fail if Insights bookmarks show new PSOs encountered during gameplay.
+- **Trade-off:** Bundled PSOs close coverage gaps but need recording runs on each scalability setting and maintenance after shader changes.
+- **Sources:** [1](https://tomlooman.com/unreal-engine-psocaching/)
+- **Linked challenges:** `solves` `fm_pipeline_compile_stutter`: Precaching plus bundled PSOs reduce first-use compilation hitches.; `pairs_with` `ch_unreal_pso_driver_cache_clear_testing`: Testing must clear the driver cache.; `same_root_cause` `ch_unreal_pso_precaching_coverage`: Same PSO precaching coverage gap from the same guide; this node adds -logPSO, ExcludePrecachePSO and a driver-cache-clear check.
+- **Evidence prior:** measured postmortem or peer consensus, validity 0.82, novelty 0.62.
+
+### Unreal PSO stutter seems fixed in testing but players on a fresh install still see it (`ch_unreal_pso_driver_cache_clear_testing`)
+- **Symptom:** The developer tests the game and sees no stutter, but new players report freezes the first time they play.
+- **Fix:** Always launch PSO tests with -clearPSODriverCache; on NVIDIA drivers, versions before UE 5.6 can have that command broken by a driver change to the PSO file extension.
+- **Concrete settings & micro-insights:**
+  - Tom Looman guide: run with -clearPSODriverCache so compiled PSOs from an earlier run in the GPU driver cache are not reused.
+  - The guide stresses always testing PSOs with -clearPSODriverCache, otherwise the issue looks fixed while cached files from the driver are used.
+  - As of 2 September 2025, according to Epic via the guide, an NVIDIA driver update changed the PSO file extension and broke -clearPSODriverCache in Unreal versions before 5.6; a workaround is disabling the shader cache in the NVIDIA Control Panel.
+  - Build configuration does not affect generated PSOs, so Debug, Development or Shipping builds can gather them.
+  - Self-check: run the packaged build twice, the first time with -clearPSODriverCache, and compare hitch counts; if the cleared run hitches and the second does not, the game relies on the driver cache.
+- **Trade-off:** Clearing caches makes tests slower and closer to a new player's first run.
+- **Sources:** [1](https://tomlooman.com/unreal-engine-psocaching/)
+- **Linked challenges:** `pairs_with` `ch_godot_ubershader_pipeline_precompilation`: Godot testing likewise requires deleting driver caches.; `pairs_with` `ch_vulkan_pipeline_cache_uuid_driver_update`: Driver updates can invalidate saved pipeline caches.
+- **Evidence prior:** measured postmortem or peer consensus, validity 0.8, novelty 0.64.
+
+### Objects pop in late, appear with the wrong material, or show partial artifacts while their PSO compiles (`ch_unreal_pso_late_skip_proxy_vs_skip_draw`)
+- **Symptom:** An enemy or prop appears a moment late, flashes as a plain gray material, or shows up partly broken for a frame.
+- **Fix:** Prefer component-level skipping with r.PSOPrecache.ProxyCreationWhenPSOReady=1 (on by default) and keep r.SkipDrawOnPSOPrecaching off, as the guide reports Epic no longer recommends it; choose between hiding and default-material fallback by which pops less.
+- **Concrete settings & micro-insights:**
+  - Tom Looman guide: r.SkipDrawOnPSOPrecaching=0 is advised, described as no longer recommended by Epic; r.PSOPrecache.ProxyCreationWhenPSOReady=1 is on by default.
+  - Two modes exist for late PSOs: skip rendering the mesh entirely, or render it with the DefaultMaterial; the developer picks the one with less visual popping.
+  - Epic quote in the guide: skipping the draw at command list building can cause artifacts because some passes of a geometry may have compiled PSOs while others have not, so skip proxy creation is handled at component level where all passes are known.
+  - stat psoprecache is only available in builds without the WITH_EDITOR compile flag, such as packaged builds.
+  - Self-check: in a packaged build with a cleared driver cache, capture frames during first appearances and flag frames where an object is missing or drawn with the default material for longer than a set threshold.
+- **Trade-off:** Hiding objects avoids hitches but causes pop-in; drawing early risks hitches.
+- **Sources:** [1](https://tomlooman.com/unreal-engine-psocaching/)
+- **Linked challenges:** `pairs_with` `ch_unreal_pso_precaching_incomplete_combine_bundled`: Late PSOs happen when precaching has not finished.
+- **Evidence prior:** measured postmortem or peer consensus, validity 0.8, novelty 0.66.
+
+### A bundled PSO cache is included, but the first level still hitches when the game loads straight into gameplay (`ch_unreal_bundled_pso_startup_compile_before_level`)
+- **Symptom:** The first level after launch stutters, while later levels are smooth.
+- **Fix:** Boot into a main menu so bundled PSOs finish compiling first, confirm start and completion in the log, and show progress with FShaderPipelineCache::NumPrecompilesRemaining(); use fast batch mode for loading screens and background for interactive moments.
+- **Concrete settings & micro-insights:**
+  - Tom Looman guide: bundled PSOs compile once when the game first boots; loading directly into a level from launch may finish the loading screen before compilation is ready, so booting into the main menu is best.
+  - Example log: the cache enqueued 321 tasks for precompile (cache contains 321, 321 eligible, 0 had missing shaders, 0 already compiled), BatchSize 50 and BatchTime 16.000000, and completed 321 tasks in 0.06 s (0.91 s wall time since initial open).
+  - Batch modes are pause, fast, background and precompile; the guide suggests fast for loading screens and background for UI and interactive moments.
+  - r.ShaderPipelineCache.StartupMode=2 starts background compilation so the main menu can run without hitches.
+  - Copying both SM5 and SM6 .shk files crashed conversion for the guide author; shader stable files must be recopied if enabled shader permutations change.
+  - Recordings should cover low, medium, high and epic scalability settings because they create different PSOs.
+  - Self-check: launch the packaged game with -clearPSODriverCache, parse the log for the pipeline cache completion line, and fail if gameplay starts before completion or if the log reports missing shaders.
+- **Trade-off:** A main menu gives compilation time but adds a screen some games want to skip.
+- **Sources:** [1](https://tomlooman.com/unreal-engine-psocaching/)
+- **Linked challenges:** `pairs_with` `ch_unreal_pso_precaching_incomplete_combine_bundled`: Bundled PSOs complement precaching.
+- **Evidence prior:** measured postmortem or peer consensus, validity 0.8, novelty 0.6.
+
+### In Safari, preparing WebGPU pipelines takes long and the page hitches even when pipelines are created asynchronously (`ch_webkit_webgpu_async_pipeline_stalls_rendering`)
+- **Symptom:** In Safari the web game takes a long time before the first frame, and it freezes when new objects appear, even though the code uses async pipeline creation.
+- **Fix:** Use async pipeline creation, but do not assume a resolved async pipeline is ready to draw without cost on every browser; test Safari versions, and warm pipelines during loading while checking frame times on first use.
+- **Concrete settings & micro-insights:**
+  - WebKit bug 324043: Safari's async pipeline creation caused slow first-frame readiness, possibly from limited compilation parallelism, and long rendering hitches because compilation blocked existing rendering.
+  - For render pipelines, substantial compilation work remained after the async promises resolved, causing another stall on first use.
+  - Observed on Safari 26.6.2 and preview 252, macOS 26.6.2, Apple M3; the report notes modern games can have thousands of shader permutations.
+  - Fixed by WebKit commit 321042@main on 2026-09-13; bug 279464 was marked a duplicate.
+  - Self-check: in a browser test matrix including Safari, create the game's pipelines asynchronously during loading, then record frame times on first draw of each pipeline; fail on stalls above the frame budget.
+- **Trade-off:** Async creation avoids blocking in well-behaved browsers, but browser bugs can still leave work for first use.
+- **Sources:** [1](https://bugs.webkit.org/show_bug.cgi?id=324043)
+- **Linked challenges:** `solves` `fm_pipeline_compile_stutter`: Async compilation reduces blocking, with browser-specific caveats.; `pairs_with` `ch_three_compileasync_render_state_mismatch`: three.js can still compile blocking pipelines on first draw.
+- **Evidence prior:** measured postmortem or peer consensus, validity 0.84, novelty 0.68.
+
+### A three.js WebGPU scene still freezes on the first draw even though compileAsync was awaited (`ch_three_compileasync_render_state_mismatch`)
+- **Symptom:** The loading step finishes, but the first frame of the scene freezes for a noticeable moment.
+- **Fix:** Compile with the same state the draw will use: call renderer.compileAsync from inside the DirectRenderPipeline draw, or add a compile path that applies the draw's context node, NoToneMapping and working color space.
+- **Concrete settings & micro-insights:**
+  - three.js issue 35659: after renderer.compileAsync(), the first DirectRenderPipeline draw still built its pipeline with blocking device.createRenderPipeline(); in Chrome traces that ran on the GPU process main thread.
+  - compileAsync compiled for the internal framebuffer target with format rgba16float and 4 samples, while the first render built the same label with bgra8unorm and 4 samples; the pipeline cache key includes the color format.
+  - With compileAsync called first, the first draw still built a pipeline with the blocking call in 4 of 4 checks; in two traced checks that build held the GPU process main thread for 112 and 163 ms, and frames stalled for 83-133 ms.
+  - Without compileAsync, the first draw after load froze frames for 183-250 ms, with blocking builds holding the GPU process main thread for 238-314 ms.
+  - During the first draw after load, the page's own main thread never ran a task over 43 ms, so main-thread profiling can miss the stall.
+  - Timings were from r186 on Chrome 157 headless on macOS with an Apple GPU and Metal 3; Firefox, Safari and other backends were not measured, and r187 was not run.
+  - Self-check: wrap GPUDevice.prototype.createRenderPipeline before loading three.js, run compileAsync and the first draws, and fail if any blocking createRenderPipeline call happens after warm-up.
+- **Trade-off:** Compiling inside the draw path matches state but complicates loading code.
+- **Sources:** [1](http://gitmemories.com/mrdoob/three.js/issues/35659)
+- **Linked challenges:** `pairs_with` `ch_webkit_webgpu_async_pipeline_stalls_rendering`: Browser pipeline creation behavior affects first draws.; `pairs_with` `ch_three_compileasync_before_mrt_breaks_renderer`: Other compileAsync ordering problems in three.js.
+- **Evidence prior:** measured postmortem or peer consensus, validity 0.8, novelty 0.72.
+
+### A three.js scene lags for the first few seconds when looking around, and compileAsync does not help (`ch_three_first_render_lag_frustum_culled_warmup`)
+- **Symptom:** Right after loading, turning the camera causes stutter for a few seconds, then the game runs smoothly.
+- **Fix:** After assets load, temporarily set meshes visible and frustumCulled false, render once (renderAsync), then restore visibility and culling; use initTexture and initRenderTarget to upload resources early.
+- **Concrete settings & micro-insights:**
+  - three.js forum thread 86191: a 16x16 grid of InstancedMeshes with about 10,000 grass tufts each, around 650,000 instances visible, lagged when looking around for the first few seconds; renderer.compileAsync() on each InstancedMesh did not help.
+  - A reply suggested rendering once with all meshes frustumCulled=false and visible=true after textures and models load; the original poster confirmed it removed the first-render lag.
+  - Another reply noted compileAsync compiles materials in the scene, maybe without geometry, and that textures and geometry compile when renderer.render is used; renderer.initTexture and initRenderTarget can upload them.
+  - Self-check: after load, run an automated camera sweep and record frame times; fail if early frames exceed the budget, then compare with the warm-up render enabled.
+- **Trade-off:** A warm-up render costs loading time and briefly draws hidden objects.
+- **Sources:** [1](https://discourse.threejs.org/t/reduce-first-render-lag-renderer-compileasync-is-not-doing-anything/86191.json)
+- **Linked challenges:** `pairs_with` `ch_three_compileasync_render_state_mismatch`: compileAsync can miss pipelines for other reasons too.
+- **Evidence prior:** measured postmortem or peer consensus, validity 0.76, novelty 0.62.
+
+### Calling compileAsync before setting up post-processing with multiple render targets breaks three.js rendering (`ch_three_compileasync_before_mrt_breaks_renderer`)
+- **Symptom:** After adding a precompile step, the post-processed scene renders black, broken or not at all.
+- **Fix:** Set up post-processing render targets before precompiling, and compare rendering with and without the compileAsync call.
+- **Concrete settings & micro-insights:**
+  - three.js issue 31220: calling the WebGPU renderer compileAsync before setting up a post-processing MRT breaks the renderer in both the WebGL backend and the WebGPU backend; the issue had no comments.
+  - Self-check: render a reference frame with post-processing enabled, once with compileAsync before MRT setup and once after, and compare screenshots; fail if the early call changes the output.
+- **Trade-off:** Precompiling early can save first-frame time but must not run before render targets are configured.
+- **Sources:** [1](https://www.gitmemories.com/mrdoob/three.js/issues/31220)
+- **Linked challenges:** `pairs_with` `ch_three_compileasync_render_state_mismatch`: compileAsync depends on renderer state and setup order.
+- **Evidence prior:** single practitioner report, validity 0.68, novelty 0.6.
+
+### Bevy freezes when a new material or mesh appears, and async pipeline compilation does not remove every hitch (`ch_bevy_async_pipeline_compilation_platform_limits`)
+- **Symptom:** The first time a new object or effect shows up, the game freezes briefly.
+- **Fix:** Enable multithreaded async pipeline compilation on native targets, spawn instances of each material during loading so pipelines are created early, and measure remaining hitches per platform.
+- **Concrete settings & micro-insights:**
+  - Bevy PR 10812: pipeline compilation is slow and blocks the frame; pipelines compile in a task on the AsyncComputeTaskPool, asynchronously over multiple frames when the multi-threaded feature is enabled and on non-wasm platforms.
+  - The change would not help until wgpu 0.19 because of internal locks; Metal async support was blocked on wgpu issue 3794, and macOS support was removed for the time being.
+  - While waiting for pipelines the app rendered nothing and logged "No work has been submitted for this frame" at startup.
+  - One Linux AMD 6800 XT RADV test compiled synchronously and then randomly did not render; a later fix worked for that tester.
+  - Profiling comment: new pipelines still stuttered, but about 50 ms instead of 200+ ms; naga_oil work in ShaderCache::get on first process_pipeline of a queued pipeline could take about 50 ms on that system.
+  - Self-check: run a scripted playthrough that reveals every material, record frame times, and fail on frames over the budget that coincide with pipeline creation; repeat on wasm and macOS builds.
+- **Trade-off:** Async compilation avoids blocking but objects may be invisible until pipelines are ready.
+- **Sources:** [1](https://gitmemories.com/bevyengine/bevy/issues/10812)
+- **Linked challenges:** `solves` `fm_pipeline_compile_stutter`: Async compilation reduces blocking on supported platforms.; `pairs_with` `ch_bevy_webgl2_first_spawn_shader_hiccup`: Web builds need warm-up because async compilation is native-only.
+- **Evidence prior:** measured postmortem or peer consensus, validity 0.8, novelty 0.62.
+
+### A Bevy web build hitches when a mesh or material spawns for the first time (`ch_bevy_webgl2_first_spawn_shader_hiccup`)
+- **Symptom:** In the browser, new objects appear with a short freeze the first time.
+- **Fix:** Spawn an instance of each material ahead of time in a loading screen to cache pipelines, then despawn it; for the Bevy 0.12 regression, try adding ShadowFilteringMethod::Hardware2x2 to the camera.
+- **Concrete settings & micro-insights:**
+  - Bevy issue 10696: spawning new MaterialMeshBundles took about 3-5x longer in Bevy 0.12 than 0.11.3 with WASM and WebGL2 in Chrome 119.
+  - The slow call was WebGl2RenderingContext::get_program_parameter via get_program_link_status from wgpu create_render_pipeline; the reporter suspected larger shaders from the deferred pipeline.
+  - Maintainer advice: spawn an instance of each material ahead of time in a loading screen to get pipelines cached, and despawn it afterwards.
+  - Adding ShadowFilteringMethod::Hardware2x2 to the camera helped quite a bit for the reporter.
+  - Each StandardMaterialKey value is a different pipeline, and mesh and view settings such as SSAO also change the pipeline.
+  - Self-check: in a headless browser run, spawn each material once during loading, then spawn gameplay objects and record frame times; fail on first-spawn frames over budget.
+- **Trade-off:** Warm-up spawning lengthens loading and needs a list of materials, including ones spawned later.
+- **Sources:** [1](http://www.gitmemories.com/bevyengine/bevy/issues/10696)
+- **Linked challenges:** `pairs_with` `ch_bevy_async_pipeline_compilation_platform_limits`: Async compilation does not apply on wasm.
+- **Evidence prior:** measured postmortem or peer consensus, validity 0.78, novelty 0.6.
+
+### A Bevy game loses frame time every frame even when nothing changes, and the cost grows with the number of material types (`ch_bevy_material_specialization_par_iter_overhead`)
+- **Symptom:** The frame rate is lower than expected even in a still scene, and adding more custom materials makes it worse.
+- **Fix:** Reduce the number of registered material types where possible, and if using a Bevy version with this issue, apply the sequential-iteration change from issue 26963 or upgrade once fixed.
+- **Concrete settings & micro-insights:**
+  - Bevy issue 26963: check_entities_needing_specialization and mark_meshes_as_changed_if_their_materials_changed run unconditionally with par_iter once per registered Material type every frame, even when 0 entities changed.
+  - On Apple M4 Max with 8 custom material types in steady state, the two systems consumed about 776 µs per frame.
+  - A Windows 11 game with 22 material types measured 3.06 ms per frame summed over threads with trace on, and 0.18 ms with sequential loops.
+  - A smaller test with 24 ExtendedMaterial types with one hidden cube each: PostUpdate median 0.66-0.74 ms on main, 0.52-0.59 ms with sequential loops, 0.36-0.41 ms with no extra material types.
+  - Self-check: count registered material types and profile the two systems in a steady scene; flag projects with many material types and measurable per-frame cost in those systems.
+- **Trade-off:** Parallel iteration helps when many entities change, but costs overhead when few do.
+- **Sources:** [1](http://www.gitmemories.com/bevyengine/bevy/issues/26963)
+- **Linked challenges:** `pairs_with` `ch_bevy_async_pipeline_compilation_platform_limits`: Material specialization decides which pipelines are compiled.
+- **Evidence prior:** measured postmortem or peer consensus, validity 0.78, novelty 0.7.
+
+### An Android game waits until the phone is already throttling before lowering quality (`ch_android_thermal_headroom_threshold_ladder`)
+- **Symptom:** The game runs well for a few minutes, then suddenly slows down and stays slow.
+- **Fix:** Poll thermal headroom at the allowed rate and step quality down as headroom rises: the Unreal ADPF plugin uses below 0.75 for highest quality, 0.75-0.85, 0.85-0.95, and above 0.95 for lowest; where available, read device thresholds with getThermalHeadroomThresholds.
+- **Concrete settings & micro-insights:**
+  - Android thermal API guide: headroom ranges from 0.0 (no throttling, THERMAL_STATUS_NONE) to 1.0 (heavy throttling, THERMAL_STATUS_SEVERE); getThermalHeadroom(30) returning 0.8 means headroom is expected to reach 0.8 in 30 seconds.
+  - Heuristic for devices whose thermal status stays NONE: headroom above 0.85 could be light throttling, 0.95 could be moderate or higher, and above 1.0 could be severe or higher.
+  - Unreal ADPF plugin: headroom below 0.75 maps to quality level 3, 0.75 to 0.85 to level 2, 0.85 to 0.95 to level 1, and above 0.95 to level 0; thermal status None, Light, Moderate, and Severe or Critical map to levels 3, 2, 1 and 0.
+  - The Unreal plugin page notes that 1.0 represents the onset of performance-impacting thermal throttling, and uses headroom by default because it is more precise than thermal status.
+  - NDK reference: AThermal_getThermalHeadroomThresholds returns device thresholds per thermal status; if the LIGHT threshold is 0.7 and a 10-second forecast returns 0.75, the device could be lightly throttled in 10 seconds. It is listed as an Android 15 DP1 preview addition on the thermal guide.
+  - NDK reference: values may exceed 1.0 with no implied mapping beyond that point; 0.0 does not correspond to any particular thermal status or temperature.
+  - Self-check: in a 15-minute device soak, log headroom, thermal status and frame times; fail if frame times degrade before quality is reduced, and record the headroom at which throttling began for that device.
+- **Trade-off:** Lowering quality earlier keeps frame rate steadier but reduces visuals sooner.
+- **Sources:** [1](https://developer.android.com/games/optimize/adpf/thermal) [2](https://developer.android.com/games/engines/unreal/unreal-adpf) [3](https://developer.android.com/ndk/reference/group/thermal)
+- **Linked challenges:** `pairs_with` `ch_mobile_thermal_budget`: Verifies and extends the headroom thresholds in the mobile thermal budget node.; `solves` `fm_mobile_thermal_throttle`: Stepping quality down before severe throttling.; `pairs_with` `ch_android_thermal_headroom_polling_limits`: Polling limits affect how often headroom can be read.
+- **Evidence prior:** primary code or spec, validity 0.95, novelty 0.6.
+
+### Thermal headroom reads NaN, or thermal status stays NONE while the phone is clearly throttling (`ch_android_thermal_headroom_polling_limits`)
+- **Symptom:** The game's automatic quality setting never reacts to heat, or logs show NaN thermal values.
+- **Fix:** Poll headroom from one thread at most once every 10 seconds as the game guide advises, treat an initial NaN as unsupported, do not trust thermal status alone, and use headroom heuristics when status stays NONE.
+- **Concrete settings & micro-insights:**
+  - Android thermal API guide: do not call GetThermalHeadroom more than once every 10 seconds, or it returns NaN; avoid calling from multiple threads.
+  - If the initial GetThermalHeadroom value is NaN, the API is not available on the device; the heuristic also treats an initial 0 as unsupported.
+  - Some devices return THERMAL_STATUS_NONE regardless of actual headroom and throttling; if headroom is high (for example 0.85 or more) while status is NONE, the status is likely not updated.
+  - The same headroom value may map to different thermal statuses on different device models.
+  - NDK reference: there is no benefit to calling more frequently than about once per second, and calling significantly more frequently may return NaN; forecasting starts only after multiple temperature samples, a few seconds after the first call, and until then current headroom is returned regardless of forecastSeconds.
+  - The Unreal ADPF plugin checks elapsed time each frame and reads temperature if at least one second has passed; games polling headroom directly should still follow the 10-second guidance.
+  - Self-check: on each test device, log the first headroom value and the poll interval; flag NaN or 0 on the first call as unsupported, flag polls closer than 10 seconds apart, and flag status stuck at NONE while headroom exceeds 0.85.
+- **Trade-off:** Slower polling respects API limits but reacts later to rapid heating.
+- **Sources:** [1](https://developer.android.com/games/optimize/adpf/thermal) [2](https://developer.android.com/ndk/reference/group/thermal) [3](https://developer.android.com/games/engines/unreal/unreal-adpf)
+- **Linked challenges:** `pairs_with` `ch_android_thermal_headroom_threshold_ladder`: Thresholds only help if readings are valid.; `pairs_with` `ch_mobile_thermal_budget`: Confirms the NaN and status caveats recorded earlier.
+- **Evidence prior:** primary code or spec, validity 0.94, novelty 0.58.
+
+### When the phone heats up, automatic quality scaling makes the game look broken, such as buildings disappearing (`ch_android_adpf_generic_scaling_breaks_visuals`)
+- **Symptom:** After playing a while, distant objects vanish or graphics suddenly drop to a very low level.
+- **Fix:** Drive the game's own quality settings from thermal headroom in small steps, change settings such as shadows, resolution and particles independently, transition gradually over a few frames, and offer a setting to disable dynamic adjustment.
+- **Concrete settings & micro-insights:**
+  - ADPF best practices: default plugin scaling might target generic presets such as Low, Medium and High; if the game uses unique quality options, the assumptions will not match.
+  - Unity MegaCity Metro example: because ADPF adjusted view distance based on a general engine range, view distance became excessively low when the device heated up and buildings were no longer visible.
+  - Advice: profile which features most affect performance and heat, define small incremental adjustments, decouple settings, and transition gradually over a few frames.
+  - Provide a clearly labeled option such as "Enable Dynamic Performance Adjustment"; when disabled, the game uses only manual settings.
+  - Test long sessions of 15+ minutes to observe sustained load and thermal stabilization, across high-end, mid-range and low-end devices.
+  - Self-check: run a 15-minute soak with dynamic scaling on, capture screenshots at intervals, and fail if view distance or another key setting drops below the game's minimum acceptable value.
+- **Trade-off:** Custom scaling takes tuning per game but avoids broken visuals from generic presets.
+- **Sources:** [1](https://developer.android.com/games/optimize/adpf/best-practices-adpf)
+- **Linked challenges:** `pairs_with` `ch_android_thermal_headroom_threshold_ladder`: Scaling steps are driven by headroom bands.; `pairs_with` `ch_mobile_thermal_budget`: Adaptive quality is the fix for thermal collapse.
+- **Evidence prior:** primary code or spec, validity 0.92, novelty 0.64.
+
+### Wave 6 practitioner notes
+
+Condensed rules distilled by the researching stream from practitioner threads, code-change comments and measured reports. The matching challenge nodes carry the sources.
+
+- Steam Deck Verified needs a default configuration at 30 FPS at 800p (Steam Machine 30 FPS at 1080p), 1280x800 or 1280x720 support, and text at least 9 px tall at 1280x800 (12 px recommended).
+- LCD Deck refresh is adjustable from 40 to 60 Hz; match frame cap to refresh, and use 40 Hz with a 40 cap when a game hovers around 42-47 FPS.
+- Deck TDP limit ranges from 3 W to 15 W; manual GPU clock helps pacing when the GPU is under-used.
+- Proton video: prefer VP9 or AV1 over Media Foundation; color-bar test patterns or blank video signal missing codecs; winegstreamer logs name a missing decoder such as H.264.
+- Godot core video is Ogg Theora only, CPU decoded: desktop 1080p at most, mobile/web 720p at most, preferably 30 FPS.
+- EAC on Proton needs Linux enabled and easyanticheat_x64.so beside EasyAntiCheat_x64.dll; kernel anti-cheat is unsupported.
+- Unity Memory Profiler leak diffs need full asset unload after the last scene: Resources.UnloadUnusedAssets or two empty-scene loads.
+- Godot OBJECT_ORPHAN_NODE_COUNT always returns 0 in release exports; run orphan checks in debug builds.
+- Unity GraphicsStateCollection.WarmUp falls back to ShaderVariantCollection.WarmUp when parallel PSO creation is unsupported (except WebGPU); traceCacheMisses records missed states.
+- Unreal PSO tests must use -clearPSODriverCache; an NVIDIA driver change broke it before UE 5.6.
+- three.js compileAsync can compile for a different color format than the draw (rgba16float versus bgra8unorm), leaving a blocking compile on first draw.
+- Android thermal headroom: 1.0 is severe throttling; heuristics above 0.85, 0.95 and 1.0; Unreal ADPF plugin bands 0.75, 0.85 and 0.95; poll at most once every 10 seconds per the game guide.
+
 ## Subdomain Synopses & Meta-Thoughts
 
 Category-level synthesis written by the subdomain leads and domain stewards over the Wave 4 worker findings. Each synopsis explains the recurring mechanism behind a group of challenges; each meta-thought records the design principle or process lesson that follows. Hypotheses are labelled and remain untested until a playtest or field report confirms them.
@@ -706,6 +1260,38 @@ Roblox docs give an example baseline of staying below 1,000 draw calls and 1,000
 
 **Meta-thought:** Published Roblox budgets are targets for a chosen baseline, not engine limits. Draw counts also change with camera distance when batching or LOD fails, so a spawn-point measurement can miss the expensive view. Instancing rules are appearance rules: the same mesh is not enough if the surface data differs.
 
+### D13.3 Shader & PSO Compilation Stutter: Unity graphics state warm-up and stripping, Unreal PSO precaching and bundled caches, WebGPU/three.js pipeline creation, Bevy async compilation
+
+**Nodes:** `ch_unity_gsc_warmup_fallback_cache_miss_trace`, `ch_unity_shader_stripping_substitutes_similar_variant`, `ch_unreal_pso_precaching_incomplete_combine_bundled`, `ch_unreal_pso_driver_cache_clear_testing`, `ch_unreal_pso_late_skip_proxy_vs_skip_draw`, `ch_unreal_bundled_pso_startup_compile_before_level`, `ch_webkit_webgpu_async_pipeline_stalls_rendering`, `ch_three_compileasync_render_state_mismatch`, `ch_three_first_render_lag_frustum_culled_warmup`, `ch_three_compileasync_before_mrt_breaks_renderer`, `ch_bevy_async_pipeline_compilation_platform_limits`, `ch_bevy_webgl2_first_spawn_shader_hiccup`, `ch_bevy_material_specialization_par_iter_overhead`
+
+First-use hitches are pipeline-state problems, and every engine has a warm-up path that can silently miss. In Unity 6000.7, GraphicsStateCollection.WarmUp gives full graphics state warm-up only when SystemInfo.supportsParallelPSOCreation is true (except WebGPU) and otherwise falls back to ShaderVariantCollection.WarmUp; WarmUp(dependency, traceCacheMisses: true) records states used after warm-up in cacheMissCollection, which gives an automated miss check. On the Web platform shader compilation is always synchronous and the JobHandle is empty. Stripping a needed variant does not fail loudly: Unity substitutes a similar available variant, so the symptom is wrong rendering; shader_feature keywords should not switch runtime branches. Unreal on-demand PSO generation can take 100 or more milliseconds, and one Insights capture showed a 54.1 ms stall. Precaching (5.1+, production ready from 5.3) did not cover everything: DecalComponent was missing in 5.3 and added by 5.6, so bundled PSOs recorded with -logPSO still close gaps. PSO tests must run with -clearPSODriverCache, which an NVIDIA driver change broke before UE 5.6. For late PSOs, component-level skipping (r.PSOPrecache.ProxyCreationWhenPSOReady=1) is preferred over r.SkipDrawOnPSOPrecaching, which can render only some passes. Bundled PSOs compile at startup, so booting into a main menu avoids first-level hitches; one example enqueued 321 tasks with BatchSize 50 and BatchTime 16. WebKit bug 324043 showed Safari async pipeline creation stalling rendering and leaving work after promises resolved, fixed on 2026-09-13. In three.js r186, compileAsync built an rgba16float pipeline while the DirectRenderPipeline draw needed bgra8unorm, so the first draw blocked for 112-163 ms in traced checks; compileAsync before MRT setup broke rendering; and a warm-up render with frustumCulled false removed first-look lag that compileAsync did not. Bevy async compilation is native and multithreaded only, not wasm, and shader cache work still cost about 50 ms versus 200+ ms; Bevy 0.12 WebGL2 first spawns took about 3-5x longer; and per-material-type parallel iteration cost about 776 µs per frame with 8 material types.
+
+**Meta-thought:** Warm-up is only proven by a check that observes what happens after it: cache-miss collections, blocking createRenderPipeline calls after warm-up, driver caches cleared before tests, and frame-time logs on first appearance. A bot should treat "warm-up was called" as unverified until one of these checks passes, and should run the check per platform because wasm, Metal and Safari each disable or break part of the async path.
+
+### D13.4 Mobile GPU, Thermal, Memory & Frame Pacing: Android thermal headroom thresholds, polling limits and ADPF scaling
+
+**Nodes:** `ch_android_thermal_headroom_threshold_ladder`, `ch_android_thermal_headroom_polling_limits`, `ch_android_adpf_generic_scaling_breaks_visuals`
+
+Android thermal headroom is a 0.0-upward scale where 1.0 means severe throttling, and values can exceed 1.0 without a defined mapping. Google's heuristic treats above 0.85 as possibly light throttling, 0.95 as possibly moderate or higher, and above 1.0 as possibly severe or higher. The Unreal ADPF plugin maps headroom below 0.75 to quality 3, 0.75-0.85 to 2, 0.85-0.95 to 1 and above 0.95 to 0. getThermalHeadroomThresholds lets newer devices report their own per-status thresholds; the NDK example uses a LIGHT threshold of 0.7. Readings fail in predictable ways: the game guide says not to poll more than once every 10 seconds or from multiple threads, an initial NaN means unsupported, some devices always report THERMAL_STATUS_NONE, and forecasts need a few seconds of samples. The NDK reference says there is no benefit to polling faster than about once per second. Generic ADPF scaling can break visuals: in Unity MegaCity Metro, view distance dropped so far that buildings disappeared, so scaling should use the game's own settings in small steps, with a user option to disable it and soaks of 15+ minutes.
+
+**Meta-thought:** The Wave 4 gap was that no thermal threshold had been verified. The official Android pages now verify the headroom scale and the published bands, but they also show that thresholds are device-dependent: the same headroom can map to different statuses on different models. A bot should store the ladder as a starting tuple, validate headroom readings before acting on them, and learn per-device trigger points from soak logs rather than trusting one universal number.
+
+### D13.5 PC Presentation, VSync, VRR & Handhelds: Steam Deck default performance, 40 Hz, TDP and GPU clock, Proton video, anti-cheat, launchers and Unity failures
+
+**Nodes:** `ch_steam_deck_default_config_30fps_verified`, `ch_steam_deck_40hz_refresh_frame_limit_match`, `ch_steam_deck_tdp_limit_gpu_clock_stability`, `ch_steam_deck_vulkan_graphics_api_choice`, `ch_proton_video_test_pattern_missing_codec`, `ch_proton_h264_missing_decoder_black_screen`, `ch_godot_theora_video_cpu_decode_limits`, `ch_proton_anticheat_linux_enable_steps`, `ch_proton_launcher_dotnet_wpf_blocks_start`, `ch_proton_unity_hid_multidevice_freeze`, `ch_proton_unity_uia_quit_crash_steam_deck`, `ch_steam_deck_offline_first_run_and_graphics_sync`
+
+Deck readiness starts with defaults. Verified requires a default configuration that reaches 30 FPS at 800p on Steam Deck (30 FPS at 1080p on Steam Machine), native 1280x800 or 1280x720 support, and text at least 9 px tall at 1280x800, with 12 px recommended. LCD Deck refresh can be set from 40 to 60 Hz; matching the frame cap to refresh is smoother than half or quarter rates, and a 40 Hz lock steadies games hovering around 42-47 FPS. The TDP limit ranges from 3 W to 15 W, and a manual GPU clock can steady pacing when the GPU is under-used. LCD Deck has a 40 Wh battery and up to 60 Hz; OLED has 50 Wh and up to 90 Hz. Valve recommends Vulkan for performance and battery, but says Proton's DirectX translation likely beats a weak custom Vulkan path. Proton failures cluster around media, anti-cheat, launchers and Unity. Media Foundation or WMV videos show a color-bar test pattern or blank frames; Valve recommends VP9 or AV1, and Steam shader pre-caching delivers re-encoded videos for some games. A missing H.264 decoder logged by winegstreamer can leave a black screen. Godot core plays only Ogg Theora, decoded on CPU, with 1080p desktop and 720p mobile/web guidance. EAC needs Linux enabled and easyanticheat_x64.so shipped; kernel anti-cheat is unsupported. .NET/WPF launchers fail or block controllers. Unity games froze under Proton 8.0-4 with composite HID devices, and Unity 6 titles crashed on quit when Proton lacked UiaDisconnectAllProviders. Single-player should work offline, and graphics settings should stay per device.
+
+**Meta-thought:** Most Deck and Proton failures are invisible on the developer's Windows machine and appear only under Proton with particular devices, codecs or middleware. A bot should add a Proton smoke test to PC exports: launch with a gamepad only, play each cutscene and check frames for test patterns or black video, scan logs for missing decoders and unimplemented functions, quit cleanly, and measure default-settings frame rate against the 30 FPS at 800p bar.
+
+### D13.6 Streaming, Loading, Memory Leaks & Roblox Streaming: leak diagnosis in Unity, Godot, Unreal coroutines, wgpu, handles and native containers
+
+**Nodes:** `ch_unity_memory_profiler_scene_unload_diff`, `ch_unity_dontdestroyonload_duplicate_managers`, `ch_unity_static_state_persists_domain_reload_off`, `ch_unity_alc_leak_static_roots_gchandles`, `ch_godot_orphan_nodes_never_entered_tree`, `ch_godot_refcounted_lambda_cycle_leak_exit_crash`, `ch_ue5coro_latent_async_awaiter_leak`, `ch_wgpu_pipeline_layout_leak_runtime_recreation`, `ch_leak_soak_handle_and_native_container_checks`
+
+Leak diagnosis depends on comparing states after the same cycle. Unity Memory Profiler diffs snapshots and groups objects as Deleted, New and Same; after unloading the last scene, assets fully unload only after Resources.UnloadUnusedAssets or loading two new scenes, so early snapshots show false leaks. Common Unity sources include DontDestroyOnLoad managers duplicated on scene reload, fixed by a static Instance guard in Awake, and static state that persists because the Editor skips domain reload by default, including static event subscribers. Unity 7 beta assembly load context leak reports identify roots by kind: StaticField, Handle, Stack, Finalizer or Other, with -record-managed-allocation-callstacks to find handle allocations. Godot orphans include nodes instantiated but never added, such as panel buttons added only when opened, and outdated add-ons; The Rise of the Golden Idol showed 36 orphans after its first scenario. OBJECT_ORPHAN_NODE_COUNT always returns 0 in release exports, so orphan checks need debug builds. A Godot 4.8 regression crashed on exit when a leaked RefCounted held a plugin lambda through a cycle. UE5Coro latent coroutines suspended on async awaiters can leak when their owner is destroyed. wgpu 0.12 leaked pipeline layouts recreated at runtime, about 1 GB in about 30 seconds. Handle counts and Unity native container gaps from Wave 5 D14 complete the soak checklist.
+
+**Meta-thought:** Leaks are cycle problems: the signal is not a high memory value but a value that does not return to baseline after the same scene loop. A bot can automate this without the creator: repeat load, play and unload cycles, force full asset unload, and track managed memory, native memory, orphan counts, handle counts and duplicate persistent managers. Detection tools have blind spots, such as release builds hiding orphan counts and Unsafe containers skipping TempJob warnings, so a zero from one tool is not proof.
+
 ### Cross-domain links
 
 Typed edges that connect this domain to other domains after the Wave 4 merge. Hypothesis links are untested.
@@ -745,6 +1331,36 @@ Typed edges that connect this domain to other domains after the Wave 4 merge. Hy
 - `ch_unreal_animation_budget_crowd` (D13) **pairs_with** `ch_skeletal_lod_animation_budget` (D09): Bone removal on distant LODs is shared advice.
 - `ch_unreal_pso_precaching_coverage` (D10) **fails_via** `fm_pipeline_compile_stutter` (D13): Unprecached PSOs compile at first draw.
 - `ch_unreal_pso_precaching_coverage` (D10) **pairs_with** `ch_pipeline_stutter` (D13): PSO compilation stutter on Unreal.
+- `ch_godot_orphan_nodes_never_entered_tree` (D13) **pairs_with** `ch_godot_orphan_node_leak` (D14): Extends the orphan-node node with never-added nodes and add-on sources.
+- `ch_godot_orphan_nodes_never_entered_tree` (D13) **pairs_with** `ch_soak_test_memory_leaks` (D14): Orphan growth shows up in soak tests.
+- `ch_godot_refcounted_lambda_cycle_leak_exit_crash` (D13) **pairs_with** `ch_godot_crash_backtrace_needs_symbols` (D14): Exit crashes need symbols for useful backtraces.
+- `ch_leak_soak_handle_and_native_container_checks` (D13) **pairs_with** `ch_unity_tempjob_leak_detection_gaps` (D14): Carries the TempJob detection gaps from D14.
+- `ch_leak_soak_handle_and_native_container_checks` (D13) **pairs_with** `ch_windows_handle_leak_soak` (D14): Carries the handle leak thresholds from D14.
+- `ch_proton_anticheat_linux_enable_steps` (D13) **pairs_with** `ch_steam_deck_proton_compat_test_matrix` (D14): Anti-cheat middleware is a listed cause of Unsupported ratings.
+- `ch_proton_launcher_dotnet_wpf_blocks_start` (D13) **pairs_with** `ch_steam_deck_proton_compat_test_matrix` (D14): Launcher navigation is part of the Deck compatibility checklist.
+- `ch_proton_video_test_pattern_missing_codec` (D13) **fails_via** `ch_steam_deck_proton_compat_test_matrix` (D14): Broken media codecs are listed among causes of Unsupported ratings.
+- `ch_steam_deck_audio_crackle_after_suspend_or_load` (D10) **pairs_with** `ch_steam_deck_default_config_30fps_verified` (D13): Steam Deck compatibility checks should include audio after suspend and under load.
+- `ch_steam_deck_default_config_30fps_verified` (D13) **pairs_with** `ch_steam_deck_proton_compat_test_matrix` (D14): Adds the default-configuration performance and text criteria to the compatibility matrix.
+- `ch_steam_deck_offline_first_run_and_graphics_sync` (D13) **pairs_with** `ch_proton_cloud_save_blank_prefix` (D14): Proton first-launch save path problems.
+- `ch_steam_deck_offline_first_run_and_graphics_sync` (D13) **pairs_with** `ch_steam_deck_suspend_dynamic_cloud_sync` (D14): Suspend can sync cloud saves mid-session.
+- `ch_ue5coro_latent_async_awaiter_leak` (D13) **pairs_with** `ch_soak_test_memory_leaks` (D14): Coroutine leaks appear as gradual growth in soak tests.
+- `ch_unity_alc_leak_static_roots_gchandles` (D13) **pairs_with** `ch_unity_tempjob_leak_detection_gaps` (D14): Native container leaks are detected differently from managed roots.
+- `ch_unity_gsc_warmup_fallback_cache_miss_trace` (D13) **pairs_with** `ch_unity_pso_warmup_vfx_gap` (D10): Cache-miss tracing finds states that GraphicsStateCollection warm-up did not cover.
+- `ch_unity_memory_profiler_scene_unload_diff` (D13) **pairs_with** `ch_addressables_bundle_refcount_soak` (D14): Addressables memory is freed only when its bundle unloads.
+- `ch_unity_memory_profiler_scene_unload_diff` (D13) **pairs_with** `ch_soak_test_memory_leaks` (D14): Soak tests reveal leaks that short sessions hide.
+- `ch_unity_static_event_stale_listener_next_level` (D02) **same_root_cause** `ch_unity_static_state_persists_domain_reload_off` (D13): Static events that outlive their subscribers, here across levels rather than Play mode sessions.
+- `ch_unity_static_state_persists_domain_reload_off` (D13) **same_root_cause** `fm_unity_domain_reload_off_static_event_duplicates` (D04): Same Domain Reload off static carry-over; the D04 node adds SubsystemRegistration resets, editor-only resets, AutoStaticsCleanup limits and the Project Auditor Domain Reload view.
+- `ch_unreal_pso_precaching_incomplete_combine_bundled` (D13) **same_root_cause** `ch_unreal_pso_precaching_coverage` (D10): Same PSO precaching coverage gap from the same guide; this node adds -logPSO, ExcludePrecachePSO and a driver-cache-clear check.
+- `ch_wgpu_pipeline_layout_leak_runtime_recreation` (D13) **pairs_with** `ch_soak_test_memory_leaks` (D14): Runtime resource leaks show up in soak tests.
+- `ch_wgpu_pipeline_layout_leak_runtime_recreation` (D13) **pairs_with** `ch_windows_handle_leak_soak` (D14): Handle-type leaks also grow without large memory changes.
+- `fm_godot_audio_playback_leak_on_quit` (D05) **pairs_with** `ch_godot_orphan_nodes_never_entered_tree` (D13): Separate exit leak causes (D13).
+- `fm_godot_lambda_captures_self_refcounted_leak` (D05) **same_root_cause** `ch_godot_refcounted_lambda_cycle_leak_exit_crash` (D13): Covers issue 126165; this node adds the signal-connection and Callable lifetime rules (D13).
+- `fm_godot_orphan_count_transient_during_scene_change` (D05) **pairs_with** `ch_godot_orphan_nodes_never_entered_tree` (D13): Transient orphans versus real never-added orphans (D13).
+- `fm_godot_orphan_reference_overwritten_before_free` (D05) **pairs_with** `ch_godot_orphan_nodes_never_entered_tree` (D13): Another orphan cause (D13).
+- `fm_godot_rid_leak_unfreed_server_objects_and_parked_nodes` (D05) **pairs_with** `ch_leak_soak_handle_and_native_container_checks` (D13): Leak soak checks (D13).
+- `fm_godot_static_variables_keep_resources_loaded` (D05) **same_root_cause** `ch_unity_static_state_persists_domain_reload_off` (D13): Static lifetime issue in Unity (D13).
+- `fm_godot_thread_destroyed_without_wait_to_finish` (D05) **pairs_with** `ch_unity_memory_profiler_scene_unload_diff` (D13): Scene unload checks (D13).
+- `fm_unity_gltfast_animation_runtime_limits` (D04) **pairs_with** `ch_unity_low_level_animation_crowd` (D13): Unity animation playback paths.
 
 ## 5. PRN Triggers & Detailed Playbooks
 - **QR Nodes:** `qr_performance`, `qr_playtest_ready` (Triggers B & C).

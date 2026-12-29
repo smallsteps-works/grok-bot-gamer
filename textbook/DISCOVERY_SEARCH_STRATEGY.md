@@ -177,6 +177,20 @@ Store each newly vetted finding as one line in the owning [`ontology/shards/<dom
 
 Venues already listed above and confirmed again in Wave 5: Godot forum Discourse .json endpoints, jsDelivr gh file listings, raw GitHub wiki pages, raw Roblox creator-docs (including globals YAML), raw class XML and repository docs, gitmemories issue mirrors, web.archive.org GitHub snapshots, and the scriptinghelpers.org archive.
 
+**Wave 6 additions (December 29, 2026):** eight parallel streams added 141 collocations and 36 anti-patterns to `research_lenses` in [`scripts/search_strategy.json`](../scripts/search_strategy.json). High-signal venues discovered or confirmed in Wave 6:
+
+- **madstudioroblox.github.io/ProfileStore:** ProfileStore API, troubleshooting and developer-product save confirmation guidance.
+- **llms-full.txt single-file documentation (vehicle-fundamentals.prototypeeverything.com):** Whole documentation sets in one text file, including measured vehicle failure cases.
+- **bugnet.io/blog bug investigations:** Symptom, cause, fix and check structure for common engine bugs; treat the worked examples as practitioner write-ups.
+- **partner.steamgames.com Steamworks documentation:** Primary Steam Deck compatibility criteria, Proton guidance and publishing rules.
+- **docs.rs crate source pages:** Primary source constants for Rust engine crates such as bevy_ecs change-tick limits.
+- **effekseer.github.io plugin release notes:** Minimum engine versions and fixed integration bugs for Effekseer plugins.
+- **raw.githubusercontent.com agent skill reference files (m4bwav/roblox-agent):** Dated tracking of Studio MCP bug threads when the Roblox DevForum is unavailable; treat as secondary evidence.
+- **raw.githubusercontent.com Blender exporter source (blender/blender-addons io_scene_fbx):** FBX exporter defaults and tooltips for leaf bones, bone axes and transform application.
+- **support.unity.com help center:** Unity FBX import rotation and scale guidance.
+
+Venues already listed above and confirmed again in Wave 6: raw Roblox creator-docs, gitmemories issue mirrors, Godot forum Discourse .json endpoints, robloxapi.github.io, bugs.webkit.org, Steam developer news posts and patch-diff pull request patches.
+
 ---
 
 ## 3. Reply-Mining and Quote-Mining Rule

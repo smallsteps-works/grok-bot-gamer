@@ -1084,6 +1084,10 @@
     {
       "date": "2026-12-28",
       "change": "Wave 5 merged 179 net-new collocations and 53 net-new negative-prosody anti-patterns from eight parallel streams (D06 gameplay systems, D07 levels and procgen, D08 art and lighting, D09 characters and animation, D14 QA and playtesting, D15 safety and licensing, D17 AI production workflow, D18 VR/XR), and recorded 12 additional high-signal venues under research_lenses.high_signal_venues."
+    },
+    {
+      "date": "2026-12-29",
+      "change": "Wave 6 merged 141 net-new collocations and 36 net-new negative-prosody anti-patterns from eight parallel streams (D12 multiplayer and persistence, D03 genre defaults, D02 game design, D16 publishing and liveops, D13 performance and platform optimization, D05 programming and architecture, D10 VFX and audio, D04 engines and toolchains), and recorded 9 additional high-signal venues under research_lenses.high_signal_venues."
     }
   ],
   "research_lenses": {
@@ -1872,7 +1876,148 @@
       "prediction latency",
       "stale frames",
       "extra latency mode",
-      "Klepton translation"
+      "Klepton translation",
+      "throttled request queue was full",
+      "PurchaseId cache",
+      "LastSavedData",
+      "invisibility timeout",
+      "network owner",
+      "enhanced determinism",
+      "server rewind limit",
+      "render time rewind",
+      "queue pad",
+      "reserved server",
+      "TeleportInitFailed",
+      "teleport data",
+      "MemoryStore queue",
+      "skill window expansion",
+      "backfill ticket",
+      "spawn protection",
+      "raycast vehicle",
+      "suspension damping",
+      "anti-roll bar",
+      "handbrake drift",
+      "rollback state",
+      "scare trigger",
+      "safe room",
+      "retry leak",
+      "duplicate signal connection",
+      "reset on spawn",
+      "mouse filter ignore",
+      "time scale softlock",
+      "paused survives scene change",
+      "checkpoint respawn",
+      "RespawnLocation",
+      "numeric JSON keys",
+      "Safari seven-day eviction",
+      "exported build check",
+      "set live on default branch",
+      "restore does not publish",
+      "restart only servers with outdated versions",
+      "server bleed-off",
+      "published true",
+      "unpublished asset version",
+      "beta branch save compatibility",
+      "snapshot before update",
+      "mix rate divisible by fps",
+      "fps_mode cfr",
+      "beginFrame deterministic capture",
+      "artwork override 14 days",
+      "small capsule 120x45",
+      "qualified play through rate",
+      "Coming Soon two weeks",
+      "demo account backend",
+      "predictive back target 36",
+      "thermal status listener",
+      "getThermalHeadroomThresholds",
+      "PSO precaching",
+      "bundled PSO cache",
+      "clearPSODriverCache",
+      "ShaderPipelineCache",
+      "GraphicsStateCollection",
+      "cacheMissCollection",
+      "traceCacheMisses",
+      "supportsParallelPSOCreation",
+      "shader variant stripping",
+      "compileAsync",
+      "PipelineCache",
+      "pipeline specialization",
+      "Steam Deck Verified",
+      "TDP limit",
+      "40 Hz mode",
+      "manual GPU clock",
+      "Media Foundation",
+      "winegstreamer missing decoder",
+      "easyanticheat_x64.so",
+      "orphan node count",
+      "DontDestroyOnLoad duplicate",
+      "domain reload off",
+      "assembly load context leak",
+      "memory snapshot diff",
+      "resources still in use at exit",
+      "RID leak",
+      "wait_to_finish",
+      "lambda capture",
+      "freed instance",
+      "Rigidbody interpolation",
+      "Cinemachine update method",
+      "high refresh rate",
+      "fixed timestep",
+      "change detection",
+      "set_if_neq",
+      "RemovedComponents",
+      "change tick",
+      "IndexedDB transaction",
+      "TransactionInactiveError",
+      "Auto Backup",
+      "data extraction rules",
+      "isExcludedFromBackup",
+      "single-script architecture",
+      "recursive require",
+      "native class not found",
+      "error loading extension",
+      "sound script not working",
+      "single pass instanced",
+      "restoration of states",
+      "quality tiers",
+      "adaptive pacing",
+      "integer atomics",
+      "trail clear after teleport",
+      "tiling mode length",
+      "decals per mesh resource",
+      "normal fade",
+      "ring/silent switch",
+      "session category ambient",
+      "audio session interruption",
+      "pipewire dequeue buffer",
+      "pulse latency msec",
+      "output latency power of two",
+      "audio configuration changed",
+      "Studio couldn't authenticate with the MCP server",
+      "auth.token",
+      "token enforcement",
+      "list_roblox_studios",
+      "save_place",
+      "playtest subagent",
+      "false passes",
+      "screen_capture",
+      "Data Sharing",
+      "generate_mesh",
+      "asset:write",
+      "Export Deformation Bones Only",
+      "loop suffix",
+      "Add Leaf Bones",
+      "Apply Scalings",
+      "FBX All",
+      "Bake Axis Conversion",
+      "include filter",
+      "PCK encryption",
+      "SCRIPT_AES256_ENCRYPTION_KEY",
+      "SubsystemRegistration",
+      "Runtime Fee",
+      "fblits",
+      "pygbag",
+      "ume_block"
     ],
     "semantic_fields": [
       "XR frame economy (foveation, frame synthesis, compositor layers, render-target hygiene)",
@@ -2182,7 +2327,43 @@
       "Putting required WebXR features that a device may lack into requiredFeatures.",
       "Binding Unity OpenXR actions to generic <XRController> without enabling the matching interaction profile.",
       "Reading GPU% as headroom while the app runs at half rate.",
-      "Treating a translation tool's MIT license as permission under store terms."
+      "Treating a translation tool's MIT license as permission under store terms.",
+      "the save probably worked",
+      "just retry the purchase",
+      "floating point is close enough",
+      "the countdown keeps resetting",
+      "players end up alone",
+      "the car jumps after respawning",
+      "the jumpscare plays twice",
+      "after dying and retrying each coin gives more points",
+      "the tutorial button does nothing",
+      "the death screen never shows up",
+      "my progress is gone after a week",
+      "upload succeeded so the update is live",
+      "restored means rolled back",
+      "saved to Roblox means players have it",
+      "green export means target API is current",
+      "warm-up was called, so there will be no hitches",
+      "the second test run was smooth, so PSO stutter is fixed",
+      "memory looks fine after one level",
+      "orphan count is zero in the release build",
+      "thermal status says NONE, so the phone is not throttling",
+      "the launcher is separate from the game, so Proton will not care",
+      "the game runs in fast forward on my new monitor",
+      "the camera shakes when I walk",
+      "my progress was gone after I reinstalled",
+      "it only breaks when I close the game",
+      "the prompt stayed on screen after the box disappeared",
+      "the effect is playing but nothing shows",
+      "the music stopped and never came back",
+      "the game has no sound on my iPhone",
+      "a line flashes across the whole screen",
+      "I changed the latency setting and nothing changed",
+      "the playtest agent passed so the game works",
+      "the screenshot shows the UI is fine",
+      "encrypted PCK keeps secrets safe",
+      "the model faces backwards so Godot is wrong",
+      "restarting fixes the MCP authentication error"
     ],
     "micro_insight_capture": "Preserve exact millisecond, frame, unit and threshold values and the mechanism behind them inside challenge nodes (kind: challenge) appended to ontology/shards/<domain>.jsonl with scripts/shard_store.py append, and mirror them in the matching domain chapter.",
     "high_signal_venues": [
@@ -2567,6 +2748,78 @@
           "8"
         ],
         "wave": 5
+      },
+      {
+        "venue": "madstudioroblox.github.io/ProfileStore",
+        "use": "ProfileStore API, troubleshooting and developer-product save confirmation guidance.",
+        "streams": [
+          "1"
+        ],
+        "wave": 6
+      },
+      {
+        "venue": "llms-full.txt single-file documentation (vehicle-fundamentals.prototypeeverything.com)",
+        "use": "Whole documentation sets in one text file, including measured vehicle failure cases.",
+        "streams": [
+          "2"
+        ],
+        "wave": 6
+      },
+      {
+        "venue": "bugnet.io/blog bug investigations",
+        "use": "Symptom, cause, fix and check structure for common engine bugs; treat the worked examples as practitioner write-ups.",
+        "streams": [
+          "3"
+        ],
+        "wave": 6
+      },
+      {
+        "venue": "partner.steamgames.com Steamworks documentation",
+        "use": "Primary Steam Deck compatibility criteria, Proton guidance and publishing rules.",
+        "streams": [
+          "5"
+        ],
+        "wave": 6
+      },
+      {
+        "venue": "docs.rs crate source pages",
+        "use": "Primary source constants for Rust engine crates such as bevy_ecs change-tick limits.",
+        "streams": [
+          "6"
+        ],
+        "wave": 6
+      },
+      {
+        "venue": "effekseer.github.io plugin release notes",
+        "use": "Minimum engine versions and fixed integration bugs for Effekseer plugins.",
+        "streams": [
+          "7"
+        ],
+        "wave": 6
+      },
+      {
+        "venue": "raw.githubusercontent.com agent skill reference files (m4bwav/roblox-agent)",
+        "use": "Dated tracking of Studio MCP bug threads when the Roblox DevForum is unavailable; treat as secondary evidence.",
+        "streams": [
+          "8"
+        ],
+        "wave": 6
+      },
+      {
+        "venue": "raw.githubusercontent.com Blender exporter source (blender/blender-addons io_scene_fbx)",
+        "use": "FBX exporter defaults and tooltips for leaf bones, bone axes and transform application.",
+        "streams": [
+          "8"
+        ],
+        "wave": 6
+      },
+      {
+        "venue": "support.unity.com help center",
+        "use": "Unity FBX import rotation and scale guidance.",
+        "streams": [
+          "8"
+        ],
+        "wave": 6
       }
     ]
   }

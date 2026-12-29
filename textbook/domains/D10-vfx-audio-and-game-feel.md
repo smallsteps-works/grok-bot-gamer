@@ -622,6 +622,451 @@ Condensed rules distilled by the researching stream from practitioner threads, c
 - Android: Oboe uses AAudio from API 27; buffer size is typically two bursts and is set after open. Unity DSP Buffer Size Best latency, Good if crackling.
 - Unity since 2022.2 leaves Preload Audio Data off, so first Play can decode a clip on the main thread.
 
+### Wave 6 challenge nodes (30)
+
+Merged from the Wave 6 parallel research streams (December 29, 2026). Each entry mirrors one shard node; linked challenges include cross-domain edges, and links marked as hypotheses are untested.
+
+### Effekseer plugin fails to load after an engine update: native classes not found, extension load errors, editor crashes (`ch_effekseer_plugin_engine_version_mismatch`)
+- **Symptom:** The creator says: I added the effects plugin and now the editor shows errors, effects do not appear, or the editor closes by itself.
+- **Fix:** Match the plugin release to the engine version before enabling it. In Godot 4, read the EffekseerForGodot4 release notes: 1.70e.3 needs Godot 4.2, 1.70e.6 needs 4.3, 1.70e.10 needs 4.4, and 1.80.2 moved to godot-cpp 4.6 and no longer works before Godot 4.6. Use the plugin release made for the project's Godot minor version, or pin the engine. After enabling, restart the editor once.
+- **Concrete settings & micro-insights:**
+  - Cause: the plugin ships compiled native libraries tied to the engine ABI of the godot-cpp version it was built with; a newer engine or a plugin for a newer engine cannot load them.
+  - Godot 4.1 beta 2 and later with plugin 170e_1: 'Error loading extension on Godot 4.1 (effekseer.gdextension)'; the maintainer said the plugin did not yet support 4.1 and released 1.70e.2 for it.
+  - Godot 4.2.1: enabling the addon printed 'Native class "EffekseerEmitter2D" not found' and compile errors in EffekseerEditorMenu.gd; the maintainer said errors appear the first time and asked the user to enable the plugin and restart Godot.
+  - Release notes: 1.70e.8 fixed a shader resource leak that crashed on exit; 1.70e.7 changed macOS libraries from .dylib to .framework for notarization.
+  - Unity on macOS: the native plugin EffekseerUnity.dylib is notarized by the maintainers; only self-built native plugins need notarization.
+  - Self-check: before enabling, compare the plugin release notes' minimum engine version with the project engine version; after enabling and one restart, scan the editor log for 'Native class', 'Error loading extension' or 'Compile Error' from addons/effekseer, and fail if any remain.
+- **Trade-off:** Pinning the engine keeps a working plugin but delays engine fixes; upgrading the plugin may require a newer engine than the project targets.
+- **Sources:** [1](https://gitmemories.com/effekseer/EffekseerForGodot4/issues/2) [2](https://gitmemories.com/effekseer/EffekseerForGodot4/issues/5) [3](https://effekseer.github.io/Help_Godot/v4/en/history.html) [4](https://raw.githubusercontent.com/effekseer/EffekseerForUnity/HEAD/docs/MacOS_En.md)
+- **Linked challenges:** `pairs_with` `ch_godot_gpu_particles_compatibility_limits`: Both are cases where effects vanish only on some engine or renderer setups.
+- **Evidence prior:** measured postmortem or peer consensus, validity 0.84, novelty 0.6.
+
+### Effekseer effect plays its visuals but its built-in sounds never play in Godot (`ch_effekseer_godot_effect_sounds_silent`)
+- **Symptom:** The creator says: the effect looks right, but the sound that plays in the effects editor is missing in the game.
+- **Fix:** Update EffekseerForGodot4 to 1.70e.9 or later, keep the sound files at the relative location the effect expects inside res://, and check the Effekseer Sound Script project setting if a custom sound script replaced the default.
+- **Concrete settings & micro-insights:**
+  - Cause: a bug in the plugin's sound playback path; EffekseerSound.gd was not being called correctly, and print statements added to its methods never printed.
+  - Reporter setup: Godot 4.3 stable with EffekseerForGodot 4 v1.70e.8; sounds worked in the Effekseer Tool and were imported at the relative location in the Godot project.
+  - Maintainer confirmed the bug and fixed it in release 1.70e.9.
+  - Godot plugin project settings expose Instance Max Count, Square Max Count, Draw Max Count and Sound Script, which can be replaced.
+  - Self-check: play one effect that has an embedded sound in a headless or windowed test, and assert that an AudioStreamPlayer started within the effect's first second; if not, read the plugin version from the addon metadata and flag versions before 1.70e.9.
+- **Trade-off:** Updating the plugin can raise its minimum Godot version; triggering the sound from game code avoids the plugin path but duplicates timing.
+- **Sources:** [1](https://gitmemories.com/effekseer/EffekseerForGodot4/issues/7) [2](https://effekseer.github.io/Help_Godot/v4/en/history.html) [3](https://effekseer.github.io/Help_Godot/v4/en/how-to-use.html)
+- **Linked challenges:** `pairs_with` `ch_effekseer_plugin_engine_version_mismatch`: Plugin release choice decides both loading and sound fixes.
+- **Evidence prior:** measured postmortem or peer consensus, validity 0.82, novelty 0.62.
+
+### Imported Effekseer effect looks wrong, tiny, or loses textures because dependent files or import scale were missed (`ch_effekseer_import_dependencies_scale_reimport`)
+- **Symptom:** The creator says: my effect shows up as plain squares, looks tiny, or looks different from the effects editor.
+- **Fix:** Copy the .efkefc file together with its textures, models, materials and sounds into the project, keeping relative paths. If subresources are not linked or the look is strange, reimport. If the effect is too small, change the Scale on the import settings and reimport rather than only scaling the emitter.
+- **Concrete settings & micro-insights:**
+  - Godot 4 help: if the subresource is not linked, try re-importing; the effect size can be changed with the scale parameter on the Import tab, while changing the EffekseerEmitter scale may not be magnified depending on the effect settings.
+  - Unity help: if textures, effects and materials are imported at the same time, resources may not be assigned and the appearance may become strange; in that case reimport. The loaded effect scale may be small; change Scale on the EffectAsset.
+  - Unity help: effects played with EffekseerSystem.PlayEffect() do not follow position or rotation automatically; set them manually. PlayEffect suits hit and explosion effects, emitters suit effects that follow characters.
+  - Unity issue request: copying only the files an .efk depends on is tedious for many effects; a community importer script copied the .efk plus its dependency list.
+  - Godot 1.70e.1 fixed a loading failure when placing resources directly earlier than res://.
+  - Self-check: after import, list each effect's referenced resource paths and assert every one exists next to the effect; render the effect in a preview scene and fail if it draws untextured quads or its bounds are far smaller than in the source preview.
+- **Trade-off:** Import-time scaling bakes one size for all uses; emitter scaling is per instance but is ignored by some effect settings.
+- **Sources:** [1](https://effekseer.github.io/Help_Godot/v4/en/how-to-use.html) [2](https://effekseer.github.io/Help_Unity/en/how-to-use.html) [3](https://gitmemories.com/effekseer/EffekseerForUnity/issues/105) [4](https://effekseer.github.io/Help_Godot/v4/en/history.html)
+- **Linked challenges:** `pairs_with` `ch_effekseer_plugin_engine_version_mismatch`: Check plugin load first, then import.
+- **Evidence prior:** primary code or spec, validity 0.92, novelty 0.5.
+
+### Effekseer effects play but nothing is drawn in Unity URP or HDRP because the renderer feature or custom pass is missing (`ch_effekseer_unity_render_pipeline_hookup_missing`)
+- **Symptom:** The creator says: the effect is playing, I can see it in the preview, but nothing shows in the game view on my render pipeline.
+- **Fix:** URP: add Effekseer URP Renderer Pass Feature to the Renderer Features list of the Forward Renderer used by the pipeline. HDRP: add a CustomPassVolume to the camera, add EffekseerRendererHDRP to CustomPasses, and set Injection Point to Before Post Process. On mobile, disable distortion and depth in EffekseerSettings to speed up.
+- **Concrete settings & micro-insights:**
+  - Unity help: URP needs EffekseerRenderPassFeature added to Render Features of the ForwardRenderer asset selected by the pipeline.
+  - Unity help: HDRP needs a CustomPassVolume on the camera with EffekseerRendererHDRP, injection point Before Post Process.
+  - Unity help: disabling distortion and depth from EffekseerSettings speeds up mobile.
+  - Unity help: if Effekseer Settings does not load, check that Project Settings preload assets contains it; creating settings from the menu registers them in preload assets.
+  - Self-check: detect the active render pipeline asset; for URP assert the renderer data lists the Effekseer renderer feature, for HDRP assert a CustomPassVolume with EffekseerRendererHDRP exists; then capture a frame while an effect plays and fail if no effect pixels appear.
+- **Trade-off:** Keeping distortion gives refractive effects but costs fill rate on mobile.
+- **Sources:** [1](https://effekseer.github.io/Help_Unity/en/how-to-use.html)
+- **Linked challenges:** `pairs_with` `ch_unity_vfx_graph_platform_support`: Both are Unity effects that vanish because of pipeline or platform setup.
+- **Evidence prior:** primary code or spec, validity 0.92, novelty 0.55.
+
+### In VR single pass instanced rendering, Effekseer effects show only in one eye or are drawn twice in one eye (`ch_effekseer_unity_vr_single_pass_instanced`)
+- **Symptom:** The player says: in VR the effect only shows in one eye, or looks doubled.
+- **Fix:** Use an EffekseerForUnity release that includes the single pass instanced fix (reported resolved by PR 113), or test multi-pass stereo rendering as a fallback, and check both eyes in the headset or a stereo capture.
+- **Concrete settings & micro-insights:**
+  - Reporter setup: new Unity 6 URP project, SteamVR OpenVR, Effekseer URP Renderer Pass Feature added; the bug happened with Renderer Type Native and Unity, and with Compatibility Mode on or off.
+  - Earlier report: right eye screen did not render effects under Single Pass Instanced.
+  - Resolution note from the reporter: resolved by #113 (Dec 2025).
+  - Self-check: in a stereo test, render one effect and compare left-eye and right-eye captures; fail if one eye has no effect pixels or one eye shows duplicated effect pixels.
+- **Trade-off:** Multi-pass stereo avoids the bug but renders the scene twice and costs frame time in VR.
+- **Sources:** [1](https://gitmemories.com/effekseer/EffekseerForUnity/issues/112)
+- **Linked challenges:** `pairs_with` `ch_effekseer_unity_render_pipeline_hookup_missing`: Both are Effekseer draw-path setup failures in Unity.
+- **Evidence prior:** single practitioner report, validity 0.68, novelty 0.66.
+
+### Effekseer web effects fail to load from a local file, or the rest of the Three.js scene renders wrong after effects draw (`ch_effekseer_web_runtime_loading_and_state`)
+- **Symptom:** The creator says: the web build shows no effects, or other objects in the scene flicker or lose textures after an effect plays.
+- **Fix:** Serve the page from an HTTP server even for local testing. Load effekseer.js plus the backend .js and .wasm. If drawing breaks with fast render mode (setRestorationOfStatesFlag(false)), call renderer.resetState() after context.draw(), or turn fast render mode off.
+- **Concrete settings & micro-insights:**
+  - EffekseerForWeb README: opening HTML files directly through file:// can fail when loading .wasm and effect resources; use an HTTP server even for local testing.
+  - EffekseerForWeb offers WebGL or WebGPU backends; the smallest WebGPU path initializes the backend, loads Laser01.efkefc and draws with drawToCanvas().
+  - EffekseerForWebGL sample: update uses clock.getDelta() * 60.0, so the runtime expects frames in 1/60 s units.
+  - EffekseerForWebGL sample: fast rendering skips state fetching; if there is a problem with the drawing, set the flag to false; otherwise reset three.js states after draw because Effekseer dirties them.
+  - Self-check: load the web build over HTTP in a headless browser, fail on any 404 or wasm load error in the console, and compare a screenshot of a non-effect object before and after an effect plays to catch state leakage.
+- **Trade-off:** Fast render mode saves state queries but requires the host to restore state itself.
+- **Sources:** [1](https://raw.githubusercontent.com/effekseer/EffekseerForWeb/HEAD/README.md) [2](https://raw.githubusercontent.com/effekseer/EffekseerForWebGL/HEAD/README.md)
+- **Linked challenges:** `pairs_with` `ch_web_audio_autoplay_unlock`: Web builds have their own loading and gesture constraints.
+- **Evidence prior:** primary code or spec, validity 0.92, novelty 0.58.
+
+### Effekseer code is MIT but sample effects and bundled textures need their own license check (`ch_effekseer_license_and_sample_effect_provenance`)
+- **Symptom:** The creator asks: can I ship these free effects in my commercial game?
+- **Fix:** Adopt the Effekseer editor and runtimes under MIT and keep the copyright notice. Use official or CC-0 marked sample effects, record the source page and license for each effect, and do not assume every contributed sample is CC-0 because the page says 'almost all'.
+- **Concrete settings & micro-insights:**
+  - LICENSE files: Effekseer, EffekseerForUnity, EffekseerForUE and EffekseerForWebGL carry the MIT License, copyright Effekseer Project; EffekseerForGodot3, EffekseerForGodot4 and EffekseerForWeb carry MIT License, copyright Effekseer.
+  - Tool help overview: the runtime license is the MIT license; DirectX builds depend on DirectX Tool Kit and Vulkan builds on glslang; the data for textures and effects is CC-0.
+  - Sample effects page: almost all effects are distributed under CC-0 License; credit to Effekseer and a contributor is appreciated.
+  - Roadmap: planned material libraries are to be distributed license-free with editable source data, to solve unknown-source licensing.
+  - Self-check: for each imported sample effect, store source URL and license text; fail the asset check if the license is missing or not CC0, MIT or Apache-compatible.
+- **Trade-off:** CC-0 samples are safe to ship but crediting contributors is still appreciated.
+- **Sources:** [1](https://raw.githubusercontent.com/effekseer/Effekseer/HEAD/LICENSE) [2](https://effekseer.github.io/Help_Tool/en/overview.html) [3](https://effekseer.github.io/en/contribute.html) [4](https://raw.githubusercontent.com/effekseer/Effekseer/HEAD/docs/Roadmap_En.md)
+- **Linked challenges:** `pairs_with` `ch_royalty_free_music_attribution`: Asset license provenance checks apply to effects as well as music.
+- **Evidence prior:** primary code or spec, validity 0.93, novelty 0.45.
+
+### A browser particle or fluid effect runs well on a high-end GPU but drops frames on integrated GPUs and phones (`ch_webgpu_particle_quality_tiers_budget`)
+- **Symptom:** The player says: the fancy water or particle effect is smooth on my PC but choppy on my laptop or phone.
+- **Fix:** Define explicit quality tiers that scale simulation resolution, step rate and particle caps together, start phones on the cheapest tier, and measure GPU time per step and per picture before choosing a tier.
+- **Concrete settings & micro-insights:**
+  - Intertidal tiers (sim.ts QUALITY): Lite cell 0.02 m, step 1/60 s, up to 0.45 M liquid and 0.4 M whitewater particles, 18 sweeps; Low 0.016 m, 1/120 s, 0.8 M and 0.7 M, 22 sweeps; Medium 0.012 m, 1/120 s, 1.9 M and 1.4 M, 28 sweeps; High 0.0095 m, 1/240 s, 3.7 M and 2.0 M, 36 sweeps; Ultra 0.008 m, 1/240 s, 6.0 M and 2.6 M, 44 sweeps.
+  - Web README: the page starts with Detail Lite on iPhones and Android phones, or Medium elsewhere; an address option such as ?detail=high overrides the device default.
+  - Author reply on X: built on a 5090; on Mac M1, 120 fps by setting details to low and the canvas to something like 800x600; performance work was still in progress.
+  - README GPU times on RTX 5090: High step/surface 2.36/0.96 ms for PIC/APIC and 1.73/0.74 ms for the adaptive variant; Medium 1.39/0.55 ms and 1.11/0.48 ms.
+  - Adaptive solver: about 80% of Medium particles are more than three cells below the surface; deep light particles merge in groups of four, cutting Medium liquid particles from 1.5 M to 0.8 M, at a larger pressure-solve speed error (3.2 mm/s vs 0.6 mm/s).
+  - Self-check: run each tier in headless Chrome with WebGPU on the target class of device, record GPU step and picture times, and pick the highest tier whose step plus picture time stays under the frame budget (about 8.3 ms for 120 fps, 16.7 ms for 60 fps).
+- **Trade-off:** Lower tiers keep frame rate but lose fine ripples and foam detail; adaptive merging saves particles but slows deep water.
+- **Sources:** [1](https://raw.githubusercontent.com/jeantimex/Intertidal/HEAD/README.md) [2](https://raw.githubusercontent.com/jeantimex/Intertidal/HEAD/web/src/sim/sim.ts) [3](https://raw.githubusercontent.com/jeantimex/Intertidal/HEAD/web/README.md) [4](https://x.com/jeantimex/status/2137586650129858852)
+- **Linked challenges:** `pairs_with` `ch_particle_alpha_overdraw`: Particle budgets and fill rate both limit effects on weak GPUs.; `pairs_with` `ch_godot_web_no_webgpu_or_csharp`: Engine web exports may not expose WebGPU.
+- **Evidence prior:** primary code or spec, validity 0.92, novelty 0.7.
+
+### A GPU-heavy web effect stutters because slow frames make the simulation catch up with more steps (`ch_webgpu_adaptive_pacing_resolution_first`)
+- **Symptom:** The player says: after a few seconds the effect gets slower and slower and stutters.
+- **Fix:** Add an automatic pacing controller that first lowers render resolution, then lowers picture rate to 30, and only then slows simulation time. Decide on averaged timings every few hundred milliseconds, and do not react to battery saver or idle-GPU clock drops.
+- **Concrete settings & micro-insights:**
+  - pace.ts order: a smaller picture scaled up to the screen, fewer pictures per second down to 30, slow motion.
+  - AUTO_SCALES relative picture sizes: 0.75, 0.65, 0.55, 0.47, 0.4, 0.34.
+  - GPU busy limit 0.88 of the frame; a larger picture is retried only below 0.7 to avoid oscillation; pictures keep at least a 0.25 share even when steps alone are too heavy.
+  - Decisions every 700 ms; without GPU timings, wait 8000 ms of good frames before trying a larger picture; slowest motion 0.2.
+  - Late means interval above 1.15 times the 60 Hz frame time and GPU busy above 0.6 of the interval, so battery saver or idle clocks do not trigger downscaling.
+  - README: if the simulation alone is too much, a blurred picture would not help, so it stays sharp; pacing was tested with artificial load, not yet on many real devices.
+  - Self-check: replay a recorded frame-time trace with injected slow frames through the pacing logic and assert resolution drops before frame rate, frame rate never goes below 30 before slow motion, and the scale does not oscillate within 8 s.
+- **Trade-off:** Lower resolution blurs the image; slow motion keeps sharpness but changes game timing.
+- **Sources:** [1](https://raw.githubusercontent.com/jeantimex/Intertidal/HEAD/web/src/core/pace.ts) [2](https://raw.githubusercontent.com/jeantimex/Intertidal/HEAD/README.md)
+- **Linked challenges:** `pairs_with` `ch_webgpu_particle_quality_tiers_budget`: Tiers set the starting load; pacing adapts at runtime.
+- **Evidence prior:** primary code or spec, validity 0.93, novelty 0.72.
+
+### GPU particle-to-grid scattering is slow or gives slightly different results between runs (`ch_webgpu_particle_grid_scatter_determinism`)
+- **Symptom:** The developer says: the simulation flickers or diverges between runs, or the particle scatter pass is the bottleneck.
+- **Fix:** Use fixed-point integer atomics for scatter sums when results must be repeatable, sort particles into spatial blocks periodically, and accumulate in workgroup memory before writing to the global grid.
+- **Concrete settings & micro-insights:**
+  - p2g.wgsl: workgroup size 256; window edges 8 cells (a 4-cell sorting block plus 2 cells on each side); window holds 6 sums per cell, 8 x 8 x 8 x 6 = 3,072 atomic i32 values, 12,288 bytes.
+  - FIXED_POINT = 65536.0; integer sums do not depend on order, so results are the same however the GPU schedules work.
+  - Every 12 steps a counting sort puts particles in memory by 4 x 4 x 4 cell block; particles that drifted out of the window write to the global grid directly.
+  - Particle layout: position record is separate from Motion; Motion is 48 bytes with an odd grouping that avoids padding.
+  - SPH neighbour search uses a two-level counting sort; only one in ten particles of the 27 neighbour cells is a neighbour, and cells out of reach are skipped.
+  - Self-check: run the same seeded simulation twice on the same device and compare a hash of particle positions; fail if hashes differ when deterministic scatter is expected.
+- **Trade-off:** Fixed-point atomics and sorting add passes and memory, but remove order-dependent drift.
+- **Sources:** [1](https://raw.githubusercontent.com/jeantimex/Intertidal/HEAD/README.md) [2](https://raw.githubusercontent.com/jeantimex/Intertidal/HEAD/web/src/shaders/solver/p2g.wgsl) [3](https://raw.githubusercontent.com/jeantimex/Intertidal/HEAD/web/src/shaders/shared/records.wgsl)
+- **Linked challenges:** `pairs_with` `ch_webgpu_particle_quality_tiers_budget`: Scatter cost scales with particle caps per tier.
+- **Evidence prior:** primary code or spec, validity 0.93, novelty 0.74.
+
+### A trail draws a long streak across the screen when its object teleports, respawns or is pooled (`ch_trail_connects_across_teleport`)
+- **Symptom:** The player says: when I dash or respawn, a line flashes across the whole screen behind me.
+- **Fix:** After any teleport, respawn, or reuse from a pool, clear the trail: Unity TrailRenderer.Clear(), Godot Trail3D.clear(), or Roblox Trail:Clear(). In Unity, disabling and re-enabling the component or destroying and recreating it were reported workarounds when Clear did not behave as expected. In Godot, setting emitting to true clears the existing trail mesh, but only on the change.
+- **Concrete settings & micro-insights:**
+  - Unity TrailRenderer.Clear: removes all points from the TrailRenderer; useful for restarting a trail from a new position.
+  - Unity discussion reports: one user never got the usual approach to work and destroyed the TrailRenderer before teleporting, then recreated it at the new position; another disabled the trail renderer, teleported, then re-enabled it.
+  - Roblox Trail:Clear immediately clears all segments; it only affects existing segments, so to also stop new segments toggle Enabled to false at the same time. Setting Enabled to false alone lets existing segments expire over Lifetime.
+  - Godot Trail3D: re-enabling Emitting after disabling it resets the trail and clears all existing segments; setting emitting to true clears the existing trail mesh.
+  - Related: Godot interpolation streaks after teleport or spawn come from a missing or out-of-order interpolation reset.
+  - Self-check: in an automated playthrough, teleport every trail-bearing object a long distance, capture the next frame, and fail if any trail segment is longer than the object's maximum normal per-frame movement times a margin.
+- **Trade-off:** Clearing removes the streak but also removes the trail history that shows recent motion.
+- **Sources:** [1](https://docs.unity3d.com/ScriptReference/TrailRenderer.Clear.html) [2](https://discussions.unity.com/t/trail-renderer-leaves-trail-after-teleport/1576238) [3](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/reference/engine/classes/Trail.yaml) [4](https://raw.githubusercontent.com/godotengine/godot/master/doc/classes/Trail3D.xml) [5](https://raw.githubusercontent.com/godotengine/godot-docs/master/tutorials/3d/using_trail_3d.rst)
+- **Linked challenges:** `pairs_with` `ch_godot_interpolation_reset_order`: Teleport streaks also come from interpolation resets.; `pairs_with` `ch_threadfit_unity_fixed_step_and_teleport`: Cloth also jumps after teleports unless reset.; `same_root_cause` `ch_raycast_vehicle_suspension_teleport_damper_kick`: Systems that keep motion history must reset it on teleport or respawn.
+- **Evidence prior:** primary code or spec, validity 0.9, novelty 0.55.
+
+### Trail textures stretch as the trail grows, or the trail looks jagged, gapped or broken (`ch_trail_texture_stretch_and_segment_detail`)
+- **Symptom:** The player says: the sword trail looks smeared or blocky, or there is a gap between the sword and its trail.
+- **Fix:** Use a length-based tiling mode for textured trails that change length: Godot Trail3D Tiling Mode Length keeps UV aspect independent of length, while Unit spans the whole trail and can stretch. Lower Min Section Length for smoother curves and a smaller gap at the head. On Roblox, TextureMode Wrap or Static tiles by TextureLength, while Stretch repeats the texture across the trail.
+- **Concrete settings & micro-insights:**
+  - Godot Trail3D docs: Unit tiling spans the trail's entire length and its aspect ratio changes with length, which can stretch the texture; Length tiling has a fixed length in world space and keeps aspect.
+  - Godot Trail3D defaults: lifetime 0.2, min_section_length 0.2, width 0.3.
+  - Godot: lower Min Section Length gives more segments, smoother curves and less visible gap between the object and the start of the trail, at higher CPU and GPU cost.
+  - Godot: hard limit of 65,536 vertices per trail; beyond it a warning is printed and the trail looks incorrect; increase Min Section Length or reduce lifetime or max length.
+  - Godot: width curve and color gradient apply per vertex; if applied incorrectly, decrease Min Section Length.
+  - Roblox Trail MinLength: if neither attachment moved at least this distance, no new segments are created and the endpoints of the current segment move to the attachments; changes affect only new segments.
+  - Roblox docs: trail visual quality can change with graphics settings; review at the lowest and highest Editor Quality Level.
+  - Self-check: move the trail emitter at slow and fast speeds, measure texture aspect along the trail, and fail if texel aspect changes by more than a set tolerance with length; count trail vertices and warn above half the vertex limit.
+- **Trade-off:** More segments look smoother but cost CPU, GPU and vertices.
+- **Sources:** [1](https://raw.githubusercontent.com/godotengine/godot-docs/master/tutorials/3d/using_trail_3d.rst) [2](https://raw.githubusercontent.com/godotengine/godot/master/doc/classes/Trail3D.xml) [3](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/reference/engine/classes/Trail.yaml) [4](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/effects/trails.md)
+- **Linked challenges:** `pairs_with` `ch_trail_connects_across_teleport`: Trail correctness covers both teleport resets and UV/segment settings.
+- **Evidence prior:** primary code or spec, validity 0.93, novelty 0.55.
+
+### A Roblox trail never appears because an attachment is missing or unassigned (`ch_roblox_trail_missing_attachment`)
+- **Symptom:** The player says: the sword has no trail when I swing.
+- **Fix:** Insert two Attachments and a Trail in the part, assign Attachment0 and Attachment1 to two different attachments, space them for the wanted width, and keep Enabled true.
+- **Concrete settings & micro-insights:**
+  - Roblox trails docs warning: trails require attachments to function properly; if you remove either Attachment object, the trail stops rendering its texture.
+  - Attachments closer to each other create a trail with a smaller width.
+  - Trail is a 2D projection in 3D space and may not be visible from every angle; FaceCamera makes it always face the current camera.
+  - Self-check: scan all Trail instances and fail if Attachment0 or Attachment1 is nil, points to a destroyed instance, or both point to the same attachment.
+- **Trade-off:** FaceCamera keeps trails visible from any angle but changes their apparent shape.
+- **Sources:** [1](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/effects/trails.md) [2](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/reference/engine/classes/Trail.yaml)
+- **Linked challenges:** `pairs_with` `ch_trail_connects_across_teleport`: Roblox trail setup and clearing.
+- **Evidence prior:** primary code or spec, validity 0.93, novelty 0.45.
+
+### Ground telegraphs or markers made with decals disappear, flicker, or never show on web and low-end devices (`ch_godot_decal_telegraph_renderer_limits`)
+- **Symptom:** The player says: the red warning circle on the ground is missing on my phone or in the browser, or warning circles blink in and out.
+- **Fix:** Check the renderer used by each export. For Compatibility (web, low-end Android), keep at most 8 decals per mesh resource and at most 64 per view, or raise rendering/limits/opengl/max_decals. For critical telegraphs on Compatibility, use a flat mesh or projected quad instead of relying on decals. Pool and remove expired decals.
+- **Concrete settings & micro-insights:**
+  - Godot Decal class: decals are only supported in the Forward+ and Mobile rendering methods, not Compatibility. With Mobile, only 8 decals can be displayed on each mesh resource; more makes decals flicker in and out as the camera moves.
+  - Godot decals docs: with Mobile and Compatibility, only 8 decals per individual mesh resource; Compatibility renders at most 64 decals in a single view by default, adjustable with Max Decals.
+  - Forward+ uses clustering with a default limit of 512 clustered elements (lights, decals, reflection probes) in the camera view.
+  - Decal cost is mostly screen coverage and number; a few large decals covering most of the screen cost more than many small scattered ones.
+  - Distance fade culls far decals; defaults distance_fade_begin 40 and distance_fade_length 10.
+  - Self-check: export for each target renderer, spawn the maximum expected simultaneous telegraphs on one large ground mesh, and count visible decals from a captured frame; fail if fewer are visible than spawned.
+- **Trade-off:** Mesh telegraphs work everywhere but need geometry and can clip into uneven ground.
+- **Sources:** [1](https://raw.githubusercontent.com/godotengine/godot/master/doc/classes/Decal.xml) [2](https://raw.githubusercontent.com/godotengine/godot-docs/master/tutorials/3d/using_decals.rst)
+- **Linked challenges:** `pairs_with` `ch_godot_gpu_particles_compatibility_limits`: Compatibility renderer silently drops several VFX features.
+- **Evidence prior:** primary code or spec, validity 0.93, novelty 0.62.
+
+### A projected telegraph or decal stretches up walls, appears mirrored, paints characters standing on it, or draws under another decal (`ch_decal_projection_angle_and_layer_bleed`)
+- **Symptom:** The player says: the warning circle climbs up the wall and looks stretched, or it shows on my character.
+- **Fix:** Project downward onto ground. Raise Normal Fade so the decal fades on surfaces at steep angles to the projection. If the decal looks mirrored, rotate it by 180 degrees. Use Cull Mask so ground telegraphs do not affect characters. Use Sorting Offset to keep a telegraph above overlapping decals.
+- **Concrete settings & micro-insights:**
+  - Godot decals docs: if the decal appears mirrored, rotate it by 180 degrees; increasing Normal Fade to 0.5 prevents projection on surfaces not facing the decal.
+  - Godot Decal normal_fade default 0.0 projects regardless of angle; 1 limits to nearly perpendicular surfaces; above 0 has a small performance cost.
+  - Godot decals docs: Cull Mask can stop dynamic objects from receiving a decal intended for the terrain under them.
+  - Godot decals docs: rendering order depends on AABB size and camera distance and can change with camera position; to always draw on top, set Sorting Offset greater than the AABB length of the largest overlapping decal.
+  - Godot Decal: decals cannot affect an underlying material's transparency, so translucent surfaces stay translucent.
+  - Unity issue tracker title reports URP Decal Projector renders a stretched decal material; the tracker page was not readable, so details are not used.
+  - Self-check: place the telegraph on flat ground next to a wall and a character, capture frames, and fail if telegraph pixels appear on vertical faces or on the character; orbit the camera and fail if overlap order flips.
+- **Trade-off:** Normal Fade avoids wall stretching but softens telegraph edges on slopes.
+- **Sources:** [1](https://raw.githubusercontent.com/godotengine/godot-docs/master/tutorials/3d/using_decals.rst) [2](https://raw.githubusercontent.com/godotengine/godot/master/doc/classes/Decal.xml)
+- **Linked challenges:** `pairs_with` `ch_godot_decal_telegraph_renderer_limits`: Decal telegraphs fail by renderer limits or by projection setup.; `pairs_with` `ch_boss_telegraph_fairness`: A distorted telegraph misleads players about the danger area.
+- **Evidence prior:** primary code or spec, validity 0.91, novelty 0.58.
+
+### Players say they were hit by an attack they could not see coming, or after the warning effect had ended (`ch_telegraph_shape_timing_damage_window_mismatch`)
+- **Symptom:** The player says: I dodged but still got hit, or I couldn't tell what attack was coming.
+- **Fix:** Give each attack family its own warning shape, show timing progress inside the telegraph, keep lethal windups long enough for touch players, and end the damage hitbox exactly when the visual ends.
+- **Concrete settings & micro-insights:**
+  - harb.fun devlog (Swarmwave, Deep Current): dashed lines for charges, circles for area slams, cones for sweeps; when two attacks share the same circular warning, players stop reading telegraphs.
+  - Same devlog: minimum 450-700 ms windup window on lethal attacks for mobile touch players; mobile players need an extra 100 to 150 ms over desktop to perceive, react and clear a hitbox.
+  - Same devlog: a 600 ms windup with a fill-progress animation felt snappy on desktop and fair on mobile, tested on 390x844 touchscreens.
+  - Same devlog: cut active damage frames cleanly once the visual explosion fades; lingering invisible hitboxes are the fastest way to make a player quit.
+  - Self-check: for each attack, compare the damage hitbox active interval with the telegraph visual interval in a recorded bot fight; fail if damage is active outside the visual, if lethal windup is under the mobile minimum, or if two attack families share shape and color.
+- **Trade-off:** Longer windups are fairer on touch but make attacks easier to dodge on desktop.
+- **Sources:** [1](https://harb.fun/guides/devlog-designing-readable-boss-attack-telegraphs)
+- **Linked challenges:** `pairs_with` `ch_boss_telegraph_fairness`: Same fairness rules, with hitbox-vs-visual timing checks.; `pairs_with` `ch_hitbox_hurtbox_separation`: Hitboxes must match what the player sees.
+- **Evidence prior:** single practitioner report, validity 0.66, novelty 0.5.
+
+### Hit sparks are invisible on fast displays, linger into the next hit, or blink off at the end (`ch_hit_spark_timing_overlap_and_flash_frames`)
+- **Symptom:** The player says: I can't tell if my hits landed, or the hits turn into a mess of sparks.
+- **Fix:** Time the flash in milliseconds and give it enough frames at the export rate; keep a small hit effect around 0.2 to 0.5 s; make sure the effect is shorter than the gap between consecutive hits; end one-shot effects fully empty.
+- **Concrete settings & micro-insights:**
+  - ParticleFX Studio timing guide: impact flash 0.03 to 0.1 s, which is 1 frame at 12 fps, 1 to 2 at 24 fps, 1 to 3 at 30 fps; hold or hit-stop 0.05 to 0.15 s.
+  - Same guide: at 12 fps a one-frame flash lasts 83 ms and reads well; at 30 fps the same flash is only 33 ms, so give it two or three frames.
+  - Same guide: a small hit or pickup spark lasts 0.2 to 0.5 s; a heavy hit or spell impact 0.5 to 1 s; if a hit effect lasts longer than the gap between two hits, the next lands on top and both turn to noise.
+  - Same guide: a one-shot must end completely empty, or its last frame blinks off in the game.
+  - Self-check: in an automated combat run at the fastest attack rate, record active hit-effect instances and fail if more than a set number overlap, if the flash lasts under about 60 ms at the target frame rate, or if a one-shot ends with visible pixels.
+- **Trade-off:** Longer flashes read better but can trip flash-rate limits if bright and frequent.
+- **Sources:** [1](https://particlefx.studio/guides/2d-vfx-timing)
+- **Linked challenges:** `pairs_with` `ch_hit_impact`: Sparks are one layer of hit feedback.; `constrains` `ch_photosensitivity_flash_limits`: Frequent bright impact flashes must stay within flash limits.
+- **Evidence prior:** single practitioner report, validity 0.64, novelty 0.5.
+
+### An iPhone game plays no sound when the Ring/Silent switch is on (`ch_ios_silent_switch_mutes_game_audio`)
+- **Symptom:** The player says: the game has no sound on my iPhone, but other apps play sound.
+- **Fix:** If the game's sound should play regardless of the silent switch, set the iOS audio session category to Playback. In Godot set audio/general/ios/session_category to Playback. If the game should respect silent mode and mix with the user's music, keep Ambient.
+- **Concrete settings & micro-insights:**
+  - Apple Audio Session Programming Guide: the default audio session supports playback but not recording; in iOS the Ring/Silent switch in silent mode silences the app's audio; locking the device silences it; playing audio silences other background audio.
+  - Godot ProjectSettings: audio/general/ios/session_category default 0; enum order Ambient, Multi Route, Play and Record, Playback, Record, Solo Ambient; use Playback to get sound output even if the phone is in silent mode.
+  - SDL3 coreaudio source: default category is Playback with MixWithOthers; SDL_HINT_AUDIO_CATEGORY can choose ambient, soloambient, playback or playandrecord.
+  - Self-check: on an iOS device or simulator test pass, read the active AVAudioSession category at runtime and compare it with the intended policy; flag Ambient when the game is meant to be heard in silent mode.
+- **Trade-off:** Playback ignores the silent switch, which some players use to keep games quiet; Ambient respects it but mutes game audio.
+- **Sources:** [1](https://developer.apple.com/library/content/documentation/Audio/Conceptual/AudioSessionProgrammingGuide/AudioSessionBasics/AudioSessionBasics.html) [2](https://raw.githubusercontent.com/godotengine/godot/master/doc/classes/ProjectSettings.xml) [3](https://raw.githubusercontent.com/godotengine/godot/master/core/config/project_settings.cpp) [4](https://raw.githubusercontent.com/libsdl-org/SDL/main/src/audio/coreaudio/SDL_coreaudio.m)
+- **Linked challenges:** `pairs_with` `ch_mobile_audio_latency`: iOS audio path setup covers both silence and latency.
+- **Evidence prior:** primary code or spec, validity 0.94, novelty 0.55.
+
+### Game audio goes silent after an alarm, timer banner or phone call on iOS and only returns after switching apps (`ch_ios_audio_silent_after_interruption`)
+- **Symptom:** The player says: my alarm went off and now the game is silent until I leave and come back.
+- **Fix:** Listen for AVAudioSession interruption notifications natively, and when the interruption ends, reactivate the session and resume the audio engine or mixer. Also retry resume when the app becomes active. Do not rely only on engine pause or focus callbacks.
+- **Concrete settings & micro-insights:**
+  - FMOD forum thread (Unity 2019.2.3, FMOD 1.10.15): after a timer or alarm the game muted and did not unmute until tabbing in and out; neither OnApplicationPause nor OnApplicationFocus triggered on interruptions.
+  - Same thread: dismissing the notification banner by swiping it away stopped audio; FMOD staff reproduced it and said the OS muted the game and did not unmute it when the notification stopped.
+  - Same thread: a native plugin listening for AVAudioSessionInterruption fixed it; only minimizing and unminimizing restored audio otherwise.
+  - SDL3 coreaudio source: on interruption began it pauses the audio queue; on interruption end it restarts the queue; it also ends the interruption when the application becomes active.
+  - Apple docs (search excerpt): the shouldResume interruption option hints that the app can resume its audio session; reactivate the session, then resume playback.
+  - Self-check: in an iOS test, trigger an interruption (Siri, alarm or audio session interruption simulation), dismiss it, and assert audio output resumes within a few seconds without backgrounding the app.
+- **Trade-off:** Native interruption handling adds platform code; relying on app switching leaves players in silence.
+- **Sources:** [1](https://qa.fmod.com/t/ios-audio-session-interruption/15014) [2](https://raw.githubusercontent.com/libsdl-org/SDL/main/src/audio/coreaudio/SDL_coreaudio.m)
+- **Linked challenges:** `pairs_with` `ch_web_audio_interrupted_resume`: Interruptions leave audio silent on web too.; `pairs_with` `ch_ios_silent_switch_mutes_game_audio`: Both are iOS audio session failures.
+- **Evidence prior:** measured postmortem or peer consensus, validity 0.82, novelty 0.62.
+
+### A mobile game stops the player's music, or Bluetooth audio stays in a low-quality call mode (`ch_ios_audio_session_mixing_and_bluetooth_route`)
+- **Symptom:** The player says: opening the game stops my music, or my Bluetooth headset sounds like a phone call.
+- **Fix:** Choose the category deliberately: Ambient or Playback with MixWithOthers to let other audio continue; Playback without mixing to take over. If the game used PlayAndRecord for microphone input, deactivate and restart the session when leaving it so Bluetooth returns to the high-quality route.
+- **Concrete settings & micro-insights:**
+  - Apple guide: Playback interrupts other system audio when activated; MixWithOthers lets audio mix with other system audio.
+  - SDL3 coreaudio: default Playback with MixWithOthers; SoloAmbient and Playback hints remove MixWithOthers; PlayAndRecord adds DefaultToSpeaker, AllowBluetoothA2DP and AllowAirPlay.
+  - SDL3 coreaudio comment: moving out of PlayAndRecord while the session is active fails with InsufficientPriority, which would leave Bluetooth headsets on the hands-free profile, so the session is restarted around the change.
+  - Apple guide (cached): mixable sessions are unlikely to have their preferred hardware sample rate or buffer settings honored.
+  - Self-check: at startup log the session category and options; if the design says background music should continue, fail when the category is SoloAmbient or Playback without MixWithOthers; after microphone use ends, check the output route is not the Bluetooth hands-free port.
+- **Trade-off:** Mixing with other audio is friendlier but can reduce control over hardware latency settings.
+- **Sources:** [1](https://raw.githubusercontent.com/libsdl-org/SDL/main/src/audio/coreaudio/SDL_coreaudio.m) [2](https://developer.apple.com/library/content/documentation/Audio/Conceptual/AudioSessionProgrammingGuide/AudioSessionBasics/AudioSessionBasics.html) [3](https://developer.apple.com/library/archive/documentation/Audio/Conceptual/AudioSessionProgrammingGuide/OptimizingForDeviceHardware/OptimizingForDeviceHardware.html)
+- **Linked challenges:** `pairs_with` `ch_ios_silent_switch_mutes_game_audio`: Category choice controls both silent-switch and mixing behavior.; `pairs_with` `ch_rhythm_latency_calibration`: Bluetooth routes add output latency.
+- **Evidence prior:** primary code or spec, validity 0.93, novelty 0.64.
+
+### On Linux or Steam Deck the game's sound suddenly disappears after minutes of play and never comes back (`ch_steam_deck_pipewire_audio_cuts_out_silent`)
+- **Symptom:** The player says: the music stopped in the middle of the game and never came back.
+- **Fix:** Update SDL3 to a release containing the PipeWire fix (reported cherry-picked to release-3.4.x for 3.4.6), or as a user workaround switch the SDL backend to ALSA. Log audio device state so a silent dropout is detected.
+- **Concrete settings & micro-insights:**
+  - SDL issue 14916 (Terraria reports): sound lost after a few minutes on Linux; users found switching the SDL backend resolved it.
+  - Reproduction on Steam Deck with Chasm: spamming the Steam overlay button led to 'GetDeviceBuf failed'; FAudio kept pushing buffers but SDL stopped sending audio to PipeWire, resulting in silence.
+  - Cause: returning NULL from the PipeWire GetDeviceBuf marked the device disconnected; behavior changed during SDL3 development, and setting *buffer_size = 0 now means temporarily unavailable, try again later.
+  - Self-check: during a long soak test on Linux, periodically check that the audio device is still active and that output buffers are being queued; fail if mixing continues but device writes stop.
+- **Trade-off:** ALSA bypasses the PipeWire path but can change device sharing behavior.
+- **Sources:** [1](https://gitmemories.com/libsdl-org/SDL/issues/14916)
+- **Linked challenges:** `pairs_with` `ch_steam_deck_proton_compat_test_matrix`: Deck compatibility testing should include long audio soaks.
+- **Evidence prior:** measured postmortem or peer consensus, validity 0.84, novelty 0.7.
+
+### Steam Deck audio crackles, pops or stutters after sleep, long uptime, or in demanding games (`ch_steam_deck_audio_crackle_after_suspend_or_load`)
+- **Symptom:** The player says: the sound crackles on my Steam Deck, especially after it wakes up.
+- **Fix:** Diagnose by trigger. If crackle starts after suspend and resume, a full restart cleared it for some users. If it appears after hours of uptime, restarting PipeWire cleared it temporarily. Try the listed per-game workarounds one at a time: another Proton version, or the launch option PULSE_LATENCY_MSEC=30 %command%.
+- **Concrete settings & micro-insights:**
+  - SteamOS issue 1974: crackling in demanding games after a SteamOS update; one user confirmed it reproduced by letting the handheld sleep and wake, and a full power down or restart resolved it.
+  - Same thread: lowering the microphone volume to off fixed crackle for some users; one user heard crackle start as mic volume was raised.
+  - Same thread list of workarounds: turn off Steam Recording, mute mic, turn off overlay, disable WiFi power management, try Proton Experimental or GE-Proton, add PULSE_LATENCY_MSEC=30 %command% (value 0 to 100).
+  - SteamOS issue 926: intermittent crackle after long uptime, especially desktop mode; restarting pipewire and pipewire-pulse resolved it temporarily; several users said disabling WiFi power management in developer settings fixed it, others still heard it.
+  - Self-check: run a Deck soak that suspends and resumes during gameplay while recording output audio or PipeWire xrun counters; fail if crackle or xruns appear after resume, and record which trigger preceded it.
+- **Trade-off:** Larger pulse latency buffers can reduce crackle but add audio delay.
+- **Sources:** [1](https://gitmemories.com/ValveSoftware/SteamOS/issues/1974) [2](https://gitmemories.com/ValveSoftware/SteamOS/issues/926)
+- **Linked challenges:** `pairs_with` `ch_steam_deck_pipewire_audio_cuts_out_silent`: Deck PipeWire failures include silence and crackle.; `pairs_with` `ch_android_audio_crackling_glitches`: Crackle diagnosis by symptom applies across platforms.; `pairs_with` `ch_steam_deck_default_config_30fps_verified`: Steam Deck compatibility checks should include audio after suspend and under load.
+- **Evidence prior:** measured postmortem or peer consensus, validity 0.78, novelty 0.62.
+
+### Proton games on Steam Deck play garbled or distorted audio on speakers and the headphone jack (`ch_steam_deck_proton_garbled_audio_pipewire_config`)
+- **Symptom:** The player says: the game sounds garbled and robotic on the Deck speakers.
+- **Fix:** Check wpctl status for the expected PipeWire filter chains. If they are missing, look for custom PipeWire config files and remove them, or restart wireplumber; a factory reset was mentioned as a last resort.
+- **Concrete settings & micro-insights:**
+  - SteamOS issue 1550: garbled audio in Proton games on SteamOS 3.6.x and 3.7.x; not present through USB headset or Bluetooth, present on built-in speakers and 3.5 mm headphones.
+  - Valve staff: the reporter's PipeWire config had been edited somewhere and filter chains were missing compared with a healthy system.
+  - Workaround from the reporter: systemctl restart --user wireplumber.service.
+  - Self-check: on a Linux test device, capture wpctl status and fail if expected filter-chain nodes are absent while output is garbled; this separates system configuration from game bugs.
+- **Trade-off:** System-level fixes are outside the game, so the bot should report them rather than change game audio code.
+- **Sources:** [1](https://gitmemories.com/ValveSoftware/SteamOS/issues/1550)
+- **Linked challenges:** `pairs_with` `ch_steam_deck_audio_crackle_after_suspend_or_load`: Deck audio problems can be system configuration rather than game code.
+- **Evidence prior:** single practitioner report, validity 0.72, novelty 0.6.
+
+### Changing Godot's output latency setting does nothing, or the real latency differs from the value set (`ch_godot_output_latency_power_of_two_rounding`)
+- **Symptom:** The creator says: I changed the audio latency setting and nothing changed.
+- **Fix:** Read the effective latency with AudioServer.get_output_latency() instead of trusting the setting, and change the setting in steps large enough to cross a power-of-two boundary. Use the --audio-output-latency command line argument to test values without editing the project.
+- **Concrete settings & micro-insights:**
+  - ProjectSettings: audio/driver/output_latency default 15 ms; lower values lower latency at the cost of CPU and may crackle on slower hardware; the host may not provide the requested latency, so use AudioServer.get_output_latency() for the actual value.
+  - PulseAudio, web and CoreAudio drivers compute buffer frames as closest_power_of_2(latency * mix_rate / 1000).
+  - Math::closest_power_of_2 returns the nearer of the next and previous powers of two.
+  - Computed buffer sizes at 44100 Hz: 10 ms and 15 ms both give 512 frames (11.61 ms); 20 ms and 30 ms both give 1024 frames (23.22 ms); 50 ms gives 2048 frames (46.44 ms).
+  - AudioServer.get_output_latency can be expensive; do not call it every frame.
+  - Self-check: log requested output_latency and AudioServer.get_output_latency() at startup; if a latency change does not change the effective value, compute the power-of-two mapping and choose the next distinct step.
+- **Trade-off:** Larger buffers reduce crackle but add delay for action and rhythm sounds.
+- **Sources:** [1](https://raw.githubusercontent.com/godotengine/godot/master/doc/classes/ProjectSettings.xml) [2](https://raw.githubusercontent.com/godotengine/godot/master/drivers/pulseaudio/audio_driver_pulseaudio.cpp) [3](https://raw.githubusercontent.com/godotengine/godot/master/core/math/math_funcs_binary.h) [4](https://raw.githubusercontent.com/godotengine/godot/master/doc/classes/AudioServer.xml)
+- **Linked challenges:** `pairs_with` `ch_input_to_sound_latency_measurement`: Measure actual latency rather than trusting settings.; `trades_off_against` `ch_godot_web_audio_crackle_output_latency`: Lower latency risks crackle.
+- **Evidence prior:** primary code or spec, validity 0.94, novelty 0.68.
+
+### Godot audio latency settings behave differently on Android, web, iOS and macOS (`ch_godot_output_latency_platform_overrides`)
+- **Symptom:** The creator says: the latency setting works on PC but does nothing on Android, or the web build sounds different.
+- **Fix:** Check platform-specific overrides before tuning. On Android tune through the platform audio path instead. For web set audio/driver/output_latency.web. On iOS and macOS leave mix_rate alone and read AudioServer.get_mix_rate().
+- **Concrete settings & micro-insights:**
+  - ProjectSettings note: output_latency is ignored on Android.
+  - ProjectSettings: audio/driver/output_latency.web default 50, a safer override for web to avoid audio issues especially on mobile devices.
+  - ProjectSettings: mix_rate default 44100; on iOS and macOS mixing rate is determined by the audio driver and this value is ignored.
+  - ProjectSettings: mix_rate.web default 0 means let the browser choose, since some browsers do not like forcing the mix rate.
+  - Self-check: for each export preset, list audio driver settings that the target platform ignores, and verify effective latency and mix rate at runtime on that platform.
+- **Trade-off:** Platform defaults favor stability over the lowest latency.
+- **Sources:** [1](https://raw.githubusercontent.com/godotengine/godot/master/doc/classes/ProjectSettings.xml)
+- **Linked challenges:** `pairs_with` `ch_godot_output_latency_power_of_two_rounding`: Latency setting semantics differ by rounding and by platform.; `pairs_with` `ch_android_audio_backend_low_latency_path`: Android latency is governed by the backend path.
+- **Evidence prior:** primary code or spec, validity 0.94, novelty 0.6.
+
+### A Godot game sounds fine in the editor but crackles or pops in the browser (`ch_godot_web_audio_crackle_output_latency`)
+- **Symptom:** The player says: the browser version of the game pops and crackles.
+- **Fix:** Raise audio/driver/output_latency.web in steps until crackle stops, test the exported build in the browser on the device that crackles, consider sample playback for plain sounds, and enable thread support only if the host sends cross-origin isolation headers.
+- **Concrete settings & micro-insights:**
+  - Godot default web output latency is 50 ms, versus 15 ms for other platforms.
+  - Cotorano guide: crackle only when the screen is busy points to load; constant crackle even in an empty scene points to a setting such as mismatched sample rate or very low latency.
+  - Cotorano guide: raise the web value in steps, for example by 20 to 30 ms, and stop at the lowest value that sounds clean.
+  - Cotorano guide: sample playback in Godot 4.3 and later lets the browser mix plain sounds; it does not suit sounds that rely on bus effects or generated audio.
+  - Cotorano guide: lower the master bus volume to rule out clipping, which sounds like crackle on loud moments.
+  - Self-check: run the web export in headless Chrome and Firefox, record frame times during busy scenes, and flag crackle risk when frame time spikes exceed the effective audio buffer duration; compare against an audio-only scene.
+- **Trade-off:** Higher web latency reduces crackle but delays sounds, which matters for rhythm games.
+- **Sources:** [1](https://bgm.cotorano.com/blog/godot-4-web-export-audio-crackle-threads/) [2](https://raw.githubusercontent.com/godotengine/godot/master/doc/classes/ProjectSettings.xml) [3](https://raw.githubusercontent.com/godotengine/godot/master/platform/web/audio_driver_web.cpp)
+- **Linked challenges:** `pairs_with` `ch_godot_web_export_threads`: Thread support changes web audio mixing behavior.; `pairs_with` `ch_sfx_mix_control`: Clipping can sound like crackle.
+- **Evidence prior:** measured postmortem or peer consensus, validity 0.8, novelty 0.52.
+
+### Godot audio sync on Linux is off because the reported output latency does not match the buffer (`ch_godot_linux_pulseaudio_latency_reporting`)
+- **Symptom:** The developer says: rhythm or beat visuals are slightly off on Linux.
+- **Fix:** Use the latency Godot reports at runtime for sync compensation, and verify with a recording on Linux rather than assuming the requested output latency.
+- **Concrete settings & micro-insights:**
+  - PulseAudio driver comment: PulseAudio defaults to 4 fragments, which means the actual latency is tlength / fragments; PulseAudio has no way to get the fragments number so it is hardcoded to the default of 4.
+  - PulseAudio driver sets tlength = pa_buffer_size * sizeof(int16_t) * fragments, with PA_STREAM_ADJUST_LATENCY.
+  - PulseAudio get_latency returns pa_stream_get_latency in microseconds, treating negative latency as 0.
+  - Godot sync docs: compensate playback position with get_time_since_last_mix() minus get_output_latency().
+  - Self-check: on Linux, compare requested output latency, the verbose driver log 'calculated output latency', and AudioServer.get_output_latency(); flag large differences for beat-sync calibration.
+- **Trade-off:** Latency compensation improves sync but depends on driver reporting accuracy.
+- **Sources:** [1](https://raw.githubusercontent.com/godotengine/godot/master/drivers/pulseaudio/audio_driver_pulseaudio.cpp) [2](https://raw.githubusercontent.com/godotengine/godot-docs/master/tutorials/audio/sync_with_audio.rst)
+- **Linked challenges:** `pairs_with` `ch_godot_beat_sync_clock_choice`: Beat sync depends on correct output latency compensation.; `pairs_with` `ch_godot_output_latency_power_of_two_rounding`: Both concern the difference between requested and effective latency.
+- **Evidence prior:** primary code or spec, validity 0.92, novelty 0.66.
+
+### Godot on Linux uses the PulseAudio path through PipeWire, and a native PipeWire driver may not be selected automatically (`ch_godot_pipewire_driver_selection`)
+- **Symptom:** The developer says: I enabled the new audio driver but the game still uses the old one.
+- **Fix:** To test the native PipeWire driver, set audio/driver/driver to PipeWire or pass --audio-driver PipeWire, and confirm the driver in logs. Keep PulseAudio as fallback on systems without PipeWire 1.0 or later.
+- **Concrete settings & micro-insights:**
+  - PR description: expects PipeWire 1.0.0 or higher; minimum distros include Debian 13, Fedora 38, Ubuntu 24.04 LTS.
+  - PR description: the new PipeWire audio driver does not take precedence over the existing PulseAudio driver; change audio/driver/driver to PipeWire or use --audio-driver PipeWire.
+  - PR comment: failed pw_context_connect falls back with print_verbose instead of an error when the socket is not accessible.
+  - Proposal motivation cited in comments: lacking audio input in ALSA, and too much latency in PulseAudio.
+  - Self-check: at startup log the active audio driver name and fail a latency-sensitive Linux build if it differs from the intended driver.
+- **Trade-off:** A native driver may reduce latency but adds a version requirement and fallback path.
+- **Sources:** [1](https://gitmemories.com/godotengine/godot/issues/111056)
+- **Linked challenges:** `pairs_with` `ch_godot_linux_pulseaudio_latency_reporting`: Driver choice affects latency reporting on Linux.
+- **Evidence prior:** single practitioner report, validity 0.7, novelty 0.64.
+
+### Godot audio crackled on Windows because the driver computed free space from the wrong buffer size (`ch_godot_windows_crackling_wasapi_buffer_size`)
+- **Symptom:** The player says: the sound crackles and pops on Windows.
+- **Fix:** Use a Godot version that includes the WASAPI buffer size fix, and if crackle persists, raise output latency and check for CPU spikes.
+- **Concrete settings & micro-insights:**
+  - PR 89283 patch: reads buffer_size with GetBufferSize and computes write_frames = MIN(buffer_size - cur_frames, avail_frames) instead of MIN(buffer_frames - cur_frames, avail_frames).
+  - PR comment (search excerpt): described as a fix for crackling that plagued Godot users and players for months.
+  - Self-check: record game audio output on Windows for a few minutes under load and detect clicks by sample discontinuities; if crackle appears only on older engine versions, check whether the WASAPI fix is included.
+- **Trade-off:** Engine upgrades fix driver bugs but can introduce other changes.
+- **Sources:** [1](https://patch-diff.githubusercontent.com/raw/godotengine/godot/pull/89283.patch)
+- **Linked challenges:** `pairs_with` `ch_godot_output_latency_power_of_two_rounding`: Buffer sizing affects crackle and latency.
+- **Evidence prior:** primary code or spec, validity 0.92, novelty 0.6.
+
+### Game audio stops or changes after plugging in headphones, a USB headset or an HDMI display (`ch_unity_audio_stops_after_output_device_change`)
+- **Symptom:** The player says: I plugged in my headphones and the game went silent.
+- **Fix:** Subscribe to AudioSettings.OnAudioConfigurationChanged, and when deviceWasChanged is true, call AudioSettings.Reset with the current configuration and restart looping music and ambience that stopped.
+- **Concrete settings & micro-insights:**
+  - Unity docs: settings change when AudioSettings.Reset is used, but external factors can also change them, such as the OS control panel changing sample rate or the user changing the default output device by plugging in an HDMI monitor or USB headset.
+  - Unity example: if deviceWasChanged, get the configuration, set dspBufferSize to 512, call AudioSettings.Reset(config), log failure, and play the AudioSource again.
+  - Self-check: simulate or trigger an output device change during play, and assert that looping music is playing again within a short time after OnAudioConfigurationChanged fires.
+- **Trade-off:** Resetting audio can cause a brief gap while playback restarts.
+- **Sources:** [1](https://docs.unity3d.com/ScriptReference/AudioSettings.OnAudioConfigurationChanged.html)
+- **Linked challenges:** `pairs_with` `ch_unity_audio_clip_first_play_stall`: Unity audio lifecycle issues include loading and device changes.
+- **Evidence prior:** primary code or spec, validity 0.93, novelty 0.55.
+
+### Wave 6 practitioner notes
+
+Condensed rules distilled by the researching stream from practitioner threads, code-change comments and measured reports. The matching challenge nodes carry the sources.
+
+- Effekseer is MIT; its texture and effect data is CC-0 and almost all contributed samples are CC-0, so record provenance per sample.
+- EffekseerForGodot4 releases are tied to Godot minor versions (1.80.2 needs Godot 4.6); mismatches show as native class not found or extension load errors. Effect sounds were silent in 1.70e.8 and fixed in 1.70e.9.
+- Unity URP needs the Effekseer renderer feature and HDRP a CustomPassVolume with EffekseerRendererHDRP; web runtimes fail from file://.
+- Intertidal tiers: Lite 0.45 M liquid particles at 1/60 s steps, Low 0.8 M, Medium 1.9 M, High 3.7 M, Ultra 6.0 M; phones start on Lite. Pacing shrinks the picture first (0.75 to 0.34), then drops to 30 pictures per second, then slows motion.
+- Clear trails after teleports: Unity TrailRenderer.Clear, Godot Trail3D.clear, Roblox Trail:Clear. Godot Trail3D Unit tiling stretches with length; Length tiling does not.
+- Godot decals: Mobile and Compatibility allow 8 decals per mesh resource; Compatibility renders at most 64 decals per view by default.
+- Godot rounds output latency to the closest power-of-two frame count; output_latency is ignored on Android; web default is 50 ms.
+- Godot iOS session category defaults to Ambient, which the Ring/Silent switch silences; use Playback to be heard in silent mode.
+- Steam Deck audio loss through SDL3 PipeWire came from treating a temporary buffer failure as disconnect; crackle after suspend often clears on full restart.
+
 ## Subdomain Synopses & Meta-Thoughts
 
 Category-level synthesis written by the subdomain leads and domain stewards over the Wave 4 worker findings. Each synopsis explains the recurring mechanism behind a group of challenges; each meta-thought records the design principle or process lesson that follows. Hypotheses are labelled and remain untested until a playtest or field report confirms them.
@@ -666,6 +1111,22 @@ Android low latency is a path choice plus a buffer choice. Oboe uses AAudio on A
 
 **Meta-thought:** Latency and crackle are the same buffer seen from two sides, and the backend decides whether a buffer setting can work at all. Device measurements vary, so the OboeTester table is a ranking of mistakes, not a promise of 20 ms. First-play stalls are often asset decode, not output latency, and input-to-sound measurements mix input device, physics tick, OS effects and sleeping outputs. A latency steward should separate those causes before changing buffer size.
 
+### D10.1 Particles, VFX Shaders & Alpha Overdraw: Effekseer integration failures, WebGPU particle budgets, trails, decal telegraphs, hit spark timing
+
+**Nodes:** `ch_effekseer_plugin_engine_version_mismatch`, `ch_effekseer_godot_effect_sounds_silent`, `ch_effekseer_import_dependencies_scale_reimport`, `ch_effekseer_unity_render_pipeline_hookup_missing`, `ch_effekseer_unity_vr_single_pass_instanced`, `ch_effekseer_web_runtime_loading_and_state`, `ch_effekseer_license_and_sample_effect_provenance`, `ch_webgpu_particle_quality_tiers_budget`, `ch_webgpu_adaptive_pacing_resolution_first`, `ch_webgpu_particle_grid_scatter_determinism`, `ch_trail_connects_across_teleport`, `ch_trail_texture_stretch_and_segment_detail`, `ch_roblox_trail_missing_attachment`, `ch_godot_decal_telegraph_renderer_limits`, `ch_decal_projection_angle_and_layer_bleed`, `ch_telegraph_shape_timing_damage_window_mismatch`, `ch_hit_spark_timing_overlap_and_flash_frames`
+
+Most VFX failures in this pass are integration and platform failures, not art problems. Effekseer (MIT editor, runtimes and plugins; texture and effect data CC-0, almost all contributed samples CC-0) fails by version: Godot 4 plugin releases are tied to godot-cpp lines (1.70e.3 needs Godot 4.2, 1.70e.6 needs 4.3, 1.70e.10 needs 4.4, 1.80.2 needs 4.6), and mismatches show as 'Native class EffekseerEmitter3D not found' or extension load errors. EffekseerForGodot4 1.70e.8 did not call its sound script, fixed in 1.70e.9. Imports lose textures when dependencies are missing and need a reimport; effect size is changed on the import Scale, because emitter scale may not enlarge every effect. Unity URP needs the Effekseer renderer feature and HDRP a CustomPass before anything draws; Single Pass Instanced VR drew effects in one eye or twice until PR 113. Web runtimes fail from file:// and need state reset after drawing. Intertidal (MIT) shows how to budget millions of WebGPU particles: five tiers from Lite (0.02 m cells, 1/60 s step, 0.45 M liquid particles) to Ultra (6.0 M), phones start on Lite, and pacing shrinks the picture (scales 0.75 down to 0.34) before dropping to 30 pictures per second and then slow motion. Trails streak across teleports unless cleared (Unity Clear, Godot Trail3D.clear, Roblox Trail:Clear), stretch when Unit tiling spans a changing length, and Roblox trails vanish without both attachments. Godot decal telegraphs are limited to 8 per mesh resource on Mobile and Compatibility and 64 per view on Compatibility, and stretch on walls unless Normal Fade is raised.
+
+**Meta-thought:** Treat effects as assets with a runtime contract: plugin version, import dependencies, render-pipeline hookup, renderer feature support and clear-on-teleport. A bot should run a visibility check per export target (did effect pixels appear, in both VR eyes, after a teleport) rather than trust that an effect that plays in the editor plays everywhere.
+
+### D10.5 Audio Latency & Platform Audio Paths, split by director lanes: output latency, underruns and dropouts, session and device lifecycle (decode stalls and beat-clock drift cross-linked)
+
+**Nodes:** `ch_ios_silent_switch_mutes_game_audio`, `ch_ios_audio_silent_after_interruption`, `ch_ios_audio_session_mixing_and_bluetooth_route`, `ch_steam_deck_pipewire_audio_cuts_out_silent`, `ch_steam_deck_audio_crackle_after_suspend_or_load`, `ch_steam_deck_proton_garbled_audio_pipewire_config`, `ch_godot_output_latency_power_of_two_rounding`, `ch_godot_output_latency_platform_overrides`, `ch_godot_web_audio_crackle_output_latency`, `ch_godot_linux_pulseaudio_latency_reporting`, `ch_godot_pipewire_driver_selection`, `ch_godot_windows_crackling_wasapi_buffer_size`, `ch_unity_audio_stops_after_output_device_change`
+
+Output latency lane: Godot rounds the requested output latency to the closest power-of-two frame count, so at 44100 Hz both 10 ms and 15 ms give 512 frames (11.61 ms) and both 20 ms and 30 ms give 1024 frames (23.22 ms); output_latency is ignored on Android, web defaults to 50 ms, and mix_rate is ignored on iOS and macOS. The PulseAudio driver multiplies tlength by 4 fragments because latency is tlength divided by fragments. Underrun and dropout lane: on Steam Deck, SDL3 lost all audio through PipeWire or PulseAudio when a buffer dequeue failed and marked the device disconnected, fixed by treating it as temporary; crackle threads list suspend/resume, long uptime, microphone level and WiFi power management as separate triggers, with workarounds such as restart, mic mute and PULSE_LATENCY_MSEC=30; garbled Proton audio came from missing PipeWire filter chains. Godot web crackle is handled by raising the web output latency, and a Windows WASAPI crackle came from using the wrong buffer size. Session lane: Godot iOS defaults to the Ambient category, which the Ring/Silent switch silences; iOS alarm interruptions can leave audio muted without pause or focus callbacks; Unity needs OnAudioConfigurationChanged handling to restart audio after output device changes.
+
+**Meta-thought:** Classify 'no sound' and 'bad sound' by lane before changing settings: first play only (decode stall), every play late (output latency), crackle or silence mid-session (underrun, dropout, system audio state), or silence after an OS event (session, interruption, device change). Each lane has a different check: play twice, read effective latency, soak and suspend, and trigger the OS event.
+
 ### Cross-domain links
 
 Typed edges that connect this domain to other domains after the Wave 4 merge. Hypothesis links are untested.
@@ -700,6 +1161,23 @@ Typed edges that connect this domain to other domains after the Wave 4 merge. Hy
 - `ch_web_audio_interrupted_resume` (D05) **pairs_with** `ch_web_audio_autoplay_unlock` (D10): Both depend on audio context state and user gestures.
 - `ch_web_audio_scheduler_stalls_hidden_tabs` (D10) **pairs_with** `ch_webxr_visibility_pause` (D18): Hidden or inactive sessions change timer behavior.
 - `ch_web_hidden_tab_raf_and_timers` (D05) **pairs_with** `ch_web_audio_scheduler_stalls_hidden_tabs` (D10): Hypothesis, untested (D10): hidden-tab throttling measured for audio schedulers.
+- `ch_decal_projection_angle_and_layer_bleed` (D10) **pairs_with** `ch_boss_telegraph_fairness` (D06): A distorted telegraph misleads players about the danger area.
+- `ch_effekseer_license_and_sample_effect_provenance` (D10) **pairs_with** `ch_royalty_free_music_attribution` (D15): Asset license provenance checks apply to effects as well as music.
+- `ch_godot_web_audio_crackle_output_latency` (D10) **pairs_with** `ch_godot_web_export_threads` (D04): Thread support changes web audio mixing behavior.
+- `ch_ios_audio_silent_after_interruption` (D10) **pairs_with** `ch_web_audio_interrupted_resume` (D05): Interruptions leave audio silent on web too.
+- `ch_steam_deck_audio_crackle_after_suspend_or_load` (D10) **pairs_with** `ch_steam_deck_default_config_30fps_verified` (D13): Steam Deck compatibility checks should include audio after suspend and under load.
+- `ch_steam_deck_pipewire_audio_cuts_out_silent` (D10) **pairs_with** `ch_steam_deck_proton_compat_test_matrix` (D14): Deck compatibility testing should include long audio soaks.
+- `ch_telegraph_shape_timing_damage_window_mismatch` (D10) **pairs_with** `ch_boss_telegraph_fairness` (D06): Same fairness rules, with hitbox-vs-visual timing checks.
+- `ch_telegraph_shape_timing_damage_window_mismatch` (D10) **pairs_with** `ch_hitbox_hurtbox_separation` (D06): Hitboxes must match what the player sees.
+- `ch_trail_connects_across_teleport` (D10) **pairs_with** `ch_godot_interpolation_reset_order` (D05): Teleport streaks also come from interpolation resets.
+- `ch_trail_connects_across_teleport` (D10) **same_root_cause** `ch_raycast_vehicle_suspension_teleport_damper_kick` (D03): Systems that keep motion history must reset it on teleport or respawn.
+- `ch_trail_connects_across_teleport` (D10) **pairs_with** `ch_threadfit_unity_fixed_step_and_teleport` (D09): Cloth also jumps after teleports unless reset.
+- `ch_unity_gsc_warmup_fallback_cache_miss_trace` (D13) **pairs_with** `ch_unity_pso_warmup_vfx_gap` (D10): Cache-miss tracing finds states that GraphicsStateCollection warm-up did not cover.
+- `ch_unreal_editor_hardware_gate_shader_compile` (D04) **pairs_with** `ch_unreal_pso_precaching_coverage` (D10): Shader and PSO hitches at runtime.
+- `ch_unreal_pso_precaching_incomplete_combine_bundled` (D13) **same_root_cause** `ch_unreal_pso_precaching_coverage` (D10): Same PSO precaching coverage gap from the same guide; this node adds -logPSO, ExcludePrecachePSO and a driver-cache-clear check.
+- `ch_webgpu_particle_quality_tiers_budget` (D10) **pairs_with** `ch_godot_web_no_webgpu_or_csharp` (D04): Engine web exports may not expose WebGPU.
+- `fm_pygbag_ios_start_prompt_and_audio` (D04) **pairs_with** `ch_ios_silent_switch_mutes_game_audio` (D10): Check the iOS silent switch when a game on iPhone has no sound.
+- `fm_pygbag_ios_start_prompt_and_audio` (D04) **pairs_with** `ch_roblox_sound_first_play_delay` (D10): First-play audio delays on other platforms.
 
 ## 5. PRN Triggers & Detailed Playbooks
 - **QR Nodes:** `qr_vfx_sfx`, `qr_performance` (Triggers A & B).

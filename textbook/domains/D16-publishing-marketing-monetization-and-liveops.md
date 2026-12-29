@@ -269,6 +269,590 @@ Condensed rules distilled by the researching stream from practitioner threads, c
 - Roblox paid random items: percentages sum to 100%, indirect purchases count, dynamic odds for pity/boosts/uniqueness, non-zero benefit, PolicyService restrictions.
 - Rollback: keep saves compatible both ways; move bad update to beta branch; version history with known-good restore; schema migrations are not reversible.
 
+### Wave 6 challenge nodes (34)
+
+Merged from the Wave 6 parallel research streams (December 29, 2026). Each entry mirrors one shard node; linked challenges include cross-domain edges, and links marked as hypotheses are untested.
+
+### Roblox place restored to an older version in Studio, but players still get the broken version (`ch_roblox_version_restore_not_published`)
+- **Symptom:** The creator says: I rolled back to yesterday's version, but players still see the broken update.
+- **Fix:** Restore the earlier version (Studio Window > Version History > Open Local Copy > Save to Roblox As, or Creator Dashboard > Places > Version History > Restore). Then open the place in Studio and publish it, and restart servers so players move to the restored version.
+- **Concrete settings & micro-insights:**
+  - Cause: restoring a version only saves it as a new version; it does not publish it, and players already in servers stay on the running version until servers restart.
+  - Roblox Version History docs: restoring a place to a previous version does not automatically publish the changes; if the place is public and the restored version should replace the live one, open it in Studio, publish it, and restart servers.
+  - Restoring creates a new version of the place rather than deleting newer versions, so the bad version stays in history and can be reopened.
+  - Version notes are required when publishing, and Studio can draft publish notes by summarizing the version notes written between the previous publish and the current one; no notes means no summary.
+  - Save with notes shortcut: Ctrl+Alt+S on Windows, Cmd+Option+S on macOS; named checkpoints make the last known good version findable during a rollback.
+  - Self-check: after a rollback, compare the published version number and publish time on the place with the restored version; if the live published version is newer than the restore, the rollback is not live yet.
+  - Self-check: join a fresh server after the restart and confirm a marker from the restored build (for example a version string printed at server start) is present.
+- **Trade-off:** Restoring without publishing is safe for editing but leaves players on the bad build; publishing and restarting fixes players but disconnects or migrates them.
+- **Sources:** [1](https://create.roblox.com/docs/projects/version-history) [2](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/projects/version-history.md) [3](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/projects/update-games.md)
+- **Linked challenges:** `requires` `ch_roblox_update_mixed_server_versions`: A restored version reaches players only after servers restart.; `requires` `ch_liveops_rollback_save_compat`: Check save compatibility before rolling back.; `pairs_with` `qr_roblox_publish_test`: Publishing and test flow.
+- **Evidence prior:** primary code or spec, validity 0.94, novelty 0.62.
+
+### After a Roblox update, some servers run the new version and some the old, so players see different games or data behaves inconsistently (`ch_roblox_update_mixed_server_versions`)
+- **Symptom:** Some players say the update is there, others say nothing changed, and progress or purchases behave differently depending on which server they joined.
+- **Fix:** After publishing, restart servers from Creator Dashboard > Configurations > Server management. Select Restart only servers with outdated versions, and use Delay server restart (1 to 60 minutes) so players can leave on their own. Handle DataModel.ServerRestartScheduled to warn players and save.
+- **Concrete settings & micro-insights:**
+  - Cause: publishing updates the place for new servers, but existing servers keep running the version they started with until they empty or are restarted.
+  - Roblox update docs: if servers are not restarted, players move to the new version only as old servers empty and shut down; if the underlying player data format changes, restart servers.
+  - Restart delay (server bleed-off) can be set between 1 and 60 minutes.
+  - On restart Roblox stops matchmaking to servers marked for shutdown, but players can still join them through invites, teleports, or joining a user from their profile, so old-version servers can still receive players during the delay.
+  - After the delay, players on the same old server are teleported together to the same replacement server running the new version.
+  - ServerRestartScheduled passes restartTime, source (DeveloperUpdate for published updates, RobloxMaintenance for infrastructure) and optional attributes.
+  - To shut a game down completely, revoke public access; restarting servers alone lets players reconnect.
+  - Self-check: log game.PlaceVersion at server start; after a restart, query or observe that no active server reports an older PlaceVersion.
+  - Self-check: if the update changes the saved data schema, fail the release checklist unless a server restart is planned and old and new schemas are compatible.
+- **Trade-off:** Letting old servers drain avoids disconnects but extends mixed-version play; restarting converges quickly but interrupts sessions.
+- **Sources:** [1](https://create.roblox.com/docs/projects/update-games) [2](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/projects/update-games.md)
+- **Linked challenges:** `pairs_with` `ch_roblox_session_lock_shutdown`: Restarts trigger shutdown saves that must finish within the shutdown window.; `pairs_with` `ch_save_migration_fixture_testing`: Mixed versions read and write the same data.; `pairs_with` `ch_roblox_configs_staged_rollout`: Configs can release timed content without a new place version.
+- **Evidence prior:** primary code or spec, validity 0.94, novelty 0.66.
+
+### Automated Roblox publish through Open Cloud reports success, but the live game does not change (`ch_roblox_opencloud_publish_saved_not_published`)
+- **Symptom:** The bot says it published the update, but the game still shows the old version.
+- **Fix:** Send PATCH to the Assets API with assetType Place and published true, then poll GET operations/{operationId} until done is true and check that response.isPublished is true and no error is present. Create the API key under a user account with universe publish permission.
+- **Concrete settings & micro-insights:**
+  - Cause: the place upload defaults to an unpublished saved version unless the published query parameter is explicitly true, and completion is reported only by polling the operation.
+  - Open Cloud place publishing docs: you must explicitly set published to true; otherwise the upload saves as a new, unpublished asset version.
+  - A save-only request (published false) needs universe-places:write instead of universe:publish.
+  - Publishing returns an Operation ID rather than a version number; poll until done is true. On success response.revisionId is the new version number and isPublished is true; on failure the operation contains an error Status with code and message.
+  - Group-owned API keys cannot be granted the publish permission; create the key under a user account.
+  - The API does not update certain instance types: EditableImage, EditableMesh, PartOperation, SurfaceAppearance or BaseWrap; publish from Studio after modifying them.
+  - Self-check: treat an upload as published only when the polled operation has done true, no error, and isPublished true; otherwise report the publish as not live.
+  - Self-check: if the place contains the unsupported instance types and they changed, route the publish to Studio.
+- **Trade-off:** Automation speeds releases but adds silent failure states (saved-only uploads, async errors) that must be polled and verified.
+- **Sources:** [1](https://create.roblox.com/docs/cloud/guides/usage-place-publishing) [2](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/cloud/guides/usage-place-publishing.md)
+- **Linked challenges:** `pairs_with` `tool_cicd_opencloud`: Open Cloud deployment tooling.; `pairs_with` `ch_open_cloud_luau_scopes_and_side_effects`: API key scope discipline.
+- **Evidence prior:** primary code or spec, validity 0.94, novelty 0.7.
+
+### Roblox start place replaced by the wrong place, or a test copy published over the live place (`ch_roblox_start_place_overwrite_and_new_place`)
+- **Symptom:** The game now starts in the test map, or the main map disappeared after publishing.
+- **Fix:** To add a separate place: File > Publish As, pick the game, choose Add as a new place. To change the start place: back up the current start place to a file or new place, open the new start place from the dashboard, use File > Publish As (not Publish), select the current start place and Overwrite, then restart servers if live.
+- **Concrete settings & micro-insights:**
+  - Cause: the start place cannot be swapped instantly, and choosing Publish while overwriting publishes the place over itself instead of replacing the start place.
+  - Roblox publishing docs: the start place cannot be instantly swapped with another place, but the current start place can be overwritten.
+  - When overwriting, do not select Publish, because that publishes the place over itself.
+  - Publish As > Add as a new place creates an additional place inside the same game, which works as a separate development or staging place.
+  - Newly published games are accessible only to the creator, users with Edit access, and permitted group members until released.
+  - You can release up to 5 never-before-released games per day; revoking public access and releasing again does not count toward this limit.
+  - Self-check: before any Publish As overwrite, export the target place with Save to File or Download a Copy and record its Place ID; abort if the chosen target Place ID is not the intended one.
+  - Self-check: keep a development place id separate from the live start place id in project settings, and refuse publishes from the development copy to the live id without an explicit release step.
+- **Trade-off:** Separate places isolate testing but add teleport and asset duplication work; one place is simpler but every publish is live.
+- **Sources:** [1](https://create.roblox.com/docs/production/publishing/publish-games-and-places) [2](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/projects/place-files.md)
+- **Linked challenges:** `pairs_with` `qr_roblox_publish_test`: Private staging and test flow.; `pairs_with` `ch_roblox_version_restore_not_published`: Version history can recover an overwritten place.; `pairs_with` `ch_roblox_place_save_failure_recovery_files`: Local backups before risky publishes.
+- **Evidence prior:** primary code or spec, validity 0.93, novelty 0.6.
+
+### Roblox Studio fails to save or publish a place, and recent work seems lost (`ch_roblox_place_save_failure_recovery_files`)
+- **Symptom:** Studio says it could not save, and the latest changes are missing when the place is reopened.
+- **Fix:** Look for auto-recovery files (Windows: the RobloxStudio AutoSaves folder under Local AppData; Mac: Library/Application Support/Roblox/RobloxStudio/AutoSaves). If the place is near the 100 MB limit, reduce size: remove redundant parts, simplify terrain, use Box or Hull collision fidelity, or split into multiple places linked by teleports.
+- **Concrete settings & micro-insights:**
+  - Cause: a save to Roblox fails, for example when the place exceeds the 100 MB limit, and the local work is kept only in Studio recovery files.
+  - Roblox place files docs: if saving to Roblox fails due to the file size limit, Studio automatically generates a backup recovery file.
+  - With collaboration enabled and saving failing, Studio backs up the last three save attempts as recovery files; with collaboration disabled it uses the Auto-Recovery settings.
+  - The place file limit is 100 MB; obfuscated or unclear script text in models does not compress well and might be a malicious backdoor.
+  - Horizontal terrain layers of the same material compress better than sloped layers; wireframe view can reveal holes or misplaced water under the surface.
+  - Box and Hull collision fidelity are more memory efficient than Default.
+  - Serialization and upload happen per place, so splitting into places linked by teleports lets a game grow place by place.
+  - Self-check: before publishing, export the place and compare its size to the 100 MB limit; warn above a safety margin and list the largest models.
+  - Self-check: after any failed save, list recovery files newer than the last successful save and offer them before continuing.
+- **Trade-off:** Aggressive size reduction can change visuals or collision; splitting places adds teleport loading.
+- **Sources:** [1](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/projects/place-files.md) [2](https://create.roblox.com/docs/projects/place-files)
+- **Linked challenges:** `pairs_with` `ch_atomic_save_write_recovery`: Recovery copies after failed writes.; `pairs_with` `ch_roblox_start_place_overwrite_and_new_place`: Local copies before overwrites.
+- **Evidence prior:** primary code or spec, validity 0.93, novelty 0.55.
+
+### In a collaborative Roblox place, script changes a teammate made are missing from the published game (`ch_roblox_drafts_not_committed_before_publish`)
+- **Symptom:** My teammate fixed the script, but the live game still has the old bug.
+- **Fix:** Open the Drafts window and commit pending scripts before publishing or collaborative testing. If another collaborator committed the same script, compare and merge from server before committing.
+- **Concrete settings & micro-insights:**
+  - Cause: with Drafts mode on, script edits are local and uncommitted, and publishing or testing uses the committed versions.
+  - Roblox collaboration docs: in Drafts mode you edit and test scripts without affecting the game for others; after drafting, commit to the shared repository and use collaborative testing to test the committed version.
+  - Drafts mode is disabled by default and enabled in Experience Settings > Enable Drafts Mode.
+  - Drafts are saved to the local file system and persist between Studio sessions on the same machine, so they can look saved while not being shared.
+  - A green plus icon marks a script another collaborator committed while you edited it; a red cross marks a script deleted by a collaborator, which Restore Script puts back into Workspace.
+  - Live scripting auto-saves every 5 minutes, and saved versions are logged in script history.
+  - Self-check: before publish, list the Drafts window; fail the publish if any draft is uncommitted.
+  - Self-check: compare the committed script source in the shared place with the local draft to confirm the fix is present.
+- **Trade-off:** Drafts isolate unfinished work but add a commit step that is easy to forget before release.
+- **Sources:** [1](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/projects/collaboration.md) [2](https://create.roblox.com/docs/projects/collaboration)
+- **Linked challenges:** `pairs_with` `ch_roblox_version_restore_not_published`: Version history of commits.; `pairs_with` `qr_roblox_publish_test`: Publish checklist.
+- **Evidence prior:** primary code or spec, validity 0.92, novelty 0.64.
+
+### Steam upload succeeds, but players or reviewers still download the old build or nothing (`ch_steam_default_branch_not_set_live`)
+- **Symptom:** The update uploaded fine, but the game on Steam is still the old version, or it will not install.
+- **Fix:** After upload, set the build live manually in App Admin > Builds, first on a beta branch for testing. For a released game, approve the default-branch authorization prompt (Steam Mobile Authenticator or SMS). Confirm the branch has a live build before testing installs.
+- **Concrete settings & micro-insights:**
+  - Cause: a SteamPipe upload creates a build but cannot set the default branch live automatically, and released games require authorization before the default branch changes.
+  - SteamPipe docs: SetLive names a beta branch to set live after a successful build; the default branch cannot be set live automatically and must be done through the App Admin panel.
+  - Builds docs: if a released game sets a build live on default, anyone who owns the game receives that update, so be ready before setting it live.
+  - Released games require an additional authorization step for builds set live on default; the prompt goes to the Steam Mobile Authenticator if configured, otherwise by SMS.
+  - Invalid content configuration at install can mean no build has been set live on the branch being installed from.
+  - Preview builds only output logs and a file manifest, which is a good way to check file mappings, filters and properties before uploading.
+  - Self-check: after an upload, read the Builds page and confirm the intended build id is live on the intended branch; never infer liveness from a successful upload exit code.
+  - Self-check: run a Preview build first and compare the manifest file list with the expected packaged output.
+- **Trade-off:** Manual default promotion and authorization slow automation but prevent accidental live updates.
+- **Sources:** [1](https://partner.steamgames.com/doc/sdk/uploading) [2](https://partner.steamgames.com/doc/store/application/builds) [3](https://partner.steamgames.com/doc/store/application/branches)
+- **Linked challenges:** `pairs_with` `ch_steam_build_review_launch_failures`: Review fails when the build is not live on default.; `pairs_with` `ch_steam_depot_missing_or_not_in_package`: Install failures after upload.; `pairs_with` `proto_04_immutable_builds`: Track which build is live.
+- **Evidence prior:** primary code or spec, validity 0.95, novelty 0.6.
+
+### Steam install gives an empty folder, missing files, or fails to launch on Mac or Linux after upload (`ch_steam_depot_missing_or_not_in_package`)
+- **Symptom:** The game installed but the folder is empty, or it works on Windows but installs nothing on Mac or Linux.
+- **Fix:** In the depot build script set FileMapping LocalPath to the packaged output with a recursive pattern, review FileExclusion rules, and confirm each depot id in the app build script. Add every platform depot to the package under All Associated Packages, then inspect the build manifest before setting live.
+- **Concrete settings & micro-insights:**
+  - Cause: a platform depot is missing from the build or not included in the package being deployed, so that platform installs no files.
+  - SteamPipe troubleshooting: Mac and/or Linux builds not installing any files is often caused by alternate depots not being added to the package being deployed; check Depots Included on the package.
+  - Failed DepotBuild status = 6 can mean the account lacks permissions, the app id is wrong, or steamcmd cannot find depot contents because ContentRoot or LocalPath is invalid or empty.
+  - Failed to get application info can mean a new app's Steamworks configuration was not published; new apps need a SteamPipe install directory and a depot.
+  - Build manifests list every file in a depot build with size, SHA1 hash and flags, and can be viewed on the Your Builds page.
+  - Build errors are written to the output directory log files, not only the console; content_log.txt lists SteamPipe operations and errors.
+  - Bugnet guide: point FileMapping at the correct build output, include subfolders with recursive mapping, and verify the uploaded depot file list before setting live.
+  - Self-check: diff the uploaded manifest file list against the local packaged folder for each platform depot; fail if any expected executable or data folder is missing.
+  - Self-check: confirm each depot id appears in the package depot list before release.
+- **Trade-off:** Recursive mappings are convenient but can ship debug files or secrets unless exclusions are reviewed.
+- **Sources:** [1](https://partner.steamgames.com/doc/sdk/uploading) [2](https://bugnet.io/blog/how-to-fix-steam-depot-build-missing-files-upload)
+- **Linked challenges:** `pairs_with` `ch_steam_build_review_launch_failures`: Missing depots stop launch in review.; `pairs_with` `ch_steam_default_branch_not_set_live`: Upload and release steps.
+- **Evidence prior:** primary code or spec, validity 0.9, novelty 0.58.
+
+### Players who try a Steam beta branch, or return from it, find saves that will not load (`ch_steam_beta_branch_save_incompatibility`)
+- **Symptom:** I switched back to the normal version and my save is broken or will not load.
+- **Fix:** Before shipping a beta branch, test loading saves both ways. If incompatible, say so on the branch and in the announcement, provide a way to continue progress (for example chapter select), and tell players to back up saves. For a rollback, move the bad build to a public beta branch only if saves are compatible.
+- **Concrete settings & micro-insights:**
+  - Cause: selecting a branch replaces the installed build, and a save written by one version may use a format the other version cannot load.
+  - Steam branches docs: as soon as a player selects a branch, Steam downloads it and replaces the currently installed branch.
+  - Little Witch in the Woods (Steam news, Oct 2022) shipped new content on a beta branch to keep the official branch stable and reduce save resets; it stated save files from the previous version cannot be used in the beta and beta saves are only available in the beta, and added chapter selection matching earlier progress.
+  - The same notice later reported that saving in the beta and then continuing in the previous version left the save unable to load normally, and asked players to move or back up beta saves.
+  - Cozy Game Restoration (Dec 2026) rolled back an internals update to a public beta branch and stated save data between the versions is compatible so players can hop back and forth.
+  - Returning to a branch does not restore older saves; cloud sync can carry changed saves to another device.
+  - Self-check: run the previous build against saves written by the new build and the new build against old saves; record both results in the release checklist.
+  - Self-check: if either direction fails, require a save backup step or versioned save folder before exposing the branch.
+- **Trade-off:** Beta branches let eager players test early but split the save population when formats differ.
+- **Sources:** [1](https://partner.steamgames.com/doc/store/application/branches) [2](https://store.steampowered.com/news/app/1594940/view/3423324562289042626) [3](https://store.steampowered.com/news/app/3581230/view/398169224348961068) [4](https://la24x.com/en/gaming/steam-beta-branch-save-checklist/)
+- **Linked challenges:** `pairs_with` `ch_liveops_rollback_save_compat`: Existing rollback and save compatibility node.; `pairs_with` `ch_steam_cloud_saves`: Cloud sync spreads changed saves.; `requires` `ch_save_schema_versioning`: Versioned saves allow detection and backup.
+- **Evidence prior:** measured postmortem or peer consensus, validity 0.84, novelty 0.6.
+
+### A Roblox update corrupts or changes player data and there is no clean earlier copy to restore (`ch_roblox_datastore_snapshot_before_update`)
+- **Symptom:** After the update some players lost items or have broken data, and we cannot find their old data.
+- **Fix:** Before publishing any update that changes data storage logic, take a data store snapshot (Open Cloud Snapshot Data Stores, once a day). To restore one player, list versions with ListVersionsAsync, read the closest earlier version with GetVersionAsync, and overwrite the current value with it.
+- **Concrete settings & micro-insights:**
+  - Cause: only the first write per key per UTC hour is versioned and backups expire 30 days after being overwritten, so a bad data update can outlive its restore points.
+  - Roblox versioning docs: SetAsync, UpdateAsync and IncrementAsync create versioned backups using the first write to each key in each UTC hour.
+  - Versioned backups expire 30 days after a new write overwrites them; the latest version never expires.
+  - RemoveAsync leaves a tombstone, so GetAsync returns nil, but older versions remain retrievable through ListVersionsAsync and GetVersionAsync.
+  - The Snapshot Data Stores Open Cloud API can snapshot all data stores in a game once a day; take a snapshot before publishing an update that changes data storage logic.
+  - ListVersionsAsync, GetVersionAsync, ListKeysAsync and ListDataStoresAsync do not use caching and always fetch the latest backend data.
+  - Self-check: if a release diff touches DataStore keys or data schema, require a snapshot timestamp from the same day before publishing.
+  - Self-check: after release, sample player keys and compare schema version fields against the expected version; flag keys that fail to decode.
+- **Trade-off:** Snapshots and version restores protect against bad updates but restore points are coarse (hourly versions, daily snapshots).
+- **Sources:** [1](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/cloud-services/data-stores/versioning-listing-and-caching.md) [2](https://create.roblox.com/docs/cloud-services/data-stores/versioning-listing-and-caching)
+- **Linked challenges:** `pairs_with` `ch_save_migration_fixture_testing`: Test migrations on fixture saves.; `pairs_with` `ch_cloud_save_rollback_known_good`: Restore last known good versions.; `pairs_with` `ch_liveops_rollback_save_compat`: Rollback safety depends on data compatibility.
+- **Evidence prior:** primary code or spec, validity 0.94, novelty 0.62.
+
+### Roblox purchase appears during the session but disappears later, or a retried receipt is granted twice (`ch_roblox_receipt_saved_before_grant_confirmed`)
+- **Symptom:** I bought coins, saw them, and after rejoining they were gone.
+- **Fix:** Follow the documented order: confirm player data loaded without errors, check the PurchaseId is not already processed, award in memory, record the PurchaseId in memory, save to the DataStore, and return PurchaseGranted only if the save succeeded; otherwise return NotProcessedYet. Use session locking so the in-memory data is current.
+- **Concrete settings & micro-insights:**
+  - Cause: the item is awarded in memory before the DataStore save; confirming the receipt before that save succeeds loses the purchase if the save fails.
+  - Roblox player data and purchasing docs: a handled purchase means it was not previously handled, is reflected in the current session, and has been saved to a DataStore.
+  - Required steps before PurchaseGranted: verify the PurchaseId is not recorded, award in memory, record the PurchaseId in memory, and write the player data to the DataStore.
+  - If the save fails after the in-memory award, the player receives the purchase for free for the duration of the session.
+  - If a PurchaseId is recorded as processed but not reflected in a saved DataStore value, return NotProcessedYet; if it is processed and saved, return PurchaseGranted.
+  - Session locking removes the need to re-read the latest PurchaseId history from the DataStore and avoids races when the same receipt runs on another server.
+  - Self-check: in a Studio test, force the purchase save to fail (for example with a mock DataStore) and assert the handler returns NotProcessedYet and the PurchaseId is not marked saved.
+  - Self-check: replay the same receipt twice and assert the item is granted once.
+- **Trade-off:** Saving on every purchase adds DataStore writes but makes grants durable.
+- **Sources:** [1](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/cloud-services/data-stores/player-data-purchasing.md) [2](https://create.roblox.com/docs/cloud-services/data-stores/player-data-purchasing)
+- **Linked challenges:** `pairs_with` `ch_roblox_processreceipt_idempotency`: Existing idempotency node; this adds the save-confirmation ordering.; `pairs_with` `ch_roblox_session_lock_shutdown`: Session locking keeps purchase history current.; `pairs_with` `ch_reconnect_session_lock_stale_load`: Stale loads can lose purchase records.
+- **Evidence prior:** primary code or spec, validity 0.93, novelty 0.5.
+
+### A Roblox config change is edited but players do not see it, or a bad live value needs to be reverted fast (`ch_roblox_configs_staged_rollout`)
+- **Symptom:** I changed the event setting, but nothing changed in the live game.
+- **Fix:** After editing, test the staged value in Studio, then Publish now or Publish over 15 min, and add a publish message. To revert, open History, Restore the earlier change (this discards existing staged changes), then publish.
+- **Concrete settings & micro-insights:**
+  - Cause: edited configs are staged and visible only in Studio play sessions until published, so live servers keep the previously published values.
+  - Roblox configs docs: after creation a config moves to a staged state available to the team in Studio play sessions, not to players in live experiences.
+  - Publish now reaches all players almost instantly, roughly between 15 seconds and 1 minute; Publish over 15 min is a gradual rollout; clients may take a few minutes to reflect changes.
+  - Up to 1,000 active configs; values can be string, number, boolean or JSON; strings and JSON up to 100,000 characters.
+  - Restoring a config from History stages the before value and discards any existing staged changes.
+  - ConfigService is only available to server scripts; calling it from a client script errors.
+  - Configs can launch timed content or hide new content until release without publishing a new place version.
+  - Self-check: after publishing a config, read back the active value from the Configs page or History and compare it with the intended value.
+  - Self-check: fail a release if a config the new code reads is still staged.
+- **Trade-off:** Instant publish is fast but spreads mistakes fast; gradual rollout limits blast radius but delays fixes.
+- **Sources:** [1](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/production/configs.md) [2](https://create.roblox.com/docs/production/configs)
+- **Linked challenges:** `pairs_with` `liveops_discovery_config`: Live config tuning overview.; `pairs_with` `ch_roblox_update_mixed_server_versions`: Configs change values without server restarts.; `pairs_with` `qr_liveops_update`: Safe live update checklist.
+- **Evidence prior:** primary code or spec, validity 0.93, novelty 0.66.
+
+### itch.io upload does not appear, is tagged for the wrong platform, or a browser build will not play (`ch_itch_butler_channel_and_processing`)
+- **Symptom:** I uploaded the game to itch.io but players cannot find the download, or the browser version does not run.
+- **Fix:** Push with butler push <directory> user/game:channel using lowercase channel names containing win, linux, mac/osx or android. For browser games, tag the channel HTML5 / Playable in browser and set the page kind to HTML. Wait for processing only if you need the smaller patch; players can update meanwhile.
+- **Concrete settings & micro-insights:**
+  - Cause: channel names set initial platform tags, HTML5 builds are not tagged automatically, and a build can be live while its optimized patch is still processing.
+  - butler manual: pushing to a new channel makes a file appear on the game page; pushing to the same channel updates that file once processed.
+  - Channel names containing win/windows, linux, mac/osx or android are tagged for those platforms; channels cannot yet be tagged by architecture.
+  - The backend rejects builds whose total uncompressed size exceeds 30 GB.
+  - The first patch is computed with a block-based rsync-style diff and low-quality Brotli; the backend later re-diffs with bsdiff and higher-quality Brotli, which for a large game can take around 30 minutes.
+  - Players can update with the default patch while processing runs; the optimized patch replaces it automatically.
+  - Typical later pushes contain maybe 5% to 20% fresh data.
+  - Self-check: after pushing, list the channel builds and confirm the new build id is present and the channel tags match the intended platform.
+  - Self-check: for HTML5, confirm index.html is at the root of the pushed directory and the channel is tagged playable in browser.
+- **Trade-off:** Delta uploads are fast and cheap, but channel naming and tagging mistakes hide builds.
+- **Sources:** [1](https://itch.io/docs/butler/pushing.html) [2](https://itch.io/docs/butler/)
+- **Linked challenges:** `solves` `res_itchio_butler`: butler uploader resource.; `pairs_with` `pub_storefronts_itch_steam_mobile`: Storefront overview.
+- **Evidence prior:** primary code or spec, validity 0.92, novelty 0.55.
+
+### Godot trailer recorded with Movie Maker has audio drifting out of sync, or the file will not open in an editor (`ch_godot_movie_maker_audio_sync_and_quit`)
+- **Symptom:** The trailer sound slowly drifts away from the picture, or the video editor cannot open the recording.
+- **Fix:** Record with --write-movie and --fixed-fps, set Movie Writer Mix Rate Hz to a value divisible by the recorded FPS, and quit with the window close button, get_tree().quit(), --quit-after N, or Movie Quit On Finish on a non-looping AnimationPlayer instead of F8 or Ctrl+C.
+- **Concrete settings & micro-insights:**
+  - Cause: if the audio mix rate is not divisible by the recorded FPS, audio and video drift; stopping with F8 or Ctrl+C skips writing duration metadata.
+  - Godot docs: compared with real-time recording, non-real-time recording always has perfect frame pacing and never exhibits dropped frames or stuttering; faster hardware changes render time, not output.
+  - Movie Writer Mix Rate Hz must be divisible by the recorded FPS to prevent audio from desynchronizing over time.
+  - Stopping with F8 (Cmd+. on macOS) or Ctrl+C is not recommended: AVI files end up improperly formatted with no duration information, PNG sequences keep images but the WAV lacks duration, and OGV may have slightly different video and audio durations.
+  - AVI output is limited to 4 GB.
+  - Movie Maker is not designed for capturing real-time gameplay footage; OBS or similar recorders intercept the compositor better.
+  - --quit-after N renders N frames before quitting, which makes trailer length deterministic.
+  - Self-check: verify mix_rate % fps == 0 before recording.
+  - Self-check: after recording, probe the file with ffprobe and fail if duration is missing or video and audio durations differ by more than one frame.
+- **Trade-off:** Offline rendering is deterministic but slower than real time and cannot capture live player input easily.
+- **Sources:** [1](https://raw.githubusercontent.com/godotengine/godot-docs/master/tutorials/animation/creating_movies.rst) [2](https://docs.godotengine.org/en/stable/tutorials/animation/creating_movies.html)
+- **Linked challenges:** `pairs_with` `qr_trailer_thumbnail`: Deterministic trailer pipeline.
+- **Evidence prior:** primary code or spec, validity 0.95, novelty 0.7.
+
+### Unity Recorder produces no recording, no audio, or records from the wrong camera (`ch_unity_recorder_capture_limits`)
+- **Symptom:** The trailer recording never starts, has no sound, or shows the wrong view.
+- **Fix:** Run recordings in an Editor session with graphics, not -batchmode. Record third-party audio (FMOD, Wwise) separately and combine it. Set Default Speaker Mode to Mono or Stereo. For URP/HDRP use a Tagged Camera; for URP 2D Targeted Camera, capture Game View or a Render Texture instead.
+- **Concrete settings & micro-insights:**
+  - Cause: Unity Recorder does not support -batchmode, FMOD or Wwise audio, or more than two audio channels, so automated captures fail or record without sound.
+  - Unity Recorder 5.1 known issues: in -batchmode the graphics pipeline is not initialized and the recording never starts.
+  - Recorder records only Unity built-in audio engine samples, not FMOD Studio or Wwise.
+  - Only Mono or Stereo audio recording is supported; with more than two channels, Recorder Clips with audio are skipped in Play mode and cannot start from the Recorder window.
+  - SRP projects cannot use ActiveCamera in Movie or Image Sequence recorders; use a Tagged Camera.
+  - Targeted Camera recording is unavailable with the URP 2D Renderer.
+  - Movie Recorder does not support H.264 MP4 or ProRes on Linux, and ProRes is not supported on Windows Arm64.
+  - Time.captureFramerate set to a non-zero value makes frame updates occur at precise intervals of 1 / captureFramerate for recording.
+  - Self-check: before an automated capture, assert the Editor is not in batch mode, the speaker mode is mono or stereo, and the output file exists and has non-zero size and an audio stream when audio is expected.
+- **Trade-off:** Automated headless capture is attractive for bots but Recorder needs a graphics-enabled Editor.
+- **Sources:** [1](https://docs.unity3d.com/Packages/com.unity.recorder@5.1/manual/KnownIssues.html) [2](https://docs.unity3d.com/6000.3/Documentation/Manual/time-capture-frame-rate.html)
+- **Linked challenges:** `pairs_with` `qr_trailer_thumbnail`: Trailer pipeline.
+- **Evidence prior:** primary code or spec, validity 0.94, novelty 0.68.
+
+### Browser game trailer recorded by automation looks different on every run, stutters, or drops frames (`ch_browser_realtime_capture_nondeterminism`)
+- **Symptom:** The recorded clip is choppy, shorter than expected, or different each time the bot records it.
+- **Fix:** For web trailers, use deterministic frame stepping: launch chrome-headless-shell with deterministic mode and begin-frame control, request frames on demand, and advance virtual time by 1/fps per frame. Use the recorder's own wait methods, because the page clock is frozen between frames.
+- **Concrete settings & micro-insights:**
+  - Cause: real-time screen recording samples frames by wall clock, so dropped or uneven frames vary between runs; deterministic capture steps frames with beginFrame instead.
+  - puppeteer-capture author (Feb 2026): screencast approaches capture frames as Chrome produces them, so under load fewer frames are captured and output is shorter or unevenly spaced.
+  - HeadlessExperimental.beginFrame requests one layout-paint-composite cycle on demand; with --deterministic-mode and --enable-begin-frame-control the page clock advances only when requested.
+  - Standard page.waitForTimeout does not work in deterministic mode; use the recorder timing methods.
+  - Platform support is Linux and Windows, not macOS; it needs chrome-headless-shell, not --headless=new.
+  - Known edge cases: setting the viewport after starting capture needs a small delay; Chrome 117-120 had intermittent crashes with deterministic mode flags.
+  - puppeteer-capture is MIT licensed (read from the raw LICENSE file).
+  - Self-check: record the same script twice and compare frame counts and per-frame hashes; fail if they differ.
+  - Self-check: assert output frame count equals duration times fps.
+- **Trade-off:** Deterministic capture is reproducible but depends on an experimental CDP domain and does not run on macOS.
+- **Sources:** [1](https://alexey-pelykh.com/blog/why-i-built-puppeteer-capture/) [2](https://raw.githubusercontent.com/alexey-pelykh/puppeteer-capture/main/README.md) [3](https://raw.githubusercontent.com/alexey-pelykh/puppeteer-capture/main/LICENSE)
+- **Linked challenges:** `solves` `fm_nondeterministic_render`: Removes timing variance from capture.; `pairs_with` `ch_headless_chromium_webgl_swiftshader_optin`: Headless WebGL needs software rendering enabled.; `pairs_with` `qr_trailer_thumbnail`: Trailer pipeline.
+- **Evidence prior:** single practitioner report, validity 0.72, novelty 0.7.
+
+### Trailer exported for a store stutters, has duplicated frames, or audio drifts after conversion (`ch_ffmpeg_cfr_conversion_frame_drops`)
+- **Symptom:** The uploaded trailer looks jerky or the sound slowly goes out of sync.
+- **Fix:** Convert with an explicit constant frame rate (-fps_mode cfr -r 60 or 30) that matches the capture rate when possible, keep audio at 44.1 or 48 kHz, and check output durations. Prefer capturing at the target frame rate so no frames are duplicated or dropped.
+- **Concrete settings & micro-insights:**
+  - Cause: the default fps_mode auto lets the muxer choose constant or variable frame rate, so conversion to a required store frame rate can duplicate or drop frames.
+  - ffmpeg docs: -fps_mode cfr duplicates and drops frames to achieve exactly the requested constant frame rate; vfr passes timestamps through or drops frames to prevent two frames sharing a timestamp; auto chooses between cfr and vfr depending on muxer capabilities and is the default.
+  - -frame_drop_threshold default is -1.1 frame units; it controls how far behind frames can be before dropping.
+  - -shortest finishes encoding when the shortest output stream ends, which can truncate a trailer if audio is shorter than video.
+  - Steam trailer upload accepts up to 1920x1080 at 30/29.97 or 60/59.94 fps, 5,000+ Kbps, H.264 and AAC preferred; audio is filtered down to stereo.
+  - Steam trailer processing errors most commonly come from unusual resolution or unsupported audio sample rates; use 44 kHz or 48 kHz.
+  - Self-check: ffprobe the output and assert r_frame_rate equals avg_frame_rate (constant), the frame rate is 30 or 60 for Steam, audio sample rate is 44100 or 48000, and audio/video durations differ by less than one frame.
+- **Trade-off:** Constant frame rate is predictable for stores but duplicates or drops frames when converting from other rates.
+- **Sources:** [1](https://ffmpeg.org/ffmpeg.html) [2](https://partner.steamgames.com/doc/store/trailer)
+- **Linked challenges:** `pairs_with` `ch_godot_movie_maker_audio_sync_and_quit`: Source recordings from Godot.
+- **Evidence prior:** primary code or spec, validity 0.93, novelty 0.6.
+
+### Steam store page review rejects capsule images for extra text, scores, awards or sale messages (`ch_steam_capsule_text_rules_rejection`)
+- **Symptom:** Steam says my capsule images do not meet the rules and the store page is not approved.
+- **Fix:** Remove all text except the title and official subtitle from base capsules. For update or event messaging, upload an Artwork Override lasting at most 14 days, localize its text into at least the languages the game supports, and describe only currently available new content.
+- **Concrete settings & micro-insights:**
+  - Cause: base capsules include text other than the game title and official subtitle, such as review scores, awards, discounts or calls to action.
+  - Steam graphical asset rules (effective Sept 1, 2022): base capsules are limited to game artwork, the game name and any official subtitle; no review scores, award names or logos, discount copy, calls to action, other products, or other miscellaneous text.
+  - Artwork Overrides with text must have a length limit of 14 days and localize text into at least the languages the game supports.
+  - Override text may describe only a current major update or currently available content; not Wishlist now, Pre-purchase now, or Available Oct 4th.
+  - Library capsule must include the logo and no other text; Library Hero must contain artwork only; Library Logo only the logotype and optional logomark.
+  - All capsules must contain a readable product logo/name, have accurate dimensions, and be PG-13 appropriate even for Adult Only games.
+  - Games not adhering may have limits to visibility and be ineligible for featuring in official Steam sales and events.
+  - Self-check: OCR each base capsule and fail if detected text is not part of the game title or subtitle; check override durations are 14 days or less and localized.
+- **Trade-off:** Promotional text can raise attention but risks rejection and lost featuring.
+- **Sources:** [1](https://partner.steamgames.com/doc/store/assets/rules) [2](https://partner.steamgames.com/doc/store/review_process) [3](https://partner.steamgames.com/doc/store/assets/libraryassets)
+- **Linked challenges:** `pairs_with` `ch_steam_capsule_sizes_small_legibility`: Size and legibility requirements.; `pairs_with` `ch_quest_store_asset_vrc`: Similar no-extra-text rules on Quest.; `pairs_with` `ch_steam_ai_content_disclosure`: Marketing assets are covered by AI disclosure.
+- **Evidence prior:** primary code or spec, validity 0.95, novelty 0.55.
+
+### Steam capsule upload is rejected for wrong dimensions, or the logo is unreadable in search lists (`ch_steam_capsule_sizes_small_legibility`)
+- **Symptom:** Steam will not accept my capsule, or nobody can read my game name in the search results.
+- **Fix:** Export header 920x430, small 462x174, main 1232x706 and vertical 748x896 (current 2x templates), library capsule 600x900, library hero 3840x1240 with critical content inside the 860x380 safe area. Make the logo nearly fill the small capsule and preview it at 120x45.
+- **Concrete settings & micro-insights:**
+  - Cause: capsules exported at the wrong dimensions, or with a small logo, become unreadable when the small capsule is generated down to 120x45.
+  - Steam store assets: small capsule upload 462x174 px; 120x45 and 184x69 are generated from it; the logo should be readable at the smallest size and in most cases nearly fill the small capsule.
+  - Header capsule 920x430, main capsule 1232x706, vertical capsule 748x896.
+  - Steamworks announcement: templates moved to 2x sizes for store small, header, main and vertical capsules and the library header capsule; previous sizes were accepted until November 1 (year not stated in the excerpt read).
+  - Library hero is 3840x1240 with a safe area of 860x380 that stays uncropped; library logo must be 1280 px wide and/or 720 px tall on transparent background.
+  - Screenshots must be at least 5, at least 1920x1080 and 16:9, and show gameplay.
+  - Self-check: read pixel dimensions of every uploaded asset and compare with the required sizes; downscale the small capsule to 120x45 and check logo contrast against its background.
+- **Trade-off:** Large logos read well at small sizes but leave less room for key art.
+- **Sources:** [1](https://partner.steamgames.com/doc/store/assets/standard) [2](https://partner.steamgames.com/doc/store/assets/libraryassets) [3](https://store.steampowered.com/news/group/4145017/view/4354502761457447460)
+- **Linked challenges:** `pairs_with` `ch_steam_capsule_text_rules_rejection`: Content rules for the same assets.; `pairs_with` `pub_storefronts_itch_steam_mobile`: Storefront overview.
+- **Evidence prior:** primary code or spec, validity 0.94, novelty 0.5.
+
+### Roblox home page thumbnail tests give misleading results or a good thumbnail is removed too early (`ch_roblox_thumbnail_personalization_qptr`)
+- **Symptom:** I tested new thumbnails, but the numbers look strange and plays did not improve.
+- **Fix:** Activate 2 to 5 homepage thumbnails under 3 MB and 1920x1080, keep multiple active instead of picking one winner, test new thumbnails with major updates, and compare qualified play through rate and average playtime per thumbnail after data populates.
+- **Concrete settings & micro-insights:**
+  - Cause: personalization only runs with 2 or more active thumbnails, so a single thumbnail gets no personalized split.
+  - Roblox thumbnails docs: personalization only starts when 2 or more thumbnails are active; activate 2-5 thumbnails.
+  - During testing, games using thumbnail personalization had an average increase of +8.5% in qualified play through rate, and some games had +50%.
+  - The algorithm first shows each thumbnail to a random set of users, then gives more impressions to the winning thumbnail for each group while still giving others minimal traffic.
+  - Qualified play through rate is qualified plays divided by impressions from home page recommendations; qualified plays are users who actively engage for a significant amount of time.
+  - Roblox recommends keeping multiple thumbnails active; an example notes a thumbnail that later became second-best would have been missed if removed early.
+  - Homepage thumbnails must be under 3 MB and 1920x1080 pixels.
+  - Self-check: before judging a test, confirm at least two thumbnails are active and each has enough impressions; compare QPTR rather than raw impressions.
+- **Trade-off:** More active thumbnails improve adaptation but split impressions and slow conclusions.
+- **Sources:** [1](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/production/publishing/thumbnails.md) [2](https://create.roblox.com/docs/production/publishing/thumbnails)
+- **Linked challenges:** `pairs_with` `liveops_discovery_config`: Discovery and thumbnail overview.; `pairs_with` `ch_roblox_thumbnail_video_rejection_quota`: Thumbnail content rules.; `requires` `ch_roblox_icon_thumbnail_dimensions`: Correct aspect ratio avoids stretched thumbnails.
+- **Evidence prior:** primary code or spec, validity 0.92, novelty 0.6.
+
+### Roblox video thumbnail is rejected and uses up one of the monthly uploads (`ch_roblox_thumbnail_video_rejection_quota`)
+- **Symptom:** My gameplay video was rejected and now I cannot upload another this month.
+- **Fix:** Upload authentic gameplay from the player's perspective. Allowed: varied camera angles, minor brightness or contrast changes, highlight sequences of real mechanics, in-game UI text, catalog music, and a logo overlay. Avoid added narration, lyric music, real-life footage, enhanced graphics, and promotional text such as discounts or free items.
+- **Concrete settings & micro-insights:**
+  - Cause: rejected video thumbnails still count against the monthly upload quota of 3.
+  - Roblox thumbnails docs: uploaded video thumbnails are free with a monthly quota of 3 uploads.
+  - Videos that do not adhere to the policies are rejected for distribution and count against the monthly quota of 3 video uploads.
+  - Not permitted: misrepresented gameplay, artificial visuals beyond what players experience, external content, spoken audio such as voice-overs or music with lyrics, and advertisements or subjective claims.
+  - Xbox, PlayStation and VR headsets do not currently support video thumbnails.
+  - Up to 10 images or videos can be featured on a detail page.
+  - Self-check: before upload, review the video for audio tracks with speech or lyrics and overlay text with promotional claims; warn before spending a quota slot.
+- **Trade-off:** Cinematic edits can look better but risk rejection and quota loss.
+- **Sources:** [1](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/production/publishing/thumbnails.md)
+- **Linked challenges:** `pairs_with` `ch_roblox_thumbnail_personalization_qptr`: Homepage thumbnail testing.; `pairs_with` `ch_content_id_claims_game_audio`: Music licensing in promotional videos.
+- **Evidence prior:** primary code or spec, validity 0.93, novelty 0.62.
+
+### Roblox icon or thumbnail looks stretched, blurry, or has key text covered by the player count (`ch_roblox_icon_thumbnail_dimensions`)
+- **Symptom:** My thumbnail looks squashed and the title at the bottom is hidden.
+- **Fix:** Upload thumbnails at 16:9, ideally 1920x1080, and icons square at least 512x512. Keep essential text and elements away from the bottom of thumbnails, and preview icons at small sizes like 150x150.
+- **Concrete settings & micro-insights:**
+  - Cause: thumbnails are stretched to 16:9 regardless of upload ratio, and bottom text can be covered by metadata such as player count.
+  - Roblox thumbnails docs: displayed thumbnails are stretched to 16:9 regardless of the upload aspect ratio.
+  - Avoid placing essential text or elements at the bottom of the thumbnail, as metadata like the player count may cover it.
+  - Roblox icons docs: icons should be square and at least 512x512; in some places icons scale down to 150x150, so preview at smaller sizes.
+  - Only one icon can be displayed per locale.
+  - Self-check: read image dimensions; fail thumbnails whose ratio is not 16:9 and icons that are not square or below 512x512.
+- **Trade-off:** Strict sizing is easy to check automatically and prevents silent stretching.
+- **Sources:** [1](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/production/publishing/thumbnails.md) [2](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/production/publishing/experience-icons.md)
+- **Linked challenges:** `pairs_with` `ch_roblox_thumbnail_personalization_qptr`: Thumbnail testing.; `pairs_with` `qr_trailer_thumbnail`: Thumbnail pipeline.
+- **Evidence prior:** primary code or spec, validity 0.93, novelty 0.45.
+
+### Steam game cannot be released because a trailer is still converting, or the first trailer shows no gameplay (`ch_steam_trailer_order_and_processing`)
+- **Symptom:** Release is blocked because the trailer is processing, or visitors see logos instead of gameplay.
+- **Fix:** Upload trailers early, make the first listed trailer primarily gameplay with HUD visible, and categorize trailers. If release is blocked by conversion, wait or cancel the trailer request and resubmit after release; do not delete and resubmit while waiting, which moves it to the back of the queue.
+- **Concrete settings & micro-insights:**
+  - Cause: a trailer is still converting, or the trailer is missing, and Steam cannot release the game while conversion is pending.
+  - Steam trailers docs: a trailer is required as part of the release process.
+  - You cannot release your game while a trailer is converting.
+  - Processing is a FIFO queue and may take a few hours; deletion and re-submission moves the trailer to the back of the queue.
+  - The first two valid trailers are shown before any screenshots; remaining trailers appear after screenshots.
+  - Microtrailers are 6-second loops made of six 1-second clips from the first video visible on the store page and cannot be customized.
+  - Custom trailer poster must be a frame from the video itself at 1920x1080.
+  - Discovery Queue viewers may give less than 10 seconds, possibly without audio.
+  - Self-check: before release, confirm no trailer is in converting state and the first trailer is categorized Gameplay.
+- **Trade-off:** Uploading early avoids release blocks but trailers may need updating as the game changes.
+- **Sources:** [1](https://partner.steamgames.com/doc/store/trailer)
+- **Linked challenges:** `requires` `ch_ffmpeg_cfr_conversion_frame_drops`: Trailer encoding must meet format requirements.; `pairs_with` `qr_trailer_thumbnail`: Trailer pipeline.
+- **Evidence prior:** primary code or spec, validity 0.94, novelty 0.58.
+
+### itch.io game page is reachable by link but never appears in browse, search or recommendations (`ch_itch_page_discovery_quality_rules`)
+- **Symptom:** My itch.io page works, but it never shows up when people browse.
+- **Fix:** Provide a cover image (315:250 ratio, 630x500 preferred) and 3 to 5 screenshots, tag accurately including generative AI use, avoid publishing before ready, do not recreate pages for a boost, avoid constant or frequent sales, and do not upload only keys or links to other stores.
+- **Concrete settings & micro-insights:**
+  - Cause: a quality guideline failure removes the page from the discovery index while the direct URL still works.
+  - itch.io quality guidelines: failing to adhere may remove a page from the discovery index; it remains accessible by direct URL or profile.
+  - itch.io getting started: cover images should respect a 315:250 aspect ratio; 315x250 is a minimum, 630x500 is better; screenshots can be any size, 3 to 5 recommended.
+  - Guidelines include: do not re-create a page with the same content to give it a boost; a project should not be constantly on sale; avoid creating sales too frequently.
+  - Adult content must be labeled; ignoring classification can remove all of a creator's pages from discovery or disable payments.
+  - Self-check: before publishing, verify a cover exists with 315:250 ratio, at least 3 screenshots exist, and tags are relevant.
+- **Trade-off:** Discovery rules limit promotion tricks but reward complete, accurate pages.
+- **Sources:** [1](https://itch.io/docs/creators/quality-guidelines) [2](https://itch.io/docs/creators/getting-started)
+- **Linked challenges:** `pairs_with` `pub_storefronts_itch_steam_mobile`: Storefront overview.; `pairs_with` `ch_itch_asset_license_extra_restrictions`: itch asset licensing.
+- **Evidence prior:** primary code or spec, validity 0.9, novelty 0.55.
+
+### Steam release is delayed because the store page was submitted late, the build was submitted before the store page, or the Coming Soon period is too short (`ch_steam_release_timeline_gates`)
+- **Symptom:** I finished the game but cannot release it on Steam yet.
+- **Fix:** Plan backwards: pay the app fee, submit the store page at least 7 business days before it should go live, post it as Coming Soon after approval and keep it up at least 2 weeks, submit the build for review after the store page, then press Release App yourself.
+- **Concrete settings & micro-insights:**
+  - Cause: release steps are ordered and time-gated: store page review comes before build review, reviews take time, and Coming Soon must run for at least two weeks.
+  - Steam release process: submit the store page for review before the build can be submitted for review.
+  - Store presence review typically takes 3-5 business days; submit at least 7 days before you want it live to account for changes.
+  - New products must have a Coming Soon page up for at least two weeks before releasing.
+  - Approved titles do not release themselves; the developer presses Release App, then Publish Now and Release Now.
+  - Publishing a Coming Soon page or releasing requires Publish app changes to Steam and Manage pricing and discounts permissions.
+  - Steam Direct fee is $100 USD per app, not refundable, recoupable after at least $1,000.00 Adjusted Gross Revenue; it cannot be paid with Steam wallet funds, and only the payer can activate the app credit.
+  - Self-check: compute the earliest release date as max(coming soon post date + 14 days, review completion) and warn if the planned date is earlier.
+- **Trade-off:** Early store pages gather wishlists but require art direction stable enough not to confuse early wishlisters.
+- **Sources:** [1](https://partner.steamgames.com/doc/store/releasing) [2](https://partner.steamgames.com/doc/store/coming_soon) [3](https://partner.steamgames.com/doc/gettingstarted/appfee) [4](https://partner.steamgames.com/doc/store/review_process)
+- **Linked challenges:** `pairs_with` `ch_steam_build_review_launch_failures`: Build review failures.; `requires` `ch_steam_trailer_order_and_processing`: Trailer must finish converting before release.; `pairs_with` `pub_storefronts_itch_steam_mobile`: Storefront overview.
+- **Evidence prior:** primary code or spec, validity 0.95, novelty 0.55.
+
+### Steam discount or price change is rejected or cannot be scheduled because of cooldown or duration rules (`ch_steam_discount_cooldown_conflicts`)
+- **Symptom:** Steam will not let me set this sale or change my price.
+- **Fix:** Check the cooldown table before scheduling: price increases, releases, launch discounts and standard discounts trigger a 30-day cooldown; price decreases and seasonal sales do not. Keep discounts between 10% and 95%, launch discounts at most 40% and 7 to 14 days, and standard discounts 1 to 14 days.
+- **Concrete settings & micro-insights:**
+  - Cause: discount rules enforce 30-day cooldowns and launch discount limits, so a planned discount can be refused when it overlaps a recent one.
+  - Steam discounting docs: discounts cannot be below 10% or above 95%; launch discounts cannot exceed 40%.
+  - Discounts cannot run shorter than 1 day or longer than 14 days; launch discounts cannot run shorter than 7 days or longer than 14 days.
+  - Any discount of 20% or greater can automatically trigger wishlist notifications.
+  - Price increases trigger a 30-day cooldown and are not possible within 30 days of product release; price decreases do not trigger a cooldown.
+  - Seasonal sales are exempt from cooldowns created by other discounts.
+  - Base price cannot be changed during an active discount or while a discount is scheduled.
+  - Self-check: given planned discounts and price changes, compute cooldown windows and flag overlaps before submitting.
+- **Trade-off:** Frequent discounts can boost visibility but cooldown rules constrain timing.
+- **Sources:** [1](https://partner.steamgames.com/doc/marketing/discounts)
+- **Linked challenges:** `pairs_with` `ch_steam_release_timeline_gates`: Launch discount is set near release date.; `pairs_with` `qr_liveops_update`: LiveOps planning.
+- **Evidence prior:** primary code or spec, validity 0.95, novelty 0.6.
+
+### Launch sales forecast from wishlists is far off, leading to wrong expectations (`ch_steam_wishlist_launch_forecast_variance`)
+- **Symptom:** I expected a certain number of sales from my wishlists and got far fewer.
+- **Fix:** Estimate with a range: report low, median and high scenarios, note price and genre effects, and compare against the game's own wishlist notification data after launch.
+- **Concrete settings & micro-insights:**
+  - Cause: wishlist-to-sales ratios differ widely by game, price and study, so one multiplier gives a misleading forecast.
+  - GameDiscoverCo (Simon Carless, 2025): median wishlist balance to Week 1 sales was 0.17x for games launching with more than 10k wishlists, ranging as low as 10% of that and as high as 10x; for games over 25k wishlists the median was 0.15x, dropping to 0.10x for games priced above $10.
+  - How To Market A Game benchmarks citing Simon Carless (study date June 2020): median first-week wishlist conversion 15% under 4,999 wishlists, 20% for 5,000-39,999, 23% for 40,000-99,999, 25% for 100,000+.
+  - Game Developer wishlist survey of 14 regular or Early Access launches: average 10.5%, median about 6.9% first-week conversion of wishlists; Early Access to full launch conversions averaged and had median 2.4%; median 0.36 sales per wishlist including organic sales.
+  - How To Market A Game launch wishlist benchmarks (updated June 2026): 5000 bronze, 8000 silver, 50,000 gold, 90,000 diamond tier values.
+  - Self-check: when the bot forecasts launch sales, output a range with sources and dates, and label estimates as uncertain.
+- **Trade-off:** Forecasts help planning but single multipliers mislead.
+- **Sources:** [1](https://newsletter.gamediscover.co/p/the-state-of-steam-wishlist-conversions) [2](https://howtomarketagame.com/benchmarks/) [3](https://www.gamedeveloper.com/business/how-many-wishlists-should-you-have-when-launching-on-steam-)
+- **Linked challenges:** `pairs_with` `ch_steam_release_timeline_gates`: Coming soon pages collect wishlists.; `pairs_with` `ch_steam_discount_cooldown_conflicts`: Wishlist notifications from discounts.
+- **Evidence prior:** measured postmortem or peer consensus, validity 0.78, novelty 0.5.
+
+### iOS game is rejected under Guideline 2.1 because the reviewer cannot log in or content is incomplete (`ch_ios_review_demo_account_and_backend`)
+- **Symptom:** Apple rejected my game saying the reviewer could not access it or it was incomplete.
+- **Fix:** Before submitting, remove placeholders, test on device, provide an active demo account or an approved built-in demo mode, keep backend services on during review, and make sure in-app purchases are complete and visible or explain missing ones in review notes.
+- **Concrete settings & micro-insights:**
+  - Cause: review cannot reach account features when no working demo account is provided or the backend is unavailable.
+  - App Review Guideline 2.1(a): submissions should be final versions with all necessary metadata and fully functional URLs; include demo account info and turn on the back-end service if the app includes a login.
+  - If a demo account cannot be provided due to legal or security obligations, a built-in demo mode may be included in lieu of a demo account with prior approval by Apple.
+  - 2.1(b): in-app purchases must be complete, up-to-date, visible and functional; explain in review notes if configured items cannot be found.
+  - 2.2: demos, betas and trial versions do not belong on the App Store; use TestFlight.
+  - Self-check: run a review preflight that logs in with the demo credentials against the production backend and opens every in-app purchase screen.
+- **Trade-off:** Demo accounts need maintenance so they keep working during review.
+- **Sources:** [1](https://developer.apple.com/app-store/review/guidelines/)
+- **Linked challenges:** `pairs_with` `ch_ios_review_preflight`: Existing iOS preflight node.; `fails_via` `fm_mobile_review_rejection`: Review rejection failure mode.
+- **Evidence prior:** primary code or spec, validity 0.95, novelty 0.45.
+
+### iOS game built as a web wrapper is rejected under Guideline 4.2 Minimum Functionality (`ch_ios_minimum_functionality_web_wrapper`)
+- **Symptom:** Apple rejected my game because it is just a website in an app.
+- **Fix:** Ship the game as a native or bundled experience with app-like features rather than loading a remote website in a web view; if offering HTML5 mini games, comply with 4.7 requirements such as an index of offered software and age restrictions.
+- **Concrete settings & micro-insights:**
+  - Cause: the app mainly repackages a website and does not add enough app functionality.
+  - App Review Guideline 4.2: an app should include features, content, and UI that elevate it beyond a repackaged website; if not particularly useful, unique, or app-like, it does not belong on the App Store.
+  - 4.2.3(ii): if the app needs to download additional resources on initial launch, disclose the download size and prompt users first.
+  - 4.7 allows HTML5 and JavaScript mini apps and mini games, streaming games, chatbots and plug-ins, with extra rules in 4.7.1 through 4.7.5.
+  - 4.7.4: provide an index of software and metadata with universal links to all software offered in the app.
+  - Apple Developer Forums threads on 4.2 returned a browser verification page, so practitioner details were not read.
+  - Self-check: flag iOS builds whose main content is a remote URL loaded in a web view with no bundled gameplay or native features.
+- **Trade-off:** Web wrappers are quick to ship but risk rejection; bundled builds take more packaging work.
+- **Sources:** [1](https://developer.apple.com/app-store/review/guidelines/)
+- **Linked challenges:** `pairs_with` `ch_ios_review_preflight`: Existing iOS preflight node.; `fails_via` `fm_mobile_review_rejection`: Review rejection failure mode.
+- **Evidence prior:** primary code or spec, validity 0.93, novelty 0.5.
+
+### After updating a game to target Android 16 (API 36) for Google Play, back button, layout or large-screen behavior breaks (`ch_android16_target36_behavior_changes`)
+- **Symptom:** After the update, the back button quits the game, buttons hide under the status bar, or the game rotates on a tablet.
+- **Fix:** Migrate back handling to predictive back APIs or temporarily set android:enableOnBackInvokedCallback to false. Apply window insets for edge-to-edge. Check the manifest appCategory: games are excepted from the large-screen orientation change, and a temporary resizability opt-out exists but will not apply when targeting API 37.
+- **Concrete settings & micro-insights:**
+  - Cause: targeting API 36 turns on Android 16 behavior changes, including predictive back by default and disabled edge-to-edge opt-out.
+  - Android 16 behavior changes: for apps targeting API 36 on Android 16+, predictive back animations are enabled by default, and onBackPressed is not called and KEYCODE_BACK is not dispatched anymore.
+  - windowOptOutEdgeToEdgeEnforcement is deprecated and disabled for apps targeting API 36 on Android 16 devices.
+  - For apps targeting API 36, orientation, resizability and aspect ratio restrictions are ignored on displays with smallest width >= 600dp; exceptions include games based on the android:appCategory flag.
+  - The temporary opt-out PROPERTY_COMPAT_ALLOW_RESTRICTED_RESIZABILITY will not apply when targeting API level 37.
+  - Self-check: build the release bundle, read targetSdkVersion from the merged manifest, and if it is 36 or higher run tests for back navigation, insets overlap on HUD buttons, and rotation on a sw600dp emulator.
+- **Trade-off:** Targeting the required API keeps the game publishable but activates behavior changes that need testing.
+- **Sources:** [1](https://developer.android.com/about/versions/16/behavior-changes-16) [2](https://developer.android.com/google/play/requirements/target-sdk)
+- **Linked challenges:** `requires` `ch_play_target_api_billing_deadlines`: Target API deadlines drive the upgrade.; `pairs_with` `ch_android_predictive_back_handling`: Predictive back handling.; `pairs_with` `ch_mobile_cutout_safe_area`: Insets and safe areas.
+- **Evidence prior:** primary code or spec, validity 0.95, novelty 0.66.
+
+### Google Play rejects an upload because the engine exported a lower target API than required (`ch_engine_target_sdk_mismatch_google_play`)
+- **Symptom:** Google Play says my app targets an old API level even though I updated the engine.
+- **Fix:** Check the merged manifest targetSdkVersion of the uploaded bundle. In Godot, use a version whose Android template targets the required API or set the export target SDK; in Unity set Target API Level in Player Settings and keep Compile API Level equal or higher.
+- **Concrete settings & micro-insights:**
+  - Cause: the engine export target API is lower than the level Google Play requires, or the compile API is set lower than the target API.
+  - Godot master platform/android/java/app/config.gradle: compileSdk 36, minSdk 24, targetSdk 36 (master branch at read time; released versions may differ).
+  - Unity 6 docs: Target API Level and Compile API Level are independent; Compile API Level defaults to Automatic (Highest Installed).
+  - Unity: changing Target API Level does not require installing the corresponding SDK platform; a manually set Compile API Level lower than Target API Level triggers a warning and can cause the build to fail.
+  - Google Play: starting August 31, 2026, new apps and updates must target Android 16 (API 36) or higher, with an extension available to November 1, 2026.
+  - Android game export guide: Google Play requires 64-bit architectures; if armeabi-v7a is selected, arm64-v8a must also be selected.
+  - Self-check: after export, run a manifest dump on the AAB/APK and fail if targetSdkVersion is below the current Play requirement.
+- **Trade-off:** Upgrading engine versions to meet target API can introduce regressions.
+- **Sources:** [1](https://raw.githubusercontent.com/godotengine/godot/master/platform/android/java/app/config.gradle) [2](https://docs.unity3d.com/Manual/android-setup-target-api.html) [3](https://developer.android.com/google/play/requirements/target-sdk) [4](https://developer.android.com/games/engines/godot/godot-export)
+- **Linked challenges:** `pairs_with` `ch_play_target_api_billing_deadlines`: Existing deadline node.; `pairs_with` `ch_android_16kb_page_size`: Other Play upload requirements.
+- **Evidence prior:** primary code or spec, validity 0.93, novelty 0.6.
+
+### Roblox experience notifications are not delivered to players who opted in (`ch_roblox_experience_notifications_delivery`)
+- **Symptom:** I sent an update notification but players say they never got it.
+- **Fix:** Check eligibility (at least 100 visits, not under moderation), confirm the recipient opted in, respect one notification per day per user from a given experience, and read delivery feedback. Keep notifications personalized and actionable.
+- **Concrete settings & micro-insights:**
+  - Cause: eligibility, opt-in, throttles of one per user per day per experience, moderation and mention rules can drop a notification without an obvious error.
+  - Roblox notifications eligibility: minimum 100 visits since launch; the game must not be under moderation.
+  - Each user can receive one notification per day from a given experience, and the sender receives feedback when a user's throttle limit is reached.
+  - Non-delivery cases include not opted in, per-experience throttle reached, aggregate daily throttle reached, invalid parameters, and moderated notification strings.
+  - For notifications with user mentions, non-delivery occurs if the receiver and mentioned user are not friends, or the mentioned user disabled friend activity updates.
+  - Games must not require users to turn on notifications to participate or advance.
+  - Self-check: log send responses and count throttled or undelivered results; do not report a notification campaign as delivered based only on request success.
+- **Trade-off:** More notifications can re-engage players but throttles and spam prevention limit reach.
+- **Sources:** [1](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/production/promotion/experience-notifications.md) [2](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/includes/experience-notifications/eligibility.md) [3](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/includes/experience-notifications/delivery-system.md) [4](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/includes/experience-notifications/guidelines.md)
+- **Linked challenges:** `pairs_with` `ch_roblox_events_trending_requirements`: Event start notifications.; `pairs_with` `qr_liveops_update`: LiveOps updates.
+- **Evidence prior:** primary code or spec, validity 0.93, novelty 0.62.
+
+### A Roblox event does not appear in Trending Events or sends players to the wrong place (`ch_roblox_events_trending_requirements`)
+- **Symptom:** My event is not showing in charts, or players joining the event spawn in the wrong map.
+- **Fix:** Make the event public, schedule it so it is active within 7 days, and promote RSVPs. Check the event place setting if players should spawn in the start place. Use a unique event thumbnail.
+- **Concrete settings & micro-insights:**
+  - Cause: Trending Events eligibility needs an active public event started within the last 7 days and at least 1,000 RSVPs.
+  - Roblox events docs: at most 10 ongoing or upcoming events can be published.
+  - Trending Events in Experiences requires an active event started within the last 7 days, a minimum of 1,000 RSVPs, and visibility to all players.
+  - If the event place is not the start place, anyone joining through event-specific surfaces spawns in the event place.
+  - Private events are not visible to players without access and do not appear on the detail page.
+  - Self-check: before promoting, verify the event is public, the event place id is intended, and the thumbnail passed moderation.
+- **Trade-off:** Event places can showcase new content but surprise players expecting the normal start.
+- **Sources:** [1](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/production/promotion/experience-events.md)
+- **Linked challenges:** `pairs_with` `ch_roblox_experience_notifications_delivery`: Notifications to opted-in players.; `pairs_with` `ch_roblox_configs_staged_rollout`: Timed content release.
+- **Evidence prior:** primary code or spec, validity 0.93, novelty 0.6.
+
+### A Roblox experiment cannot be changed after scheduling, or results are inconclusive (`ch_roblox_experiments_configuration_locked`)
+- **Symptom:** I set up an A/B test wrong and cannot fix it, or the results say nothing.
+- **Fix:** Review duration (14 to 60 days), rollout, variants and split before scheduling. Prefer simple 50/50 tests with large rollouts and check the minimum detectable effect.
+- **Concrete settings & micro-insights:**
+  - Cause: experiment configuration is locked after scheduling, so later edits are rejected and only rescheduling is possible.
+  - Roblox experiments docs: experiments run for between 14 and 60 days.
+  - After scheduling, configuration such as duration, rollout percentage and variants cannot be changed, but it can be rescheduled.
+  - In-game experiments allow up to two variants and one control; matchmaking experiments allow up to three variants and only one matchmaking experiment at a time.
+  - Example: 40% rollout with a 50/50 split means about 20% of users receive the control and 20% the variant within the experiment.
+  - Self-check: before scheduling, print the configuration summary for confirmation and estimate sample size against the minimum detectable effect.
+- **Trade-off:** Longer experiments detect smaller effects but delay decisions.
+- **Sources:** [1](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/production/experiments.md)
+- **Linked challenges:** `pairs_with` `ch_roblox_configs_staged_rollout`: Experiments vary config values.; `pairs_with` `ch_roblox_thumbnail_personalization_qptr`: Thumbnail testing.
+- **Evidence prior:** primary code or spec, validity 0.92, novelty 0.58.
+
+### Wave 6 practitioner notes
+
+Condensed rules distilled by the researching stream from practitioner threads, code-change comments and measured reports. The matching challenge nodes carry the sources.
+
+- Roblox rollback: restoring a version does not publish it; publish and restart servers. Restart delay can be 1 to 60 minutes; invites, teleports and profile joins can still reach old servers during the delay.
+- Open Cloud place publishing saves an unpublished version unless published is true; poll the operation until done and check isPublished.
+- Steam: the default branch cannot be set live automatically; released games need authorization for default-branch changes.
+- Godot Movie Maker: mix rate must be divisible by recorded FPS; do not stop with F8 or Ctrl+C.
+- Unity Recorder: no capture in -batchmode; no FMOD/Wwise audio; mono/stereo only.
+- Steam capsules: only artwork, title and subtitle on base capsules; overrides with text limited to 14 days and localized.
+- Roblox thumbnail personalization needs 2 or more active thumbnails; rejected video thumbnails count against 3 uploads per month.
+- Steam: store page review before build review; Coming Soon at least two weeks; cannot release while a trailer converts.
+- Android 16 target: predictive back on by default; edge-to-edge opt-out disabled; games excepted from large-screen orientation change.
+
 ## Subdomain Synopses & Meta-Thoughts
 
 Category-level synthesis written by the subdomain leads and domain stewards over the Wave 3 worker findings. Each synopsis explains the recurring mechanism behind a group of challenges; each meta-thought records the design principle or process lesson that follows. Hypotheses are labelled and remain untested until a playtest or field report confirms them.
@@ -296,6 +880,30 @@ All three purchase systems redeliver uncompleted purchases and can deliver the s
 Save failures are often silent: files load but progress is wrong, conflicts overwrite the wrong side, and rollbacks fail because newer data cannot be read by older builds. Practitioners respond with fixture saves from real releases, optimistic concurrency (write locks), preserved conflict losers, version history with known-good restore points, and beta branches for rolled-back updates.
 
 **Meta-thought:** Treat save compatibility as a release contract in both directions: before shipping, load old saves in the new build and new saves in the previous build. Keep versioned copies so rollback and conflict recovery never destroy data, and make conflict resolution a player-visible choice when both sides hold meaningful progress.
+
+### D16.1 Private staging, publishing, version history and rollback
+
+**Nodes:** `ch_roblox_version_restore_not_published`, `ch_roblox_update_mixed_server_versions`, `ch_roblox_opencloud_publish_saved_not_published`, `ch_roblox_start_place_overwrite_and_new_place`, `ch_roblox_place_save_failure_recovery_files`, `ch_roblox_drafts_not_committed_before_publish`, `ch_steam_default_branch_not_set_live`, `ch_steam_depot_missing_or_not_in_package`, `ch_steam_beta_branch_save_incompatibility`, `ch_roblox_datastore_snapshot_before_update`, `ch_roblox_receipt_saved_before_grant_confirmed`, `ch_roblox_configs_staged_rollout`, `ch_itch_butler_channel_and_processing`
+
+Most publishing failures in this batch are silent state mismatches: an action reports success while the live artifact is unchanged. On Roblox, restoring a version does not publish it, Open Cloud uploads are saved unpublished unless published is true and must be polled to done, Drafts-mode script edits stay local until committed, and publishing does not move players off old servers until they empty or servers are restarted (restart delay 1 to 60 minutes; invites and teleports can still reach old servers). On Steam, uploads never set the default branch live automatically, released games need an extra authorization for default, and platform depots missing from the package install nothing. Rollback safety depends on save compatibility: Little Witch in the Woods shipped new content on a beta branch and warned that beta saves cannot load in the previous version, while Cozy Game Restoration rolled back and stated saves were compatible. Roblox keeps hourly versioned DataStore backups that expire 30 days after being overwritten, and recommends a snapshot before data-logic changes. Purchase grants must be saved durably before PurchaseGranted. Configs are staged until published and reach players in roughly 15 seconds to 1 minute.
+
+**Meta-thought:** Treat every publish, restore, upload and config edit as unconfirmed until a read-back check shows the live version, branch or value changed. Pair each release with a save-compatibility check in both directions and a data snapshot.
+
+### D16.2 Deterministic capture, trailers, capsules, thumbnails and store art
+
+**Nodes:** `ch_godot_movie_maker_audio_sync_and_quit`, `ch_unity_recorder_capture_limits`, `ch_browser_realtime_capture_nondeterminism`, `ch_ffmpeg_cfr_conversion_frame_drops`, `ch_steam_capsule_text_rules_rejection`, `ch_steam_capsule_sizes_small_legibility`, `ch_roblox_thumbnail_personalization_qptr`, `ch_roblox_thumbnail_video_rejection_quota`, `ch_roblox_icon_thumbnail_dimensions`, `ch_steam_trailer_order_and_processing`, `ch_itch_page_discovery_quality_rules`
+
+Deterministic capture is available per engine: Godot Movie Maker renders offline with perfect frame pacing but needs the audio mix rate divisible by FPS and a clean quit (F8 or Ctrl+C leaves AVI/WAV files without duration); Unity Recorder cannot record in -batchmode, cannot record FMOD/Wwise audio, and skips audio when more than two channels are configured; browser capture is deterministic only with beginFrame stepping. ffmpeg defaults to fps_mode auto, so store exports should set cfr explicitly and be probed. Store art failures are mostly rule and dimension checks: Steam base capsules allow only artwork, title and subtitle; small capsules shrink to 120x45; Roblox thumbnails stretch to 16:9 and video rejections count against a monthly quota of 3; Roblox thumbnail personalization starts at 2 active thumbnails and reported an average +8.5% qualified play through rate in testing. Steam cannot release while a trailer converts.
+
+**Meta-thought:** Automate media checks with file probes (dimensions, aspect ratio, frame rate mode, durations, audio streams) and OCR for capsule text; these catch most review rejections before submission.
+
+### D16.3 Storefronts, review gates, mobile target requirements and liveops
+
+**Nodes:** `ch_steam_release_timeline_gates`, `ch_steam_discount_cooldown_conflicts`, `ch_steam_wishlist_launch_forecast_variance`, `ch_ios_review_demo_account_and_backend`, `ch_ios_minimum_functionality_web_wrapper`, `ch_android16_target36_behavior_changes`, `ch_engine_target_sdk_mismatch_google_play`, `ch_roblox_experience_notifications_delivery`, `ch_roblox_events_trending_requirements`, `ch_roblox_experiments_configuration_locked`
+
+Steam release has ordered gates: store page review before build review, typically 3-5 business days with submission at least 7 days ahead, Coming Soon for at least two weeks, and manual release. The $100 fee is recouped after $1,000 adjusted gross revenue. Discount rules impose 30-day cooldowns with seasonal exemptions. Wishlist forecasts vary widely: GameDiscoverCo reports a median 0.17x wishlist-to-Week-1-sales ratio for launches above 10k wishlists, with a 10x to 0.1x spread. Apple 2.1 requires demo accounts and working backends; 4.2 rejects repackaged websites. Targeting Android 16 changes back handling and edge-to-edge behavior, while games are excepted from the large-screen orientation change. Roblox notifications are throttled to one per user per day per experience, and events need 1,000 RSVPs for Trending.
+
+**Meta-thought:** Encode store timelines and discount cooldowns as date arithmetic checks, and treat target SDK upgrades as behavior-change upgrades that need back-button and inset tests.
 
 ### Cross-domain links
 
@@ -332,6 +940,40 @@ Typed edges that connect this domain to other domains after the Wave 3 merge. Hy
 - `ch_steam_build_review_launch_failures` (D16) **pairs_with** `ch_steam_cloud_saves` (D12): Cloud save configuration (D12).
 - `ch_steam_build_review_launch_failures` (D16) **pairs_with** `proto_05_playtest_legibility` (router): Playtest gate before submission.
 - `ch_storekit_unfinished_transactions_restore` (D16) **requires** `proto_03_asset_economy_ledger` (router): Idempotent grant ledger.
+- `ch_android16_target36_behavior_changes` (D16) **pairs_with** `ch_android_predictive_back_handling` (D11): Predictive back handling.
+- `ch_android16_target36_behavior_changes` (D16) **pairs_with** `ch_mobile_cutout_safe_area` (D11): Insets and safe areas.
+- `ch_browser_realtime_capture_nondeterminism` (D16) **pairs_with** `ch_headless_chromium_webgl_swiftshader_optin` (D14): Headless WebGL needs software rendering enabled.
+- `ch_cloud_save_conflict_timestamp_lock` (D12) **pairs_with** `ch_cloud_save_conflict_resolution` (D16): Existing conflict policy node (D16).
+- `ch_engine_target_sdk_mismatch_google_play` (D16) **pairs_with** `ch_android_16kb_page_size` (D14): Other Play upload requirements.
+- `ch_itch_butler_channel_and_processing` (D16) **pairs_with** `pub_storefronts_itch_steam_mobile` (router): Storefront overview.
+- `ch_itch_page_discovery_quality_rules` (D16) **pairs_with** `ch_itch_asset_license_extra_restrictions` (D08): itch asset licensing.
+- `ch_itch_page_discovery_quality_rules` (D16) **pairs_with** `pub_storefronts_itch_steam_mobile` (router): Storefront overview.
+- `ch_roblox_configs_staged_rollout` (D16) **pairs_with** `liveops_discovery_config` (router): Live config tuning overview.
+- `ch_roblox_opencloud_publish_saved_not_published` (D16) **pairs_with** `ch_open_cloud_luau_scopes_and_side_effects` (D04): API key scope discipline.
+- `ch_roblox_opencloud_publish_saved_not_published` (D16) **pairs_with** `tool_cicd_opencloud` (router): Open Cloud deployment tooling.
+- `ch_roblox_place_save_failure_recovery_files` (D16) **pairs_with** `ch_atomic_save_write_recovery` (D05): Recovery copies after failed writes.
+- `ch_roblox_profile_migration_reconcile_versions` (D12) **requires** `ch_save_migration_fixture_testing` (D16): Fixture saves from each release (D16).
+- `ch_roblox_receipt_saved_before_grant_confirmed` (D16) **pairs_with** `ch_reconnect_session_lock_stale_load` (D14): Stale loads can lose purchase records.
+- `ch_roblox_receipt_saved_before_grant_confirmed` (D16) **pairs_with** `ch_roblox_session_lock_shutdown` (D12): Session locking keeps purchase history current.
+- `ch_roblox_thumbnail_personalization_qptr` (D16) **pairs_with** `liveops_discovery_config` (router): Discovery and thumbnail overview.
+- `ch_roblox_thumbnail_video_rejection_quota` (D16) **pairs_with** `ch_content_id_claims_game_audio` (D15): Music licensing in promotional videos.
+- `ch_roblox_update_mixed_server_versions` (D16) **pairs_with** `ch_roblox_session_lock_shutdown` (D12): Restarts trigger shutdown saves that must finish within the shutdown window.
+- `ch_steam_beta_branch_save_incompatibility` (D16) **requires** `ch_save_schema_versioning` (D05): Versioned saves allow detection and backup.
+- `ch_steam_beta_branch_save_incompatibility` (D16) **pairs_with** `ch_steam_cloud_saves` (D12): Cloud sync spreads changed saves.
+- `ch_steam_capsule_sizes_small_legibility` (D16) **pairs_with** `pub_storefronts_itch_steam_mobile` (router): Storefront overview.
+- `ch_steam_default_branch_not_set_live` (D16) **pairs_with** `proto_04_immutable_builds` (router): Track which build is live.
+- `ch_steam_release_timeline_gates` (D16) **pairs_with** `pub_storefronts_itch_steam_mobile` (router): Storefront overview.
+- `fm_android_backup_restore_untested` (D05) **pairs_with** `ch_save_migration_fixture_testing` (D16): Save fixture testing.
+- `fm_android_backup_rules_differ_by_target_sdk` (D05) **pairs_with** `ch_engine_target_sdk_mismatch_google_play` (D16): Raising the target SDK changes which Android backup rules apply.
+- `fm_profilestore_messageasync_unprocessed_repeat` (D12) **pairs_with** `ch_roblox_processreceipt_idempotency` (D16): Same idempotent-grant principle for paid items (D16).
+- `fm_roblox_datastore_version_history_hourly` (D12) **pairs_with** `ch_cloud_save_rollback_known_good` (D16): Cloud-save restore points on other platforms (D16).
+- `fm_roblox_datastore_version_history_hourly` (D12) **pairs_with** `ch_liveops_rollback_save_compat` (D16): Snapshot before storage-logic updates (D16).
+- `fm_roblox_datastore_version_history_hourly` (D12) **pairs_with** `ch_roblox_datastore_snapshot_before_update` (D16): Version history is hourly, so take a snapshot before a data-changing update.
+- `fm_roblox_purchaseid_cache_eviction_double_grant` (D12) **pairs_with** `ch_roblox_processreceipt_idempotency` (D16): Idempotency depends on retaining PurchaseIds (D16).
+- `fm_roblox_purchaseid_cache_eviction_double_grant` (D12) **pairs_with** `ch_roblox_receipt_saved_before_grant_confirmed` (D16): Stored PurchaseId history must survive for the double-grant check to hold.
+- `fm_roblox_receipt_ack_before_saved` (D12) **pairs_with** `ch_roblox_processreceipt_idempotency` (D16): Receipt idempotency rules this node extends with save confirmation (D16).
+- `fm_roblox_receipt_ack_before_saved` (D12) **same_root_cause** `ch_roblox_receipt_saved_before_grant_confirmed` (D16): Same rule: return PurchaseGranted only after the PurchaseId is saved; D16 adds forced-save-failure and double-replay checks.
+- `fm_roblox_studio_mcp_save_point_publish_confusion` (D04) **same_root_cause** `ch_roblox_version_restore_not_published` (D16): Saving or restoring a Roblox version does not publish it.
 
 ## 5. PRN Triggers & Detailed Playbooks
 - **QR Nodes:** `qr_roblox_publish_test`, `qr_trailer_thumbnail`, `qr_micro_niche_outreach`, `qr_monetization`, `qr_liveops_update` (Triggers A & B).

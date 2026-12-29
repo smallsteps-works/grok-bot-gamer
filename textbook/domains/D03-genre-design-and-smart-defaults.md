@@ -542,6 +542,486 @@ Condensed rules distilled by the researching stream from practitioner threads, c
 - Deckbuilder: action queue; add to bottom from card use, add to top for reactions inside actions; clear queues on combat end and death.
 - Roblox economies: server stores drop values and stage, caps clicks (e.g. 15/s), validates pet ownership and equip limits, and stops loops on reset.
 
+### Wave 6 challenge nodes (34)
+
+Merged from the Wave 6 parallel research streams (December 29, 2026). Each entry mirrors one shard node; linked challenges include cross-domain edges, and links marked as hypotheses are untested.
+
+### Queue pad counts a player twice, keeps a player who left, or starts with the wrong count (`ch_roblox_queue_pad_touch_membership_drift`)
+- **Symptom:** The pad says 3/4 players but only two are standing on it, the countdown starts early, or a player who walked off is still counted.
+- **Fix:** Resolve every touch to a Player through the character model, add the player to a set once, and remove by player rather than by part. Because TouchEnded only fires from physical simulation, poll on a short interval (or use a zone library) whether each queued character is still inside the pad volume, and drop players who left, died or disconnected.
+- **Concrete settings & micro-insights:**
+  - Roblox collisions docs: Touched can fire multiple times in quick succession from subtle physical collisions, such as a moving object settling or a multi-part model; the docs suggest a debounce attribute with a cooldown.
+  - Roblox collisions docs: TouchEnded only fires as a result of physical simulation and will not fire when the part's Position or CFrame is explicitly set so it stops intersecting. A player moved off the pad by script (respawn, teleport to lobby spawn) can stay counted.
+  - Roblox collisions docs model sample: a character is a multi-part model, so collisions are tracked per child BasePart; count distinct players, not touch events.
+  - TeleportQueue README (MIT): the queue automatically removes a player who leaves the game, which covers disconnects but not stepping off a pad.
+  - Self-check: in a Studio multi-client test, walk a client on and off the pad, reset the character on the pad, and move a queued character away by script; assert the server membership set equals the players whose root part is inside the pad bounds after each step.
+- **Trade-off:** Polling adds a small recurring cost but removes dependence on missed exit events; pure event counting is cheaper but drifts.
+- **Sources:** [1](https://create.roblox.com/docs/workspace/collisions) [2](https://raw.githubusercontent.com/mvyasu/TeleportQueue/main/README.md)
+- **Linked challenges:** `pairs_with` `ch_queue_pad_teleport_flush`: Existing queue node covers flush failure and cleanup; this node covers pad membership.; `fails_via` `ch_roblox_queue_countdown_reset_on_change`: Wrong membership makes the countdown start or continue incorrectly.
+- **Evidence prior:** primary code or spec, validity 0.91, novelty 0.62.
+
+### Queue countdown keeps running after someone leaves, or restarts constantly (`ch_roblox_queue_countdown_reset_on_change`)
+- **Symptom:** The timer hits zero with too few players, the countdown text stays on screen after leaving the pad, or the countdown never finishes because it keeps resetting.
+- **Fix:** Keep one server countdown per pad. Start it only when membership reaches the minimum; when membership falls below the minimum, cancel it and clear the display for everyone who was queued. Do not restart it on repeated Touched events from the same player. Replicate the end time (for example a pad attribute) so clients draw the countdown locally.
+- **Concrete settings & micro-insights:**
+  - Round-system reference used by the existing round node: recheck player count after the wait and return to waiting if below MIN_PLAYERS; the same rule applies to a pad countdown.
+  - Roblox collisions docs: Touched fires multiple times in quick succession, so a countdown restarted inside Touched can be reset repeatedly by one player standing still.
+  - TeleportQueue README (MIT): membership can be exposed with a tag and attribute on players so clients show who is queued together; a pad attribute with the countdown end time serves the same purpose for the timer.
+  - DevForum threads on countdown reset and countdowns still showing after exit (topic ids 3065975 and 3890225) could not be opened because the DevForum host is blocked for this pass; their content is not used as evidence.
+  - Self-check: scripted test with two clients: both enter, one leaves mid-countdown, assert the countdown is cancelled and the label clears; have one client stand still on the pad for the full countdown and assert it reaches zero exactly once.
+- **Trade-off:** Cancelling on any drop is strict and fair but can delay starts in busy lobbies; allowing a short grace period is smoother but needs extra state.
+- **Sources:** [1](https://create.roblox.com/docs/workspace/collisions) [2](https://raw.githubusercontent.com/mvyasu/TeleportQueue/main/README.md)
+- **Linked challenges:** `pairs_with` `ch_round_intermission_late_join`: Same minimum-player recheck pattern as round intermissions.; `requires` `ch_roblox_queue_pad_touch_membership_drift`: Countdown logic depends on correct membership.
+- **Evidence prior:** measured postmortem or peer consensus, validity 0.78, novelty 0.55.
+
+### Friends in a party end up in different match servers (`ch_roblox_party_split_across_servers`)
+- **Symptom:** A player queues with friends but loads into a match without them.
+- **Fix:** Collect party members on the server with Player.PartyId and SocialService:GetPlayersByPartyId, generate one ReservedServerId, and teleport all members in a single TeleportAsync call with that id. Retry failed members with the TeleportOptions returned by TeleportInitFailed, which target the same destination. Check that every member arrived on the destination.
+- **Concrete settings & micro-insights:**
+  - Roblox teleport docs: to teleport a whole group, use Player.PartyId with SocialService:GetPlayersByPartyId(); SocialService docs: GetPlayersByPartyId returns connected players whose PartyId matches, and party features are tested with the Studio Party Simulator or in the published experience.
+  - Player docs: PartyId is an empty string when the player is not in a party.
+  - Roblox TeleportService docs: no more than 50 players can be teleported with a single TeleportAsync call, and groups can only be teleported within a single experience.
+  - TeleportService docs: the TeleportOptions given by TeleportInitFailed is a new object populated to retry to the exact same destination; for a group teleport, once a server has been chosen, the retry options use ServerInstanceId.
+  - DataModel docs: players with different MatchmakingTypes cannot be in or teleport to the same server; MatchmakingType is only valid on the server DataModel.
+  - GetJoinData returns Members, the UserIds teleported alongside the player, only if the player teleported as part of a group; the destination can compare it with the expected party.
+  - Self-check: with the Party Simulator, queue a party of three and assert all three arrive with the same game.PrivateServerId; repeat with one member forced to fail and assert the retry lands on the same server.
+- **Trade-off:** Teleporting the party together can make the party wait for its slowest member.
+- **Sources:** [1](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/projects/teleport.md) [2](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/reference/engine/classes/SocialService.yaml) [3](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/reference/engine/classes/Player.yaml) [4](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/reference/engine/classes/TeleportService.yaml) [5](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/reference/engine/classes/DataModel.yaml) [6](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/projects/teleport-private-servers.md)
+- **Linked challenges:** `requires` `ch_roblox_reserved_server_id_reuse_arrival`: Party routing depends on a shared reserved server id.; `pairs_with` `ch_roblox_teleport_init_failed_retry`: Failed party members are retried to the same destination.
+- **Evidence prior:** primary code or spec, validity 0.93, novelty 0.6.
+
+### Players stay in the lobby after the teleport screen, or a failed teleport is never retried (`ch_roblox_teleport_init_failed_retry`)
+- **Symptom:** The loading screen flashes and the player is back in the lobby with no message, or the queue says teleporting forever.
+- **Fix:** Wrap TeleportAsync in pcall and retry a limited number of times with a delay. Connect TeleportInitFailed on the server: wait longer for Flooded than for Failure, and do not retry invalid results such as GameNotFound or Unauthorized; instead report them and return the players to the queue or lobby. Restore queue and UI state for players who stay.
+- **Concrete settings & micro-insights:**
+  - Roblox teleport docs SafeTeleport sample: ATTEMPT_LIMIT = 5, RETRY_DELAY = 1 second, FLOOD_DELAY = 15 seconds; the pcall loop retries thrown errors up to the attempt limit.
+  - Same sample, TeleportInitFailed handler: waits FLOOD_DELAY for Enum.TeleportResult.Flooded, RETRY_DELAY for Failure, and otherwise raises an error instead of retrying because the teleport is invalid.
+  - Roblox teleport docs: even if a call succeeds and the teleport initiates, it can still fail at the last moment without throwing an error and leave the user in the server; that triggers TeleportInitFailed.
+  - TeleportService docs: TeleportInitFailed fires on both client and server; if a group teleport fails, the event fires once per player.
+  - TeleportResult enum: Success 0, Failure 1, GameNotFound 2, GameEnded 3, GameFull 4, Unauthorized 5, Flooded 6, IsTeleporting 7.
+  - TeleportQueue README (MIT): after a successful flush, players who did not teleport remain in the queue; call RemoveAll if they should not stay.
+  - Self-check: stub TeleportAsync to throw twice then succeed, and fire TeleportInitFailed with Flooded, Failure and GameNotFound; assert retry counts, the longer flooded wait, no retry for GameNotFound, and that players left behind are back in a known queue or lobby state.
+- **Trade-off:** Automatic retries recover transient failures but can hammer a flooded service if the delay is too short.
+- **Sources:** [1](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/projects/teleport.md) [2](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/reference/engine/classes/TeleportService.yaml) [3](https://robloxapi.github.io/ref/enum/TeleportResult.html) [4](https://raw.githubusercontent.com/mvyasu/TeleportQueue/main/README.md)
+- **Linked challenges:** `pairs_with` `ch_queue_pad_teleport_flush`: Existing node notes failed teleporters remain queued.; `pairs_with` `ch_roblox_teleport_error_code_triage`: Player-facing error codes map to these results.
+- **Evidence prior:** primary code or spec, validity 0.94, novelty 0.58.
+
+### Players report teleport error codes and the bot cannot tell a retryable failure from a broken destination (`ch_roblox_teleport_error_code_triage`)
+- **Symptom:** Players say the portal shows an error code and they stay where they were.
+- **Fix:** Map the code to its cause. If the same portal fails for everyone every time, check the destination place id, the destination access settings and request rate before retrying. Retry GameFull or flooded cases after a wait.
+- **Concrete settings & micro-insights:**
+  - Bloxodes player guide: codes 769 to 774 stop a move from happening and correspond to an unknown error, a missing destination, an ended server, a full server, a restricted place and too many requests.
+  - Same guide: 770 points at a deleted or inactive place, 773 at a destination not open to outside teleports, 774 at a script firing teleport requests too fast; it cites a game that threw 770 because an installed free model teleported players to a dead place.
+  - Roblox teleport docs: Allow Third Party Teleports controls teleports to games you do not own, and Access Control for Places controls players teleporting into your game.
+  - The guide also says teleports do not run in Studio playtesting, which conflicts with current Roblox docs that say TeleportAsync can be tested in Studio Test and Team Test; follow the current official docs.
+  - Self-check: scan scripts for hardcoded destination place ids and confirm each is in the experience's place list; flag client-side Teleport calls and loops that call TeleportAsync without a delay.
+- **Trade-off:** Treating every failure as retryable hides configuration errors; treating every failure as permanent strands players after transient errors.
+- **Sources:** [1](https://bloxodes.com/articles/how-to-fix-roblox-teleport-failed-errors) [2](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/projects/teleport.md) [3](https://robloxapi.github.io/ref/enum/TeleportResult.html)
+- **Linked challenges:** `pairs_with` `ch_roblox_teleport_init_failed_retry`: Retry policy depends on the failure result.
+- **Evidence prior:** single practitioner report, validity 0.62, novelty 0.5.
+
+### Players sent to the same reserved server land in different servers, or rejoining creates a new one (`ch_roblox_reserved_server_id_reuse_arrival`)
+- **Symptom:** The second group of players arrives in an empty copy of the match, or a player rejoining a match ends up alone.
+- **Fix:** Generate the ReservedServerId once on the server with HttpService:GenerateGUID(false), store it keyed by match or lobby id, and reuse that stored id for every later teleport to the same reserved server. On arrival, identify a reserved server by PrivateServerId ~= "" and PrivateServerOwnerId == 0.
+- **Concrete settings & micro-insights:**
+  - Roblox private server docs: the first teleport using a new ReservedServerId creates the server, and reusing the same ID routes subsequent teleports to that same server.
+  - Same docs: persist the reserved server ID in a data store so it survives across sessions and servers; generate IDs on the server so clients cannot predict or control them.
+  - Same docs: PrivateServerId matches the ReservedServerId supplied and stays constant across server instances for that reserved server; JobId is unique per running instance and changes when the server restarts.
+  - Roblox teleport docs, Studio limits: ReservedServerId and PrivateServerId can differ in Team Test though they match in production; reuse the original ReservedServerId, not the destination's PrivateServerId. Reserved-server behavior should be confirmed in a published experience.
+  - Same docs: ReserveServerAsync and ReservedServerAccessCode are legacy; ReserveServerAsync does not reserve a server in advance but generates a random GUID.
+  - Self-check: static scan flags teleports that set ReservedServerId from game.PrivateServerId or a freshly generated GUID when a stored match id exists; published-experience test sends two waves of players with the stored id and asserts one shared PrivateServerId.
+- **Trade-off:** Persisting ids needs cleanup of stale match records.
+- **Sources:** [1](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/projects/teleport-private-servers.md) [2](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/projects/teleport.md)
+- **Linked challenges:** `pairs_with` `ch_roblox_teleport_routing_fields_conflict`: Only one routing field may be set.; `pairs_with` `ch_reconnect_session_lock_stale_load`: Moving between servers also risks stale player data.
+- **Evidence prior:** primary code or spec, validity 0.94, novelty 0.66.
+
+### Teleport throws an incompatible parameters error or sends players to the wrong kind of server (`ch_roblox_teleport_routing_fields_conflict`)
+- **Symptom:** The teleport fails with an error in the output, or players returning from a match end up in someone's private server.
+- **Fix:** Set exactly one routing field per teleport. Use ReservedServerId for developer-created reserved servers and VipServerId for player-purchased VIP servers. When returning players to a VIP server, carry that VIP id explicitly, because a reserved server's PrivateServerId is its own reserved id.
+- **Concrete settings & micro-insights:**
+  - TeleportService docs error table: Incompatible Parameters means conflicting teleport options were used; only one of ReservedServerId, VipServerId, ReservedServerAccessCode, ShouldReserveServer and ServerInstanceId may be set.
+  - Private server docs: when no routing field is set, the engine chooses the destination, which can be a public server or, if the player recently joined a VIP server of that experience, that VIP server.
+  - Same docs: a reserved server's game.PrivateServerId is its own reserved ID rather than the origin VIP server's, so carry the VIP id in teleport data or a data store for the return trip.
+  - Same docs: VIP access is checked per player at connect time; players without access fail individually while the rest teleport, and TeleportInitFailed fires for them.
+  - Self-check: static scan counts routing fields set on each TeleportOptions and flags more than one; playtest a reserved-server match started from a VIP server and assert returning players reach the intended server.
+- **Trade-off:** Explicit routing is predictable but requires carrying ids between places.
+- **Sources:** [1](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/reference/engine/classes/TeleportService.yaml) [2](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/projects/teleport-private-servers.md)
+- **Linked challenges:** `pairs_with` `ch_roblox_reserved_server_id_reuse_arrival`: Reserved routing depends on reusing the id.
+- **Evidence prior:** primary code or spec, validity 0.94, novelty 0.6.
+
+### Match settings or party info are missing or nil when players arrive (`ch_roblox_teleport_data_missing_or_stripped`)
+- **Symptom:** The match starts in the wrong mode, or the server errors on arrival with an attempt to index nil.
+- **Fix:** Treat TeleportData as optional: check it exists and contains each expected key, and fall back to data stored server-side (MemoryStore or DataStore keyed by reserved server id) for anything important. Send only plain value types; convert Instances to ids or paths. Never put secure data in teleport data.
+- **Concrete settings & micro-insights:**
+  - Player docs GetJoinData: TeleportData reflects the teleportData specified in the original teleport and is only present if teleportData was specified and a server calls the teleport function.
+  - TeleportOptions docs: allowed types are primitives, value types such as Vector3 and CFrame, Enum items, and tables of those; Instances, connections, functions, SharedTable and types referencing engine state are removed before the teleport completes, and an error is written to the developer console.
+  - Roblox teleport docs: teleport data is visible to the client and unencrypted; use data stores or memory stores for secure data such as currency or inventory.
+  - GetJoinData Members lists the UserIds teleported alongside the player, only if the player teleported as part of a group.
+  - No numeric size limit for teleport data was found in the TeleportOptions or teleport docs read for this pass.
+  - Self-check: static scan flags arrival code that indexes GetJoinData().TeleportData without a nil check; test arrival with no teleport data, with an Instance inside the data, and with a normal payload.
+- **Trade-off:** Server-side storage is safer but adds a read on arrival.
+- **Sources:** [1](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/reference/engine/classes/Player.yaml) [2](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/reference/engine/classes/TeleportOptions.yaml) [3](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/projects/teleport.md)
+- **Linked challenges:** `pairs_with` `ch_roblox_reserved_server_id_reuse_arrival`: Reserved server id can key server-side match settings.
+- **Evidence prior:** primary code or spec, validity 0.94, novelty 0.6.
+
+### Teleports work in one place but fail or are exploitable because they start on the client or access settings block them (`ch_roblox_teleport_client_call_or_access_settings`)
+- **Symptom:** A portal does nothing in the live game, exploiters jump straight into a locked area, or friends joining each other land in the start place.
+- **Fix:** Call TeleportAsync only from server scripts, triggered by server-side events or remotes validated on the server. Choose Access Control for Places deliberately: Secure within universe only suits places that exclusively use reserved servers.
+- **Concrete settings & micro-insights:**
+  - Roblox teleport docs: TeleportAsync can only be called from server scripts; client-side Teleport is deprecated and should not be used for new work.
+  - Same docs: Secure within universe only allows non-start places to be joined only through server-initiated teleports within the game, and suits places that exclusively use reserved servers.
+  - Same docs: Fully open lets players join any place through teleports from any game; otherwise friends joining a friend in a non-start place join the start place.
+  - TeleportService docs error table: TeleportAsync called from Client is an error.
+  - Self-check: static scan flags TeleportService calls in LocalScripts and client-triggered teleport remotes without server validation; review the access setting against whether match places are reserved-only.
+- **Trade-off:** Secure access blocks convenient friend joins into match places.
+- **Sources:** [1](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/projects/teleport.md) [2](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/reference/engine/classes/TeleportService.yaml)
+- **Linked challenges:** `pairs_with` `ch_roblox_owned_part_exploit_surface`: Client authority is a recurring exploit surface.
+- **Evidence prior:** primary code or spec, validity 0.93, novelty 0.45.
+
+### The same player is matched twice, or a queued player disappears from matchmaking (`ch_roblox_memorystore_queue_duplicate_match`)
+- **Symptom:** A player gets two match assignments, or a player waits forever after matchmaking picked them.
+- **Fix:** Give each ticket a unique id and record assignment state separately. Before matching, check the ticket is still eligible (not cancelled, not already assigned, party unchanged). Keep the lifecycle QUEUED, CLAIMED, ASSIGNED, TELEPORTING, ARRIVED, with timeouts that requeue or cancel, and mark arrival from the destination.
+- **Concrete settings & micro-insights:**
+  - Roblox memory store queue docs: the invisibility timeout (30 seconds by default) hides an item being processed; if it remains after the timeout it becomes visible again, so items can be processed more than once.
+  - Same docs: remove items with the id returned by ReadAsync right after processing; all memory store calls are asynchronous network calls that can fail and should be wrapped in pcall.
+  - Crux guide: make tickets idempotent, keep them compact, and assume a queue item can be delivered more than once over its lifetime.
+  - Same guide: the anti-pattern is read queue, remove queue item, attempt teleport, teleport fails, player is lost; create the assignment first and only retire the claim when the player can be recovered.
+  - Same guide: MessagingService delivery is best effort, so a message should mean check shared state now, not carry the only copy of the assignment; each source lobby can only teleport Player objects local to it.
+  - Self-check: simulate a worker that reads tickets and crashes before removal; assert the ticket is processed again without creating a second match, and simulate a failed teleport and assert the player returns to QUEUED.
+- **Trade-off:** Idempotent tickets and assignment records add storage and state transitions.
+- **Sources:** [1](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/cloud-services/memory-stores/queue.md) [2](https://crux.supercraft.host/blog/roblox-matchmaking-with-memorystore-and-reserved-servers)
+- **Linked challenges:** `pairs_with` `ch_roblox_teleport_init_failed_retry`: Failed handoffs must requeue.; `pairs_with` `ch_matchmaking_skill_window_expansion`: Skill matching runs on top of the queue.; `same_root_cause` `fm_roblox_memorystore_queue_duplicate_processing`: MemoryStore queue items can be delivered again or expire, so matchmaking tickets need idempotent claiming.
+- **Evidence prior:** primary code or spec, validity 0.9, novelty 0.68.
+
+### Players wait forever for a fair match, or matches are unfair because the skill window is fixed (`ch_matchmaking_skill_window_expansion`)
+- **Symptom:** The queue never finds a match at odd hours, or a quick match pairs a beginner with an expert.
+- **Fix:** Run matchmaking in periodic passes. Give each ticket a search radius based on wait time, widening in steps and finally accepting anyone. Keep the radius server-side. Relax minimum player counts only after a short wait.
+- **Concrete settings & micro-insights:**
+  - Nakama SBMM guide: example bands for a 1v1 duel are within 100 MMR under 5 s waited, 500 under 10 s, 1000 under 15 s, and anyone from 15 s; the processor runs once per matchmaker.interval_sec, 15 seconds by default.
+  - Same guide: widening is done server-side so players cannot widen their own search or spoof a better match.
+  - Edgegap matchmaker docs: expansions are keyed by seconds since ticket creation and must be lower than ticket expiration; its example widens skill difference from 50 to 150 at 30 s and 200 at 60 s, and allows 1-4 players at 180 s.
+  - Same docs: if a partial match is possible shortly before expanding or expiring, the match is made with players in the same expansion stage.
+  - Self-check: replay a recorded ticket pool through the matcher and assert no ticket waits past the last-resort threshold without matching when any opponent is available, and that early matches stay within the initial radius.
+- **Trade-off:** Wider windows shorten waits but reduce match fairness.
+- **Sources:** [1](https://heroiclabs.com/docs/nakama/guides/concepts/skill-based-matchmaking/llm.md) [2](https://docs.edgegap.com/learn/matchmaking/matchmaker-in-depth)
+- **Linked challenges:** `trades_off_against` `ch_matchmaking_one_sided_acceptance`: Widening interacts with whose radius accepts the match.; `pairs_with` `ch_lobby_waiting_without_activity`: Long waits need lobby activity.
+- **Evidence prior:** primary code or spec, validity 0.9, novelty 0.55.
+
+### A fresh player is pulled into a match far outside their skill range (`ch_matchmaking_one_sided_acceptance`)
+- **Symptom:** A player who just queued is matched against someone much stronger or weaker.
+- **Fix:** Decide explicitly whether acceptance is one-sided or mutual. For fair matches, require both tickets to accept the gap, or cap how far a last-resort ticket may reach toward fresh tickets. Also keep one ticket per player, since successive submissions can add tickets.
+- **Concrete settings & micro-insights:**
+  - Nakama SBMM guide: in its sample logic acceptance is one-sided; a 400-MMR player who waited two intervals accepts an 800-point gap that the 1200-MMR player, on a smaller radius, would refuse, and the match forms.
+  - Same guide trace: a ticket that waited 15 s accepts anyone and matches a fresh ticket 2300 points away.
+  - Same guide: submitting successive tickets adds a new ticket rather than replacing the last, so keep only the most permissive ticket per player.
+  - Self-check: feed the matcher pairs with very different wait times and assert the skill gap of each match is within the stricter ticket's radius, unless the design explicitly allows one-sided acceptance.
+- **Trade-off:** Mutual acceptance is fairer but increases waits for outliers.
+- **Sources:** [1](https://heroiclabs.com/docs/nakama/guides/concepts/skill-based-matchmaking/llm.md)
+- **Linked challenges:** `trades_off_against` `ch_matchmaking_skill_window_expansion`: Faster matching versus fairness.
+- **Evidence prior:** primary code or spec, validity 0.9, novelty 0.7.
+
+### Players get bored or confused while waiting for a match (`ch_lobby_waiting_without_activity`)
+- **Symptom:** Players alt-tab or leave during matchmaking, or start a match without knowing the mode.
+- **Fix:** Show the maximum or estimated wait. Let players stay in the lobby or menus with chat, loadouts, practice or replays instead of a loading screen. If a wait ends without a full match, start with fewer players or bots only if the design accepts it.
+- **Concrete settings & micro-insights:**
+  - Awesomenauts postmortem (Joost van Dongen, Game Developer): before 2016 players waited in a loading screen until the match had 6 players, sometimes several minutes, with no interaction.
+  - Same post: the old screen showed the maximum waiting time left; if the match was still not full it started with fewer players and added bots. In the new system the worst case until the next matchmaking round can be 7 minutes.
+  - Same post: players disliked joining matches in progress because bots might already have lost ground; waiting before start rose to 2 minutes, then 4 minutes.
+  - Black Shell Media: Brawlhalla used queue time as a practice round against AI; Call of Duty allowed loadout changes before the match and for 30 seconds after players are in the game lobby.
+  - Self-check: verify the lobby shows a wait estimate or queue state, and that queued players can still move or open menus rather than being locked on a loading screen.
+- **Trade-off:** Activities in the lobby can distract from the match start; interrupting them abruptly frustrates players.
+- **Sources:** [1](https://www.gamedeveloper.com/design/entertaining-players-while-waiting-for-matchmaking) [2](https://blackshellmedia.com/2016/04/match-queue-time-not-dead-time/)
+- **Linked challenges:** `pairs_with` `ch_matchmaking_skill_window_expansion`: Skill matching creates longer waits.; `pairs_with` `ch_backfill_late_join_disadvantage`: Joining in progress is the alternative to waiting.
+- **Evidence prior:** measured postmortem or peer consensus, validity 0.78, novelty 0.45.
+
+### Every player gets their own server, or backfill never fills matches (`ch_backfill_min_players_one_splits_servers`)
+- **Symptom:** Players queue for a multiplayer match but each ends up alone in an empty server.
+- **Fix:** Set the minimum player count to the smallest group that should share a server, or enable backfill so allocated servers request more players. For backfill, prefer a large minimum that relaxes to a lower number after a short wait.
+- **Concrete settings & micro-insights:**
+  - Unity Matchmaker backfill docs: setting minimum players to 1 without backfill enabled allocates a separate server for every player, and those servers never request additional players.
+  - Same docs: for backfilling it is not recommended to set the minimum to 1; set it large or equal to the maximum and relax it after a little while (at least four seconds). Example: 60 players initially, then after five seconds at least one player.
+  - Self-check: read the matchmaking configuration and flag minimum players of 1 without backfill; in a test, queue three clients at once and assert they share a server.
+- **Trade-off:** Higher minimums fill servers better but lengthen waits.
+- **Sources:** [1](https://docs.unity.com/matchmaker/advanced-topics-backfill)
+- **Linked challenges:** `pairs_with` `ch_backfill_ticket_lifecycle_stale`: Backfill depends on ticket upkeep.
+- **Evidence prior:** primary code or spec, validity 0.92, novelty 0.62.
+
+### Backfill sends players to dead servers, or servers stop receiving replacements (`ch_backfill_ticket_lifecycle_stale`)
+- **Symptom:** A player joins a match that already ended, or a match stays short-handed after players leave.
+- **Fix:** Have the game server approve its backfill ticket regularly, update it when players join or leave outside the matchmaker, create a new ticket when players leave and none exists, and delete it when the match is full.
+- **Concrete settings & micro-insights:**
+  - Unity Matchmaker backfill docs: the game server approves the backfill ticket every second to prove it is still running.
+  - Same docs: if a backfill ticket isn't approved regularly, the Matchmaker automatically deletes it; unassigned tickets are put back into the pool.
+  - Same docs: the game server must update the backfill ticket when a player leaves or joins outside Matchmaker, and delete it after the match is full.
+  - Self-check: stop approvals in a test and assert the ticket disappears and no new players are routed to it; remove a player outside matchmaking and assert the ticket's player count updates.
+- **Trade-off:** Frequent approvals add requests but keep tickets accurate.
+- **Sources:** [1](https://docs.unity.com/matchmaker/advanced-topics-backfill)
+- **Linked challenges:** `pairs_with` `ch_backfill_min_players_one_splits_servers`: Backfill configuration.
+- **Evidence prior:** primary code or spec, validity 0.92, novelty 0.6.
+
+### Late joiners or respawning players die instantly even though spawn protection seems on (`ch_roblox_late_join_spawn_protection_bypass`)
+- **Symptom:** A player appears in a match and is killed right away, although a shield effect was expected.
+- **Fix:** Route all weapon and hazard damage through Humanoid:TakeDamage, or check for a ForceField before applying damage. Set SpawnLocation.Duration for the intended protection, and give late joiners a protected spawn away from active fighting.
+- **Concrete settings & micro-insights:**
+  - SpawnLocation docs: Duration is the time a ForceField is applied to a character spawning there; default 10 seconds; if Duration is zero the ForceField is never created.
+  - ForceField docs: it protects Humanoids only from damage dealt through Humanoid:TakeDamage(); Humanoids can still be damaged by setting Humanoid.Health directly, so use TakeDamage while accounting for force field protection.
+  - SpawnLocation docs: if multiple eligible spawns are available, a random one is chosen, and players may spawn on top of each other if they spawn right after one another.
+  - Self-check: scan weapon and hazard scripts for direct Health assignment or subtraction; in a test, spawn a player, deal damage through each damage path during protection, and assert Health is unchanged until the ForceField ends.
+- **Trade-off:** Longer protection prevents spawn kills but lets protected players act aggressively.
+- **Sources:** [1](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/reference/engine/classes/SpawnLocation.yaml) [2](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/reference/engine/classes/ForceField.yaml)
+- **Linked challenges:** `pairs_with` `ch_round_intermission_late_join`: Late joiners enter running rounds.; `pairs_with` `ch_roblox_kill_brick_touch`: Hazards must respect protection too.
+- **Evidence prior:** primary code or spec, validity 0.93, novelty 0.64.
+
+### Players added to a match in progress start behind and complain (`ch_backfill_late_join_disadvantage`)
+- **Symptom:** A player joins mid-match on the losing side and quits.
+- **Fix:** Prefer full matches at start for competitive modes; if backfill is used, place late joiners on the smaller team, protect their spawn, and avoid dropping them into a nearly finished match.
+- **Concrete settings & micro-insights:**
+  - Awesomenauts postmortem: the developers expected starting with bots and adding players later to be fun, but players saw joining a match in progress as a disadvantage because bots might have lost ground; matchmaking became the top complaint.
+  - Unity Matchmaker backfill docs: backfill can start a match faster without all required players, or keep a steady number of players as players leave.
+  - Spawn protection details for Roblox are in the spawn protection node.
+  - Self-check: simulate a player leaving mid-match and a backfill join; assert the joiner is placed on the smaller team and has spawn protection.
+- **Trade-off:** Backfill keeps matches full but can feel unfair to joiners or to teams receiving weaker replacements.
+- **Sources:** [1](https://www.gamedeveloper.com/design/entertaining-players-while-waiting-for-matchmaking) [2](https://docs.unity.com/matchmaker/advanced-topics-backfill)
+- **Linked challenges:** `pairs_with` `ch_roblox_late_join_spawn_protection_bypass`: Protection for late joiners.; `trades_off_against` `ch_lobby_waiting_without_activity`: Waiting for full matches versus joining in progress.
+- **Evidence prior:** measured postmortem or peer consensus, validity 0.77, novelty 0.5.
+
+### Car is launched into the air after a respawn, teleport or moving platform (`ch_raycast_vehicle_suspension_teleport_damper_kick`)
+- **Symptom:** After respawning or being teleported, the car jumps or flips for no visible reason.
+- **Fix:** Measure compression speed from the velocity of the body at the contact point relative to the ground, not from the change of spring length. Reset suspension history when teleporting the vehicle.
+- **Concrete settings & micro-insights:**
+  - Vehicle Fundamentals spring and damper docs (MIT-0): a teleport, respawn or lifting platform changes spring length in one step by a lot; measured from spring length, that is a huge compression speed and a damper kick that throws the car into the air.
+  - Same docs: the controller uses the velocity of the body at the contact point minus the ground's velocity there.
+  - Godot forum Halo vehicle thread: a helper fixed the suspension velocity calculation to metres per second, noting the earlier version probably made suspension frame-rate dependent.
+  - Self-check: teleport the vehicle onto flat ground in a test and assert vertical velocity stays near zero for the next second; repeat onto a moving platform.
+- **Trade-off:** Velocity-based damping needs correct relative ground velocity on moving platforms.
+- **Sources:** [1](https://vehicle-fundamentals.prototypeeverything.com/suspension/spring-damper/) [2](https://forum.godotengine.org/t/how-can-i-make-halo-like-vehicle-physics/112349.json)
+- **Linked challenges:** `pairs_with` `ch_raycast_vehicle_high_speed_pitch_bounce`: Both come from how compression speed is measured.
+- **Evidence prior:** primary code or spec, validity 0.91, novelty 0.7.
+
+### Fast car bounces or wheels leave the road on flat ground, or suspension misbehaves in loops (`ch_raycast_vehicle_high_speed_pitch_bounce`)
+- **Symptom:** At high speed the car starts hopping on flat road, or behaves oddly on loops.
+- **Fix:** At high speed remove the road-speed component along the body before measuring compression speed; on non-level ground blend to the exact speed at which the ray to the ground shortens, clamping the divisor for rays grazing edges.
+- **Concrete settings & micro-insights:**
+  - Vehicle Fundamentals: at 300 km/h, 0.5 degrees of pitch adds 0.7 m/s; in Unity a 600 kg single-seater pitched by 0.5 degrees at 300 km/h got 11,400 N of suspension force instead of 6,100 N.
+  - Same docs: the share removed is 0 up to 35 m/s (about 125 km/h) and 1 from 42 m/s (about 150 km/h); below 125 km/h the part stays because braking and drifting are tuned with it.
+  - Same docs: in a loop the road curves under the front and rear wheels by 5-10 degrees; blend from the strut's own speed up to 3 degrees of slope to the exact speed from 10 degrees, dividing by at least 0.25.
+  - Self-check: drive the vehicle at top speed over flat ground and record chassis vertical velocity; assert no growing oscillation; repeat in a loop section.
+- **Trade-off:** Removing the along-road part changes braking and drift feel if applied at low speed.
+- **Sources:** [1](https://vehicle-fundamentals.prototypeeverything.com/suspension/spring-damper/)
+- **Linked challenges:** `pairs_with` `ch_raycast_vehicle_suspension_teleport_damper_kick`: Compression speed measurement.
+- **Evidence prior:** primary code or spec, validity 0.92, novelty 0.72.
+
+### Car floats, sinks or wheels lose contact because suspension rays hit the wrong thing (`ch_raycast_vehicle_ray_hits_own_body_or_stale_aabb`)
+- **Symptom:** The car sits at the wrong height, wheels flicker between grounded and airborne, or the car falls through ramps.
+- **Fix:** Exclude the chassis and its colliders from wheel rays and return the nearest remaining hit on ground layers. Update static body AABBs after placing them, and use boxes or trimeshes rather than rotated planes for ground.
+- **Concrete settings & micro-insights:**
+  - Rapier vehicle controller docs: strongly recommended to exclude the chassis from the ray-casts, otherwise the ray might hit it and be misinterpreted as the floor; the Bevy plugin always excludes chassis colliders.
+  - Vehicle Fundamentals raycast docs: the ray starts inside the car's own collider, so skip the vehicle's own body and triggers and return the nearest remaining hit; only ground layers should be tested, not triggers, pickups or the camera.
+  - Raycast RC Car README (MIT): rays fail against rotated CANNON.Plane bodies; a body's AABB is computed once at construction, and position.set() afterwards leaves it stale so rays are broadphase-culled; call body.updateAABB().
+  - Same README: CANNON.Trimesh only collides with spheres and planes, so a box chassis needs embedded corner spheres to hit trimesh walls.
+  - Self-check: at spawn, assert every wheel reports contact on flat ground and the ride height is within expected travel; log any wheel ray whose hit belongs to the vehicle.
+- **Trade-off:** Filtering adds setup but prevents subtle contact bugs.
+- **Sources:** [1](https://rapier.rs/docs/user_guides/bevy_plugin/vehicle_controller) [2](https://vehicle-fundamentals.prototypeeverything.com/suspension/raycast/) [3](https://raw.githubusercontent.com/icurtis1/raycast-vehicle/main/README.md)
+- **Linked challenges:** `pairs_with` `ch_godot_vehicle_edge_bounce_and_sideways_wheels`: Wheel contact problems in engine vehicles.
+- **Evidence prior:** primary code or spec, validity 0.92, novelty 0.66.
+
+### Unity car sinks, bottoms out or wobbles after changing its mass (`ch_unity_wheelcollider_mass_suspension_mismatch`)
+- **Symptom:** The car sits on the ground with no suspension travel, or bounces excessively after a mass change.
+- **Fix:** Keep the Rigidbody mass near 1500 kg, or scale spring and damper by the same proportion as the mass change.
+- **Concrete settings & micro-insights:**
+  - Unity wheel collider suspension manual: default Spring is 35000 and Damper 4500, assuming total mass 1500 kg; for mass 15 use 350 and 45.
+  - Same manual: default target position is 0.5; typical values are between 0.3 and 0.7.
+  - Self-check: read Rigidbody mass and wheel spring/damper; flag ratios far from the documented proportion; drop the car from a small height and assert it settles without bottoming out.
+- **Trade-off:** Scaling keeps behavior but realistic values depend on the vehicle.
+- **Sources:** [1](https://docs.unity3d.com/Manual/wheel-colliders-suspension.html)
+- **Linked challenges:** `pairs_with` `ch_vehicle_suspension_rest_sag_and_damping_ratio`: Mass-based starting values.
+- **Evidence prior:** primary code or spec, validity 0.93, novelty 0.55.
+
+### Suspension is too soft and bobs, or too stiff and harsh, and ride height is wrong (`ch_vehicle_suspension_rest_sag_and_damping_ratio`)
+- **Symptom:** The car bobs like a boat, slams to the ground, or sits too low or too high.
+- **Fix:** Start from mass: choose spring stiffness so the standing car sinks to about half its travel, set damping from the damping ratio, and recompute when mass changes (for example when players sit in a Roblox vehicle).
+- **Concrete settings & micro-insights:**
+  - Vehicle Fundamentals: starting spring k = (m/n) * 2g / travel, damping c = k/10; damping ratio below about 0.2 keeps bouncing, around 0.3-0.5 settles after one swing, at 1 settles without overshoot and feels stiff; the rule lands near 0.35.
+  - Godot forum Halo vehicle thread: a rest length of 50% gives a maximum spring output of 1/(1-0.5) = 2 times the supported weight, while 90% gives 10 times; too high stiffness made the vehicle sit at the wrong fraction of ray length.
+  - Roblox raycast suspension script (no license found, not adopted): recomputes stiffness from AssemblyMass after occupants change, with normal damping ratio 0.8.
+  - Self-check: let the car settle on flat ground and assert compression is near the target sag and vertical oscillation decays within about one swing.
+- **Trade-off:** Stiffer springs respond faster but transmit bumps.
+- **Sources:** [1](https://vehicle-fundamentals.prototypeeverything.com/suspension/spring-damper/) [2](https://forum.godotengine.org/t/how-can-i-make-halo-like-vehicle-physics/112349.json)
+- **Linked challenges:** `pairs_with` `ch_unity_wheelcollider_mass_suspension_mismatch`: Mass scaling.
+- **Evidence prior:** primary code or spec, validity 0.9, novelty 0.55.
+
+### Godot vehicle bounces or flips on floor edges, or wheels keep working when the car is on its side (`ch_godot_vehicle_edge_bounce_and_sideways_wheels`)
+- **Symptom:** The car randomly jumps when driving over seams in the floor, or flips itself back over like a hovercraft.
+- **Fix:** Check ground collision seams, tune damping, and consider a custom raycast vehicle on RigidBody3D when the built-in vehicle misbehaves. Disable wheel forces when the suspension direction is not roughly aligned with the contact normal so wheels on their sides do not push.
+- **Concrete settings & micro-insights:**
+  - Godot VehicleWheel3D and VehicleBody3D class docs: this class has known issues and isn't designed to provide realistic 3D vehicle physics; custom integration with another PhysicsBody3D may be needed.
+  - Godot forum (4.2): a VehicleBody3D bounced or flipped when wheels ran over edges in the static body floor; the reporter found compression/relaxation damping above 2 helped, but not completely.
+  - Godot forum Halo vehicle thread: raycast wheels continue to function on their sides, which tends to flip the vehicle back over and feels like a hovercraft.
+  - VehicleWheel3D docs: suspension_max_force should be higher than a quarter of the vehicle mass or the spring will not carry the weight; wheel_roll_influence 1.0 resists body roll.
+  - Self-check: drive across a floor made of adjacent colliders and record vertical velocity spikes; tip the car onto its side and assert it does not right itself through wheel forces.
+- **Trade-off:** Custom vehicles take more work but avoid built-in limitations.
+- **Sources:** [1](https://raw.githubusercontent.com/godotengine/godot/master/doc/classes/VehicleWheel3D.xml) [2](https://raw.githubusercontent.com/godotengine/godot/master/doc/classes/VehicleBody3D.xml) [3](https://forum.godotengine.org/t/wheel3d-suspension-vs-edges/75613.json) [4](https://forum.godotengine.org/t/how-can-i-make-halo-like-vehicle-physics/112349.json)
+- **Linked challenges:** `pairs_with` `ch_raycast_vehicle_ray_hits_own_body_or_stale_aabb`: Ray contact issues.
+- **Evidence prior:** measured postmortem or peer consensus, validity 0.8, novelty 0.62.
+
+### Arcade car snaps sideways on landing or ramp compression, or tall vehicles tip over in turns (`ch_arcade_vehicle_landing_grip_snap_and_rollover`)
+- **Symptom:** After a jump the car suddenly jerks sideways, or a truck or bus tips over when turning.
+- **Fix:** Cap lateral grip by wheel load and fade grip back in after landing. Add anti-roll forces on tall vehicles, and lower the center of gravity where possible.
+- **Concrete settings & micro-insights:**
+  - Raycast RC Car source (MIT): lateral grip is capped at gripLoadCap (2) times static wheel load; after airborne time over 0.15 s, grip starts at landingGripFactor 0.4 and fades back over landingGripTime 0.35 s.
+  - Same source: without this, suspension force spikes on landings and ramp compressions multiply into lateral grip and the car snaps to the wheel direction on touchdown.
+  - Vehicle Fundamentals anti-roll docs: shipped minibus and box truck use 70,000-200,000 N/m anti-roll; in full lock at 25 to 60 km/h both tipped repeatedly before bars, with bars the truck never tipped and the minibus only with handbrake.
+  - Godot VehicleBody3D docs: the origin is the center of gravity and is usually kept low to make the vehicle more grounded.
+  - Self-check: jump the car and land while steering; assert lateral velocity change on touchdown stays bounded; drive tall vehicles through full-lock turns at several speeds and assert no rollover.
+- **Trade-off:** Grip caps and anti-roll make handling more forgiving but less realistic.
+- **Sources:** [1](https://raw.githubusercontent.com/icurtis1/raycast-vehicle/main/src/Vehicle.js) [2](https://vehicle-fundamentals.prototypeeverything.com/suspension/anti-roll-bar/) [3](https://raw.githubusercontent.com/godotengine/godot/master/doc/classes/VehicleBody3D.xml)
+- **Linked challenges:** `pairs_with` `ch_arcade_handbrake_drift_spin_assist`: Arcade assists.
+- **Evidence prior:** primary code or spec, validity 0.91, novelty 0.66.
+
+### Keyboard players spin out when drifting, or drifts end immediately (`ch_arcade_handbrake_drift_spin_assist`)
+- **Symptom:** The car spins around when the player holds the handbrake, or a drift straightens as soon as they counter-steer.
+- **Fix:** Release the handbrake as the slide approaches the angle counter-steering can still catch, scaled by speed and hold time. Keep rear side grip while spinning under drive during a held drift, and reduce counter-steer straightening while the player holds throttle in a drift.
+- **Concrete settings & micro-insights:**
+  - Vehicle Fundamentals handbrake drift: catch angle 30 degrees, let-go band 10 degrees, slide taken 0.2 s ahead; at 35 degrees the rear-wheel-drive coupe spun again at 120 km/h; limit starts at 50 km/h and is full from 80 km/h; held longer than 0.8 s it gives way and is gone at 1.5 s.
+  - Vehicle Fundamentals drift hold: held drifts lasted about 6 s instead of 0.6 s on its key-driven drift grid; a hold angle of 45 degrees or a steeper gain spun more cars.
+  - Vehicle Fundamentals: keyboard and fully pressed triggers are switches, so WASD driving spins wheels and locks brakes.
+  - Raycast RC Car README: lower frictionSlip means more drifty.
+  - Self-check: script a half-second handbrake pull with counter-steer at 80-120 km/h and assert the car does not spin past the catch angle; hold throttle and counter-steer in a drift and measure drift duration.
+- **Trade-off:** Assists make drifting accessible but reduce manual control for skilled players.
+- **Sources:** [1](https://vehicle-fundamentals.prototypeeverything.com/llms-full.txt) [2](https://raw.githubusercontent.com/icurtis1/raycast-vehicle/main/README.md)
+- **Linked challenges:** `pairs_with` `ch_arcade_vehicle_landing_grip_snap_and_rollover`: Arcade stability assists.
+- **Evidence prior:** primary code or spec, validity 0.9, novelty 0.64.
+
+### Car shakes or creeps while standing still (`ch_raycast_wheel_low_speed_jitter`)
+- **Symptom:** The parked car trembles or slowly slides.
+- **Fix:** Switch to a simple model at very low speed that cancels the remaining velocity, and stop wheel spin when braking torque exceeds net torque at low angular speed.
+- **Concrete settings & micro-insights:**
+  - nani-raycast-wheel source (MIT, Godot 4.1.2): switches to a simpler tire model when abs(forward_vel) < 0.1 and abs(lateral velocity) < 0.1 to suppress shaking caused by equation divergence; low-speed lateral force becomes -lateral velocity / delta * wheel mass.
+  - Same source: if abs(angular velocity) < 5 and brake torque exceeds net torque, angular velocity is set to 0.
+  - Self-check: leave the car stationary on flat ground and on a slope for several seconds and assert position drift and velocity stay near zero.
+- **Trade-off:** Low-speed clamps can make slow maneuvers feel sticky.
+- **Sources:** [1](https://raw.githubusercontent.com/tokyogeometry/nani-raycast-wheel/main/nani_raycast_wheel.gd)
+- **Linked challenges:** `pairs_with` `ch_godot_circle_corner_drift_zero_velocity`: Low-speed drift in physics bodies.
+- **Evidence prior:** primary code or spec, validity 0.9, novelty 0.6.
+
+### Online fighting match desyncs after rollbacks: stun, hitstop or facing differs between players (`ch_fighting_rollback_unsaved_combat_state`)
+- **Symptom:** In online matches one player sees a hit that the other does not, or the game drifts apart after lag spikes.
+- **Fix:** Keep combat state in plain saved fields counted in integer frames. Mark stun and hitstop counters as rollback state. Avoid engine physics, timers, latent actions and unseeded randomness inside the simulation, and run the simulation on fixed frames.
+- **Concrete settings & micro-insights:**
+  - Rollback Core README (MIT, UE5): example fighter marks HitstunFramesRemaining, Health, Velocity and FacingDirection as SaveGame so they are captured and restored on every rollback.
+  - Same README determinism rules: unsafe items include CharacterMovementComponent, Chaos physics on the rolled-back actor, latent Blueprint actions, Delay, FTimerManager callbacks, unseeded Rand, FDateTime::Now, async loads gating gameplay, and float ops depending on rounding mode; use integer-tick countdowns and seeded streams.
+  - coherence docs: pitfalls include running simulation in Update, coroutines or system time, Unity physics, unsynced RNG seeds, non-symmetrical processing such as spawn order, and floats across platforms; use fixed simulation frames.
+  - Rollback Core defaults: fixed tick 60 Hz, max rollback depth 12 frames.
+  - Self-check: run a rollback sync test that rolls back and resimulates every frame and compares checksums; a mismatch points to unsaved state. Existing rollback determinism node covers the general checklist.
+- **Trade-off:** Saving more state is safer but costs memory and time per frame.
+- **Sources:** [1](https://raw.githubusercontent.com/gregorik/Rollback-Core/main/README.md) [2](https://docs.coherence.io/manual/advanced-topics/competitive-games/determinism-prediction-rollback)
+- **Linked challenges:** `pairs_with` `ch_rollback_determinism`: General rollback determinism checklist in D12.; `pairs_with` `ch_rollback_state_scope_and_serialization`: State scope for rollback saves.; `same_root_cause` `fm_lockstep_iteration_order_and_input_desync`: Determinism depends on every piece of simulation state being saved and ordered the same way.
+- **Evidence prior:** primary code or spec, validity 0.92, novelty 0.6.
+
+### Frame data in the game disagrees with the design sheet or between testers (`ch_fighting_frame_data_counts_off_by_one`)
+- **Symptom:** A move listed as safe gets punished, or testers report different frame numbers for the same move.
+- **Fix:** Pick one counting convention, document it in the frame data export, and compute startup, active, recovery, hitstun and blockstun from integer simulation frames. Measure advantage from the end of hitstop.
+- **Concrete settings & micro-insights:**
+  - Mak'gora fighting-game design reference (MIT): a frame is 1/60 s; many communities count the first active frame inside startup, so 8-frame startup hits on its 8th frame; zero-based exports exist, so state the convention.
+  - Same reference: frame advantage A = S - R measured from the end of hitstop; hitstop frames sit outside startup, active and recovery.
+  - Same reference: timing alone does not make a punish or link; the follow-up must also reach after pushback.
+  - Self-check: a frame-data dump from the running game records the first frame each hitbox is active and compares it with the design table under the declared convention.
+- **Trade-off:** Conventions differ across communities; consistency matters more than which one.
+- **Sources:** [1](https://raw.githubusercontent.com/tompassarelli/makgora/main/docs/design/fighting-games.md)
+- **Linked challenges:** `pairs_with` `ch_attack_phase_frame_data`: D06 covers frame data conventions and fixed-update hitboxes.
+- **Evidence prior:** primary code or spec, validity 0.9, novelty 0.45.
+
+### Inputs pressed slightly early are dropped, or buffered inputs cause unintended moves (`ch_fighting_input_buffer_window_bounds`)
+- **Symptom:** Combos drop even when the player pressed in time, or a special comes out when the player wanted a normal.
+- **Fix:** Buffer inputs for a few frames and consume them once. Keep required ordinary-play timings at several frames, and resolve motion conflicts with explicit priorities.
+- **Concrete settings & micro-insights:**
+  - Mak'gora execution windows reference (MIT): adopted input buffer bounds 4 to 10 frames at 60 fps, citing Strive 5, SFV smallest 5, Tekken 8, Ultimate 9 and Brawl 10; several of those figures are marked secondary in the source.
+  - Same reference: required ordinary-play inputs have at least 3 accepted frames; reaction-based options have at least 15 frames after the first visible cue.
+  - Same reference: visual reaction about 190 to 250 ms is 11 to 15 frames before display and input latency.
+  - Existing fighting buffer node: SF6 universal buffer for links and wakeup reversals is 5 possible frames.
+  - Self-check: automated input playback presses the follow-up 1 to 10 frames early and records which offsets produce the move; assert the window matches the design value and no unintended move appears.
+- **Trade-off:** Longer buffers help beginners but can cause ghost inputs.
+- **Sources:** [1](https://raw.githubusercontent.com/tompassarelli/makgora/main/docs/design/execution-windows.md)
+- **Linked challenges:** `pairs_with` `ch_fighting_input_buffer_leniency`: Existing fighting buffer node.; `pairs_with` `ch_combat_input_buffer_windows`: Combat buffers in D06.
+- **Evidence prior:** measured postmortem or peer consensus, validity 0.8, novelty 0.45.
+
+### Hits feel weak, or hitstop feels like lag or freezes the whole online match (`ch_fighting_hitstop_duration_and_scope`)
+- **Symptom:** Hits feel like the weapon passes through, or the game stutters on every hit.
+- **Fix:** Freeze only the fighters involved for a few 60 Hz frames, restore state exactly, and cap maximum freeze length. Count hitstop in simulation frames so rollback can save it.
+- **Concrete settings & micro-insights:**
+  - valdemird hitstop article: about 50 ms per hit, 3 frames at 60 fps, and 90 ms for a finisher; past 120 ms it feels like a hitch; two hits on the same tick do not add up.
+  - godot-hitstop README (MIT): durations are in 60 Hz frames so 4 means 67 ms at any frame rate; default max_frames cap 12; drive_manually and advance(delta) run it on a custom clock for replays, lockstep games and tests.
+  - Self-check: log hitstop length per hit in frames and flag values above the cap; in rollback tests, assert hitstop counters are restored identically after resimulation.
+- **Trade-off:** Longer hitstop feels heavier but slows fast combat.
+- **Sources:** [1](https://valdemird.com/blog/hit-confirm-hitstop/) [2](https://raw.githubusercontent.com/Cobo-Makes-Games/godot-hitstop/main/README.md)
+- **Linked challenges:** `pairs_with` `ch_hitstop_scope_and_duration`: D06 covers hitstop scope and duration in depth.; `pairs_with` `ch_fighting_rollback_unsaved_combat_state`: Hitstop counters must be rollback state.
+- **Evidence prior:** measured postmortem or peer consensus, validity 0.8, novelty 0.4.
+
+### Jumpscare plays several times in a row, or plays again when the player respawns or re-enters (`ch_horror_scare_trigger_repeat_fires`)
+- **Symptom:** The monster pops out two or three times at once, or the same scare repeats every time the player walks back.
+- **Fix:** Resolve touches to the player, gate the scare with a per-player or per-trigger fired flag, and debounce repeated touch events. Decide explicitly whether the scare resets on respawn or checkpoint reload.
+- **Concrete settings & micro-insights:**
+  - Roblox collisions docs: Touched can fire multiple times in quick succession from subtle collisions or multi-part models; a debounce cooldown is suggested.
+  - Horror level design article (Jared Mitchell): a scare tied to a mechanic makes players anticipate it later, so limit using that specific loop to once or twice a game.
+  - Self-check: walk a test character through each scare trigger, back out and in again, and respawn; assert each scare plays at most the designed number of times and never overlaps itself.
+- **Trade-off:** One-shot scares are predictable on replay; repeatable scares need cooldowns.
+- **Sources:** [1](https://create.roblox.com/docs/workspace/collisions) [2](https://www.gamedeveloper.com/design/creating-horror-through-level-design-tension-jump-scares-and-chase-sequences)
+- **Linked challenges:** `pairs_with` `ch_roblox_queue_pad_touch_membership_drift`: Same multi-fire touch behavior.; `pairs_with` `ch_horror_scare_placement_in_gameplay_loop`: Where scares belong.
+- **Evidence prior:** measured postmortem or peer consensus, validity 0.78, novelty 0.58.
+
+### Scares feel cheap or stop working after the first time (`ch_horror_scare_placement_in_gameplay_loop`)
+- **Symptom:** Playtesters laugh at scares or say they saw them coming.
+- **Fix:** Introduce each interaction safely first, then place the scare while the player is busy solving or expecting a reward. Use each setup sparingly and vary the mechanic.
+- **Concrete settings & micro-insights:**
+  - Jared Mitchell (Game Developer): jump scares were triggered when the player was trying to achieve a goal or anticipating a reward, in loops already established, such as Outlast's second narrow gap.
+  - Same article: limit using a specific loop to once or twice a game; more mechanics allow more setups.
+  - Chris Pruett (Dead Secret): one or two startling events early are enough to put players on their toes; too many pop-out scares release tension prematurely.
+  - Self-check: list scare triggers and the mechanic each interrupts; flag scares on a mechanic never shown safely first and mechanics reused for scares more than twice.
+- **Trade-off:** Scripted scares are reliable but predictable on replay.
+- **Sources:** [1](https://www.gamedeveloper.com/design/creating-horror-through-level-design-tension-jump-scares-and-chase-sequences) [2](https://www.gamedeveloper.com/design/the-mechanics-of-tension)
+- **Linked challenges:** `pairs_with` `ch_horror_tension_release_pacing`: Existing horror pacing node.; `pairs_with` `ch_horror_scare_trigger_repeat_fires`: Trigger implementation.
+- **Evidence prior:** measured postmortem or peer consensus, validity 0.8, novelty 0.5.
+
+### Horror exhausts players with no safe place, or safe rooms stop feeling safe by accident (`ch_horror_safe_room_trust_and_relief`)
+- **Symptom:** Players quit because it never lets up, or enemies wander into the save room.
+- **Fix:** Provide safe spaces with clear cues (music, lighting) where enemies cannot attack. Keep enemies and damage out of them unless a deliberate one-time violation is designed.
+- **Concrete settings & micro-insights:**
+  - Goomba Stomp: Resident Evil save rooms let players breathe; without quiet valleys between terrifying peaks players switch off. Hiding places such as lockers give shorter breaks and can be discovered.
+  - Chris Pruett (Dead Secret): removed the concept of a safe room so the antagonist could appear anywhere, at least as the player should believe.
+  - Mason Smith (FAITH), quoted in Game Developer's horror lessons: identify spaces the player considers safe and invade them, but find those moments.
+  - Self-check: during automated or bot playthroughs, record damage events and enemy entries inside safe-room volumes; flag any not marked as a designed violation.
+- **Trade-off:** Fewer safe rooms raise dread but risk burnout.
+- **Sources:** [1](https://goombastomp.com/safe-spaces-in-horror-games/) [2](https://www.gamedeveloper.com/design/the-mechanics-of-tension) [3](https://www.gamedeveloper.com/design/10-horror-game-design-tips)
+- **Linked challenges:** `pairs_with` `ch_horror_tension_release_pacing`: Tension and release pacing.
+- **Evidence prior:** measured postmortem or peer consensus, validity 0.77, novelty 0.5.
+
+### Chase sequence feels flat or unfair (`ch_horror_chase_without_prior_threat_or_route_choice`)
+- **Symptom:** Playtesters say the chase is boring, or they die at dead ends they could not know about.
+- **Fix:** Introduce the monster as an obstacle before the chase. Preview the route before the chase, or use branching paths that rejoin without dead ends, and add optional actions such as closing or blocking doors.
+- **Concrete settings & micro-insights:**
+  - Jared Mitchell: The Cursed Forest's chase failed partly because the monster was not an obstacle before the chase and there was only one path forward.
+  - Same article: Amnesia's water chase has two choice points whose paths converge, adding stress without adding difficulty; SOMA previews the level but discourages exploration.
+  - Same article: Outlast's chase lets players block doors, creating risk/reward for going back.
+  - Self-check: verify each chase monster appears in a non-chase encounter earlier; check chase routes for dead ends not seen before the chase.
+- **Trade-off:** More route choices add stress but need layout work.
+- **Sources:** [1](https://www.gamedeveloper.com/design/creating-horror-through-level-design-tension-jump-scares-and-chase-sequences)
+- **Linked challenges:** `pairs_with` `ch_horror_scare_placement_in_gameplay_loop`: Scare and chase setup.
+- **Evidence prior:** single practitioner report, validity 0.7, novelty 0.55.
+
+### Wave 6 practitioner notes
+
+Condensed rules distilled by the researching stream from practitioner threads, code-change comments and measured reports. The matching challenge nodes carry the sources.
+
+- Queue pads: track queued players in an explicit set keyed by player; Touched can fire repeatedly and TouchEnded does not fire when a part is moved by setting CFrame, so reconcile membership against the pad volume.
+- Teleports: pcall TeleportAsync and retry up to 5 times with 1 s delay; on TeleportInitFailed wait 15 s for Flooded and 1 s for Failure, and do not retry invalid results.
+- Reserved servers: reuse the original ReservedServerId; PrivateServerId matches it in production but can differ in Team Test; set only one routing field.
+- TeleportData is present only if set by a server teleport; disallowed types are removed; keep secure data in data stores.
+- MemoryStore queue reads are at-least-once; make tickets idempotent and track arrival separately from removal.
+- Spawn protection: SpawnLocation.Duration defaults to 10 s, and ForceField only blocks Humanoid:TakeDamage.
+- Vehicles: measure suspension compression speed from contact-point velocity, exclude the chassis from wheel rays, scale Unity WheelCollider spring and damper with mass (defaults assume 1500 kg).
+- Fighting: save hitstun, blockstun and hitstop counters as rollback state; declare the frame counting convention.
+- Horror: scare triggers need one-shot flags; safe rooms should not admit enemies unless a violation is designed.
+
 ## Subdomain Synopses & Meta-Thoughts
 
 Category-level synthesis written by the subdomain leads and domain stewards over the Wave 4 worker findings. Each synopsis explains the recurring mechanism behind a group of challenges; each meta-thought records the design principle or process lesson that follows. Hypotheses are labelled and remain untested until a playtest or field report confirms them.
@@ -624,6 +1104,22 @@ Shooter, fighting and horror defaults are about assistance windows and pacing. A
 
 **Meta-thought:** These defaults are input-window and pacing choices that interact with settings the player controls (deadzone, sensitivity, FOV). Record the dependency, not just the strength. Evidence here is thinner than other subdomains; vehicle handling (D03.7-003) and recoil (D03.7-006) were not covered.
 
+### D03.6 Lobby, queue and match flow
+
+**Nodes:** `ch_roblox_queue_pad_touch_membership_drift`, `ch_roblox_queue_countdown_reset_on_change`, `ch_roblox_party_split_across_servers`, `ch_roblox_teleport_init_failed_retry`, `ch_roblox_teleport_error_code_triage`, `ch_roblox_reserved_server_id_reuse_arrival`, `ch_roblox_teleport_routing_fields_conflict`, `ch_roblox_teleport_data_missing_or_stripped`, `ch_roblox_teleport_client_call_or_access_settings`, `ch_matchmaking_skill_window_expansion`, `ch_matchmaking_one_sided_acceptance`, `ch_roblox_memorystore_queue_duplicate_match`, `ch_lobby_waiting_without_activity`, `ch_backfill_min_players_one_splits_servers`, `ch_backfill_ticket_lifecycle_stale`, `ch_roblox_late_join_spawn_protection_bypass`, `ch_backfill_late_join_disadvantage`
+
+Lobby and queue failures are mostly state drift and unhandled teleport outcomes. Pad membership built on Touched/TouchEnded drifts because Touched fires repeatedly, characters touch with several parts, and TouchEnded does not fire when a part is moved by setting CFrame; keep an explicit per-player set and reconcile it against the pad volume. Countdowns should start and cancel from membership versus the minimum, not restart on repeated touches. TeleportAsync can throw, and can also initiate and then fail late without an error, which fires TeleportInitFailed; the documented SafeTeleport retries thrown errors up to 5 times with a 1 s delay, waits 15 s after Flooded and 1 s after Failure, and does not retry invalid results. Reserved servers are routed by the original ReservedServerId, which stays equal to PrivateServerId in production but can differ in Team Test; routing fields are mutually exclusive, and unset routing can land returning players on a recently joined VIP server. TeleportData is absent unless set by a server teleport, and disallowed types are removed. Parties are gathered with PartyId and GetPlayersByPartyId and should share one reserved id in one call (limit 50 players). Cross-server matchmaking on MemoryStore queues is at-least-once, so tickets must be idempotent and removal is not arrival. Skill windows widen with wait (Nakama example 100/500/1000 MMR at 5/10/15 s, then anyone); one-sided acceptance can pull fresh players into wide matches. Backfill with minimum players 1 and backfill disabled gives every player a separate server. Spawn protection from SpawnLocation.Duration (default 10 s) only blocks Humanoid:TakeDamage.
+
+**Meta-thought:** Treat lobby flow as a state machine with explicit membership, assignment and arrival states, and test it with scripted multi-client scenarios (step off pad, reset on pad, forced teleport failure, party of three). Most lobby bugs are silent: the player just stays behind or arrives alone, so self-checks must assert arrival and membership rather than the absence of errors.
+
+### D03.7 Shooter, racing, horror and fighting genre defaults: vehicles, fighting frame data, horror technical triggers
+
+**Nodes:** `ch_raycast_vehicle_suspension_teleport_damper_kick`, `ch_raycast_vehicle_high_speed_pitch_bounce`, `ch_raycast_vehicle_ray_hits_own_body_or_stale_aabb`, `ch_unity_wheelcollider_mass_suspension_mismatch`, `ch_vehicle_suspension_rest_sag_and_damping_ratio`, `ch_godot_vehicle_edge_bounce_and_sideways_wheels`, `ch_arcade_vehicle_landing_grip_snap_and_rollover`, `ch_arcade_handbrake_drift_spin_assist`, `ch_raycast_wheel_low_speed_jitter`, `ch_fighting_rollback_unsaved_combat_state`, `ch_fighting_frame_data_counts_off_by_one`, `ch_fighting_input_buffer_window_bounds`, `ch_fighting_hitstop_duration_and_scope`, `ch_horror_scare_trigger_repeat_fires`, `ch_horror_scare_placement_in_gameplay_loop`, `ch_horror_safe_room_trust_and_relief`, `ch_horror_chase_without_prior_threat_or_route_choice`
+
+Vehicle failures come from contact and velocity measurement. Damper speed measured from spring-length change launches cars after teleports or respawns; body pitch adds an along-road velocity that grows with speed (at 300 km/h, 0.5 degrees of pitch adds 0.7 m/s; a 600 kg single-seater got 11,400 N instead of 6,100 N). Rays must exclude the chassis, and cannon-es rays fail on rotated planes and stale AABBs. Unity WheelCollider defaults (spring 35000, damper 4500) assume 1500 kg. Godot's VehicleBody3D has known issues, including edge bounces and wheels working on their sides. Landing spikes snap arcade cars sideways unless grip is load-capped and faded in; tall vehicles need anti-roll (shipped minibus and truck 70,000-200,000 N/m). Keyboard handbrakes spin cars unless released near a 30 degree catch angle. Fighting games need integer-frame state saved for rollback, including hitstun and hitstop counters, fixed-step simulation and a declared frame-count convention; buffers of about 4 to 10 frames fit human precision. Horror scare triggers share the touch multi-fire problem and need one-shot flags; scares work when they interrupt an established loop, safe rooms must stay safe unless deliberately violated, and chases need a previously known threat and previewed routes.
+
+**Meta-thought:** Genre defaults should ship with genre-specific self-checks: teleport the car and watch vertical velocity, land while steering, tip tall vehicles, run rollback sync tests, and walk through scare triggers twice. Design advice is useful only when it maps to a checkable condition, such as a scare on a mechanic never shown safely or an enemy entering a safe room.
+
 ### Cross-domain links
 
 Typed edges that connect this domain to other domains after the Wave 4 merge. Hypothesis links are untested.
@@ -667,6 +1163,24 @@ Typed edges that connect this domain to other domains after the Wave 4 merge. Hy
 - `ch_tycoon_client_drop_cash_exploit` (D03) **pairs_with** `ch_server_authoritative_validation` (D15): Economy changes must be server transactions.
 - `ch_variable_jump_release_cut` (D03) **pairs_with** `ch_fixed_timestep_input` (D05): Hold windows counted in ticks need presses latched between ticks.
 - `ch_wall_jump_input_lockout` (D03) **pairs_with** `ch_combat_input_buffer_windows` (D06): Both rely on short timed input windows.
+- `ch_checkpoint_respawn_resets_or_repeats` (D02) **pairs_with** `ch_obby_checkpoint_stage_order` (D03): Checkpoint ordering.
+- `ch_fighting_frame_data_counts_off_by_one` (D03) **pairs_with** `ch_attack_phase_frame_data` (D06): D06 covers frame data conventions and fixed-update hitboxes.
+- `ch_fighting_hitstop_duration_and_scope` (D03) **pairs_with** `ch_hitstop_scope_and_duration` (D06): D06 covers hitstop scope and duration in depth.
+- `ch_fighting_input_buffer_window_bounds` (D03) **pairs_with** `ch_combat_input_buffer_windows` (D06): Combat buffers in D06.
+- `ch_fighting_rollback_unsaved_combat_state` (D03) **pairs_with** `ch_rollback_determinism` (D12): General rollback determinism checklist in D12.
+- `ch_fighting_rollback_unsaved_combat_state` (D03) **pairs_with** `ch_rollback_state_scope_and_serialization` (D12): State scope for rollback saves.
+- `ch_fighting_rollback_unsaved_combat_state` (D03) **same_root_cause** `fm_lockstep_iteration_order_and_input_desync` (D12): Determinism depends on every piece of simulation state being saved and ordered the same way.
+- `ch_godot_pause_survives_scene_change_menu_frozen` (D02) **pairs_with** `ch_levelup_choice_pause_semantics` (D03): Pause semantics.
+- `ch_raycast_wheel_low_speed_jitter` (D03) **pairs_with** `ch_godot_circle_corner_drift_zero_velocity` (D14): Low-speed drift in physics bodies.
+- `ch_roblox_checkpoint_respawnlocation_ignored` (D02) **pairs_with** `ch_obby_checkpoint_stage_order` (D03): Checkpoint stage order in obbies.
+- `ch_roblox_checkpoint_respawnlocation_ignored` (D02) **pairs_with** `ch_obby_respawn_spawn_flash` (D03): Respawn presentation.
+- `ch_roblox_memorystore_queue_duplicate_match` (D03) **same_root_cause** `fm_roblox_memorystore_queue_duplicate_processing` (D12): MemoryStore queue items can be delivered again or expire, so matchmaking tickets need idempotent claiming.
+- `ch_roblox_reserved_server_id_reuse_arrival` (D03) **pairs_with** `ch_reconnect_session_lock_stale_load` (D14): Moving between servers also risks stale player data.
+- `ch_roblox_teleport_client_call_or_access_settings` (D03) **pairs_with** `ch_roblox_owned_part_exploit_surface` (D12): Client authority is a recurring exploit surface.
+- `ch_roblox_tutorial_gui_reset_on_respawn` (D02) **pairs_with** `ch_obby_respawn_spawn_flash` (D03): Respawn behavior in obbies.
+- `ch_trail_connects_across_teleport` (D10) **same_root_cause** `ch_raycast_vehicle_suspension_teleport_damper_kick` (D03): Systems that keep motion history must reset it on teleport or respawn.
+- `ch_unity_death_screen_timescale_softlock` (D02) **pairs_with** `ch_levelup_choice_pause_semantics` (D03): Pause semantics for menus.
+- `fm_roblox_teleport_data_insecure_or_stale` (D12) **pairs_with** `ch_roblox_teleport_data_missing_or_stripped` (D03): TeleportData is neither secure nor guaranteed to arrive; keep important data server-side.
 
 ## 5. PRN Triggers & Detailed Playbooks
 - **QR Nodes:** `qr_genre_defaults`, `qr_genre_stack` (Trigger A; verified at Trigger B).
