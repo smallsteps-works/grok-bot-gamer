@@ -29,3 +29,7 @@ project_backup_*/
 
 # Local-only bot logs (Protocol 21 field reports; never commit)
 .grok-bot-local/
+
+# Local lookup caches (rebuilt on demand by scripts/qr.py)
+.cache/
+*.jsonl.tmp

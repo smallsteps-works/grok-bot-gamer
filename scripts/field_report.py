@@ -26,6 +26,9 @@ from datetime import datetime, timezone
 from pathlib import Path
 from urllib.parse import urlencode
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import shard_store  # noqa: E402
+
 REPO_ROOT = Path(__file__).resolve().parent.parent
 ONTOLOGY_PATH = REPO_ROOT / "ontology.json"
 TAXONOMY_PATH = REPO_ROOT / "scripts" / "intent_taxonomy.json"
@@ -50,7 +53,10 @@ FIELDS = [
     "resource_id", "alternate_compared_against", "design_intent", "domain_id", "engine", "game_type",
     "model_family", "outcome", "wall_clock_minutes", "retry_count", "effort_tier",
     "tokens_used", "quality_score", "would_pick_again", "gotcha_note", "evaluation_feedback",
+    "node_outcomes",
 ]
+NODE_RESULTS = ("helpful", "unhelpful")
+NODE_LABEL = "Node outcomes (optional)"
 
 # ---------------------------------------------------------------------------
 # Privacy scrubber. Path and secret prefixes are built by concatenation so the
@@ -349,11 +355,89 @@ def search_intents(query: str, taxonomy: dict | None = None) -> list[dict]:
 # ---------------------------------------------------------------------------
 # Validation
 # ---------------------------------------------------------------------------
+class OntologyIds(set):
+    """All vetted node ids; .shard_ids holds the ratable micro-nodes."""
+    shard_ids: set
+    signals: dict
+    max_outcomes: int
+
+
 def load_ontology_ids(path: Path = ONTOLOGY_PATH) -> set[str] | None:
     if not path.is_file():
         return None
     data = json.loads(path.read_text(encoding="utf-8"))
-    return {n["id"] for n in data.get("nodes", []) if n.get("id")}
+    ids = OntologyIds(n["id"] for n in data.get("nodes", []) if n.get("id"))
+    root = path.resolve().parent
+    ids.shard_ids, ids.signals, ids.max_outcomes = set(), {}, 10
+    if "shard_manifest" in data and shard_store.config_path(root).is_file():
+        ids.shard_ids = shard_store.shard_ids(root)
+        cfg = shard_store.load_config(root)
+        ids.signals = cfg["signals"]
+        ids.max_outcomes = cfg["gating"]["max_outcomes_per_report"]
+        ids |= ids.shard_ids
+    return ids
+
+
+def parse_node_outcomes(raw) -> list[dict]:
+    """Accept a list of dicts or text lines 'node_id | helpful | signal | reason' (or node_id:helpful:signal:reason)."""
+    if not raw:
+        return []
+    items = raw if isinstance(raw, list) else str(raw).splitlines()
+    out = []
+    for it in items:
+        if isinstance(it, dict):
+            out.append({k: str(it.get(k) or "").strip() for k in ("node_id", "outcome", "signal", "reason")})
+            continue
+        line = str(it).strip().lstrip("-* ").replace("`", "")
+        if not line:
+            continue
+        sep = "|" if "|" in line else ":"
+        parts = [p.strip() for p in line.split(sep, 3)]
+        parts += [""] * (4 - len(parts))
+        out.append(dict(zip(("node_id", "outcome", "signal", "reason"), parts)))
+    return out
+
+
+def validate_node_outcomes(raw, shard_ids, signals: dict, limit: int = 10) -> tuple[list[dict], list[str], list[str]]:
+    errors: list[str] = []
+    notes: list[str] = []
+    items = parse_node_outcomes(raw)
+    if len(items) > limit:
+        return [], [f"node_outcomes allows at most {limit} entries per report"], notes
+    clean, seen = [], set()
+    for it in items:
+        nid, res, sig = it["node_id"], it["outcome"].lower(), it["signal"].lower()
+        inj = find_injection(" ".join(it.values()))
+        if inj:
+            errors.append(f"node_outcomes contains instruction-like or injection text ({', '.join(inj)})")
+            continue
+        if not re.fullmatch(r"[a-z0-9_]{3,96}", nid) or nid not in shard_ids:
+            errors.append(f"node_outcomes node {nid!r} is not a vetted shard node")
+            continue
+        if nid in seen:
+            errors.append(f"node_outcomes lists {nid} more than once")
+            continue
+        if res not in NODE_RESULTS:
+            errors.append(f"node_outcomes {nid}: outcome must be helpful or unhelpful")
+            continue
+        if sig not in signals or signals[sig]["polarity"] != res:
+            errors.append(f"node_outcomes {nid}: signal {sig!r} is not a known {res} signal")
+            continue
+        s = scrub_text(it["reason"].replace("|", "/"))
+        reason = s["text"][:240]
+        if len(reason) < 8:
+            errors.append(f"node_outcomes {nid}: give a concrete reason")
+            continue
+        if s["redactions"]:
+            notes.append(f"node_outcomes {nid}: scrubbed " + ", ".join(s["redactions"]))
+        notes.extend(f"node_outcomes {nid}: {w}" for w in s["warnings"])
+        seen.add(nid)
+        clean.append({"node_id": nid, "outcome": res, "signal": sig, "reason": reason})
+    return clean, errors, notes
+
+
+def format_node_outcomes(items) -> str:
+    return "\n".join(f"{o['node_id']} | {o['outcome']} | {o['signal']} | {o['reason']}" for o in items or [])
 
 
 def _choice(name: str, value, options: list[str], errors: list[str], required: bool = True):
@@ -441,6 +525,17 @@ def validate_entry(raw: dict, ontology_ids: set[str] | None, taxonomy: dict | No
             errors.append(f"{key} contains instruction-like or injection text ({', '.join(inj)}); rewrite it as a plain observation")
         e[key] = text
 
+    if raw.get("node_outcomes"):
+        if not isinstance(ontology_ids, OntologyIds):
+            errors.append("node_outcomes requires the sharded ontology")
+        else:
+            outs, oerrs, onotes = validate_node_outcomes(raw["node_outcomes"], ontology_ids.shard_ids,
+                                                         ontology_ids.signals, ontology_ids.max_outcomes)
+            errors += oerrs
+            notes += onotes
+            if outs:
+                e["node_outcomes"] = outs
+
     classified = classify_design_intent(
         e["design_intent"],
         domain_id=e.get("domain_id") or "",
@@ -494,6 +589,8 @@ def rescrub_entry(entry: dict) -> dict:
     clean = dict(entry)
     for key in ("design_intent", "gotcha_note", "evaluation_feedback"):
         clean[key] = scrub_text(clean.get(key) or "")["text"]
+    if clean.get("node_outcomes"):
+        clean["node_outcomes"] = [{**o, "reason": scrub_text(o.get("reason") or "")["text"]} for o in parse_node_outcomes(clean["node_outcomes"])]
     if not clean.get("canonical_intent"):
         classified = classify_design_intent(
             clean.get("design_intent", ""),
@@ -524,6 +621,7 @@ LABELS = {
     "would_pick_again": "Would you pick this resource again for the same job?",
     "gotcha_note": "Gotcha note (optional, 1-2 sentences, scrubbed)",
     "evaluation_feedback": "Evaluation / rubric suggestion (optional)",
+    "node_outcomes": NODE_LABEL,
 }
 
 
@@ -534,6 +632,10 @@ def issue_body(entry: dict) -> str:
     ]
     for key in FIELDS:
         val = entry.get(key, "")
+        if key == "node_outcomes":
+            if not val:
+                continue
+            val = format_node_outcomes(val)
         if key == "design_intent" and entry.get("canonical_intent") and entry.get("intent_match_kind") in ("exact_id", "alias", "keyword"):
             val = entry["canonical_intent"]
         if val in (None, ""):
@@ -552,6 +654,8 @@ def build_issue_url(entry: dict) -> str:
     params = {"template": ISSUE_TEMPLATE, "title": f"[field-report] {entry.get('resource_id', '')}"}
     for key in FIELDS:
         val = entry.get(key, "")
+        if key == "node_outcomes":
+            val = format_node_outcomes(val)
         if key == "design_intent" and entry.get("canonical_intent") and entry.get("intent_match_kind") in ("exact_id", "alias", "keyword"):
             val = entry["canonical_intent"]
         if val not in (None, ""):
@@ -617,6 +721,11 @@ def cmd_submit(args) -> int:
         leftovers += residual_private_data(entry.get(key, ""))
         if find_injection(entry.get(key, "")):
             leftovers.append("injection-like text")
+    for o in entry.get("node_outcomes") or []:
+        blob = " ".join(o.values())
+        leftovers += residual_private_data(blob)
+        if find_injection(blob):
+            leftovers.append("injection-like text")
     if leftovers:
         print("error: report still contains private or unsafe text; not submitting", file=sys.stderr)
         return 1
@@ -676,6 +785,14 @@ def cmd_summary(args) -> int:
         rows.append((score, rid, ci, n, ok, qual, again, retry, mins))
     for score, rid, ci, n, ok, qual, again, retry, mins in sorted(rows, key=lambda r: (-r[0], r[1], r[2])):
         print(f"{rid:32s} {ci:28s} {n:4d} {ok*100:5.0f} {qual:5.2f} {again*100:6.0f} {retry:5.1f} {mins:6.1f}  {score:.2f}")
+    tally: dict[str, list[int]] = {}
+    for e in entries:
+        for o in e.get("node_outcomes") or []:
+            tally.setdefault(o["node_id"], [0, 0])[0 if o["outcome"] == "helpful" else 1] += 1
+    if tally:
+        print("\nLocal node outcomes:")
+        for nid, (h, u) in sorted(tally.items()):
+            print(f"  {nid}: helpful={h} unhelpful={u}")
     suggestions = [e["evaluation_feedback"] for e in entries if e.get("evaluation_feedback")]
     if suggestions:
         print("\nLocal evaluation / rubric suggestions:")
@@ -710,6 +827,8 @@ def build_parser() -> argparse.ArgumentParser:
     lg.add_argument("--gotcha", dest="gotcha_note", default="")
     lg.add_argument("--evaluation-feedback", dest="evaluation_feedback", default="",
                     help="Optional suggestion for better ways to measure or compare resources")
+    lg.add_argument("--node-outcome", dest="node_outcomes", action="append", default=[],
+                    help="Repeatable micro-node result: 'node_id | helpful|unhelpful | signal | concrete reason'")
     lg.set_defaults(func=cmd_log)
 
     sc = sub.add_parser("scrub", help="Scrub private data from text")

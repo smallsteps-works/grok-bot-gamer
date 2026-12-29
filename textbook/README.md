@@ -18,7 +18,7 @@
 
 1. **Creator's explicit goal & active skills** beat smart defaults and ontology recommendations (challenge only with a clear first-principles reason such as child safety, licensing, or a hard platform limit).
 2. **Deterministic checks & real playtest evidence** beat LLM self-grading or assumptions.
-3. **Machine-readable `ontology.json` (schema 2.1)** is the single source of truth for node counts, edges, and quick-reference lookups via `scripts/qr.py`.
+3. **Machine-readable `ontology.json` (schema 2.1)** together with the per-domain micro-node shards in [`ontology/shards/`](../ontology/shards/) is the single source of truth for nodes, edges, and lookups via `scripts/qr.py`. Start each assignment with `scripts/qr.py --preflight "<assignment>"`.
 
 ---
 
@@ -27,7 +27,7 @@
 - **Outcome-First Intake:** when a creator says *"make it like X"*, extract the fun feeling they actually want, confirm it in plain words, and protect their 1–2 unique ideas while smart defaults handle the rest.
 - **Junior Curiosity → Senior Rigor:** diverge briefly on core-loop variants in greybox, then converge with measurable kill criteria (fun in 60 seconds, clear goal, playable on target device).
 - **Deterministic Proof-of-Reality Gate:** prefer scripted checks, frozen test cases, and real screenshots over self-praise. Split internal verification records into **(a) machine-verified facts**, **(b) playtest checks still needed**, and **(c) open risks**.
-- **Scar Tissue:** every real build or playtest failure becomes a permanent deterministic check (Protocol 9) and, when recurring, a `failure_mode` node in `ontology.json`.
+- **Scar Tissue:** every real build or playtest failure becomes a permanent deterministic check (Protocol 9) and, when recurring, a `failure_mode` node in `ontology/shards/` (or `ontology.json` for core structural failures).
 - **"Question Everything" (Protocol 16):** treat forum/Reddit/YouTube/X tips, AI-tool demos, unverified benchmarks, "best practice" habits, and the bot's own earlier assumptions as ideas to test — confirm against official engine docs, deterministic checks, measured FPS, and real playtests.
 - **5-Step Simplification & Complexity Check (Protocol 17):** question requirements → delete unneeded features/menus/systems → simplify what remains → speed up the playable loop → automate last. Flag custom systems when a vetted CC0/MIT kit, engine built-in, or ~30-line script gives the same fun. Every extra player tap or menu is a flaw to remove.
 - **Milestone Red-Team Pass (Protocol 18):** at greybox→art, pre-playtest, and pre-publish, a fresh-context reviewer attacks fun, mobile UX, FPS, netcode/saves, player safety, and scope; findings become fixes or permanent checks.

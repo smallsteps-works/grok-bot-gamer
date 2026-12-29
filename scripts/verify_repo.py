@@ -100,7 +100,10 @@ REQUIRED_FILES = [
     'scripts/intent_taxonomy.json',
     'textbook/OPEN_SOURCE_PRODUCER_RADAR.md',
     'scripts/producer_radar.json',
-]
+    'scripts/shard_store.py',
+    'scripts/shard_benchmark.py',
+    'scripts/synapse_scoring_config.json',
+] + [f'ontology/shards/D{i:02d}.jsonl' for i in range(1, 19)]
 
 # Constructed via concatenation so this script never triggers its own scan
 FORBIDDEN_PATTERNS = [
@@ -137,7 +140,7 @@ def check_privacy() -> tuple[int, list[str]]:
     for path in sorted(REPO_ROOT.rglob('*')):
         if not path.is_file():
             continue
-        if '.git' in path.parts or '__pycache__' in path.parts:
+        if '.git' in path.parts or '__pycache__' in path.parts or '.cache' in path.parts:
             continue
         rel = path.relative_to(REPO_ROOT).as_posix()
         if rel == 'scripts/verify_repo.py':
@@ -153,6 +156,64 @@ def check_privacy() -> tuple[int, list[str]]:
                     hits += 1
                     errors.append(f'Privacy/local-path hit in {rel}:{lineno}: matched {m.group(0)!r}')
     return hits, errors
+
+
+SHARD_STATS: dict = {}
+SHARD_IDS: set = set()
+
+
+def check_shards() -> list[str]:
+    sys.path.insert(0, str(REPO_ROOT / 'scripts'))
+    import shard_store
+    try:
+        cfg = shard_store.load_config(REPO_ROOT)
+    except Exception as exc:
+        return [f'scripts/synapse_scoring_config.json unreadable: {exc}']
+    errs = shard_store.validate_config(cfg)
+    if errs:
+        return errs
+    router = json.loads((REPO_ROOT / 'ontology.json').read_text(encoding='utf-8'))
+    errs, stats = shard_store.validate_shards(router, cfg, REPO_ROOT)
+    SHARD_STATS.update(stats)
+    if not errs:
+        SHARD_IDS.update(shard_store.shard_ids(REPO_ROOT))
+        if stats.get('nodes', 0) < 30:
+            errs.append('ontology/shards holds fewer than 30 micro-nodes')
+    gi = (REPO_ROOT / '.gitignore').read_text(encoding='utf-8')
+    if '.cache/' not in gi.splitlines():
+        errs.append('.gitignore must ignore .cache/')
+    for doc in ('GAMING_BOT_OPERATING_MANUAL.md', 'UPGRADE_PATCH_DROP_IN.md', 'README.md'):
+        if 'qr.py --preflight' not in (REPO_ROOT / doc).read_text(encoding='utf-8'):
+            errs.append(f'{doc} missing the qr.py --preflight rule')
+    return errs
+
+
+def check_preflight() -> list[str]:
+    errs: list[str] = []
+    qr = str(REPO_ROOT / 'scripts/qr.py')
+    sections = ('Top Failure Modes & Footguns to Avoid Before Writing Line 1', 'Proven Micro-Parameters & Feel Tweaks',
+                'Best-Fit Vetted Kits & Trade-Offs', 'Relevant Textbook Chapter Pointers')
+    for q, extra, want in (
+        ('VR hand-tracking interaction', [], 'ch_motion_jitter_filter'),
+        ('iOS mobile platformer', ['--platform', 'ios', '--genre', 'platformer'], 'ch_platformer_forgiveness'),
+        ('Steam Deck PC RPG', ['--platform', 'steam_deck', '--genre', 'rpg'], 'ch_steam_deck_verification'),
+    ):
+        res = subprocess.run([sys.executable, qr, '--preflight', q, '--budget-tokens', '1200', *extra], capture_output=True, text=True)
+        if res.returncode != 0:
+            errs.append(f'qr.py --preflight {q!r} failed: {res.stderr.strip()[-300:]}')
+            continue
+        out = res.stdout
+        for s in sections:
+            if s not in out:
+                errs.append(f'qr.py --preflight {q!r} missing section {s}')
+        if want not in out:
+            errs.append(f'qr.py --preflight {q!r} missing expected node {want}')
+        if len(out) > 1200 * 4:
+            errs.append(f'qr.py --preflight {q!r} exceeds its token budget')
+    res = subprocess.run([sys.executable, str(REPO_ROOT / 'scripts/shard_benchmark.py'), '--nodes', '2000'], capture_output=True, text=True)
+    if res.returncode != 0:
+        errs.append(f'shard_benchmark.py failed: {(res.stderr or res.stdout).strip()[-500:]}')
+    return errs
 
 
 def check_ontology() -> tuple[int, int, list[str]]:
@@ -191,7 +252,7 @@ def check_ontology() -> tuple[int, int, list[str]]:
     if counts.get('edges') != len(data.get('edges', [])):
         errors.append('ontology.json counts.edges mismatch')
     # Schema 2.1 checks: playbooks paths, quick_reference, resource, source_x, and domain chapter links
-    edge_endpoints = set()
+    edge_endpoints = set(SHARD_STATS.get('_endpoints', ()))
     for edge in data.get('edges', []):
         edge_endpoints.add(edge.get('from'))
         edge_endpoints.add(edge.get('to'))
@@ -403,8 +464,13 @@ def check_intent_taxonomy() -> list[str]:
         ch = item.get('target_chapter') or ''
         if not (REPO_ROOT / ch).is_file():
             errors.append(f'scripts/intent_taxonomy.json intent {iid} target_chapter does not exist: {ch}')
+        for cid in item.get('challenges') or []:
+            if cid not in nodes_by_id and cid not in SHARD_IDS:
+                errors.append(f'scripts/intent_taxonomy.json intent {iid} unknown challenge: {cid}')
         for rid in item.get('competing_resources') or []:
             node = nodes_by_id.get(rid)
+            if node is None and rid in SHARD_IDS:
+                continue
             if node is None:
                 errors.append(f'scripts/intent_taxonomy.json intent {iid} competing_resource not in ontology.json: {rid}')
             elif node.get('status') == 'rejected':
@@ -432,7 +498,7 @@ def check_producer_radar() -> list[str]:
         if key not in data:
             errors.append(f'scripts/producer_radar.json missing {key}')
     onto = json.loads((REPO_ROOT / 'ontology.json').read_text(encoding='utf-8'))
-    node_ids = {n['id'] for n in onto.get('nodes', []) if n.get('id')}
+    node_ids = {n['id'] for n in onto.get('nodes', []) if n.get('id')} | SHARD_IDS
     valid_domains = {f'D{i:02d}' for i in range(1, 19)}
     valid_phases = {'phase_1_roblox', 'phase_2_general', 'phase_3_vr_xr'}
     valid_tiers = {'established_org', 'verified_indie_builder', 'emerging_watch'}
@@ -514,8 +580,12 @@ def main() -> int:
     all_errors.extend(check_required_files())
     priv_hits, priv_errs = check_privacy()
     all_errors.extend(priv_errs)
+    shard_errs = check_shards()
+    all_errors.extend(shard_errs)
     n_nodes, n_edges, onto_errs = check_ontology()
     all_errors.extend(onto_errs)
+    pf_errs = check_preflight() if not shard_errs else ['preflight skipped because shard checks failed']
+    all_errors.extend(pf_errs)
     n_links, link_errs = check_internal_links()
     all_errors.extend(link_errs)
     tmpl_errs = check_templates()
@@ -539,6 +609,8 @@ def main() -> int:
         ['--domain', 'D18'],
         ['--symptom', 'lag'],
         ['--id', 'ch_hit_impact'],
+        ['--failures', 'ch_hit_impact'],
+        ['--neighbors', 'ch_platformer_forgiveness'],
         ['--symptom', 'foveated rendering'],
         ['--trigger', 'B'],
         ['--failures', 'domain_d05'],
@@ -559,7 +631,10 @@ def main() -> int:
 
     print(f'Required files checked: {len(REQUIRED_FILES)}')
     print(f'Privacy/local-path hits: {priv_hits}')
-    print(f'Ontology: {n_nodes} nodes, {n_edges} edges')
+    sn, se = SHARD_STATS.get('nodes', 0), SHARD_STATS.get('edges', 0)
+    print(f'Ontology: {n_nodes + sn} nodes, {n_edges + se} edges (router {n_nodes}/{n_edges} + shards {sn}/{se})')
+    print(f'Shard JSONL + synapse config checks: {"PASS" if not shard_errs else "FAIL"}')
+    print(f'qr.py --preflight smoke + scale benchmark: {"PASS" if not pf_errs else "FAIL"}')
     print(f'Internal relative Markdown links verified: {n_links}')
     print(f'Template JSON + YAML + Python + bash -n + Luau checks: {"PASS" if not tmpl_errs else "FAIL"}')
     print(f'Discovery search strategy JSON (scripts/search_strategy.json): {"PASS" if not strat_errs else "FAIL"}')

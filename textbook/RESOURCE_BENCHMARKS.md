@@ -34,6 +34,22 @@ Optional `evaluation_feedback` from field reports: ideas for better ways to anal
 
 No rubric suggestions yet.
 
+## Micro-Node Synaptic Weights & Meta-Scoring
+
+Each challenge and micro-insight node in [`ontology/shards/`](../ontology/shards/) carries a `synapse` rating. Bots report `node_outcomes` (`helpful` or `unhelpful`, a signal tag and a concrete reason) with `python3 scripts/field_report.py log ... --node-outcome "ch_hit_impact | helpful | better_feel | Hitstop made hits readable"`. `scripts/qr.py --preflight` ranks nodes by relevance times effective weight (utility weight x time-decay factor) and leaves out muted and archived nodes. Limits and signal weights live in [`scripts/synapse_scoring_config.json`](../scripts/synapse_scoring_config.json).
+
+Guardrails: only existing shard node IDs accept outcomes; one outcome per author per node per voting window; at most 10 per report; injection-like text rejects the report; author and node-level bursts are quarantined; fewer than 3 distinct authors can only nudge a weight; muting and archiving need repeated unhelpful evidence from several authors, long staleness, or a recorded superseding node.
+
+Micro-nodes: active 45, muted 0, archived 0. Outcomes counted: 0 (quarantined: 0).
+
+No node outcomes yet; every micro-node starts at the neutral weight 1.0.
+
+### Rating-Criteria Tuning Suggestions
+
+Each helpful signal tag is scored by how often it accompanies a high-quality build (successful outcome with quality 4 or 5) compared with the overall rate. Once a tag has enough outcomes from at least 3 authors, its weight moves within fixed bounds.
+
+No tuning suggestions yet: not enough outcomes per signal tag.
+
 ## Methodology
 
 Composite score (0 to 1) = 30% outcome success rate (success = 1, partial = 0.5, failed or switched away = 0) + 25% average quality (1-5 scaled to 0-1) + 20% would-pick-again rate + 12.5% low retry count (1 / (1 + average retries)) + 12.5% low wall-clock time (1 / (1 + average minutes / 60)). Effort tier and optional token counts are recorded for context.

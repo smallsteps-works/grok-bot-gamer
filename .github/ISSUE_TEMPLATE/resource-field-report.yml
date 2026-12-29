@@ -186,6 +186,13 @@ body:
       description: "Suggest a better way to analyze, measure, or compare resources, for example: for shader demos, also track mobile FPS and VRAM; for 3D asset packs, also track rigging cleanup minutes. Explicitly anonymized: strictly to optimize game development."
     validations:
       required: false
+  - type: textarea
+    id: node_outcomes
+    attributes:
+      label: Node outcomes (optional)
+      description: "One line per micro-node: node_id | helpful or unhelpful | signal | concrete reason. Example: ch_hit_impact | helpful | better_feel | Hitstop made hits readable. Up to 10 lines. Explicitly anonymized: strictly to optimize game development."
+    validations:
+      required: false
   - type: checkboxes
     id: anonymized_confirm
     attributes:

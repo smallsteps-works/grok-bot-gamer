@@ -82,7 +82,7 @@ categorize_file() {
     scripts/*|engines/*/templates/*)
       echo "TEMPLATES_OR_SCRIPTS"
       ;;
-    ontology.json)
+    ontology.json|ontology/shards/*)
       echo "ONTOLOGY"
       ;;
     *)

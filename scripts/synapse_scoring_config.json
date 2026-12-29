@@ -1,0 +1,168 @@
+{
+  "schema_version": "1.0",
+  "description": "Synaptic weighting, decay, pruning and meta-scoring configuration for sharded micro-nodes (ontology/shards/*.jsonl).",
+  "weight": {
+    "default": 1,
+    "min": 0.1,
+    "max": 5,
+    "gain": 0.25,
+    "max_up_shift": 4,
+    "max_down_shift": 0.9,
+    "minor_shift_cap": 0.15,
+    "per_author_cap": 1.5
+  },
+  "gating": {
+    "min_authors_for_major_shift": 3,
+    "vote_window_days": 30,
+    "max_outcomes_per_report": 10,
+    "max_votes_per_author_per_day": 20,
+    "node_burst_votes_per_day": 25
+  },
+  "decay": {
+    "floor": 0.3,
+    "default_half_life_days": 365,
+    "half_life_presets": {
+      "fast_moving_sdk_os_store": 180,
+      "standard": 365,
+      "timeless_math_feel_physics": 730
+    },
+    "min_half_life_days": 7,
+    "max_half_life_days": 3650
+  },
+  "pruning": {
+    "mute_min_unhelpful_authors": 3,
+    "mute_unhelpful_ratio": 0.6,
+    "archive_min_unhelpful_authors": 5,
+    "archive_unhelpful_ratio": 0.75,
+    "mute_weight_at_or_below": 0.5,
+    "stale_mute_half_lives": 4,
+    "stale_archive_half_lives": 6
+  },
+  "signals": {
+    "prevented_bug": {
+      "polarity": "helpful",
+      "base": 1.3,
+      "weight": 1.3
+    },
+    "faster_build": {
+      "polarity": "helpful",
+      "base": 1,
+      "weight": 1
+    },
+    "better_feel": {
+      "polarity": "helpful",
+      "base": 1.1,
+      "weight": 1.1
+    },
+    "passed_store_review": {
+      "polarity": "helpful",
+      "base": 1.4,
+      "weight": 1.4
+    },
+    "better_performance": {
+      "polarity": "helpful",
+      "base": 1.1,
+      "weight": 1.1
+    },
+    "saved_rework": {
+      "polarity": "helpful",
+      "base": 1.2,
+      "weight": 1.2
+    },
+    "improved_retention": {
+      "polarity": "helpful",
+      "base": 1.3,
+      "weight": 1.3
+    },
+    "shipping_verified": {
+      "polarity": "helpful",
+      "base": 1.5,
+      "weight": 1.5
+    },
+    "wrong_or_stale": {
+      "polarity": "unhelpful",
+      "base": 1.5,
+      "weight": 1.5
+    },
+    "caused_regression": {
+      "polarity": "unhelpful",
+      "base": 1.6,
+      "weight": 1.6
+    },
+    "irrelevant": {
+      "polarity": "unhelpful",
+      "base": 1,
+      "weight": 1
+    },
+    "too_vague": {
+      "polarity": "unhelpful",
+      "base": 0.8,
+      "weight": 0.8
+    },
+    "superseded": {
+      "polarity": "unhelpful",
+      "base": 1.5,
+      "weight": 1.5
+    }
+  },
+  "meta_scoring": {
+    "high_quality_rule": "outcome == success and quality_score >= 4",
+    "min_quality_score": 4,
+    "min_samples": 5,
+    "min_authors": 3,
+    "multiplier_bounds": [
+      0.6,
+      1.5
+    ],
+    "learning_rate": 0.5,
+    "observations": {},
+    "suggestions": [],
+    "history": []
+  },
+  "facets": {
+    "platforms": [
+      "roblox",
+      "web",
+      "pc",
+      "steam",
+      "steam_deck",
+      "mobile",
+      "ios",
+      "android",
+      "vr",
+      "console"
+    ],
+    "genres": [
+      "platformer",
+      "rpg",
+      "shooter",
+      "puzzle",
+      "match3",
+      "racing",
+      "sports",
+      "strategy",
+      "horror",
+      "survival",
+      "survivors",
+      "sandbox",
+      "simulation",
+      "social",
+      "visual_novel",
+      "action",
+      "fighting",
+      "roguelike",
+      "arcade",
+      "rhythm",
+      "party",
+      "vr_interaction",
+      "multiplayer"
+    ]
+  },
+  "preflight": {
+    "default_budget_tokens": 1200,
+    "min_budget_tokens": 200,
+    "candidate_limit": 160,
+    "facet_limit": 60,
+    "chars_per_token": 4
+  }
+}

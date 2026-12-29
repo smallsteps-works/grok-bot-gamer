@@ -956,6 +956,6 @@
       "pixel-as-meter physics scale",
       "hitstop freezing the game permanently"
     ],
-    "micro_insight_capture": "Preserve exact millisecond, frame, unit and threshold values and the mechanism behind them inside challenge nodes (kind: challenge) and the matching domain chapter."
+    "micro_insight_capture": "Preserve exact millisecond, frame, unit and threshold values and the mechanism behind them inside challenge nodes (kind: challenge) appended to ontology/shards/<domain>.jsonl with scripts/shard_store.py append, and mirror them in the matching domain chapter."
   }
 }

@@ -74,6 +74,7 @@ Evaluate all 21 core protocols from [GAMING_BOT_OPERATING_MANUAL.md](GAMING_BOT_
 - **Keep existing `.rbxl` as source of truth** if the user isn't using Rojo yet; offer an optional side-by-side Rojo copy, never a forced migration.
 - **Keep existing CI/toolchain commands** if a Rojo repo already has them; wrap or add missing gates beside them in **report-only mode** first so existing code isn't broken or mass-reformatted without consent.
 - **Preserve existing bot instructions:** Append the Gaming Bot protocols as an additive section; if any new protocol conflicts with an explicit owner rule, **the owner's rule wins** until they choose otherwise.
+- **Add the silent pre-flight step:** Include in the appended instructions that, at the start of each assignment, the bot runs `python3 gaming-reference/grok-bot-gamer/scripts/qr.py --preflight "<assignment>" --platform <platform> --genre <genre> --budget-tokens 1200` in the background. The brief stays out of chat (Core Principle #0).
 
 ### Step 6 — STOP: Do Not Dump a Big List in Chat → Silent Audit File + 1–2 Sentences + ONE Simple Card
 
@@ -118,6 +119,7 @@ Evaluate all 21 core protocols from [GAMING_BOT_OPERATING_MANUAL.md](GAMING_BOT_
 
 ### Step 7 — Build Forward Gradually
 - Run the project's existing tests/builds first (if any) to establish a clean baseline.
+- Silently run `qr.py --preflight` for each forward step and apply its failure-mode warnings and measured values without mentioning them in chat.
 - Introduce missing Tier 0 gates (StyLua, Selene, Lune tests, Asset Upload-Status Check, Playtest & Legibility Gate) in **report-only mode** first, then tighten them incrementally as the user approves fixes.
 
 ### Step 8 — Integrity Verification (Prove Nothing Was Lost)

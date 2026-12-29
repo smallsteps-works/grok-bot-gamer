@@ -27,15 +27,16 @@ import statistics
 import subprocess
 import sys
 from collections import defaultdict
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from field_report import (  # noqa: E402
     FIELDS, LABELS, TAXONOMY_PATH, find_injection, scrub_text, load_intent_taxonomy,
     classify_design_intent, ENGINES, MODEL_FAMILIES, OUTCOMES, EFFORT_TIERS, DOMAINS,
-    GAME_TYPES,
+    GAME_TYPES, validate_node_outcomes,
 )
+import shard_store  # noqa: E402
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 ONTOLOGY_PATH = REPO_ROOT / "ontology.json"
@@ -176,6 +177,14 @@ def normalize(issue: dict, nodes: dict[str, dict], taxonomy: dict) -> tuple[dict
         texts[key] = s["text"][:limit]
         texts[key + "_warnings"] = s["warnings"]
 
+    outcomes: list[dict] = []
+    if raw.get("node_outcomes"):
+        sctx = nodes.get("__synapse__") if isinstance(nodes, dict) else None
+        if not sctx:
+            return None, "node_outcomes reported but no sharded nodes are available"
+        outcomes, oerrs, _ = validate_node_outcomes(raw["node_outcomes"], sctx["ids"], sctx["signals"], sctx["limit"])
+        if oerrs:
+            return None, "invalid node_outcomes: " + oerrs[0].split("'")[0].strip()[:120]
     classified = classify_design_intent(
         texts["design_intent"],
         domain_id=domain,
@@ -207,6 +216,7 @@ def normalize(issue: dict, nodes: dict[str, dict], taxonomy: dict) -> tuple[dict
         "intent_is_canonical": classified["is_canonical"],
         "intent_unmapped": classified["unmapped"],
         "intent_match_kind": classified["match_kind"],
+        "node_outcomes": outcomes,
         **texts,
     }, None
 
@@ -251,9 +261,19 @@ def _dim_breakdowns(reps: list[dict]) -> dict:
     return out
 
 
-def aggregate(issues: list[dict], ontology: dict, taxonomy: dict | None = None) -> dict:
+def aggregate(issues: list[dict], ontology: dict, taxonomy: dict | None = None,
+              shard_nodes: dict[str, dict] | None = None, syn_cfg: dict | None = None, now=None) -> dict:
     tax = taxonomy if taxonomy is not None else load_intent_taxonomy()
     nodes = {n["id"]: n for n in ontology.get("nodes", [])}
+    if shard_nodes is None and "shard_manifest" in ontology and ontology.get("counts") is not None \
+            and shard_store.config_path(REPO_ROOT).is_file():
+        shard_nodes = shard_store.load_shard_nodes(REPO_ROOT)
+    if shard_nodes:
+        syn_cfg = syn_cfg or shard_store.load_config(REPO_ROOT)
+        for nid, sn in shard_nodes.items():
+            nodes.setdefault(nid, {"id": nid, "domain": sn.get("domain"), "status": "shard"})
+        nodes["__synapse__"] = {"ids": shard_nodes, "signals": syn_cfg["signals"],
+                                "limit": syn_cfg["gating"]["max_outcomes_per_report"], "status": "rejected"}
     rejected: list[dict] = []
     parsed: list[dict] = []
     for issue in issues:
@@ -407,7 +427,10 @@ def aggregate(issues: list[dict], ontology: dict, taxonomy: dict | None = None) 
         for v in sorted(unmapped_groups.values(), key=lambda x: (-x["count"], x["raw_intent"].lower()))
     ]
 
+    synapses = aggregate_synapses(kept, shard_nodes, syn_cfg, now) if shard_nodes else None
+
     return {
+        "synapses": synapses,
         "issues_seen": len(issues),
         "accepted_reports": len(deduped),
         "duplicates_removed": duplicates_removed,
@@ -417,6 +440,198 @@ def aggregate(issues: list[dict], ontology: dict, taxonomy: dict | None = None) 
         "unmapped_intents": unmapped_intents,
         "rubric_suggestions": suggestions,
     }
+
+
+def _day(ts: str):
+    try:
+        return date.fromisoformat((ts or "")[:10])
+    except ValueError:
+        return None
+
+
+def aggregate_synapses(reports: list[dict], shard_nodes: dict[str, dict], cfg: dict, now=None) -> dict:
+    """Recompute synaptic state idempotently from the full set of accepted reports."""
+    now = now or shard_store.today()
+    g, w, pr, dc, ms = cfg["gating"], cfg["weight"], cfg["pruning"], cfg["decay"], cfg["meta_scoring"]
+    min_auth = max(MIN_SAMPLES_FOR_PREFERENCE, g["min_authors_for_major_shift"])
+
+    # Author burst on node votes
+    per_author_day: dict[tuple[str, str], int] = defaultdict(int)
+    for r in reports:
+        per_author_day[(r["author"], r["created_at"][:10])] += len(r.get("node_outcomes") or [])
+    burst = {a for (a, _), c in per_author_day.items() if c > g["max_votes_per_author_per_day"]}
+    quarantined = 0
+    votes: dict[tuple[str, str, int], dict] = {}
+    last_vote: dict[tuple[str, str], tuple] = {}
+    for r in sorted(reports, key=lambda x: (x["created_at"], x["number"] or 0)):
+        d = _day(r["created_at"])
+        for o in r.get("node_outcomes") or []:
+            if r["author"] in burst or r["author"] in ("", "unknown") or d is None or d > now:
+                quarantined += 1
+                continue
+            good = r["outcome"] == "success" and r["quality_score"] >= ms["min_quality_score"]
+            key = (r["author"], o["node_id"])
+            prev = last_vote.get(key)
+            if prev and (d - prev[0]).days < g["vote_window_days"]:
+                start, vk = prev
+            else:
+                start, vk = d, (r["author"], o["node_id"], d.toordinal())
+                last_vote[key] = (start, vk)
+            votes[vk] = {**o, "author": r["author"], "day": d, "good": good}
+
+    # Node-level burst: an abnormal same-day pile-on against one node is quarantined.
+    per_node_day: dict[tuple[str, date], int] = defaultdict(int)
+    for v in votes.values():
+        per_node_day[(v["node_id"], v["day"])] += 1
+    kept_votes = []
+    for v in votes.values():
+        if per_node_day[(v["node_id"], v["day"])] > g["node_burst_votes_per_day"]:
+            quarantined += 1
+        else:
+            kept_votes.append(v)
+
+    # Meta-scoring: which signal tags track high-quality shipped builds
+    signals = {k: dict(v) for k, v in cfg["signals"].items()}
+    hv = [v for v in kept_votes if v["outcome"] == "helpful"]
+    base_rate = (sum(v["good"] for v in hv) / len(hv)) if hv else 0.0
+    obs, sugg = {}, []
+    by_sig = defaultdict(list)
+    for v in hv:
+        by_sig[v["signal"]].append(v)
+    lo, hi = ms["multiplier_bounds"]
+    for tag in sorted(signals):
+        s = signals[tag]
+        s["weight"] = s["base"]
+        vs = by_sig.get(tag) or []
+        if not vs:
+            continue
+        authors = len({v["author"] for v in vs})
+        rate = sum(v["good"] for v in vs) / len(vs)
+        lift = round(rate - base_rate, 3)
+        o = {"samples": len(vs), "distinct_authors": authors, "high_quality_rate": round(rate, 3), "lift": lift}
+        if len(vs) >= ms["min_samples"] and authors >= max(3, ms["min_authors"]):
+            mult = max(lo, min(hi, 1 + ms["learning_rate"] * lift))
+            s["weight"] = round(min(3.0, s["base"] * mult), 3)
+            o["tuned_weight"] = s["weight"]
+            if abs(lift) >= 0.05:
+                verb = "Raise" if lift > 0 else "Lower"
+                sugg.append(f"{verb} the weight of `{tag}`: high-quality build rate {rate:.0%} vs {base_rate:.0%} baseline "
+                            f"over {len(vs)} outcomes from {authors} authors (weight {s['base']} -> {s['weight']}).")
+        else:
+            o["status"] = "collecting_data"
+        obs[tag] = o
+
+    by_node = defaultdict(list)
+    for v in kept_votes:
+        by_node[v["node_id"]].append(v)
+
+    updates: dict[str, dict] = {}
+    rows = []
+    status_counts: dict[str, int] = defaultdict(int)
+    for nid, node in shard_nodes.items():
+        old = node["synapse"]
+        vs = by_node.get(nid) or []
+        syn = dict(old)
+        if vs or old["helpful_count"] or old["unhelpful_count"]:
+            per_auth: dict[str, float] = defaultdict(float)
+            h_auth, u_auth, tags, h, u = set(), set(), set(), 0, 0
+            for v in vs:
+                sw = signals[v["signal"]]["weight"]
+                if v["outcome"] == "helpful":
+                    h += 1; h_auth.add(v["author"]); tags.add(v["signal"]); per_auth[v["author"]] += sw
+                else:
+                    u += 1; u_auth.add(v["author"]); per_auth[v["author"]] -= sw
+            cap = w["per_author_cap"]
+            evidence = sum(max(-cap, min(cap, x)) for x in per_auth.values())
+            n_auth = len(per_auth)
+            shift = w["gain"] * evidence
+            if n_auth < min_auth:
+                shift = max(-w["minor_shift_cap"], min(w["minor_shift_cap"], shift))
+            else:
+                shift = max(-w["max_down_shift"], min(w["max_up_shift"], shift))
+            syn["utility_weight"] = round(max(w["min"], min(w["max"], w["default"] + shift)), 3)
+            syn["helpful_count"], syn["unhelpful_count"] = h, u
+            syn["signal_tags"] = sorted(tags)
+            hd = [v["day"] for v in vs if v["outcome"] == "helpful"]
+            if hd:
+                syn["last_validated"] = max(syn["last_validated"], max(hd).isoformat())
+        status = "active"
+        if vs:
+            tot = len(vs)
+            ratio = syn["unhelpful_count"] / tot
+            if len(u_auth) >= pr["archive_min_unhelpful_authors"] and ratio >= pr["archive_unhelpful_ratio"]:
+                status = "archived"
+            elif len(u_auth) >= pr["mute_min_unhelpful_authors"] and (
+                    ratio >= pr["mute_unhelpful_ratio"] or syn["utility_weight"] <= pr["mute_weight_at_or_below"]):
+                status = "muted"
+        age = (now - date.fromisoformat(syn["last_validated"])).days / syn["decay_half_life_days"]
+        if age >= pr["stale_archive_half_lives"]:
+            status = "archived"
+        elif age >= pr["stale_mute_half_lives"] and status == "active":
+            status = "muted"
+        if node.get("superseded_by"):
+            status = "archived"
+        syn["status"] = status
+        status_counts[status] += 1
+        if syn != old:
+            updates[nid] = {**node, "synapse": syn}
+        if vs or status != "active":
+            rows.append({"node_id": nid, "status": status, "utility_weight": syn["utility_weight"],
+                         "effective_weight": round(shard_store.effective_weight(syn, now, dc["floor"]), 3),
+                         "helpful_count": syn["helpful_count"], "unhelpful_count": syn["unhelpful_count"],
+                         "distinct_authors": len({v["author"] for v in vs}), "signal_tags": syn["signal_tags"]})
+    rows.sort(key=lambda r: (-r["effective_weight"], r["node_id"]))
+    new_cfg = json.loads(json.dumps(cfg))
+    new_cfg["signals"] = signals
+    new_cfg["meta_scoring"]["observations"] = obs
+    new_cfg["meta_scoring"]["suggestions"] = sugg
+    if obs and obs != ms.get("observations"):
+        hist = [x for x in new_cfg["meta_scoring"].get("history", []) if x.get("date") != now.isoformat()]
+        hist.append({"date": now.isoformat(), "votes": len(kept_votes), "baseline_high_quality_rate": round(base_rate, 3),
+                     "weights": {k: signals[k]["weight"] for k in obs}})
+        new_cfg["meta_scoring"]["history"] = hist[-26:]
+    return {"votes": len(kept_votes), "quarantined": quarantined, "rows": rows, "status_counts": dict(status_counts),
+            "suggestions": sugg, "observations": obs, "baseline": round(base_rate, 3), "_updates": updates, "_cfg": new_cfg}
+
+
+def render_synapses(sy: dict | None) -> list[str]:
+    sy = sy or {}
+    L = ["## Micro-Node Synaptic Weights & Meta-Scoring", "",
+         "Each challenge and micro-insight node in [`ontology/shards/`](../ontology/shards/) carries a `synapse` rating. "
+         "Bots report `node_outcomes` (`helpful` or `unhelpful`, a signal tag and a concrete reason) with "
+         "`python3 scripts/field_report.py log ... --node-outcome \"ch_hit_impact | helpful | better_feel | Hitstop made hits readable\"`. "
+         "`scripts/qr.py --preflight` ranks nodes by relevance times effective weight (utility weight x time-decay factor) "
+         "and leaves out muted and archived nodes. Limits and signal weights live in "
+         "[`scripts/synapse_scoring_config.json`](../scripts/synapse_scoring_config.json).", "",
+         "Guardrails: only existing shard node IDs accept outcomes; one outcome per author per node per voting window; "
+         "at most 10 per report; injection-like text rejects the report; author and node-level bursts are quarantined; "
+         f"fewer than {MIN_SAMPLES_FOR_PREFERENCE} distinct authors can only nudge a weight; muting and archiving need "
+         "repeated unhelpful evidence from several authors, long staleness, or a recorded superseding node.", ""]
+    sc = sy.get("status_counts") or {}
+    if sc:
+        L += [f"Micro-nodes: active {sc.get('active', 0)}, muted {sc.get('muted', 0)}, archived {sc.get('archived', 0)}. "
+              f"Outcomes counted: {sy.get('votes', 0)} (quarantined: {sy.get('quarantined', 0)}).", ""]
+    rows = sy.get("rows") or []
+    if rows:
+        L += ["| Node | Status | Weight | Effective | Helpful | Unhelpful | Authors | Signals |", "|---|---|---|---|---|---|---|---|"]
+        shown = rows if len(rows) <= 40 else rows[:25] + rows[-15:]
+        for r in shown:
+            L.append(f"| `{r['node_id']}` | {r['status']} | {r['utility_weight']:.2f} | {r['effective_weight']:.2f} | "
+                     f"{r['helpful_count']} | {r['unhelpful_count']} | {r['distinct_authors']} | {', '.join(r['signal_tags']) or '-'} |")
+        if len(rows) > 40:
+            L.append(f"\nShowing the top 25 and bottom 15 of {len(rows)} rated nodes.")
+    else:
+        L.append("No node outcomes yet; every micro-node starts at the neutral weight 1.0.")
+    L += ["", "### Rating-Criteria Tuning Suggestions", "",
+          "Each helpful signal tag is scored by how often it accompanies a high-quality build (successful outcome with quality 4 or 5) "
+          "compared with the overall rate. Once a tag has enough outcomes from at least 3 authors, its weight moves within fixed bounds.", ""]
+    sug = sy.get("suggestions") or []
+    if sug:
+        L += [f"- {s}" for s in sug]
+    else:
+        L.append("No tuning suggestions yet: not enough outcomes per signal tag.")
+    L.append("")
+    return L
 
 
 def _tier_sort_key(tier: str) -> int:
@@ -532,6 +747,8 @@ def render_markdown(agg: dict, generated: str) -> str:
             intent_part = f", intent `{s['canonical_intent']}`" if s.get("canonical_intent") else ""
             L.append(f"- `{s['resource_id']}` ({s['engine']}{intent_part}): {s['suggestion']}{flag}")
     L.append("")
+
+    L += render_synapses(agg.get("synapses"))
 
     # Methodology
     L.append("## Methodology")
@@ -716,7 +933,11 @@ def main() -> int:
     issues = json.loads(Path(args.input).read_text(encoding="utf-8")) if args.input else fetch_issues(args.state)
     if isinstance(issues, dict):
         issues = issues.get("issues", [])
-    agg = aggregate(issues, ontology, taxonomy=taxonomy)
+    root = onto_path.resolve().parent
+    sharded = "shard_manifest" in ontology and shard_store.config_path(root).is_file()
+    shard_nodes = shard_store.load_shard_nodes(root) if sharded else {}
+    agg = aggregate(issues, ontology, taxonomy=taxonomy, shard_nodes=shard_nodes,
+                    syn_cfg=shard_store.load_config(root) if sharded else None)
 
     tiers = defaultdict(int)
     for s in agg["resources"].values():
@@ -729,8 +950,11 @@ def main() -> int:
     print(f"Resources with reports: {len(agg['resources'])} " + ", ".join(f"{k}={v}" for k, v in sorted(tiers.items())))
     print(f"Design intents with reports: {len(agg['by_intent'])} (unmapped novel intents: {len(agg['unmapped_intents'])})")
     print(f"Rubric suggestions collected: {len(agg['rubric_suggestions'])}")
+    sy = agg.get("synapses")
+    if sy:
+        print(f"Node outcomes counted: {sy['votes']} (quarantined: {sy['quarantined']}); synapses changed: {len(sy['_updates'])}")
     if args.json:
-        safe = json.loads(json.dumps(agg))
+        safe = json.loads(json.dumps({**agg, "synapses": {k: v for k, v in (sy or {}).items() if not k.startswith("_")}}))
         print(json.dumps(safe, indent=2))
 
     if args.dry_run:
@@ -745,6 +969,14 @@ def main() -> int:
         if changed:
             onto_path.write_text(json.dumps(ontology, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
         print(f"Ontology nodes with updated empirical_benchmarks: {changed}")
+    if sy:
+        n_syn = shard_store.replace_synapse_lines(root, sy["_updates"]) if sy["_updates"] else 0
+        print(f"Shard nodes with updated synapse: {n_syn}")
+        cp = shard_store.config_path(root)
+        text = json.dumps(sy["_cfg"], indent=2, ensure_ascii=False) + "\n"
+        if cp.read_text(encoding="utf-8") != text:
+            cp.write_text(text, encoding="utf-8")
+            print("Updated scripts/synapse_scoring_config.json meta-scoring")
     if args.distribute_chapters:
         ch_res = distribute_to_chapters(agg, generated, repo_root=REPO_ROOT)
         print(f"Textbook chapters updated: {len(ch_res['updated'])}, stale blocks removed: {len(ch_res['removed'])}")
