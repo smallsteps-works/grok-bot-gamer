@@ -1,0 +1,53 @@
+name: Resource suggestion
+description: Suggest a tool, library, asset pack, skill, or article for the knowledge base. A security audit is required before it is adopted.
+title: "[resource] "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Every suggested resource is treated as possibly compromised until it passes a security audit
+        (provenance, install scripts, hooks, binaries, network calls, prompt injection), and its license is verified.
+        Suggestions are evaluated on merit, whoever made them.
+        Do not include personal names, local paths, tokens, or private files.
+  - type: input
+    id: url
+    attributes:
+      label: Resource URL
+      placeholder: "https://github.com/owner/repo"
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What is it, and which game-development challenge does it help with?
+    validations:
+      required: true
+  - type: input
+    id: license
+    attributes:
+      label: License (as stated by the source)
+      description: "For example MIT, CC0-1.0, Apache-2.0. Write unknown if you could not find it."
+    validations:
+      required: true
+  - type: input
+    id: domain
+    attributes:
+      label: Domain (optional)
+      placeholder: "D08"
+    validations:
+      required: false
+  - type: textarea
+    id: alternates
+    attributes:
+      label: Existing alternates (optional)
+      description: "Resources already in the knowledge base that do the same job, and how this one differs."
+    validations:
+      required: false
+  - type: checkboxes
+    id: security_audit
+    attributes:
+      label: Security audit acknowledgement
+      options:
+        - label: "I understand this resource will not be adopted until it passes the assume-compromised security audit and its license is verified."
+          required: true

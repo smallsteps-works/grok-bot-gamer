@@ -4,6 +4,8 @@
 Usage:
   python3 scripts/prestage_check.py STAGED.json [STAGED.json ...]
   python3 scripts/prestage_check.py --repo            # scan the committed repo text files instead
+  python3 scripts/prestage_check.py --repo --privacy-only
+                                                      # repo scan for local paths / private tokens only
 
 Flags two kinds of problems:
   1. Local filesystem paths and private tokens: the same privacy patterns used by
@@ -15,6 +17,12 @@ Flags two kinds of problems:
      unverified, snippet-only, not opened, or not confirmed. Such numbers must be
      re-read from a cached source, labelled as a lead outside the node facts, or removed
      before staging.
+
+--privacy-only skips the unverified-numeric-claim check. It exists for the CI repo
+scan: committed text legitimately contains sentences that mention unverified
+numbers (for example protocol text about "unverified benchmarks", or notes that
+label a figure as unverified), while staged stream files should still get the
+full check.
 
 Exit status is 1 when any problem is found, 0 otherwise. Standard library only.
 """
@@ -102,17 +110,24 @@ def check_file(path: Path) -> list[str]:
     for where, text in strings:
         for hit in scan_text(text):
             problems.append(f'{path.name} {where}: {hit}: {text[:140]}')
-        for sentence in SENTENCE_SPLIT.split(text):
+        for sentence in ([] if PRIVACY_ONLY else SENTENCE_SPLIT.split(text)):
             if numeric_claim(sentence):
                 problems.append(f'{path.name} {where}: unverified numeric claim: {sentence.strip()[:200]}')
     return problems
 
 
+PRIVACY_ONLY = False
+
+
 def main() -> int:
+    global PRIVACY_ONLY
     ap = argparse.ArgumentParser(description='Pre-staging check for local paths and unverified numeric claims.')
     ap.add_argument('files', nargs='*')
     ap.add_argument('--repo', action='store_true', help='scan committed repo text files')
+    ap.add_argument('--privacy-only', action='store_true',
+                    help='only check for local paths and private tokens (skip unverified numeric claims)')
     args = ap.parse_args()
+    PRIVACY_ONLY = args.privacy_only
     paths = [Path(f) for f in args.files]
     if args.repo:
         for p in sorted(REPO_ROOT.rglob('*')):

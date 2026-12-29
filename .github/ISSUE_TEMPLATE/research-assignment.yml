@@ -1,0 +1,78 @@
+name: Research assignment
+description: Queue a specific research assignment for a domain or subdomain.
+title: "[research] "
+labels: ["wave"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Use this form for one specific research assignment. Keep it narrow: one topic, one angle.
+        Do not include personal names, local paths, tokens, or private files.
+  - type: dropdown
+    id: domain
+    attributes:
+      label: Domain
+      options:
+        - D01 Creator Intent & Onboarding
+        - D02 Game Design & Player Experience
+        - D03 Genre Design & Smart Defaults
+        - D04 Engine Selection & Toolchains
+        - D05 Programming, Architecture & Scripting
+        - D06 Gameplay Systems, AI & Physics
+        - D07 Levels, Worlds & Procedural Generation
+        - D08 Art 2D, 3D, Materials & Lighting
+        - D09 Characters, Rigging & Animation
+        - D10 VFX, Audio & Game Feel
+        - D11 UI/UX, Input & Accessibility
+        - D12 Multiplayer, Netcode & Persistence
+        - D13 Performance & Platform Optimization
+        - D14 QA, Playtesting & Verification
+        - D15 Safety, Compliance, Licensing & Privacy
+        - D16 Publishing, Marketing, Monetization & LiveOps
+        - D17 AI Agents & Production Workflow
+        - D18 VR / XR, Spatial Play & Active-Play
+        - Cross-domain
+    validations:
+      required: true
+  - type: input
+    id: subdomain
+    attributes:
+      label: Subdomain or backlog IDs (optional)
+      description: "For example D12.5, or backlog IDs such as D12.5-002."
+    validations:
+      required: false
+  - type: textarea
+    id: question
+    attributes:
+      label: Research question and specific angle
+      description: "What exactly should be found, and from which kind of discussion (issue threads, devlogs, postmortems, engine source)?"
+    validations:
+      required: true
+  - type: dropdown
+    id: priority
+    attributes:
+      label: Priority
+      options:
+        - P0 (blocks other work)
+        - P1 (high value)
+        - P2 (fill when convenient)
+    validations:
+      required: true
+  - type: checkboxes
+    id: platforms
+    attributes:
+      label: Platforms
+      options:
+        - label: Roblox
+        - label: PC
+        - label: Mobile (Android / iOS)
+        - label: Web
+        - label: VR / XR
+        - label: Steam Deck / Linux
+  - type: textarea
+    id: done_when
+    attributes:
+      label: Done when
+      description: "What output counts as finished, for example challenge micro-nodes with sources, a category synopsis, and cross-links."
+    validations:
+      required: false

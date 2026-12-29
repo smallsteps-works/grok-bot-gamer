@@ -1,0 +1,50 @@
+name: Bug or wrong claim
+description: Report a broken script, failing check, or a claim in the knowledge base that is wrong or stale.
+title: "[wrong-claim] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Use this form for a script or check that misbehaves, or for content that is wrong, outdated, or misleading.
+        Do not include personal names, local paths, tokens, or private files.
+  - type: dropdown
+    id: kind
+    attributes:
+      label: Kind of problem
+      options:
+        - Wrong or stale claim in the knowledge base
+        - Broken link or missing source
+        - Script or check failure
+        - CI failure
+        - Other
+    validations:
+      required: true
+  - type: input
+    id: location
+    attributes:
+      label: Where is it?
+      description: "Repository path and node ID, heading, or line, for example ontology/shards/D10.jsonl, node ch_example."
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: What is wrong?
+      description: "Quote the claim or paste the error output."
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Evidence or correct version
+      description: "Link the primary source (official docs, engine source, issue thread) that shows the correct version, or give steps to reproduce."
+    validations:
+      required: true
+  - type: input
+    id: domain
+    attributes:
+      label: Domain (optional)
+      placeholder: "D10"
+    validations:
+      required: false
