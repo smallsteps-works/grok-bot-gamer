@@ -305,7 +305,7 @@ Merged from the Wave 5 parallel research streams (December 28, 2026). Each entry
   - Roblox support article on licensed music: APM Music tracks are royalty free for use on Roblox, up to 250 licensed tracks at a time in a single game including boom boxes, and the licensed music may only be used on Roblox and may not be downloaded.
   - DevForum thread (18 Nov 2025, snapshot 1 May 2026): a creator reported commissioned original music removed for 'copyright' after almost 6 months, with reuploads instantly struck down; the thread shows only the opening post, so no resolution was seen.
 - **Trade-off:** Commissioned music gives ownership only if the contract says so; keeping written proof costs little and helps appeals.
-- **Sources:** [1](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/audio/assets.md) [2](https://web.archive.org/web/20261213023814/https://en.help.roblox.com/hc/en-us/articles/360000927163-Using-Licensed-Music-on-Roblox) [3](https://web.archive.org/web/20260501123906/https://devforum.roblox.com/t/roblox-moderation-has-begun-removing-original-music-under-copyright-rules/4078768/)
+- **Sources:** [1](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/audio/assets.md) [2](https://web.archive.org/web/20261213023814/https://en.help.roblox.com/hc/en-us/articles/360000927163-Using-Licensed-Music-on-Roblox)
 - **Linked challenges:** `pairs_with` `ch_content_id_claims_game_audio`: Off-platform video claims are separate from Roblox moderation.; `pairs_with` `ch_asset_license_cc_gpl_traps`: Track audio licenses in the asset ledger.
 - **Evidence prior:** primary code or spec, validity 0.9, novelty 0.62.
 
@@ -403,7 +403,7 @@ Merged from the Wave 5 parallel research streams (December 28, 2026). Each entry
   - Same docs: to use an asset without allowing any of its scripts to run, right-click it in Explorer and select Disable Scripts.
   - DevForum thread 'Backdoors in Free Models + How to Remove Them' (23 July 2026): names sketchy scripts such as LightConfig, EZConfig, The Fake PackageLink and Welding(Dont Delete), and says a model that does not need scripts but has them is almost certainly malicious.
 - **Trade-off:** Disabling scripts is safe but removes intended behavior such as animations or sounds, so review scripts you want to keep.
-- **Sources:** [1](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/production/creator-store.md) [2](https://web.archive.org/web/2026/https://devforum.roblox.com/t/backdoors-in-free-models-how-to-remove-them/4752768)
+- **Sources:** [1](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/production/creator-store.md)
 - **Linked challenges:** `requires` `proto_20_assume_compromised_security_gate`: Inspect third-party models before use.; `pairs_with` `ch_roblox_backdoor_hidden_persistence`: Backdoors may hide or reappear after deletion.
 - **Evidence prior:** primary code or spec, validity 0.92, novelty 0.6.
 

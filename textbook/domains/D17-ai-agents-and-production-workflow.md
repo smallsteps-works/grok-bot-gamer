@@ -460,7 +460,7 @@ Merged from the Wave 5 parallel research streams (December 28, 2026). Each entry
   - A Script with RunContext Client can run in ReplicatedStorage; in StarterCharacterScripts or StarterPlayerScripts the original script and its copy both run, which is not desirable.
   - Roblox recommends ModuleScripts for most client and server code, required from one client entry script and one server entry script, and LocalScripts sparingly.
 - **Trade-off:** Moving code to the client fixes UI access but makes it exploitable if it also decides game state; keep state changes on the server.
-- **Sources:** [1](https://web.archive.org/web/2025/https://devforum.roblox.com/t/issue-with-an-ai-code/2613255) [2](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/scripting/locations.md)
+- **Sources:** [1](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/scripting/locations.md)
 - **Linked challenges:** `pairs_with` `ch_roblox_agent_remote_trusts_client`: Client/server placement also decides where validation must live.
 - **Evidence prior:** measured postmortem or peer consensus, validity 0.8, novelty 0.62.
 

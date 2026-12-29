@@ -915,7 +915,7 @@ Merged from the Wave 10 failure-class research streams (December 29, 2026). Each
   - Streaming techniques guide: container models, a single huge model holding many NPCs or props, decrease streaming efficiency and are not optimal for model level of detail; decompose them into smaller models with physically close or logically related parts.
   - Same guide: use Atomic when a script needs all parts of a model, but atomicity only guarantees the initial descendants; instances added later stream normally.
 - **Trade-off:** Atomic models let client scripts read all initial descendants without waiting for each one, but the larger the Atomic model, the more streams in as one unit.
-- **Sources:** [1](https://devforum.roblox.com/t/modelstreamingmode-atomic-on-maps-cause-game-to-crash-forever/3596105) [2](https://create.roblox.com/docs/workspace/streaming/techniques.md) [3](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/reference/engine/enums/ModelStreamingMode.yaml)
+- **Sources:** [1](https://create.roblox.com/docs/workspace/streaming/techniques.md) [2](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/reference/engine/enums/ModelStreamingMode.yaml)
 - **Linked challenges:** `same_root_cause` `ch_roblox_streaming_waitforchild`: That node recommends Atomic so descendants arrive together; this node covers the opposite failure when the Atomic model is too large.; `same_root_cause` `fm_roblox_slim_lod_offset_on_large_partial_model`: Both come from models whose spatial extent is too large for streaming and level of detail.
 - **Evidence prior:** measured postmortem or peer consensus, validity 0.8, novelty 0.7.
 

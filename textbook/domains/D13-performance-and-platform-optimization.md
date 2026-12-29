@@ -126,7 +126,7 @@ Apply these silently under Core Principle #0. Surface a detail only when the cre
   - Recommended defaults: StreamingMinRadius 64, StreamingTargetRadius 1024, StreamingIntegrityMode PauseOutsideLoadedArea, StreamOutBehavior Opportunistic to reduce OOM risk. Target must stay larger than minimum or there is no buffer and network pauses increase.
   - Test with StreamingTargetRadius at its minimum of 64, and test edges and transitions, not only spawn.
 - **Trade-off:** Atomic and Persistent models simplify client scripts but send more instances together and hold memory. Opportunistic stream-out saves memory but makes stale client references more common.
-- **Sources:** [1](https://create.roblox.com/docs/workspace/streaming) [2](https://create.roblox.com/docs/workspace/streaming/techniques) [3](https://create.roblox.com/docs/reference/engine/classes/Instance/WaitForChild) [4](https://devforum.roblox.com/t/persistentperplayer-mode-will-always-stream-if-1-child-is-set-to-persistent/2689249)
+- **Sources:** [1](https://create.roblox.com/docs/workspace/streaming) [2](https://create.roblox.com/docs/workspace/streaming/techniques) [3](https://create.roblox.com/docs/reference/engine/classes/Instance/WaitForChild) [4](https://create.roblox.com/docs/workspace/streaming/index.md)
 
 ### Cleanup tied to Destroying never runs when streaming parents an instance to nil (`ch_roblox_streamout_cleanup_leak`)
 - **Symptom:** Client memory grows as the player moves through a streamed world, or effects stay bound to parts that streamed out.
@@ -435,7 +435,7 @@ Merged from the Wave 4 parallel research streams (December 28, 2026). Each entry
   - The Humanoid workaround is for meshes expected to move, and it has memory overhead.
   - Improve-performance docs: lengthy updateInvalidatedFastClusters tags, over 4 ms, often signal that avatar instantiation or modification is triggering excessive invalidations.
 - **Trade-off:** A Humanoid can group skinned meshes into one cluster, but it adds memory and is not free for static crowds.
-- **Sources:** [1](https://web.archive.org/web/2026/https://devforum.roblox.com/t/skinned-mesh-repositioning-causes-lag-due-to-updateinvalidatedfastclusters/4557992) [2](https://create.roblox.com/docs/en-us/performance-optimization/improve)
+- **Sources:** [1](https://create.roblox.com/docs/en-us/performance-optimization/improve)
 - **Linked challenges:** `pairs_with` `ch_skeletal_lod_animation_budget`: LOD should reduce bones or update rate without rebuilding clusters every swap.; `pairs_with` `ch_roblox_slim_distant_composites`: SLIM is a distant representation, but NPCs are not yet supported.
 - **Evidence prior:** single practitioner report, validity 0.7, novelty 0.76.
 

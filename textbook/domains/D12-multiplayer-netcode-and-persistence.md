@@ -2176,7 +2176,7 @@ Merged from the Wave 14 failure-class research streams (December 29, 2026). Each
   - Solution: scopes partition data into sections like subfolders; when no scope is specified, the default scope "global" is used.
   - Same post: getting a DataStore opens the named store, and the scope selects the subfolder, defaulting to global.
 - **Trade-off:** Scopes organize data but add another name that must match between reads and writes.
-- **Sources:** [1](https://devforum.roblox.com/t/how-does-scope-in-datastores-work/301521)
+- **Sources:** [1](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/cloud-services/data-stores/versioning-listing-and-caching.md)
 - **Linked challenges:** `pairs_with` `fm_profilestore_steal_and_studio_live_keys`: Both concern Roblox DataStore keys.
 - **Evidence prior:** single practitioner report, validity 0.68, novelty 0.66.
 
