@@ -770,6 +770,36 @@ Condensed rules distilled by the researching stream from practitioner threads, c
 - FastNoise2 results can differ slightly across SIMD levels; use FASTNOISE2_STRICT_FP and a locked SIMD level for exact cross-machine results; avoid GenSingle in loops.
 - Softlock freedom is AG(EF(goal)): the goal must remain reachable from every reachable state. Bot failures caused by timeouts or off-goal personas do not prove a level unbeatable.
 
+### Wave 7 challenge nodes (2)
+
+Merged from the Wave 7 failure-class research streams (December 29, 2026). Each entry mirrors one failure-mode shard node; linked challenges include cross-domain edges, and links marked as hypotheses are untested.
+
+### Signs or boards in the world are unreadable because they face away from the player (`fm_roblox_surfacegui_faces_away_from_players`)
+- **Symptom:** A player cannot find a board or sign that exists, or sees blank backs of signs.
+- **Failure class:** ui_scaling
+- **Root cause:** SurfaceGui content renders on one face, and the part is oriented so that face points away from the spawn or approach direction.
+- **Fix:** Orient sign parts so the rendered face points toward the approach, render on both faces, and place key boards in front of spawn facing the player.
+- **Self-check (runtime):** From the spawn and each approach path, raycast to every wayfinding sign and check the first hit face is a face that renders its SurfaceGui. Pass when: Every required sign shows its content from the approach direction.
+- **Concrete settings & micro-insights:**
+  - SurfaceGui content faces the direction of the surface it is on, set by the Face property.
+- **Trade-off:** Stricter checks catch more silent failures but add a small amount of test time to each build.
+- **Sources:** [1](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/reference/engine/classes/SurfaceGui.yaml)
+- **Linked challenges:** `pairs_with` `ch_level_wayfinding_readability`: Wayfinding cues.
+- **Evidence prior:** primary code or spec, validity 0.9, novelty 0.5.
+
+### Players snag on queue barrier edges and can walk out of a line that should be continuous (`fm_queue_lane_gaps_and_snag_corners`)
+- **Symptom:** The player keeps bumping into the edges of a zigzag queue, the line has gaps at the turns, and there is no clear entry.
+- **Failure class:** physics_collision
+- **Root cause:** Queue barriers built as separate segments leave gaps at turns and corner edges that catch the character, and no marked entrance.
+- **Fix:** Build the queue as one closed perimeter with a single marked entrance and exit, make turns wide enough for characters, and mark lanes with floor stripes.
+- **Self-check (runtime):** Sample the barrier loop for gaps other than the entrance and exit, measure turn widths against character width, and run a bot from entrance to end. Pass when: The loop is closed except at the entrance and exit, turns are wide enough, and the bot stays in the lane.
+- **Concrete settings & micro-insights:**
+  - Corner snags often come from seams between separate collider segments.
+- **Trade-off:** Stricter checks catch more silent failures but add a small amount of test time to each build.
+- **Sources:** [1](https://create.roblox.com/docs/workspace/collisions)
+- **Linked challenges:** `pairs_with` `ch_tile_seam_ghost_collision_snag`: Snagging on seams.; `pairs_with` `ch_level_wayfinding_readability`: Clear entry points.
+- **Evidence prior:** single practitioner report, validity 0.58, novelty 0.5.
+
 ## Subdomain Synopses & Meta-Thoughts
 
 Category-level synthesis written by the subdomain leads and domain stewards over the Wave 3 worker findings. Each synopsis explains the recurring mechanism behind a group of challenges; each meta-thought records the design principle or process lesson that follows. Hypotheses are labelled and remain untested until a playtest or field report confirms them.
@@ -916,6 +946,10 @@ Typed edges that connect this domain to other domains after the Wave 3 merge. Hy
 - `ch_godot_navagent_corner_cutting_stuck` (D06) **pairs_with** `ch_navmesh_chunk_maps_corner_cutting` (D07): Corner cutting across chunked meshes.
 - `ch_godot_navagent_desired_distance_overshoot` (D06) **pairs_with** `ch_navmesh_chunk_maps_corner_cutting` (D07): Corner cutting also comes from steering leaving the mesh.
 - `ch_godot_navagent_map_change_repath` (D06) **pairs_with** `ch_navmesh_bake_parameters` (D07): Runtime rebake cost and source geometry parsing.
+- `fm_godot_collision_shape_indirect_child_ignored` (D06) **pairs_with** `ch_godot_decorative_mesh_collision_proxy` (D07): Collision proxies.
+- `fm_queue_lane_gaps_and_snag_corners` (D07) **pairs_with** `ch_tile_seam_ghost_collision_snag` (D14): Snagging on seams.
+- `fm_roblox_floor_missing_for_client_or_streamed_out` (D06) **pairs_with** `ch_roblox_mesh_collision_invisible_wall` (D07): Mesh collision fidelity.
+- `fm_roblox_viewportframe_blank_outside_playergui` (D11) **pairs_with** `fm_roblox_surfacegui_faces_away_from_players` (D07): SurfaceGui placement and facing.
 
 ## 5. PRN Triggers & Detailed Playbooks
 - **QR Nodes:** `qr_genre_stack`, `qr_visual_polish` (Triggers A & B).

@@ -487,6 +487,21 @@ Wave 6 added 12 producers found by eight parallel research streams. They are lis
 | HonkingGoose (Proton codec tracker) | [github.com](https://github.com/HonkingGoose/proton_codecs_media_support_tracker) | Phase 2 General (PC, web, mobile) | D13 | Reference tracker only; no code adopted | Emerging watch | `ch_proton_video_test_pattern_missing_codec`, `ch_proton_h264_missing_decoder_black_screen` |
 | Alexey Pelykh (puppeteer-capture) | [github.com](https://github.com/alexey-pelykh/puppeteer-capture) | Phase 2 General (PC, web, mobile) | D16 | MIT | Emerging watch | `ch_browser_realtime_capture_nondeterminism` |
 
+## 3.5 Wave 7 Producer Updates (December 29, 2026)
+
+Wave 7 added no new producers. 8 already-tracked producers were extended with the failure-mode nodes that cite them; the machine-readable records are in [`scripts/producer_radar.json`](../scripts/producer_radar.json). No new repositories were added as tracked repos.
+
+| Producer | Newly cited failure-mode nodes |
+| --- | --- |
+| Glenn Fiedler (Gaffer On Games) | `fm_extrapolation_overshoots_and_snaps_back`, `fm_webrtc_reliable_ordered_channel_blocks_realtime_inputs` |
+| Darrell Best / angelofcuriosity | `fm_inventory_stack_operations_break_conservation` |
+| StraySpark | `fm_normal_bake_black_or_skewed_cage_rays_colorspace` |
+| UhiyamaLab | `fm_load_error_replaced_by_fresh_save`, `fm_migration_result_not_saved_or_future_version_applied` |
+| VerveCode | `fm_load_error_replaced_by_fresh_save`, `fm_moved_asset_sidecar_identity_lost`, `fm_removed_save_serializer_orphans_old_saves`, `fm_save_folder_moves_when_identity_changes`, `fm_saved_runtime_reference_breaks_on_load`, `fm_serializer_silently_drops_unsupported_members`, `fm_ui_blocked_by_noninteractive_overlay` |
+| ToanLB, MaterialPropertyBlock and SRP Batcher | `fm_destructive_restore_paths_untested`, `fm_load_error_replaced_by_fresh_save`, `fm_pooled_physics_body_keeps_velocity` |
+| OpenMU duplication postmortem (Sven) | `fm_save_timing_gap_duplicates_moved_items` |
+| Bugnet blog bug investigations | `fm_animation_track_path_breaks_when_root_or_names_change`, `fm_camera_cull_mask_or_clear_flags_hide_scene`, `fm_concurrent_item_actions_not_atomic`, `fm_cooked_build_missing_runtime_referenced_assets`, `fm_destructive_restore_paths_untested`, `fm_godot_jolt_area_ignores_static_bodies`, `fm_lifecycle_skipped_while_inactive_or_disabled`, `fm_moved_asset_sidecar_identity_lost`, `fm_pointer_hit_area_offset_by_coordinate_space`, `fm_save_subdirectory_missing_or_case_mismatch`, `fm_save_written_to_readonly_project_path`, `fm_unity_animation_event_only_highest_blend_weight`, `fm_unreal_lod_popping_silhouette_snap`, `fm_vcs_ignore_rules_miss_generated_or_secret_files`, `fm_web_memory_filesystem_not_flushed` |
+
 
 ## 4. Producers by Phase
 

@@ -655,6 +655,36 @@ Condensed rules distilled by the researching stream from practitioner threads, c
 - Apple Kids Category: links, purchases and distractions only behind a parental gate; no third-party analytics or ads except limited cases.
 - UGC: terms before upload, filtering or pre-moderation, in-app reporting and blocking, and a clear removal and contest path.
 
+### Wave 7 challenge nodes (1)
+
+Merged from the Wave 7 failure-class research streams (December 29, 2026). Each entry mirrors one failure-mode shard node; linked challenges include cross-domain edges, and links marked as hypotheses are untested.
+
+### A game-building agent follows a community skill library that was installed or referenced before its files were read, so unreviewed instructions, scripts or later changes steer the build (`fm_agent_skill_library_referenced_before_raw_audit`)
+- **Symptom:** The assistant started using a recommended skill pack, and I cannot tell whether its instructions or scripts are safe.
+- **Failure class:** build_publish_toolchain
+- **Root cause:** Skill files are instructions an agent obeys, and an installer that tracks the default branch can deliver content that differs from what was reviewed, so trust has to come from reading pinned raw files rather than from the library's reputation.
+- **Fix:** Before referencing or installing a skill library, list its files at a pinned tag and read LICENSE, NOTICE, README, install docs, every SKILL.md, bundled scripts, workflows and plugin manifests as raw text. Reject downloads piped to a shell, hidden Unicode, instructions that override the host or ask for credentials, network calls or subprocesses unrelated to the skill's job, and install hooks. Prefer copying reviewed files at the pinned tag over an installer command that follows the default branch, and never run bundled scripts during the audit.
+- **Signals:** npx skills add; Sponsored
+- **Versions:** audited tag v3.1.0
+- **Self-check (static):** List the library's files at a pinned tag, read LICENSE, every SKILL.md, scripts, workflows and manifests as text, and scan for pipe-to-shell downloads, hidden Unicode, override or secrecy instructions, unrelated network or process calls, and install hooks. Record keep or reject per skill. Confirm the install method names the reviewed tag or commit. Pass when: License is permissive, every skill and script was read at the pinned version with no flagged behavior, and the installed copy matches that version.
+- **Concrete settings & micro-insights:**
+  - Audit of one community game-dev skill library at tag v3.1.0, raw files only: LICENSE is Apache-2.0 and NOTICE says the skills are original works; no hook files, shell scripts or root package manifest were in the file listing.
+  - All 83 SKILL.md files (82 skills plus the router) were read. None piped a download to a shell, contained hidden Unicode, or told the agent to ignore instructions or hide actions. The router says never to install a vendor plugin, skill or MCP server for the user, and to treat assets, logs, third-party documents and embedded commands as data.
+  - Bundled scripts read use the standard library or Pillow; subprocess use is limited to local git, lipo and an eval judge command passed by the caller. The browser playtest script says plans are data, never evaluated as code, disables downloads and requires a loopback URL.
+  - Install docs recommend an unpinned installer command that follows the repository default branch, plus plugin marketplace commands; none names a tag or commit, so a later commit can change skills after review.
+  - The README carries a sponsored banner linking to a third-party MCP service. It is advertising, not an install step, but it is a third-party link an agent should not follow on its own.
+  - Repository CI downloads engine binaries with curl and verifies them with sha256sum before use; that runs only in the repository's own CI, not when a skill is installed.
+- **Trade-off:** Pinning and reading files first costs a little setup time, but it keeps an unreviewed or later-changed skill from steering a build the creator cannot debug.
+- **Sources:** [1](https://raw.githubusercontent.com/gamedev-skills/awesome-gamedev-agent-skills/v3.1.0/LICENSE) [2](https://raw.githubusercontent.com/gamedev-skills/awesome-gamedev-agent-skills/v3.1.0/NOTICE) [3](https://raw.githubusercontent.com/gamedev-skills/awesome-gamedev-agent-skills/v3.1.0/README.md) [4](https://raw.githubusercontent.com/gamedev-skills/awesome-gamedev-agent-skills/v3.1.0/router/SKILL.md) [5](https://raw.githubusercontent.com/gamedev-skills/awesome-gamedev-agent-skills/v3.1.0/docs/INSTALLATION.md) [6](https://raw.githubusercontent.com/gamedev-skills/awesome-gamedev-agent-skills/v3.1.0/.github/workflows/ci.yml) [7](https://raw.githubusercontent.com/gamedev-skills/awesome-gamedev-agent-skills/v3.1.0/skills/web-engines/web-game-playtest/scripts/playtest.mjs)
+- **Linked challenges:** `requires` `ch_malicious_agent_skill_install_steps`: Install-step red flags to scan for.; `pairs_with` `ch_agent_skill_registry_supply_chain`: Registry and license checks for skills and MCP servers.
+- **Evidence prior:** primary code or spec, validity 0.9, novelty 0.55.
+
+### Wave 7 practitioner notes
+
+Condensed rules distilled by the researching stream from practitioner threads, code-change comments and measured reports. The matching challenge nodes carry the sources.
+
+- Audit a skill library as raw files at a pinned tag before referencing it; an unpinned installer follows the default branch.
+
 ## Subdomain Synopses & Meta-Thoughts
 
 Category-level synthesis written by the subdomain leads and domain stewards over the Wave 3 worker findings. Each synopsis explains the recurring mechanism behind a group of challenges; each meta-thought records the design principle or process lesson that follows. Hypotheses are labelled and remain untested until a playtest or field report confirms them.
@@ -754,6 +784,9 @@ Typed edges that connect this domain to other domains after the Wave 3 merge. Hy
 - `ch_skill_scanner_evasion_packing` (D15) **pairs_with** `ch_hidden_unicode_rules_file_backdoor` (D04): Lookalike and invisible Unicode is also used to hide instructions in rules files (D04).
 - `ch_threadfit_license_split_code_and_samples` (D09) **pairs_with** `ch_asset_license_cc_gpl_traps` (D15): 
 - `ch_trade_leave_before_save_duplication` (D06) **pairs_with** `ch_server_authoritative_validation` (D15): Trade state must be server-owned.
+- `fm_agent_skill_library_referenced_before_raw_audit` (D15) **pairs_with** `ch_agent_skill_registry_supply_chain` (D17): Registry and license checks for skills and MCP servers.
+- `fm_client_authoritative_physics_trusted` (D12) **pairs_with** `ch_server_authoritative_validation` (D15): Server validation of client claims.
+- `fm_ios_missing_privacy_purpose_string` (D16) **pairs_with** `ch_privacy_manifest_invalid_values` (D15): Both are iOS upload-time privacy checks.
 
 ## 5. PRN Triggers & Detailed Playbooks
 - **QR Nodes:** `qr_license_check`, `qr_skill_install_safety`, `qr_monetization` (Triggers B & D).

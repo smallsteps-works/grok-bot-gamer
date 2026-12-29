@@ -1192,6 +1192,206 @@ Condensed rules distilled by the researching stream from practitioner threads, c
 - three.js compileAsync can compile for a different color format than the draw (rgba16float versus bgra8unorm), leaving a blocking compile on first draw.
 - Android thermal headroom: 1.0 is severe throttling; heuristics above 0.85, 0.95 and 1.0; Unreal ADPF plugin bands 0.75, 0.85 and 0.95; poll at most once every 10 seconds per the game guide.
 
+### Wave 7 challenge nodes (10)
+
+Merged from the Wave 7 failure-class research streams (December 29, 2026). Each entry mirrors one failure-mode shard node; linked challenges include cross-domain edges, and links marked as hypotheses are untested.
+
+### Roblox server memory grows as players join and leave because connections on Player objects are never disconnected (`fm_roblox_player_connections_survive_leave`)
+- **Symptom:** The server gets slower or crashes after many players have joined and left, even though nobody is playing much.
+- **Failure class:** performance_memory
+- **Root cause:** A live event connection is a root that keeps its callback and every captured value alive. If the object that owns the event is not destroyed when its owner leaves, the connection outlives the session.
+- **Fix:** Disconnect connections on Player objects and character models when the player leaves, or enable Workspace.PlayerCharacterDestroyBehavior so the engine destroys them. Clear per-player table entries on PlayerRemoving. Watch LuaHeap and InstanceCount in the Developer Console.
+- **Signals:** LuaHeap growing; InstanceCount growing; Unique References
+- **Versions:** Current Roblox creator docs; PlayerCharacterDestroyBehavior is the documented automatic option.
+- **Self-check (runtime):** In a server playtest, record LuaHeap and InstanceCount, add and remove a test player (or simulate join and leave) 20 times, then compare. Also read the Luau heap Unique References view for Player or character instances. Pass when: LuaHeap and InstanceCount return to within a small margin of the baseline after the join/leave cycles, and no departed Player or character appears in Unique References.
+- **Concrete settings & micro-insights:**
+  - Roblox performance docs: the engine never garbage collects an event connection or the values referenced inside its callback while the connection is active.
+  - Events are disconnected when the instance they belong to is destroyed, but after a user leaves the engine does not automatically destroy the Player object or the character model, so connections such as CharacterAdded stay in memory.
+  - This can cause very significant leaks on servers that stay online for days while hundreds of users join and leave.
+  - Mitigations listed: Disconnect manually, Destroy the instance the event belongs to, or destroy the script that owns the connection; enable PlayerCharacterDestroyBehavior, or defer Destroy on the character in CharacterRemoving and on the player in PlayerRemoving.
+  - Luau heap view 'Unique References' lists instances with no parent that only scripts still reach, with the paths that pin them.
+- **Trade-off:** Automatic destruction is convenient but changes code that still holds references to a departed player's character; manual cleanup is explicit but easy to forget.
+- **Sources:** [1](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/performance-optimization/improve.md) [2](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/studio/optimization/memory-usage.md)
+- **Linked challenges:** `pairs_with` `ch_roblox_streamout_cleanup_leak`: Another Roblox case where cleanup is skipped because the instance is not destroyed.; `pairs_with` `ch_soak_test_memory_leaks`: Soak testing reveals growth over long sessions.
+- **Evidence prior:** primary code or spec, validity 0.92, novelty 0.62.
+
+### Unity memory stays high after splitting Addressables into many small bundles because each loaded bundle carries its own metadata (`fm_addressables_bundle_metadata_many_small_bundles`)
+- **Symptom:** After reorganising downloads into lots of small bundles, the game uses more memory than before, even though assets unload correctly.
+- **Failure class:** performance_memory
+- **Root cause:** Splitting content into more load units lowers the cost of what stays resident but adds a fixed per-unit overhead, so past some count the overhead dominates.
+- **Fix:** Group assets that always load and unload together, and pack deduplicated dependencies that share the same parent bundles together instead of one bundle per asset. Check SerializedFile under Other in a Memory Profiler capture, and compare bundle counts in the Build Layout Report.
+- **Signals:** SerializedFile; Other > SerializedFile
+- **Versions:** Addressables 1.x and 2.x documentation; buffer sizes quoted from the Unity optimization blog.
+- **Self-check (measure):** Take a Memory Profiler snapshot at peak content load and read Other > SerializedFile size and the number of SerializedFile entries (one per loaded bundle). Compare with the count of loaded bundles in the Addressables profiler. Pass when: SerializedFile memory stays within the project's memory budget, and bundles that are always loaded together are packed together.
+- **Concrete settings & micro-insights:**
+  - Unity Addressables blog: each loaded AssetBundle has a SerializedFile entry holding two file read buffers, a type tree and a table of contents; the read buffers occupy the most space.
+  - Read buffers are 64 KB each on PS4, Switch and Windows RT, and 7 KB on all other platforms. In the example, 1,819 loaded bundles used 263 MB of SerializedFile memory, of which 1,819 x 64 KB x 2 = 227 MB was buffers.
+  - Grouping deduplicated assets by shared bundle parents cut bundles from 8,718 to 5,199 (about 40 percent) and SerializedFile memory from 311 MB to 184 MB in one large project.
+  - Addressables docs: TypeTrees are loaded with the bundle and held for its lifetime; the table of contents scales with the number of assets, so fewer bundles loaded at once means less table-of-contents memory.
+  - Bundle dependencies are computed per bundle: loading an asset also loads every bundle that any asset in its bundle depends on.
+- **Trade-off:** Fewer, larger bundles cut metadata but keep unused assets resident; many small bundles unload precisely but multiply metadata.
+- **Sources:** [1](https://unity.com/blog/technology/tales-from-the-optimization-trenches-saving-memory-with-addressables) [2](https://docs.unity3d.com/Packages/com.unity.addressables@1.25/manual/memory-assetbundles.html)
+- **Linked challenges:** `trades_off_against` `ch_addressables_bundle_refcount_soak`: Pack Separately lets released assets unload, but multiplies per-bundle metadata.; `same_root_cause` `ch_unity_stripping_and_duplicate_assets`: Duplicate dependencies across bundles are the reason deduplication creates many small bundles.
+- **Evidence prior:** primary code or spec, validity 0.92, novelty 0.7.
+
+### Mobile memory stays high after a loading spike because Unity keeps expanded allocator pages instead of returning them (`fm_unity_allocator_retains_peak_memory`)
+- **Symptom:** The game crashes on a cheap phone after a heavy loading screen or a big fight, even though memory looked fine afterwards.
+- **Failure class:** performance_memory
+- **Root cause:** Allocators that cache freed pages make the process footprint follow the highest peak, not the current live set, so a short spike can cause a later kill.
+- **Fix:** Prevent peaks instead of cleaning up afterwards: load content on demand with AssetReference instead of hard references, stream large audio instead of decompressing it into memory, clear unused pooled objects at scene transitions, and disable Read/Write on textures that scripts never read. Track peak allocator stats, not only current usage.
+- **Signals:** low memory killer; LMK; Reserved Memory
+- **Versions:** Applies to current Unity Android builds as described by Android developer documentation.
+  - Variant (unreal): Replace hard references with soft references so unused connected assets are not loaded, strip unused mobile lighting permutations, and enable relocation table compression to shrink runtime memory.
+- **Self-check (measure):** Run the heaviest loading and gameplay sequence on a low-end Android device or emulator, record peak and post-unload resident memory (adb shell dumpsys meminfo), and print Unity allocator peak stats on quit. Pass when: Peak memory stays under the device budget and resident memory after unloading does not remain near the peak.
+- **Concrete settings & micro-insights:**
+  - Android developer guide: once native block allocators and the managed heap expand, Unity tends to retain those pages for reuse; reserved virtual address space remains reserved for the lifetime of the process, and RSS is not reclaimed right away until several GC and trimming cycles have occurred.
+  - Unity Android memory guide: baseline memory tends to reflect the highest peak reached rather than current usage, so preventing spikes is more effective than cleanup afterwards.
+  - Read/Write enabled duplicates texture memory across CPU and GPU RAM; disabling mipmaps for UI textures saves about 33 percent of texture memory.
+  - Unreleased instances left inside object pools across scene transitions hold onto reserved memory indefinitely.
+  - Allocator stats can be printed with adb logcat -s Unity after Application.Quit(), including Peak Block count and Peak Large allocation bytes.
+- **Trade-off:** Keeping pages avoids reallocation cost but makes peak memory the effective footprint on memory-limited devices.
+- **Sources:** [1](https://developer.android.com/games/optimize/memory-reduction) [2](https://developer.android.com/games/engines/unity/unity-reduce-memory)
+- **Linked challenges:** `pairs_with` `ch_roblox_mobile_memory_oom`: Mobile out-of-memory prevention on another engine.
+- **Evidence prior:** primary code or spec, validity 0.92, novelty 0.66.
+
+### Android 17 can silently kill a game that exceeds its per-app memory limit, especially while backgrounded (`fm_android_memory_limiter_background_kill`)
+- **Symptom:** The game restarts from scratch when the player comes back from a notification, or closes without an error on a newer phone.
+- **Failure class:** performance_memory
+- **Root cause:** The operating system enforces a footprint limit per process that tightens when the app is not visible, and exceeding it ends in a silent kill rather than an error the game can catch.
+- **Fix:** Budget memory by Anonymous RSS plus swap, trim assets when the game moves to the background, and keep background services light. Treat a backgrounded game that also runs a perceptible service as subject to the tighter non-foreground limit. The Memory Advice API beta is deprecated.
+- **Signals:** Memory Limiter; ApplicationExitInfo; memory.high
+- **Versions:** Android 17 (API level 37) and later.
+- **Self-check (measure):** On an Android 17 or newer device or emulator, play a peak sequence, send the game to the background and resume it; read RssAnon and VmSwap with dumpsys meminfo, and after a kill read the exit reason with ActivityManager.getHistoricalProcessExitReasons. Pass when: The footprint stays under the limit in foreground and background, the process survives backgrounding, and no Memory Limiter exit reason is recorded.
+- **Concrete settings & micro-insights:**
+  - Android memory overview: Total Memory Footprint = Anonymous RSS (RssAnon) + Uncompressed Swap (VmSwap); file-backed and GPU-private memory are excluded.
+  - Android 17 (API level 37) and higher manage strict per-app memory limits using Linux cgroup v2.
+  - memory.high is a soft limit: when exceeded the kernel throttles the process and reclaims memory, which can degrade performance. memory.swap.max caps swap or zRAM.
+  - If a process keeps allocating past memory.high and exhausts swap, allocations fail and the OS silently kills it; the exit is logged by ApplicationExitInfo under the Memory Limiter reason, available starting in Android 17.
+  - Perceptible services count as not foreground, so a backgrounded game that keeps one running gets the tighter background limit.
+  - A large share of players use devices with 4 GB or 6 GB of RAM.
+- **Trade-off:** Aggressive background trimming preserves the process but makes resume slower if assets must reload.
+- **Sources:** [1](https://developer.android.com/games/optimize/memory-overview) [2](https://developer.android.com/games/optimize/memory-reduction)
+- **Linked challenges:** `same_root_cause` `fm_unity_allocator_retains_peak_memory`: Retained peaks push the footprint toward the OS limit.
+- **Evidence prior:** primary code or spec, validity 0.92, novelty 0.72.
+
+### Web game crashes or reloads on mobile browsers when the WebAssembly heap grows and no contiguous block is available (`fm_wasm_heap_growth_contiguous_block_mobile`)
+- **Symptom:** On a phone the browser game suddenly reloads in the middle of play, most often on iPhone.
+- **Failure class:** performance_memory
+- **Root cause:** A WebAssembly heap is one contiguous buffer that can only grow by allocating a bigger contiguous block and copying, so growth can fail even when total free memory looks sufficient, and mobile browsers hit that wall first.
+- **Fix:** Measure peak heap use on a real phone, set the initial memory size close to typical usage so the heap rarely grows during play, and set a maximum so a leak fails in testing. Split content into bundles loaded and unloaded per area so memory comes back down.
+- **Signals:** out of memory; Aborted(; RuntimeError: index out of bounds; page reloads
+- **Versions:** Unity 6 Web memory documentation; Godot 4 WASM exports share the linear-memory model.
+  - Variant (godot): Set the web export initial memory for a typical session plus headroom, reuse large PackedByteArray buffers, and avoid repeated load/unload cycles of large zones.
+- **Self-check (measure):** Run the web build on a real iPhone and a mid-range Android phone through the heaviest flow, record heap size over time from the browser or engine profiler, and count heap growth events during play. Pass when: The heap does not grow during normal play, peak heap stays under the configured maximum and the mobile budget, and the tab never reloads.
+- **Concrete settings & micro-insights:**
+  - Unity Web memory docs: the Unity heap is a contiguous block; automatic resizing can crash the application if the browser fails to allocate a contiguous memory block. The heap can expand up to 16 GB depending on Maximum Memory Size.
+  - Defaults are configured for desktop use cases; for mobile browsers the docs recommend advanced tuning and setting Initial Memory Size to the typical heap usage.
+  - The .data file is unpacked into an in-memory file system and kept uncompressed in browser memory; AssetBundles download directly into the Unity heap and avoid that extra allocation.
+  - A Unity 2022.3 web portal crashed on iOS Safari with out-of-memory reloads; setting the initial heap near measured peak, capping the maximum, and loading smaller bundles per section brought average peak memory below 200 MB and stopped the crashes.
+  - Godot WASM write-up: every memory.grow copies the whole buffer into a larger one; practical maximum is about 2 GB on desktop Chrome or Firefox, about 1 GB on most mobile browsers, and less on iOS Safari.
+- **Trade-off:** A larger initial heap avoids growth failures but reserves memory the game may not need; a low cap exposes leaks but can crash a legitimately heavy scene.
+- **Sources:** [1](https://docs.unity3d.com/Manual/webgl-memory.html) [2](https://dev.to/whitecubestudios/how-i-stopped-a-unity-webgl-game-crashing-on-ios-safari-20l2) [3](https://allbyte.studio/devlog/wasm-gotchas-and-web-export/)
+- **Linked challenges:** `pairs_with` `ch_godot_web_huge_spritesheet_memory`: Large textures add to web memory pressure.
+- **Evidence prior:** primary code or spec, validity 0.92, novelty 0.68.
+
+### Unity Web build runs out of memory inside one long loop because garbage collection only runs at the end of the frame (`fm_web_gc_end_of_frame_quadratic_allocations`)
+- **Symptom:** The browser game freezes or crashes while loading or generating something, although the same code works on desktop.
+- **Failure class:** performance_memory
+- **Root cause:** When garbage collection is deferred to frame boundaries, garbage created inside a single frame is never reclaimed until the frame ends, so allocation patterns that are harmless elsewhere can exhaust memory.
+- **Fix:** Avoid loops that create growing temporary garbage: use StringBuilder for strings, pre-allocate or use List capacity instead of growing arrays each iteration, and use NativeArray with Dispose for temporary buffers. Move heavy work to Burst jobs where possible.
+- **Signals:** out of memory; heap
+- **Versions:** Unity 6 Web memory documentation.
+- **Self-check (static):** Scan web-targeted C# for string concatenation with += inside loops, per-iteration array allocations inside loops, and long synchronous loops; then run the web build through loading and generation steps and watch heap size. Pass when: No loop builds strings with += or allocates growing temporary arrays, and heap size stays flat through those steps in the web build.
+- **Concrete settings & micro-insights:**
+  - Unity Web memory docs: because of a WebAssembly security limitation, the garbage collector can only run when no managed code is executing, and only at the end of each program frame.
+  - Example: concatenating a string 100,000 times produces a final string of 300,000 characters but allocates 3 * (100,000 * 100,001 / 2) = 15 GB of temporary strings.
+  - Second example: allocating byte arrays of size 1..100,000 temporarily uses about 5 GB although only the last 100 KB array is kept.
+  - Delegates and events such as Action and Func use similar linear growth internally; avoid excessive per-frame registration and unregistration.
+  - NativeArray bypasses the garbage collector but must be disposed.
+- **Trade-off:** Manual buffers avoid GC pressure but add disposal duties and leaks if forgotten.
+- **Sources:** [1](https://docs.unity3d.com/Manual/webgl-memory.html)
+- **Linked challenges:** `same_root_cause` `fm_wasm_heap_growth_contiguous_block_mobile`: Both exhaust the single WebAssembly heap.
+- **Evidence prior:** primary code or spec, validity 0.92, novelty 0.7.
+
+### Web game runs for a while and then crashes on a scene change because freed WebAssembly memory is fragmented (`fm_wasm_fragmentation_oom_scene_transition`)
+- **Symptom:** The browser game works for about ten minutes, then crashes when the level changes.
+- **Failure class:** performance_memory
+- **Root cause:** Repeated allocation and release of large blocks leaves free memory split into pieces, so a later large allocation fails even though the total free amount is enough.
+- **Fix:** Reuse large buffers such as PackedByteArray instances instead of reallocating them, keep zones resident instead of repeatedly loading and unloading them, and watch the memory monitor for unbounded growth.
+- **Signals:** RuntimeError: index out of bounds
+- **Versions:** Godot 4 web exports.
+- **Self-check (runtime):** Loop scene transitions in the web build (load level, return, reload) at least five times in a desktop browser and on a phone, and record heap size and console errors at each transition. Pass when: No crash, reload or 'index out of bounds' error across the transition loop, and heap size stays bounded.
+- **Concrete settings & micro-insights:**
+  - Godot WASM write-up: load 300 MB into PackedByteArrays, free them, load another 300 MB, and the browser may not find a contiguous block large enough even though there is free RAM.
+  - Symptoms listed: runs fine for ten minutes then crashes on a scene transition; 'RuntimeError: index out of bounds' with no script-level cause; a mobile tab kill.
+  - 'index out of bounds' in a Godot web context almost always means a PackedByteArray exceeded its allocated heap; look at asset loads, large JSON parsing and save serialization.
+  - Mitigations: reuse PackedByteArray instances, avoid load/unload cycles, watch Monitor > Memory.
+- **Trade-off:** Keeping zones resident avoids fragmentation but raises steady memory use.
+- **Sources:** [1](https://allbyte.studio/devlog/wasm-gotchas-and-web-export/)
+- **Linked challenges:** `same_root_cause` `fm_wasm_heap_growth_contiguous_block_mobile`: Both fail because the heap needs contiguous space.; `pairs_with` `ch_soak_test_memory_leaks`: Transition loops reveal growth and fragmentation.
+- **Evidence prior:** single practitioner report, validity 0.64, novelty 0.66.
+
+### Godot web game silently reloads on iPhone and iPad while Android and desktop keep running (`fm_godot_ios_web_silent_reload_audio_or_streaming`)
+- **Symptom:** On an iPhone the browser game restarts by itself, sometimes over and over until the browser says too many errors occurred.
+- **Failure class:** performance_memory
+- **Root cause:** A platform-specific browser engine bug can terminate the tab without any script error, so a crash that appears only on one mobile browser points to the engine version or to how much data is streamed, not to game logic.
+- **Fix:** Test web exports on a real iPhone. If reloads happen only on iOS, update to a Godot version with the iOS web audio fix (4.5 beta 2 or later), and reduce or split assets streamed during play; compare with audio disabled to isolate the cause.
+- **Signals:** too many errors occurred; page reloads
+- **Versions:** Reproduced in Godot 4.4.1 and 4.5 dev5; audio-related crash reported fixed in Godot 4.5 beta 2; not reproducible in 4.3.
+- **Self-check (runtime):** Run the web export on a real iOS device for several minutes with audio on, then with audio muted, and log page reloads; record the Godot version used for export and the bytes streamed during play. Pass when: No reload on iOS during the session, and the export uses a Godot version at or after the fix when audio is used.
+- **Concrete settings & micro-insights:**
+  - Godot forum thread (4.4.1): the game ran on desktop, Steam Deck and Android phones but on iOS reloaded, sometimes in a loop until Safari reported too many errors; no console exception.
+  - Accepted answer: removing large assets stopped the crash; if the game needed to stream in more than about 100 MB it timed out on iOS only. Audio files were not involved in that case.
+  - Another report linked in the thread: in 4.5 dev5 and 4.4.1, playing audio crashed iOS web exports after 1-3 minutes; not reproducible in 4.3 or 3.5.3; disabling audio avoided it.
+  - A later reply reports Godot 4.5 beta 2 fixed that crashing, confirmed by another user.
+  - A separate 4.4.1 iPhone clicker thread was also fixed by exporting with a 4.5 beta.
+- **Trade-off:** Upgrading the engine fixes the known audio regression but can introduce other changes; cutting streamed assets is safe but limits content.
+- **Sources:** [1](https://forum.godotengine.org/t/game-crashes-randomly-on-ios-devices-html-export/114043.json) [2](https://forum.godotengine.org/t/html-export-crashing-on-iphones/121585.json)
+- **Linked challenges:** `same_root_cause` `fm_wasm_heap_growth_contiguous_block_mobile`: Both appear as silent iOS Safari reloads; separate engine-bug and memory causes.
+- **Evidence prior:** measured postmortem or peer consensus, validity 0.8, novelty 0.74.
+
+### WebGL scene crashes with context lost on older iPads and iPhones because antialiasing and high pixel ratio multiply framebuffer memory (`fm_mobile_webgl_msaa_dpr_context_lost`)
+- **Symptom:** The 3D scene disappears or the page crashes on an older iPad, but works on a computer.
+- **Failure class:** performance_memory
+- **Root cause:** Multisampling and a high pixel ratio multiply the memory of the default framebuffer, and a mobile GPU driver under memory pressure can drop the graphics context instead of degrading.
+- **Fix:** On Safari and high-density mobile screens, create the canvas without antialiasing and cap the pixel ratio (for example at 2). Handle context loss separately so a lost context can recover.
+- **Signals:** THREE.WebGLRenderer: Context Lost.; gl.getShaderPrecisionFormat
+- **Versions:** Reported on iPadOS/iOS 17.5.1 with react-three-fiber 8.16.8.
+- **Self-check (runtime):** Open the web build on an older iPad or iPhone (or a device lab), watch the console for context loss, and compare canvas antialias and pixel ratio settings. Pass when: No 'Context Lost' message and the scene keeps rendering on the mobile Safari device with antialiasing off and pixel ratio capped.
+- **Concrete settings & micro-insights:**
+  - three.js forum: error "TypeError: null is not an object (evaluating 'gl.getShaderPrecisionFormat(gl.VERTEX_SHADER, gl.HIGH_FLOAT).precision')" followed by 'THREE.WebGLRenderer: Context Lost.' on iPadOS 17.5.1.
+  - Accepted workaround: <Canvas gl={{ powerPreference: 'default', antialias: false }} />; react-three-fiber defaults are heavier on memory than vanilla three.js on Apple devices.
+  - A maintainer noted MSAA increases memory usage and described a driver bug from Apple; another reply said that with antialiasing on, many iOS devices before 2021 stopped working.
+  - Power preference has no effect on iOS according to that reply.
+- **Trade-off:** Disabling antialiasing saves memory but leaves jagged edges; post-process antialiasing is an alternative with its own cost.
+- **Sources:** [1](https://discourse.threejs.org/t/texture-is-causing-loss-of-context-in-ipados-ios-17-5-1-when-using-react-three-fiber/68643.json)
+- **Linked challenges:** `pairs_with` `ch_webgl_context_lost_restore`: Recovery after a context is lost.
+- **Evidence prior:** single practitioner report, validity 0.64, novelty 0.68.
+
+### Map ground and track do not render while the avatar and floating signs are visible (`fm_roblox_streaming_large_parts_missing_near_spawn`)
+- **Symptom:** The player sees their avatar and floating labels, but the ground, track or large map pieces are missing.
+- **Failure class:** performance_memory
+- **Root cause:** With streaming on, very large parts whose centers are far from the player's position may not stream in, while labels attached to them can still show.
+- **Fix:** For compact maps turn StreamingEnabled off. For large worlds split huge parts into smaller pieces or keep key ground near spawn persistent, and set streaming radii that cover the play area.
+- **Self-check (runtime):** If StreamingEnabled is on, fail when a large walkable part has its center farther from the default spawn than the streaming target radius; in a live test, raycast down from the spawn. Pass when: A floor is hit below the spawn, and large walkable parts near spawn are within streaming range.
+- **Concrete settings & micro-insights:**
+  - Workspace.StreamingEnabled is not scriptable and must be set in Studio or the project file.
+  - Labels showing while geometry is missing points to streaming rather than transparency.
+- **Trade-off:** Stricter checks catch more silent failures but add a small amount of test time to each build.
+- **Sources:** [1](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/reference/engine/classes/Workspace.yaml)
+- **Linked challenges:** `pairs_with` `ch_roblox_streaming_waitforchild`: Streaming-related client errors.; `pairs_with` `fm_roblox_floor_missing_for_client_or_streamed_out`: Streaming can remove both the visible ground and its collision.
+- **Evidence prior:** single practitioner report, validity 0.66, novelty 0.6.
+
+### Wave 7 practitioner notes
+
+Condensed rules distilled by the researching stream from practitioner threads, code-change comments and measured reports. The matching challenge nodes carry the sources.
+
+- Unity Web GC runs only at the end of each frame; string concatenation 100,000 times allocates about 15 GB of temporaries.
+- Unity Web heap can expand up to 16 GB depending on Maximum Memory Size; mobile browsers need Initial Memory Size tuned to typical usage.
+- AssetBundle read buffers are 64 KB each on PS4, Switch and Windows RT and 7 KB elsewhere, two per loaded bundle.
+- Android 17 (API level 37) memory limiter measures Anonymous RSS + uncompressed swap and logs Memory Limiter exits.
+- Godot web: streaming more than about 100 MB timed out on iOS in one 4.4.1 report; iOS audio crash fixed by 4.5 beta 2.
+
 ## Subdomain Synopses & Meta-Thoughts
 
 Category-level synthesis written by the subdomain leads and domain stewards over the Wave 4 worker findings. Each synopsis explains the recurring mechanism behind a group of challenges; each meta-thought records the design principle or process lesson that follows. Hypotheses are labelled and remain untested until a playtest or field report confirms them.
@@ -1292,6 +1492,14 @@ Leak diagnosis depends on comparing states after the same cycle. Unity Memory Pr
 
 **Meta-thought:** Leaks are cycle problems: the signal is not a high memory value but a value that does not return to baseline after the same scene loop. A bot can automate this without the creator: repeat load, play and unload cycles, force full asset unload, and track managed memory, native memory, orphan counts, handle counts and duplicate persistent managers. Detection tools have blind spots, such as release builds hiding orphan counts and Unsafe containers skipping TempJob warnings, so a zero from one tool is not proof.
 
+### Wave 7 Performance and memory failures (performance_memory)
+
+**Nodes:** `fm_roblox_player_connections_survive_leave`, `fm_addressables_bundle_metadata_many_small_bundles`, `fm_unity_allocator_retains_peak_memory`, `fm_android_memory_limiter_background_kill`, `fm_wasm_heap_growth_contiguous_block_mobile`, `fm_web_gc_end_of_frame_quadratic_allocations`, `fm_wasm_fragmentation_oom_scene_transition`, `fm_godot_ios_web_silent_reload_audio_or_streaming`, `fm_mobile_webgl_msaa_dpr_context_lost`
+
+Memory failures in this harvest split into leaks, retained peaks and platform limits. Leaks come from roots that outlive their owner: Roblox keeps Player objects after a player leaves, so connections on them and their captured values stay alive, and Addressables keep a released asset until its whole bundle is unreferenced. Unity keeps expanded allocator pages, so the footprint follows the highest peak. On the web the heap is one contiguous WebAssembly block: growth can fail without a contiguous block, fragmentation after load/unload cycles causes scene-transition crashes, and Unity Web collects garbage only at the end of a frame, so a loop that concatenates strings 100,000 times allocates about 15 GB of temporaries. Android 17 adds per-app limits measured as anonymous RSS plus swap, tighter in the background, ending in a silent kill. Mobile Safari context loss from antialiasing plus high pixel ratio is a GPU-memory limit in disguise.
+
+**Meta-thought:** Checks that catch most of these: repeated join/leave or scene-transition loops with memory sampled each cycle, peak rather than current memory on a low-end phone, heap growth counts in web builds, and real iPhone runs because iOS reloads silently.
+
 ### Cross-domain links
 
 Typed edges that connect this domain to other domains after the Wave 4 merge. Hypothesis links are untested.
@@ -1361,6 +1569,16 @@ Typed edges that connect this domain to other domains after the Wave 4 merge. Hy
 - `fm_godot_static_variables_keep_resources_loaded` (D05) **same_root_cause** `ch_unity_static_state_persists_domain_reload_off` (D13): Static lifetime issue in Unity (D13).
 - `fm_godot_thread_destroyed_without_wait_to_finish` (D05) **pairs_with** `ch_unity_memory_profiler_scene_unload_diff` (D13): Scene unload checks (D13).
 - `fm_unity_gltfast_animation_runtime_limits` (D04) **pairs_with** `ch_unity_low_level_animation_crowd` (D13): Unity animation playback paths.
+- `fm_addressables_bundle_metadata_many_small_bundles` (D13) **trades_off_against** `ch_addressables_bundle_refcount_soak` (D14): Pack Separately lets released assets unload, but multiplies per-bundle metadata.
+- `fm_addressables_bundle_metadata_many_small_bundles` (D13) **same_root_cause** `ch_unity_stripping_and_duplicate_assets` (D04): Duplicate dependencies across bundles are the reason deduplication creates many small bundles.
+- `fm_global_sounds_stack_on_scene_restart` (D10) **same_root_cause** `ch_unity_dontdestroyonload_duplicate_managers` (D13): Unity duplicate persistent music managers are the same stacking mechanism.
+- `fm_local_only_change_lost_on_stream_out` (D12) **pairs_with** `ch_roblox_streaming_waitforchild` (D13): Streaming changes which instances exist on a client.
+- `fm_material_shader_unavailable_renders_pink_error` (D10) **pairs_with** `ch_unity_shader_stripping_substitutes_similar_variant` (D13): Stripping can substitute a similar variant instead of showing the error shader.
+- `fm_mobile_webgl_msaa_dpr_context_lost` (D13) **pairs_with** `ch_webgl_context_lost_restore` (D05): Recovery after a context is lost.
+- `fm_roblox_player_connections_survive_leave` (D13) **pairs_with** `ch_soak_test_memory_leaks` (D14): Soak testing reveals growth over long sessions.
+- `fm_roblox_streaming_large_parts_missing_near_spawn` (D13) **pairs_with** `fm_roblox_floor_missing_for_client_or_streamed_out` (D06): Streaming can remove both the visible ground and its collision.
+- `fm_unity_animator_culled_stops_offscreen_logic` (D09) **trades_off_against** `ch_unity_low_level_animation_crowd` (D13): Culling saves crowd cost but can stop gameplay animation.
+- `fm_wasm_fragmentation_oom_scene_transition` (D13) **pairs_with** `ch_soak_test_memory_leaks` (D14): Transition loops reveal growth and fragmentation.
 
 ## 5. PRN Triggers & Detailed Playbooks
 - **QR Nodes:** `qr_performance`, `qr_playtest_ready` (Triggers B & C).

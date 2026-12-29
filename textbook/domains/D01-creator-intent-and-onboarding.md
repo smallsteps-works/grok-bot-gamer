@@ -209,6 +209,123 @@ Condensed rules distilled by the researching stream from practitioner threads, c
 - Map feel words to starting ranges: falling gravity about 2x, short-hop cut about 0.35 to 50%, full speed in 0.05 to 0.12 s, light hitstop about 50 ms.
 - Open intake with an easy multiple-choice question; keep replies short; record missing spec fields such as session length, platform and input plan.
 
+### Wave 7 challenge nodes (6)
+
+Merged from the Wave 7 failure-class research streams (December 29, 2026). Each entry mirrors one failure-mode shard node; linked challenges include cross-domain edges, and links marked as hypotheses are untested.
+
+### Undoing an agent's bad change with git checkout, reset or clean also deletes the creator's own uncommitted work (`fm_git_undo_discards_uncommitted_work`)
+- **Symptom:** The assistant's change was wrong, and when it was undone, my own unsaved edits disappeared too.
+- **Failure class:** build_publish_toolchain
+- **Root cause:** Git can only restore what it has stored; commands that reset to the last commit treat every uncommitted change as disposable, so they remove the creator's unsaved work along with the agent's.
+- **Fix:** Before any agent edit session, record the git state: current branch or detached HEAD, uncommitted changes, untracked files and stashes. Save a restore point that includes the creator's uncommitted work, such as a commit on a temporary branch or a snapshot copy, instead of discarding changes. Never use git checkout -- ., git reset --hard or git clean -fd as an undo, because they delete everything uncommitted, including work the agent did not make. Keep a separate copy of ignored files that cannot be recreated.
+- **Signals:** HEAD detached at; nothing to commit, working tree clean; Changes not staged for commit
+- **Self-check (static):** Before editing, run git rev-parse --abbrev-ref HEAD, git status --porcelain --untracked-files=all and git stash list, and record the result. If anything is uncommitted or untracked, create a snapshot commit on a temporary ref (for example git stash create stored under refs) or copy the working tree, including untracked files, before changing anything. Block reset, checkout and clean undo commands unless a snapshot exists. Pass when: A restore point containing all pre-edit uncommitted and untracked work exists before the first edit.
+- **Concrete settings & micro-insights:**
+  - Practitioner experiment with 40 scripted cases of agent turns going bad: git checkout -- . && git clean -fd lost something for good in 27 of 40 cases, passed 10 and lost but recoverable in 1.
+  - Same experiment: git stash -u passed 9, left 21 recoverable and lost 8 for good; a checkpoint copy of the project passed 20, left 16 recoverable and lost 2; the author's own undo tool passed 30.
+  - Same experiment: checkout throws away everything uncommitted, including edits the creator made while the agent worked, and cannot bring back a file the agent overwrote if it was never committed.
+  - Same experiment: none of the four undo methods saved an ignored folder, and a nested git repository deleted with its uncommitted work was also lost.
+  - Same experiment's advice: commit before prompting; do not treat git checkout -- . as undo.
+  - Existing related node: an editor can save its older buffer over an agent's disk edit, which is another way uncommitted work is lost.
+- **Trade-off:** Committing or snapshotting before each agent session costs a step but makes every later undo safe.
+- **Sources:** [1](https://dev.to/arshadk07/i-tested-40-ways-an-ai-coding-agent-can-wreck-a-repo-git-checkout-lost-work-for-good-in-27-452d)
+- **Linked challenges:** `same_root_cause` `ch_dropin_editor_stale_buffer_overwrite`: Both lose uncommitted work during agent edits.
+- **Evidence prior:** single practitioner report, validity 0.66, novelty 0.68.
+
+### Textures, models or audio are broken after cloning or switching branches because the files are Git LFS pointer text instead of the real assets (`fm_git_lfs_pointer_checked_out_instead_of_asset`)
+- **Symptom:** After getting the project from version control, pictures, models or sounds are broken or missing.
+- **Failure class:** build_publish_toolchain
+- **Root cause:** With LFS, the repository stores a small text pointer and the real content is fetched by a filter during checkout; if that filter is missing or skipped, the working tree keeps the pointer text, which engines cannot read as an asset.
+- **Fix:** Install Git LFS and run git lfs install before checkout, make sure the LFS filters are configured and GIT_LFS_SKIP_SMUDGE is not set, then run git lfs pull and reopen the project so assets reimport. Set up LFS tracking before committing large binary assets, and add an explicit git lfs pull step in automated checkouts.
+- **Signals:** version https://git-lfs.github.com/spec/v1; Encountered 1 file(s) that should have been pointers, but weren't
+- **Self-check (static):** Scan asset files tracked by LFS patterns and flag any file under 1024 bytes whose first line is 'version https://git-lfs.github.com/spec/v1'; also check git lfs version succeeds. Pass when: No tracked asset file contains LFS pointer text.
+- **Concrete settings & micro-insights:**
+  - Git LFS specification: instead of large blobs, Git stores a pointer text file; a v1 pointer starts with 'version https://git-lfs.github.com/spec/v1', followed by oid sha256 and size, and pointer files are less than 1024 bytes.
+  - Unity LFS guide: after cloning or checking out, textures, audio or models appear broken and files contain pointer text like 'version https://git-lfs.github.com/spec/v1' instead of binary data.
+  - Same guide: causes include LFS not installed, smudge disabled by GIT_LFS_SKIP_SMUDGE=1 or broken filter config, missing track rules in .gitattributes, and remote or authentication mismatch.
+  - Same guide: rehydrate with git lfs fetch --all and git lfs pull, then reopen the editor to reimport; add a preflight that fails the build when pointer text is detected in the assets folder.
+  - Godot version control docs: install Git LFS on any machine that clones the repository to access LFS files, and set it up before committing files; the sample .gitattributes tracks fbx, gltf, glb, blend, common image, audio and font formats.
+- **Trade-off:** LFS keeps repositories small, but every machine and automation that checks out must have LFS installed and pulling.
+- **Sources:** [1](https://raw.githubusercontent.com/git-lfs/git-lfs/master/docs/spec.md) [2](https://gamineai.com/help/git-lfs-checkout-shows-pointer-files-unity-smudge-filter-lfsconfig-fix) [3](https://raw.githubusercontent.com/godotengine/godot-docs/master/tutorials/best_practices/version_control_systems.rst)
+- **Linked challenges:** `pairs_with` `fm_git_undo_discards_uncommitted_work`: Include an LFS pointer scan in the git preflight.
+- **Evidence prior:** primary code or spec, validity 0.9, novelty 0.66.
+
+### Work committed while git was in detached HEAD disappears after switching back to a branch (`fm_git_detached_head_commits_orphaned`)
+- **Symptom:** Changes that were saved earlier are gone after switching versions.
+- **Failure class:** build_publish_toolchain
+- **Root cause:** Commits are kept reachable by branch references; in detached HEAD no branch moves forward with new commits, so leaving that state strands them.
+- **Fix:** Before editing, check whether HEAD is detached. If it is, create a branch at the current commit before committing, or if commits were already made while detached, create a branch on the current commit before switching away. Recover orphaned commits through the reflog by creating a branch at the lost commit.
+- **Signals:** HEAD detached at; HEAD detached from; You are in 'detached HEAD' state; not connected to any of your branches
+- **Self-check (static):** Run git symbolic-ref -q HEAD before editing; if it fails, HEAD is detached. Create a working branch before committing, and after an agent session check git reflog for commits not reachable from any branch. Pass when: HEAD is on a branch, or detached-HEAD commits are held by a branch.
+- **Concrete settings & micro-insights:**
+  - Git guide on detached HEAD: in detached HEAD, HEAD points straight at a commit with no branch in between, so no branch follows new commits made there.
+  - Same guide, quoting Git 2.43 advice: commits made in the detached state can be discarded by switching back to a branch, and git switch -c with a new branch name creates a branch to retain them.
+  - Same guide: after committing while detached and switching away, Git warns that commits are left behind, not connected to any branch; git reflog lists where HEAD has been so the commit can be found and given a branch.
+  - Detached HEAD happens after checking out a commit hash or tag, checking out a remote-tracking branch, or during a paused interactive rebase.
+- **Trade-off:** Working detached is fine for inspection, but any edits made there need a branch to stay reachable.
+- **Sources:** [1](https://www.jeysingh.com/learn/git-head-detached)
+- **Linked challenges:** `pairs_with` `fm_git_undo_discards_uncommitted_work`: Git state before an agent edits determines whether work is kept.
+- **Evidence prior:** single practitioner report, validity 0.64, novelty 0.55.
+
+### Version control commits generated caches or secret export credentials, or leaves out files the project needs, because ignore rules do not match the engine version (`fm_vcs_ignore_rules_miss_generated_or_secret_files`)
+- **Symptom:** The project folder in version control has files it should not, or is missing files it needs.
+- **Failure class:** build_publish_toolchain
+- **Root cause:** Ignore rules encode which files are generated, secret or required, and those sets change between engine versions, so copied rules either leak secrets and caches or drop sidecar files that other machines need.
+- **Fix:** Use ignore rules for the project's engine version. In Godot 4.1 and later, ignore the .godot/ cache and keep .godot/export_credentials.cfg, which holds confidential export options such as passwords and encryption keys, out of version control; Godot 3.x and 4.0 may store credentials in export_presets.cfg. Commit Godot .import files and, from Godot 4.4, .uid files. Commit Unity .meta files.
+- **Signals:** export_credentials.cfg
+- **Versions:** Godot 4.1+ credentials file; Godot 4.4+ .uid files
+- **Self-check (static):** Detect the engine and version, then run git ls-files and git status --ignored: fail if tracked files include cache folders or credential files, or if .import, .uid or .meta sidecars exist on disk but are ignored or untracked. Pass when: No cache or credential file is tracked, and every sidecar file is tracked.
+- **Concrete settings & micro-insights:**
+  - Godot version control docs: the list of files to ignore in Godot 3.x and Godot 4.0 is entirely different from later versions, because Godot 3.x and 4.0 may store sensitive credentials in export_presets.cfg.
+  - Godot export docs: export_presets.cfg can be committed, while .godot/export_credentials.cfg contains confidential export options like passwords and encryption keys.
+  - Godot UID article: if .uid files are not committed, the project works locally, but UID references break when cloned elsewhere; paths still resolve as a fallback with a warning.
+  - Bugnet Godot UID guide: always commit .import files and, from Godot 4.4, .uid files; exclude only the regenerated .godot/ cache.
+- **Trade-off:** Ignoring too much loses sidecar files that keep references stable; ignoring too little commits caches or secrets.
+- **Sources:** [1](https://raw.githubusercontent.com/godotengine/godot-docs/master/tutorials/best_practices/version_control_systems.rst) [2](https://raw.githubusercontent.com/godotengine/godot-docs/master/tutorials/export/exporting_projects.rst) [3](https://godotengine.org/article/uid-changes-coming-to-godot-4-4/) [4](https://bugnet.io/blog/fix-godot-resource-uid-broken-after-folder-move)
+- **Linked challenges:** `same_root_cause` `fm_moved_asset_sidecar_identity_lost`: Sidecar files carry asset identity and must be committed and moved together.
+- **Evidence prior:** primary code or spec, validity 0.9, novelty 0.55.
+
+### An automated setup or agent changes dependency, package or add-on files without being asked, breaking the build or adding unreviewed packages (`fm_agent_silently_changes_dependencies_or_addons`)
+- **Symptom:** After the assistant worked on my game, packages or add-ons changed and something stopped working.
+- **Failure class:** build_publish_toolchain
+- **Root cause:** Dependency and add-on files are ordinary project files that automated tools can rewrite, and their effects arrive through transitive packages and install scripts that the visible change does not show.
+- **Fix:** Before a drop-in or agent session, inventory dependency manifests, lockfiles, add-on folders and packages folders, and commit them. Afterwards diff those files, count added lockfile entries rather than lines, resolve the tree to see which package pulled in each new one, check licenses of new packages and their children, and read install scripts without running them. Restore unintended changes from the committed version and reinstall from the lockfile.
+- **Signals:** npm ci can only install packages when your package.json and package-lock.json are in sync; files conflict with your project and won't be installed
+- **Self-check (static):** Snapshot hashes of package manifests, lockfiles, addons/ folders, Packages/manifest.json and Packages/packages-lock.json before the session; afterwards diff them, list added, removed and changed packages and add-ons, and report any change not requested, including license changes. Pass when: Every dependency or add-on change is requested and reviewed, or none occurred.
+- **Concrete settings & micro-insights:**
+  - Dependency review article: an agent's description of a dependency change is generated text and can be wrong about what it did; count added lockfile records, because one direct bump can pull in several transitive packages.
+  - Same article: check the license of the added package and every new child; a package with no declared license is not public domain.
+  - Same article: preinstall, install and postinstall scripts run during install, before tests or review, with whatever credentials the install step has; inspect them without installing, or install with lifecycle scripts disabled.
+  - Practitioner guide on agent dependency rewrites: agents may mistake an old pin for an outdated dependency; suggested guardrails include a policy against editing dependency files without an explicit request and installing from the lockfile.
+  - Godot proposals (search excerpt only, lead): upgrading an add-on from the Asset Library treats files that kept the same name as conflicts, reported as files that conflict with the project and won't be installed.
+- **Trade-off:** Letting agents update dependencies can fix problems, but unreviewed changes add supply-chain and license risk.
+- **Sources:** [1](https://quantaintelligence.ai/blog/how-to-read-a-dependency-change-an-agent-made) [2](https://antigravitylab.net/en/articles/tips/antigravity-ai-package-version-overwrite-fix)
+- **Linked challenges:** `same_root_cause` `ch_dropin_config_overwrite_recovery`: Both are silent project-file changes made by automated setup or agents.
+- **Evidence prior:** single practitioner report, validity 0.66, novelty 0.62.
+
+### A third-party asset pack or add-on loses its license file or attribution notice when it is moved, upgraded or cleaned up by an automated tool (`fm_third_party_asset_license_notice_lost`)
+- **Symptom:** I can no longer tell which license an art pack or add-on came with.
+- **Failure class:** build_publish_toolchain
+- **Root cause:** License terms travel in files stored next to third-party content; automated moves, upgrades and cleanups treat those files as clutter, and once removed the applicable terms can no longer be proven.
+- **Fix:** During drop-in, inventory every third-party asset folder and add-on with its LICENSE, NOTICE or attribution file, source and version. Keep license files beside the assets, and after any upgrade, move or cleanup, check that each recorded license file still exists unchanged.
+- **Self-check (static):** Build an inventory of third-party folders (addons/, asset packs, vendored code) with the license files found in each; after changes, compare and fail if a previously recorded license or notice file is missing or changed. Pass when: Every inventoried third-party folder still contains its recorded license or notice file.
+- **Concrete settings & micro-insights:**
+  - Existing node on asset license drift: keep the license file shipped inside each download next to the asset, and record title, author, source page, license, version and download date.
+  - Dependency review article: license review is often skipped, and a license obligation does not go away when the code is deleted later.
+  - Same article: vendored dependencies appear as large blocks of new files that reviewers tend to skim.
+  - The audited skills repository ships a NOTICE file stating Apache-2.0 and listing trademark notices, which is the kind of file an inventory should keep.
+- **Trade-off:** Keeping license files adds files to the project, but losing them makes later commercial release checks impossible.
+- **Sources:** [1](https://quantaintelligence.ai/blog/how-to-read-a-dependency-change-an-agent-made) [2](https://raw.githubusercontent.com/gamedev-skills/awesome-gamedev-agent-skills/v3.1.0/NOTICE)
+- **Linked challenges:** `pairs_with` `ch_asset_license_drift_keep_downloaded_license`: Keeping downloaded license files.
+- **Evidence prior:** single practitioner report, validity 0.64, novelty 0.5.
+
+### Wave 7 practitioner notes
+
+Condensed rules distilled by the researching stream from practitioner threads, code-change comments and measured reports. The matching challenge nodes carry the sources.
+
+- Before an agent edits, record git status, whether HEAD is on a branch, and whether assets are LFS pointers; never undo with checkout, reset or clean over uncommitted work.
+- Inventory dependency manifests, lockfiles, add-on folders and license files before a drop-in, and diff them afterwards.
+
 ## Subdomain Synopses & Meta-Thoughts
 
 Category-level synthesis written by the subdomain leads and domain stewards over the Wave 4 worker findings. Each synopsis explains the recurring mechanism behind a group of challenges; each meta-thought records the design principle or process lesson that follows. Hypotheses are labelled and remain untested until a playtest or field report confirms them.
@@ -263,6 +380,8 @@ Typed edges that connect this domain to other domains after the Wave 4 merge. Hy
 - `ch_reference_game_ip_boundaries` (D01) **pairs_with** `qr_license_check` (router): Asset licensing checks complement clone boundaries.
 - `ch_roblox_fresh_vs_existing_place_detection` (D01) **pairs_with** `ch_roblox_headless_studio_mcp_limits` (D17): Headless Studio has no undo, so a wrong fresh/existing call is costly.
 - `ch_roblox_fresh_vs_existing_place_detection` (D01) **requires** `qr_drop_in_existing` (router): Drop-in detection precedes edits.
+- `fm_third_party_asset_license_notice_lost` (D01) **pairs_with** `ch_asset_license_drift_keep_downloaded_license` (D08): Keeping downloaded license files.
+- `fm_vcs_ignore_rules_miss_generated_or_secret_files` (D01) **same_root_cause** `fm_moved_asset_sidecar_identity_lost` (D04): Sidecar files carry asset identity and must be committed and moved together.
 
 ## 5. PRN Triggers & Detailed Playbooks
 - **QR Nodes:** `qr_start_new_game`, `qr_drop_in_existing`, `qr_facilitation_inference`, `qr_progressive_disclosure` (Trigger A; progressive disclosure also Trigger E).

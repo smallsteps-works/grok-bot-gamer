@@ -804,6 +804,79 @@ Condensed rules distilled by the researching stream from practitioner threads, c
 - Code 3D budget: track cost and time per refinement; the last hand version took 25:37:19 and $212.05 of $499.92 API-equivalent.
 - Listicles: expand note text and images, dedupe, audit each repo's license and security from raw files.
 
+### Wave 7 challenge nodes (4)
+
+Merged from the Wave 7 failure-class research streams (December 29, 2026). Each entry mirrors one failure-mode shard node; linked challenges include cross-domain edges, and links marked as hypotheses are untested.
+
+### Saving a scene writes a class object into an exported variable and the scene can no longer be parsed (`fm_godot_scene_saved_class_object_in_export`)
+- **Symptom:** The scene will not open, and the item that used it fails to appear.
+- **Failure class:** script_errors
+- **Root cause:** The editor serializes whatever value an exported property holds. A class object is not a valid saved resource, so the next load cannot parse the scene.
+- **Fix:** Type the export instead of assigning the class as a default, for example export a Texture2D variable rather than assigning Texture. Repair an already broken scene by removing the line that stores the GDScriptNativeClass value, then reload the project.
+- **Signals:** Class 'GDScriptNativeClass' isn't exposed; Parse Error: Parse error.; Error while parsing file
+- **Versions:** Reported on Godot 4.6.1.
+- **Self-check (static):** Scan scripts for exported variables whose default is a class name such as Texture. Scan scene files for GDScriptNativeClass. Load each scene headless and scan for Parse Error. Pass when: No scene file contains GDScriptNativeClass, and every scene loads without a parse error.
+- **Concrete settings & micro-insights:**
+  - Godot forum, solved, 4.6.1: the scene failed to parse after an inspector change. The log included: Class 'GDScriptNativeClass' isn't exposed, and Parse Error on the scene file.
+  - Accepted fix: do not use the class Texture as a default value; type hint the variable. To repair, delete the line that assigns the GDScriptNativeClass object.
+  - If corruption returns, another script may still assign a class object to an export, or the editor may still be using the old script until reload.
+- **Trade-off:** Text repair is fast, but it must be repeated if the script still writes the bad value on the next save.
+- **Sources:** [1](https://forum.godotengine.org/t/my-scene-keeps-getting-corrupted-and-unable-to-parse/141337.json)
+- **Evidence prior:** single practitioner report, validity 0.72, novelty 0.74.
+
+### A scene is reported corrupt with node count 0, while loading it with load still works (`fm_godot_preload_reports_scene_node_count_zero`)
+- **Symptom:** The editor says the scene is broken, but the file still contains its nodes.
+- **Failure class:** script_errors
+- **Root cause:** A load path can report a scene as empty or corrupt even when the file still has nodes. The failure follows the preload path rather than the file contents.
+- **Fix:** Open the scene file and confirm the nodes are present. If the failure is tied to preload, use load for that scene, or upgrade past the affected 4.2 builds. Reload the project after the change. Do not delete the scene until the file has been inspected.
+- **Signals:** node count is 0; Make sure the PackedScene resource is valid; Failed to instantiate scene state
+- **Versions:** Reported on Godot 4.2.1 and 4.2.2. One solved thread said a 4.3 development build fixed the false dependency error.
+- **Self-check (log):** Open or instantiate the scene and scan for node count is 0. If the scene file still lists nodes, compare preload and load, and record the engine version. Pass when: The scene instantiates and the node count is not reported as 0.
+- **Concrete settings & micro-insights:**
+  - Godot forum, solved, 4.2.2: scenes alternated between corrupted across restarts. The accepted reply said preload caused it and switching to load stopped it; the project had to be reloaded.
+  - Godot forum, solved, 4.2.1: room scenes reported node count 0. The accepted fix was changing preload to load.
+  - Godot forum, 4.2.2: the scene could be instantiated from the FileSystem dock, while preload instantiate failed and can_instantiate returned false. Changing preload to load worked.
+  - Godot forum, 4.2.1: a missing-dependency message and node count 0 went away after switching to a 4.3 development build.
+  - Another reply said node count 0 can also mean an exported node reference points at a deleted node.
+- **Trade-off:** load defers loading until runtime, unlike preload which loads at parse time.
+- **Sources:** [1](https://forum.godotengine.org/t/godot-keeps-switching-between-two-scenes-being-corrupted/76175.json) [2](https://forum.godotengine.org/t/room-scenes-keep-getting-corrupted-node-count-is-0-error/77282.json) [3](https://forum.godotengine.org/t/failed-to-instantiate-scene-state-of-snake-body-tscn-node-count-is-0-make-sure-the-packedscene-resource-is-valid/70264.json) [4](https://forum.godotengine.org/t/godot-falsely-mislabels-dependency-issue-and-scene-corrupts/51105.json)
+- **Linked challenges:** `same_root_cause` `fm_godot_scene_saved_class_object_in_export`: Both present as a corrupt scene, but one is a bad serialized value and one is a load-path failure.
+- **Evidence prior:** measured postmortem or peer consensus, validity 0.8, novelty 0.7.
+
+### A hand-edited Unity scene or prefab loses internal links because a local file ID no longer matches (`fm_unity_yaml_local_fileid_must_stay_consistent`)
+- **Symptom:** After a file edit or merge, a prefab or scene loses references between its own objects.
+- **Failure class:** script_errors
+- **Root cause:** Serialized scenes link objects by local identifiers. If an identifier changes without updating references, the link breaks without a script error at edit time.
+- **Fix:** When editing Unity YAML, keep each object's file ID and every reference to it consistent. Do not renumber IDs casually. Prefer editor operations for structural changes, and reimport and check for missing references afterwards.
+- **Signals:** fileID; Missing
+- **Self-check (static):** Parse scene and prefab YAML. Collect declared file IDs and referenced local file IDs. Flag references whose local file ID is not declared in the same file. Pass when: Every local file ID reference resolves to an object in the same file.
+- **Concrete settings & micro-insights:**
+  - Unity YAML article: each object in a YAML file has a file ID unique within that file, used to resolve references between objects in the file, such as a GameObject and its components.
+  - Animation curves identify targets by hierarchy path strings, so renaming an animated object can detach the curve even when file IDs are untouched.
+- **Trade-off:** Text edits can fix many references at once, but one changed file ID can break every internal link to that object.
+- **Sources:** [1](https://unity.com/blog/engine-platform/understanding-unitys-serialization-language-yaml)
+- **Linked challenges:** `pairs_with` `ch_unity_serialized_asset_agent_context`: Agents editing serialized assets need the GUID and file ID links, and those files can carry hidden instructions.
+- **Evidence prior:** primary code or spec, validity 0.9, novelty 0.58.
+
+### A headless Unity run looks successful because batch mode hides logs and a failed build still exits 0 (`fm_unity_batchmode_hides_logs_and_failed_build_exit`)
+- **Symptom:** The automatic check said the build succeeded, but the game was not built.
+- **Failure class:** script_errors
+- **Root cause:** The process exit code and the console are not a complete record of a headless editor run. Failures can be reported only in a log file or a build report.
+- **Fix:** Run batch mode with -logFile, using - to write to the console where supported. After BuildPipeline.BuildPlayer, check report.summary.result and call EditorApplication.Exit with a non-zero code, or throw, when the build failed. Do not treat exit code 0 as proof.
+- **Signals:** exit code 0; -batchmode; -logFile; BuildReport
+  - Variant (godot, Measured on 4.4.1, 4.5.2, 4.6.3 and 4.7.2.): Godot headless runs can also exit 0 after script or import failures. Judge the log and an expected success marker, not the exit code. Import before checks.
+- **Self-check (log):** Run Unity with -batchmode and -logFile pointing at a file. Read that log for compiler errors and exceptions, and require the build method to record report.summary.result. Fail the check if the log is missing. Pass when: The log exists, contains no compile errors, and the build report result is success.
+- **Concrete settings & micro-insights:**
+  - Unity command line manual: -batchmode turns output logs off. Use -logFile to create the log. On Windows, -logFile - sends output to stdout, which by default is not the console.
+  - The same manual: -quit can hide error messages, but they still appear in the Editor.log file.
+  - Unity Support, October 26, 2026: a failed BuildPipeline.BuildPlayer returns a failed BuildReport and the method continues. If it neither calls EditorApplication.Exit nor throws, -quit exits with code 0.
+  - Unity exits with code 1 on its own for an exception in the executed script, or for compiler errors.
+  - A practitioner automation note matches compile errors in the log, and treats a crash on exit after a successful batchmode quit separately. Its watchdog killed Unity if the log was silent for 15 seconds. That timing is that author's choice, not an engine limit.
+- **Trade-off:** Log scanning catches failures the exit code misses, but it needs the log file to have been written.
+- **Sources:** [1](https://docs.unity3d.com/2022.3/Documentation/Manual/EditorCommandLineArguments.html) [2](https://support.unity.com/hc/en-us/articles/211195263-Why-doesn-t-a-failed-BuildPipeline-BuildPlayer-return-an-error-code-in-the-command-line) [3](https://partiallydisassembled.net/posts/unity-headless-script.html)
+- **Linked challenges:** `same_root_cause` `ch_godot_headless_ci_exit_zero`: Same principle: exit code 0 does not prove the headless run succeeded.; `same_root_cause` `ch_godot_test_framework_cli_traps`: A test runner can exit 0 when no test ran.
+- **Evidence prior:** primary code or spec, validity 0.93, novelty 0.6.
+
 ## Subdomain Synopses & Meta-Thoughts
 
 Category-level synthesis written by the subdomain leads and domain stewards over the Wave 3 worker findings. Each synopsis explains the recurring mechanism behind a group of challenges; each meta-thought records the design principle or process lesson that follows. Hypotheses are labelled and remain untested until a playtest or field report confirms them.
@@ -946,6 +1019,13 @@ Typed edges that connect this domain to other domains after the Wave 3 merge. Hy
 - `ch_roblox_agent_legacy_scheduler_globals` (D17) **pairs_with** `ch_ai_roblox_legacy_api_review` (D05): D05 legacy Roblox review list.
 - `ch_roblox_studio_mcp_agent_write_safety` (D17) **requires** `ch_mcp_tool_description_poisoning` (D04): Treat MCP tool metadata as untrusted.
 - `ch_roblox_studio_mcp_agent_write_safety` (D17) **pairs_with** `ch_roblox_fresh_vs_existing_place_detection` (D01): Targeting the right Studio instance.
+- `fm_agent_skill_library_referenced_before_raw_audit` (D15) **pairs_with** `ch_agent_skill_registry_supply_chain` (D17): Registry and license checks for skills and MCP servers.
+- `fm_destroyed_unity_object_compares_unequal_with_csharp_null` (D05) **same_root_cause** `ch_unity_agent_version_api_mixup` (D17): The agent review node mentions fake null checks among several version mistakes; this node is the lifetime mechanism itself.
+- `fm_moved_asset_sidecar_identity_lost` (D04) **same_root_cause** `fm_godot_preload_reports_scene_node_count_zero` (D17): Both can be reported as a corrupt or missing scene dependency.
+- `fm_script_silent_wrong_execution_container` (D05) **same_root_cause** `ch_roblox_agent_client_code_wrong_container` (D17): The agent-specific case of client code placed in a server container.
+- `fm_unity_batchmode_hides_logs_and_failed_build_exit` (D17) **same_root_cause** `ch_godot_headless_ci_exit_zero` (D14): Same principle: exit code 0 does not prove the headless run succeeded.
+- `fm_unity_batchmode_hides_logs_and_failed_build_exit` (D17) **same_root_cause** `ch_godot_test_framework_cli_traps` (D14): A test runner can exit 0 when no test ran.
+- `fm_unity_yaml_local_fileid_must_stay_consistent` (D17) **pairs_with** `ch_unity_serialized_asset_agent_context` (D04): Agents editing serialized assets need the GUID and file ID links, and those files can carry hidden instructions.
 
 ## 5. PRN Triggers & Detailed Playbooks
 - **QR Nodes:** `qr_tool_stack_minimal`, `qr_skill_install_safety`, `qr_review_independently`, `qr_after_failure` (Triggers A–E).

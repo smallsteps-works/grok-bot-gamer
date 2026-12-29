@@ -688,6 +688,210 @@ Condensed rules distilled by the researching stream from practitioner threads, c
 - ThreadFit code is MIT, but AC03 sample garments and motion data need separate permission to redistribute or use commercially. Step cloth at a fixed 1/60 s.
 - ozz additive check: playing only an additive animation on the rest pose should match the non-additive animation; with the swapped operand order the skeleton mostly collapses.
 
+### Wave 7 challenge nodes (12)
+
+Merged from the Wave 7 failure-class research streams (December 29, 2026). Each entry mirrors one failure-mode shard node; linked challenges include cross-domain edges, and links marked as hypotheses are untested.
+
+### Animated character vanishes at some camera angles because its bounds no longer contain the deformed mesh (`fm_skinned_mesh_disappears_stale_bounds`)
+- **Symptom:** The character flickers away or disappears when it ragdolls or plays certain animations, then comes back.
+- **Failure class:** rendering_animation
+- **Root cause:** Visibility culling trusts a bounding volume computed ahead of time; if runtime deformation leaves that volume, the object is culled while still visible.
+- **Fix:** Enlarge the Skinned Mesh Renderer's bounds to the maximum possible deformed volume, or enable Update When Offscreen so bounds are recalculated every frame.
+- **Signals:** character disappears; skinned mesh culled
+- **Versions:** Unity 6 (7000.0) documentation.
+  - Variant (web): In three.js, a mesh whose geometry bounds are stale after moving or deforming can be culled wrongly; recompute bounds or set frustumCulled = false for that object.
+  - Variant (unity): Enlarge the Skinned Mesh Renderer bounds to the maximum the mesh can reach, or enable Update When Offscreen when the bounds cannot be predicted, such as ragdolls.
+- **Self-check (runtime):** Play each animation, trigger ragdolls and scripted bone moves while orbiting the camera, and record whether each SkinnedMeshRenderer.isVisible toggles while the renderer is inside the camera frustum. Pass when: Every skinned character stays visible whenever its deformed mesh is inside the camera view.
+- **Concrete settings & micro-insights:**
+  - Unity troubleshooting docs: Unity uses mesh bounds to decide whether to render; for skinned meshes it accounts for all animations present at import when computing the maximum bounding volume.
+  - Situations after import that can exceed those bounds: additive animations, changing bone positions from script at runtime, vertex shaders that change vertex positions, and ragdolls.
+  - Fix options: modify the bounds to match the maximum potential bounding volume (better for performance), or enable Update When Offscreen (use when the volume cannot be predicted, such as ragdolls).
+  - Unity recommends adjusting bounds when possible because it is better for performance than updating bounds every frame.
+- **Trade-off:** Update When Offscreen costs CPU every frame; fixed larger bounds are cheaper but must cover every pose.
+- **Sources:** [1](https://docs.unity3d.com/7000.0/Documentation/Manual/troubleshooting-skinned-mesh-renderer-visibility.html)
+- **Linked challenges:** `pairs_with` `ch_skeletal_lod_animation_budget`: Skinned mesh visibility and LOD.
+- **Evidence prior:** primary code or spec, validity 0.92, novelty 0.64.
+
+### Godot animation plays on the first copy of a scene but not on later copies, or tracks turn invalid after renaming or moving nodes (`fm_animation_track_path_breaks_when_root_or_names_change`)
+- **Symptom:** The first enemy plays its animation, but the second one just stands still.
+- **Failure class:** rendering_animation
+- **Root cause:** Animation tracks address targets by path from a chosen root. Anything that changes those names or the root, including automatic renaming of duplicate instances, breaks the binding without stopping playback.
+- **Fix:** Set the AnimationPlayer root node to the scene root it animates and make track paths relative to it, removing parent names. Keep imported skeleton and node names stable, or use a BoneMap with a fixed skeleton name so shared libraries resolve.
+- **Signals:** couldn't find; AnimationPlayer root node; Control@
+- **Versions:** Reported on Godot 4.4.
+- **Self-check (runtime):** Instantiate two or more copies of every animated scene at the same time, play each animation, and check that every track path resolves from the AnimationPlayer root (Godot reports tracks whose node cannot be found) and that animated properties change on every copy. Pass when: Every track resolves on every instance, and animated properties change on the second and later copies as they do on the first.
+- **Concrete settings & micro-insights:**
+  - Godot forum (4.4): the first instance played, the second was renamed from 'Control' to 'Control@88' and the AnimationPlayer could not find the paths; the tracks used absolute paths.
+  - Accepted fix: the AnimationPlayer Root Node had an unexpected '../..' value; setting the parent as root and removing the parent node name from each track path fixed playback with many instances.
+  - Godot animation docs: each track stores a path to the node and property it animates, and a track path can be edited.
+  - Bugnet guide (lead): tracks turn red and nothing moves after renaming or moving nodes, changing the root node, or playing a library on a model whose skeleton has a different name or path.
+- **Trade-off:** Relative paths make scenes reusable, but moving the AnimationPlayer later still requires updating the root.
+- **Sources:** [1](https://forum.godotengine.org/t/my-animationplayer-cant-find-the-animations-if-multiple-instances-of-a-scene-are-added-to-the-tree/106570.json) [2](https://raw.githubusercontent.com/godotengine/godot-docs/master/tutorials/animation/introduction.rst) [3](https://bugnet.io/blog/fix-godot-animation-library-import-loses-track-paths)
+- **Linked challenges:** `same_root_cause` `ch_retargeted_library_missing_bone_tracks`: Shared libraries also depend on matching track targets.
+- **Evidence prior:** single practitioner report, validity 0.64, novelty 0.68.
+
+### Loaded character stands still, or a copied character does not animate, because the animation is bound to the wrong root object (`fm_animation_clip_bound_to_wrong_root_or_clone`)
+- **Symptom:** The character loads but never moves, or copies of the character stay frozen or collapse.
+- **Failure class:** rendering_animation
+- **Root cause:** An animation clip addresses its targets relative to the root it is played on; if that root or a clone does not contain the same named hierarchy and bone links, the tracks drive nothing and no error is raised.
+- **Fix:** Bind the mixer to the root that contains every animated node, usually the loaded glTF scene, and clone rigged models with SkeletonUtils.clone so bones and skinned meshes stay connected.
+- **Signals:** animation doesn't start; no error logs
+- **Versions:** Current three.js releases.
+- **Self-check (runtime):** For each animated model and each spawned copy, play a clip, step the mixer, and compare bone or node transforms before and after; fail if nothing moves. Pass when: Every animated model and every clone changes pose while its clip plays.
+- **Concrete settings & micro-insights:**
+  - three.js forum: model loaded and clips found but the animation never started and there were no errors; the accepted fix was to play animations with the correct root object, the entire glTF scene rather than the skinned mesh itself.
+  - three.js forum on cloning: use SkeletonUtils.clone when cloning any object or group containing a SkinnedMesh to maintain relationships between the skinned mesh and the bones.
+  - three.js manual: an AnimationClip is composed of tracks, and playback is controlled by the AnimationMixer through AnimationActions.
+- **Trade-off:** SkeletonUtils.clone copies skeletons correctly but costs more than a plain clone.
+- **Sources:** [1](https://discourse.threejs.org/t/mixer-update-doest-not-start-update-animation/9327.json) [2](https://discourse.threejs.org/t/cloning-skinned-mesh-results-in-problems/86820.json) [3](https://threejs.org/manual/pages/animation-system.html)
+- **Linked challenges:** `same_root_cause` `fm_animation_track_path_breaks_when_root_or_names_change`: Both are animation bindings that fail silently when the target hierarchy does not match.
+- **Evidence prior:** single practitioner report, validity 0.64, novelty 0.66.
+
+### An action animation never shows because movement or idle logic plays another animation right after it (`fm_animation_overwritten_by_state_logic_same_frame`)
+- **Symptom:** I press the button and the character keeps playing idle instead of the hit animation.
+- **Failure class:** rendering_animation
+- **Root cause:** When several pieces of code can choose the animation each frame, the last writer wins; a one-shot started earlier is replaced before it is ever displayed.
+- **Fix:** Give one-shot animations priority: put them in the same state decision, or block other animation changes while the one-shot plays (check is_playing for a non-looping clip, or use a timer), then return to locomotion.
+- **Signals:** animation plays for only one frame; idle animation plays
+- **Versions:** Reported on Godot 4.5.1; the pattern applies to any engine with per-frame animation selection.
+- **Self-check (runtime):** Trigger each one-shot action while idle and while moving, and record the current animation name each frame for the clip's duration. Pass when: Each one-shot animation stays current for most of its length instead of being replaced within one or two frames.
+- **Concrete settings & micro-insights:**
+  - Godot forum (4.5.1): the hit animation never showed because an if-elif-else chain at the end always played attack, idle or walking and immediately overwrote it.
+  - Accepted fix: integrate the hit animation into the same conditional chain, and for damage-triggered animations add logic that prevents other animations for a time, such as checking whether the hit animation is still playing or using a timer.
+- **Trade-off:** Locking animation during one-shots looks correct but delays reactions if the lock is too long.
+- **Sources:** [1](https://forum.godotengine.org/t/animation-not-playing-while-others-can/128746.json)
+- **Evidence prior:** single practitioner report, validity 0.64, novelty 0.6.
+
+### Retargeted animation leaves the character in a T-pose or with arms pulled in because the source and target rest poses differ (`fm_retarget_rest_pose_family_mismatch`)
+- **Symptom:** After adding new animations, the character stands in a T-pose or holds its arms strangely.
+- **Failure class:** rendering_animation
+- **Root cause:** Retargeting transfers motion relative to each rig's rest pose; if the source and target rest poses are different pose families, the difference is baked into every frame.
+- **Fix:** Check the rest pose of both the model and the animation source in the Advanced Import window or in Blender. Use sources with a T-pose rest, enable Fix Silhouette on both the target model and the animation file when poses differ, or re-export the model in the pose the animations expect.
+- **Signals:** reference pose is replaced with T-pose; arms too closed
+- **Versions:** Godot 4 retargeting; reported on 4.4 and 4.7 dev.
+- **Self-check (runtime):** Import the model and animation sources, record each rest pose (T-pose or A-pose) from the skeleton, play the idle clip, and compare upper-arm directions against the source clip. Pass when: The retargeted idle matches the source idle pose, with arm angles within a small tolerance and no T-pose fallback.
+- **Concrete settings & micro-insights:**
+  - Godot forum (4.7 dev): after retargeting, the idle or reference pose was replaced with a T-pose.
+  - Accepted explanation: one animation pack is based on the first frame pose (possibly A-pose) while another is based on T-pose; SkeletonProfileHumanoid requires T-pose, and show_rest_only cannot distinguish A from T rest poses.
+  - Follow-up: enabling Fix Silhouette in both the target model and the animation file advanced import approximates the solution.
+  - Godot retargeting docs: Overwrite Axis unifies Bone Rests to the reference pose and is the most important option for sharing animations in Godot 4; Fix Silhouette tries to match the reference silhouette such as T-pose and should be enabled for A-pose models.
+  - Godot forum (4.4): retargeted arms became too closed because the model's static pose did not match the animation skeleton's pose, for example T-pose animations on an A-pose model.
+- **Trade-off:** Fix Silhouette helps A-pose sources but can give poor foot results depending on heel height, and Overwrite Axis can damage models whose original bone rest matters.
+- **Sources:** [1](https://forum.godotengine.org/t/after-animation-retargeting-idle-pose-reference-pose-is-replaced-with-t-pose/137340.json) [2](https://raw.githubusercontent.com/godotengine/godot-docs/master/tutorials/assets_pipeline/retargeting_3d_skeletons.rst) [3](https://forum.godotengine.org/t/animation-retargetting-problem/104679.json)
+- **Linked challenges:** `same_root_cause` `ch_retarget_rest_pose_silhouette`: Existing node covers rest pose and facing diagnosis; this adds the A-pose versus T-pose source family and Fix Silhouette on both files.; `fix_conflicts_with` `ch_retarget_rest_pose_silhouette`: The older node enables Fix Silhouette on the mocap source only; this node enables it on both files for A-pose or first-frame rest poses. Choose by which rest pose is wrong and check the animated pose.
+- **Evidence prior:** measured postmortem or peer consensus, validity 0.8, novelty 0.55.
+
+### Roblox animation does not play or is not seen by others because the Animator is missing, not in Workspace, or was created on the client (`fm_roblox_animation_load_or_replication_context`)
+- **Symptom:** The character does not animate, or I see the animation but other players do not.
+- **Failure class:** rendering_animation
+- **Root cause:** Animation playback depends on a playback object that exists in the right place and on the right side of the network; if it is missing, outside the world, or created locally, loading fails or the result never reaches other players.
+- **Fix:** Make sure the rig has a Humanoid with an Animator, or an AnimationController with an Animator, created on the server and placed in Workspace before loading. Load player-character animations on that player's client; load animations for NPCs and other rigs on the server. Reuse tracks with GetTrackByAnimationId instead of calling LoadAnimation repeatedly.
+- **Signals:** AnimationClipProvider; LoadAnimation
+- **Versions:** Current Roblox Animator reference.
+- **Self-check (runtime):** In a two-client playtest, for every rig check that an Animator exists under a Humanoid or AnimationController, is a descendant of Workspace, and was created by the server; play each animation and compare the playing tracks on server and both clients. Pass when: Every rig has a server-created Animator in Workspace, and animations that should be visible to others appear in GetPlayingAnimationTracks on all clients.
+- **Concrete settings & micro-insights:**
+  - Roblox Animator reference: the Animator must be in Workspace before LoadAnimation, or it cannot retrieve the AnimationClipProvider service and throws an error.
+  - LoadAnimation always creates a new AnimationTrack, which may impact performance if overused; use GetTrackByAnimationId to look up an existing track.
+  - For a player's character, animations started on that player's client replicate to the server and other clients; if the Animator is not under a player character, animations must be loaded and started on the server to replicate.
+  - The Animator must be initially created on the server and replicated to clients for animation replication to work at all; tracks loaded on a locally created Animator do not replicate.
+  - Roblox animation docs: rigs without a Humanoid need an AnimationController with a child Animator.
+- **Trade-off:** Client-played character animations respond instantly but must follow the ownership rules; server-played animations replicate reliably but can lag for the local player.
+- **Sources:** [1](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/reference/engine/classes/Animator.yaml) [2](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/animation/using.md)
+- **Linked challenges:** `pairs_with` `fm_roblox_procedural_pose_ignored_on_animationconstraint_rigs`: Roblox animation setup and procedural pose rules.
+- **Evidence prior:** primary code or spec, validity 0.92, novelty 0.66.
+
+### Bevy glTF animation does not start or switches wrongly because the player is set up before the scene is ready or bypasses transitions (`fm_bevy_animation_player_binding_and_transition_control`)
+- **Symptom:** The character model appears but stays in its rest pose, or animation changes do not blend.
+- **Failure class:** rendering_animation
+- **Root cause:** An animation player created by asset loading is not available until the scene is spawned, and a transition controller assumes it is the only code that starts clips.
+- **Fix:** Wait for the scene instance to be ready (observe the ready event), find the AnimationPlayer that glTF loading added, insert the animation graph handle, and start and switch clips through AnimationTransitions.
+- **Signals:** no AnimationPlayer; animation not playing
+- **Versions:** Bevy main branch example using BlendGraph and WorldInstanceReady.
+- **Self-check (runtime):** Spawn the animated glTF, wait for readiness, and check that an AnimationPlayer exists and has a playing animation after the start call; switch clips and confirm the new clip becomes active. Pass when: The player exists after scene readiness, a clip is playing, and clip switches take effect.
+- **Concrete settings & micro-insights:**
+  - Bevy example source: an AnimationPlayer is automatically added to the scene when loading the glTF file, so it already exists when the scene-ready event fires.
+  - The example starts playback through AnimationTransitions and notes that AnimationTransitions wants to manage all the animations and will get confused if animations are started directly via the AnimationPlayer.
+  - The graph is built from clips and stored in a resource until the scene loads, then inserted as the graph handle on the player entity.
+- **Trade-off:** Transitions add a component but give consistent crossfades.
+- **Sources:** [1](https://raw.githubusercontent.com/bevyengine/bevy/main/examples/animation/animated_mesh_control.rs) [2](https://bevyengine.org/examples/animation/animated-mesh/)
+- **Linked challenges:** `same_root_cause` `fm_animation_clip_bound_to_wrong_root_or_clone`: Playback depends on binding to the player on the correct loaded hierarchy.
+- **Evidence prior:** primary code or spec, validity 0.92, novelty 0.62.
+
+### Imported character shows bones moving but the mesh stays still (`fm_imported_rig_bones_move_mesh_static`)
+- **Symptom:** The skeleton moves, but the character's body stays frozen.
+- **Failure class:** rendering_animation
+- **Root cause:** Skinning binds vertices to the skeleton's rest state; exporting while the rig is posed, or without a working skin binding, leaves the mesh detached from bone motion.
+- **Fix:** In Blender, set the armature to Rest Position before export, confirm the mesh is parented to the armature with an Armature modifier, and re-export; then check the skin in the engine.
+- **Signals:** only bones are moving
+- **Versions:** Reported on Godot 4.6.
+- **Self-check (runtime):** Play each imported animation and compare the change in bone poses with the change in skinned mesh vertex positions or the mesh bounds. Pass when: When bones move, the skinned mesh deforms with them.
+- **Concrete settings & micro-insights:**
+  - Godot forum (4.6 mono): in the imported scene only the bones moved when the animation played.
+  - Accepted answer: if exported from Blender, check whether the skeleton is in rest position rather than pose position; the mesh was assumed to be parented to the skeleton.
+  - Reporter confirmed it was a Blender-side issue.
+- **Trade-off:** Rest-position export is simple but requires remembering the armature state before every export.
+- **Sources:** [1](https://forum.godotengine.org/t/only-bones-are-moving-when-playing-animation/139977.json)
+- **Linked challenges:** `pairs_with` `fm_blender_fbx_leaf_bones_bone_axes_root`: Other Blender export settings that break rigs.
+- **Evidence prior:** single practitioner report, validity 0.64, novelty 0.64.
+
+### Character face or body deforms wrongly after sculpting because vertices were added or removed, or edge flow around eyes and mouth was changed (`fm_template_sculpt_changes_vertex_count_breaks_skinning`)
+- **Symptom:** After reshaping the character, blinking, talking or bending looks broken.
+- **Failure class:** rendering_animation
+- **Root cause:** Skin weights and shape data are stored per vertex, so changing vertex count or identity invalidates them, and large moves that distort deformation loops break how the surface folds.
+- **Fix:** When modifying a rigged template, sculpt by moving existing vertices only, keep changes proportional, start from a template close to the target, and mask areas that should not change such as eyes and mouth. Keep space between eyelids and eyebrows and preserve mouth loops.
+- **Signals:** skinning data; facial animation data
+- **Versions:** Roblox avatar character templates in Blender.
+- **Self-check (build):** Before and after sculpting a rigged template, compare vertex and face counts and vertex order per mesh, then play blink, jaw-open and joint bends and render. Pass when: Vertex and face counts are unchanged, and test deformations show no tearing or intersecting eyelids and brows.
+- **Concrete settings & micro-insights:**
+  - Roblox character modeling docs: when editing templates, do not delete or add vertices to the character body, so skinning and facial animation data remain unaltered.
+  - Non-destructive modeling means using sculpt tools to change only the position of existing vertices.
+  - Extreme geometric changes, even without deleting vertices, can adversely affect rigging and skinning; choose a starting template close to the final design.
+  - If eyelids and eyebrows are improperly modeled they can clash into each other during a facial pose; topology conflicts during animation are described as crashing.
+- **Trade-off:** Restricting edits to vertex positions preserves rigs but limits how far the shape can change.
+- **Sources:** [1](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/art/characters/creating/modeling-best-practices.md) [2](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/art/characters/creating/sculpting.md)
+- **Linked challenges:** `pairs_with` `fm_retopo_joint_loops_missing_or_poles_in_deformation_zones`: Edge flow at deformation zones matters for both new and modified characters.
+- **Evidence prior:** primary code or spec, validity 0.92, novelty 0.64.
+
+### A procedural pose does nothing on some avatars (`fm_roblox_procedural_pose_ignored_on_animationconstraint_rigs`)
+- **Symptom:** A custom pose such as crawling does not change the body posture on some avatars.
+- **Failure class:** rendering_animation
+- **Root cause:** The pose is written to Motor6D.C0, but rigs using AnimationConstraint joints have no C0, so the pose never applies.
+- **Fix:** Detect the joint type. For Motor6D, offset C0 or write Transform; for AnimationConstraint, write Transform during PreSimulation so it layers after the Animator.
+- **Self-check (runtime):** Spawn test rigs of both joint types, trigger the pose, and check the torso orientation changed on each. Pass when: The pose changes the body on both Motor6D and AnimationConstraint rigs.
+- **Concrete settings & micro-insights:**
+  - AnimationConstraint.Transform works like Motor6D.Transform and the Animator writes it each frame; layer procedural animation by multiplying into Transform during PreSimulation.
+- **Trade-off:** Stricter checks catch more silent failures but add a small amount of test time to each build.
+- **Sources:** [1](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/reference/engine/classes/AnimationConstraint.yaml) [2](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/reference/engine/classes/Motor6D.yaml)
+- **Linked challenges:** `pairs_with` `ch_retarget_rest_pose_silhouette`: Rig differences.
+- **Evidence prior:** primary code or spec, validity 0.92, novelty 0.68.
+
+### Unity animation events stop firing or fire inconsistently inside a Blend Tree (`fm_unity_animation_event_only_highest_blend_weight`)
+- **Symptom:** Footstep sounds or hit events work in a single animation state but stop or fire at the wrong time when animations blend.
+- **Failure class:** rendering_animation
+- **Root cause:** In a Blend Tree, animation events are evaluated only from the clip with the highest blend weight, so events on other clips are suppressed.
+- **Fix:** Drive must-fire gameplay events from state machine behaviour callbacks or time checks in code, or put the event on every clip with matching timing and guard against duplicates.
+- **Self-check (runtime):** Sweep the blend parameter across its range while playing and count events per cycle. Pass when: Every cycle fires the expected number of events, with no missing or duplicate events.
+- **Concrete settings & micro-insights:**
+  - The switch between clips is based on which clip has the highest weight.
+- **Trade-off:** Stricter checks catch more silent failures but add a small amount of test time to each build.
+- **Sources:** [1](https://bugnet.io/blog/fix-unity-animation-event-not-firing-in-blend-tree)
+- **Linked challenges:** `pairs_with` `ch_hitbox_activation_frame_event_data`: Event-driven hit windows.; `pairs_with` `ch_blend_tree_phase_sync`: Blend tree behavior.
+- **Evidence prior:** single practitioner report, validity 0.66, novelty 0.55.
+
+### An enemy stops animating, or its animation-driven actions stop, while it is off screen (`fm_unity_animator_culled_stops_offscreen_logic`)
+- **Symptom:** When the camera looks away and back, a character is frozen mid-pose, or attacks and footsteps driven by animation did not happen while it was out of view.
+- **Failure class:** rendering_animation
+- **Root cause:** Culling modes disable animation updates when renderers are not visible: Cull Completely disables animation entirely, and Cull Update Transforms disables retargeting, IK and transform writes.
+- **Fix:** Set the Animator culling mode to Always Animate for characters whose animation drives gameplay, and use culling only for purely visual animation.
+- **Self-check (runtime):** Move a gameplay character off screen, let its animation-driven events run, then bring it back and compare its pose and event counts with an on-screen run. Pass when: Animation-driven gameplay events and poses match whether or not the character was visible.
+- **Concrete settings & micro-insights:**
+  - Always Animate keeps animating even when offscreen.
+  - Cull Update Transforms disables retarget, IK and writes of transforms when renderers are not visible.
+- **Trade-off:** Stricter checks catch more silent failures but add a small amount of test time to each build.
+- **Sources:** [1](https://docs.unity3d.com/6000.4/Documentation/ScriptReference/AnimatorCullingMode.html)
+- **Linked challenges:** `trades_off_against` `ch_unity_low_level_animation_crowd`: Culling saves crowd cost but can stop gameplay animation.
+- **Evidence prior:** primary code or spec, validity 0.91, novelty 0.58.
+
 ## Subdomain Synopses & Meta-Thoughts
 
 Category-level synthesis written by the subdomain leads and domain stewards over the Wave 3 worker findings. Each synopsis explains the recurring mechanism behind a group of challenges; each meta-thought records the design principle or process lesson that follows. Hypotheses are labelled and remain untested until a playtest or field report confirms them.
@@ -790,6 +994,14 @@ Godot 4.6 replaces deprecated SkeletonIK3D with IKModifier3D children. TwoBoneIK
 
 **Meta-thought:** Separate solver setup failures (pole, tip rotation, state reporting) from motion-quality failures (sole contact, lock timing, one-frame pops). The procedural checklist is a single practitioner post; the 22.6 mm and 0.18 mm figures are that comparison, not pass thresholds. Contact-label thresholds from Daniel Holden (velocity between 0.5 m/s and 0.1 m/s, height about 0.1 m) are the stronger measured source for foot locking.
 
+### Wave 7 Rendering and animation failures (rendering_animation)
+
+**Nodes:** `fm_web_export_renderer_not_supported_black_screen`, `fm_canvas_recreated_on_route_change_context_lost`, `fm_web_black_screen_delivery_or_hidden_canvas`, `fm_godot_web_instance_uniforms_shaders_stop`, `fm_skinned_mesh_disappears_stale_bounds`, `fm_animation_track_path_breaks_when_root_or_names_change`, `fm_animation_clip_bound_to_wrong_root_or_clone`, `fm_animation_overwritten_by_state_logic_same_frame`, `fm_retarget_rest_pose_family_mismatch`, `fm_roblox_animation_load_or_replication_context`, `fm_bevy_animation_player_binding_and_transition_control`, `fm_imported_rig_bones_move_mesh_static`, `fm_camera_not_active_or_wrong_camera_current`, `fm_camera_cull_mask_or_clear_flags_hide_scene`, `fm_camera_clip_planes_exclude_scene_scale`, `fm_retopo_joint_loops_missing_or_poles_in_deformation_zones`, `fm_normal_bake_black_or_skewed_cage_rays_colorspace`, `fm_template_sculpt_changes_vertex_count_breaks_skinning`
+
+Most rendering and animation failures here are silent binding or selection mismatches. Animation tracks address targets by path from a root, so a renamed duplicate instance (suffix such as @88), a mixer bound to the skinned mesh instead of the glTF scene, or a plain clone of a rigged model leaves the clip driving nothing. Per-frame state logic can overwrite a one-shot animation in the same frame. Retargeting transfers motion relative to rest poses, so an A-pose source on a T-pose profile yields a T-pose idle. Roblox needs a server-created Animator in Workspace. Black screens on web often come from a renderer the platform cannot use (Godot web set to Mobile), delivery or hidden-canvas problems, or instance uniforms accumulating on web. Cameras show nothing when none is current, the cull mask excludes the scene, or clip planes exclude a large or offset model; skinned meshes vanish when deformation exceeds stale bounds. In Blender, deformation needs edge loops across joints and poles away from bends; bakes fail from colour space, ray enclosure, cage and green-channel convention.
+
+**Meta-thought:** Checks that catch most: play every clip on two instances and compare pose changes, sample the first rendered frame for flat colour, verify the current camera and masks, and compare vertex counts and bake averages.
+
 ### Cross-domain links
 
 Typed edges that connect this domain to other domains after the Wave 3 merge. Hypothesis links are untested.
@@ -809,6 +1021,15 @@ Typed edges that connect this domain to other domains after the Wave 3 merge. Hy
 - `ch_ai_character_likeness_and_ip_screening` (D09) **pairs_with** `ch_asset_license_cc_gpl_traps` (D15): 
 - `ch_ai_character_likeness_and_ip_screening` (D09) **pairs_with** `ch_reference_game_ip_boundaries` (D01): 
 - `ch_threadfit_license_split_code_and_samples` (D09) **pairs_with** `ch_asset_license_cc_gpl_traps` (D15): 
+- `fm_imported_rig_bones_move_mesh_static` (D09) **pairs_with** `fm_blender_fbx_leaf_bones_bone_axes_root` (D04): Other Blender export settings that break rigs.
+- `fm_particle_visibility_bounds_cull_effect` (D10) **pairs_with** `fm_skinned_mesh_disappears_stale_bounds` (D09): Bounds that are smaller than the visible content cull it.
+- `fm_retopo_joint_loops_missing_or_poles_in_deformation_zones` (D08) **pairs_with** `ch_autoweight_bone_heat_fails_on_mesh` (D09): Clean topology also helps automatic weights.
+- `fm_retopo_joint_loops_missing_or_poles_in_deformation_zones` (D08) **pairs_with** `ch_candy_wrapper_twist_export` (D09): Twist deformation needs loops and weights spread along the limb.
+- `fm_roblox_hipheight_restore_sunk_character` (D06) **pairs_with** `fm_roblox_procedural_pose_ignored_on_animationconstraint_rigs` (D09): Crawl pose implementation.
+- `fm_template_sculpt_changes_vertex_count_breaks_skinning` (D09) **pairs_with** `fm_retopo_joint_loops_missing_or_poles_in_deformation_zones` (D08): Edge flow at deformation zones matters for both new and modified characters.
+- `fm_unity_animation_event_only_highest_blend_weight` (D09) **pairs_with** `ch_hitbox_activation_frame_event_data` (D06): Event-driven hit windows.
+- `fm_unity_animator_culled_stops_offscreen_logic` (D09) **trades_off_against** `ch_unity_low_level_animation_crowd` (D13): Culling saves crowd cost but can stop gameplay animation.
+- `fm_unreal_lod_popping_silhouette_snap` (D08) **pairs_with** `ch_skeletal_lod_animation_budget` (D09): LOD transitions for animated characters.
 
 ## 5. PRN Triggers & Detailed Playbooks
 - **QR Nodes:** `qr_character_consistency`, `qr_rig_animation_check` (Triggers A, B, C).

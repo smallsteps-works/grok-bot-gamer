@@ -799,6 +799,26 @@ Condensed rules distilled by the researching stream from practitioner threads, c
 - Windows: more than ten thousand open handles suggests poor design or a leak; the per-process cap is 16,777,216.
 - Unity TempJob allocations should be disposed within 4 frames; Unsafe collections skip the warning, and Persistent leaks are not detected by lifetime.
 
+### Wave 7 challenge nodes (1)
+
+Merged from the Wave 7 failure-class research streams (December 29, 2026). Each entry mirrors one failure-mode shard node; linked challenges include cross-domain edges, and links marked as hypotheses are untested.
+
+### Roblox server boot script dies early: wrong spawn, no HUD, character seems frozen (`fm_roblox_server_boot_crash_wrong_spawn_no_hud`)
+- **Symptom:** On joining, the player appears at the wrong spawn, no HUD or menus appear, and the character does not move although footsteps may play.
+- **Failure class:** script_errors
+- **Root cause:** An early error in the server boot script, commonly a circular module require, stops everything after it, including creating remotes, so client controllers wait forever and server-side spawn placement never happens.
+- **Fix:** Break require cycles with lazy requires or a shared third module; start each service inside pcall so one failure cannot stop the rest; make only the intended default pads real SpawnLocations; have clients start the HUD first and use WaitForChild with a timeout.
+- **Signals:** Requested module was required recursively
+- **Self-check (runtime):** Run a static require-graph cycle check, then a boot smoke test on a real server that listens to ScriptContext.Error during startup, checks the remotes folder exists after a few seconds, and checks a fresh character is placed in the default spawn area. Pass when: No startup error fires, the remotes folder exists, and a fresh character spawns in the default spawn area.
+- **Concrete settings & micro-insights:**
+  - Roblox module docs: circular requires raise 'Requested module was required recursively'.
+  - ScriptContext.Error reports unhandled script errors with message, stack trace and script.
+  - Footsteps while stuck fit a server that never finished boot; check server boot before suspecting movement code.
+- **Trade-off:** Stricter checks catch more silent failures but add a small amount of test time to each build.
+- **Sources:** [1](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/scripting/module.md) [2](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/reference/engine/classes/ScriptContext.yaml) [3](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/reference/engine/classes/SpawnLocation.yaml)
+- **Linked challenges:** `same_root_cause` `ch_luau_circular_require_boot_failure`: Same circular-require cause; this node adds the player-visible boot symptoms and a spawn fallback.; `pairs_with` `ch_roblox_waitforchild_no_timeout`: Clients hang on the missing remotes folder.; `solves` `ch_roblox_headless_smoke_test`: Headless boot smoke test.; `same_root_cause` `fm_roblox_circular_module_require`: A circular module require stops the boot sequence.
+- **Evidence prior:** primary code or spec, validity 0.91, novelty 0.55.
+
 ## Subdomain Synopses & Meta-Thoughts
 
 Category-level synthesis written by the subdomain leads and domain stewards over the Wave 3 worker findings. Each synopsis explains the recurring mechanism behind a group of challenges; each meta-thought records the design principle or process lesson that follows. Hypotheses are labelled and remain untested until a playtest or field report confirms them.
@@ -927,6 +947,22 @@ Typed edges that connect this domain to other domains after the Wave 3 merge. Hy
 - `ch_tile_seam_ghost_collision_snag` (D14) **pairs_with** `ch_rigid_body_stability` (D06): Contact stability affects snagging.
 - `ch_trade_leave_before_save_duplication` (D06) **pairs_with** `ch_trade_disconnect_partial_transaction` (D14): Same mid-trade disconnect duplication, written from the QA test-route side (D14).
 - `ch_visionos_frame_rate_budget` (D18) **pairs_with** `ch_ios_compat_mode_review_devices` (D14): Vision Pro review devices.
+- `fm_addressables_bundle_metadata_many_small_bundles` (D13) **trades_off_against** `ch_addressables_bundle_refcount_soak` (D14): Pack Separately lets released assets unload, but multiplies per-bundle metadata.
+- `fm_client_script_error_leaves_default_gui` (D11) **same_root_cause** `fm_roblox_server_boot_crash_wrong_spawn_no_hud` (D14): A startup error silently stops later setup.
+- `fm_concurrent_item_actions_not_atomic` (D06) **same_root_cause** `ch_idempotency_key_retry_grants` (D14): Idempotency keys for retries.
+- `fm_concurrent_item_actions_not_atomic` (D06) **same_root_cause** `ch_remote_handler_yield_double_submit` (D14): Yielding handler lets the next request start.
+- `fm_cross_platform_replay_hash_mismatch` (D12) **pairs_with** `ch_desync_replay_divergence_tooling` (D14): Replay divergence tooling.
+- `fm_godot_web_instance_uniforms_shaders_stop` (D08) **pairs_with** `ch_godot_orphan_node_leak` (D14): The same thread first found an orphan leak that was not the shader cause.
+- `fm_queue_lane_gaps_and_snag_corners` (D07) **pairs_with** `ch_tile_seam_ghost_collision_snag` (D14): Snagging on seams.
+- `fm_roblox_player_connections_survive_leave` (D13) **pairs_with** `ch_soak_test_memory_leaks` (D14): Soak testing reveals growth over long sessions.
+- `fm_roblox_server_boot_crash_wrong_spawn_no_hud` (D14) **pairs_with** `ch_roblox_waitforchild_no_timeout` (D05): Clients hang on the missing remotes folder.
+- `fm_roblox_server_boot_crash_wrong_spawn_no_hud` (D14) **same_root_cause** `fm_roblox_circular_module_require` (D05): A circular module require stops the boot sequence.
+- `fm_save_timing_gap_duplicates_moved_items` (D06) **same_root_cause** `ch_trade_disconnect_partial_transaction` (D14): Disconnect mid-transfer duplicates or loses items.
+- `fm_store_purchase_granted_before_finalized_or_reversed` (D16) **same_root_cause** `ch_idempotency_key_retry_grants` (D14): Order ID acts as the idempotency key.
+- `fm_unity_batchmode_hides_logs_and_failed_build_exit` (D17) **same_root_cause** `ch_godot_headless_ci_exit_zero` (D14): Same principle: exit code 0 does not prove the headless run succeeded.
+- `fm_unity_batchmode_hides_logs_and_failed_build_exit` (D17) **same_root_cause** `ch_godot_test_framework_cli_traps` (D14): A test runner can exit 0 when no test ran.
+- `fm_unreliable_message_dropped_without_handler_or_oversize` (D12) **pairs_with** `ch_remote_undelivered_on_disconnect` (D14): Reliable Roblox remotes queue until a handler connects; unreliable ones do not.
+- `fm_wasm_fragmentation_oom_scene_transition` (D13) **pairs_with** `ch_soak_test_memory_leaks` (D14): Transition loops reveal growth and fragmentation.
 
 ## 5. PRN Triggers & Detailed Playbooks
 - **QR Nodes:** `qr_boot_broken`, `qr_playtest_ready`, `qr_review_independently`, `qr_after_failure` (Triggers B, C, E).

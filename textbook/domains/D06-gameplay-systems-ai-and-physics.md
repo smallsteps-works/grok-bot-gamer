@@ -1104,6 +1104,613 @@ Condensed rules distilled by the researching stream from practitioner threads, c
 - Godot agent radius only affects avoidance; path clearance comes from the baked navmesh agent_radius.
 - Cinematic cameras: check speed, acceleration and jolt against support limits at a fixed sample rate; judge jolts over 1/24 s; whips settle about 0.5 s; slow pans stutter below 48 fps when faster than about seven seconds per picture width.
 
+### Wave 7 challenge nodes (35)
+
+Merged from the Wave 7 failure-class research streams (December 29, 2026). Each entry mirrors one failure-mode shard node; linked challenges include cross-domain edges, and links marked as hypotheses are untested.
+
+### After a state change, the previous state's update loop keeps running alongside the new state (`fm_previous_state_loop_keeps_running_after_transition`)
+- **Symptom:** The game moved to the next phase, but the old phase still keeps acting.
+- **Failure class:** script_errors
+- **Root cause:** A state transition changes the current state name but does not automatically cancel work the previous state scheduled. Leftover loops keep mutating the game.
+- **Fix:** When leaving a state, stop every thread or connection that state started. Track those threads and cancel them on exit, and give the state a cleanup step for data it owns.
+- **Signals:** Previous State's Heartbeat keeps running even after Next State Starts
+- **Self-check (runtime):** Force a state change while the current state has a repeating update. Count updates from the previous state after the change. Pass when: The previous state produces no updates after the transition.
+- **Concrete settings & micro-insights:**
+  - A Roblox state-machine issue report: the previous state's Heartbeat kept running after the next state started, because each Heartbeat was spawned on a new thread and old threads were not stopped on swap.
+  - Suggested fix in the issue: track active threads and kill the state's threads when swapping, with a cleanup method for abrupt stops.
+- **Trade-off:** One shared update loop is easier to stop than many spawned threads, but each state must then check whether it is active.
+- **Sources:** [1](https://gitmemories.com/prooheckcp/RobloxStateMachine/issues/23)
+- **Linked challenges:** `same_root_cause` `fm_scene_restart_duplicates_long_lived_listeners`: Work started by an earlier lifetime is not cancelled when that lifetime ends.
+- **Evidence prior:** single practitioner report, validity 0.66, novelty 0.7.
+
+### A sequence never continues because it awaits a tween that was killed (`fm_await_killed_tween_never_finishes_caller`)
+- **Symptom:** The animation or turn stops and never moves on.
+- **Failure class:** script_errors
+- **Root cause:** An await resumes only when the awaited signal or function completes. Cancelling the source without emitting completion leaves the waiter suspended forever.
+- **Fix:** Do not kill a tween that another coroutine is awaiting unless that wait has another way to resume. Prefer connecting to finished, or make the waiter handle cancellation. Do not assume a killed inner coroutine unblocks the coroutine that awaited it.
+- **Signals:** await tween.finished; coroutine hangs
+- **Versions:** Reported on Godot 4.5.1.
+- **Self-check (runtime):** Start the sequence, kill the tween before it finishes, and wait longer than the tween duration. Check that the caller continues or times out through its own guard. Pass when: The sequence leaves the waiting state after the tween is killed.
+- **Concrete settings & micro-insights:**
+  - Godot forum, 4.5.1, accepted explanation: if a tween is killed while a function awaits tween.finished, that function never continues because the signal is not emitted.
+  - A caller awaiting that function also never finishes, so its state stays allocated. Killing the tween does not resume the chain.
+  - A direct await of tween.finished can be cleaned up when the tween is freed, but a parent coroutine waiting on the stuck function is not unblocked.
+- **Trade-off:** Connecting to the signal avoids a suspended coroutine, but cancellation still needs an explicit path.
+- **Sources:** [1](https://forum.godotengine.org/t/coroutines-hangs-on-tween-finished-if-tween-kill-is-called/131958.json)
+- **Linked challenges:** `same_root_cause` `ch_godot_await_after_free`: An await whose completion never arrives, or arrives after the owner is gone.
+- **Evidence prior:** single practitioner report, validity 0.72, novelty 0.68.
+
+### Disabling a script abandons a waiting thread, and enabling it again starts the script from the beginning (`fm_disabling_script_drops_yielded_thread`)
+- **Symptom:** The timer stopped halfway, and turning the script back on restarted it instead of continuing.
+- **Failure class:** script_errors
+- **Root cause:** Disabling a script discards its yielded thread instead of suspending it. Re-enabling creates a new run rather than continuing the old one.
+- **Fix:** Do not disable a script to pause a waiting sequence if it must resume. Keep the wait in a task that can be cancelled explicitly, and treat re-enabling as a restart.
+- **Signals:** Enabled; fresh run of the script
+- **Self-check (static):** Find scripts whose Enabled property is toggled at runtime. If the script yields, flag the toggle unless a restart is intended. Pass when: No runtime Enabled toggle is used as a pause for a yielding script.
+- **Concrete settings & micro-insights:**
+  - Roblox BaseScript.Enabled: setting it false while the script runs drops references to the script thread. A yielded thread, or one that yields later, is never resumed. A thread that is actively executing continues until it next yields or returns.
+  - Changing Enabled from false to true starts a fresh run of the script.
+- **Trade-off:** Disabling is a simple off switch, but it is not a pause.
+- **Sources:** [1](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/reference/engine/classes/BaseScript.yaml)
+- **Linked challenges:** `same_root_cause` `fm_lifecycle_skipped_while_inactive_or_disabled`: The enabled flag also decides whether the script runs at all.
+- **Evidence prior:** primary code or spec, validity 0.92, novelty 0.64.
+
+### Items are not removed, or come back duplicated, after the player split them into several stacks (`fm_inventory_remove_misses_split_stacks`)
+- **Symptom:** I used or dropped my items, but some of them are still there or came back.
+- **Failure class:** persistence_data_loss
+- **Root cause:** A removal that assumes one stack can satisfy the whole request leaves smaller split stacks untouched, so items survive operations that should consume them.
+- **Fix:** When removing an amount across several stacks, loop over matching slots and subtract min(slot amount, remaining), clearing empty slots, until the remaining amount is zero. Refuse if the total owned is less than requested. After removal, assert the total count dropped by exactly the requested amount.
+- **Signals:** items will not removed; RemoveItem without slot
+- **Self-check (runtime):** Create 10 of an item, split into stacks of 3, 3 and 4, remove 10 by item without a slot, and count the item across all slots; repeat with removal amounts smaller and larger than each stack. Pass when: The total count decreases by exactly the removed amount in every split layout, and removal beyond the owned total is refused.
+- **Concrete settings & micro-insights:**
+  - Inventory library issue: splitting an item into several stacks and removing all of them in one removal call without a slot number did not remove the items; the code had no branch for a slot holding fewer items than the amount to remove.
+  - Same issue: the proposed fix adds a branch for slot amount lower than the remaining amount, removing that slot and reducing the remaining amount; a pull request was opened, and the posted fix was marked untested.
+  - Same issue: a separate report described moving items into a stash and quitting so items duplicated on rejoin; that is a save-timing duplication, not the split-stack removal bug.
+- **Trade-off:** Removing across stacks needs careful ordering and logging, but prevents silent leftovers.
+- **Sources:** [1](https://gitmemories.com/qbcore-framework/qb-inventory/issues/403)
+- **Linked challenges:** `same_root_cause` `fm_inventory_stack_operations_break_conservation`: Both break the invariant that item totals change only by the intended amount.
+- **Evidence prior:** single practitioner report, validity 0.62, novelty 0.65.
+
+### Splitting, merging or dragging stacks changes the total number of items, or stacks exceed their maximum (`fm_inventory_stack_operations_break_conservation`)
+- **Symptom:** When I split or drag my stack, the numbers don't add up, or a stack shows more than it should hold.
+- **Failure class:** persistence_data_loss
+- **Root cause:** Stack operations are transfers of counts; any path that copies instead of moves, ignores capacity, or drops a remainder changes the total number of items.
+- **Fix:** Route every stack change through transfer functions that compute the moved amount as the minimum of requested amount, source count and free space in the destination, leave overflow in the source, and swap only for different items. Split half rounded up, refuse splitting a stack of one, and refuse partial moves onto a different item. After each operation assert the total per item is unchanged and no slot exceeds its maximum.
+- **Signals:** stack count exceeds max; items duplicated after split; items lost after drag
+- **Versions:** Tutorial checks reported passing on Godot 4.3, 4.4 and 4.7.2.
+  - Variant (godot): Use move_slot_between with empty/merge/swap cases and _transfer_partial for split and take-one; clamp loaded counts to max stack.
+- **Self-check (runtime):** Generate random sequences of add, remove, move, merge, swap, split-half and take-one across slots and containers, including odd counts, full destinations and different items. After each operation compare per-item totals with the expected total and check every slot count is between 1 and max stack. Pass when: Totals change only by explicit add or remove amounts, and no slot exceeds its max stack or holds a non-positive count.
+- **Concrete settings & micro-insights:**
+  - Godot inventory tutorial: moving onto an empty slot moves the stack; onto the same item merges up to max_stack with overflow staying in the source; onto a different item swaps; a full destination returns false.
+  - Same tutorial: split moves half rounded up, computed as (count + 1) / 2, refuses stacks smaller than 2, and merges into an occupied slot only if it holds the same item with room.
+  - Same tutorial: partial transfers place min(amount, source count, max stack) and keep the leftover in the source.
+  - Same tutorial: loading clamps counts to the max stack, skips unknown item IDs and non-positive counts.
+  - Move-only stack design write-up: duplication root causes include two live references to one stack and the same drop happening twice; take, split, merge and join conserve totals, and merge returns both stacks if they do not fit.
+  - Same write-up: silently dropping a stack is a deletion bug, the mirror of a dupe; a drop guard surfaced places that deleted items quietly.
+- **Trade-off:** Central transfer functions take more design work than ad hoc slot edits, but make conservation testable.
+- **Sources:** [1](https://dev.to/darrellbest/godot-4-inventory-tutorial-grid-inventory-and-hotbar-with-stack-splitting-drag-and-drop-and-json-em0) [2](https://tuff.bforward.me/blog/move-only-item-stacks/)
+- **Linked challenges:** `same_root_cause` `fm_inventory_remove_misses_split_stacks`: Removal across split stacks.; `pairs_with` `ch_trade_snapshot_restore_and_parallel_actions`: Inventory copies restored during trades.
+- **Evidence prior:** measured postmortem or peer consensus, validity 0.76, novelty 0.6.
+
+### Double-clicking buy, claim or move gives the item twice or charges twice (`fm_concurrent_item_actions_not_atomic`)
+- **Symptom:** I clicked buy once but got two, or I was charged twice.
+- **Failure class:** persistence_data_loss
+- **Root cause:** A check followed later by a write leaves a window where concurrent or retried requests both pass the check, so the change must be atomic and idempotent.
+- **Fix:** On the client, block repeat submissions while one is pending and release the block even on failure. On the server, give each logical operation a unique ID, store it with a uniqueness constraint, and return the first result for repeats. Apply cost and grant in one transaction with a condition such as balance at least price.
+- **Signals:** duplicate order; double charge; item granted twice
+  - Variant (web): Client busy flag cleared in finally; server unique index on order ID; conditional balance update in the same transaction.
+- **Self-check (runtime):** With simulated slow network, fire the same buy or claim action several times in parallel and send the same operation ID twice at the same moment; count items and currency afterwards. Pass when: Exactly one grant and one charge occur per operation ID, and totals match a single action.
+- **Concrete settings & micro-insights:**
+  - Lead, single practitioner investigation, corroborated by the PlayFab idempotency docs: Practitioner investigation: two reports, getting two items for one purchase and being charged twice, shared one cause, a second click while the first request was still on its way.
+  - Same investigation: release the busy flag in a finally block so one lost connection does not lock the shop until reload.
+  - Same investigation: the server remembers the order ID with a unique index, returns the first result for a duplicate, and takes the gold in the same transaction with a condition such as balance at least price.
+  - PlayFab docs: an IdempotencyId is stored for 14 days and a repeat returns the original result; the same ID with a different body causes a conflict.
+- **Trade-off:** Locking the button alone does not stop client retries; server idempotency is still required.
+- **Sources:** [1](https://bugnet.io/blog/one-purchase-two-items-shop-bug-investigation) [2](https://learn.microsoft.com/en-us/xbox/playfab/economy-monetization/economy-v2/tutorials/idempotent-transactions-and-retries)
+- **Linked challenges:** `same_root_cause` `ch_remote_handler_yield_double_submit`: Yielding handler lets the next request start.; `same_root_cause` `ch_idempotency_key_retry_grants`: Idempotency keys for retries.; `pairs_with` `ch_trade_snapshot_restore_and_parallel_actions`: Serialize inventory mutations during an open transaction.
+- **Evidence prior:** measured postmortem or peer consensus, validity 0.78, novelty 0.4.
+
+### Items moved to storage or another character reappear after quitting or disconnecting (`fm_save_timing_gap_duplicates_moved_items`)
+- **Symptom:** I put items in storage, quit, and when I came back they were in my bag and in storage.
+- **Failure class:** persistence_data_loss
+- **Root cause:** If the two sides of an item transfer are persisted independently, a crash or quit between them restores a state where the item exists in both or neither.
+- **Fix:** Treat a move between inventories as one transaction: record the transfer durably before applying it, or save both inventories together. On load, reconcile unfinished transfers. Give unique items serial IDs and scan for duplicates, remembering that a scan during play can see temporary duplicates while one side is saved and the other is not.
+- **Signals:** items duplicated after rejoin; duplicate serial
+- **Self-check (runtime):** Move items between the player inventory and a container, kill the server or client at several points around the move and the next save, restart, and count each item and unique ID across both inventories. Pass when: Every item and unique ID exists exactly once across both inventories after each interrupted move.
+- **Concrete settings & micro-insights:**
+  - Inventory library issue: a report described moving items into a stash, taking them back, quitting, and finding them duplicated on rejoin, including unique items; another tester could not reproduce it on one host but confirmed it on a vanilla install.
+  - Server duplication write-up: every duplication trick known to the author depends on the timing of saving item data, together with missing lock strategies that detect an earlier save of the same account.
+  - Same write-up: scanning for duplicate serials while servers run can show false positives, for example one player still saved with an item that moved to another player whose state is already saved.
+  - Move-only stack design write-up: player data and chunks saved at different times, and chunk unload or save races, are listed duplication root causes, addressed by journaled saves.
+- **Trade-off:** Journaling adds storage and recovery logic, but closes timing gaps that targeted patches leave open.
+- **Sources:** [1](https://gitmemories.com/qbcore-framework/qb-inventory/issues/403) [2](https://munique.net/item-duplication-exploits/) [3](https://tuff.bforward.me/blog/move-only-item-stacks/)
+- **Linked challenges:** `same_root_cause` `ch_trade_disconnect_partial_transaction`: Disconnect mid-transfer duplicates or loses items.; `same_root_cause` `ch_double_login_and_server_transfer_rollback_dupe`: Older saved copy restored after items moved.
+- **Evidence prior:** measured postmortem or peer consensus, validity 0.76, novelty 0.5.
+
+### Two objects pass through each other or never report contact because their collision filters do not both allow the pair (`fm_collision_filter_pair_not_mutual`)
+- **Symptom:** I walk straight through a wall, or I touch the enemy and nothing happens, and there is no error.
+- **Failure class:** physics_collision
+- **Root cause:** A collision pair is tested only if both objects' filters accept each other, so a one-sided filter mistake removes the interaction without any error.
+- **Fix:** Put each object on the layer or group it belongs to, and make sure each side's mask, group rule or matrix cell includes the other side. Check the filter on both objects, not just one, and check it again at runtime because scripts can change groups.
+- **Signals:** players pass through floor; Touched never fires; body_entered not emitted
+  - Variant (godot): Set collision_layer to the object's own layer and collision_mask to include every layer it must detect; name layers in Project Settings > Layer Names.
+  - Variant (unity): Open Edit > Project Settings > Physics and tick the matrix cell for the two layers; assign each GameObject its layer in the Inspector.
+  - Variant (roblox): Register groups once with Workspace:RegisterCollisionGroup in a single script, set CollisionGroupSetCollidable, and keep characters collidable with Default unless intentionally excluded.
+  - Variant (web): For Rapier-style group masks, make sure each collider's membership bits are in the other's filter bits (upper 16 membership, lower 16 filter).
+- **Self-check (static):** Build the intended interaction table (player-floor, player-enemy, projectile-wall, pickup-player). For every pair that must interact, read both objects' layers/masks or groups and evaluate the engine's pair rule; for Roblox also call CollisionGroupsAreCollidable on the two groups at runtime. Pass when: Every pair that must collide or overlap is admitted by both sides, and every registered group used by a part was registered before use.
+- **Concrete settings & micro-insights:**
+  - Godot: collision_layer is where an object appears and collision_mask is what it scans; defaults are layer 1 and mask 1, and there are 32 layers. In code a mask is a bitmask where layer 1 is the last bit.
+  - Unity: the Layer Collision Matrix in Project Settings > Physics decides which layers collide; a layer can be set to collide only with itself or not with itself.
+  - Roblox: parts in groups that are set non-collidable pass through each other even when both have CanCollide true. Register all collision groups in one script, because scripts run in no guaranteed order and a group may not be registered yet when another script configures or assigns it.
+  - Roblox characters: a script that stops players pushing each other puts characters in a Characters group, and one wrong matrix tick can make characters ignore Default too, so players fall through floors.
+  - Rapier-style groups (Clay engine docs): membership sits in the upper 16 bits and accepted groups in the lower 16 bits, and each side must accept the other; solver groups can filter contact forces separately from detection.
+- **Trade-off:** Wider masks make more pairs interact, which costs physics time and can create unwanted contacts.
+- **Sources:** [1](https://raw.githubusercontent.com/godotengine/godot-docs/master/tutorials/physics/physics_introduction.rst) [2](https://docs.unity3d.com/Manual/LayerBasedCollision.html) [3](https://create.roblox.com/docs/workspace/collisions) [4](https://spawnstuff.com/guides/falling-through-parts) [5](https://docs.clayengine.com/gameplay/physics)
+- **Evidence prior:** primary code or spec, validity 0.92, novelty 0.55.
+
+### A trigger, pickup or hit zone never reports anything entering it (`fm_overlap_event_missing_body_or_monitor`)
+- **Symptom:** I walk into the pickup, checkpoint or damage zone and nothing happens.
+- **Failure class:** physics_collision
+- **Root cause:** Overlap reporting is opt-in per body and per pair; when a prerequisite flag or body component is missing the engine skips the pair without logging anything.
+- **Fix:** Make sure the overlap detector is enabled and that the pair meets the engine's body requirement: add a Rigidbody to the moving object for Unity triggers, keep monitoring enabled for Godot areas, and turn on contact monitoring with a contact limit above zero for Godot rigid bodies.
+- **Signals:** OnTriggerEnter not called; body_entered not emitted; get_colliding_bodies returns empty
+  - Variant (unity): Add a Rigidbody to the trigger or to each object that passes through it; keep the trigger static in most cases.
+  - Variant (godot): Keep Area3D monitoring true; for RigidBody3D contact queries set contact_monitor = true and max_contacts_reported > 0, and prefer body_entered signals.
+- **Self-check (static):** List every trigger or area with an enter/overlap handler. Unity: confirm a Rigidbody exists on the trigger or on every object expected to enter it. Godot areas: confirm monitoring is true. Godot rigid bodies that poll contacts: confirm contact_monitor is true and max_contacts_reported > 0. Pass when: Every overlap handler's object satisfies its engine prerequisites.
+- **Concrete settings & micro-insights:**
+  - Unity: for a trigger to work, at least one GameObject in the pair must have a Rigidbody; if several objects pass through one trigger, each pair needs a Rigidbody on at least one side. Triggers are usually static colliders with the Rigidbody on the passer.
+  - Godot Area3D: body_entered requires monitoring true; monitoring defaults to true, monitorable defaults to true and lets other monitoring areas detect this area.
+  - Godot Area3D: Godot Physics does not report overlaps with SoftBody3D.
+  - Godot RigidBody3D: contact_monitor defaults to false and max_contacts_reported defaults to 0, so get_colliding_bodies returns nothing until both are set; the contact list updates once per frame before the physics step, so it is not immediate after moving objects.
+- **Trade-off:** Enabling contact monitoring on many bodies costs memory and CPU; signals are cheaper than polling contact lists.
+- **Sources:** [1](https://docs.unity3d.com/Manual/CollidersOverview.html) [2](https://raw.githubusercontent.com/godotengine/godot/master/doc/classes/Area3D.xml) [3](https://raw.githubusercontent.com/godotengine/godot/master/doc/classes/RigidBody3D.xml)
+- **Linked challenges:** `same_root_cause` `fm_collision_filter_pair_not_mutual`: Both remove a pair from detection silently.
+- **Evidence prior:** primary code or spec, validity 0.92, novelty 0.62.
+
+### A Roblox Touched handler never runs when a part is moved by script, or touch events are switched off (`fm_roblox_touch_requires_physics_motion_and_cantouch`)
+- **Symptom:** The moving hazard passes right through me without hurting me, or the pickup does nothing when something is placed on it.
+- **Failure class:** physics_collision
+- **Root cause:** Contact events are produced by the physics step; teleporting a part by writing its transform skips that step's contact generation, and the CanTouch flag gates event delivery on both sides.
+- **Fix:** For hazards or pickups moved by CFrame, PivotTo or tweens, detect overlap with a spatial query (GetPartsInPart or GetPartBoundsInBox) each step instead of waiting for Touched. Keep CanTouch true on both parts, and connect touch handlers only while CanTouch is true.
+- **Signals:** Touched never fires; TouchTransmitter removed
+  - Variant (roblox): Use overlap queries such as GetPartsInPart or a spatial query at the new position, or move the part with physics, when scripted movement must trigger contact.
+- **Self-check (static):** Find Touched/TouchEnded connections. Flag any connected part whose CFrame, Position or PivotTo is written by script (or driven by TweenService) as the moving side, and flag parts with CanTouch false that have touch handlers. Pass when: No touch handler depends on a script-moved part for its contact, and every touch-handler part and its expected partners have CanTouch true.
+- **Concrete settings & micro-insights:**
+  - Roblox collisions docs: Touched and TouchEnded only fire as a result of physical movement, not from Position or CFrame changes that make parts intersect or stop intersecting.
+  - CanTouch false on a part means neither Touched nor TouchEnded fires; both touching parts must have CanTouch true.
+  - If CanTouch is false, touch events cannot be set up and attempting to do so throws an error; setting CanTouch false after connecting disconnects the event and removes the TouchTransmitter.
+  - Touched can fire many times in quick succession as an object settles or when a multi-part model touches, so handlers need a debounce.
+  - Kill-brick guidance: a part that moves into a standing player may not fire Touched, so rising hazards should check positions instead.
+  - Touched can fire multiple times in quick succession as an object settles or when a multi-part model touches.
+- **Trade-off:** Polling overlaps every step costs more than events, so use it only for script-moved hazards and detectors.
+- **Sources:** [1](https://create.roblox.com/docs/workspace/collisions) [2](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/reference/engine/classes/BasePart.yaml)
+- **Linked challenges:** `pairs_with` `ch_roblox_kill_brick_touch`: Kill bricks moved into players.; `same_root_cause` `fm_overlap_event_missing_body_or_monitor`: Overlap callbacks skipped by a silent prerequisite.; `pairs_with` `ch_roblox_queue_pad_touch_membership_drift`: TouchEnded also depends on physical simulation.
+- **Evidence prior:** primary code or spec, validity 0.92, novelty 0.66.
+
+### A raycast, shapecast or overlap query misses an object that is really there (`fm_spatial_query_filter_or_length_misses`)
+- **Symptom:** The gun shoots through the target, the ground check says there is no floor, or the game logs an error when checking collisions.
+- **Failure class:** physics_collision
+- **Root cause:** A query reports only what its length, filters and timing allow, so a unit-length direction, an excluding filter or a query outside the physics step returns a miss or an error even though the geometry exists.
+- **Fix:** Give ray directions an explicit length that reaches the target, check the query's filter settings against the parts it must see, and run direct physics-space queries only from the physics callback.
+- **Signals:** space state is locked; raycast returns nil
+  - Variant (roblox): Multiply unit directions by the intended range (at most 15,000 studs); review CanQuery, RespectCanCollide and CollisionGroup on the query.
+  - Variant (godot): Call direct space state queries from _physics_process; set collide_with_areas when areas must be hit.
+  - Variant (godot): Enable collide_with_areas on ray queries that must hit Area nodes, and keep collide_with_bodies set when bodies should also be hit.
+- **Self-check (static):** Scan raycast and shapecast calls: flag Roblox directions built from LookVector or Unit without a distance multiplier, rays whose length is under the needed range, and queries whose CollisionGroup or RespectCanCollide excludes intended targets. In Godot, flag direct_space_state queries outside _physics_process. Pass when: Every gameplay ray has a length that covers its intended range, filters include the intended targets, and Godot space queries run in the physics step.
+- **Concrete settings & micro-insights:**
+  - Roblox Raycast: the length of the direction vector matters, because objects or terrain farther away than its length are not tested; the maximum direction length is 15,000 studs. Using a CFrame LookVector gives a unit vector, so multiply it by the desired distance.
+  - Roblox CanQuery false parts are never included by spatial queries; CanCollide must be disabled for CanQuery to take effect.
+  - Roblox RaycastParams.RespectCanCollide true makes the query use CanCollide instead of CanQuery; BruteForceAllSlow ignores all part collision properties and checks every part.
+  - Roblox raycast defaults consider all parts and do not ignore Terrain water.
+  - Godot: physics may run on a separate thread, so accessing the space is only safe during _physics_process; outside it, access may error because the space is locked.
+  - Godot raycasts against Area3D need collide_with_areas = true on the query.
+  - To enable collisions with Area3D, the collide_with_areas parameter must be true.
+- **Trade-off:** Brute-force queries see everything but are slow; longer rays test more candidates.
+- **Sources:** [1](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/reference/engine/classes/WorldRoot.yaml) [2](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/reference/engine/datatypes/RaycastParams.yaml) [3](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/reference/engine/classes/BasePart.yaml) [4](https://raw.githubusercontent.com/godotengine/godot-docs/master/tutorials/physics/ray-casting.rst)
+- **Linked challenges:** `same_root_cause` `fm_collision_filter_pair_not_mutual`: Filters silently exclude targets.; `pairs_with` `ch_godot_shape_cast_initial_overlap_ignored`: Query settings.
+- **Evidence prior:** primary code or spec, validity 0.92, novelty 0.64.
+
+### Two Phaser Arcade Physics objects pass through each other (`fm_arcade_physics_pair_never_registered`)
+- **Symptom:** My character falls through the platforms or enemies walk through walls in the browser game.
+- **Failure class:** physics_collision
+- **Root cause:** Arcade Physics has no global collision matrix; interactions exist only for pairs explicitly registered, so an unregistered pair is silently ignored.
+- **Fix:** Register a collider (to separate) or an overlap (to detect only) between each pair of objects or groups that should interact, and remember Arcade and Matter bodies never collide with each other.
+- **Signals:** falls through platform
+- **Self-check (static):** List Arcade bodies that should interact (player-platforms, player-enemies, projectiles-enemies). Confirm each pair has a this.physics.add.collider or overlap call, and that no pair mixes Arcade and Matter bodies. Pass when: Every required pair has a registered collider or overlap.
+- **Concrete settings & micro-insights:**
+  - Phaser Arcade docs: two bodies only collide if you ask for it, with a Collider or with a test in your update method.
+  - A collider separates the bodies; an overlap tests the same way but does not push apart.
+  - Arcade Physics and Matter Physics are separate; a Game Object has a body from only one, and bodies of one never collide with bodies of the other.
+  - Arcade rectangle bodies never rotate even if the Game Object rotates.
+- **Trade-off:** Each registered collider adds pair checks every step.
+- **Sources:** [1](https://phaser.io/oss/docs/phaser/concepts/physics/arcade)
+- **Linked challenges:** `same_root_cause` `fm_collision_filter_pair_not_mutual`: Pair excluded from collision testing.; `pairs_with` `fm_collision_filter_pair_not_mutual`: Check both filter pairing and that the pair was registered with the physics system.
+- **Evidence prior:** primary code or spec, validity 0.92, novelty 0.6.
+
+### A Roblox player falls through a floor that looks solid (`fm_roblox_floor_missing_for_client_or_streamed_out`)
+- **Symptom:** I fall through the floor, sometimes only for one player, or right after teleporting.
+- **Failure class:** physics_collision
+- **Root cause:** Collision is evaluated where the character is simulated and only against parts present there, so a client-side change or missing streamed geometry removes the floor without any server-side sign.
+- **Fix:** Check CanCollide, Anchored and CollisionGroup on the floor at runtime on the client that simulates the character; for streaming worlds request the destination area before moving the player and pause outside loaded areas.
+- **Signals:** Nothing below you on this device; CanCollide is off; its collision group ignores yours; not anchored, so it can fall
+- **Self-check (runtime):** In a client playtest, raycast down from HumanoidRootPart and log whether the hit part has CanCollide, is anchored and is collidable with the character's group; in server tests, teleport to each destination and check the floor exists before releasing the character. Pass when: The part below the character is collidable, anchored and group-compatible on the client, and destination floors are present before teleports complete.
+- **Concrete settings & micro-insights:**
+  - Checklist from a Roblox guide: CanCollide on, Anchored on, CollisionGroup Default; then check at runtime because a script may change the part, a mesh may use another collision shape, or the floor may not have loaded yet.
+  - The character is normally simulated by the player's own device, so a floor solid on the server but changed by a LocalScript lets that player fall.
+  - An unanchored floor falls when play starts and is removed when it falls far enough.
+  - StreamingEnabled is on in new places; after a teleport the destination floor may not have arrived. Call Player:RequestStreamAroundAsync(position, 5) (waits up to 5 seconds) before PivotTo, and set Workspace StreamingIntegrityMode to PauseOutsideLoadedArea.
+  - Mesh CollisionFidelity Box or Hull can differ from the visible shape.
+- **Trade-off:** Streaming requests add a short wait before teleports; pausing outside loaded areas briefly freezes the player.
+- **Sources:** [1](https://spawnstuff.com/guides/falling-through-parts) [2](https://create.roblox.com/docs/workspace/collisions)
+- **Linked challenges:** `same_root_cause` `fm_collision_filter_pair_not_mutual`: Group mismatch is one cause.; `pairs_with` `ch_roblox_mesh_collision_invisible_wall`: Mesh collision fidelity.
+- **Evidence prior:** single practitioner report, validity 0.66, novelty 0.58.
+
+### A fast projectile passes through a wall or floor without any hit (`fm_swept_motion_check_disabled_or_missing`)
+- **Symptom:** My bullets sometimes go straight through walls or the ground and never explode.
+- **Failure class:** physics_collision
+- **Root cause:** Discrete or unswept motion samples positions only at step ends, so any obstacle thinner than the per-step travel can lie entirely between samples.
+- **Fix:** Make the fast object's movement sweep along its path: enable swept collision on the movement component, or replace per-frame position steps with a ray or shape cast from the previous to the current position and handle the first hit.
+- **Signals:** projectile goes through the ground without triggering; hit event not fired
+  - Variant (unreal): Enable Use CCD on the simulating mesh component, and keep swept collision enabled on ProjectileMovement.
+  - Variant (phaser): For projectiles above about 1500 px/s, test the segment from previous to current position against thin colliders, or use hitscan.
+  - Variant (godot): Enable Continuous CD on the RigidBody, thicken thin static shapes, or raise physics ticks per second to a multiple of 60.
+- **Self-check (runtime):** For each projectile or fast body, compute speed times step length and compare with the thinnest collidable wall or floor; if travel per step exceeds that thickness, require CCD, a sweep flag or a segment cast, and in an automated test fire the fastest projectile at the thinnest wall. Pass when: No fast body travels more than the thinnest obstacle per step without a sweep, and test shots always register a hit.
+- **Concrete settings & micro-insights:**
+  - Unreal practitioner write-up: a physics projectile with hit events enabled sometimes passed through the ground without the hit event; enabling Use CCD under the advanced Collision section of the mesh component fixed it, and the same applies to the ProjectileMovement component.
+  - Lead from a search excerpt of the Unreal ProjectileMovementComponent reference (official page blocked): bSweepCollision true uses swept collision checks; when false, movement effectively teleports to the destination and never generates blocking collisions.
+  - Phaser hitscan tutorial: physical projectiles faster than about 1500 px/s can skip thin colliders in one frame unless swept with a segment check; hitscan line tests never tunnel.
+  - Godot troubleshooting: if Continuous CD does not help, thicken static shapes, extend the fast object's shape with speed, or raise physics ticks to 120, 180 or 240.
+- **Trade-off:** Sweeps cost more than discrete steps; segment checks need the previous position stored.
+- **Sources:** [1](https://snorristurluson.github.io/UnrealGotchas/) [2](https://phaser.io/tutorials/game-mechanics/hitscan-vs-projectile) [3](https://raw.githubusercontent.com/godotengine/godot-docs/master/tutorials/physics/troubleshooting_physics_issues.rst)
+- **Linked challenges:** `same_root_cause` `ch_ccd_thin_wall_tunneling`: Same discrete-sampling mechanism; adds Unreal, Phaser and Godot guidance.; `same_root_cause` `ch_melee_swept_hit_detection`: Swept hit detection.
+- **Evidence prior:** measured postmortem or peer consensus, validity 0.8, novelty 0.5.
+
+### A fast object bumps into an invisible wall or stops short near a corner (`fm_speculative_ccd_ghost_hits`)
+- **Symptom:** My fast character or ball bounces off nothing near a wall corner.
+- **Failure class:** physics_collision
+- **Root cause:** Predictive contacts approximate the contact point before impact, and the plane approximation is wrong when bodies slide past edges quickly, producing contacts that never occur.
+- **Fix:** Use speculative CCD for most bodies, but reduce the speculative margin or raise the physics rate when ghost hits appear; for critical fast or spinning bodies use swept CCD, accepting its cost and brief time loss.
+- **Signals:** bumping into invisible walls; ghost collisions
+- **Self-check (runtime):** In an automated run, drive fast bodies past wall corners and edges and log contacts whose reported point is not on either collider surface within tolerance, or velocity reversals with no geometry along the path. Pass when: No contact or bounce occurs without real geometry along the motion path.
+- **Concrete settings & micro-insights:**
+  - Avian 0.1: speculative collisions are enabled for all bodies by default while the default maximum speculative margin is above zero; the margin can be set globally in NarrowPhaseConfig or per entity with SpeculativeMargin.
+  - Avian: ghost collisions happen when bodies move past each other at high speed because contact surfaces are treated like infinite planes; mitigate with a smaller SpeculativeMargin or a higher Time<Physics> timestep rate.
+  - Avian: speculative collision can still miss contacts for thin objects spinning very fast; swept CCD is more reliable but costs more and causes time loss as bodies are brought back to the time of impact.
+  - Avian sweep modes: SweepMode::Linear considers only translation; SweepMode::NonLinear (default) also considers rotation, and linear sweeps struggle with spinning bodies.
+  - Avian: CCD does not stop bodies being pushed through others by contact softness.
+- **Trade-off:** Smaller margins reduce ghost hits but allow more tunneling; swept CCD is reliable but more expensive.
+- **Sources:** [1](https://joonaa.dev/blog/06/avian-0-1)
+- **Linked challenges:** `fix_conflicts_with` `ch_ccd_thin_wall_tunneling`: A larger speculative margin prevents tunneling but increases ghost collisions; tune per body.; `pairs_with` `ch_mesh_internal_edge_ghosts`: Other ghost-collision sources.
+- **Evidence prior:** primary code or spec, validity 0.92, novelty 0.7.
+
+### A resized object collides at the wrong size or behaves oddly (`fm_scaled_collision_shape_misbehaves`)
+- **Symptom:** My bigger or smaller object doesn't collide where it looks like it should.
+- **Failure class:** physics_collision
+- **Root cause:** Collision shapes are defined by their own dimensions in physics space; node scale is not reliably applied to them, so scaled nodes produce mismatched or invalid collision geometry.
+- **Fix:** Change the collision shape's extents instead of its scale, keep shape scale at (1, 1) or (1, 1, 1), scale only the visual child, and make shared shape resources unique before resizing.
+- **Signals:** scaled physics bodies or collision shapes do not collide correctly
+- **Self-check (static):** Scan CollisionShape2D/3D nodes and physics bodies for scale other than one, and check spheres, capsules, cones and cylinders for unsupported non-uniform scale. Pass when: All collision shapes and bodies have unit scale, and size changes are made through shape extents.
+- **Concrete settings & micro-insights:**
+  - Godot troubleshooting: Godot does not currently support scaling of physics bodies or collision shapes; change the shape's extents instead, and scale the Sprite2D or MeshInstance3D separately, keeping the shape out of the visual's children.
+  - Godot: shape resources are shared by default; use Make Unique or duplicate() before changing size so other instances are not changed.
+  - Godot physics introduction: never scale collision shapes in the editor; the Scale property should remain (1, 1).
+  - Clay engine docs: spheres and capsules require uniform scale; cones and cylinders need equal X and Z scale.
+- **Trade-off:** Separate visual and collision scaling needs extra bookkeeping when resizing at runtime.
+- **Sources:** [1](https://raw.githubusercontent.com/godotengine/godot-docs/master/tutorials/physics/troubleshooting_physics_issues.rst) [2](https://raw.githubusercontent.com/godotengine/godot-docs/master/tutorials/physics/physics_introduction.rst) [3](https://docs.clayengine.com/gameplay/physics)
+- **Linked challenges:** `same_root_cause` `fm_physics_scale_instability`: Scale outside solver expectations.
+- **Evidence prior:** primary code or spec, validity 0.92, novelty 0.6.
+
+### Objects or characters fly apart or launch into the air when they appear (`fm_spawn_overlap_depenetration_launch`)
+- **Symptom:** When the enemies or props appear they shoot off across the map.
+- **Failure class:** physics_collision
+- **Root cause:** Penetration recovery converts overlap depth into separating velocity; the deeper the initial overlap, the larger the impulse, so overlapping spawns turn into launches.
+- **Fix:** Spawn bodies without overlap: check the spawn volume before placing, offset spawns, or disable collisions between objects spawned together. Where overlap is unavoidable, limit depenetration speed so separation is gentle.
+- **Signals:** initial penetrations over 5 mm; objects explode on spawn
+  - Variant (unity): Lower Rigidbody.maxDepenetrationVelocity on bodies that may start overlapped, and spawn without overlap.
+  - Variant (bevy): Avoid deep initial overlap; current Avian resolves overlap more gently than the old XPBD solver, but prevention is safest.
+  - Variant (web): Watch for the initial penetration warning (over 5 mm) and fix spawn placement.
+- **Self-check (runtime):** Before spawning a physics body, run an overlap query on its collider at the spawn pose; after spawning, log bodies whose speed jumps far above their intended spawn speed within the first few steps, and check logs for initial penetration warnings. Pass when: No spawn pose overlaps another collider beyond a small tolerance, and newly spawned bodies do not gain large unexpected speed.
+- **Concrete settings & micro-insights:**
+  - Avian 0.1 notes: solving deep overlap is very energetic and explosive; the reworked solver resolves overlap much more gently, and bodies spawned at the same spot with deep overlap no longer blast apart as the old solver did.
+  - Clay engine docs: clay run warns about initial penetrations over 5 mm; for intentional overlaps call world.setInitialOverlapWarningsEnabled(false) before spawning.
+  - Unity Rigidbody.maxDepenetrationVelocity is the maximum velocity of a rigidbody when moving out of a penetrating state, used to move out of overlap more smoothly than by default.
+  - Box2D guidance: create bodies at their final position.
+- **Trade-off:** Lower depenetration speed separates overlaps slowly, which can leave objects intersecting for a while.
+- **Sources:** [1](https://joonaa.dev/blog/06/avian-0-1) [2](https://docs.clayengine.com/gameplay/physics) [3](https://docs.unity3d.com/6000.3/Documentation/ScriptReference/Rigidbody-maxDepenetrationVelocity.html) [4](https://github.com/erincatto/box2d/blob/main/docs/best_practices.md)
+- **Linked challenges:** `same_root_cause` `ch_ragdoll_explosion_jitter_guards`: Interpenetration causes large separation forces.; `pairs_with` `ch_raycast_vehicle_suspension_teleport_damper_kick`: Launches after respawn or teleport.; `same_root_cause` `fm_physics_scale_instability`: Interpenetration and scale drive explosive physics corrections.
+- **Evidence prior:** primary code or spec, validity 0.92, novelty 0.62.
+
+### A Roblox character ignores a script that tries to change its movement state, or behaves differently on server and client (`fm_roblox_humanoid_state_change_ignored`)
+- **Symptom:** My script tells the character to stop falling or to ragdoll, but nothing changes, or it works only in Studio.
+- **Failure class:** physics_collision
+- **Root cause:** Humanoid state is simulated by the character's network owner, so state commands from a non-owner are ignored, and state-enable flags are local to the peer that set them.
+- **Fix:** Call ChangeState from the network owner (a LocalScript on the owning client, or the server for server-owned NPCs), apply SetStateEnabled on both server and client when both must agree, and check the resulting state with GetState.
+- **Signals:** state quickly reverted; ChangeState has no effect
+- **Self-check (runtime):** Find ChangeState and SetStateEnabled calls; check whether each runs on the owner of the target humanoid, and whether SetStateEnabled is mirrored on the other peer. In playtest, log GetState after each call. Pass when: Each state change runs on the owning peer and the observed state matches the requested state.
+- **Concrete settings & micro-insights:**
+  - Humanoid docs: to set state with ChangeState you must do so from a LocalScript and the client must have network ownership of the character; alternatively call it from a server Script when the server owns the character.
+  - SetStateEnabled on the server does not replicate to the client, nor vice versa.
+  - Setting Swimming when not in water is automatically changed to GettingUp; setting PlatformStanding, described as unused, is automatically changed to Running.
+  - The Physics state applies no force and does not automatically transition to another state; it must be set and unset manually with ChangeState.
+  - PlatformStand true puts the humanoid in a free-falling state where it cannot move, and jumping does not free it.
+- **Trade-off:** Client-side state control is responsive but client-owned, so gameplay-critical state should be validated on the server.
+- **Sources:** [1](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/reference/engine/classes/Humanoid.yaml) [2](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/reference/engine/enums/HumanoidStateType.yaml)
+- **Linked challenges:** `pairs_with` `fm_roblox_anchor_resets_network_ownership`: Ownership decides who simulates the character.; `same_root_cause` `fm_roblox_anchor_resets_network_ownership`: Roblox physics behaviour depends on which peer owns the assembly.; `same_root_cause` `ch_roblox_server_owned_physics_jitter`: Roblox physics behaviour depends on which peer owns the assembly.; `same_root_cause` `ch_roblox_network_owner_visualization_check`: Roblox physics behaviour depends on which peer owns the assembly.
+- **Evidence prior:** primary code or spec, validity 0.92, novelty 0.7.
+
+### A Roblox character floats above the ground or sinks into it (`fm_roblox_hipheight_rig_formula_mismatch`)
+- **Symptom:** My character hovers above the floor or its legs sink into the ground.
+- **Failure class:** physics_collision
+- **Root cause:** The standing offset is derived differently per rig type, so a HipHeight that is right for one rig or scale leaves another rig floating or sunk.
+- **Fix:** Compute the expected standing height from the rig type: R15 height = 0.5 * RootPart.Size.Y + HipHeight; R6 height = LeftLeg.Size.Y + 0.5 * RootPart.Size.Y + HipHeight. Adjust HipHeight so the feet meet the floor, and recheck after rescaling.
+- **Signals:** character floats; legs sink into floor
+- **Self-check (runtime):** In playtest, after each character spawns and stands still, raycast down from the feet and measure the gap or penetration to the floor. Pass when: Feet rest on the floor within a small tolerance for every rig type and scale.
+- **Concrete settings & micro-insights:**
+  - Humanoid docs: for R15 rigs a suitable hip height is preset and the height of the legs is not used; Height = (0.5 * RootPart.Size.Y) + HipHeight.
+  - For R6 rigs HipHeight is a relative offset; Height = LeftLeg.Size.Y + (0.5 * RootPart.Size.Y) + HipHeight.
+  - AutomaticScalingEnabled makes body size change when the humanoid's child scale values change, so rescale checks should run after scaling.
+- **Trade-off:** Manual HipHeight tuning must be repeated when avatar scale changes.
+- **Sources:** [1](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/reference/engine/classes/Humanoid.yaml)
+- **Linked challenges:** `pairs_with` `fm_roblox_hipheight_restore_sunk_character`: Check the rig baseline first, then whether a move failed to restore it.
+- **Evidence prior:** primary code or spec, validity 0.92, novelty 0.68.
+
+### A Roblox character stops sensing floors or falls wrongly after custom movement changes (`fm_roblox_humanoid_disabled_state_machine_side_effects`)
+- **Symptom:** My character floats when walking off a ledge, or stops reacting to the ground.
+- **Failure class:** physics_collision
+- **Root cause:** The humanoid's sensors and transitions are part of its state machine; disabling it or one of its states silently removes floor detection and falling behavior.
+- **Fix:** Only disable the state machine when replacing it fully, and re-implement floor sensing and collision setup yourself; avoid disabling Freefall unless the replacement handles leaving ledges.
+- **Signals:** humanoid floats off edge; EvaluateStateMachine false
+- **Self-check (static):** Find writes to EvaluateStateMachine and SetStateEnabled(..., false). For each, confirm a replacement handles ground detection and falling, and in playtest walk the character off a ledge and check it falls. Pass when: Characters with modified state machines still detect floors and fall off ledges.
+- **Concrete settings & micro-insights:**
+  - Humanoid docs: with EvaluateStateMachine off the humanoid applies no forces, runs no spatial queries for floors, ladders or auto-jump, does not alter part collision (by default only torso and head have CanCollide enabled), and does not update or replicate state automatically.
+  - State events still fire when states are set manually, so the Animate script still animates.
+  - Lead from a search excerpt of a Roblox bug report (DevForum blocked): disabling the Freefall state caused humanoids to float when walking off an edge.
+- **Trade-off:** Custom controllers gain freedom but must rebuild sensing the humanoid provided.
+- **Sources:** [1](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/reference/engine/classes/Humanoid.yaml)
+- **Linked challenges:** `pairs_with` `fm_roblox_humanoid_state_change_ignored`: Humanoid state control.
+- **Evidence prior:** primary code or spec, validity 0.92, novelty 0.66.
+
+### A reused bullet or enemy flies off in the wrong direction or spins (`fm_pooled_physics_body_keeps_velocity`)
+- **Symptom:** Some bullets fly sideways or backwards after a while, but only later in the game.
+- **Failure class:** physics_collision
+- **Root cause:** Pooling recycles the object but not its physics state; stored velocities survive deactivation and are applied again on reactivation.
+- **Fix:** On release or reuse, reset linear and angular velocity (and any accumulated forces), reposition before reactivating, and clear trails and particles.
+- **Signals:** pooled projectile adds unwanted offset; projectile keeps old velocity
+- **Self-check (static):** Find pool release and reuse callbacks for objects with Rigidbody or Rigidbody2D; check that linear and angular velocity are zeroed and position is set before activation. In playtest, reuse pooled projectiles repeatedly and compare their initial velocity direction with the intended one. Pass when: Every pooled physics object resets velocity on release or reuse, and reused projectiles start with the intended velocity.
+- **Concrete settings & micro-insights:**
+  - Unity manual pooling guidance: in the actionOnRelease callback, deactivate the returned object and reset relevant properties such as its velocity and animation state.
+  - Unity Learn pooling example resets the Rigidbody velocity and angular velocity to zero before releasing the projectile back to the pool.
+  - Practitioner pooling checklist: SetActive(false) removes the Rigidbody from the active simulation but linear and angular velocity remain, so a repositioned projectile inherits its previous motion unless zeroed.
+  - Same checklist: set position before SetActive(true), and clear TrailRenderer and ParticleSystem buffers on reuse.
+- **Trade-off:** Resetting more state on reuse costs a little time but prevents stale behavior.
+- **Sources:** [1](https://docs.unity3d.com/7000.0/Documentation/Manual/performance-reusable-code.html) [2](https://unity.com/how-to/use-object-pooling-boost-performance-c-scripts-unity) [3](https://toanlb.dev/en/posts/object-from-pool-corrupted-state-what-to-check-first/)
+- **Linked challenges:** `pairs_with` `ch_unity_gc_spikes_pooling`: Pool reset discipline.; `pairs_with` `ch_trail_connects_across_teleport`: Trail reset on reuse.
+- **Evidence prior:** primary code or spec, validity 0.92, novelty 0.55.
+
+### A Roblox NPC stands still or errors when it should walk somewhere (`fm_roblox_path_compute_failure_unhandled`)
+- **Symptom:** The enemy just stands there and never comes after me.
+- **Failure class:** physics_collision
+- **Root cause:** Path computation is bounded by distance, node budget, agent fit and vertical range, and reports failure through errors or a status value, so callers that assume success stall or error.
+- **Fix:** Wrap ComputeAsync in pcall, check path.Status equals Success before reading waypoints, and handle failure with a fallback such as moving closer in steps, retrying later, or choosing another target. Match AgentRadius, AgentHeight, AgentCanJump and AgentCanClimb to the route.
+- **Signals:** Path not computed!; Enum.PathStatus.NoPath; MaxDistance is too large
+- **Self-check (static):** Find ComputeAsync and FindPathAsync calls; check each is inside pcall and checks Status == Enum.PathStatus.Success with a failure branch. Flag requests whose targets can be more than 3,000 studs away without splitting. Pass when: Every path request handles errors and NoPath, and long-distance requests are split or bounded.
+- **Concrete settings & micro-insights:**
+  - Roblox pathfinding docs: the direct line-of-sight distance from start to finish must not exceed 3,000 studs.
+  - A computation may exceed 20,000 nodes well before the 3,000 stud cap, especially in vast open worlds or complex mazes.
+  - Computation fails if creation parameters cannot resolve, for example the destination can only be reached by jumping but AgentCanJump is false, or AgentHeight is greater than the height of any traversable path.
+  - Waypoints with a bottom global Y below -65,536 or above 65,536 studs are ignored.
+  - The docs sample wraps ComputeAsync in pcall and treats failure or Status ~= Success as 'Path not computed'.
+  - Defaults: AgentRadius 2, AgentHeight 5, AgentCanJump true, AgentCanClimb false, WaypointSpacing 4.
+  - Path status is NoPath when obstacles block the route; FindPathAsync still returns a Path object with Status NoPath.
+- **Trade-off:** Splitting long routes into shorter legs adds recomputation cost.
+- **Sources:** [1](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/characters/pathfinding.md) [2](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/reference/engine/classes/Path.yaml) [3](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/reference/engine/classes/PathfindingService.yaml)
+- **Evidence prior:** primary code or spec, validity 0.92, novelty 0.66.
+
+### A Roblox NPC stops halfway, or keeps walking into a newly placed obstacle (`fm_roblox_moveto_times_out_or_path_blocked`)
+- **Symptom:** The guard walks toward me, stops halfway and never arrives, or walks into a door that closed.
+- **Failure class:** physics_collision
+- **Root cause:** Waypoint following relies on a timed MoveTo and a path computed earlier; the timer expires on long legs and the path can be invalidated by later changes, so followers must refresh both.
+- **Fix:** For legs longer than 8 seconds, reissue MoveTo on an interval to reset the timeout, and check MoveToFinished to tell arrival from timeout. Connect Path.Blocked and recompute only when the blocked waypoint is ahead of the agent.
+- **Signals:** MoveToFinished fired but NPC not at waypoint; NPC stops after 8 seconds
+- **Self-check (runtime):** In an NPC playtest, log each MoveToFinished and whether the NPC is within about 1 stud of the waypoint; flag stops far from the waypoint after about 8 seconds, and check each path follower connects Path.Blocked. Pass when: NPCs reach each waypoint or reissue MoveTo before the timeout, and blocked paths ahead trigger recomputation.
+- **Concrete settings & micro-insights:**
+  - Humanoid docs: MoveTo times out after 8 seconds if the humanoid doesn't reach its goal, so humanoids do not get stuck waiting for MoveToFinished; call MoveTo repeatedly to keep resetting the timeout.
+  - MoveTo ends when the character arrives within about a 1 stud threshold, when it gets stuck and the timer expires, when WalkToPoint or WalkToPart changes, when Move is called with a new direction, or when the root part CFrame changes.
+  - Path.Blocked fires if the path becomes blocked at any time, including behind the agent; recompute only if blockedWaypointIndex >= nextWaypointIndex.
+  - Streaming can block or unblock a path as a character moves, so blocked-path handling is recommended with streaming.
+  - The docs sample waits for the humanoid to touch the ground before pathfinding, because a falling start makes the pathfinder choose a start position.
+- **Trade-off:** Frequent reissues and recomputes cost pathfinding time.
+- **Sources:** [1](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/reference/engine/classes/Humanoid.yaml) [2](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/characters/pathfinding.md) [3](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/reference/engine/classes/Path.yaml)
+- **Linked challenges:** `pairs_with` `fm_roblox_path_compute_failure_unhandled`: Path request and follow failures.
+- **Evidence prior:** primary code or spec, validity 0.92, novelty 0.68.
+
+### A Roblox NPC takes a bad route, ignores a bridge or boat link, or fails to path on the client (`fm_roblox_path_costs_links_and_client_targets`)
+- **Symptom:** The enemy walks through the swamp instead of around it, never uses the bridge, or stops chasing on my screen.
+- **Failure class:** physics_collision
+- **Root cause:** Route choice depends on labels and costs that must match exactly, and on targets being present where the path is computed, so mismatched labels or unstreamed targets silently produce worse or failed paths.
+- **Fix:** Set Costs for materials, modifier labels and link labels, give link labels a lower cost than the terrain they replace, use PassThrough modifiers for doors the NPC may pass, and on clients path only to persistent or streamed-in targets.
+- **Signals:** Enum.PathStatus.NoPath
+- **Self-check (static):** List PathfindingModifier and PathfindingLink labels and compare them with Costs keys in CreatePath calls; flag client scripts that compute paths to Workspace objects without checking streaming or persistence. Pass when: Every modifier and link label used for routing has a matching Costs entry, and client path targets are available when computed.
+- **Concrete settings & micro-insights:**
+  - Roblox docs: ComputeAsync returns the shortest path, except that it tries to avoid jumps, so a path may cross swamp water because it is shorter.
+  - All materials default to cost 1; math.huge makes a material or modifier non-traversable; a high finite cost like 100 or 1000 makes it a last option.
+  - A PathfindingModifier region part should be anchored with CanCollide false; its Label must match a Costs key.
+  - PathfindingLink uses Attachment0 and Attachment1 and a Label; include the label in Costs with a value lower than the alternative (example UseBoat 2, Water 20).
+  - Client-side pathfinding to an object that is not streamed in may fail; use a part in a persistent model and wait for PersistentLoaded.
+- **Trade-off:** Cost tuning changes routes globally for agents sharing the Costs table.
+- **Sources:** [1](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/characters/pathfinding.md)
+- **Linked challenges:** `pairs_with` `fm_roblox_path_compute_failure_unhandled`: Path failures and routing.
+- **Evidence prior:** primary code or spec, validity 0.92, novelty 0.64.
+
+### Game view shows nothing or the wrong view because no camera is active or a different camera is current (`fm_camera_not_active_or_wrong_camera_current`)
+- **Symptom:** The screen is blank, or it shows the level from the wrong place.
+- **Failure class:** rendering_animation
+- **Root cause:** A viewport draws from exactly one active camera; if none is active, or an unintended one is, the output is empty or shows the wrong viewpoint without an error.
+- **Fix:** Ensure exactly one camera per viewport is current at startup and after scene changes. Enable the intended Camera2D or call make_current on the intended Camera3D, and check which camera is current after switching.
+- **Signals:** no current camera; blank screen
+- **Versions:** Godot 4 class reference.
+- **Self-check (runtime):** At startup and after each scene change, query the viewport's current camera (get_camera_3d or get_camera_2d) and confirm it is the intended camera and enabled. Pass when: Each viewport has the intended camera current.
+- **Concrete settings & micro-insights:**
+  - Godot Camera3D class reference: cameras register themselves in the nearest Viewport, and only one camera can be active per viewport.
+  - Godot Camera2D class reference: if enabled, the Camera2D becomes the main camera when it enters the scene tree and there is no active camera currently; make_current requires enabled to be true.
+  - When the active Camera2D is disabled, the next enabled Camera2D in the scene tree becomes active.
+- **Trade-off:** Automatic activation is convenient but makes the active camera depend on tree order.
+- **Sources:** [1](https://raw.githubusercontent.com/godotengine/godot/master/doc/classes/Camera3D.xml) [2](https://raw.githubusercontent.com/godotengine/godot/master/doc/classes/Camera2D.xml)
+- **Linked challenges:** `pairs_with` `fm_camera_cull_mask_or_clear_flags_hide_scene`: First confirm the active camera, then its masks.; `pairs_with` `fm_camera_clip_planes_exclude_scene_scale`: Clip planes can hide the scene of an otherwise active camera.
+- **Evidence prior:** primary code or spec, validity 0.92, novelty 0.62.
+
+### Game view is black or shows only sky while the Scene view looks fine because the camera excludes the scene layers or clears wrongly (`fm_camera_cull_mask_or_clear_flags_hide_scene`)
+- **Symptom:** When I press Play the screen is black or only shows the background, but the editor Scene view looks fine.
+- **Failure class:** rendering_animation
+- **Root cause:** A camera draws only the layers its mask admits, onto a background its clear flags define; a mask or clear mismatch yields an empty or black frame with no error.
+- **Fix:** Check that the camera is enabled, its culling mask includes the layers of visible objects, and clear flags are Skybox or Solid Color for the base camera. For URP or HDRP, confirm the pipeline asset is assigned in Graphics settings and not overridden to none by a quality level.
+- **Signals:** Culling Mask is Nothing; black screen
+- **Versions:** Current Unity and Godot 4 camera settings.
+  - Variant (godot): Check Camera3D cull_mask includes the visual layers of the scene's meshes.
+- **Self-check (runtime):** At startup, list enabled cameras, their culling masks and clear flags, and the layers of visible renderers; render one frame and check that it is not a single flat colour. Pass when: The active camera's mask includes the layers of gameplay objects, base clear flags are Skybox or Solid Color, and the frame contains scene content.
+- **Concrete settings & micro-insights:**
+  - Bugnet guide (lead, checklist consistent with Unity camera settings): common causes are a culling mask that excludes object layers, wrong clear flags, near clip too far or far clip too close, and URP/HDRP without an assigned pipeline asset, which renders black in builds even if the editor looks fine.
+  - The guide notes a camera with higher depth renders on top, and an overlay camera with wrong clear flags can overwrite the main camera output.
+  - Godot Camera3D cull_mask: describes which visual layers are rendered by the camera; by default all 20 user-visible layers are rendered.
+- **Trade-off:** Setting the mask to Everything is a quick diagnosis but can reveal objects meant to be hidden.
+- **Sources:** [1](https://bugnet.io/blog/fix-unity-camera-not-rendering) [2](https://raw.githubusercontent.com/godotengine/godot/master/doc/classes/Camera3D.xml)
+- **Linked challenges:** `same_root_cause` `fm_camera_not_active_or_wrong_camera_current`: Both leave the view empty because of camera setup rather than scene content.
+- **Evidence prior:** single practitioner report, validity 0.64, novelty 0.58.
+
+### Loaded model seems missing or appears as a black shape because the camera clip planes or scene scale put it outside the view (`fm_camera_clip_planes_exclude_scene_scale`)
+- **Symptom:** The model loaded, but all I see is black or nothing.
+- **Failure class:** rendering_animation
+- **Root cause:** Clip planes define the depth range a camera draws; content outside that range is clipped, and imported assets with unexpected scale or offset often fall outside default planes.
+- **Fix:** Log the loaded scene's bounding box. Fit the camera near and far planes to the scene bounds, or recentre and rescale the asset to real-world units (1 unit = 1 m).
+- **Signals:** black cube; model not visible
+- **Versions:** three.js editor and current three.js.
+  - Variant (unity): Check that the near clip plane is not too far and the far clip plane is not too close for the scene size.
+- **Self-check (runtime):** After loading each model, compute its world bounding box and compare it with the camera frustum defined by near, far and field of view. Pass when: Every loaded model's bounds intersect the camera frustum, and the rendered frame shows the model.
+- **Concrete settings & micro-insights:**
+  - three.js forum: a glb loaded as a completely black cube in the online editor; the accepted answer was that the scene had an offset and a larger scale, and changing the camera frustum to near 1 and far 30000 revealed it.
+  - Follow-up advice: centre objects at the origin and use real-world scale (1 world unit = 1 m).
+- **Trade-off:** A very large far plane reduces depth precision and can cause z-fighting.
+- **Sources:** [1](https://discourse.threejs.org/t/glb-gltf-model-is-successfully-loaded-but-is-a-black-cube/46920.json)
+- **Linked challenges:** `pairs_with` `ch_reversed_z_depth_precision`: Large far/near ratios reduce depth precision.
+- **Evidence prior:** single practitioner report, validity 0.64, novelty 0.6.
+
+### Player jumps on top of a crawl-under obstacle and gets stuck there (`fm_low_obstacle_jump_on_top_trap`)
+- **Symptom:** The player jumps onto the top of a low barrier meant to be crawled under, then cannot move forward.
+- **Failure class:** physics_collision
+- **Root cause:** The top of a low obstacle is within normal jump reach, so players land on it where the space is too tight to continue.
+- **Fix:** Raise the obstacle top above normal jump reach while keeping the crawl gap open, or make the top sloped or non-collidable from above.
+- **Self-check (runtime):** At every low obstacle, have a traversal bot jump from standing and from a running jump. Pass when: The character never ends standing on top unable to move forward.
+- **Concrete settings & micro-insights:**
+  - Raising the top above jump height keeps the intended crawl choice without trapping players.
+- **Trade-off:** Stricter checks catch more silent failures but add a small amount of test time to each build.
+- **Sources:** [1](https://create.roblox.com/docs/workspace/collisions)
+- **Linked challenges:** `pairs_with` `ch_character_stair_autostep`: Step and climb behavior.
+- **Evidence prior:** single practitioner report, validity 0.6, novelty 0.55.
+
+### A start gate does not open reliably and players have to jump over it (`fm_start_gate_collision_not_cleared`)
+- **Symptom:** At the start of a round the gate sometimes stays solid, so the player bumps into it and jumps over.
+- **Failure class:** physics_collision
+- **Root cause:** The gate's visual open state and its collision are driven separately or reset inconsistently between rounds, so the gate can look open while it is still solid.
+- **Fix:** Drive opening from one round-start event: play the open motion and set CanCollide false on every gate part together; reset the gate closed and solid at each countdown.
+- **Self-check (runtime):** When the round starts, assert every start-gate part has CanCollide false and a character-sized sweep through the gate is clear; repeat across several rounds. Pass when: Every gate is non-colliding and passable at round start, in every round.
+- **Concrete settings & micro-insights:**
+  - Check the collision state, not just the visual state.
+- **Trade-off:** Stricter checks catch more silent failures but add a small amount of test time to each build.
+- **Sources:** [1](https://create.roblox.com/docs/workspace/collisions)
+- **Linked challenges:** `pairs_with` `fm_low_obstacle_jump_on_top_trap`: Players jump over blocked paths.
+- **Evidence prior:** single practitioner report, validity 0.6, novelty 0.5.
+
+### After a crouch, crawl or float, the character lands sunk into the floor (`fm_roblox_hipheight_restore_sunk_character`)
+- **Symptom:** When the character lands or stands up after a special move, it is buried partway into the floor.
+- **Failure class:** physics_collision
+- **Root cause:** The move lowers Humanoid.HipHeight, and the saved standing height was captured after it was already lowered, or a per-frame update keeps forcing the low value.
+- **Fix:** Record the standing HipHeight once at spawn, restore that value when the move ends, and restore it on a heartbeat whenever the character is not in the lowered move.
+- **Self-check (runtime):** After each special move ends, compare Humanoid.HipHeight with the spawn value and check the feet are near the floor; repeat move sequences in different orders. Pass when: HipHeight returns to the spawn value and the character stands on the floor.
+- **Concrete settings & micro-insights:**
+  - Humanoid.HipHeight is the distance off the ground the RootPart should be when standing.
+- **Trade-off:** Stricter checks catch more silent failures but add a small amount of test time to each build.
+- **Sources:** [1](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/reference/engine/classes/Humanoid.yaml)
+- **Linked challenges:** `pairs_with` `fm_roblox_procedural_pose_ignored_on_animationconstraint_rigs`: Crawl pose implementation.
+- **Evidence prior:** primary code or spec, validity 0.9, novelty 0.6.
+
+### NPCs appear at the exit of a path and walk through counters or podiums (`fm_npc_spawn_point_and_path_ignore_fixtures`)
+- **Symptom:** NPCs keep appearing where the player is trying to join a line, and they walk straight through a counter.
+- **Failure class:** physics_collision
+- **Root cause:** NPC spawn points are placed at the end of the route, and paths are straight lines or unvalidated waypoints that ignore solid fixtures.
+- **Fix:** Spawn NPCs at the route entry and move them along waypoints that route around fixtures; validate paths against collision geometry.
+- **Self-check (runtime):** For each NPC route, check the spawn is at the entry, and sweep each path segment with the NPC radius against solid parts. Pass when: NPCs start at the entry and no path segment intersects a solid fixture.
+- **Concrete settings & micro-insights:**
+  - Straight-line NPC movement ignores fixtures unless paths are checked against collision.
+- **Trade-off:** Stricter checks catch more silent failures but add a small amount of test time to each build.
+- **Sources:** [1](https://create.roblox.com/docs/workspace/collisions)
+- **Linked challenges:** `pairs_with` `ch_godot_navagent_corner_cutting_stuck`: NPC pathing.
+- **Evidence prior:** single practitioner report, validity 0.56, novelty 0.48.
+
+### Character pushed by a moving wall cannot break away even when moving faster (`fm_godot_staticbody_moving_wall_blocks_escape`)
+- **Symptom:** A moving wall pushes the player, and when the player tries to move away they stay stuck sliding along it.
+- **Failure class:** physics_collision
+- **Root cause:** A static body moved by changing its position teleports without physics velocity, so the character's slide does not treat it as a moving platform it can separate from.
+- **Fix:** Use a CharacterBody or AnimatableBody for moving platforms and walls, and account for platform velocity; avoid large safe margins that cause jitter on static walls.
+- **Self-check (runtime):** Push the character with a moving wall at several speeds while holding input away. Pass when: The character separates when its speed exceeds the wall's.
+- **Concrete settings & micro-insights:**
+  - Static bodies moved by code teleport rather than move physically.
+- **Trade-off:** Stricter checks catch more silent failures but add a small amount of test time to each build.
+- **Sources:** [1](https://forum.godotengine.org/t/cant-break-away-from-a-moving-wall-when-using-move-and-slide/138137)
+- **Linked challenges:** `pairs_with` `ch_godot_character_platform_velocity`: Platform velocity.; `pairs_with` `ch_character_moving_platform_carry`: Moving platform carry.
+- **Evidence prior:** single practitioner report, validity 0.62, novelty 0.55.
+
+### Fast projectiles pass through trigger zones without setting them off (`fm_area_trigger_tunneling_fast_objects`)
+- **Symptom:** A fast-moving object flies through a trigger or pickup without setting it off.
+- **Failure class:** physics_collision
+- **Root cause:** Overlap checks happen once per physics step, so a fast object can move farther than the combined thickness of the shapes in one step and never overlap.
+- **Fix:** Cast a ray or shape from the previous position to the current position each step and treat a hit as the trigger, keeping the overlap signal as a fallback for slow motion.
+- **Self-check (runtime):** Fire test objects through each trigger at the maximum gameplay speed and at low physics rates. Pass when: Every pass through a trigger is detected.
+- **Concrete settings & micro-insights:**
+  - A ray checks the whole line of travel for that step.
+- **Trade-off:** Stricter checks catch more silent failures but add a small amount of test time to each build.
+- **Sources:** [1](https://forum.godotengine.org/t/area3d-not-detecting-anything-at-high-speeds/135933)
+- **Linked challenges:** `same_root_cause` `ch_ccd_thin_wall_tunneling`: Discrete checks miss travel between steps.; `solves` `ch_melee_swept_hit_detection`: Swept detection.; `same_root_cause` `fm_swept_motion_check_disabled_or_missing`: Fast motion skips contacts; trigger zones need their own sweep.
+- **Evidence prior:** single practitioner report, validity 0.66, novelty 0.4.
+
+### After switching Godot 3D physics to Jolt, trigger zones stop detecting floors and level geometry (`fm_godot_jolt_area_ignores_static_bodies`)
+- **Symptom:** Water volumes, kill zones or placement checks that used to fire when touching the level stop firing after a physics engine change.
+- **Failure class:** physics_collision
+- **Root cause:** For performance, Jolt does not report overlaps between an Area3D and static bodies by default, unlike Godot Physics.
+- **Fix:** Enable Areas Detect Static Bodies in the Jolt project settings, or replace those few checks with shape queries. Also check joint properties Jolt does not support.
+- **Self-check (runtime):** After changing the 3D physics engine, run each area trigger that should detect level geometry and record whether it fires. Pass when: Every area that must detect static geometry reports the overlap.
+- **Concrete settings & micro-insights:**
+  - Jolt replaces only 3D physics; 2D is unaffected.
+  - Enabling static-body detection costs some performance in large static scenes.
+- **Trade-off:** Stricter checks catch more silent failures but add a small amount of test time to each build.
+- **Sources:** [1](https://bugnet.io/blog/fix-godot-physics-different-after-switching-to-jolt) [2](https://raw.githubusercontent.com/godotengine/godot-docs/master/tutorials/physics/using_jolt_physics.rst)
+- **Linked challenges:** `pairs_with` `fm_jolt_samples_fixed_step_per_vsync_frame`: Other Jolt behavior differences.; `pairs_with` `fm_overlap_event_missing_body_or_monitor`: Overlap prerequisites; after switching to Jolt, areas also stop detecting static bodies by default.
+- **Evidence prior:** single practitioner report, validity 0.7, novelty 0.62.
+
+### A character or object passes through something that looks solid (`fm_godot_collision_shape_indirect_child_ignored`)
+- **Symptom:** The player walks through a prop or wall that is clearly visible.
+- **Failure class:** physics_collision
+- **Root cause:** Collision shapes are used only when they are direct children of the physics body; shapes nested under another child are ignored, so the body has no collision there.
+- **Fix:** Make every CollisionShape a direct child of its physics body, and make sure each collision shape node has a shape resource assigned.
+- **Self-check (static):** For every physics body, check that it has at least one direct CollisionShape child with a shape assigned, and flag collision shapes that are nested deeper. Pass when: Every body that should collide has a direct collision shape with a shape resource.
+- **Concrete settings & micro-insights:**
+  - Indirect child collision nodes are ignored and are not used as collision shapes.
+- **Trade-off:** Stricter checks catch more silent failures but add a small amount of test time to each build.
+- **Sources:** [1](https://raw.githubusercontent.com/godotengine/godot-docs/master/tutorials/physics/collision_shapes_3d.rst)
+- **Linked challenges:** `pairs_with` `ch_godot_decorative_mesh_collision_proxy`: Collision proxies.; `pairs_with` `fm_collision_filter_pair_not_mutual`: Check that shapes are attached to a body before debugging filters.
+- **Evidence prior:** primary code or spec, validity 0.92, novelty 0.55.
+
+### Wave 7 practitioner notes
+
+Condensed rules distilled by the researching stream from practitioner threads, code-change comments and measured reports. The matching challenge nodes carry the sources.
+
+- Stack operations must conserve item totals; removal across split stacks must subtract from smaller stacks too.
+- Collision filters must admit a pair on both sides; Unity triggers need a Rigidbody on one side; Godot contact_monitor defaults false and max_contacts_reported defaults 0.
+- Roblox Touched fires only from physical movement, not CFrame changes; both parts need CanTouch.
+- Roblox raycasts test only up to the direction vector length, max 15,000 studs.
+- Unity CCD ladder: Discrete, Continuous Speculative, Continuous (static only), Continuous Dynamic (last resort).
+- Godot max_physics_steps_per_frame default 8; slow motion below render FPS of ticks/8 (7.5 FPS at defaults).
+- Roblox MoveTo times out after 8 seconds; path requests limited to 3,000 studs and 20,000 nodes.
+
 ## Subdomain Synopses & Meta-Thoughts
 
 Category-level synthesis written by the subdomain leads and domain stewards over the Wave 3 worker findings. Each synopsis explains the recurring mechanism behind a group of challenges; each meta-thought records the design principle or process lesson that follows. Hypotheses are labelled and remain untested until a playtest or field report confirms them.
@@ -1204,6 +1811,14 @@ BloodGrip (MIT, runs only inside a Bloodshot checkout) turns camera direction in
 
 **Meta-thought:** The transferable idea is not the Blood language but the separation of planned move, body motion and edit, each with its own checks, plus sampling rules that make verdicts independent of frame rate. Those checks only need camera poses over time and actor positions, so an engine-agnostic validator could sample any engine's cutscene camera at 60 Hz and apply the same limits, provided limits are treated as believability guides rather than hard rules.
 
+### Wave 7 Physics and collision failures (physics_collision)
+
+**Nodes:** `fm_collision_filter_pair_not_mutual`, `fm_overlap_event_missing_body_or_monitor`, `fm_roblox_touch_requires_physics_motion_and_cantouch`, `fm_spatial_query_filter_or_length_misses`, `fm_arcade_physics_pair_never_registered`, `fm_roblox_floor_missing_for_client_or_streamed_out`, `fm_swept_motion_check_disabled_or_missing`, `fm_speculative_ccd_ghost_hits`, `fm_character_velocity_scaled_by_delta_twice`, `fm_acceleration_integrated_without_half_term`, `fm_physics_damping_depends_on_tick_rate`, `fm_arcade_fixed_step_stutters_on_high_refresh`, `fm_scaled_collision_shape_misbehaves`, `fm_spawn_overlap_depenetration_launch`, `fm_roblox_humanoid_state_change_ignored`, `fm_roblox_hipheight_rig_formula_mismatch`, `fm_roblox_humanoid_disabled_state_machine_side_effects`, `fm_pooled_physics_body_keeps_velocity`, `fm_roblox_path_compute_failure_unhandled`, `fm_roblox_moveto_times_out_or_path_blocked`, `fm_roblox_path_costs_links_and_client_targets`
+
+Across engines, most physics glitches a creator would see are silent prerequisites rather than crashes. Collision and overlap only happen when both sides' filters admit the pair, when overlap reporting is enabled (Unity triggers need a Rigidbody on one side; Godot contact_monitor defaults to false and max_contacts_reported to 0), and when contact comes from simulation rather than a scripted CFrame move. Queries add their own limits: Roblox rays stop at the direction vector's length (max 15,000 studs) and skip CanQuery false non-collidable parts. Tunneling is the same discrete-sampling mechanism everywhere; engines differ in which pairs their continuous modes sweep (Unity Continuous sweeps only static or kinematic colliders). Frame-rate dependence comes from scaling by the wrong time base: Godot move_and_slide already applies delta, accelerated motion needs the half acceleration dt squared term, and Godot damping is multiplied per tick. Spawn launches come from deep initial overlap turned into separation velocity, and Godot ignores scaled collision shapes. Roblox Humanoid state changes only work on the network owner, SetStateEnabled does not replicate, and HipHeight means different things for R15 and R6. Pooled rigidbodies keep their velocity through deactivation. Roblox path requests fail past 3,000 studs or 20,000 nodes or on impossible agent parameters, and MoveTo gives up after 8 seconds.
+
+**Meta-thought:** The checks that catch most of these: a static audit of filters, flags, velocity resets and delta usage, plus a two-frame-rate replay and a spawn-overlap query at runtime.
+
 ### Cross-domain links
 
 Typed edges that connect this domain to other domains after the Wave 3 merge. Hypothesis links are untested.
@@ -1260,6 +1875,29 @@ Typed edges that connect this domain to other domains after the Wave 3 merge. Hy
 - `ch_trade_leave_before_save_duplication` (D06) **pairs_with** `ch_server_authoritative_validation` (D15): Trade state must be server-owned.
 - `ch_trade_leave_before_save_duplication` (D06) **pairs_with** `ch_trade_disconnect_partial_transaction` (D14): Same mid-trade disconnect duplication, written from the QA test-route side (D14).
 - `ch_vr_swing_fast_sweep_sampling` (D18) **pairs_with** `ch_melee_swept_hit_detection` (D06): Same swept-hit problem in non-VR melee.
+- `fm_await_killed_tween_never_finishes_caller` (D06) **same_root_cause** `ch_godot_await_after_free` (D05): An await whose completion never arrives, or arrives after the owner is gone.
+- `fm_camera_clip_planes_exclude_scene_scale` (D06) **pairs_with** `ch_reversed_z_depth_precision` (D08): Large far/near ratios reduce depth precision.
+- `fm_concurrent_item_actions_not_atomic` (D06) **same_root_cause** `ch_idempotency_key_retry_grants` (D14): Idempotency keys for retries.
+- `fm_concurrent_item_actions_not_atomic` (D06) **same_root_cause** `ch_remote_handler_yield_double_submit` (D14): Yielding handler lets the next request start.
+- `fm_disabling_script_drops_yielded_thread` (D06) **same_root_cause** `fm_lifecycle_skipped_while_inactive_or_disabled` (D05): The enabled flag also decides whether the script runs at all.
+- `fm_godot_collision_shape_indirect_child_ignored` (D06) **pairs_with** `ch_godot_decorative_mesh_collision_proxy` (D07): Collision proxies.
+- `fm_godot_jolt_area_ignores_static_bodies` (D06) **pairs_with** `fm_jolt_samples_fixed_step_per_vsync_frame` (D05): Other Jolt behavior differences.
+- `fm_pooled_physics_body_keeps_velocity` (D06) **pairs_with** `ch_trail_connects_across_teleport` (D10): Trail reset on reuse.
+- `fm_pooled_physics_body_keeps_velocity` (D06) **pairs_with** `ch_unity_gc_spikes_pooling` (D05): Pool reset discipline.
+- `fm_previous_state_loop_keeps_running_after_transition` (D06) **same_root_cause** `fm_scene_restart_duplicates_long_lived_listeners` (D05): Work started by an earlier lifetime is not cancelled when that lifetime ends.
+- `fm_roblox_floor_missing_for_client_or_streamed_out` (D06) **pairs_with** `ch_roblox_mesh_collision_invisible_wall` (D07): Mesh collision fidelity.
+- `fm_roblox_hipheight_restore_sunk_character` (D06) **pairs_with** `fm_roblox_procedural_pose_ignored_on_animationconstraint_rigs` (D09): Crawl pose implementation.
+- `fm_roblox_humanoid_state_change_ignored` (D06) **same_root_cause** `ch_roblox_network_owner_visualization_check` (D12): Roblox physics behaviour depends on which peer owns the assembly.
+- `fm_roblox_humanoid_state_change_ignored` (D06) **same_root_cause** `ch_roblox_server_owned_physics_jitter` (D12): Roblox physics behaviour depends on which peer owns the assembly.
+- `fm_roblox_humanoid_state_change_ignored` (D06) **pairs_with** `fm_roblox_anchor_resets_network_ownership` (D12): Ownership decides who simulates the character.
+- `fm_roblox_humanoid_state_change_ignored` (D06) **same_root_cause** `fm_roblox_anchor_resets_network_ownership` (D12): Roblox physics behaviour depends on which peer owns the assembly.
+- `fm_roblox_streaming_large_parts_missing_near_spawn` (D13) **pairs_with** `fm_roblox_floor_missing_for_client_or_streamed_out` (D06): Streaming can remove both the visible ground and its collision.
+- `fm_roblox_touch_requires_physics_motion_and_cantouch` (D06) **pairs_with** `ch_roblox_kill_brick_touch` (D03): Kill bricks moved into players.
+- `fm_roblox_touch_requires_physics_motion_and_cantouch` (D06) **pairs_with** `ch_roblox_queue_pad_touch_membership_drift` (D03): TouchEnded also depends on physical simulation.
+- `fm_save_timing_gap_duplicates_moved_items` (D06) **same_root_cause** `ch_trade_disconnect_partial_transaction` (D14): Disconnect mid-transfer duplicates or loses items.
+- `fm_spawn_overlap_depenetration_launch` (D06) **pairs_with** `ch_raycast_vehicle_suspension_teleport_damper_kick` (D03): Launches after respawn or teleport.
+- `fm_time_scale_speedup_stretches_physics_step` (D10) **same_root_cause** `ch_ccd_thin_wall_tunneling` (D06): Raising time scale lengthens each physics step, so swept or continuous detection matters more.
+- `fm_unity_animation_event_only_highest_blend_weight` (D09) **pairs_with** `ch_hitbox_activation_frame_event_data` (D06): Event-driven hit windows.
 
 ## 5. PRN Triggers & Detailed Playbooks
 - **QR Nodes:** `qr_genre_stack`, `qr_save_data` (Triggers A & B).

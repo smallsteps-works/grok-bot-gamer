@@ -89,7 +89,12 @@ ENGINE_ALIASES = {
     "phaser": "phaser", "pygame": "pygame", "gamemaker": "gamemaker", "defold": "defold", "playcanvas": "playcanvas",
     "webgl": "web", "webgpu": "web",
 }
-WEB_ENGINES = {"web", "threejs", "babylon", "phaser", "playcanvas"}
+WEB_ENGINES = {"web", "threejs", "babylon", "phaser", "playcanvas", "pixijs", "colyseus", "webrtc", "geckos.io", "rapier_js"}
+# Library or platform labels authored in failure.engines -> the host engine a --engine query uses.
+HOST_ENGINES = {"unity_ngo": "unity", "unity_netcode_entities": "unity", "fishnet": "unity", "mirror": "unity",
+                "photon_fusion": "unity", "bevy_replicon": "bevy", "avian": "bevy", "babylonjs": "babylon",
+                "pixijs": "web", "colyseus": "web", "webrtc": "web", "geckos.io": "web", "rapier_js": "web"}
+AGNOSTIC = {"core", "all", "any", "android", "ios", "steam"}
 
 SIGNAL_HINT = re.compile(r"error|exception|fail|invalid|cannot|can't|unable|not found|expected|missing|nil|null|warning|"
                          r"denied|refused|timeout|timed out|exceed|unsupported|deprecated|attempt to|is not|was not|unknown|"
@@ -139,11 +144,16 @@ def infer_class(text: str, domain: str = "") -> str:
 
 def infer_engines(node: dict) -> list[str]:
     f = node.get("failure") or {}
-    found = list(f.get("engines") or [])
-    found += [v.get("engine") for v in f.get("variants") or [] if v.get("engine")]
+    raw = list(f.get("engines") or [])
+    raw += [v.get("engine") for v in f.get("variants") or [] if v.get("engine")]
+    found = []
+    for e in raw:
+        e = ENGINE_ALIASES.get(e.lower(), e.lower())
+        found.append(HOST_ENGINES.get(e, e) if e == "babylonjs" else e)
     eng = node.get("engine") or "core"
     if eng not in ("core", "all", ""):
         found.append(ENGINE_ALIASES.get(eng.lower(), eng.lower()))
+    found += [HOST_ENGINES[e] for e in found if e in HOST_ENGINES]
     if not found:
         hay = (node.get("name", "") + " " + node.get("id", "").replace("_", " ") + " " + " ".join(node.get("tags") or [])).lower()
         for alias, canon in ENGINE_ALIASES.items():
@@ -424,7 +434,7 @@ class FailureIndex:
             if eng:
                 if eng in es:
                     s *= 1.5
-                elif es and not (eng in WEB_ENGINES and WEB_ENGINES & set(es)):
+                elif es and not (AGNOSTIC & set(es)) and not (eng in WEB_ENGINES and WEB_ENGINES & set(es)):
                     s *= 0.35
             ps = plats.split()
             if plat:
@@ -442,7 +452,8 @@ class FailureIndex:
                 if a not in d[key]:
                     d[key].append(a)
             if eng and d["variants"]:
-                d["variants"] = [v for v in d["variants"] if v.get("engine") == eng] or d["variants"]
+                d["variants"] = [v for v in d["variants"]
+                                 if eng in (v.get("engine"), ENGINE_ALIASES.get(v.get("engine")), HOST_ENGINES.get(v.get("engine")))] or d["variants"]
             words = set(re.findall(r"[a-z0-9]+", " ".join([d["name"], d["symptom_plain"], d["fix"], d["root_cause_principle"],
                                                             " ".join(d["symptom_signals"]), d["id"].replace("_", " ")]).lower()))
             stems = {w[:5] for w in words}
