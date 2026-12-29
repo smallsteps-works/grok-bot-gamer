@@ -1,0 +1,207 @@
+# Game Loop Design: The Game-Loop Completeness Gate
+
+> **Order of work: no glitches, then loops, then visuals.** Run this gate after the game passes every glitch self-check ([Stability-Before-Polish Gate](../GAMING_BOT_OPERATING_MANUAL.md#stability-before-polish-gate)) and before finesse or visual polish. A game that runs cleanly but has no loop gets finished and then not replayed. Loop systems come before new content or visual polish.
+
+A **game loop** is the cycle a player repeats: do something, see what happened, get something, choose what comes next, and do it again. Games built quickly with AI often look good in the first minute or two and then lose players, because the repeated cycle was never designed. This playbook makes the bot design that cycle itself, check it with a script, and ask the creator at most one or two simple questions.
+
+## 1. Three nested loops
+
+| Loop | Time scale | Must have | Fails when |
+|---|---|---|---|
+| **Core loop** | seconds | One main verb that feels good on its own, with immediate feedback (sound, flash, particles, shake, numbers). | The main action feels flat; it is only fun because of the rewards around it. |
+| **Session loop** | minutes | A clear start, a clear goal, and a clear end (win, lose, timer or goal reached), with at least one meaningful choice per cycle. | Play drifts with no ending; every cycle plays the same way. |
+| **Meta loop** | across sessions | Persistent progress that changes what the player can do next time, not only bigger numbers. | Players finish one session and see no reason to come back. |
+
+Each loop feeds the next: the core verb earns progress inside a session, the end of a session banks progress into the meta loop, and the meta loop unlocks new options for the next session's core verb.
+
+## 2. The loop spec the bot fills in
+
+The bot writes `docs/GAME_LOOP_SPEC.json` (or `.yaml`) silently, from the creator's idea and the genre defaults. The creator never has to fill it in. Fields:
+
+| Field | Meaning |
+|---|---|
+| `genre` | Generic genre label, e.g. "auto-fire survival roguelite", "farming sim", "obby course". |
+| `core_verb.action` | The one thing players do over and over. |
+| `core_verb.feedback_events` | Feedback for each use of the verb: hit flash, sound, knockback, particles, popup numbers. |
+| `core_verb.fun_without_rewards_minutes` | Result of the reward-free test (section 4). Target: 5 or more. |
+| `session.start`, `session.goal`, `session.end_condition` | How a session begins, what the player aims for, and what ends it. |
+| `session.choices_per_cycle` | Choices offered each cycle; a meaningful choice has at least two different options that change how play goes. |
+| `meta.persisted`, `meta.persistence`, `meta.persisted_keys` | Whether progress survives leaving, where it is saved, and which keys. |
+| `meta.changes_future_options` | `true` when saved progress unlocks new options or verbs, not only larger stats. |
+| `meta.loss_banks` | What a loss still keeps or earns for next time. |
+| `economy.resources` | Each currency or resource with its `faucets` (where it comes from) and `sinks` (where it is spent). |
+| `progression.upgrades` | Each upgrade or unlock, with `adds_option_or_verb: true` when it changes decisions or adds a verb. |
+| `escalation.new_behaviors`, `escalation.tradeoffs` | How challenge grows through new behaviors and tradeoffs, not only bigger numbers. |
+| `feedback` | Whether the game shows what the player did, what they got, and what comes next. |
+| `return_hooks` | What invites the player back next session. |
+
+The generated economy config (`docs/ECONOMY_CONFIG.json`, or the data inside the currency config module) uses `currencies`, `faucets` (each with a `currency`), `sinks` (each with a `currency`) and `upgrades`. The checker reads both files and compares them.
+
+Worked examples: [good loop spec](game-loop-examples/good-loop-spec.json) with its [economy config](game-loop-examples/good-economy-config.json), and a [bad loop spec](game-loop-examples/bad-loop-spec.json) with its [economy config](game-loop-examples/bad-economy-config.json).
+
+## 3. Design rules
+
+- **Economy: design sinks first.** List every resource, then every faucet and sink. Every faucet needs a meaningful sink, and every sink needs a faucet that can pay for it. Aim for a mild pinch: sinks a little larger than faucets, so players usually want a bit more than they have. Too many faucets cause inflation; too few starve the player. See `ch_economy_sink_source_tautness`.
+- **Progression: vertical plus horizontal.** Vertical upgrades add power; horizontal upgrades add options. At least some upgrades must change decisions or verbs (a new weapon behavior, a new move, a new route). Avoid treadmills where every upgrade is "+10%".
+- **No dead resources.** A currency with no sink, or one that nothing produces, is removed or given a purpose.
+- **Escalation through behavior.** Later cycles add new enemy behaviors, hazards or tradeoffs, not only more health and damage.
+- **One meaningful choice per cycle.** For example, pick one of three level-up options, or choose a safe route or a risky one.
+- **Clear feedback.** After each action the player can tell what they did, what they got, and what comes next.
+- **Return hooks, and losses that bank something.** Show the next unlock on the results screen. A lost run still keeps meta currency or unlock progress.
+- **Loops before content.** Fix a weak loop before adding levels, items or visual polish.
+
+## 4. The reward-free test
+
+Turn off rewards (currency, drops, unlocks) in a test build and play the core verb alone for 5 minutes. If it stops being fun, improve the verb and its feedback before tuning rewards. Record the result in `core_verb.fun_without_rewards_minutes`.
+
+## 5. Creator-facing cards (at most two)
+
+The bot designs the loops itself. It asks only when the creator's idea leaves the core verb or the long-term goal open, and never more than two cards. Use everyday words, and keep the usual escape hatches from the getting-started skill.
+
+**Card 1: the core verb**
+> **"What's the fun thing players do over and over?"**
+> - Move and dodge while attacks fire by themselves
+> - Plant, grow and collect things
+> - Jump and climb through obstacle courses
+> - Build and upgrade your own place
+> - You pick for me
+
+(Swap the four suggestions for ones that fit the creator's idea and platform.)
+
+**Card 2: the meta loop, only if still needed**
+> **"What should players look forward to next time they play?"**
+> - Unlock new ways to play
+> - Grow their place or collection
+> - Try harder challenges
+> - You pick for me
+
+After the gate passes, tell the creator in one short sentence, for example: *"Your game now has a reason to keep playing and a reason to come back tomorrow!"* Never paste the spec, the check output or rule numbers into chat.
+
+## 6. Roblox data structures
+
+**leaderstats is a display, not a save.** A `leaderstats` folder shows values on the player list and resets when the player leaves. Meta progress must live in a saved profile.
+
+**Saved profile (DataStore, preferably through a session-locking profile library).** Extend the profile template from [LUAU_ARCHITECTURE_AND_PATTERNS §3](../engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md#3-profilestore--marketplaceserviceprocessreceipt-double-entry-economy-ledger):
+
+```luau
+--!strict
+-- Part of the saved profile template (meta loop state)
+export type MetaState = {
+	MetaCoins: number,
+	UnlockedWeapons: { [string]: boolean },
+	UnlockedArenas: { [string]: boolean },
+	UpgradeLevels: { [string]: number },
+	RunsPlayed: number,
+	BestRunSeconds: number,
+}
+
+local PROFILE_TEMPLATE_META: MetaState = {
+	MetaCoins = 0,
+	UnlockedWeapons = { starter = true },
+	UnlockedArenas = { meadow = true },
+	UpgradeLevels = {},
+	RunsPlayed = 0,
+	BestRunSeconds = 0,
+}
+```
+
+Keep run-only values (run XP, current level, temporary picks) out of the profile. When a run ends, bank its meta rewards into the profile first, then clear the run state (`fm_run_reset_clears_persistent_meta_progress`). Only write while the profile session is active (`fm_profilestore_write_after_session_end`), and never save default data after a failed load (`fm_roblox_failed_load_default_overwrite`). Mirror saved currencies into `leaderstats` for display only.
+
+**Currency config module (shared, read by server and client):**
+
+```luau
+--!strict
+-- src/shared/EconomyConfig.luau
+export type Currency = { id: string, scope: "run" | "profile", persisted: boolean }
+export type Flow = { id: string, currency: string, amount: number? , cost: number? }
+
+local EconomyConfig = {
+	currencies = {
+		{ id = "run_xp", scope = "run", persisted = false },
+		{ id = "meta_coins", scope = "profile", persisted = true },
+	} :: { Currency },
+	faucets = {
+		{ id = "enemy_defeat", currency = "run_xp", amount = 1 },
+		{ id = "run_end_payout", currency = "meta_coins", amount = 10 },
+	} :: { Flow },
+	sinks = {
+		{ id = "level_up_pick", currency = "run_xp", cost = 10 },
+		{ id = "weapon_unlock", currency = "meta_coins", cost = 120 },
+	} :: { Flow },
+}
+
+return EconomyConfig
+```
+
+**Upgrade and unlock table:**
+
+```luau
+--!strict
+-- src/shared/UpgradeTable.luau
+export type Upgrade = {
+	id: string,
+	currency: string,
+	cost: number,
+	kind: "vertical" | "horizontal",
+	adds_option_or_verb: boolean, -- true when it changes decisions or adds a new action
+	unlocks: string?,
+}
+
+local UpgradeTable: { Upgrade } = {
+	{ id = "damage_up", currency = "meta_coins", cost = 40, kind = "vertical", adds_option_or_verb = false },
+	{ id = "orbiting_weapon", currency = "meta_coins", cost = 120, kind = "horizontal", adds_option_or_verb = true, unlocks = "orbit" },
+	{ id = "dash_unlock", currency = "meta_coins", cost = 200, kind = "horizontal", adds_option_or_verb = true, unlocks = "dash" },
+}
+
+return UpgradeTable
+```
+
+All currency changes are server-authoritative and use whole numbers (Protocol 3). Export the config tables to `docs/ECONOMY_CONFIG.json` (or keep a JSON copy beside them) so the checker can read them.
+
+## 7. Automated self-check
+
+```bash
+python3 scripts/check_game_loop.py docs/GAME_LOOP_SPEC.json docs/ECONOMY_CONFIG.json
+python3 scripts/check_game_loop.py --self-test
+```
+
+| Rule | Severity | Flags |
+|---|---|---|
+| GL01 | error | A currency or resource with no sink (dead resource). |
+| GL02 | error | A sink that spends a currency nothing produces, or a sink that names no currency. |
+| GL03 | error | No upgrades, or every upgrade only scales numbers (none sets `adds_option_or_verb: true`). |
+| GL04 | error | No persisted meta state: not persisted, saved only in leaderstats or memory, or no persisted keys. |
+| GL05 | error | No session end condition. |
+| GL06 | error | No meaningful choice per cycle (needs at least two different options). |
+| GL07 | error | The core verb has no feedback events. |
+| GL08 | warning | Escalation by number inflation only (no new behaviors or tradeoffs). |
+| GL09 | warning | No return hook, or a loss banks nothing. |
+| GL10 | warning | Meta progress is saved but never changes future options. |
+| GL11 | warning | A faucet that lists no sink that spends it. |
+| GL12 | warning | The session loop has no clear start or goal. |
+| GL13 | warning | A currency appears in the loop spec but not the economy config, or the reverse. |
+| GL14 | warning | The reward-free test is missing or under 5 minutes. |
+
+Exit code 0 means no errors, 1 means at least one error (or a warning with `--strict`), and 2 means the input could not be read. `--self-test` checks that the good example is clean, the bad example trips GL01 to GL07, and each single planted fault trips only its own rule; `scripts/verify_repo.py` runs it. A passing check proves the loop is *specified*; the greybox playtest still proves it is *fun*.
+
+## 8. Where it sits in the lifecycle
+
+1. **Stage 1 (Concept, Core Loop & GDD):** draft the loop spec with the GDD.
+2. **Stage 3 (Greybox):** build the core verb and one full session in greybox.
+3. **Glitch self-checks pass** (Stability-Before-Polish Gate).
+4. **Game-loop gate:** fill or update the spec and economy config, run `check_game_loop.py`, fix every error, and run the reward-free test.
+5. **Finesse and visual polish**, then rerun both the glitch checks and the loop check after each pass.
+
+## 9. Phase 2 and 3 note (PC, mobile, VR)
+
+The same spec and checker apply on every engine. Only storage and feedback change:
+
+- **PC and Steam Deck:** save meta state to a local save file written atomically, with cloud saves as a copy (`ch_atomic_save_write_recovery`).
+- **Mobile:** sessions are shorter, so keep the session loop short and make return hooks gentle; browser builds should not rely only on browser storage that can be evicted.
+- **VR:** feedback must stay comfortable (avoid strong camera shake); use controller haptics and spatial sound for core-verb feedback.
+
+## References
+
+- Idea source: https://x.com/jasteinerman/status/2137911043787468819 (paraphrased; wording here is original)
+- Economy sources and sinks: https://lostgarden.com/2021/12/12/value-chains/
+- Core loops and progression: https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/production/game-design/core-loops.md

@@ -1,0 +1,74 @@
+{
+  "schema": "game-loop-economy/1",
+  "currencies": [
+    {
+      "id": "run_xp",
+      "scope": "run",
+      "persisted": false
+    },
+    {
+      "id": "meta_coins",
+      "scope": "profile",
+      "persisted": true
+    }
+  ],
+  "faucets": [
+    {
+      "id": "enemy_defeat",
+      "currency": "run_xp",
+      "amount": 1
+    },
+    {
+      "id": "run_end_payout",
+      "currency": "meta_coins",
+      "amount": 10
+    },
+    {
+      "id": "arena_clear_bonus",
+      "currency": "meta_coins",
+      "amount": 50
+    }
+  ],
+  "sinks": [
+    {
+      "id": "level_up_pick",
+      "currency": "run_xp",
+      "cost": 10
+    },
+    {
+      "id": "weapon_unlock",
+      "currency": "meta_coins",
+      "cost": 120
+    },
+    {
+      "id": "arena_unlock",
+      "currency": "meta_coins",
+      "cost": 300
+    },
+    {
+      "id": "starting_perk",
+      "currency": "meta_coins",
+      "cost": 80
+    }
+  ],
+  "upgrades": [
+    {
+      "id": "damage_up",
+      "currency": "meta_coins",
+      "cost": 40,
+      "adds_option_or_verb": false
+    },
+    {
+      "id": "orbiting_weapon",
+      "currency": "meta_coins",
+      "cost": 120,
+      "adds_option_or_verb": true
+    },
+    {
+      "id": "dash_unlock",
+      "currency": "meta_coins",
+      "cost": 200,
+      "adds_option_or_verb": true
+    }
+  ]
+}

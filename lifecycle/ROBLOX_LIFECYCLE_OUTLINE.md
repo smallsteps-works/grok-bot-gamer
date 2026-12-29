@@ -26,7 +26,7 @@ Every stage below specifies:
 
 ## Stage 1 — Concept, Core Loop & Game Design Document (GDD)
 - **Beginner Goal:** "Decide what the player does every minute — and why the first 30 seconds feel awesome."
-- **What the Bot Does:** Runs the First-Principles Design Loop (Protocol 10): drafts 2–3 concepts including a minimal **Vertical Slice / MVP**, designs the 30–60 second First-Time User Experience (FTUE) with an immediate concrete reward, locks coordinate frames & naming (`docs/NOMENCLATURE.md`), and sketches the high-level economy.
+- **What the Bot Does:** Runs the First-Principles Design Loop (Protocol 10): drafts 2–3 concepts including a minimal **Vertical Slice / MVP**, designs the 30–60 second First-Time User Experience (FTUE) with an immediate concrete reward, locks coordinate frames & naming (`docs/NOMENCLATURE.md`), sketches the high-level economy, and drafts the nested loop spec (core verb, session, meta loop) in [../playbooks/game-loop-design.md](../playbooks/game-loop-design.md).
 - **Deliverables:** `docs/GDD.md`, core-loop diagram, `docs/NOMENCLATURE.md`, top-down map or screen-flow sketch v0.1.
 - **Exit Gate:** Owner approves the GDD via plain-English cards; every Must-Have has a measurable test.
 - **Verified References:**
@@ -55,7 +55,7 @@ Every stage below specifies:
 - **Beginner Goal:** "Play a rough blocky version of the core game right away to prove it's fun before making it pretty."
 - **What the Bot Does:** Builds a playable native-Roblox greybox world (no unuploaded external meshes!), implements the core 60-second loop, runs the Geometry Gate (clearances, ground support, no floating/clipping parts) and initial Monte Carlo timing/balance check, and hands the user `v0.1` to play.
 - **Deliverables:** Playable `builds/game-v0.1.rbxl`, Geometry Gate report, 5-item human playtest card.
-- **Exit Gate:** User plays the greybox and confirms the core loop feels fun and understandable, and the glitch self-checks for the slice pass (Stability-Before-Polish Gate).
+- **Exit Gate:** User plays the greybox and confirms the core loop feels fun and understandable, and the glitch self-checks for the slice pass (Stability-Before-Polish Gate). Then the game-loop gate runs before any finesse or visual polish: the loop spec passes `python3 scripts/check_game_loop.py` ([Game Loop Design](../playbooks/game-loop-design.md)).
 - **Verified Tools & X References:**
   - **Lune** `@lune/roblox` headless world baking & geometry checks (https://github.com/lune-org/lune)
   - **10-tool AI Roblox coding checklist** — `@iamappceo` (https://x.com/iamappceo/status/2130652697091031120)

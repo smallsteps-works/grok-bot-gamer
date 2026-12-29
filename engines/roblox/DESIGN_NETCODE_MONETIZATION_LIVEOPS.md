@@ -24,7 +24,7 @@ Six high-leverage truths surfaced repeatedly across X developer threads and 2025
 
 ### 1.1 Proven Beginner-Friendly Roblox Core Loops
 
-Every sustainable Roblox game has a tight **core loop** (the 15–90 second repeatable action cycle) paired with a **meta loop** (what brings players back on Day 7 and Day 30).
+Every sustainable Roblox game has a tight **core loop** (the 15–90 second repeatable action cycle) paired with a **meta loop** (what brings players back on Day 7 and Day 30). The full nested-loop spec, economy and progression rules, and the automated loop check are in [Game Loop Design](../../playbooks/game-loop-design.md).
 
 | Genre | Core Loop (30–90s) | Meta / Long-Term Hook | Beginner MVP Scope | Common Pitfall |
 | --- | --- | --- | --- | --- |

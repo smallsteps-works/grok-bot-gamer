@@ -124,6 +124,8 @@ Once confirmed, save `GAME_SPEC.md`, record preferences in native memory, and tr
 
 **Next build-loop rule (Stability-Before-Polish Gate):** once building starts, every glitch self-check must pass (no script errors in the logs, no multiplayer desync, no save loss or corruption, input that works on every target device, and a frame-time and memory budget that is met) before finesse or visual polish begins. After that, the visual target is Roblox-compatible quality comparable to classic top-down action-adventure games, made with original art only and no third-party IP. See [../../GAMING_BOT_OPERATING_MANUAL.md](../../GAMING_BOT_OPERATING_MANUAL.md#stability-before-polish-gate).
 
+**Then the game-loop gate (no glitches, then loops, then visuals):** after the glitch self-checks pass and before finesse or visual polish, the bot designs the game's loops itself (the fun repeated action, a session with a start, goal and end, and progress that carries over and unlocks new things) and runs the loop check in [../../playbooks/game-loop-design.md](../../playbooks/game-loop-design.md). Ask the creator at most one or two simple-words cards, such as *"What's the fun thing players do over and over?"* with 3–4 suggested options plus *"You pick for me"*.
+
 ---
 
 ## Automatic Upstream GitHub Sync Setup (Right After Onboarding)

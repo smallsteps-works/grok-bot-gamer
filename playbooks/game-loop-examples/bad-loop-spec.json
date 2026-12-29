@@ -1,0 +1,60 @@
+{
+  "schema": "game-loop-spec/1",
+  "genre": "farming sim",
+  "core_verb": {
+    "action": "plant and harvest crops",
+    "feedback_events": []
+  },
+  "session": {
+    "start": "wake up on the farm",
+    "goal": "",
+    "end_condition": "",
+    "choices_per_cycle": []
+  },
+  "meta": {
+    "persisted": true,
+    "persistence": "leaderstats",
+    "persisted_keys": [
+      "Coins"
+    ],
+    "changes_future_options": false,
+    "loss_banks": []
+  },
+  "economy": {
+    "resources": [
+      {
+        "id": "coins",
+        "faucets": [
+          "sell_crops"
+        ],
+        "sinks": [
+          "seed_shop"
+        ]
+      },
+      {
+        "id": "harvest_tokens",
+        "faucets": [
+          "harvest"
+        ],
+        "sinks": []
+      }
+    ]
+  },
+  "progression": {
+    "upgrades": [
+      {
+        "id": "bigger_harvest",
+        "adds_option_or_verb": false
+      },
+      {
+        "id": "faster_growth",
+        "adds_option_or_verb": false
+      }
+    ]
+  },
+  "escalation": {
+    "new_behaviors": [],
+    "tradeoffs": []
+  },
+  "return_hooks": []
+}
