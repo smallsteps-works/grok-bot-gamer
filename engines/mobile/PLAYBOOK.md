@@ -45,6 +45,7 @@ Never overwhelm a beginner with Xcode provisioning profiles, Android NDK version
 ### Vulkan vs. OpenGL ES 3.0 Fallback (`trades_off_against`)
 - **OpenGL ES 3.0 (`gl_compatibility` in Godot / GLES3 in Unity):** **Smart Default** for 2D and stylized 3D mobile games. Vastly fewer driver crashes on budget Android GPUs (older Mali, PowerVR, and low-end Adreno chipsets) and smaller shader caches.
 - **Vulkan (`mobile` renderer in Godot / Vulkan in Unity):** Choose only when you need higher draw-call throughput or modern compute/PBR features on mid/high-end devices—and always test on at least one budget Android phone or configure an automatic GLES 3.0 fallback.
+- **Frame-pacing trade-off on Godot:** Godot's Swappy pacing only runs on the Vulkan `mobile` renderer, so a smooth-feeling 2D Godot game may prefer Vulkan with `fallback_to_opengl3` on. Google's guidance is Vulkan first with a GLES 3 fallback and a per-device selector such as VkQuality. See `ch_android_vulkan_fallback` and `ch_mobile_frame_pacing_touch_latency`.
 
 ### Google Play Families Policy Guardrails (Protocol 19)
 - If the game targets children or a mixed audience (under 13 included), use **only Google Play Families-self-certified ad SDKs** (or zero ads), implement a neutral age screen, avoid manipulative "watch ad to keep playing" dark patterns, and keep all data collection strictly minimized.
@@ -71,6 +72,117 @@ Never overwhelm a beginner with Xcode provisioning profiles, Android NDK version
 4. **Subtle Haptics:** Use brief **10–30 ms** tactile taps on impacts, button presses, and rewards—always paired with a **Haptics On/Off** toggle in Settings.
 5. **Visual-Only Clarity:** Assume **50%+ of mobile players play on mute**. Every damage hit, collectible, timer warning, and win/loss state must read clearly with zero audio.
 
+### 5.1 Mobile Challenge Playbook: Review, Delivery, Performance & Touch
+
+Apply these silently under Core Principle #0. Surface a detail only when the creator hits the symptom or asks. Each entry is a `challenge` node in `ontology.json`.
+
+#### Choosing Vulkan or GLES per Android device (`ch_android_vulkan_fallback`)
+- **Symptom:** One graphics API for every Android phone either wastes headroom or crashes on bad drivers.
+- **Fix:** Ship both renderers with Vulkan first and GLES 3 as fallback, and pick at launch from a device/GPU/driver allow-list or deny-list.
+- **Concrete settings & micro-insights:**
+  - VkQuality keeps Android 9 or lower and devices without Vulkan 1.1 on GLES; v1.2.4 recommends Vulkan on unknown devices that pass dEQP 3/2024 or later.
+  - Dragon Quest Walk reported battery use falling from 24% to 21% per hour and frames missing 60 fps falling from 59% to 4% after moving to Vulkan, with a remotely updatable deny-list.
+  - Some OEM drivers crashed when probing the driver version, which is why VkQuality added a startup mitigation.
+  - A legacy GLES engine can opt into ANGLE with the com.android.graphics.driver.prefer_angle manifest metadata.
+- **Trade-off:** More performance and lower power on capable devices vs. maintaining two shader paths and a device list.
+- **Options:** `res_vkquality`
+- **Sources:** [1](https://developer.android.com/blog/posts/vulkan-high-performance-android-gaming) [2](https://github.com/android/vkquality)
+
+#### Mobile feels uneven or laggy even at a steady FPS (`ch_mobile_frame_pacing_touch_latency`)
+- **Symptom:** The FPS counter looks fine but motion stutters or taps feel late.
+- **Fix:** Turn on frame pacing (Swappy), simulate on a fixed tick with interpolation, and react on finger-down.
+- **Concrete settings & micro-insights:**
+  - In Godot, Swappy frame pacing is wired into the Vulkan (Mobile) renderer, not Compatibility GL; keep fallback_to_opengl3 on.
+  - The default swappy_mode auto_fps_auto_pipeline held 120 Hz 100% of the time on a test phone; the pipeline_forced_on setting held it only about 44%.
+  - A 120 Hz physics tick caps tick latency at 8.3 ms; raise max_physics_steps_per_frame from 8 to 16 so a hitch up to about 133 ms does not slow the game.
+  - Android agile_event_flushing delivers touches before each physics tick.
+  - Act on finger-down; a tap lasts about 50–100 ms, which release-triggered input adds as lag.
+  - Ignore taps on a game-over screen for about 0.4 s so the last in-game tap cannot hit Retry.
+  - Put per-frame squash tweens on a child with physics_interpolation_mode OFF so they are not interpolated twice.
+  - Template haptic pulses are 15 ms for light feedback and 60 ms for strong, with a 15 ms audio output latency target.
+  - Measure with adb shell dumpsys SurfaceFlinger --timestats -enable and -dump and read the present-to-present histogram.
+- **Trade-off:** Higher tick rate and Vulkan pacing cost CPU and a longer first launch, and uncapped 120 Hz drains battery faster on heavier games.
+- **Options:** `res_godot_mobile_template`
+- **Sources:** [1](https://github.com/AlparslanSemiz/godot-mobile-template/blob/main/FEEL.md) [2](https://developer.android.com/topic/performance/issues/slow-session)
+
+#### Mobile performance collapses after several minutes (`ch_mobile_thermal_budget`)
+- **Symptom:** The game runs well at first, then throttles or locks to a lower FPS as the phone heats up.
+- **Fix:** Watch thermal headroom and reduce resolution, effects or frame rate gradually before the OS throttles.
+- **Concrete settings & micro-insights:**
+  - Android getThermalHeadroom runs from 0.0 to 1.0, where 1.0 is SEVERE; it forecasts a chosen number of seconds ahead.
+  - NaN usually means it was polled more than once every 10 seconds or the device lacks support. Some devices always report THERMAL_STATUS_NONE.
+  - Unity 6.5+ on iOS caps at 30 FPS in Serious and 15 FPS in Critical thermal state by default; in Unity 6.3 an unexplained iOS 30 FPS lock can come from Classes/UnityAppController+Thermal.mm.
+  - Android vitals treats a session as slow when over 25% of frames miss the target frame time (50 ms for 20 FPS, 34 ms for 30 FPS).
+- **Trade-off:** Sustained smoothness and battery vs. lower peak fidelity.
+- **Sources:** [1](https://developer.android.com/games/optimize/adpf/thermal) [2](https://developer.android.com/topic/performance/issues/slow-session) [3](https://docs.unity.com/engine/6000.5/script-reference/unityeditor/playersettings/adjustiosfpsusingthermalstate) [4](https://discussions.unity.com/t/solution-workaround-ios-locked-at-30-fps-after-upgrading-from-unity-2022-3-lts-to-unity-6-3-lts/1731379)
+
+#### Large mobile game download (`ch_mobile_asset_delivery`)
+- **Symptom:** The install is too big or later content bloats the first download.
+- **Fix:** Keep only the first playable content in the base or install-time pack and move the rest to fast-follow or on-demand packs (Android Play Asset Delivery) or Managed Background Assets (iOS 26+).
+- **Concrete settings & micro-insights:**
+  - Install-time packs need at least twice their size in free space to install or update.
+  - After an app update, previously downloaded fast-follow or on-demand packs can briefly be invalid, so show an 'update in progress' state.
+  - Apple-hosted Background Assets need iOS 26+; localized packs need iOS 27+.
+- **Trade-off:** Smaller first install vs. download states, offline gaps and extra packaging.
+- **Sources:** [1](https://developer.android.com/guide/playcore/asset-delivery) [2](https://developer.apple.com/help/app-store-connect/manage-asset-packs/overview-of-apple-hosted-asset-packs)
+
+#### App Store rejection before launch (`ch_ios_review_preflight`)
+- **Symptom:** An iOS game is rejected or flagged during upload.
+- **Fix:** Run a preflight for completeness (2.1), distinctness (4.3, 4.2.6), accounts and privacy (5.1.1), in-app purchases (3.1.1) and the privacy manifest.
+- **Concrete settings & micro-insights:**
+  - 4.3: do not ship many bundle IDs of the same game or an indistinguishable reskin; 4.2.6 allows template apps only when the content provider submits them.
+  - 2.1(a): remove placeholders and supply a demo account if login is needed.
+  - 5.1.1: link the privacy policy inside the app, do not force login without need, and offer in-app account deletion.
+  - 3.1.1: provide Restore Purchases and disclose loot-box odds before purchase.
+  - PrivacyInfo.xcprivacy must declare required-reason APIs (UserDefaults, file timestamps, boot time such as mach_absolute_time, disk space); missing is ITMS-91053, invalid reason ITMS-91055.
+- **Trade-off:** Template speed vs. the risk that near-identical template games are treated as spam.
+- **Sources:** [1](https://developer.apple.com/app-store/review/guidelines/) [2](https://developer.apple.com/documentation/technotes/tn3181-debugging-invalid-privacy-manifest)
+
+#### Google Play production access denied after closed testing (`ch_play_closed_testing`)
+- **Symptom:** Personal developer accounts are told to keep testing.
+- **Fix:** Recruit testers who will actually play, give them tasks and a feedback channel, ship fixes during the test, and keep a log to summarize in the production application.
+- **Concrete settings & micro-insights:**
+  - At least 12 testers must be opted in continuously for 14 days; leaving and rejoining resets that tester's count.
+  - Insufficient tester engagement can require continued testing.
+- **Trade-off:** Recruiting beyond the minimum costs coordination but protects against dropouts.
+- **Sources:** [1](https://support.google.com/googleplay/android-developer/answer/14151465)
+
+#### First-encounter hitching from shader / pipeline compilation (`ch_pipeline_stutter`)
+- **Symptom:** The game hitches the first time an effect, material or level appears.
+- **Fix:** Create pipelines before gameplay: precompile or warm up at load, and persist any driver cache between runs.
+- **Concrete settings & micro-insights:**
+  - Godot 4.4+ precompiles through ubershaders. Attach a hidden invisible instance of dynamic effects so they are registered at load.
+  - Godot's Canvas (2D) pipelines are not precompiled. Watch the Draw monitor for gameplay-time hitches.
+  - Godot Compatibility needs content shown in the view frustum for one frame during loading.
+  - The Godot 4.5 shader baker stores an intermediate format that helps startup on D3D12/Metal but does not remove runtime pipeline compilation.
+  - Vulkan: use one VkPipelineCache and save it to disk; Khronos measured re-creation at 24.4 ms with a cache vs 50.4 ms without.
+  - On tilers use LOAD_OP_CLEAR instead of vkCmdClear*Image and cache descriptor sets.
+  - Metal 3: build GPU binaries offline from a JSON pipeline script into an MTLBinaryArchive; Metal -Os reduces size.
+- **Trade-off:** Longer load or build time and larger caches vs. smooth first encounters.
+- **Sources:** [1](https://docs.godotengine.org/en/stable/tutorials/performance/pipeline_compilations.html) [2](https://developer.samsung.com/galaxy-gamedev/resources/articles/usage.html) [3](https://github.khronos.org/Khronos-Site/samples/latest/samples/performance/pipeline_cache/README.html) [4](https://developer.apple.com/videos/play/wwdc2022/10102/)
+
+#### Match-3 input and board generation (`ch_match3_board_feel`)
+- **Symptom:** Swaps feel fiddly, the opening board clears itself, or the board has no moves.
+- **Fix:** Use a swipe threshold relative to cell size, lock input during resolution, animate invalid swaps back, generate boards without initial matches and reshuffle dead boards.
+- **Concrete settings & micro-insights:**
+  - Kenney Match-3 kit: swipe threshold 32 px on a 68 px cell (about half a cell), 0.3 s swap.
+  - Invalid swaps revert with a pitch 2 sound; successive combo clears raise pitch by 0.1.
+  - The kit's simple random fill has no guard, so add an initial no-match fill and a no-valid-move reshuffle before shipping.
+- **Trade-off:** Longer lockouts read clearly but frustrate fast players; allow queued or parallel moves in advanced designs.
+- **Options:** `res_kenney_match3_kit`
+- **Sources:** [1](https://github.com/KenneyNL/Starter-Kit-Match-3)
+
+#### Touch controls feel unresponsive (`ch_haptic_touch_feedback`)
+- **Symptom:** Taps register late or the screen feels dead on mobile.
+- **Fix:** Trigger on press rather than release and pair each tap with an immediate visual, sound or short haptic.
+- **Concrete settings & micro-insights:**
+  - A tap lasts about 50–100 ms, so waiting for release adds that much delay.
+  - Short haptic pulses of about 15 ms on press and 60 ms on failure worked in the audited template.
+  - Guard post-run menus against input for about 0.4 s.
+- **Trade-off:** Press-triggered input cannot easily be cancelled by sliding off, so keep release-triggered input for destructive actions.
+- **Options:** `res_godot_mobile_template`
+- **Sources:** [1](https://github.com/AlparslanSemiz/godot-mobile-template/blob/main/FEEL.md)
+
 ---
 
 ## 6. Verified Open-Source Mobile Tools & Kits (Protocol 20 Audited)
@@ -83,6 +195,10 @@ All resources below were cloned read-only and verified directly against their ro
 | **Capacitor** | [github.com/ionic-team/capacitor](https://github.com/ionic-team/capacitor) (`0297b37`, 2026-12-28) | **MIT** (`LICENSE`) | **Clean** (docs/bridge `CapacitorCookies` false positives + standard `gradlew.bat`; 0 hooks/injection) | Wraps WebGL/HTML5 games (KAPLAY, Phaser, PixiJS, Three.js) into native iOS (`.ipa`) and Android (`.aab`) apps with haptics, status bar, and storage plugins. |
 | **Flame Engine** | [github.com/flame-engine/flame](https://github.com/flame-engine/flame) (`739144e`, 2026-12-28) | **MIT** (`LICENSE`) | **Clean** (1 false-positive `doc/_sphinx/make.bat`; 0 hooks/injection) | Modular Flutter/Dart 2D mobile game engine with component system, collision detection, Forge2D physics, and crisp Flutter UI overlays. |
 | **libGDX** | [github.com/libgdx/libgdx](https://github.com/libgdx/libgdx) (`75732cf`, 2026-12-27) | **Apache-2.0** (`LICENSE`) | **Clean** (1 false-positive `gradlew.bat`; 0 hooks/injection) | Mature cross-platform Java/Kotlin 2D/3D game framework with tiny Android builds and iOS/desktop/HTML5 targets. |
+| **VkQuality** | [`android/vkquality`](https://github.com/android/vkquality) (`2642a0d`, 2026-05-27) | **Apache-2.0** | Clean (Gradle wrapper finding is expected) | Native or Unity Android titles with both renderers; little value for single-API or very simple games. |
+| **Godot Mobile Template** | [`AlparslanSemiz/godot-mobile-template`](https://github.com/AlparslanSemiz/godot-mobile-template) (`b50eb91`, 2026-11-16) | **MIT (bundled add-ons MIT)** | Caveated: bundles prebuilt AdMob and billing binaries and a patched AdMob downloader; keep ads off or strip addons/admob | One-tap 2D mobile games that need measured pacing settings; not a fit for heavy 3D titles. |
+| **Godot Play Game Services** | [`godot-sdk-integrations/godot-play-game-services`](https://github.com/godot-sdk-integrations/godot-play-game-services) (`0563b54`, 2026-11-21) | **MIT** | Clean with care: checked-in .aar has matching source; prefer an official release or rebuild with Gradle | Android Play Games features; requires matching signing certificates, a custom Gradle build and no iOS counterpart. |
+| **Starter Kit Match-3** | [`KenneyNL/Starter-Kit-Match-3`](https://github.com/KenneyNL/Starter-Kit-Match-3) (`4ddb3d2`, 2026-08-22) | **MIT (code); CC0 (assets)** | Clean | Fast prototype for a puzzle loop; add no-initial-match generation and reshuffles. |
 
 ---
 

@@ -2,8 +2,8 @@
 
 > **Audience:** maintainers and the weekly Monday discovery sweep. This is an agent-side playbook, not creator-facing text (Core Principle #0 still applies to chat).
 > **Machine-readable query bank:** [`scripts/search_strategy.json`](../scripts/search_strategy.json) (schema `1.0`).
-> **Corpus baseline (December 28, 2026):** the 176 verified X threads indexed in [Phase 1 Roblox](../engines/roblox/X_COMMUNITY_INDEX.md) (78) and [Phase 2 General Gaming](../engines/X_COMMUNITY_INDEX_PHASE2.md) (98), domains [D01–D18](DOMAIN_MAP.md), Protocols 1–21 in the [operating manual](../GAMING_BOT_OPERATING_MANUAL.md), and [`ontology.json`](../ontology.json) (484 nodes, 769 edges at baseline).
-> **Counting note:** `ontology.json` holds 180 `source_x` nodes because some indexed entries bundle several posts. The two indexes together link 182 unique status URLs; the two extra URLs are quoted X Articles cited inside entries, not separately counted threads.
+> **Corpus baseline (December 28, 2026, after discovery wave 1):** 188 verified X threads indexed in [Phase 1 Roblox](../engines/roblox/X_COMMUNITY_INDEX.md) (78), [Phase 2 General Gaming](../engines/X_COMMUNITY_INDEX_PHASE2.md) (104) and [Phase 3 VR / XR](../engines/vr/X_COMMUNITY_INDEX_PHASE3.md) (7, one shared with Phase 2), domains [D01–D18](DOMAIN_MAP.md), Protocols 1–21 in the [operating manual](../GAMING_BOT_OPERATING_MANUAL.md), and [`ontology.json`](../ontology.json) (579 nodes, 1039 edges).
+> **Counting note:** `ontology.json` holds 190 `source_x` nodes because some indexed entries bundle several posts. The three indexes together link 192 unique status URLs.
 
 The goal is a search process that learns. Each sweep records which queries produced **net-new, commercial-safe, security-clean** game-development wins, and which produced duplicates, hype, or license and security traps. The next sweep spends more effort on the first group and less on the second, and shifts attention toward thin domains, open watch items, and gaps reported by anonymized field reports (Protocol 21).
 
@@ -43,28 +43,28 @@ These patterns come from the recorded takeaways and vetting notes in the two ind
 
 ### 1.3 Current coverage and gap priorities
 
-Baseline `ontology.json` coverage by domain (nodes tagged with that domain; trade-off count = `trades_off_against` edges touching a node in that domain):
+Current `ontology.json` coverage by domain after discovery wave 1 (nodes tagged with that domain; trade-off count = distinct `trades_off_against` edges touching a node in that domain):
 
 | Domain | Nodes | `source_x` | Resources | Trade-off edges | Search priority |
 | --- | ---: | ---: | ---: | ---: | --- |
-| D01 Creator Intent & Onboarding | 10 | 0 | 0 | 0 | High: no sources or resources |
-| D02 Game Design & Player Experience | 7 | 0 | 0 | 3 | High: thinnest domain |
-| D03 Genre Design & Smart Defaults | 8 | 0 | 1 | 2 | High: no sources |
-| D04 Engine Selection & Toolchains | 20 | 8 | 6 | 3 | Medium |
-| D05 Programming & Scripting | 12 | 3 | 3 | 1 | High: thin, few trade-offs |
-| D06 Gameplay Systems, AI & Physics | 14 | 7 | 3 | 1 | Medium-high |
-| D07 Levels, Worlds & Procgen | 12 | 2 | 5 | 0 | High: no trade-off alternates |
-| D08 Art: 2D, 3D, Materials & Lighting | 68 | 34 | 24 | 31 | Low: dense; look for distinct alternates only |
-| D09 Characters, Rigging & Animation | 46 | 22 | 13 | 31 | Low: dense; look for distinct alternates only |
-| D10 VFX, Audio & Game Feel | 24 | 4 | 14 | 9 | Medium |
-| D11 UI/UX, Input & Accessibility | 48 | 41 | 1 | 0 | High for resources and trade-offs: many sources, almost no reusable resources |
-| D12 Multiplayer, Netcode & Persistence | 16 | 9 | 0 | 1 | High: no resources |
-| D13 Performance & Platform Optimization | 10 | 2 | 0 | 8 | High: no resources |
-| D14 QA, Playtesting & Verification | 32 | 18 | 5 | 1 | Medium |
-| D15 Safety, Compliance, Licensing & Privacy | 16 | 2 | 3 | 0 | Medium-high |
-| D16 Publishing, Marketing & LiveOps | 39 | 25 | 3 | 2 | Medium |
-| D17 AI Agents & Production Workflow | 13 | 2 | 1 | 2 | Medium-high |
-| D18 VR/XR & Active Play | 17 | 1 | 8 | 10 | Medium-high: new domain, one source, one watch item |
+| D01 Creator Intent & Onboarding | 11 | 0 | 0 | 0 | High: no sources or resources |
+| D02 Game Design & Player Experience | 9 | 0 | 0 | 5 | High: no sources or resources |
+| D03 Genre Design & Smart Defaults | 15 | 1 | 3 | 4 | Medium-high: thin domain |
+| D04 Engine Selection & Toolchains | 23 | 8 | 9 | 7 | Medium |
+| D05 Programming & Scripting | 18 | 3 | 5 | 3 | Medium-high: thin domain |
+| D06 Gameplay Systems, AI & Physics | 19 | 7 | 6 | 3 | Medium-high: thin domain |
+| D07 Levels, Worlds & Procgen | 12 | 2 | 5 | 0 | High: few trade-off alternates |
+| D08 Art: 2D, 3D, Materials & Lighting | 68 | 34 | 24 | 22 | Low: dense; look for distinct alternates only |
+| D09 Characters, Rigging & Animation | 46 | 22 | 13 | 20 | Low: dense; look for distinct alternates only |
+| D10 VFX, Audio & Game Feel | 36 | 5 | 18 | 9 | Medium |
+| D11 UI/UX, Input & Accessibility | 56 | 41 | 6 | 2 | Medium |
+| D12 Multiplayer, Netcode & Persistence | 18 | 9 | 1 | 2 | Medium-high: thin domain |
+| D13 Performance & Platform Optimization | 19 | 2 | 2 | 11 | Medium-high: thin domain |
+| D14 QA, Playtesting & Verification | 32 | 18 | 5 | 1 | High: few trade-off alternates |
+| D15 Safety, Compliance, Licensing & Privacy | 16 | 2 | 3 | 0 | High: few trade-off alternates |
+| D16 Publishing, Marketing & LiveOps | 51 | 27 | 6 | 6 | Medium |
+| D17 AI Agents & Production Workflow | 15 | 2 | 1 | 1 | High: few trade-off alternates |
+| D18 VR/XR & Active Play | 43 | 7 | 18 | 15 | Medium |
 
 **Open watch items and follow-ups at baseline:**
 - Booca All Sports muscle-animation repo (`res_booca_all_sports_watch`): re-check for a published repo and license; adopt only after Protocol 20.
@@ -99,10 +99,21 @@ Each cluster in [`scripts/search_strategy.json`](../scripts/search_strategy.json
 | Publishing, marketing, monetization, liveops | D16 | wishlist conversion, demo postmortem, thumbnails, Next Fest, paid random items policy |
 | AI agent skills, production workflow, and Protocol 21 benchmarks | D17 | agent skills game dev, AGENTS.md, MCP server game engine, file handoff, start with 3, resource comparison or benchmark, plus names of resources tiered `caution` |
 | VR/XR and active-play biomechanics | D18 | WebXR, Godot XR Tools, OpenXR, VR comfort, exergame, OpenSim, muscle activation |
+| PC desktop and Steam Deck | D11, D13, D16 | Steam Deck Verified lessons, Steam Input glyphs, Steam Auto-Cloud root overrides, VRR frame caps |
+| Mobile iOS and Android games | D11, D13, D15, D16 | Google Play closed-test rejections, App Review 4.3, thermal headroom, Swappy frame pacing, vkQuality |
+| Shipped-game micro-insights and platform gotchas | D02, D03, D05, D06, D10, D11, D13, D18 | exact ms, frame or unit values from postmortems and public game source |
 
 Cross-cutting modifiers that raised signal in past vetting: `github.com`, `MIT`, `Apache-2.0`, `CC0`, `open source`, `before/after`, `postmortem`, `breakdown`. Cross-cutting negatives: `airdrop`, `giveaway`, `whitelist`, `token`, `presale`, `cracked`, `leak`, "best game ever".
 
 Also run a small share of queries in Japanese, Chinese, and Korean for asset datasets and shader breakdowns, because those languages produced adopted resources.
+
+### 2.1 Expansion Lenses and Micro-Insights
+
+Each sweep widens its vocabulary in four passes, recorded under `research_lenses` in `scripts/search_strategy.json`: mine recurring technical collocations, expand them into semantic fields, collect negative-prosody anti-patterns as guardrails, and run a second search with the new terms. In every pass, hunt for tiny details that proved useful in shipped games (exact milliseconds, frames, units, thresholds and platform gotchas) and store them in `challenge` nodes with `solves`, `pairs_with`, `requires`, `constrains` and `trades_off_against` edges.
+
+- **Collocations:** fixed foveated rendering, dynamic foveation, Application SpaceWarp, motion vector pass, composition layer, WebXR layers, optic flow, pipeline cache, shader warmup, ubershader, MTLBinaryArchive, PSO, vkQuality, Swappy frame pacing, thermal headroom, Play Asset Delivery, Background Assets, privacy manifest, tester engagement, Steam Input glyphs, controller glyphs, action sets, Steam Auto-Cloud, root override, VRR frame cap, fixed timestep interpolation, spiral of death, coyote time, jump buffer, corner correction, trauma shake, hitstop, adaptive dramatic pacing, assist mode, vertical layering, horizontal resequencing, bar-quantized transition, stinger, voice limiting, gapless loop, LKFS, One Euro filter, entity ID recycling, ghost collision.
+- **Semantic fields:** XR frame economy (foveation, frame synthesis, compositor layers, render-target hygiene); Locomotion comfort and optic-flow control; Input conditioning (One Euro filtering, tick-aligned input edges, device-switch debounce); Mobile GPU and power management (API selection, pipeline caching, thermal headroom); Store submission gates (App Review, privacy manifests, Play closed testing); PC handheld readiness (glyphs, Steam Input, Deck verification, cross-platform cloud saves); Control forgiveness (grace windows, corner correction, input conversion); Pacing and difficulty modulation (director states, assist modes, instant retry); Deterministic simulation (fixed timesteps, interpolation, solver scaling, entity lifetimes); Impact feedback composition (hitstop, trauma shake, squash offsets); Interactive audio (vertical layering, quantized resequencing, voice limits, gapless loops, loudness).
+- **Anti-patterns:** post-processing target silently disabling foveated rendering; missing motion vectors with frame synthesis; shader compilation stutter on first encounter; performance measured only in the first minute on mobile; press-and-release lost between XR frames; wrong or flickering controller glyphs under Steam Input; rejected because testers did not engage; privacy manifest required-reason API missing; MP3 loop gap; music transitions ignoring beats; frame-rate-dependent lerp; missed jump inputs on high refresh rate; pixel-as-meter physics scale; hitstop freezing the game permanently.
 
 ---
 

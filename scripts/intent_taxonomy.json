@@ -591,7 +591,10 @@
         "res_jsfxr",
         "res_kokoro_tts",
         "res_ace_step_15",
-        "tool_narrative_audio_cross_engine"
+        "tool_narrative_audio_cross_engine",
+        "res_adaptive_music_godot",
+        "res_godot_sound_manager",
+        "res_kira"
       ],
       "aliases": [
         "game sound effects",
@@ -611,7 +614,16 @@
         "synth",
         "howler",
         "tone",
-        "jsfxr"
+        "jsfxr",
+        "adaptive",
+        "stems",
+        "mixing",
+        "loudness"
+      ],
+      "challenges": [
+        "ch_adaptive_music",
+        "ch_sfx_mix_control",
+        "ch_gapless_audio_loop"
       ]
     },
     {
@@ -628,7 +640,9 @@
         "res_gdevelop",
         "engine_roblox_pack",
         "engine_godot_pack",
-        "engine_webgl_pack"
+        "engine_webgl_pack",
+        "res_kenney_match3_kit",
+        "res_godot_open_rpg"
       ],
       "aliases": [
         "visual novel starter",
@@ -647,7 +661,14 @@
         "template",
         "loop",
         "core",
-        "playable"
+        "playable",
+        "match3",
+        "rpg"
+      ],
+      "challenges": [
+        "ch_match3_board_feel",
+        "ch_survivors_loop_pacing",
+        "ch_turn_based_combat"
       ]
     },
     {
@@ -837,6 +858,10 @@
         "grab",
         "controller",
         "nausea"
+      ],
+      "challenges": [
+        "ch_vr_optic_flow_comfort",
+        "ch_xr_vehicle_reference_space"
       ]
     },
     {
@@ -854,7 +879,10 @@
         "res_itchio_butler",
         "res_godotsteam",
         "res_maaack_godot_game_template",
-        "res_sdl3"
+        "res_sdl3",
+        "res_controller_icons",
+        "res_godot_input_helper",
+        "res_sdl_gamecontrollerdb"
       ],
       "aliases": [
         "publish pc game to steam",
@@ -877,6 +905,10 @@
         "notarization",
         "smartscreen",
         "gamepad"
+      ],
+      "challenges": [
+        "ch_steam_deck_verification",
+        "ch_steam_cloud_saves"
       ]
     },
     {
@@ -893,7 +925,8 @@
         "res_capacitor",
         "res_flame_engine",
         "res_virtual_joystick_godot",
-        "res_libgdx"
+        "res_libgdx",
+        "res_godot_mobile_template"
       ],
       "aliases": [
         "iphone game app store",
@@ -915,6 +948,11 @@
         "flame",
         "coppa",
         "parental gate"
+      ],
+      "challenges": [
+        "ch_ios_review_preflight",
+        "ch_haptic_touch_feedback",
+        "ch_mobile_asset_delivery"
       ]
     },
     {
@@ -932,7 +970,10 @@
         "res_capacitor",
         "res_flame_engine",
         "res_libgdx",
-        "res_virtual_joystick_godot"
+        "res_virtual_joystick_godot",
+        "res_vkquality",
+        "res_godot_mobile_template",
+        "res_godot_play_game_services"
       ],
       "aliases": [
         "android game google play",
@@ -955,6 +996,11 @@
         "capacitor",
         "flame",
         "families policy"
+      ],
+      "challenges": [
+        "ch_play_closed_testing",
+        "ch_android_vulkan_fallback",
+        "ch_mobile_asset_delivery"
       ]
     },
     {
@@ -971,7 +1017,9 @@
         "res_godot_xr_tools",
         "res_pmndrs_xr",
         "res_threejs_webxr",
-        "res_unity_xr_interaction_toolkit"
+        "res_unity_xr_interaction_toolkit",
+        "res_one_euro_filter",
+        "res_one_euro_filter_unity"
       ],
       "aliases": [
         "vr hand tracking grab",
@@ -1095,6 +1143,227 @@
         "avatar sync",
         "spatial voice",
         "comfort bubble"
+      ]
+    },
+    {
+      "intent_id": "game_feel_impact",
+      "label": "Game Feel, Input Forgiveness & Hit Impact",
+      "summary": "Making controls forgiving and impacts weighty with millisecond-tuned coyote time, buffering, hitstop, shake and squash.",
+      "primary_domain": "D10",
+      "secondary_domains": [
+        "D03",
+        "D11"
+      ],
+      "target_chapter": "textbook/domains/D10-vfx-audio-and-game-feel.md",
+      "competing_resources": [
+        "res_game_feel_lab",
+        "res_tween_js"
+      ],
+      "aliases": [
+        "game feel",
+        "juice",
+        "hitstop",
+        "coyote time",
+        "screen shake"
+      ],
+      "keywords": [
+        "feel",
+        "juice",
+        "hitstop",
+        "coyote",
+        "buffer",
+        "shake",
+        "squash",
+        "impact",
+        "responsive"
+      ],
+      "challenges": [
+        "ch_hit_impact",
+        "ch_platformer_forgiveness",
+        "ch_stacking_feel_effects"
+      ]
+    },
+    {
+      "intent_id": "rigid_body_physics_stability",
+      "label": "Stable Rigid-Body Physics",
+      "summary": "Choosing and tuning a physics solver with sane units, substeps and soft joints.",
+      "primary_domain": "D06",
+      "secondary_domains": [
+        "D05"
+      ],
+      "target_chapter": "textbook/domains/D06-gameplay-systems-ai-and-physics.md",
+      "competing_resources": [
+        "res_box2d",
+        "res_rapier"
+      ],
+      "aliases": [
+        "physics engine",
+        "rigid body",
+        "physics jitter",
+        "2d physics"
+      ],
+      "keywords": [
+        "physics",
+        "rigid",
+        "body",
+        "box2d",
+        "rapier",
+        "collision",
+        "joints",
+        "tunneling"
+      ],
+      "challenges": [
+        "ch_rigid_body_stability",
+        "ch_fixed_timestep_input"
+      ]
+    },
+    {
+      "intent_id": "many_entity_game_architecture",
+      "label": "Fixed-Timestep Loop & Many-Entity Architecture",
+      "summary": "Structuring a deterministic game loop and, when entity counts justify it, an ECS.",
+      "primary_domain": "D05",
+      "secondary_domains": [
+        "D13"
+      ],
+      "target_chapter": "textbook/domains/D05-programming-architecture-and-scripting.md",
+      "competing_resources": [
+        "res_bitecs",
+        "res_becsy",
+        "res_zustand"
+      ],
+      "aliases": [
+        "game loop",
+        "ecs",
+        "fixed timestep",
+        "game architecture"
+      ],
+      "keywords": [
+        "ecs",
+        "entity",
+        "architecture",
+        "timestep",
+        "loop",
+        "interpolation",
+        "simulation"
+      ],
+      "challenges": [
+        "ch_fixed_timestep_input",
+        "ch_interpolation_damping",
+        "ch_ecs_entity_lifetime"
+      ]
+    },
+    {
+      "intent_id": "frame_pacing_and_stutter",
+      "label": "Frame Pacing, Stutter & Thermal Performance",
+      "summary": "Fixing compile hitches, uneven pacing, latency and mobile thermal throttling.",
+      "primary_domain": "D13",
+      "secondary_domains": [
+        "D11"
+      ],
+      "target_chapter": "textbook/domains/D13-performance-and-platform-optimization.md",
+      "competing_resources": [
+        "res_vkquality",
+        "res_godot_mobile_template"
+      ],
+      "aliases": [
+        "stutter",
+        "frame pacing",
+        "shader compilation",
+        "thermal throttling",
+        "low fps"
+      ],
+      "keywords": [
+        "stutter",
+        "hitch",
+        "pacing",
+        "fps",
+        "thermal",
+        "vsync",
+        "shader",
+        "pipeline",
+        "latency",
+        "performance"
+      ],
+      "challenges": [
+        "ch_pipeline_stutter",
+        "ch_mobile_thermal_budget",
+        "ch_mobile_frame_pacing_touch_latency",
+        "ch_pc_vsync_input_lag",
+        "ch_android_vulkan_fallback"
+      ]
+    },
+    {
+      "intent_id": "controller_prompts_input",
+      "label": "Controller Prompts & Input Switching",
+      "summary": "Showing the right gamepad glyphs and switching cleanly between keyboard, mouse and controller.",
+      "primary_domain": "D11",
+      "secondary_domains": [
+        "D16"
+      ],
+      "target_chapter": "engines/pc/PLAYBOOK.md",
+      "competing_resources": [
+        "res_controller_icons",
+        "res_godot_input_helper",
+        "res_sdl_gamecontrollerdb",
+        "res_maaack_godot_game_template"
+      ],
+      "aliases": [
+        "controller prompts",
+        "button glyphs",
+        "gamepad support"
+      ],
+      "keywords": [
+        "controller",
+        "gamepad",
+        "glyph",
+        "glyphs",
+        "prompts",
+        "input",
+        "rebinding"
+      ],
+      "challenges": [
+        "ch_controller_glyph_switching",
+        "ch_steam_deck_verification"
+      ]
+    },
+    {
+      "intent_id": "vr_rendering_and_headset_free_testing",
+      "label": "VR Rendering Budget & Headset-Free Testing",
+      "summary": "Holding VR frame budgets with foveation, layers and frame synthesis, and testing WebXR in CI.",
+      "primary_domain": "D18",
+      "secondary_domains": [
+        "D13",
+        "D14"
+      ],
+      "target_chapter": "engines/vr/PLAYBOOK.md",
+      "competing_resources": [
+        "res_playwright_webxr",
+        "res_meta_iwer",
+        "res_godot_openxr_vendors",
+        "res_unity_webxr_export"
+      ],
+      "aliases": [
+        "vr performance",
+        "webxr testing",
+        "foveated rendering",
+        "vr ci"
+      ],
+      "keywords": [
+        "foveation",
+        "foveated",
+        "spacewarp",
+        "webxr",
+        "openxr",
+        "overdraw",
+        "testing",
+        "ci"
+      ],
+      "challenges": [
+        "ch_vr_foveated_rendering",
+        "ch_vr_frame_synthesis",
+        "ch_vr_composition_layers_overdraw",
+        "ch_vr_headless_testing",
+        "ch_vr_openxr_frame_loop"
       ]
     }
   ]

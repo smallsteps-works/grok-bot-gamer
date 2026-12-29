@@ -16,6 +16,7 @@
 - **Comfort defaults are on:** snap turn, teleport or a comfort vignette for artificial movement, a stable horizon, and no forced camera rotation. Smooth turning is an opt-in setting.
 - **Active-play default:** show a "clear your play space" prompt before the first swing, keep targets in front of the player, and never require blind backward lunges.
 - **Muscle feedback default:** label it "estimated muscle groups engaged". Use the Tier A heuristic in real time. Never call it a measurement.
+- Measure foveation gains on device and keep text on central compositor layers (`ch_vr_foveated_rendering`, `ch_vr_composition_layers_overdraw`).
 
 ## 3. Core VR / XR Engine & Stack Alternates (Licenses Verified December 28, 2026)
 
@@ -86,6 +87,89 @@ Optional extra trackers (hip, foot, or wrist bands), headset body tracking, or h
 - **3D Spatial Audio (HRTF):** `ValveSoftware/steam-audio` (**Apache-2.0**, 0 findings) for native HRTF, geometry occlusion, and reverb; native Web Audio `PannerNode` (`panningModel = 'HRTF'`) as zero-dependency WebXR default (`resonance-audio/resonance-audio-web-sdk`, **Apache-2.0**, archived 2018, as room-acoustics fallback only).
 - **Multiplayer VR Avatars:** Sync head + 2 hands at 15–20 Hz with local 2-bone IK + personal-space fade bubble (<0.4 m). Verified VRM loaders: `pixiv/three-vrm` (**MIT**) for WebXR and `V-Sekai/godot-vrm` (**MIT code**; never bundle the non-MIT `AliciaSolid` sample model).
 
+## 6.6 Challenge Playbook & Micro-Insights
+
+Apply these silently under Core Principle #0. Surface a detail only when the creator hits the symptom or asks. Each entry is a `challenge` node in `ontology.json`.
+
+### VR GPU fill-bound: foveated rendering that actually saves time (`ch_vr_foveated_rendering`)
+- **Symptom:** A headset build is fragment- or fill-bound and misses its 72/90 Hz budget, or foveation is on but saves nothing.
+- **Fix:** Enable fixed foveated rendering (or dynamic foveation capped at High) only for pixel-shader-heavy scenes, and render directly into the eye buffer. Do offscreen passes such as shadow maps first, then draw the whole scene into the eye buffer in one stretch.
+- **Concrete settings & micro-insights:**
+  - Meta's best-case ALU-bound scene saved about 6.5% on Low, 11.5% on Medium and 21% on High, with gains up to about 25%; timewarp's own ~16% GPU share is unaffected.
+  - Very simple shaders can see a net loss on Low because FFR has fixed overhead.
+  - Rendering to an intermediate buffer for post-processing, or switching render targets mid-frame, defeats FFR (and mid-frame switches also break MSAA).
+  - WebXR: pass low-, medium- or high-fixed-foveation-level in optionalFeatures, or set XRWebGLLayer.fixedFoveation from 0 to 1; confirm with ovrgpuprofiler -t (fewer stages means stronger foveation).
+  - Godot: on Mobile and Forward+ the Viewport vrs_mode must be VRS_XR; pair Foveation Dynamic with Foveation Level High.
+- **Trade-off:** GPU headroom vs. blurrier, shimmering edges. High-contrast text and UI the player glances at peripherally (belt or wrist UI) exposes the artifact.
+- **Options:** `res_godot_openxr_vendors`
+- **Sources:** [1](https://developers.meta.com/vr/documentation/unreal/os-fixed-foveated-rendering/) [2](https://developers.meta.com/horizon/documentation/web/webxr-ffr/) [3](https://docs.godotengine.org/en/stable/tutorials/xr/openxr_settings.html)
+
+### VR half-rate rendering: Application SpaceWarp / frame synthesis (`ch_vr_frame_synthesis`)
+- **Symptom:** A native standalone VR game cannot reach full refresh even after normal optimization.
+- **Fix:** Render the scene at half the display rate and submit opaque-pass motion vectors plus depth, so the compositor synthesizes the in-between frames. Commit every material to correct motion vectors before turning it on.
+- **Concrete settings & micro-insights:**
+  - Half rate means 36 rendered FPS on a 72 Hz display; Meta measured up to about 70% extra compute, not 2x, because motion vectors and synthesis cost GPU time.
+  - Allocate motion-vector and depth swapchains at the runtime-recommended lower resolution; going higher adds no quality. Prefer a signed 16-bit float motion format (VK_FORMAT_R16G16B16A16_SFLOAT).
+  - Only opaque objects normally go into the motion-vector pass, so transparency and particles are artifact-prone.
+  - Feed appSpaceDeltaPose for artificial locomotion so the runtime can fill background vectors and skip extrapolation on teleports or camera cuts.
+  - Godot Frame Synthesis needs stereo and does not work in Forward+. Leave Submit Depth Buffer off unless reprojection visibly improves, since it disables stencil.
+- **Trade-off:** Large GPU headroom vs. a renderer-wide commitment, edge artifacts on transparent or fast content, and some controller latency.
+- **Options:** `engine_godot_pack`
+- **Sources:** [1](https://developers.meta.com/vr/documentation/native/android/mobile-asw/) [2](https://developers.meta.com/horizon/blog/introducing-application-spacewarp/) [3](https://docs.godotengine.org/en/stable/tutorials/xr/openxr_settings.html)
+
+### VR overdraw, blurry text and redundant static rendering (`ch_vr_composition_layers_overdraw`)
+- **Symptom:** WebXR text looks soft, a static sky costs every frame, or fill rate is eaten by unseen pixels.
+- **Fix:** Put static skyboxes and text-heavy panels on compositor layers so they are sampled once and updated only when they change. Sort opaque draws front to back and stop drawing anything fully faded.
+- **Concrete settings & micro-insights:**
+  - A static skybox on a WebXR layer is rendered once, then the OS recomposites it.
+  - Compositor layers avoid double sampling, so text and imagery stay sharper.
+  - An object faded to zero alpha still costs a full draw unless you stop submitting it.
+  - On Quest 1/2 Adreno GPUs, clearing to pure black or white uses the hardware fast-clear path.
+  - If CPU-bound at 90 Hz, split distant animations into three groups and update one group per frame (30 Hz each).
+- **Trade-off:** Sharper, cheaper panels and skies vs. extra layer management and content that must be authored as separate layers.
+- **Sources:** [1](https://developers.meta.com/horizon/documentation/web/webxr-layers/) [2](https://developers.meta.com/horizon/documentation/web/webxr-perf-bp)
+
+### VR smooth locomotion discomfort: reducing optic flow (`ch_vr_optic_flow_comfort`)
+- **Symptom:** Players feel uneasy during stick movement or vehicle travel.
+- **Fix:** Slow movement toward human walking and running speeds, add a dynamic vignette during acceleration, and use a cockpit, cabin or helmet as a fixed occluding frame. Keep the camera stable and let the vehicle body shake around it.
+- **Concrete settings & micro-insights:**
+  - Reference speeds: about 1.4 m/s walking and roughly twice that running.
+  - A geometry-aware vignette occludes only the high-optic-flow side (a nearby textured wall) and leaves open space visible, as in Eagle Flight.
+  - DiRT Rally's VR cockpit shakes the car geometry around a stabilized camera instead of shaking the camera.
+- **Trade-off:** Less vection vs. a narrower view that can feel claustrophobic or mechanical.
+- **Options:** `res_godot_xr_tools`, `res_unity_xr_interaction_toolkit`
+- **Sources:** [1](https://developers.meta.com/horizon/resources/locomotion-design-reduce-optic-flow/)
+
+### Testing WebXR interaction in CI without a headset (`ch_vr_headless_testing`)
+- **Symptom:** VR entry, grabbing or billboards break and nobody notices until a headset is worn.
+- **Fix:** Run IWER-backed Playwright tests that enter VR, drive head and controller poses, and assert scene state and haptics.
+- **Concrete settings & micro-insights:**
+  - IWER applies button values only at the next XR frame and keeps the last write, so a press and release between frames is lost. Hold each test press for at least ~120 ms and 2 XR frames.
+  - On Quest profiles the grip sits about 5 cm from and about 45 degrees pitched off the target ray; aim grabs with the grip pose.
+  - Roll the head ~25 degrees in a test to catch billboard shaders that follow head roll.
+  - Exceptions inside an IWER frame callback are only logged, so catch them or the test hangs. Mono is the default; stereo uses a 0.064 m IPD.
+- **Trade-off:** Fast repeatable interaction coverage vs. no real GPU timing or comfort evidence, so a headset pass is still required.
+- **Options:** `res_playwright_webxr`, `res_meta_iwer`
+- **Sources:** [1](https://github.com/tomingtoming/playwright-webxr)
+
+### Jittery hand tracking, pointer or motion input (`ch_motion_jitter_filter`)
+- **Symptom:** Tracked hands, rays or motion input shake at rest, and heavy smoothing makes them lag.
+- **Fix:** Use a 1 euro filter: an adaptive low-pass whose cutoff rises with speed, cutoff = min_cutoff + beta * |filtered speed|.
+- **Concrete settings & micro-insights:**
+  - Tune in two steps: start beta = 0 and min_cutoff = 1 Hz; lower min_cutoff until rest jitter is gone, then raise beta until fast motion stops lagging.
+  - beta depends on units; probe by factors of 10 starting near 0.001 or 0.0001.
+  - Guard against a zero time delta between samples (the reference divides by it). Filter quaternion components consistently; the Unity port handles non-continuous quaternions.
+- **Trade-off:** Stability at rest vs. residual lag at low speed.
+- **Options:** `res_one_euro_filter`, `res_one_euro_filter_unity`
+- **Sources:** [1](https://cristal.univ-lille.fr/~casiez/1euro/) [2](https://github.com/jaantollander/OneEuroFilter) [3](https://github.com/DarioMazzanti/OneEuroFilterUnity)
+
+### Audited Resources
+
+| Resource | Repo & Commit Audited | License | Protocol 20 Verdict | Best Fit & Trade-Offs |
+| --- | --- | --- | --- | --- |
+| **playwright-webxr** | [`tomingtoming/playwright-webxr`](https://github.com/tomingtoming/playwright-webxr) (`5a04cb4`, 2026-11-07) | **MIT** | Clean (local test fetches and process spawns only) | Repeatable WebXR interaction regression tests; does not measure headset GPU timing or comfort. |
+
 ## 7. PRN Triggers & Detailed Playbooks
 - **Triggers:** A (a creator asks for VR/XR or an active sports game), B (before freezing a VR build, check comfort and frame time), D (a new VR or biomechanics resource appears, such as the Booca release), E (before reporting a VR game ready).
 - **Detailed References:** [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md) · [vr/X_COMMUNITY_INDEX_PHASE3.md](../../engines/vr/X_COMMUNITY_INDEX_PHASE3.md) · [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md) · [godot/PLAYBOOK.md](../../engines/godot/PLAYBOOK.md) · [unity/PLAYBOOK.md](../../engines/unity/PLAYBOOK.md) · [unreal/PLAYBOOK.md](../../engines/unreal/PLAYBOOK.md) · [D11](D11-ui-ux-input-and-accessibility.md) · [D13](D13-performance-and-platform-optimization.md) · [D15](D15-safety-compliance-licensing-and-privacy.md) · [CROSS_ENGINE §6.21](../../engines/CROSS_ENGINE_ASSETS_AND_PUBLISHING.md#621-layered-realistic-snow-breakdown-symptom-to-layer-diagnosis-and-snow-and-water-alternates-compared-vetted-december-28-2026) (SnowVR)
+- **Challenge Nodes:** `ch_vr_foveated_rendering`, `ch_vr_frame_synthesis`, `ch_vr_composition_layers_overdraw`, `ch_vr_optic_flow_comfort`, `ch_vr_headless_testing`, `ch_motion_jitter_filter` (look up with `scripts/qr.py --id` or `--neighbors`).

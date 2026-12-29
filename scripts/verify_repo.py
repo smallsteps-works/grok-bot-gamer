@@ -538,6 +538,8 @@ def main() -> int:
         ['--domain', 'D08'],
         ['--domain', 'D18'],
         ['--symptom', 'lag'],
+        ['--id', 'ch_hit_impact'],
+        ['--symptom', 'foveated rendering'],
         ['--trigger', 'B'],
         ['--failures', 'domain_d05'],
         ['--id', 'qr_facilitation_inference'],

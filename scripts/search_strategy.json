@@ -2,17 +2,18 @@
   "schema_version": "1.0",
   "updated_at": "2026-12-28",
   "corpus_baseline": {
-    "verified_x_threads": 179,
+    "verified_x_threads": 188,
     "phase1_roblox_threads": 78,
-    "phase2_general_gaming_threads": 98,
-    "ontology_source_x_nodes": 180,
-    "unique_status_urls_in_indexes": 182,
-    "counting_note": "ontology.json holds 180 source_x nodes because some indexed entries bundle several posts; the two extra unique status URLs are quoted X Articles cited inside entries.",
+    "phase2_general_gaming_threads": 104,
+    "ontology_source_x_nodes": 190,
+    "unique_status_urls_in_indexes": 192,
+    "counting_note": "verified_x_threads counts 78 Phase 1 entries, 104 Phase 2 table entries and 6 Phase 3 entries not already in Phase 2. ontology.json holds 190 source_x nodes because some entries bundle several posts; the three indexes link 192 unique status URLs.",
     "domains": 18,
     "protocols": 21,
-    "ontology_nodes": 484,
-    "ontology_edges": 769,
-    "field_reports_aggregated": 0
+    "ontology_nodes": 579,
+    "ontology_edges": 1039,
+    "field_reports_aggregated": 0,
+    "phase3_vr_xr_threads": 7
   },
   "strategy_doc": "textbook/DISCOVERY_SEARCH_STRATEGY.md",
   "clusters": [
@@ -28,30 +29,37 @@
       "x_queries": [
         "(\"first 30 seconds\" OR FTUE OR onboarding) (playtest OR retention) (game OR gamedev) -airdrop",
         "(postmortem OR breakdown) (\"core loop\" OR greybox OR prototype) (indie OR gamedev)",
-        "(\"starter kit\" OR template) (genre OR platformer OR roguelike) (MIT OR CC0 OR \"open source\") github"
+        "(\"starter kit\" OR template) (genre OR platformer OR roguelike) (MIT OR CC0 OR \"open source\") github",
+        "(game design) (\"coyote time\" OR \"jump buffer\" OR \"assist mode\" OR pacing) (ms OR postmortem)"
       ],
       "web_queries": [
         "game onboarding FTUE first session retention postmortem",
-        "genre starter kit open source MIT Godot"
+        "genre starter kit open source MIT Godot",
+        "shipped game forgiveness mechanics postmortem coyote corner correction",
+        "adaptive dramatic pacing AI director GDC",
+        "one-page game design document scope"
       ],
       "positive_signals": [
         "measured retention or funnel numbers",
         "recorded first-session playtest method",
         "named genre convention",
-        "permissive starter kit"
+        "permissive starter kit",
+        "exact values from shipped games",
+        "hidden forgiveness mechanisms"
       ],
       "negative_filters": [
         "generic motivation posts",
-        "template reskin promotion"
+        "template reskin promotion",
+        "generic top-10 design tips"
       ],
       "watch_items": [],
       "yield_stats": {
-        "runs": 0,
-        "candidates_reviewed": 0,
-        "accepted_net_new": 0,
+        "runs": 1,
+        "candidates_reviewed": 2,
+        "accepted_net_new": 2,
         "duplicates_or_hype": 0,
         "rejected_license_or_security": 0,
-        "last_run": null
+        "last_run": "2026-12-28"
       }
     },
     {
@@ -103,28 +111,34 @@
       "x_queries": [
         "(Luau OR GDScript OR \"game architecture\") (strict OR modular OR patterns) (MIT OR \"open source\") github",
         "(\"behavior tree\" OR pathfinding OR \"enemy AI\") (game) (MIT OR Apache) github",
-        "(physics engine OR \"character controller\" OR \"movement feel\") (open source) (game) github -airdrop"
+        "(physics engine OR \"character controller\" OR \"movement feel\") (open source) (game) github -airdrop",
+        "(\"fixed timestep\" OR \"physics interpolation\" OR ECS) (input OR jitter) game"
       ],
       "web_queries": [
         "open source game physics engine license MIT Apache",
-        "behavior tree library game MIT"
+        "behavior tree library game MIT",
+        "input handling fixed timestep game loop",
+        "Box2D best practices substeps chains",
+        "ECS entity id recycling"
       ],
       "positive_signals": [
         "reusable library with license",
         "architecture pattern with failure case",
-        "deterministic simulation"
+        "deterministic simulation",
+        "numerical ranges for physics stability"
       ],
       "negative_filters": [
-        "framework hype without code"
+        "framework hype without code",
+        "engine rewrite hype"
       ],
       "watch_items": [],
       "yield_stats": {
-        "runs": 0,
-        "candidates_reviewed": 0,
-        "accepted_net_new": 0,
+        "runs": 1,
+        "candidates_reviewed": 5,
+        "accepted_net_new": 5,
         "duplicates_or_hype": 0,
         "rejected_license_or_security": 0,
-        "last_run": null
+        "last_run": "2026-12-28"
       }
     },
     {
@@ -284,30 +298,40 @@
       "x_queries": [
         "(\"game feel\" OR juice OR \"hit stop\" OR screenshake) (breakdown OR tips) game",
         "(VFX OR particles OR flipbook) (MIT OR CC0) (Godot OR Three.js OR Roblox) github",
-        "(SFX OR music OR chiptune) (CC0 OR MIT OR Apache) (procedural OR generator) game github"
+        "(SFX OR music OR chiptune) (CC0 OR MIT OR Apache) (procedural OR generator) game github",
+        "(\"game feel\" OR hitstop OR \"trauma shake\") ms github",
+        "(\"adaptive music\" OR \"vertical layering\" OR \"gapless loop\") (Godot OR game) github"
       ],
       "web_queries": [
         "open source game VFX editor MIT",
         "CC0 sound effects library game",
-        "local music generation Apache license"
+        "local music generation Apache license",
+        "game feel defaults milliseconds hitstop shake squash",
+        "adaptive music bar quantized transition game",
+        "game audio loudness LKFS voice limiting"
       ],
       "positive_signals": [
         "proportional juice",
         "comfort toggle preserved",
-        "bundled audio license stated"
+        "bundled audio license stated",
+        "millisecond-level feel parameters",
+        "developer-authored feel postmortems in any language"
       ],
       "negative_filters": [
         "hit-stop long enough to look like stutter",
-        "watermarked or retired audio models"
+        "watermarked or retired audio models",
+        "paywalled feel kits with no technical detail"
       ],
-      "watch_items": [],
+      "watch_items": [
+        "micah-mcgonigal/MOISE maturity"
+      ],
       "yield_stats": {
-        "runs": 0,
-        "candidates_reviewed": 0,
-        "accepted_net_new": 0,
-        "duplicates_or_hype": 0,
-        "rejected_license_or_security": 0,
-        "last_run": null
+        "runs": 1,
+        "candidates_reviewed": 9,
+        "accepted_net_new": 4,
+        "duplicates_or_hype": 3,
+        "rejected_license_or_security": 2,
+        "last_run": "2026-12-28"
       }
     },
     {
@@ -390,28 +414,34 @@
       "x_queries": [
         "(\"draw calls\" OR overdraw OR \"frame budget\" OR LOD) (mobile OR VR OR browser) game (before OR after)",
         "(profiling OR profiler OR optimization) (Godot OR Three.js OR Unity) (plugin OR tool) (MIT OR open source)",
-        "(decimate OR meshopt OR compression) (GLB OR mesh) game performance"
+        "(decimate OR meshopt OR compression) (GLB OR mesh) game performance",
+        "(\"shader compilation\" OR \"pipeline cache\" OR ubershader) (stutter OR hitch) game"
       ],
       "web_queries": [
         "mobile game performance draw calls optimization case study",
-        "glTF optimization tool MIT"
+        "glTF optimization tool MIT",
+        "Godot pipeline compilations ubershader warmup",
+        "Vulkan pipeline cache persistent mobile",
+        "Metal 3 binary archive"
       ],
       "positive_signals": [
         "measured triangle, draw-call, or frame-time change",
         "stated trade-off",
-        "target device named"
+        "target device named",
+        "before/after hitch timings"
       ],
       "negative_filters": [
-        "benchmark without device or method"
+        "benchmark without device or method",
+        "frame-generation-as-a-fix for compile stutter"
       ],
       "watch_items": [],
       "yield_stats": {
-        "runs": 0,
-        "candidates_reviewed": 0,
+        "runs": 1,
+        "candidates_reviewed": 1,
         "accepted_net_new": 0,
         "duplicates_or_hype": 0,
-        "rejected_license_or_security": 0,
-        "last_run": null
+        "rejected_license_or_security": 1,
+        "last_run": "2026-12-28"
       }
     },
     {
@@ -574,34 +604,45 @@
         "(VR OR XR) (comfort OR \"snap turn\" OR \"frame time\" OR 90Hz OR 72Hz) game",
         "(exergame OR \"VR fitness\" OR \"active play\" OR biomechanics) (OpenSim OR MuJoCo OR \"muscle activation\")",
         "(WebXR OR \"Godot XR\" OR OpenXR) (\"hand tracking\" OR passthrough OR \"mixed reality\") (90fps OR 72fps OR Quest)",
-        "(\"Steam Audio\" OR HRTF OR \"three-vrm\" OR \"godot-vrm\" OR IWER) (VR OR WebXR OR OpenXR) (MIT OR Apache)"
+        "(\"Steam Audio\" OR HRTF OR \"three-vrm\" OR \"godot-vrm\" OR IWER) (VR OR WebXR OR OpenXR) (MIT OR Apache)",
+        "(WebXR OR OpenXR OR Quest) (foveation OR \"frame synthesis\" OR SpaceWarp OR multiview) (ms OR benchmark)",
+        "WebXR (Playwright OR \"CI\" OR headless) test github"
       ],
       "web_queries": [
         "WebXR game toolkit MIT github",
         "VR comfort guidelines frame rate",
         "OpenSim muscle analysis open source",
         "Meta Quest Horizon Store OpenXR VRC comfort requirements",
-        "Playwright WebXR automated testing IWER MIT"
+        "Playwright WebXR automated testing IWER MIT",
+        "OpenXR Application SpaceWarp motion vectors artifacts",
+        "WebXR compositor layers performance fixedFoveation",
+        "locomotion comfort optic flow vignette VR"
       ],
       "positive_signals": [
         "comfort or safety rule",
         "permissive XR toolkit",
-        "wellness vs clinical distinction"
+        "wellness vs clinical distinction",
+        "measured GPU savings for foveation or frame synthesis",
+        "headset-free reproducible VR tests"
       ],
       "negative_filters": [
         "clinical or therapy claims",
-        "unreleased repos"
+        "unreleased repos",
+        "empty VR comfort stubs",
+        "foveation claims without measurements"
       ],
       "watch_items": [
-        "Booca All Sports muscle-animation repo release and license"
+        "Booca All Sports muscle-animation repo release and license",
+        "limn-studios/limn-comfort-layer implementation",
+        "myers/openxr-vulkan-multiview-msaa license"
       ],
       "yield_stats": {
-        "runs": 0,
-        "candidates_reviewed": 0,
-        "accepted_net_new": 0,
-        "duplicates_or_hype": 0,
-        "rejected_license_or_security": 0,
-        "last_run": null
+        "runs": 1,
+        "candidates_reviewed": 5,
+        "accepted_net_new": 2,
+        "duplicates_or_hype": 2,
+        "rejected_license_or_security": 1,
+        "last_run": "2026-12-28"
       }
     },
     {
@@ -616,29 +657,38 @@
       "x_queries": [
         "(\"Steam Deck\" OR \"Steamworks\" OR \"GodotSteam\") (Verified OR gamepad OR export OR template) (MIT OR \"open source\") github",
         "(butler OR itch.io OR \"Steam Direct\") (postmortem OR pipeline OR signing OR notarization) (indie OR gamedev)",
-        "(SDL3 OR \"Godot-Game-Template\") (input OR settings OR remapping) (MIT OR Zlib) github"
+        "(SDL3 OR \"Godot-Game-Template\") (input OR settings OR remapping) (MIT OR Zlib) github",
+        "\"Steam Deck\" (Verified OR verification) (text OR glyphs OR controller) indie",
+        "(\"Steam Input\" OR \"controller icons\" OR \"Steam Cloud\") (Godot OR game) github"
       ],
       "web_queries": [
         "Steam Deck Verified checklist Godot Unity indie PC postmortem",
-        "Windows SmartScreen macOS notarization indie PC game signing guide"
+        "Windows SmartScreen macOS notarization indie PC game signing guide",
+        "Steam Deck compatibility text size glyphs",
+        "Steam Auto-Cloud root overrides cross-platform",
+        "VRR frametime frame cap input lag"
       ],
       "positive_signals": [
         "verified MIT/Zlib/Apache-2.0 PC template or Steamworks/packaging tool",
         "measured Steam Deck FPS/TDP or Steam demo conversion data",
-        "concrete Windows/macOS/Linux signing or save-path fix"
+        "concrete Windows/macOS/Linux signing or save-path fix",
+        "Steam Deck review lessons",
+        "controller glyph handling details"
       ],
       "negative_filters": [
         "generic wishlist hype threads without data",
-        "paid marketing agency pitches"
+        "paid marketing agency pitches",
+        "key reseller links",
+        "cracked Steam builds"
       ],
       "watch_items": [],
       "yield_stats": {
-        "runs": 0,
-        "candidates_reviewed": 0,
-        "accepted_net_new": 0,
+        "runs": 1,
+        "candidates_reviewed": 4,
+        "accepted_net_new": 3,
         "duplicates_or_hype": 0,
-        "rejected_license_or_security": 0,
-        "last_run": null
+        "rejected_license_or_security": 1,
+        "last_run": "2026-12-28"
       }
     },
     {
@@ -654,20 +704,71 @@
       "x_queries": [
         "(iOS OR TestFlight OR \"App Store\") (Godot OR Capacitor OR Flame OR Unity) (game OR gamedev) (MIT OR \"open source\") github",
         "(Android OR \"Google Play\" OR AAB) (Vulkan OR \"OpenGL ES\" OR libGDX OR Godot) (game OR mobile) (optimization OR thermal)",
-        "(\"virtual joystick\" OR \"touch controls\" OR \"safe area\") (mobile OR iOS OR Android) (Godot OR WebGL) github"
+        "(\"virtual joystick\" OR \"touch controls\" OR \"safe area\") (mobile OR iOS OR Android) (Godot OR WebGL) github",
+        "(\"closed testing\" OR \"Google Play\") (rejected OR testers) game",
+        "(iOS OR Android) (\"thermal\" OR \"frame pacing\" OR Swappy) (Godot OR Unity) game"
       ],
       "web_queries": [
         "Godot 4 iOS Metal Android AAB mobile game export optimization guide",
-        "Capacitor Flame libGDX mobile game open source MIT Apache-2.0"
+        "Capacitor Flame libGDX mobile game open source MIT Apache-2.0",
+        "Android games vkQuality Vulkan fallback",
+        "App Review Guidelines 4.3 games PrivacyInfo.xcprivacy",
+        "mobile game thermal headroom frame rate",
+        "Play Asset Delivery Background Assets game install"
       ],
       "positive_signals": [
         "verified MIT/Apache-2.0 mobile input, export, or wrapper tool",
         "measured low-end Android RAM/FPS or iOS thermal throttling numbers",
-        "concrete App Store Kids Category or Google Play 14-day closed-test lessons"
+        "concrete App Store Kids Category or Google Play 14-day closed-test lessons",
+        "device-measured frame pacing or thermal data",
+        "specific store rejection reasons"
       ],
       "negative_filters": [
         "hypercasual ad-arbitrage spam",
-        "closed-source ad mediation SDK promotions"
+        "closed-source ad mediation SDK promotions",
+        "testers-for-hire services"
+      ],
+      "watch_items": [],
+      "yield_stats": {
+        "runs": 1,
+        "candidates_reviewed": 3,
+        "accepted_net_new": 3,
+        "duplicates_or_hype": 0,
+        "rejected_license_or_security": 0,
+        "last_run": "2026-12-28"
+      }
+    },
+    {
+      "id": "shipped_game_micro_insights",
+      "name": "Shipped-game micro-insights and platform gotchas",
+      "domains": [
+        "D02",
+        "D03",
+        "D05",
+        "D06",
+        "D10",
+        "D11",
+        "D13",
+        "D18"
+      ],
+      "priority_weight": 5,
+      "x_queries": [
+        "(postmortem OR \"shipped\" OR \"learned\") (ms OR frames OR pixels) (game OR gamedev) (feel OR input OR camera OR audio)",
+        "(\"hidden\" OR \"trick\" OR \"gotcha\") (game dev OR gamedev) (\"frames\" OR \"milliseconds\") (Godot OR Unity OR Unreal)"
+      ],
+      "web_queries": [
+        "\"ms\" OR frames game feel postmortem shipped game developer",
+        "platform gotcha console Steam Deck iOS Android VR shipping lessons",
+        "GDC talk detailed numbers input buffer camera comfort"
+      ],
+      "positive_signals": [
+        "exact millisecond, frame or unit values",
+        "source code or developer postmortem confirming the mechanism",
+        "non-obvious failure and the fix that shipped"
+      ],
+      "negative_filters": [
+        "unsourced myth lists",
+        "engagement-bait threads"
       ],
       "watch_items": [],
       "yield_stats": {
@@ -766,6 +867,95 @@
     {
       "date": "2026-12-28",
       "change": "Initial query bank built from the 176 verified X threads, D01-D18, Protocols 1-21, and ontology.json coverage. Yield stats start at zero because these queries have not yet been run as a sweep."
+    },
+    {
+      "date": "2026-12-28",
+      "change": "Discovery wave 1 ran VR/XR, mobile, PC and design, architecture, physics, audio and performance clusters. Yield stats count repositories audited or refused at intake. Expanded vocabulary, added the shipped_game_micro_insights cluster and research_lenses."
     }
-  ]
+  ],
+  "research_lenses": {
+    "purpose": "Expand each sweep beyond surface keywords and record concrete, reusable mechanisms.",
+    "methods": [
+      "collocation mining of recurring technical phrases",
+      "semantic-field and taxonomy expansion of each challenged area",
+      "semantic prosody: collect positive signals and negative-prosody anti-patterns",
+      "second-pass search with the expanded vocabulary"
+    ],
+    "collocations": [
+      "fixed foveated rendering",
+      "dynamic foveation",
+      "Application SpaceWarp",
+      "motion vector pass",
+      "composition layer",
+      "WebXR layers",
+      "optic flow",
+      "pipeline cache",
+      "shader warmup",
+      "ubershader",
+      "MTLBinaryArchive",
+      "PSO",
+      "vkQuality",
+      "Swappy frame pacing",
+      "thermal headroom",
+      "Play Asset Delivery",
+      "Background Assets",
+      "privacy manifest",
+      "tester engagement",
+      "Steam Input glyphs",
+      "controller glyphs",
+      "action sets",
+      "Steam Auto-Cloud",
+      "root override",
+      "VRR frame cap",
+      "fixed timestep interpolation",
+      "spiral of death",
+      "coyote time",
+      "jump buffer",
+      "corner correction",
+      "trauma shake",
+      "hitstop",
+      "adaptive dramatic pacing",
+      "assist mode",
+      "vertical layering",
+      "horizontal resequencing",
+      "bar-quantized transition",
+      "stinger",
+      "voice limiting",
+      "gapless loop",
+      "LKFS",
+      "One Euro filter",
+      "entity ID recycling",
+      "ghost collision"
+    ],
+    "semantic_fields": [
+      "XR frame economy (foveation, frame synthesis, compositor layers, render-target hygiene)",
+      "Locomotion comfort and optic-flow control",
+      "Input conditioning (One Euro filtering, tick-aligned input edges, device-switch debounce)",
+      "Mobile GPU and power management (API selection, pipeline caching, thermal headroom)",
+      "Store submission gates (App Review, privacy manifests, Play closed testing)",
+      "PC handheld readiness (glyphs, Steam Input, Deck verification, cross-platform cloud saves)",
+      "Control forgiveness (grace windows, corner correction, input conversion)",
+      "Pacing and difficulty modulation (director states, assist modes, instant retry)",
+      "Deterministic simulation (fixed timesteps, interpolation, solver scaling, entity lifetimes)",
+      "Impact feedback composition (hitstop, trauma shake, squash offsets)",
+      "Interactive audio (vertical layering, quantized resequencing, voice limits, gapless loops, loudness)"
+    ],
+    "negative_prosody_antipatterns": [
+      "post-processing target silently disabling foveated rendering",
+      "missing motion vectors with frame synthesis",
+      "shader compilation stutter on first encounter",
+      "performance measured only in the first minute on mobile",
+      "press-and-release lost between XR frames",
+      "wrong or flickering controller glyphs under Steam Input",
+      "rejected because testers did not engage",
+      "privacy manifest required-reason API missing",
+      "MP3 loop gap",
+      "music transitions ignoring beats",
+      "frame-rate-dependent lerp",
+      "missed jump inputs on high refresh rate",
+      "pixel-as-meter physics scale",
+      "hitstop freezing the game permanently"
+    ],
+    "micro_insight_capture": "Preserve exact millisecond, frame, unit and threshold values and the mechanism behind them inside challenge nodes (kind: challenge) and the matching domain chapter."
+  }
 }

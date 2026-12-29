@@ -27,7 +27,8 @@
         "KenneyNL/Starter-Kit-3D-Platformer",
         "KenneyNL/Starter-Kit-FPS",
         "KenneyNL/Starter-Kit-City-Builder",
-        "KenneyNL/Starter-Kit-Racing"
+        "KenneyNL/Starter-Kit-Racing",
+        "KenneyNL/Starter-Kit-Match-3"
       ],
       "phases": [
         "phase_1_roblox",
@@ -47,7 +48,8 @@
       "cadence_notes": "Release cadence not measured in the corpus; compare releases, tags, and the default-branch head on each weekly check.",
       "notable_vetted_nodes": [
         "asset_cc0_libraries",
-        "asset_2d_tilemaps_and_traps"
+        "asset_2d_tilemaps_and_traps",
+        "res_kenney_match3_kit"
       ],
       "watch_for": [
         "New CC0 asset packs and new engine starter kits",
@@ -2773,6 +2775,651 @@
         "rejected_or_cautioned": 0,
         "last_checked": null
       }
+    },
+    {
+      "id": "prod_tomingtoming",
+      "name": "playwright-webxr",
+      "github_org_or_user": "tomingtoming",
+      "github_url": "https://github.com/tomingtoming",
+      "tracked_repos": [
+        "tomingtoming/playwright-webxr"
+      ],
+      "phases": [
+        "phase_3_vr_xr"
+      ],
+      "domains": [
+        "D14",
+        "D18"
+      ],
+      "typical_licenses": [
+        "MIT"
+      ],
+      "provenance_tier": "emerging_watch",
+      "cadence_notes": "Latest audited commit dated 2026-11-07.",
+      "notable_vetted_nodes": [
+        "res_playwright_webxr"
+      ],
+      "watch_for": [
+        "Fixture API changes",
+        "IWER compatibility"
+      ],
+      "corpus_evidence": [
+        "engines/vr/PLAYBOOK.md"
+      ],
+      "yield_stats": {
+        "checks": 0,
+        "new_releases_spotted": 0,
+        "accepted_net_new": 0,
+        "rejected_or_cautioned": 0,
+        "last_checked": null
+      },
+      "x_handle": "@tomingtoming"
+    },
+    {
+      "id": "prod_de_panther",
+      "name": "WebXR Export (Unity)",
+      "github_org_or_user": "De-Panther",
+      "github_url": "https://github.com/De-Panther",
+      "tracked_repos": [
+        "De-Panther/unity-webxr-export"
+      ],
+      "phases": [
+        "phase_3_vr_xr"
+      ],
+      "domains": [
+        "D18"
+      ],
+      "typical_licenses": [
+        "Apache-2.0"
+      ],
+      "provenance_tier": "emerging_watch",
+      "cadence_notes": "Latest audited commit dated 2026-08-13.",
+      "notable_vetted_nodes": [
+        "res_unity_webxr_export"
+      ],
+      "watch_for": [
+        "Unity version support",
+        "XR SDK and render-pipeline changes"
+      ],
+      "corpus_evidence": [
+        "engines/vr/PLAYBOOK.md"
+      ],
+      "yield_stats": {
+        "checks": 0,
+        "new_releases_spotted": 0,
+        "accepted_net_new": 0,
+        "rejected_or_cautioned": 0,
+        "last_checked": null
+      }
+    },
+    {
+      "id": "prod_jaantollander",
+      "name": "OneEuroFilter implementations",
+      "github_org_or_user": "jaantollander",
+      "github_url": "https://github.com/jaantollander",
+      "tracked_repos": [
+        "jaantollander/OneEuroFilter"
+      ],
+      "phases": [
+        "phase_2_general",
+        "phase_3_vr_xr"
+      ],
+      "domains": [
+        "D06",
+        "D18"
+      ],
+      "typical_licenses": [
+        "MIT"
+      ],
+      "provenance_tier": "emerging_watch",
+      "cadence_notes": "Latest audited commit dated 2021-07-04.",
+      "notable_vetted_nodes": [
+        "res_one_euro_filter"
+      ],
+      "watch_for": [
+        "New language ports",
+        "Numerical edge-case fixes"
+      ],
+      "corpus_evidence": [
+        "engines/vr/PLAYBOOK.md"
+      ],
+      "yield_stats": {
+        "checks": 0,
+        "new_releases_spotted": 0,
+        "accepted_net_new": 0,
+        "rejected_or_cautioned": 0,
+        "last_checked": null
+      }
+    },
+    {
+      "id": "prod_dariomazzanti",
+      "name": "OneEuroFilterUnity",
+      "github_org_or_user": "DarioMazzanti",
+      "github_url": "https://github.com/DarioMazzanti",
+      "tracked_repos": [
+        "DarioMazzanti/OneEuroFilterUnity"
+      ],
+      "phases": [
+        "phase_2_general",
+        "phase_3_vr_xr"
+      ],
+      "domains": [
+        "D06",
+        "D18"
+      ],
+      "typical_licenses": [
+        "MIT"
+      ],
+      "provenance_tier": "emerging_watch",
+      "cadence_notes": "Latest audited commit dated 2021-07-19.",
+      "notable_vetted_nodes": [
+        "res_one_euro_filter_unity"
+      ],
+      "watch_for": [
+        "Quaternion filtering fixes",
+        "Unity package updates"
+      ],
+      "corpus_evidence": [
+        "engines/vr/PLAYBOOK.md"
+      ],
+      "yield_stats": {
+        "checks": 0,
+        "new_releases_spotted": 0,
+        "accepted_net_new": 0,
+        "rejected_or_cautioned": 0,
+        "last_checked": null
+      }
+    },
+    {
+      "id": "prod_android",
+      "name": "Android open-source game libraries",
+      "github_org_or_user": "android",
+      "github_url": "https://github.com/android",
+      "tracked_repos": [
+        "android/vkquality"
+      ],
+      "phases": [
+        "phase_2_general"
+      ],
+      "domains": [
+        "D13"
+      ],
+      "typical_licenses": [
+        "Apache-2.0"
+      ],
+      "provenance_tier": "emerging_watch",
+      "cadence_notes": "Latest audited commit dated 2026-05-27.",
+      "notable_vetted_nodes": [
+        "res_vkquality"
+      ],
+      "watch_for": [
+        "Recommendation-list updates",
+        "ANGLE and Unity integration changes"
+      ],
+      "corpus_evidence": [
+        "engines/mobile/PLAYBOOK.md"
+      ],
+      "yield_stats": {
+        "checks": 0,
+        "new_releases_spotted": 0,
+        "accepted_net_new": 0,
+        "rejected_or_cautioned": 0,
+        "last_checked": null
+      }
+    },
+    {
+      "id": "prod_alparslansemiz",
+      "name": "Godot Mobile Template",
+      "github_org_or_user": "AlparslanSemiz",
+      "github_url": "https://github.com/AlparslanSemiz",
+      "tracked_repos": [
+        "AlparslanSemiz/godot-mobile-template"
+      ],
+      "phases": [
+        "phase_2_general"
+      ],
+      "domains": [
+        "D11",
+        "D13"
+      ],
+      "typical_licenses": [
+        "MIT (bundled add-ons MIT)"
+      ],
+      "provenance_tier": "emerging_watch",
+      "cadence_notes": "Latest audited commit dated 2026-11-16.",
+      "notable_vetted_nodes": [
+        "res_godot_mobile_template"
+      ],
+      "watch_for": [
+        "Bundled ad and billing binary changes",
+        "FEEL.md measurements",
+        "Store export automation"
+      ],
+      "corpus_evidence": [
+        "engines/mobile/PLAYBOOK.md"
+      ],
+      "yield_stats": {
+        "checks": 0,
+        "new_releases_spotted": 0,
+        "accepted_net_new": 0,
+        "rejected_or_cautioned": 0,
+        "last_checked": null
+      }
+    },
+    {
+      "id": "prod_godot_sdk_integrations",
+      "name": "Godot SDK Integrations",
+      "github_org_or_user": "godot-sdk-integrations",
+      "github_url": "https://github.com/godot-sdk-integrations",
+      "tracked_repos": [
+        "godot-sdk-integrations/godot-play-game-services"
+      ],
+      "phases": [
+        "phase_2_general"
+      ],
+      "domains": [
+        "D12",
+        "D16"
+      ],
+      "typical_licenses": [
+        "MIT"
+      ],
+      "provenance_tier": "emerging_watch",
+      "cadence_notes": "Latest audited commit dated 2026-11-21.",
+      "notable_vetted_nodes": [
+        "res_godot_play_game_services"
+      ],
+      "watch_for": [
+        "Play Games SDK bumps",
+        "Node-based v3 client changes"
+      ],
+      "corpus_evidence": [
+        "engines/mobile/PLAYBOOK.md"
+      ],
+      "yield_stats": {
+        "checks": 0,
+        "new_releases_spotted": 0,
+        "accepted_net_new": 0,
+        "rejected_or_cautioned": 0,
+        "last_checked": null
+      }
+    },
+    {
+      "id": "prod_rsubtil",
+      "name": "Controller Icons (Godot)",
+      "github_org_or_user": "rsubtil",
+      "github_url": "https://github.com/rsubtil",
+      "tracked_repos": [
+        "rsubtil/controller_icons"
+      ],
+      "phases": [
+        "phase_2_general"
+      ],
+      "domains": [
+        "D11"
+      ],
+      "typical_licenses": [
+        "MIT (code); CC0 (icons)"
+      ],
+      "provenance_tier": "emerging_watch",
+      "cadence_notes": "Latest audited commit dated 2026-11-17.",
+      "notable_vetted_nodes": [
+        "res_controller_icons"
+      ],
+      "watch_for": [
+        "New controller glyph sets",
+        "Godot version support"
+      ],
+      "corpus_evidence": [
+        "engines/pc/PLAYBOOK.md"
+      ],
+      "yield_stats": {
+        "checks": 0,
+        "new_releases_spotted": 0,
+        "accepted_net_new": 0,
+        "rejected_or_cautioned": 0,
+        "last_checked": null
+      }
+    },
+    {
+      "id": "prod_nathanhoad",
+      "name": "Input Helper and Sound Manager (Godot)",
+      "github_org_or_user": "nathanhoad",
+      "github_url": "https://github.com/nathanhoad",
+      "tracked_repos": [
+        "nathanhoad/godot_input_helper",
+        "nathanhoad/godot_sound_manager"
+      ],
+      "phases": [
+        "phase_2_general"
+      ],
+      "domains": [
+        "D10",
+        "D11"
+      ],
+      "typical_licenses": [
+        "MIT"
+      ],
+      "provenance_tier": "emerging_watch",
+      "cadence_notes": "Latest audited commit dated 2026-12-29.",
+      "notable_vetted_nodes": [
+        "res_godot_input_helper",
+        "res_godot_sound_manager"
+      ],
+      "watch_for": [
+        "Steam virtual gamepad detection",
+        "Editor updater changes",
+        "Sound Manager pooling changes"
+      ],
+      "corpus_evidence": [
+        "engines/pc/PLAYBOOK.md"
+      ],
+      "yield_stats": {
+        "checks": 0,
+        "new_releases_spotted": 0,
+        "accepted_net_new": 0,
+        "rejected_or_cautioned": 0,
+        "last_checked": null
+      }
+    },
+    {
+      "id": "prod_mdqinc",
+      "name": "SDL_GameControllerDB",
+      "github_org_or_user": "mdqinc",
+      "github_url": "https://github.com/mdqinc",
+      "tracked_repos": [
+        "mdqinc/SDL_GameControllerDB"
+      ],
+      "phases": [
+        "phase_2_general"
+      ],
+      "domains": [
+        "D11"
+      ],
+      "typical_licenses": [
+        "Zlib"
+      ],
+      "provenance_tier": "emerging_watch",
+      "cadence_notes": "Latest audited commit dated 2026-12-27.",
+      "notable_vetted_nodes": [
+        "res_sdl_gamecontrollerdb"
+      ],
+      "watch_for": [
+        "New mappings",
+        "SDL3 format changes"
+      ],
+      "corpus_evidence": [
+        "engines/pc/PLAYBOOK.md"
+      ],
+      "yield_stats": {
+        "checks": 0,
+        "new_releases_spotted": 0,
+        "accepted_net_new": 0,
+        "rejected_or_cautioned": 0,
+        "last_checked": null
+      }
+    },
+    {
+      "id": "prod_matsulabo_dev",
+      "name": "game-feel-lab",
+      "github_org_or_user": "matsulabo-dev",
+      "github_url": "https://github.com/matsulabo-dev",
+      "tracked_repos": [
+        "matsulabo-dev/game-feel-lab"
+      ],
+      "phases": [
+        "phase_2_general"
+      ],
+      "domains": [
+        "D03",
+        "D10"
+      ],
+      "typical_licenses": [
+        "MIT"
+      ],
+      "provenance_tier": "emerging_watch",
+      "cadence_notes": "Latest audited commit dated 2026-12-14.",
+      "notable_vetted_nodes": [
+        "res_game_feel_lab"
+      ],
+      "watch_for": [
+        "New feel experiments",
+        "Game-feel rule updates"
+      ],
+      "corpus_evidence": [
+        "textbook/domains/D10-vfx-audio-and-game-feel.md"
+      ],
+      "yield_stats": {
+        "checks": 0,
+        "new_releases_spotted": 0,
+        "accepted_net_new": 0,
+        "rejected_or_cautioned": 0,
+        "last_checked": null
+      },
+      "x_handle": "@matsuLABO_"
+    },
+    {
+      "id": "prod_northforge_interactive",
+      "name": "Northforge Interactive",
+      "github_org_or_user": "Northforge-Interactive",
+      "github_url": "https://github.com/Northforge-Interactive",
+      "tracked_repos": [
+        "Northforge-Interactive/adaptive-music-godot"
+      ],
+      "phases": [
+        "phase_2_general"
+      ],
+      "domains": [
+        "D10"
+      ],
+      "typical_licenses": [
+        "MIT"
+      ],
+      "provenance_tier": "emerging_watch",
+      "cadence_notes": "Latest audited commit dated 2026-07-20.",
+      "notable_vetted_nodes": [
+        "res_adaptive_music_godot"
+      ],
+      "watch_for": [
+        "Clocking and sync fixes",
+        "Layer authoring tooling"
+      ],
+      "corpus_evidence": [
+        "textbook/domains/D10-vfx-audio-and-game-feel.md"
+      ],
+      "yield_stats": {
+        "checks": 0,
+        "new_releases_spotted": 0,
+        "accepted_net_new": 0,
+        "rejected_or_cautioned": 0,
+        "last_checked": null
+      }
+    },
+    {
+      "id": "prod_tesselode",
+      "name": "Kira audio",
+      "github_org_or_user": "tesselode",
+      "github_url": "https://github.com/tesselode",
+      "tracked_repos": [
+        "tesselode/kira"
+      ],
+      "phases": [
+        "phase_2_general"
+      ],
+      "domains": [
+        "D10"
+      ],
+      "typical_licenses": [
+        "MIT OR Apache-2.0"
+      ],
+      "provenance_tier": "emerging_watch",
+      "cadence_notes": "Latest audited commit dated 2026-10-27.",
+      "notable_vetted_nodes": [
+        "res_kira"
+      ],
+      "watch_for": [
+        "1.0 release",
+        "Bevy and web backend compatibility"
+      ],
+      "corpus_evidence": [
+        "textbook/domains/D10-vfx-audio-and-game-feel.md"
+      ],
+      "yield_stats": {
+        "checks": 0,
+        "new_releases_spotted": 0,
+        "accepted_net_new": 0,
+        "rejected_or_cautioned": 0,
+        "last_checked": null
+      }
+    },
+    {
+      "id": "prod_erincatto",
+      "name": "Box2D",
+      "github_org_or_user": "erincatto",
+      "github_url": "https://github.com/erincatto",
+      "tracked_repos": [
+        "erincatto/box2d"
+      ],
+      "phases": [
+        "phase_2_general"
+      ],
+      "domains": [
+        "D06"
+      ],
+      "typical_licenses": [
+        "MIT"
+      ],
+      "provenance_tier": "emerging_watch",
+      "cadence_notes": "Latest audited commit dated 2026-12-28.",
+      "notable_vetted_nodes": [
+        "res_box2d"
+      ],
+      "watch_for": [
+        "v3 releases",
+        "Determinism and performance changes"
+      ],
+      "corpus_evidence": [
+        "textbook/domains/D06-gameplay-systems-ai-and-physics.md"
+      ],
+      "yield_stats": {
+        "checks": 0,
+        "new_releases_spotted": 0,
+        "accepted_net_new": 0,
+        "rejected_or_cautioned": 0,
+        "last_checked": null
+      }
+    },
+    {
+      "id": "prod_natethegreatt",
+      "name": "bitECS",
+      "github_org_or_user": "NateTheGreatt",
+      "github_url": "https://github.com/NateTheGreatt",
+      "tracked_repos": [
+        "NateTheGreatt/bitECS"
+      ],
+      "phases": [
+        "phase_2_general"
+      ],
+      "domains": [
+        "D05"
+      ],
+      "typical_licenses": [
+        "MPL-2.0"
+      ],
+      "provenance_tier": "emerging_watch",
+      "cadence_notes": "Latest audited commit dated 2025-12-06.",
+      "notable_vetted_nodes": [
+        "res_bitecs"
+      ],
+      "watch_for": [
+        "API stability",
+        "ID versioning behavior"
+      ],
+      "corpus_evidence": [
+        "textbook/domains/D05-programming-architecture-and-scripting.md"
+      ],
+      "yield_stats": {
+        "checks": 0,
+        "new_releases_spotted": 0,
+        "accepted_net_new": 0,
+        "rejected_or_cautioned": 0,
+        "last_checked": null
+      }
+    },
+    {
+      "id": "prod_lastolivegames",
+      "name": "Last Olive Games (Becsy)",
+      "github_org_or_user": "LastOliveGames",
+      "github_url": "https://github.com/LastOliveGames",
+      "tracked_repos": [
+        "LastOliveGames/becsy"
+      ],
+      "phases": [
+        "phase_2_general"
+      ],
+      "domains": [
+        "D05"
+      ],
+      "typical_licenses": [
+        "MIT"
+      ],
+      "provenance_tier": "emerging_watch",
+      "cadence_notes": "Latest audited commit dated 2026-10-01.",
+      "notable_vetted_nodes": [
+        "res_becsy"
+      ],
+      "watch_for": [
+        "Threading",
+        "Runtime codegen and CSP compatibility"
+      ],
+      "corpus_evidence": [
+        "textbook/domains/D05-programming-architecture-and-scripting.md"
+      ],
+      "yield_stats": {
+        "checks": 0,
+        "new_releases_spotted": 0,
+        "accepted_net_new": 0,
+        "rejected_or_cautioned": 0,
+        "last_checked": null
+      }
+    },
+    {
+      "id": "prod_gdquest_demos",
+      "name": "GDQuest demos",
+      "github_org_or_user": "gdquest-demos",
+      "github_url": "https://github.com/gdquest-demos",
+      "tracked_repos": [
+        "gdquest-demos/godot-open-rpg"
+      ],
+      "phases": [
+        "phase_2_general"
+      ],
+      "domains": [
+        "D03",
+        "D05"
+      ],
+      "typical_licenses": [
+        "MIT (code); demo assets licensed separately"
+      ],
+      "provenance_tier": "emerging_watch",
+      "cadence_notes": "Latest audited commit dated 2026-10-13.",
+      "notable_vetted_nodes": [
+        "res_godot_open_rpg"
+      ],
+      "watch_for": [
+        "Godot version upgrades",
+        "Asset credit clarifications"
+      ],
+      "corpus_evidence": [
+        "textbook/domains/D03-genre-design-and-smart-defaults.md"
+      ],
+      "yield_stats": {
+        "checks": 0,
+        "new_releases_spotted": 0,
+        "accepted_net_new": 0,
+        "rejected_or_cautioned": 0,
+        "last_checked": null
+      }
     }
   ],
   "in_development_watch_queue": [
@@ -2907,6 +3554,36 @@
       "trigger_condition": "New model packs, installer changes, or license changes.",
       "security_preconditions": "Re-audit under Protocol 20 and check each downloadable pack's license; non-commercial packs (FLUX.2 klein 9B, 4x-UltraSharp CC BY-NC-SA 4.0) stay excluded from commercial games.",
       "adoption_state": "adopted_optional_with_caution"
+    },
+    {
+      "id": "watch_limn_comfort_layer",
+      "name": "Limn Comfort Layer for Godot VR (stub)",
+      "domains": [
+        "D18"
+      ],
+      "phases": [
+        "phase_3_vr_xr"
+      ],
+      "status": "open_maturing",
+      "source": "https://github.com/limn-studios/limn-comfort-layer",
+      "trigger_condition": "Working implementations of the planned vignette, snap-turn, teleport or IPD features land on main.",
+      "security_preconditions": "Full Protocol 20 re-audit of the MIT plugin code and its editor behavior.",
+      "adoption_state": "not_adopted"
+    },
+    {
+      "id": "watch_moise_music_engine",
+      "name": "MOISE interactive sequence music engine",
+      "domains": [
+        "D10"
+      ],
+      "phases": [
+        "phase_2_general"
+      ],
+      "status": "open_maturing",
+      "source": "https://github.com/micah-mcgonigal/MOISE",
+      "trigger_condition": "A usable release or engine integration appears beyond the early prototype.",
+      "security_preconditions": "Full Protocol 20 re-audit of the MIT source and build.",
+      "adoption_state": "not_adopted"
     }
   ],
   "retired_producers": [],
@@ -2935,6 +3612,10 @@
     {
       "date": "2026-12-28",
       "change": "Baseline radar mined from ontology.json, engine playbooks (including Phase 2 PC and Mobile and Phase 3 VR / XR), cross-engine assets guide, Phase 1, Phase 2, and Phase 3 X community indexes, and D01-D18. Yield stats start at zero."
+    },
+    {
+      "date": "2026-12-28",
+      "change": "Discovery wave 1 added 17 producers as emerging_watch, extended Kenney, and added 2 watch items."
     }
   ]
 }

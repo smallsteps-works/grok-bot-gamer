@@ -9,7 +9,9 @@
     "verifies": "A verifies B: A is deterministic or human-playtest evidence that B meets its criterion.",
     "trades_off_against": "A trades_off_against B: improving A tends to worsen B; the balance must be explicit and measured.",
     "hands_off_to": "A hands_off_to B: A passes its artifact, decision, or build to B along the lifecycle.",
-    "fails_via": "A fails_via B: A fails in build, playtest, or live operation through failure mode B."
+    "fails_via": "A fails_via B: A fails in build, playtest, or live operation through failure mode B.",
+    "solves": "A solves B: A is a tool, technique, or fix that addresses the challenge or failure mode B.",
+    "pairs_with": "A pairs_with B: A and B combine well; using them together covers gaps either leaves alone."
   },
   "stages": [
     {
@@ -89,31 +91,33 @@
     }
   ],
   "counts": {
-    "nodes": 508,
-    "edges": 808,
+    "nodes": 579,
+    "edges": 1039,
     "by_relation": {
-      "hands_off_to": 408,
-      "constrains": 86,
+      "hands_off_to": 508,
+      "constrains": 100,
       "verifies": 30,
-      "requires": 172,
-      "trades_off_against": 73,
-      "fails_via": 39
+      "requires": 188,
+      "trades_off_against": 93,
+      "fails_via": 52,
+      "solves": 48,
+      "pairs_with": 20
     },
     "by_stage": {
       "0": 15,
-      "1": 12,
-      "2": 57,
-      "3": 30,
-      "4": 15,
+      "1": 13,
+      "2": 58,
+      "3": 36,
+      "4": 30,
       "5": 143,
-      "6": 55,
-      "7": 24,
+      "6": 64,
+      "7": 36,
       "8": 20,
-      "9": 4,
-      "10": 21,
-      "11": 52,
+      "9": 6,
+      "10": 25,
+      "11": 66,
       "12": 2,
-      "13": 47,
+      "13": 54,
       "14": 11
     },
     "by_kind": {
@@ -135,30 +139,31 @@
       "catalog": 1,
       "domain": 18,
       "subdomain": 56,
-      "failure_mode": 26,
-      "resource": 106,
+      "failure_mode": 35,
+      "resource": 125,
       "quick_reference": 32,
-      "source_x": 183
+      "source_x": 190,
+      "challenge": 36
     },
     "by_domain": {
-      "D01": 10,
-      "D02": 7,
-      "D03": 8,
+      "D01": 11,
+      "D02": 9,
+      "D03": 15,
       "D04": 23,
-      "D05": 12,
-      "D06": 14,
+      "D05": 18,
+      "D06": 19,
       "D07": 12,
       "D08": 68,
       "D09": 46,
-      "D10": 24,
-      "D11": 50,
-      "D12": 16,
-      "D13": 10,
+      "D10": 36,
+      "D11": 56,
+      "D12": 18,
+      "D13": 19,
       "D14": 32,
       "D15": 16,
-      "D16": 44,
-      "D17": 14,
-      "D18": 17
+      "D16": 51,
+      "D17": 15,
+      "D18": 43
     }
   },
   "nodes": [
@@ -2574,7 +2579,9 @@
         ],
         "resources": [
           "guide_roblox_genre_ux_conventions",
-          "catalog_genre_kits_characters"
+          "catalog_genre_kits_characters",
+          "res_kenney_match3_kit",
+          "res_godot_open_rpg"
         ],
         "trigger": "A",
         "done_when": "Lobby, camera, input, and HUD match genre defaults."
@@ -2812,7 +2819,11 @@
           "res_jsfxr",
           "asset_vfx_audio",
           "res_tsubunova",
-          "res_roblox_audio_debug_tools"
+          "res_roblox_audio_debug_tools",
+          "res_game_feel_lab",
+          "res_adaptive_music_godot",
+          "res_godot_sound_manager",
+          "res_kira"
         ],
         "trigger": "A",
         "done_when": "Cues readable on mute and mobile; reduced-motion toggle works."
@@ -2840,7 +2851,9 @@
         ],
         "resources": [
           "guide_roblox_genre_ux_conventions",
-          "gate_accessibility_4point"
+          "gate_accessibility_4point",
+          "res_controller_icons",
+          "res_godot_input_helper"
         ],
         "trigger": "B/C",
         "done_when": "44-52px targets, safe areas respected, zero swallowed taps."
@@ -2954,7 +2967,9 @@
         ],
         "resources": [
           "res_material_maker",
-          "res_img2threejs"
+          "res_img2threejs",
+          "res_vkquality",
+          "res_godot_mobile_template"
         ],
         "trigger": "B/C",
         "done_when": "Baked textures, merged parts, and crowd stress test meet target FPS."
@@ -7581,6 +7596,1484 @@
         "engines/vr/PLAYBOOK.md"
       ],
       "url": "https://x.com/assethoardapp/status/2128850062075703367"
+    },
+    {
+      "id": "res_playwright_webxr",
+      "name": "tomingtoming/playwright-webxr",
+      "stage": 11,
+      "kind": "resource",
+      "engine": "webgl",
+      "domain": "D18",
+      "summary": "Playwright fixture over Meta IWER for driving head and controller poses, button holds and grabs in headless WebXR CI tests. Audited at 5a04cb4. Clean (local test fetches and process spawns only). Best fit: Repeatable WebXR interaction regression tests; does not measure headset GPU timing or comfort.",
+      "chapters": [
+        "engines/vr/PLAYBOOK.md",
+        "textbook/domains/D18-vr-xr-and-active-play.md"
+      ],
+      "license": "MIT",
+      "status": "optional",
+      "url": "https://github.com/tomingtoming/playwright-webxr"
+    },
+    {
+      "id": "res_unity_webxr_export",
+      "name": "De-Panther/unity-webxr-export",
+      "stage": 10,
+      "kind": "resource",
+      "engine": "unity",
+      "domain": "D18",
+      "summary": "Unity WebXR exporter on the Unity XR SDK (0.20+), with hit testing without AR Foundation; built-in render pipeline support was dropped. Audited at 1f7a06c. Clean (ships prebuilt Unity web demo builds; install through UPM and do not need the demos). Best fit: Browser VR/AR from an existing Unity project; heavier download than a native three.js WebXR build.",
+      "chapters": [
+        "engines/vr/PLAYBOOK.md"
+      ],
+      "license": "Apache-2.0",
+      "status": "optional",
+      "url": "https://github.com/De-Panther/unity-webxr-export"
+    },
+    {
+      "id": "res_one_euro_filter",
+      "name": "jaantollander/OneEuroFilter",
+      "stage": 4,
+      "kind": "resource",
+      "engine": "core",
+      "domain": "D06",
+      "summary": "Compact 1 euro adaptive low-pass filter implementations in Python and Julia for smoothing noisy tracking or pointer input. Audited at f96d1e7. Clean. Best fit: Tiny smoothing for noisy motion; guard zero time steps and tune per unit system.",
+      "chapters": [
+        "engines/vr/PLAYBOOK.md",
+        "textbook/domains/D06-gameplay-systems-ai-and-physics.md"
+      ],
+      "license": "MIT",
+      "status": "optional",
+      "url": "https://github.com/jaantollander/OneEuroFilter"
+    },
+    {
+      "id": "res_one_euro_filter_unity",
+      "name": "DarioMazzanti/OneEuroFilterUnity",
+      "stage": 4,
+      "kind": "resource",
+      "engine": "unity",
+      "domain": "D06",
+      "summary": "Unity C# 1 euro filter for float, vectors and quaternions, including non-continuous quaternion input. Audited at bb6e6a4. Clean. Best fit: Unity hand and head tracking smoothing; author marks it beta.",
+      "chapters": [
+        "engines/vr/PLAYBOOK.md"
+      ],
+      "license": "MIT",
+      "status": "optional",
+      "url": "https://github.com/DarioMazzanti/OneEuroFilterUnity"
+    },
+    {
+      "id": "res_vkquality",
+      "name": "android/vkquality",
+      "stage": 10,
+      "kind": "resource",
+      "engine": "core",
+      "domain": "D13",
+      "summary": "Android plugin that recommends Vulkan or OpenGL ES per device using GPU, driver and dEQP data. Audited at 2642a0d. Clean (Gradle wrapper finding is expected). Best fit: Native or Unity Android titles with both renderers; little value for single-API or very simple games.",
+      "chapters": [
+        "engines/mobile/PLAYBOOK.md",
+        "textbook/domains/D13-performance-and-platform-optimization.md"
+      ],
+      "license": "Apache-2.0",
+      "status": "optional",
+      "url": "https://github.com/android/vkquality"
+    },
+    {
+      "id": "res_godot_mobile_template",
+      "name": "AlparslanSemiz/godot-mobile-template",
+      "stage": 2,
+      "kind": "resource",
+      "engine": "godot",
+      "domain": "D13",
+      "summary": "Godot 4 casual mobile template with a documented frame-pacing and touch-latency recipe (FEEL.md); reuse its settings and core, and leave out the bundled ad SDK. Audited at b50eb91. Caveated: bundles prebuilt AdMob and billing binaries and a patched AdMob downloader; keep ads off or strip addons/admob. Best fit: One-tap 2D mobile games that need measured pacing settings; not a fit for heavy 3D titles.",
+      "chapters": [
+        "engines/mobile/PLAYBOOK.md",
+        "textbook/domains/D13-performance-and-platform-optimization.md"
+      ],
+      "license": "MIT (bundled add-ons MIT)",
+      "status": "caveated",
+      "url": "https://github.com/AlparslanSemiz/godot-mobile-template"
+    },
+    {
+      "id": "res_godot_play_game_services",
+      "name": "godot-sdk-integrations/godot-play-game-services",
+      "stage": 9,
+      "kind": "resource",
+      "engine": "godot",
+      "domain": "D12",
+      "summary": "Godot 4 node-based plugin for Google Play Games sign-in, achievements, leaderboards and saved games. Audited at 0563b54. Clean with care: checked-in .aar has matching source; prefer an official release or rebuild with Gradle. Best fit: Android Play Games features; requires matching signing certificates, a custom Gradle build and no iOS counterpart.",
+      "chapters": [
+        "engines/mobile/PLAYBOOK.md"
+      ],
+      "license": "MIT",
+      "status": "optional",
+      "url": "https://github.com/godot-sdk-integrations/godot-play-game-services"
+    },
+    {
+      "id": "res_controller_icons",
+      "name": "rsubtil/controller_icons",
+      "stage": 6,
+      "kind": "resource",
+      "engine": "godot",
+      "domain": "D11",
+      "summary": "Godot add-on that swaps action glyphs automatically between keyboard and the detected controller family. Audited at a7425d6. Clean. Best fit: Drop-in controller prompts; icon remapping needs engine-side action bindings.",
+      "chapters": [
+        "engines/pc/PLAYBOOK.md"
+      ],
+      "license": "MIT (code); CC0 (icons)",
+      "status": "optional",
+      "url": "https://github.com/rsubtil/controller_icons"
+    },
+    {
+      "id": "res_godot_input_helper",
+      "name": "nathanhoad/godot_input_helper",
+      "stage": 6,
+      "kind": "resource",
+      "engine": "godot",
+      "domain": "D11",
+      "summary": "Godot add-on for device detection, Steam virtual-gamepad identification and rebinding helpers. Audited at 1cb7023. Clean (editor-only GitHub version check and user-initiated update). Best fit: Device and rebinding logic without bundled icons; pairs with a glyph library.",
+      "chapters": [
+        "engines/pc/PLAYBOOK.md"
+      ],
+      "license": "MIT",
+      "status": "optional",
+      "url": "https://github.com/nathanhoad/godot_input_helper"
+    },
+    {
+      "id": "res_sdl_gamecontrollerdb",
+      "name": "mdqinc/SDL_GameControllerDB",
+      "stage": 10,
+      "kind": "resource",
+      "engine": "core",
+      "domain": "D11",
+      "summary": "Community database of SDL controller mappings by physical button position. Audited at ad97771. Clean. Best fit: Wider pad support in SDL or Godot builds; platform vendors' own mappings may already cover common pads.",
+      "chapters": [
+        "engines/pc/PLAYBOOK.md"
+      ],
+      "license": "Zlib",
+      "status": "optional",
+      "url": "https://github.com/mdqinc/SDL_GameControllerDB"
+    },
+    {
+      "id": "res_game_feel_lab",
+      "name": "matsulabo-dev/game-feel-lab",
+      "stage": 7,
+      "kind": "resource",
+      "engine": "core",
+      "domain": "D10",
+      "summary": "Bilingual browser lab and rule set with millisecond starting values for coyote time, buffering, hitstop, trauma shake, squash, flash and UI pop. Audited at 74ae865. Clean. Best fit: Teaching and tuning feel effects; values are hypotheses to retune per game.",
+      "chapters": [
+        "textbook/domains/D10-vfx-audio-and-game-feel.md",
+        "textbook/domains/D03-genre-design-and-smart-defaults.md"
+      ],
+      "license": "MIT",
+      "status": "optional",
+      "url": "https://github.com/matsulabo-dev/game-feel-lab"
+    },
+    {
+      "id": "res_adaptive_music_godot",
+      "name": "Northforge-Interactive/adaptive-music-godot",
+      "stage": 7,
+      "kind": "resource",
+      "engine": "godot",
+      "domain": "D10",
+      "summary": "Single-script Godot 4 adaptive music player with intensity-driven layers, bar/beat transitions and stingers. Audited at 329aa7a. Clean. Best fit: Code-driven vertical layering; its delta-based clock needs care under time scaling.",
+      "chapters": [
+        "textbook/domains/D10-vfx-audio-and-game-feel.md"
+      ],
+      "license": "MIT",
+      "status": "optional",
+      "url": "https://github.com/Northforge-Interactive/adaptive-music-godot"
+    },
+    {
+      "id": "res_godot_sound_manager",
+      "name": "nathanhoad/godot_sound_manager",
+      "stage": 7,
+      "kind": "resource",
+      "engine": "godot",
+      "domain": "D10",
+      "summary": "Godot autoload that pools players for SFX, UI, ambience and music with crossfades and once-per-frame limiting. Audited at fca1abe. Clean. Best fit: Simple non-spatial sound management; no voice cap and no positional audio.",
+      "chapters": [
+        "textbook/domains/D10-vfx-audio-and-game-feel.md"
+      ],
+      "license": "MIT",
+      "status": "optional",
+      "url": "https://github.com/nathanhoad/godot_sound_manager"
+    },
+    {
+      "id": "res_kira",
+      "name": "tesselode/kira",
+      "stage": 7,
+      "kind": "resource",
+      "engine": "core",
+      "domain": "D10",
+      "summary": "Rust game audio library with tracks, tweens, audio clocks and spatial sub-tracks. Audited at b032571. Clean. Best fit: Sample-accurate scheduled audio in Rust engines; pre-1.0 API churn.",
+      "chapters": [
+        "textbook/domains/D10-vfx-audio-and-game-feel.md"
+      ],
+      "license": "MIT OR Apache-2.0",
+      "status": "optional",
+      "url": "https://github.com/tesselode/kira"
+    },
+    {
+      "id": "res_box2d",
+      "name": "erincatto/box2d",
+      "stage": 4,
+      "kind": "resource",
+      "engine": "core",
+      "domain": "D06",
+      "summary": "C 2D rigid-body physics engine with substepping, soft constraints and chain shapes. Audited at ce85c00. Clean (build script and docs wording were false positives). Best fit: Custom-engine 2D physics; engines with built-in physics rarely need it directly.",
+      "chapters": [
+        "textbook/domains/D06-gameplay-systems-ai-and-physics.md"
+      ],
+      "license": "MIT",
+      "status": "optional",
+      "url": "https://github.com/erincatto/box2d"
+    },
+    {
+      "id": "res_bitecs",
+      "name": "NateTheGreatt/bitECS",
+      "stage": 4,
+      "kind": "resource",
+      "engine": "webgl",
+      "domain": "D05",
+      "summary": "Minimal JavaScript/TypeScript entity component system with queries, relations and observers. Audited at 1585cdb. Clean. Best fit: Many-entity web simulations; file-level copyleft on modified MPL files and immediate ID recycling.",
+      "chapters": [
+        "textbook/domains/D05-programming-architecture-and-scripting.md"
+      ],
+      "license": "MPL-2.0",
+      "status": "optional",
+      "url": "https://github.com/NateTheGreatt/bitECS"
+    },
+    {
+      "id": "res_becsy",
+      "name": "LastOliveGames/becsy",
+      "stage": 4,
+      "kind": "resource",
+      "engine": "webgl",
+      "domain": "D05",
+      "summary": "Multithreaded JavaScript ECS with typed systems, entitlements and a production perf build. Audited at c92f00b. Clean with care: runtime codegen via new Function and a prepack step; install the published package. Best fit: Threaded web simulations; stricter structure and CSP concerns from runtime codegen.",
+      "chapters": [
+        "textbook/domains/D05-programming-architecture-and-scripting.md"
+      ],
+      "license": "MIT",
+      "status": "optional",
+      "url": "https://github.com/LastOliveGames/becsy"
+    },
+    {
+      "id": "res_kenney_match3_kit",
+      "name": "KenneyNL/Starter-Kit-Match-3",
+      "stage": 3,
+      "kind": "resource",
+      "engine": "godot",
+      "domain": "D03",
+      "summary": "Small Godot 4 match-3 starter with swipe swaps, invalid-swap revert and combo pitch. Audited at 4ddb3d2. Clean. Best fit: Fast prototype for a puzzle loop; add no-initial-match generation and reshuffles.",
+      "chapters": [
+        "textbook/domains/D03-genre-design-and-smart-defaults.md",
+        "engines/mobile/PLAYBOOK.md"
+      ],
+      "license": "MIT (code); CC0 (assets)",
+      "status": "optional",
+      "url": "https://github.com/KenneyNL/Starter-Kit-Match-3"
+    },
+    {
+      "id": "res_godot_open_rpg",
+      "name": "gdquest-demos/godot-open-rpg",
+      "stage": 4,
+      "kind": "resource",
+      "engine": "godot",
+      "domain": "D03",
+      "summary": "Reference Godot 4 turn-based RPG with data-driven combat actions, event buses and field gameplay. Audited at d59f2f7. Caveated: vendored dialogic has no top-level license file and an editor update check; one derived sprite credit cites a source that is normally CC-BY; reuse code and replace assets. Best fit: Learning turn-based architecture; large to fork wholesale.",
+      "chapters": [
+        "textbook/domains/D03-genre-design-and-smart-defaults.md",
+        "textbook/domains/D05-programming-architecture-and-scripting.md"
+      ],
+      "license": "MIT (code); demo assets licensed separately",
+      "status": "caveated",
+      "url": "https://github.com/gdquest-demos/godot-open-rpg"
+    },
+    {
+      "id": "fm_pipeline_compile_stutter",
+      "name": "Pipeline Compile Stutter",
+      "stage": 11,
+      "kind": "failure_mode",
+      "engine": "core",
+      "domain": "D13",
+      "summary": "Hitch on first appearance because the shader or GPU pipeline is compiled during gameplay.",
+      "chapters": [
+        "textbook/domains/D13-performance-and-platform-optimization.md",
+        "engines/pc/PLAYBOOK.md",
+        "engines/mobile/PLAYBOOK.md"
+      ]
+    },
+    {
+      "id": "fm_mobile_thermal_throttle",
+      "name": "Mobile Thermal Throttling",
+      "stage": 11,
+      "kind": "failure_mode",
+      "engine": "core",
+      "domain": "D13",
+      "summary": "Performance that is fine at launch collapses as the device heats and the OS or engine lowers clocks or frame caps.",
+      "chapters": [
+        "engines/mobile/PLAYBOOK.md",
+        "textbook/domains/D13-performance-and-platform-optimization.md"
+      ]
+    },
+    {
+      "id": "fm_controller_glyph_mismatch",
+      "name": "Controller Glyph Mismatch",
+      "stage": 6,
+      "kind": "failure_mode",
+      "engine": "core",
+      "domain": "D11",
+      "summary": "Button prompts show the wrong device or flicker because of Steam Input masking or noisy input switching.",
+      "chapters": [
+        "engines/pc/PLAYBOOK.md"
+      ]
+    },
+    {
+      "id": "fm_fixed_timestep_input_loss",
+      "name": "Fixed-Timestep Input Loss",
+      "stage": 4,
+      "kind": "failure_mode",
+      "engine": "core",
+      "domain": "D05",
+      "summary": "Per-frame input edges are consumed zero times or twice when simulation ticks do not match render frames.",
+      "chapters": [
+        "textbook/domains/D05-programming-architecture-and-scripting.md"
+      ]
+    },
+    {
+      "id": "fm_ffr_bypassed",
+      "name": "Foveation Silently Bypassed",
+      "stage": 11,
+      "kind": "failure_mode",
+      "engine": "core",
+      "domain": "D18",
+      "summary": "Foveated rendering is enabled but saves nothing because of an intermediate render target or a mid-frame target switch.",
+      "chapters": [
+        "engines/vr/PLAYBOOK.md",
+        "textbook/domains/D18-vr-xr-and-active-play.md"
+      ]
+    },
+    {
+      "id": "fm_mobile_review_rejection",
+      "name": "Mobile Store Submission Rejection",
+      "stage": 13,
+      "kind": "failure_mode",
+      "engine": "core",
+      "domain": "D16",
+      "summary": "App is rejected for placeholders, template sameness, missing privacy disclosures, or an insufficiently engaged closed test.",
+      "chapters": [
+        "engines/mobile/PLAYBOOK.md"
+      ]
+    },
+    {
+      "id": "fm_music_desync",
+      "name": "Music Desync or Loop Gap",
+      "stage": 7,
+      "kind": "failure_mode",
+      "engine": "core",
+      "domain": "D10",
+      "summary": "Music cuts off-beat, drifts under time scaling, or leaves a gap at each loop.",
+      "chapters": [
+        "textbook/domains/D10-vfx-audio-and-game-feel.md"
+      ]
+    },
+    {
+      "id": "fm_physics_scale_instability",
+      "name": "Physics Scale Instability",
+      "stage": 4,
+      "kind": "failure_mode",
+      "engine": "core",
+      "domain": "D06",
+      "summary": "Bodies sink, jitter or float because units, timestep or mass ratios fall outside the solver's tuned range.",
+      "chapters": [
+        "textbook/domains/D06-gameplay-systems-ai-and-physics.md"
+      ]
+    },
+    {
+      "id": "fm_feel_effect_conflict",
+      "name": "Conflicting Feel Effects",
+      "stage": 7,
+      "kind": "failure_mode",
+      "engine": "core",
+      "domain": "D10",
+      "summary": "Shake, squash or hitstop overwrite gameplay transforms or depend on the time scale they freeze.",
+      "chapters": [
+        "textbook/domains/D10-vfx-audio-and-game-feel.md"
+      ]
+    },
+    {
+      "id": "ch_vr_foveated_rendering",
+      "name": "VR GPU fill-bound: foveated rendering that actually saves time",
+      "stage": 11,
+      "kind": "challenge",
+      "engine": "core",
+      "domain": "D18",
+      "summary": "Problem: A headset build is fragment- or fill-bound and misses its 72/90 Hz budget, or foveation is on but saves nothing. Fix: Enable fixed foveated rendering (or dynamic foveation capped at High) only for pixel-shader-heavy scenes, and render directly into the eye buffer. Do offscreen passes such as shadow maps first, then draw the whole scene into the eye buffer in one stretch. Numbers: Meta's best-case ALU-bound scene saved about 6.5% on Low, 11.5% on Medium and 21% on High, with gains up to about 25%; timewarp's own ~16% GPU share is unaffected. Very simple shaders can see a net loss on Low because FFR has fixed overhead. Rendering to an intermediate buffer for post-processing, or switching render targets mid-frame, defeats FFR (and mid-frame switches also break MSAA). WebXR: pass low-, medium- or high-fixed-foveation-level in optionalFeatures, or set XRWebGLLayer.fixedFoveation from 0 to 1; confirm with ovrgpuprofiler -t (fewer stages means stronger foveation). Godot: on Mobile and Forward+ the Viewport vrs_mode must be VRS_XR; pair Foveation Dynamic with Foveation Level High. Trade-off: GPU headroom vs. blurrier, shimmering edges. High-contrast text and UI the player glances at peripherally (belt or wrist UI) exposes the artifact.",
+      "chapters": [
+        "engines/vr/PLAYBOOK.md",
+        "textbook/domains/D18-vr-xr-and-active-play.md"
+      ],
+      "challenge": {
+        "symptom": "A headset build is fragment- or fill-bound and misses its 72/90 Hz budget, or foveation is on but saves nothing.",
+        "fix": "Enable fixed foveated rendering (or dynamic foveation capped at High) only for pixel-shader-heavy scenes, and render directly into the eye buffer. Do offscreen passes such as shadow maps first, then draw the whole scene into the eye buffer in one stretch.",
+        "micro_insights": [
+          "Meta's best-case ALU-bound scene saved about 6.5% on Low, 11.5% on Medium and 21% on High, with gains up to about 25%; timewarp's own ~16% GPU share is unaffected.",
+          "Very simple shaders can see a net loss on Low because FFR has fixed overhead.",
+          "Rendering to an intermediate buffer for post-processing, or switching render targets mid-frame, defeats FFR (and mid-frame switches also break MSAA).",
+          "WebXR: pass low-, medium- or high-fixed-foveation-level in optionalFeatures, or set XRWebGLLayer.fixedFoveation from 0 to 1; confirm with ovrgpuprofiler -t (fewer stages means stronger foveation).",
+          "Godot: on Mobile and Forward+ the Viewport vrs_mode must be VRS_XR; pair Foveation Dynamic with Foveation Level High."
+        ],
+        "tradeoff": "GPU headroom vs. blurrier, shimmering edges. High-contrast text and UI the player glances at peripherally (belt or wrist UI) exposes the artifact.",
+        "sources": [
+          "https://developers.meta.com/vr/documentation/unreal/os-fixed-foveated-rendering/",
+          "https://developers.meta.com/horizon/documentation/web/webxr-ffr/",
+          "https://docs.godotengine.org/en/stable/tutorials/xr/openxr_settings.html"
+        ]
+      }
+    },
+    {
+      "id": "ch_vr_frame_synthesis",
+      "name": "VR half-rate rendering: Application SpaceWarp / frame synthesis",
+      "stage": 11,
+      "kind": "challenge",
+      "engine": "core",
+      "domain": "D18",
+      "summary": "Problem: A native standalone VR game cannot reach full refresh even after normal optimization. Fix: Render the scene at half the display rate and submit opaque-pass motion vectors plus depth, so the compositor synthesizes the in-between frames. Commit every material to correct motion vectors before turning it on. Numbers: Half rate means 36 rendered FPS on a 72 Hz display; Meta measured up to about 70% extra compute, not 2x, because motion vectors and synthesis cost GPU time. Allocate motion-vector and depth swapchains at the runtime-recommended lower resolution; going higher adds no quality. Prefer a signed 16-bit float motion format (VK_FORMAT_R16G16B16A16_SFLOAT). Only opaque objects normally go into the motion-vector pass, so transparency and particles are artifact-prone. Feed appSpaceDeltaPose for artificial locomotion so the runtime can fill background vectors and skip extrapolation on teleports or camera cuts. Godot Frame Synthesis needs stereo and does not work in Forward+. Leave Submit Depth Buffer off unless reprojection visibly improves, since it disables stencil. Trade-off: Large GPU headroom vs. a renderer-wide commitment, edge artifacts on transparent or fast content, and some controller latency.",
+      "chapters": [
+        "engines/vr/PLAYBOOK.md",
+        "textbook/domains/D18-vr-xr-and-active-play.md"
+      ],
+      "challenge": {
+        "symptom": "A native standalone VR game cannot reach full refresh even after normal optimization.",
+        "fix": "Render the scene at half the display rate and submit opaque-pass motion vectors plus depth, so the compositor synthesizes the in-between frames. Commit every material to correct motion vectors before turning it on.",
+        "micro_insights": [
+          "Half rate means 36 rendered FPS on a 72 Hz display; Meta measured up to about 70% extra compute, not 2x, because motion vectors and synthesis cost GPU time.",
+          "Allocate motion-vector and depth swapchains at the runtime-recommended lower resolution; going higher adds no quality. Prefer a signed 16-bit float motion format (VK_FORMAT_R16G16B16A16_SFLOAT).",
+          "Only opaque objects normally go into the motion-vector pass, so transparency and particles are artifact-prone.",
+          "Feed appSpaceDeltaPose for artificial locomotion so the runtime can fill background vectors and skip extrapolation on teleports or camera cuts.",
+          "Godot Frame Synthesis needs stereo and does not work in Forward+. Leave Submit Depth Buffer off unless reprojection visibly improves, since it disables stencil."
+        ],
+        "tradeoff": "Large GPU headroom vs. a renderer-wide commitment, edge artifacts on transparent or fast content, and some controller latency.",
+        "sources": [
+          "https://developers.meta.com/vr/documentation/native/android/mobile-asw/",
+          "https://developers.meta.com/horizon/blog/introducing-application-spacewarp/",
+          "https://docs.godotengine.org/en/stable/tutorials/xr/openxr_settings.html"
+        ]
+      }
+    },
+    {
+      "id": "ch_vr_composition_layers_overdraw",
+      "name": "VR overdraw, blurry text and redundant static rendering",
+      "stage": 11,
+      "kind": "challenge",
+      "engine": "core",
+      "domain": "D18",
+      "summary": "Problem: WebXR text looks soft, a static sky costs every frame, or fill rate is eaten by unseen pixels. Fix: Put static skyboxes and text-heavy panels on compositor layers so they are sampled once and updated only when they change. Sort opaque draws front to back and stop drawing anything fully faded. Numbers: A static skybox on a WebXR layer is rendered once, then the OS recomposites it. Compositor layers avoid double sampling, so text and imagery stay sharper. An object faded to zero alpha still costs a full draw unless you stop submitting it. On Quest 1/2 Adreno GPUs, clearing to pure black or white uses the hardware fast-clear path. If CPU-bound at 90 Hz, split distant animations into three groups and update one group per frame (30 Hz each). Trade-off: Sharper, cheaper panels and skies vs. extra layer management and content that must be authored as separate layers.",
+      "chapters": [
+        "engines/vr/PLAYBOOK.md",
+        "textbook/domains/D18-vr-xr-and-active-play.md"
+      ],
+      "challenge": {
+        "symptom": "WebXR text looks soft, a static sky costs every frame, or fill rate is eaten by unseen pixels.",
+        "fix": "Put static skyboxes and text-heavy panels on compositor layers so they are sampled once and updated only when they change. Sort opaque draws front to back and stop drawing anything fully faded.",
+        "micro_insights": [
+          "A static skybox on a WebXR layer is rendered once, then the OS recomposites it.",
+          "Compositor layers avoid double sampling, so text and imagery stay sharper.",
+          "An object faded to zero alpha still costs a full draw unless you stop submitting it.",
+          "On Quest 1/2 Adreno GPUs, clearing to pure black or white uses the hardware fast-clear path.",
+          "If CPU-bound at 90 Hz, split distant animations into three groups and update one group per frame (30 Hz each)."
+        ],
+        "tradeoff": "Sharper, cheaper panels and skies vs. extra layer management and content that must be authored as separate layers.",
+        "sources": [
+          "https://developers.meta.com/horizon/documentation/web/webxr-layers/",
+          "https://developers.meta.com/horizon/documentation/web/webxr-perf-bp"
+        ]
+      }
+    },
+    {
+      "id": "ch_vr_optic_flow_comfort",
+      "name": "VR smooth locomotion discomfort: reducing optic flow",
+      "stage": 6,
+      "kind": "challenge",
+      "engine": "core",
+      "domain": "D18",
+      "summary": "Problem: Players feel uneasy during stick movement or vehicle travel. Fix: Slow movement toward human walking and running speeds, add a dynamic vignette during acceleration, and use a cockpit, cabin or helmet as a fixed occluding frame. Keep the camera stable and let the vehicle body shake around it. Numbers: Reference speeds: about 1.4 m/s walking and roughly twice that running. A geometry-aware vignette occludes only the high-optic-flow side (a nearby textured wall) and leaves open space visible, as in Eagle Flight. DiRT Rally's VR cockpit shakes the car geometry around a stabilized camera instead of shaking the camera. Trade-off: Less vection vs. a narrower view that can feel claustrophobic or mechanical.",
+      "chapters": [
+        "engines/vr/PLAYBOOK.md",
+        "textbook/domains/D18-vr-xr-and-active-play.md"
+      ],
+      "challenge": {
+        "symptom": "Players feel uneasy during stick movement or vehicle travel.",
+        "fix": "Slow movement toward human walking and running speeds, add a dynamic vignette during acceleration, and use a cockpit, cabin or helmet as a fixed occluding frame. Keep the camera stable and let the vehicle body shake around it.",
+        "micro_insights": [
+          "Reference speeds: about 1.4 m/s walking and roughly twice that running.",
+          "A geometry-aware vignette occludes only the high-optic-flow side (a nearby textured wall) and leaves open space visible, as in Eagle Flight.",
+          "DiRT Rally's VR cockpit shakes the car geometry around a stabilized camera instead of shaking the camera."
+        ],
+        "tradeoff": "Less vection vs. a narrower view that can feel claustrophobic or mechanical.",
+        "sources": [
+          "https://developers.meta.com/horizon/resources/locomotion-design-reduce-optic-flow/"
+        ]
+      }
+    },
+    {
+      "id": "ch_vr_headless_testing",
+      "name": "Testing WebXR interaction in CI without a headset",
+      "stage": 11,
+      "kind": "challenge",
+      "engine": "core",
+      "domain": "D18",
+      "summary": "Problem: VR entry, grabbing or billboards break and nobody notices until a headset is worn. Fix: Run IWER-backed Playwright tests that enter VR, drive head and controller poses, and assert scene state and haptics. Numbers: IWER applies button values only at the next XR frame and keeps the last write, so a press and release between frames is lost. Hold each test press for at least ~120 ms and 2 XR frames. On Quest profiles the grip sits about 5 cm from and about 45 degrees pitched off the target ray; aim grabs with the grip pose. Roll the head ~25 degrees in a test to catch billboard shaders that follow head roll. Exceptions inside an IWER frame callback are only logged, so catch them or the test hangs. Mono is the default; stereo uses a 0.064 m IPD. Trade-off: Fast repeatable interaction coverage vs. no real GPU timing or comfort evidence, so a headset pass is still required.",
+      "chapters": [
+        "engines/vr/PLAYBOOK.md",
+        "textbook/domains/D18-vr-xr-and-active-play.md"
+      ],
+      "challenge": {
+        "symptom": "VR entry, grabbing or billboards break and nobody notices until a headset is worn.",
+        "fix": "Run IWER-backed Playwright tests that enter VR, drive head and controller poses, and assert scene state and haptics.",
+        "micro_insights": [
+          "IWER applies button values only at the next XR frame and keeps the last write, so a press and release between frames is lost. Hold each test press for at least ~120 ms and 2 XR frames.",
+          "On Quest profiles the grip sits about 5 cm from and about 45 degrees pitched off the target ray; aim grabs with the grip pose.",
+          "Roll the head ~25 degrees in a test to catch billboard shaders that follow head roll.",
+          "Exceptions inside an IWER frame callback are only logged, so catch them or the test hangs. Mono is the default; stereo uses a 0.064 m IPD."
+        ],
+        "tradeoff": "Fast repeatable interaction coverage vs. no real GPU timing or comfort evidence, so a headset pass is still required.",
+        "sources": [
+          "https://github.com/tomingtoming/playwright-webxr"
+        ]
+      }
+    },
+    {
+      "id": "ch_vr_openxr_frame_loop",
+      "name": "Custom OpenXR frame loop hangs or judders",
+      "stage": 4,
+      "kind": "challenge",
+      "engine": "core",
+      "domain": "D18",
+      "summary": "Problem: A custom-engine OpenXR session blocks forever or drops frames. Fix: Call xrWaitFrame, xrBeginFrame and xrEndFrame in order, predict poses for predictedDisplayTime, and pass that same time to xrEndFrame. Numbers: Two xrWaitFrame calls without an xrBeginFrame between them block the second wait indefinitely. A new xrBeginFrame before the previous xrEndFrame discards that previous frame. Trade-off: Owning the loop gives full control vs. inheriting pacing bugs that an engine's XR plugin already handles. Abstraction layers such as SDL_GPU plus OpenXR may lack foveation, multiview or dynamic resolution.",
+      "chapters": [
+        "engines/vr/PLAYBOOK.md"
+      ],
+      "challenge": {
+        "symptom": "A custom-engine OpenXR session blocks forever or drops frames.",
+        "fix": "Call xrWaitFrame, xrBeginFrame and xrEndFrame in order, predict poses for predictedDisplayTime, and pass that same time to xrEndFrame.",
+        "micro_insights": [
+          "Two xrWaitFrame calls without an xrBeginFrame between them block the second wait indefinitely.",
+          "A new xrBeginFrame before the previous xrEndFrame discards that previous frame."
+        ],
+        "tradeoff": "Owning the loop gives full control vs. inheriting pacing bugs that an engine's XR plugin already handles. Abstraction layers such as SDL_GPU plus OpenXR may lack foveation, multiview or dynamic resolution.",
+        "sources": [
+          "https://developers.meta.com/horizon/documentation/native/android/mobile-openxr-frames"
+        ]
+      }
+    },
+    {
+      "id": "ch_motion_jitter_filter",
+      "name": "Jittery hand tracking, pointer or motion input",
+      "stage": 6,
+      "kind": "challenge",
+      "engine": "core",
+      "domain": "D18",
+      "summary": "Problem: Tracked hands, rays or motion input shake at rest, and heavy smoothing makes them lag. Fix: Use a 1 euro filter: an adaptive low-pass whose cutoff rises with speed, cutoff = min_cutoff + beta * |filtered speed|. Numbers: Tune in two steps: start beta = 0 and min_cutoff = 1 Hz; lower min_cutoff until rest jitter is gone, then raise beta until fast motion stops lagging. beta depends on units; probe by factors of 10 starting near 0.001 or 0.0001. Guard against a zero time delta between samples (the reference divides by it). Filter quaternion components consistently; the Unity port handles non-continuous quaternions. Trade-off: Stability at rest vs. residual lag at low speed.",
+      "chapters": [
+        "engines/vr/PLAYBOOK.md",
+        "textbook/domains/D18-vr-xr-and-active-play.md",
+        "textbook/domains/D06-gameplay-systems-ai-and-physics.md"
+      ],
+      "challenge": {
+        "symptom": "Tracked hands, rays or motion input shake at rest, and heavy smoothing makes them lag.",
+        "fix": "Use a 1 euro filter: an adaptive low-pass whose cutoff rises with speed, cutoff = min_cutoff + beta * |filtered speed|.",
+        "micro_insights": [
+          "Tune in two steps: start beta = 0 and min_cutoff = 1 Hz; lower min_cutoff until rest jitter is gone, then raise beta until fast motion stops lagging.",
+          "beta depends on units; probe by factors of 10 starting near 0.001 or 0.0001.",
+          "Guard against a zero time delta between samples (the reference divides by it). Filter quaternion components consistently; the Unity port handles non-continuous quaternions."
+        ],
+        "tradeoff": "Stability at rest vs. residual lag at low speed.",
+        "sources": [
+          "https://cristal.univ-lille.fr/~casiez/1euro/",
+          "https://github.com/jaantollander/OneEuroFilter",
+          "https://github.com/DarioMazzanti/OneEuroFilterUnity"
+        ]
+      }
+    },
+    {
+      "id": "ch_android_vulkan_fallback",
+      "name": "Choosing Vulkan or GLES per Android device",
+      "stage": 10,
+      "kind": "challenge",
+      "engine": "core",
+      "domain": "D13",
+      "summary": "Problem: One graphics API for every Android phone either wastes headroom or crashes on bad drivers. Fix: Ship both renderers with Vulkan first and GLES 3 as fallback, and pick at launch from a device/GPU/driver allow-list or deny-list. Numbers: VkQuality keeps Android 9 or lower and devices without Vulkan 1.1 on GLES; v1.2.4 recommends Vulkan on unknown devices that pass dEQP 3/2024 or later. Dragon Quest Walk reported battery use falling from 24% to 21% per hour and frames missing 60 fps falling from 59% to 4% after moving to Vulkan, with a remotely updatable deny-list. Some OEM drivers crashed when probing the driver version, which is why VkQuality added a startup mitigation. A legacy GLES engine can opt into ANGLE with the com.android.graphics.driver.prefer_angle manifest metadata. Trade-off: More performance and lower power on capable devices vs. maintaining two shader paths and a device list.",
+      "chapters": [
+        "engines/mobile/PLAYBOOK.md",
+        "textbook/domains/D13-performance-and-platform-optimization.md"
+      ],
+      "challenge": {
+        "symptom": "One graphics API for every Android phone either wastes headroom or crashes on bad drivers.",
+        "fix": "Ship both renderers with Vulkan first and GLES 3 as fallback, and pick at launch from a device/GPU/driver allow-list or deny-list.",
+        "micro_insights": [
+          "VkQuality keeps Android 9 or lower and devices without Vulkan 1.1 on GLES; v1.2.4 recommends Vulkan on unknown devices that pass dEQP 3/2024 or later.",
+          "Dragon Quest Walk reported battery use falling from 24% to 21% per hour and frames missing 60 fps falling from 59% to 4% after moving to Vulkan, with a remotely updatable deny-list.",
+          "Some OEM drivers crashed when probing the driver version, which is why VkQuality added a startup mitigation.",
+          "A legacy GLES engine can opt into ANGLE with the com.android.graphics.driver.prefer_angle manifest metadata."
+        ],
+        "tradeoff": "More performance and lower power on capable devices vs. maintaining two shader paths and a device list.",
+        "sources": [
+          "https://developer.android.com/blog/posts/vulkan-high-performance-android-gaming",
+          "https://github.com/android/vkquality"
+        ]
+      }
+    },
+    {
+      "id": "ch_mobile_frame_pacing_touch_latency",
+      "name": "Mobile feels uneven or laggy even at a steady FPS",
+      "stage": 11,
+      "kind": "challenge",
+      "engine": "core",
+      "domain": "D13",
+      "summary": "Problem: The FPS counter looks fine but motion stutters or taps feel late. Fix: Turn on frame pacing (Swappy), simulate on a fixed tick with interpolation, and react on finger-down. Numbers: In Godot, Swappy frame pacing is wired into the Vulkan (Mobile) renderer, not Compatibility GL; keep fallback_to_opengl3 on. The default swappy_mode auto_fps_auto_pipeline held 120 Hz 100% of the time on a test phone; the pipeline_forced_on setting held it only about 44%. A 120 Hz physics tick caps tick latency at 8.3 ms; raise max_physics_steps_per_frame from 8 to 16 so a hitch up to about 133 ms does not slow the game. Android agile_event_flushing delivers touches before each physics tick. Act on finger-down; a tap lasts about 50–100 ms, which release-triggered input adds as lag. Ignore taps on a game-over screen for about 0.4 s so the last in-game tap cannot hit Retry. Put per-frame squash tweens on a child with physics_interpolation_mode OFF so they are not interpolated twice. Template haptic pulses are 15 ms for light feedback and 60 ms for strong, with a 15 ms audio output latency target. Measure with adb shell dumpsys SurfaceFlinger --timestats -enable and -dump and read the present-to-present histogram. Trade-off: Higher tick rate and Vulkan pacing cost CPU and a longer first launch, and uncapped 120 Hz drains battery faster on heavier games.",
+      "chapters": [
+        "engines/mobile/PLAYBOOK.md",
+        "textbook/domains/D13-performance-and-platform-optimization.md"
+      ],
+      "challenge": {
+        "symptom": "The FPS counter looks fine but motion stutters or taps feel late.",
+        "fix": "Turn on frame pacing (Swappy), simulate on a fixed tick with interpolation, and react on finger-down.",
+        "micro_insights": [
+          "In Godot, Swappy frame pacing is wired into the Vulkan (Mobile) renderer, not Compatibility GL; keep fallback_to_opengl3 on.",
+          "The default swappy_mode auto_fps_auto_pipeline held 120 Hz 100% of the time on a test phone; the pipeline_forced_on setting held it only about 44%.",
+          "A 120 Hz physics tick caps tick latency at 8.3 ms; raise max_physics_steps_per_frame from 8 to 16 so a hitch up to about 133 ms does not slow the game.",
+          "Android agile_event_flushing delivers touches before each physics tick.",
+          "Act on finger-down; a tap lasts about 50–100 ms, which release-triggered input adds as lag.",
+          "Ignore taps on a game-over screen for about 0.4 s so the last in-game tap cannot hit Retry.",
+          "Put per-frame squash tweens on a child with physics_interpolation_mode OFF so they are not interpolated twice.",
+          "Template haptic pulses are 15 ms for light feedback and 60 ms for strong, with a 15 ms audio output latency target.",
+          "Measure with adb shell dumpsys SurfaceFlinger --timestats -enable and -dump and read the present-to-present histogram."
+        ],
+        "tradeoff": "Higher tick rate and Vulkan pacing cost CPU and a longer first launch, and uncapped 120 Hz drains battery faster on heavier games.",
+        "sources": [
+          "https://github.com/AlparslanSemiz/godot-mobile-template/blob/main/FEEL.md",
+          "https://developer.android.com/topic/performance/issues/slow-session"
+        ]
+      }
+    },
+    {
+      "id": "ch_mobile_thermal_budget",
+      "name": "Mobile performance collapses after several minutes",
+      "stage": 11,
+      "kind": "challenge",
+      "engine": "core",
+      "domain": "D13",
+      "summary": "Problem: The game runs well at first, then throttles or locks to a lower FPS as the phone heats up. Fix: Watch thermal headroom and reduce resolution, effects or frame rate gradually before the OS throttles. Numbers: Android getThermalHeadroom runs from 0.0 to 1.0, where 1.0 is SEVERE; it forecasts a chosen number of seconds ahead. NaN usually means it was polled more than once every 10 seconds or the device lacks support. Some devices always report THERMAL_STATUS_NONE. Unity 6.5+ on iOS caps at 30 FPS in Serious and 15 FPS in Critical thermal state by default; in Unity 6.3 an unexplained iOS 30 FPS lock can come from Classes/UnityAppController+Thermal.mm. Android vitals treats a session as slow when over 25% of frames miss the target frame time (50 ms for 20 FPS, 34 ms for 30 FPS). Trade-off: Sustained smoothness and battery vs. lower peak fidelity.",
+      "chapters": [
+        "engines/mobile/PLAYBOOK.md",
+        "textbook/domains/D13-performance-and-platform-optimization.md"
+      ],
+      "challenge": {
+        "symptom": "The game runs well at first, then throttles or locks to a lower FPS as the phone heats up.",
+        "fix": "Watch thermal headroom and reduce resolution, effects or frame rate gradually before the OS throttles.",
+        "micro_insights": [
+          "Android getThermalHeadroom runs from 0.0 to 1.0, where 1.0 is SEVERE; it forecasts a chosen number of seconds ahead.",
+          "NaN usually means it was polled more than once every 10 seconds or the device lacks support. Some devices always report THERMAL_STATUS_NONE.",
+          "Unity 6.5+ on iOS caps at 30 FPS in Serious and 15 FPS in Critical thermal state by default; in Unity 6.3 an unexplained iOS 30 FPS lock can come from Classes/UnityAppController+Thermal.mm.",
+          "Android vitals treats a session as slow when over 25% of frames miss the target frame time (50 ms for 20 FPS, 34 ms for 30 FPS)."
+        ],
+        "tradeoff": "Sustained smoothness and battery vs. lower peak fidelity.",
+        "sources": [
+          "https://developer.android.com/games/optimize/adpf/thermal",
+          "https://developer.android.com/topic/performance/issues/slow-session",
+          "https://docs.unity.com/engine/6000.5/script-reference/unityeditor/playersettings/adjustiosfpsusingthermalstate",
+          "https://discussions.unity.com/t/solution-workaround-ios-locked-at-30-fps-after-upgrading-from-unity-2022-3-lts-to-unity-6-3-lts/1731379"
+        ]
+      }
+    },
+    {
+      "id": "ch_mobile_asset_delivery",
+      "name": "Large mobile game download",
+      "stage": 13,
+      "kind": "challenge",
+      "engine": "core",
+      "domain": "D16",
+      "summary": "Problem: The install is too big or later content bloats the first download. Fix: Keep only the first playable content in the base or install-time pack and move the rest to fast-follow or on-demand packs (Android Play Asset Delivery) or Managed Background Assets (iOS 26+). Numbers: Install-time packs need at least twice their size in free space to install or update. After an app update, previously downloaded fast-follow or on-demand packs can briefly be invalid, so show an 'update in progress' state. Apple-hosted Background Assets need iOS 26+; localized packs need iOS 27+. Trade-off: Smaller first install vs. download states, offline gaps and extra packaging.",
+      "chapters": [
+        "engines/mobile/PLAYBOOK.md"
+      ],
+      "challenge": {
+        "symptom": "The install is too big or later content bloats the first download.",
+        "fix": "Keep only the first playable content in the base or install-time pack and move the rest to fast-follow or on-demand packs (Android Play Asset Delivery) or Managed Background Assets (iOS 26+).",
+        "micro_insights": [
+          "Install-time packs need at least twice their size in free space to install or update.",
+          "After an app update, previously downloaded fast-follow or on-demand packs can briefly be invalid, so show an 'update in progress' state.",
+          "Apple-hosted Background Assets need iOS 26+; localized packs need iOS 27+."
+        ],
+        "tradeoff": "Smaller first install vs. download states, offline gaps and extra packaging.",
+        "sources": [
+          "https://developer.android.com/guide/playcore/asset-delivery",
+          "https://developer.apple.com/help/app-store-connect/manage-asset-packs/overview-of-apple-hosted-asset-packs"
+        ]
+      }
+    },
+    {
+      "id": "ch_ios_review_preflight",
+      "name": "App Store rejection before launch",
+      "stage": 13,
+      "kind": "challenge",
+      "engine": "core",
+      "domain": "D16",
+      "summary": "Problem: An iOS game is rejected or flagged during upload. Fix: Run a preflight for completeness (2.1), distinctness (4.3, 4.2.6), accounts and privacy (5.1.1), in-app purchases (3.1.1) and the privacy manifest. Numbers: 4.3: do not ship many bundle IDs of the same game or an indistinguishable reskin; 4.2.6 allows template apps only when the content provider submits them. 2.1(a): remove placeholders and supply a demo account if login is needed. 5.1.1: link the privacy policy inside the app, do not force login without need, and offer in-app account deletion. 3.1.1: provide Restore Purchases and disclose loot-box odds before purchase. PrivacyInfo.xcprivacy must declare required-reason APIs (UserDefaults, file timestamps, boot time such as mach_absolute_time, disk space); missing is ITMS-91053, invalid reason ITMS-91055. Trade-off: Template speed vs. the risk that near-identical template games are treated as spam.",
+      "chapters": [
+        "engines/mobile/PLAYBOOK.md"
+      ],
+      "challenge": {
+        "symptom": "An iOS game is rejected or flagged during upload.",
+        "fix": "Run a preflight for completeness (2.1), distinctness (4.3, 4.2.6), accounts and privacy (5.1.1), in-app purchases (3.1.1) and the privacy manifest.",
+        "micro_insights": [
+          "4.3: do not ship many bundle IDs of the same game or an indistinguishable reskin; 4.2.6 allows template apps only when the content provider submits them.",
+          "2.1(a): remove placeholders and supply a demo account if login is needed.",
+          "5.1.1: link the privacy policy inside the app, do not force login without need, and offer in-app account deletion.",
+          "3.1.1: provide Restore Purchases and disclose loot-box odds before purchase.",
+          "PrivacyInfo.xcprivacy must declare required-reason APIs (UserDefaults, file timestamps, boot time such as mach_absolute_time, disk space); missing is ITMS-91053, invalid reason ITMS-91055."
+        ],
+        "tradeoff": "Template speed vs. the risk that near-identical template games are treated as spam.",
+        "sources": [
+          "https://developer.apple.com/app-store/review/guidelines/",
+          "https://developer.apple.com/documentation/technotes/tn3181-debugging-invalid-privacy-manifest"
+        ]
+      }
+    },
+    {
+      "id": "ch_play_closed_testing",
+      "name": "Google Play production access denied after closed testing",
+      "stage": 13,
+      "kind": "challenge",
+      "engine": "core",
+      "domain": "D16",
+      "summary": "Problem: Personal developer accounts are told to keep testing. Fix: Recruit testers who will actually play, give them tasks and a feedback channel, ship fixes during the test, and keep a log to summarize in the production application. Numbers: At least 12 testers must be opted in continuously for 14 days; leaving and rejoining resets that tester's count. Insufficient tester engagement can require continued testing. Trade-off: Recruiting beyond the minimum costs coordination but protects against dropouts.",
+      "chapters": [
+        "engines/mobile/PLAYBOOK.md"
+      ],
+      "challenge": {
+        "symptom": "Personal developer accounts are told to keep testing.",
+        "fix": "Recruit testers who will actually play, give them tasks and a feedback channel, ship fixes during the test, and keep a log to summarize in the production application.",
+        "micro_insights": [
+          "At least 12 testers must be opted in continuously for 14 days; leaving and rejoining resets that tester's count.",
+          "Insufficient tester engagement can require continued testing."
+        ],
+        "tradeoff": "Recruiting beyond the minimum costs coordination but protects against dropouts.",
+        "sources": [
+          "https://support.google.com/googleplay/android-developer/answer/14151465"
+        ]
+      }
+    },
+    {
+      "id": "ch_pipeline_stutter",
+      "name": "First-encounter hitching from shader / pipeline compilation",
+      "stage": 11,
+      "kind": "challenge",
+      "engine": "core",
+      "domain": "D13",
+      "summary": "Problem: The game hitches the first time an effect, material or level appears. Fix: Create pipelines before gameplay: precompile or warm up at load, and persist any driver cache between runs. Numbers: Godot 4.4+ precompiles through ubershaders. Attach a hidden invisible instance of dynamic effects so they are registered at load. Godot's Canvas (2D) pipelines are not precompiled. Watch the Draw monitor for gameplay-time hitches. Godot Compatibility needs content shown in the view frustum for one frame during loading. The Godot 4.5 shader baker stores an intermediate format that helps startup on D3D12/Metal but does not remove runtime pipeline compilation. Vulkan: use one VkPipelineCache and save it to disk; Khronos measured re-creation at 24.4 ms with a cache vs 50.4 ms without. On tilers use LOAD_OP_CLEAR instead of vkCmdClear*Image and cache descriptor sets. Metal 3: build GPU binaries offline from a JSON pipeline script into an MTLBinaryArchive; Metal -Os reduces size. Trade-off: Longer load or build time and larger caches vs. smooth first encounters.",
+      "chapters": [
+        "textbook/domains/D13-performance-and-platform-optimization.md",
+        "engines/pc/PLAYBOOK.md",
+        "engines/mobile/PLAYBOOK.md"
+      ],
+      "challenge": {
+        "symptom": "The game hitches the first time an effect, material or level appears.",
+        "fix": "Create pipelines before gameplay: precompile or warm up at load, and persist any driver cache between runs.",
+        "micro_insights": [
+          "Godot 4.4+ precompiles through ubershaders. Attach a hidden invisible instance of dynamic effects so they are registered at load.",
+          "Godot's Canvas (2D) pipelines are not precompiled. Watch the Draw monitor for gameplay-time hitches.",
+          "Godot Compatibility needs content shown in the view frustum for one frame during loading.",
+          "The Godot 4.5 shader baker stores an intermediate format that helps startup on D3D12/Metal but does not remove runtime pipeline compilation.",
+          "Vulkan: use one VkPipelineCache and save it to disk; Khronos measured re-creation at 24.4 ms with a cache vs 50.4 ms without.",
+          "On tilers use LOAD_OP_CLEAR instead of vkCmdClear*Image and cache descriptor sets.",
+          "Metal 3: build GPU binaries offline from a JSON pipeline script into an MTLBinaryArchive; Metal -Os reduces size."
+        ],
+        "tradeoff": "Longer load or build time and larger caches vs. smooth first encounters.",
+        "sources": [
+          "https://docs.godotengine.org/en/stable/tutorials/performance/pipeline_compilations.html",
+          "https://developer.samsung.com/galaxy-gamedev/resources/articles/usage.html",
+          "https://github.khronos.org/Khronos-Site/samples/latest/samples/performance/pipeline_cache/README.html",
+          "https://developer.apple.com/videos/play/wwdc2022/10102/"
+        ]
+      }
+    },
+    {
+      "id": "ch_pc_vsync_input_lag",
+      "name": "PC input lag or stutter around V-Sync",
+      "stage": 11,
+      "kind": "challenge",
+      "engine": "core",
+      "domain": "D13",
+      "summary": "Problem: Controls feel delayed on a PC display or the game stutters with V-Sync. Fix: Offer a V-Sync toggle. On variable-refresh displays keep V-Sync on and cap FPS slightly below refresh. Numbers: Godot's suggested VRR caps: 58 at 60 Hz, 115 at 120 Hz, 138 at 144 Hz, 224 at 240 Hz. Godot 4.3+ Forward+/Mobile: a swapchain image count of 2 lowers latency, but a dip that would be 55 FPS on a 60 Hz display drops momentarily to 30. Input.set_use_accumulated_input(false) removes per-frame input accumulation for lower latency. Physics interpolation adds up to one tick of latency. Do not let players change physics FPS in competitive multiplayer, since outcomes differ. Trade-off: Latency vs. tearing and frame stability.",
+      "chapters": [
+        "engines/pc/PLAYBOOK.md",
+        "textbook/domains/D13-performance-and-platform-optimization.md"
+      ],
+      "challenge": {
+        "symptom": "Controls feel delayed on a PC display or the game stutters with V-Sync.",
+        "fix": "Offer a V-Sync toggle. On variable-refresh displays keep V-Sync on and cap FPS slightly below refresh.",
+        "micro_insights": [
+          "Godot's suggested VRR caps: 58 at 60 Hz, 115 at 120 Hz, 138 at 144 Hz, 224 at 240 Hz.",
+          "Godot 4.3+ Forward+/Mobile: a swapchain image count of 2 lowers latency, but a dip that would be 55 FPS on a 60 Hz display drops momentarily to 30.",
+          "Input.set_use_accumulated_input(false) removes per-frame input accumulation for lower latency.",
+          "Physics interpolation adds up to one tick of latency. Do not let players change physics FPS in competitive multiplayer, since outcomes differ."
+        ],
+        "tradeoff": "Latency vs. tearing and frame stability.",
+        "sources": [
+          "https://docs.godotengine.org/en/stable/tutorials/rendering/jitter_stutter.html"
+        ]
+      }
+    },
+    {
+      "id": "ch_controller_glyph_switching",
+      "name": "Wrong or flickering controller button prompts",
+      "stage": 6,
+      "kind": "challenge",
+      "engine": "core",
+      "domain": "D11",
+      "summary": "Problem: Prompts show keyboard keys on a Steam Deck, Xbox icons for a PlayStation pad, or flicker between devices. Fix: Drive prompts from actions, identify the real controller behind Steam Input, and debounce device switches. Numbers: Steam Input presents pads as an Xbox-style controller, so a raw USB ID check is wrong. Use GetGlyphForActionOrigin, or in Godot read the SteamVirtualGamepadInfo environment file (Input Helper re-reads every 3000 ms). Ignore stick motion below 0.5 for device switching so drift does not steal prompts. Controller Icons requires mouse speed above 200 px/s over a 0.1 s window before switching. Input Helper debounces switches for 1 s and ignores emulated mouse and virtual-keyboard events. Use Steam Input action sets (at least Menu and In-game; up to 16 analog and 128 digital actions) and avoid os_mouse for camera control. SDL_GameControllerDB maps by physical position, not printed labels. Trade-off: Longer debounce prevents flicker but delays the prompt change.",
+      "chapters": [
+        "engines/pc/PLAYBOOK.md"
+      ],
+      "challenge": {
+        "symptom": "Prompts show keyboard keys on a Steam Deck, Xbox icons for a PlayStation pad, or flicker between devices.",
+        "fix": "Drive prompts from actions, identify the real controller behind Steam Input, and debounce device switches.",
+        "micro_insights": [
+          "Steam Input presents pads as an Xbox-style controller, so a raw USB ID check is wrong. Use GetGlyphForActionOrigin, or in Godot read the SteamVirtualGamepadInfo environment file (Input Helper re-reads every 3000 ms).",
+          "Ignore stick motion below 0.5 for device switching so drift does not steal prompts.",
+          "Controller Icons requires mouse speed above 200 px/s over a 0.1 s window before switching.",
+          "Input Helper debounces switches for 1 s and ignores emulated mouse and virtual-keyboard events.",
+          "Use Steam Input action sets (at least Menu and In-game; up to 16 analog and 128 digital actions) and avoid os_mouse for camera control.",
+          "SDL_GameControllerDB maps by physical position, not printed labels."
+        ],
+        "tradeoff": "Longer debounce prevents flicker but delays the prompt change.",
+        "sources": [
+          "https://partner.steamgames.com/doc/features/steam_controller/getting_started_for_devs",
+          "https://github.com/nathanhoad/godot_input_helper",
+          "https://github.com/rsubtil/controller_icons"
+        ]
+      }
+    },
+    {
+      "id": "ch_steam_deck_verification",
+      "name": "Steam Deck Verified review failure",
+      "stage": 13,
+      "kind": "challenge",
+      "engine": "core",
+      "domain": "D16",
+      "summary": "Problem: The game is rated Playable instead of Verified. Fix: Make every path controller-navigable, match glyphs, open the on-screen keyboard through Steamworks for text entry, avoid or controller-enable launchers, and ship a default config that holds frame rate. Numbers: Smallest text must be at least 9 px tall at 1280x800; aim for 12 px. Default performance floor is 30 fps at 800p on Deck and 30 fps at 1080p on Steam Machine. Demos are not reviewed; reviews take about a week. Avoid 'click' and 'double-click' wording on Deck and make every feature controller-compatible. Trade-off: Larger text and a conservative default preset vs. denser UI and higher default visuals.",
+      "chapters": [
+        "engines/pc/PLAYBOOK.md"
+      ],
+      "challenge": {
+        "symptom": "The game is rated Playable instead of Verified.",
+        "fix": "Make every path controller-navigable, match glyphs, open the on-screen keyboard through Steamworks for text entry, avoid or controller-enable launchers, and ship a default config that holds frame rate.",
+        "micro_insights": [
+          "Smallest text must be at least 9 px tall at 1280x800; aim for 12 px.",
+          "Default performance floor is 30 fps at 800p on Deck and 30 fps at 1080p on Steam Machine.",
+          "Demos are not reviewed; reviews take about a week.",
+          "Avoid 'click' and 'double-click' wording on Deck and make every feature controller-compatible."
+        ],
+        "tradeoff": "Larger text and a conservative default preset vs. denser UI and higher default visuals.",
+        "sources": [
+          "https://partner.steamgames.com/doc/steamdeck/compat"
+        ]
+      }
+    },
+    {
+      "id": "ch_steam_cloud_saves",
+      "name": "Cross-platform Steam Cloud save problems",
+      "stage": 9,
+      "kind": "challenge",
+      "engine": "core",
+      "domain": "D12",
+      "summary": "Problem: Saves do not sync between Windows, Mac and Linux, or exiting the game takes a long time. Fix: Use Steam Auto-Cloud with a Cross-Platform root and per-OS Root Overrides, and split frequently changing state into its own file. Numbers: Cross-platform sync requires the [Cross-Platform] root plus Root Overrides. Use a per-user save path and ignore steam_autocloud.vdf. A single FileWrite is limited to 100 MB. Trade-off: Auto-Cloud needs no code; the Cloud API gives per-file control.",
+      "chapters": [
+        "engines/pc/PLAYBOOK.md"
+      ],
+      "challenge": {
+        "symptom": "Saves do not sync between Windows, Mac and Linux, or exiting the game takes a long time.",
+        "fix": "Use Steam Auto-Cloud with a Cross-Platform root and per-OS Root Overrides, and split frequently changing state into its own file.",
+        "micro_insights": [
+          "Cross-platform sync requires the [Cross-Platform] root plus Root Overrides.",
+          "Use a per-user save path and ignore steam_autocloud.vdf.",
+          "A single FileWrite is limited to 100 MB."
+        ],
+        "tradeoff": "Auto-Cloud needs no code; the Cloud API gives per-file control.",
+        "sources": [
+          "https://partner.steamgames.com/doc/features/cloud"
+        ]
+      }
+    },
+    {
+      "id": "ch_scope_one_page",
+      "name": "Scoping a game idea before building",
+      "stage": 1,
+      "kind": "challenge",
+      "engine": "core",
+      "domain": "D01",
+      "summary": "Problem: The idea keeps growing, or the team cannot say what done looks like. Fix: Write one page: a single sentence describing what the player does, the must-haves, an explicit won't-have list and a definition of done. Prove the core with a throwaway prototype before investing in art. Numbers: List won't-haves explicitly so cut features stay cut. Thomas Was Alone began as a 24-hour prototype; later attempts to replace its rectangles with costumed characters felt worse, so the essential look stayed. Reuse of a starter kit still needs a distinct hook; near-identical reskins risk App Store guideline 4.3. Trade-off: A tight scope ships sooner but leaves some appealing ideas for later.",
+      "chapters": [
+        "textbook/domains/D01-creator-intent-and-onboarding.md"
+      ],
+      "challenge": {
+        "symptom": "The idea keeps growing, or the team cannot say what done looks like.",
+        "fix": "Write one page: a single sentence describing what the player does, the must-haves, an explicit won't-have list and a definition of done. Prove the core with a throwaway prototype before investing in art.",
+        "micro_insights": [
+          "List won't-haves explicitly so cut features stay cut.",
+          "Thomas Was Alone began as a 24-hour prototype; later attempts to replace its rectangles with costumed characters felt worse, so the essential look stayed.",
+          "Reuse of a starter kit still needs a distinct hook; near-identical reskins risk App Store guideline 4.3."
+        ],
+        "tradeoff": "A tight scope ships sooner but leaves some appealing ideas for later.",
+        "sources": [
+          "https://unity.com/blog/one-page-game-design-document",
+          "https://www.gamedeveloper.com/business/-i-thomas-was-alone-i-from-24-hour-prototype-to-fully-fledged-game"
+        ]
+      }
+    },
+    {
+      "id": "ch_platformer_forgiveness",
+      "name": "Jumps that feel unfair: coyote time, buffering and corner correction",
+      "stage": 3,
+      "kind": "challenge",
+      "engine": "core",
+      "domain": "D03",
+      "summary": "Problem: Players swear they pressed jump in time, bonk on ledges, or miss a wall jump by a pixel. Fix: Add small grace windows and spatial nudges in real units and milliseconds, then scale them to your resolution. Numbers: Celeste (320x180 world): coyote JumpGraceTime 0.1 s; UpwardCornerCorrection 4 px; DashCornerCorrection 4 px. Celeste holds upward jump speed for up to 0.2 s while held (VarJumpTime) and halves gravity near the apex when holding, below 40 px/s vertical speed (Gravity 900, JumpSpeed -105, MaxRun 90). Celeste WallJumpCheckDist is 3 in code; the designer described wall jumps about 2 px off a wall, a quarter of an 8 px tile. Celeste caps moving-platform momentum (LiftXCap 250, LiftYCap -130) and stores it a few frames after the platform stops. Celeste converts an upward climb jump into a wall jump and refunds stamina if the player presses away shortly after. Starting points: coyote about 100 ms, jump buffer about 120 ms. game-feel-lab keeps 45% of upward speed on release. One scripted demo of 200 identical jump presses reported falls dropping from 41 to 4 with 100 ms coyote time and a 100 ms jump buffer. Trade-off: Forgiveness makes controls feel fair, but too much makes movement mushy or undermines precision challenges. Celeste's source is for study only; reimplement the ideas.",
+      "chapters": [
+        "textbook/domains/D03-genre-design-and-smart-defaults.md",
+        "textbook/domains/D10-vfx-audio-and-game-feel.md"
+      ],
+      "challenge": {
+        "symptom": "Players swear they pressed jump in time, bonk on ledges, or miss a wall jump by a pixel.",
+        "fix": "Add small grace windows and spatial nudges in real units and milliseconds, then scale them to your resolution.",
+        "micro_insights": [
+          "Celeste (320x180 world): coyote JumpGraceTime 0.1 s; UpwardCornerCorrection 4 px; DashCornerCorrection 4 px.",
+          "Celeste holds upward jump speed for up to 0.2 s while held (VarJumpTime) and halves gravity near the apex when holding, below 40 px/s vertical speed (Gravity 900, JumpSpeed -105, MaxRun 90).",
+          "Celeste WallJumpCheckDist is 3 in code; the designer described wall jumps about 2 px off a wall, a quarter of an 8 px tile.",
+          "Celeste caps moving-platform momentum (LiftXCap 250, LiftYCap -130) and stores it a few frames after the platform stops.",
+          "Celeste converts an upward climb jump into a wall jump and refunds stamina if the player presses away shortly after.",
+          "Starting points: coyote about 100 ms, jump buffer about 120 ms. game-feel-lab keeps 45% of upward speed on release.",
+          "One scripted demo of 200 identical jump presses reported falls dropping from 41 to 4 with 100 ms coyote time and a 100 ms jump buffer."
+        ],
+        "tradeoff": "Forgiveness makes controls feel fair, but too much makes movement mushy or undermines precision challenges. Celeste's source is for study only; reimplement the ideas.",
+        "sources": [
+          "https://www.maddymakesgames.com/articles/celeste_and_forgiveness/index.html",
+          "https://github.com/matsulabo-dev/game-feel-lab",
+          "https://github.com/NoelFB/Celeste/blob/master/Source/Player/Player.cs"
+        ]
+      }
+    },
+    {
+      "id": "ch_pacing_director",
+      "name": "Flat or relentless pacing: an AI pacing director",
+      "stage": 3,
+      "kind": "challenge",
+      "engine": "core",
+      "domain": "D02",
+      "summary": "Problem: Encounters never let up or never build tension. Fix: Track a player intensity score and cycle spawns through Build Up, Sustain Peak, Peak Fade and Relax. Numbers: Left 4 Dead intensity rises with damage taken, incapacitation and nearby enemy deaths, and does not decay while enemies are actively engaging the player. Sustain Peak keeps the full threat for 3–5 s after the peak threshold. Peak Fade stops new threats and waits for intensity to leave the peak range, so the ongoing fight does not consume the rest period. Relax lasts 30–45 s or until the players travel far enough. Trade-off: A director shapes drama per run but gives up hand-authored encounter timing.",
+      "chapters": [
+        "textbook/domains/D02-game-design-and-player-experience.md"
+      ],
+      "challenge": {
+        "symptom": "Encounters never let up or never build tension.",
+        "fix": "Track a player intensity score and cycle spawns through Build Up, Sustain Peak, Peak Fade and Relax.",
+        "micro_insights": [
+          "Left 4 Dead intensity rises with damage taken, incapacitation and nearby enemy deaths, and does not decay while enemies are actively engaging the player.",
+          "Sustain Peak keeps the full threat for 3–5 s after the peak threshold.",
+          "Peak Fade stops new threats and waits for intensity to leave the peak range, so the ongoing fight does not consume the rest period.",
+          "Relax lasts 30–45 s or until the players travel far enough."
+        ],
+        "tradeoff": "A director shapes drama per run but gives up hand-authored encounter timing.",
+        "sources": [
+          "https://archive.org/stream/valve-publications/2009/ai_systems_of_l4d_mike_booth_djvu.txt"
+        ]
+      }
+    },
+    {
+      "id": "ch_difficulty_assist",
+      "name": "Players stuck or quitting on difficulty",
+      "stage": 6,
+      "kind": "challenge",
+      "engine": "core",
+      "domain": "D02",
+      "summary": "Problem: Repeated failure drives players away, or a fixed difficulty bores skilled players. Fix: Choose between an opt-in assist mode and hidden adaptive difficulty, and make retries nearly instant. Numbers: Hades God Mode is opt-in: 20% damage reduction plus 2% per death up to 80%, and the accrued bonus survives toggling it off. Original Resident Evil 4 secretly adjusted difficulty with player performance, an opposite, hidden approach. Super Meat Boy respawns instantly and shows all failed attempts together only after the level is finished. Trade-off: Opt-in assist is transparent and keeps the base challenge intact; hidden adaptation is seamless but can feel patronizing once discovered.",
+      "chapters": [
+        "textbook/domains/D02-game-design-and-player-experience.md"
+      ],
+      "challenge": {
+        "symptom": "Repeated failure drives players away, or a fixed difficulty bores skilled players.",
+        "fix": "Choose between an opt-in assist mode and hidden adaptive difficulty, and make retries nearly instant.",
+        "micro_insights": [
+          "Hades God Mode is opt-in: 20% damage reduction plus 2% per death up to 80%, and the accrued bonus survives toggling it off.",
+          "Original Resident Evil 4 secretly adjusted difficulty with player performance, an opposite, hidden approach.",
+          "Super Meat Boy respawns instantly and shows all failed attempts together only after the level is finished."
+        ],
+        "tradeoff": "Opt-in assist is transparent and keeps the base challenge intact; hidden adaptation is seamless but can feel patronizing once discovered.",
+        "sources": [
+          "https://www.rockpapershotgun.com/hades-god-mode-hell-mode",
+          "https://www.supergiantgames.com/blog/hades-faq/",
+          "https://www.engadget.com/2015-06-03-resident-evil-4-difficulty.html",
+          "https://gamesbeat.com/a-minor-inconvenience-made-major/"
+        ]
+      }
+    },
+    {
+      "id": "ch_match3_board_feel",
+      "name": "Match-3 input and board generation",
+      "stage": 3,
+      "kind": "challenge",
+      "engine": "core",
+      "domain": "D03",
+      "summary": "Problem: Swaps feel fiddly, the opening board clears itself, or the board has no moves. Fix: Use a swipe threshold relative to cell size, lock input during resolution, animate invalid swaps back, generate boards without initial matches and reshuffle dead boards. Numbers: Kenney Match-3 kit: swipe threshold 32 px on a 68 px cell (about half a cell), 0.3 s swap. Invalid swaps revert with a pitch 2 sound; successive combo clears raise pitch by 0.1. The kit's simple random fill has no guard, so add an initial no-match fill and a no-valid-move reshuffle before shipping. Trade-off: Longer lockouts read clearly but frustrate fast players; allow queued or parallel moves in advanced designs.",
+      "chapters": [
+        "textbook/domains/D03-genre-design-and-smart-defaults.md",
+        "engines/mobile/PLAYBOOK.md"
+      ],
+      "challenge": {
+        "symptom": "Swaps feel fiddly, the opening board clears itself, or the board has no moves.",
+        "fix": "Use a swipe threshold relative to cell size, lock input during resolution, animate invalid swaps back, generate boards without initial matches and reshuffle dead boards.",
+        "micro_insights": [
+          "Kenney Match-3 kit: swipe threshold 32 px on a 68 px cell (about half a cell), 0.3 s swap.",
+          "Invalid swaps revert with a pitch 2 sound; successive combo clears raise pitch by 0.1.",
+          "The kit's simple random fill has no guard, so add an initial no-match fill and a no-valid-move reshuffle before shipping."
+        ],
+        "tradeoff": "Longer lockouts read clearly but frustrate fast players; allow queued or parallel moves in advanced designs.",
+        "sources": [
+          "https://github.com/KenneyNL/Starter-Kit-Match-3"
+        ]
+      }
+    },
+    {
+      "id": "ch_survivors_loop_pacing",
+      "name": "Auto-battler / survivors-like loop structure",
+      "stage": 3,
+      "kind": "challenge",
+      "engine": "core",
+      "domain": "D03",
+      "summary": "Problem: A survivors-like stalls in the middle of a run or scaling spirals out of control. Fix: Nest four loops on separate clocks and cap multiplicative stats. Numbers: Vampire Survivors: micro loop of a few seconds, meso level-up loop of about 30–120 s, macro loop of one run, meta loop of gold and unlocks. Weapons fire on their own cooldowns (Whip 1.35 s, Knife 1.0 s base), and cooldown reduction floors at 10% of base. Armor is flat reduction floored so a hit still deals at least 1. Trade-off: Auto-fire lowers input burden but shifts all agency onto movement and build choices.",
+      "chapters": [
+        "textbook/domains/D03-genre-design-and-smart-defaults.md"
+      ],
+      "challenge": {
+        "symptom": "A survivors-like stalls in the middle of a run or scaling spirals out of control.",
+        "fix": "Nest four loops on separate clocks and cap multiplicative stats.",
+        "micro_insights": [
+          "Vampire Survivors: micro loop of a few seconds, meso level-up loop of about 30–120 s, macro loop of one run, meta loop of gold and unlocks.",
+          "Weapons fire on their own cooldowns (Whip 1.35 s, Knife 1.0 s base), and cooldown reduction floors at 10% of base.",
+          "Armor is flat reduction floored so a hit still deals at least 1."
+        ],
+        "tradeoff": "Auto-fire lowers input burden but shifts all agency onto movement and build choices.",
+        "sources": [
+          "https://teemo.dev/game-design/vampire-survivors/systems/core-gameplay-loops/"
+        ]
+      }
+    },
+    {
+      "id": "ch_turn_based_combat",
+      "name": "Structuring turn-based RPG combat",
+      "stage": 4,
+      "kind": "challenge",
+      "engine": "core",
+      "domain": "D03",
+      "summary": "Problem: Combat turns, targeting and effects tangle into one script. Fix: Separate a selection phase from an execution phase sorted by speed, model actions as data resources, and communicate through event buses. Numbers: Godot Open RPG uses BattlerAction resources with SELF, SINGLE and ALL targeting. Restore the previous music after combat. Trade-off: Data-driven actions scale to many skills but add indirection for a tiny game.",
+      "chapters": [
+        "textbook/domains/D03-genre-design-and-smart-defaults.md"
+      ],
+      "challenge": {
+        "symptom": "Combat turns, targeting and effects tangle into one script.",
+        "fix": "Separate a selection phase from an execution phase sorted by speed, model actions as data resources, and communicate through event buses.",
+        "micro_insights": [
+          "Godot Open RPG uses BattlerAction resources with SELF, SINGLE and ALL targeting.",
+          "Restore the previous music after combat."
+        ],
+        "tradeoff": "Data-driven actions scale to many skills but add indirection for a tiny game.",
+        "sources": [
+          "https://github.com/gdquest-demos/godot-open-rpg"
+        ]
+      }
+    },
+    {
+      "id": "ch_fixed_timestep_input",
+      "name": "Dropped or doubled inputs with a fixed timestep",
+      "stage": 4,
+      "kind": "challenge",
+      "engine": "core",
+      "domain": "D05",
+      "summary": "Problem: Presses are missed on high-refresh displays or fire twice on slow ones. Fix: Run simulation on an accumulator with a clamped frame time, interpolate rendering by alpha, and keep a separate per-tick input state. Numbers: Clamp frame time (Gaffer on Games uses 0.25 s) to avoid the spiral of death. Render with alpha = accumulator / dt between the previous and current state. Accumulate input edges into a tick-input state and clear pressed/released after each tick; split mouse delta across the ticks of that frame. Trade-off: Determinism and stability vs. up to one tick of display latency and more careful input handling.",
+      "chapters": [
+        "textbook/domains/D05-programming-architecture-and-scripting.md"
+      ],
+      "challenge": {
+        "symptom": "Presses are missed on high-refresh displays or fire twice on slow ones.",
+        "fix": "Run simulation on an accumulator with a clamped frame time, interpolate rendering by alpha, and keep a separate per-tick input state.",
+        "micro_insights": [
+          "Clamp frame time (Gaffer on Games uses 0.25 s) to avoid the spiral of death.",
+          "Render with alpha = accumulator / dt between the previous and current state.",
+          "Accumulate input edges into a tick-input state and clear pressed/released after each tick; split mouse delta across the ticks of that frame."
+        ],
+        "tradeoff": "Determinism and stability vs. up to one tick of display latency and more careful input handling.",
+        "sources": [
+          "https://gafferongames.com/post/fix_your_timestep/",
+          "https://jakubtomsu.github.io/posts/input_in_fixed_timestep/"
+        ]
+      }
+    },
+    {
+      "id": "ch_interpolation_damping",
+      "name": "Jittery interpolated motion or frame-rate-dependent smoothing",
+      "stage": 4,
+      "kind": "challenge",
+      "engine": "core",
+      "domain": "D05",
+      "summary": "Problem: Objects streak on teleport, fight the interpolator, or camera follow changes with FPS. Fix: Move interpolated nodes only in the physics step, reset interpolation after transforms jumps, and use exponential damping. Numbers: Godot: test physics interpolation at 10 ticks/s to expose mistakes, and call reset_physics_interpolation() after setting a teleported transform. Frame-rate-independent smoothing: lerp(a, b, 1 - pow(r, dt)), where r is the fraction left after one second. Trade-off: Smoothing hides noise and tick steps but adds latency.",
+      "chapters": [
+        "textbook/domains/D05-programming-architecture-and-scripting.md",
+        "textbook/domains/D06-gameplay-systems-ai-and-physics.md"
+      ],
+      "challenge": {
+        "symptom": "Objects streak on teleport, fight the interpolator, or camera follow changes with FPS.",
+        "fix": "Move interpolated nodes only in the physics step, reset interpolation after transforms jumps, and use exponential damping.",
+        "micro_insights": [
+          "Godot: test physics interpolation at 10 ticks/s to expose mistakes, and call reset_physics_interpolation() after setting a teleported transform.",
+          "Frame-rate-independent smoothing: lerp(a, b, 1 - pow(r, dt)), where r is the fraction left after one second."
+        ],
+        "tradeoff": "Smoothing hides noise and tick steps but adds latency.",
+        "sources": [
+          "https://docs.godotengine.org/en/stable/tutorials/physics/interpolation/using_physics_interpolation.html",
+          "https://www.rorydriscoll.com/2016/03/07/frame-rate-independent-damping-using-lerp/"
+        ]
+      }
+    },
+    {
+      "id": "ch_ecs_entity_lifetime",
+      "name": "Many entities: choosing an ECS and handling recycled IDs",
+      "stage": 4,
+      "kind": "challenge",
+      "engine": "core",
+      "domain": "D05",
+      "summary": "Problem: Thousands of objects strain a scene graph, or a stored entity ID suddenly points at a new entity. Fix: Adopt an ECS only when entity counts or threading justify it, and make stored references safe against ID reuse. Numbers: bitECS recycles removed IDs immediately. Mark entities with a Removed component and delete them in a batch at the end of the frame, or turn on ID versioning. Keep bitECS components in flat typed arrays for cache-friendly iteration. Becsy entity handles are short-lived; call hold() to keep one. Ship the @lastolivegames/becsy/perf build, which drops safety checks. Trade-off: Throughput and parallelism vs. more ceremony and fewer engine integrations; small games are fine with scene scripts.",
+      "chapters": [
+        "textbook/domains/D05-programming-architecture-and-scripting.md"
+      ],
+      "challenge": {
+        "symptom": "Thousands of objects strain a scene graph, or a stored entity ID suddenly points at a new entity.",
+        "fix": "Adopt an ECS only when entity counts or threading justify it, and make stored references safe against ID reuse.",
+        "micro_insights": [
+          "bitECS recycles removed IDs immediately. Mark entities with a Removed component and delete them in a batch at the end of the frame, or turn on ID versioning.",
+          "Keep bitECS components in flat typed arrays for cache-friendly iteration.",
+          "Becsy entity handles are short-lived; call hold() to keep one. Ship the @lastolivegames/becsy/perf build, which drops safety checks."
+        ],
+        "tradeoff": "Throughput and parallelism vs. more ceremony and fewer engine integrations; small games are fine with scene scripts.",
+        "sources": [
+          "https://github.com/NateTheGreatt/bitECS",
+          "https://github.com/LastOliveGames/becsy"
+        ]
+      }
+    },
+    {
+      "id": "ch_rigid_body_stability",
+      "name": "Unstable 2D physics: sinking, jitter and ghost collisions",
+      "stage": 4,
+      "kind": "challenge",
+      "engine": "core",
+      "domain": "D06",
+      "summary": "Problem: Stacks wobble, bodies snag on tile seams, fast objects tunnel, or joints explode. Fix: Work in metre-scale units, step at a fixed 60 Hz with substeps, use chain shapes for terrain and keep joints reasonably soft. Numbers: Box2D: moving shapes about 0.1–20 m, static up to 50 m, world within 20 km of the origin; linear slop is 5 mm (one float step at 20 km is 1.95 mm). Do not use pixels as meters; convert at draw time or call b2SetLengthUnitsPerMeter() before creating a world. b2MakeBox takes half extents. Step at a fixed 60 Hz with 4 substeps and do not go slower. constraintHertz is clamped to 0.25 x the substep rate (60 Hz by default); lowering it toward 30 Hz softens joints. Damping ratio 1 removes oscillation; keep connected mass ratios below about 10:1. Create bodies at their final position and read events after every step. Use chain shapes for terrain to avoid ghost collisions at seams. Bullets get continuous collision against dynamic and kinematic bodies but not against other bullets; a speed limit is a cheaper alternative. Trade-off: More substeps and bullets buy stability at CPU cost.",
+      "chapters": [
+        "textbook/domains/D06-gameplay-systems-ai-and-physics.md"
+      ],
+      "challenge": {
+        "symptom": "Stacks wobble, bodies snag on tile seams, fast objects tunnel, or joints explode.",
+        "fix": "Work in metre-scale units, step at a fixed 60 Hz with substeps, use chain shapes for terrain and keep joints reasonably soft.",
+        "micro_insights": [
+          "Box2D: moving shapes about 0.1–20 m, static up to 50 m, world within 20 km of the origin; linear slop is 5 mm (one float step at 20 km is 1.95 mm).",
+          "Do not use pixels as meters; convert at draw time or call b2SetLengthUnitsPerMeter() before creating a world. b2MakeBox takes half extents.",
+          "Step at a fixed 60 Hz with 4 substeps and do not go slower.",
+          "constraintHertz is clamped to 0.25 x the substep rate (60 Hz by default); lowering it toward 30 Hz softens joints. Damping ratio 1 removes oscillation; keep connected mass ratios below about 10:1.",
+          "Create bodies at their final position and read events after every step. Use chain shapes for terrain to avoid ghost collisions at seams.",
+          "Bullets get continuous collision against dynamic and kinematic bodies but not against other bullets; a speed limit is a cheaper alternative."
+        ],
+        "tradeoff": "More substeps and bullets buy stability at CPU cost.",
+        "sources": [
+          "https://github.com/erincatto/box2d/blob/main/docs/best_practices.md"
+        ]
+      }
+    },
+    {
+      "id": "ch_hit_impact",
+      "name": "Weightless hits: hitstop, shake, squash and flash",
+      "stage": 7,
+      "kind": "challenge",
+      "engine": "core",
+      "domain": "D10",
+      "summary": "Problem: Attacks and landings feel floaty or unreadable. Fix: Layer a short hitstop, a trauma-based shake, squash and stretch and a brief tinted flash, all timed in milliseconds and offered with an intensity setting. Numbers: game-feel-lab starting points: hitstop 80 ms (60–120 ms range), squash 26% recovering in 180 ms, flash 110 ms at 55% tint, anticipation windup 115 ms, UI pop 12% overshoot over 280 ms. Trauma shake adds 0.65 per hit, decays 2.5/s and applies trauma squared, with an 18 px maximum in a 640 px wide world. Smash Bros. freezes both fighters equally, caps hitstop, uses less for projectiles and restrains it for free-for-alls. Smash vibrates the visuals only, keeping hurtboxes still; vibration is horizontal on the ground and vertical in the air, grows with camera distance and focuses down over the freeze. Trade-off: Impact versus readability, accessibility and pace. Global freezes slow the whole game.",
+      "chapters": [
+        "textbook/domains/D10-vfx-audio-and-game-feel.md"
+      ],
+      "challenge": {
+        "symptom": "Attacks and landings feel floaty or unreadable.",
+        "fix": "Layer a short hitstop, a trauma-based shake, squash and stretch and a brief tinted flash, all timed in milliseconds and offered with an intensity setting.",
+        "micro_insights": [
+          "game-feel-lab starting points: hitstop 80 ms (60–120 ms range), squash 26% recovering in 180 ms, flash 110 ms at 55% tint, anticipation windup 115 ms, UI pop 12% overshoot over 280 ms.",
+          "Trauma shake adds 0.65 per hit, decays 2.5/s and applies trauma squared, with an 18 px maximum in a 640 px wide world.",
+          "Smash Bros. freezes both fighters equally, caps hitstop, uses less for projectiles and restrains it for free-for-alls.",
+          "Smash vibrates the visuals only, keeping hurtboxes still; vibration is horizontal on the ground and vertical in the air, grows with camera distance and focuses down over the freeze."
+        ],
+        "tradeoff": "Impact versus readability, accessibility and pace. Global freezes slow the whole game.",
+        "sources": [
+          "https://github.com/matsulabo-dev/game-feel-lab",
+          "https://sourcegaming.info/2015/11/11/thoughts-on-hitstop-sakurais-famitsu-column-vol-490-1/"
+        ]
+      }
+    },
+    {
+      "id": "ch_stacking_feel_effects",
+      "name": "Feel effects that fight gameplay code or stretch hitstop",
+      "stage": 7,
+      "kind": "challenge",
+      "engine": "core",
+      "domain": "D10",
+      "summary": "Problem: Shake drifts the camera, squash scales accumulate, or a hitstop never ends. Fix: Apply each cosmetic effect as a removable offset and drive timing from unscaled time. Numbers: Apply camera shake as the difference from last frame's offset instead of overwriting the camera. Divide out the previous frame's squash scale before applying the new one. In Godot, time hitstop with unscaled ticks on a PROCESS_MODE_ALWAYS node and restore the prior time_scale. Cap how many effects start per frame. Trade-off: Composable effects need a little bookkeeping compared with one-off tweens.",
+      "chapters": [
+        "textbook/domains/D10-vfx-audio-and-game-feel.md"
+      ],
+      "challenge": {
+        "symptom": "Shake drifts the camera, squash scales accumulate, or a hitstop never ends.",
+        "fix": "Apply each cosmetic effect as a removable offset and drive timing from unscaled time.",
+        "micro_insights": [
+          "Apply camera shake as the difference from last frame's offset instead of overwriting the camera.",
+          "Divide out the previous frame's squash scale before applying the new one.",
+          "In Godot, time hitstop with unscaled ticks on a PROCESS_MODE_ALWAYS node and restore the prior time_scale.",
+          "Cap how many effects start per frame."
+        ],
+        "tradeoff": "Composable effects need a little bookkeeping compared with one-off tweens.",
+        "sources": [
+          "https://forum.godotengine.org/t/game-feel-effects-that-stack-without-fighting-your-code-trauma-shake-real-time-hit-stop-and-apply-the-difference/146379"
+        ]
+      }
+    },
+    {
+      "id": "ch_adaptive_music",
+      "name": "Adaptive music: layering and bar-quantized transitions",
+      "stage": 7,
+      "kind": "challenge",
+      "engine": "core",
+      "domain": "D10",
+      "summary": "Problem: Music cuts abruptly between explore and combat or drifts out of sync. Fix: Layer phase-aligned stems for intensity and switch sections on the next beat or bar, with clocking that ignores game time scaling. Numbers: Stems must share tempo, length and starting phase. For seamless loops render three passes and keep the middle one. Northforge only auto-sets loop on Ogg stems, so set WAV loop mode at import. Northforge: layer_smooth 0.25 eases layers and transition_time 1.0 s crossfades from a -60 dB floor. Put a limiter on the bus. Kill stale stop tweens when a layer restarts. Northforge's clock advances with delta, so hitstop or pause can desync it. Its stinger path can mutate a shared Ogg loop flag. Godot 4.3+ AudioStreamInteractive: set BPM, Beat Count and Bar Beats in import settings; BPM defaults to 0, which makes switches immediate. WAV cannot store these. Use 0.5–1.0 s fades when adding layers. Kira schedules on the audio clock with StartTime.ClockTime. Trade-off: Vertical layering is continuous but needs matched stems; horizontal resequencing allows bigger changes but waits for a boundary.",
+      "chapters": [
+        "textbook/domains/D10-vfx-audio-and-game-feel.md"
+      ],
+      "challenge": {
+        "symptom": "Music cuts abruptly between explore and combat or drifts out of sync.",
+        "fix": "Layer phase-aligned stems for intensity and switch sections on the next beat or bar, with clocking that ignores game time scaling.",
+        "micro_insights": [
+          "Stems must share tempo, length and starting phase. For seamless loops render three passes and keep the middle one. Northforge only auto-sets loop on Ogg stems, so set WAV loop mode at import.",
+          "Northforge: layer_smooth 0.25 eases layers and transition_time 1.0 s crossfades from a -60 dB floor. Put a limiter on the bus. Kill stale stop tweens when a layer restarts.",
+          "Northforge's clock advances with delta, so hitstop or pause can desync it. Its stinger path can mutate a shared Ogg loop flag.",
+          "Godot 4.3+ AudioStreamInteractive: set BPM, Beat Count and Bar Beats in import settings; BPM defaults to 0, which makes switches immediate. WAV cannot store these.",
+          "Use 0.5–1.0 s fades when adding layers.",
+          "Kira schedules on the audio clock with StartTime.ClockTime."
+        ],
+        "tradeoff": "Vertical layering is continuous but needs matched stems; horizontal resequencing allows bigger changes but waits for a boundary.",
+        "sources": [
+          "https://github.com/Northforge-Interactive/adaptive-music-godot",
+          "https://uhiyama-lab.com/en/notes/godot/adaptive-music-system/",
+          "https://github.com/tesselode/kira"
+        ]
+      }
+    },
+    {
+      "id": "ch_sfx_mix_control",
+      "name": "Stacked SFX, clipping and loudness",
+      "stage": 7,
+      "kind": "challenge",
+      "engine": "core",
+      "domain": "D10",
+      "summary": "Problem: Many identical sounds pile up, the mix clips, or volume is inconsistent between devices. Fix: Limit duplicate voices, route to declared buses, pause gameplay SFX separately from UI and music, and master to a loudness target. Numbers: Godot Sound Manager keeps 8 players per pool but grows on demand with no cap; enable sound_once_per_frame (off by default) to collapse same-frame duplicates. Its UI, ambience and music run ALWAYS while SFX are PAUSABLE; an unmatched bus falls back to Master. Kira's main track holds 128 sounds by default. Kenney Match-3 randomizes swap pitch within 0.8–1.2. ASWG-R001: -24 ±2 LKFS for home systems, -18 ±2 LKFS for portable, and no more than -1 dBTP. Trade-off: Voice limits keep the mix clean but can drop feedback that matters.",
+      "chapters": [
+        "textbook/domains/D10-vfx-audio-and-game-feel.md"
+      ],
+      "challenge": {
+        "symptom": "Many identical sounds pile up, the mix clips, or volume is inconsistent between devices.",
+        "fix": "Limit duplicate voices, route to declared buses, pause gameplay SFX separately from UI and music, and master to a loudness target.",
+        "micro_insights": [
+          "Godot Sound Manager keeps 8 players per pool but grows on demand with no cap; enable sound_once_per_frame (off by default) to collapse same-frame duplicates.",
+          "Its UI, ambience and music run ALWAYS while SFX are PAUSABLE; an unmatched bus falls back to Master.",
+          "Kira's main track holds 128 sounds by default.",
+          "Kenney Match-3 randomizes swap pitch within 0.8–1.2.",
+          "ASWG-R001: -24 ±2 LKFS for home systems, -18 ±2 LKFS for portable, and no more than -1 dBTP."
+        ],
+        "tradeoff": "Voice limits keep the mix clean but can drop feedback that matters.",
+        "sources": [
+          "https://github.com/nathanhoad/godot_sound_manager",
+          "https://github.com/tesselode/kira",
+          "http://gameaudiopodcast.com/ASWG-R001.pdf"
+        ]
+      }
+    },
+    {
+      "id": "ch_gapless_audio_loop",
+      "name": "Audible gap in looping music or ambience",
+      "stage": 7,
+      "kind": "challenge",
+      "engine": "core",
+      "domain": "D10",
+      "summary": "Problem: A loop stutters or clicks at every repeat. Fix: Import loops from WAV or Ogg Vorbis rather than MP3, or trim MP3 padding. Numbers: At 44.1 kHz a typical LAME MP3 has about 50 ms of silence at the start and up to 26 ms at the end. MP3 frames are 1,152 samples; LAME records about 576 samples of encoder delay and decoders add 529. Trade-off: WAV is exact but large; Ogg keeps exact length at lower size.",
+      "chapters": [
+        "textbook/domains/D10-vfx-audio-and-game-feel.md"
+      ],
+      "challenge": {
+        "symptom": "A loop stutters or clicks at every repeat.",
+        "fix": "Import loops from WAV or Ogg Vorbis rather than MP3, or trim MP3 padding.",
+        "micro_insights": [
+          "At 44.1 kHz a typical LAME MP3 has about 50 ms of silence at the start and up to 26 ms at the end.",
+          "MP3 frames are 1,152 samples; LAME records about 576 samples of encoder delay and decoders add 529."
+        ],
+        "tradeoff": "WAV is exact but large; Ogg keeps exact length at lower size.",
+        "sources": [
+          "https://www.wetzold.com/tools/audiotools/articles/mp3-loop-gaps-in-unity/"
+        ]
+      }
+    },
+    {
+      "id": "ch_haptic_touch_feedback",
+      "name": "Touch controls feel unresponsive",
+      "stage": 6,
+      "kind": "challenge",
+      "engine": "core",
+      "domain": "D11",
+      "summary": "Problem: Taps register late or the screen feels dead on mobile. Fix: Trigger on press rather than release and pair each tap with an immediate visual, sound or short haptic. Numbers: A tap lasts about 50–100 ms, so waiting for release adds that much delay. Short haptic pulses of about 15 ms on press and 60 ms on failure worked in the audited template. Guard post-run menus against input for about 0.4 s. Trade-off: Press-triggered input cannot easily be cancelled by sliding off, so keep release-triggered input for destructive actions.",
+      "chapters": [
+        "engines/mobile/PLAYBOOK.md"
+      ],
+      "challenge": {
+        "symptom": "Taps register late or the screen feels dead on mobile.",
+        "fix": "Trigger on press rather than release and pair each tap with an immediate visual, sound or short haptic.",
+        "micro_insights": [
+          "A tap lasts about 50–100 ms, so waiting for release adds that much delay.",
+          "Short haptic pulses of about 15 ms on press and 60 ms on failure worked in the audited template.",
+          "Guard post-run menus against input for about 0.4 s."
+        ],
+        "tradeoff": "Press-triggered input cannot easily be cancelled by sliding off, so keep release-triggered input for destructive actions.",
+        "sources": [
+          "https://github.com/AlparslanSemiz/godot-mobile-template/blob/main/FEEL.md"
+        ]
+      }
+    },
+    {
+      "id": "ch_xr_vehicle_reference_space",
+      "name": "Walking out of a VR vehicle or cockpit",
+      "stage": 6,
+      "kind": "challenge",
+      "engine": "core",
+      "domain": "D18",
+      "summary": "Problem: Players physically walk away from their seat in a vehicle experience. Fix: Choose the right OpenXR reference space and add an app-level boundary or return prompt. Numbers: Godot's Local reference space only recenters tracking; it does not stop a player walking out of a vehicle. Trade-off: Clamping keeps the player seated but fighting real head motion is uncomfortable, so prefer fading or a prompt.",
+      "chapters": [
+        "engines/vr/PLAYBOOK.md"
+      ],
+      "challenge": {
+        "symptom": "Players physically walk away from their seat in a vehicle experience.",
+        "fix": "Choose the right OpenXR reference space and add an app-level boundary or return prompt.",
+        "micro_insights": [
+          "Godot's Local reference space only recenters tracking; it does not stop a player walking out of a vehicle."
+        ],
+        "tradeoff": "Clamping keeps the player seated but fighting real head motion is uncomfortable, so prefer fading or a prompt.",
+        "sources": [
+          "https://docs.godotengine.org/en/stable/tutorials/xr/openxr_settings.html"
+        ]
+      }
+    },
+    {
+      "id": "src_x_2099264302201131189",
+      "name": "@tomingtoming (2099264302201131189)",
+      "stage": 11,
+      "kind": "source_x",
+      "engine": "webgl",
+      "domain": "D18",
+      "summary": "Introduces `playwright-webxr`, which automates VR entry, controller input and assertions in Playwright; the video shows a passing test catching a deliberately injected bug.",
+      "chapters": [
+        "engines/vr/X_COMMUNITY_INDEX_PHASE3.md"
+      ],
+      "url": "https://x.com/tomingtoming/status/2099264302201131189"
+    },
+    {
+      "id": "src_x_1993394282460291496",
+      "name": "@UploadVR (1993394282460291496)",
+      "stage": 11,
+      "kind": "source_x",
+      "engine": "godot",
+      "domain": "D18",
+      "summary": "Godot gained Vulkan foveated rendering on Android, Application SpaceWarp, OpenXR render models and a universal OpenXR APK.",
+      "chapters": [
+        "engines/vr/X_COMMUNITY_INDEX_PHASE3.md"
+      ],
+      "url": "https://x.com/UploadVR/status/1993394282460291496"
+    },
+    {
+      "id": "src_x_2124195618067276198",
+      "name": "@cyannick (2124195618067276198)",
+      "stage": 4,
+      "kind": "source_x",
+      "engine": "core",
+      "domain": "D18",
+      "summary": "A custom-engine developer reports that SDL_GPU with OpenXR lacked foveated rendering, multiview, dynamic resolution, spacewarp and GPU timing for their VR use.",
+      "chapters": [
+        "engines/vr/X_COMMUNITY_INDEX_PHASE3.md"
+      ],
+      "url": "https://x.com/cyannick/status/2124195618067276198"
+    },
+    {
+      "id": "src_x_2022359279156732239",
+      "name": "@OndrejAngelovic (2022359279156732239)",
+      "stage": 13,
+      "kind": "source_x",
+      "engine": "core",
+      "domain": "D16",
+      "summary": "After passing Steam Deck verification, the developer advises text of at least 12 px, no 'click' or 'double-click' wording, and full controller support. Valve's official floor is 9 px at 1280x800 with 12 px recommended.",
+      "chapters": [
+        "engines/X_COMMUNITY_INDEX_PHASE2.md"
+      ],
+      "url": "https://x.com/OndrejAngelovic/status/2022359279156732239"
+    },
+    {
+      "id": "src_x_2134691652573004150",
+      "name": "@wickpals (2134691652573004150)",
+      "stage": 13,
+      "kind": "source_x",
+      "engine": "core",
+      "domain": "D16",
+      "summary": "An indie game was held back after closed testing because Google judged that testers had not really played it, forcing another 14 days. Recruit engaged testers and keep a feedback log.",
+      "chapters": [
+        "engines/X_COMMUNITY_INDEX_PHASE2.md"
+      ],
+      "url": "https://x.com/wickpals/status/2134691652573004150"
+    },
+    {
+      "id": "src_x_2130814948666232990",
+      "name": "@vidar_0208 (2130814948666232990)",
+      "stage": 3,
+      "kind": "source_x",
+      "engine": "core",
+      "domain": "D03",
+      "summary": "With the same 200 jump presses, falls dropped from 41 to 4 after adding 100 ms coyote time and a 100 ms jump buffer.",
+      "chapters": [
+        "engines/X_COMMUNITY_INDEX_PHASE2.md"
+      ],
+      "url": "https://x.com/vidar_0208/status/2130814948666232990"
+    },
+    {
+      "id": "src_x_2132157861145043276",
+      "name": "@matsuLABO_ (2132157861145043276)",
+      "stage": 7,
+      "kind": "source_x",
+      "engine": "core",
+      "domain": "D10",
+      "summary": "Introduces game-feel-lab, 12 browser experiments for coyote time, hitstop, trauma shake and more with copyable code. Adopted as MIT `matsulabo-dev/game-feel-lab` (audited at `74ae865`).",
+      "chapters": [
+        "engines/X_COMMUNITY_INDEX_PHASE2.md"
+      ],
+      "url": "https://x.com/matsuLABO_/status/2132157861145043276"
     }
   ],
   "edges": [
@@ -12431,6 +13924,1392 @@
       "rel": "hands_off_to",
       "to": "ref_open_source_producer_radar",
       "note": "Open-net discovery adds newly vetted high-output producers to the radar as emerging_watch after Protocol 20."
+    },
+    {
+      "from": "sub_d18_stacks",
+      "rel": "hands_off_to",
+      "to": "ch_vr_foveated_rendering",
+      "note": "Challenge addressed in this area."
+    },
+    {
+      "from": "sub_d18_stacks",
+      "rel": "hands_off_to",
+      "to": "ch_vr_frame_synthesis",
+      "note": "Challenge addressed in this area."
+    },
+    {
+      "from": "sub_d18_stacks",
+      "rel": "hands_off_to",
+      "to": "ch_vr_composition_layers_overdraw",
+      "note": "Challenge addressed in this area."
+    },
+    {
+      "from": "sub_d18_comfort_safety",
+      "rel": "hands_off_to",
+      "to": "ch_vr_optic_flow_comfort",
+      "note": "Challenge addressed in this area."
+    },
+    {
+      "from": "sub_d18_stacks",
+      "rel": "hands_off_to",
+      "to": "ch_vr_headless_testing",
+      "note": "Challenge addressed in this area."
+    },
+    {
+      "from": "sub_d18_stacks",
+      "rel": "hands_off_to",
+      "to": "ch_vr_openxr_frame_loop",
+      "note": "Challenge addressed in this area."
+    },
+    {
+      "from": "sub_d18_comfort_safety",
+      "rel": "hands_off_to",
+      "to": "ch_motion_jitter_filter",
+      "note": "Challenge addressed in this area."
+    },
+    {
+      "from": "sub_d13_budget",
+      "rel": "hands_off_to",
+      "to": "ch_android_vulkan_fallback",
+      "note": "Challenge addressed in this area."
+    },
+    {
+      "from": "sub_d13_profiling",
+      "rel": "hands_off_to",
+      "to": "ch_mobile_frame_pacing_touch_latency",
+      "note": "Challenge addressed in this area."
+    },
+    {
+      "from": "sub_d13_budget",
+      "rel": "hands_off_to",
+      "to": "ch_mobile_thermal_budget",
+      "note": "Challenge addressed in this area."
+    },
+    {
+      "from": "sub_d16_staging",
+      "rel": "hands_off_to",
+      "to": "ch_mobile_asset_delivery",
+      "note": "Challenge addressed in this area."
+    },
+    {
+      "from": "sub_d16_staging",
+      "rel": "hands_off_to",
+      "to": "ch_ios_review_preflight",
+      "note": "Challenge addressed in this area."
+    },
+    {
+      "from": "sub_d16_staging",
+      "rel": "hands_off_to",
+      "to": "ch_play_closed_testing",
+      "note": "Challenge addressed in this area."
+    },
+    {
+      "from": "sub_d13_profiling",
+      "rel": "hands_off_to",
+      "to": "ch_pipeline_stutter",
+      "note": "Challenge addressed in this area."
+    },
+    {
+      "from": "sub_d13_budget",
+      "rel": "hands_off_to",
+      "to": "ch_pc_vsync_input_lag",
+      "note": "Challenge addressed in this area."
+    },
+    {
+      "from": "sub_d11_a11y",
+      "rel": "hands_off_to",
+      "to": "ch_controller_glyph_switching",
+      "note": "Challenge addressed in this area."
+    },
+    {
+      "from": "sub_d16_staging",
+      "rel": "hands_off_to",
+      "to": "ch_steam_deck_verification",
+      "note": "Challenge addressed in this area."
+    },
+    {
+      "from": "sub_d12_saves",
+      "rel": "hands_off_to",
+      "to": "ch_steam_cloud_saves",
+      "note": "Challenge addressed in this area."
+    },
+    {
+      "from": "sub_d01_spec",
+      "rel": "hands_off_to",
+      "to": "ch_scope_one_page",
+      "note": "Challenge addressed in this area."
+    },
+    {
+      "from": "sub_d03_ux_defaults",
+      "rel": "hands_off_to",
+      "to": "ch_platformer_forgiveness",
+      "note": "Challenge addressed in this area."
+    },
+    {
+      "from": "sub_d02_loop",
+      "rel": "hands_off_to",
+      "to": "ch_pacing_director",
+      "note": "Challenge addressed in this area."
+    },
+    {
+      "from": "sub_d02_balance",
+      "rel": "hands_off_to",
+      "to": "ch_difficulty_assist",
+      "note": "Challenge addressed in this area."
+    },
+    {
+      "from": "sub_d03_kits",
+      "rel": "hands_off_to",
+      "to": "ch_match3_board_feel",
+      "note": "Challenge addressed in this area."
+    },
+    {
+      "from": "sub_d03_ux_defaults",
+      "rel": "hands_off_to",
+      "to": "ch_survivors_loop_pacing",
+      "note": "Challenge addressed in this area."
+    },
+    {
+      "from": "sub_d03_stacks",
+      "rel": "hands_off_to",
+      "to": "ch_turn_based_combat",
+      "note": "Challenge addressed in this area."
+    },
+    {
+      "from": "sub_d05_arch",
+      "rel": "hands_off_to",
+      "to": "ch_fixed_timestep_input",
+      "note": "Challenge addressed in this area."
+    },
+    {
+      "from": "sub_d05_arch",
+      "rel": "hands_off_to",
+      "to": "ch_interpolation_damping",
+      "note": "Challenge addressed in this area."
+    },
+    {
+      "from": "sub_d05_arch",
+      "rel": "hands_off_to",
+      "to": "ch_ecs_entity_lifetime",
+      "note": "Challenge addressed in this area."
+    },
+    {
+      "from": "sub_d06_physics",
+      "rel": "hands_off_to",
+      "to": "ch_rigid_body_stability",
+      "note": "Challenge addressed in this area."
+    },
+    {
+      "from": "sub_d10_feel",
+      "rel": "hands_off_to",
+      "to": "ch_hit_impact",
+      "note": "Challenge addressed in this area."
+    },
+    {
+      "from": "sub_d10_feel",
+      "rel": "hands_off_to",
+      "to": "ch_stacking_feel_effects",
+      "note": "Challenge addressed in this area."
+    },
+    {
+      "from": "sub_d10_audio",
+      "rel": "hands_off_to",
+      "to": "ch_adaptive_music",
+      "note": "Challenge addressed in this area."
+    },
+    {
+      "from": "sub_d10_audio",
+      "rel": "hands_off_to",
+      "to": "ch_sfx_mix_control",
+      "note": "Challenge addressed in this area."
+    },
+    {
+      "from": "sub_d10_audio",
+      "rel": "hands_off_to",
+      "to": "ch_gapless_audio_loop",
+      "note": "Challenge addressed in this area."
+    },
+    {
+      "from": "sub_d11_mobile_hud",
+      "rel": "hands_off_to",
+      "to": "ch_haptic_touch_feedback",
+      "note": "Challenge addressed in this area."
+    },
+    {
+      "from": "sub_d18_comfort_safety",
+      "rel": "hands_off_to",
+      "to": "ch_xr_vehicle_reference_space",
+      "note": "Challenge addressed in this area."
+    },
+    {
+      "from": "res_godot_openxr_vendors",
+      "rel": "solves",
+      "to": "ch_vr_foveated_rendering",
+      "note": "Exposes vendor foveation controls in Godot OpenXR."
+    },
+    {
+      "from": "engine_godot_pack",
+      "rel": "solves",
+      "to": "ch_vr_frame_synthesis",
+      "note": "Godot exposes Frame Synthesis in its OpenXR settings."
+    },
+    {
+      "from": "res_playwright_webxr",
+      "rel": "solves",
+      "to": "ch_vr_headless_testing",
+      "note": "Drives poses and held button presses in CI."
+    },
+    {
+      "from": "res_meta_iwer",
+      "rel": "solves",
+      "to": "ch_vr_headless_testing",
+      "note": "Emulates the XR device underneath headless tests."
+    },
+    {
+      "from": "res_openxr_sdk",
+      "rel": "solves",
+      "to": "ch_vr_openxr_frame_loop",
+      "note": "Reference OpenXR session and frame-loop calls."
+    },
+    {
+      "from": "res_godot_xr_tools",
+      "rel": "solves",
+      "to": "ch_vr_optic_flow_comfort",
+      "note": "Provides locomotion options such as snap turn and teleport."
+    },
+    {
+      "from": "res_unity_xr_interaction_toolkit",
+      "rel": "solves",
+      "to": "ch_vr_optic_flow_comfort",
+      "note": "Unity locomotion rig for teleport and snap-turn movement."
+    },
+    {
+      "from": "res_one_euro_filter",
+      "rel": "solves",
+      "to": "ch_motion_jitter_filter",
+      "note": "Reference 1 euro filter to port."
+    },
+    {
+      "from": "res_one_euro_filter_unity",
+      "rel": "solves",
+      "to": "ch_motion_jitter_filter",
+      "note": "Unity-ready 1 euro filter for vectors and quaternions."
+    },
+    {
+      "from": "res_vkquality",
+      "rel": "solves",
+      "to": "ch_android_vulkan_fallback",
+      "note": "Recommends Vulkan or GLES per device at launch."
+    },
+    {
+      "from": "res_godot_mobile_template",
+      "rel": "solves",
+      "to": "ch_mobile_frame_pacing_touch_latency",
+      "note": "Documented Swappy, tick and interpolation settings."
+    },
+    {
+      "from": "res_godot_mobile_template",
+      "rel": "solves",
+      "to": "ch_haptic_touch_feedback",
+      "note": "Press-triggered input and short haptic defaults."
+    },
+    {
+      "from": "res_controller_icons",
+      "rel": "solves",
+      "to": "ch_controller_glyph_switching",
+      "note": "Automatic action glyph swapping."
+    },
+    {
+      "from": "res_godot_input_helper",
+      "rel": "solves",
+      "to": "ch_controller_glyph_switching",
+      "note": "Debounced device detection that sees through Steam virtual gamepads."
+    },
+    {
+      "from": "res_sdl_gamecontrollerdb",
+      "rel": "solves",
+      "to": "ch_controller_glyph_switching",
+      "note": "Positional mappings for less common pads."
+    },
+    {
+      "from": "res_godotsteam",
+      "rel": "solves",
+      "to": "ch_steam_deck_verification",
+      "note": "Steamworks access for the on-screen keyboard and Steam Input."
+    },
+    {
+      "from": "res_godotsteam",
+      "rel": "solves",
+      "to": "ch_steam_cloud_saves",
+      "note": "Steamworks Cloud API access."
+    },
+    {
+      "from": "res_game_feel_lab",
+      "rel": "solves",
+      "to": "ch_platformer_forgiveness",
+      "note": "Millisecond starting values for coyote time and jump buffering."
+    },
+    {
+      "from": "res_game_feel_lab",
+      "rel": "solves",
+      "to": "ch_hit_impact",
+      "note": "Tuned starting values for hitstop, shake, squash and flash."
+    },
+    {
+      "from": "res_godot_limboai",
+      "rel": "solves",
+      "to": "ch_pacing_director",
+      "note": "A hierarchical state machine can host the director states."
+    },
+    {
+      "from": "res_kenney_match3_kit",
+      "rel": "solves",
+      "to": "ch_match3_board_feel",
+      "note": "Working swap and resolution loop to extend."
+    },
+    {
+      "from": "res_godot_open_rpg",
+      "rel": "solves",
+      "to": "ch_turn_based_combat",
+      "note": "Data-driven combat actions and phased turns."
+    },
+    {
+      "from": "res_bitecs",
+      "rel": "solves",
+      "to": "ch_ecs_entity_lifetime",
+      "note": "Lightweight ECS for many entities."
+    },
+    {
+      "from": "res_becsy",
+      "rel": "solves",
+      "to": "ch_ecs_entity_lifetime",
+      "note": "Multithreaded ECS with entitlements."
+    },
+    {
+      "from": "res_box2d",
+      "rel": "solves",
+      "to": "ch_rigid_body_stability",
+      "note": "Substepped 2D solver with documented scaling rules."
+    },
+    {
+      "from": "res_rapier",
+      "rel": "solves",
+      "to": "ch_rigid_body_stability",
+      "note": "Alternative Rust/WASM rigid-body solver."
+    },
+    {
+      "from": "res_adaptive_music_godot",
+      "rel": "solves",
+      "to": "ch_adaptive_music",
+      "note": "Code-driven layers and bar-quantized transitions."
+    },
+    {
+      "from": "res_kira",
+      "rel": "solves",
+      "to": "ch_adaptive_music",
+      "note": "Audio-clock scheduling for sample-accurate transitions."
+    },
+    {
+      "from": "res_tone_js",
+      "rel": "solves",
+      "to": "ch_adaptive_music",
+      "note": "Transport-synchronized audio on the web."
+    },
+    {
+      "from": "res_godot_sound_manager",
+      "rel": "solves",
+      "to": "ch_sfx_mix_control",
+      "note": "Pooled players and once-per-frame limiting."
+    },
+    {
+      "from": "res_howler_js",
+      "rel": "solves",
+      "to": "ch_sfx_mix_control",
+      "note": "Managed web audio playback."
+    },
+    {
+      "from": "ch_scope_one_page",
+      "rel": "solves",
+      "to": "fm_over_engineered_scope",
+      "note": "A one-page scope with won't-haves prevents scope creep."
+    },
+    {
+      "from": "ch_pipeline_stutter",
+      "rel": "solves",
+      "to": "fm_pipeline_compile_stutter",
+      "note": "Precompile at load and persist pipeline caches."
+    },
+    {
+      "from": "ch_mobile_thermal_budget",
+      "rel": "solves",
+      "to": "fm_mobile_thermal_throttle",
+      "note": "Scale load down before the OS throttles."
+    },
+    {
+      "from": "ch_controller_glyph_switching",
+      "rel": "solves",
+      "to": "fm_controller_glyph_mismatch",
+      "note": "Identify the real pad and debounce switching."
+    },
+    {
+      "from": "ch_fixed_timestep_input",
+      "rel": "solves",
+      "to": "fm_fixed_timestep_input_loss",
+      "note": "Keep per-tick input edges."
+    },
+    {
+      "from": "ch_vr_foveated_rendering",
+      "rel": "solves",
+      "to": "fm_ffr_bypassed",
+      "note": "Render directly into the eye buffer."
+    },
+    {
+      "from": "ch_vr_foveated_rendering",
+      "rel": "solves",
+      "to": "fm_vr_comfort_frame_drop",
+      "note": "Recovers GPU time in fill-bound scenes."
+    },
+    {
+      "from": "ch_vr_frame_synthesis",
+      "rel": "solves",
+      "to": "fm_vr_comfort_frame_drop",
+      "note": "Half-rate rendering holds the display cadence."
+    },
+    {
+      "from": "ch_vr_composition_layers_overdraw",
+      "rel": "solves",
+      "to": "fm_alpha_overdraw_drop",
+      "note": "Stop invisible draws and sort front to back."
+    },
+    {
+      "from": "ch_ios_review_preflight",
+      "rel": "solves",
+      "to": "fm_mobile_review_rejection",
+      "note": "Preflight common App Review blockers."
+    },
+    {
+      "from": "ch_play_closed_testing",
+      "rel": "solves",
+      "to": "fm_mobile_review_rejection",
+      "note": "Active testers and a feedback log support production access."
+    },
+    {
+      "from": "ch_adaptive_music",
+      "rel": "solves",
+      "to": "fm_music_desync",
+      "note": "Quantized transitions on an unscaled clock."
+    },
+    {
+      "from": "ch_gapless_audio_loop",
+      "rel": "solves",
+      "to": "fm_music_desync",
+      "note": "Use WAV or Ogg for loops."
+    },
+    {
+      "from": "ch_sfx_mix_control",
+      "rel": "solves",
+      "to": "fm_audio_clipping_misplaced_sources",
+      "note": "Voice limits, buses and loudness targets."
+    },
+    {
+      "from": "ch_rigid_body_stability",
+      "rel": "solves",
+      "to": "fm_physics_scale_instability",
+      "note": "Metre-scale units and substeps."
+    },
+    {
+      "from": "ch_stacking_feel_effects",
+      "rel": "solves",
+      "to": "fm_feel_effect_conflict",
+      "note": "Offset-based effects on unscaled time."
+    },
+    {
+      "from": "ch_haptic_touch_feedback",
+      "rel": "solves",
+      "to": "fm_swallowed_taps_overlay",
+      "note": "Press-triggered feedback exposes and shortens tap delays."
+    },
+    {
+      "from": "ch_pipeline_stutter",
+      "rel": "fails_via",
+      "to": "fm_pipeline_compile_stutter",
+      "note": "Unseen materials still compile at draw time."
+    },
+    {
+      "from": "ch_mobile_thermal_budget",
+      "rel": "fails_via",
+      "to": "fm_mobile_thermal_throttle",
+      "note": "Short test runs hide thermal collapse."
+    },
+    {
+      "from": "ch_controller_glyph_switching",
+      "rel": "fails_via",
+      "to": "fm_controller_glyph_mismatch",
+      "note": "Raw USB ID checks misreport Steam Input pads."
+    },
+    {
+      "from": "ch_fixed_timestep_input",
+      "rel": "fails_via",
+      "to": "fm_fixed_timestep_input_loss",
+      "note": "Reading frame input directly in the tick drops or repeats presses."
+    },
+    {
+      "from": "ch_vr_foveated_rendering",
+      "rel": "fails_via",
+      "to": "fm_ffr_bypassed",
+      "note": "Post-process targets disable the saving."
+    },
+    {
+      "from": "ch_ios_review_preflight",
+      "rel": "fails_via",
+      "to": "fm_mobile_review_rejection",
+      "note": "Template reskins and missing privacy manifests are rejected."
+    },
+    {
+      "from": "ch_play_closed_testing",
+      "rel": "fails_via",
+      "to": "fm_mobile_review_rejection",
+      "note": "Idle testers can extend testing."
+    },
+    {
+      "from": "ch_adaptive_music",
+      "rel": "fails_via",
+      "to": "fm_music_desync",
+      "note": "A delta-driven clock drifts under hitstop or pause."
+    },
+    {
+      "from": "ch_gapless_audio_loop",
+      "rel": "fails_via",
+      "to": "fm_music_desync",
+      "note": "MP3 padding opens a gap."
+    },
+    {
+      "from": "ch_rigid_body_stability",
+      "rel": "fails_via",
+      "to": "fm_physics_scale_instability",
+      "note": "Pixel-sized metres or extreme mass ratios destabilize the world."
+    },
+    {
+      "from": "ch_hit_impact",
+      "rel": "fails_via",
+      "to": "fm_feel_effect_conflict",
+      "note": "Naive shake and hitstop fight gameplay code."
+    },
+    {
+      "from": "ch_ecs_entity_lifetime",
+      "rel": "fails_via",
+      "to": "fm_over_engineered_scope",
+      "note": "ECS on a small game adds ceremony without payoff."
+    },
+    {
+      "from": "ch_vr_frame_synthesis",
+      "rel": "fails_via",
+      "to": "fm_vr_comfort_frame_drop",
+      "note": "Missing motion vectors produce visible artifacts."
+    },
+    {
+      "from": "ch_vr_foveated_rendering",
+      "rel": "pairs_with",
+      "to": "ch_vr_composition_layers_overdraw",
+      "note": "Keep UI text on central compositor layers while edges are foveated."
+    },
+    {
+      "from": "ch_vr_optic_flow_comfort",
+      "rel": "pairs_with",
+      "to": "ch_xr_vehicle_reference_space",
+      "note": "Cockpits occlude optic flow and need a stable seat."
+    },
+    {
+      "from": "ch_platformer_forgiveness",
+      "rel": "pairs_with",
+      "to": "ch_hit_impact",
+      "note": "Forgiving input plus impact feedback complete core feel."
+    },
+    {
+      "from": "ch_hit_impact",
+      "rel": "pairs_with",
+      "to": "ch_stacking_feel_effects",
+      "note": "Composable offsets let several feel effects run together."
+    },
+    {
+      "from": "ch_fixed_timestep_input",
+      "rel": "pairs_with",
+      "to": "ch_interpolation_damping",
+      "note": "Interpolated rendering smooths fixed ticks."
+    },
+    {
+      "from": "ch_fixed_timestep_input",
+      "rel": "pairs_with",
+      "to": "ch_rigid_body_stability",
+      "note": "Physics solvers expect a fixed step."
+    },
+    {
+      "from": "ch_adaptive_music",
+      "rel": "pairs_with",
+      "to": "ch_gapless_audio_loop",
+      "note": "Stems must loop cleanly."
+    },
+    {
+      "from": "ch_adaptive_music",
+      "rel": "pairs_with",
+      "to": "ch_pacing_director",
+      "note": "Intensity from a pacing director can drive music layers."
+    },
+    {
+      "from": "ch_mobile_frame_pacing_touch_latency",
+      "rel": "pairs_with",
+      "to": "ch_haptic_touch_feedback",
+      "note": "Pacing and press-triggered input both cut perceived latency."
+    },
+    {
+      "from": "ch_controller_glyph_switching",
+      "rel": "pairs_with",
+      "to": "ch_steam_deck_verification",
+      "note": "Matching glyphs are a Steam Deck requirement."
+    },
+    {
+      "from": "ch_android_vulkan_fallback",
+      "rel": "pairs_with",
+      "to": "ch_pipeline_stutter",
+      "note": "Vulkan moves pipeline creation onto the app."
+    },
+    {
+      "from": "ch_scope_one_page",
+      "rel": "pairs_with",
+      "to": "ch_difficulty_assist",
+      "note": "Pick difficulty policy while scoping."
+    },
+    {
+      "from": "ch_match3_board_feel",
+      "rel": "pairs_with",
+      "to": "ch_sfx_mix_control",
+      "note": "Combo pitch and voice limiting keep puzzle audio clean."
+    },
+    {
+      "from": "ch_survivors_loop_pacing",
+      "rel": "pairs_with",
+      "to": "ch_ecs_entity_lifetime",
+      "note": "Hordes of enemies are where data-oriented layouts pay off."
+    },
+    {
+      "from": "res_godot_input_helper",
+      "rel": "pairs_with",
+      "to": "res_controller_icons",
+      "note": "Device detection from one, glyph icons from the other."
+    },
+    {
+      "from": "res_sdl_gamecontrollerdb",
+      "rel": "pairs_with",
+      "to": "res_sdl3",
+      "note": "Adds community mappings to SDL."
+    },
+    {
+      "from": "res_playwright_webxr",
+      "rel": "pairs_with",
+      "to": "res_pmndrs_xr",
+      "note": "CI fixtures can drive @react-three/xr scenes."
+    },
+    {
+      "from": "res_adaptive_music_godot",
+      "rel": "pairs_with",
+      "to": "res_godot_sound_manager",
+      "note": "Use one for layered score and the other for SFX."
+    },
+    {
+      "from": "res_one_euro_filter",
+      "rel": "pairs_with",
+      "to": "res_meta_iwer",
+      "note": "Filter noisy or emulated tracking input."
+    },
+    {
+      "from": "res_playwright_webxr",
+      "rel": "requires",
+      "to": "res_meta_iwer",
+      "note": "Built on IWER."
+    },
+    {
+      "from": "ch_vr_headless_testing",
+      "rel": "requires",
+      "to": "res_meta_iwer",
+      "note": "Needs an emulated XR device."
+    },
+    {
+      "from": "ch_steam_cloud_saves",
+      "rel": "requires",
+      "to": "sub_d12_saves",
+      "note": "Cloud sync sits on top of a sound local save format."
+    },
+    {
+      "from": "ch_vr_openxr_frame_loop",
+      "rel": "pairs_with",
+      "to": "res_openxr_sdk",
+      "note": "Use the SDK's reference loop as the baseline."
+    },
+    {
+      "from": "ch_stacking_feel_effects",
+      "rel": "requires",
+      "to": "ch_fixed_timestep_input",
+      "note": "Effect timers should be independent of the simulation scale."
+    },
+    {
+      "from": "res_kenney_match3_kit",
+      "rel": "requires",
+      "to": "engine_godot_pack",
+      "note": "Godot 4 project."
+    },
+    {
+      "from": "res_godot_mobile_template",
+      "rel": "requires",
+      "to": "engine_godot_pack",
+      "note": "Godot 4 project."
+    },
+    {
+      "from": "res_godot_play_game_services",
+      "rel": "requires",
+      "to": "engine_godot_pack",
+      "note": "Godot 4 plugin."
+    },
+    {
+      "from": "res_controller_icons",
+      "rel": "requires",
+      "to": "engine_godot_pack",
+      "note": "Godot add-on."
+    },
+    {
+      "from": "res_godot_input_helper",
+      "rel": "requires",
+      "to": "engine_godot_pack",
+      "note": "Godot add-on."
+    },
+    {
+      "from": "res_adaptive_music_godot",
+      "rel": "requires",
+      "to": "engine_godot_pack",
+      "note": "Godot 4 script."
+    },
+    {
+      "from": "res_godot_sound_manager",
+      "rel": "requires",
+      "to": "engine_godot_pack",
+      "note": "Godot add-on."
+    },
+    {
+      "from": "res_godot_open_rpg",
+      "rel": "requires",
+      "to": "engine_godot_pack",
+      "note": "Godot 4 project."
+    },
+    {
+      "from": "res_unity_webxr_export",
+      "rel": "requires",
+      "to": "engine_unity_pack",
+      "note": "Unity package."
+    },
+    {
+      "from": "res_one_euro_filter_unity",
+      "rel": "requires",
+      "to": "engine_unity_pack",
+      "note": "Unity C# code."
+    },
+    {
+      "from": "ch_pipeline_stutter",
+      "rel": "requires",
+      "to": "sub_d13_profiling",
+      "note": "Confirm the hitch source with profiler counters first."
+    },
+    {
+      "from": "ch_mobile_thermal_budget",
+      "rel": "requires",
+      "to": "sub_d13_profiling",
+      "note": "Measure over a long device session."
+    },
+    {
+      "from": "ch_steam_deck_verification",
+      "rel": "constrains",
+      "to": "playbook_pc_gaming",
+      "note": "Minimum text size and controller-only navigation on Deck."
+    },
+    {
+      "from": "ch_ios_review_preflight",
+      "rel": "constrains",
+      "to": "playbook_mobile_ios_android",
+      "note": "App Review rules gate iOS release."
+    },
+    {
+      "from": "ch_play_closed_testing",
+      "rel": "constrains",
+      "to": "playbook_mobile_ios_android",
+      "note": "Closed-test period delays Android production access."
+    },
+    {
+      "from": "ch_mobile_asset_delivery",
+      "rel": "constrains",
+      "to": "sub_d13_budget",
+      "note": "Delivery packs shape the install and disk budget."
+    },
+    {
+      "from": "ch_mobile_thermal_budget",
+      "rel": "constrains",
+      "to": "ch_mobile_frame_pacing_touch_latency",
+      "note": "Uncapped 120 Hz trades against sustained thermals."
+    },
+    {
+      "from": "ch_pc_vsync_input_lag",
+      "rel": "constrains",
+      "to": "ch_fixed_timestep_input",
+      "note": "Keep physics FPS fixed in competitive multiplayer."
+    },
+    {
+      "from": "ch_ios_review_preflight",
+      "rel": "constrains",
+      "to": "sub_d03_kits",
+      "note": "Starter-kit games need a distinct identity before iOS submission."
+    },
+    {
+      "from": "ch_scope_one_page",
+      "rel": "constrains",
+      "to": "sub_d02_loop",
+      "note": "The core loop must fit inside the one-page scope."
+    },
+    {
+      "from": "sub_d11_a11y",
+      "rel": "constrains",
+      "to": "ch_hit_impact",
+      "note": "Offer shake and flash intensity settings."
+    },
+    {
+      "from": "ch_sfx_mix_control",
+      "rel": "constrains",
+      "to": "ch_adaptive_music",
+      "note": "Summed layers need limiter headroom."
+    },
+    {
+      "from": "ch_motion_jitter_filter",
+      "rel": "constrains",
+      "to": "ch_vr_optic_flow_comfort",
+      "note": "Do not add smoothing lag to the player camera."
+    },
+    {
+      "from": "sub_d15_licensing",
+      "rel": "constrains",
+      "to": "res_godot_open_rpg",
+      "note": "Confirm demo asset licenses before reusing art."
+    },
+    {
+      "from": "sub_d15_supply_chain",
+      "rel": "constrains",
+      "to": "res_godot_mobile_template",
+      "note": "Exclude bundled prebuilt ad SDK binaries unless separately reviewed."
+    },
+    {
+      "from": "ch_ecs_entity_lifetime",
+      "rel": "constrains",
+      "to": "res_bitecs",
+      "note": "Defer removals because IDs are recycled."
+    },
+    {
+      "from": "ch_vr_foveated_rendering",
+      "rel": "trades_off_against",
+      "to": "ch_vr_frame_synthesis",
+      "note": "Foveation trims fill cost per frame; frame synthesis halves frames but needs motion vectors."
+    },
+    {
+      "from": "res_unity_webxr_export",
+      "rel": "trades_off_against",
+      "to": "res_threejs_webxr",
+      "note": "Unity authoring reuse vs. a leaner native web build."
+    },
+    {
+      "from": "res_one_euro_filter",
+      "rel": "trades_off_against",
+      "to": "res_one_euro_filter_unity",
+      "note": "Tiny portable reference vs. Unity-ready vector and quaternion support."
+    },
+    {
+      "from": "res_bitecs",
+      "rel": "trades_off_against",
+      "to": "res_becsy",
+      "note": "Minimal single-thread ECS vs. multithreaded structure with runtime codegen."
+    },
+    {
+      "from": "res_bitecs",
+      "rel": "trades_off_against",
+      "to": "res_zustand",
+      "note": "Data-oriented simulation vs. a simple UI and state store."
+    },
+    {
+      "from": "res_box2d",
+      "rel": "trades_off_against",
+      "to": "res_rapier",
+      "note": "C 2D-only solver vs. Rust/WASM 2D and 3D."
+    },
+    {
+      "from": "res_kira",
+      "rel": "trades_off_against",
+      "to": "res_howler_js",
+      "note": "Rust sample-accurate scheduling vs. simple browser playback."
+    },
+    {
+      "from": "res_adaptive_music_godot",
+      "rel": "trades_off_against",
+      "to": "res_tone_js",
+      "note": "Godot layer player vs. web synth and transport."
+    },
+    {
+      "from": "res_godot_mobile_template",
+      "rel": "trades_off_against",
+      "to": "res_maaack_godot_game_template",
+      "note": "Mobile-specific pacing recipe vs. a general desktop and web template."
+    },
+    {
+      "from": "res_controller_icons",
+      "rel": "trades_off_against",
+      "to": "res_maaack_godot_game_template",
+      "note": "Dedicated glyph swapping vs. the template's built-in input mapping."
+    },
+    {
+      "from": "res_godot_open_rpg",
+      "rel": "trades_off_against",
+      "to": "res_kenney_match3_kit",
+      "note": "Deep reference architecture vs. a tiny kit."
+    },
+    {
+      "from": "res_vkquality",
+      "rel": "trades_off_against",
+      "to": "engine_godot_pack",
+      "note": "Per-device API selection for native builds; Godot's own fallback covers many Godot projects."
+    },
+    {
+      "from": "res_godot_play_game_services",
+      "rel": "trades_off_against",
+      "to": "sub_d12_backends",
+      "note": "Platform-native Google services vs. a cross-platform backend."
+    },
+    {
+      "from": "ch_pacing_director",
+      "rel": "trades_off_against",
+      "to": "ch_difficulty_assist",
+      "note": "Automatic pacing vs. explicit player-chosen difficulty."
+    },
+    {
+      "from": "ch_platformer_forgiveness",
+      "rel": "trades_off_against",
+      "to": "ch_difficulty_assist",
+      "note": "Hidden input forgiveness vs. an explicit assist mode."
+    },
+    {
+      "from": "ch_vr_optic_flow_comfort",
+      "rel": "trades_off_against",
+      "to": "sub_d18_active_play",
+      "note": "Comfort vignetting narrows the view that active play relies on."
+    },
+    {
+      "from": "res_game_feel_lab",
+      "rel": "trades_off_against",
+      "to": "res_tween_js",
+      "note": "Teachable feel recipes vs. a general tweening library."
+    },
+    {
+      "from": "ch_pc_vsync_input_lag",
+      "rel": "trades_off_against",
+      "to": "ch_pipeline_stutter",
+      "note": "Frame caps smooth pacing but do not remove compile hitches."
+    },
+    {
+      "from": "ch_mobile_asset_delivery",
+      "rel": "trades_off_against",
+      "to": "sub_d16_staging",
+      "note": "Smaller installs add online download states."
+    },
+    {
+      "from": "res_playwright_webxr",
+      "rel": "trades_off_against",
+      "to": "res_meta_iwer",
+      "note": "Opinionated test fixture vs. direct use of the emulator."
+    },
+    {
+      "from": "engine_vr_xr_pack",
+      "rel": "hands_off_to",
+      "to": "ch_vr_foveated_rendering",
+      "note": "VR playbook challenge."
+    },
+    {
+      "from": "engine_vr_xr_pack",
+      "rel": "hands_off_to",
+      "to": "ch_vr_frame_synthesis",
+      "note": "VR playbook challenge."
+    },
+    {
+      "from": "engine_vr_xr_pack",
+      "rel": "hands_off_to",
+      "to": "ch_vr_composition_layers_overdraw",
+      "note": "VR playbook challenge."
+    },
+    {
+      "from": "engine_vr_xr_pack",
+      "rel": "hands_off_to",
+      "to": "ch_vr_optic_flow_comfort",
+      "note": "VR playbook challenge."
+    },
+    {
+      "from": "engine_vr_xr_pack",
+      "rel": "hands_off_to",
+      "to": "ch_vr_headless_testing",
+      "note": "VR playbook challenge."
+    },
+    {
+      "from": "engine_vr_xr_pack",
+      "rel": "hands_off_to",
+      "to": "ch_vr_openxr_frame_loop",
+      "note": "VR playbook challenge."
+    },
+    {
+      "from": "engine_vr_xr_pack",
+      "rel": "hands_off_to",
+      "to": "ch_motion_jitter_filter",
+      "note": "VR playbook challenge."
+    },
+    {
+      "from": "playbook_mobile_ios_android",
+      "rel": "hands_off_to",
+      "to": "ch_android_vulkan_fallback",
+      "note": "Mobile playbook challenge."
+    },
+    {
+      "from": "playbook_mobile_ios_android",
+      "rel": "hands_off_to",
+      "to": "ch_mobile_frame_pacing_touch_latency",
+      "note": "Mobile playbook challenge."
+    },
+    {
+      "from": "playbook_mobile_ios_android",
+      "rel": "hands_off_to",
+      "to": "ch_mobile_thermal_budget",
+      "note": "Mobile playbook challenge."
+    },
+    {
+      "from": "playbook_mobile_ios_android",
+      "rel": "hands_off_to",
+      "to": "ch_mobile_asset_delivery",
+      "note": "Mobile playbook challenge."
+    },
+    {
+      "from": "playbook_mobile_ios_android",
+      "rel": "hands_off_to",
+      "to": "ch_ios_review_preflight",
+      "note": "Mobile playbook challenge."
+    },
+    {
+      "from": "playbook_mobile_ios_android",
+      "rel": "hands_off_to",
+      "to": "ch_play_closed_testing",
+      "note": "Mobile playbook challenge."
+    },
+    {
+      "from": "playbook_pc_gaming",
+      "rel": "hands_off_to",
+      "to": "ch_pipeline_stutter",
+      "note": "PC playbook challenge."
+    },
+    {
+      "from": "playbook_mobile_ios_android",
+      "rel": "hands_off_to",
+      "to": "ch_pipeline_stutter",
+      "note": "Mobile playbook challenge."
+    },
+    {
+      "from": "playbook_pc_gaming",
+      "rel": "hands_off_to",
+      "to": "ch_pc_vsync_input_lag",
+      "note": "PC playbook challenge."
+    },
+    {
+      "from": "playbook_pc_gaming",
+      "rel": "hands_off_to",
+      "to": "ch_controller_glyph_switching",
+      "note": "PC playbook challenge."
+    },
+    {
+      "from": "playbook_pc_gaming",
+      "rel": "hands_off_to",
+      "to": "ch_steam_deck_verification",
+      "note": "PC playbook challenge."
+    },
+    {
+      "from": "playbook_pc_gaming",
+      "rel": "hands_off_to",
+      "to": "ch_steam_cloud_saves",
+      "note": "PC playbook challenge."
+    },
+    {
+      "from": "playbook_mobile_ios_android",
+      "rel": "hands_off_to",
+      "to": "ch_match3_board_feel",
+      "note": "Mobile playbook challenge."
+    },
+    {
+      "from": "playbook_mobile_ios_android",
+      "rel": "hands_off_to",
+      "to": "ch_haptic_touch_feedback",
+      "note": "Mobile playbook challenge."
+    },
+    {
+      "from": "engine_vr_xr_pack",
+      "rel": "hands_off_to",
+      "to": "ch_xr_vehicle_reference_space",
+      "note": "VR playbook challenge."
+    },
+    {
+      "from": "domain_d18",
+      "rel": "hands_off_to",
+      "to": "res_playwright_webxr",
+      "note": "Vetted resource option."
+    },
+    {
+      "from": "engine_vr_xr_pack",
+      "rel": "hands_off_to",
+      "to": "res_playwright_webxr",
+      "note": "VR resource."
+    },
+    {
+      "from": "domain_d18",
+      "rel": "hands_off_to",
+      "to": "res_unity_webxr_export",
+      "note": "Vetted resource option."
+    },
+    {
+      "from": "engine_vr_xr_pack",
+      "rel": "hands_off_to",
+      "to": "res_unity_webxr_export",
+      "note": "VR resource."
+    },
+    {
+      "from": "domain_d06",
+      "rel": "hands_off_to",
+      "to": "res_one_euro_filter",
+      "note": "Vetted resource option."
+    },
+    {
+      "from": "engine_vr_xr_pack",
+      "rel": "hands_off_to",
+      "to": "res_one_euro_filter",
+      "note": "VR resource."
+    },
+    {
+      "from": "domain_d06",
+      "rel": "hands_off_to",
+      "to": "res_one_euro_filter_unity",
+      "note": "Vetted resource option."
+    },
+    {
+      "from": "engine_vr_xr_pack",
+      "rel": "hands_off_to",
+      "to": "res_one_euro_filter_unity",
+      "note": "VR resource."
+    },
+    {
+      "from": "domain_d13",
+      "rel": "hands_off_to",
+      "to": "res_vkquality",
+      "note": "Vetted resource option."
+    },
+    {
+      "from": "playbook_mobile_ios_android",
+      "rel": "hands_off_to",
+      "to": "res_vkquality",
+      "note": "Mobile resource."
+    },
+    {
+      "from": "domain_d13",
+      "rel": "hands_off_to",
+      "to": "res_godot_mobile_template",
+      "note": "Vetted resource option."
+    },
+    {
+      "from": "playbook_mobile_ios_android",
+      "rel": "hands_off_to",
+      "to": "res_godot_mobile_template",
+      "note": "Mobile resource."
+    },
+    {
+      "from": "domain_d12",
+      "rel": "hands_off_to",
+      "to": "res_godot_play_game_services",
+      "note": "Vetted resource option."
+    },
+    {
+      "from": "playbook_mobile_ios_android",
+      "rel": "hands_off_to",
+      "to": "res_godot_play_game_services",
+      "note": "Mobile resource."
+    },
+    {
+      "from": "domain_d11",
+      "rel": "hands_off_to",
+      "to": "res_controller_icons",
+      "note": "Vetted resource option."
+    },
+    {
+      "from": "playbook_pc_gaming",
+      "rel": "hands_off_to",
+      "to": "res_controller_icons",
+      "note": "PC resource."
+    },
+    {
+      "from": "domain_d11",
+      "rel": "hands_off_to",
+      "to": "res_godot_input_helper",
+      "note": "Vetted resource option."
+    },
+    {
+      "from": "playbook_pc_gaming",
+      "rel": "hands_off_to",
+      "to": "res_godot_input_helper",
+      "note": "PC resource."
+    },
+    {
+      "from": "domain_d11",
+      "rel": "hands_off_to",
+      "to": "res_sdl_gamecontrollerdb",
+      "note": "Vetted resource option."
+    },
+    {
+      "from": "playbook_pc_gaming",
+      "rel": "hands_off_to",
+      "to": "res_sdl_gamecontrollerdb",
+      "note": "PC resource."
+    },
+    {
+      "from": "domain_d10",
+      "rel": "hands_off_to",
+      "to": "res_game_feel_lab",
+      "note": "Vetted resource option."
+    },
+    {
+      "from": "domain_d10",
+      "rel": "hands_off_to",
+      "to": "res_adaptive_music_godot",
+      "note": "Vetted resource option."
+    },
+    {
+      "from": "domain_d10",
+      "rel": "hands_off_to",
+      "to": "res_godot_sound_manager",
+      "note": "Vetted resource option."
+    },
+    {
+      "from": "domain_d10",
+      "rel": "hands_off_to",
+      "to": "res_kira",
+      "note": "Vetted resource option."
+    },
+    {
+      "from": "domain_d06",
+      "rel": "hands_off_to",
+      "to": "res_box2d",
+      "note": "Vetted resource option."
+    },
+    {
+      "from": "domain_d05",
+      "rel": "hands_off_to",
+      "to": "res_bitecs",
+      "note": "Vetted resource option."
+    },
+    {
+      "from": "domain_d05",
+      "rel": "hands_off_to",
+      "to": "res_becsy",
+      "note": "Vetted resource option."
+    },
+    {
+      "from": "domain_d03",
+      "rel": "hands_off_to",
+      "to": "res_kenney_match3_kit",
+      "note": "Vetted resource option."
+    },
+    {
+      "from": "playbook_mobile_ios_android",
+      "rel": "hands_off_to",
+      "to": "res_kenney_match3_kit",
+      "note": "Mobile resource."
+    },
+    {
+      "from": "asset_cc0_libraries",
+      "rel": "hands_off_to",
+      "to": "res_kenney_match3_kit",
+      "note": "CC0-asset starter kit."
+    },
+    {
+      "from": "domain_d03",
+      "rel": "hands_off_to",
+      "to": "res_godot_open_rpg",
+      "note": "Vetted resource option."
+    },
+    {
+      "from": "sub_d12_saves",
+      "rel": "hands_off_to",
+      "to": "res_godot_play_game_services",
+      "note": "Android Play Games saved games option."
+    },
+    {
+      "from": "sub_d16_staging",
+      "rel": "hands_off_to",
+      "to": "res_godot_play_game_services",
+      "note": "Google Play Games integration."
+    },
+    {
+      "from": "src_x_2099264302201131189",
+      "rel": "hands_off_to",
+      "to": "ch_vr_headless_testing",
+      "note": "Source for this challenge."
+    },
+    {
+      "from": "src_x_2099264302201131189",
+      "rel": "hands_off_to",
+      "to": "res_playwright_webxr",
+      "note": "Introduces this resource."
+    },
+    {
+      "from": "src_x_1993394282460291496",
+      "rel": "hands_off_to",
+      "to": "ch_vr_frame_synthesis",
+      "note": "Source for this challenge."
+    },
+    {
+      "from": "src_x_2124195618067276198",
+      "rel": "hands_off_to",
+      "to": "ch_vr_openxr_frame_loop",
+      "note": "Source for this challenge."
+    },
+    {
+      "from": "src_x_2022359279156732239",
+      "rel": "hands_off_to",
+      "to": "ch_steam_deck_verification",
+      "note": "Source for this challenge."
+    },
+    {
+      "from": "src_x_2134691652573004150",
+      "rel": "hands_off_to",
+      "to": "ch_play_closed_testing",
+      "note": "Source for this challenge."
+    },
+    {
+      "from": "src_x_2130814948666232990",
+      "rel": "hands_off_to",
+      "to": "ch_platformer_forgiveness",
+      "note": "Source for this challenge."
+    },
+    {
+      "from": "src_x_2132157861145043276",
+      "rel": "hands_off_to",
+      "to": "ch_hit_impact",
+      "note": "Source for this challenge."
+    },
+    {
+      "from": "src_x_2132157861145043276",
+      "rel": "hands_off_to",
+      "to": "res_game_feel_lab",
+      "note": "Introduces this resource."
     }
   ]
 }

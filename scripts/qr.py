@@ -17,6 +17,7 @@ Examples:
 from __future__ import annotations
 import argparse
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -70,6 +71,25 @@ def cmd_list(data: dict) -> int:
     return 0
 
 
+def print_challenge(node: dict, data: dict) -> None:
+    c = node.get("challenge") or {}
+    print(f"[{node['id']}] {node['name']} (challenge, domain={node.get('domain', '-')})")
+    print(f"  Symptom: {c.get('symptom', '')}")
+    print(f"  Fix: {c.get('fix', '')}")
+    for item in c.get("micro_insights", []):
+        print(f"    - {item}")
+    print(f"  Trade-off: {c.get('tradeoff', '')}")
+    for edge in data["edges"]:
+        if edge["rel"] == "hands_off_to":
+            continue
+        if edge["from"] == node["id"]:
+            print(f"  {edge['rel']} -> {edge['to']}: {edge.get('note', '')}")
+        elif edge["to"] == node["id"]:
+            print(f"  {edge['from']} {edge['rel']} this: {edge.get('note', '')}")
+    for ch in node.get("chapters", []):
+        print(f"  Chapter: {ch}")
+
+
 def cmd_id(data: dict, node_id: str) -> int:
     nodes = index_nodes(data)
     node = nodes.get(node_id)
@@ -78,6 +98,8 @@ def cmd_id(data: dict, node_id: str) -> int:
         return 1
     if node.get("kind") == "quick_reference":
         print_qr(node, nodes)
+    elif node.get("kind") == "challenge":
+        print_challenge(node, data)
     else:
         print(f"[{node['id']}] {node['name']} ({node.get('kind')}, domain={node.get('domain', '-')}, stage={node.get('stage')})")
         print(f"  Summary: {node.get('summary', '')}")
@@ -134,6 +156,7 @@ def cmd_domain(data: dict, code: str) -> int:
     for kind, label in [
         ("subdomain", "Subdomains"),
         ("quick_reference", "Quick-Reference Nodes"),
+        ("challenge", "Challenge Nodes"),
         ("resource", "Resources"),
         ("failure_mode", "Failure Modes"),
     ]:
@@ -171,10 +194,14 @@ def cmd_symptom(data: dict, query: str) -> int:
                     if part.startswith("qr_"):
                         graph_boost[part] = graph_boost.get(part, 0) + score
     for n in data["nodes"]:
-        if n.get("kind") not in ("quick_reference", "failure_mode", "domain"):
+        if n.get("kind") not in ("quick_reference", "failure_mode", "domain", "challenge"):
             continue
         blob = f"{n['id']} {n['name']} {n.get('summary', '')} {' '.join(n.get('chapters', []))}".lower()
-        score = sum(1 for t in tokens if t in blob) + graph_boost.get(n["id"], 0)
+        if n.get("kind") == "challenge":
+            words = set(re.findall(r"[a-z0-9]+", blob))
+            score = sum(1 for t in tokens if t in words)
+        else:
+            score = sum(1 for t in tokens if t in blob) + graph_boost.get(n["id"], 0)
         if score > 0:
             hits.append((score, n))
     hits.sort(key=lambda x: (-x[0], x[1]["kind"] != "quick_reference", x[1]["id"]))
@@ -185,6 +212,8 @@ def cmd_symptom(data: dict, query: str) -> int:
     for score, n in hits[:5]:
         if n.get("kind") == "quick_reference":
             print_qr(n, nodes)
+        elif n.get("kind") == "challenge":
+            print_challenge(n, data)
         else:
             print(f"[{n['id']}] ({n['kind']}) {n['name']}: {n.get('summary', '')}")
             for ch in n.get("chapters", []):
@@ -258,6 +287,10 @@ def cmd_intent(data: dict, query: str) -> int:
         print(f"  Domain:  {dom_str}")
         print(f"  Chapter: {item['target_chapter']}")
         print(f"  Summary: {item['summary']}")
+        for cid in item.get("challenges") or []:
+            cn = nodes_by_id.get(cid)
+            if cn:
+                print(f"  Challenge: {cid}: {cn['name']}")
         # Collect competing resources + any ontology nodes carrying by_intent stats for this intent
         rids = list(item.get("competing_resources") or [])
         for n in data.get("nodes", []):
@@ -321,11 +354,23 @@ def cmd_check(data: dict) -> int:
         for rid in qr.get("resources", []):
             if rid not in nodes:
                 errors.append(f"{n['id']} references unknown resource node {rid}")
+    challenges = [n for n in data["nodes"] if n.get("kind") == "challenge"]
+    linked = {e["from"] for e in data["edges"] if e["rel"] != "hands_off_to"} | {e["to"] for e in data["edges"] if e["rel"] != "hands_off_to"}
+    for n in challenges:
+        c = n.get("challenge") or {}
+        if not all(c.get(k) for k in ("symptom", "fix", "micro_insights", "tradeoff", "sources")):
+            errors.append(f"{n['id']} has an incomplete challenge record")
+        if n["id"] not in linked:
+            errors.append(f"{n['id']} has no solves/pairs_with/requires/constrains/trades_off_against edge")
+    for item in load_intent_taxonomy().get("intents", []):
+        for cid in item.get("challenges") or []:
+            if cid not in nodes:
+                errors.append(f"{item.get('intent_id')} references unknown challenge {cid}")
     if errors:
         for e in errors:
             print(f"FAIL: {e}", file=sys.stderr)
         return 1
-    print(f"qr.py --check PASS: {len(qrs)} quick-reference nodes verified.")
+    print(f"qr.py --check PASS: {len(qrs)} quick-reference nodes and {len(challenges)} challenge nodes verified.")
     return 0
 
 
