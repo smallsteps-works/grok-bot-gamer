@@ -1108,6 +1108,10 @@
     {
       "date": "2026-12-29",
       "change": "Wave 11 merged 14 net-new collocations and 4 net-new negative-prosody anti-patterns from three lean streams (Roblox, Bevy and Godot script failures, replication and saves, streaming and rendering, store declarations, upgrades and CI), and recorded 3 additional high-signal venues under research_lenses.high_signal_venues."
+    },
+    {
+      "date": "2026-12-29",
+      "change": "Wave 12 merged 10 net-new collocations and 0 net-new negative-prosody anti-patterns from three lean streams (VR/XR input and rendering, Bevy, Phaser, PlayCanvas, Babylon.js and Luau failures, procedural generation, animation, project setup and store publishing), and recorded 2 additional high-signal venues under research_lenses.high_signal_venues."
     }
   ],
   "research_lenses": {
@@ -2364,7 +2368,17 @@
       "stale shoreline field",
       "undo changed rectangle",
       "webglcontextlost reload rescue",
-      "read-only sandbox reviewer"
+      "read-only sandbox reviewer",
+      "stereoTargetEye None",
+      "controller role hint",
+      "SteamVR dashboard proximity",
+      "storage-buffer skinning Adreno",
+      "mixed MSAA depth texture",
+      "DespawnOnExit same state",
+      "negative chunk modulo",
+      "Has Exit Time",
+      "debuggable APK",
+      "beginPath canvas slowdown"
     ],
     "semantic_fields": [
       "XR frame economy (foveation, frame synthesis, compositor layers, render-target hygiene)",
@@ -3518,6 +3532,25 @@
           "2"
         ],
         "wave": 11
+      },
+      {
+        "venue": "Game Dev Stack Exchange data dump (accepted-answer questions)",
+        "use": "Local bulk lane of solved questions; paraphrase and cite the question URL under CC BY-SA.",
+        "streams": [
+          "1",
+          "2",
+          "3"
+        ],
+        "wave": 12
+      },
+      {
+        "venue": "GitHub fixed-issue captures for Bevy, Phaser, PlayCanvas, Babylon.js, Luau and Rojo",
+        "use": "Merged fixes with versions and code-level causes for the thin engines.",
+        "streams": [
+          "1",
+          "2"
+        ],
+        "wave": 12
       }
     ]
   }

@@ -1103,6 +1103,79 @@ Condensed rules distilled by the researching stream from practitioner threads, c
 
 - After an Addressables content build, upload the remote catalog, hash file and bundles and verify the hosted hash.
 
+### Wave 12 challenge nodes (4)
+
+Merged from the Wave 12 failure-class research streams (December 29, 2026). Each entry mirrors one failure-mode shard node; linked challenges include cross-domain edges, and links marked as hypotheses are untested.
+
+### Google Play rejects an upload because the APK or app bundle is marked debuggable (`fm_google_play_rejects_debuggable_build`)
+- **Symptom:** Google Play won't accept my Android build and says it is debuggable.
+- **Failure class:** build_publish_toolchain
+- **Root cause:** Store release tracks reject debuggable packages for security. Development settings or bundled extensions can mark a build debuggable without the developer noticing.
+- **Fix:** Build a release version with debugging disabled, and check project settings and packages that can turn debugging on. In the reported case, disabling the built-in Ads extension in the Unity Services window removed duplicate ad library errors and allowed the upload. Inspect the built manifest for android:debuggable="true" before uploading.
+- **Signals:** You uploaded a debuggable APK or Android App Bundle; android:debuggable
+- **Versions:** Unity Android builds.
+- **Self-check (build):** Inspect the built APK or AAB manifest for the debuggable flag before upload. Pass when: The release build is not debuggable.
+- **Concrete settings & micro-insights:**
+  - Game Dev Stack Exchange question 179953 (Unity, Google Play, accepted answer): upload failed with "You uploaded a debuggable APK or Android App Bundle. For security reasons you need to disable debugging before it can be published in Google Play."
+  - Accepted answer: the upload succeeded after disabling the built-in Ads extension in the Unity Services window, which also removed duplicate ads errors after a build.
+- **Trade-off:** Release builds hide debug information, so keep a separate development build for testing.
+- **Sources:** [1](https://gamedev.stackexchange.com/q/179953)
+- **Linked challenges:** `same_root_cause` `fm_android_manifest_merger_adds_unexpected_permissions`: Both are Android manifest contents changed by settings or packages that block publishing.
+- **Evidence prior:** single practitioner report, validity 0.62, novelty 0.66.
+
+### The Google Play listing shows the wrong required Android version while the build is in alpha or beta testing (`fm_google_play_alpha_beta_shows_wrong_min_android`)
+- **Symptom:** I set the minimum Android version, but the store page says the game requires a much older version.
+- **Failure class:** build_publish_toolchain
+- **Root cause:** Store listings derive requirements from the uploaded package, but test tracks can display them incorrectly. Verifying the package itself separates a build problem from a store display problem.
+- **Fix:** Check the minimum SDK actually built into the APK with aapt, for example aapt d badging, and make sure the manifest sets minSdkVersion and targetSdkVersion. If the listing is wrong only while the build is on an alpha or beta track, it is a known store display issue, and the production listing shows the correct version.
+- **Signals:** Requires Android: 1.6 and up; minSdkVersion
+- **Versions:** Unity Android export; Google Play alpha/beta tracks.
+- **Self-check (build):** Run aapt d badging on the uploaded build and compare sdkVersion with the store listing. Pass when: The package minSdkVersion matches the intended minimum, and the production listing shows it.
+- **Concrete settings & micro-insights:**
+  - Game Dev Stack Exchange question 67234 (Unity Android, accepted answer): minimum API level set to 2.3.3 (API level 10), but the store showed "Requires Android: 1.6 and up".
+  - Accepted answer: publishing as alpha or beta is a known bug where Google Play incorrectly shows the 1.6 requirement; production shows the correct number.
+  - Accepted answer: check the APK with aapt d badging or aapt l -a, and set uses-sdk minSdkVersion and targetSdkVersion.
+- **Trade-off:** Waiting for production to confirm the listing delays verification.
+- **Sources:** [1](https://gamedev.stackexchange.com/q/67234)
+- **Evidence prior:** single practitioner report, validity 0.68, novelty 0.66.
+
+### Steam leaderboard score submissions silently do nothing until the leaderboard has been fetched (`fm_steam_leaderboard_submit_before_fetch`)
+- **Symptom:** My game says it sends scores to the Steam leaderboard, but no scores ever appear.
+- **Failure class:** build_publish_toolchain
+- **Root cause:** Some online service wrappers finish initializing a leaderboard handle only after a request completes. Submitting before that leaves the submission without a ready target.
+- **Fix:** Fetch the leaderboard entries before submitting scores, for example by requesting the global scores once the leaderboard is found, then submit. In the reported Facepunch.Steamworks case, submissions worked only after a fetch.
+- **Signals:** FetchScores; IsValid; AddScore
+- **Versions:** Facepunch.Steamworks.
+- **Self-check (runtime):** Submit a test score after startup and read back the leaderboard. Pass when: The submitted score appears on the leaderboard.
+- **Concrete settings & micro-insights:**
+  - Game Dev Stack Exchange question 151939 (Unity, Facepunch.Steamworks, accepted answer): leaderboards were valid but score submissions did not take effect.
+  - Accepted answer: fetch the scores first, for example with a global scores request for the top entries; submissions worked afterwards.
+- **Trade-off:** An extra fetch adds a network request at startup.
+- **Sources:** [1](https://gamedev.stackexchange.com/q/151939)
+- **Evidence prior:** single practitioner report, validity 0.68, novelty 0.66.
+
+### A Unity WebGL build shows only the Unity logo in Chrome when opened directly from disk, but runs in Firefox (`fm_unity_webgl_blank_when_opened_from_file_in_chrome`)
+- **Symptom:** My web game loads in Firefox, but in Chrome it just shows the logo and never starts.
+- **Failure class:** build_publish_toolchain
+- **Root cause:** Browsers restrict pages loaded from file URLs, and Chrome blocks loading the build data files that way. The game must be served over HTTP.
+- **Fix:** Serve the WebGL build over HTTP from a local web server or hosting, instead of opening index.html from the file system. Chrome blocks the requests a WebGL build makes when the page is loaded from a file URL.
+- **Signals:** file://; Unity logo
+- **Versions:** Unity 5.3 WebGL report.
+- **Self-check (runtime):** Open the build through a local HTTP server in Chrome and Firefox. Pass when: The game loads and runs in both browsers when served over HTTP.
+- **Concrete settings & micro-insights:**
+  - Game Dev Stack Exchange question 117349 (Unity 5.3 WebGL, accepted answer): the build showed the Unity logo and no loading screen in Chrome, but ran in Firefox.
+  - Accepted answer: WebGL does not work in Chrome when run from the file system.
+- **Trade-off:** Running a local server adds a step to testing.
+- **Sources:** [1](https://gamedev.stackexchange.com/q/117349)
+- **Linked challenges:** `same_root_cause` `fm_web_asset_url_root_or_base_path`: Both leave a web build blank because of how its files are delivered.
+- **Evidence prior:** single practitioner report, validity 0.68, novelty 0.66.
+
+### Wave 12 practitioner notes
+
+Condensed rules distilled by the researching stream from practitioner threads, code-change comments and measured reports. The matching challenge nodes carry the sources.
+
+- Check release builds are not debuggable before uploading to Google Play.
+
 ## Subdomain Synopses & Meta-Thoughts
 
 Category-level synthesis written by the subdomain leads and domain stewards over the Wave 3 worker findings. Each synopsis explains the recurring mechanism behind a group of challenges; each meta-thought records the design principle or process lesson that follows. Hypotheses are labelled and remain untested until a playtest or field report confirms them.
@@ -1154,6 +1227,14 @@ Deterministic capture is available per engine: Godot Movie Maker renders offline
 Steam release has ordered gates: store page review before build review, typically 3-5 business days with submission at least 7 days ahead, Coming Soon for at least two weeks, and manual release. The $100 fee is recouped after $1,000 adjusted gross revenue. Discount rules impose 30-day cooldowns with seasonal exemptions. Wishlist forecasts vary widely: GameDiscoverCo reports a median 0.17x wishlist-to-Week-1-sales ratio for launches above 10k wishlists, with a 10x to 0.1x spread. Apple 2.1 requires demo accounts and working backends; 4.2 rejects repackaged websites. Targeting Android 16 changes back handling and edge-to-edge behavior, while games are excepted from the large-screen orientation change. Roblox notifications are throttled to one per user per day per experience, and events need 1,000 RSVPs for Trending.
 
 **Meta-thought:** Encode store timelines and discount cooldowns as date arithmetic checks, and treat target SDK upgrades as behavior-change upgrades that need back-button and inset tests.
+
+### Wave 12 Build, publish and toolchain failures (build_publish_toolchain)
+
+**Nodes:** `fm_skeletal_import_crash_from_leftover_blend_shape_inputs`, `fm_unity_meta_files_disabled_loses_references_in_git`, `fm_unity_package_cache_edit_reset_on_reload`, `fm_editor_crash_on_open_from_stale_script_cache`, `fm_unity_android_license_stale_after_account_change`, `fm_google_play_rejects_debuggable_build`, `fm_google_play_alpha_beta_shows_wrong_min_android`, `fm_steam_leaderboard_submit_before_fetch`, `fm_unity_webgl_build_breaks_on_parent_package_json_module`, `fm_unity_webgl_blank_when_opened_from_file_in_chrome`, `fm_unreal_source_build_plugin_location_dll_errors`
+
+Setup and publishing failures come from managed or cached state: meta files not tracked, package cache edits restored, stale script caches, stale license files, debuggable release builds, and store test tracks showing wrong requirements. License texts must ship with OFL fonts.
+
+**Meta-thought:** Clone fresh, reload the project, inspect built manifests, and list bundled license texts.
 
 ### Cross-domain links
 
@@ -1234,6 +1315,8 @@ Typed edges that connect this domain to other domains after the Wave 3 merge. Hy
 - `fm_store_pending_purchase_redelivered_grants_twice` (D16) **same_root_cause** `ch_idempotency_key_retry_grants` (D14): Key each grant by a stable id so redelivery cannot grant twice.
 - `fm_roblox_revert_overwritten_by_collaborator_autosave` (D17) **pairs_with** `ch_roblox_drafts_not_committed_before_publish` (D16): Other collaboration traps where local or shared script state differs from what is published.
 - `fm_sprite_atlas_late_binding_not_supplied` (D08) **pairs_with** `fm_remote_content_built_but_not_uploaded_to_host` (D16): A late-bound Sprite Atlas that ships as remote content stays blank unless both the upload and the atlasRequested handler work.
+- `fm_google_play_rejects_debuggable_build` (D16) **same_root_cause** `fm_android_manifest_merger_adds_unexpected_permissions` (D15): Both are Android manifest contents changed by settings or packages that block publishing.
+- `fm_unity_webgl_blank_when_opened_from_file_in_chrome` (D16) **same_root_cause** `fm_web_asset_url_root_or_base_path` (D04): Both leave a web build blank because of how its files are delivered.
 
 ## 5. PRN Triggers & Detailed Playbooks
 - **QR Nodes:** `qr_roblox_publish_test`, `qr_trailer_thumbnail`, `qr_micro_niche_outreach`, `qr_monetization`, `qr_liveops_update` (Triggers A & B).

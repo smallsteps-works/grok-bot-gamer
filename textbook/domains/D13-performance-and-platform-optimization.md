@@ -1669,6 +1669,80 @@ Condensed rules distilled by the researching stream from practitioner threads, c
 
 - Track the iOS memory footprint, not only engine allocation counters.
 
+### Wave 12 challenge nodes (4)
+
+Merged from the Wave 12 failure-class research streams (December 29, 2026). Each entry mirrors one failure-mode shard node; linked challenges include cross-domain edges, and links marked as hypotheses are untested.
+
+### A Bevy 2D game crashes at startup when two cameras drawing to the same target use different MSAA settings (`fm_bevy_2d_cameras_different_msaa_share_depth_texture`)
+- **Symptom:** My game closes right after starting once I add a second 2D camera with anti-aliasing set differently.
+- **Failure class:** rendering_animation
+- **Root cause:** A render pass and its depth attachment must use the same sample count. A cache keyed without the sample count hands a later camera a depth texture built for a different count.
+- **Fix:** Update Bevy to a version that keys the 2D depth texture cache by both render target and MSAA sample count (merged September 2026). Before the fix, the 2D depth texture cache was keyed only by render target, so the second camera reused a depth texture created with the first camera's sample count, and the mismatch raised a render validation error. As a workaround on older versions, give both cameras the same Msaa value.
+- **Signals:** Caught rendering error: Validation Error; Msaa; prepare_core_2d_depth_textures
+- **Versions:** Bevy 0.19.1; fixed by merged PR 25732 (September 2026).
+- **Self-check (build):** Start the game with two Camera2d entities on the same window, one with Msaa::Off and one with Msaa::Sample4, and watch the log. Pass when: The game starts and renders without render validation errors.
+- **Concrete settings & micro-insights:**
+  - Bevy issue 25501 (Bevy 0.19.1, fixed by merged PR 25732): two cameras with distinct Msaa settings crashed at startup with rendering validation errors.
+  - Merged PR: prepare_core_2d_depth_textures cached the depth texture keyed only by render target, so the second camera reused the first camera's depth texture with the first camera's sample count.
+  - Merged PR: the fix keys the cache by (camera.target, msaa), mirroring prepare_core_3d_depth_textures, which already did so; a mixed_msaa test scene with Msaa::Off and Msaa::Sample4 reproduced the failure.
+- **Trade-off:** Separate depth textures per sample count use a little more memory.
+- **Sources:** [1](https://github.com/bevyengine/bevy/issues/25501)
+- **Evidence prior:** primary code or spec, validity 0.93, novelty 0.62.
+
+### A Bevy web build in Firefox slows from 60 fps toward the low teens after the tab or window loses and regains focus (`fm_bevy_wasm_firefox_slows_after_refocus`)
+- **Symptom:** My browser game runs smoothly until I click away and come back; then it gets slower and slower.
+- **Failure class:** performance_memory
+- **Root cause:** An event loop keeps the scheduling mode last set for it. If returning to continuous updates does not reset that mode, the loop keeps waiting between frames and the frame rate drops.
+- **Fix:** Update Bevy to a version that restores the winit control flow when the game returns to continuous updates (merged March 2024). The event loop starts in a wait mode, reactive update modes switch it to wait-until, and switching back to continuous updates left it stuck at the last wait-until. On older versions, keeping continuous updates while unfocused avoids the slowdown.
+- **Signals:** ControlFlow::WaitUntil; unfocused_mode; closure invoked recursively or after being dropped
+- **Versions:** Bevy 0.13; fixed by merged PR 12239 (March 2024).
+- **Self-check (measure):** In Firefox, load the web build, record fps for 30 seconds, switch to another tab and back, and record fps again for 30 seconds. Pass when: Frame rate after refocus stays within a few fps of the starting frame rate.
+- **Concrete settings & micro-insights:**
+  - Bevy issue 12126 (Bevy 0.13, Firefox on Windows 10 and macOS 13, fixed by merged PR 12239): frame rate started at a stable 60 fps and fell into the lower teens after the window lost and regained focus; it did not happen in Chrome.
+  - Merged PR: the winit event loop starts as ControlFlow::Wait; reactive update modes set ControlFlow::WaitUntil, and returning to UpdateMode::Continuous left the loop stuck at the last WaitUntil.
+  - Merged PR notes the fix addresses the performance bug, not the console error spam coming from winit.
+- **Trade-off:** Continuous updates while unfocused use more CPU in the background.
+- **Sources:** [1](https://github.com/bevyengine/bevy/issues/12126)
+- **Evidence prior:** primary code or spec, validity 0.92, novelty 0.62.
+
+### Destroying entities with mesh colliders in PlayCanvas leaks memory (`fm_playcanvas_mesh_collider_not_released_on_destroy`)
+- **Symptom:** My web game uses more and more memory as levels with mesh colliders are loaded and unloaded.
+- **Failure class:** performance_memory
+- **Root cause:** Physics shapes allocated by the physics library are not garbage collected by the browser. If component removal does not free them, each destroyed collider leaks.
+- **Fix:** Update PlayCanvas to a version that destroys mesh collision shapes when the collision component is removed (merged May 2023). On older versions, avoid repeatedly creating and destroying mesh colliders, or reuse them.
+- **Signals:** mesh collider; memory leak
+- **Versions:** Fixed by merged PR 5106 (May 2023).
+- **Self-check (measure):** Load and unload a level with mesh colliders several times and record memory after each cycle. Pass when: Memory returns to a stable level after each unload.
+- **Concrete settings & micro-insights:**
+  - PlayCanvas issue 4267 (fixed by merged PR 5106): memory leak when a mesh collider is used and the entity is destroyed.
+  - Merged PR 5106: fix memory leak on mesh collider destroy by adding a destroyShape path in the collision system.
+- **Trade-off:** Reusing colliders avoids leaks on old versions but complicates level cleanup.
+- **Sources:** [1](https://github.com/playcanvas/engine/issues/4267)
+- **Linked challenges:** `same_root_cause` `ch_threejs_dispose_gpu_memory`: Both leak because engine-owned native or GPU resources are not released on destroy.
+- **Evidence prior:** primary code or spec, validity 0.9, novelty 0.62.
+
+### A canvas game gets slower and slower over time because drawing calls keep adding to the same path (`fm_canvas_path_grows_without_beginpath`)
+- **Symptom:** My canvas game starts fast but gets slower the longer it runs.
+- **Failure class:** performance_memory
+- **Root cause:** Canvas path commands append to a current path that persists until it is reset. If it is never reset, the path grows every frame and drawing cost grows with it.
+- **Fix:** Call beginPath before building a new path with rect, arc, lineTo and similar commands, unless you intentionally extend the current path. Without it, each frame adds to the existing path, so every stroke or fill redraws all earlier shapes.
+- **Signals:** beginPath; rect
+- **Versions:** HTML canvas 2D.
+- **Self-check (measure):** Record frame time at the start and after several minutes of play, and search drawing code for path commands without beginPath. Pass when: Frame time stays stable over long sessions.
+- **Concrete settings & micro-insights:**
+  - Game Dev Stack Exchange question 120224 (JavaScript canvas, accepted answer): performance slowly degraded over time.
+  - Accepted answer: rect was used for bar backgrounds without beginPath, so the rectangles piled up and drawing got slower each frame.
+  - Accepted answer: path commands build the current path, and without beginPath the next frame resumes building it.
+- **Trade-off:** None significant; beginPath is cheap.
+- **Sources:** [1](https://gamedev.stackexchange.com/q/120224)
+- **Evidence prior:** single practitioner report, validity 0.68, novelty 0.66.
+
+### Wave 12 practitioner notes
+
+Condensed rules distilled by the researching stream from practitioner threads, code-change comments and measured reports. The matching challenge nodes carry the sources.
+
+- Key 2D depth texture caches by target and MSAA sample count.
+
 ## Subdomain Synopses & Meta-Thoughts
 
 Category-level synthesis written by the subdomain leads and domain stewards over the Wave 4 worker findings. Each synopsis explains the recurring mechanism behind a group of challenges; each meta-thought records the design principle or process lesson that follows. Hypotheses are labelled and remain untested until a playtest or field report confirms them.
@@ -1801,6 +1875,22 @@ Memory failures are silent: iOS ends a game whose footprint, including native an
 
 **Meta-thought:** Measure footprint on the lowest-memory device and heap size after forced garbage collection across repeated scene switches.
 
+### Wave 12 Performance and memory failures (performance_memory)
+
+**Nodes:** `fm_bevy_wasm_firefox_slows_after_refocus`, `fm_playcanvas_mesh_collider_not_released_on_destroy`
+
+Browser builds can slow after focus changes because the event loop keeps a waiting mode, and physics shapes leak when component removal does not free them.
+
+**Meta-thought:** Measure fps after refocus in Firefox and memory after repeated level unloads.
+
+### Wave 12 Performance and memory failures (performance_memory)
+
+**Nodes:** `fm_canvas_path_grows_without_beginpath`
+
+Canvas paths that are never reset grow every frame and slow the game over time.
+
+**Meta-thought:** Compare frame time at start and after long sessions.
+
 ### Cross-domain links
 
 Typed edges that connect this domain to other domains after the Wave 4 merge. Hypothesis links are untested.
@@ -1898,6 +1988,8 @@ Typed edges that connect this domain to other domains after the Wave 4 merge. Hy
 - `fm_roblox_slim_lod_offset_on_large_partial_model` (D07) **same_root_cause** `ch_roblox_slim_distant_composites` (D13): Same SLIM stand-in system; that node covers what SLIM supports and excludes, this one covers misalignment when a large SLIM model is partly streamed.
 - `fm_babylon_webgpu_init_resolves_before_internal_clear_ready` (D08) **same_root_cause** `ch_webkit_webgpu_async_pipeline_stalls_rendering` (D13): Both involve WebGPU pipeline preparation that finishes later than the code that uses it expects.
 - `fm_phaser_stopped_scene_stays_in_memory` (D13) **same_root_cause** `fm_scene_restart_duplicates_long_lived_listeners` (D05): Both are Phaser scene lifecycle leftovers; here the leftover is the stopped scene itself rather than its listeners.
+- `fm_playcanvas_mesh_collider_not_released_on_destroy` (D13) **same_root_cause** `ch_threejs_dispose_gpu_memory` (D05): Both leak because engine-owned native or GPU resources are not released on destroy.
+- `fm_unity_dynamic_batching_breaks_local_space_vertex_animation` (D09) **same_root_cause** `fm_static_batch_split_by_material_lightmap_scale_or_limit` (D13): Both concern Unity batching changing how objects are rendered.
 
 ## 5. PRN Triggers & Detailed Playbooks
 - **QR Nodes:** `qr_performance`, `qr_playtest_ready` (Triggers B & C).

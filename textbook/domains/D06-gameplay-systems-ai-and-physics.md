@@ -1963,6 +1963,74 @@ Condensed rules distilled by the researching stream from practitioner threads, c
 
 - After teleporting a Cinemachine target, call OnTargetObjectWarped or clear PreviousStateIsValid.
 
+### Wave 12 challenge nodes (4)
+
+Merged from the Wave 12 failure-class research streams (December 29, 2026). Each entry mirrors one failure-mode shard node; linked challenges include cross-domain edges, and links marked as hypotheses are untested.
+
+### Colliders placed as children of a rigid body in early Avian stay at the origin and ignore rotation and scale (`fm_avian_child_colliders_not_supported`)
+- **Symptom:** The collision shapes on parts attached to my ship don't move with it; they sit at the center of the world.
+- **Failure class:** physics_collision
+- **Root cause:** A physics engine that reads collider transforms only from the collider entity itself ignores the parent hierarchy, so child colliders use their local transform as if it were global.
+- **Fix:** In Avian versions that do not support child colliders, make each attached part its own rigid body and connect it to the main body with a fixed joint, so it moves and rotates with the parent. This does not carry scale. Check the Avian version in use, because child collider support was planned for a later release.
+- **Signals:** child colliders; (0, 0, 0)
+- **Versions:** Early Avian (pre-0.2 report).
+- **Self-check (runtime):** Enable collider debug drawing and move and rotate the parent body. Pass when: Every collider attached to the body follows its position and rotation.
+- **Concrete settings & micro-insights:**
+  - Avian issue 54: child colliders of a ship rigid body stayed at (0, 0, 0) with no rotation or scale in the debug renderer.
+  - Maintainer reply: multiple colliders or colliders as children were not implemented yet, possibly in 0.2; the workaround is to make each part a separate dynamic rigid body joined with fixed joints, which does not help with scale.
+- **Trade-off:** Separate bodies joined by fixed joints add solver cost and can jitter if joints are soft.
+- **Sources:** [1](https://github.com/avianphysics/avian/issues/54)
+- **Evidence prior:** measured postmortem or peer consensus, validity 0.76, novelty 0.62.
+
+### Avian panics in debug builds because syncing transforms back to physics produces a rotation that is not normalized (`fm_avian_transform_sync_denormalizes_rotation`)
+- **Symptom:** My Bevy physics game sometimes crashes with an error saying a direction vector is not normalized.
+- **Failure class:** physics_collision
+- **Root cause:** Repeated transform math accumulates floating-point error, so a rotation that should stay unit length drifts. Code that assumes normalized input then fails its assertion.
+- **Fix:** Update Avian to a version that includes the simplified transform_to_position sync (merged January 2025), which sets Position and Rotation directly from GlobalTransform. The panic comes from a debug assertion, so release builds do not crash, but the rotation drift can still affect behavior.
+- **Signals:** Dir3::new_unchecked is not normalized; debug_assertions
+- **Versions:** Avian for Bevy 0.15; fixed by merged PR 620 (January 2025).
+- **Self-check (runtime):** Run the debug build through movement and collisions for several minutes and watch for normalization panics. Pass when: No normalization panic occurs, and rotations stay unit length.
+- **Concrete settings & micro-insights:**
+  - Avian issue 573 (Avian for Bevy 0.15, fixed by merged PR 620): panic "The vector given to Dir3::new_unchecked is not normalized", with a reported length of about 1.0145.
+  - Merged PR: transform_to_position did complicated computations prone to rotation denormalization; the fix sets Position and Rotation to match GlobalTransform.
+  - Maintainer reply: the check is a debug_assert, so it panics only with debug assertions enabled.
+- **Trade-off:** Debug-only panics can hide in release builds, so test debug builds too.
+- **Sources:** [1](https://github.com/avianphysics/avian/issues/573)
+- **Evidence prior:** single practitioner report, validity 0.68, novelty 0.66.
+
+### A Phaser camera following a tweened object jitters relative to it (`fm_phaser_camera_jitter_following_tweened_target`)
+- **Symptom:** When the camera follows an object moved by a tween, the object seems to vibrate on screen.
+- **Failure class:** rendering_animation
+- **Root cause:** If a camera reads its target's position from a different update phase or time than the one that moved it, the camera lags or leads by a varying amount, which appears as jitter.
+- **Fix:** Update Phaser to a build that includes the camera follow refactor (Phaser 2 dev branch after May 2016, later releases). The jitter came from the properties the camera used to decide its next position, and it also appeared with direct position changes. If upgrading is not possible, move the followed object in the same update phase the camera reads, and test.
+- **Signals:** jittery; camera follow; tween
+- **Versions:** Phaser 2.4.x; refactored on the dev branch in May 2016.
+- **Self-check (runtime):** Follow a tweened object with the camera and record the object's screen position each frame. Pass when: The followed object stays at a steady screen position while the camera follows it.
+- **Concrete settings & micro-insights:**
+  - Phaser issue 2482 (Phaser 2.4.7): a camera following a tweened object jittered relative to it, in Firefox 45 and Chrome 50; the same code did not show it in 2.4.6 according to the reporter.
+  - Collaborator reply: the example was jittery in every version back to 2.4.1, worse from 2.4.7, and likely tween timing rather than camera-specific.
+  - Maintainer reply: the problem was the properties the camera used to determine where to move next; the refactored code ran smoothly with tweens and direct position changes.
+- **Trade-off:** Upgrading can change camera behavior elsewhere, so retest other camera effects.
+- **Sources:** [1](https://github.com/phaserjs/phaser/issues/2482)
+- **Linked challenges:** `same_root_cause` `fm_unity_camera_reads_rigidbody_position_not_transform`: Both are follow-camera jitter from reading the target at the wrong time or source.
+- **Evidence prior:** measured postmortem or peer consensus, validity 0.8, novelty 0.62.
+
+### A PlayCanvas game using Ammo crashes when a dynamic compound rigid body has its position set every frame (`fm_playcanvas_compound_setposition_every_frame_crash`)
+- **Symptom:** My physics game crashes after I start moving a compound object by setting its position each frame.
+- **Failure class:** physics_collision
+- **Root cause:** Physics state that depends on transform updates must run after those transforms are resolved. A change in system update order can expose stale dirty flags and rebuild collision shapes repeatedly.
+- **Fix:** Avoid setting the position of a dynamic compound body every frame on PlayCanvas 1.28.0 and nearby versions, where the compound collision update moved into the rigid body update and ran before the dirty world transform was cleared. Update to a later release with the fix, or move the body through physics velocities instead of direct position sets.
+- **Signals:** stepSimulation; compound; setPosition
+- **Versions:** Regression in PlayCanvas 1.28.0; not present in 1.27.4.
+- **Self-check (runtime):** Move each dynamic compound body by setting its position every frame for a minute. Pass when: No crash or physics overflow occurs.
+- **Concrete settings & micro-insights:**
+  - PlayCanvas issue 2152: compound physics crash in Ammo when entity.setPosition is used every frame; did not occur in v1.27.4.
+  - Issue analysis: setting the position dirties the world transform, which removes and adds shapes to the compound parent; calling getPosition appeared to fix it by clearing the dirty flag.
+  - Maintainer follow-up: in 1.27.4 the compound collision update ran in the collision system before scripts, so the dirty flag was cleared; in 1.28.0 it ran between scripts and render, before the flag was cleared.
+- **Trade-off:** Moving bodies through physics keeps the simulation consistent but changes how direct placement behaves.
+- **Sources:** [1](https://github.com/playcanvas/engine/issues/2152)
+- **Evidence prior:** measured postmortem or peer consensus, validity 0.78, novelty 0.62.
+
 ## Subdomain Synopses & Meta-Thoughts
 
 Category-level synthesis written by the subdomain leads and domain stewards over the Wave 3 worker findings. Each synopsis explains the recurring mechanism behind a group of challenges; each meta-thought records the design principle or process lesson that follows. Hypotheses are labelled and remain untested until a playtest or field report confirms them.
@@ -2095,6 +2163,14 @@ Follow-camera failures after respawn or teleport split into two mechanisms alrea
 
 **Meta-thought:** After every respawn, reload or teleport, compare the camera target with the live player and check that the camera is at the target within a frame or two.
 
+### Wave 12 Physics and collision failures (physics_collision)
+
+**Nodes:** `fm_avian_child_colliders_not_supported`, `fm_avian_transform_sync_denormalizes_rotation`, `fm_playcanvas_compound_setposition_every_frame_crash`
+
+Physics integrations break when child colliders ignore hierarchy, transform sync drifts from normalized rotations, or system update order changes leave compound shapes dirty.
+
+**Meta-thought:** Draw colliders while moving parents, run debug builds for normalization asserts, and move compound bodies by setting position.
+
 ### Cross-domain links
 
 Typed edges that connect this domain to other domains after the Wave 3 merge. Hypothesis links are untested.
@@ -2187,6 +2263,7 @@ Typed edges that connect this domain to other domains after the Wave 3 merge. Hy
 - `fm_unity_navmesh_agent_setup_prevents_movement` (D06) **same_root_cause** `ch_navmesh_bake_parameters` (D07): Bake radius and step height decide reachable areas.
 - `fm_upgrade_stops_automatic_environment_lighting_bake` (D04) **same_root_cause** `fm_physics_backend_change_alters_tuned_behavior` (D06): The same Unity 6 upgrade guide changes lighting defaults and physics torque behaviour.
 - `fm_follow_camera_holds_freed_target_after_reload` (D06) **same_root_cause** `fm_restart_keeps_state_outside_restarted_scope` (D05): Both are stale state that survives outside what a restart recreates; this node is the camera-target case.
+- `fm_phaser_camera_jitter_following_tweened_target` (D06) **same_root_cause** `fm_unity_camera_reads_rigidbody_position_not_transform` (D05): Both are follow-camera jitter from reading the target at the wrong time or source.
 
 ## 5. PRN Triggers & Detailed Playbooks
 - **QR Nodes:** `qr_genre_stack`, `qr_save_data` (Triggers A & B).

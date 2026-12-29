@@ -1527,6 +1527,56 @@ Merged from the Wave 10 failure-class research streams (December 29, 2026). Each
 - **Linked challenges:** `pairs_with` `fm_cooked_build_missing_runtime_referenced_assets`: Both are packaged-build failures where the cook left out content the editor could still use.
 - **Evidence prior:** single practitioner report, validity 0.68, novelty 0.66.
 
+### Wave 12 challenge nodes (3)
+
+Merged from the Wave 12 failure-class research streams (December 29, 2026). Each entry mirrors one failure-mode shard node; linked challenges include cross-domain edges, and links marked as hypotheses are untested.
+
+### A Bevy web build crashes on load when developer tools are enabled, even if the frame time graph is disabled (`fm_bevy_dev_overlay_crashes_webgl_build`)
+- **Symptom:** My game runs on desktop, but the browser version crashes as soon as it loads.
+- **Failure class:** build_publish_toolchain
+- **Root cause:** WebGL is a narrower graphics backend than desktop or WebGPU. Optional debug or post-processing features that rely on unsupported backend features can fail at pipeline creation even when they are turned off.
+- **Fix:** Update Bevy to a version that skips creating the frame time graph in WebGL-only WASM builds (merged December 2025), or disable the dev tools feature for WebGL builds. The frame time graph uses a material that fails in WebGL but not WebGPU, and it was created even when the graph was disabled.
+- **Signals:** wgpu error: Validation Error; FrametimeGraphMaterial; FpsOverlayPlugin
+- **Versions:** Bevy 0.17.1; fixed by merged PR 21885 (December 2025). HDR bloom on WASM fixed by PR 8631 (May 2023).
+- **Self-check (build):** Load the release web build in a browser limited to WebGL and watch the console. Pass when: The web build loads and runs without a wgpu validation error or panic.
+- **Concrete settings & micro-insights:**
+  - Bevy issue 21362 (Bevy 0.17.1 with bevy_dev_tools, fixed by merged PR 21885): FrameTimeGraph crashed WASM on load even when disabled.
+  - Merged PR: the FrameTimeGraph material crashes in WebGL but not WebGPU; the fix skips creating it for WASM builds with only WebGL and warns if the graph is enabled there.
+  - Bevy issue 7352 (fixed by merged PR 8631): HDR bloom failed in browser builds because GLES cannot bind specific mip levels for sampling; the fix falls back to separate textures.
+- **Trade-off:** Skipping the graph removes the frame time display on WebGL, which is acceptable for release builds.
+- **Sources:** [1](https://github.com/bevyengine/bevy/issues/21362) [2](https://github.com/bevyengine/bevy/issues/7352)
+- **Evidence prior:** primary code or spec, validity 0.92, novelty 0.62.
+
+### A Unity WebGL build fails with "require is not defined" because a package.json in a parent folder sets type module (`fm_unity_webgl_build_breaks_on_parent_package_json_module`)
+- **Symptom:** My Unity WebGL build fails with a Node error, even though I didn't change the project.
+- **Failure class:** build_publish_toolchain
+- **Root cause:** Node decides the module system of a script from the nearest package.json in its folder or parents. An unrelated parent package.json can therefore change how build scripts run.
+- **Fix:** Look for a package.json in folders above the project, including the home folder, that contains "type": "module". Remove or change that setting, or build from a location without it. Unity's build step runs Node scripts as CommonJS, and a parent package.json marked as a module makes Node treat them as ES modules, where require is not defined.
+- **Signals:** ReferenceError: require is not defined; "type": "module"
+- **Versions:** Unity WebGL build pipeline.
+- **Self-check (build):** Run the WebGL build and check parent folders for package.json files with "type": "module". Pass when: The WebGL build completes without module errors.
+- **Concrete settings & micro-insights:**
+  - Game Dev Stack Exchange question 210416 (Unity WebGL with Mirror, accepted answer): building failed with "ReferenceError: require is not defined".
+  - Accepted answer: removing "type": "module" from the home directory package.json fixed the build; Unity used CommonJS internally.
+- **Trade-off:** Changing a shared package.json can affect other Node projects in that folder.
+- **Sources:** [1](https://gamedev.stackexchange.com/q/210416)
+- **Evidence prior:** single practitioner report, validity 0.68, novelty 0.66.
+
+### Marketplace plugins ported to an Unreal source build fail with DLL registration errors when placed in the engine plugin folder (`fm_unreal_source_build_plugin_location_dll_errors`)
+- **Symptom:** After moving to a source build of Unreal, my plugins fail to load with errors when the editor starts.
+- **Failure class:** build_publish_toolchain
+- **Root cause:** Engine and project plugin folders are built and loaded differently in source builds. A plugin built for one location can fail to register when placed in the other.
+- **Fix:** Move the ported plugins into the project's Plugins folder (Game/Plugins) instead of the engine's plugin folder, then rebuild. In the reported UE5.1 source build, plugins placed under the engine marketplace plugin folder failed, and moving them to the project fixed loading.
+- **Signals:** DLL Registration Errors
+- **Versions:** Unreal Engine 5.1 source build.
+- **Self-check (build):** Launch the editor with the plugins enabled and check the log for plugin load errors. Pass when: All plugins load without DLL registration errors.
+- **Concrete settings & micro-insights:**
+  - Game Dev Stack Exchange question 200626 (UE5.1 source build, accepted answer): porting UE5 marketplace plugins caused DLL registration errors for all ported plugins.
+  - Accepted answer: the same happened with a plugin in the engine marketplace plugin folder, and it worked after moving the plugin into the project Plugins folder.
+- **Trade-off:** Project plugins must be copied into each project that uses them.
+- **Sources:** [1](https://gamedev.stackexchange.com/q/200626)
+- **Evidence prior:** single practitioner report, validity 0.68, novelty 0.66.
+
 ## Subdomain Synopses & Meta-Thoughts
 
 Category-level synthesis written by the subdomain leads and domain stewards over the Wave 4 worker findings. Each synopsis explains the recurring mechanism behind a group of challenges; each meta-thought records the design principle or process lesson that follows. Hypotheses are labelled and remain untested until a playtest or field report confirms them.
@@ -1616,6 +1666,14 @@ The shipped artifact is not the project the creator tested: export packs, case-s
 This lean wave's build and publish findings mostly come from a final artifact or service state that differs from what the project settings suggest. The merged Android manifest can gain permissions from plug-ins, or lose a store-required Quest focus-aware entry. Reporting and analytics services can be installed but inactive, because crash reporting is off by default and analytics waits for consent, and one service's opt-out does not stop another. Deployed web builds report errors only if the host page forwards them. Remote Addressables content is built locally and must be uploaded separately. Reimport regenerates imported scenes or matches meshes by name, and engine upgrades silently change defaults such as automatic lighting bakes and runtime mipmap limits.
 
 **Meta-thought:** Most of these are caught by inspecting the built artifact rather than the project: the merged manifest and merger report, the hosted remote catalog hash, and the reporting service's enabled state. Runtime smoke tests that trigger a deliberate error, walk the consent flow, and load remote content catch the inactive-service cases. Before and after comparisons of scene trees and screenshots catch reimport and upgrade regressions.
+
+### Wave 12 Build, publish and toolchain failures (build_publish_toolchain)
+
+**Nodes:** `fm_bevy_dev_overlay_crashes_webgl_build`, `fm_luau_bracket_indexing_union_property_type_error`, `fm_rojo_crash_on_missing_file_during_change_processing`
+
+Web and toolchain builds fail on narrower backends: WebGL lacks features used by debug overlays and bloom, and file watchers can crash on files that disappear.
+
+**Meta-thought:** Load WebGL builds with dev features enabled and stress file watchers with deletes and branch switches.
 
 ### Cross-domain links
 
@@ -1736,6 +1794,10 @@ Typed edges that connect this domain to other domains after the Wave 4 merge. Hy
 - `fm_upgrade_behavior_change_survives_successful_compile` (D17) **same_root_cause** `fm_upgrade_runtime_textures_ignore_mipmap_limits` (D04): The mipmap-limit change is one Unity 6 default flip that compiles and changes runtime results.
 - `fm_upgrade_behavior_change_survives_successful_compile` (D17) **same_root_cause** `fm_upgrade_stops_automatic_environment_lighting_bake` (D04): Removed automatic lighting bake is another Unity 6 behavior change that does not fail compilation.
 - `fm_godot_child_bones_inherit_blender_non_inherited_scale` (D09) **same_root_cause** `fm_blender_fbx_armature_scale_100` (D04): Both are Blender-to-engine rig scale mismatches; here the mismatch is per-bone scale inheritance rather than armature scale.
+- `fm_unity_meta_files_disabled_loses_references_in_git` (D01) **same_root_cause** `fm_moved_asset_sidecar_identity_lost` (D04): Both lose asset references when sidecar identity files are missing or regenerated.
+- `fm_unity_package_cache_edit_reset_on_reload` (D01) **same_root_cause** `ch_unity_library_cache_restore_traps` (D04): Both involve Unity regenerating or restoring Library contents.
+- `fm_unity_webgl_blank_when_opened_from_file_in_chrome` (D16) **same_root_cause** `fm_web_asset_url_root_or_base_path` (D04): Both leave a web build blank because of how its files are delivered.
+- `fm_unreal_root_motion_without_root_bone_snaps_back` (D09) **same_root_cause** `fm_blender_fbx_leaf_bones_bone_axes_root` (D04): Both are rig export problems caused by the root or bone hierarchy not matching what the engine expects.
 
 ## 5. PRN Triggers & Detailed Playbooks
 - **QR Nodes:** `qr_pick_engine`, `qr_genre_stack`, `qr_facilitation_inference` (Triggers A & B).

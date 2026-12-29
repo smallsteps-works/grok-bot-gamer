@@ -977,6 +977,134 @@ Condensed rules distilled by the researching stream from practitioner threads, c
 
 - Rebuild global derived terrain fields at most once per frame when stale.
 
+### Wave 12 challenge nodes (7)
+
+Merged from the Wave 12 failure-class research streams (December 29, 2026). Each entry mirrors one failure-mode shard node; linked challenges include cross-domain edges, and links marked as hypotheses are untested.
+
+### One-pixel lines flash between tiles while the camera moves in a Phaser tilemap (`fm_phaser_tile_seams_flash_when_camera_scrolls`)
+- **Symptom:** Thin lines flicker between the tiles whenever the camera scrolls.
+- **Failure class:** rendering_animation
+- **Root cause:** When tiles are drawn at fractional pixel offsets, sampling at tile edges picks up background or neighbouring texels, which shows as thin flashing lines.
+- **Fix:** Make the camera scroll in whole pixels. Turn on roundPixels, and if the camera follows a sprite that moves by fractions of a pixel, follow a separate point that is moved in rounded pixels instead of following the sprite directly. If tiles show a sliver of the neighbouring tile in the tileset, also turn off antialiasing.
+- **Signals:** roundPixels; antialias; 1 pixel lines
+- **Versions:** Phaser 3.5.1 report.
+- **Self-check (runtime):** Scroll the camera across the tilemap at several speeds and capture frames. Pass when: No lines appear between tiles during camera movement.
+- **Concrete settings & micro-insights:**
+  - Game Dev Stack Exchange question 157869 (Phaser 3.5.1, accepted answer): one-pixel lines flashed on the tile map perpendicular to movement while the camera followed the hero.
+  - Accepted answer: the camera was not moving in round pixels; following a point moved in round pixels, together with the round pixels game setting, removed the lines, jitter and artifacts for static and dynamic layers.
+  - Comment: in a similar case roundPixels was not relevant, and setting antialias to false fixed a 1 px line of the adjacent tile from the tileset.
+- **Trade-off:** Rounded camera motion can look slightly steppy at slow speeds.
+- **Sources:** [1](https://gamedev.stackexchange.com/q/157869)
+- **Linked challenges:** `same_root_cause` `ch_texture_atlas_mip_bleeding`: Both show seams at tile or atlas edges from sampling across boundaries.
+- **Evidence prior:** single practitioner report, validity 0.68, novelty 0.66.
+
+### Thin cracks appear between terrain or map chunks even near the origin, because the chunk offset is baked into a combined matrix before the vertex offset is added (`fm_chunk_border_gaps_from_combined_view_model_matrix`)
+- **Symptom:** I see thin flickering lines between the chunks of my map, even though the map is close to the center of the world.
+- **Failure class:** rendering_animation
+- **Root cause:** Floating-point addition is not associative. Two ways of computing the same world position, one adding an offset before rotation and one after, round differently, so vertices that should coincide end up slightly apart.
+- **Fix:** Apply the chunk offset to the vertex first, then apply the view-projection matrix separately, instead of combining model, view and projection into one matrix on the CPU. When the offset is rotated into the combined matrix first, rounding differs between a vertex at the positive edge of one chunk and the matching vertex at the negative edge of the next, so shared edges no longer meet.
+- **Signals:** chunk_offset; projection_view_matrix; precision
+- **Versions:** Engine-independent; shown with OpenGL fixed or combined matrices.
+- **Self-check (runtime):** Fly the camera over chunk borders at several angles and zoom levels and capture frames. Pass when: No cracks or flickering lines appear along chunk borders.
+- **Concrete settings & micro-insights:**
+  - Game Dev Stack Exchange question 90527 (OpenGL, chunked MMO map of 16x16 chunks, accepted answer): glitches appeared between chunks although nothing was far from the origin.
+  - Accepted answer: the precision loss comes from rotation inside the combined matrix that merges the model (chunk offset) with view and projection; add the chunk offset to the vertex in the vertex shader before applying the projection-view matrix.
+  - Accepted answer: separating the operations makes a vertex at +0.5 and a vertex at -0.5 plus a chunk offset of 1.0 produce exactly the same value, which is then rotated with the same rounding.
+- **Trade-off:** Sending offsets separately costs one extra uniform and a small addition per vertex.
+- **Sources:** [1](https://gamedev.stackexchange.com/q/90527)
+- **Linked challenges:** `same_root_cause` `ch_large_world_precision_jitter`: Both are floating-point precision artifacts in world placement; here the cause is matrix combination order rather than distance from the origin.
+- **Evidence prior:** single practitioner report, validity 0.68, novelty 0.66.
+
+### Procedural noise terrain has sudden breaks near zero because the integer lattice cell is found by casting to int instead of flooring (`fm_noise_lattice_index_truncated_toward_zero`)
+- **Symptom:** My generated terrain has a strange seam or jump along the lines where coordinates cross zero.
+- **Failure class:** rendering_animation
+- **Root cause:** Truncation toward zero and floor agree for positive numbers but differ for negative numbers. Grid lookups that truncate put negative coordinates in the wrong cell, breaking continuity at zero.
+- **Fix:** Find the lattice cell with floor, not with a cast to int. Casting truncates toward zero, so values between -1 and 0 land in cell 0 instead of cell -1, and the noise becomes discontinuous around zero. Use floor for every axis, including negative coordinates.
+- **Signals:** (int)x; floor; discontinuities near zero
+- **Versions:** Engine-independent.
+- **Self-check (static):** Search noise and grid code for integer casts of coordinates, and generate a map that spans negative and positive coordinates. Pass when: Lattice indices use floor, and the generated map has no seam where coordinates cross zero.
+- **Concrete settings & micro-insights:**
+  - Game Dev Stack Exchange question 49514 (C++, Perlin noise terrain, accepted answer): unexpected breaks appeared in the generated 3D terrain grid.
+  - Accepted answer: converting the coordinate to int truncates toward zero; use floor to avoid discontinuities near zero.
+- **Trade-off:** floor is slightly more expensive than a cast, which is negligible next to noise evaluation.
+- **Sources:** [1](https://gamedev.stackexchange.com/q/49514)
+- **Linked challenges:** `same_root_cause` `fm_negative_world_coords_modulo_or_division_rounds_wrong`: Both break grid indexing on negative coordinates because integer conversion rounds toward zero.
+- **Evidence prior:** single practitioner report, validity 0.68, novelty 0.66.
+
+### Voxel or chunk lookups return the wrong block on the negative side of the world because remainder and integer division round toward zero (`fm_negative_world_coords_modulo_or_division_rounds_wrong`)
+- **Symptom:** My endless world works on one side of the start point, but blocks on the negative side show up in the wrong chunk or crash the lookup.
+- **Failure class:** script_errors
+- **Root cause:** Integer division and remainder in many languages truncate toward zero, while grid indexing needs results that round toward negative infinity. Negative world coordinates therefore map to the wrong cell.
+- **Fix:** Compute chunk and local block coordinates so negative values wrap correctly. In languages whose remainder keeps the sign of the dividend, such as C#, Java and JavaScript, a negative coordinate gives a negative remainder; for chunk sizes that are powers of two, masking with size minus one (for example coordinate & 15 for size 16) wraps correctly for negative values. Otherwise use floor division and a floored modulo, and compute the chunk index with floor division rather than truncation.
+- **Signals:** -15 % 16; & 15; negative chunk
+- **Versions:** C#, Java, JavaScript and similar languages with truncating remainder.
+- **Self-check (runtime):** Query blocks in chunks on both sides of the origin, including the blocks at -1 and at negative multiples of the chunk size, and compare with expected values. Pass when: Block and chunk lookups return the correct cell for negative and positive coordinates.
+- **Concrete settings & micro-insights:**
+  - Game Dev Stack Exchange question 194101 (C# voxel game, 16x16x16 chunks, accepted answer): chunks spawned at negative positions and block lookups inside them were wrong.
+  - Accepted answer: C# remainder is symmetric, so -15 % 16 is -15; adding the chunk size fixes most negative cases, but -16 % 16 is 0 and needs the result to wrap to the first block.
+  - Comments: for power-of-two sizes, bitwise AND with size minus one wraps correctly for negative numbers because of two's complement.
+- **Trade-off:** Bit masking is fast but only works for power-of-two chunk sizes.
+- **Sources:** [1](https://gamedev.stackexchange.com/q/194101)
+- **Linked challenges:** `same_root_cause` `ch_infinite_chunk_generation_determinism`: Both concern consistent addressing of chunked worlds.
+- **Evidence prior:** single practitioner report, validity 0.68, novelty 0.66.
+
+### A mesh built from code renders completely black with any lit shader because it has no normals (`fm_procedural_mesh_black_missing_normals`)
+- **Symptom:** The terrain or shape my script generates shows up solid black, whatever material I put on it.
+- **Failure class:** rendering_animation
+- **Root cause:** Lit shading depends on surface normals. A mesh created in code starts with zero-length normals unless they are computed, and zero normals produce zero lighting.
+- **Fix:** Give generated meshes normals. In Unity, call RecalculateNormals on the mesh after setting vertices and triangles, or compute normals yourself. Recalculated normals smooth across shared vertices and leave hard edges where vertices are split, such as UV seams, so supply custom normals when that matters.
+- **Signals:** RecalculateNormals; (0, 0, 0); black
+- **Versions:** Unity Mesh API.
+- **Self-check (runtime):** Generate each procedural mesh, check that its normals array is non-empty and non-zero, and capture it under a directional light. Pass when: Generated meshes are lit and shaded, not black.
+- **Concrete settings & micro-insights:**
+  - Game Dev Stack Exchange question 182811 (Unity, procedural mesh, accepted answer): the generated mesh came out black with any shader.
+  - Accepted answer: without explicit normals they stay at the default (0, 0, 0), and the lighting dot product with a zero normal is always zero, so there is no lighting.
+  - Accepted answer: RecalculateNormals computes normals from triangle data, with smooth shading across shared vertices and hard creases at vertex splits.
+- **Trade-off:** Recalculated normals are easy but may not match the intended hard or smooth edges.
+- **Sources:** [1](https://gamedev.stackexchange.com/q/182811)
+- **Evidence prior:** single practitioner report, validity 0.68, novelty 0.66.
+
+### Diamond-square terrain patches stitched into an infinite world show seams because their shared borders were generated independently (`fm_diamond_square_patches_do_not_share_edges`)
+- **Symptom:** When I join generated terrain tiles together, the edges don't line up and I see seams.
+- **Failure class:** rendering_animation
+- **Root cause:** Diamond-square displaces points using random offsets that depend on the patch. Unless the shared edge values are fixed identically for both neighbours, each patch generates a different border.
+- **Fix:** Make neighbouring diamond-square patches share identical border values before generation: set the outermost boundary values, and the midpoints generated on them, equal on both sides of each shared edge. Better, sample a continuous noise function such as Perlin noise by world coordinate, which gives matching borders automatically.
+- **Signals:** diamond-square; midpoint displacement; seamless
+- **Versions:** Engine-independent.
+- **Self-check (runtime):** Generate neighbouring patches with the same seed scheme and compare heights along shared edges. Pass when: Heights along every shared edge match exactly between neighbouring patches.
+- **Concrete settings & micro-insights:**
+  - Game Dev Stack Exchange question 109984 (Java, midpoint displacement, accepted answer): two generated maps patched together did not look seamless.
+  - Accepted answer: before diamond-square begins, the outer borders of neighbouring maps, including the midpoints generated along them, must be given the same values on both sides, in both x and y.
+  - Comment: sampling a noise function such as Perlin noise by position avoids the stitching problem.
+- **Trade-off:** Shared borders constrain each patch; coordinate-based noise is simpler to tile but has a different look.
+- **Sources:** [1](https://gamedev.stackexchange.com/q/109984)
+- **Linked challenges:** `same_root_cause` `ch_infinite_chunk_generation_determinism`: Both require chunk borders to be generated from shared, order-independent inputs.
+- **Evidence prior:** single practitioner report, validity 0.68, novelty 0.66.
+
+### Scaled tilemaps show seams along tile edges when linear filtering blends each tile with its neighbours in the tileset (`fm_tile_linear_filter_bleeds_diagonal_seams`)
+- **Symptom:** When I scale my tile map up, thin lines appear along the edges of tiles, especially on diagonal edges.
+- **Failure class:** rendering_animation
+- **Root cause:** Linear filtering averages texels around the sample point. At a tile edge, those texels can come from a different tile in the tileset, so the edge picks up foreign colors.
+- **Fix:** Render the tiles to an offscreen buffer at 1:1 with nearest filtering, then draw that buffer to the screen at the target scale with linear filtering. Filtering the composed image blends neighbouring pixels of the drawn map rather than neighbouring tiles in the tileset. Extruding tile borders can also help, but blended edges may leave blobs.
+- **Signals:** GL_NEAREST; GL_LINEAR; framebuffer
+- **Versions:** Engine-independent.
+- **Self-check (runtime):** Scale the tilemap up and down and capture frames, including diagonal tile edges. Pass when: No seams or foreign-colored lines appear along tile edges at any scale.
+- **Concrete settings & micro-insights:**
+  - Game Dev Stack Exchange question 68053 (libGDX, OpenGL, accepted answer): diagonal lines showed filtering problems on adjacent tiles.
+  - Accepted answer: draw the tiles into an offscreen framebuffer at native size with nearest filtering, then draw that texture to the screen at the wanted scale with linear filtering.
+  - Comment: adding a 1 pixel border around tiles produced blobs, thought to come from blended or aliased parts.
+  - Game Dev Stack Exchange question 152383 (JavaScript canvas, accepted answer): seams between adjacent sprites are an anti-aliasing artifact, and browsers differ in how well they handle disabled anti-aliasing.
+- **Trade-off:** An offscreen buffer costs memory and a second draw, and linear upscaling softens pixel art.
+- **Sources:** [1](https://gamedev.stackexchange.com/q/68053) [2](https://gamedev.stackexchange.com/q/152383)
+- **Linked challenges:** `same_root_cause` `ch_texture_atlas_mip_bleeding`: Both bleed neighbouring texels across tile or atlas boundaries.
+- **Evidence prior:** measured postmortem or peer consensus, validity 0.76, novelty 0.62.
+
+### Wave 12 practitioner notes
+
+Condensed rules distilled by the researching stream from practitioner threads, code-change comments and measured reports. The matching challenge nodes carry the sources.
+
+- Use floor, not int casts, for noise lattice cells, and handle negative chunk coordinates with floored division or power-of-two masks.
+
 ## Subdomain Synopses & Meta-Thoughts
 
 Category-level synthesis written by the subdomain leads and domain stewards over the Wave 3 worker findings. Each synopsis explains the recurring mechanism behind a group of challenges; each meta-thought records the design principle or process lesson that follows. Hypotheses are labelled and remain untested until a playtest or field report confirms them.
@@ -1163,6 +1291,8 @@ Typed edges that connect this domain to other domains after the Wave 3 merge. Hy
 - `fm_playthrough_passes_while_progress_stalled` (D14) **same_root_cause** `ch_softlock_detection_all_reachable_states` (D07): Both look for states where the goal can no longer be reached; one checks play traces, the other model-checks the state graph.
 - `fm_roblox_atomic_container_model_streams_whole_map` (D07) **same_root_cause** `ch_roblox_streaming_waitforchild` (D13): That node recommends Atomic so descendants arrive together; this node covers the opposite failure when the Atomic model is too large.
 - `fm_roblox_slim_lod_offset_on_large_partial_model` (D07) **same_root_cause** `ch_roblox_slim_distant_composites` (D13): Same SLIM stand-in system; that node covers what SLIM supports and excludes, this one covers misalignment when a large SLIM model is partly streamed.
+- `fm_phaser_tile_seams_flash_when_camera_scrolls` (D07) **same_root_cause** `ch_texture_atlas_mip_bleeding` (D08): Both show seams at tile or atlas edges from sampling across boundaries.
+- `fm_tile_linear_filter_bleeds_diagonal_seams` (D07) **same_root_cause** `ch_texture_atlas_mip_bleeding` (D08): Both bleed neighbouring texels across tile or atlas boundaries.
 
 ## 5. PRN Triggers & Detailed Playbooks
 - **QR Nodes:** `qr_genre_stack`, `qr_visual_polish` (Triggers A & B).

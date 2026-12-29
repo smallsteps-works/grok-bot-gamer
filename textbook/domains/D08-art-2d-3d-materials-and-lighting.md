@@ -1185,6 +1185,71 @@ Condensed rules distilled by the researching stream from practitioner threads, c
 
 - Count context-loss reloads and stop after a few crashes in a row.
 
+### Wave 12 challenge nodes (4)
+
+Merged from the Wave 12 failure-class research streams (December 29, 2026). Each entry mirrors one failure-mode shard node; linked challenges include cross-domain edges, and links marked as hypotheses are untested.
+
+### An object moved under a hidden parent with set_parent stays visible, or stays hidden after moving out, because inherited visibility is not refreshed (`fm_bevy_reparent_under_hidden_parent_keeps_old_visibility`)
+- **Symptom:** I move an item into a hidden container and it still shows, or I move it out and it stays invisible.
+- **Failure class:** rendering_animation
+- **Root cause:** Inherited visibility is cached from the parent chain. If moving an entity to a new parent does not mark it changed, the cached value from the old parent stays.
+- **Fix:** Update Bevy to a version that refreshes visibility propagation when an entity is reparented (merged December 2024). On older versions, re-insert the entity's Visibility after set_parent, for example Visibility::Inherited, to force propagation.
+- **Signals:** set_parent; InheritedVisibility; Visibility::Hidden
+- **Versions:** Bevy 0.15; fixed by merged PR 17025 (December 2024).
+- **Self-check (runtime):** Hide a parent, reparent a visible child under it, then reparent it back out, and capture the screen after each step. Pass when: The child's visibility matches its current parent chain after every reparent.
+- **Concrete settings & micro-insights:**
+  - Bevy issue 17024 (Bevy 0.15, fixed by merged PR 17025): calling set_parent on an entity whose inherited visibility was false did not refresh inherited visibility.
+  - Issue workaround: inserting Visibility::Inherited after set_parent fixed the display.
+  - Merged PR 17025 fixes visibility propagation during reparenting.
+- **Trade-off:** Re-inserting Visibility is a small workaround but easy to forget at each reparent site.
+- **Sources:** [1](https://github.com/bevyengine/bevy/issues/17024)
+- **Evidence prior:** primary code or spec, validity 0.91, novelty 0.62.
+
+### An overlay camera, such as the transform gizmo overlay, clears the main scene so only the overlay remains (`fm_bevy_overlay_camera_without_clear_none_wipes_scene`)
+- **Symptom:** After turning on an editor-style overlay, the scene disappears and only the overlay is drawn.
+- **Failure class:** rendering_animation
+- **Root cause:** Each camera clears its target by default before drawing. A later camera meant as an overlay erases what earlier cameras drew unless clearing is disabled.
+- **Fix:** Set the overlay camera's clear color to ClearColorConfig::None so it draws on top of the existing image instead of clearing it. Update Bevy to a version that applies this to the transform gizmo overlay camera (merged December 2026).
+- **Signals:** ClearColorConfig::None; overlay camera
+- **Versions:** Fixed by merged PR 26920 (December 2026).
+- **Self-check (runtime):** Enable each overlay camera and capture the frame. Pass when: The main scene stays visible under every overlay.
+- **Concrete settings & micro-insights:**
+  - Bevy issue 26919 (main branch, fixed by merged PR 26920): the transform gizmo overlay camera wiped the main scene render.
+  - Merged PR: set clear_color to ClearColorConfig::None on the gizmo overlay camera, matching the existing multi-camera overlay pattern.
+- **Trade-off:** Not clearing keeps earlier content, so overlays must draw with correct depth or order.
+- **Sources:** [1](https://github.com/bevyengine/bevy/issues/26919)
+- **Evidence prior:** primary code or spec, validity 0.93, novelty 0.62.
+
+### A reflection node in a Babylon.js node material lights the scene differently when the environment is a .dds cube map instead of a .env file (`fm_babylon_node_material_dds_environment_colorspace`)
+- **Symptom:** My reflective material looks too bright or washed out after I swap the environment texture from .env to .dds.
+- **Failure class:** rendering_animation
+- **Root cause:** Environment textures can be stored in different color spaces and prefiltering states. A shader block that assumes one format lights the scene incorrectly when given the other.
+- **Fix:** Update Babylon.js to a version that adds gamma-space and prefiltered-cube options to the PBR reflection block (merged October 2020), and set them to match the file: prefiltered .env lighting and .dds cube maps are stored differently, so the block must know whether the texture is in gamma space and whether it is prefiltered.
+- **Signals:** gammaSpace; prefiltered; .env; .dds
+- **Versions:** Fixed by merged PR 9212 (October 2020).
+- **Self-check (runtime):** Render the same material with the .env and the equivalent .dds environment and compare the images. Pass when: Both environment formats produce matching lighting.
+- **Concrete settings & micro-insights:**
+  - Babylon.js issue 9180 (fixed by merged PR 9212): a reflection node rendered an environment differently when loaded as .dds than as a .env generated from it.
+  - Merged PR: added a switch to enable or disable gammaSpace for the PBR reflection block and the ability to load a prefiltered cube texture, because prefiltered textures use a specific load path.
+- **Trade-off:** Manual color-space switches give control but must match each asset.
+- **Sources:** [1](https://github.com/babylonjs/Babylon.js/issues/9180)
+- **Evidence prior:** primary code or spec, validity 0.9, novelty 0.62.
+
+### A WebGL texture appears black when the image size is not a power of two and the default repeat wrapping is left on (`fm_webgl_npot_texture_black_with_default_wrap`)
+- **Symptom:** My texture shows fine from local files, but an image loaded from the web renders as black.
+- **Failure class:** rendering_animation
+- **Root cause:** WebGL 1 restricts non-power-of-two textures to clamp-to-edge wrapping and non-mipmap filters. A texture that breaks those rules is incomplete and samples as black.
+- **Fix:** For textures whose width or height is not a power of two, set wrapping to clamp to edge on both axes and use a filter that does not need mipmaps, or resize the image to power-of-two dimensions. In WebGL 1, non-power-of-two textures cannot use repeat wrapping or mipmaps.
+- **Signals:** TEXTURE_WRAP_S; CLAMP_TO_EDGE; Texture appears as black
+- **Versions:** WebGL 1.
+- **Self-check (runtime):** Load textures of several sizes, including non-power-of-two sizes, and capture the rendered output. Pass when: Every texture renders its image, with none black.
+- **Concrete settings & micro-insights:**
+  - Game Dev Stack Exchange question 38829 (WebGL, accepted answer): a texture rendered black when loaded from the web, while local files worked.
+  - Accepted answer: non-power-of-two textures need their sampling parameters set; switching wrapping to clamp-to-edge fixed it.
+- **Trade-off:** Clamping changes wrapping behavior for tiling textures; resizing changes the image.
+- **Sources:** [1](https://gamedev.stackexchange.com/q/38829)
+- **Evidence prior:** single practitioner report, validity 0.68, novelty 0.66.
+
 ## Subdomain Synopses & Meta-Thoughts
 
 Category-level synthesis written by the subdomain leads and domain stewards over the Wave 3 worker findings. Each synopsis explains the recurring mechanism behind a group of challenges; each meta-thought records the design principle or process lesson that follows. Hypotheses are labelled and remain untested until a playtest or field report confirms them.
@@ -1295,6 +1360,14 @@ Build-only visual failures come from content that the editor resolves but the pl
 
 **Meta-thought:** Build and run the exported player, capture startup and gameplay frames, and scan logs for atlas request warnings and failed map loads; compare runtime-placed objects against the same prefabs placed in the editor.
 
+### Wave 12 Rendering and animation failures (rendering_animation)
+
+**Nodes:** `fm_bevy_skinned_mesh_storage_buffer_corrupt_on_adreno`, `fm_bevy_2d_cameras_different_msaa_share_depth_texture`, `fm_bevy_reparent_under_hidden_parent_keeps_old_visibility`, `fm_bevy_overlay_camera_without_clear_none_wipes_scene`, `fm_phaser_tile_seams_flash_when_camera_scrolls`, `fm_phaser_camera_jitter_following_tweened_target`, `fm_babylon_overlay_leaks_texture_bindings_into_shared_material`, `fm_babylon_node_material_dds_environment_colorspace`
+
+Thin-engine rendering bugs cluster around caches and driver limits: depth textures cached without sample count, material binding caches not invalidated by overlay passes, visibility cached across reparenting, and mobile drivers misreading storage-buffer matrices. Overlay cameras must also skip clearing.
+
+**Meta-thought:** Test mixed camera settings, shared materials with outlines, reparenting under hidden parents, and skinned meshes on Adreno devices.
+
 ### Cross-domain links
 
 Typed edges that connect this domain to other domains after the Wave 3 merge. Hypothesis links are untested.
@@ -1342,6 +1415,9 @@ Typed edges that connect this domain to other domains after the Wave 3 merge. Hy
 - `fm_upgrade_runtime_textures_ignore_mipmap_limits` (D04) **pairs_with** `fm_texture_streaming_budget_counts_non_streaming_textures` (D08): Runtime textures that ignore mipmap limits take extra memory from the same texture budget.
 - `fm_babylon_webgpu_init_resolves_before_internal_clear_ready` (D08) **same_root_cause** `ch_webkit_webgpu_async_pipeline_stalls_rendering` (D13): Both involve WebGPU pipeline preparation that finishes later than the code that uses it expects.
 - `fm_godot_alpha_material_joins_transparent_pass_sorted_by_aabb` (D08) **same_root_cause** `fm_transparent_particles_write_depth_and_occlude` (D10): Both are transparent-pass ordering problems where a transparent surface hides something that should be visible.
+- `fm_phaser_tile_seams_flash_when_camera_scrolls` (D07) **same_root_cause** `ch_texture_atlas_mip_bleeding` (D08): Both show seams at tile or atlas edges from sampling across boundaries.
+- `fm_tile_linear_filter_bleeds_diagonal_seams` (D07) **same_root_cause** `ch_texture_atlas_mip_bleeding` (D08): Both bleed neighbouring texels across tile or atlas boundaries.
+- `fm_vr_billboard_foliage_turns_with_headset` (D18) **same_root_cause** `fm_tree_lod_or_billboard_pop_and_wind_lod_jump` (D08): Both are billboard foliage artifacts; in VR the trigger is head motion rather than LOD switching.
 
 ## 5. PRN Triggers & Detailed Playbooks
 - **QR Nodes:** `qr_reuse_asset`, `qr_visual_polish` (Triggers A, B, D).

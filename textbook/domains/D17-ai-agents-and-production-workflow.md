@@ -1093,6 +1093,27 @@ Condensed rules distilled by the researching stream from practitioner threads, c
 
 - Keep a reviewing agent read-only; the sandbox is the safety boundary.
 
+### Wave 12 challenge nodes (1)
+
+Merged from the Wave 12 failure-class research streams (December 29, 2026). Each entry mirrors one failure-mode shard node; linked challenges include cross-domain edges, and links marked as hypotheses are untested.
+
+### Rojo 7.7.1 crashes while watching files when a file disappears during change processing (`fm_rojo_crash_on_missing_file_during_change_processing`)
+- **Symptom:** My Roblox sync tool suddenly crashes with an error about a missing file while I edit or switch branches.
+- **Failure class:** build_publish_toolchain
+- **Root cause:** File watchers can report changes for files that are already gone by the time they are processed. A tool that treats a missing file as impossible crashes instead of skipping it.
+- **Fix:** Update Rojo to a version that includes the fix for the unhandled missing-file error (resolved in PR 1381). In 7.7.1, a file that vanished while changes were processed caused an unhandled unwrap panic. Until updating, restart Rojo after the crash and avoid deleting or moving watched files while sync is active.
+- **Signals:** Rojo crashed!; NotFound; change_processor
+- **Versions:** Rojo 7.7.1; resolved in PR 1381.
+- **Self-check (log):** Run Rojo serve, delete, rename and switch branches on watched files repeatedly, and watch the Rojo log. Pass when: Rojo keeps running through missing-file events.
+- **Concrete settings & micro-insights:**
+  - Rojo issue 1338 (Rojo 7.7.1): crash with an unhandled unwrap on an OS NotFound error while monitoring or processing file changes.
+  - Issue log: "called Result::unwrap() on an Err value: Os { code: 2, kind: NotFound".
+  - Maintainer reply: resolved in PR 1381.
+- **Trade-off:** Restarting is quick but interrupts live sync.
+- **Sources:** [1](https://github.com/rojo-rbx/rojo/issues/1338)
+- **Linked challenges:** `same_root_cause` `fm_rojo_live_sync_overwrites_studio_edits`: Both are Rojo toolchain failures that interrupt or corrupt a synced Roblox project.
+- **Evidence prior:** measured postmortem or peer consensus, validity 0.86, novelty 0.62.
+
 ## Subdomain Synopses & Meta-Thoughts
 
 Category-level synthesis written by the subdomain leads and domain stewards over the Wave 3 worker findings. Each synopsis explains the recurring mechanism behind a group of challenges; each meta-thought records the design principle or process lesson that follows. Hypotheses are labelled and remain untested until a playtest or field report confirms them.

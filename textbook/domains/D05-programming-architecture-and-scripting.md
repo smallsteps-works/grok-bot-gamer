@@ -2046,6 +2046,105 @@ Merged from the Wave 11 failure-class research streams (December 29, 2026). Each
 - **Linked challenges:** `same_root_cause` `fm_child_ready_runs_before_parent_ready`: Both are Godot lifecycle ordering traps around _ready; here the gap is between entering the tree and the spawner's setup call.
 - **Evidence prior:** single practitioner report, validity 0.66, novelty 0.62.
 
+### Wave 12 challenge nodes (6)
+
+Merged from the Wave 12 failure-class research streams (December 29, 2026). Each entry mirrors one failure-mode shard node; linked challenges include cross-domain edges, and links marked as hypotheses are untested.
+
+### Objects marked to despawn on leaving a state stay alive when the game re-enters the same state (`fm_bevy_despawn_on_exit_skips_same_state_transition`)
+- **Symptom:** When I restart the same level, old enemies and UI from the previous run stay on screen.
+- **Failure class:** script_errors
+- **Root cause:** Lifecycle cleanup tied to state exits can treat a transition to the same state as no transition. Restarting a state then skips the cleanup that a normal exit would run.
+- **Fix:** Update Bevy to a version where DespawnOnEnter, DespawnOnExit and DespawnWhen also handle transitions to the same state when those are allowed (merged March 2026). Before the fix, these components skipped transitions whose entered and exited states were equal, unlike OnEnter and OnExit. On older versions, despawn the state-scoped entities explicitly when restarting the same state.
+- **Signals:** DespawnOnExit; allow_same_state_transitions
+- **Versions:** Bevy 0.18; fixed by merged PR 23390 (March 2026).
+- **Self-check (runtime):** Restart the current state, for example reload the same level, and count entities tagged for despawn on exit before and after. Pass when: No entities from the previous run remain after re-entering the same state.
+- **Concrete settings & micro-insights:**
+  - Bevy issue 23071 (Bevy 0.18, fixed by merged PR 23390): DespawnOnExit did not trigger for same-state transitions.
+  - Merged PR: adds a check on transition.allow_same_state_transitions whenever entered and exited states are compared, the same comparison already used for OnEnter and OnExit.
+  - Contributor comment: state_scoped_events and state_scoped handling had been left out of that same-state treatment.
+- **Trade-off:** Allowing same-state transitions makes restarts clean up like real transitions, but code that relied on entities surviving a restart must change.
+- **Sources:** [1](https://github.com/bevyengine/bevy/issues/23071)
+- **Linked challenges:** `same_root_cause` `fm_restart_keeps_state_outside_restarted_scope`: Both leave old state alive after a restart.
+- **Evidence prior:** primary code or spec, validity 0.92, novelty 0.62.
+
+### Updating one PlayCanvas application also updates scripts in other applications on the same page, and destroying one app breaks the others (`fm_playcanvas_multiple_apps_share_global_component_systems`)
+- **Symptom:** I run two game instances on one page, and calling update on one makes the other one advance too.
+- **Failure class:** script_errors
+- **Root cause:** Global registries shared across engine instances couple their lifecycles. Updating or destroying one instance then affects the others.
+- **Fix:** Update PlayCanvas to a version where component systems and the default material are scoped to each application (merged October 2021). Before that, component systems were global, so app.update() updated scripts in all apps, and destroying one app destroyed the shared default material used by the others.
+- **Signals:** Application.update(); ComponentSystem
+- **Versions:** Fixed by merged PR 3557 (October 2021).
+- **Self-check (runtime):** Create two applications on one page, update only one, then destroy one and continue the other. Pass when: Only the updated application advances, and the remaining application keeps rendering after the other is destroyed.
+- **Concrete settings & micro-insights:**
+  - PlayCanvas issue 3461 (fixed by merged PR 3557): Application.update() updated all scripts in all apps even if fired only on one application.
+  - Merged PR: ComponentSystem was global, and the default material was global, so destroying one application broke other running applications.
+- **Trade-off:** Per-application systems allow independent update rates and server-side use.
+- **Sources:** [1](https://github.com/playcanvas/engine/issues/3461)
+- **Evidence prior:** primary code or spec, validity 0.92, novelty 0.62.
+
+### Camera change listeners in Babylon.js never fire when the game renders only on demand (`fm_babylon_view_matrix_observable_silent_without_render_loop`)
+- **Symptom:** My game only redraws when the camera moves, and code that reacts to camera changes stops being called.
+- **Failure class:** script_errors
+- **Root cause:** An event that is raised lazily, only when a value is requested, depends on the normal render loop requesting it. Custom loops that skip rendering also skip the event.
+- **Fix:** Update Babylon.js to a version that updates the view and projection matrices in the camera update (merged February 2023). Before that, onViewMatrixChangedObservable fired only during a getViewMatrix call, which a custom loop that renders only when needed may not make.
+- **Signals:** onViewMatrixChangedObservable; getViewMatrix
+- **Versions:** Fixed by merged PR 13552 (February 2023).
+- **Self-check (runtime):** Use an on-demand render loop, move the camera with pointer input, and log the view matrix observable. Pass when: The observable fires for every camera change even when no frame is rendered.
+- **Concrete settings & micro-insights:**
+  - Babylon.js issue 13551 (fixed by merged PR 13552): onViewMatrixChangedObservable was not fired when the standard render loop was not used, for example when rendering only when the camera moves.
+  - Merged PR: a forum user found pointer input did not fire the observable with an on-demand rendering loop; the fix updates view and projection matrices in the camera update function.
+- **Trade-off:** Updating matrices eagerly costs a little work per camera update.
+- **Sources:** [1](https://github.com/babylonjs/Babylon.js/issues/13551)
+- **Evidence prior:** primary code or spec, validity 0.91, novelty 0.62.
+
+### Luau reports a type error when writing a property shared by every member of a union through bracket indexing (`fm_luau_bracket_indexing_union_property_type_error`)
+- **Symptom:** My Luau script runs fine, but the type checker says the property cannot be set on this union type.
+- **Failure class:** build_publish_toolchain
+- **Root cause:** Two syntaxes for the same operation can take different paths in a type checker. If only one path handles unions, equivalent code reports errors depending on syntax.
+- **Fix:** Update the Luau analysis tooling (luau-lsp or the Studio checker) to a version that handles bracket indexing on intersections and unions the same way as dot indexing (merged July 2023). Before the fix, x.prop worked on an intersection of tables while x["prop"] failed. As a workaround, use dot syntax where the property name allows it.
+- **Signals:** Expected type table, got; TypeError
+- **Versions:** Fixed by merged PR 971 (July 2023).
+- **Self-check (build):** Run the Luau type checker on the project and review errors about union or intersection types. Pass when: No type errors are reported for properties that exist on every member of the union.
+- **Concrete settings & micro-insights:**
+  - Luau issue 533 (fixed by merged PR 971): assigning a property common to all types in a union, such as Enabled on Beam, BillboardGui, SpotLight or SurfaceLight, failed with a type error.
+  - Merged PR: intersections of tables could be indexed with x.prop but not with x["prop"].
+  - Error text: "Expected type table, got 'Beam | BillboardGui | SpotLight | SurfaceLight' instead".
+- **Trade-off:** Dot syntax is clearer but cannot express dynamic or non-identifier keys.
+- **Sources:** [1](https://github.com/luau-lang/luau/issues/533)
+- **Linked challenges:** `same_root_cause` `ch_luau_new_solver_strict_optin`: Both are Luau type-checker behaviors that report errors on valid code or change between versions.
+- **Evidence prior:** primary code or spec, validity 0.9, novelty 0.62.
+
+### An Unreal C++ game crashes when spawning actors because the spawn uses the caller's class, or spawning runs in the constructor (`fm_unreal_spawnactor_wrong_class_or_in_constructor`)
+- **Symptom:** Unreal crashes with no clear error when my grid of tiles is created.
+- **Failure class:** script_errors
+- **Root cause:** Templated spawn calls cast the result without checking the class, so a wrong class compiles and fails later. Constructors also run for class default objects that have no world, so world access there can be null.
+- **Fix:** Pass the class of the actor to spawn, for example ATile::StaticClass(), not GetClass() of the actor doing the spawning, which compiles but fails at runtime. Do not spawn actors in a constructor: GetWorld() can be null there, including for the class default object. Spawn in BeginPlay or another later callback, and skip spawning if GetWorld() is null.
+- **Signals:** SpawnActor; GetClass(); CreateDefaultObject
+- **Versions:** Unreal Engine 4 C++.
+- **Self-check (build):** Start play in the editor and watch for crashes during actor creation; review SpawnActor calls for GetClass() and spawns inside constructors. Pass when: Actors spawn without crashes, and spawn calls use the intended class outside constructors.
+- **Concrete settings & micro-insights:**
+  - Game Dev Stack Exchange question 151827 (Unreal Engine 4 C++, accepted answer): the editor crashed when spawning tile actors, with no error message.
+  - Accepted answer: SpawnActor<ATile>(GetClass()) passed the AGrid class while casting the result to ATile, which is legal C++ and compiles but fails at runtime.
+  - Accepted answer: CreateGrid was called in the AGrid constructor, where GetWorld() returned null for the class default object; move it to BeginPlay or OnConstruction.
+- **Trade-off:** Spawning in BeginPlay delays creation until play starts; OnConstruction also runs in the editor.
+- **Sources:** [1](https://gamedev.stackexchange.com/q/151827)
+- **Evidence prior:** single practitioner report, validity 0.68, novelty 0.66.
+
+### The Unreal editor crashes while loading after a custom component is added as a member by value (`fm_unreal_editor_crash_component_stored_by_value`)
+- **Symptom:** The Unreal editor crashes partway through loading my project after I added a new C++ class.
+- **Failure class:** script_errors
+- **Root cause:** Unreal objects are managed by the engine and referenced by pointer. Embedding one by value runs its construction outside the engine's object creation path.
+- **Fix:** Store UObject-derived members such as components as pointers, for example UDoor* Door, and mark them with UPROPERTY so they are tracked. Use forward declarations in headers to reduce includes. A by-value member constructs the object in places where its dependencies may not be available.
+- **Signals:** UCLASS; UPROPERTY
+- **Versions:** Unreal Engine 4.
+- **Self-check (build):** Open the project in the editor and scan headers for UObject-derived members stored by value. Pass when: The editor opens, and UObject members are pointers.
+- **Concrete settings & micro-insights:**
+  - Game Dev Stack Exchange question 168988 (Unreal Engine 4 C++, accepted answer): the editor crashed at about 75% loading after a custom component class was created.
+  - Accepted answer: a member declared by value calls the component constructor, which may lack required includes or variables; make it a pointer, optionally with a forward declaration.
+- **Trade-off:** Pointer members must be created explicitly with CreateDefaultSubobject.
+- **Sources:** [1](https://gamedev.stackexchange.com/q/168988)
+- **Evidence prior:** single practitioner report, validity 0.68, novelty 0.66.
+
 ## Subdomain Synopses & Meta-Thoughts
 
 Category-level synthesis written by the subdomain leads and domain stewards over the Wave 4 worker findings. Each synopsis explains the recurring mechanism behind a group of challenges; each meta-thought records the design principle or process lesson that follows. Hypotheses are labelled and remain untested until a playtest or field report confirms them.
@@ -2178,6 +2277,22 @@ Two startup-order failures: a spawned Godot node runs between entering the tree 
 
 **Meta-thought:** Check what runs between object creation and configuration, and between async initialization resolving and the first frame.
 
+### Wave 12 Script errors and silent non-execution failures (script_errors)
+
+**Nodes:** `fm_bevy_despawn_on_exit_skips_same_state_transition`, `fm_playcanvas_multiple_apps_share_global_component_systems`, `fm_babylon_view_matrix_observable_silent_without_render_loop`
+
+Lifecycle events that treat a transition to the same state as no transition skip cleanup, and lazy camera observables never fire in on-demand render loops. Global registries shared between engine instances couple them.
+
+**Meta-thought:** Restart the same state and check for leftovers; run custom render loops and check camera events.
+
+### Wave 12 Script errors and silent non-execution failures (script_errors)
+
+**Nodes:** `fm_negative_world_coords_modulo_or_division_rounds_wrong`, `fm_unreal_spawnactor_wrong_class_or_in_constructor`, `fm_unreal_editor_crash_component_stored_by_value`
+
+Unreal C++ crashes during spawning or editor load trace to wrong spawn classes, spawning in constructors, and components stored by value; negative coordinate remainder errors return wrong voxel cells.
+
+**Meta-thought:** Start play and open the editor after C++ changes, and query negative chunk coordinates.
+
 ### Cross-domain links
 
 Typed edges that connect this domain to other domains after the Wave 4 merge. Hypothesis links are untested.
@@ -2305,6 +2420,8 @@ Typed edges that connect this domain to other domains after the Wave 4 merge. Hy
 - `fm_roblox_require_asset_id_not_mainmodule` (D05) **pairs_with** `ch_roblox_free_model_remote_require_backdoor` (D15): require by asset id is also how free-model backdoors load remote code; review any asset id a project requires.
 - `fm_phaser_stopped_scene_stays_in_memory` (D13) **same_root_cause** `fm_scene_restart_duplicates_long_lived_listeners` (D05): Both are Phaser scene lifecycle leftovers; here the leftover is the stopped scene itself rather than its listeners.
 - `fm_unity_saveable_entity_id_differs_between_scenes` (D12) **same_root_cause** `fm_save_folder_moves_when_identity_changes` (D05): Both lose saved progress because the key used to find it changed; here the key is the per-object identifier across scenes.
+- `fm_phaser_camera_jitter_following_tweened_target` (D06) **same_root_cause** `fm_unity_camera_reads_rigidbody_position_not_transform` (D05): Both are follow-camera jitter from reading the target at the wrong time or source.
+- `fm_playcanvas_mesh_collider_not_released_on_destroy` (D13) **same_root_cause** `ch_threejs_dispose_gpu_memory` (D05): Both leak because engine-owned native or GPU resources are not released on destroy.
 
 ## 5. PRN Triggers & Detailed Playbooks
 - **QR Nodes:** `qr_boot_broken` (Trigger C), `qr_playtest_ready` (Trigger B).

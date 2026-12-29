@@ -1351,6 +1351,57 @@ Condensed rules distilled by the researching stream from practitioner threads, c
 
 - Track touches by stored fingerId, never by fingerId 0.
 
+### Wave 12 challenge nodes (3)
+
+Merged from the Wave 12 failure-class research streams (December 29, 2026). Each entry mirrors one failure-mode shard node; linked challenges include cross-domain edges, and links marked as hypotheses are untested.
+
+### A loading screen or UI panel never appears once Cinemachine drives the camera, because the canvas renders only for one camera (`fm_unity_canvas_camera_mode_hidden_by_cinemachine`)
+- **Symptom:** My loading screen shows up normally, but after adding Cinemachine it never appears, even though the panel is enabled.
+- **Failure class:** ui_scaling
+- **Root cause:** A Screen Space - Camera canvas is drawn only by its assigned camera. When a camera system changes which camera renders or how, a canvas tied to a camera that no longer draws the final view is never shown.
+- **Fix:** Set the UI canvas Render Mode to Screen Space - Overlay so it draws over the final image no matter which camera is active. If the canvas must be in camera space, assign the camera that actually renders, and remember that Cinemachine drives the brain camera rather than the virtual cameras.
+- **Signals:** loadingPanel; Screen Space - Overlay; Render Mode
+- **Versions:** Unity with Cinemachine (2019 report).
+- **Self-check (runtime):** Enable every UI panel in scenes that use Cinemachine or multiple cameras, and capture the screen. Pass when: Every enabled panel is visible on screen.
+- **Concrete settings & micro-insights:**
+  - Game Dev Stack Exchange question 173296 (Unity 2D, Cinemachine, accepted answer): a loading panel was enabled but not visible once Cinemachine was set up, while it showed with the main camera alone.
+  - Accepted answer: switching the canvas panel back to Overlay mode made it visible.
+  - Comment: the canvas was set to display only on the main camera; the suggestion was to target the active camera, or to use Overlay mode so the UI draws above everything no matter which camera renders.
+- **Trade-off:** Overlay canvases ignore camera effects and perspective, which is usually fine for loading screens and HUD.
+- **Sources:** [1](https://gamedev.stackexchange.com/q/173296)
+- **Linked challenges:** `same_root_cause` `fm_ui_draw_order_places_content_behind`: Both hide UI because of how it is attached to the rendering camera or order.
+- **Evidence prior:** single practitioner report, validity 0.68, novelty 0.66.
+
+### Disabling the right-click menu in Phaser does not work when input uses a custom target, or blocks right-click on the whole page (`fm_phaser_disable_context_menu_ignores_input_target`)
+- **Symptom:** Right-clicking in my web game still opens the browser menu, or right-click stops working everywhere on the page.
+- **Failure class:** input_platform
+- **Root cause:** A browser event handler only affects the element it is attached to. If the game listens on the page body while input comes from another element, the setting has no effect there.
+- **Fix:** Update Phaser 3 to a version that disables the context menu on the input target instead of document.body (merged April 2022). On older versions, attach the contextmenu prevention to the same element used as the input target.
+- **Signals:** disableContextMenu; input.mouse.target; contextmenu
+- **Versions:** Phaser 3; fixed by merged PR 6070 (April 2022).
+- **Self-check (runtime):** Right-click inside the game canvas and outside it on the page. Pass when: The browser menu does not open over the game, and still opens outside it.
+- **Concrete settings & micro-insights:**
+  - Phaser issue 6064 (fixed by merged PR 6070): disableContextMenu did not respect input.mouse.target.
+  - Merged PR 6070: disable the context menu on the input target instead of document.body.
+- **Trade-off:** Scoping the block to the input target keeps right-click available on the rest of the page.
+- **Sources:** [1](https://github.com/phaserjs/phaser/issues/6064)
+- **Evidence prior:** primary code or spec, validity 0.9, novelty 0.62.
+
+### A PlayCanvas UI element added from code does not render until the entity or component is toggled (`fm_playcanvas_element_not_rendered_when_type_set_after_add`)
+- **Symptom:** I create a UI image from code, but it doesn't show up until I turn the object off and on.
+- **Failure class:** ui_scaling
+- **Root cause:** Setup that runs when a component is enabled assumes its final configuration is already set. Changing the type afterwards skips that setup unless the change re-runs it.
+- **Fix:** Update PlayCanvas to a version that initializes the element when its type changes after the component is enabled (merged December 2025). On older versions, set the element type before adding the entity to the hierarchy, or disable and re-enable the component after setting the type.
+- **Signals:** Element Component not rendering; onEnable
+- **Versions:** Fixed by merged PR 8290 (December 2025).
+- **Self-check (runtime):** Create UI elements from code in the order used by the game and capture the screen. Pass when: Every created element renders without toggling it.
+- **Concrete settings & micro-insights:**
+  - PlayCanvas issue 1989 (fixed by merged PR 8290): an Element component set to Image did not render straight away; re-enabling the entity or component made it render.
+  - Merged PR: when an entity is already in the hierarchy and an element is added and then set to image or text, onEnable runs during initialization while the type is still group, and is not called again when the type changes.
+- **Trade-off:** Toggling the component works around the bug but can reset element state.
+- **Sources:** [1](https://github.com/playcanvas/engine/issues/1989)
+- **Evidence prior:** primary code or spec, validity 0.92, novelty 0.62.
+
 ## Subdomain Synopses & Meta-Thoughts
 
 Category-level synthesis written by the subdomain leads and domain stewards over the Wave 4 worker findings. Each synopsis explains the recurring mechanism behind a group of challenges; each meta-thought records the design principle or process lesson that follows. Hypotheses are labelled and remain untested until a playtest or field report confirms them.
@@ -1466,6 +1517,30 @@ No new resume-input node was added. The browser job for input after mobile resum
 Touch code that treats fingerId as a slot number breaks when ids do not start at 0, and Android can keep ids from before an app sleep locked, so the first touch after resume carries a different id.
 
 **Meta-thought:** Resume tests on a device catch this: background the app, return, and tap every touch control.
+
+### Wave 12 UI layout and scaling failures (ui_scaling)
+
+**Nodes:** `fm_unity_canvas_camera_mode_hidden_by_cinemachine`
+
+A camera-space canvas is drawn only by its assigned camera, so Cinemachine or multi-camera setups can hide loading screens; Overlay mode draws above any camera.
+
+**Meta-thought:** Enable every panel in Cinemachine scenes and capture the screen.
+
+### Wave 12 UI layout and scaling failures (ui_scaling)
+
+**Nodes:** `fm_playcanvas_element_not_rendered_when_type_set_after_add`
+
+UI created from code can skip setup when its type is set after enabling.
+
+**Meta-thought:** Create UI elements from code in game order and capture the screen.
+
+### Wave 12 Input and platform controls failures (input_platform)
+
+**Nodes:** `fm_phaser_disable_context_menu_ignores_input_target`
+
+Browser input settings only affect the element they are attached to.
+
+**Meta-thought:** Right-click inside and outside the game canvas.
 
 ### Cross-domain links
 

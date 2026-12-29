@@ -1186,6 +1186,149 @@ Condensed rules distilled by the researching stream from practitioner threads, c
 - Check grab stickiness when VR objects will not drop, and refresh interaction triggers after manual physics steps.
 - Passthrough needs alpha preserved through HDR and post-processing, not only a transparent clear.
 
+### Wave 12 challenge nodes (8)
+
+Merged from the Wave 12 failure-class research streams (December 29, 2026). Each entry mirrors one failure-mode shard node; linked challenges include cross-domain edges, and links marked as hypotheses are untested.
+
+### VR left and right controllers get swapped or mixed up because the game picks them by their position in the tracked-device list (`fm_vr_controller_hand_assumed_from_device_index`)
+- **Symptom:** My VR game sometimes treats the left controller as the right one, or loses track of which hand holds which controller.
+- **Failure class:** input_platform
+- **Root cause:** Tracked-device indices are allocation slots, not identities. Only a role reported by the runtime says which hand a controller belongs to, so code that maps a fixed index to a hand breaks whenever the runtime assigns slots differently.
+- **Fix:** Do not identify controllers by their index in the device list, because only the headset has a fixed slot and controller indices can be assigned in any order. Ask the runtime for each device's hand role, for example the OpenVR controller role property (left hand or right hand), or use the engine's left and right hand device lookup, and re-check the role when devices connect or are swapped.
+- **Signals:** controllerRole; Prop_ControllerRoleHint_Int32; SteamVR_Controller.DeviceRelation.Rightmost
+- **Versions:** Reported with the SteamVR Unity plugin and OpenVR on a Vive devkit (2016); the role-property approach is the general OpenVR mechanism.
+- **Self-check (runtime):** Log each tracked device index with its reported hand role at startup and after every controller connect or disconnect, and compare with which hand holds it. Swap the controllers between hands and reconnect them. Pass when: Each controller's input is attributed to the hand the runtime reports for it, across reconnects and restarts.
+- **Concrete settings & micro-insights:**
+  - Game Dev Stack Exchange question 125580 (2016, Unity with a Vive devkit, accepted answer): the headset always took the first slot in the tracked-device list, while the controllers were assigned to the remaining slots in no fixed order.
+  - Accepted answer, OpenVR route: loop over tracked devices and read the controller role hint property, then branch on the right-hand and left-hand role values.
+  - Accepted answer, Unity SteamVR route: for hands relative to the headset, look up the rightmost and leftmost device indices through the SteamVR controller helper and read input from those devices.
+- **Trade-off:** Role hints follow the runtime's idea of each hand, which can lag briefly after a controller reconnects; relative leftmost/rightmost lookups follow where the controllers are, which can flip if the player crosses their hands.
+- **Sources:** [1](https://gamedev.stackexchange.com/q/125580)
+- **Linked challenges:** `same_root_cause` `fm_xr_input_read_through_flat_input_api`: Both come from reading VR controller state through the wrong identity or API.
+- **Evidence prior:** single practitioner report, validity 0.68, novelty 0.66.
+
+### A VR game misses the player putting on or taking off the headset because the SteamVR dashboard swallows the proximity sensor events (`fm_steamvr_proximity_events_swallowed_by_dashboard`)
+- **Symptom:** The game should pause when I take the headset off, but sometimes it never notices, especially if the SteamVR menu was open.
+- **Failure class:** input_platform
+- **Root cause:** Edge-triggered input events are delivered to whichever layer currently owns input. When a system overlay is open, it consumes the event, so game logic that depends on the event never runs; level-triggered polling reads the state regardless of who received the event.
+- **Fix:** Read the headset proximity sensor by polling its current state every frame instead of waiting for press and release events. If the SteamVR dashboard is open when the headset is put on or taken off, the one-off events are consumed by the dashboard and never reach the game, while the polled state stays correct. Read the sensor from the Any input source, because the headset sensors are reported there.
+- **Signals:** Proximity_Sensor; SteamVR_Input_Sources.Any; dashboard
+- **Versions:** SteamVR input actions API in Unity.
+- **Self-check (runtime):** Open the SteamVR dashboard, take the headset off and put it back on, then close the dashboard. Repeat without the dashboard. Pass when: The game's headset-worn state matches the sensor after every change, including changes made while the dashboard was open.
+- **Concrete settings & micro-insights:**
+  - Game Dev Stack Exchange question 141414 (Unity, SteamVR input actions, accepted answer): the proximity sensor can drive pause or restart when the headset is worn or removed.
+  - Accepted answer: it polls the proximity action state each Update instead of using OnDown and OnUp events, because those events are eaten by the dashboard when it is open and never reach Unity code (linked to ValveSoftware/openvr issue 628).
+  - Accepted answer: the input source must be Any, since there is no headset entry and the headset sensors are reported under the Any hand.
+- **Trade-off:** Polling costs a cheap state read every frame, but it cannot miss a change that happened while another overlay owned the events.
+- **Sources:** [1](https://gamedev.stackexchange.com/q/141414)
+- **Evidence prior:** single practitioner report, validity 0.68, novelty 0.66.
+
+### A camera created at runtime in a SteamVR scene ignores its own position and follows the headset, because SteamVR tracks every camera by default (`fm_steamvr_tracks_every_camera_by_default`)
+- **Symptom:** I added a second camera, like a mirror, security monitor or spectator view, but it moves with my head instead of staying where I placed it.
+- **Failure class:** rendering_animation
+- **Root cause:** A VR integration that takes over every camera by default will also take over cameras meant for other views. Secondary cameras need an explicit opt-out from head tracking.
+- **Fix:** SteamVR starts tracking all cameras automatically. For any camera that should not follow the headset, set its Target Eye (stereoTargetEye) to None, both on cameras created from code and on cameras placed in the editor.
+- **Signals:** stereoTargetEye; StereoTargetEyeMask.None; Target Eye
+- **Versions:** Unity SteamVR plugin.
+- **Self-check (runtime):** List every Camera in VR scenes and record its stereoTargetEye. Move the headset and check that cameras meant for mirrors, monitors or spectators keep their placed transform. Pass when: Only the player eye camera follows the headset; every secondary camera keeps its own position and rotation.
+- **Concrete settings & micro-insights:**
+  - Game Dev Stack Exchange question 160706 (Unity, SteamVR package, accepted answer): cameras created dynamically appeared locked in position.
+  - Accepted answer: SteamVR tracks all cameras by default; the controlling property is stereoTargetEye on the Camera, shown as Target Eye in the Inspector, and setting it to StereoTargetEyeMask.None stops tracking.
+  - Accepted answer: the same Inspector setting must be changed for cameras added through the editor if they should not be tracked.
+- **Trade-off:** Setting Target Eye to None also stops stereo rendering for that camera, which is what a monitor or mirror view wants.
+- **Sources:** [1](https://gamedev.stackexchange.com/q/160706)
+- **Evidence prior:** single practitioner report, validity 0.68, novelty 0.66.
+
+### Effects that rebuild world positions from the depth buffer land in the wrong place in VR because each eye uses a skewed frustum (`fm_vr_depth_reconstruction_assumes_symmetric_frustum`)
+- **Symptom:** My depth-based effect, like a decal or fog, looks right on a monitor but is shifted or skewed when I wear the headset.
+- **Failure class:** rendering_animation
+- **Root cause:** Depth reconstruction from screen coordinates assumes the projection is centered and symmetric. Stereo VR projections are off-axis per eye, so the same screen coordinate maps to a different ray, and positions rebuilt with the flat-screen formula shift.
+- **Fix:** Do not rebuild positions from screen UVs with formulas that assume a symmetric frustum. For an object in the world, pass the direction from the camera to the shaded point from the vertex shader and scale it by depth. For screen-space passes, correct the stereo UVs, for example with UnityStereoTransformScreenSpaceTex, before sampling depth, and test in both eyes.
+- **Signals:** UnityStereoTransformScreenSpaceTex; _CameraDepthTexture; skewed frustum
+- **Versions:** Unity built-in render pipeline VR (2016-2017 reports).
+- **Self-check (runtime):** In a VR build, render a debug view of reconstructed world positions and compare it with known object positions in the left and right eyes. Pass when: Reconstructed positions match object positions in both eyes, with no per-eye shift.
+- **Concrete settings & micro-insights:**
+  - Game Dev Stack Exchange question 131978 (Unity shaders, VR, accepted answer): positions rebuilt from the depth buffer, near and far planes, camera-to-world matrix and field of view were wrong in VR because a VR frustum is slightly skewed.
+  - Accepted answer: for an object rendered in the world, compute a ray from the camera to the vertex in the vertex shader and use it with the sampled depth, instead of deriving the ray from screen coordinates.
+  - Comment on the accepted answer: the in-world method worked after transforming the screen UVs with UnityStereoTransformScreenSpaceTex and flipping y, with no extra eye-distance adjustment.
+- **Trade-off:** Passing the camera ray from the vertex shader costs one interpolator, but it stays correct for asymmetric projections.
+- **Sources:** [1](https://gamedev.stackexchange.com/q/131978)
+- **Evidence prior:** single practitioner report, validity 0.68, novelty 0.66.
+
+### Terrain grass and tree billboards bend and swing as the player moves their head in VR (`fm_vr_billboard_foliage_turns_with_headset`)
+- **Symptom:** The grass and trees around me tilt and twist whenever I turn my head, which feels wrong and makes me queasy.
+- **Failure class:** rendering_animation
+- **Root cause:** A billboard rotates to face the camera. In stereo VR the view direction changes with every head movement and differs slightly per eye, so flat sprites visibly swing and reveal that they have no depth.
+- **Fix:** Do not use camera-facing 2D billboards for nearby foliage in VR. Replace billboard grass and trees with 3D geometry, such as simple grass meshes or crossed planes with real depth, and keep billboards only for distant scenery if they are still needed. Budget for the extra geometry.
+- **Signals:** billboard; grass; terrain
+- **Versions:** Unity terrain billboards with Oculus.
+- **Self-check (runtime):** In the headset, turn and tilt the head while looking at nearby grass and trees, and compare screenshots from several head angles. Pass when: Nearby foliage keeps its shape and orientation in the world as the head moves.
+- **Concrete settings & micro-insights:**
+  - Game Dev Stack Exchange question 140064 (Unity VR, Oculus, accepted answer): terrain trees and grass bent oddly as the headset moved, described as nauseating; the question notes it as a known VR billboard issue.
+  - Accepted answer: use 3D grass, which costs more resources; even with the billboard bug fixed, flat 2D grass looks wrong in VR because it has no depth while VR shows depth.
+  - Accepted answer suggests simple cone-shaped meshes scattered as grass as a cheap 3D substitute; it names asset packages but says it had not tested them.
+- **Trade-off:** 3D foliage costs more vertices and overdraw than billboards, which matters on standalone headsets.
+- **Sources:** [1](https://gamedev.stackexchange.com/q/140064)
+- **Linked challenges:** `same_root_cause` `fm_tree_lod_or_billboard_pop_and_wind_lod_jump`: Both are billboard foliage artifacts; in VR the trigger is head motion rather than LOD switching.
+- **Evidence prior:** single practitioner report, validity 0.68, novelty 0.66.
+
+### Physics joints attached to VR controllers break after the player opens the SteamVR dashboard, because the controllers are deactivated while it is open (`fm_steamvr_dashboard_deactivates_tracked_controllers`)
+- **Symptom:** After I press the system button and come back, the objects attached to my hands, like a bow string or rope, behave strangely or break.
+- **Failure class:** physics_collision
+- **Root cause:** A plugin may deactivate the objects it manages while a system overlay is shown. Joints, constraints or cached references tied to those objects lose their target when the object is deactivated, and do not recover cleanly.
+- **Fix:** SteamVR deactivates the tracked controller objects while the dashboard is open. Do not attach joints or other state directly to those objects. Keep the joint anchors on separate objects that follow the controllers, and when a controller object is disabled, detach the joints and reattach them when it is enabled again; or avoid parenting gameplay objects under the tracked objects.
+- **Signals:** SteamVR_ControllerManager; OnDisable; dashboard
+- **Versions:** Unity SteamVR plugin controller manager.
+- **Self-check (runtime):** In a VR session, open and close the SteamVR dashboard several times while holding or pulling objects jointed to the controllers. Pass when: Jointed objects keep their expected behavior after the dashboard closes, and no joint references a disabled object.
+- **Concrete settings & micro-insights:**
+  - Game Dev Stack Exchange question 146306 (Unity, SteamVR, accepted answer): joints attached to tracked controllers broke the physics when the user pressed the system button and returned.
+  - Accepted answer: the controllers are disabled by SteamVR_ControllerManager while the dashboard is shown; commenting out its hide and show helpers was tried but the plugin code was left unchanged.
+  - Accepted answer's fix: a script on the rig anchors detached the joints in OnDisable and reattached them in OnEnable, leaving the plugin code untouched.
+- **Trade-off:** Detaching and reattaching joints can cause a small snap if the anchors moved while disabled; editing plugin code would be overwritten by plugin updates.
+- **Sources:** [1](https://gamedev.stackexchange.com/q/146306)
+- **Evidence prior:** single practitioner report, validity 0.68, novelty 0.66.
+
+### A game that supports both VR and flat play starts the VR runtime even in non-VR mode (`fm_unity_vr_support_starts_even_in_non_vr_mode`)
+- **Symptom:** My game can be played with or without VR, but SteamVR launches even when I choose the normal mode.
+- **Failure class:** build_publish_toolchain
+- **Root cause:** When VR support is enabled in project settings, the VR runtime is initialized at startup regardless of whether the scene uses it. Hybrid games must set the runtime state explicitly for each mode.
+- **Fix:** Turn VR support off in code when the game runs in flat mode, for example by setting VRSettings.enabled to false at startup or when loading the non-VR scene, and turn it on for the VR scene. Choose the VR device explicitly when needed.
+- **Signals:** VRSettings.enabled; SteamVR starts
+- **Versions:** Unity 5.x VRSettings; later Unity versions use XR Management loader controls for the same purpose.
+- **Self-check (runtime):** Launch the game in non-VR mode and in VR mode, and check whether the VR runtime process starts. Pass when: The VR runtime starts only in VR mode.
+- **Concrete settings & micro-insights:**
+  - Game Dev Stack Exchange question 131147 (Unity, SteamVR plugin in the project but no rig in the scene, accepted answer): SteamVR started with the game even though VR was not wanted.
+  - Accepted answer: disable VR support through VRSettings.enabled, set true in the VR scene and false in the non-VR scene; the VR platform can be switched with VRSettings.LoadDeviceByName.
+  - Game Dev Stack Exchange question 157728 (accepted answer): switching between VR and normal mode at runtime uses the same VRSettings.enabled flag, reported for Unity 5.6 and later.
+- **Trade-off:** Toggling VR at runtime can require reloading cameras or scenes, so switch at scene boundaries.
+- **Sources:** [1](https://gamedev.stackexchange.com/q/131147) [2](https://gamedev.stackexchange.com/q/157728)
+- **Linked challenges:** `same_root_cause` `fm_openxr_runtime_selection_missing_or_overridden`: Both concern which VR runtime is active when the game starts.
+- **Evidence prior:** measured postmortem or peer consensus, validity 0.78, novelty 0.62.
+
+### A Babylon.js stereoscopic camera (side-by-side or over-under) renders the scene incorrectly (`fm_babylon_stereoscopic_rig_renders_wrong_views`)
+- **Symptom:** When I switch the web game to side-by-side or over-under stereo for a headset, the two views are wrong or distorted.
+- **Failure class:** rendering_animation
+- **Root cause:** Stereo rig modes split the output into per-eye views. If the split is done in a post-process that does not match the rig mode, each eye receives the wrong part of the image.
+- **Fix:** Update Babylon.js to a version that includes the fix where stereoscopic cameras render through viewports instead of a post-process (merged April 2020). After upgrading, also test the interlaced stereoscopic rig mode, because a later report said that mode lost its handling in the same change.
+- **Signals:** RIG_MODE_STEREOSCOPIC_INTERLACED; side by side; over-under
+- **Versions:** Fixed by merged PR 8001 (April 2020).
+- **Self-check (runtime):** Render a test scene with side-by-side, over-under and interlaced stereo rigs and compare each eye view with a mono render from the same eye position. Pass when: Each eye view matches the mono render for that eye position in every rig mode.
+- **Concrete settings & micro-insights:**
+  - Babylon.js issue 8000 (2020, fixed by merged PR 8001): scenes rendered with a stereoscopic camera in side-by-side or over-under mode rendered incorrectly.
+  - Merged PR 8001 changed stereoscopic cameras to use viewports instead of a post process.
+  - Later contributor comment (December 2020): the interlaced stereoscopic rig mode added earlier may have lost its checks in that change.
+- **Trade-off:** Viewport-based stereo avoids a post-process pass, but rig modes need separate checks after engine upgrades.
+- **Sources:** [1](https://github.com/BabylonJS/Babylon.js/issues/8000)
+- **Evidence prior:** primary code or spec, validity 0.9, novelty 0.62.
+
+### Wave 12 practitioner notes
+
+Condensed rules distilled by the researching stream from practitioner threads, code-change comments and measured reports. The matching challenge nodes carry the sources.
+
+- Identify VR controllers by the runtime hand role, not by device index.
+- Poll headset proximity state; dashboard overlays can swallow the events.
+- Set stereoTargetEye to None on secondary cameras in SteamVR scenes.
+
 ## Subdomain Synopses & Meta-Thoughts
 
 Category-level synthesis written by the subdomain leads and domain stewards over the Wave 3 worker findings. Each synopsis explains the recurring mechanism behind a group of challenges; each meta-thought records the design principle or process lesson that follows. Hypotheses are labelled and remain untested until a playtest or field report confirms them.
@@ -1284,6 +1427,38 @@ Passthrough findings this wave repeated the existing alpha-compositing mechanism
 
 **Meta-thought:** A static passthrough configuration check: transparent camera background, alpha-preserving HDR and post-processing settings, passthrough capability enabled, and shaders that write alpha.
 
+### Wave 12 Input and platform controls failures (input_platform)
+
+**Nodes:** `fm_vr_controller_hand_assumed_from_device_index`, `fm_steamvr_proximity_events_swallowed_by_dashboard`
+
+VR input failures often come from identity and delivery rather than missing bindings: controller slots are not hands, and one-off sensor events can be consumed by the SteamVR dashboard. Ask the runtime for hand roles and poll state that must not be missed.
+
+**Meta-thought:** Log device roles and sensor state across reconnects and while the dashboard is open.
+
+### Wave 12 Rendering and animation failures (rendering_animation)
+
+**Nodes:** `fm_steamvr_tracks_every_camera_by_default`, `fm_vr_depth_reconstruction_assumes_symmetric_frustum`, `fm_vr_billboard_foliage_turns_with_headset`, `fm_babylon_stereoscopic_rig_renders_wrong_views`
+
+VR rendering assumes a different camera model: every camera may be head-tracked, each eye has an off-axis frustum, and camera-facing billboards turn with the head. Opt secondary cameras out, reconstruct depth with camera rays, and use 3D foliage near the player. Babylon stereo rigs needed a viewport-based split.
+
+**Meta-thought:** Compare VR output per eye against a mono reference and move the head while watching nearby billboards and secondary cameras.
+
+### Wave 12 Physics and collision failures (physics_collision)
+
+**Nodes:** `fm_steamvr_dashboard_deactivates_tracked_controllers`
+
+Plugin-managed VR controller objects can be deactivated while a system overlay is open, breaking joints attached to them.
+
+**Meta-thought:** Open and close the dashboard while using jointed held objects.
+
+### Wave 12 Build, publish and toolchain failures (build_publish_toolchain)
+
+**Nodes:** `fm_unity_vr_support_starts_even_in_non_vr_mode`
+
+Hybrid VR and flat games must set the VR runtime state explicitly per mode, because project-level VR support starts the runtime regardless of the scene.
+
+**Meta-thought:** Launch both modes and check whether the VR runtime starts.
+
 ### Cross-domain links
 
 Typed edges that connect this domain to other domains after the Wave 3 merge. Hypothesis links are untested.
@@ -1320,6 +1495,7 @@ Typed edges that connect this domain to other domains after the Wave 3 merge. Hy
 - `fm_manual_physics_simulation_skips_grab_overlap_update` (D18) **same_root_cause** `ch_vr_grab_interactable_setup_requirements` (D02): Both make a VR object impossible to grab, for different reasons.
 - `fm_quest_build_missing_focus_aware_manifest_entry` (D18) **pairs_with** `ch_quest_functional_vrc_failures` (D14): Focus handling also has runtime requirements when system UI overlays the app.
 - `fm_sticky_grab_blocks_normal_release` (D18) **same_root_cause** `ch_vr_grab_interactable_setup_requirements` (D02): Both leave a VR object not behaving as the player expects when grabbing or releasing.
+- `fm_vr_billboard_foliage_turns_with_headset` (D18) **same_root_cause** `fm_tree_lod_or_billboard_pop_and_wind_lod_jump` (D08): Both are billboard foliage artifacts; in VR the trigger is head motion rather than LOD switching.
 
 ## 7. PRN Triggers & Detailed Playbooks
 - **Triggers:** A (a creator asks for VR/XR or an active sports game), B (before freezing a VR build, check comfort and frame time), D (a new VR or biomechanics resource appears, such as the Booca release), E (before reporting a VR game ready).
