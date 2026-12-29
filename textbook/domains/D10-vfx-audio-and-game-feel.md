@@ -2140,3 +2140,14 @@ Typed edges that connect this domain to other domains after the Wave 4 merge. Hy
 - **QR Nodes:** `qr_vfx_sfx`, `qr_performance` (Triggers A & B).
 - **Detailed References:** [ASSETS_3D_VFX_AUDIO_UI.md](../../engines/roblox/ASSETS_3D_VFX_AUDIO_UI.md) · [CROSS_ENGINE_ASSETS_AND_PUBLISHING.md](../../engines/CROSS_ENGINE_ASSETS_AND_PUBLISHING.md) · [godot/PLAYBOOK.md](../../engines/godot/PLAYBOOK.md)
 - **Challenge Nodes:** `ch_platformer_forgiveness`, `ch_hit_impact`, `ch_stacking_feel_effects`, `ch_adaptive_music`, `ch_sfx_mix_control`, `ch_gapless_audio_loop`, `ch_particle_alpha_overdraw`, `ch_mobile_audio_latency`, `ch_web_audio_autoplay_unlock`, `ch_sfx_repetition_variation`, `ch_sfx_voice_budget`, `ch_rhythm_latency_calibration` (look up with `scripts/qr.py --id` or `--neighbors`).
+
+### Wave 15 challenge nodes (1)
+
+Merged from the Wave 15 research streams (December 29, 2026). Each entry mirrors one shard node: symptom, fix, root-cause principle and self-check.
+
+- **A Unity explosion effect is instantiated when an enemy is hit, but no particles appear** (`fm_unity_instantiated_particle_effect_not_playing_on_awake`; engine unity; platforms web, pc, mobile, console; code type csharp; game types any)
+  - Symptom: When I shoot the enemy it disappears, but the explosion particles never show, and the console shows no errors.
+  - Fix: If OnParticleCollision runs (its debug log appears), the hit detection works. Check whether the instantiated effect object appears in the Hierarchy. If it is there but shows no particles, the Particle System may have Play On Awake disabled: enable it, or keep the instantiated ParticleSystem and call Play() on it. If it still shows nothing, drag the prefab into the scene and preview it in the Scene view, and make sure the effect spawns in front of the camera and inside its viewport.
+  - Root cause: Instantiating a particle prefab creates the object but does not guarantee playback; without Play On Awake or an explicit Play call, the object exists but emits nothing.
+  - Self-check (runtime): Trigger the hit and check the Hierarchy for the effect instance and whether its particle count rises above zero. Pass when: The effect instance appears and emits particles within one frame of the hit.
+  - Sources: https://community.gamedev.tv/t/galaxy-strike-problem-instantiation-not-working/254977

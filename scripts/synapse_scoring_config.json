@@ -130,7 +130,8 @@
       "ios",
       "android",
       "vr",
-      "console"
+      "console",
+      "unknown"
     ],
     "genres": [
       "platformer",

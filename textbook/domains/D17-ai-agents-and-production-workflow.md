@@ -1378,3 +1378,14 @@ Typed edges that connect this domain to other domains after the Wave 3 merge. Hy
 ## 5. PRN Triggers & Detailed Playbooks
 - **QR Nodes:** `qr_tool_stack_minimal`, `qr_skill_install_safety`, `qr_review_independently`, `qr_after_failure` (Triggers A–E).
 - **Detailed References:** [PRN_REVIEW_ROUTING.md](../PRN_REVIEW_ROUTING.md) · [LIVE_UPSTREAM_SYNC.md](../../LIVE_UPSTREAM_SYNC.md) · [AI_SKILLS_AND_KNOWLEDGE.md](../../engines/roblox/AI_SKILLS_AND_KNOWLEDGE.md) · [scripts/qr.py](../../scripts/qr.py)
+
+### Wave 15 challenge nodes (1)
+
+Merged from the Wave 15 research streams (December 29, 2026). Each entry mirrors one shard node: symptom, fix, root-cause principle and self-check.
+
+- **A Cocos Creator command-line build does not find the project** (`fm_cocos_cli_build_uses_wrong_project_flag`; engine cocos; platforms web, pc, mobile; code type js_ts; game types any)
+  - Symptom: My command-line build fails because it cannot find the project.
+  - Fix: Cocos Creator 3.8.6 expects --project for the project path, not --path. Replace --path with --project in the command.
+  - Root cause: A command-line tool reads only the flags it defines, so a guessed flag name is ignored or rejected.
+  - Self-check (build): Run the command-line build in CI. Pass when: The build finds the project and completes.
+  - Sources: https://forum.cocosengine.org/t/command-line-build-with-cocoscreator-3-8-6/62463

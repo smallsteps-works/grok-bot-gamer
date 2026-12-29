@@ -1,0 +1,492 @@
+{
+  "schema_version": 1,
+  "description": "Controlled vocabularies and the engine-to-platform map used by scripts/check_classification.py. platforms uses the six owner platforms; ios/android normalize to mobile and steam/steam_deck to pc. language is the code type of the node. game_types is the genre list; 'any' means genre-agnostic and 'unknown' means not yet determined from the node's own content.",
+  "platforms": [
+    "roblox",
+    "web",
+    "pc",
+    "mobile",
+    "console",
+    "vr",
+    "unknown"
+  ],
+  "platform_aliases": {
+    "ios": "mobile",
+    "android": "mobile",
+    "steam": "pc",
+    "steam_deck": "pc"
+  },
+  "languages": [
+    "luau",
+    "gdscript",
+    "csharp",
+    "cpp",
+    "c",
+    "js_ts",
+    "blueprint",
+    "rust",
+    "haxe",
+    "python",
+    "glsl_hlsl_wgsl",
+    "visual_scripting",
+    "java_kotlin",
+    "swift_objc",
+    "none",
+    "unknown"
+  ],
+  "game_types": [
+    "platformer",
+    "obby",
+    "shooter",
+    "racing",
+    "rpg",
+    "puzzle",
+    "match3",
+    "tycoon",
+    "simulator",
+    "simulation",
+    "multiplayer_party",
+    "party",
+    "sandbox",
+    "horror",
+    "strategy",
+    "survival",
+    "survivors",
+    "sports",
+    "fighting",
+    "roguelike",
+    "arcade",
+    "rhythm",
+    "visual_novel",
+    "social",
+    "action",
+    "vr_interaction",
+    "multiplayer",
+    "any",
+    "unknown"
+  ],
+  "generic_engines": [
+    "core",
+    "agnostic",
+    "general",
+    "web",
+    "vr",
+    null
+  ],
+  "engines": {
+    "roblox": {
+      "platforms": [
+        "roblox",
+        "pc",
+        "mobile",
+        "console",
+        "vr"
+      ],
+      "language": [
+        "luau"
+      ],
+      "roblox": true
+    },
+    "luau": {
+      "platforms": [
+        "roblox",
+        "pc",
+        "mobile",
+        "console",
+        "vr"
+      ],
+      "language": [
+        "luau"
+      ],
+      "roblox": true
+    },
+    "godot": {
+      "platforms": [
+        "pc",
+        "mobile",
+        "web",
+        "console",
+        "vr"
+      ],
+      "language": [
+        "gdscript"
+      ],
+      "roblox": false
+    },
+    "unity": {
+      "platforms": [
+        "pc",
+        "mobile",
+        "web",
+        "console",
+        "vr"
+      ],
+      "language": [
+        "csharp"
+      ],
+      "roblox": false
+    },
+    "unity_ngo": {
+      "platforms": [
+        "pc",
+        "mobile",
+        "web",
+        "console",
+        "vr"
+      ],
+      "language": [
+        "csharp"
+      ],
+      "roblox": false
+    },
+    "unreal": {
+      "platforms": [
+        "pc",
+        "mobile",
+        "console",
+        "vr"
+      ],
+      "language": [
+        "cpp",
+        "blueprint"
+      ],
+      "roblox": false
+    },
+    "bevy": {
+      "platforms": [
+        "pc",
+        "mobile",
+        "web",
+        "console"
+      ],
+      "language": [
+        "rust"
+      ],
+      "roblox": false
+    },
+    "bevy_replicon": {
+      "platforms": [
+        "pc",
+        "mobile",
+        "web",
+        "console"
+      ],
+      "language": [
+        "rust"
+      ],
+      "roblox": false
+    },
+    "monogame": {
+      "platforms": [
+        "pc",
+        "mobile",
+        "console"
+      ],
+      "language": [
+        "csharp"
+      ],
+      "roblox": false
+    },
+    "cocos": {
+      "platforms": [
+        "pc",
+        "mobile",
+        "web"
+      ],
+      "language": [
+        "js_ts"
+      ],
+      "roblox": false
+    },
+    "armory": {
+      "platforms": [
+        "pc",
+        "mobile",
+        "web",
+        "console"
+      ],
+      "language": [
+        "haxe"
+      ],
+      "roblox": false
+    },
+    "gdevelop": {
+      "platforms": [
+        "pc",
+        "mobile",
+        "web"
+      ],
+      "language": [
+        "visual_scripting",
+        "js_ts"
+      ],
+      "roblox": false
+    },
+    "pygame": {
+      "platforms": [
+        "pc",
+        "web",
+        "mobile"
+      ],
+      "language": [
+        "python"
+      ],
+      "roblox": false
+    },
+    "blender": {
+      "platforms": [
+        "pc"
+      ],
+      "language": [
+        "python"
+      ],
+      "roblox": false
+    },
+    "babylon": {
+      "platforms": [
+        "web",
+        "mobile",
+        "pc",
+        "vr"
+      ],
+      "language": [
+        "js_ts"
+      ],
+      "roblox": false
+    },
+    "phaser": {
+      "platforms": [
+        "web",
+        "mobile"
+      ],
+      "language": [
+        "js_ts"
+      ],
+      "roblox": false
+    },
+    "playcanvas": {
+      "platforms": [
+        "web",
+        "mobile"
+      ],
+      "language": [
+        "js_ts"
+      ],
+      "roblox": false
+    },
+    "threejs": {
+      "platforms": [
+        "web",
+        "mobile",
+        "vr"
+      ],
+      "language": [
+        "js_ts"
+      ],
+      "roblox": false
+    },
+    "pixijs": {
+      "platforms": [
+        "web",
+        "mobile"
+      ],
+      "language": [
+        "js_ts"
+      ],
+      "roblox": false
+    },
+    "colyseus": {
+      "platforms": [
+        "web",
+        "mobile"
+      ],
+      "language": [
+        "js_ts"
+      ],
+      "roblox": false
+    },
+    "webgl": {
+      "platforms": [
+        "web",
+        "mobile"
+      ],
+      "language": [
+        "js_ts",
+        "glsl_hlsl_wgsl"
+      ],
+      "roblox": false
+    },
+    "webgl2": {
+      "platforms": [
+        "web",
+        "mobile"
+      ],
+      "language": [
+        "js_ts",
+        "glsl_hlsl_wgsl"
+      ],
+      "roblox": false
+    },
+    "android": {
+      "platforms": [
+        "mobile"
+      ],
+      "language": [
+        "java_kotlin"
+      ],
+      "roblox": false
+    },
+    "ios": {
+      "platforms": [
+        "mobile"
+      ],
+      "language": [
+        "swift_objc"
+      ],
+      "roblox": false
+    },
+    "web": {
+      "platforms": [
+        "web",
+        "mobile",
+        "pc",
+        "vr"
+      ],
+      "language": null,
+      "roblox": false
+    },
+    "vr": {
+      "platforms": [
+        "vr",
+        "pc",
+        "mobile"
+      ],
+      "language": null,
+      "roblox": false
+    },
+    "core": {
+      "platforms": [
+        "roblox",
+        "web",
+        "pc",
+        "mobile",
+        "console",
+        "vr"
+      ],
+      "language": null,
+      "roblox": false
+    },
+    "agnostic": {
+      "platforms": [
+        "roblox",
+        "web",
+        "pc",
+        "mobile",
+        "console",
+        "vr"
+      ],
+      "language": null,
+      "roblox": false
+    },
+    "general": {
+      "platforms": [
+        "roblox",
+        "web",
+        "pc",
+        "mobile",
+        "console",
+        "vr"
+      ],
+      "language": null,
+      "roblox": false
+    }
+  },
+  "engine_default_platforms": {
+    "phaser": [
+      "web"
+    ],
+    "babylon": [
+      "web"
+    ],
+    "playcanvas": [
+      "web"
+    ],
+    "threejs": [
+      "web"
+    ],
+    "pixijs": [
+      "web"
+    ],
+    "colyseus": [
+      "web"
+    ],
+    "webgl": [
+      "web"
+    ],
+    "webgl2": [
+      "web"
+    ],
+    "roblox": [
+      "roblox"
+    ],
+    "luau": [
+      "roblox"
+    ],
+    "android": [
+      "mobile"
+    ],
+    "ios": [
+      "mobile"
+    ]
+  },
+  "engine_mentions": {
+    "godot": [
+      "godot",
+      "gdscript"
+    ],
+    "unity": [
+      "unity"
+    ],
+    "unreal": [
+      "unreal"
+    ],
+    "roblox": [
+      "roblox",
+      "luau"
+    ],
+    "bevy": [
+      "bevy"
+    ],
+    "babylon": [
+      "babylon"
+    ],
+    "phaser": [
+      "phaser"
+    ],
+    "playcanvas": [
+      "playcanvas"
+    ],
+    "threejs": [
+      "three.js",
+      "threejs"
+    ],
+    "pixijs": [
+      "pixi"
+    ],
+    "monogame": [
+      "monogame"
+    ],
+    "cocos": [
+      "cocos"
+    ],
+    "armory": [
+      "armory"
+    ],
+    "gdevelop": [
+      "gdevelop"
+    ],
+    "colyseus": [
+      "colyseus"
+    ]
+  }
+}

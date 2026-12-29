@@ -1260,3 +1260,14 @@ Typed edges that connect this domain to other domains after the Wave 3 merge. Hy
 - **QR Nodes:** `qr_license_check`, `qr_skill_install_safety`, `qr_monetization` (Triggers B & D).
 - **Detailed References:** [AI_SKILLS_AND_KNOWLEDGE.md](../../engines/roblox/AI_SKILLS_AND_KNOWLEDGE.md) · [CROSS_ENGINE_ASSETS_AND_PUBLISHING.md](../../engines/CROSS_ENGINE_ASSETS_AND_PUBLISHING.md) · [PC Gaming Playbook](../../engines/pc/PLAYBOOK.md) · [Mobile (iOS & Android) Playbook](../../engines/mobile/PLAYBOOK.md) · [DESIGN_NETCODE_MONETIZATION_LIVEOPS.md](../../engines/roblox/DESIGN_NETCODE_MONETIZATION_LIVEOPS.md) · [GAMING_BOT_OPERATING_MANUAL.md](../../GAMING_BOT_OPERATING_MANUAL.md)
 - **Challenge Nodes:** `ch_roblox_telemetry_privacy`, `ch_roblox_chat_text_compliance`, `ch_coppa_neutral_age_screen`, `ch_apple_declared_age_range_regions`, `ch_privacy_manifest_invalid_values`, `ch_account_deletion_signin_apple_revoke`, `ch_quest_privacy_policy_vrc`, `ch_steam_gpl_sdk_license_conflict`, `ch_asset_license_cc_gpl_traps`, `ch_ofl_reserved_font_name`, `ch_server_authoritative_validation` (look up with `scripts/qr.py --id` or `--neighbors`).
+
+### Wave 15 challenge nodes (1)
+
+Merged from the Wave 15 research streams (December 29, 2026). Each entry mirrors one shard node: symptom, fix, root-cause principle and self-check.
+
+- **An artist agrees to let a game use their music, but the rights belong to a collection agency** (`ch_music_rights_assigned_to_collection_agency`; engine core; platforms roblox, web, pc, mobile, console, vr; code type unknown; game types any)
+  - Symptom: The musician said I can use their song, but I am not sure that permission is enough.
+  - Fix: If the artist assigned rights in the recording or the songwriting to a royalties collection agency, the artist can no longer grant a separate licence, so the game needs a licence from the relevant agency or agencies. Options are to buy a licence, work within an organisation that already has one, or use music from artists who have not transferred their rights. Get the licence terms in writing before release.
+  - Root cause: Permission is only valid from whoever holds the rights, and an artist who assigned rights to an agency no longer holds them.
+  - Self-check (static): For each music track, record who granted the licence and whether the rights are assigned to an agency. Pass when: Every track has written permission from the current rights holder.
+  - Sources: https://gamedev.stackexchange.com/q/44217

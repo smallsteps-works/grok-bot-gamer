@@ -2063,3 +2063,32 @@ Typed edges that connect this domain to other domains after the Wave 4 merge. Hy
 - **QR Nodes:** `qr_pick_engine`, `qr_genre_stack`, `qr_facilitation_inference` (Triggers A & B).
 - **Detailed References:** [CREATOR_FACILITATION_FRAMEWORK.md](../CREATOR_FACILITATION_FRAMEWORK.md) · [ENGINE_ARBITRATION_PANEL.md](../../engines/ENGINE_ARBITRATION_PANEL.md) · [TOOLCHAIN_AND_MCP.md](../../engines/roblox/TOOLCHAIN_AND_MCP.md) · [godot/PLAYBOOK.md](../../engines/godot/PLAYBOOK.md) · [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md) · [unity/PLAYBOOK.md](../../engines/unity/PLAYBOOK.md) · [unreal/PLAYBOOK.md](../../engines/unreal/PLAYBOOK.md) · [pygame/PLAYBOOK.md](../../engines/pygame/PLAYBOOK.md)
 - **Challenge Nodes:** `ch_hot_reload_state_pitfalls`, `ch_godot_headless_ci_export`, `ch_godot_texture_import_pixel_art`, `ch_godot_web_export_threads`, `ch_unity_stripping_and_duplicate_assets` (look up with `scripts/qr.py --id` or `--neighbors`).
+
+### Wave 15 challenge nodes (4)
+
+Merged from the Wave 15 research streams (December 29, 2026). Each entry mirrors one shard node: symptom, fix, root-cause principle and self-check.
+
+- **MonoGame effect compilation with mgfxc for OpenGL fails because libmojoshader_64.dll cannot be found** (`fm_monogame_mgfxc_opengl_missing_msvcr120`; engine monogame; platforms pc; code type csharp; game types any)
+  - Symptom: Building effects fails with libmojoshader_64.dll could not be found, even though the file is there.
+  - Fix: The message can mean a dependency of that DLL is missing, not the DLL itself. libmojoshader_64.dll depends on msvcr120.dll from the Visual C++ Redistributable 2013; install that redistributable. To confirm, inspect the DLL dependencies, for example with dumpbin /DEPENDENTS.
+  - Root cause: A missing-DLL error can be caused by a missing dependency of that DLL, so the named file may exist while one of its dependencies does not.
+  - Self-check (build): Build the content with the OpenGL profile on a clean machine. Pass when: Effect compilation succeeds without missing-DLL errors.
+  - Sources: https://community.monogame.net/t/compiling-via-mgfxc-libmojoshader-64-dll-can-not-be-found/19090
+- **A MonoGame Content Manager cannot load a plain text file** (`fm_monogame_text_file_not_loadable_by_content_manager`; engine monogame; platforms pc, mobile, console; code type csharp; game types any)
+  - Symptom: My .txt file does not load through the Content Manager.
+  - Fix: The Content Manager builds assets into XNB through importers and processors, and it has no default processor for plain text. Set the text file build action to Copy (/copy:textFile.txt in the .mgcb file) so it is copied next to the built content, and read it as a file.
+  - Root cause: A content pipeline only processes formats it has importers for; other files must be copied instead of built.
+  - Self-check (build): Build content and check that each text file exists in the output content folder. Pass when: Every text file is copied to the output.
+  - Sources: https://community.monogame.net/t/txt-files-dont-work-in-the-content-manager/15430
+- **A Cocos Creator iOS native build fails asking to check if Xcode is installed** (`fm_cocos_ios_build_xcode_command_line_tools_path`; engine cocos; platforms mobile; code type js_ts; game types any)
+  - Symptom: The iOS build fails with a message asking me to check if Xcode is installed, although Xcode is installed.
+  - Fix: The Xcode command line tools can point to the wrong developer directory. Run sudo xcode-select -s /Applications/Xcode.app/Contents/Developer to point the system at the installed Xcode, then rebuild.
+  - Root cause: Build tools locate Xcode through the active developer directory, which can point somewhere other than the installed Xcode.
+  - Self-check (build): Run xcode-select -p and then the iOS build. Pass when: The developer path points to the installed Xcode and the build succeeds.
+  - Sources: https://forum.cocosengine.org/t/ios-native-build-failed-assets-please-check-if-xcode-is-installed/61288
+- **Cocos Creator loadScene cannot load a scene that was not included in the build** (`fm_cocos_loadscene_scene_not_included_in_build`; engine cocos; platforms web, pc, mobile; code type js_ts; game types any)
+  - Symptom: PreviewInEditor loadScene cannot load a scene because it was not in the build settings.
+  - Fix: Include the scene in the build: select it in the include section of the build window, then rebuild or preview again.
+  - Root cause: Only scenes included in the build are packaged, so loading an excluded scene fails at run time.
+  - Self-check (runtime): Load every scene the game can navigate to in a built package. Pass when: Every scene loads.
+  - Sources: https://forum.cocosengine.org/t/how-to-fix-this-error-previewineditor-loadscene-can-not-load-the-scene-home-screen-scenes-because-it-was-not-in-the-build-settings-before-playing/61784

@@ -1456,3 +1456,62 @@ Typed edges that connect this domain to other domains after the Wave 3 merge. Hy
 ## 5. PRN Triggers & Detailed Playbooks
 - **QR Nodes:** `qr_character_consistency`, `qr_rig_animation_check` (Triggers A, B, C).
 - **Detailed References:** [CROSS_ENGINE_ASSETS_AND_PUBLISHING.md](../../engines/CROSS_ENGINE_ASSETS_AND_PUBLISHING.md) · [GENRE_KITS_AND_CHARACTERS.md](../../engines/roblox/GENRE_KITS_AND_CHARACTERS.md)
+
+### Wave 15 challenge nodes (9)
+
+Merged from the Wave 15 research streams (December 29, 2026). Each entry mirrors one shard node: symptom, fix, root-cause principle and self-check.
+
+- **A glTF exported from Blender arrives in Godot with an old texture file name** (`fm_godot_gltf_export_uses_old_baked_texture_name`; engine godot; platforms web, pc, mobile; code type gdscript; game types any)
+  - Symptom: I renamed and rebaked a texture, but the exported glTF still references the old texture name.
+  - Fix: The new bake was not saved under the new name, so the old baked image was still the one linked to the material and exported. Save the new bake with the new file name, reassign it in the material, and check the image name in the material before export.
+  - Root cause: An export follows the image the material actually references, not the name the artist intended, so an unsaved or unassigned bake leaves the old reference.
+  - Self-check (build): List image references in the exported glTF and compare them with the intended texture files. Pass when: Every referenced image is the intended, newly saved texture.
+  - Sources: https://forum.godotengine.org/t/incorrect-asset-file-name-is-being-exported-with-gltf-from-blender-to-godot/147190
+- **GPU skinning works on one mobile platform but deforms characters wrongly on some Android devices** (`fm_android_gpu_skinning_nonconstant_uniform_index`; engine core; platforms mobile; code type unknown; game types any)
+  - Symptom: Skinned characters look right on iOS, but on some Android devices they collapse or use the wrong bones.
+  - Fix: Some Android GPUs, notably a 2013 tablet GPU in the report, do not support indexing uniform arrays with non-constant indices in the vertex shader, and bones[index] is evaluated as bones[0]; the shader still compiles. Store bone matrices as an array of vec4, four vec4 per matrix, and build each matrix from four consecutive vec4 entries selected by the bone index, or use a supported indexing path for the target devices. Test skinning on real low-end Android devices.
+  - Root cause: Older mobile shader hardware can restrict dynamic indexing of uniform arrays, and a shader that compiles can still read the wrong element.
+  - Self-check (runtime): Render a skinned character on low-end Android devices and compare bone deformation with a reference device. Pass when: The character deforms the same way on every tested device.
+  - Sources: https://gamedev.stackexchange.com/q/77854
+- **A sprite jumps sideways when an animation switches to wider frames** (`ch_variable_width_spritesheet_per_frame_pivot`; engine core; platforms web, pc, mobile, console; code type unknown; game types platformer)
+  - Symptom: My character slides or jumps when the attack animation uses wider frames than the idle pose.
+  - Fix: For frames of different sizes, give each frame its own pivot, the point inside the frame that is placed at the draw position. For a platformer, a good pivot is at the bottom between the feet. Example: idle frames 32x64 and attack frames 64x64 can share pivot 16:64 for right-facing frames, while left-facing attack frames need a pivot that draws the wider frame further left.
+  - Root cause: Drawing frames by a fixed corner makes the visible character shift when frame size changes; a per-frame pivot anchors the character.
+  - Self-check (runtime): Play each animation and track the feet position of the character across frame changes. Pass when: The feet stay at the same position when frame size changes.
+  - Sources: https://gamedev.stackexchange.com/q/197769
+- **Programmatic animation retargeting produces wrong rotations even though the formula looks right** (`fm_retarget_rotation_matrices_not_orthonormal`; engine core; platforms web, pc, mobile, console; code type unknown; game types any)
+  - Symptom: My retargeting code multiplies source rotations by the inverse target rest rotation, but the result is distorted.
+  - Fix: Check numerical stability before changing the formula. In the reported case the approach was correct, but the rotation matrices had drifted from orthonormal; after orthonormalizing them before retargeting, source * inverse(target) worked. Retargeting still needs more than this step, such as bone mapping and proportions.
+  - Root cause: Repeated matrix operations accumulate floating-point error, so rotations stop being pure rotations and inverse-based retargeting distorts.
+  - Self-check (measure): Check that each rotation matrix used in retargeting is orthonormal within a small tolerance. Pass when: Every rotation matrix is orthonormal within tolerance, and retargeted poses match the source.
+  - Sources: https://gamedev.stackexchange.com/q/27058
+- **Sound effects play out of sync with sprite animation frames** (`ch_sync_sound_effects_to_animation_events`; engine core; platforms web, pc, mobile, console; code type unknown; game types any)
+  - Symptom: The hit or footstep sound plays too early or too late compared with the animation.
+  - Fix: Drive sounds from events instead of guessed delays. Gameplay events such as a spell starting or a hit landing trigger their sounds; a projectile impact sound plays when the projectile reaches the target. When a sound must follow a specific animation frame regardless of real-time frame rate, schedule a callback for that animation tick or frame.
+  - Root cause: Timers measured in real time drift from animation frames when frame rate or playback speed changes, while frame events stay tied to the animation.
+  - Self-check (measure): Record animation frame and sound start times across different frame rates. Pass when: Each sound starts on its intended animation frame at every tested frame rate.
+  - Sources: https://gamedev.stackexchange.com/q/66602
+- **A projectile appears before or after the firing animation shows the release** (`ch_animation_event_releases_projectile_on_frame`; engine core; platforms web, pc, mobile, console; code type unknown; game types any)
+  - Symptom: The bullet leaves the gun at the wrong moment in the firing animation.
+  - Fix: Store animation metadata with the frames: frame count, loop flag, playback rate, and named events with a frame and optional parameters. Define an event such as bulletLeavesGun on the release frame, and spawn the projectile when playback reaches that event instead of using a hard-coded duration.
+  - Root cause: A hard-coded delay assumes a fixed animation speed, while an event tied to a frame follows the animation.
+  - Self-check (runtime): Play the firing animation at different speeds and record the frame on which the projectile spawns. Pass when: The projectile spawns on the release frame at every speed.
+  - Sources: https://gamedev.stackexchange.com/q/18113
+- **Roblox footsteps or other effects are not timed to the animation** (`ch_roblox_animation_event_markers_for_timed_effects`; engine roblox; platforms roblox; code type luau; game types any)
+  - Symptom: I want a sound or effect to happen at a specific point in a Roblox animation.
+  - Fix: Add event markers on the animation timeline in the Animation Editor (enable Show Animation Events in the timeline settings, then add a named event and optional parameter). At run time, load the animation on the Animator and connect to AnimationTrack:GetMarkerReachedSignal with the marker name, then play the sound or effect in that handler.
+  - Root cause: Effects timed by delays drift from animation playback, while markers stored in the animation fire at the authored frame.
+  - Self-check (runtime): Play the animation and record when each marker signal fires relative to the animation frame. Pass when: Each effect fires at its marker frame.
+  - Sources: https://create.roblox.com/docs/animation/events
+- **In the three.js editor, clicking near a skinned model always selects it** (`fm_threejs_editor_picker_occludes_skinned_mesh_selection`; engine threejs; platforms web; code type js_ts; game types any)
+  - Symptom: Models with bones and animation get selected even when I click somewhere else nearby.
+  - Fix: The editor used a picker object for skeletons, and for a skinned mesh that picker covered too large an area. Skinned meshes and skeleton helpers can be raycast directly, so the picker is not needed for them. Use a three.js version that includes the editor fix, or raycast the skinned mesh directly in custom editors.
+  - Root cause: A picking proxy that does not follow the deformed mesh can cover a larger area than the visible model.
+  - Self-check (runtime): Click near skinned models in the editor and check which object is selected. Pass when: Only the object under the pointer is selected.
+  - Sources: https://github.com/mrdoob/three.js/issues/25859
+- **Godot BoneMap retargeting rotates meshes attached to a skeleton that are not skinned** (`fm_godot_bonemap_retarget_rotates_unskinned_attached_mesh`; engine godot; platforms web, pc, mobile; code type gdscript; game types any)
+  - Symptom: After retargeting with a BoneMap, rigid meshes attached to bones face the wrong way.
+  - Fix: Retargeting adjusted skinned meshes but not meshes attached through BoneAttachment3D on a skeleton that is not skinned. Use a Godot version that adjusts BoneAttachment3D children during the rest fixer, or correct the attached node transforms after import.
+  - Root cause: Retargeting changes bone rest orientations, and attached nodes that are not skinned must be adjusted to match or they keep the old orientation.
+  - Self-check (runtime): Import a model with rigid meshes attached to bones and apply retargeting. Pass when: Attached meshes keep the expected orientation.
+  - Sources: https://github.com/godotengine/godot/issues/76891

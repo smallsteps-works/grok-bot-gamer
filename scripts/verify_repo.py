@@ -207,6 +207,15 @@ def check_shards() -> list[str]:
     return errs
 
 
+def check_classification() -> tuple[list[str], dict]:
+    sys.path.insert(0, str(REPO_ROOT / 'scripts'))
+    try:
+        import check_classification as cc
+        return cc.check()
+    except Exception as exc:
+        return [f'classification check failed to run: {exc}'], {}
+
+
 def check_preflight() -> list[str]:
     errs: list[str] = []
     qr = str(REPO_ROOT / 'scripts/qr.py')
@@ -681,6 +690,8 @@ def main() -> int:
     all_errors.extend(priv_errs)
     shard_errs = check_shards()
     all_errors.extend(shard_errs)
+    cls_errs, cls_stats = check_classification()
+    all_errors.extend(cls_errs)
     n_nodes, n_edges, onto_errs = check_ontology()
     all_errors.extend(onto_errs)
     pf_errs = check_preflight() if not shard_errs else ['preflight skipped because shard checks failed']
@@ -736,6 +747,9 @@ def main() -> int:
     sn, se = SHARD_STATS.get('nodes', 0), SHARD_STATS.get('edges', 0)
     print(f'Ontology: {n_nodes + sn} nodes, {n_edges + se} edges (router {n_nodes}/{n_edges} + shards {sn}/{se})')
     print(f'Shard JSONL + synapse config checks: {"PASS" if not shard_errs else "FAIL"}')
+    print(f'Classification (engine, platforms, language, game_types vs scripts/classification_vocab.json): {"PASS" if not cls_errs else "FAIL"} '
+          f'({cls_stats.get("nodes", 0)} nodes; unknown platforms {cls_stats.get("unknown_platforms", 0)}, '
+          f'language {cls_stats.get("unknown_language", 0)}, game_types {cls_stats.get("unknown_game_types", 0)})')
     print(f'qr.py --preflight smoke + scale benchmark: {"PASS" if not pf_errs else "FAIL"}')
     print(f'Discovery prior (source validity + novelty) + --min-validity/--prefer-novel: {"PASS" if not dp_errs else "FAIL"}')
     print(f'Internal relative Markdown links verified: {n_links}')

@@ -2647,3 +2647,20 @@ Typed edges that connect this domain to other domains after the Wave 4 merge. Hy
 - **QR Nodes:** `qr_boot_broken` (Trigger C), `qr_playtest_ready` (Trigger B).
 - **Detailed References:** [LUAU_ARCHITECTURE_AND_PATTERNS.md](../../engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md) · [test_boot_integrity.luau](../../engines/roblox/templates/tests/test_boot_integrity.luau) · [AI_SKILLS_AND_KNOWLEDGE.md](../../engines/roblox/AI_SKILLS_AND_KNOWLEDGE.md)
 - **Challenge Nodes:** `ch_fixed_timestep_input`, `ch_interpolation_damping`, `ch_ecs_entity_lifetime`, `ch_atomic_save_write_recovery`, `ch_save_schema_versioning`, `fm_save_path_redirected_by_cloud_sync`, `ch_save_storage_location_traps`, `ch_godot_pause_timer_default`, `ch_unity_gc_spikes_pooling`, `ch_ecs_system_order_commands`, `ch_hot_reload_state_pitfalls`, `ch_threejs_dispose_gpu_memory`, `ch_cross_platform_determinism`, `ch_roblox_native_parallel_luau` (look up with `scripts/qr.py --id` or `--neighbors`).
+
+### Wave 15 challenge nodes (2)
+
+Merged from the Wave 15 research streams (December 29, 2026). Each entry mirrors one shard node: symptom, fix, root-cause principle and self-check.
+
+- **A Unity Invoke with a delay never seems to fire, because another object carries the same script with a different delay** (`fm_unity_delayed_invoke_runs_on_unexpected_duplicate_component`; engine unity; platforms web, pc, mobile, console; code type csharp; game types any)
+  - Symptom: My delayed scene reload after a crash never happens, even though the delay is set to 2 seconds.
+  - Fix: Log the delay value and add a log inside the invoked method to see whether Invoke runs. Invoke delays are in seconds, so a value such as 120 means two minutes. If the logged delay is right but the call still seems missing, check for more than one object with the script: log GetInstanceID() and pass gameObject as the second argument to Debug.Log, so clicking the message highlights the object. Different IDs mean different objects, each with its own delay field. Click the messages, find any object that unexpectedly has the script, remove the component from it, and make sure each intended object has only one copy of the component.
+  - Root cause: A serialized field belongs to each component instance, so a duplicate component on another object can run the same code with different settings and make a delay look broken.
+  - Self-check (runtime): Log the instance ID and delay of every object running the delayed call during one crash sequence. Pass when: Exactly the intended objects run the call, each with the expected delay, and the delayed action happens on time.
+  - Sources: https://community.gamedev.tv/t/invoke-is-not-working/254827
+- **A Godot exported variable typed as a custom resource cannot be assigned the script that defines it** (`fm_godot_exported_typed_resource_assigned_script_file`; engine godot; platforms web, pc, mobile; code type gdscript; game types any)
+  - Symptom: I made a custom resource class, but when I try to assign my .gd file to the exported variable in the Inspector, it is not accepted.
+  - Fix: A .gd file is a script, not a resource instance. Create a resource that uses the script (right-click in the FileSystem dock, New Resource, choose the custom class, save it as .tres), then assign that resource. Also note that assigning a value that does not fit a more specific static type can be discarded silently, so a wrong assignment may look like nothing happened.
+  - Root cause: A class definition and an instance of that class are different things; an exported property typed as a resource expects an instance, and static typing can drop mismatched assignments silently.
+  - Self-check (static): Inspect every exported property typed as a custom Resource and list what is assigned. Pass when: Each assigned value is a resource instance of the expected class, not a script file.
+  - Sources: https://forum.godotengine.org/t/exported-static-typing-with-gdscript-files-that-extend-classes/147691
