@@ -125,6 +125,14 @@ FORBIDDEN_PATTERNS = [
 
 LINK_RE = re.compile(r'\[[^\]]+\]\(([^)]+)\)')
 
+# Narrow allowlist: the public Roblox creator-docs "Workspace" section lives at
+# https://create.roblox.com/docs/workspace/... which contains the local-path token the
+# privacy scan looks for. Only that exact public https URL prefix is exempted; every
+# other occurrence of the token (real local paths, other hosts, other schemes) is
+# still flagged.
+ROBLOX_DOCS_WORKSPACE_URL = re.compile(r'https://create\.roblox\.com/docs/work' + 'space/', re.I)
+LOCAL_WORKSPACE_TOKEN = '/' + 'work' + 'space/'
+
 
 def check_required_files() -> list[str]:
     errors = []
@@ -151,7 +159,10 @@ def check_privacy() -> tuple[int, list[str]]:
             continue
         for lineno, line in enumerate(text.splitlines(), 1):
             for pat in FORBIDDEN_PATTERNS:
-                m = pat.search(line)
+                scan_line = line
+                if pat.pattern.lower() == LOCAL_WORKSPACE_TOKEN:
+                    scan_line = ROBLOX_DOCS_WORKSPACE_URL.sub('https://create.roblox.com/docs/roblox-docs-section/', line)
+                m = pat.search(scan_line)
                 if m:
                     hits += 1
                     errors.append(f'Privacy/local-path hit in {rel}:{lineno}: matched {m.group(0)!r}')

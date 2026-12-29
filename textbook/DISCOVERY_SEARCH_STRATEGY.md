@@ -117,6 +117,26 @@ Store each newly vetted finding as one line in the owning [`ontology/shards/<dom
 - **Semantic fields:** XR frame economy (foveation, frame synthesis, compositor layers, render-target hygiene); Locomotion comfort and optic-flow control; Input conditioning (One Euro filtering, tick-aligned input edges, device-switch debounce); Mobile GPU and power management (API selection, pipeline caching, thermal headroom); Store submission gates (App Review, privacy manifests, Play closed testing); PC handheld readiness (glyphs, Steam Input, Deck verification, cross-platform cloud saves); Control forgiveness (grace windows, corner correction, input conversion); Pacing and difficulty modulation (director states, assist modes, instant retry); Deterministic simulation (fixed timesteps, interpolation, solver scaling, entity lifetimes); Impact feedback composition (hitstop, trauma shake, squash offsets); Interactive audio (vertical layering, quantized resequencing, voice limits, gapless loops, loudness).
 - **Anti-patterns:** post-processing target silently disabling foveated rendering; missing motion vectors with frame synthesis; shader compilation stutter on first encounter; performance measured only in the first minute on mobile; press-and-release lost between XR frames; wrong or flickering controller glyphs under Steam Input; rejected because testers did not engage; privacy manifest required-reason API missing; MP3 loop gap; music transitions ignoring beats; frame-rate-dependent lerp; missed jump inputs on high refresh rate; pixel-as-meter physics scale; hitstop freezing the game permanently.
 
+**Wave 3 additions (December 28, 2026):** six parallel streams added 245 collocations and 84 anti-patterns to `research_lenses` in [`scripts/search_strategy.json`](../scripts/search_strategy.json). High-signal venues discovered or confirmed in Wave 3:
+
+- **gitmemories.com:** Read-only mirror of GitHub issue and PR threads, including comment-level workarounds and engine-author replies, when github.com is rate-limited (429).
+- **Discourse .json thread endpoints (forum.godotengine.org, forums.unrealengine.com, community.gamedev.tv, forum.arongranberg.com):** Append .json to a Discourse topic URL to get the full practitioner thread when the HTML page returns a near-empty shell.
+- **developer.apple.com/tutorials/data/documentation/*.json:** Apple documentation pages are JS-rendered; the JSON endpoints return the full text. Check the path if an endpoint returns 404.
+- **raw.githubusercontent.com Roblox/creator-docs (markdown and YAML reference):** Readable mirror of Roblox creator docs while create.roblox.com and github.com are blocked.
+- **vidar.games problem pages:** Seeded, measured comparisons of game AI libraries with tick costs, failure causes and license notes.
+- **data.jsdelivr.com / cdn.jsdelivr.net gh:** Read-only repository file listings and files without cloning.
+- **web.archive.org copies of GitHub issues, PRs and Roblox DevForum threads:** Readable when the origin is blocked, but archived pages often omit later comments; treat missing discussion as unknown, not absent.
+- **KhronosGroup/OpenXR-Docs source (.adoc and issues):** Full OpenXR spec text and issue discussions when registry.khronos.org returns 403.
+- **Chromium source and chromium-review.googlesource.com:** Code-change comments that show real WebXR lifecycle bugs and fixes.
+- **WebKit blog and bugs.webkit.org:** visionOS WebXR input model and current Safari bugs with repro logs.
+- **Steam news announcement bodies (store.steampowered.com/news):** Developer postmortems on save issues and update rollbacks.
+- **Federal Register final rules:** Primary regulatory text and compliance dates (for example the amended COPPA Rule).
+- **Godot Forum measured trap suites and tutorials:** Practitioner measurements across engine versions with reproduction scripts.
+- **itch.io jam devlogs:** Milestone devlogs that record which agent did what and what broke.
+- **Dustloop and SmashWiki frame-data pages:** Community-verified combat mechanics such as extended hurtboxes and hitlag formulas.
+- **Moonjump game-dev forum:** Practitioner threads with concrete tuning numbers for input buffers and perception.
+- **Boris the Brave blog (WFC tag), Grid Sage Games blog, CodingQuests:** Primary practitioner series and measured seed sweeps for procedural generation.
+
 ---
 
 ## 3. Reply-Mining and Quote-Mining Rule

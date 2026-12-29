@@ -660,7 +660,7 @@ Apply these silently under Core Principle #0. Surface a detail only when the cre
   - Recommended defaults: StreamingMinRadius 64, StreamingTargetRadius 1024, StreamingIntegrityMode PauseOutsideLoadedArea, StreamOutBehavior Opportunistic to reduce OOM risk. Target must stay larger than minimum or there is no buffer and network pauses increase.
   - Test with StreamingTargetRadius at its minimum of 64, and test edges and transitions, not only spawn.
 - **Trade-off:** Atomic and Persistent models simplify client scripts but send more instances together and hold memory. Opportunistic stream-out saves memory but makes stale client references more common.
-- **Sources:** [1](https://create.roblox.com/docs/workspac%65/streaming) [2](https://create.roblox.com/docs/workspac%65/streaming/techniques) [3](https://create.roblox.com/docs/reference/engine/classes/Instance/WaitForChild) [4](https://devforum.roblox.com/t/persistentperplayer-mode-will-always-stream-if-1-child-is-set-to-persistent/2689249)
+- **Sources:** [1](https://create.roblox.com/docs/workspace/streaming) [2](https://create.roblox.com/docs/workspace/streaming/techniques) [3](https://create.roblox.com/docs/reference/engine/classes/Instance/WaitForChild) [4](https://devforum.roblox.com/t/persistentperplayer-mode-will-always-stream-if-1-child-is-set-to-persistent/2689249)
 
 #### Cleanup tied to Destroying never runs when streaming parents an instance to nil (`ch_roblox_streamout_cleanup_leak`)
 - **Symptom:** Client memory grows as the player moves through a streamed world, or effects stay bound to parts that streamed out.
@@ -674,7 +674,7 @@ Apply these silently under Core Principle #0. Surface a detail only when the cre
   - Local-only property changes are lost if the instance streams out and back in. Client Destroy() on a server-owned object removes it locally, and it can stream in again with the server state.
   - A client-side clone from ReplicatedStorage into Workspace is not in the server replication pipeline and will not receive later server property updates.
 - **Trade-off:** Parent-nil cleanup also runs if gameplay temporarily unparents an object, so temporary unparenting needs an explicit exception. Destroying-only cleanup is simpler but misses streaming.
-- **Sources:** [1](https://create.roblox.com/docs/workspac%65/streaming) [2](https://github.com/Sleitnick/RbxUtil) [3](https://github.com/howmanysmall/Janitor)
+- **Sources:** [1](https://create.roblox.com/docs/workspace/streaming) [2](https://github.com/Sleitnick/RbxUtil) [3](https://github.com/howmanysmall/Janitor)
 
 #### Luau --!native and Parallel Luau that do not pay off or fail to compile (`ch_roblox_native_parallel_luau`)
 - **Symptom:** Adding --!native or Actors does not speed the game up, increases server startup, or hits native code size limits.

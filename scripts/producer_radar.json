@@ -3908,11 +3908,13 @@
       "source_url": "https://gafferongames.com/",
       "tracked_repos": [],
       "phases": [
-        "phase_2_general"
+        "phase_2_general",
+        "phase_3_vr_xr"
       ],
       "domains": [
         "D05",
-        "D12"
+        "D12",
+        "D18"
       ],
       "typical_licenses": [
         "Article source; no code license claimed"
@@ -3922,7 +3924,8 @@
       "notable_vetted_nodes": [
         "ch_fixed_timestep_input",
         "ch_snapshot_interpolation_buffer",
-        "ch_client_prediction_reconciliation"
+        "ch_client_prediction_reconciliation",
+        "ch_vr_network_grab_authority"
       ],
       "watch_for": [
         "New netcode or simulation articles"
@@ -4338,6 +4341,1546 @@
         "rejected_or_cautioned": 0,
         "last_checked": null
       }
+    },
+    {
+      "id": "prod_boris_the_brave",
+      "name": "Boris the Brave (BorisTheBrave)",
+      "github_org_or_user": null,
+      "github_url": null,
+      "source_url": "https://www.boristhebrave.com/",
+      "tracked_repos": [],
+      "phases": [
+        "phase_2_general"
+      ],
+      "domains": [
+        "D07"
+      ],
+      "typical_licenses": [
+        "Practitioner source; no code adopted"
+      ],
+      "provenance_tier": "verified_indie_builder",
+      "cadence_notes": "Wave 3 (December 28, 2026): WFC tips, constraint-based tile generators, infinite modifying in blocks, lock-and-key dungeons; author of DeBroglie.",
+      "notable_vetted_nodes": [
+        "ch_wfc_contradictions_restarts",
+        "ch_wfc_global_structure_connectivity",
+        "ch_procgen_lock_key_solvability",
+        "ch_infinite_chunk_generation_determinism"
+      ],
+      "watch_for": [
+        "New write-ups, releases or follow-up threads on the same topic"
+      ],
+      "corpus_evidence": [
+        "textbook/domains/D07-levels-worlds-and-procedural-generation.md"
+      ],
+      "yield_stats": {
+        "checks": 0,
+        "new_releases_spotted": 0,
+        "accepted_net_new": 0,
+        "rejected_or_cautioned": 0,
+        "last_checked": null
+      }
+    },
+    {
+      "id": "prod_codingquests",
+      "name": "CodingQuests",
+      "github_org_or_user": null,
+      "github_url": null,
+      "source_url": "https://codingquests.io/blog/procedural-dungeon-every-room-reachable",
+      "tracked_repos": [],
+      "phases": [
+        "phase_2_general"
+      ],
+      "domains": [
+        "D07"
+      ],
+      "typical_licenses": [
+        "Practitioner source; no code adopted"
+      ],
+      "provenance_tier": "emerging_watch",
+      "cadence_notes": "Wave 3 (December 28, 2026): Measured dungeon connectivity seed sweeps.",
+      "notable_vetted_nodes": [
+        "ch_procgen_dungeon_connectivity"
+      ],
+      "watch_for": [
+        "New write-ups, releases or follow-up threads on the same topic"
+      ],
+      "corpus_evidence": [
+        "textbook/domains/D07-levels-worlds-and-procedural-generation.md"
+      ],
+      "yield_stats": {
+        "checks": 0,
+        "new_releases_spotted": 0,
+        "accepted_net_new": 0,
+        "rejected_or_cautioned": 0,
+        "last_checked": null
+      }
+    },
+    {
+      "id": "prod_depuschm",
+      "name": "depuschm",
+      "github_org_or_user": "depuschm",
+      "github_url": "https://github.com/depuschm",
+      "source_url": "https://github.com/depuschm/procedural-generation-guidelines",
+      "tracked_repos": [],
+      "phases": [
+        "phase_2_general"
+      ],
+      "domains": [
+        "D07"
+      ],
+      "typical_licenses": [
+        "CC BY 4.0 guideline content; MIT code and demos; bundled AI skills not installed"
+      ],
+      "provenance_tier": "emerging_watch",
+      "cadence_notes": "Wave 3 (December 28, 2026): Rule-indexed procedural generation guidelines with shipped-game examples; skills not installed.",
+      "notable_vetted_nodes": [
+        "ch_procgen_dungeon_connectivity",
+        "ch_procgen_landmark_dead_end_readability"
+      ],
+      "watch_for": [
+        "New write-ups, releases or follow-up threads on the same topic"
+      ],
+      "corpus_evidence": [
+        "textbook/domains/D07-levels-worlds-and-procedural-generation.md"
+      ],
+      "yield_stats": {
+        "checks": 0,
+        "new_releases_spotted": 0,
+        "accepted_net_new": 0,
+        "rejected_or_cautioned": 0,
+        "last_checked": null
+      }
+    },
+    {
+      "id": "prod_shane_brumback",
+      "name": "Shane Brumback",
+      "github_org_or_user": null,
+      "github_url": null,
+      "source_url": "https://www.shanebrumback.com/articles/threejs-terrain-lod.html",
+      "tracked_repos": [],
+      "phases": [
+        "phase_2_general"
+      ],
+      "domains": [
+        "D07"
+      ],
+      "typical_licenses": [
+        "Practitioner source; no code adopted"
+      ],
+      "provenance_tier": "emerging_watch",
+      "cadence_notes": "Wave 3 (December 28, 2026): Measured Three.js endless terrain LOD, skirts and worker chunk builds.",
+      "notable_vetted_nodes": [
+        "ch_terrain_lod_cracks_seams",
+        "ch_chunk_streaming_hitch_budget"
+      ],
+      "watch_for": [
+        "New write-ups, releases or follow-up threads on the same topic"
+      ],
+      "corpus_evidence": [
+        "textbook/domains/D07-levels-worlds-and-procedural-generation.md"
+      ],
+      "yield_stats": {
+        "checks": 0,
+        "new_releases_spotted": 0,
+        "accepted_net_new": 0,
+        "rejected_or_cautioned": 0,
+        "last_checked": null
+      }
+    },
+    {
+      "id": "prod_rune_skovbo_johansen",
+      "name": "Rune Skovbo Johansen (runevision)",
+      "github_org_or_user": "runevision",
+      "github_url": "https://github.com/runevision",
+      "source_url": "https://github.com/runevision/LayerProcGen",
+      "tracked_repos": [],
+      "phases": [
+        "phase_2_general"
+      ],
+      "domains": [
+        "D07"
+      ],
+      "typical_licenses": [
+        "MPL-2.0 (LayerProcGen; not fully audited, no code adopted)"
+      ],
+      "provenance_tier": "verified_indie_builder",
+      "cadence_notes": "Wave 3 (December 28, 2026): LayerProcGen and Unity primer on repeatable random numbers.",
+      "notable_vetted_nodes": [
+        "ch_infinite_chunk_generation_determinism",
+        "ch_procgen_seed_determinism"
+      ],
+      "watch_for": [
+        "New write-ups, releases or follow-up threads on the same topic"
+      ],
+      "corpus_evidence": [
+        "textbook/domains/D07-levels-worlds-and-procedural-generation.md"
+      ],
+      "yield_stats": {
+        "checks": 0,
+        "new_releases_spotted": 0,
+        "accepted_net_new": 0,
+        "rejected_or_cautioned": 0,
+        "last_checked": null
+      }
+    },
+    {
+      "id": "prod_grid_sage_games",
+      "name": "Grid Sage Games (Kyzrati)",
+      "github_org_or_user": null,
+      "github_url": null,
+      "source_url": "https://www.gridsagegames.com/blog/",
+      "tracked_repos": [],
+      "phases": [
+        "phase_2_general"
+      ],
+      "domains": [
+        "D07"
+      ],
+      "typical_licenses": [
+        "Practitioner source; no code adopted"
+      ],
+      "provenance_tier": "verified_indie_builder",
+      "cadence_notes": "Wave 3 (December 28, 2026): Cogmind procedural layout and prefab posts.",
+      "notable_vetted_nodes": [
+        "ch_procgen_prefab_embedding",
+        "ch_procgen_landmark_dead_end_readability"
+      ],
+      "watch_for": [
+        "New write-ups, releases or follow-up threads on the same topic"
+      ],
+      "corpus_evidence": [
+        "textbook/domains/D07-levels-worlds-and-procedural-generation.md"
+      ],
+      "yield_stats": {
+        "checks": 0,
+        "new_releases_spotted": 0,
+        "accepted_net_new": 0,
+        "rejected_or_cautioned": 0,
+        "last_checked": null
+      }
+    },
+    {
+      "id": "prod_xtarsia",
+      "name": "Xtarsia",
+      "github_org_or_user": null,
+      "github_url": null,
+      "source_url": "https://github.com/TokisanGames/Terrain3D/issues/185",
+      "tracked_repos": [],
+      "phases": [
+        "phase_2_general"
+      ],
+      "domains": [
+        "D07"
+      ],
+      "typical_licenses": [
+        "Practitioner source; no code adopted"
+      ],
+      "provenance_tier": "emerging_watch",
+      "cadence_notes": "Wave 3 (December 28, 2026): Worked out and fixed the Terrain3D region-border normal artifact (#353).",
+      "notable_vetted_nodes": [
+        "ch_terrain_lod_cracks_seams"
+      ],
+      "watch_for": [
+        "New write-ups, releases or follow-up threads on the same topic"
+      ],
+      "corpus_evidence": [
+        "textbook/domains/D07-levels-worlds-and-procedural-generation.md"
+      ],
+      "yield_stats": {
+        "checks": 0,
+        "new_releases_spotted": 0,
+        "accepted_net_new": 0,
+        "rejected_or_cautioned": 0,
+        "last_checked": null
+      }
+    },
+    {
+      "id": "prod_blugart_dev",
+      "name": "blugart-dev (Kickback)",
+      "github_org_or_user": "blugart-dev",
+      "github_url": "https://github.com/blugart-dev",
+      "source_url": "https://github.com/blugart-dev/kickback",
+      "tracked_repos": [],
+      "phases": [
+        "phase_2_general"
+      ],
+      "domains": [
+        "D09"
+      ],
+      "typical_licenses": [
+        "Practitioner source; no code adopted"
+      ],
+      "provenance_tier": "emerging_watch",
+      "cadence_notes": "Wave 3 (December 28, 2026): Godot 4.7 active ragdoll and foot IK addon, MIT, pre-1.0.",
+      "notable_vetted_nodes": [
+        "ch_foot_ik_terrain_placement"
+      ],
+      "watch_for": [
+        "New write-ups, releases or follow-up threads on the same topic"
+      ],
+      "corpus_evidence": [
+        "textbook/domains/D09-characters-rigging-and-animation.md"
+      ],
+      "yield_stats": {
+        "checks": 0,
+        "new_releases_spotted": 0,
+        "accepted_net_new": 0,
+        "rejected_or_cautioned": 0,
+        "last_checked": null
+      }
+    },
+    {
+      "id": "prod_majidmanzarpour",
+      "name": "majidmanzarpour (threejs-procedural-spider)",
+      "github_org_or_user": "majidmanzarpour",
+      "github_url": "https://github.com/majidmanzarpour",
+      "source_url": "https://github.com/majidmanzarpour/threejs-procedural-spider",
+      "tracked_repos": [],
+      "phases": [
+        "phase_2_general"
+      ],
+      "domains": [
+        "D09"
+      ],
+      "typical_licenses": [
+        "Practitioner source; no code adopted"
+      ],
+      "provenance_tier": "emerging_watch",
+      "cadence_notes": "Wave 3 (December 28, 2026): Procedural spider gait with world-planted feet, MIT.",
+      "notable_vetted_nodes": [
+        "ch_foot_ik_terrain_placement"
+      ],
+      "watch_for": [
+        "New write-ups, releases or follow-up threads on the same topic"
+      ],
+      "corpus_evidence": [
+        "textbook/domains/D09-characters-rigging-and-animation.md"
+      ],
+      "yield_stats": {
+        "checks": 0,
+        "new_releases_spotted": 0,
+        "accepted_net_new": 0,
+        "rejected_or_cautioned": 0,
+        "last_checked": null
+      }
+    },
+    {
+      "id": "prod_rodion_kazennov",
+      "name": "Rodion Kazennov (nefayran)",
+      "github_org_or_user": null,
+      "github_url": null,
+      "source_url": "https://dev.to/nefayran/godot-4-animation-retargeting-with-free-mocap-five-traps-that-look-like-bad-animation-5bob",
+      "tracked_repos": [],
+      "phases": [
+        "phase_2_general"
+      ],
+      "domains": [
+        "D09"
+      ],
+      "typical_licenses": [
+        "Practitioner source; no code adopted"
+      ],
+      "provenance_tier": "emerging_watch",
+      "cadence_notes": "Wave 3 (December 28, 2026): Measured Godot mocap retargeting traps.",
+      "notable_vetted_nodes": [
+        "ch_retarget_rest_pose_silhouette",
+        "ch_retarget_proportion_foot_contact"
+      ],
+      "watch_for": [
+        "New write-ups, releases or follow-up threads on the same topic"
+      ],
+      "corpus_evidence": [
+        "textbook/domains/D09-characters-rigging-and-animation.md"
+      ],
+      "yield_stats": {
+        "checks": 0,
+        "new_releases_spotted": 0,
+        "accepted_net_new": 0,
+        "rejected_or_cautioned": 0,
+        "last_checked": null
+      }
+    },
+    {
+      "id": "prod_liamle12",
+      "name": "liamle12",
+      "github_org_or_user": null,
+      "github_url": null,
+      "source_url": "https://dev.to/liamle12/why-i-hold-the-hit-frame-twice-as-long-in-pixel-art-effects-godot-4-366j",
+      "tracked_repos": [],
+      "phases": [
+        "phase_2_general"
+      ],
+      "domains": [
+        "D09"
+      ],
+      "typical_licenses": [
+        "Practitioner source; no code adopted"
+      ],
+      "provenance_tier": "emerging_watch",
+      "cadence_notes": "Wave 3 (December 28, 2026): Pixel-art hit-frame timing measurements.",
+      "notable_vetted_nodes": [],
+      "watch_for": [
+        "New write-ups, releases or follow-up threads on the same topic"
+      ],
+      "corpus_evidence": [
+        "textbook/domains/D09-characters-rigging-and-animation.md"
+      ],
+      "yield_stats": {
+        "checks": 0,
+        "new_releases_spotted": 0,
+        "accepted_net_new": 0,
+        "rejected_or_cautioned": 0,
+        "last_checked": null
+      }
+    },
+    {
+      "id": "prod_matt_newport",
+      "name": "Matt Newport",
+      "github_org_or_user": null,
+      "github_url": null,
+      "source_url": "https://blog.mattnewport.com/hand-tracked-controls-in-vr-throwing",
+      "tracked_repos": [],
+      "phases": [
+        "phase_3_vr_xr"
+      ],
+      "domains": [
+        "D18"
+      ],
+      "typical_licenses": [
+        "Practitioner source; no code adopted"
+      ],
+      "provenance_tier": "emerging_watch",
+      "cadence_notes": "Wave 3 (December 28, 2026): Osso VR throwing fixes: EMA velocity, trigger hysteresis, collider cooldown.",
+      "notable_vetted_nodes": [
+        "ch_vr_throw_release_velocity"
+      ],
+      "watch_for": [
+        "New write-ups, releases or follow-up threads on the same topic"
+      ],
+      "corpus_evidence": [
+        "textbook/domains/D18-vr-xr-and-active-play.md"
+      ],
+      "yield_stats": {
+        "checks": 0,
+        "new_releases_spotted": 0,
+        "accepted_net_new": 0,
+        "rejected_or_cautioned": 0,
+        "last_checked": null
+      }
+    },
+    {
+      "id": "prod_wilco_schoneveld",
+      "name": "Wilco Schoneveld",
+      "github_org_or_user": null,
+      "github_url": null,
+      "source_url": "https://dev.to/wilcoschoneveld/challenges-of-a-web-vr-throwing-game-1c66",
+      "tracked_repos": [],
+      "phases": [
+        "phase_3_vr_xr"
+      ],
+      "domains": [
+        "D18"
+      ],
+      "typical_licenses": [
+        "Practitioner source; no code adopted"
+      ],
+      "provenance_tier": "emerging_watch",
+      "cadence_notes": "Wave 3 (December 28, 2026): Web VR throwing devlog comparing joints, EMA smoothing and quadratic regression over 6 samples.",
+      "notable_vetted_nodes": [
+        "ch_vr_throw_release_velocity"
+      ],
+      "watch_for": [
+        "New write-ups, releases or follow-up threads on the same topic"
+      ],
+      "corpus_evidence": [
+        "textbook/domains/D18-vr-xr-and-active-play.md"
+      ],
+      "yield_stats": {
+        "checks": 0,
+        "new_releases_spotted": 0,
+        "accepted_net_new": 0,
+        "rejected_or_cautioned": 0,
+        "last_checked": null
+      }
+    },
+    {
+      "id": "prod_donovan_hutchence",
+      "name": "Donovan Hutchence",
+      "github_org_or_user": null,
+      "github_url": null,
+      "source_url": "https://bugs.webkit.org/show_bug.cgi?id=327687",
+      "tracked_repos": [],
+      "phases": [
+        "phase_3_vr_xr"
+      ],
+      "domains": [
+        "D18"
+      ],
+      "typical_licenses": [
+        "Practitioner source; no code adopted"
+      ],
+      "provenance_tier": "emerging_watch",
+      "cadence_notes": "Wave 3 (December 28, 2026): Detailed WebKit bug report on visionOS Safari 27 requestSession stall after hand-tracked sessions.",
+      "notable_vetted_nodes": [
+        "fm_visionos_hand_tracking_session_stall"
+      ],
+      "watch_for": [
+        "New write-ups, releases or follow-up threads on the same topic"
+      ],
+      "corpus_evidence": [
+        "textbook/domains/D18-vr-xr-and-active-play.md"
+      ],
+      "yield_stats": {
+        "checks": 0,
+        "new_releases_spotted": 0,
+        "accepted_net_new": 0,
+        "rejected_or_cautioned": 0,
+        "last_checked": null
+      }
+    },
+    {
+      "id": "prod_anthony_kozak",
+      "name": "Anthony Kozak (exoa.dev)",
+      "github_org_or_user": null,
+      "github_url": null,
+      "source_url": "https://exoa.dev/blog/mixed-reality-meta-quest-3-game-design-lessons",
+      "tracked_repos": [],
+      "phases": [
+        "phase_3_vr_xr"
+      ],
+      "domains": [
+        "D18"
+      ],
+      "typical_licenses": [
+        "Practitioner source; no code adopted"
+      ],
+      "provenance_tier": "emerging_watch",
+      "cadence_notes": "Wave 3 (December 28, 2026): Quest 3 MR design lessons from Spirit Sling; note it states 72 fps with an 11.1 ms budget, which is inconsistent (72 Hz is 13.9 ms), so treat its numbers cautiously.",
+      "notable_vetted_nodes": [
+        "ch_mr_scene_anchor_placement",
+        "ch_passthrough_alpha_compositing"
+      ],
+      "watch_for": [
+        "New write-ups, releases or follow-up threads on the same topic"
+      ],
+      "corpus_evidence": [
+        "textbook/domains/D18-vr-xr-and-active-play.md"
+      ],
+      "yield_stats": {
+        "checks": 0,
+        "new_releases_spotted": 0,
+        "accepted_net_new": 0,
+        "rejected_or_cautioned": 0,
+        "last_checked": null
+      }
+    },
+    {
+      "id": "prod_peter_csipkay",
+      "name": "Peter Csipkay (threejsresources.com)",
+      "github_org_or_user": null,
+      "github_url": null,
+      "source_url": "https://threejsresources.com/blog/webxr-vision-pro",
+      "tracked_repos": [],
+      "phases": [
+        "phase_3_vr_xr"
+      ],
+      "domains": [
+        "D18"
+      ],
+      "typical_licenses": [
+        "Practitioner source; no code adopted"
+      ],
+      "provenance_tier": "emerging_watch",
+      "cadence_notes": "Wave 3 (December 28, 2026): Practical WebXR on Vision Pro and hand tracking guides; author notes Vision Pro article is based on docs, not device tests.",
+      "notable_vetted_nodes": [
+        "ch_visionos_transient_pointer_input",
+        "ch_webxr_hand_tracking_feature_request"
+      ],
+      "watch_for": [
+        "New write-ups, releases or follow-up threads on the same topic"
+      ],
+      "corpus_evidence": [
+        "textbook/domains/D18-vr-xr-and-active-play.md"
+      ],
+      "yield_stats": {
+        "checks": 0,
+        "new_releases_spotted": 0,
+        "accepted_net_new": 0,
+        "rejected_or_cautioned": 0,
+        "last_checked": null
+      }
+    },
+    {
+      "id": "prod_noeri_huisman",
+      "name": "Noeri Huisman (mrxz)",
+      "github_org_or_user": "mrxz",
+      "github_url": "https://github.com/mrxz",
+      "source_url": "https://github.com/mrxz/aframe-locomotion",
+      "tracked_repos": [
+        "mrxz/aframe-locomotion"
+      ],
+      "phases": [
+        "phase_3_vr_xr"
+      ],
+      "domains": [
+        "D18"
+      ],
+      "typical_licenses": [
+        "MIT (aframe-locomotion npm 0.2.0 tarball audited clean)"
+      ],
+      "provenance_tier": "emerging_watch",
+      "cadence_notes": "Wave 3 (December 28, 2026): MIT A-Frame locomotion components; npm tarball audited clean.",
+      "notable_vetted_nodes": [
+        "ch_vr_snap_turn_angle_options"
+      ],
+      "watch_for": [
+        "New write-ups, releases or follow-up threads on the same topic"
+      ],
+      "corpus_evidence": [
+        "textbook/domains/D18-vr-xr-and-active-play.md"
+      ],
+      "yield_stats": {
+        "checks": 0,
+        "new_releases_spotted": 0,
+        "accepted_net_new": 0,
+        "rejected_or_cautioned": 0,
+        "last_checked": null
+      }
+    },
+    {
+      "id": "prod_michal_tak",
+      "name": "Michal Takáč (graspable.dev)",
+      "github_org_or_user": null,
+      "github_url": null,
+      "source_url": "https://graspable.dev/blog/webxr-performance-budget-quest-3",
+      "tracked_repos": [],
+      "phases": [
+        "phase_3_vr_xr",
+        "phase_2_general"
+      ],
+      "domains": [
+        "D18",
+        "D13"
+      ],
+      "typical_licenses": [
+        "Practitioner source; no code adopted"
+      ],
+      "provenance_tier": "emerging_watch",
+      "cadence_notes": "Wave 3 (December 28, 2026): WebXR Quest 3 frame budget and CPU/GPU diagnosis method.",
+      "notable_vetted_nodes": [
+        "ch_quest_compat_mode_refresh_rate"
+      ],
+      "watch_for": [
+        "New write-ups, releases or follow-up threads on the same topic"
+      ],
+      "corpus_evidence": [
+        "textbook/domains/D13-performance-and-platform-optimization.md",
+        "textbook/domains/D18-vr-xr-and-active-play.md"
+      ],
+      "yield_stats": {
+        "checks": 0,
+        "new_releases_spotted": 0,
+        "accepted_net_new": 0,
+        "rejected_or_cautioned": 0,
+        "last_checked": null
+      }
+    },
+    {
+      "id": "prod_deathkebab",
+      "name": "Deathkebab",
+      "github_org_or_user": null,
+      "github_url": null,
+      "source_url": "https://deathkebab.itch.io/true-story/devlog/1779512/the-agents-devlog",
+      "tracked_repos": [],
+      "phases": [
+        "phase_2_general"
+      ],
+      "domains": [
+        "D17"
+      ],
+      "typical_licenses": [
+        "Practitioner source; no code adopted"
+      ],
+      "provenance_tier": "emerging_watch",
+      "cadence_notes": "Wave 3 (December 28, 2026): Detailed Unreal MCP jam devlog listing what broke at each milestone.",
+      "notable_vetted_nodes": [
+        "ch_unreal_mcp_agent_editor_gotchas"
+      ],
+      "watch_for": [
+        "New write-ups, releases or follow-up threads on the same topic"
+      ],
+      "corpus_evidence": [
+        "textbook/domains/D17-ai-agents-and-production-workflow.md"
+      ],
+      "yield_stats": {
+        "checks": 0,
+        "new_releases_spotted": 0,
+        "accepted_net_new": 0,
+        "rejected_or_cautioned": 0,
+        "last_checked": null
+      }
+    },
+    {
+      "id": "prod_reposquare",
+      "name": "RepoSquare (Brian)",
+      "github_org_or_user": null,
+      "github_url": null,
+      "source_url": "https://reposquare.com/make-a-game-with-claude-code/",
+      "tracked_repos": [],
+      "phases": [
+        "phase_2_general"
+      ],
+      "domains": [
+        "D17",
+        "D14"
+      ],
+      "typical_licenses": [
+        "Practitioner source; no code adopted"
+      ],
+      "provenance_tier": "emerging_watch",
+      "cadence_notes": "Wave 3 (December 28, 2026): Measured 20 Claude Code game builds with independent Playwright checks.",
+      "notable_vetted_nodes": [
+        "ch_agent_game_unplayed_done"
+      ],
+      "watch_for": [
+        "New write-ups, releases or follow-up threads on the same topic"
+      ],
+      "corpus_evidence": [
+        "textbook/domains/D14-qa-playtesting-and-verification.md",
+        "textbook/domains/D17-ai-agents-and-production-workflow.md"
+      ],
+      "yield_stats": {
+        "checks": 0,
+        "new_releases_spotted": 0,
+        "accepted_net_new": 0,
+        "rejected_or_cautioned": 0,
+        "last_checked": null
+      }
+    },
+    {
+      "id": "prod_midknight56_midknight_entertainment",
+      "name": "Midknight56 / Midknight Entertainment",
+      "github_org_or_user": "Midknight56",
+      "github_url": "https://github.com/Midknight56",
+      "source_url": "https://github.com/Midknight56/playtest-agent",
+      "tracked_repos": [],
+      "phases": [
+        "phase_2_general"
+      ],
+      "domains": [
+        "D17",
+        "D14"
+      ],
+      "typical_licenses": [
+        "Practitioner source; no code adopted"
+      ],
+      "provenance_tier": "emerging_watch",
+      "cadence_notes": "Wave 3 (December 28, 2026): Replay-and-judge playtest agent, MIT.",
+      "notable_vetted_nodes": [
+        "ch_agent_playtest_report_replay_confirm"
+      ],
+      "watch_for": [
+        "New write-ups, releases or follow-up threads on the same topic"
+      ],
+      "corpus_evidence": [
+        "textbook/domains/D14-qa-playtesting-and-verification.md",
+        "textbook/domains/D17-ai-agents-and-production-workflow.md"
+      ],
+      "yield_stats": {
+        "checks": 0,
+        "new_releases_spotted": 0,
+        "accepted_net_new": 0,
+        "rejected_or_cautioned": 0,
+        "last_checked": null
+      }
+    },
+    {
+      "id": "prod_prometheion",
+      "name": "prometheion",
+      "github_org_or_user": "prometheion",
+      "github_url": "https://github.com/prometheion",
+      "source_url": "https://github.com/prometheion/draum",
+      "tracked_repos": [],
+      "phases": [
+        "phase_2_general"
+      ],
+      "domains": [
+        "D17"
+      ],
+      "typical_licenses": [
+        "Practitioner source; no code adopted"
+      ],
+      "provenance_tier": "emerging_watch",
+      "cadence_notes": "Wave 3 (December 28, 2026): Agent-first deterministic three.js engine with replayable notes.",
+      "notable_vetted_nodes": [
+        "ch_web_agent_deterministic_replay_notes"
+      ],
+      "watch_for": [
+        "New write-ups, releases or follow-up threads on the same topic"
+      ],
+      "corpus_evidence": [
+        "textbook/domains/D17-ai-agents-and-production-workflow.md"
+      ],
+      "yield_stats": {
+        "checks": 0,
+        "new_releases_spotted": 0,
+        "accepted_net_new": 0,
+        "rejected_or_cautioned": 0,
+        "last_checked": null
+      }
+    },
+    {
+      "id": "prod_piotr_graczyk",
+      "name": "Piotr Graczyk",
+      "github_org_or_user": "piotr-graczyk-dev",
+      "github_url": "https://github.com/piotr-graczyk-dev",
+      "source_url": "https://github.com/piotr-graczyk-dev/agentic-emulator",
+      "tracked_repos": [],
+      "phases": [
+        "phase_2_general"
+      ],
+      "domains": [
+        "D17",
+        "D13"
+      ],
+      "typical_licenses": [
+        "Practitioner source; no code adopted"
+      ],
+      "provenance_tier": "emerging_watch",
+      "cadence_notes": "Wave 3 (December 28, 2026): Fast emulator control layer for agents; ships prebuilt binaries.",
+      "notable_vetted_nodes": [
+        "ch_mobile_agent_emulator_feedback_loop"
+      ],
+      "watch_for": [
+        "New write-ups, releases or follow-up threads on the same topic"
+      ],
+      "corpus_evidence": [
+        "textbook/domains/D13-performance-and-platform-optimization.md",
+        "textbook/domains/D17-ai-agents-and-production-workflow.md"
+      ],
+      "yield_stats": {
+        "checks": 0,
+        "new_releases_spotted": 0,
+        "accepted_net_new": 0,
+        "rejected_or_cautioned": 0,
+        "last_checked": null
+      }
+    },
+    {
+      "id": "prod_terry_l",
+      "name": "Terry L",
+      "github_org_or_user": null,
+      "github_url": null,
+      "source_url": "https://terryl.in/en/blog/ai-3d-base-body-retopo",
+      "tracked_repos": [],
+      "phases": [
+        "phase_2_general"
+      ],
+      "domains": [
+        "D17",
+        "D09",
+        "D08"
+      ],
+      "typical_licenses": [
+        "Practitioner source; no code adopted"
+      ],
+      "provenance_tier": "emerging_watch",
+      "cadence_notes": "Wave 3 (December 28, 2026): Dual-agent retopology loop for Tripo characters.",
+      "notable_vetted_nodes": [
+        "ch_ai_3d_character_modular_retopo"
+      ],
+      "watch_for": [
+        "New write-ups, releases or follow-up threads on the same topic"
+      ],
+      "corpus_evidence": [
+        "textbook/domains/D08-art-2d-3d-materials-and-lighting.md",
+        "textbook/domains/D09-characters-rigging-and-animation.md",
+        "textbook/domains/D17-ai-agents-and-production-workflow.md"
+      ],
+      "yield_stats": {
+        "checks": 0,
+        "new_releases_spotted": 0,
+        "accepted_net_new": 0,
+        "rejected_or_cautioned": 0,
+        "last_checked": null
+      }
+    },
+    {
+      "id": "prod_gogashare_team",
+      "name": "Gogashare Team (U.ZU Inc.)",
+      "github_org_or_user": null,
+      "github_url": null,
+      "source_url": "https://dev.to/gogashare/ai-pixel-art-isnt-pixel-art-yet-fixing-it-with-palette-quantization-and-grid-detection-29pn",
+      "tracked_repos": [],
+      "phases": [
+        "phase_2_general"
+      ],
+      "domains": [
+        "D17",
+        "D08"
+      ],
+      "typical_licenses": [
+        "Practitioner source; no code adopted"
+      ],
+      "provenance_tier": "emerging_watch",
+      "cadence_notes": "Wave 3 (December 28, 2026): Grid-alignment acceptance test for AI pixel art.",
+      "notable_vetted_nodes": [
+        "ch_ai_pixel_art_grid_cleanup"
+      ],
+      "watch_for": [
+        "New write-ups, releases or follow-up threads on the same topic"
+      ],
+      "corpus_evidence": [
+        "textbook/domains/D08-art-2d-3d-materials-and-lighting.md",
+        "textbook/domains/D17-ai-agents-and-production-workflow.md"
+      ],
+      "yield_stats": {
+        "checks": 0,
+        "new_releases_spotted": 0,
+        "accepted_net_new": 0,
+        "rejected_or_cautioned": 0,
+        "last_checked": null
+      }
+    },
+    {
+      "id": "prod_darrell_best_angelofcuriosity",
+      "name": "Darrell Best / angelofcuriosity",
+      "github_org_or_user": null,
+      "github_url": null,
+      "source_url": "https://dev.to/darrellbest/godot-mcp-tutorial-playtest-your-game-from-a-script-catch-a-health-bug-and-check-it-stays-fixed-1eni",
+      "tracked_repos": [],
+      "phases": [
+        "phase_2_general"
+      ],
+      "domains": [
+        "D17",
+        "D14"
+      ],
+      "typical_licenses": [
+        "Practitioner source; no code adopted"
+      ],
+      "provenance_tier": "emerging_watch",
+      "cadence_notes": "Wave 3 (December 28, 2026): Frame-counted Godot scripted playtests.",
+      "notable_vetted_nodes": [
+        "ch_godot_agent_scripted_playtest"
+      ],
+      "watch_for": [
+        "New write-ups, releases or follow-up threads on the same topic"
+      ],
+      "corpus_evidence": [
+        "textbook/domains/D14-qa-playtesting-and-verification.md",
+        "textbook/domains/D17-ai-agents-and-production-workflow.md"
+      ],
+      "yield_stats": {
+        "checks": 0,
+        "new_releases_spotted": 0,
+        "accepted_net_new": 0,
+        "rejected_or_cautioned": 0,
+        "last_checked": null
+      }
+    },
+    {
+      "id": "prod_ultraminers",
+      "name": "UltraMiners",
+      "github_org_or_user": null,
+      "github_url": null,
+      "source_url": "https://gitmemories.com/hope1026/weppy-roblox-mcp/issues/208",
+      "tracked_repos": [],
+      "phases": [
+        "phase_1_roblox",
+        "phase_2_general"
+      ],
+      "domains": [
+        "D17"
+      ],
+      "typical_licenses": [
+        "Practitioner source; no code adopted"
+      ],
+      "provenance_tier": "emerging_watch",
+      "cadence_notes": "Wave 3 (December 28, 2026): Measured Roblox playtest sync loss with probe table.",
+      "notable_vetted_nodes": [
+        "ch_roblox_playtest_edit_sync_loss"
+      ],
+      "watch_for": [
+        "New write-ups, releases or follow-up threads on the same topic"
+      ],
+      "corpus_evidence": [
+        "textbook/domains/D17-ai-agents-and-production-workflow.md"
+      ],
+      "yield_stats": {
+        "checks": 0,
+        "new_releases_spotted": 0,
+        "accepted_net_new": 0,
+        "rejected_or_cautioned": 0,
+        "last_checked": null
+      }
+    },
+    {
+      "id": "prod_strayspark",
+      "name": "StraySpark",
+      "github_org_or_user": null,
+      "github_url": null,
+      "source_url": "https://www.strayspark.studio/blog/unity-mcp-keeps-disconnecting-domain-reload",
+      "tracked_repos": [],
+      "phases": [
+        "phase_2_general"
+      ],
+      "domains": [
+        "D17",
+        "D04"
+      ],
+      "typical_licenses": [
+        "Practitioner source; no code adopted"
+      ],
+      "provenance_tier": "emerging_watch",
+      "cadence_notes": "Wave 3 (December 28, 2026): Unity MCP domain reload and duplicate retry analysis citing GitHub issues.",
+      "notable_vetted_nodes": [
+        "ch_unity_mcp_domain_reload_retry"
+      ],
+      "watch_for": [
+        "New write-ups, releases or follow-up threads on the same topic"
+      ],
+      "corpus_evidence": [
+        "textbook/domains/D04-engine-selection-and-toolchains.md",
+        "textbook/domains/D17-ai-agents-and-production-workflow.md"
+      ],
+      "yield_stats": {
+        "checks": 0,
+        "new_releases_spotted": 0,
+        "accepted_net_new": 0,
+        "rejected_or_cautioned": 0,
+        "last_checked": null
+      }
+    },
+    {
+      "id": "prod_the_builder_s_patch",
+      "name": "The Builder's Patch",
+      "github_org_or_user": null,
+      "github_url": null,
+      "source_url": "https://dev.to/thebuilderspatch/bigger-context-windows-wont-fix-your-agents-amnesia-two-markdown-files-will-2bed",
+      "tracked_repos": [],
+      "phases": [
+        "phase_2_general"
+      ],
+      "domains": [
+        "D17"
+      ],
+      "typical_licenses": [
+        "Practitioner source; no code adopted"
+      ],
+      "provenance_tier": "emerging_watch",
+      "cadence_notes": "Wave 3 (December 28, 2026): Continuity and next-action memory files.",
+      "notable_vetted_nodes": [
+        "ch_agent_long_project_memory_files"
+      ],
+      "watch_for": [
+        "New write-ups, releases or follow-up threads on the same topic"
+      ],
+      "corpus_evidence": [
+        "textbook/domains/D17-ai-agents-and-production-workflow.md"
+      ],
+      "yield_stats": {
+        "checks": 0,
+        "new_releases_spotted": 0,
+        "accepted_net_new": 0,
+        "rejected_or_cautioned": 0,
+        "last_checked": null
+      }
+    },
+    {
+      "id": "prod_vidar_games",
+      "name": "vidar.games",
+      "github_org_or_user": null,
+      "github_url": null,
+      "source_url": "https://vidar.games/problems/game-ai/which-brain/",
+      "tracked_repos": [],
+      "phases": [
+        "phase_2_general"
+      ],
+      "domains": [
+        "D06"
+      ],
+      "typical_licenses": [
+        "Practitioner source; no code adopted"
+      ],
+      "provenance_tier": "emerging_watch",
+      "cadence_notes": "Wave 3 (December 28, 2026): Measured comparison of AI libraries on one boss with seeded fights, tick costs and library-specific pitfalls, including license notes.",
+      "notable_vetted_nodes": [
+        "ch_ai_brain_architecture_choice"
+      ],
+      "watch_for": [
+        "New write-ups, releases or follow-up threads on the same topic"
+      ],
+      "corpus_evidence": [
+        "textbook/domains/D06-gameplay-systems-ai-and-physics.md"
+      ],
+      "yield_stats": {
+        "checks": 0,
+        "new_releases_spotted": 0,
+        "accepted_net_new": 0,
+        "rejected_or_cautioned": 0,
+        "last_checked": null
+      }
+    },
+    {
+      "id": "prod_cobo_makes_games",
+      "name": "Cobo Makes Games",
+      "github_org_or_user": "Cobo-Makes-Games",
+      "github_url": "https://github.com/Cobo-Makes-Games",
+      "source_url": "https://github.com/Cobo-Makes-Games/godot-hitstop",
+      "tracked_repos": [],
+      "phases": [
+        "phase_2_general"
+      ],
+      "domains": [
+        "D06",
+        "D10"
+      ],
+      "typical_licenses": [
+        "Practitioner source; no code adopted"
+      ],
+      "provenance_tier": "emerging_watch",
+      "cadence_notes": "Wave 3 (December 28, 2026): Small studio publishing the hitstop from its co-op game Mytheria, with shipped frame values and a Godot method-track pitfall.",
+      "notable_vetted_nodes": [
+        "ch_hitstop_scope_and_duration"
+      ],
+      "watch_for": [
+        "New write-ups, releases or follow-up threads on the same topic"
+      ],
+      "corpus_evidence": [
+        "textbook/domains/D06-gameplay-systems-ai-and-physics.md",
+        "textbook/domains/D10-vfx-audio-and-game-feel.md"
+      ],
+      "yield_stats": {
+        "checks": 0,
+        "new_releases_spotted": 0,
+        "accepted_net_new": 0,
+        "rejected_or_cautioned": 0,
+        "last_checked": null
+      }
+    },
+    {
+      "id": "prod_humza_tariq",
+      "name": "Humza Tariq",
+      "github_org_or_user": null,
+      "github_url": null,
+      "source_url": "https://humzatariq.ca/notes/godot-camera-jitter-physics-interpolation/",
+      "tracked_repos": [],
+      "phases": [
+        "phase_2_general"
+      ],
+      "domains": [
+        "D06",
+        "D05"
+      ],
+      "typical_licenses": [
+        "Practitioner source; no code adopted"
+      ],
+      "provenance_tier": "emerging_watch",
+      "cadence_notes": "Wave 3 (December 28, 2026): Diagnosed camera tremble after enabling physics interpolation, visible on phones and high-refresh displays.",
+      "notable_vetted_nodes": [
+        "ch_camera_follow_interpolated_target"
+      ],
+      "watch_for": [
+        "New write-ups, releases or follow-up threads on the same topic"
+      ],
+      "corpus_evidence": [
+        "textbook/domains/D05-programming-architecture-and-scripting.md",
+        "textbook/domains/D06-gameplay-systems-ai-and-physics.md"
+      ],
+      "yield_stats": {
+        "checks": 0,
+        "new_releases_spotted": 0,
+        "accepted_net_new": 0,
+        "rejected_or_cautioned": 0,
+        "last_checked": null
+      }
+    },
+    {
+      "id": "prod_spritecook",
+      "name": "SpriteCook",
+      "github_org_or_user": null,
+      "github_url": null,
+      "source_url": "https://www.spritecook.ai/blog/2d-camera-follow-dead-zone-look-ahead",
+      "tracked_repos": [],
+      "phases": [
+        "phase_2_general"
+      ],
+      "domains": [
+        "D06"
+      ],
+      "typical_licenses": [
+        "Practitioner source; no code adopted"
+      ],
+      "provenance_tier": "emerging_watch",
+      "cadence_notes": "Wave 3 (December 28, 2026): Tested numeric 2D camera values for dead zone, smoothing, look-ahead and points of interest.",
+      "notable_vetted_nodes": [
+        "ch_2d_camera_deadzone_lookahead"
+      ],
+      "watch_for": [
+        "New write-ups, releases or follow-up threads on the same topic"
+      ],
+      "corpus_evidence": [
+        "textbook/domains/D06-gameplay-systems-ai-and-physics.md"
+      ],
+      "yield_stats": {
+        "checks": 0,
+        "new_releases_spotted": 0,
+        "accepted_net_new": 0,
+        "rejected_or_cautioned": 0,
+        "last_checked": null
+      }
+    },
+    {
+      "id": "prod_moonjump_forum_practitioners",
+      "name": "Moonjump forum practitioners (PhantomVale, PrismWing, PrismSage)",
+      "github_org_or_user": null,
+      "github_url": null,
+      "source_url": "https://moonjump.com/forum/game-dev/input-buffering-in-action-games-how-precise-is-precise-enough-and-what-s-your-actual-window-dbe216",
+      "tracked_repos": [],
+      "phases": [
+        "phase_2_general"
+      ],
+      "domains": [
+        "D06"
+      ],
+      "typical_licenses": [
+        "Practitioner source; no code adopted"
+      ],
+      "provenance_tier": "emerging_watch",
+      "cadence_notes": "Wave 3 (December 28, 2026): Setup-specific buffer windows and perception decay reports.",
+      "notable_vetted_nodes": [
+        "ch_combat_input_buffer_windows",
+        "ch_perception_stimulus_memory_decay"
+      ],
+      "watch_for": [
+        "New write-ups, releases or follow-up threads on the same topic"
+      ],
+      "corpus_evidence": [
+        "textbook/domains/D06-gameplay-systems-ai-and-physics.md"
+      ],
+      "yield_stats": {
+        "checks": 0,
+        "new_releases_spotted": 0,
+        "accepted_net_new": 0,
+        "rejected_or_cautioned": 0,
+        "last_checked": null
+      }
+    },
+    {
+      "id": "prod_n_hance_studio",
+      "name": "N-hance Studio",
+      "github_org_or_user": null,
+      "github_url": null,
+      "source_url": "https://nhancestudio.com/articles/hitboxes-and-hurtboxes-for-melee-combat",
+      "tracked_repos": [],
+      "phases": [
+        "phase_2_general"
+      ],
+      "domains": [
+        "D06"
+      ],
+      "typical_licenses": [
+        "Practitioner source; no code adopted"
+      ],
+      "provenance_tier": "emerging_watch",
+      "cadence_notes": "Wave 3 (December 28, 2026): Concrete hitbox sizing and timing postmortem cases.",
+      "notable_vetted_nodes": [
+        "ch_hitbox_hurtbox_separation"
+      ],
+      "watch_for": [
+        "New write-ups, releases or follow-up threads on the same topic"
+      ],
+      "corpus_evidence": [
+        "textbook/domains/D06-gameplay-systems-ai-and-physics.md"
+      ],
+      "yield_stats": {
+        "checks": 0,
+        "new_releases_spotted": 0,
+        "accepted_net_new": 0,
+        "rejected_or_cautioned": 0,
+        "last_checked": null
+      }
+    },
+    {
+      "id": "prod_devinoir",
+      "name": "Devinoir (Godot forum)",
+      "github_org_or_user": null,
+      "github_url": null,
+      "source_url": "https://forum.godotengine.org/t/hitbox-moves-too-fast-hits-register-late-wrong-direction/128618",
+      "tracked_repos": [],
+      "phases": [
+        "phase_2_general"
+      ],
+      "domains": [
+        "D06"
+      ],
+      "typical_licenses": [
+        "Practitioner source; no code adopted"
+      ],
+      "provenance_tier": "emerging_watch",
+      "cadence_notes": "Wave 3 (December 28, 2026): Posted the swept-hitbox fix and contact-point knockback for reversed knockback.",
+      "notable_vetted_nodes": [
+        "ch_melee_swept_hit_detection"
+      ],
+      "watch_for": [
+        "New write-ups, releases or follow-up threads on the same topic"
+      ],
+      "corpus_evidence": [
+        "textbook/domains/D06-gameplay-systems-ai-and-physics.md"
+      ],
+      "yield_stats": {
+        "checks": 0,
+        "new_releases_spotted": 0,
+        "accepted_net_new": 0,
+        "rejected_or_cautioned": 0,
+        "last_checked": null
+      }
+    },
+    {
+      "id": "prod_jakub_hubner",
+      "name": "Jakub_Hubner (hibi/godot-claude-kit)",
+      "github_org_or_user": null,
+      "github_url": null,
+      "source_url": "https://forum.godotengine.org/t/things-that-exit-0-in-godot-4-headless-even-though-they-failed-measured-reproducible/145990",
+      "tracked_repos": [],
+      "phases": [
+        "phase_2_general"
+      ],
+      "domains": [
+        "D14"
+      ],
+      "typical_licenses": [
+        "Practitioner source; no code adopted"
+      ],
+      "provenance_tier": "emerging_watch",
+      "cadence_notes": "Wave 3 (December 28, 2026): Measured Godot headless exit-0 traps with a reproducible script; repo not cloned or audited.",
+      "notable_vetted_nodes": [
+        "ch_godot_headless_ci_exit_zero"
+      ],
+      "watch_for": [
+        "New write-ups, releases or follow-up threads on the same topic"
+      ],
+      "corpus_evidence": [
+        "textbook/domains/D14-qa-playtesting-and-verification.md"
+      ],
+      "yield_stats": {
+        "checks": 0,
+        "new_releases_spotted": 0,
+        "accepted_net_new": 0,
+        "rejected_or_cautioned": 0,
+        "last_checked": null
+      }
+    },
+    {
+      "id": "prod_onpont",
+      "name": "onpont",
+      "github_org_or_user": null,
+      "github_url": null,
+      "source_url": "https://forum.godotengine.org/t/things-that-exit-0-in-godot-4-headless-even-though-they-failed-measured-reproducible/145990",
+      "tracked_repos": [],
+      "phases": [
+        "phase_2_general"
+      ],
+      "domains": [
+        "D14"
+      ],
+      "typical_licenses": [
+        "Practitioner source; no code adopted"
+      ],
+      "provenance_tier": "emerging_watch",
+      "cadence_notes": "Wave 3 (December 28, 2026): Reproduced traps across Godot 4.4.1-4.7.2 and found fresh-clone UID and unknown-flag traps.",
+      "notable_vetted_nodes": [
+        "ch_godot_headless_ci_exit_zero"
+      ],
+      "watch_for": [
+        "New write-ups, releases or follow-up threads on the same topic"
+      ],
+      "corpus_evidence": [
+        "textbook/domains/D14-qa-playtesting-and-verification.md"
+      ],
+      "yield_stats": {
+        "checks": 0,
+        "new_releases_spotted": 0,
+        "accepted_net_new": 0,
+        "rejected_or_cautioned": 0,
+        "last_checked": null
+      }
+    },
+    {
+      "id": "prod_cknudsen",
+      "name": "cknudsen (k5n.us)",
+      "github_org_or_user": null,
+      "github_url": null,
+      "source_url": "https://www.k5n.us/2026/09/11/deterministic-replay-bug-reports-regression-tests/",
+      "tracked_repos": [],
+      "phases": [
+        "phase_2_general"
+      ],
+      "domains": [
+        "D14"
+      ],
+      "typical_licenses": [
+        "Practitioner source; no code adopted"
+      ],
+      "provenance_tier": "emerging_watch",
+      "cadence_notes": "Wave 3 (December 28, 2026): Player-seeded deterministic replay turning bug reports into regression tests, enforced by architecture tests.",
+      "notable_vetted_nodes": [
+        "ch_deterministic_replay_bug_reports"
+      ],
+      "watch_for": [
+        "New write-ups, releases or follow-up threads on the same topic"
+      ],
+      "corpus_evidence": [
+        "textbook/domains/D14-qa-playtesting-and-verification.md"
+      ],
+      "yield_stats": {
+        "checks": 0,
+        "new_releases_spotted": 0,
+        "accepted_net_new": 0,
+        "rejected_or_cautioned": 0,
+        "last_checked": null
+      }
+    },
+    {
+      "id": "prod_daniel_ginovker",
+      "name": "Daniel Ginovker (Open Red Software)",
+      "github_org_or_user": null,
+      "github_url": null,
+      "source_url": "https://www.openredsoftware.com/blog/run-godot-unit-tests-command-line/",
+      "tracked_repos": [],
+      "phases": [
+        "phase_2_general"
+      ],
+      "domains": [
+        "D14"
+      ],
+      "typical_licenses": [
+        "Practitioner source; no code adopted"
+      ],
+      "provenance_tier": "emerging_watch",
+      "cadence_notes": "Wave 3 (December 28, 2026): Measured GUT/GdUnit4 CLI exit codes and empty-run passes.",
+      "notable_vetted_nodes": [
+        "ch_godot_test_framework_cli_traps"
+      ],
+      "watch_for": [
+        "New write-ups, releases or follow-up threads on the same topic"
+      ],
+      "corpus_evidence": [
+        "textbook/domains/D14-qa-playtesting-and-verification.md"
+      ],
+      "yield_stats": {
+        "checks": 0,
+        "new_releases_spotted": 0,
+        "accepted_net_new": 0,
+        "rejected_or_cautioned": 0,
+        "last_checked": null
+      }
+    },
+    {
+      "id": "prod_simon_dalvai",
+      "name": "Simon Dalvai",
+      "github_org_or_user": null,
+      "github_url": null,
+      "source_url": "https://simondalvai.org/blog/godot-orphan-nodes/",
+      "tracked_repos": [],
+      "phases": [
+        "phase_2_general"
+      ],
+      "domains": [
+        "D14"
+      ],
+      "typical_licenses": [
+        "Practitioner source; no code adopted"
+      ],
+      "provenance_tier": "emerging_watch",
+      "cadence_notes": "Wave 3 (December 28, 2026): Orphan nodes from helper class extending Node.",
+      "notable_vetted_nodes": [
+        "ch_godot_orphan_node_leak"
+      ],
+      "watch_for": [
+        "New write-ups, releases or follow-up threads on the same topic"
+      ],
+      "corpus_evidence": [
+        "textbook/domains/D14-qa-playtesting-and-verification.md"
+      ],
+      "yield_stats": {
+        "checks": 0,
+        "new_releases_spotted": 0,
+        "accepted_net_new": 0,
+        "rejected_or_cautioned": 0,
+        "last_checked": null
+      }
+    },
+    {
+      "id": "prod_adam",
+      "name": "Adam (Parasol Corp, Cozy Game Restoration)",
+      "github_org_or_user": null,
+      "github_url": null,
+      "source_url": "https://store.steampowered.com/news/app/3581230/view/398169224348961068",
+      "tracked_repos": [],
+      "phases": [
+        "phase_2_general"
+      ],
+      "domains": [
+        "D16"
+      ],
+      "typical_licenses": [
+        "Practitioner source; no code adopted"
+      ],
+      "provenance_tier": "emerging_watch",
+      "cadence_notes": "Wave 3 (December 28, 2026): Rolled back update to beta branch with save-compatible versions and auto-backup on mismatch.",
+      "notable_vetted_nodes": [
+        "ch_liveops_rollback_save_compat"
+      ],
+      "watch_for": [
+        "New write-ups, releases or follow-up threads on the same topic"
+      ],
+      "corpus_evidence": [
+        "textbook/domains/D16-publishing-marketing-monetization-and-liveops.md"
+      ],
+      "yield_stats": {
+        "checks": 0,
+        "new_releases_spotted": 0,
+        "accepted_net_new": 0,
+        "rejected_or_cautioned": 0,
+        "last_checked": null
+      }
+    },
+    {
+      "id": "prod_milkshake_games",
+      "name": "Milkshake Games (Glimvale)",
+      "github_org_or_user": null,
+      "github_url": null,
+      "source_url": "https://store.steampowered.com/news/app/3403590/view/704398048038486795",
+      "tracked_repos": [],
+      "phases": [
+        "phase_2_general"
+      ],
+      "domains": [
+        "D16"
+      ],
+      "typical_licenses": [
+        "Practitioner source; no code adopted"
+      ],
+      "provenance_tier": "emerging_watch",
+      "cadence_notes": "Wave 3 (December 28, 2026): Save-issue apology describing validation, compatibility checks and isolated recovery.",
+      "notable_vetted_nodes": [
+        "ch_cloud_save_rollback_known_good"
+      ],
+      "watch_for": [
+        "New write-ups, releases or follow-up threads on the same topic"
+      ],
+      "corpus_evidence": [
+        "textbook/domains/D16-publishing-marketing-monetization-and-liveops.md"
+      ],
+      "yield_stats": {
+        "checks": 0,
+        "new_releases_spotted": 0,
+        "accepted_net_new": 0,
+        "rejected_or_cautioned": 0,
+        "last_checked": null
+      }
     }
   ],
   "in_development_watch_queue": [
@@ -4538,6 +6081,10 @@
     {
       "date": "2026-12-28",
       "change": "Wave 2 added 25 producers from four parallel research streams (engine toolchains and architecture, physics and shaders, audio, netcode and UI, Roblox QA and compliance), including small and unknown contributors such as univeous, SpritePilot, Riley Fast Digital, bzy375544, FrostKiwi, Zode, Delt06, Cotorano Audio and Yozoh. Stream D re-audited 11 already catalogued Roblox repositories as clean."
+    },
+    {
+      "date": "2026-12-28",
+      "change": "Wave 3 added 43 producers from six parallel research streams, including small and unknown contributors such as CodingQuests, Xtarsia, liamle12, Donovan Hutchence, Deathkebab, UltraMiners, vidar.games, Humza Tariq, onpont and cknudsen. Glenn Fiedler (Gaffer On Games) was already tracked and was extended with D18. Only mrxz/aframe-locomotion (MIT, npm tarball audited clean) was added as a tracked repo; partially audited, unaudited and rejected repos were not added."
     }
   ]
 }
