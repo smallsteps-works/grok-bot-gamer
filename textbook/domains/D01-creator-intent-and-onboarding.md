@@ -728,3 +728,14 @@ Typed edges that connect this domain to other domains after the Wave 4 merge. Hy
 - **QR Nodes:** `qr_start_new_game`, `qr_drop_in_existing`, `qr_facilitation_inference`, `qr_progressive_disclosure` (Trigger A; progressive disclosure also Trigger E).
 - **Detailed References:** [CREATOR_FACILITATION_FRAMEWORK.md](../CREATOR_FACILITATION_FRAMEWORK.md) · [SKILL.md](../../skills/gamer-getting-started/SKILL.md) · [UPGRADE_PATCH_DROP_IN.md](../../UPGRADE_PATCH_DROP_IN.md) · [GAMING_BOT_OPERATING_MANUAL.md](../../GAMING_BOT_OPERATING_MANUAL.md) · [ROBLOX_LIFECYCLE_OUTLINE.md](../../lifecycle/ROBLOX_LIFECYCLE_OUTLINE.md)
 - **Challenge Nodes:** `ch_scope_one_page` (look up with `scripts/qr.py --id` or `--neighbors`).
+
+### Wave 15 challenge nodes (1)
+
+Merged from the Wave 15 research streams (December 29, 2026). Each entry mirrors one shard node: symptom, fix, root-cause principle and self-check.
+
+- **Early testers give no feedback, so the creator cannot tell what to fix** (`ch_early_playtest_silence_and_automatic_metrics`; engine core; platforms roblox, web, pc, mobile, console, vr; code type unknown; game types any)
+  - Symptom: I sent my early build to testers and nobody replied.
+  - Fix: Treat silence as feedback: testers may not find the game engaging enough to write comments, the testers may not be the target players, or the game may not be fun yet. Make feedback nearly effortless, ideally only an opt-in, and collect automatic metrics such as death locations or heat maps, session length and time to complete levels. For example, short average sessions where most players die or get stuck early in the first level point to an early difficulty or clarity problem.
+  - Root cause: Players often do not report problems, so absence of comments and behavioural data must be read together.
+  - Self-check (measure): Record session length, level completion and failure locations for early testers, including those who send no comments. Pass when: Each early test produces behavioural data even when no written feedback arrives.
+  - Sources: https://gamedev.stackexchange.com/q/10674

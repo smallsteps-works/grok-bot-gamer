@@ -32,7 +32,8 @@ TAG_RE = re.compile(r"[a-z0-9_]{1,48}")
 CHALLENGE_KEYS = ("symptom", "fix", "micro_insights", "tradeoff", "sources")
 REQUIRED_KEYS = ("id", "kind", "domain", "name", "stage", "summary", "chapters", "edges", "synapse")
 ALLOWED_KEYS = set(REQUIRED_KEYS) | {"engine", "challenge", "platforms", "genres", "tags", "intents",
-                                     "superseded_by", "sources", "url", "playbooks", "empirical_benchmarks", "failure"}
+                                     "superseded_by", "sources", "url", "playbooks", "empirical_benchmarks", "failure",
+                                     "language", "game_types"}
 SYNAPSE_KEYS = ("utility_weight", "helpful_count", "unhelpful_count", "last_validated",
                 "decay_half_life_days", "status", "signal_tags")
 # Discovery-time prior (set once when a node is discovered; never changed by field reports).

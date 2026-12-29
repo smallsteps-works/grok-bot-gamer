@@ -2405,3 +2405,44 @@ Typed edges that connect this domain to other domains after the Wave 4 merge. Hy
 - **QR Nodes:** `qr_multiplayer_bug`, `qr_save_data` (Triggers B & C).
 - **Detailed References:** [DESIGN_NETCODE_MONETIZATION_LIVEOPS.md](../../engines/roblox/DESIGN_NETCODE_MONETIZATION_LIVEOPS.md) · [CROSS_ENGINE_ASSETS_AND_PUBLISHING.md](../../engines/CROSS_ENGINE_ASSETS_AND_PUBLISHING.md) · [LUAU_ARCHITECTURE_AND_PATTERNS.md](../../engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md)
 - **Challenge Nodes:** `ch_cross_platform_determinism`, `ch_snapshot_interpolation_buffer`, `ch_client_prediction_reconciliation`, `ch_rollback_input_delay_budget`, `ch_rollback_determinism`, `ch_lag_compensation_rewind`, `ch_roblox_session_lock_shutdown`, `fm_roblox_bindtoclose_cutoff`, `ch_roblox_datastore_ordered_retries`, `ch_roblox_remote_nan_payload` (look up with `scripts/qr.py --id` or `--neighbors`).
+
+### Wave 15 challenge nodes (6)
+
+Merged from the Wave 15 research streams (December 29, 2026). Each entry mirrors one shard node: symptom, fix, root-cause principle and self-check.
+
+- **A GDevelop mobile game forgets a saved global variable after restart** (`fm_gdevelop_save_and_load_use_different_storage_keys`; engine gdevelop; platforms web, pc, mobile; code type visual_scripting, js_ts; game types any)
+  - Symptom: I save my trophies counter, but after restarting the game it is 0 again.
+  - Fix: Check that the read and write storage actions use the same key and group. In the reported case the game read "Coins" from group "Save" into the global variable but wrote the variable under "Trophies" in group "Save", so the load never found the saved value. Use one key name for both, and test by saving, fully closing and reopening the game.
+  - Root cause: Storage reads and writes are matched only by key and group names, so a mismatched name loads nothing and falls back to the default without an error.
+  - Self-check (runtime): Change the saved value, close the game completely, reopen it and read the value. Pass when: The value after reopening equals the value that was saved.
+  - Sources: https://forum.gdevelop.io/t/gdevelop-save-load/78542
+- **A Godot multiplayer throw applies an impulse only on the host** (`fm_godot_client_apply_impulse_only_works_on_host`; engine godot; platforms web, pc, mobile; code type gdscript; game types any)
+  - Symptom: When the host throws an object it flies, but when a client throws, nothing happens or only the client sees it.
+  - Fix: Clients must not apply physics to objects they do not control. Send the request to the server: the client calls rpc_id(1, node_path, direction, force), and the server resolves the node with get_node(path) and applies the impulse. Keep the server as the authority for physics objects and replicate the result to clients.
+  - Root cause: In an authoritative multiplayer model, only the authority may change shared physics state, so client-side impulses are ignored or overwritten.
+  - Self-check (runtime): Have a client throw the object and compare the object state on the server and all clients. Pass when: The throw happens and all peers see the same result.
+  - Sources: https://forum.godotengine.org/t/multiplayer-apply-impulse-is-only-working-on-host/146283
+- **A Unity WebGL build cannot open WebSockets through the normal .NET socket APIs** (`fm_unity_webgl_no_direct_websocket_api`; engine unity; platforms web; code type csharp; game types any)
+  - Symptom: My multiplayer code works on desktop, but the WebGL build cannot connect to the server.
+  - Fix: The Unity scripting API does not expose direct WebSocket access in WebGL. Call the browser API from JavaScript: create a .jslib file that defines the functions, for example WebSocketInit and WebSocketSend using the browser WebSocket, put it in Assets/Plugins, and import each function in C# with [DllImport("__Internal")] private static extern. WebSockets are not raw TCP sockets: they add framing and masking, so the server must speak the WebSocket protocol.
+  - Root cause: Browser builds run in a sandbox that exposes networking only through browser APIs, so native socket code must be bridged to JavaScript.
+  - Self-check (runtime): Connect the WebGL build to the game server in a browser and exchange one message. Pass when: The connection opens and messages are exchanged.
+  - Sources: https://gamedev.stackexchange.com/q/176842
+- **A Unity Netcode client sees its own shot only after a server round trip** (`fm_unity_netcode_client_waits_for_server_spawned_projectile`; engine unity_ngo; platforms pc, mobile, console; code type csharp; game types any)
+  - Symptom: When I click to shoot, the projectile appears late on my own screen.
+  - Fix: If the shot is fully server managed, the client waits for the ServerRpc and the replicated spawn. For responsiveness, spawn the projectile locally on click and also send the ServerRpc; the server broadcasts a ClientRpc that spawns the projectile on the other clients, and the owner skips that ClientRpc so it does not get a duplicate. Keep hit validation on the server.
+  - Root cause: Waiting for authoritative replication adds a round trip to the local player feedback, so local cosmetic actions should start immediately and be reconciled.
+  - Self-check (measure): Measure the delay between the fire input and the projectile appearing on the shooting client. Pass when: The local projectile appears within one frame of the input, and other clients see exactly one projectile.
+  - Sources: https://gamedev.stackexchange.com/q/203390
+- **A browser multiplayer game sends large JSON messages and latency suffers** (`fm_socket_json_property_names_bandwidth_overhead`; engine core; platforms web; code type unknown; game types any)
+  - Symptom: My real-time game sends JSON over sockets, and I worry the repeated property names waste bandwidth.
+  - Fix: JSON repeats property names in every message, which adds overhead. Use short property names, prefer enum-like integers over strings, and compress messages. A delimiter-separated format is smaller but must be parsed and loses JSON convenience.
+  - Root cause: Text formats that repeat field names spend bandwidth on structure rather than data.
+  - Self-check (measure): Measure bytes per second sent per client during normal play. Pass when: Message sizes stay within the bandwidth budget.
+  - Sources: https://gamedev.stackexchange.com/q/28488
+- **A real-time browser multiplayer game feels laggy or lets clients cheat on positions** (`ch_browser_multiplayer_server_authority_client_prediction`; engine core; platforms web; code type unknown; game types any)
+  - Symptom: Players see delayed movement, or clients can report positions the server should not trust.
+  - Fix: Run the game logic on the server and on the client. The server stays authoritative: each server frame it applies inputs received from the network and sends state to players at a fixed rate. The client collects input, sends it to the server, and updates positions locally while waiting for server updates, then corrects toward the authoritative state.
+  - Root cause: Authority and responsiveness pull in opposite directions: the server must decide state, while the client must respond immediately.
+  - Self-check (runtime): Add artificial latency and play; compare client movement response and final agreement with the server. Pass when: Local movement responds immediately and converges to the server state.
+  - Sources: https://gamedev.stackexchange.com/q/61642

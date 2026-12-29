@@ -1343,3 +1343,26 @@ Typed edges that connect this domain to other domains after the Wave 3 merge. Hy
 - **QR Nodes:** `qr_roblox_publish_test`, `qr_trailer_thumbnail`, `qr_micro_niche_outreach`, `qr_monetization`, `qr_liveops_update` (Triggers A & B).
 - **Detailed References:** [TOOLCHAIN_AND_MCP.md](../../engines/roblox/TOOLCHAIN_AND_MCP.md) · [CROSS_ENGINE_ASSETS_AND_PUBLISHING.md](../../engines/CROSS_ENGINE_ASSETS_AND_PUBLISHING.md) · [PC Gaming Playbook](../../engines/pc/PLAYBOOK.md) · [Mobile (iOS & Android) Playbook](../../engines/mobile/PLAYBOOK.md) · [DESIGN_NETCODE_MONETIZATION_LIVEOPS.md](../../engines/roblox/DESIGN_NETCODE_MONETIZATION_LIVEOPS.md)
 - **Challenge Nodes:** `ch_roblox_kids_select_publish`, `ch_steam_build_review_launch_failures`, `ch_quest_store_asset_vrc`, `ch_play_target_api_billing_deadlines`, `ch_play_purchase_acknowledge_refund`, `ch_storekit_unfinished_transactions_restore`, `ch_roblox_processreceipt_idempotency`, `ch_roblox_paid_random_items_disclosure`, `ch_loot_box_odds_store_disclosure`, `ch_save_migration_fixture_testing`, `ch_cloud_save_conflict_resolution`, `ch_cloud_save_rollback_known_good`, `ch_liveops_rollback_save_compat`, `ch_steam_ai_content_disclosure` (look up with `scripts/qr.py --id` or `--neighbors`).
+
+### Wave 15 challenge nodes (3)
+
+Merged from the Wave 15 research streams (December 29, 2026). Each entry mirrors one shard node: symptom, fix, root-cause principle and self-check.
+
+- **The MonoGame Android splash or loading background is distorted on some screens** (`fm_monogame_android_splash_background_stretched_fitxy`; engine monogame; platforms mobile; code type csharp; game types any)
+  - Symptom: My loading screen background is stretched on some Android devices.
+  - Fix: The splash image scale type fitXY stretches the image to the screen. Use centerInside so the image keeps its aspect ratio and fits inside the screen, and set the SplashTheme accordingly.
+  - Root cause: A scale type that fills both dimensions ignores the image aspect ratio, so screens with different ratios distort it.
+  - Self-check (runtime): Launch on devices or emulators with different aspect ratios and compare the splash proportions. Pass when: The splash keeps its aspect ratio on every screen.
+  - Sources: https://community.monogame.net/t/how-to-prevent-background-from-distorting-when-using-syncaidius-android-load-screen-workaround/19197
+- **A published MonoGame Windows build crashes on startup although the normal build runs** (`fm_monogame_published_windows_build_crashes_on_startup`; engine monogame; platforms pc; code type csharp; game types any)
+  - Symptom: The game runs from the build output, but the published Windows build crashes at startup.
+  - Fix: Check that the publish configuration matches the configuration you tested. One reply advises building installers from the normal output directory instead of dotnet publish, because publish optimization can exclude assemblies needed through reflection. Make sure the required .NET runtime is included or installed.
+  - Root cause: A distribution build can differ from the tested build in configuration or trimming, so it can fail even when the tested build works.
+  - Self-check (build): Launch the exact package that will be distributed on a clean machine. Pass when: The distributed package starts and runs.
+  - Sources: https://community.monogame.net/t/startup-crash-with-the-published-windows-build/21442
+- **An Android game is hidden in the store for tablets or other devices because a permission implies a hardware feature** (`fm_android_play_filters_devices_by_implied_features`; engine android; platforms mobile; code type java_kotlin; game types any)
+  - Symptom: My game does not appear in the store on tablets, even though it should run there.
+  - Fix: Google Play filters apps by the hardware features they use, declared with uses-feature. Permissions are for security and use uses-permission, but some permissions imply a feature: for example, requesting Bluetooth access implies the Bluetooth feature, and phone-state access implies telephony. Even with no uses-feature tags, Play infers features from declared permissions. If the feature is optional, declare it explicitly with android:required="false" (for telephony, android.hardware.telephony), and check at run time whether the feature exists before using it, because it is no longer guaranteed.
+  - Root cause: Store device filtering is driven by required hardware features, and permissions can imply features, so an optional capability can silently exclude devices.
+  - Self-check (build): Inspect the merged manifest and the store device catalogue for implied required features. Pass when: Every optional feature is declared with required false, and supported device types are not filtered out.
+  - Sources: https://gamedev.stackexchange.com/q/112865

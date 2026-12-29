@@ -1722,3 +1722,20 @@ Typed edges that connect this domain to other domains after the Wave 4 merge. Hy
 - **QR Nodes:** `qr_hud_mobile`, `qr_genre_defaults` (Triggers B & C).
 - **Detailed References:** [GENRE_UX_CONVENTIONS.md](../../engines/roblox/GENRE_UX_CONVENTIONS.md) · [CROSS_ENGINE_ASSETS_AND_PUBLISHING.md](../../engines/CROSS_ENGINE_ASSETS_AND_PUBLISHING.md) · [AI_SKILLS_AND_KNOWLEDGE.md](../../engines/roblox/AI_SKILLS_AND_KNOWLEDGE.md)
 - **Challenge Nodes:** `ch_gamepad_menu_focus`, `ch_subtitle_caption_readability`, `ch_ui_contrast_color_cues`, `ch_input_accessibility_options`, `ch_mobile_cutout_safe_area` (look up with `scripts/qr.py --id` or `--neighbors`).
+
+### Wave 15 challenge nodes (2)
+
+Merged from the Wave 15 research streams (December 29, 2026). Each entry mirrors one shard node: symptom, fix, root-cause principle and self-check.
+
+- **Babylon.js GPU picking returns the wrong object on some mobile devices** (`fm_babylon_gpupicker_mediump_int_bitshift_wrong_id`; engine babylon; platforms web, mobile; code type js_ts; game types any)
+  - Symptom: Tapping or clicking to pick an object selects the wrong object or nothing on some phones, while desktop picking works.
+  - Fix: The WebGL2 GLSL picking shader encoded the 24-bit picking ID with integer bit shifts without requesting high-precision integers. On devices whose fragment mediump int has lower precision, the encoded ID is wrong. Upgrade to a Babylon.js version that adds "precision highp int;" to the GPUPicker GLSL fragment shader, or add that precision qualifier to a custom picking shader. Test picking on a real mobile device, not only desktop.
+  - Root cause: Default integer precision in fragment shaders is device-dependent, so packing IDs with bit shifts can silently produce wrong values on devices with lower mediump precision.
+  - Self-check (runtime): On a mobile browser, pick several known objects with GPU picking and compare the returned IDs with the expected objects. Pass when: Every pick returns the object under the pointer.
+  - Sources: https://forum.babylonjs.com/t/bitshift-in-glsl-picker-fragment-shader-assumes-32-bit-of-mediump-int-on-device/63503
+- **A triangular or irregular Godot button reacts to clicks in its whole rectangular area** (`ch_godot_control_non_rectangular_click_area_has_point`; engine godot; platforms web, pc, mobile; code type gdscript; game types any)
+  - Symptom: My triangular buttons are Controls, and clicking the empty corner of the rectangle still presses the button.
+  - Fix: Override Control._has_point(point) and return whether the point is inside the real shape, for example with Geometry2D.is_point_in_polygon(point, triangle_points). Alternatives: use a TextureButton with a click mask bitmap, or use an Area2D with a polygon collision shape for input.
+  - Root cause: Controls hit-test their bounding rectangle by default, so non-rectangular visuals need a custom hit test.
+  - Self-check (runtime): Send clicks to the corners of the control outside the visible shape and to points inside it. Pass when: Only points inside the visible shape activate the control.
+  - Sources: https://forum.godotengine.org/t/handle-gui-input-for-only-part-of-a-controls-area/147700

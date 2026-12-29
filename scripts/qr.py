@@ -592,7 +592,9 @@ def _cache_path(root: Path) -> Path:
 
 def _infer_platforms(n: dict) -> list[str]:
     if "platforms" in n:
-        return list(n["platforms"])
+        stored = list(n["platforms"])
+        # ["unknown"] means no platform was determined; treat it like an unlabelled node.
+        return [] if stored == ["unknown"] else stored
     eng = n.get("engine") or ""
     chs = " ".join((n.get("chapters") or []) + (n.get("playbooks") or []))
     nid = n.get("id", "")
@@ -647,10 +649,25 @@ def _hot(n: dict) -> bool:
     return n.get("kind") in INDEXED_KINDS
 
 
+def _subplatform_words(n: dict, plats: list[str]) -> list[str]:
+    mention = " ".join([n.get("id", "").replace("_", " "), n.get("name", ""), n.get("summary", "") or "",
+                       " ".join(n.get("tags") or [])]).lower()
+    return [w for w, parent, keys in (("steam deck", "pc", ("steam deck", "steam_deck", "deck")),
+                                      ("steam", "pc", ("steam",)),
+                                      ("ios", "mobile", ("ios", "iphone", "ipad")),
+                                      ("android", "mobile", ("android",)))
+            if parent in plats and any(k in mention for k in keys)]
+
+
 def _index_text(n: dict, plats: list[str], gens: list[str]) -> tuple[str, str, str]:
     c = n.get("challenge") or {}
     name = f"{n.get('name', '')} {n['id'].replace('_', ' ')}"
-    tags = " ".join(list(n.get("tags") or []) + [p.replace("_", " ") for p in plats] + [g.replace("_", " ") for g in gens]
+    # Platforms are stored in the six-value vocabulary, so keep sub-platform words searchable
+    # when the node itself mentions them (Steam Deck, iOS, Android).
+    _mention = " ".join([n.get("id", "").replace("_", " "), n.get("name", ""), n.get("summary", "") or "",
+                         " ".join(n.get("tags") or [])]).lower()
+    _sub = _subplatform_words(n, plats)
+    tags = " ".join(list(n.get("tags") or []) + [p.replace("_", " ") for p in plats] + _sub + [g.replace("_", " ") for g in gens]
                     + [i.replace("_", " ") for i in n.get("intents") or []])
     if c:
         body = " ".join([c.get("symptom", ""), c.get("fix", ""), " ".join(c.get("micro_insights") or []), c.get("tradeoff", "")])
@@ -706,6 +723,10 @@ class _IndexWriter:
             self.trows.append((rid, name, tags, body, fac) if self.fts else (rid, f"{name} {name} {tags} {tags} {body}", fac))
             for p in plats:
                 self.frows.append((f"{grp}p:{p}", prio, rid))
+            for w in _subplatform_words(n, plats):
+                alias = {"steam deck": "steam_deck"}.get(w, w)
+                if alias not in plats:
+                    self.frows.append((f"{grp}p:{alias}", prio, rid))
             for g in gens:
                 self.frows.append((f"{grp}g:{g}", prio, rid))
             if grp == "k" and dom:
@@ -1278,7 +1299,13 @@ def preflight(idx: PreflightIndex, assignment: str, platform: str | None = None,
         if fam & {"ios", "android", "mobile"}:
             fam |= {"ios", "android", "mobile"}
         spec = [x for x in know if x[2]["plats"] and set(x[2]["plats"]) <= fam]
-        spec = sorted(spec, key=lambda x: p0 not in x[2]["plats"] and p0 not in ("mobile",))[:2]
+        def _specific(x):
+            if p0 in x[2]["plats"] or p0 in ("mobile",):
+                return False
+            words = {"steam deck": "steam_deck"}
+            aliases = {words.get(w, w) for w in _subplatform_words(idx.data(x[2]), x[2]["plats"])}
+            return p0 not in aliases
+        spec = sorted(spec, key=_specific)[:2]
         for slot, x in zip((1, 3), spec):
             i = next(j for j, y in enumerate(know) if y is x)
             if i > slot:

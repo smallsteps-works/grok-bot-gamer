@@ -2099,3 +2099,26 @@ Typed edges that connect this domain to other domains after the Wave 4 merge. Hy
 - **QR Nodes:** `qr_performance`, `qr_playtest_ready` (Triggers B & C).
 - **Detailed References:** [CROSS_ENGINE_ASSETS_AND_PUBLISHING.md](../../engines/CROSS_ENGINE_ASSETS_AND_PUBLISHING.md) · [ROBLOX_LIFECYCLE_OUTLINE.md](../../lifecycle/ROBLOX_LIFECYCLE_OUTLINE.md) · [GENERAL_GAMING_LIFECYCLE.md](../../lifecycle/GENERAL_GAMING_LIFECYCLE.md)
 - **Challenge Nodes:** `ch_android_vulkan_fallback`, `ch_mobile_frame_pacing_touch_latency`, `ch_mobile_thermal_budget`, `ch_pipeline_stutter`, `ch_pc_vsync_input_lag`, `ch_unity_gc_spikes_pooling`, `ch_roblox_streaming_waitforchild`, `ch_roblox_streamout_cleanup_leak`, `ch_roblox_mobile_memory_oom` (look up with `scripts/qr.py --id` or `--neighbors`).
+
+### Wave 15 challenge nodes (3)
+
+Merged from the Wave 15 research streams (December 29, 2026). Each entry mirrors one shard node: symptom, fix, root-cause principle and self-check.
+
+- **Babylon.js memory grows as PBRCustomMaterial instances are created and disposed** (`fm_babylon_pbrcustommaterial_shader_store_leak_on_dispose`; engine babylon; platforms web; code type js_ts; game types any)
+  - Symptom: My app slowly uses more memory as custom PBR materials are created and disposed.
+  - Fix: PBRCustomMaterial stored its generated shader source under per-instance custompbr_* keys in Effect.ShadersStore, and those entries were not removed when the material was disposed. Upgrade to a version that removes the generated vertex and pixel shader entries during PBRCustomMaterial.dispose, or remove those keys yourself after disposing such materials. Confirm with a repeated create-and-dispose loop that the shader store size returns to its baseline.
+  - Root cause: A per-instance cache entry that is not removed when its owner is disposed accumulates for every create-dispose cycle.
+  - Self-check (measure): Create and dispose many PBRCustomMaterial instances in a loop and count entries in Effect.ShadersStore. Pass when: The shader store entry count returns to its baseline after disposal.
+  - Sources: https://forum.babylonjs.com/t/pbrcustommaterial-shadersstore-memory-leak-on-dispose/63452
+- **A MonoGame Android game slows down after a few minutes** (`fm_monogame_android_slowdown_from_list_churn_and_removeat_zero`; engine monogame; platforms mobile; code type csharp; game types any)
+  - Symptom: My Android game runs fine at first but gets slower after a few minutes.
+  - Fix: Repeated allocation and removal of short-lived objects causes garbage collection. Pool objects with separate free and in-use lists and reuse them. When taking an object from a list, avoid RemoveAt(0), which copies the remaining elements; use a Queue and Dequeue, or remove the last element.
+  - Root cause: Allocation churn triggers garbage collection, and removing from the front of a list shifts every later element, so both costs grow with play time and object count.
+  - Self-check (measure): Play for several minutes on an Android device and record frame time and garbage collections. Pass when: Frame time stays stable and garbage collections do not increase over time.
+  - Sources: https://community.monogame.net/t/game-slow-problem-on-android/18850
+- **MonoGame content pipeline stores textures uncompressed in XNB files** (`fm_monogame_xnb_texture_not_compressed_color_key`; engine monogame; platforms pc, mobile, console; code type csharp; game types any)
+  - Symptom: My XNB textures are much larger than expected, as if compression is not applied.
+  - Fix: TextureProcessor options such as ColorKeyEnabled (true by default), ResizeToPowerOfTwo, MakeSquare, PremultiplyAlpha and GenerateMipmaps convert the texture to Vector4 data, and it can then be stored uncompressed unless TextureFormat is set to a compressed format or NoChange is used with platform compression. Set TextureFormat explicitly for the target platform, and check the XNB size.
+  - Root cause: Processor options that change the pixel format can bypass the intended compression path, so default settings may store textures uncompressed.
+  - Self-check (build): Build content and compare XNB texture sizes with the expected compressed size. Pass when: Texture XNB sizes match the chosen compressed format.
+  - Sources: https://community.monogame.net/t/monogame-content-pipeline-xnb-compression-not-compressing/19127, https://github.com/MonoGame/MonoGame/blob/b21463b419e55b4c898030fc22bee77dabb11210/MonoGame.Framework.Content.Pipeline/Processors/TextureProcessor.cs#L51
