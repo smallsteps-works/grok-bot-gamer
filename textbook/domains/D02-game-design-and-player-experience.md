@@ -868,14 +868,14 @@ Added after Wave 11. Order of work: no glitches, then loops, then visuals. After
 Added after Wave 12 from an engagement-pattern assessment (paraphrased). See [Game Loop Design, section 3a](../../playbooks/game-loop-design.md#3a-engagement-patterns-healthy-by-design).
 
 - **Risky choices are pointless: the safe route pays the same, or the risk is hidden until it is too late** (`ch_risk_reward_route_choice`): keep a finishable safe route, make the risky one pay clearly more, and show both before the choice.
-- **Bank-or-continue decisions are missing or hollow** (`ch_press_your_luck_banking`): an unbanked pot, a manual bank action, and a slip that loses only the unbanked pot; never a paid rescue.
+- **Bank-or-continue decisions are missing or hollow** (`ch_press_your_luck_banking`): an unbanked pot, a manual bank action, and a slip that loses only the unbanked pot; no paid rescue, use an earned continue or a fresh run instead.
 - **Repeated actions feel flat, or a combo can be kept alive forever by repeating one move** (`ch_combo_meter_momentum_feedback`): a short combo timer, rising feedback, and variety.
 - **Upgrades only add up, so no combination ever feels exciting** (`ch_upgrade_synergy_multiplicative`): tagged upgrades with some multiplicative interactions.
 - **Resources have only one use, so spending them is never a decision** (`ch_shared_resource_competing_uses`): one earned pool for two needs.
 - **Power-ups feel ordinary because they are common, or end without warning** (`ch_power_spike_contrast`): rare, brief spikes with an end warning.
 - **A loss screen says only that the player lost** (`ch_honest_near_miss_loss_feedback`): show true progress, best attempt and goal, with retry below.
-- **Earned rewards are predictable and flat, or variable rewards are sold for money** (`ch_earned_variable_reward_pity`): earned variable rewards with a pity guarantee; no paid randomness for kids.
-- **Engagement features pressure young players** (`ch_ethical_engagement_kids_dark_patterns`): avoid punishing streaks, paid random rewards without odds, countdown purchase pressure and fake scarcity. Checks: GL15, GL16, GL17.
+- **Earned rewards are predictable and flat, or variable rewards are sold for money** (`ch_earned_variable_reward_pity`): earned variable rewards with a pity guarantee; a paid random reward shows every outcome and its odds and respects player restrictions, or the direct item is sold instead.
+- **Engagement features pressure young players** (`ch_ethical_engagement_kids_dark_patterns`): keep the pull, drop the trick. Streaks, surprise rewards, timers, scarcity and risk stay, built in their honest form (grace day, disclosed odds or the direct item, timers kept in play, real scarcity). Checks: GL15, GL16, GL17, which warn and suggest the honest version.
 - Enriched: `ch_loop_session_without_end_or_choice` (offer about three options, none always best), and in D06 `ch_parry_iframe_windows` (perfect-timing bonus on top of normal timing) and in D07 `ch_metroidvania_backtracking_connections` and `ch_metroidvania_ability_gating_optional_powerups` (hinted shortcuts; tools that reopen earlier places).
 - Source (paraphrased): https://x.com/gognaa/status/2137959034422776174
 

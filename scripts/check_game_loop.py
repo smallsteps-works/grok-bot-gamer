@@ -282,8 +282,9 @@ def check_engagement(spec: dict, add) -> None:
         loss = _text(st.get("on_miss")).lower()
         if loss in STREAK_LOSS_VALUES or _flag(st.get("resets_saved_progress")):
             add("GL15", f"engagement.streaks:{sid}",
-                f"missing a day on '{sid}' takes away saved progress or earned rewards; keep earned progress and "
-                "only restart the counter, or use a grace day")
+                f"missing a day on '{sid}' takes away saved progress or earned rewards. Honest way to build this: "
+                "keep the streak and its pull, give it a grace day, freeze or repair, and never remove earned "
+                "progress or rewards; only the streak counter restarts")
     hooks = [
         h.lower() for h in spec.get("return_hooks", []) if isinstance(h, str)] if isinstance(spec.get("return_hooks"), list) else []
     if any("streak" in h for h in hooks):
@@ -292,8 +293,9 @@ def check_engagement(spec: dict, add) -> None:
                         for st in streaks)
         if not protected:
             add("GL15", "return_hooks",
-                "a streak is used as a return hook without miss protection (grace day, freeze or repair); "
-                "a broken streak should not punish a missed day")
+                "a streak is used as a return hook without miss protection. Honest way to build this: keep the "
+                "streak as a reason to come back, and add a grace day, freeze or repair so one missed day does "
+                "not erase earned progress")
 
     # ---- GL16 paid random rewards -------------------------------------------
     for i, rw in enumerate(_dicts(eng.get("random_rewards"))):
@@ -302,12 +304,14 @@ def check_engagement(spec: dict, add) -> None:
             continue
         if rw.get("odds_disclosed") is not True:
             add("GL16", f"engagement.random_rewards:{rid}",
-                f"paid random reward '{rid}' does not record odds_disclosed: true; show every outcome and its "
-                "percentage odds before purchase")
+                f"paid random reward '{rid}' does not record odds_disclosed: true. Honest way to build this: keep "
+                "the surprise, show every possible outcome and its numerical odds before purchase, or sell the "
+                "direct item instead")
         if rw.get("respects_policy_service") is not True:
             add("GL16", f"engagement.random_rewards:{rid}",
-                f"paid random reward '{rid}' does not record respects_policy_service: true; check "
-                "ArePaidRandomItemsRestricted and offer restricted players an allowed alternative")
+                f"paid random reward '{rid}' does not record respects_policy_service: true. Honest way to build "
+                "this: keep the surprise for players who may buy it, check ArePaidRandomItemsRestricted and offer "
+                "restricted players an allowed alternative, or sell the direct item")
 
     # ---- GL17 countdown-pressure purchases and fake scarcity -----------------
     for i, of in enumerate(_dicts(eng.get("purchase_offers"))):
@@ -317,10 +321,14 @@ def check_engagement(spec: dict, add) -> None:
         if _flag(of.get("countdown_pressure")) or _flag(of.get("urgency_timer")) or hit:
             why = f"urgency wording ({', '.join(hit)})" if hit else "a countdown or urgency timer"
             add("GL17", f"engagement.purchase_offers:{oid}",
-                f"purchase offer '{oid}' pressures the player with {why}; show the offer and its real end time calmly")
+                f"purchase offer '{oid}' pressures the player with {why}. Honest way to build this: remove the "
+                "countdown and urgency wording from the offer and show what it contains; keep timers inside play, "
+                "where they create tension, and show any real end date plainly")
         if _flag(of.get("fake_scarcity")) or (_text(of.get("stock")).lower() == "limited" and of.get("stock_is_real") is False):
             add("GL17", f"engagement.purchase_offers:{oid}",
-                f"purchase offer '{oid}' claims limited stock that is not real (fake scarcity)")
+                f"purchase offer '{oid}' claims limited stock that is not real (fake scarcity). Honest way to "
+                "build this: if stock really is limited, show the true remaining amount; otherwise drop the claim "
+                "and let the item itself carry the offer. Scarcity inside play, such as a rare drop, can stay")
 
 
 def report(findings: list[dict], label: str, as_json: bool) -> None:
@@ -399,9 +407,13 @@ def self_test() -> int:
     for label, (rule, mutate) in ethics_cases.items():
         s = json.loads(json.dumps(base))
         mutate(s)
-        got = {(f["rule"], f["severity"]) for f in check(s, json.loads(json.dumps(base_econ)))}
+        found = check(s, json.loads(json.dumps(base_econ)))
+        got = {(f["rule"], f["severity"]) for f in found}
         if got != {(rule, "warning")}:
             problems.append(f"{label} produced {sorted(got)}, expected only a {rule} warning")
+        for f in found:
+            if "Honest way to build this:" not in f["message"]:
+                problems.append(f"{label} warning has no honest-way suggestion: {f['message']}")
     # healthy engagement stays clean: protected streak, earned random reward, calm offer, free random reward
     s = json.loads(json.dumps(base))
     s["return_hooks"] = s["return_hooks"] + ["daily login streak with a grace day"]
@@ -419,7 +431,8 @@ def self_test() -> int:
     if problems:
         return 1
     print("game-loop self-test PASS: good example clean, bad example trips GL01-GL07, each single fault trips only its rule, "
-          "ethical engagement cases trip only GL15, GL16 or GL17, healthy engagement stays clean")
+          "ethical engagement cases trip only GL15, GL16 or GL17 and each warning suggests an honest way to build it, "
+          "healthy engagement stays clean")
     return 0
 
 
