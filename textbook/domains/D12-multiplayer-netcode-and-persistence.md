@@ -2114,6 +2114,7 @@ Typed edges that connect this domain to other domains after the Wave 4 merge. Hy
 - `fm_reliable_message_lost_when_sender_disconnects_peer` (D12) **same_root_cause** `ch_remote_undelivered_on_disconnect` (D14): Undelivered messages are lost when a connection ends; here the sender ends it.
 - `fm_rpc_call_remote_skips_sender_state` (D03) **pairs_with** `fm_late_joiner_missing_current_state` (D12): Late joiners also need the current lobby state.
 - `fm_save_write_failure_ignored_while_memory_updates` (D05) **same_root_cause** `fm_load_error_replaced_by_fresh_save` (D12): Reverting unreadable data to defaults can discard recoverable settings.
+- `fm_roblox_studio_datastore_api_access_off` (D04) **pairs_with** `fm_profilestore_steal_and_studio_live_keys` (D12): Once Studio access is on, Studio writes live keys; test on a separate copy or with mock stores.
 
 ## 5. PRN Triggers & Detailed Playbooks
 - **QR Nodes:** `qr_multiplayer_bug`, `qr_save_data` (Triggers B & C).

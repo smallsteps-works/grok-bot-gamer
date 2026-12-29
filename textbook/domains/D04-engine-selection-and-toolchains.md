@@ -1402,6 +1402,109 @@ Condensed rules distilled by the researching stream from practitioner threads, c
 - GameCI treats a custom buildMethod as successful when Unity exits 0.
 - GitHub Pages' default Jekyll build leaves out files starting with an underscore unless .nojekyll exists.
 
+### Wave 9 challenge nodes (5)
+
+Merged from the Wave 9 failure-class research streams (December 29, 2026). Each entry mirrors one failure-mode shard node; linked challenges include cross-domain edges, and links marked as hypotheses are untested.
+
+### Studio playtest fails with DataStore error 403 because Studio access to API services is off, or the place was never published (`fm_roblox_studio_datastore_api_access_off`)
+- **Symptom:** When I test saving in Studio it errors, but the game saves fine when players join the published version.
+- **Failure class:** build_publish_toolchain
+- **Root cause:** A development environment is refused access to a hosted service by a per-experience permission that is off by default, so code that works in production fails only in local testing.
+- **Fix:** Publish the place, then enable Enable Studio Access to API Services under File > Experience Settings > Security in a separate test copy of the experience, not the live one. Call every data store function inside pcall and report the failure. If the message says the place must be published, publish it first.
+- **Signals:** 403: Cannot write to DataStore from studio if API access is not enabled; StudioAccessToApisNotAllowed; Studio API access is not enabled; You must publish this place to the web to access DataStore; API Services rejected request with error. HTTP 403 (Forbidden)
+- **Self-check (log):** Before a Studio playtest that saves or loads, run a server script that calls GetAsync on a throwaway key inside pcall and records the error text. Also scan the playtest Output for the 403 and publish messages. Pass when: The probe succeeds, or the recorded error is reported as a setup problem naming the Security setting or the missing publish, and no data script stops with an unhandled 403.
+- **Concrete settings & micro-insights:**
+  - Roblox data store error reference: code 403, StudioAccessToApisNotAllowed, 'Can't write to DataStore from Studio because API access is not enabled.' API access must be active to use data stores in Studio.
+  - Roblox data stores guide: by default games tested in Studio can't access data stores. Studio accesses the same data stores as the client application, so do not enable the setting for live games; enable it for a separate test version.
+  - The setting is under File > Experience Settings > Security, and the place must be published first.
+  - RoCode error page (practitioner guide): other forms of the same cause are 'Studio API access is not enabled. Enable it by going to the Experience Settings page.', 'You must publish this place to the web to access DataStore.' and '502: API Services rejected request with error. HTTP 403 (Forbidden)'. It only happens in Studio; live servers are always allowed.
+  - Studio Run mode data store requests have a separate set of static limits, which may be lower than limits set with SetRateLimitForRequestType; Roblox recommends Team Create when testing rate limits.
+- **Trade-off:** Turning the setting on in the live experience lets Studio playtests read and write real player data, which existing nodes describe as a way Studio tests overwrite live progress. Prefer a test copy.
+- **Sources:** [1](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/cloud-services/data-stores/error-codes-and-limits.md) [2](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/cloud-services/data-stores/index.md) [3](https://www.rocode.app/errors/datastore-studio-api-access-403)
+- **Linked challenges:** `pairs_with` `fm_profilestore_steal_and_studio_live_keys`: Once Studio access is on, Studio writes live keys; test on a separate copy or with mock stores.; `pairs_with` `fm_roblox_studio_mcp_open_cloud_permissions_live_data`: Studio data store access through agent tools also needs this setting and reaches live data.; `same_root_cause` `fm_roblox_http_requests_disabled_by_default`: Two Roblox Experience Settings security toggles are off by default and make network or storage calls fail until enabled.
+- **Evidence prior:** primary code or spec, validity 0.93, novelty 0.6.
+
+### Changes made directly inside an imported 3D scene disappear when the source file is reimported (`fm_imported_scene_manual_edits_lost_on_reimport`)
+- **Symptom:** I changed an imported model in the editor, and my changes disappeared when the model was updated.
+- **Failure class:** build_publish_toolchain
+- **Root cause:** An imported scene is regenerated from its source file on reimport, so edits stored in the generated scene are overwritten, while an inherited scene stores edits separately.
+- **Fix:** Do not edit the imported scene directly. Create an inherited scene from it and make additions and property changes there; nodes from the base scene cannot be removed in an inherited scene, and subresources must be saved externally to be edited.
+- **Signals:** re-import the whole scene; scene inheritance
+  - Variant (godot): Use an inherited scene for manual changes to an imported 3D scene so reimport does not discard them.
+- **Self-check (static):** Find scenes saved from imported 3D files that were edited directly, and check whether modified imported scenes have an inherited scene that holds the edits; flag direct edits to imported scenes. Pass when: Manual changes to imported models live in inherited scenes or import settings, not in the imported scene itself.
+- **Concrete settings & micro-insights:**
+  - Godot import configuration docs: by default manual modifications to an imported scene are not possible because if the source 3D asset changes, Godot reimports the whole scene.
+  - Same docs: local modifications are possible through scene inheritance; opening the imported scene offers to create an inherited scene.
+  - Same docs: in inherited scenes, nodes from the base scene cannot be removed but additional nodes can be added anywhere, and subresources cannot be edited and must be saved externally.
+- **Trade-off:** Inherited scenes restrict removing base nodes and editing subresources, so some changes belong in import settings instead.
+- **Sources:** [1](https://raw.githubusercontent.com/godotengine/godot-docs/master/tutorials/assets_pipeline/importing_3d_scenes/import_configuration.rst)
+- **Linked challenges:** `same_root_cause` `fm_roblox_reimport_matches_meshes_by_path_and_name`: Both are reimport behaviours where the result depends on how the importer matches or regenerates content.
+- **Evidence prior:** primary code or spec, validity 0.91, novelty 0.66.
+
+### After reimporting a Roblox model, a renamed mesh appears twice or an old mesh stays behind, because reimport matches meshes by path and name (`fm_roblox_reimport_matches_meshes_by_path_and_name`)
+- **Symptom:** I updated my model and reimported it, but now there are two copies, or the old piece is still there.
+- **Failure class:** build_publish_toolchain
+- **Root cause:** Reimport identifies which existing object to update by matching names and paths, so a rename or removal in the source breaks the match and leaves the old object while adding a new one.
+- **Fix:** Keep mesh names and hierarchy paths stable between the 3D tool and Studio. If a mesh must be renamed, rename it in both places, or remove the leftover MeshPart after reimport and move any scripts or attachments to the new one. Check the model tree after reimport for duplicates and stale parts.
+- **Signals:** doesn't exist in the 3D source file; creates a new MeshPart
+  - Variant (roblox): Keep mesh path/name stable across reimports; after renaming, delete the stale MeshPart and reattach scripts, or rename it in Studio to match before reimporting.
+- **Self-check (static):** Before and after reimport, list MeshPart paths and names in the model and compare with the source file's mesh paths and names; flag MeshParts in Studio missing from the source and new MeshParts whose names look like renamed versions. Pass when: Every MeshPart in the model matches a source mesh by path and name, with no duplicates or stale parts left after reimport.
+- **Concrete settings & micro-insights:**
+  - Roblox reimport docs: reimport replaces meshes based on mesh names saved in Studio and the external 3D file.
+  - Same docs: if a mesh path/name in the source matches a MeshPart path/name in Studio, it is updated; if it does not exist in Studio, a new MeshPart is created; if a MeshPart path/name in Studio does not exist in the source, it is not modified.
+  - Same docs: if a mesh in Blender is renamed from Mesh1 to Mesh2, reimport creates a new MeshPart named Mesh2 and does not apply changes to the original Mesh1.
+  - Same docs: reimport updates mesh content and transform properties and preserves Roblox-specific properties such as CollisionFidelity and RenderFidelity; if the incoming mesh has no texture, the existing texture is kept.
+  - Same docs: auto-reimport (beta) uploads a new asset on every automatic reimport even if the mesh content did not change, and its setting is not saved with the place.
+- **Trade-off:** Stable names make reimport reliable, but renaming in the source is sometimes needed and then requires manual cleanup.
+- **Sources:** [1](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/art/modeling/reimport.md)
+- **Linked challenges:** `pairs_with` `fm_roblox_generate_mesh_and_asset_uploads_persist`: Reimports and uploads can leave extra assets in the creator's inventory.
+- **Evidence prior:** primary code or spec, validity 0.92, novelty 0.72.
+
+### After upgrading to Unity 6, scenes that relied on automatic lighting updates lose their baked environment lighting until lighting is generated again (`fm_upgrade_stops_automatic_environment_lighting_bake`)
+- **Symptom:** After updating the engine, my level looks darker or the reflections look wrong.
+- **Failure class:** build_publish_toolchain
+- **Root cause:** An engine upgrade can remove automatic background generation that scenes silently depended on, so baked results stay stale or missing until they are regenerated explicitly.
+- **Fix:** After upgrading to Unity 6, open each scene that used automatic lighting generation and select Generate Lighting. If a script opens scenes and waited for auto-generated lighting, call Lightmapping.Bake or Lightmapping.BakeAsync instead. Compare lighting before and after the upgrade.
+- **Signals:** Auto Generate; Recalculate Environment Lighting; Generate Lighting
+- **Versions:** Unity 6.0
+  - Variant (unity, Unity 6.0 and later, upgraded from 2022 LTS): Run Generate Lighting for scenes that relied on Auto Generate, and replace waits for auto-generated lighting with Lightmapping.Bake or Lightmapping.BakeAsync.
+- **Self-check (build):** After an engine upgrade, list scenes whose lighting data is missing or older than the scene's lighting settings, and compare captured scene screenshots before and after the upgrade. Pass when: Every scene that needs baked lighting has current lighting data, and screenshots match the pre-upgrade lighting.
+- **Concrete settings & micro-insights:**
+  - Unity 6.0 upgrade guide: the Progressive Lightmapper no longer bakes the ambient probe and the skybox Reflection Probe by default, and the Recalculate Environment Lighting setting was removed.
+  - Same guide: to fix lights in a scene that relied on the previous automatic baking behavior, select Generate Lighting in the Lighting window.
+  - Same guide: the Auto Generate setting was removed; if a scene relies on auto-generated lighting, it no longer has its baked lighting.
+  - Same guide: if a script opens a scene, it must use Lightmapping.Bake or Lightmapping.BakeAsync instead of waiting for auto-generated lighting to complete.
+- **Trade-off:** Manual baking gives control over when lighting is computed, but it adds a step after lighting changes.
+- **Sources:** [1](https://docs.unity.com/en-us/engine/6000.0/manual/upgrade-guides/upgrade-guide-unity6.md)
+- **Linked challenges:** `same_root_cause` `fm_upgrade_runtime_textures_ignore_mipmap_limits`: Both are Unity 6 upgrade changes where a default silently changed.; `pairs_with` `fm_runtime_instantiated_prefab_loses_baked_lighting`: Both leave Unity scenes without the baked lighting the creator expected.; `same_root_cause` `fm_physics_backend_change_alters_tuned_behavior`: The same Unity 6 upgrade guide changes lighting defaults and physics torque behaviour.
+- **Evidence prior:** primary code or spec, validity 0.93, novelty 0.7.
+
+### After upgrading to Unity 6, textures created at runtime upload at full resolution because mipmap limits became opt-in (`fm_upgrade_runtime_textures_ignore_mipmap_limits`)
+- **Symptom:** After updating the engine, the game uses more memory or textures look different on low quality.
+- **Failure class:** build_publish_toolchain
+- **Root cause:** An engine upgrade can flip a default from opt-out to opt-in, so code that relied on the old default silently changes memory use and quality.
+- **Fix:** After upgrading to Unity 6, find runtime Texture2D creation that relied on default mipmap limits. Opt those textures in with a constructor that takes a MipmapLimitDescriptor, or set ignoreMipmapLimit to false, then compare texture memory on low quality settings.
+- **Signals:** mipmap limits are now opt-in; ignoreMipmapLimit; MipmapLimitDescriptor
+- **Versions:** Unity 6.0
+  - Variant (unity, Unity 6.0 and later): Use a Texture2D constructor with MipmapLimitDescriptor, or set ignoreMipmapLimit to false, for runtime textures that should follow quality settings.
+- **Self-check (static):** After upgrading to Unity 6 or later, scan scripts for runtime Texture2D constructors and check whether textures meant to follow quality settings opt in to mipmap limits; compare texture memory at low quality before and after. Pass when: Runtime textures that should follow quality settings opt in to mipmap limits, and low-quality texture memory matches the pre-upgrade level.
+- **Concrete settings & micro-insights:**
+  - Unity 6.0 upgrade guide: runtime-created 2D textures no longer have their mipmap upload limited by default; mipmap limits are now opt-in for runtime-created 2D textures.
+  - Same guide: without project changes, users who expected runtime textures to follow quality settings miss GPU bandwidth and memory optimizations and may see better quality than intended because textures upload at full resolution.
+  - Same guide: to upgrade scripts, use a Texture2D constructor with a MipmapLimitDescriptor to indicate that a runtime texture should be affected by quality settings.
+- **Trade-off:** Full-resolution runtime textures avoid unexpectedly dropping mips, but they cost memory on low quality settings.
+- **Sources:** [1](https://docs.unity.com/en-us/engine/6000.0/manual/upgrade-guides/upgrade-guide-unity6.md)
+- **Linked challenges:** `same_root_cause` `fm_upgrade_converter_leaves_files_or_settings_unconverted`: Both leave a project behaving differently after an upgrade until settings or code are updated.; `pairs_with` `fm_texture_streaming_budget_counts_non_streaming_textures`: Runtime textures that ignore mipmap limits take extra memory from the same texture budget.
+- **Evidence prior:** primary code or spec, validity 0.93, novelty 0.68.
+
+### Wave 9 practitioner notes
+
+Condensed rules distilled by the researching stream from practitioner threads, code-change comments and measured reports. The matching challenge nodes carry the sources.
+
+- Studio DataStore 403 means Studio access to API services is off or the place is unpublished; enable it only in a separate test copy.
+- Keep manual changes to imported scenes in inherited scenes, and keep mesh names stable for Roblox reimport.
+- After upgrading to Unity 6, regenerate lighting and opt runtime textures into mipmap limits where needed.
+
 ## Subdomain Synopses & Meta-Thoughts
 
 Category-level synthesis written by the subdomain leads and domain stewards over the Wave 4 worker findings. Each synopsis explains the recurring mechanism behind a group of challenges; each meta-thought records the design principle or process lesson that follows. Hypotheses are labelled and remain untested until a playtest or field report confirms them.
@@ -1483,6 +1586,14 @@ Engine choice gates are numeric and checkable. Unity cancelled the Runtime Fee f
 The shipped artifact is not the project the creator tested: export packs, case-sensitive hosts, asset roots, base paths and server headers change what files exist and how they are found. A successful save, upload or publish is not delivery: drafts, caches, service workers, branches and channels decide which version players actually load. Stores reject on mechanical mismatches: missing purpose strings, wrong upload keys, target API and page-size rules. Automated edits and cleanups can destroy uncommitted work, sidecar identity, dependency pins and license files without an error. Imported content carries its own units, axes and external file references, and identity lives in sidecar files that must move with the asset.
 
 **Meta-thought:** The checks that catch most of these: Exported-build smoke test on a case-sensitive file system or the real host, loading every scene and data file; Post-publish version probe that compares the version players receive with the version just built; Pre-submit validators for purpose strings, signing keys, target API and native library alignment; Git preflight: status, symbolic-ref HEAD, LFS pointer scan, ignore-rule review, and a snapshot before undo or cleanup; butler push --dry-run file listing before upload, and HTML5 ZIP layout and limit checks; Raw-file audit of any skill library at a pinned tag before it is referenced.
+
+### Wave 9 Build, publish and toolchain failures (build_publish_toolchain)
+
+**Nodes:** `fm_android_manifest_merger_adds_unexpected_permissions`, `fm_privacy_opt_out_applies_to_one_service_only`, `fm_analytics_collects_nothing_until_consent_started`, `fm_crash_reporting_package_installed_but_service_disabled`, `fm_web_production_errors_not_captured_or_unnamed`, `fm_roblox_script_timeout_not_raised_by_error_event`, `fm_remote_content_built_but_not_uploaded_to_host`, `fm_quest_build_missing_focus_aware_manifest_entry`, `fm_imported_scene_manual_edits_lost_on_reimport`, `fm_roblox_reimport_matches_meshes_by_path_and_name`, `fm_upgrade_stops_automatic_environment_lighting_bake`, `fm_upgrade_runtime_textures_ignore_mipmap_limits`
+
+This lean wave's build and publish findings mostly come from a final artifact or service state that differs from what the project settings suggest. The merged Android manifest can gain permissions from plug-ins, or lose a store-required Quest focus-aware entry. Reporting and analytics services can be installed but inactive, because crash reporting is off by default and analytics waits for consent, and one service's opt-out does not stop another. Deployed web builds report errors only if the host page forwards them. Remote Addressables content is built locally and must be uploaded separately. Reimport regenerates imported scenes or matches meshes by name, and engine upgrades silently change defaults such as automatic lighting bakes and runtime mipmap limits.
+
+**Meta-thought:** Most of these are caught by inspecting the built artifact rather than the project: the merged manifest and merger report, the hosted remote catalog hash, and the reporting service's enabled state. Runtime smoke tests that trigger a deliberate error, walk the consent flow, and load remote content catch the inactive-service cases. Before and after comparisons of scene trees and screenshots catch reimport and upgrade regressions.
 
 ### Cross-domain links
 
@@ -1590,6 +1701,14 @@ Typed edges that connect this domain to other domains after the Wave 4 merge. Hy
 - `fm_scene_starts_before_shared_assets_loaded` (D14) **same_root_cause** `fm_asset_path_case_mismatch_export_or_deploy` (D04): Another cause of missing textures, from path case.
 - `fm_test_passes_while_runtime_errors_logged` (D17) **same_root_cause** `fm_ci_test_run_exit_status_not_propagated` (D04): A nominal pass signal can hide failures recorded only in the logs.
 - `fm_upgrade_converter_leaves_files_or_settings_unconverted` (D01) **same_root_cause** `ch_bevy_minor_version_breaking_changes` (D04): Both are engine upgrades that break existing projects.
+- `fm_roblox_studio_datastore_api_access_off` (D04) **pairs_with** `fm_profilestore_steal_and_studio_live_keys` (D12): Once Studio access is on, Studio writes live keys; test on a separate copy or with mock stores.
+- `fm_roblox_studio_datastore_api_access_off` (D04) **same_root_cause** `fm_roblox_http_requests_disabled_by_default` (D01): Two Roblox Experience Settings security toggles are off by default and make network or storage calls fail until enabled.
+- `fm_unreal_packaged_game_starts_wrong_default_map` (D01) **pairs_with** `fm_cooked_build_missing_runtime_referenced_assets` (D04): Both show a black or broken packaged build. This node is the configured start map; content the cooker never discovered is the other node.
+- `fm_upgrade_runtime_textures_ignore_mipmap_limits` (D04) **pairs_with** `fm_texture_streaming_budget_counts_non_streaming_textures` (D08): Runtime textures that ignore mipmap limits take extra memory from the same texture budget.
+- `fm_upgrade_runtime_textures_ignore_mipmap_limits` (D04) **same_root_cause** `fm_upgrade_converter_leaves_files_or_settings_unconverted` (D01): Both leave a project behaving differently after an upgrade until settings or code are updated.
+- `fm_upgrade_stops_automatic_environment_lighting_bake` (D04) **same_root_cause** `fm_physics_backend_change_alters_tuned_behavior` (D06): The same Unity 6 upgrade guide changes lighting defaults and physics torque behaviour.
+- `fm_upgrade_stops_automatic_environment_lighting_bake` (D04) **pairs_with** `fm_runtime_instantiated_prefab_loses_baked_lighting` (D07): Both leave Unity scenes without the baked lighting the creator expected.
+- `fm_visual_check_passes_because_region_masked_or_baseline_replaced` (D14) **pairs_with** `fm_roblox_studio_mcp_play_screenshot_missing_ui` (D04): Capture itself can leave UI out of the picture.
 
 ## 5. PRN Triggers & Detailed Playbooks
 - **QR Nodes:** `qr_pick_engine`, `qr_genre_stack`, `qr_facilitation_inference` (Triggers A & B).

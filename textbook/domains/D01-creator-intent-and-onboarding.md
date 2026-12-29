@@ -423,6 +423,86 @@ Condensed rules distilled by the researching stream from practitioner threads, c
 
 - Godot 3 to 4 converter skips files over 4 MB or 100,000 lines and makes no backup.
 
+### Wave 9 challenge nodes (4)
+
+Merged from the Wave 9 failure-class research streams (December 29, 2026). Each entry mirrors one failure-mode shard node; linked challenges include cross-domain edges, and links marked as hypotheses are untested.
+
+### Web requests from a Roblox game fail with 'Http requests are not enabled' because Allow HTTP Requests is off by default (`fm_roblox_http_requests_disabled_by_default`)
+- **Symptom:** My game's link to a website never works, and the output says HTTP requests are not enabled.
+- **Failure class:** build_publish_toolchain
+- **Root cause:** A network capability that is disabled by default for safety fails every call with a settings error, which looks like a code bug unless the project setting is checked.
+- **Fix:** Publish the experience, then turn on Allow HTTP Requests under File > Experience Settings > Security and save. Make the request from a server Script, wrap it in pcall, and check the response Success field. If the message instead says HttpService is not allowed to access ROBLOX resources, the URL is a Roblox site, which is blocked regardless of the setting.
+- **Signals:** Http requests are not enabled; Http requests are not enabled. Enable via game settings; HttpService is not allowed to access ROBLOX resources
+- **Self-check (static):** Search server scripts for HttpService GetAsync, PostAsync and RequestAsync calls and for calls from LocalScripts. In a Studio playtest, make one harmless request inside pcall and read the error text. Pass when: Either no HttpService request is used, or the probe does not fail with 'Http requests are not enabled', and no LocalScript calls HttpService.
+- **Concrete settings & micro-insights:**
+  - Roblox HTTP requests guide: GetAsync, PostAsync and RequestAsync aren't enabled by default; to send requests, Allow HTTP Requests must be turned on under File > Experience Settings > Security in Studio.
+  - Luablox fix guide (practitioner): the message 'Http requests are not enabled. Enable via game settings' means HttpService is off for the experience; the setting is stored per experience and the place must be published first. A stale Studio session can keep the old value, so reopen the place if it still fails.
+  - Same guide: 'HttpService is not allowed to access ROBLOX resources' is a different error for roblox.com or robloxlabs.com URLs, and no setting unlocks it. HttpService can't be used from a LocalScript.
+- **Trade-off:** Allowing HTTP lets server scripts send game data to outside servers; enable it only when the game needs it.
+- **Sources:** [1](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/cloud-services/http-service.md) [2](https://luablox.dev/learn/fix-httpservice-not-allowed/)
+- **Evidence prior:** primary code or spec, validity 0.91, novelty 0.55.
+
+### A Unity scene switches in the project but fails with 'couldn't be loaded because it has not been added' because it is missing from the scene list the build or profile uses (`fm_unity_scene_missing_from_scene_list_or_profile_override`)
+- **Symptom:** My next level or menu never opens, and the console says the scene couldn't be loaded.
+- **Failure class:** build_publish_toolchain
+- **Root cause:** A build includes only scenes registered in a list, and more than one list can apply (shared list, profile override, build script), so a scene that exists in the project can be unloadable.
+- **Fix:** Add the scene to the Scene List (File > Build Profiles in Unity 6 and later) and keep it checked. If the error stays, check whether the active build profile has its own Scene List, and whether a build script passes BuildPlayerOptions.scenes. Load scenes by name without the folder or .unity extension, because reordering or unchecking scenes changes build indexes.
+- **Signals:** couldn't be loaded because it has not been added to the active build profile or shared scene list; Scene with build index:
+- **Versions:** Unity 6 moved the scene list from Build Settings to Build Profiles.
+- **Self-check (static):** Collect every scene name and index passed to SceneManager.LoadScene or LoadSceneAsync, read the shared scene list, any build profile scene list and any BuildPlayerOptions.scenes in build scripts, and compare. Pass when: Every loaded scene is present and checked in each scene list that a build or Play session can use, and no call passes a folder path or .unity extension.
+- **Concrete settings & micro-insights:**
+  - VerveCode guide (practitioner): the error reads "Scene 'Level2' couldn't be loaded because it has not been added to the active build profile or shared scene list or the AssetBundle has not been loaded." followed by advice to use File > Build Profiles. LoadScene can load only scenes checked in the list.
+  - Same guide: passing a path such as Assets/... without the extension fails with the same error as a scene missing from the list. 'Scene with build index: N couldn't be loaded' means no scene has that number, and reordering or unchecking changes later numbers.
+  - Same guide: a build profile uses the global scene list unless it was given its own; while it is active, Play mode uses its list too. A build script that sets BuildPlayerOptions.scenes includes only those scenes, and a command-line build with -activeBuildProfile uses that profile's list and leaves the profile active afterwards.
+  - Unity manual (Unity 6): on build profiles the Scene List isn't visible by default, because build profiles do not override the scene list unless it is added; when it is not added, the global scene list is used. Unchecking a scene excludes it from the build but not from the list.
+- **Trade-off:** Loading by build index is short but breaks when the list is reordered; names are safer.
+- **Sources:** [1](https://vervecode.dev/en/gamedev/unity-load-scene/) [2](https://docs.unity.com/en-us/engine/7000.0/manual/building-and-publishing/build-settings/build-profile-scene-list)
+- **Linked challenges:** `pairs_with` `fm_unreal_packaged_game_starts_wrong_default_map`: In both engines the project-level list of scenes or maps that a build uses can differ from what the editor shows.
+- **Evidence prior:** measured postmortem or peer consensus, validity 0.8, novelty 0.62.
+
+### An Unreal game plays fine in the editor but the packaged game opens an empty black world because Game Default Map is not the first level (`fm_unreal_packaged_game_starts_wrong_default_map`)
+- **Symptom:** My game works when I press Play in the editor, but the packaged game opens to a black screen.
+- **Failure class:** build_publish_toolchain
+- **Root cause:** The editor runs whatever content is open, but a packaged build starts from a configured start map, so a wrong or default start setting only shows after packaging.
+- **Fix:** Set Game Default Map under Project Settings > Maps & Modes to the level the game should start in; Editor Startup Map only affects the editor. Test with Play > Standalone Game, then read the packaged Development build log for errors and failed loads.
+- **Signals:** Game Default Map; Failed to load; black screen packaged
+- **Versions:** Guide states Unreal Engine 5.0 to 5.8.
+- **Self-check (build):** Read GameDefaultMap from the project's DefaultEngine.ini, confirm the map asset exists, package a Development build, launch it, and check the log for the map that was loaded. Capture the first frames and confirm the scene is not a single flat colour. Pass when: Game Default Map names an existing level that is the intended first level, the packaged build log shows that map loaded, and the first seconds render scene content rather than a flat black frame.
+- **Concrete settings & micro-insights:**
+  - Algosyntax UE5 tutorial (practitioner, says it covers UE 5.0 to 5.8): when you press Play in the editor, Unreal plays the level you have open; the packaged game ignores that and starts with the Game Default Map, and contains only cooked levels and assets.
+  - Same tutorial: Editor Startup Map only affects the editor. A level opened with Open Level (by Name) is only a name string, so the cooker may leave it out; add such levels to List of maps to include in a packaged build.
+  - Same tutorial: Shipping builds write little or no log, so test with a Development build first; the log is under the packaged folder's Saved/Logs.
+  - Same guide: black screen with sound or music can be a loading or fade widget never removed; black screen with UI can be a camera inside a wall or a pawn that did not spawn because there is no Player Start.
+  - Same guide: a world that is there but very dark can mean only static lights and lighting never built; Shipping builds write little or no log, so test Development builds first.
+- **Trade-off:** Standalone Game in the editor behaves more like the packaged game but still does not prove cooking included every level.
+- **Sources:** [1](https://store.algosyntax.com/tutorials/unreal-engine/ue5-packaged-game-black-screen-fix/)
+- **Linked challenges:** `pairs_with` `fm_cooked_build_missing_runtime_referenced_assets`: Both show a black or broken packaged build. This node is the configured start map; content the cooker never discovered is the other node.
+- **Evidence prior:** single practitioner report, validity 0.66, novelty 0.58.
+
+### A first-person or third-person request ends up with the wrong mouse look: cursor locked, or camera not turning with the mouse (`fm_camera_mode_changes_mouse_look_behavior`)
+- **Symptom:** I asked for a third-person game like the reference, but the mouse is stuck in the middle and the view spins whenever I move it; or in first person the camera does not follow the mouse.
+- **Failure class:** input_platform
+- **Root cause:** A camera perspective setting can also select the look-control scheme, so choosing the wrong perspective silently changes how mouse movement maps to camera rotation.
+- **Fix:** Set the camera mode to match the requested perspective, and check the control scheme that comes with it: first person locks the mouse and turns the camera with mouse movement; third person leaves the cursor free and rotates by right-drag. If a menu must free the cursor in first person, show a visible GuiButton with Modal enabled.
+- **Signals:** the mouse will be locked and the user's camera will turn as the mouse moves; your camera does not change (unless you move the mouse to the end of the screen)
+  - Variant (roblox): Use CameraMode LockFirstPerson only for first-person requests; keep Classic for third person. Show a visible Modal GuiButton when a first-person menu needs the cursor.
+- **Self-check (runtime):** Read StarterPlayer.CameraMode and compare it with the perspective requested for the game. Simulate mouse movement without buttons in play mode and record whether the camera rotates and whether the cursor is locked. Pass when: The camera mode matches the requested perspective, and mouse-look behaviour matches that perspective (locked mouse-look for first person, free cursor with drag-to-rotate for third person) unless the design says otherwise.
+- **Concrete settings & micro-insights:**
+  - Roblox StarterPlayer.CameraMode docs: in first person mode the player's camera is zoomed all the way in; unless there is a visible GUI present with the GuiButton.Modal property set to true, the mouse will be locked and the user's camera will turn as the mouse moves.
+  - Same docs: in third person mode (default) the character can be seen; players may right-click and drag to rotate the camera; when the mouse moves, the camera does not change unless the mouse moves to the end of the screen.
+  - Roblox camera tutorial: set CameraMode to LockFirstPerson so the camera does not move away from the head; if the cursor is stuck in the middle while testing, free it with Escape.
+- **Trade-off:** Locking the mouse gives direct aiming but blocks clicking UI unless a modal GUI is shown.
+- **Sources:** [1](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/reference/engine/classes/StarterPlayer.yaml) [2](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/tutorials/use-case-tutorials/input-and-camera/control-the-users-camera.md)
+- **Linked challenges:** `pairs_with` `ch_reference_game_feeling_vs_surface`: Reference requests need the perspective and control scheme checked, not only the theme.
+- **Evidence prior:** primary code or spec, validity 0.91, novelty 0.66.
+
+### Wave 9 practitioner notes
+
+Condensed rules distilled by the researching stream from practitioner threads, code-change comments and measured reports. The matching challenge nodes carry the sources.
+
+- Preflight hidden project settings before blaming code: Roblox Studio API access and HTTP requests, Unity scene lists and build profile overrides, Unreal Game Default Map.
+- Roblox CameraMode changes mouse-look behaviour as well as perspective.
+
 ## Subdomain Synopses & Meta-Thoughts
 
 Category-level synthesis written by the subdomain leads and domain stewards over the Wave 4 worker findings. Each synopsis explains the recurring mechanism behind a group of challenges; each meta-thought records the design principle or process lesson that follows. Hypotheses are labelled and remain untested until a playtest or field report confirms them.
@@ -450,6 +530,14 @@ Creators describe intent by naming a game or a feeling, and both need translatio
 Beginner intake works best when the first question is easy and the conversation stays short. SurveyMonkey, across more than 25,000 surveys, found multiple-choice first questions had completion rates more than 5 percentage points higher than open-ended first questions and nearly 2 points higher than matrix or dropdown starts. Qualtrics advises easy, non-sensitive opening questions, surveys under five minutes (about 15 simple questions), and notes an open text answer costs about as much as three multiple-choice questions. In AI-assisted software work (arXiv 2411.09916, 26 participants), 17 abandoned the assistant, and unhelpful responses raised abandonment likelihood by a factor of 11. Specs then need the boring fields: StraySpark lists target player, expected session length, engine version, target platforms, hardware and input plan, and says 'for everyone who likes games' is not an audience; prompt guidance says a skipped loop stage is usually skipped by the generator. The Grove postmortem shows drift: feedback taken at face value moved a no-direct-control concept toward direct control.
 
 **Meta-thought:** There is a tension between asking less and specifying more. The resolution used here is to ask one easy choice first, infer or default the technical fields, and echo them back inside a short spec that records intent and won't-haves. The survey and assistant-abandonment numbers come from outside game-creator onboarding, so their transfer is an untested hypothesis and should be validated with creator sessions before being treated as a rule. Spec drift is a maintenance problem: a spec that is not updated becomes a record of the latest tester rather than the creator's intent.
+
+### Wave 9 Build, publish and toolchain failures (build_publish_toolchain)
+
+**Nodes:** `fm_roblox_studio_datastore_api_access_off`, `fm_roblox_http_requests_disabled_by_default`, `fm_unity_scene_missing_from_scene_list_or_profile_override`, `fm_unreal_packaged_game_starts_wrong_default_map`, `fm_unity_scene_prefab_line_merge_drops_or_breaks_changes`, `fm_roblox_revert_overwritten_by_collaborator_autosave`, `fm_parallel_agent_change_lands_outside_declared_scope`
+
+Beginner projects break on settings the creator never sees: Roblox Studio refuses data stores until Studio access to API services is on (403 StudioAccessToApisNotAllowed), HttpService is off until Allow HTTP Requests is on, a Unity scene must be in the scene list that the active build profile or build script uses, and a packaged Unreal game starts the Game Default Map rather than the level open in the editor. Parallel edits lose work structurally: a line-based merge of Unity scenes or prefabs can drop or mislink objects, a Roblox revert can be overwritten by collaborators' auto-saves, and parallel agents need each change replayed against the parts it declared it would change.
+
+**Meta-thought:** Preflight the project settings a build or playtest depends on (Studio API access, HTTP, scene lists, default map) before blaming code, and after combining parallel work open the result and replay it rather than trusting a clean merge.
 
 ### Cross-domain links
 
@@ -487,6 +575,11 @@ Typed edges that connect this domain to other domains after the Wave 4 merge. Hy
 - `fm_physics_backend_change_alters_tuned_behavior` (D06) **pairs_with** `fm_upgrade_converter_leaves_files_or_settings_unconverted` (D01): Engine upgrades can change behaviour without code changes.
 - `fm_upgrade_converter_leaves_files_or_settings_unconverted` (D01) **same_root_cause** `ch_bevy_minor_version_breaking_changes` (D04): Both are engine upgrades that break existing projects.
 - `fm_web_canvas_not_resized_after_orientation_change` (D01) **same_root_cause** `fm_godot_portrait_landscape_stretch_scale_mismatch` (D11): Orientation changes that leave scaling wrong.
+- `fm_parallel_agent_change_lands_outside_declared_scope` (D17) **pairs_with** `fm_git_undo_discards_uncommitted_work` (D01): Undoing one agent's change must not discard other work.
+- `fm_roblox_studio_datastore_api_access_off` (D04) **same_root_cause** `fm_roblox_http_requests_disabled_by_default` (D01): Two Roblox Experience Settings security toggles are off by default and make network or storage calls fail until enabled.
+- `fm_scene_activation_held_stalls_loading_and_queue` (D02) **pairs_with** `fm_unity_scene_missing_from_scene_list_or_profile_override` (D01): Two causes of a Unity scene transition that never arrives: a missing scene-list entry and held activation.
+- `fm_unreal_packaged_game_starts_wrong_default_map` (D01) **pairs_with** `fm_cooked_build_missing_runtime_referenced_assets` (D04): Both show a black or broken packaged build. This node is the configured start map; content the cooker never discovered is the other node.
+- `fm_upgrade_runtime_textures_ignore_mipmap_limits` (D04) **same_root_cause** `fm_upgrade_converter_leaves_files_or_settings_unconverted` (D01): Both leave a project behaving differently after an upgrade until settings or code are updated.
 
 ## 5. PRN Triggers & Detailed Playbooks
 - **QR Nodes:** `qr_start_new_game`, `qr_drop_in_existing`, `qr_facilitation_inference`, `qr_progressive_disclosure` (Trigger A; progressive disclosure also Trigger E).

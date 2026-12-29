@@ -827,6 +827,68 @@ Condensed rules distilled by the researching stream from practitioner threads, c
 - Unpack .unitypackage files and check for InitializeOnLoad scripts and binaries disguised as images before importing.
 - Ship OFL.txt notices with bundled fonts.
 
+### Wave 9 challenge nodes (3)
+
+Merged from the Wave 9 failure-class research streams (December 29, 2026). Each entry mirrors one failure-mode shard node; linked challenges include cross-domain edges, and links marked as hypotheses are untested.
+
+### The Android build asks for permissions nobody added, because the manifest merger pulls them in from plug-ins or packages (`fm_android_manifest_merger_adds_unexpected_permissions`)
+- **Symptom:** Google Play asks why my game wants a permission I never turned on.
+- **Failure class:** build_publish_toolchain
+- **Root cause:** The shipped Android manifest is the merge of every library manifest, so a dependency can contribute permissions the project never declared, and only the merger report shows where each one came from.
+- **Fix:** After building the APK or AAB, open the manifest merger report and look for entries marked IMPLIED. Trace each unexpected permission to the plug-in or package that added it, update that dependency, or remove the permission explicitly in the project's manifest. Compare the merged manifest's permission list with the permissions the game actually needs before upload.
+- **Signals:** IMPLIED from; unexpected permissions; uses-permission
+  - Variant (unity): Inspect manifest-merger-release-report.txt for IMPLIED entries, identify the plug-in or package and its reason, then update the dependency or remove the permission.
+- **Self-check (build):** Build the release APK or AAB, read the merged AndroidManifest.xml permission list and the manifest merger report, and list permissions that are not in the project's intended set, with the IMPLIED source lines. Pass when: Every permission in the merged manifest is one the game or an enabled feature needs, and each extra permission is traced and removed or justified.
+- **Concrete settings & micro-insights:**
+  - Unity Android troubleshooting (Unity 6.4): the final manifest can contain permission entries that are not part of the project's own manifest files, because Gradle merges manifests from plug-ins and packages and may add permissions based on dependencies and the target SDK version.
+  - Same page: the merger report is manifest-merger-release-report.txt for release builds and manifest-merger-debug-report.txt for development builds, under the Gradle launcher build outputs folder.
+  - Same page: entries starting with IMPLIED mark unexpected permissions; its example shows READ_PHONE_STATE added with the reason that a package has a targetSdkVersion lower than 4, and advises asking the package owner to update its target SDK.
+- **Trade-off:** Removing a permission a plug-in really needs can break that plug-in's feature, so test the affected feature after removal.
+- **Sources:** [1](https://docs.unity3d.com/6000.4/Documentation/Manual/android-troubleshooting.html)
+- **Linked challenges:** `same_root_cause` `fm_standalone_xr_export_manifest_missing_device_or_mode`: Both are decided by the merged Android manifest rather than by the project's own settings.
+- **Evidence prior:** primary code or spec, validity 0.92, novelty 0.7.
+
+### A player opts out of data collection in one service, but another service in the same game keeps collecting (`fm_privacy_opt_out_applies_to_one_service_only`)
+- **Symptom:** I turned off data collection, but the game still seems to track me.
+- **Failure class:** build_publish_toolchain
+- **Root cause:** Consent and opt-out are stored and enforced per service, so an opt-out handled by one SDK does not propagate to other SDKs that collect data.
+- **Fix:** Treat each data-collecting service as having its own consent switch. When the player opts out, apply the choice to analytics, ads and any other SDK separately, save the choice, and reapply it at startup before those services start collecting.
+- **Signals:** opt-out mechanism does NOT apply to both services; privacy solution separate from Unity Ads
+  - Variant (unity): On opt-out, stop Unity Analytics through its own consent API as well as the Unity Ads opt-out, and reapply the saved choice on launch.
+- **Self-check (static):** Find the opt-out or consent handler and list every analytics, ads or telemetry SDK in the project; check that the handler sets the consent state of each one, and that startup reapplies the saved choice before collection starts. Pass when: Every data-collecting SDK receives the player's opt-out, and a relaunch after opt-out starts with collection stopped.
+- **Concrete settings & micro-insights:**
+  - Unity Analytics privacy docs: Unity Analytics requires a privacy solution separate from Unity Ads; when both are used, the Unity Ads opt-out mechanism does not apply to both services.
+  - Same page: when a user does not consent or opts out, personal data is not collected, which may affect analytics and key metrics.
+  - Unity Support legacy consent guide: from Analytics SDK 5.0.0 the SDK collects nothing by default, and the developer decides which legislation applies and whether the player consented or did not deny consent.
+- **Trade-off:** Separate consent calls per service add setup work, but one shared opt-out that misses a service is a privacy failure.
+- **Sources:** [1](https://docs.unity.com/analytics/privacy-and-consent/manage-data-privacy) [2](https://support.unity.com/hc/en-us/articles/8769224780820-Analytics-GDPR-CCPA-and-PIPL-Consent-Opt-Out-and-Opt-Back-In)
+- **Linked challenges:** `pairs_with` `ch_roblox_telemetry_privacy`: Telemetry privacy also depends on what identifiers are stored and on deletion requests.; `same_root_cause` `fm_analytics_collects_nothing_until_consent_started`: Both come from consent state being owned by each service.
+- **Evidence prior:** primary code or spec, validity 0.92, novelty 0.72.
+
+### Analytics is installed but the dashboard stays empty because collection never starts until consent is given (`fm_analytics_collects_nothing_until_consent_started`)
+- **Symptom:** I added analytics, but the dashboard never shows any players or events.
+- **Failure class:** build_publish_toolchain
+- **Root cause:** A telemetry SDK that is off by default sends nothing until the game explicitly starts collection after consent, so a missing or skipped consent step looks like broken analytics.
+- **Fix:** Check the consent flow: after the player consents or does not opt out, the game must start analytics collection (StartDataCollection on older SDKs, or AnalyticsIntent granted through EndUserConsent on Unity 6.2 and later with Analytics SDK 6.1 and later). If the consent screen is skipped or never calls the start path, no data is collected.
+- **Signals:** collects nothing by default; StartDataCollection; AnalyticsIntent
+  - Variant (unity, Analytics SDK 5.0.0 and later): Call AnalyticsService.Instance.StartDataCollection() after consent on SDK 6.0 and earlier; on Unity 6.2 and later with SDK 6.1 and later set AnalyticsIntent to granted through EndUserConsent.
+- **Self-check (runtime):** Run the game through the consent flow in both consent and opt-out paths, and log whether the analytics start call or consent grant runs; then check that a test event is sent only on the consent path. Pass when: After consent, collection starts and a test event is recorded; after opt-out, collection stays off.
+- **Concrete settings & micro-insights:**
+  - Unity Support legacy consent guide: as of version 5.0.0 the Analytics SDK collects nothing by default; the developer must determine which legislation applies and whether the player consented or did not deny consent.
+  - Same guide: StartDataCollection starts event recording, and the stored opt-out choice should be checked on every launch.
+  - Unity Analytics privacy docs: in Unity 6.2 and later with Analytics SDK 6.1 and later, the Developer Data framework's EndUserConsent API controls the SDK by setting AnalyticsIntent to granted or revoked.
+- **Trade-off:** Default-off collection protects privacy, so the fix is to start collection after a correct consent decision, never to bypass consent.
+- **Sources:** [1](https://support.unity.com/hc/en-us/articles/8769224780820-Analytics-GDPR-CCPA-and-PIPL-Consent-Opt-Out-and-Opt-Back-In) [2](https://docs.unity.com/analytics/privacy-and-consent/manage-data-privacy)
+- **Linked challenges:** `same_root_cause` `fm_crash_reporting_package_installed_but_service_disabled`: Both are reporting services that are present but inactive until explicitly enabled.
+- **Evidence prior:** primary code or spec, validity 0.93, novelty 0.66.
+
+### Wave 9 practitioner notes
+
+Condensed rules distilled by the researching stream from practitioner threads, code-change comments and measured reports. The matching challenge nodes carry the sources.
+
+- Check the merged Android manifest and merger report for permissions added by plug-ins.
+- Apply a player's opt-out to every analytics and ads service, and start analytics only after consent.
+
 ## Subdomain Synopses & Meta-Thoughts
 
 Category-level synthesis written by the subdomain leads and domain stewards over the Wave 3 worker findings. Each synopsis explains the recurring mechanism behind a group of challenges; each meta-thought records the design principle or process lesson that follows. Hypotheses are labelled and remain untested until a playtest or field report confirms them.
@@ -941,6 +1003,8 @@ Typed edges that connect this domain to other domains after the Wave 3 merge. Hy
 - `fm_client_writes_shared_state_locally` (D17) **pairs_with** `ch_server_authoritative_validation` (D15): Validate the client request on the server before changing shared state.
 - `fm_package_manager_resolves_private_name_from_public_registry` (D15) **same_root_cause** `fm_agent_silently_changes_dependencies_or_addons` (D01): Both involve dependency changes that alter what code runs.
 - `fm_project_or_pack_scripts_execute_on_open` (D15) **pairs_with** `ch_roblox_toolbox_model_script_vetting` (D08): Third-party content can run hidden code when opened or inserted.
+- `fm_analytics_collects_nothing_until_consent_started` (D15) **same_root_cause** `fm_crash_reporting_package_installed_but_service_disabled` (D14): Both are reporting services that are present but inactive until explicitly enabled.
+- `fm_android_manifest_merger_adds_unexpected_permissions` (D15) **same_root_cause** `fm_standalone_xr_export_manifest_missing_device_or_mode` (D18): Both are decided by the merged Android manifest rather than by the project's own settings.
 
 ## 5. PRN Triggers & Detailed Playbooks
 - **QR Nodes:** `qr_license_check`, `qr_skill_install_safety`, `qr_monetization` (Triggers B & D).

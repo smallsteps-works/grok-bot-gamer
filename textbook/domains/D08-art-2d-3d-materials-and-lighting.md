@@ -1051,6 +1051,92 @@ Condensed rules distilled by the researching stream from practitioner threads, c
 - Alpha-tested foliage: depth prepass plus depth-equal shades each pixel once; overdraw drops from 8-15x to 1-2x.
 - SpeedTree wind LOD: Full, Branch, Global, None; full wind can add several hundred vertex instructions.
 
+### Wave 9 challenge nodes (4)
+
+Merged from the Wave 9 failure-class research streams (December 29, 2026). Each entry mirrors one failure-mode shard node; linked challenges include cross-domain edges, and links marked as hypotheses are untested.
+
+### Texture memory is about twice as high as expected because textures keep a CPU copy for script access (`fm_texture_read_write_keeps_cpu_copy`)
+- **Symptom:** The game uses much more memory than the texture sizes suggest, and on phones it gets closed in the background.
+- **Failure class:** performance_memory
+- **Root cause:** Keeping script access to pixel data requires a second copy in CPU memory, so a readability flag left on doubles the memory of every affected texture.
+- **Fix:** Turn off Read/Write on textures and sprite atlases unless scripts need pixel access. When pixels are needed occasionally, copy through a RenderTexture with matching colour space and read back, or use AsyncGPUReadback for uncompressed textures, instead of making every texture readable.
+- **Signals:** is not readable, the texture memory can not be accessed from scripts; Read/Write Enabled
+- **Versions:** Unity 6.0, 6.3 and 6.6.
+  - Variant (unity): Disable Read/Write unless scripts need pixels; read unreadable textures via RenderTexture blit and ReadPixels with matching colour space, or AsyncGPUReadback for uncompressed textures.
+- **Self-check (static):** Scan texture and sprite atlas import settings for Read/Write enabled, and cross-check scripts for GetPixels, SetPixels, GetPixel or EncodeToPNG calls on those assets; list readable textures that no script reads. Pass when: Every texture or atlas with Read/Write enabled is read or written by a script, and all others have it disabled.
+- **Concrete settings & micro-insights:**
+  - Unity Support (Unity 6.0, 6.3, 6.6): enabling Read/Write makes Unity keep an extra copy of the texture in CPU memory, so the texture uses about twice as much memory.
+  - Same article: to read an unreadable texture, copy it to a RenderTexture and use ReadPixels, matching the texture colour space or colours come out too dark or too bright in Linear projects; older sample code always used Linear.
+  - Same article: AsyncGPUReadback reads uncompressed textures without a readable copy, but fails (request.hasError) for compressed textures such as DXT1.
+  - Unity blog on accessing texture data: for most texture types Unity stores a GPU copy and an optional CPU copy; a texture with the CPU copy is called readable, and RenderTextures exist only in GPU memory.
+  - Sprite Atlas reference: the atlas Read/Write option creates a duplicate copy of the texture data and only has an effect if the atlas is uncompressed or uses DXT compression.
+  - Unity Mesh.isReadable docs: meshes have the same trade-off, but runtime code that reads mesh data, calls StaticBatchingUtility.Combine, uses CanvasRenderer.SetMesh or bakes a NavMesh at runtime needs a readable mesh. Non-readable meshes throw when script reads their data at runtime, although access is allowed in the Unity Editor outside the game and rendering loop.
+- **Trade-off:** Readback copies cost GPU and CPU time and may arrive a few frames later, so frequently edited textures may still need to be readable.
+- **Sources:** [1](https://support.unity.com/hc/en-us/articles/206486626-How-can-I-get-pixels-from-unreadable-textures) [2](https://blog.unity.com/engine-platform/accessing-texture-data-efficiently) [3](https://docs.unity3d.com/Documentation/Components/sprite/atlas/sprite-atlas-reference.html) [4](https://docs.unity3d.com/6000.3/Documentation/ScriptReference/Mesh-isReadable.html)
+- **Linked challenges:** `pairs_with` `fm_unity_allocator_retains_peak_memory`: Readable textures keep an extra CPU copy that raises the memory peak.
+- **Evidence prior:** primary code or spec, validity 0.93, novelty 0.66.
+
+### Textures turn blurry or pop in because the mipmap streaming memory budget is used up by textures that do not stream (`fm_texture_streaming_budget_counts_non_streaming_textures`)
+- **Symptom:** Textures look blurry on the phone and only slowly become sharp, even though they looked fine on my computer.
+- **Failure class:** performance_memory
+- **Root cause:** A shared texture memory budget is consumed first by textures that cannot drop mips, so streaming textures absorb the shortfall by rendering from lower mip levels.
+- **Fix:** Estimate the budget with Texture.desiredTextureMemory in the busiest area and set Memory Budget slightly higher. Reduce the memory of non-streaming textures (size, compression) so streaming textures keep their share, and use Max Level Reduction to keep small mips resident. Check Streaming Controller components that disable streaming or add mipmap bias on a camera.
+- **Signals:** Memory Budget; desiredTextureMemory; textures pop or load slowly
+  - Variant (unity): Set Memory Budget slightly above Texture.desiredTextureMemory for the busiest area, cut non-streaming texture memory, and review Max Level Reduction and camera Streaming Controller settings.
+- **Self-check (runtime):** In a development build on the target device, sample Texture.desiredTextureMemory and current texture memory in the busiest scene, compare with the Quality settings Memory Budget, and capture frames to compare sharpness against an Editor capture. Pass when: Desired texture memory stays within the Memory Budget in the busiest scene, and streamed textures reach their desired mip level without staying blurry.
+- **Concrete settings & micro-insights:**
+  - Unity mipmap streaming configuration docs: the Memory Budget is for both mipmap streaming and all the mipmap levels of textures that do not use mipmap streaming; with a 100 MB budget and 90 MB of non-streaming textures, only 10 MB remains for streaming.
+  - Same page: to stay within budget Unity loads lower-resolution mip levels, which can cause textures to pop or load slowly, and removes unused mips.
+  - Same page: mip levels above Max Level Reduction must stay in GPU memory, which might mean Unity exceeds the memory budget.
+  - Same page: estimate the budget from Texture.desiredTextureMemory and set Memory Budget slightly higher; in the Editor that value might include textures used to render Editor windows.
+  - Same page: a Streaming Controller component can disable mipmap streaming on one camera, or its Mipmap Bias forces smaller or larger mip levels.
+- **Trade-off:** A larger budget avoids blur but raises memory use; keeping small mips resident with Max Level Reduction can exceed the budget.
+- **Sources:** [1](https://docs.unity3d.com/Manual/TextureStreaming-configure.html) [2](https://docs.unity3d.com/6000.3/Documentation/ScriptReference/QualitySettings-globalTextureMipmapLimit.html)
+- **Linked challenges:** `same_root_cause` `ch_mobile_texture_block_size_by_class`: Both decide mobile texture sharpness through memory choices.
+- **Evidence prior:** primary code or spec, validity 0.91, novelty 0.72.
+
+### Sprites are invisible in the build because their Sprite Atlas is not included and nothing supplies it (`fm_sprite_atlas_late_binding_not_supplied`)
+- **Symptom:** My characters and items show up while I test, but in the downloaded game they are invisible.
+- **Failure class:** rendering_animation
+- **Root cause:** A late-bound atlas is deliberately left out of startup loading, so sprites that depend on it render nothing until a listener supplies the atlas.
+- **Fix:** Either enable Include in Build on the atlas, or subscribe to SpriteAtlasManager.atlasRequested before the sprites load, load the atlas (for example from its AssetBundle) and pass it to the callback. Assign the atlas and its sprites to the same bundle to avoid duplicates.
+- **Signals:** SpriteAtlasManager.atlasRequested wasn't listened to; sprites blank in build
+- **Versions:** Sprite Atlas V2 is the default mode in Unity 2022.2 and later.
+  - Variant (unity): Enable Include in Build, or handle SpriteAtlasManager.atlasRequested by loading the atlas from its AssetBundle and invoking the callback; subscribe in Awake or OnEnable before sprites request it.
+- **Self-check (build):** Build the player, run it, and scan the log for "atlasRequested wasn't listened to"; capture frames of scenes with atlased sprites and compare against Editor captures for missing sprite pixels. Pass when: No atlasRequested warning appears and every atlased sprite visible in the Editor is visible in the build.
+- **Concrete settings & micro-insights:**
+  - Unity Support (updated November 2026): when Include in Build is disabled, sprites still reference their Sprite Atlas but Unity does not load it, and the sprites are blank (invisible) in the build until code supplies the atlas.
+  - Same article: with Sprite Atlas V2 - Enabled (default) or V1 - Always Enabled the sprites are also blank in Play mode; with V2 - Enabled for Builds or V1 - Enabled For Builds the Editor uses the original textures, so sprites are only blank in the build.
+  - Warning text when no script listens: "SpriteAtlasManager.atlasRequested wasn't listened to while <atlas name> requested."
+  - Same article: Unity can call atlasRequested more than once for the same atlas, so load the bundle only once; the behaviour is the same for Atlas V1 and V2.
+- **Trade-off:** Late binding lets atlases load later or vary by device, but adds loading code and a window where sprites can be blank.
+- **Sources:** [1](https://support.unity.com/hc/en-us/articles/360000665546-Sprite-Atlas-with-late-binding-and-Asset-Bundles) [2](https://docs.unity3d.com/Documentation/Components/sprite/atlas/sprite-atlas-reference.html)
+- **Linked challenges:** `pairs_with` `fm_remote_content_built_but_not_uploaded_to_host`: A late-bound Sprite Atlas that ships as remote content stays blank unless both the upload and the atlasRequested handler work.
+- **Evidence prior:** primary code or spec, validity 0.93, novelty 0.76.
+
+### Sprites and cut-out textures show a dark or coloured fringe around their edges (`fm_transparent_texels_keep_background_color_dark_fringe`)
+- **Symptom:** My sprites have a dark outline or halo around them, especially when they are scaled or seen from far away.
+- **Failure class:** rendering_animation
+- **Root cause:** Texture filtering averages colour regardless of alpha, so transparent texels that keep an unrelated background colour tint the visible edge pixels.
+- **Fix:** Enable Alpha Is Transparency on textures whose alpha channel is transparency, and enable Alpha Dilation on sprite atlases. If the alpha channel is used as data instead, leave the option off.
+- **Signals:** dark outline; halo around sprite; Alpha Is Transparency
+  - Variant (unity): Enable Alpha Is Transparency on the texture importer, and Alpha Dilation plus adequate Padding on sprite atlases.
+- **Self-check (static):** List textures with an alpha channel used for transparency (sprite, UI, cut-out materials) and check Alpha Is Transparency on their importers and Alpha Dilation on their sprite atlases; optionally render sprites scaled down and check edge pixels for dark fringes against the source art. Pass when: Every transparency texture has colour dilated into transparent texels, and scaled or minified sprites show no dark fringe.
+- **Concrete settings & micro-insights:**
+  - Unity TextureImporter.alphaIsTransparency: if the alpha channel represents transparency, enable this property to dilate the colour channels of visible texels into fully transparent areas, which adds padding around transparent areas that prevents filtering artifacts on their edges.
+  - Sprite Atlas reference: Alpha Dilation expands the colours of the edge of the sprite into adjacent transparent pixels, to prevent visible edges; Padding sets pixels between sprites to prevent pixels from one sprite appearing in an adjacent sprite, default 4.
+- **Trade-off:** Dilation changes colour values in transparent areas, which matters if alpha or hidden colour data is read for other purposes.
+- **Sources:** [1](https://docs.unity3d.com/6000.3/Documentation/ScriptReference/TextureImporter-alphaIsTransparency.html) [2](https://docs.unity3d.com/Documentation/Components/sprite/atlas/sprite-atlas-reference.html)
+- **Linked challenges:** `same_root_cause` `ch_texture_atlas_mip_bleeding`: Both come from filtering averaging texels across a boundary; one crosses alpha edges, the other crosses atlas regions.
+- **Evidence prior:** primary code or spec, validity 0.9, novelty 0.64.
+
+### Wave 9 practitioner notes
+
+Condensed rules distilled by the researching stream from practitioner threads, code-change comments and measured reports. The matching challenge nodes carry the sources.
+
+- Read/Write on textures keeps a CPU copy and roughly doubles their memory.
+- A Sprite Atlas with Include in Build off needs an atlasRequested listener or its sprites are blank.
+
 ## Subdomain Synopses & Meta-Thoughts
 
 Category-level synthesis written by the subdomain leads and domain stewards over the Wave 3 worker findings. Each synopsis explains the recurring mechanism behind a group of challenges; each meta-thought records the design principle or process lesson that follows. Hypotheses are labelled and remain untested until a playtest or field report confirms them.
@@ -1153,6 +1239,14 @@ Capture and foliage failures mostly come from assumptions the data does not supp
 
 **Meta-thought:** Checks that catch most of these: static scan of camera permission and resolution selection; compare imported scan size with a real measurement; count boundary edges and loose parts; read alignment reports (aligned cameras above 95 percent, reprojection error below 1.0 px); count triangles against engine budgets; check Metallic before baking and license files of converters; render trees at maximum wind and across LOD boundaries and compare attachment, shadow and silhouette continuity.
 
+### Wave 9 Rendering and animation failures (rendering_animation)
+
+**Nodes:** `fm_sprite_atlas_late_binding_not_supplied`, `fm_transparent_texels_keep_background_color_dark_fringe`, `fm_runtime_instantiated_prefab_loses_baked_lighting`, `fm_unreal_packaged_game_starts_wrong_default_map`
+
+Build-only visual failures come from content that the editor resolves but the player does not load or keep. A Sprite Atlas with Include in Build disabled leaves its sprites blank until code answers atlasRequested, and in some atlas modes only the build is affected. Runtime-instantiated prefabs do not carry scene lightmap assignments, and automatic lightmap-mode stripping can remove the variants they need in the build. A packaged Unreal game starts in the Game Default Map with only cooked levels, so a wrong default map or a level opened only by name gives a black screen. Transparent textures whose hidden texels keep a background colour show dark fringes after filtering.
+
+**Meta-thought:** Build and run the exported player, capture startup and gameplay frames, and scan logs for atlas request warnings and failed map loads; compare runtime-placed objects against the same prefabs placed in the editor.
+
 ### Cross-domain links
 
 Typed edges that connect this domain to other domains after the Wave 3 merge. Hypothesis links are untested.
@@ -1195,6 +1289,9 @@ Typed edges that connect this domain to other domains after the Wave 3 merge. Hy
 - `fm_scan_mesh_too_dense_open_or_zero_thickness` (D08) **pairs_with** `ch_godot_decorative_mesh_collision_proxy` (D07): Use a simplified collision mesh instead of the scan surface.
 - `fm_scan_mesh_too_dense_open_or_zero_thickness` (D08) **pairs_with** `ch_roblox_mesh_collision_invisible_wall` (D07): Roblox mesh collision fidelity decides how scan shapes collide.
 - `fm_tree_lod_or_billboard_pop_and_wind_lod_jump` (D08) **pairs_with** `ch_foliage_density_lod_distance_modulation` (D07): Density-based LOD distances for forests.
+- `fm_sprite_atlas_late_binding_not_supplied` (D08) **pairs_with** `fm_remote_content_built_but_not_uploaded_to_host` (D16): A late-bound Sprite Atlas that ships as remote content stays blank unless both the upload and the atlasRequested handler work.
+- `fm_texture_read_write_keeps_cpu_copy` (D08) **pairs_with** `fm_unity_allocator_retains_peak_memory` (D13): Readable textures keep an extra CPU copy that raises the memory peak.
+- `fm_upgrade_runtime_textures_ignore_mipmap_limits` (D04) **pairs_with** `fm_texture_streaming_budget_counts_non_streaming_textures` (D08): Runtime textures that ignore mipmap limits take extra memory from the same texture budget.
 
 ## 5. PRN Triggers & Detailed Playbooks
 - **QR Nodes:** `qr_reuse_asset`, `qr_visual_polish` (Triggers A, B, D).

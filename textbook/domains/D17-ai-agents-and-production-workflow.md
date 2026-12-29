@@ -960,6 +960,68 @@ Merged from the Wave 8 failure-class research streams (December 29, 2026). Each 
 - **Linked challenges:** `same_root_cause` `ch_roblox_playtest_edit_sync_loss`: Both lose edits made while a playtest is running.; `same_root_cause` `ch_unity_scriptableobject_progress_lost_in_build`: ScriptableObject changes persist in the editor, the opposite surprise.
 - **Evidence prior:** single practitioner report, validity 0.68, novelty 0.55.
 
+### Wave 9 challenge nodes (3)
+
+Merged from the Wave 9 failure-class research streams (December 29, 2026). Each entry mirrors one failure-mode shard node; linked challenges include cross-domain edges, and links marked as hypotheses are untested.
+
+### Two agents or people change the same Unity scene or prefab, and a plain text merge loses one side's work or leaves a file that opens broken (`fm_unity_scene_prefab_line_merge_drops_or_breaks_changes`)
+- **Symptom:** After combining changes, things one helper added to my level disappeared, or the level won't open.
+- **Failure class:** build_publish_toolchain
+- **Root cause:** Structured asset files merged as plain text can combine lines into a result that parses but drops or mislinks objects from one side.
+- **Fix:** Serialize assets as Force Text and use UnityYAMLMerge (Smart Merge) for .unity, .prefab and .meta files, or use exclusive checkout so two workers cannot edit the same scene at once. Reduce conflicts by splitting work into additive scenes and nested prefabs. After merging, open the scene and check that both sides' objects and references are present.
+- **Signals:** merge conflict; broken merge in scene; semantically broken
+- **Self-check (static):** Check that the project uses Force Text and that the merge tool for .unity and .prefab is UnityYAMLMerge, or that those files use exclusive locks. After any merge touching scenes or prefabs, open them in batch mode and compare object and reference counts from each side. Pass when: Scene and prefab merges use a structure-aware merge or locks, merged scenes open without errors, and objects changed on each side are present.
+- **Concrete settings & micro-insights:**
+  - Unity Support help centre: a plain-text merge of scenes and prefabs risks losing work because a line-based merge does not understand their structure; it can produce a file that is syntactically valid but semantically broken, or silently drop changes. UnityYAMLMerge merges them while understanding their structure, and needs text serialization (Force Text).
+  - Unity Smart Merge manual: it is useful when two people change the same scene or prefab in parallel, on separate branches or when version control doesn't lock files on checkout. Teams that lock scene and prefab files with exclusive checkout don't need it for those files.
+  - Same manual: by default UnityYAMLMerge doesn't merge other YAML files such as .asset, .mat or .controller; it hands them to a fallback merge tool unless --force is used.
+- **Trade-off:** Exclusive checkout avoids conflicts but makes parallel agents wait for each other on shared scenes.
+- **Sources:** [1](https://support.unity.com/hc/en-us/articles/207332543-What-are-the-solutions-to-scene-prefab-conflict-merging) [2](https://docs.unity3d.com/6000.6/Documentation/Manual/SmartMerge.html)
+- **Linked challenges:** `pairs_with` `ch_parallel_agent_semantic_conflicts`: Clean text merges can still break meaning; scenes add structural breakage.; `pairs_with` `fm_unity_yaml_local_fileid_must_stay_consistent`: Broken internal file IDs are another way a merged scene loses links.
+- **Evidence prior:** primary code or spec, validity 0.92, novelty 0.64.
+
+### Reverting a collaborative Roblox place to an earlier version is undone because collaborators still editing auto-save over it (`fm_roblox_revert_overwritten_by_collaborator_autosave`)
+- **Symptom:** I restored an older version of my game, but the newer changes came back.
+- **Failure class:** build_publish_toolchain
+- **Root cause:** A restore writes an earlier version while other writers keep saving their current state, so a later automatic save replaces the restored version.
+- **Fix:** Before reverting, make sure nobody else is editing the place; Roblox advises disabling collaboration for the revert. Afterwards, check that the restored version is still in place.
+- **Signals:** overwrite the revert action
+- **Self-check (runtime):** Before a revert, list active collaborators or check whether collaboration is enabled. After the revert, wait longer than the auto-save interval and compare the place contents with the restored version. Pass when: No other collaborator was editing during the revert, and the place still matches the restored version after the auto-save interval.
+- **Concrete settings & micro-insights:**
+  - Roblox collaboration docs: during a collaborative session, Studio automatically saves the project to the cloud every four minutes.
+  - Same docs, error alert: when reverting changes, if anyone is currently editing the game in a collaborative session, their changes may still auto-save and overwrite the revert action; disable collaboration to ensure nobody else is editing.
+- **Trade-off:** Disabling collaboration interrupts other editors, so coordinate the revert.
+- **Sources:** [1](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/projects/collaboration.md)
+- **Linked challenges:** `pairs_with` `ch_roblox_drafts_not_committed_before_publish`: Other collaboration traps where local or shared script state differs from what is published.
+- **Evidence prior:** primary code or spec, validity 0.9, novelty 0.57.
+
+### One agent's change quietly alters parts of the running game that another agent or the creator owns, and a plain merge does not show it (`fm_parallel_agent_change_lands_outside_declared_scope`)
+- **Symptom:** One helper's change also changed something another helper was working on, and nobody noticed until later.
+- **Failure class:** build_publish_toolchain
+- **Root cause:** Parallel edits can each be valid alone yet change behaviour outside their intended scope; landing must compare the replayed result against the declared scope, not only merge text.
+- **Fix:** Have each agent work in its own copy and declare which parts its change may alter. Before landing, replay the recorded run on the copy beside the accepted game and land the change only if the game differs solely where the agent said it would; otherwise hold it and report the step, thing and value. When two copies touch the same field, show both and test them alone and together. Undo one landed change by its inverse while keeping later independent edits, and refuse if a later edit touched the same field.
+- **Signals:** differs only where the agent said it would; parallel agent change outside scope
+  - Variant (core): Engine-independent pattern: isolate each agent's edits in a copy, require a declared change list, replay a recorded run, and land only when the behavioural diff stays inside the declared list; undo a landing by inverse merge that refuses when later edits touched the same field.
+- **Self-check (runtime):** For each agent change, record the declared parts, replay the recorded run before and after the change in isolation, and list every part that differs. Repeat with other pending changes applied. Pass when: Every differing part is in the declared list, both alone and together with other pending changes, or the change is held with the differing step, thing and value.
+- **Concrete settings & micro-insights:**
+  - Coldwave editor agents guide: each agent can work in its own copy, and a change lands only if the game differs only where the agent said it would; one that fails is Held, and the row says at which step, thing and value. Nothing lands by itself.
+  - Same guide: when two copies wait, the Two hands card tests them alone and together and offers to land one and build the other on it, to send one back, or hold both.
+  - Coldwave undo-landing guide: the Stage shows the changes of all copies at once before any lands; two copies that change different fields, different functions, or different lines of one function are both shown, and 'under' says when both changed the same field and whose shows. A change that fails to load or fails a next step waits with the reason.
+  - Same guide: a copy that follows the Stage keeps others' changes when it saves a whole file from text it read earlier, and is told of each kept place; a landing that changed a line another unlanded copy made is refused (E0477).
+  - Same guide: undoing one landing reverses it while retaining later independent edits; a later edit to the same field, or an inverse that moves an unsaid part, is refused (E0470).
+  - Coldwave protocol guide: requests are carried out one at a time in arrival order, so two clients never see half a step; in plan mode every command that would change the game is refused (E0447).
+- **Trade-off:** Declared-scope checks need a recorded run and a way to name parts; without a recording the check cannot compare behaviour.
+- **Sources:** [1](https://coldwave.sh/editor/agents.md) [2](https://coldwave.sh/guides/undo-landing.md) [3](https://coldwave.sh/concepts/protocol.md)
+- **Linked challenges:** `pairs_with` `ch_parallel_agent_semantic_conflicts`: Semantic conflicts merge cleanly in git; a replay diff against declared parts catches them.; `pairs_with` `ch_agent_parallel_subagents_file_ownership`: File ownership prevents many collisions; declared-scope replay checks the ones ownership misses.; `pairs_with` `fm_git_undo_discards_uncommitted_work`: Undoing one agent's change must not discard other work.
+- **Evidence prior:** single practitioner report, validity 0.72, novelty 0.78.
+
+### Wave 9 practitioner notes
+
+Condensed rules distilled by the researching stream from practitioner threads, code-change comments and measured reports. The matching challenge nodes carry the sources.
+
+- Merge Unity scenes and prefabs with UnityYAMLMerge or lock them; disable collaboration before reverting a Roblox place.
+- Land a parallel agent's change only if a replay differs only where the agent said it would.
+
 ## Subdomain Synopses & Meta-Thoughts
 
 Category-level synthesis written by the subdomain leads and domain stewards over the Wave 3 worker findings. Each synopsis explains the recurring mechanism behind a group of challenges; each meta-thought records the design principle or process lesson that follows. Hypotheses are labelled and remain untested until a playtest or field report confirms them.
@@ -1126,6 +1188,10 @@ Typed edges that connect this domain to other domains after the Wave 3 merge. Hy
 - `fm_reward_granted_from_client_trusted_time_or_state` (D03) **same_root_cause** `ch_roblox_agent_remote_trusts_client` (D17): Server trusts client-supplied reward data.
 - `fm_test_passes_while_runtime_errors_logged` (D17) **same_root_cause** `ch_godot_headless_ci_exit_zero` (D14): Both trust a coarse pass signal while the log holds the failure.
 - `fm_test_passes_while_runtime_errors_logged` (D17) **same_root_cause** `fm_ci_test_run_exit_status_not_propagated` (D04): A nominal pass signal can hide failures recorded only in the logs.
+- `fm_caught_error_result_ignored` (D05) **pairs_with** `fm_test_passes_while_runtime_errors_logged` (D17): That node fails runs that log errors; caught errors never reach the log unless reported.
+- `fm_parallel_agent_change_lands_outside_declared_scope` (D17) **pairs_with** `fm_git_undo_discards_uncommitted_work` (D01): Undoing one agent's change must not discard other work.
+- `fm_roblox_revert_overwritten_by_collaborator_autosave` (D17) **pairs_with** `ch_roblox_drafts_not_committed_before_publish` (D16): Other collaboration traps where local or shared script state differs from what is published.
+- `fm_visual_check_passes_because_region_masked_or_baseline_replaced` (D14) **pairs_with** `ch_reviewer_not_run_is_not_pass` (D17): A skipped check is not a pass.
 
 ## 5. PRN Triggers & Detailed Playbooks
 - **QR Nodes:** `qr_tool_stack_minimal`, `qr_skill_install_safety`, `qr_review_independently`, `qr_after_failure` (Triggers A–E).

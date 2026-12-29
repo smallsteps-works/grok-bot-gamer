@@ -1205,6 +1205,123 @@ Condensed rules distilled by the researching stream from practitioner threads, c
 - Godot web exports have no system font fallback.
 - Browser gamepads are not detected until a button is pressed.
 
+### Wave 9 challenge nodes (5)
+
+Merged from the Wave 9 failure-class research streams (December 29, 2026). Each entry mirrors one failure-mode shard node; linked challenges include cross-domain edges, and links marked as hypotheses are untested.
+
+### Localized label shows its internal key, or a missing-translation message, instead of text (`fm_localized_key_without_message_shows_key`)
+- **Symptom:** The menu says things like 'menu_title' or 'No translation found for ...' instead of real words, sometimes only in one language.
+- **Failure class:** script_errors
+- **Root cause:** A localization lookup that finds no message for a key returns a stand-in (the key, a diagnostic message, or an error) instead of text, and any later write to the element's text can detach the key.
+- **Fix:** Treat a displayed key or missing-translation message as a missing entry, not a font problem. Make sure every key used by UI or scripts exists in the source locale, give each locale a fallback, and run a locale sweep that flags any label whose text equals a known key or contains the engine's missing-translation message. Subscribe to the engine's missing-translation event during automated playthroughs.
+- **Signals:** A key without a message shows the key itself; No translation found for; setting text removes the key
+  - Variant (playcanvas): Ensure each key has a message in the locale data or a fallback locale; do not set text (or a React text prop) on an element that should stay localized; set app.i18n.locale explicitly.
+  - Variant (unity): Set locale fallbacks in Localization settings; subscribe to LocalizedStringDatabase.TranslationNotFound in tests; decide MissingTranslationBehavior deliberately so missing entries are logged.
+  - Variant (roblox): Wrap FormatByKey in pcall with a fallback string, and make sure the key exists in the tables available to the translator; keep AutoLocalize on for text that should be captured.
+- **Self-check (runtime):** Collect every localization key referenced by UI elements and scripts. For each shipped locale, switch the locale, visit every screen, and compare each localized label's text with the key set and with the engine's missing-translation message. Subscribe to the missing-translation event where the engine has one. Also scan for code that sets text on an element that has a localization key. Pass when: No visible label equals a localization key or contains a missing-translation message in any shipped locale, no missing-translation event fired, and no localized element has its key cleared by a text assignment.
+- **Concrete settings & micro-insights:**
+  - PlayCanvas localization docs: a text element with a key shows the message for that key in the current locale; a key without a message shows the key itself. getText returns the message, or the key itself when there is no message.
+  - PlayCanvas localization docs: setting text removes the key, and setting key replaces the text; in React, giving the Element a text prop applies it again whenever it renders, which removes the key.
+  - PlayCanvas localization docs: a locale without its own data falls back to another locale of the same language and then to en-US; nothing sets the locale from the browser, so an app starts in en-US until the game sets app.i18n.locale.
+  - Unity MissingTranslationBehavior: PrintWarning logs the missing translation message; ShowMissingTranslationMessage includes the missing translation message in the translated string.
+  - Unity LocalizedStringDatabase.TranslationNotFound fires with the key, table, locale and the no-translation-found message, so a test can fail on any missing entry.
+  - Unity locales docs: when an entry has no value for the selected locale, the lookup retries with the locale's fallback locale; a locale discovered from data files at runtime falls back to the project locale.
+  - Roblox Translator:FormatByKey throws an error if none of the LocalizationTables available to the translator include a value for the given key, so a missing key breaks the calling script instead of showing the key.
+  - Roblox automatic translation docs: automatic translation only fills blank entries and does not override existing translations, including a translation a developer cleared; automatic text capture only captures text objects with AutoLocalize enabled.
+- **Trade-off:** Showing the key makes missing entries obvious in testing but exposes internal ids to players; falling back to the source language hides the gap, so log missing entries either way.
+- **Sources:** [1](https://developer.playcanvas.com/user-manual/user-interface/localization/) [2](https://docs.unity3d.com/Packages/com.unity.localization@1.5/api/UnityEngine.Localization.Settings.LocalizedStringDatabase.TranslationNotFound.html) [3](https://docs.unity3d.com/Packages/com.unity.localization@1.5/api/UnityEngine.Localization.Settings.MissingTranslationBehavior.html) [4](https://docs.unity3d.com/6000.7/Documentation/Manual/localization/locales.html) [5](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/reference/engine/classes/Translator.yaml) [6](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/production/localization/automatic-translations.md)
+- **Linked challenges:** `same_root_cause` `fm_localized_placeholder_left_unfilled`: Both show template text to players, but one is a missing entry and the other is a formatting path that never substitutes values.; `pairs_with` `ch_pseudolocalization_ui_test`: A locale sweep can run alongside pseudo-localization screenshots.
+- **Evidence prior:** primary code or spec, validity 0.92, novelty 0.8.
+
+### Localized text shows {number} or a named placeholder instead of the value (`fm_localized_placeholder_left_unfilled`)
+- **Symptom:** The counter says 'You have {number} coins' or 'Score: {score}' instead of the real number.
+- **Failure class:** script_errors
+- **Root cause:** Placeholder substitution happens only on the formatting path that knows the arguments; text bound or formatted through a path that skips substitution, or a formatting failure configured to keep tokens, leaves the raw placeholder visible.
+- **Fix:** Route every dynamic localized string through the formatting call that fills its placeholders, and replace remaining placeholders explicitly where the API leaves them. Mark entries that use named placeholders as smart strings. Keep the parser and formatter error actions at throw while developing, and subscribe to formatting-failure events. Check that each plural message has the number of forms its language expects.
+- **Signals:** with {number} left in; leaves {number} in the text; MaintainTokens; FormattingException
+  - Variant (playcanvas): Do not bind a plural message key to a text element; set its text from script with app.i18n.getPluralText(key, n).replace('{number}', n).
+  - Variant (unity): Mark entries with named placeholders as Smart Strings; pass arguments or bind local variables; keep error actions at ThrowError in development and listen to OnFormattingFailure; give plural formatters the forms the locale's CLDR rules expect and pass a number, not a numeric string.
+  - Variant (roblox): Pass args matching the format string (array for numbered parameters, key-value table for named ones) with every used parameter present, and wrap FormatByKey in pcall.
+- **Self-check (runtime):** For each shipped locale, drive every counter, score and plural label through values 0, 1, 2, 5 and a large number, and scan all visible text for '{', '}' or the engine's formatting error text. Subscribe to Smart String formatting-failure events where available. Statically list localized entries containing named placeholders that are not marked smart, and plural keys bound directly to text elements. Pass when: No visible localized string contains an unfilled placeholder or formatting error text for any tested value and locale, and no formatting-failure event fired.
+- **Concrete settings & micro-insights:**
+  - PlayCanvas localization docs: a text element with the key of a plural message shows its first form, with {number} left in; set the text of such elements from a script instead.
+  - PlayCanvas localization docs: getPluralText picks the plural form for a number, but leaves {number} in the text for the caller to replace.
+  - PlayCanvas localization docs: a plural message is an array with one string for each plural form, listed in the order of the Unicode plural categories the language uses: zero, one, two, few, many, other.
+  - Unity Smart Strings docs: to mark a localized string as smart, use the entry menu and select Smart Format; a Smart String is identified by the {S} icon.
+  - Unity manual example: enable the key's Smart string toggle, then give each locale a value with a named placeholder such as Score: {score}.
+  - Unity Smart Strings error docs: parser and formatter error actions default to ThrowError; MaintainTokens leaves the offending token unchanged in the output, so the original placeholder text is preserved; OutputErrorInResult writes the error message into the result.
+  - Unity Smart Strings error docs: SmartFormatter.OnFormattingFailure reports the placeholder text and error index and fires whether or not an exception is thrown.
+  - Unity plural formatter docs: provide one format per form the culture uses, in CLDR order; a mismatch raises a formatting error; the formatter does not accept a string such as '5', and a named call then throws a FormattingException.
+  - Roblox Translator:FormatByKey throws if numbered parameters are used and args is not an array, if named parameters are used and args is not a table of key-value pairs, or if args is missing values for parameters used in the format string.
+  - Roblox dynamic content docs: when using multiple parameters on a single entry, use either all strings or all numbers for parameter specifiers.
+- **Trade-off:** Throwing on formatting errors catches mistakes in development but can break a screen in production; logging failures and keeping a readable fallback is safer for shipped builds.
+- **Sources:** [1](https://developer.playcanvas.com/user-manual/user-interface/localization/) [2](https://raw.githubusercontent.com/needle-mirror/com.unity.localization/master/Documentation~/Smart/SmartStrings.md) [3](https://docs.unity3d.com/6000.7/Documentation/Manual/localization/example-string-local-variables.html) [4](https://docs.unity3d.com/6000.7/Documentation/Manual/smart-strings/handle-formatting-errors.html) [5](https://docs.unity3d.com/7000.0/Documentation/Manual/smart-strings/plural-formatter.html) [6](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/reference/engine/classes/Translator.yaml) [7](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/production/localization/translate-dynamic-content.md)
+- **Linked challenges:** `same_root_cause` `fm_localized_key_without_message_shows_key`: Both surface template or identifier text; this one is about substitution, the other about missing entries.
+- **Evidence prior:** primary code or spec, validity 0.93, novelty 0.82.
+
+### Dragging inside a scroll list moves the list instead of the item, or gets stuck on the wrong scroll direction (`fm_nested_scroll_or_parent_drag_swallows_drag`)
+- **Symptom:** When I try to drag an item out of a list on my phone, the list just scrolls; or swiping sideways in a paged menu does nothing because the page scrolls up and down.
+- **Failure class:** input_platform
+- **Root cause:** A drag is claimed by whichever handler in the parent chain acts on it first; without an ownership rule based on the gesture's initial direction or explicit pointer capture, a scroll container takes drags meant for its children or for a parent on another axis.
+- **Fix:** Decide drag ownership once, from the first movement: if the drag starts mostly along the parent's axis, pass it to the parent; otherwise let the child handle it, and keep that choice until release. Where an element must own its drag, capture the pointer so other elements stop receiving it until release.
+- **Signals:** a child ScrollRect only scrolls along its own axis and swallows the drag; stuck on the wrong ScrollRect
+  - Variant (unity): Add the UI Extensions Scroll Conflict Manager to the child ScrollRect pointing at the parent, or forward drag events to the parent when the initial drag is along the parent's axis. In UI Toolkit, capture the pointer on the drag owner.
+- **Self-check (runtime):** For every draggable item inside a scroll container and every nested scroll pair, synthesize a drag along the child's intended axis and a drag along the parent's axis, with mouse and with touch. Record which object moved. Pass when: A drag along the child's axis moves the child item or child scroll, a drag along the parent's axis scrolls the parent, and the owner does not change mid-gesture.
+- **Concrete settings & micro-insights:**
+  - Unity UI Extensions Scroll Rect Conflict Manager: natively, a child ScrollRect only scrolls along its own axis and swallows the drag; the component lets the gesture flow to the correct ScrollRect based on the initial drag direction.
+  - Same page: the direction is locked to the initial drag, so a single gesture no longer gets stuck on the wrong ScrollRect the way nested ScrollRects behave by default.
+  - Unity UI Toolkit capture events docs: when an element captures the mouse or pointer, it is the only element that receives events from the pointing device until the device releases or loses the capture.
+  - Same docs: there can never be two elements that capture the mouse at the same time; if another element takes the capture, the original element loses it and receives MouseCaptureOutEvent.
+- **Trade-off:** Locking direction on the first movement can misread a diagonal start; use a small movement threshold before locking, and keep taps working as taps.
+- **Sources:** [1](https://unity-ui-extensions.github.io/ugui/examples/scroll-conflict-manager/) [2](https://docs.unity3d.com/6000.6/Documentation/Manual/UIE-Capture-Events.html)
+- **Linked challenges:** `same_root_cause` `fm_roblox_mouse_drag_not_tracked_by_input_object`: Both are drag gestures that fail on one path; this one is about which container owns the drag.
+- **Evidence prior:** single practitioner report, validity 0.7, novelty 0.72.
+
+### A touch or drag stays active after the system cancels it, so a control or dragged item is left held (`fm_pointer_cancel_not_treated_as_release`)
+- **Symptom:** After a call, notification, or putting too many fingers down, a joystick, hold button or dragged item stays stuck as if my finger were still on it.
+- **Failure class:** input_platform
+- **Root cause:** A pointer gesture can end with a cancel instead of a release; state that is cleared only by the release path stays set when the cancel path is ignored.
+- **Fix:** Handle cancel the same way as release for every drag, hold and owned pointer: reset the control, drop or return the dragged item, and clear the stored pointer or touch id. Do not run release actions that should only happen on a deliberate lift, such as dropping an item into a slot, unless that is intended.
+- **Signals:** TouchPhase.Canceled; The system cancelled tracking for the touch; PointerCancelEvent
+  - Variant (unity): In touch loops, treat TouchPhase.Canceled like TouchPhase.Ended for cleanup; in UI Toolkit register for PointerCancelEvent and PointerCaptureOutEvent and release drag or hold state there.
+- **Self-check (runtime):** Start a drag, hold or joystick press with a simulated touch, then send a canceled touch (legacy TouchPhase.Canceled or an Input System touch with canceled phase) or a UI Toolkit PointerCancelEvent instead of a release. Inspect the control state and any dragged item. Pass when: After a cancel, no control remains held, no dragged item stays attached to the pointer, and the next press is accepted.
+- **Concrete settings & micro-insights:**
+  - Unity TouchPhase.Canceled docs: the system cancelled tracking for the touch; this might happen if the user puts the device to their face or simultaneously applies more touches than the system can track (the exact number varies between platforms). It is the final phase of a touch.
+  - Unity UI Toolkit pointer events docs: PointerCancelEvent is sent when a pointer action is cancelled by the operating system; its target is the element that captures the pointer, or the topmost selectable element under the pointer.
+  - AncoachStudio dev.to write-up (Unity Input System UI module): ResetPointers on module enable or disable sends exit events, not up events, and when mouse or pen input arrives, touch pointers are exited and removed.
+- **Trade-off:** Treating cancel as release can trigger drop or confirm actions; split cleanup (always) from commit actions (only on a real release).
+- **Sources:** [1](https://docs.unity3d.com/ScriptReference/TouchPhase.Canceled.html) [2](https://docs.unity3d.com/6000.3/Documentation/Manual/UIE-Pointer-Events.html) [3](https://dev.to/ancoachstudio/when-onpointerup-never-comes-fixing-a-virtual-joystick-that-got-stuck-in-unity-58lm)
+- **Linked challenges:** `same_root_cause` `fm_browser_gesture_cancels_touch_input`: The web node already says to handle pointercancel by releasing the control; this node covers native Unity cancel phases.; `same_root_cause` `fm_held_input_stuck_after_focus_loss`: Focus loss can remove a press without an up event, which leaves the same stuck held state.; `same_root_cause` `ch_godot_android_two_finger_gesture_cancel`: Godot Android reports canceled touches when two fingers touch together and drag; canceled touches must release the control they owned.
+- **Evidence prior:** primary code or spec, validity 0.9, novelty 0.68.
+
+### The player's larger text size setting does not enlarge some labels, or larger text is cut off (`fm_preferred_text_size_ignored_or_capped_by_text_settings`)
+- **Symptom:** I turned on bigger text in settings, but some buttons stayed small, and other labels got bigger and were cut off.
+- **Failure class:** ui_scaling
+- **Root cause:** A user text-size preference is applied by the text renderer only when the element lets the renderer choose the size; per-element scaling modes and size constraints override it, and fixed containers clip the enlarged text.
+- **Fix:** For labels that should follow the player's text size, avoid TextScaled and set UITextSizeConstraint limits that allow the larger sizes, or scale them deliberately. Give text room to grow with AutomaticSize or wrapping inside a container that can expand, and test every screen at each PreferredTextSize level.
+- **Signals:** will not be scaled by the PreferredTextSize value; regardless of the player's text size setting
+  - Variant (roblox): Turn off TextScaled on labels that should honor PreferredTextSize, widen UITextSizeConstraint MaxTextSize, and use AutomaticSize or TextWrapped in expandable containers; measure with TextService methods that honor PreferredTextSize.
+- **Self-check (runtime):** For each PreferredTextSize level, open every screen and record each text element's rendered TextBounds and whether text exceeds its container. Compare sizes between Medium and Largest for labels meant to scale. Pass when: Labels meant to follow the preference are larger at Largest than at Medium, and no text is clipped or overflows its container at any level.
+- **Concrete settings & micro-insights:**
+  - Roblox accessibility guidelines: the Text Size setting maps to GuiService.PreferredTextSize, default Medium; players can increase it to Large, Larger or Largest.
+  - Same page: text constrained by UITextSizeConstraint will not shrink below or expand above MinTextSize/MaxTextSize, regardless of the player's text size setting.
+  - Same page: when TextScaled is enabled on a TextLabel or TextButton, the element's text will not be scaled by PreferredTextSize.
+  - Same page: elements with AutomaticSize enabled shrink or grow as PreferredTextSize changes; with TextWrapped enabled, text wraps to more lines within the element's absolute size.
+  - Same page: TextService:GetTextSize() and GetTextBoundsAsync() honor PreferredTextSize changes.
+  - Roblox accessibility guidelines: PreferredTransparency scales tagged UI backgrounds from their default BackgroundTransparency toward fully opaque, updated on GetPropertyChangedSignal for PreferredTransparency.
+- **Trade-off:** TextScaled keeps labels fitting their box but opts out of the player's preference; prefer wrapping and growing containers for accessible text.
+- **Sources:** [1](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/production/publishing/accessibility.md)
+- **Linked challenges:** `same_root_cause` `ch_text_autosize_shrink_floor`: Both concern text size limits fighting readability.; `pairs_with` `ch_localization_text_expansion`: Larger text and longer translations stress the same containers.; `pairs_with` `ch_reduced_motion_flash_options`: Roblox GuiService exposes the text size, reduced motion and transparency preferences together.
+- **Evidence prior:** primary code or spec, validity 0.92, novelty 0.78.
+
+### Wave 9 practitioner notes
+
+Condensed rules distilled by the researching stream from practitioner threads, code-change comments and measured reports. The matching challenge nodes carry the sources.
+
+- Sweep every shipped locale for labels that equal a key, show a missing-translation message, or contain an unfilled placeholder.
+- End drags and holds on cancel as well as release, and decide nested scroll drag ownership from the initial direction.
+- Check that accessibility text-size settings are not overridden by TextScaled or size constraints.
+
 ## Subdomain Synopses & Meta-Thoughts
 
 Category-level synthesis written by the subdomain leads and domain stewards over the Wave 4 worker findings. Each synopsis explains the recurring mechanism behind a group of challenges; each meta-thought records the design principle or process lesson that follows. Hypotheses are labelled and remain untested until a playtest or field report confirms them.
@@ -1289,6 +1406,22 @@ Platform input fails when the device or input source is a different kind than th
 
 **Meta-thought:** Per-platform readiness checks (gamepad enabled, XR action map and pose names, input source kind, orientation setting, rotation resize) plus a mobile emulation pass catch most of these.
 
+### Wave 9 Input and platform controls failures (input_platform)
+
+**Nodes:** `fm_nested_scroll_or_parent_drag_swallows_drag`, `fm_pointer_cancel_not_treated_as_release`, `fm_camera_mode_changes_mouse_look_behavior`, `fm_sticky_grab_blocks_normal_release`, `fm_manual_physics_simulation_skips_grab_overlap_update`
+
+New input failures this wave come from ownership and lifecycle gaps rather than missing bindings. A drag is taken by whichever scroll container acts first unless ownership is decided from the initial direction or the pointer is captured. A touch can end with a cancel instead of a release, and Unity UI can drop the up event after focus loss, so held or owned controls stay stuck; the Unity fix reads the real device state while held. Roblox CameraMode couples perspective with mouse-look, so a wrong perspective also changes controls. VR grabs fail when a sticky hold overrides the release gesture, or when manual physics simulation leaves the grab overlap map stale.
+
+**Meta-thought:** Three checks catch most of these: a gesture matrix that drives drags on both axes with mouse and touch inside nested scroll containers; a release-path matrix that ends every hold, drag and grab by release, cancel, focus loss and resume and asserts nothing stays held and the next press works; and a settings check that compares camera mode, grab stickiness and physics auto-simulation with the intended behaviour.
+
+### Wave 9 Script errors and silent non-execution failures (script_errors)
+
+**Nodes:** `fm_localized_key_without_message_shows_key`, `fm_localized_placeholder_left_unfilled`
+
+Localized text shows its key when a lookup finds no message and the engine returns the key or a diagnostic string; in Roblox the same miss throws. Placeholders stay visible when text goes through a path that does not substitute values, such as a plural key bound to a PlayCanvas text element, getPluralText without replacement, or a Unity formatting error action that keeps tokens. Plural form counts that do not match the language's rules also raise formatting errors.
+
+**Meta-thought:** A locale sweep that switches every shipped locale, visits every screen, drives counters through 0, 1, 2 and many, and flags labels equal to a key, containing 'No translation found', or containing braces, plus subscriptions to missing-translation and formatting-failure events.
+
 ### Cross-domain links
 
 Typed edges that connect this domain to other domains after the Wave 4 merge. Hypothesis links are untested.
@@ -1330,6 +1463,7 @@ Typed edges that connect this domain to other domains after the Wave 4 merge. Hy
 - `fm_touch_just_pressed_missed_in_physics_step` (D11) **same_root_cause** `ch_fixed_timestep_input` (D05): Input edges sampled on a different cadence than the simulation.
 - `fm_touch_just_pressed_missed_in_physics_step` (D11) **same_root_cause** `fm_unity_input_pressed_checked_in_wrong_update_phase` (D05): Same edge-versus-update-phase mechanism.
 - `fm_web_canvas_not_resized_after_orientation_change` (D01) **same_root_cause** `fm_godot_portrait_landscape_stretch_scale_mismatch` (D11): Orientation changes that leave scaling wrong.
+- `fm_preferred_text_size_ignored_or_capped_by_text_settings` (D11) **pairs_with** `ch_reduced_motion_flash_options` (D10): Roblox GuiService exposes the text size, reduced motion and transparency preferences together.
 
 ## 5. PRN Triggers & Detailed Playbooks
 - **QR Nodes:** `qr_hud_mobile`, `qr_genre_defaults` (Triggers B & C).

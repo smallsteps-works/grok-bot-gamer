@@ -517,6 +517,18 @@ Wave 8 added no new producers. 8 already-tracked producers were extended with th
 | RoCode guides | `fm_cross_channel_state_and_event_order_not_guaranteed` |
 | Bugnet blog bug investigations | `fm_godot_jolt_kinematic_frozen_contacts_not_reported`, `fm_godot_jolt_single_body_joint_limits_inverted`, `fm_run_reset_clears_persistent_meta_progress`, `fm_unity_navmesh_agent_offmesh_link_never_completed`, `fm_unity_navmesh_agent_setup_prevents_movement`, `fm_unreal_world_partition_actors_missing_or_clustered` |
 
+## 3.7 Wave 9 Producer Updates (December 29, 2026)
+
+Wave 9 added no new producers. 5 already-tracked producers were extended with the failure-mode nodes that cite them; the machine-readable records are in [`scripts/producer_radar.json`](../scripts/producer_radar.json). No new repositories were added as tracked repos.
+
+| Producer | Newly cited failure-mode nodes |
+| --- | --- |
+| Roblox (official) | `fm_camera_mode_changes_mouse_look_behavior`, `fm_caught_error_result_ignored`, `fm_localized_key_without_message_shows_key`, `fm_localized_placeholder_left_unfilled`, `fm_performance_reading_distorted_by_waits_editor_or_instrumentation`, `fm_preferred_text_size_ignored_or_capped_by_text_settings`, `fm_roblox_http_requests_disabled_by_default`, `fm_roblox_reimport_matches_meshes_by_path_and_name`, `fm_roblox_revert_overwritten_by_collaborator_autosave`, `fm_roblox_script_timeout_not_raised_by_error_event`, `fm_roblox_studio_datastore_api_access_off`, `fm_shared_cached_resource_carries_runtime_edits`, `fm_teleport_loading_gui_scripts_do_not_run` |
+| Godot Engine | `fm_imported_scene_manual_edits_lost_on_reimport`, `fm_shared_cached_resource_carries_runtime_edits` |
+| RoCode guides | `fm_roblox_error_raised_with_nil_message`, `fm_roblox_studio_datastore_api_access_off` |
+| VerveCode | `fm_unity_scene_missing_from_scene_list_or_profile_override` |
+| Bugnet blog bug investigations | `fm_fire_and_forget_async_exception_unobserved`, `fm_shared_cached_resource_carries_runtime_edits`, `fm_visual_check_passes_because_region_masked_or_baseline_replaced` |
+
 
 ## 4. Producers by Phase
 

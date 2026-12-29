@@ -1528,6 +1528,100 @@ Condensed rules distilled by the researching stream from practitioner threads, c
 - Roblox client physics only runs in streamed areas.
 - Choreographer interval gates need half a vsync of tolerance.
 
+### Wave 9 challenge nodes (4)
+
+Merged from the Wave 9 failure-class research streams (December 29, 2026). Each entry mirrors one failure-mode shard node; linked challenges include cross-domain edges, and links marked as hypotheses are untested.
+
+### Static objects that should share one draw are drawn separately because their material, lightmap, scale sign or vertex count splits the batch (`fm_static_batch_split_by_material_lightmap_scale_or_limit`)
+- **Symptom:** I marked all my scenery as static, but the stats still show almost one draw for every object and the game runs slowly on weaker devices.
+- **Failure class:** performance_memory
+- **Root cause:** A combined static batch can only hold geometry that shares every piece of render state the batch is keyed on, so any difference in material, lightmap, scale sign or shader batching tag, or passing the per-batch vertex limit, silently splits it back into separate draws.
+- **Fix:** Make statically batched objects share one material asset, keep them on as few lightmaps as possible, avoid mixing mirrored (negative) scale with normal scale, keep each batch under the vertex limit, and avoid shaders tagged DisableBatching. For objects created at runtime, combine them after placing them and make sure their meshes are readable. Check the result in the Frame Debugger in Play mode or a development build, because static batching does not happen in Edit mode.
+- **Signals:** Draw Static; Combined Mesh; DisableBatching; static batching not working
+- **Versions:** Unity 6.0, 6.3 and 6.6, Built-in Render Pipeline and URP.
+  - Variant (unity): Share one material asset, reduce lightmap count (larger Max Lightmap Size or lower Lightmap Resolution), avoid mixed scale signs, keep meshes readable for StaticBatchingUtility.Combine on runtime-generated objects, and turn static batching off when the GPU Resident Drawer is enabled.
+- **Self-check (runtime):** In Play mode or a development build, enable the Frame Debugger and count draws named Draw Static or Combined Mesh against the number of Batching Static renderers; for objects drawn separately, compare material, lightmap and lossy scale sign, and check shader DisableBatching tags and mesh readability for runtime combines. Pass when: Static renderers that share a material and lightmap appear as Draw Static or Combined Mesh draws, and no batch is split by an unintended material copy, lightmap split or negative scale.
+- **Concrete settings & micro-insights:**
+  - Unity Support (Unity 6.0, 6.3 and 6.6, Built-in and URP): static batches split when GameObjects use different materials or lightmaps, when a batch reaches 64,000 vertices, and between objects with positive and negative scale; two materials that look identical still count as different materials.
+  - Same article: a GameObject is not batched at all if it is not marked Batching Static, its mesh is not readable when using StaticBatchingUtility.Combine, its Mesh Renderer is disabled, its mesh has 0 vertices, or its shader has the "DisableBatching" = "True" tag.
+  - Same article: static batching happens when the scene is built or when StaticBatchingUtility.Combine is called, not in Edit mode; batched draws are named Draw Static or Combined Mesh in the Frame Debugger.
+  - Unity Support on baked lighting: if the bake spreads objects across several lightmaps, each lightmap needs its own draw call, and with very small lightmaps every object can end up in its own draw call; raising Max Lightmap Size or lowering Lightmap Resolution reduces the count.
+  - Unity Support on high batch counts: in URP and HDRP, static batching actively conflicts with the GPU Resident Drawer and inflates GPU memory by duplicating mesh data, so disable static batching when the GPU Resident Drawer is used.
+  - Unity manual on runtime batching: static batching uses extra CPU memory to store combined meshes even when the meshes are the same, so marking trees static in a dense forest can have a large impact on memory; after combining readable meshes, Mesh.UploadMeshData with markNoLongerReadable can drop the CPU copy.
+  - Unity manual: only the whole batch can be moved, rotated or scaled at runtime, not the individual meshes.
+- **Trade-off:** Static batching trades memory for fewer draw calls, and in URP or HDRP it conflicts with the GPU Resident Drawer; larger lightmaps save draw calls but use more memory.
+- **Sources:** [1](https://support.unity.com/hc/en-us/articles/213143506-Why-is-my-static-batching-breaking-or-not-working-as-expected) [2](https://support.unity.com/hc/en-us/articles/209686126-I-have-baked-lighting-in-my-scene-but-I-still-have-more-draw-calls-than-predicted) [3](https://support.unity.com/hc/en-us/articles/207061413-Why-are-my-batches-draw-calls-so-high-What-does-that-mean) [4](https://docs.unity3d.com/6000.4/Documentation/Manual/static-batching-enable.html)
+- **Linked challenges:** `same_root_cause` `ch_unity_dynamic_batching_limits`: Dynamic batching also refuses to mix negative and positive scale.; `fix_conflicts_with` `fm_gpu_resident_drawer_excludes_incompatible_renderers`: Enabling static batching while the GPU Resident Drawer is on is unsupported and duplicates mesh data in memory; pick one path per pipeline.
+- **Evidence prior:** primary code or spec, validity 0.93, novelty 0.7.
+
+### Draw calls stay high after enabling the GPU Resident Drawer because some renderers are silently excluded from it (`fm_gpu_resident_drawer_excludes_incompatible_renderers`)
+- **Symptom:** I turned on the new GPU drawing option that should make lots of objects cheaper, but the draw count barely changed.
+- **Failure class:** performance_memory
+- **Root cause:** A GPU-driven instancing path accepts only renderers whose state it can store and cull on the GPU; any per-renderer feature outside that contract pushes the renderer back to a per-draw CPU path without an error.
+- **Fix:** Find the excluded renderers and the recorded reason in the Rendering Profiler module (GRD coverage row) or the Frame Debugger's GRD Exclusion Cause, fix that reason, then check the renderer again because Unity reports only the first reason that applies. Remove per-renderer property blocks and render callbacks, reset sorting, use DOTS-instancing shaders, and keep BatchRendererGroup shader variants.
+- **Signals:** GRD Exclusion Cause; Shader does not support DOTS_INSTANCING_ON; Unsupported MaterialPropertyBlock properties; Renderer uses custom render callback
+- **Versions:** GPU Resident Drawer added in Unity 6.0; URP and HDRP.
+  - Variant (unity): Inspect GRD exclusion reasons, fix the first reported reason, re-check, keep BatchRendererGroup Variants at Keep All, and disable static batching while the GPU Resident Drawer is on.
+- **Self-check (runtime):** With the GPU Resident Drawer enabled, run the scene in Play mode or a development build, read the Rendering Profiler GRD coverage and exclusion reasons (or the Frame Debugger GRD Exclusion Cause), and list renderers excluded for reasons other than inactive or disabled. Pass when: No visible Mesh Renderer is excluded from the GPU Resident Drawer for a fixable reason, and coverage does not drop after scene changes.
+- **Concrete settings & micro-insights:**
+  - Unity GPU Resident Drawer exclusion reference: when a renderer is not compatible, Unity excludes it and draws it with the SRP Batcher or the standard rendering path instead; excluded renderers can increase the number of draw calls.
+  - Same page: Unity records only the first reason that applies to each renderer, so after resolving a reason the renderer must be checked again.
+  - Exclusion reasons listed: LODGroup Animate Cross-fading enabled; unsupported MaterialPropertyBlock properties; a MonoBehaviour implementing OnWillRenderObject, OnBecameVisible or OnBecameInvisible; non-default sortingLayerID or sortingOrder; Light Probes set to Use Proxy Volume; Blend Probes with a custom Anchor Override; Enlighten realtime GI vertex streams; shader without a DOTS_INSTANCING_ON variant; more than 128 material slots; a Disallow GPU Driven Rendering component on the object or a parent; renderer visibility controlled by animation; TextMesh renderer.
+  - Unity Support on high batch counts: enabling the GPU Resident Drawer requires BatchRendererGroup Variants set to Keep All in Graphics shader stripping, SRP Batcher enabled, and Forward+ on the Universal Renderer; static batching must be disabled because it is incompatible.
+  - Unity compatibility page: a compatible object does not move between one camera finishing and another camera starting, does not use MaterialPropertyBlock, and has no per-instance callback such as OnRenderObject.
+- **Trade-off:** Making renderers compatible can mean dropping per-object property blocks, cross-fade LOD transitions or custom sorting, which may change visuals.
+- **Sources:** [1](https://docs.unity3d.com/7000.0/Documentation/Manual/urp/gpu-resident-drawer-exclusion-reasons-reference.html) [2](https://docs.unity3d.com/6000.4/Documentation/Manual/urp/make-object-compatible-gpu-rendering.html) [3](https://support.unity.com/hc/en-us/articles/207061413-Why-are-my-batches-draw-calls-so-high-What-does-that-mean)
+- **Linked challenges:** `same_root_cause` `ch_unity_materialpropertyblock_srp_batcher`: MaterialPropertyBlock also ejects renderers from the SRP Batcher.; `fix_conflicts_with` `ch_unity_dynamic_batching_limits`: Static batching conflicts with the GPU Resident Drawer, so batching choices have to be made together.
+- **Evidence prior:** primary code or spec, validity 0.92, novelty 0.78.
+
+### Frame rate drops more and more as the scene fills up because scripts search the whole scene for objects every frame (`fm_scene_search_by_type_repeated_every_frame`)
+- **Symptom:** The game runs fine at the start, but as more enemies and items appear it gets slower and slower, even though each one is simple.
+- **Failure class:** performance_memory
+- **Root cause:** A lookup that scans every loaded object costs time proportional to the scene size each time it runs, so repeating it every frame turns linear scene growth into a growing per-frame cost.
+- **Fix:** Do not search the scene by type every frame. Keep a registry: objects add themselves to a list or manager when they spawn and remove themselves when they are destroyed or pooled, and systems iterate that list. If a search is unavoidable, run it rarely and use the unsorted find mode.
+- **Signals:** FindObjectsOfType; FindObjectsByType; This function is very slow
+- **Versions:** FindObjectsOfType deprecated in favour of FindObjectsByType in Unity 6.
+  - Variant (unity): Replace per-frame FindObjectsOfType or FindObjectsByType calls with a spawn/despawn registry; if a search is needed, use FindObjectsByType with FindObjectsSortMode.None and call it rarely.
+- **Self-check (static):** Scan gameplay scripts for FindObjectsOfType, FindObjectsByType, FindObjectsOfTypeAll, FindGameObjectsWithTag or equivalent scene-wide searches inside Update, FixedUpdate, LateUpdate or per-frame callbacks; then run a count ramp (for example 10, 100, 500 spawned objects) and record frame time at each step. Pass when: No scene-wide search runs every frame, and frame time grows roughly in proportion to object count rather than faster.
+- **Concrete settings & micro-insights:**
+  - Unity Scripting API, FindObjectsOfType (Unity 6.6 docs): this function is very slow and it is not recommended to use it every frame; in most cases the singleton pattern can be used instead.
+  - Same page: FindObjectsOfType is deprecated in favour of FindObjectsByType, which lets the caller decide whether results are sorted; FindObjectsOfType sorts results by InstanceID, and FindObjectsSortMode.None is considerably faster.
+  - Same page: it does not return assets or objects with HideFlags.DontSave, and objects on inactive GameObjects are included only if includeInactive is true.
+- **Trade-off:** A registry must be kept correct when objects are pooled, disabled or destroyed, or it returns stale entries.
+- **Sources:** [1](https://docs.unity.com/en-us/engine/6000.6/script-reference/unityengine/object/findobjectsoftype)
+- **Linked challenges:** `same_root_cause` `ch_horde_spatial_grid_data_layout`: Both are per-frame costs that grow faster than the object count in crowd scenes.
+- **Evidence prior:** primary code or spec, validity 0.9, novelty 0.62.
+
+### A performance test says the game is slow or fine for the wrong reason because the measurement includes waiting, editor work or profiling overhead (`fm_performance_reading_distorted_by_waits_editor_or_instrumentation`)
+- **Symptom:** The performance numbers keep changing depending on where I test, and a fix that looked good in the editor still stutters on the real device.
+- **Failure class:** performance_memory
+- **Root cause:** A measured frame time is the sum of work, deliberate waits and the cost of the measuring setup, so readings taken with different waits, editor overhead, instrumentation or dynamic resolution are not comparable and can hide or invent problems.
+- **Fix:** Measure in a development build on the target device, separate waiting samples (WaitForTargetFPS, Gfx.WaitForPresentOnGfxThread, WaitForLastPresent) from work, and do not compare Deep Profile captures with normal captures. Treat GPU timings as indicators, not exact costs, on OpenGL ES and tile-based GPUs. Record whether dynamic resolution or an upscaler was active and at what render scale.
+- **Signals:** WaitForTargetFPS; Gfx.WaitForPresentOnGfxThread; WaitForLastPresent; EditorLoop; Deep Profile
+  - Variant (unity): Profile a development build on the target device, read waits as named samples in Timeline view, avoid comparing Deep Profile sessions, and treat FrameTimingManager GPU time cautiously on OpenGL ES and tile-based GPUs.
+  - Variant (unreal): Check the upscaler or dynamic resolution state and render scale, and disable VSync and FPS limits while investigating CPU or GPU bottlenecks.
+  - Variant (roblox): Treat Studio Scene Analysis triangle and draw-call counts as relative; confirm on the target phone or tablet.
+- **Self-check (measure):** Record the test conditions with every performance capture: build type (Editor, development, release), device, VSync and frame cap, Deep Profile state, graphics API, and dynamic resolution or render scale. In the capture, subtract named wait samples from frame time before judging CPU cost, and reject comparisons between captures whose conditions differ. Pass when: Every performance verdict comes from a development or release build on the target device with waits separated from work, profiling instrumentation off, and render scale recorded.
+- **Concrete settings & micro-insights:**
+  - Unity Support (Unity 6.0, 6.3, 6.6): WaitForTargetFPS is time spent waiting to match Application.targetFrameRate and is not a performance problem; Gfx.WaitForPresentOnGfxThread means the render thread was still waiting for the GPU to present the previous frame; profile a development build on the target device rather than in the Editor, where EditorLoop also takes time.
+  - Unity Deep Profiling docs: Instrument Everything disables precompiled code and inlining for all managed code for the rest of the session, even after it is turned off.
+  - Unity Frame Timing Manager docs: it might decrease GPU performance when recording on OpenGL ES, so it cannot produce an accurate measurement there; results arrive with a four-frame delay.
+  - Same page: on tile-based deferred rendering GPUs such as Metal on Apple devices, the reported GPU time might be larger than the reported frame time when the GPU defers phases.
+  - Unreal optimization tools guide (community): dynamic resolution can be silently enabled, so the game runs OK while actually rendering at 50% upscaling and barely holding 30 FPS; disable VSync and FPS limits when investigating bottlenecks.
+  - Roblox Scene Analysis docs: triangle and draw-call statistics in Studio do not necessarily match what players see on their devices, because scaling can differ dramatically between a development PC and a mid-range phone.
+- **Trade-off:** Deep Profile finds uninstrumented managed calls but changes timings; turning off VSync shows true cost but changes how the game feels.
+- **Sources:** [1](https://support.unity.com/hc/en-us/articles/208167236-Why-is-my-Overhead-so-high-What-does-that-mean) [2](https://docs.unity.com/en-us/engine/7000.0/manual/analysis/profiler/deep-profiling) [3](https://docs.unity3d.com/Manual/frame-timing-manager.html) [4](https://raw.githubusercontent.com/GameDevGrzesiek/OptimizationBible/main/UnrealEngineTools.md) [5](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/performance-optimization/scene-analysis.md)
+- **Linked challenges:** `same_root_cause` `ch_roblox_average_fps_hides_hitch`: Both are measurement choices that hide the real frame cost.
+- **Evidence prior:** primary code or spec, validity 0.9, novelty 0.68.
+
+### Wave 9 practitioner notes
+
+Condensed rules distilled by the researching stream from practitioner threads, code-change comments and measured reports. The matching challenge nodes carry the sources.
+
+- Static batches split on different materials, different lightmaps, mixed scale signs, the DisableBatching tag or the vertex limit; check in the Frame Debugger in Play mode.
+- The GPU Resident Drawer silently excludes incompatible renderers; read its exclusion reasons and re-check after each fix.
+- Record build type, device, VSync, profiling instrumentation and render scale with every performance measurement.
+
 ## Subdomain Synopses & Meta-Thoughts
 
 Category-level synthesis written by the subdomain leads and domain stewards over the Wave 4 worker findings. Each synopsis explains the recurring mechanism behind a group of challenges; each meta-thought records the design principle or process lesson that follows. Hypotheses are labelled and remain untested until a playtest or field report confirms them.
@@ -1644,6 +1738,14 @@ Remaining performance failures in this harvest are ownership and configuration p
 
 **Meta-thought:** Checks that catch most of these: walk or teleport across streamed worlds and log expected actors that are missing; despawn and respawn reused assets and check first-frame visibility; repeat load and dispose cycles and compare memory and resource counts with a baseline; profile overdraw in forests; measure delivered frame rate against each configured cap on 60 Hz and 120 Hz.
 
+### Wave 9 Performance and memory failures (performance_memory)
+
+**Nodes:** `fm_static_batch_split_by_material_lightmap_scale_or_limit`, `fm_gpu_resident_drawer_excludes_incompatible_renderers`, `fm_scene_search_by_type_repeated_every_frame`, `fm_performance_reading_distorted_by_waits_editor_or_instrumentation`, `fm_texture_read_write_keeps_cpu_copy`, `fm_texture_streaming_budget_counts_non_streaming_textures`, `fm_occlusion_data_mismatch_with_additive_scenes`, `fm_collision_pairs_explode_when_crowd_overlaps`
+
+The new performance findings are mostly silent eligibility and accounting rules. Unity static batching splits whenever material, lightmap, scale sign or shader batching tag differ, or a batch passes its vertex limit, and it conflicts with the GPU Resident Drawer, which itself drops incompatible renderers back to per-draw paths and records only the first exclusion reason. Scene-wide searches by type repeated every frame scale with loaded object count. Horde crowds create collision pairs that grow with the square of nearby shapes when shape layers are broad. Texture memory doubles when Read/Write keeps a CPU copy, and mipmap streaming budgets are shared with non-streaming textures, so streamed textures drop mips and look blurry. Occlusion culling loads one baked dataset, so additive scenes baked separately stop culling. Measurement itself misleads when frame time includes VSync or GPU waits, EditorLoop work, Deep Profile instrumentation, distorted GPU timings, or dynamic resolution that lowers render scale.
+
+**Meta-thought:** Four checks catch most of these: a Frame Debugger and GPU Resident Drawer exclusion pass over static scenes, a static scan for per-frame scene searches and readable textures, a collision-pair and frame-time ramp at maximum crowd density, and a capture-conditions record (build type, device, VSync, instrumentation, render scale) attached to every performance verdict.
+
 ### Cross-domain links
 
 Typed edges that connect this domain to other domains after the Wave 4 merge. Hypothesis links are untested.
@@ -1734,6 +1836,9 @@ Typed edges that connect this domain to other domains after the Wave 4 merge. Hy
 - `fm_roblox_client_physics_stops_outside_streamed_areas` (D13) **pairs_with** `fm_roblox_adaptive_stepping_changes_simulation_stability` (D06): Workspace settings change how Roblox physics behaves.
 - `fm_threejs_shadow_internal_depth_material_not_disposed` (D13) **pairs_with** `ch_threejs_dispose_gpu_memory` (D05): General three.js disposal rules.
 - `fm_unreal_world_partition_actors_missing_or_clustered` (D13) **pairs_with** `ch_chunk_streaming_hitch_budget` (D07): Streaming hitches and popping.
+- `fm_runtime_instantiated_prefab_loses_baked_lighting` (D07) **same_root_cause** `ch_unity_shader_stripping_substitutes_similar_variant` (D13): Automatic lightmap and fog mode stripping is a specific case of variants removed because built scenes do not use them.
+- `fm_scene_search_by_type_repeated_every_frame` (D13) **same_root_cause** `ch_horde_spatial_grid_data_layout` (D03): Both are per-frame costs that grow faster than the object count in crowd scenes.
+- `fm_texture_read_write_keeps_cpu_copy` (D08) **pairs_with** `fm_unity_allocator_retains_peak_memory` (D13): Readable textures keep an extra CPU copy that raises the memory peak.
 
 ## 5. PRN Triggers & Detailed Playbooks
 - **QR Nodes:** `qr_performance`, `qr_playtest_ready` (Triggers B & C).

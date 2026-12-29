@@ -1854,6 +1854,90 @@ Condensed rules distilled by the researching stream from practitioner threads, c
 - Load a shared settings or config file before changing one key; saving a fresh object overwrites the other keys.
 - Only one save or autosave should run at a time, and the previous file stays until the new one is verified.
 
+### Wave 9 challenge nodes (4)
+
+Merged from the Wave 9 failure-class research streams (December 29, 2026). Each entry mirrors one failure-mode shard node; linked challenges include cross-domain edges, and links marked as hypotheses are untested.
+
+### Changing one copy of an object changes all copies, or the next level, because they share one cached resource, material or asset (`fm_shared_cached_resource_carries_runtime_edits`)
+- **Symptom:** When I hit one enemy, all the others lose health too, or the enemies on the next level are already hurt.
+- **Failure class:** script_errors
+- **Root cause:** A loaded resource, asset or module is cached and shared by every user, so a runtime write meant for one instance changes the shared object that all other instances read.
+- **Fix:** Keep changing per-instance state on the instance (node, component or object), not in a shared resource or asset. When each instance must modify the resource itself, give it its own copy: duplicate it when the instance starts, mark it local to the scene, or use the engine's per-object material instance. Test with at least two instances.
+- **Signals:** all enemies lose health; shared resource; material (instance); Local to Scene
+  - Variant (godot): Keep per-instance values on the node, call duplicate(true) on the resource in _ready, or enable resource_local_to_scene on the resource itself (not the node). CACHE_MODE_IGNORE_DEEP loads a fresh copy.
+  - Variant (unity): For a per-object material change use Renderer.material (a clone that must be destroyed later) or a MaterialPropertyBlock; never write to sharedMaterial at runtime. For ScriptableObject assets, keep runtime state in a copy or on the component, because the asset is shared and the editor keeps changes made in Play mode.
+  - Variant (roblox): Do not store per-object state in a ModuleScript table; require returns the same table to every script on the same side. Keep per-object state in the object or in a table keyed by instance, and remember client and server each have their own copy.
+- **Self-check (runtime):** Spawn two instances that use the same resource, asset or module, change the runtime value on one, and read the other. Reload the scene and check that new instances start from the design defaults. Pass when: The second instance and instances created after a reload keep their original values.
+- **Concrete settings & micro-insights:**
+  - Godot forum 106393 (Godot 4.4, solved): instantiating a scene repeatedly shares the resources its nodes reference, such as a CircleShape2D in a CollisionShape2D; the replies point to resource_local_to_scene on the resource, or ResourceLoader.load with CACHE_MODE_IGNORE_DEEP.
+  - Godot Resource docs: resources are shared by default; if resource_local_to_scene is true, the resource is duplicated for each instance of all scenes using it.
+  - Bugnet investigation (worked example; it says the game and reports are made up and the bug and fix are real): all slimes used one EnemyStats resource, so one hit hurt all slimes and the next floor started damaged. Fixes: keep health on the node, duplicate(true) in _ready, or Local to Scene. Materials have the same trap. One instance can never show the bug.
+  - Unity Renderer.material docs: reading or assigning material clones the shared material and uses the clone for this object only; the caller must destroy that instance, because destroying the GameObject does not.
+  - Unity Renderer.sharedMaterials docs: modifying a material in sharedMaterials changes the appearance of all objects using it, and changes material settings stored in the project too; modifying it is not recommended.
+  - Roblox ModuleScript docs: a ModuleScript runs once per Luau environment and returns the exact same value for later require calls, so a table stored in a module is shared by every script on that side.
+- **Trade-off:** Copying large resources such as textures or meshes per instance wastes memory; copy only small data resources, or keep state on the instance.
+- **Sources:** [1](https://forum.godotengine.org/t/what-is-cached-when-i-load-a-scene/106393.json) [2](https://raw.githubusercontent.com/godotengine/godot-docs/master/classes/class_resource.rst) [3](https://bugnet.io/blog/hit-one-enemy-all-of-them-lose-health-godot-investigation) [4](https://docs.unity3d.com/ScriptReference/Renderer-material.html) [5](https://docs.unity.com/en-us/engine/7000.0/script-reference/unityengine/renderer/sharedmaterials) [6](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/reference/engine/classes/ModuleScript.yaml)
+- **Linked challenges:** `same_root_cause` `ch_unity_scriptableobject_progress_lost_in_build`: Same shared asset, seen as progress that survives editor play but not a build.; `same_root_cause` `ch_run_state_shared_mutable_default`: A mutable default shared by every instance carries state between runs.; `pairs_with` `ch_procgen_prefab_embedding`: That node notes Godot returns a cached resource when loaded again and advises duplicate() before modifying a placed copy.
+- **Evidence prior:** measured postmortem or peer consensus, validity 0.84, novelty 0.66.
+
+### A feature quietly stops working and nothing is printed because the error was caught by pcall, xpcall or try/catch and the failure result was never checked (`fm_caught_error_result_ignored`)
+- **Symptom:** Part of my game just stops working and there is no error message anywhere.
+- **Failure class:** script_errors
+- **Root cause:** A protected call converts an error into a return value. If that value is discarded, the failure leaves no log and no unhandled-error event, so the feature fails silently.
+- **Fix:** After every protected call, check the success value and report a failure with warn or the engine's error log, including the error message and what was being done. Use xpcall with debug.traceback when the line matters. Make automated tests fail when a protected call fails unexpectedly.
+- **Signals:** pcall result ignored; no error in Output
+  - Variant (roblox): Check the boolean from pcall/xpcall and warn with the error; do not rely on ScriptContext.Error to see caught errors. Collect warn output with LogService.MessageOut in tests.
+- **Self-check (static):** Scan scripts for pcall or xpcall calls whose first return value is not stored or checked, and for empty catch blocks. Then run a playthrough while collecting Output errors and warnings, and fail if a protected call returned false without a warning. Pass when: Every protected call checks its success value, and every unexpected failure produces a warning or error in the collected log.
+- **Concrete settings & micro-insights:**
+  - Luau library reference: pcall returns true followed by the return values on success, and false followed by the error object on error. xpcall calls its error handler with the error object and returns false followed by the handler's first return value.
+  - Luau library reference: if the xpcall error handler itself raises an error, xpcall returns false followed by a special error message.
+  - Roblox ScriptContext.Error docs: it fires when an unhandled error occurs while running a script, from the error-reporting path when a thread terminates with an error. An error caught by pcall is handled, so a listener on this event does not see it.
+  - Roblox LogService.MessageOut docs: it fires whenever a message is logged through the engine's output system, including print and warn, so a failure reported with warn can be collected by a test.
+- **Trade-off:** Catching errors keeps one failure from stopping a whole script, but only if every failure is reported or handled on purpose.
+- **Sources:** [1](https://luau.org/library) [2](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/reference/engine/classes/ScriptContext.yaml) [3](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/reference/engine/classes/LogService.yaml)
+- **Linked challenges:** `pairs_with` `fm_test_passes_while_runtime_errors_logged`: That node fails runs that log errors; caught errors never reach the log unless reported.; `pairs_with` `fm_roblox_server_boot_crash_wrong_spawn_no_hud`: Starting each service in pcall isolates boot failures only if each failure is reported.
+- **Evidence prior:** primary code or spec, validity 0.9, novelty 0.6.
+
+### An async load or save stops halfway with no error in the Console because the task was never awaited (`fm_fire_and_forget_async_exception_unobserved`)
+- **Symptom:** Loading or saving sometimes stops halfway, and the console shows no error.
+- **Failure class:** script_errors
+- **Root cause:** An asynchronous operation stores its exception in its task object instead of raising it on the caller, so a task that is neither awaited nor checked fails without any log.
+- **Fix:** Await async methods, or when intentionally not awaiting, attach a continuation that logs faults. Avoid async void except for event handlers, and wrap those bodies in try/catch that logs. Optionally install a TaskScheduler.UnobservedTaskException logger at startup. With UniTask, unhandled exceptions go to UniTaskScheduler.UnobservedTaskException, which logs them by default.
+- **Signals:** A Task's exception(s) were not observed; async void; UnobservedTaskException
+  - Variant (unity): Await the task, or add ContinueWith that logs IsFaulted; wrap async void event handlers in try/catch. UniTask logs unhandled exceptions through UniTaskScheduler.UnobservedTaskException by default; call Forget() on UniTaskVoid.
+- **Self-check (static):** Scan C# for async calls whose returned Task or UniTask is discarded without await or Forget, and for async void methods without try/catch. Run a playthrough with a startup handler on TaskScheduler.UnobservedTaskException and fail if it fires. Pass when: Every async call is awaited, returned or has a fault logger, and no unobserved task exception is recorded during the playthrough.
+- **Concrete settings & micro-insights:**
+  - Bugnet fix guide (practitioner): an async Task method that throws stores the exception in the Task; if nothing observes it, it is invisible until the Task is collected, when TaskScheduler.UnobservedTaskException fires, which Unity doesn't log by default. The guide suggests logging that event and setting it observed.
+  - Same guide: reserve async void for event handlers and wrap the body in try/catch; for intentional fire-and-forget use ContinueWith and log when the task IsFaulted.
+  - UniTask README: when an exception is not handled in an async method, it is propagated finally to UniTaskScheduler.UnobservedTaskException, whose default is to write the log as an exception. OperationCanceledException is silently ignored there. async UniTaskVoid reports errors immediately to that handler; Forget() is called to dismiss the warning.
+  - Jackson Dunstan (2016 article): an exception thrown in a Unity coroutine terminates that coroutine while Unity logs it and carries on, so the starter never learns of it. C# does not allow a yield inside a try block with a catch clause (CS1626); wrap the iterator and catch around each MoveNext call instead.
+- **Trade-off:** A global unobserved-exception logger reports failures late, at collection time; awaiting or logging at the call site is clearer.
+- **Sources:** [1](https://bugnet.io/blog/fix-unity-async-await-unobserved-task-exception) [2](https://raw.githubusercontent.com/Cysharp/UniTask/master/README.md) [3](https://www.jacksondunstan.com/articles/3718)
+- **Linked challenges:** `same_root_cause` `fm_caught_error_result_ignored`: Both hide a failure because the error is held somewhere the caller never reads.; `pairs_with` `fm_web_production_errors_not_captured_or_unnamed`: Unobserved task failures never reach a production error reporter.
+- **Evidence prior:** measured postmortem or peer consensus, validity 0.78, novelty 0.64.
+
+### A Roblox script stops with 'Error occurred, no output from Luau.' and no line number because error() was given nothing or nil (`fm_roblox_error_raised_with_nil_message`)
+- **Symptom:** My script stops and the output only says an error occurred, with no message and no line.
+- **Failure class:** script_errors
+- **Root cause:** An error raised with a nil message carries no text, so the runtime prints a generic line without a location and the failure cannot be traced.
+- **Fix:** Always pass a string to error(), naming the system and what went wrong. Before passing a caught error on, check that it is not nil. For a check that is expected to fail sometimes, warn and return instead of raising.
+- **Signals:** Error occurred, no output from Luau.; Error occurred, no output from Lua.
+- **Self-check (static):** Search scripts for error() with empty parentheses and for error() calls whose argument is a variable that can be nil, such as the second result of pcall. Run a playthrough and collect Output. Pass when: Every error() call passes a non-nil message, and the Output never shows 'Error occurred, no output from Luau'.
+- **Concrete settings & micro-insights:**
+  - RoCode error page (practitioner guide): 'Error occurred, no output from Luau.' means a script stopped with an error that had no text, because code called error() with nothing, or error(x) while x is nil, for example the second value of a pcall that did not fail. No message means no line number to show.
+  - Same guide: older Studio builds print 'Error occurred, no output from Lua.'
+- **Trade-off:** Raising an error stops the caller unless it is protected; expected failures may be better reported with warn and a return.
+- **Sources:** [1](https://www.rocode.app/errors/error-occurred-no-output-from-luau)
+- **Linked challenges:** `pairs_with` `fm_caught_error_result_ignored`: An error raised with a nil message leaves whatever catches it without useful error text.
+- **Evidence prior:** single practitioner report, validity 0.64, novelty 0.55.
+
+### Wave 9 practitioner notes
+
+Condensed rules distilled by the researching stream from practitioner threads, code-change comments and measured reports. The matching challenge nodes carry the sources.
+
+- Check the success value of every pcall or xpcall and report failures; await async tasks or log their faults.
+- Keep per-instance runtime state off shared resources, materials and module tables, or give each instance a copy.
+
 ## Subdomain Synopses & Meta-Thoughts
 
 Category-level synthesis written by the subdomain leads and domain stewards over the Wave 4 worker findings. Each synopsis explains the recurring mechanism behind a group of challenges; each meta-thought records the design principle or process lesson that follows. Hypotheses are labelled and remain untested until a playtest or field report confirms them.
@@ -1961,6 +2045,14 @@ Most solved script failures in this harvest are leftovers: a restart, respawn or
 This wave's persistence failures mostly come from saving the wrong thing, the wrong clock, or a write that was never confirmed. Whole-file settings saves written from a fresh object drop every key that was not loaded first (Godot ConfigFile). Browser storage keeps only strings, so an object stored without JSON.stringify becomes placeholder text, and two tabs of one site race to write the same key. Bevy snapshots skip resources and components without Reflect, and loading into a live world duplicates entities unless current saved and view entities are unloaded first. A save helper can update memory even when the disk write fails, so the change vanishes next launch, and overlapping autosaves can remove the last good copy. Time-based rewards fail when the reference timestamp is advanced only in memory (claimed idle earnings return after restart), when the device clock is trusted, when a session clock that restarts each launch is saved, or when the client decides eligibility. Counters saved as deltas double count or roll back on retry, completion is not re-checked after an update lowers a requirement, and a run reset can clear permanent meta progress. Unity IAP redelivers pending purchases after a crash and can report confirmed orders as pending at startup, so grants must be keyed by transaction id.
 
 **Meta-thought:** Four checks catch most of these: a read-modify-write check that saves two different keys through different code paths and confirms both survive; a save-restart-reload round trip with every field non-default, including resources and counters, repeated after a claim, a death and a requirement change; a clock matrix that restarts the game, moves the device clock forward and back, and opens a second tab; and an idempotent grant test that replays the same transaction, receipt or claim after a crash.
+
+### Wave 9 Script errors and silent non-execution failures (script_errors)
+
+**Nodes:** `fm_shared_cached_resource_carries_runtime_edits`, `fm_caught_error_result_ignored`, `fm_fire_and_forget_async_exception_unobserved`, `fm_roblox_error_raised_with_nil_message`, `fm_visual_check_passes_because_region_masked_or_baseline_replaced`, `fm_redo_stack_not_cleared_after_new_action`, `fm_undo_command_did_not_record_actual_previous_value`
+
+This wave's script failures are mostly silent sharing and silent loss of error information. A cached resource, material or module is one object shared by every instance, so a runtime edit on one copy changes all copies and survives scene reloads (Godot resources, Unity shared materials and ScriptableObject assets, Roblox module tables). Errors disappear when a protected call's failure result is ignored, when an async task is never awaited, or when error() is raised with nil and prints no message or line. Undo and redo break when redo history from an abandoned branch is kept, or when undo restores an assumed value instead of the value recorded at execution. Visual checks pass while content is missing when the region is masked, the threshold is global, or a baseline is replaced without review.
+
+**Meta-thought:** The checks that catch most of these: run with two instances and change one; require every protected call and async task to report failure; compare state after action-then-undo and after undo-new action-redo; and seed a visible defect to prove a visual check can fail.
 
 ### Cross-domain links
 
@@ -2077,6 +2169,13 @@ Typed edges that connect this domain to other domains after the Wave 4 merge. Hy
 - `fm_threejs_shadow_internal_depth_material_not_disposed` (D13) **pairs_with** `ch_threejs_dispose_gpu_memory` (D05): General three.js disposal rules.
 - `fm_touch_just_pressed_missed_in_physics_step` (D11) **same_root_cause** `ch_fixed_timestep_input` (D05): Input edges sampled on a different cadence than the simulation.
 - `fm_touch_just_pressed_missed_in_physics_step` (D11) **same_root_cause** `fm_unity_input_pressed_checked_in_wrong_update_phase` (D05): Same edge-versus-update-phase mechanism.
+- `fm_caught_error_result_ignored` (D05) **pairs_with** `fm_roblox_server_boot_crash_wrong_spawn_no_hud` (D14): Starting each service in pcall isolates boot failures only if each failure is reported.
+- `fm_caught_error_result_ignored` (D05) **pairs_with** `fm_test_passes_while_runtime_errors_logged` (D17): That node fails runs that log errors; caught errors never reach the log unless reported.
+- `fm_fire_and_forget_async_exception_unobserved` (D05) **pairs_with** `fm_web_production_errors_not_captured_or_unnamed` (D14): Unobserved task failures never reach a production error reporter.
+- `fm_roblox_script_timeout_not_raised_by_error_event` (D14) **pairs_with** `fm_caught_error_result_ignored` (D05): Two ways Roblox script failures go unreported: an ignored pcall result and a watchdog timeout that never fires ScriptContext.Error.
+- `fm_shared_cached_resource_carries_runtime_edits` (D05) **pairs_with** `ch_procgen_prefab_embedding` (D07): That node notes Godot returns a cached resource when loaded again and advises duplicate() before modifying a placed copy.
+- `fm_shared_cached_resource_carries_runtime_edits` (D05) **same_root_cause** `ch_run_state_shared_mutable_default` (D02): A mutable default shared by every instance carries state between runs.
+- `fm_shared_cached_resource_carries_runtime_edits` (D05) **same_root_cause** `ch_unity_scriptableobject_progress_lost_in_build` (D02): Same shared asset, seen as progress that survives editor play but not a build.
 
 ## 5. PRN Triggers & Detailed Playbooks
 - **QR Nodes:** `qr_boot_broken` (Trigger C), `qr_playtest_ready` (Trigger B).
