@@ -107,6 +107,75 @@ Apply these silently under Core Principle #0. Surface a detail only when the cre
 - **Trade-off:** WAV is exact but large; Ogg keeps exact length at lower size.
 - **Sources:** [1](https://www.wetzold.com/tools/audiotools/articles/mp3-loop-gaps-in-unity/)
 
+### Large transparent particles tank fill rate (`ch_particle_alpha_overdraw`)
+- **Symptom:** A few large translucent particles cause a large GPU cost even when particle count looks small.
+- **Fix:** Reduce particle count and on-screen size, and use particle meshes that follow the opaque edge of the texture so transparent texels are not rasterized.
+- **Concrete settings & micro-insights:**
+  - PowerVR guidance: lots of alpha-blended particles cause massive overdraw, and even a small number hurts if each particle is large on screen.
+  - Use a mesh that follows the opaque-transparent edge, such as a circular mesh for a smoke puff, so fully transparent corners are not shaded.
+  - If distant particles do not need crisp filtering, disable anisotropic filtering.
+  - Measure overdraw rather than particle count alone; PVRTune is the suggested counter on PowerVR.
+- **Trade-off:** Tighter particle meshes add vertices and authoring work, and save fragment work on transparent corners.
+- **Sources:** [1](https://docs.imgtec.com/performance-guides/graphics-recommendations/html/topics/optimal-particle-rendering-on-powervr.html)
+
+### Sound effects lag behind taps and hits on phones (`ch_mobile_audio_latency`)
+- **Symptom:** Sound effects arrive noticeably after the visual on Android or iOS, so hits and taps feel disconnected.
+- **Fix:** Configure the platform audio path for low latency and verify it: Oboe/AAudio low-latency exclusive output at the device's native rate with a double-burst buffer, and on iOS a short preferred I/O buffer duration set before the session is activated.
+- **Concrete settings & micro-insights:**
+  - Android OboeTester round-trip (input-to-output) latency with every recommendation followed: 20 ms. Without low-latency performance mode: 205 ms. Requesting 44100 Hz through AAudio instead of the native rate: 160 ms (23 ms if Oboe does the sample-rate conversion). Shared instead of exclusive: 26 ms. Blocking writes on a non-MMAP device: 62 ms. Buffer set to maximum: 53 ms.
+  - Android checklist: Oboe (AAudio on Android 8.1 / API 27+, OpenSL ES below), PerformanceMode::LowLatency, SharingMode::Exclusive (may be refused), leave the sample rate unset (almost always 48000 Hz), Usage::Game (matters especially on Bluetooth headsets), a data callback, and no allocation, file/network I/O, mutex waits or sleeps inside it. Oboe defaults the buffer to two bursts; with raw AAudio set it yourself to 2 x getFramesPerBurst() and watch getXRunCount() for underruns.
+  - iOS: the default hardware I/O buffer duration is about 0.02 s at 44.1 kHz; Apple's low-latency example requests 0.005 s. Preferences are only requests: set category, preferred sample rate and preferred I/O buffer duration before activating the session, then read back ioBufferDuration and sampleRate to confirm.
+  - iOS caveat: when sessions compete, non-mixable sessions win, so a session using the Ambient category or MixWithOthers is unlikely to get its preferred hardware settings.
+  - iOS silent switch: the default audio session is silenced by the Ring/Silent switch and when the device locks, and it stops other apps' background audio. Pick the category deliberately (Ambient respects the silent switch and mixes; Playback ignores the silent switch).
+- **Trade-off:** Smaller buffers cut latency but raise underrun/glitch risk and CPU wakeups; exclusive mode and non-mixable sessions can take audio focus from other apps.
+- **Sources:** [1](https://developer.android.com/games/sdk/oboe/low-latency-audio) [2](https://source.android.com/docs/core/audio/latency/app) [3](https://developer.apple.com/library/archive/documentation/Audio/Conceptual/AudioSessionProgrammingGuide/OptimizingForDeviceHardware/OptimizingForDeviceHardware.html) [4](https://developer.apple.com/library/content/documentation/Audio/Conceptual/AudioSessionProgrammingGuide/AudioSessionBasics/AudioSessionBasics.html)
+
+### Browser game starts silent until a click (`ch_web_audio_autoplay_unlock`)
+- **Symptom:** A web game plays no sound on load, or sounds triggered before the first click or tap never play, and it works for some returning players but not new ones.
+- **Fix:** Treat audio as locked until a user gesture: create or resume the AudioContext inside a click/tap/key handler, watch context state, and show a visible sound-on affordance.
+- **Concrete settings & micro-insights:**
+  - An AudioContext created outside a user gesture starts in state 'suspended'; call resume() from a user-initiated event. One created inside a click handler should start 'running'.
+  - Chrome 71+ (December 2018) also auto-resumes a suspended AudioContext when both are true: the user has interacted with the page, and a source node's start() is called. Games that only use GainNode or media-element sources without start() do not get this.
+  - Chrome's Media Engagement Index can allow autoplay for a site when the user regularly lets its audio play for more than 7 seconds, and revokes it after repeated early stops. Never rely on it: behaviour differs per user and profile.
+  - Same-origin navigation keeps autoplay permission; an iframe only autoplays if the parent delegates that permission to it.
+  - Latency: latencyHint 'interactive' (default) gave baseLatency 0.00 s in MDN's example versus 0.15 s for 'playback'. Total output delay is baseLatency plus outputLatency (device-dependent).
+- **Trade-off:** Requiring a gesture guarantees sound starts but adds a step; auto-resume heuristics are convenient but inconsistent across browsers and users.
+- **Sources:** [1](https://developer.chrome.com/blog/web-audio-autoplay) [2](https://developer.mozilla.org/en-US/docs/Web/API/Web_Audio_API/Best_practices) [3](https://developer.mozilla.org/en-US/docs/Web/API/AudioContext/baseLatency) [4](https://developer.mozilla.org/en-US/docs/Web/API/AudioContext/outputLatency)
+
+### Repeated sound effects sound mechanical (machine-gun effect) (`ch_sfx_repetition_variation`)
+- **Symptom:** Footsteps, gunfire, hits or UI clicks sound identical every time and become fatiguing or obviously fake.
+- **Fix:** Give frequently played sounds variation: small random pitch and volume offsets, a pool of clips, and round-robin selection that never repeats the previous clip.
+- **Concrete settings & micro-insights:**
+  - Starting ranges: pitch about +/-5 to 10%, volume about 1 to 3 dB. Per sound: footsteps 0.92-1.08 pitch with 1-3 dB; impacts 0.9-1.1 with 2-3 dB; UI clicks 0.97-1.03 with 0-1 dB because UI should stay consistent; pickups/coins often no pitch change because a rising pitch can carry meaning; creature impacts can go 0.85-1.15 to suggest different sizes.
+  - Pitch changes made by playback rate also change duration, and large shifts sound thin or cartoonish; for a wider spread, add distinct clips instead of widening the pitch range.
+  - Round-robin with 3-4 clips and a no-repeat-last rule keeps a sound played a hundred times from standing out. Godot 4 AudioStreamRandomizer holds several streams with its own pitch and volume ranges.
+  - Spend effort by frequency: footsteps, gunfire, sword hits, dense UI clicks and coin pickups suffer most; rare sounds like a boss roar can stay identical.
+  - Existing node ch_sfx_mix_control notes Kenney's Match-3 randomizes swap pitch within 0.8-1.2, which is wider than the ranges above; treat 0.8-1.2 as an upper bound for playful sounds, not a default.
+- **Trade-off:** More variation needs more clips and memory; too much pitch randomization changes the sound's identity and timing.
+- **Sources:** [1](https://bgm.cotorano.com/blog/sfx-variations-pitch-round-robin-ai/)
+
+### Sounds drop or cut out when many play at once (`ch_sfx_voice_budget`)
+- **Symptom:** In crowded fights some sounds never start, or an earlier sound (dialogue, music sting, player weapon) stops abruptly when many effects trigger.
+- **Fix:** Set an explicit active-voice budget, mark must-hear voices as protected, and limit per-sound instances so spammy effects cannot evict important ones.
+- **Concrete settings & micro-insights:**
+  - SoLoud keeps up to 1024 voice slots (VOICE_COUNT) but mixes only mMaxActiveVoices at once, default 16, and asserts the maximum is below 256. Busses and tickable inaudible sounds also count against the active limit.
+  - When all SoLoud voice slots are taken, findFreeVoice_internal stops the unprotected voice with the lowest (oldest) play index and reuses it; PROTECTED voices are skipped. If nothing can be freed the new sound fails with an error.
+  - SoLoud play indices are 20 bits and wrap at 0xfffff, skipping the top values reserved for voice groups.
+  - setInaudibleBehavior(handle, mustTick, kill) decides whether a sound that cannot be heard keeps advancing or is killed, which matters for long loops that scroll back into range.
+- **Trade-off:** A higher active-voice count preserves more simultaneous sounds but costs CPU mixing time; aggressive stealing protects performance but can cut important audio.
+- **Sources:** [1](https://github.com/jarikomppa/soloud)
+
+### Rhythm or timing game feels late on Bluetooth or TVs (`ch_rhythm_latency_calibration`)
+- **Symptom:** Notes feel late on Bluetooth headphones or a TV even though the chart is correct.
+- **Fix:** Add a signed millisecond audio offset, default 0, with a tap-along calibration screen, and apply it to input judgement rather than delaying the music.
+- **Concrete settings & micro-insights:**
+  - Ordinary Bluetooth headphones commonly add delays well above 100 ms; low-delay codecs and gaming headsets are lower but not zero, and the exact value depends on headphones, codec, device and OS.
+  - Calibration plays a steady beat, asks the player to tap along, averages the gap between taps and beats, then lets the player fine-tune with +/- buttons and saves the signed offset.
+  - Shift the judgement window, not the audio: subtract the offset from each input timestamp before comparing with the note time. Delaying audio instead breaks sync between music and visuals.
+  - Offer a separate visual offset when the display adds its own delay, and remind players to recalibrate when they change audio devices.
+- **Trade-off:** Calibration adds a settings flow, but a fixed built-in offset cannot fit every device.
+- **Sources:** [1](https://bgm.cotorano.com/blog/bluetooth-latency-rhythm-game-calibration/)
+
 ### Audited Resources
 
 | Resource | Repo & Commit Audited | License | Protocol 20 Verdict | Best Fit & Trade-Offs |
@@ -119,4 +188,4 @@ Apply these silently under Core Principle #0. Surface a detail only when the cre
 ## 5. PRN Triggers & Detailed Playbooks
 - **QR Nodes:** `qr_vfx_sfx`, `qr_performance` (Triggers A & B).
 - **Detailed References:** [ASSETS_3D_VFX_AUDIO_UI.md](../../engines/roblox/ASSETS_3D_VFX_AUDIO_UI.md) · [CROSS_ENGINE_ASSETS_AND_PUBLISHING.md](../../engines/CROSS_ENGINE_ASSETS_AND_PUBLISHING.md) · [godot/PLAYBOOK.md](../../engines/godot/PLAYBOOK.md)
-- **Challenge Nodes:** `ch_platformer_forgiveness`, `ch_hit_impact`, `ch_stacking_feel_effects`, `ch_adaptive_music`, `ch_sfx_mix_control`, `ch_gapless_audio_loop` (look up with `scripts/qr.py --id` or `--neighbors`).
+- **Challenge Nodes:** `ch_platformer_forgiveness`, `ch_hit_impact`, `ch_stacking_feel_effects`, `ch_adaptive_music`, `ch_sfx_mix_control`, `ch_gapless_audio_loop`, `ch_particle_alpha_overdraw`, `ch_mobile_audio_latency`, `ch_web_audio_autoplay_unlock`, `ch_sfx_repetition_variation`, `ch_sfx_voice_budget`, `ch_rhythm_latency_calibration` (look up with `scripts/qr.py --id` or `--neighbors`).

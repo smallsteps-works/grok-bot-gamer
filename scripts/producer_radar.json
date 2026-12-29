@@ -3420,6 +3420,924 @@
         "rejected_or_cautioned": 0,
         "last_checked": null
       }
+    },
+    {
+      "id": "prod_jolt_physics",
+      "name": "Jolt Physics (Jorrit Rouwe)",
+      "github_org_or_user": "jrouwe",
+      "github_url": "https://github.com/jrouwe",
+      "source_url": "https://github.com/jrouwe/JoltPhysics",
+      "tracked_repos": [
+        "jrouwe/JoltPhysics"
+      ],
+      "phases": [
+        "phase_2_general"
+      ],
+      "domains": [
+        "D06"
+      ],
+      "typical_licenses": [
+        "MIT"
+      ],
+      "provenance_tier": "established_org",
+      "cadence_notes": "Wave 2 (December 28, 2026): audited clean at d902b06. Character-virtual, CCD and internal-edge defaults studied; optional sample download scripts are not needed for the library.",
+      "notable_vetted_nodes": [
+        "ch_character_slope_slide_hysteresis",
+        "ch_character_stair_autostep",
+        "ch_character_snap_to_ground",
+        "ch_character_moving_platform_carry",
+        "ch_character_skin_and_predictive_contacts",
+        "ch_ccd_thin_wall_tunneling",
+        "ch_mesh_internal_edge_ghosts"
+      ],
+      "watch_for": [
+        "CharacterVirtual and PhysicsSettings default changes",
+        "Godot built-in Jolt version changes"
+      ],
+      "corpus_evidence": [
+        "textbook/domains/D06-gameplay-systems-ai-and-physics.md"
+      ],
+      "yield_stats": {
+        "checks": 0,
+        "new_releases_spotted": 0,
+        "accepted_net_new": 0,
+        "rejected_or_cautioned": 0,
+        "last_checked": null
+      }
+    },
+    {
+      "id": "prod_zode_kcc",
+      "name": "Zode (KCC kinematic character controller)",
+      "github_org_or_user": "Zode",
+      "github_url": "https://github.com/Zode",
+      "source_url": "https://github.com/Zode/KCC",
+      "tracked_repos": [
+        "Zode/KCC"
+      ],
+      "phases": [
+        "phase_2_general"
+      ],
+      "domains": [
+        "D06"
+      ],
+      "typical_licenses": [
+        "MIT"
+      ],
+      "provenance_tier": "emerging_watch",
+      "cadence_notes": "Wave 2 (December 28, 2026): small Flax-engine controller audited clean at 40688d3; kept as an indie alternate because its defaults are engine-unit specific.",
+      "notable_vetted_nodes": [
+        "ch_character_stair_autostep",
+        "ch_character_snap_to_ground",
+        "ch_character_moving_platform_carry"
+      ],
+      "watch_for": [
+        "Unit documentation",
+        "Ports to other engines"
+      ],
+      "corpus_evidence": [
+        "textbook/domains/D06-gameplay-systems-ai-and-physics.md"
+      ],
+      "yield_stats": {
+        "checks": 0,
+        "new_releases_spotted": 0,
+        "accepted_net_new": 0,
+        "rejected_or_cautioned": 0,
+        "last_checked": null
+      }
+    },
+    {
+      "id": "prod_delt06_toon_rp",
+      "name": "Vladislav Kantaev (Delt06 toon-rp)",
+      "github_org_or_user": "Delt06",
+      "github_url": "https://github.com/Delt06",
+      "source_url": "https://github.com/Delt06/toon-rp",
+      "tracked_repos": [
+        "Delt06/toon-rp"
+      ],
+      "phases": [
+        "phase_2_general"
+      ],
+      "domains": [
+        "D08"
+      ],
+      "typical_licenses": [
+        "MIT"
+      ],
+      "provenance_tier": "emerging_watch",
+      "cadence_notes": "Wave 2 (December 28, 2026): audited clean at 687b7b2; reference only for inverted-hull outline notes because the README says early stage and Linear color space only.",
+      "notable_vetted_nodes": [
+        "ch_inverted_hull_outline_breaks"
+      ],
+      "watch_for": [
+        "Production-readiness notes",
+        "Outline wiki updates"
+      ],
+      "corpus_evidence": [
+        "textbook/domains/D08-art-2d-3d-materials-and-lighting.md"
+      ],
+      "yield_stats": {
+        "checks": 0,
+        "new_releases_spotted": 0,
+        "accepted_net_new": 0,
+        "rejected_or_cautioned": 0,
+        "last_checked": null
+      }
+    },
+    {
+      "id": "prod_nathan_reed",
+      "name": "Nathan Reed (depth precision articles)",
+      "github_org_or_user": null,
+      "github_url": null,
+      "source_url": "https://www.reedbeta.com/blog/depth-precision-visualized/",
+      "tracked_repos": [],
+      "phases": [
+        "phase_2_general"
+      ],
+      "domains": [
+        "D08"
+      ],
+      "typical_licenses": [
+        "Article source; no code license claimed"
+      ],
+      "provenance_tier": "verified_indie_builder",
+      "cadence_notes": "Wave 2 (December 28, 2026): measured reversed-Z depth comparison errors used in ch_reversed_z_depth_precision.",
+      "notable_vetted_nodes": [
+        "ch_reversed_z_depth_precision"
+      ],
+      "watch_for": [
+        "New rendering-precision articles"
+      ],
+      "corpus_evidence": [
+        "textbook/domains/D08-art-2d-3d-materials-and-lighting.md"
+      ],
+      "yield_stats": {
+        "checks": 0,
+        "new_releases_spotted": 0,
+        "accepted_net_new": 0,
+        "rejected_or_cautioned": 0,
+        "last_checked": null
+      }
+    },
+    {
+      "id": "prod_frostkiwi",
+      "name": "FrostKiwi (shader noise and dithering write-ups)",
+      "github_org_or_user": null,
+      "github_url": null,
+      "source_url": "https://blog.frost.kiwi/GLSL-noise-and-radial-gradient",
+      "tracked_repos": [],
+      "phases": [
+        "phase_2_general"
+      ],
+      "domains": [
+        "D08"
+      ],
+      "typical_licenses": [
+        "Article source; no code license claimed"
+      ],
+      "provenance_tier": "emerging_watch",
+      "cadence_notes": "Wave 2 (December 28, 2026): small contributor write-up of interleaved gradient noise dithering and 6-bit panel double-dither interference.",
+      "notable_vetted_nodes": [
+        "ch_gradient_banding_dither"
+      ],
+      "watch_for": [
+        "New shader technique posts"
+      ],
+      "corpus_evidence": [
+        "textbook/domains/D08-art-2d-3d-materials-and-lighting.md"
+      ],
+      "yield_stats": {
+        "checks": 0,
+        "new_releases_spotted": 0,
+        "accepted_net_new": 0,
+        "rejected_or_cautioned": 0,
+        "last_checked": null
+      }
+    },
+    {
+      "id": "prod_daniel_ilett",
+      "name": "Daniel Ilett (shader tutorials)",
+      "github_org_or_user": null,
+      "github_url": null,
+      "source_url": "https://danielilett.com/2019-06-08-tut2-2-cel-shading/",
+      "tracked_repos": [],
+      "phases": [
+        "phase_2_general"
+      ],
+      "domains": [
+        "D08"
+      ],
+      "typical_licenses": [
+        "Tutorial source; no code license claimed"
+      ],
+      "provenance_tier": "verified_indie_builder",
+      "cadence_notes": "Wave 2 (December 28, 2026): fwidth-based cel band smoothing with a numeric default.",
+      "notable_vetted_nodes": [
+        "ch_cel_band_aliasing"
+      ],
+      "watch_for": [
+        "New shader tutorials"
+      ],
+      "corpus_evidence": [
+        "textbook/domains/D08-art-2d-3d-materials-and-lighting.md"
+      ],
+      "yield_stats": {
+        "checks": 0,
+        "new_releases_spotted": 0,
+        "accepted_net_new": 0,
+        "rejected_or_cautioned": 0,
+        "last_checked": null
+      }
+    },
+    {
+      "id": "prod_jorge_jimenez",
+      "name": "Jorge Jimenez (interleaved gradient noise)",
+      "github_org_or_user": null,
+      "github_url": null,
+      "source_url": "http://www.iryoku.com/next-generation-post-processing-in-call-of-duty-advanced-warfare",
+      "tracked_repos": [],
+      "phases": [
+        "phase_2_general"
+      ],
+      "domains": [
+        "D08"
+      ],
+      "typical_licenses": [
+        "Presentation source; no code license claimed"
+      ],
+      "provenance_tier": "established_org",
+      "cadence_notes": "Wave 2 (December 28, 2026): interleaved gradient noise reference used for gradient dithering.",
+      "notable_vetted_nodes": [
+        "ch_gradient_banding_dither"
+      ],
+      "watch_for": [
+        "New rendering technique publications"
+      ],
+      "corpus_evidence": [
+        "textbook/domains/D08-art-2d-3d-materials-and-lighting.md"
+      ],
+      "yield_stats": {
+        "checks": 0,
+        "new_releases_spotted": 0,
+        "accepted_net_new": 0,
+        "rejected_or_cautioned": 0,
+        "last_checked": null
+      }
+    },
+    {
+      "id": "prod_univeous",
+      "name": "univeous (Godot export pipeline)",
+      "github_org_or_user": "univeous",
+      "github_url": "https://github.com/univeous",
+      "source_url": "https://github.com/univeous/godot_export_pipeline",
+      "tracked_repos": [
+        "univeous/godot_export_pipeline"
+      ],
+      "phases": [
+        "phase_2_general"
+      ],
+      "domains": [
+        "D04"
+      ],
+      "typical_licenses": [
+        "MIT"
+      ],
+      "provenance_tier": "emerging_watch",
+      "cadence_notes": "Wave 2 (December 28, 2026): unknown small contributor; audited clean with care at 26215ff. Optional font subsetting can download packages through uv; back up export_presets.cfg first.",
+      "notable_vetted_nodes": [
+        "ch_godot_headless_ci_export"
+      ],
+      "watch_for": [
+        "Godot version support",
+        "New editor scripts or download steps"
+      ],
+      "corpus_evidence": [
+        "textbook/domains/D04-engine-selection-and-toolchains.md"
+      ],
+      "yield_stats": {
+        "checks": 0,
+        "new_releases_spotted": 0,
+        "accepted_net_new": 0,
+        "rejected_or_cautioned": 0,
+        "last_checked": null
+      }
+    },
+    {
+      "id": "prod_nisovin",
+      "name": "nisovin (godot-coi-serviceworker)",
+      "github_org_or_user": "nisovin",
+      "github_url": "https://github.com/nisovin",
+      "source_url": "https://github.com/nisovin/godot-coi-serviceworker",
+      "tracked_repos": [
+        "nisovin/godot-coi-serviceworker"
+      ],
+      "phases": [
+        "phase_2_general"
+      ],
+      "domains": [
+        "D04"
+      ],
+      "typical_licenses": [
+        "MIT (bundles MIT coi-serviceworker v0.1.7)"
+      ],
+      "provenance_tier": "emerging_watch",
+      "cadence_notes": "Wave 2 (December 28, 2026): audited clean with care at 4eaff93; optional fallback when a host cannot send COOP/COEP headers. Last commit 2024-05-21.",
+      "notable_vetted_nodes": [
+        "ch_godot_web_export_threads"
+      ],
+      "watch_for": [
+        "Bundled service worker changes"
+      ],
+      "corpus_evidence": [
+        "textbook/domains/D04-engine-selection-and-toolchains.md"
+      ],
+      "yield_stats": {
+        "checks": 0,
+        "new_releases_spotted": 0,
+        "accepted_net_new": 0,
+        "rejected_or_cautioned": 0,
+        "last_checked": null
+      }
+    },
+    {
+      "id": "prod_karl_zylinski",
+      "name": "Karl Zylinski (native hot reload notes)",
+      "github_org_or_user": null,
+      "github_url": null,
+      "source_url": "https://zylinski.se/posts/hot-reload-gameplay-code/",
+      "tracked_repos": [],
+      "phases": [
+        "phase_2_general"
+      ],
+      "domains": [
+        "D04"
+      ],
+      "typical_licenses": [
+        "Article source; no code license claimed"
+      ],
+      "provenance_tier": "verified_indie_builder",
+      "cadence_notes": "Wave 2 (December 28, 2026): native hot reload architecture and limits.",
+      "notable_vetted_nodes": [
+        "ch_hot_reload_state_pitfalls"
+      ],
+      "watch_for": [
+        "New hot-reload or tooling posts"
+      ],
+      "corpus_evidence": [
+        "textbook/domains/D04-engine-selection-and-toolchains.md"
+      ],
+      "yield_stats": {
+        "checks": 0,
+        "new_releases_spotted": 0,
+        "accepted_net_new": 0,
+        "rejected_or_cautioned": 0,
+        "last_checked": null
+      }
+    },
+    {
+      "id": "prod_spritepilot",
+      "name": "SpritePilot (Godot pixel-art import measurements)",
+      "github_org_or_user": null,
+      "github_url": null,
+      "source_url": "https://spritepilot.com/blog/godot-vram-compression-pixel-art",
+      "tracked_repos": [],
+      "phases": [
+        "phase_2_general"
+      ],
+      "domains": [
+        "D04",
+        "D08"
+      ],
+      "typical_licenses": [
+        "Article source; no code license claimed"
+      ],
+      "provenance_tier": "emerging_watch",
+      "cadence_notes": "Wave 2 (December 28, 2026): small contributor who measured Godot 4.7 texture import modes on pixel art.",
+      "notable_vetted_nodes": [
+        "ch_godot_texture_import_pixel_art"
+      ],
+      "watch_for": [
+        "New measured import comparisons"
+      ],
+      "corpus_evidence": [
+        "textbook/domains/D04-engine-selection-and-toolchains.md"
+      ],
+      "yield_stats": {
+        "checks": 0,
+        "new_releases_spotted": 0,
+        "accepted_net_new": 0,
+        "rejected_or_cautioned": 0,
+        "last_checked": null
+      }
+    },
+    {
+      "id": "prod_riley_fast_digital",
+      "name": "Riley Fast Digital (crash-safe Godot saves)",
+      "github_org_or_user": null,
+      "github_url": null,
+      "source_url": "https://dev.to/rileyfastdigital/crash-safe-saves-in-godot-4-atomic-writes-bak-recovery-and-schema-migrations-3je3",
+      "tracked_repos": [],
+      "phases": [
+        "phase_2_general"
+      ],
+      "domains": [
+        "D05"
+      ],
+      "typical_licenses": [
+        "Article source; no code license claimed"
+      ],
+      "provenance_tier": "emerging_watch",
+      "cadence_notes": "Wave 2 (December 28, 2026): small contributor guide to atomic writes, backup validation and schema migrations.",
+      "notable_vetted_nodes": [
+        "ch_atomic_save_write_recovery",
+        "ch_save_schema_versioning"
+      ],
+      "watch_for": [
+        "New save-system guides"
+      ],
+      "corpus_evidence": [
+        "textbook/domains/D05-programming-architecture-and-scripting.md"
+      ],
+      "yield_stats": {
+        "checks": 0,
+        "new_releases_spotted": 0,
+        "accepted_net_new": 0,
+        "rejected_or_cautioned": 0,
+        "last_checked": null
+      }
+    },
+    {
+      "id": "prod_bzy375544",
+      "name": "bzy375544 (Godot save vault devlog)",
+      "github_org_or_user": null,
+      "github_url": null,
+      "source_url": "https://bzy375544.itch.io/godot4-save-settings-vault-lite",
+      "tracked_repos": [],
+      "phases": [
+        "phase_2_general"
+      ],
+      "domains": [
+        "D05"
+      ],
+      "typical_licenses": [
+        "MIT (kit not adopted)"
+      ],
+      "provenance_tier": "emerging_watch",
+      "cadence_notes": "Wave 2 (December 28, 2026): small contributor whose devlog measured Godot rename_absolute failure behaviour. The Save Settings Vault Lite kit was rejected because save_game() copies temp bytes over the live save instead of renaming.",
+      "notable_vetted_nodes": [
+        "ch_atomic_save_write_recovery"
+      ],
+      "watch_for": [
+        "A fixed release that commits with a real rename and keeps a backup"
+      ],
+      "corpus_evidence": [
+        "textbook/domains/D05-programming-architecture-and-scripting.md"
+      ],
+      "yield_stats": {
+        "checks": 0,
+        "new_releases_spotted": 0,
+        "accepted_net_new": 0,
+        "rejected_or_cautioned": 0,
+        "last_checked": null
+      }
+    },
+    {
+      "id": "prod_gaffer_on_games",
+      "name": "Glenn Fiedler (Gaffer On Games)",
+      "github_org_or_user": null,
+      "github_url": null,
+      "source_url": "https://gafferongames.com/",
+      "tracked_repos": [],
+      "phases": [
+        "phase_2_general"
+      ],
+      "domains": [
+        "D05",
+        "D12"
+      ],
+      "typical_licenses": [
+        "Article source; no code license claimed"
+      ],
+      "provenance_tier": "established_org",
+      "cadence_notes": "Wave 2 (December 28, 2026): snapshot interpolation buffer sizing, hermite/slerp choices and adaptive correction smoothing.",
+      "notable_vetted_nodes": [
+        "ch_fixed_timestep_input",
+        "ch_snapshot_interpolation_buffer",
+        "ch_client_prediction_reconciliation"
+      ],
+      "watch_for": [
+        "New netcode or simulation articles"
+      ],
+      "corpus_evidence": [
+        "textbook/domains/D12-multiplayer-netcode-and-persistence.md"
+      ],
+      "yield_stats": {
+        "checks": 0,
+        "new_releases_spotted": 0,
+        "accepted_net_new": 0,
+        "rejected_or_cautioned": 0,
+        "last_checked": null
+      }
+    },
+    {
+      "id": "prod_ggpo",
+      "name": "Tony Cannon (GGPO)",
+      "github_org_or_user": "pond3r",
+      "github_url": "https://github.com/pond3r",
+      "source_url": "https://github.com/pond3r/ggpo",
+      "tracked_repos": [
+        "pond3r/ggpo"
+      ],
+      "phases": [
+        "phase_2_general"
+      ],
+      "domains": [
+        "D12"
+      ],
+      "typical_licenses": [
+        "MIT"
+      ],
+      "provenance_tier": "established_org",
+      "cadence_notes": "Wave 2 (December 28, 2026): audited clean at 7ddadef; last commit 2019, so treat as reference and prefer maintained ports for new projects.",
+      "notable_vetted_nodes": [
+        "ch_rollback_input_delay_budget",
+        "ch_rollback_determinism"
+      ],
+      "watch_for": [
+        "Maintained forks or ports"
+      ],
+      "corpus_evidence": [
+        "textbook/domains/D12-multiplayer-netcode-and-persistence.md"
+      ],
+      "yield_stats": {
+        "checks": 0,
+        "new_releases_spotted": 0,
+        "accepted_net_new": 0,
+        "rejected_or_cautioned": 0,
+        "last_checked": null
+      }
+    },
+    {
+      "id": "prod_ggrs",
+      "name": "Georg Schuppe (GGRS)",
+      "github_org_or_user": "gschup",
+      "github_url": "https://github.com/gschup",
+      "source_url": "https://github.com/gschup/ggrs",
+      "tracked_repos": [
+        "gschup/ggrs"
+      ],
+      "phases": [
+        "phase_2_general"
+      ],
+      "domains": [
+        "D12"
+      ],
+      "typical_licenses": [
+        "MIT OR Apache-2.0"
+      ],
+      "provenance_tier": "verified_indie_builder",
+      "cadence_notes": "Wave 2 (December 28, 2026): small indie maintainer; audited clean at 5ad0e63. Sync-test and desync detection defaults studied.",
+      "notable_vetted_nodes": [
+        "ch_rollback_input_delay_budget",
+        "ch_rollback_determinism"
+      ],
+      "watch_for": [
+        "Session builder default changes",
+        "New engine integrations"
+      ],
+      "corpus_evidence": [
+        "textbook/domains/D12-multiplayer-netcode-and-persistence.md"
+      ],
+      "yield_stats": {
+        "checks": 0,
+        "new_releases_spotted": 0,
+        "accepted_net_new": 0,
+        "rejected_or_cautioned": 0,
+        "last_checked": null
+      }
+    },
+    {
+      "id": "prod_snapnet",
+      "name": "Jay Mattis (SnapNet)",
+      "github_org_or_user": null,
+      "github_url": null,
+      "source_url": "https://snapnet.dev/blog/netcode-architectures-part-2-rollback",
+      "tracked_repos": [],
+      "phases": [
+        "phase_2_general"
+      ],
+      "domains": [
+        "D12"
+      ],
+      "typical_licenses": [
+        "Article source; no code license claimed"
+      ],
+      "provenance_tier": "verified_indie_builder",
+      "cadence_notes": "Wave 2 (December 28, 2026): input-delay versus prediction split and rollback CPU budget.",
+      "notable_vetted_nodes": [
+        "ch_rollback_input_delay_budget"
+      ],
+      "watch_for": [
+        "New netcode architecture posts"
+      ],
+      "corpus_evidence": [
+        "textbook/domains/D12-multiplayer-netcode-and-persistence.md"
+      ],
+      "yield_stats": {
+        "checks": 0,
+        "new_releases_spotted": 0,
+        "accepted_net_new": 0,
+        "rejected_or_cautioned": 0,
+        "last_checked": null
+      }
+    },
+    {
+      "id": "prod_edgegap",
+      "name": "Philip Coté (Edgegap lag compensation notes)",
+      "github_org_or_user": null,
+      "github_url": null,
+      "source_url": "https://edgegap.com/glossary/lag-compensation",
+      "tracked_repos": [],
+      "phases": [
+        "phase_2_general"
+      ],
+      "domains": [
+        "D12"
+      ],
+      "typical_licenses": [
+        "Article source; no code license claimed"
+      ],
+      "provenance_tier": "established_org",
+      "cadence_notes": "Wave 2 (December 28, 2026): lag compensation rewind caps and history limits across engines.",
+      "notable_vetted_nodes": [
+        "ch_lag_compensation_rewind"
+      ],
+      "watch_for": [
+        "Netcode glossary updates"
+      ],
+      "corpus_evidence": [
+        "textbook/domains/D12-multiplayer-netcode-and-persistence.md"
+      ],
+      "yield_stats": {
+        "checks": 0,
+        "new_releases_spotted": 0,
+        "accepted_net_new": 0,
+        "rejected_or_cautioned": 0,
+        "last_checked": null
+      }
+    },
+    {
+      "id": "prod_zack_sinisi",
+      "name": "Zack Sinisi (deterministic lockstep notes)",
+      "github_org_or_user": null,
+      "github_url": null,
+      "source_url": "https://zacksinisi.com/deterministic-lockstep-networking-demystified/",
+      "tracked_repos": [],
+      "phases": [
+        "phase_2_general"
+      ],
+      "domains": [
+        "D05",
+        "D12"
+      ],
+      "typical_licenses": [
+        "Article source; no code license claimed"
+      ],
+      "provenance_tier": "verified_indie_builder",
+      "cadence_notes": "Wave 2 (December 28, 2026): cross-platform fixed-point lockstep notes used by two research streams.",
+      "notable_vetted_nodes": [
+        "ch_cross_platform_determinism",
+        "ch_rollback_determinism"
+      ],
+      "watch_for": [
+        "New determinism articles"
+      ],
+      "corpus_evidence": [
+        "textbook/domains/D05-programming-architecture-and-scripting.md"
+      ],
+      "yield_stats": {
+        "checks": 0,
+        "new_releases_spotted": 0,
+        "accepted_net_new": 0,
+        "rejected_or_cautioned": 0,
+        "last_checked": null
+      }
+    },
+    {
+      "id": "prod_cotorano_audio",
+      "name": "Cotorano Audio (SFX variation and rhythm latency)",
+      "github_org_or_user": null,
+      "github_url": null,
+      "source_url": "https://bgm.cotorano.com/blog/",
+      "tracked_repos": [],
+      "phases": [
+        "phase_2_general"
+      ],
+      "domains": [
+        "D10"
+      ],
+      "typical_licenses": [
+        "Article source; no code license claimed"
+      ],
+      "provenance_tier": "emerging_watch",
+      "cadence_notes": "Wave 2 (December 28, 2026): small contributor with practical SFX variation ranges and rhythm calibration guidance.",
+      "notable_vetted_nodes": [
+        "ch_sfx_repetition_variation",
+        "ch_rhythm_latency_calibration"
+      ],
+      "watch_for": [
+        "New practical audio posts"
+      ],
+      "corpus_evidence": [
+        "textbook/domains/D10-vfx-audio-and-game-feel.md"
+      ],
+      "yield_stats": {
+        "checks": 0,
+        "new_releases_spotted": 0,
+        "accepted_net_new": 0,
+        "rejected_or_cautioned": 0,
+        "last_checked": null
+      }
+    },
+    {
+      "id": "prod_google_oboe",
+      "name": "Google (Oboe)",
+      "github_org_or_user": "google",
+      "github_url": "https://github.com/google",
+      "source_url": "https://github.com/google/oboe",
+      "tracked_repos": [
+        "google/oboe"
+      ],
+      "phases": [
+        "phase_2_general"
+      ],
+      "domains": [
+        "D10"
+      ],
+      "typical_licenses": [
+        "Apache-2.0"
+      ],
+      "provenance_tier": "established_org",
+      "cadence_notes": "Wave 2 (December 28, 2026): audited clean at e1ec366; low-latency Android audio recommendations studied.",
+      "notable_vetted_nodes": [
+        "ch_mobile_audio_latency"
+      ],
+      "watch_for": [
+        "Low-latency guidance changes"
+      ],
+      "corpus_evidence": [
+        "textbook/domains/D10-vfx-audio-and-game-feel.md"
+      ],
+      "yield_stats": {
+        "checks": 0,
+        "new_releases_spotted": 0,
+        "accepted_net_new": 0,
+        "rejected_or_cautioned": 0,
+        "last_checked": null
+      }
+    },
+    {
+      "id": "prod_miniaudio",
+      "name": "David Reid (miniaudio)",
+      "github_org_or_user": "mackron",
+      "github_url": "https://github.com/mackron",
+      "source_url": "https://github.com/mackron/miniaudio",
+      "tracked_repos": [
+        "mackron/miniaudio"
+      ],
+      "phases": [
+        "phase_2_general"
+      ],
+      "domains": [
+        "D10"
+      ],
+      "typical_licenses": [
+        "Unlicense OR MIT-0"
+      ],
+      "provenance_tier": "verified_indie_builder",
+      "cadence_notes": "Wave 2 (December 28, 2026): audited clean at 877ea4a; single-file cross-platform audio.",
+      "notable_vetted_nodes": [
+        "ch_mobile_audio_latency"
+      ],
+      "watch_for": [
+        "Backend latency changes"
+      ],
+      "corpus_evidence": [
+        "engines/CROSS_ENGINE_ASSETS_AND_PUBLISHING.md"
+      ],
+      "yield_stats": {
+        "checks": 0,
+        "new_releases_spotted": 0,
+        "accepted_net_new": 0,
+        "rejected_or_cautioned": 0,
+        "last_checked": null
+      }
+    },
+    {
+      "id": "prod_soloud",
+      "name": "Jari Komppa (SoLoud)",
+      "github_org_or_user": "jarikomppa",
+      "github_url": "https://github.com/jarikomppa",
+      "source_url": "https://github.com/jarikomppa/soloud",
+      "tracked_repos": [
+        "jarikomppa/soloud"
+      ],
+      "phases": [
+        "phase_2_general"
+      ],
+      "domains": [
+        "D10"
+      ],
+      "typical_licenses": [
+        "Zlib/libpng"
+      ],
+      "provenance_tier": "established_org",
+      "cadence_notes": "Wave 2 (December 28, 2026): audited clean at e82fd32; voice allocation and stealing behaviour studied. Last commit August 2024.",
+      "notable_vetted_nodes": [
+        "ch_sfx_voice_budget"
+      ],
+      "watch_for": [
+        "Voice management changes"
+      ],
+      "corpus_evidence": [
+        "engines/CROSS_ENGINE_ASSETS_AND_PUBLISHING.md"
+      ],
+      "yield_stats": {
+        "checks": 0,
+        "new_releases_spotted": 0,
+        "accepted_net_new": 0,
+        "rejected_or_cautioned": 0,
+        "last_checked": null
+      }
+    },
+    {
+      "id": "prod_nicopap",
+      "name": "nicopap (Bevy UI navigation RFC)",
+      "github_org_or_user": "nicopap",
+      "github_url": "https://github.com/nicopap",
+      "source_url": "https://github.com/nicopap/rfcs/blob/ui-navigation/rfcs/41-ui-navigation.md",
+      "tracked_repos": [],
+      "phases": [
+        "phase_2_general"
+      ],
+      "domains": [
+        "D11"
+      ],
+      "typical_licenses": [
+        "RFC source; no code license claimed"
+      ],
+      "provenance_tier": "verified_indie_builder",
+      "cadence_notes": "Wave 2 (December 28, 2026): focus navigation scoped to menus, opt-in wrapping and menu-loop detection.",
+      "notable_vetted_nodes": [
+        "ch_gamepad_menu_focus"
+      ],
+      "watch_for": [
+        "UI navigation design updates"
+      ],
+      "corpus_evidence": [
+        "textbook/domains/D11-ui-ux-input-and-accessibility.md"
+      ],
+      "yield_stats": {
+        "checks": 0,
+        "new_releases_spotted": 0,
+        "accepted_net_new": 0,
+        "rejected_or_cautioned": 0,
+        "last_checked": null
+      }
+    },
+    {
+      "id": "prod_yozoh",
+      "name": "Yozoh (Roblox DevForum streaming repro)",
+      "github_org_or_user": null,
+      "github_url": null,
+      "source_url": "https://devforum.roblox.com/t/persistentperplayer-mode-will-always-stream-if-1-child-is-set-to-persistent/2689249",
+      "tracked_repos": [],
+      "phases": [
+        "phase_1_roblox"
+      ],
+      "domains": [
+        "D13"
+      ],
+      "typical_licenses": [
+        "Forum report; no code adopted"
+      ],
+      "provenance_tier": "emerging_watch",
+      "cadence_notes": "Wave 2 (December 28, 2026): small DevForum reporter whose repro showed a Persistent child keeps a PersistentPerPlayer ancestor streamed; staff confirmed it is by design. Insight adopted, no repo adopted.",
+      "notable_vetted_nodes": [
+        "ch_roblox_streaming_waitforchild"
+      ],
+      "watch_for": [
+        "Further streaming behaviour reports"
+      ],
+      "corpus_evidence": [
+        "textbook/domains/D13-performance-and-platform-optimization.md"
+      ],
+      "yield_stats": {
+        "checks": 0,
+        "new_releases_spotted": 0,
+        "accepted_net_new": 0,
+        "rejected_or_cautioned": 0,
+        "last_checked": null
+      }
     }
   ],
   "in_development_watch_queue": [
@@ -3616,6 +4534,10 @@
     {
       "date": "2026-12-28",
       "change": "Discovery wave 1 added 17 producers as emerging_watch, extended Kenney, and added 2 watch items."
+    },
+    {
+      "date": "2026-12-28",
+      "change": "Wave 2 added 25 producers from four parallel research streams (engine toolchains and architecture, physics and shaders, audio, netcode and UI, Roblox QA and compliance), including small and unknown contributors such as univeous, SpritePilot, Riley Fast Digital, bzy375544, FrostKiwi, Zode, Delt06, Cotorano Audio and Yozoh. Stream D re-audited 11 already catalogued Roblox repositories as clean."
     }
   ]
 }

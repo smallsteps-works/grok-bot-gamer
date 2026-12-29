@@ -205,3 +205,30 @@ All resources below were cloned read-only and verified directly against their ro
 ## 7. Cross-References
 - **Engine Playbooks:** [Godot 4.8](../godot/PLAYBOOK.md) · [WebGL](../webgl/PLAYBOOK.md) · [Unity 6](../unity/PLAYBOOK.md) · [PC Gaming](../pc/PLAYBOOK.md)
 - **Shared Publishing & Compliance:** [CROSS_ENGINE_ASSETS_AND_PUBLISHING.md](../CROSS_ENGINE_ASSETS_AND_PUBLISHING.md) · [D15 — Safety, Compliance & Licensing](../../textbook/domains/D15-safety-compliance-licensing-and-privacy.md) · [D16 — Publishing, Marketing & LiveOps](../../textbook/domains/D16-publishing-marketing-monetization-and-liveops.md)
+
+## Wave 2 Challenge Playbook & Micro-Insights
+
+Apply these silently under Core Principle #0. Surface a detail only when the creator hits the symptom or asks. Each entry is a `challenge` or `failure_mode` node in `ontology/shards/`.
+
+#### Sound effects lag behind taps and hits on phones (`ch_mobile_audio_latency`)
+- **Symptom:** Sound effects arrive noticeably after the visual on Android or iOS, so hits and taps feel disconnected.
+- **Fix:** Configure the platform audio path for low latency and verify it: Oboe/AAudio low-latency exclusive output at the device's native rate with a double-burst buffer, and on iOS a short preferred I/O buffer duration set before the session is activated.
+- **Concrete settings & micro-insights:**
+  - Android OboeTester round-trip (input-to-output) latency with every recommendation followed: 20 ms. Without low-latency performance mode: 205 ms. Requesting 44100 Hz through AAudio instead of the native rate: 160 ms (23 ms if Oboe does the sample-rate conversion). Shared instead of exclusive: 26 ms. Blocking writes on a non-MMAP device: 62 ms. Buffer set to maximum: 53 ms.
+  - Android checklist: Oboe (AAudio on Android 8.1 / API 27+, OpenSL ES below), PerformanceMode::LowLatency, SharingMode::Exclusive (may be refused), leave the sample rate unset (almost always 48000 Hz), Usage::Game (matters especially on Bluetooth headsets), a data callback, and no allocation, file/network I/O, mutex waits or sleeps inside it. Oboe defaults the buffer to two bursts; with raw AAudio set it yourself to 2 x getFramesPerBurst() and watch getXRunCount() for underruns.
+  - iOS: the default hardware I/O buffer duration is about 0.02 s at 44.1 kHz; Apple's low-latency example requests 0.005 s. Preferences are only requests: set category, preferred sample rate and preferred I/O buffer duration before activating the session, then read back ioBufferDuration and sampleRate to confirm.
+  - iOS caveat: when sessions compete, non-mixable sessions win, so a session using the Ambient category or MixWithOthers is unlikely to get its preferred hardware settings.
+  - iOS silent switch: the default audio session is silenced by the Ring/Silent switch and when the device locks, and it stops other apps' background audio. Pick the category deliberately (Ambient respects the silent switch and mixes; Playback ignores the silent switch).
+- **Trade-off:** Smaller buffers cut latency but raise underrun/glitch risk and CPU wakeups; exclusive mode and non-mixable sessions can take audio focus from other apps.
+- **Sources:** [1](https://developer.android.com/games/sdk/oboe/low-latency-audio) [2](https://source.android.com/docs/core/audio/latency/app) [3](https://developer.apple.com/library/archive/documentation/Audio/Conceptual/AudioSessionProgrammingGuide/OptimizingForDeviceHardware/OptimizingForDeviceHardware.html) [4](https://developer.apple.com/library/content/documentation/Audio/Conceptual/AudioSessionProgrammingGuide/AudioSessionBasics/AudioSessionBasics.html)
+
+#### HUD or buttons hidden by notches, cutouts or system bars (`ch_mobile_cutout_safe_area`)
+- **Symptom:** On notched phones, especially in landscape, buttons or HUD elements sit under the cutout or the game is letterboxed, and the behaviour changes after a target SDK upgrade.
+- **Fix:** Let backgrounds extend edge to edge, but place interactive HUD inside the safe area from the platform insets, and recompute on rotation, resize and fold.
+- **Concrete settings & micro-insights:**
+  - Android layoutInDisplayCutoutMode: DEFAULT lets content enter the cutout only when it is inside a system bar, otherwise content may be letterboxed in landscape; SHORT_EDGES renders into the cutout in both orientations; NEVER avoids it.
+  - For apps targeting SDK 35, DEFAULT, SHORT_EDGES and NEVER are interpreted as ALWAYS for non-floating windows, and on Android 15 ALWAYS is the only allowed mode for non-floating windows. So after targeting SDK 35, content goes edge to edge and the game must apply insets itself.
+  - Existing mobile playbook guidance: use DisplayServer.get_display_safe_area() in Godot, Screen.safeArea in Unity, env(safe-area-inset-*) on Web/Capacitor; keep pause, health and joysticks out of the Dynamic Island and home-indicator areas.
+  - Check both orientations: a cutout on the top edge in portrait moves to a side edge in landscape.
+- **Trade-off:** Edge-to-edge looks immersive but requires correct inset handling; letterboxing is safe but wastes screen and can look dated.
+- **Sources:** [1](https://developer.android.com/guide/topics/display-cutout)

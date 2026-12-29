@@ -30,6 +30,41 @@
 - **LLM self-grading bias:** cured by fresh-context independent review + frozen deterministic checks.
 - **Dummy-renderer CI blind spot:** always verify real rendered screenshots before telling a creator "ready to test."
 
+## 4.5 Challenge Playbook & Micro-Insights
+
+Apply these silently under Core Principle #0. Surface a detail only when the creator hits the symptom or asks. Each entry is a `challenge` or `failure_mode` node in `ontology/shards/`.
+
+### Headless Roblox smoke tests that miss engine behavior or hit execution limits (`ch_roblox_headless_smoke_test`)
+- **Symptom:** CI passes in Lune, but the published place fails, or an Open Cloud test times out, returns too much data, or gets HTTP 429.
+- **Fix:** Keep economy and rules logic pure so Lune can test it. Use Open Cloud Luau Execution for DataModel checks, and explicitly require the modules under test because place scripts do not auto-run. Stay under the task limits and do not treat a task as a live physics simulation.
+- **Concrete settings & micro-insights:**
+  - Lune includes a Roblox-like scheduler and place-file APIs, and its README says running full Roblox games outside Roblox has only partial compatibility.
+  - In an Open Cloud Luau Execution task, physics simulation does not run, and server and local scripts in the place do not automatically run. DataModel changes stay local to the task and are not persisted.
+  - The task script may call DataStore APIs, which can touch live cloud data. Do not point smoke tests at production keys.
+  - Scripts can be up to 4 MB and run for up to 5 minutes by default; a longer run terminates with an error. JSON return values must not exceed 4 MB.
+  - print logs retain at most 450 KB, and older logs are discarded. Task information is retained for 24 hours.
+  - At most ten incomplete tasks are allowed per place. Creating more returns HTTP 429.
+  - Binary inputs are limited to 100 MiB and stay valid for 15 minutes. binaryOutputUri is valid for 15 minutes after completion.
+  - A Game Server API Team Test server stays up until stopped or idle for 3 minutes, which is the better fit when several scripts must share one game state.
+- **Trade-off:** Lune is fast and offline but cannot prove replication, physics, or client streaming. Open Cloud exercises the real DataModel but does not simulate physics or auto-run place scripts, and it can mutate live DataStores.
+- **Sources:** [1](https://create.roblox.com/docs/cloud/reference/features/luau-execution) [2](https://github.com/lune-org/lune)
+
+### Roblox error reports and analytics flooded by unique IDs (`ch_roblox_error_telemetry_cardinality`)
+- **Symptom:** Important errors disappear from the dashboard, or analytics breakdowns collapse into Other.
+- **Fix:** Log stable error text without user IDs, coordinates, or timestamps. Group related errors with anchored patterns. Use custom fields for variants instead of unique event names, and never put player names or user IDs in field values.
+- **Concrete settings & micro-insights:**
+  - Error Report tracks up to 500 unique errors and 500 unique warnings by count, plus the top 100 new errors per version. Counts reset every 6 hours.
+  - Player 12345 failed to load and Player 67890 failed to load count as separate errors. Player failed to load consolidates them.
+  - Custom grouping patterns cannot start with a wildcard such as .* or .+; they must start with a literal or anchor.
+  - AnalyticsService global rate limit is 120 + 20 * CCU requests per minute. Limits reset daily.
+  - Custom event names are capped at 100. Custom fields: at most 3. After 8,000 combined distinct custom-field values, extra values are grouped as Other.
+  - Economy: 10 resource types. After 20 transaction types or 100 item SKUs, extras become Other. Funnels: 10 funnels, 100 steps each. Funnel progress expires after 180 days with no events.
+  - Events remain visible for 90 days after the last data received.
+  - Putting a player name in a custom field burns the 8,000-value cardinality quickly and is also a privacy smell.
+- **Trade-off:** Stable grouped messages make dashboards usable but hide which player hit the bug unless a separate, access-controlled log keeps the identifier. More event names look specific but exhaust the 100-name cap.
+- **Sources:** [1](https://create.roblox.com/docs/production/analytics/error-report) [2](https://create.roblox.com/docs/production/analytics/event-types) [3](https://create.roblox.com/docs/production/analytics/custom-events) [4](https://create.roblox.com/docs/production/analytics/funnel-events)
+
 ## 5. PRN Triggers & Detailed Playbooks
 - **QR Nodes:** `qr_boot_broken`, `qr_playtest_ready`, `qr_review_independently`, `qr_after_failure` (Triggers B, C, E).
 - **Detailed References:** [PRN_REVIEW_ROUTING.md](../PRN_REVIEW_ROUTING.md) · [CROSS_ENGINE_ASSETS_AND_PUBLISHING.md](../../engines/CROSS_ENGINE_ASSETS_AND_PUBLISHING.md) · [LUAU_ARCHITECTURE_AND_PATTERNS.md](../../engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md) · [test_boot_integrity.luau](../../engines/roblox/templates/tests/test_boot_integrity.luau)
+- **Challenge Nodes:** `ch_roblox_headless_smoke_test`, `ch_roblox_error_telemetry_cardinality` (look up with `scripts/qr.py --id` or `--neighbors`).

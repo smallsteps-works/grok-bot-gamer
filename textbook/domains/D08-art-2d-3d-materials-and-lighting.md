@@ -40,6 +40,88 @@
 - **Editable Split Parts ↔ Draw-Call Explosion (`fm_draw_call_explosion`):** split during authoring, merge/bake before shipping.
 - **Invisible mesh after upload (`fm_invisible_mesh_upload`):** caught by Protocol 6 upload verification.
 
+## 4.5 Challenge Playbook & Micro-Insights
+
+Apply these silently under Core Principle #0. Surface a detail only when the creator hits the symptom or asks. Each entry is a `challenge` or `failure_mode` node in `ontology/shards/`.
+
+### Texture import settings shift pixel-art colors or bloat memory and download size (`ch_godot_texture_import_pixel_art`)
+- **Symptom:** Sprites look washed out or off-color in game, or the exported game is larger than expected.
+- **Fix:** Leave 2D pixel art on Lossless. If GPU memory forces compression on mobile, use VRAM Compressed with High Quality (ASTC) and check outlines; on desktop prefer High Quality (BC7) over BC3.
+- **Concrete settings & micro-insights:**
+  - Measured on one 56-color 192x192 sheet in Godot 4.7.2: Lossless kept all 56 colors and wrote a 4,596-byte imported file.
+  - Lossy (quality 0.7) produced 9,008 colors, changed nearly every opaque pixel, saved no GPU memory, and was 11,146 bytes, 2.4x the Lossless file.
+  - VRAM Compressed (BC3) turned 56 colors into 260 with 30.5% of opaque pixels off by 16+ levels; High Quality (BC7) 15.5%; mobile ETC2 44.2%; mobile ASTC 4x4 3.9%, but 14 edge pixels changed alpha by up to 116 levels.
+  - Every VRAM-compressed variant wrote a 36,916-byte file, about 8x the Lossless import; VRAM formats favor fast decode, not small downloads.
+  - GPU data is 1 byte/pixel compressed vs 4 for RGBA8; a 2048x2048 sheet is 16 MiB as RGBA8 vs 4 MiB compressed.
+  - Detect 3D can switch a texture also used by a Sprite3D to VRAM Compressed, changing its 2D colors; re-check the Import dock.
+- **Trade-off:** Lossless preserves exact colors and small downloads but uses 4x the GPU memory of VRAM-compressed formats.
+- **Sources:** [1](https://spritepilot.com/blog/godot-vram-compression-pixel-art)
+
+### Shadow acne stripes or shadows detached from casters (`ch_shadow_acne_peter_panning`)
+- **Symptom:** Lit surfaces show moire shadow stripes, or contact shadows separate from the object.
+- **Fix:** Bias the shadow comparison by surface angle or offset the lookup along the normal, scale that bias in shadow-map texels, and avoid oversized PCF kernels without increasing bias carefully.
+- **Concrete settings & micro-insights:**
+  - LearnOpenGL constant bias example is 0.005. Slope-scaled bias: max(0.05 * (1 - dot(normal, lightDir)), 0.005), so faces perpendicular to the light stay near 0.005 and grazing faces approach 0.05.
+  - Front-face culling while rendering the shadow map reduces peter panning for closed solids, but a single-sided floor disappears if its front faces are culled. Restore back-face culling afterward.
+  - Outside the light frustum, clamp the shadow map to a border color of 1 and force shadow to 0 when projected z > 1, otherwise areas outside the map become black.
+  - DigitalRune: increasing shadow-map resolution does not remove acne, and filtering can make it worse. Depth bias and normal offset are specified in shadow-map texels, for example depth bias = 3 means three texels toward the light, so the same setting scales with resolution and with spotlight distance.
+  - Large PCF radii need larger depth bias and normal offset, which brings peter panning back. Keep both only as large as needed to remove acne.
+  - PlayCanvas: constant shadow bias removes acne but introduces peter panning; normalOffsetBias moves the lookup along the geometric normal and reduces both.
+- **Trade-off:** More bias removes acne and detaches shadows; normal offset reduces that trade but still fails if the offset is large relative to nearby casters.
+- **Sources:** [1](https://learnopengl.com/Advanced-Lighting/Shadows/Shadow-Mapping) [2](https://digitalrune.github.io/DigitalRune-Documentation/html/3f4d959e-9c98-4a97-8d85-7a73c26145d7.htm) [3](https://developer.playcanvas.com/user-manual/graphics/lighting/shadows/)
+
+### Distant z-fighting from depth buffer precision (`ch_reversed_z_depth_precision`)
+- **Symptom:** Distant coplanar surfaces z-fight, and pulling the near plane closer makes it worse.
+- **Fix:** Prefer reversed-Z with a floating-point depth buffer, and do not rely on an infinite far plane alone.
+- **Concrete settings & micro-insights:**
+  - Hardware depth is a linear remap of 1/z, so values bunch near the near plane. The near plane dominates precision; pushing the far plane to infinity barely changes the distribution.
+  - Floating-point depth without reversal wastes extra values near the camera. Reversed Z maps near to 1 and far to 0 so float spacing cancels the 1/z curve.
+  - Nathan Reed's test, near 0.1 and far 10K with 10K samples: standard projection had 45% indistinguishable and 18% swapped with a precomposed view-projection, and 77% indistinguishable when matrices were separate. Reversed-Z with float32 had 0% indistinguishable and 0% swapped. Reversed-Z with int24 was about 76% indistinguishable, similar to other integer setups.
+  - Reversed-Z removes the precision difference between precomposed vs separate view/projection matrices and finite vs infinite far planes in that test.
+  - OpenGL default clip depth is [-1, 1]. With floats, precision is wasted in the middle, and reversed Z does not help until clip control maps to [0, 1] (ARB_clip_control / glClipControl). GLES may lack that.
+  - Three.js reversed-depth example notes that a floating-point depth buffer should be used with post-processing for best results.
+- **Trade-off:** Reversed-Z needs API support, flipped depth compares, and matching clear values; it greatly improves distant precision but does not fix every extreme open-world range.
+- **Sources:** [1](https://www.reedbeta.com/blog/depth-precision-visualized/) [2](https://threejs.org/examples/webgl_reversed_depth_buffer.html)
+
+### Inverted-hull outlines split, thicken with distance, or leak inside meshes (`ch_inverted_hull_outline_breaks`)
+- **Symptom:** Outlines break at hard edges, get thicker or thinner with camera distance, or show unwanted lines inside the silhouette.
+- **Fix:** Expand a second hull along smoothed normals, compensate thickness for screen space, and stencil out interior outline pixels.
+- **Concrete settings & micro-insights:**
+  - Inverted hull renders the mesh again, inflated along normals, with front faces culled. It is cheap enough for mobile.
+  - Hard-edged low-poly meshes split outlines because lighting normals are discontinuous. Smoothing import normals changes lighting. Store smoothed normals in UV2 or tangents instead.
+  - For skinned meshes, tangents are a better channel because they are skinned too, but that conflicts with normal maps. Procedural tangents avoid the conflict if normal maps are required.
+  - Fixed screen-space thickness counters perspective distortion of geometry-inflated outlines.
+  - Stencil: the geometry writes a stencil bit, and the outline pass skips pixels that already have it, preventing interior outlines.
+  - An extra depth bias can stop outlines leaking through geometry. Max distance 0 disables the distance limit; distance fade softens the cutoff.
+  - Vertex colors can vary thickness or suppress outlines on part of a model.
+  - Toon RP is early-stage and requires Linear color space; treat it as a technique reference, not a production dependency.
+- **Trade-off:** A second hull doubles geometry cost for outlined meshes; smoothed outline normals need an extra vertex channel.
+- **Sources:** [1](https://github.com/Delt06/toon-rp/wiki/Inverted-Hull-Outline)
+
+### Soft gradients show color banding (`ch_gradient_banding_dither`)
+- **Symptom:** A smooth gradient shows chunky bands, or dithering creates diagonal interference patterns.
+- **Fix:** Add centered noise of about 1/255 before 8-bit quantization, preferably interleaved gradient noise, and avoid double dithering.
+- **Concrete settings & micro-insights:**
+  - 8-bit channels cannot show the in-between values of a shallow gradient, so the ramp becomes bands. WebGL output is 8-bit even on 10-bit or 12-bit panels.
+  - Shader-tutorial example adds noise in [-0.5/255, +0.5/255], granularity 0.5/255.
+  - FrostKiwi uses Jorge Jimenez interleaved gradient noise: fract(52.9829189 * fract(dot(uv, vec2(0.06711056, 0.00583715)))), then color += (1.0/255.0) * noise - (0.5/255.0).
+  - Many laptop panels are 6-bit and dither in the panel LUT. That panel dither can interfere with shader IGN and make sawtooth ridges. Raising shader noise to 1/63 made diagonal stripes worse.
+  - Banding is easier to miss in bright rooms or at low screen brightness, so check gradients on a calibrated display.
+- **Trade-off:** Dither hides bands by adding fine grain; too much noise, or noise plus panel dither, becomes a visible pattern.
+- **Sources:** [1](https://blog.frost.kiwi/GLSL-noise-and-radial-gradient) [2](https://shader-tutorial.dev/advanced/color-banding-dithering/)
+
+### Cel-shading bands shimmer or stair-step (`ch_cel_band_aliasing`)
+- **Symptom:** Toon light/shadow boundaries sparkle or look jagged as the camera or light moves.
+- **Fix:** Replace a hard step on N·L with smoothstep over a width proportional to fwidth of that term.
+- **Concrete settings & micro-insights:**
+  - Two-tone cel shading can be diffuse = diffuse > 0 ? 1 : 0, which is a hard cutoff and aliases.
+  - Daniel Ilett: delta = fwidth(diffuse) * _Antialiasing, then diffuseSmooth = smoothstep(0, delta, diffuse). The inspector default for Band Smoothing is 5.0 because fwidth alone is too small to see.
+  - fwidth is the screen-space rate of change, so the transition stays about a pixel wide as the band moves.
+  - More cutoffs create more bands; each cutoff needs the same derivative-width treatment.
+- **Trade-off:** A little smoothing removes shimmer but softens the graphic cel edge if the multiplier is too high.
+- **Sources:** [1](https://danielilett.com/2019-06-08-tut2-2-cel-shading/)
+
 ## 5. PRN Triggers & Detailed Playbooks
 - **QR Nodes:** `qr_reuse_asset`, `qr_visual_polish` (Triggers A, B, D).
 - **Detailed References:** [CROSS_ENGINE_ASSETS_AND_PUBLISHING.md](../../engines/CROSS_ENGINE_ASSETS_AND_PUBLISHING.md) · [ASSETS_3D_VFX_AUDIO_UI.md](../../engines/roblox/ASSETS_3D_VFX_AUDIO_UI.md)
+- **Challenge Nodes:** `ch_godot_texture_import_pixel_art`, `ch_shadow_acne_peter_panning`, `ch_reversed_z_depth_precision`, `ch_inverted_hull_outline_breaks`, `ch_gradient_banding_dither`, `ch_cel_band_aliasing` (look up with `scripts/qr.py --id` or `--neighbors`).

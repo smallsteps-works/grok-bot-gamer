@@ -167,3 +167,54 @@ All resources below were cloned read-only and verified directly against their ro
 ## 7. Cross-References
 - **Engine Playbooks:** [Godot 4.8](../godot/PLAYBOOK.md) · [Unity 6](../unity/PLAYBOOK.md) · [Unreal 5.9](../unreal/PLAYBOOK.md) · [WebGL](../webgl/PLAYBOOK.md) · [Mobile (iOS & Android)](../mobile/PLAYBOOK.md)
 - **Shared Publishing & Compliance:** [CROSS_ENGINE_ASSETS_AND_PUBLISHING.md](../CROSS_ENGINE_ASSETS_AND_PUBLISHING.md) · [D15 — Safety, Compliance & Licensing](../../textbook/domains/D15-safety-compliance-licensing-and-privacy.md) · [D16 — Publishing, Marketing & LiveOps](../../textbook/domains/D16-publishing-marketing-monetization-and-liveops.md)
+
+## Wave 2 Challenge Playbook & Micro-Insights
+
+Apply these silently under Core Principle #0. Surface a detail only when the creator hits the symptom or asks. Each entry is a `challenge` or `failure_mode` node in `ontology/shards/`.
+
+#### Save file corrupted by a crash, kill or failed rename mid-write (`ch_atomic_save_write_recovery`)
+- **Symptom:** Players report a lost save after a crash or power cut; the save file is empty, truncated or will not parse.
+- **Fix:** Never open the live save with WRITE. Write the payload to <save>.tmp, flush and read it back to verify length, copy the current save to .bak only if it still parses, then rename the temp over the live file. If the rename fails, leave everything and retry; never fall back to copying over the live file. On load try primary, then backup, then fresh data, and tell the player when a backup was restored.
+- **Concrete settings & micro-insights:**
+  - FileAccess.open(path, WRITE) truncates the existing file first, so an interrupted direct write destroys the old save too.
+  - Godot 4.3 on Windows: DirAccess.rename_absolute() over an existing file returns OK and replaces it; while another handle held the destination open (antivirus-style), it returned err=1 (Failed) and left the old file and the temp file intact, so retrying later is safe.
+  - A failed rename is a no-op; copying the temp over the live file opens a window where the live file is a truncated prefix. One shipped kit's README claimed 'committed with a rename' while its code copied into the live file (checked at commit d8136b4).
+  - Rename gives atomic visibility, not durability: Godot exposes no fsync for the file or its directory, and FileAccess.flush() only reaches the OS cache. Keep backup generations when power-loss durability matters.
+  - A full disk can produce a short file without an error, so verify the temp file's byte count or content before committing.
+  - Only promote the current primary to .bak if it still parses; otherwise a corrupt primary overwrites the last good backup. Write the backup itself via temp + rename.
+  - Use JSON.new().parse() instead of JSON.parse_string() when probing saves, because parse_string() logs an engine error for expected corruption.
+  - Unity: File.Replace(temp, main, backup) swaps in the new file and keeps the previous one as .bak in one call; load through main -> bak -> new data so the game never fails to boot, and clamp parsed values (e.g. level 1..100, hp >= 1).
+  - Meta's save guidance: keep at least two alternating autosave files, never start an autosave while one is running, store a checksum, and load the title screen before touching save data so a bad save cannot black-screen startup.
+  - Test recovery by truncating the save to half its length and confirming the backup loads.
+- **Trade-off:** Temp + rename + backups costs extra writes and disk space and still cannot guarantee power-loss durability without fsync; direct writes are simpler but can destroy the only copy.
+- **Sources:** [1](https://dev.to/rileyfastdigital/crash-safe-saves-in-godot-4-atomic-writes-bak-recovery-and-schema-migrations-3je3) [2](https://bzy375544.itch.io/godot4-save-settings-vault-lite/devlog/1790648/atomic-saving-in-godot-4-what-rename-absolute-actually-does-when-it-fails) [3](https://uhiyama-lab.com/en/notes/unity/unity-save-data-versioning-migration/) [4](https://developers.meta.com/horizon/documentation/unreal/ps-save-game-best-practices/)
+
+#### Save Path Redirected or Synced by OneDrive / Browser Eviction (`fm_save_path_redirected_by_cloud_sync`)
+- **Failure mode:** Saves vanish, revert or fork because the OS or browser moved or evicted the storage: OneDrive folder backup redirects Windows Documents, and browsers may evict best-effort storage.
+- **Seen when:** `ch_save_storage_location_traps`
+
+#### Saves disappear or conflict because of OneDrive, cloud folders or browser storage eviction (`ch_save_storage_location_traps`)
+- **Symptom:** A player's saves are missing after a OneDrive change, an older save reappears, files named with the PC name appear, or a browser game forgets progress after days away.
+- **Fix:** Ask the OS for the real Documents/user-data location instead of hard-coding paths, write saves atomically, avoid syncing a file while the game writes it, and on the web store saves in IndexedDB and request persistent storage.
+- **Concrete settings & micro-insights:**
+  - OneDrive folder backup relocates Documents, Desktop and Pictures to C:\Users\<you>\OneDrive\...; games that ask Windows where Documents is follow it. Check Documents > Properties > Location.
+  - Turning off OneDrive Documents backup points Documents back to the local folder, but already-backed-up saves stay in the OneDrive folder, so games start fresh until they are moved back with games closed.
+  - OneDrive conflict copies are named with the PC's name; OneDrive does not know when a game is running, so it is a poor cross-PC save sync.
+  - Files marked online-only may not be present on disk; 'Always keep on this device' avoids that for save folders.
+  - Web: best-effort storage (IndexedDB, Cache API) can be evicted; Chromium and Firefox evict least-recently-used origins when disk is full.
+  - Safari (iOS/iPadOS 13.4+, Safari 13.1+ on macOS) caps script-writable storage at seven days of Safari use without interaction, except for installed home-screen PWAs; navigator.storage.persist() requests persistent storage.
+  - Private browsing may use smaller quotas and deletes data when the session ends.
+- **Trade-off:** Using OS-resolved per-user paths and persistent web storage is more work than fixed paths or localStorage, but avoids support cases that look like game bugs.
+- **Sources:** [1](https://hoard.services/guides/onedrive-game-saves) [2](https://web.dev/articles/storage-for-the-web)
+
+#### Controller or keyboard cannot reach every menu item (`ch_gamepad_menu_focus`)
+- **Symptom:** A menu opens with nothing focused, the analog stick races through items, or focus gets stuck and a screen cannot be left without a mouse or touch.
+- **Fix:** Set an initial focused control whenever a menu opens, confine directional navigation to the active menu, debounce analog-stick navigation, and verify every interactive element is reachable and every screen exitable using only digital input.
+- **Concrete settings & micro-insights:**
+  - Game Accessibility Guidelines (Basic, motor): all areas of the UI must be accessible with the same input method as gameplay. XAG 107: menus must support both digital and analog navigation and be operable with single, non-simultaneous presses; avoid requiring a held button while adjusting a slider.
+  - Godot issue #54959 (3.4): binding the left stick axis to ui_up/ui_down made menu navigation impossible because focus moved repeatedly while the stick was held; fixed in #55480. Maintainers noted the problem had regressed before (#26853, #31880) and suggested a delayed echo for joypad UI navigation.
+  - Godot issue #76696 (4.0.3): grab_focus() on the first button after switching tabs worked after mouse clicks but not when the tab was changed with a gamepad; the reporter's workaround re-grabs focus in _process whenever the viewport has no focus owner.
+  - bevy-ui-navigation design: navigation stays within the focused menu; wrapping is opt-in per menu; a cycle of menu connections is treated as an error (panic), so model menus as a tree with a single parent.
+  - Test every screen with D-pad only, stick only, keyboard only and mouse only, including opening and closing popups.
+- **Trade-off:** Explicit focus graphs are predictable but need maintenance as layouts change; automatic spatial navigation is cheaper but can pick surprising neighbours.
+- **Sources:** [1](https://github.com/godotengine/godot/issues/54959) [2](https://github.com/godotengine/godot/issues/76696) [3](https://github.com/nicopap/rfcs/blob/ui-navigation/rfcs/41-ui-navigation.md) [4](https://gameaccessibilityguidelines.com/full-list/) [5](https://learn.microsoft.com/en-us/xbox/accessibility/xbox-accessibility-guidelines/107)

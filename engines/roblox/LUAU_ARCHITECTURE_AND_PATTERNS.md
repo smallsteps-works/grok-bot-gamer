@@ -605,3 +605,106 @@ end
 ```
 
 Break require cycles by moving the shared piece into a third module (for example `RoundState.luau`) that both services require.
+
+## Wave 2 Challenge Playbook & Micro-Insights
+
+Apply these silently under Core Principle #0. Surface a detail only when the creator hits the symptom or asks. Each entry is a `challenge` or `failure_mode` node in `ontology/shards/`.
+
+#### Roblox player data loss or item duplication across server hops and shutdown (`ch_roblox_session_lock_shutdown`)
+- **Symptom:** Progress rolls back, or traded items duplicate, after a fast rejoin, teleport, or server shutdown.
+- **Fix:** Keep one in-memory copy per player, lock the DataStore key inside the same UpdateAsync that loads it, refuse to write default data after a failed load, save in parallel on BindToClose, and end the session immediately when the player leaves.
+- **Concrete settings & micro-insights:**
+  - BindToClose callbacks run in parallel and share one 30-second window; after 30 seconds the server shuts down even if saves are still running. Save every loaded player in parallel, and drop older queued writes for that key so the final save is the one that lands.
+  - Roblox allows only one live connection per client, but the previous server's final save can still be retrying, throttled, or delayed behind a yielding PlayerRemoving handler when the next server loads the key. That race is a known item-duplication path, especially with trading and teleports.
+  - The official sample autosaves every 180 seconds and says the interval must be shorter than the session-lock expiry. Offset each player's first autosave by a random delay inside that interval; the sample's shared loop can make servers that started together flush together.
+  - If the initial load fails, mark the profile errored and do not write the default data later. Check that error before allowing purchases.
+  - ProfileStore defaults: autosave every 300 seconds, retry a conflicted load after 5 seconds then every 10 seconds, steal a stuck session after 40 seconds, treat a lock with no update for 630 seconds as a crashed server, and give up starting a session after 120 seconds.
+  - ProfileStore StartSessionAsync with Steal=true bypasses the lock and is documented as debug-only because it defeats duplication prevention. If a profile finishes loading after shutdown has started, ProfileStore saves and releases it immediately and returns nil.
+  - ProfileStore considers a load slower than 5 seconds too slow, often because EndSession was not called immediately on PlayerRemoving. Errors inside PlayerRemoving are easy to miss in a solo Studio test because the tester has already left.
+  - OnLastSave may apply final Profile.Data changes only before it yields. Do not use OnSessionEnd for final changes. OnLastSave can fail to fire if the server crashes, so logout penalties must not depend on it. Skip combat-logout penalties when the reason is Shutdown.
+  - ProfileStore does not reject unsavable data: NaN, mixed string and number keys, sparse numeric arrays, cyclic tables, and userdata such as Vector3 or CFrame can make the save fail.
+  - Each DataStore request queue holds 30 requests; overflow fails with errors 301-306. UpdateAsync consumes both the read and write budgets. Standard writes are 300 + concurrentUsers * 20 per minute experience-wide, shared with Open Cloud. Per-key write throughput is 4 MB per minute, and throughput is rounded up to the next kilobyte per request.
+  - Studio BindToClose may not finish in offline playtests, so a shutdown-save test in Studio is not proof the live 30-second save works.
+- **Trade-off:** A shorter autosave loses less on a crash but spends write budget and can refresh locks more often; a long lock expiry protects against brief outages but delays recovery after a crash. Session stealing recovers a stuck lock but can discard the previous server's unsaved final changes.
+- **Sources:** [1](https://create.roblox.com/docs/cloud-services/data-stores/player-data-purchasing) [2](https://create.roblox.com/docs/cloud-services/data-stores/best-practices) [3](https://create.roblox.com/docs/cloud-services/data-stores/error-codes-and-limits) [4](https://create.roblox.com/docs/reference/engine/classes/DataModel/BindToClose) [5](https://github.com/MadStudioRoblox/ProfileStore)
+
+#### RemoteEvent payloads that bypass checks with NaN, spoofed tables, or spam (`ch_roblox_remote_nan_payload`)
+- **Symptom:** An exploiter creates a trade, purchase, or action the server thought it had range-checked, or floods remotes until the server stalls.
+- **Fix:** On every client-triggered handler: rate-limit first, then check typeof, reject non-finite numbers with math.isfinite, bound lengths, require real Instances that descend from the expected folder, then check distance and game state.
+- **Concrete settings & micro-insights:**
+  - NaN passes typeof == "number". Both (NaN < 0) and (NaN > max) are false, and (NaN > gold) is false, so a trade offer can be created with no gold. Reject with math.isfinite, which also rejects +/-inf.
+  - A table can spoof an Instance by copying Name, ClassName, Parent, and a nested Price. Require typeof(item) == "Instance" and item:IsDescendantOf(the server folder). A spoofed Price of 0 or a negative price can grant currency.
+  - Oversized strings are a server-cost attack when later work scales with string length. Cap length before any expensive processing.
+  - Client-to-server RemoteEvents and UnreliableRemoteEvents are each limited to about 500 requests per second per client, shared across all remotes of that type. Reliable remotes delay excess events instead of dropping them; unreliable remotes drop the excess.
+  - UnreliableRemoteEvent payloads larger than 1000 bytes are dropped and never resent. If order matters, send a sequence number and ignore older messages.
+  - RemoteEvent order is preserved across different RemoteEvent instances in one direction, but only for when handlers start. A yielding handler can let the next message start first. RemoteFunction order is not guaranteed relative to RemoteEvents.
+  - If no handler is connected, reliable remote messages queue until one connects, then drop further messages and log a Remote event invocation error once the queue is full. Unreliable messages with no handler are discarded immediately.
+  - Never rely on a client-side rate limit. Token buckets allow a short burst and then enforce the refill rate.
+- **Trade-off:** Strict server checks add a little latency and reject some laggy but honest shots unless distance checks include a latency tolerance. Reliable remotes preserve order under spam but can build a delayed backlog; unreliable remotes stay fresh but drop data.
+- **Sources:** [1](https://create.roblox.com/docs/scripting/security/client-server-boundary) [2](https://create.roblox.com/docs/scripting/events/remote) [3](https://create.roblox.com/docs/reference/engine/classes/RemoteEvent) [4](https://create.roblox.com/docs/reference/engine/classes/UnreliableRemoteEvent)
+
+#### StreamingEnabled client scripts that index nil or hang on WaitForChild (`ch_roblox_streaming_waitforchild`)
+- **Symptom:** Client errors such as attempt to index nil, or a loading screen that never dismisses, especially away from spawn.
+- **Fix:** Use WaitForChild with a timeout when the instance is required, FindFirstChild when it is optional, Atomic models when descendants must arrive together, and PersistentLoaded before touching Persistent models. Do not block the loading screen on a spatial instance before the character exists.
+- **Concrete settings & micro-insights:**
+  - StreamingEnabled is on by default for new places and cannot be changed from a script. Only Workspace descendants stream; ReplicatedStorage and ReplicatedFirst do not.
+  - WaitForChild without a timeout prints an infinite-yield warning after 5 seconds and can yield forever if the instance never streams in. Pass a timeout and handle nil.
+  - CharacterAdded can fire before the character's descendants have replicated under streaming, so character.Humanoid can be nil.
+  - A RemoteEvent and the instance it refers to travel independently. The event can arrive before the part exists, or the part may never stream to that client. RequestStreamAroundAsync before the teleport makes the minimum radius likely, not guaranteed.
+  - Atomic models deliver their initial descendants with the model, but descendants added later still need WaitForChild. Persistent models arrive before Workspace.PersistentLoaded; wait for that event.
+  - PersistentPerPlayer is Persistent only for players added with AddPersistentPlayer, and Atomic for everyone else. A Persistent child inside an Atomic or PersistentPerPlayer model makes the ancestor stay persistent. Staff confirmed this is by design.
+  - Persistent models never stream out and permanently occupy memory. Use them rarely.
+  - A streamed-out instance is parented to nil, not destroyed. Reading Position afterwards succeeds but returns the last replicated value, which can be arbitrarily stale. Test FindFirstAncestorWhichIsA("Workspace") before trusting client-side distance.
+  - ChildAdded, ChildRemoved, and CollectionService added/removed signals also fire on stream in and stream out, so they are not proof of a real spawn or removal.
+  - Cloning a map from ReplicatedStorage into Workspace and waiting for it on the client can hang the loading screen: before the character spawns there is no replication focus, so the spatial instance never streams in. AddReplicationFocus at the spawn, or dismiss loading after the character and nearby area are ready.
+  - Recommended defaults: StreamingMinRadius 64, StreamingTargetRadius 1024, StreamingIntegrityMode PauseOutsideLoadedArea, StreamOutBehavior Opportunistic to reduce OOM risk. Target must stay larger than minimum or there is no buffer and network pauses increase.
+  - Test with StreamingTargetRadius at its minimum of 64, and test edges and transitions, not only spawn.
+- **Trade-off:** Atomic and Persistent models simplify client scripts but send more instances together and hold memory. Opportunistic stream-out saves memory but makes stale client references more common.
+- **Sources:** [1](https://create.roblox.com/docs/workspac%65/streaming) [2](https://create.roblox.com/docs/workspac%65/streaming/techniques) [3](https://create.roblox.com/docs/reference/engine/classes/Instance/WaitForChild) [4](https://devforum.roblox.com/t/persistentperplayer-mode-will-always-stream-if-1-child-is-set-to-persistent/2689249)
+
+#### Cleanup tied to Destroying never runs when streaming parents an instance to nil (`ch_roblox_streamout_cleanup_leak`)
+- **Symptom:** Client memory grows as the player moves through a streamed world, or effects stay bound to parts that streamed out.
+- **Fix:** Treat stream-out as Parent becoming nil. Use Streamable, which observes Parent, or clean up from ancestry changes. Keep Destroying links for actual destruction only.
+- **Concrete settings & micro-insights:**
+  - When an instance streams out it is parented to nil so existing Luau references reconnect if it streams back. ChildRemoved fires on the parent, but the instance is not destroyed the way Destroy() destroys it.
+  - Instance.Destroying fires when the instance or an ancestor is destroyed via Destroy(). It is not the stream-out signal.
+  - Trove.AttachToInstance connects instance.Destroying and also errors if the instance is not currently a descendant of game, so it cannot be attached while the instance is streamed out.
+  - Janitor.LinkToInstance likewise connects Destroying.
+  - Streamable watches GetPropertyChangedSignal("Parent") and cleans the shown trove when Parent is nil, which matches stream-out.
+  - Local-only property changes are lost if the instance streams out and back in. Client Destroy() on a server-owned object removes it locally, and it can stream in again with the server state.
+  - A client-side clone from ReplicatedStorage into Workspace is not in the server replication pipeline and will not receive later server property updates.
+- **Trade-off:** Parent-nil cleanup also runs if gameplay temporarily unparents an object, so temporary unparenting needs an explicit exception. Destroying-only cleanup is simpler but misses streaming.
+- **Sources:** [1](https://create.roblox.com/docs/workspac%65/streaming) [2](https://github.com/Sleitnick/RbxUtil) [3](https://github.com/howmanysmall/Janitor)
+
+#### Luau --!native and Parallel Luau that do not pay off or fail to compile (`ch_roblox_native_parallel_luau`)
+- **Symptom:** Adding --!native or Actors does not speed the game up, increases server startup, or hits native code size limits.
+- **Fix:** Mark hot numeric functions with @native, annotate Vector3 parameters, measure with the Script Profiler, and split parallel work across many Actors while keeping require and instance writes in the serial phase.
+- **Concrete settings & micro-insights:**
+  - Native code generation is supported for server-side scripts and for client-side scripts on Android. Do not assume desktop, iOS, or console clients run client scripts natively.
+  - Putting --!native on every script increases startup compile time and memory, and there is a total native-code limit. After that limit, remaining code runs interpreted. Prefer @native on hot functions.
+  - Native compilation assumes a + b is numeric and t.X is a table access. An unannotated Vector3 argument is assumed to be a table and gets extra checks. Annotate Vector3 parameters.
+  - getfenv/setfenv, math library calls with non-numeric arguments, and wrongly typed arguments can deoptimize or fall back to interpretation. Breakpoints disable native execution for that function.
+  - Limits: one code block over 64K instructions, one function over 32K internal blocks, or one script over 1 million instructions stops native compilation for that code. debug.dumpcodesize() in Server view reports native size against the limit.
+  - Scripts under an Actor still run serially until task.desynchronize() or ConnectParallel. Scripts in the same Actor always run sequentially, so one Actor for all NPCs does not parallelize them.
+  - require() cannot run in the desynchronized parallel phase. Require modules first in serial code.
+  - For raycast validation, the docs suggest 64 or more Actors even on 4-core devices so work can balance, but not so many that the system becomes hard to maintain. Divide by logic units.
+  - Parallel code generally cannot write the DataModel. Compute in parallel, then task.synchronize() before writing instances. WriteVoxels must run in the serial phase.
+  - Long unyielding work can still lag even in parallel. API members with no thread-safety tag default to Unsafe.
+- **Trade-off:** Native code and more Actors can raise throughput for numeric or embarrassingly parallel work, but they add memory, startup cost, and synchronization points that can erase the gain on small workloads.
+- **Sources:** [1](https://create.roblox.com/docs/luau/native-code-gen) [2](https://create.roblox.com/docs/scripting/multithreading)
+
+#### Roblox mobile out-of-memory crashes and draw-call overload (`ch_roblox_mobile_memory_oom`)
+- **Symptom:** The game runs in Studio but low-end phones crash or hitch after joining, especially in cluttered areas.
+- **Fix:** Test on a real baseline phone, watch Developer Console memory and Shift+F2 draw stats, enable streaming with opportunistic stream-out, reuse meshes and built-in materials, and keep heavy content out of ReplicatedStorage.
+- **Concrete settings & micro-insights:**
+  - Roblox's low-end example: if frame rate drops in a cluttered area, inspect Draw (scene) and consider staying below 1,000 draw calls and 1,000,000 triangles on that baseline device. Treat those as an example measurement, not a universal engine cap.
+  - Studio's device emulator is useful for aspect ratio and controls, but Studio runs server and client together, so its memory use is significantly higher than a real client.
+  - Roblox cannot use all device memory; the OS and other apps reserve some.
+  - At the lowest graphics quality, draw distance is still at least 500 studs. Do not script visual changes from SavedQualityLevel; that fights automatic scaling.
+  - At 60 FPS the frame budget is 16.67 ms. A 100 ms job every frame caps the game at 10 FPS. Running it once per second causes one 100 ms stutter. Split it into about 5 ms per frame so the result arrives over about 20 frames.
+  - Do not store everything in ReplicatedStorage; the client loads that container. Use ServerStorage for server-only content.
+  - Built-in materials use far less memory than custom textures. Texture memory depends on pixel count, not file size on disk. The importer does not deduplicate meshes.
+  - The Performance dashboard needs at least 100 daily active users before client and server charts appear. Unexpected out-of-memory exits include low-memory warnings and are directionally accurate, not complete.
+  - Server OOM snapshots are captured as JSON before shutdown. A crash within minutes of startup suggests an acute initialization spike, such as assets cloned into memory and never destroyed.
+- **Trade-off:** Smaller streaming radii and opportunistic stream-out reduce OOM risk but increase pop-in and stale client references. Lower draw distance helps weak devices but hides distant detail.
+- **Sources:** [1](https://create.roblox.com/docs/performance-optimization/design) [2](https://create.roblox.com/docs/studio/optimization/memory-usage) [3](https://create.roblox.com/docs/production/analytics/performance) [4](https://create.roblox.com/docs/production/analytics/crashes)

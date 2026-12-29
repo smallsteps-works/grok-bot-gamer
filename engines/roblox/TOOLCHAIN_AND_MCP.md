@@ -490,3 +490,21 @@ Every post below was retrieved and verified live from X on December 26, 2026:
 3. **Default to Native Strict Luau (`--!strict`), Not Knit or roblox-ts**: Archived Knit and TypeScript translation layers create unnecessary failure modes for beginners and AI agents alike. Modular Luau + ProfileStore + Blink/ByteNet + Vide/Charm + Trove is cleaner, faster, and better supported by current models.
 4. **Bake In Asset-Upload & Publish Guardrails**: Explicitly document that `save_place` is safe (never publishes), whereas `upload_image` / Open Cloud asset uploads are permanent and subject to Roblox account moderation—requiring human review before upload or publish.
 
+## Wave 2 Challenge Playbook & Micro-Insights
+
+Apply these silently under Core Principle #0. Surface a detail only when the creator hits the symptom or asks. Each entry is a `challenge` or `failure_mode` node in `ontology/shards/`.
+
+#### Headless Roblox smoke tests that miss engine behavior or hit execution limits (`ch_roblox_headless_smoke_test`)
+- **Symptom:** CI passes in Lune, but the published place fails, or an Open Cloud test times out, returns too much data, or gets HTTP 429.
+- **Fix:** Keep economy and rules logic pure so Lune can test it. Use Open Cloud Luau Execution for DataModel checks, and explicitly require the modules under test because place scripts do not auto-run. Stay under the task limits and do not treat a task as a live physics simulation.
+- **Concrete settings & micro-insights:**
+  - Lune includes a Roblox-like scheduler and place-file APIs, and its README says running full Roblox games outside Roblox has only partial compatibility.
+  - In an Open Cloud Luau Execution task, physics simulation does not run, and server and local scripts in the place do not automatically run. DataModel changes stay local to the task and are not persisted.
+  - The task script may call DataStore APIs, which can touch live cloud data. Do not point smoke tests at production keys.
+  - Scripts can be up to 4 MB and run for up to 5 minutes by default; a longer run terminates with an error. JSON return values must not exceed 4 MB.
+  - print logs retain at most 450 KB, and older logs are discarded. Task information is retained for 24 hours.
+  - At most ten incomplete tasks are allowed per place. Creating more returns HTTP 429.
+  - Binary inputs are limited to 100 MiB and stay valid for 15 minutes. binaryOutputUri is valid for 15 minutes after completion.
+  - A Game Server API Team Test server stays up until stopped or idle for 3 minutes, which is the better fit when several scripts must share one game state.
+- **Trade-off:** Lune is fast and offline but cannot prove replication, physics, or client streaming. Open Cloud exercises the real DataModel but does not simulate physics or auto-run place scripts, and it can mutate live DataStores.
+- **Sources:** [1](https://create.roblox.com/docs/cloud/reference/features/luau-execution) [2](https://github.com/lune-org/lune)

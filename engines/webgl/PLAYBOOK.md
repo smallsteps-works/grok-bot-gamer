@@ -88,3 +88,57 @@
 | **Layered Realistic Snow (Optional Reference)** | [`dxu/wobble-fx` snow](https://github.com/dxu/wobble-fx/tree/main/snow) | **MIT** | Three.js snow built from twelve toggleable layers with clumping tracks; sharp detail about 14 m; phone performance unmeasured. Alternates: `Noniv/snowflow_demo` (MIT, WebGPU large snowfields) and `SnowVR` (MIT, WebXR snow gameplay) (§6.21). |
 | **Layered & Stylized Water (Optional Reference)** | [`dxu/wobble-fx`](https://github.com/dxu/wobble-fx) realistic-water and stylized-water | **MIT** | Three.js pond broken into eleven switchable effects, and nine stylized looks from one shader; alternates to Clearwater and Tidewater (§6.21). |
 | **AI-Drivable 3D Animation Editor (Optional)** | [Neko Animator](https://github.com/neko-legends/neko-animator) | **MIT** | Browser or Linux desktop editor (Three.js) that an agent drives over MCP or single commands; foot/hand pins, retargeting, frame-sheet and foot-slide checks; exports GLB, VRM, FBX. Agent mode needs Node 22+ and Electron (CROSS_ENGINE §6.22). |
+
+## Wave 2 Challenge Playbook & Micro-Insights
+
+Apply these silently under Core Principle #0. Surface a detail only when the creator hits the symptom or asks. Each entry is a `challenge` or `failure_mode` node in `ontology/shards/`.
+
+#### Saves disappear or conflict because of OneDrive, cloud folders or browser storage eviction (`ch_save_storage_location_traps`)
+- **Symptom:** A player's saves are missing after a OneDrive change, an older save reappears, files named with the PC name appear, or a browser game forgets progress after days away.
+- **Fix:** Ask the OS for the real Documents/user-data location instead of hard-coding paths, write saves atomically, avoid syncing a file while the game writes it, and on the web store saves in IndexedDB and request persistent storage.
+- **Concrete settings & micro-insights:**
+  - OneDrive folder backup relocates Documents, Desktop and Pictures to C:\Users\<you>\OneDrive\...; games that ask Windows where Documents is follow it. Check Documents > Properties > Location.
+  - Turning off OneDrive Documents backup points Documents back to the local folder, but already-backed-up saves stay in the OneDrive folder, so games start fresh until they are moved back with games closed.
+  - OneDrive conflict copies are named with the PC's name; OneDrive does not know when a game is running, so it is a poor cross-PC save sync.
+  - Files marked online-only may not be present on disk; 'Always keep on this device' avoids that for save folders.
+  - Web: best-effort storage (IndexedDB, Cache API) can be evicted; Chromium and Firefox evict least-recently-used origins when disk is full.
+  - Safari (iOS/iPadOS 13.4+, Safari 13.1+ on macOS) caps script-writable storage at seven days of Safari use without interaction, except for installed home-screen PWAs; navigator.storage.persist() requests persistent storage.
+  - Private browsing may use smaller quotas and deletes data when the session ends.
+- **Trade-off:** Using OS-resolved per-user paths and persistent web storage is more work than fixed paths or localStorage, but avoids support cases that look like game bugs.
+- **Sources:** [1](https://hoard.services/guides/onedrive-game-saves) [2](https://web.dev/articles/storage-for-the-web)
+
+#### Godot web export fails with SharedArrayBuffer error or crackles audio (`ch_godot_web_export_threads`)
+- **Symptom:** The browser build shows a SharedArrayBuffer / cross-origin isolation error, or a single-threaded build has garbled audio on slow devices.
+- **Fix:** Prefer setting COOP/COEP headers on hosts that allow it; otherwise export single-threaded (Godot 4.3+) and use sample playback for audio, or use the PWA export option that adds the headers via a service worker.
+- **Concrete settings & micro-insights:**
+  - Threaded web exports use SharedArrayBuffer, which requires a secure context plus Cross-Origin-Opener-Policy: same-origin and Cross-Origin-Embedder-Policy headers.
+  - Cross-origin isolation restricts cross-site requests, which can break ads and external APIs.
+  - itch.io's SharedArrayBuffer option relies on coep:credentialless, which Safari and Firefox for Android did not support (as of the Godot 4.3 report).
+  - Single-threaded exports fixed long-standing Apple (macOS/iOS) playback issues, but stream audio mixed on the main thread crackled when frame rate dropped.
+  - Godot 4.3 reintroduced sample playback on web: default playback type is Sample on web; only static WAV, Ogg Vorbis and MP3 can be samples; pre-register with AudioServer.register_stream_as_sample() during loading to avoid first-play hitches.
+  - nisovin/godot-coi-serviceworker (MIT) injects coi-serviceworker v0.1.7 to add the headers client-side; it reloads the page on first visit and often fails inside host iframes.
+- **Trade-off:** Threads give better performance but need headers or a service worker reload; single-threaded builds run anywhere but lose thread parallelism.
+- **Sources:** [1](https://godotengine.org/article/progress-report-web-export-in-4-3/) [2](https://github.com/nisovin/godot-coi-serviceworker)
+
+#### Three.js GPU memory grows across level or scene changes (`ch_threejs_dispose_gpu_memory`)
+- **Symptom:** Browser memory or renderer.info.memory climbs after each level change; mobile Safari reloads the page for high memory use.
+- **Fix:** On level switch, traverse the old scene and call geometry.dispose(), material.dispose() and texture.dispose() for resources no longer needed.
+- **Concrete settings & micro-insights:**
+  - Removing an object from the scene graph does not delete its WebGL buffers.
+  - Textures are not freed when their material is disposed; dispose textures separately.
+  - Disposed geometries, materials and textures can be recreated by the engine if reused, costing re-uploads and possibly shader compiles; disposed controls and renderers cannot be reused.
+  - renderer.info.memory can still report geometries and textures after a full cleanup because three.js keeps internal resources (e.g. for material.envMap, scene.background, scene.environment) that are reused, not leaked.
+- **Trade-off:** Aggressive disposal frees memory but causes re-creation cost if assets are reused soon after.
+- **Sources:** [1](https://threejs.org/manual/pages/how-to-dispose-of-objects.html)
+
+#### Browser game starts silent until a click (`ch_web_audio_autoplay_unlock`)
+- **Symptom:** A web game plays no sound on load, or sounds triggered before the first click or tap never play, and it works for some returning players but not new ones.
+- **Fix:** Treat audio as locked until a user gesture: create or resume the AudioContext inside a click/tap/key handler, watch context state, and show a visible sound-on affordance.
+- **Concrete settings & micro-insights:**
+  - An AudioContext created outside a user gesture starts in state 'suspended'; call resume() from a user-initiated event. One created inside a click handler should start 'running'.
+  - Chrome 71+ (December 2018) also auto-resumes a suspended AudioContext when both are true: the user has interacted with the page, and a source node's start() is called. Games that only use GainNode or media-element sources without start() do not get this.
+  - Chrome's Media Engagement Index can allow autoplay for a site when the user regularly lets its audio play for more than 7 seconds, and revokes it after repeated early stops. Never rely on it: behaviour differs per user and profile.
+  - Same-origin navigation keeps autoplay permission; an iframe only autoplays if the parent delegates that permission to it.
+  - Latency: latencyHint 'interactive' (default) gave baseLatency 0.00 s in MDN's example versus 0.15 s for 'playback'. Total output delay is baseLatency plus outputLatency (device-dependent).
+- **Trade-off:** Requiring a gesture guarantees sound starts but adds a step; auto-resume heuristics are convenient but inconsistent across browsers and users.
+- **Sources:** [1](https://developer.chrome.com/blog/web-audio-autoplay) [2](https://developer.mozilla.org/en-US/docs/Web/API/Web_Audio_API/Best_practices) [3](https://developer.mozilla.org/en-US/docs/Web/API/AudioContext/baseLatency) [4](https://developer.mozilla.org/en-US/docs/Web/API/AudioContext/outputLatency)

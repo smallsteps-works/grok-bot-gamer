@@ -427,7 +427,7 @@ try:
 except ImportError:  # pragma: no cover
     sqlite3 = None
 
-INDEX_VERSION = "4"
+INDEX_VERSION = "4"  # bump to force a full rebuild
 INDEXED_KINDS = {"challenge", "micro_insight", "failure_mode", "resource", "engine", "platform", "framework",
                  "tool", "quick_reference", "domain", "subdomain", "architecture", "template"}
 KIT_KINDS = {"resource", "framework", "tool", "template", "architecture"}
@@ -519,18 +519,51 @@ def _facets_in(text: str, table: dict) -> list[str]:
     return out
 
 
+# ---------------------------------------------------------------------------
+# Per-shard incremental indexing.
+#
+# source_meta records (mtime_ns, size, sha256) for every source file: the global
+# inputs (ontology.json, intent taxonomy, synapse config) and each shard JSONL.
+# Every nodes/edges row records the source_file that produced it. When only shard
+# files changed, just those shards' rows are deleted and re-inserted inside one
+# transaction. A full rebuild happens only when a global input, the index schema
+# version, or the FTS5 mode changes, or when the cache is missing or unreadable.
+# ---------------------------------------------------------------------------
+GLOBAL_SOURCES = ("ontology.json", "scripts/intent_taxonomy.json", "scripts/synapse_scoring_config.json")
+INDEX_SCHEMA = "5-incremental"
+
+
+def _rel(root: Path, f: Path) -> str:
+    return f.relative_to(root).as_posix()
+
+
 def _sources(root: Path) -> list[Path]:
-    files = [root / "ontology.json", root / "scripts" / "intent_taxonomy.json", root / "scripts" / "synapse_scoring_config.json"]
+    files = [root / g for g in GLOBAL_SOURCES]
     files += shard_store.shard_paths(root)
     return [f for f in files if f.is_file()]
 
 
-def _fingerprint(root: Path) -> str:
-    h = hashlib.sha1(INDEX_VERSION.encode())
-    h.update(os.environ.get("QR_NO_FTS5", "").encode())
+def _stat_sources(root: Path) -> dict[str, tuple[int, int]]:
+    out = {}
     for f in _sources(root):
         st = f.stat()
-        h.update(f"{f.name}|{st.st_mtime_ns}|{st.st_size};".encode())
+        out[_rel(root, f)] = (st.st_mtime_ns, st.st_size)
+    return out
+
+
+def _sha(path: Path) -> str:
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def _global_sig() -> str:
+    return f"{INDEX_VERSION}|{INDEX_SCHEMA}|fts={os.environ.get('QR_NO_FTS5', '')}"
+
+
+def _fingerprint(root: Path) -> str:
+    """Legacy whole-corpus fingerprint (kept for diagnostics)."""
+    h = hashlib.sha1(_global_sig().encode())
+    for rel, (m, s) in sorted(_stat_sources(root).items()):
+        h.update(f"{Path(rel).name}|{m}|{s};".encode())
     return h.hexdigest()
 
 
@@ -615,93 +648,136 @@ def _index_text(n: dict, plats: list[str], gens: list[str]) -> tuple[str, str, s
     return name, tags, body
 
 
-def build_index(root: Path, cache: Path, fp: str) -> None:
+class _IndexWriter:
+    """Inserts node, facet, FTS and edge rows, tagging each with its source file."""
+
+    def __init__(self, db, fts: bool, floor: float, now, start_rid: int = 1):
+        self.db, self.fts, self.floor, self.now = db, fts, floor, now
+        self.next_rid = start_rid
+        self.nrows, self.frows, self.trows, self.erows = [], [], [], []
+
+    def edge(self, e: dict, source: str) -> None:
+        self.erows.append((e["from"], e["rel"], e["to"], e.get("note", ""), source))
+
+    def node(self, n: dict, sharded: bool, source: str) -> None:
+        rid = self.next_rid
+        self.next_rid += 1
+        syn = n.get("synapse") or {}
+        hot = 1 if _hot(n) else 0
+        plats, gens = _infer_platforms(n), _infer_genres(n)
+        w = float(syn.get("utility_weight", 1.0))
+        lv = syn.get("last_validated", "")
+        hl = int(syn.get("decay_half_life_days", 0) or 0)
+        prio = -shard_store.effective_weight(syn, self.now, self.floor) if syn else -1.0
+        kind, dom = n.get("kind"), n.get("domain") or ""
+        data = _payload(n)
+        if not sharded and n.get("qr"):
+            data["qr"] = n["qr"]
+        self.nrows.append((rid, n["id"], kind, dom, hot, w, lv, hl, prio, " ".join(plats), " ".join(gens),
+                           json.dumps(data, ensure_ascii=False, separators=(",", ":")), source))
+        if sharded:
+            for e in n.get("edges") or []:
+                self.edge(e, source)
+        if sharded and kind in KNOW_KINDS:
+            self.frows.append((f"s:{dom}:{kind}", prio, rid))
+        if hot and (kind in KNOW_KINDS or kind in KIT_KINDS):
+            grp = "k" if kind in KNOW_KINDS else "r"
+            name, tags, body = _index_text(n, plats, gens)
+            fac = " ".join([f"xq{grp}"] + [f"x{grp}p{p}" for p in plats] + [f"x{grp}g{g}" for g in gens])
+            self.trows.append((rid, name, tags, body, fac) if self.fts else (rid, f"{name} {name} {tags} {tags} {body}", fac))
+            for p in plats:
+                self.frows.append((f"{grp}p:{p}", prio, rid))
+            for g in gens:
+                self.frows.append((f"{grp}g:{g}", prio, rid))
+            if grp == "k" and dom:
+                self.frows.append((f"kd:{dom}", prio, rid))
+            for i in n.get("intents") or []:
+                self.frows.append((f"{grp}i:{i}", prio, rid))
+        if len(self.nrows) >= 5000:
+            self.flush()
+
+    def flush(self) -> None:
+        db = self.db
+        db.executemany("INSERT INTO nodes VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)", self.nrows)
+        db.executemany("INSERT OR IGNORE INTO facets VALUES(?,?,?)", self.frows)
+        if self.fts:
+            db.executemany("INSERT INTO fts(rowid,name,tags,body,fac) VALUES(?,?,?,?,?)", self.trows)
+        else:
+            db.executemany("INSERT INTO docs VALUES(?,?,?)", self.trows)
+        db.executemany("INSERT INTO edges VALUES(?,?,?,?,?)", self.erows)
+        self.nrows.clear(); self.frows.clear(); self.trows.clear(); self.erows.clear()
+
+
+def _create_schema(db, want_fts: bool) -> bool:
+    db.executescript("""
+    CREATE TABLE meta(k TEXT PRIMARY KEY, v TEXT);
+    CREATE TABLE source_meta(path TEXT PRIMARY KEY, mtime_ns INTEGER, size INTEGER, sha256 TEXT, kind TEXT);
+    CREATE TABLE nodes(rid INTEGER PRIMARY KEY, id TEXT UNIQUE, kind TEXT, domain TEXT, hot INTEGER,
+      w REAL, lv TEXT, hl INTEGER, prio REAL, plats TEXT, gens TEXT, data TEXT, source_file TEXT);
+    CREATE TABLE facets(facet TEXT, prio REAL, rid INTEGER, PRIMARY KEY(facet, prio, rid)) WITHOUT ROWID;
+    CREATE TABLE edges(a TEXT, rel TEXT, b TEXT, note TEXT, source_file TEXT);
+    """)
+    fts = want_fts
+    if fts:
+        try:
+            db.execute("CREATE VIRTUAL TABLE fts USING fts5(name, tags, body, fac, content='', "
+                       "contentless_delete=1, tokenize='porter unicode61')")
+        except sqlite3.OperationalError:
+            fts = False
+    if not fts:
+        db.execute("CREATE TABLE docs(rid INTEGER PRIMARY KEY, text TEXT, fac TEXT)")
+    return fts
+
+
+def _record_sources(db, root: Path, rels) -> None:
+    rows = []
+    for rel in rels:
+        p = root / rel
+        st = p.stat()
+        kind = "shard" if rel.startswith("ontology/shards/") else "global"
+        rows.append((rel, st.st_mtime_ns, st.st_size, _sha(p), kind))
+    db.executemany("INSERT OR REPLACE INTO source_meta VALUES(?,?,?,?,?)", rows)
+
+
+def _meta_rows(root: Path, router: dict, fts: bool, cfg: dict) -> dict:
+    man = router.get("shard_manifest") or {}
+    return {
+        "fp": _fingerprint(root), "fts": "1" if fts else "0", "cfg": json.dumps(cfg),
+        "schema": INDEX_SCHEMA, "global_sig": _global_sig(),
+        "shards": json.dumps(man.get("shards") or {}),
+        "intents": json.dumps(load_intent_taxonomy(root / "scripts" / "intent_taxonomy.json")),
+        "qrs": json.dumps([n["id"] for n in router.get("nodes", []) if n.get("kind") == "quick_reference"]),
+    }
+
+
+def build_index(root: Path, cache: Path, fp: str | None = None) -> None:
+    """Full rebuild into a temp file, then atomic replace."""
     router = json.loads((root / "ontology.json").read_text(encoding="utf-8"))
     fd, tmp = tempfile.mkstemp(prefix="qr_index_", suffix=".tmp", dir=str(cache.parent))
     os.close(fd)
     db = sqlite3.connect(tmp)
     try:
-        db.executescript("""
-        PRAGMA journal_mode=OFF; PRAGMA synchronous=OFF;
-        CREATE TABLE meta(k TEXT PRIMARY KEY, v TEXT);
-        CREATE TABLE nodes(rid INTEGER PRIMARY KEY, id TEXT UNIQUE, kind TEXT, domain TEXT, hot INTEGER,
-          w REAL, lv TEXT, hl INTEGER, prio REAL, plats TEXT, gens TEXT, data TEXT);
-        CREATE TABLE facets(facet TEXT, prio REAL, rid INTEGER, PRIMARY KEY(facet, prio, rid)) WITHOUT ROWID;
-        CREATE TABLE edges(a TEXT, rel TEXT, b TEXT, note TEXT);
-        """)
-        fts = not os.environ.get("QR_NO_FTS5")
-        if fts:
-            try:
-                db.execute("CREATE VIRTUAL TABLE fts USING fts5(name, tags, body, fac, content='', tokenize='porter unicode61')")
-            except sqlite3.OperationalError:
-                fts = False
-        if not fts:
-            db.execute("CREATE TABLE docs(rid INTEGER PRIMARY KEY, text TEXT, fac TEXT)")
-        man = router.get("shard_manifest") or {}
+        db.executescript("PRAGMA journal_mode=OFF; PRAGMA synchronous=OFF;")
+        fts = _create_schema(db, not os.environ.get("QR_NO_FTS5"))
         cfg = shard_store.load_config(root)
-        floor = cfg["decay"]["floor"]
-        now = shard_store.today()
-
-        import itertools
-        nrows, frows, trows, erows = [], [], [], []
-
-        def flush():
-            db.executemany("INSERT INTO nodes VALUES(?,?,?,?,?,?,?,?,?,?,?,?)", nrows)
-            db.executemany("INSERT OR IGNORE INTO facets VALUES(?,?,?)", frows)
-            if fts:
-                db.executemany("INSERT INTO fts(rowid,name,tags,body,fac) VALUES(?,?,?,?,?)", trows)
-            else:
-                db.executemany("INSERT INTO docs VALUES(?,?,?)", trows)
-            db.executemany("INSERT INTO edges VALUES(?,?,?,?)", erows)
-            nrows.clear(); frows.clear(); trows.clear(); erows.clear()
-
+        wr = _IndexWriter(db, fts, cfg["decay"]["floor"], shard_store.today())
         for e in router.get("edges", []):
-            erows.append((e["from"], e["rel"], e["to"], e.get("note", "")))
-        stream = itertools.chain(((n, False) for n in router.get("nodes", [])), ((n, True) for n in shard_store.iter_shard_nodes(root)))
-        for rid, (n, sharded) in enumerate(stream, 1):
-            syn = n.get("synapse") or {}
-            hot = 1 if _hot(n) else 0
-            plats, gens = _infer_platforms(n), _infer_genres(n)
-            w = float(syn.get("utility_weight", 1.0))
-            lv = syn.get("last_validated", "")
-            hl = int(syn.get("decay_half_life_days", 0) or 0)
-            prio = -shard_store.effective_weight(syn, now, floor) if syn else -1.0
-            kind, dom = n.get("kind"), n.get("domain") or ""
-            data = _payload(n)
-            if not sharded and n.get("qr"):
-                data["qr"] = n["qr"]
-            nrows.append((rid, n["id"], kind, dom, hot, w, lv, hl, prio, " ".join(plats), " ".join(gens),
-                          json.dumps(data, ensure_ascii=False, separators=(",", ":"))))
-            for e in n.get("edges") or [] if sharded else []:
-                erows.append((e["from"], e["rel"], e["to"], e.get("note", "")))
-            if sharded and kind in KNOW_KINDS:
-                frows.append((f"s:{dom}:{kind}", prio, rid))
-            if hot and (kind in KNOW_KINDS or kind in KIT_KINDS):
-                grp = "k" if kind in KNOW_KINDS else "r"
-                name, tags, body = _index_text(n, plats, gens)
-                fac = " ".join([f"xq{grp}"] + [f"x{grp}p{p}" for p in plats] + [f"x{grp}g{g}" for g in gens])
-                trows.append((rid, name, tags, body, fac) if fts else (rid, f"{name} {name} {tags} {tags} {body}", fac))
-                for p in plats:
-                    frows.append((f"{grp}p:{p}", prio, rid))
-                for g in gens:
-                    frows.append((f"{grp}g:{g}", prio, rid))
-                if grp == "k" and dom:
-                    frows.append((f"kd:{dom}", prio, rid))
-                for i in n.get("intents") or []:
-                    frows.append((f"{grp}i:{i}", prio, rid))
-            if len(nrows) >= 5000:
-                flush()
-        flush()
-        db.executescript("CREATE INDEX edges_a ON edges(a); CREATE INDEX edges_b ON edges(b);")
+            wr.edge(e, "ontology.json")
+        for n in router.get("nodes", []):
+            wr.node(n, False, "ontology.json")
+        for path in shard_store.shard_paths(root):
+            rel = _rel(root, path)
+            with path.open(encoding="utf-8") as fh:
+                for line in fh:
+                    if line.strip():
+                        wr.node(json.loads(line), True, rel)
+        wr.flush()
+        db.executescript("CREATE INDEX edges_a ON edges(a); CREATE INDEX edges_b ON edges(b); "
+                         "CREATE INDEX nodes_src ON nodes(source_file); CREATE INDEX edges_src ON edges(source_file);")
         if fts:
             db.execute("INSERT INTO fts(fts) VALUES('optimize')")
-        meta = {
-            "fp": fp, "fts": "1" if fts else "0", "cfg": json.dumps(cfg),
-            "shards": json.dumps(man.get("shards") or {}),
-            "intents": json.dumps(load_intent_taxonomy(root / "scripts" / "intent_taxonomy.json")),
-            "qrs": json.dumps([n["id"] for n in router.get("nodes", []) if n.get("kind") == "quick_reference"]),
-        }
-        db.executemany("INSERT INTO meta VALUES(?,?)", meta.items())
+        db.executemany("INSERT INTO meta VALUES(?,?)", _meta_rows(root, router, fts, cfg).items())
+        _record_sources(db, root, _stat_sources(root))
         db.commit()
         db.close()
         os.replace(tmp, cache)
@@ -712,33 +788,138 @@ def build_index(root: Path, cache: Path, fp: str) -> None:
         raise
 
 
+def _delete_source_rows(db, rel: str, fts: bool) -> None:
+    rids = [r[0] for r in db.execute("SELECT rid FROM nodes WHERE source_file=?", (rel,))]
+    if rids:
+        db.executemany("DELETE FROM facets WHERE rid=?", [(r,) for r in rids])
+        if fts:
+            db.executemany("DELETE FROM fts WHERE rowid=?", [(r,) for r in rids])
+        else:
+            db.executemany("DELETE FROM docs WHERE rid=?", [(r,) for r in rids])
+        db.execute("DELETE FROM nodes WHERE source_file=?", (rel,))
+    db.execute("DELETE FROM edges WHERE source_file=?", (rel,))
+
+
+def refresh_shards(root: Path, cache: Path, changed: list[str], removed: list[str], touched_same: list[str]) -> None:
+    """Delete and re-insert only the changed shard files inside one transaction."""
+    db = sqlite3.connect(cache, timeout=30, isolation_level=None)
+    try:
+        db.execute("BEGIN IMMEDIATE")
+        fts = db.execute("SELECT v FROM meta WHERE k='fts'").fetchone()[0] == "1"
+        cfg = shard_store.load_config(root)
+        start = (db.execute("SELECT max(rid) FROM nodes").fetchone()[0] or 0) + 1
+        wr = _IndexWriter(db, fts, cfg["decay"]["floor"], shard_store.today(), start)
+        for rel in removed:
+            _delete_source_rows(db, rel, fts)
+            db.execute("DELETE FROM source_meta WHERE path=?", (rel,))
+        for rel in changed:
+            _delete_source_rows(db, rel, fts)
+            with (root / rel).open(encoding="utf-8") as fh:
+                for line in fh:
+                    if line.strip():
+                        wr.node(json.loads(line), True, rel)
+        wr.flush()
+        _record_sources(db, root, list(changed) + list(touched_same))
+        db.execute("INSERT OR REPLACE INTO meta VALUES('fp', ?)", (_fingerprint(root),))
+        db.execute("COMMIT")
+    except BaseException:
+        try:
+            db.execute("ROLLBACK")
+        except sqlite3.Error:
+            pass
+        raise
+    finally:
+        db.close()
+
+
+def _plan_refresh(root: Path, cache: Path) -> tuple[str, dict]:
+    """Return ('reuse'|'incremental'|'full', details)."""
+    if not cache.is_file():
+        return "full", {}
+    db = None
+    try:
+        db = sqlite3.connect(cache.resolve().as_uri() + "?mode=ro", uri=True)
+        meta = dict(db.execute("SELECT k, v FROM meta").fetchall())
+        if meta.get("schema") != INDEX_SCHEMA or meta.get("global_sig") != _global_sig():
+            return "full", {}
+        stored = {r[0]: (r[1], r[2], r[3], r[4]) for r in
+                  db.execute("SELECT path, mtime_ns, size, sha256, kind FROM source_meta")}
+    except sqlite3.DatabaseError:
+        return "full", {}
+    finally:
+        if db is not None:
+            db.close()
+    current = _stat_sources(root)
+    for rel in GLOBAL_SOURCES:
+        old, new = stored.get(rel), current.get(rel)
+        if (old is None) != (new is None):
+            return "full", {}
+        if old is not None and (old[0], old[1]) != new and old[2] != _sha(root / rel):
+            return "full", {}
+    changed, touched_same, removed = [], [], []
+    for rel, st in current.items():
+        if not rel.startswith("ontology/shards/"):
+            if rel in stored and (stored[rel][0], stored[rel][1]) != st:
+                touched_same.append(rel)  # global file re-saved with identical content
+            continue
+        old = stored.get(rel)
+        if old is None:
+            changed.append(rel)
+        elif (old[0], old[1]) != st:
+            (touched_same if old[2] == _sha(root / rel) else changed).append(rel)
+    for rel, old in stored.items():
+        if old[3] == "shard" and rel not in current:
+            removed.append(rel)
+    details = {"changed": sorted(changed), "removed": sorted(removed), "touched_same": sorted(touched_same)}
+    if changed or removed or touched_same:
+        return "incremental", details
+    return "reuse", details
+
+
 class PreflightIndex:
     def __init__(self, root: Path = REPO_ROOT, cache: Path | None = None):
         self.root = Path(root)
         self.cache = cache or _cache_path(self.root)
-        fp = _fingerprint(self.root)
-        self.db = self._open(fp)
         self.rebuilt = False
-        if self.db is None:
-            build_index(self.root, self.cache, fp)
-            self.db = self._open(fp)
+        self.refresh_mode = "reuse"
+        self.refreshed_sources: list[str] = []
+        mode, details = _plan_refresh(self.root, self.cache)
+        if mode == "incremental":
+            try:
+                refresh_shards(self.root, self.cache, details["changed"], details["removed"], details["touched_same"])
+                self.rebuilt = True
+                self.refresh_mode = "incremental"
+                self.refreshed_sources = details["changed"] + details["removed"]
+                mode = "reuse"
+            except (sqlite3.DatabaseError, sqlite3.IntegrityError, OSError, ValueError, KeyError):
+                mode = "full"  # e.g. a duplicate id across shards: let the full build surface it consistently
+        if mode == "full":
+            build_index(self.root, self.cache)
             self.rebuilt = True
+            self.refresh_mode = "full"
+        self.db = self._open()
+        if self.db is None:
+            build_index(self.root, self.cache)
+            self.db = self._open()
+            self.rebuilt = True
+            self.refresh_mode = "full"
         self._load()
 
-    def _open(self, fp):
+    def _open(self):
         if not self.cache.is_file():
             return None
         db = None
         try:
             db = sqlite3.connect(self.cache.resolve().as_uri() + "?mode=ro", uri=True)
-            row = db.execute("SELECT v FROM meta WHERE k='fp'").fetchone()
-            if row and row[0] == fp:
+            row = db.execute("SELECT v FROM meta WHERE k='schema'").fetchone()
+            if row and row[0] == INDEX_SCHEMA:
                 return db
         except sqlite3.DatabaseError:
             pass
         if db is not None:
             db.close()
         return None
+
 
     def _load(self):
         m = dict(self.db.execute("SELECT k, v FROM meta").fetchall())

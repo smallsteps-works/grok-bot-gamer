@@ -2,7 +2,7 @@
 
 > **Audience:** maintainers and the weekly Monday discovery sweep. This is an agent-side playbook, not creator-facing text (Core Principle #0 still applies to chat).
 > **Machine-readable radar:** [`scripts/producer_radar.json`](../scripts/producer_radar.json) (schema `1.0`).
-> **Coverage (December 28, 2026):** 84 tracked producers and 10 in-development watch items, mined only from resources already vetted in this repository: [`ontology.json`](../ontology.json), the engine playbooks, [CROSS_ENGINE_ASSETS_AND_PUBLISHING.md](../engines/CROSS_ENGINE_ASSETS_AND_PUBLISHING.md), the Phase 1, Phase 2, and Phase 3 X community indexes, and domains [D01–D18](DOMAIN_MAP.md). No producer, handle, URL, or license was added without corpus evidence.
+> **Coverage (December 28, 2026):** 109 tracked producers and 10 in-development watch items, mined only from resources already vetted in this repository: [`ontology.json`](../ontology.json), the engine playbooks, [CROSS_ENGINE_ASSETS_AND_PUBLISHING.md](../engines/CROSS_ENGINE_ASSETS_AND_PUBLISHING.md), the Phase 1, Phase 2, and Phase 3 X community indexes, and domains [D01–D18](DOMAIN_MAP.md). No producer, handle, URL, or license was added without corpus evidence.
 
 The radar answers one question: **when something new ships, where will it probably appear?** It lists the open-source producers, organizations, and active projects that already produced vetted resources for each ontology domain and phase, so each weekly sweep can check those sources directly instead of waiting to stumble on their releases.
 
@@ -86,6 +86,10 @@ No tracked producer yet. Covered by open-net query clusters; add producers here 
 | Unity tooling (game-ci, CoplayDev unity-mcp, IvanMurzak Unity-MCP) | [game-ci/unity-builder](https://github.com/game-ci/unity-builder), [game-ci/unity-test-runner](https://github.com/game-ci/unity-test-runner), [CoplayDev/unity-mcp](https://github.com/CoplayDev/unity-mcp), [IvanMurzak/Unity-MCP](https://github.com/IvanMurzak/Unity-MCP) | Phase 2 General (PC, web, mobile) | D04, D14, D16, D17 | MIT (game-ci, CoplayDev/unity-mcp); Apache-2.0 (IvanMurzak/Unity-MCP) | Verified indie builder | `engine_unity_pack` | CI builder and test-runner releases; Unity MCP server releases and new tool permissions |
 | SDL (libsdl-org) | [libsdl-org](https://github.com/libsdl-org) | Phase 2 General (PC, web, mobile) | D04, D11, D13 | Zlib | Established org | `res_sdl3` | SDL3 releases; Gamepad, haptics, and GPU backend changes |
 | Mobile engines and wrappers (Flame, libGDX, Capacitor, Virtual Joystick for Godot) | [flame-engine/flame](https://github.com/flame-engine/flame), [libgdx/libgdx](https://github.com/libgdx/libgdx), [ionic-team/capacitor](https://github.com/ionic-team/capacitor), [MarcoFazioRandom/Virtual-Joystick-Godot](https://github.com/MarcoFazioRandom/Virtual-Joystick-Godot) | Phase 2 General (PC, web, mobile) | D04, D11, D16 | MIT (Flame, Capacitor, Virtual-Joystick-Godot); Apache-2.0 (libGDX) | Established org | `res_flame_engine`, `res_libgdx`, `res_capacitor`, `res_virtual_joystick_godot` | iOS and Android export changes; Store policy-relevant plugin changes (Kids Category, Families); Touch control updates |
+| univeous (Godot export pipeline) | [univeous](https://github.com/univeous) | Phase 2 General (PC, web, mobile) | D04 | MIT | Emerging watch | `ch_godot_headless_ci_export` | Godot version support; New editor scripts or download steps |
+| nisovin (godot-coi-serviceworker) | [nisovin](https://github.com/nisovin) | Phase 2 General (PC, web, mobile) | D04 | MIT (bundles MIT coi-serviceworker v0.1.7) | Emerging watch | `ch_godot_web_export_threads` | Bundled service worker changes |
+| Karl Zylinski (native hot reload notes) | [zylinski.se](https://zylinski.se/posts/hot-reload-gameplay-code/) | Phase 2 General (PC, web, mobile) | D04 | Article source; no code license claimed | Verified indie builder | `ch_hot_reload_state_pitfalls` | New hot-reload or tooling posts |
+| SpritePilot (Godot pixel-art import measurements) | [spritepilot.com](https://spritepilot.com/blog/godot-vram-compression-pixel-art) | Phase 2 General (PC, web, mobile) | D04, D08 | Article source; no code license claimed | Emerging watch | `ch_godot_texture_import_pixel_art` | New measured import comparisons |
 
 ### D05: Programming, Architecture & Scripting
 
@@ -104,6 +108,10 @@ No tracked producer yet. Covered by open-net query clusters; add producers here 
 | bitECS | [NateTheGreatt](https://github.com/NateTheGreatt) | Phase 2 General (PC, web, mobile) | D05 | MPL-2.0 | Emerging watch | `res_bitecs` | API stability; ID versioning behavior |
 | Last Olive Games (Becsy) | [LastOliveGames](https://github.com/LastOliveGames) | Phase 2 General (PC, web, mobile) | D05 | MIT | Emerging watch | `res_becsy` | Threading; Runtime codegen and CSP compatibility |
 | GDQuest demos | [gdquest-demos](https://github.com/gdquest-demos) | Phase 2 General (PC, web, mobile) | D03, D05 | MIT (code); demo assets licensed separately | Emerging watch | `res_godot_open_rpg` | Godot version upgrades; Asset credit clarifications |
+| Riley Fast Digital (crash-safe Godot saves) | [dev.to](https://dev.to/rileyfastdigital/crash-safe-saves-in-godot-4-atomic-writes-bak-recovery-and-schema-migrations-3je3) | Phase 2 General (PC, web, mobile) | D05 | Article source; no code license claimed | Emerging watch | `ch_atomic_save_write_recovery`, `ch_save_schema_versioning` | New save-system guides |
+| bzy375544 (Godot save vault devlog) | [bzy375544.itch.io](https://bzy375544.itch.io/godot4-save-settings-vault-lite) | Phase 2 General (PC, web, mobile) | D05 | MIT (kit not adopted) | Emerging watch | `ch_atomic_save_write_recovery` | A fixed release that commits with a real rename and keeps a backup |
+| Glenn Fiedler (Gaffer On Games) | [gafferongames.com](https://gafferongames.com/) | Phase 2 General (PC, web, mobile) | D05, D12 | Article source; no code license claimed | Established org | `ch_fixed_timestep_input`, `ch_snapshot_interpolation_buffer`, `ch_client_prediction_reconciliation` | New netcode or simulation articles |
+| Zack Sinisi (deterministic lockstep notes) | [zacksinisi.com](https://zacksinisi.com/deterministic-lockstep-networking-demystified/) | Phase 2 General (PC, web, mobile) | D05, D12 | Article source; no code license claimed | Verified indie builder | `ch_cross_platform_determinism`, `ch_rollback_determinism` | New determinism articles |
 
 ### D06: Gameplay Systems, AI & Physics
 
@@ -116,6 +124,8 @@ No tracked producer yet. Covered by open-net query clusters; add producers here 
 | OneEuroFilter implementations | [jaantollander](https://github.com/jaantollander) | Phase 2 General (PC, web, mobile), Phase 3 VR / XR | D06, D18 | MIT | Emerging watch | `res_one_euro_filter` | New language ports; Numerical edge-case fixes |
 | OneEuroFilterUnity | [DarioMazzanti](https://github.com/DarioMazzanti) | Phase 2 General (PC, web, mobile), Phase 3 VR / XR | D06, D18 | MIT | Emerging watch | `res_one_euro_filter_unity` | Quaternion filtering fixes; Unity package updates |
 | Box2D | [erincatto](https://github.com/erincatto) | Phase 2 General (PC, web, mobile) | D06 | MIT | Emerging watch | `res_box2d` | v3 releases; Determinism and performance changes |
+| Jolt Physics (Jorrit Rouwe) | [jrouwe](https://github.com/jrouwe) | Phase 2 General (PC, web, mobile) | D06 | MIT | Established org | `ch_character_slope_slide_hysteresis`, `ch_character_stair_autostep`, `ch_character_snap_to_ground`, `ch_character_moving_platform_carry`, `ch_character_skin_and_predictive_contacts`, `ch_ccd_thin_wall_tunneling`, `ch_mesh_internal_edge_ghosts` | CharacterVirtual and PhysicsSettings default changes; Godot built-in Jolt version changes |
+| Zode (KCC kinematic character controller) | [Zode](https://github.com/Zode) | Phase 2 General (PC, web, mobile) | D06 | MIT | Emerging watch | `ch_character_stair_autostep`, `ch_character_snap_to_ground`, `ch_character_moving_platform_carry` | Unit documentation; Ports to other engines |
 
 ### D07: Levels, Worlds & Procedural Generation
 
@@ -152,6 +162,12 @@ No tracked producer yet. Covered by open-net query clusters; add producers here 
 | Browser water references (Aureliengmz Clearwater, dgreenheck Tidewater) | [Aureliengmz/clearwater](https://github.com/Aureliengmz/clearwater), [dgreenheck/tidewater](https://github.com/dgreenheck/tidewater) | Phase 2 General (PC, web, mobile) | D08 | MIT | Verified indie builder | `res_clearwater`, `res_tidewater` | Water shader updates; Third-party asset credits changes |
 | Agent art and modeling skills (agent-sprite-forge, pixelcore, blender-agent-skills, threejs-skills, 3DWorldBuilding.skill, bob) | [0x0funky/agent-sprite-forge](https://github.com/0x0funky/agent-sprite-forge), [xikhar/pixelcore](https://github.com/xikhar/pixelcore), [digitalkeed/blender-agent-skills](https://github.com/digitalkeed/blender-agent-skills), [CloudAI-X/threejs-skills](https://github.com/CloudAI-X/threejs-skills), [Newzil-git/3DWorldBuilding.skill](https://github.com/Newzil-git/3DWorldBuilding.skill), [Bndrwe/bob](https://github.com/Bndrwe/bob) | Phase 1 Roblox, Phase 2 General (PC, web, mobile) | D05, D07, D08 | MIT | Verified indie builder | `res_agent_sprite_forge`, `res_pixelcore`, `res_blender_agent_skills`, `res_threejs_skills`, `res_3dworldbuilding_skill`, `res_bob_modeler` | Skill updates; re-scan skill text for prompt injection on every update |
 | jacksonjp0311-gif (Photonic Apex) | [jacksonjp0311-gif](https://github.com/jacksonjp0311-gif) | Phase 2 General (PC, web, mobile) | D08 | MIT (code); weights vary: Apache-2.0, BSD-3-Clause, FLUX non-commercial, CC BY-NC-SA 4.0 | Emerging watch | `res_photonic_apex` | New model packs and their licenses; Installer changes (one-command installer is Windows-only) |
+| Vladislav Kantaev (Delt06 toon-rp) | [Delt06](https://github.com/Delt06) | Phase 2 General (PC, web, mobile) | D08 | MIT | Emerging watch | `ch_inverted_hull_outline_breaks` | Production-readiness notes; Outline wiki updates |
+| Nathan Reed (depth precision articles) | [www.reedbeta.com](https://www.reedbeta.com/blog/depth-precision-visualized/) | Phase 2 General (PC, web, mobile) | D08 | Article source; no code license claimed | Verified indie builder | `ch_reversed_z_depth_precision` | New rendering-precision articles |
+| FrostKiwi (shader noise and dithering write-ups) | [blog.frost.kiwi](https://blog.frost.kiwi/GLSL-noise-and-radial-gradient) | Phase 2 General (PC, web, mobile) | D08 | Article source; no code license claimed | Emerging watch | `ch_gradient_banding_dither` | New shader technique posts |
+| Daniel Ilett (shader tutorials) | [danielilett.com](https://danielilett.com/2019-06-08-tut2-2-cel-shading/) | Phase 2 General (PC, web, mobile) | D08 | Tutorial source; no code license claimed | Verified indie builder | `ch_cel_band_aliasing` | New shader tutorials |
+| Jorge Jimenez (interleaved gradient noise) | [www.iryoku.com](http://www.iryoku.com/next-generation-post-processing-in-call-of-duty-advanced-warfare) | Phase 2 General (PC, web, mobile) | D08 | Presentation source; no code license claimed | Established org | `ch_gradient_banding_dither` | New rendering technique publications |
+| SpritePilot (Godot pixel-art import measurements) | [spritepilot.com](https://spritepilot.com/blog/godot-vram-compression-pixel-art) | Phase 2 General (PC, web, mobile) | D04, D08 | Article source; no code license claimed | Emerging watch | `ch_godot_texture_import_pixel_art` | New measured import comparisons |
 
 Watch queue: Unreleased field-interaction hair method (announced in @WzrdOfGwendolyn replies); Photonic Apex (jacksonjp0311-gif/photonic-apex), non-commercial weight caveats.
 
@@ -190,6 +206,10 @@ Watch queue: Unreleased field-interaction hair method (announced in @WzrdOfGwend
 | game-feel-lab | [matsulabo-dev](https://github.com/matsulabo-dev) | Phase 2 General (PC, web, mobile) | D03, D10 | MIT | Emerging watch | `res_game_feel_lab` | New feel experiments; Game-feel rule updates |
 | Northforge Interactive | [Northforge-Interactive](https://github.com/Northforge-Interactive) | Phase 2 General (PC, web, mobile) | D10 | MIT | Emerging watch | `res_adaptive_music_godot` | Clocking and sync fixes; Layer authoring tooling |
 | Kira audio | [tesselode](https://github.com/tesselode) | Phase 2 General (PC, web, mobile) | D10 | MIT OR Apache-2.0 | Emerging watch | `res_kira` | 1.0 release; Bevy and web backend compatibility |
+| Cotorano Audio (SFX variation and rhythm latency) | [bgm.cotorano.com](https://bgm.cotorano.com/blog/) | Phase 2 General (PC, web, mobile) | D10 | Article source; no code license claimed | Emerging watch | `ch_sfx_repetition_variation`, `ch_rhythm_latency_calibration` | New practical audio posts |
+| Google (Oboe) | [google](https://github.com/google) | Phase 2 General (PC, web, mobile) | D10 | Apache-2.0 | Established org | `ch_mobile_audio_latency` | Low-latency guidance changes |
+| David Reid (miniaudio) | [mackron](https://github.com/mackron) | Phase 2 General (PC, web, mobile) | D10 | Unlicense OR MIT-0 | Verified indie builder | `ch_mobile_audio_latency` | Backend latency changes |
+| Jari Komppa (SoLoud) | [jarikomppa](https://github.com/jarikomppa) | Phase 2 General (PC, web, mobile) | D10 | Zlib/libpng | Established org | `ch_sfx_voice_budget` | Voice management changes |
 
 Watch queue: SnowBench hosted snow demo (from replies to the layered-snow thread).
 
@@ -211,6 +231,7 @@ Watch queue: SnowBench hosted snow demo (from replies to the layered-snow thread
 | Controller Icons (Godot) | [rsubtil](https://github.com/rsubtil) | Phase 2 General (PC, web, mobile) | D11 | MIT (code); CC0 (icons) | Emerging watch | `res_controller_icons` | New controller glyph sets; Godot version support |
 | Input Helper and Sound Manager (Godot) | [nathanhoad](https://github.com/nathanhoad) | Phase 2 General (PC, web, mobile) | D10, D11 | MIT | Emerging watch | `res_godot_input_helper`, `res_godot_sound_manager` | Steam virtual gamepad detection; Editor updater changes; Sound Manager pooling changes |
 | SDL_GameControllerDB | [mdqinc](https://github.com/mdqinc) | Phase 2 General (PC, web, mobile) | D11 | Zlib | Emerging watch | `res_sdl_gamecontrollerdb` | New mappings; SDL3 format changes |
+| nicopap (Bevy UI navigation RFC) | [nicopap](https://github.com/nicopap) | Phase 2 General (PC, web, mobile) | D11 | RFC source; no code license claimed | Verified indie builder | `ch_gamepad_menu_focus` | UI navigation design updates |
 
 ### D12: Multiplayer, Netcode & Persistence
 
@@ -221,6 +242,12 @@ Watch queue: SnowBench hosted snow demo (from replies to the layered-snow thread
 | Unity Technologies (official packages and samples) | [Unity-Technologies](https://github.com/Unity-Technologies) | Phase 2 General (PC, web, mobile), Phase 3 VR / XR | D04, D06, D11, D12, D18 | Unity Companion License (samples and examples); Unity engine terms | Established org | `engine_unity_pack`, `res_unity_xr_interaction_toolkit` | XR Interaction Toolkit, Input System, Cinemachine, and multiplayer sample updates; Unity licensing or pricing changes |
 | Multiplayer backends and netcode (Colyseus, Nakama, Mirror) | [colyseus/colyseus](https://github.com/colyseus/colyseus), [heroiclabs/nakama](https://github.com/heroiclabs/nakama), [MirrorNetworking/Mirror](https://github.com/MirrorNetworking/Mirror) | Phase 2 General (PC, web, mobile) | D12 | MIT (Colyseus, Mirror); Apache-2.0 (Nakama) | Established org | `engine_phase2_general` | Server and SDK releases; License changes |
 | Godot SDK Integrations | [godot-sdk-integrations](https://github.com/godot-sdk-integrations) | Phase 2 General (PC, web, mobile) | D12, D16 | MIT | Emerging watch | `res_godot_play_game_services` | Play Games SDK bumps; Node-based v3 client changes |
+| Glenn Fiedler (Gaffer On Games) | [gafferongames.com](https://gafferongames.com/) | Phase 2 General (PC, web, mobile) | D05, D12 | Article source; no code license claimed | Established org | `ch_fixed_timestep_input`, `ch_snapshot_interpolation_buffer`, `ch_client_prediction_reconciliation` | New netcode or simulation articles |
+| Tony Cannon (GGPO) | [pond3r](https://github.com/pond3r) | Phase 2 General (PC, web, mobile) | D12 | MIT | Established org | `ch_rollback_input_delay_budget`, `ch_rollback_determinism` | Maintained forks or ports |
+| Georg Schuppe (GGRS) | [gschup](https://github.com/gschup) | Phase 2 General (PC, web, mobile) | D12 | MIT OR Apache-2.0 | Verified indie builder | `ch_rollback_input_delay_budget`, `ch_rollback_determinism` | Session builder default changes; New engine integrations |
+| Jay Mattis (SnapNet) | [snapnet.dev](https://snapnet.dev/blog/netcode-architectures-part-2-rollback) | Phase 2 General (PC, web, mobile) | D12 | Article source; no code license claimed | Verified indie builder | `ch_rollback_input_delay_budget` | New netcode architecture posts |
+| Philip Coté (Edgegap lag compensation notes) | [edgegap.com](https://edgegap.com/glossary/lag-compensation) | Phase 2 General (PC, web, mobile) | D12 | Article source; no code license claimed | Established org | `ch_lag_compensation_rewind` | Netcode glossary updates |
+| Zack Sinisi (deterministic lockstep notes) | [zacksinisi.com](https://zacksinisi.com/deterministic-lockstep-networking-demystified/) | Phase 2 General (PC, web, mobile) | D05, D12 | Article source; no code license claimed | Verified indie builder | `ch_cross_platform_determinism`, `ch_rollback_determinism` | New determinism articles |
 
 Watch queue: Geode 0.8.0 + Loupe Roblox data framework (@quivery_dev).
 
@@ -233,6 +260,7 @@ Watch queue: Geode 0.8.0 + Loupe Roblox data framework (@quivery_dev).
 | SDL (libsdl-org) | [libsdl-org](https://github.com/libsdl-org) | Phase 2 General (PC, web, mobile) | D04, D11, D13 | Zlib | Established org | `res_sdl3` | SDL3 releases; Gamepad, haptics, and GPU backend changes |
 | Android open-source game libraries | [android](https://github.com/android) | Phase 2 General (PC, web, mobile) | D13 | Apache-2.0 | Emerging watch | `res_vkquality` | Recommendation-list updates; ANGLE and Unity integration changes |
 | Godot Mobile Template | [AlparslanSemiz](https://github.com/AlparslanSemiz) | Phase 2 General (PC, web, mobile) | D11, D13 | MIT (bundled add-ons MIT) | Emerging watch | `res_godot_mobile_template` | Bundled ad and billing binary changes; FEEL.md measurements; Store export automation |
+| Yozoh (Roblox DevForum streaming repro) | [devforum.roblox.com](https://devforum.roblox.com/t/persistentperplayer-mode-will-always-stream-if-1-child-is-set-to-persistent/2689249) | Phase 1 Roblox | D13 | Forum report; no code adopted | Emerging watch | `ch_roblox_streaming_waitforchild` | Further streaming behaviour reports |
 
 ### D14: QA, Playtesting & Verification
 
@@ -310,7 +338,7 @@ Watch queue: Booca All Sports sports-motion and muscle-activation viewer (@menrv
 
 ## 4. Producers by Phase
 
-### Phase 1 Roblox (31 producers)
+### Phase 1 Roblox (32 producers)
 
 | Producer | Where to follow | Domains | Tier |
 | --- | --- | --- | --- |
@@ -345,8 +373,9 @@ Watch queue: Booca All Sports sports-motion and muscle-activation viewer (@menrv
 | Rigging and motion tools (UniRig, rigby2d, handcraft, gait-motion, Physika) | [VAST-AI-Research/UniRig](https://github.com/VAST-AI-Research/UniRig), [jaisurya-dev-art/rigby2d](https://github.com/jaisurya-dev-art/rigby2d), [kevintngo/handcraft](https://github.com/kevintngo/handcraft), [na-bey/gait-motion](https://github.com/na-bey/gait-motion), [voyager-so/physika](https://github.com/voyager-so/physika) | D09 | Verified indie builder |
 | Neko Legends (Neko Animator) | [neko-legends](https://github.com/neko-legends) | D09 | Emerging watch |
 | super3 (Photohuman) | [super3](https://github.com/super3) | D09 | Emerging watch |
+| Yozoh (Roblox DevForum streaming repro) | [devforum.roblox.com](https://devforum.roblox.com/t/persistentperplayer-mode-will-always-stream-if-1-child-is-set-to-persistent/2689249) | D13 | Emerging watch |
 
-### Phase 2 General (PC, web, mobile) (64 producers)
+### Phase 2 General (PC, web, mobile) (88 producers)
 
 | Producer | Where to follow | Domains | Tier |
 | --- | --- | --- | --- |
@@ -414,6 +443,30 @@ Watch queue: Booca All Sports sports-motion and muscle-activation viewer (@menrv
 | bitECS | [NateTheGreatt](https://github.com/NateTheGreatt) | D05 | Emerging watch |
 | Last Olive Games (Becsy) | [LastOliveGames](https://github.com/LastOliveGames) | D05 | Emerging watch |
 | GDQuest demos | [gdquest-demos](https://github.com/gdquest-demos) | D03, D05 | Emerging watch |
+| Jolt Physics (Jorrit Rouwe) | [jrouwe](https://github.com/jrouwe) | D06 | Established org |
+| Zode (KCC kinematic character controller) | [Zode](https://github.com/Zode) | D06 | Emerging watch |
+| Vladislav Kantaev (Delt06 toon-rp) | [Delt06](https://github.com/Delt06) | D08 | Emerging watch |
+| Nathan Reed (depth precision articles) | [www.reedbeta.com](https://www.reedbeta.com/blog/depth-precision-visualized/) | D08 | Verified indie builder |
+| FrostKiwi (shader noise and dithering write-ups) | [blog.frost.kiwi](https://blog.frost.kiwi/GLSL-noise-and-radial-gradient) | D08 | Emerging watch |
+| Daniel Ilett (shader tutorials) | [danielilett.com](https://danielilett.com/2019-06-08-tut2-2-cel-shading/) | D08 | Verified indie builder |
+| Jorge Jimenez (interleaved gradient noise) | [www.iryoku.com](http://www.iryoku.com/next-generation-post-processing-in-call-of-duty-advanced-warfare) | D08 | Established org |
+| univeous (Godot export pipeline) | [univeous](https://github.com/univeous) | D04 | Emerging watch |
+| nisovin (godot-coi-serviceworker) | [nisovin](https://github.com/nisovin) | D04 | Emerging watch |
+| Karl Zylinski (native hot reload notes) | [zylinski.se](https://zylinski.se/posts/hot-reload-gameplay-code/) | D04 | Verified indie builder |
+| SpritePilot (Godot pixel-art import measurements) | [spritepilot.com](https://spritepilot.com/blog/godot-vram-compression-pixel-art) | D04, D08 | Emerging watch |
+| Riley Fast Digital (crash-safe Godot saves) | [dev.to](https://dev.to/rileyfastdigital/crash-safe-saves-in-godot-4-atomic-writes-bak-recovery-and-schema-migrations-3je3) | D05 | Emerging watch |
+| bzy375544 (Godot save vault devlog) | [bzy375544.itch.io](https://bzy375544.itch.io/godot4-save-settings-vault-lite) | D05 | Emerging watch |
+| Glenn Fiedler (Gaffer On Games) | [gafferongames.com](https://gafferongames.com/) | D05, D12 | Established org |
+| Tony Cannon (GGPO) | [pond3r](https://github.com/pond3r) | D12 | Established org |
+| Georg Schuppe (GGRS) | [gschup](https://github.com/gschup) | D12 | Verified indie builder |
+| Jay Mattis (SnapNet) | [snapnet.dev](https://snapnet.dev/blog/netcode-architectures-part-2-rollback) | D12 | Verified indie builder |
+| Philip Coté (Edgegap lag compensation notes) | [edgegap.com](https://edgegap.com/glossary/lag-compensation) | D12 | Established org |
+| Zack Sinisi (deterministic lockstep notes) | [zacksinisi.com](https://zacksinisi.com/deterministic-lockstep-networking-demystified/) | D05, D12 | Verified indie builder |
+| Cotorano Audio (SFX variation and rhythm latency) | [bgm.cotorano.com](https://bgm.cotorano.com/blog/) | D10 | Emerging watch |
+| Google (Oboe) | [google](https://github.com/google) | D10 | Established org |
+| David Reid (miniaudio) | [mackron](https://github.com/mackron) | D10 | Verified indie builder |
+| Jari Komppa (SoLoud) | [jarikomppa](https://github.com/jarikomppa) | D10 | Established org |
+| nicopap (Bevy UI navigation RFC) | [nicopap](https://github.com/nicopap) | D11 | Verified indie builder |
 
 ### Phase 3 VR / XR (21 producers)
 
