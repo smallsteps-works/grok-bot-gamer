@@ -779,16 +779,20 @@
         "phase_1_roblox"
       ],
       "domains": [
-        "D12"
+        "D12",
+        "D06"
       ],
       "typical_licenses": [
         "Apache-2.0 (ProfileStore)",
         "MIT (Accord)"
       ],
       "provenance_tier": "verified_indie_builder",
-      "cadence_notes": "Release cadence not measured in the corpus; compare releases, tags, and the default-branch head on each weekly check.",
+      "cadence_notes": "Release cadence not measured in the corpus; compare releases, tags, and the default-branch head on each weekly check. Wave 5 (December 28, 2026): MIT beta Roblox DataStore library with recoverable multi-profile transactions for trades.",
       "notable_vetted_nodes": [
-        "data_profilestore_accord"
+        "data_profilestore_accord",
+        "ch_roblox_trade_nan_and_invalid_arguments",
+        "ch_roblox_cross_server_trade_transaction",
+        "ch_trade_offer_change_resets_confirmation"
       ],
       "watch_for": [
         "ProfileStore and Accord releases",
@@ -796,7 +800,8 @@
         "Compare with the Geode + Loupe watch item"
       ],
       "corpus_evidence": [
-        "engines/roblox/DESIGN_NETCODE_MONETIZATION_LIVEOPS.md"
+        "engines/roblox/DESIGN_NETCODE_MONETIZATION_LIVEOPS.md",
+        "textbook/domains/D06-gameplay-systems-ai-and-physics.md"
       ],
       "yield_stats": {
         "checks": 0,
@@ -1213,10 +1218,12 @@
         "MIT"
       ],
       "provenance_tier": "established_org",
-      "cadence_notes": "Release cadence not measured in the corpus; compare releases, tags, and the default-branch head on each weekly check.",
+      "cadence_notes": "Release cadence not measured in the corpus; compare releases, tags, and the default-branch head on each weekly check. Wave 5 (December 28, 2026): Collision mesh, streamed SOG and lightness probes for splat environments.",
       "notable_vetted_nodes": [
         "engine_webgl_pack",
-        "res_playcanvas_supersplat"
+        "res_playcanvas_supersplat",
+        "ch_gaussian_splat_collision_proxy",
+        "ch_splat_scene_mesh_lighting_mismatch"
       ],
       "watch_for": [
         "Engine releases",
@@ -1224,7 +1231,8 @@
       ],
       "corpus_evidence": [
         "engines/webgl/PLAYBOOK.md",
-        "ontology.json"
+        "ontology.json",
+        "textbook/domains/D08-art-2d-3d-materials-and-lighting.md"
       ],
       "yield_stats": {
         "checks": 0,
@@ -2288,10 +2296,14 @@
         "MIT"
       ],
       "provenance_tier": "established_org",
-      "cadence_notes": "Release cadence not measured in the corpus; compare releases, tags, and the default-branch head on each weekly check.",
+      "cadence_notes": "Release cadence not measured in the corpus; compare releases, tags, and the default-branch head on each weekly check. Wave 5 (December 28, 2026): MIT locomotion, teleport and vignette implementations with readable defaults.",
       "notable_vetted_nodes": [
         "res_godot_xr_tools",
-        "res_godot_openxr_vendors"
+        "res_godot_openxr_vendors",
+        "ch_vr_teleport_arc_targeting",
+        "ch_vr_teleport_orientation_after",
+        "ch_vr_comfort_vignette_tuning",
+        "ch_godot_xr_tools_snap_turn_defaults"
       ],
       "watch_for": [
         "OpenXR vendor plugin releases (Meta Quest passthrough, hand tracking, scene mesh, foveated rendering)",
@@ -2300,7 +2312,8 @@
       ],
       "corpus_evidence": [
         "ontology.json res_godot_xr_tools",
-        "engines/vr/PLAYBOOK.md"
+        "engines/vr/PLAYBOOK.md",
+        "textbook/domains/D18-vr-xr-and-active-play.md"
       ],
       "yield_stats": {
         "checks": 0,
@@ -6183,22 +6196,29 @@
         "phase_2_general"
       ],
       "domains": [
-        "D03"
+        "D03",
+        "D06"
       ],
       "typical_licenses": [
         "Practitioner source; no code adopted"
       ],
       "provenance_tier": "emerging_watch",
-      "cadence_notes": "Wave 4 (December 28, 2026): Tactics movement contract comparison verified against Godot 4.7.",
+      "cadence_notes": "Wave 4 (December 28, 2026): Tactics movement contract comparison verified against Godot 4.7. Wave 5 (December 28, 2026): Stuck NavigationAgent diagnosis by probe fingerprints.",
       "notable_vetted_nodes": [
         "ch_tactics_reachable_range_costs",
-        "ch_tactics_movement_contracts_intents"
+        "ch_tactics_movement_contracts_intents",
+        "ch_godot_navagent_desired_distance_overshoot",
+        "ch_godot_navagent_finished_vs_reached_unreachable",
+        "ch_godot_navagent_corner_cutting_stuck",
+        "ch_godot_navagent_avoidance_pushes_off_path",
+        "ch_godot_navagent_update_contract_jitter"
       ],
       "watch_for": [
         "New write-ups, releases or follow-up threads on the same topic"
       ],
       "corpus_evidence": [
-        "textbook/domains/D03-genre-design-and-smart-defaults.md"
+        "textbook/domains/D03-genre-design-and-smart-defaults.md",
+        "textbook/domains/D06-gameplay-systems-ai-and-physics.md"
       ],
       "yield_stats": {
         "checks": 0,
@@ -7126,6 +7146,1266 @@
         "rejected_or_cautioned": 0,
         "last_checked": null
       }
+    },
+    {
+      "id": "prod_somndus_studio_anime_fighter_template_docs",
+      "name": "Somndus Studio Anime Fighter Template docs",
+      "github_org_or_user": null,
+      "github_url": null,
+      "source_url": "https://somndus-studio.com/docs/aft/fighters/actions-and-frame-events/",
+      "tracked_repos": [],
+      "phases": [
+        "phase_1_roblox",
+        "phase_2_general"
+      ],
+      "domains": [
+        "D06"
+      ],
+      "typical_licenses": [
+        "Practitioner source; no code adopted"
+      ],
+      "provenance_tier": "emerging_watch",
+      "cadence_notes": "Wave 5 (December 28, 2026): Frame-event fighting simulation with hit definitions, attack levels and protection states.",
+      "notable_vetted_nodes": [
+        "ch_hitbox_activation_frame_event_data",
+        "ch_fighting_default_boxes_and_attack_levels",
+        "ch_multi_hit_moves_interval_and_shared_hit_index",
+        "ch_post_hit_protection_wakeup_throw"
+      ],
+      "watch_for": [
+        "New write-ups, releases or follow-up threads on the same topic"
+      ],
+      "corpus_evidence": [
+        "textbook/domains/D06-gameplay-systems-ai-and-physics.md"
+      ],
+      "yield_stats": {
+        "checks": 0,
+        "new_releases_spotted": 0,
+        "accepted_net_new": 0,
+        "rejected_or_cautioned": 0,
+        "last_checked": null
+      }
+    },
+    {
+      "id": "prod_hitbox_plus_william_north",
+      "name": "Hitbox Plus (William North)",
+      "github_org_or_user": "nsawill1405",
+      "github_url": "https://github.com/nsawill1405",
+      "source_url": "https://github.com/nsawill1405/Hitbox-Plus",
+      "tracked_repos": [],
+      "phases": [
+        "phase_1_roblox"
+      ],
+      "domains": [
+        "D06"
+      ],
+      "typical_licenses": [
+        "MIT"
+      ],
+      "provenance_tier": "emerging_watch",
+      "cadence_notes": "Wave 5 (December 28, 2026): MIT Roblox hitbox library with lag compensation hooks and validation defaults.",
+      "notable_vetted_nodes": [
+        "ch_roblox_melee_hit_server_validation"
+      ],
+      "watch_for": [
+        "New write-ups, releases or follow-up threads on the same topic"
+      ],
+      "corpus_evidence": [
+        "textbook/domains/D06-gameplay-systems-ai-and-physics.md"
+      ],
+      "yield_stats": {
+        "checks": 0,
+        "new_releases_spotted": 0,
+        "accepted_net_new": 0,
+        "rejected_or_cautioned": 0,
+        "last_checked": null
+      }
+    },
+    {
+      "id": "prod_bloodgrip_pablo_thiermann",
+      "name": "BloodGrip (Pablo Thiermann)",
+      "github_org_or_user": "ichotolotos",
+      "github_url": "https://github.com/ichotolotos",
+      "source_url": "https://github.com/IchoTolotos/bloodgrip",
+      "tracked_repos": [],
+      "phases": [
+        "phase_2_general"
+      ],
+      "domains": [
+        "D06",
+        "D16"
+      ],
+      "typical_licenses": [
+        "MIT (bundled recordings CC0, CC BY 4.0 and MIT)"
+      ],
+      "provenance_tier": "emerging_watch",
+      "cadence_notes": "Wave 5 (December 28, 2026): MIT cinematic camera tool with support limits, recorded operator motion and move/cut checkers.",
+      "notable_vetted_nodes": [
+        "ch_cinematic_camera_support_motion_limits",
+        "ch_cinematic_operator_body_motion",
+        "ch_cinematic_whip_pan_and_pan_stutter",
+        "ch_cinematic_cut_continuity_rules",
+        "ch_cinematic_shot_size_lens_framing"
+      ],
+      "watch_for": [
+        "New write-ups, releases or follow-up threads on the same topic"
+      ],
+      "corpus_evidence": [
+        "textbook/domains/D06-gameplay-systems-ai-and-physics.md"
+      ],
+      "yield_stats": {
+        "checks": 0,
+        "new_releases_spotted": 0,
+        "accepted_net_new": 0,
+        "rejected_or_cautioned": 0,
+        "last_checked": null
+      }
+    },
+    {
+      "id": "prod_openmu_duplication_postmortem_sven",
+      "name": "OpenMU duplication postmortem (Sven)",
+      "github_org_or_user": null,
+      "github_url": null,
+      "source_url": "https://munique.net/item-duplication-exploits/",
+      "tracked_repos": [],
+      "phases": [
+        "phase_1_roblox",
+        "phase_2_general"
+      ],
+      "domains": [
+        "D06",
+        "D12"
+      ],
+      "typical_licenses": [
+        "Practitioner source; no code adopted"
+      ],
+      "provenance_tier": "emerging_watch",
+      "cadence_notes": "Wave 5 (December 28, 2026): MU Online duplication methods and server-side fixes.",
+      "notable_vetted_nodes": [
+        "ch_trade_snapshot_restore_and_parallel_actions",
+        "ch_double_login_and_server_transfer_rollback_dupe"
+      ],
+      "watch_for": [
+        "New write-ups, releases or follow-up threads on the same topic"
+      ],
+      "corpus_evidence": [
+        "textbook/domains/D06-gameplay-systems-ai-and-physics.md"
+      ],
+      "yield_stats": {
+        "checks": 0,
+        "new_releases_spotted": 0,
+        "accepted_net_new": 0,
+        "rejected_or_cautioned": 0,
+        "last_checked": null
+      }
+    },
+    {
+      "id": "prod_max_liebscher_groundsjs",
+      "name": "Max Liebscher (GroundsJS)",
+      "github_org_or_user": "maxliebscher",
+      "github_url": "https://github.com/maxliebscher",
+      "source_url": "https://github.com/maxliebscher/groundsjs",
+      "tracked_repos": [],
+      "phases": [
+        "phase_2_general"
+      ],
+      "domains": [
+        "D07"
+      ],
+      "typical_licenses": [
+        "Apache-2.0 code (NOTICE credit required); film and pictures CC BY 4.0"
+      ],
+      "provenance_tier": "emerging_watch",
+      "cadence_notes": "Wave 5 (December 28, 2026): Apache-2.0 procedural and reactive grounds for Three.js with documented limits and replay tests.",
+      "notable_vetted_nodes": [
+        "ch_groundsjs_reactive_track_cache_retirement",
+        "ch_groundsjs_deformation_replay_determinism",
+        "ch_groundsjs_static_site_size_and_local_coords",
+        "ch_groundsjs_webgpu_node_entry_experimental",
+        "ch_groundsjs_vs_layered_snow_lab_choice"
+      ],
+      "watch_for": [
+        "New write-ups, releases or follow-up threads on the same topic"
+      ],
+      "corpus_evidence": [
+        "textbook/domains/D07-levels-worlds-and-procedural-generation.md"
+      ],
+      "yield_stats": {
+        "checks": 0,
+        "new_releases_spotted": 0,
+        "accepted_net_new": 0,
+        "rejected_or_cautioned": 0,
+        "last_checked": null
+      }
+    },
+    {
+      "id": "prod_voxel_tools_marc_gilleron",
+      "name": "Voxel Tools (Marc Gilleron)",
+      "github_org_or_user": "zylann",
+      "github_url": "https://github.com/zylann",
+      "source_url": "https://github.com/Zylann/godot_voxel",
+      "tracked_repos": [],
+      "phases": [
+        "phase_2_general"
+      ],
+      "domains": [
+        "D07"
+      ],
+      "typical_licenses": [
+        "MIT"
+      ],
+      "provenance_tier": "emerging_watch",
+      "cadence_notes": "Wave 5 (December 28, 2026): MIT Godot 4 voxel terrain module and GDExtension.",
+      "notable_vetted_nodes": [
+        "ch_godot_voxel_edition_and_version_choice",
+        "ch_godot_voxel_multiplayer_sync_experimental",
+        "ch_godot_voxel_realtime_edit_backlog"
+      ],
+      "watch_for": [
+        "New write-ups, releases or follow-up threads on the same topic"
+      ],
+      "corpus_evidence": [
+        "textbook/domains/D07-levels-worlds-and-procedural-generation.md"
+      ],
+      "yield_stats": {
+        "checks": 0,
+        "new_releases_spotted": 0,
+        "accepted_net_new": 0,
+        "rejected_or_cautioned": 0,
+        "last_checked": null
+      }
+    },
+    {
+      "id": "prod_fastnoise2_jordan_peck",
+      "name": "FastNoise2 (Jordan Peck)",
+      "github_org_or_user": "auburn",
+      "github_url": "https://github.com/auburn",
+      "source_url": "https://github.com/Auburn/FastNoise2",
+      "tracked_repos": [],
+      "phases": [
+        "phase_2_general"
+      ],
+      "domains": [
+        "D07"
+      ],
+      "typical_licenses": [
+        "MIT"
+      ],
+      "provenance_tier": "emerging_watch",
+      "cadence_notes": "Wave 5 (December 28, 2026): MIT SIMD node-graph noise library.",
+      "notable_vetted_nodes": [
+        "ch_godot_voxel_fastnoise2_platform_limits",
+        "ch_fastnoise2_simd_cross_platform_determinism",
+        "ch_fastnoise2_batch_generation_and_node_fusion"
+      ],
+      "watch_for": [
+        "New write-ups, releases or follow-up threads on the same topic"
+      ],
+      "corpus_evidence": [
+        "textbook/domains/D07-levels-worlds-and-procedural-generation.md"
+      ],
+      "yield_stats": {
+        "checks": 0,
+        "new_releases_spotted": 0,
+        "accepted_net_new": 0,
+        "rejected_or_cautioned": 0,
+        "last_checked": null
+      }
+    },
+    {
+      "id": "prod_jaap_van_muijden_horizon_zero_dawn_placement",
+      "name": "Jaap van Muijden (Horizon Zero Dawn placement)",
+      "github_org_or_user": null,
+      "github_url": null,
+      "source_url": "https://www.guerrilla-games.com/read/gpu-based-procedural-placement-in-horizon-zero-dawn",
+      "tracked_repos": [],
+      "phases": [
+        "phase_2_general"
+      ],
+      "domains": [
+        "D07"
+      ],
+      "typical_licenses": [
+        "Practitioner source; no code adopted"
+      ],
+      "provenance_tier": "emerging_watch",
+      "cadence_notes": "Wave 5 (December 28, 2026): Density-based GPU procedural placement, deterministic and locally stable.",
+      "notable_vetted_nodes": [
+        "ch_terrain_mask_driven_material_and_scatter",
+        "ch_density_map_placement_local_stability"
+      ],
+      "watch_for": [
+        "New write-ups, releases or follow-up threads on the same topic"
+      ],
+      "corpus_evidence": [
+        "textbook/domains/D07-levels-worlds-and-procedural-generation.md"
+      ],
+      "yield_stats": {
+        "checks": 0,
+        "new_releases_spotted": 0,
+        "accepted_net_new": 0,
+        "rejected_or_cautioned": 0,
+        "last_checked": null
+      }
+    },
+    {
+      "id": "prod_mekai_games",
+      "name": "Mekai Games",
+      "github_org_or_user": null,
+      "github_url": null,
+      "source_url": "https://mekaigames.com/devlog/free-psx-low-poly-assets",
+      "tracked_repos": [],
+      "phases": [
+        "phase_1_roblox",
+        "phase_2_general"
+      ],
+      "domains": [
+        "D08"
+      ],
+      "typical_licenses": [
+        "Practitioner source; no code adopted"
+      ],
+      "provenance_tier": "emerging_watch",
+      "cadence_notes": "Wave 5 (December 28, 2026): Side-by-side checks for scale, texel size, filtering and color when mixing PSX packs.",
+      "notable_vetted_nodes": [
+        "ch_asset_pack_scale_reference_check",
+        "ch_asset_pack_texel_filter_color_match"
+      ],
+      "watch_for": [
+        "New write-ups, releases or follow-up threads on the same topic"
+      ],
+      "corpus_evidence": [
+        "textbook/domains/D08-art-2d-3d-materials-and-lighting.md"
+      ],
+      "yield_stats": {
+        "checks": 0,
+        "new_releases_spotted": 0,
+        "accepted_net_new": 0,
+        "rejected_or_cautioned": 0,
+        "last_checked": null
+      }
+    },
+    {
+      "id": "prod_prop_foundry",
+      "name": "Prop Foundry",
+      "github_org_or_user": null,
+      "github_url": null,
+      "source_url": "https://propfoundry.app/blog/low-poly-assets-godot/",
+      "tracked_repos": [],
+      "phases": [
+        "phase_2_general"
+      ],
+      "domains": [
+        "D08"
+      ],
+      "typical_licenses": [
+        "Practitioner source; no code adopted"
+      ],
+      "provenance_tier": "emerging_watch",
+      "cadence_notes": "Wave 5 (December 28, 2026): Godot palette import compression and Embed as Uncompressed.",
+      "notable_vetted_nodes": [
+        "ch_lowpoly_palette_texture_import_compression"
+      ],
+      "watch_for": [
+        "New write-ups, releases or follow-up threads on the same topic"
+      ],
+      "corpus_evidence": [
+        "textbook/domains/D08-art-2d-3d-materials-and-lighting.md"
+      ],
+      "yield_stats": {
+        "checks": 0,
+        "new_releases_spotted": 0,
+        "accepted_net_new": 0,
+        "rejected_or_cautioned": 0,
+        "last_checked": null
+      }
+    },
+    {
+      "id": "prod_futigo",
+      "name": "Futigo",
+      "github_org_or_user": null,
+      "github_url": null,
+      "source_url": "https://futigo.io/insights/free-game-asset-libraries-licences-2026",
+      "tracked_repos": [],
+      "phases": [
+        "phase_1_roblox",
+        "phase_2_general"
+      ],
+      "domains": [
+        "D08",
+        "D15"
+      ],
+      "typical_licenses": [
+        "Practitioner source; no code adopted"
+      ],
+      "provenance_tier": "emerging_watch",
+      "cadence_notes": "Wave 5 (December 28, 2026): Library license reading on 15 November 2026, including Quaternius QAL versus CC0 pages.",
+      "notable_vetted_nodes": [
+        "ch_asset_license_drift_keep_downloaded_license",
+        "ch_itch_asset_license_extra_restrictions"
+      ],
+      "watch_for": [
+        "New write-ups, releases or follow-up threads on the same topic"
+      ],
+      "corpus_evidence": [
+        "textbook/domains/D08-art-2d-3d-materials-and-lighting.md"
+      ],
+      "yield_stats": {
+        "checks": 0,
+        "new_releases_spotted": 0,
+        "accepted_net_new": 0,
+        "rejected_or_cautioned": 0,
+        "last_checked": null
+      }
+    },
+    {
+      "id": "prod_william_liu_gaussian_splat_lite",
+      "name": "William Liu (Gaussian Splat Lite)",
+      "github_org_or_user": "williamliu-1997",
+      "github_url": "https://github.com/williamliu-1997",
+      "source_url": "https://github.com/WilliamLiu-1997/Gaussian-Splat-Lite",
+      "tracked_repos": [],
+      "phases": [
+        "phase_3_vr_xr",
+        "phase_2_general"
+      ],
+      "domains": [
+        "D08"
+      ],
+      "typical_licenses": [
+        "Apache-2.0 (NOTICE lists MIT and zlib components)"
+      ],
+      "provenance_tier": "emerging_watch",
+      "cadence_notes": "Wave 5 (December 28, 2026): Apache-2.0 Three.js splat renderer with streaming LOD budgets.",
+      "notable_vetted_nodes": [
+        "ch_gaussian_splat_lite_streaming_budgets",
+        "ch_splat_picking_raycast_edit_mismatch"
+      ],
+      "watch_for": [
+        "New write-ups, releases or follow-up threads on the same topic"
+      ],
+      "corpus_evidence": [
+        "textbook/domains/D08-art-2d-3d-materials-and-lighting.md"
+      ],
+      "yield_stats": {
+        "checks": 0,
+        "new_releases_spotted": 0,
+        "accepted_net_new": 0,
+        "rejected_or_cautioned": 0,
+        "last_checked": null
+      }
+    },
+    {
+      "id": "prod_ediz_ege_mercan_nobody",
+      "name": "Ediz Ege Mercan (nobody)",
+      "github_org_or_user": "eddizege",
+      "github_url": "https://github.com/eddizege",
+      "source_url": "https://github.com/EddizEge/nobody",
+      "tracked_repos": [],
+      "phases": [
+        "phase_2_general"
+      ],
+      "domains": [
+        "D08"
+      ],
+      "typical_licenses": [
+        "MIT"
+      ],
+      "provenance_tier": "emerging_watch",
+      "cadence_notes": "Wave 5 (December 28, 2026): MIT procedural browser human; useful as a runtime and reuse reference.",
+      "notable_vetted_nodes": [
+        "ch_code_authored_realistic_human_reuse_cost"
+      ],
+      "watch_for": [
+        "New write-ups, releases or follow-up threads on the same topic"
+      ],
+      "corpus_evidence": [
+        "textbook/domains/D08-art-2d-3d-materials-and-lighting.md"
+      ],
+      "yield_stats": {
+        "checks": 0,
+        "new_releases_spotted": 0,
+        "accepted_net_new": 0,
+        "rejected_or_cautioned": 0,
+        "last_checked": null
+      }
+    },
+    {
+      "id": "prod_threadfit_contributors",
+      "name": "ThreadFit contributors",
+      "github_org_or_user": "ycwdjb599-hub",
+      "github_url": "https://github.com/ycwdjb599-hub",
+      "source_url": "https://github.com/ycwdjb599-hub/ThreadFit",
+      "tracked_repos": [],
+      "phases": [
+        "phase_2_general"
+      ],
+      "domains": [
+        "D09"
+      ],
+      "typical_licenses": [
+        "MIT code; AC03 sample assets separately licensed, not redistributable without permission"
+      ],
+      "provenance_tier": "emerging_watch",
+      "cadence_notes": "Wave 5 (December 28, 2026): MIT cloth code with layered contact docs; sample assets separately licensed. Author handle dycwjb5992363.",
+      "notable_vetted_nodes": [
+        "ch_threadfit_cloth_layer_order_and_contact",
+        "ch_threadfit_unity_fixed_step_and_teleport",
+        "ch_threadfit_local_sleep_and_cost_reporting",
+        "ch_threadfit_license_split_code_and_samples",
+        "ch_threadfit_loose_vs_tight_clothing"
+      ],
+      "watch_for": [
+        "New write-ups, releases or follow-up threads on the same topic"
+      ],
+      "corpus_evidence": [
+        "textbook/domains/D09-characters-rigging-and-animation.md"
+      ],
+      "yield_stats": {
+        "checks": 0,
+        "new_releases_spotted": 0,
+        "accepted_net_new": 0,
+        "rejected_or_cautioned": 0,
+        "last_checked": null
+      }
+    },
+    {
+      "id": "prod_margin_systems",
+      "name": "Margin Systems",
+      "github_org_or_user": null,
+      "github_url": null,
+      "source_url": "https://x.com/marginsystems/status/2137500411548287470",
+      "tracked_repos": [],
+      "phases": [
+        "phase_1_roblox",
+        "phase_2_general"
+      ],
+      "domains": [
+        "D09"
+      ],
+      "typical_licenses": [
+        "Practitioner source; no code adopted"
+      ],
+      "provenance_tier": "emerging_watch",
+      "cadence_notes": "Wave 5 (December 28, 2026): Procedural run acceptance checks, including sole penetration figures.",
+      "notable_vetted_nodes": [
+        "ch_procedural_locomotion_sole_contact_acceptance",
+        "ch_procedural_foot_lock_contact_detection",
+        "ch_procedural_heel_lift_turn_and_pivot_checks",
+        "ch_procedural_knee_pop_and_acceleration_pose",
+        "ch_locomotion_animation_driven_by_input_not_motion"
+      ],
+      "watch_for": [
+        "New write-ups, releases or follow-up threads on the same topic"
+      ],
+      "corpus_evidence": [
+        "textbook/domains/D09-characters-rigging-and-animation.md"
+      ],
+      "yield_stats": {
+        "checks": 0,
+        "new_releases_spotted": 0,
+        "accepted_net_new": 0,
+        "rejected_or_cautioned": 0,
+        "last_checked": null
+      },
+      "x_handle": "@marginsystems"
+    },
+    {
+      "id": "prod_guillaume_blanc_ozz_animation",
+      "name": "Guillaume Blanc (ozz-animation)",
+      "github_org_or_user": "guillaumeblanc",
+      "github_url": "https://github.com/guillaumeblanc",
+      "source_url": "https://github.com/guillaumeblanc/ozz-animation",
+      "tracked_repos": [],
+      "phases": [
+        "phase_2_general"
+      ],
+      "domains": [
+        "D09"
+      ],
+      "typical_licenses": [
+        "MIT"
+      ],
+      "provenance_tier": "emerging_watch",
+      "cadence_notes": "Wave 5 (December 28, 2026): MIT runtime skeletal animation library.",
+      "notable_vetted_nodes": [
+        "ch_ozz_runtime_compression_and_seek",
+        "ch_ozz_partial_blend_inverse_mask",
+        "ch_ozz_additive_operand_order"
+      ],
+      "watch_for": [
+        "New write-ups, releases or follow-up threads on the same topic"
+      ],
+      "corpus_evidence": [
+        "textbook/domains/D09-characters-rigging-and-animation.md"
+      ],
+      "yield_stats": {
+        "checks": 0,
+        "new_releases_spotted": 0,
+        "accepted_net_new": 0,
+        "rejected_or_cautioned": 0,
+        "last_checked": null
+      }
+    },
+    {
+      "id": "prod_daniel_holden",
+      "name": "Daniel Holden",
+      "github_org_or_user": null,
+      "github_url": null,
+      "source_url": "https://theorangeduck.com/page/dead-blending",
+      "tracked_repos": [],
+      "phases": [
+        "phase_2_general"
+      ],
+      "domains": [
+        "D09"
+      ],
+      "typical_licenses": [
+        "Practitioner source; no code adopted"
+      ],
+      "provenance_tier": "emerging_watch",
+      "cadence_notes": "Wave 5 (December 28, 2026): Dead blending, inertialization transition cost, and foot locking.",
+      "notable_vetted_nodes": [
+        "ch_procedural_foot_lock_contact_detection",
+        "ch_procedural_heel_lift_turn_and_pivot_checks",
+        "ch_procedural_knee_pop_and_acceleration_pose",
+        "ch_crossfade_vs_inertialization_transition",
+        "ch_dead_blending_transition"
+      ],
+      "watch_for": [
+        "New write-ups, releases or follow-up threads on the same topic"
+      ],
+      "corpus_evidence": [
+        "textbook/domains/D09-characters-rigging-and-animation.md"
+      ],
+      "yield_stats": {
+        "checks": 0,
+        "new_releases_spotted": 0,
+        "accepted_net_new": 0,
+        "rejected_or_cautioned": 0,
+        "last_checked": null
+      }
+    },
+    {
+      "id": "prod_brian_semrau",
+      "name": "Brian Semrau",
+      "github_org_or_user": null,
+      "github_url": null,
+      "source_url": "https://briansemrau.github.io/dealing-with-ghost-collisions",
+      "tracked_repos": [],
+      "phases": [
+        "phase_2_general"
+      ],
+      "domains": [
+        "D14",
+        "D06"
+      ],
+      "typical_licenses": [
+        "Practitioner source; no code adopted"
+      ],
+      "provenance_tier": "emerging_watch",
+      "cadence_notes": "Wave 5 (December 28, 2026): Box2D ghost-collision presolve fix from shipped platformer work.",
+      "notable_vetted_nodes": [
+        "ch_tile_seam_ghost_collision_snag"
+      ],
+      "watch_for": [
+        "New write-ups, releases or follow-up threads on the same topic"
+      ],
+      "corpus_evidence": [
+        "textbook/domains/D14-qa-playtesting-and-verification.md"
+      ],
+      "yield_stats": {
+        "checks": 0,
+        "new_releases_spotted": 0,
+        "accepted_net_new": 0,
+        "rejected_or_cautioned": 0,
+        "last_checked": null
+      }
+    },
+    {
+      "id": "prod_iv4xr_project_navigation_and_exploration_in_3d_game_automate",
+      "name": "iv4XR project (Navigation and Exploration in 3D-Game Automated Play Testing)",
+      "github_org_or_user": null,
+      "github_url": null,
+      "source_url": "https://arxiv.org/html/2009.07015",
+      "tracked_repos": [],
+      "phases": [
+        "phase_2_general"
+      ],
+      "domains": [
+        "D14"
+      ],
+      "typical_licenses": [
+        "Practitioner source; no code adopted"
+      ],
+      "provenance_tier": "emerging_watch",
+      "cadence_notes": "Wave 5 (December 28, 2026): Coverage-based verdicts and human-constraint rules for test agents.",
+      "notable_vetted_nodes": [
+        "ch_bot_playtest_fail_vs_inconclusive",
+        "ch_bot_playtest_teleport_invalid_verdict"
+      ],
+      "watch_for": [
+        "New write-ups, releases or follow-up threads on the same topic"
+      ],
+      "corpus_evidence": [
+        "textbook/domains/D14-qa-playtesting-and-verification.md"
+      ],
+      "yield_stats": {
+        "checks": 0,
+        "new_releases_spotted": 0,
+        "accepted_net_new": 0,
+        "rejected_or_cautioned": 0,
+        "last_checked": null
+      }
+    },
+    {
+      "id": "prod_cristiano_politowski_et_al",
+      "name": "Cristiano Politowski et al.",
+      "github_org_or_user": null,
+      "github_url": null,
+      "source_url": "https://arxiv.org/abs/2304.08699",
+      "tracked_repos": [],
+      "phases": [
+        "phase_2_general"
+      ],
+      "domains": [
+        "D14"
+      ],
+      "typical_licenses": [
+        "Practitioner source; no code adopted"
+      ],
+      "provenance_tier": "emerging_watch",
+      "cadence_notes": "Wave 5 (December 28, 2026): Autonomous agents and random-agent comparison for balance testing.",
+      "notable_vetted_nodes": [
+        "ch_bot_balance_random_agent_chance"
+      ],
+      "watch_for": [
+        "New write-ups, releases or follow-up threads on the same topic"
+      ],
+      "corpus_evidence": [
+        "textbook/domains/D14-qa-playtesting-and-verification.md"
+      ],
+      "yield_stats": {
+        "checks": 0,
+        "new_releases_spotted": 0,
+        "accepted_net_new": 0,
+        "rejected_or_cautioned": 0,
+        "last_checked": null
+      }
+    },
+    {
+      "id": "prod_adventure_creator_forum_support",
+      "name": "Adventure Creator forum support",
+      "github_org_or_user": null,
+      "github_url": null,
+      "source_url": "https://adventurecreator.org/forum/discussion/16349/cutscenes-and-saving",
+      "tracked_repos": [],
+      "phases": [
+        "phase_2_general"
+      ],
+      "domains": [
+        "D14",
+        "D12"
+      ],
+      "typical_licenses": [
+        "Practitioner source; no code adopted"
+      ],
+      "provenance_tier": "emerging_watch",
+      "cadence_notes": "Wave 5 (December 28, 2026): Cutscene save restrictions and completion-callback requirements.",
+      "notable_vetted_nodes": [
+        "ch_save_mid_cutscene_actionlist_lost",
+        "ch_save_completion_callback_missing"
+      ],
+      "watch_for": [
+        "New write-ups, releases or follow-up threads on the same topic"
+      ],
+      "corpus_evidence": [
+        "textbook/domains/D14-qa-playtesting-and-verification.md"
+      ],
+      "yield_stats": {
+        "checks": 0,
+        "new_releases_spotted": 0,
+        "accepted_net_new": 0,
+        "rejected_or_cautioned": 0,
+        "last_checked": null
+      }
+    },
+    {
+      "id": "prod_snyk_security_research_agent_skill_ecosystem_report",
+      "name": "Snyk security research (agent skill ecosystem report)",
+      "github_org_or_user": null,
+      "github_url": null,
+      "source_url": "https://arxiv.org/html/2605.28588v1",
+      "tracked_repos": [],
+      "phases": [
+        "phase_2_general"
+      ],
+      "domains": [
+        "D15"
+      ],
+      "typical_licenses": [
+        "Practitioner source; no code adopted"
+      ],
+      "provenance_tier": "emerging_watch",
+      "cadence_notes": "Wave 5 (December 28, 2026): Large-scale scan of agent skills with IOC patterns.",
+      "notable_vetted_nodes": [
+        "ch_malicious_agent_skill_install_steps"
+      ],
+      "watch_for": [
+        "New write-ups, releases or follow-up threads on the same topic"
+      ],
+      "corpus_evidence": [
+        "textbook/domains/D15-safety-compliance-licensing-and-privacy.md"
+      ],
+      "yield_stats": {
+        "checks": 0,
+        "new_releases_spotted": 0,
+        "accepted_net_new": 0,
+        "rejected_or_cautioned": 0,
+        "last_checked": null
+      }
+    },
+    {
+      "id": "prod_koi_security_palo_alto_networks_clawhavoc_postmark_mcp",
+      "name": "Koi Security / Palo Alto Networks (ClawHavoc, postmark-mcp)",
+      "github_org_or_user": null,
+      "github_url": null,
+      "source_url": "https://www.paloaltonetworks.com/blog/security-operations/clawhavoc-ai-agent-skills-poisoning/",
+      "tracked_repos": [],
+      "phases": [
+        "phase_2_general"
+      ],
+      "domains": [
+        "D15"
+      ],
+      "typical_licenses": [
+        "Practitioner source; no code adopted"
+      ],
+      "provenance_tier": "emerging_watch",
+      "cadence_notes": "Wave 5 (December 28, 2026): Skill marketplace poisoning campaign and malicious MCP update.",
+      "notable_vetted_nodes": [
+        "ch_malicious_agent_skill_install_steps",
+        "ch_mcp_server_malicious_update"
+      ],
+      "watch_for": [
+        "New write-ups, releases or follow-up threads on the same topic"
+      ],
+      "corpus_evidence": [
+        "textbook/domains/D15-safety-compliance-licensing-and-privacy.md"
+      ],
+      "yield_stats": {
+        "checks": 0,
+        "new_releases_spotted": 0,
+        "accepted_net_new": 0,
+        "rejected_or_cautioned": 0,
+        "last_checked": null
+      }
+    },
+    {
+      "id": "prod_invariant_labs",
+      "name": "Invariant Labs",
+      "github_org_or_user": null,
+      "github_url": null,
+      "source_url": "https://invariantlabs.ai/blog/mcp-security-notification-tool-poisoning-attacks",
+      "tracked_repos": [],
+      "phases": [
+        "phase_2_general"
+      ],
+      "domains": [
+        "D15",
+        "D04"
+      ],
+      "typical_licenses": [
+        "Practitioner source; no code adopted"
+      ],
+      "provenance_tier": "emerging_watch",
+      "cadence_notes": "Wave 5 (December 28, 2026): MCP tool poisoning, rug pulls and shadowing.",
+      "notable_vetted_nodes": [
+        "ch_mcp_remote_proxy_command_injection"
+      ],
+      "watch_for": [
+        "New write-ups, releases or follow-up threads on the same topic"
+      ],
+      "corpus_evidence": [
+        "textbook/domains/D15-safety-compliance-licensing-and-privacy.md"
+      ],
+      "yield_stats": {
+        "checks": 0,
+        "new_releases_spotted": 0,
+        "accepted_net_new": 0,
+        "rejected_or_cautioned": 0,
+        "last_checked": null
+      }
+    },
+    {
+      "id": "prod_kevin_macleod_incompetech",
+      "name": "Kevin MacLeod (incompetech)",
+      "github_org_or_user": null,
+      "github_url": null,
+      "source_url": "https://incompetech.com/music/royalty-free/faq.html",
+      "tracked_repos": [],
+      "phases": [
+        "phase_2_general"
+      ],
+      "domains": [
+        "D15"
+      ],
+      "typical_licenses": [
+        "Practitioner source; no code adopted"
+      ],
+      "provenance_tier": "emerging_watch",
+      "cadence_notes": "Wave 5 (December 28, 2026): CC BY 4.0 music terms and credit format for games.",
+      "notable_vetted_nodes": [
+        "ch_royalty_free_music_attribution",
+        "ch_content_id_claims_game_audio"
+      ],
+      "watch_for": [
+        "New write-ups, releases or follow-up threads on the same topic"
+      ],
+      "corpus_evidence": [
+        "textbook/domains/D15-safety-compliance-licensing-and-privacy.md"
+      ],
+      "yield_stats": {
+        "checks": 0,
+        "new_releases_spotted": 0,
+        "accepted_net_new": 0,
+        "rejected_or_cautioned": 0,
+        "last_checked": null
+      }
+    },
+    {
+      "id": "prod_ziva_godot_ai_agent_research_posts",
+      "name": "Ziva (Godot AI agent) research posts",
+      "github_org_or_user": null,
+      "github_url": null,
+      "source_url": "https://ziva.sh/blogs/chatgpt-godot-3-code",
+      "tracked_repos": [],
+      "phases": [
+        "phase_2_general"
+      ],
+      "domains": [
+        "D17",
+        "D05"
+      ],
+      "typical_licenses": [
+        "Practitioner source; no code adopted"
+      ],
+      "provenance_tier": "emerging_watch",
+      "cadence_notes": "Wave 5 (December 28, 2026): 150-answer Godot 3 vs 4 test with parse and runtime classification on Godot 4.7.2; vendor of a Godot agent.",
+      "notable_vetted_nodes": [
+        "ch_godot_agent_parse_check_runtime_legacy",
+        "ch_godot_agent_model_currency_legacy_rate",
+        "ch_godot_agent_runtime_traps_valid_syntax"
+      ],
+      "watch_for": [
+        "New write-ups, releases or follow-up threads on the same topic"
+      ],
+      "corpus_evidence": [
+        "textbook/domains/D17-ai-agents-and-production-workflow.md"
+      ],
+      "yield_stats": {
+        "checks": 0,
+        "new_releases_spotted": 0,
+        "accepted_net_new": 0,
+        "rejected_or_cautioned": 0,
+        "last_checked": null
+      }
+    },
+    {
+      "id": "prod_game_code_school_building_c_games_with_ai",
+      "name": "Game Code School, Building C++ Games with AI",
+      "github_org_or_user": null,
+      "github_url": null,
+      "source_url": "https://gamecodeschool.com/with-ai/the-reviewer.html",
+      "tracked_repos": [],
+      "phases": [
+        "phase_2_general"
+      ],
+      "domains": [
+        "D17",
+        "D14"
+      ],
+      "typical_licenses": [
+        "Practitioner source; no code adopted"
+      ],
+      "provenance_tier": "emerging_watch",
+      "cadence_notes": "Wave 5 (December 28, 2026): Reviewer/fixer protocol with a worked report and severity re-ranking.",
+      "notable_vetted_nodes": [
+        "ch_reviewer_fresh_context_no_stake",
+        "ch_reviewer_runs_checks_itself",
+        "ch_reviewer_severity_marks_misranked"
+      ],
+      "watch_for": [
+        "New write-ups, releases or follow-up threads on the same topic"
+      ],
+      "corpus_evidence": [
+        "textbook/domains/D17-ai-agents-and-production-workflow.md"
+      ],
+      "yield_stats": {
+        "checks": 0,
+        "new_releases_spotted": 0,
+        "accepted_net_new": 0,
+        "rejected_or_cautioned": 0,
+        "last_checked": null
+      }
+    },
+    {
+      "id": "prod_chris_mutchler_virtual_elephant",
+      "name": "Chris Mutchler (Virtual Elephant)",
+      "github_org_or_user": null,
+      "github_url": null,
+      "source_url": "https://www.virtualelephant.com/articles/cross-model-code-review-ai-agents",
+      "tracked_repos": [],
+      "phases": [
+        "phase_2_general"
+      ],
+      "domains": [
+        "D17"
+      ],
+      "typical_licenses": [
+        "Practitioner source; no code adopted"
+      ],
+      "provenance_tier": "emerging_watch",
+      "cadence_notes": "Wave 5 (December 28, 2026): 1,853 commit-bound cross-model reviews with verdict counts.",
+      "notable_vetted_nodes": [
+        "ch_reviewer_runs_checks_itself",
+        "ch_cross_model_review_commit_bound",
+        "ch_reviewer_not_run_is_not_pass"
+      ],
+      "watch_for": [
+        "New write-ups, releases or follow-up threads on the same topic"
+      ],
+      "corpus_evidence": [
+        "textbook/domains/D17-ai-agents-and-production-workflow.md"
+      ],
+      "yield_stats": {
+        "checks": 0,
+        "new_releases_spotted": 0,
+        "accepted_net_new": 0,
+        "rejected_or_cautioned": 0,
+        "last_checked": null
+      }
+    },
+    {
+      "id": "prod_rene_fengler",
+      "name": "Rene Fengler",
+      "github_org_or_user": null,
+      "github_url": null,
+      "source_url": "https://renefengler.dev/blog/ai-agent-teams-godot-margin-call/",
+      "tracked_repos": [],
+      "phases": [
+        "phase_2_general"
+      ],
+      "domains": [
+        "D17"
+      ],
+      "typical_licenses": [
+        "Practitioner source; no code adopted"
+      ],
+      "provenance_tier": "emerging_watch",
+      "cadence_notes": "Wave 5 (December 28, 2026): Godot agent team roles, zero-test exit and fact-checker role.",
+      "notable_vetted_nodes": [
+        "ch_agent_studio_role_roster_overhead",
+        "ch_agent_team_director_gates_fact_checker"
+      ],
+      "watch_for": [
+        "New write-ups, releases or follow-up threads on the same topic"
+      ],
+      "corpus_evidence": [
+        "textbook/domains/D17-ai-agents-and-production-workflow.md"
+      ],
+      "yield_stats": {
+        "checks": 0,
+        "new_releases_spotted": 0,
+        "accepted_net_new": 0,
+        "rejected_or_cautioned": 0,
+        "last_checked": null
+      }
+    },
+    {
+      "id": "prod_aleksandr_nariadchikov",
+      "name": "Aleksandr Nariadchikov",
+      "github_org_or_user": null,
+      "github_url": null,
+      "source_url": "https://sashanaria.com/agentic-game-development",
+      "tracked_repos": [],
+      "phases": [
+        "phase_2_general"
+      ],
+      "domains": [
+        "D17"
+      ],
+      "typical_licenses": [
+        "Practitioner source; no code adopted"
+      ],
+      "provenance_tier": "emerging_watch",
+      "cadence_notes": "Wave 5 (December 28, 2026): Cross-model review loop, decision log, measured bottlenecks.",
+      "notable_vetted_nodes": [
+        "ch_review_loop_fresh_reviewer_round_cap",
+        "ch_agent_studio_role_roster_overhead",
+        "ch_reviewer_roles_judge_tech_not_design"
+      ],
+      "watch_for": [
+        "New write-ups, releases or follow-up threads on the same topic"
+      ],
+      "corpus_evidence": [
+        "textbook/domains/D17-ai-agents-and-production-workflow.md"
+      ],
+      "yield_stats": {
+        "checks": 0,
+        "new_releases_spotted": 0,
+        "accepted_net_new": 0,
+        "rejected_or_cautioned": 0,
+        "last_checked": null
+      }
+    },
+    {
+      "id": "prod_peter_gostev_astra_hand",
+      "name": "Peter Gostev astra-hand",
+      "github_org_or_user": "petergpt",
+      "github_url": "https://github.com/petergpt",
+      "source_url": "https://github.com/petergpt/astra-hand",
+      "tracked_repos": [],
+      "phases": [
+        "phase_2_general"
+      ],
+      "domains": [
+        "D17",
+        "D08"
+      ],
+      "typical_licenses": [
+        "Practitioner source; no code adopted"
+      ],
+      "provenance_tier": "emerging_watch",
+      "cadence_notes": "Wave 5 (December 28, 2026): Per-version tokens, time and API-equivalent cost for procedural 3D.",
+      "notable_vetted_nodes": [
+        "ch_ai_3d_compute_budget_diminishing_returns"
+      ],
+      "watch_for": [
+        "New write-ups, releases or follow-up threads on the same topic"
+      ],
+      "corpus_evidence": [
+        "textbook/domains/D17-ai-agents-and-production-workflow.md"
+      ],
+      "yield_stats": {
+        "checks": 0,
+        "new_releases_spotted": 0,
+        "accepted_net_new": 0,
+        "rejected_or_cautioned": 0,
+        "last_checked": null
+      }
+    },
+    {
+      "id": "prod_vivecraft_team",
+      "name": "Vivecraft team",
+      "github_org_or_user": "vivecraft",
+      "github_url": "https://github.com/vivecraft",
+      "source_url": "https://github.com/Vivecraft/VivecraftMod",
+      "tracked_repos": [],
+      "phases": [
+        "phase_3_vr_xr"
+      ],
+      "domains": [
+        "D18"
+      ],
+      "typical_licenses": [
+        "LGPL-3.0-only per Modrinth listing (LICENSE file not found at the tried path); reference only"
+      ],
+      "provenance_tier": "emerging_watch",
+      "cadence_notes": "Wave 5 (December 28, 2026): Room-scale VR melee with documented speed gates and swept sampling.",
+      "notable_vetted_nodes": [
+        "ch_vr_swing_speed_threshold",
+        "ch_vr_swing_fast_sweep_sampling"
+      ],
+      "watch_for": [
+        "New write-ups, releases or follow-up threads on the same topic"
+      ],
+      "corpus_evidence": [
+        "textbook/domains/D18-vr-xr-and-active-play.md"
+      ],
+      "yield_stats": {
+        "checks": 0,
+        "new_releases_spotted": 0,
+        "accepted_net_new": 0,
+        "rejected_or_cautioned": 0,
+        "last_checked": null
+      }
+    },
+    {
+      "id": "prod_justiceofrip_bc2vr",
+      "name": "justiceofrip (BC2VR)",
+      "github_org_or_user": "justiceofrip",
+      "github_url": "https://github.com/justiceofrip",
+      "source_url": "https://github.com/justiceofrip/BC2VR",
+      "tracked_repos": [],
+      "phases": [
+        "phase_3_vr_xr"
+      ],
+      "domains": [
+        "D18"
+      ],
+      "typical_licenses": [
+        "Reference only; license not verified in this wave"
+      ],
+      "provenance_tier": "emerging_watch",
+      "cadence_notes": "Wave 5 (December 28, 2026): Detailed VR melee state-machine fixes in release notes.",
+      "notable_vetted_nodes": [
+        "ch_vr_swing_fast_sweep_sampling",
+        "ch_vr_swing_ramp_deadband"
+      ],
+      "watch_for": [
+        "New write-ups, releases or follow-up threads on the same topic"
+      ],
+      "corpus_evidence": [
+        "textbook/domains/D18-vr-xr-and-active-play.md"
+      ],
+      "yield_stats": {
+        "checks": 0,
+        "new_releases_spotted": 0,
+        "accepted_net_new": 0,
+        "rejected_or_cautioned": 0,
+        "last_checked": null
+      }
+    },
+    {
+      "id": "prod_mymartek_avp_play",
+      "name": "myMartek (AVP Play)",
+      "github_org_or_user": "mymartek",
+      "github_url": "https://github.com/mymartek",
+      "source_url": "https://github.com/myMartek/avp-play",
+      "tracked_repos": [],
+      "phases": [
+        "phase_3_vr_xr"
+      ],
+      "domains": [
+        "D18"
+      ],
+      "typical_licenses": [
+        "MIT"
+      ],
+      "provenance_tier": "emerging_watch",
+      "cadence_notes": "Wave 5 (December 28, 2026): Vision Pro translation toolchain with compatibility labels and controls documentation.",
+      "notable_vetted_nodes": [
+        "ch_avp_play_hand_input_mapping",
+        "ch_avp_play_owned_game_translation",
+        "ch_avp_play_signing_requirements",
+        "ch_avp_play_psvr2_sense_menu",
+        "ch_avp_play_policy_license_boundaries",
+        "ch_visionos_frame_rate_budget"
+      ],
+      "watch_for": [
+        "New write-ups, releases or follow-up threads on the same topic"
+      ],
+      "corpus_evidence": [
+        "textbook/domains/D18-vr-xr-and-active-play.md"
+      ],
+      "yield_stats": {
+        "checks": 0,
+        "new_releases_spotted": 0,
+        "accepted_net_new": 0,
+        "rejected_or_cautioned": 0,
+        "last_checked": null
+      }
     }
   ],
   "in_development_watch_queue": [
@@ -7334,6 +8614,10 @@
     {
       "date": "2026-12-28",
       "change": "Wave 4 added 33 producers from eight parallel research streams, including small and unknown contributors. StraySpark, Cobo Makes Games, Terry L and SnapNet (Jay Mattis) were already tracked and were extended rather than duplicated; Spare Parts Studio was proposed by two streams and recorded once. No new repositories were added as tracked repos."
+    },
+    {
+      "date": "2026-12-28",
+      "change": "Wave 5 added 34 producers from eight parallel research streams, including small and unknown contributors. Roblox data libraries (MadStudioRoblox ProfileStore, frrazer Accord), Vav Labs, PlayCanvas, Godot XR (Godot XR Tools) were already tracked and were extended rather than duplicated. No new repositories were added as tracked repos."
     }
   ]
 }

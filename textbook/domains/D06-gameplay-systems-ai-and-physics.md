@@ -720,6 +720,390 @@ Condensed rules distilled by the researching stream from practitioner threads, c
 - Moving platforms: check update order and gravity handling; Jolt jitter on descending platforms, Rapier dipping into vertical platforms, Roblox network-owner dependence.
 - Ragdolls: disable collision between interpenetrating constrained bodies, avoid angular limits below about 5-15 degrees, enable projection, raise solver iterations to 10-20.
 
+### Wave 5 challenge nodes (26)
+
+Merged from the Wave 5 parallel research streams (December 28, 2026). Each entry mirrors one shard node; linked challenges include cross-domain edges, and links marked as hypotheses are untested.
+
+### Hitboxes turn on and off from animation events that can be skipped, so attacks sometimes deal no damage (`ch_hitbox_activation_frame_event_data`)
+- **Symptom:** An attack sometimes swings through an enemy without damage, especially on slow devices, during animation blends or transitions, or when the clip is sped up.
+- **Fix:** Store active windows as simulation-frame ranges on the move (start frame plus duration) and evaluate them every fixed simulation step; treat animation events and notifies as authoring hints only, and never gate damage on a callback that the animation system may skip.
+- **Concrete settings & micro-insights:**
+  - Anime Fighter Template (Unreal) actions last a fixed number of simulation frames at 60 per second; a frame event has a 0-based StartFrame and a Duration and is executed by the simulation on every frame of [StartFrame, StartFrame + Duration). Events are deterministic data inside the rollback simulation, so a re-simulated move gives the same result.
+  - AFT example: Quinn's heavy punch is 28 frames long, its hitbox event covers frames 11 to 15 on the ruler (StartFrame 10, Duration 5), and the swing cue sits on frame 10, one frame before the hitbox.
+  - AFT limits per frame, fixed for rollback: at most 8 hitboxes and 6 hurtboxes per entity, 8 hit definitions per action, 12 explicit cancel targets per window and 4 chained Go To events.
+  - Unity practitioner report (Bugnet, secondary): animation events fire only from the clip with the highest blend weight in a Blend Tree, and can be skipped when the Animator jumps past the event frame during transitions or when a low frame rate advances more than one frame of animation in one update. The suggested replacement polls state normalizedTime and fires when it crosses a threshold.
+  - Aseprite Hitbox Editor notes: active frames are usually only about 1-4 frames even when the whole move takes about 30 frames, so a single skipped activation callback can remove the entire hit window.
+  - Unity fighting-game writeup (ivxn.dev): drive hitbox state from a frame counter in FixedUpdate (example startupFrames 4, activeFrames 3, recoveryFrames 8) rather than from whether the animation is playing, so '4 frames startup' means the same duration on every machine.
+- **Trade-off:** Frame-range data is reproducible and rollback-safe but needs a timeline or table per move; animation events are convenient for artists but are presentation callbacks.
+- **Sources:** [1](https://somndus-studio.com/docs/aft/fighters/actions-and-frame-events/) [2](https://bugnet.io/blog/fix-unity-animation-event-not-firing-in-blend-tree) [3](https://raw.githubusercontent.com/kaiiboraka/Aseprite_Hitbox_Editor/master/HowHitboxesWork.md) [4](https://ivxn.dev/en/blog/hitbox-hurtbox-fighting-games)
+- **Linked challenges:** `pairs_with` `ch_attack_phase_frame_data`: Frame-indexed windows make frame data reproducible.; `pairs_with` `ch_hitbox_hurtbox_separation`: Active frames decide when the separated hitbox exists.; `pairs_with` `ch_rollback_determinism`: Frame events must re-simulate identically after rollback.
+- **Evidence prior:** measured postmortem or peer consensus, validity 0.84, novelty 0.62.
+
+### Fighter hurtboxes, pushboxes and stun values are guessed per move instead of coming from stance defaults and attack levels (`ch_fighting_default_boxes_and_attack_levels`)
+- **Symptom:** Every move carries its own hurtbox and stun numbers, crouching or airborne fighters keep standing hurtboxes, and light and heavy attacks feel interchangeable.
+- **Fix:** Give each fighter default hurtbox and pushbox per stance, override them only with per-frame box events, and derive hitstun, blockstun, hitstop and reaction from an attack-level table unless a hit explicitly overrides it.
+- **Concrete settings & micro-insights:**
+  - AFT default boxes (center X / center Y / width / height, cm, origin at the feet): stand hurtbox 0/90/60/180 and pushbox 0/80/50/160; crouch hurtbox 0/55/70/110 and pushbox 0/50/55/100; air hurtbox 0/80/60/120 and pushbox 0/80/45/110.
+  - AFT: when an action frame defines no hurtbox, the fighter default hurtbox of the current stance is used; a pushbox event can override or disable the body box for cross-ups or dashing through the opponent.
+  - AFT attack levels 0-5 (Guilty Gear-like defaults), hitstun / crouch hitstun / blockstun / hitstop in frames: 0: 10/11/9/11; 1: 12/13/11/12; 2: 14/15/13/13; 3: 17/18/16/14; 4: 19/20/18/15; 5: 22/23/20/16. Crouch hitstun is one frame longer than stand hitstun at every level.
+  - AFT hit defaults: Damage 300, ProrationPercent 90, MinimumDamagePercent 10, PushbackHit 9 and PushbackBlock 11 cm per frame (decaying), counter hit ExtraHitStun 4, ExtraHitStop 4, DamagePercent 110, MeterGainOnHit 30, MeterGainOnBlock 15.
+  - AFT combo rules: each hit multiplies later damage by its ProrationPercent down to MinimumProrationPercent (20 by default); combo stun decay reduces hitstun as the combo lasts longer, as an anti-infinite.
+  - AFT debug colors: hurtbox cyan (white when strike invulnerable), hitbox red, pushbox yellow, throw box magenta.
+- **Trade-off:** Shared defaults keep a roster consistent and cheap to tune, but signature moves still need explicit overrides.
+- **Sources:** [1](https://somndus-studio.com/docs/aft/fighters/hits-and-boxes/) [2](https://somndus-studio.com/docs/aft/fighters/actions-and-frame-events/)
+- **Linked challenges:** `pairs_with` `ch_hitbox_hurtbox_separation`: Stance defaults size the hurtbox separately from the body.; `pairs_with` `ch_extended_hurtboxes_disjoint`: Per-frame hurtbox events extend hurtboxes with limbs.; `pairs_with` `ch_attack_phase_frame_data`: Attack levels set stun that decides frame advantage.
+- **Evidence prior:** primary code or spec, validity 0.9, novelty 0.7.
+
+### A swept melee or projectile check misses a target the hitbox already overlaps at the start of the sweep (`ch_godot_shape_cast_initial_overlap_ignored`)
+- **Symptom:** A swing or shot that starts inside or touching an enemy reports no hit, while the same attack hits when it starts just outside.
+- **Fix:** Pair every motion cast with a static overlap query at the sweep start: Godot cast_motion ignores shapes the query shape already touches, so run collide_shape or intersect_shape at the previous pose and merge those results into the hit list.
+- **Concrete settings & micro-insights:**
+  - Godot PhysicsDirectSpaceState3D docs: cast_motion checks how far a Shape3D can move without colliding and returns safe and unsafe proportions; any shapes the query shape is already colliding with, for example inside of, are ignored, and collide_shape is the method to find them.
+  - Godot collide_shape and intersect_shape notes say they do not take the query's motion property into account, so they only see the start pose.
+  - Godot ShapeCast3D docs: an immediate overlap can be done with target_position set to Vector3(0, 0, 0) and force_shapecast_update in the same physics frame, which overcomes Area3D not having collision information immediately.
+  - Godot ShapeCast3D margin: a larger margin helps detect collisions more consistently, at the cost of precision.
+  - Godot ShapeCast3D returns separate safe and unsafe fractions because shape casting is calculated in discrete steps, so the precise contact can lie between two calculated positions.
+- **Trade-off:** Adding the start overlap catches point-blank hits but can re-hit targets the swing began inside; the per-swing hit set still has to deduplicate them.
+- **Sources:** [1](https://raw.githubusercontent.com/godotengine/godot/master/doc/classes/PhysicsDirectSpaceState3D.xml) [2](https://raw.githubusercontent.com/godotengine/godot/master/doc/classes/ShapeCast3D.xml)
+- **Linked challenges:** `pairs_with` `ch_melee_swept_hit_detection`: Sweeps cover the motion; the start overlap covers targets already touched.; `pairs_with` `ch_multi_hit_registration_priority`: Merged start-overlap hits must still be deduplicated per swing.
+- **Evidence prior:** primary code or spec, validity 0.93, novelty 0.74.
+
+### Weapon traces miss thin targets or leave gaps along the blade, or server-side traces cost too much (`ch_melee_trace_between_sockets_and_frames`)
+- **Symptom:** A sword swing registers only near the sockets, misses enemies between the blade base and tip, or hit detection becomes expensive when run on the server.
+- **Fix:** Trace from each socket's previous-frame position to its current position, add traces between neighbouring sockets along the blade when gaps appear, and keep expensive shapecast hitboxes on the attacking client with server validation.
+- **Concrete settings & micro-insights:**
+  - Unreal Melee Trace plugin (rlewicki, license file not found): sphere traces of a pre-defined radius run between the previous-frame and current-frame skeletal mesh socket locations; the mesh can be the character mesh or an attached weapon mesh, and traces can be set up in animation assets.
+  - Roblox ShapecastHitbox (x-up, license file not found) uses WorldRoot:Shapecast; its README says it was made for the author's game and does not recommend server-side use because it can be taxing. Example settings: ReturnType 'Model', Time 1, OnlyEntities true (needs a Workspace folder named Entities), HitOnce true.
+  - ShapecastHitbox example sends the hit model to the server with a RemoteEvent from the client, so the server still has to validate reach, timing and target.
+  - ClientCast (MIT) sweeps rays, spheres or shapes from each damage point's last-frame position to the current one and is designed to run on the swinging player's client.
+- **Trade-off:** More traces along the blade close gaps but multiply query cost; client-side traces are cheap and responsive but need server checks.
+- **Sources:** [1](https://raw.githubusercontent.com/rlewicki/MeleeTrace/master/README.md) [2](https://raw.githubusercontent.com/x-up/ShapecastHitbox/main/README.md) [3](https://raw.githubusercontent.com/Pyseph/ClientCast/main/README.md)
+- **Linked challenges:** `pairs_with` `ch_melee_swept_hit_detection`: Socket-to-socket traces are one swept-hit implementation.; `pairs_with` `ch_client_reported_hit_validation`: Client traces need server validation.; `trades_off_against` `ch_roblox_melee_hit_server_validation`: Client traces trade authority for responsiveness.
+- **Evidence prior:** single practitioner report, validity 0.72, novelty 0.5.
+
+### A multi-hit move connects too often or only once, or several hitboxes of one move each deal damage (`ch_multi_hit_moves_interval_and_shared_hit_index`)
+- **Symptom:** A flurry hits every frame, a designed three-hit move lands only once, or two hitboxes on the same attack both damage one target.
+- **Fix:** Give each attack a hit identity shared by all its boxes, record targets hit per identity, and for intentional multi-hits set a hit count and a minimum interval in simulation frames instead of relying on overlap events.
+- **Concrete settings & micro-insights:**
+  - AFT: several boxes that share a HitIndex share one hit definition and connect once per target, or HitCount times for a multi-hit.
+  - AFT multi-hit fields: HitCount (connections on the same target during one action, default 1) and MultiHitInterval (frames between two connections, default 4 frames at the 60 Hz simulation, about 67 ms).
+  - Makko hitbox guide: overlap events can fire again if a shape is disabled and re-enabled, or if the target leaves and re-enters the area; keep a small list of targets already hit per attack and clear it when the attack starts.
+  - DevForum thread title 'The hitbox causes player to take damage multiple times' describes a Roblox hitbox damaging a player once for each limb touched (thread body not read; used only as a symptom report). Grouping hits by character model rather than part avoids per-limb repeats.
+- **Trade-off:** A fixed interval makes multi-hits readable and tunable, but very short intervals approach per-frame damage and need the same dedupe care.
+- **Sources:** [1](https://somndus-studio.com/docs/aft/fighters/hits-and-boxes/) [2](https://blog.makko.ai/hitbox-vs-hurtbox/)
+- **Linked challenges:** `pairs_with` `ch_multi_hit_registration_priority`: Shared hit identity and per-swing hit sets are the base rule.; `pairs_with` `ch_hitbox_activation_frame_event_data`: Intervals are counted in the same simulation frames as active windows.
+- **Evidence prior:** primary code or spec, validity 0.9, novelty 0.6.
+
+### Knocked-down or recently thrown players are hit again immediately, or throws beat every knockdown (`ch_post_hit_protection_wakeup_throw`)
+- **Symptom:** A downed fighter is hit again the moment they stand, a thrown player is grabbed again instantly, or knockdown pressure feels endless or toothless.
+- **Fix:** Model protection as explicit states with frame counts: invulnerable hurtbox modes while down and on wakeup, throw protection after hit or block stun, and opt-in OTG hits for moves designed to hit grounded targets.
+- **Concrete settings & micro-insights:**
+  - AFT Invulnerable event flags: bStrike, bThrow, bProjectile, or ArmorHits > 0 for super armor that absorbs that many hits. Example: Quinn's backdash is strike and throw invulnerable on frames 1 to 7.
+  - AFT knockdown: the fighter lies KnockdownFrames frames, then wakes up with WakeUpInvulnerableFrames of invulnerability; a State Flags Knockdown marks a fighter as only hittable by OTG hits (bHitsOTG, default off).
+  - AFT throws: throws cannot connect during ThrowProtectionFrames after a hit or block stun; a throw breaks if both players throw within ThrowTechFrames; grabs generally cannot be used on an opponent in hitstun or blockstun.
+  - Aseprite Hitbox Editor notes: hurtboxes have mode states Vulnerable (default), Blocking and Invincible; during a throw animation both characters are invincible to other hitboxes.
+  - AFT debug view draws a strike-invulnerable hurtbox in white, which helps check that wakeup protection is actually active.
+- **Trade-off:** Longer protection reduces vortex pressure but can make knockdowns too safe; OTG exceptions let designers keep pressure deliberately.
+- **Sources:** [1](https://somndus-studio.com/docs/aft/fighters/hits-and-boxes/) [2](https://somndus-studio.com/docs/aft/fighters/actions-and-frame-events/) [3](https://raw.githubusercontent.com/kaiiboraka/Aseprite_Hitbox_Editor/master/HowHitboxesWork.md)
+- **Linked challenges:** `pairs_with` `ch_parry_iframe_windows`: Invulnerable hurtbox modes also implement dodge and parry windows.; `pairs_with` `ch_multi_hit_registration_priority`: Protection windows complement per-swing hit lists.
+- **Evidence prior:** primary code or spec, validity 0.9, novelty 0.66.
+
+### Roblox melee hits reported by the client are accepted without checking reach, timing, duplicates or line of sight (`ch_roblox_melee_hit_server_validation`)
+- **Symptom:** Exploiters land hits from far away or too often, or laggy players have valid hits rejected because the server compares against stale positions.
+- **Fix:** Resolve or re-check hits on the server: measure distance from server-side positions with latency tolerance, reject stale or future client timestamps, reject repeated attack ids and rapid repeat hits on the same target, check team and alive state, and optionally test line of sight against static occluders.
+- **Concrete settings & micro-insights:**
+  - Hitbox Plus (MIT, William North) default validators: maxLatencySeconds 0.2 (rejects requests whose serverTime - clientTime exceeds it), maxDistance math.huge unless set (README example uses 14 studs), duplicateWindowSeconds 0 and targetCooldownSeconds 0 (both off by default), lineOfSight off by default; snapshot history retentionSeconds 0.25 in the README example.
+  - Hitbox Plus duplicate check stores seen attackId values and rejects a repeat inside duplicateWindowSeconds; the target cooldown key is attackerId::targetId, so it limits repeat hits per attacker-target pair.
+  - Hitbox Plus line of sight tests snapshot.occluders as spheres against the attacker-to-target segment.
+  - Hitbox Plus measures distance from request.attackerPosition. If that field is copied from the client, an exploiter controls it; the server should substitute its own attacker position or check the reported one against it.
+  - Roblox security docs: the client should send shot origin and hit position, not who to damage; the server checks the origin is near its view of the character with extra tolerance for latency, and obstruction checks should test only static geometry to avoid rejecting valid hits because of latency.
+  - Roblox security tactics: clients can fire RemoteEvents at any frequency with arbitrary arguments, and can trigger Touched events at any range, so cooldowns and reach must be enforced on the server.
+- **Trade-off:** Tighter tolerances stop reach hacks but reject legitimate hits from high-ping or fast-moving players; snapshot rewind helps but costs memory.
+- **Sources:** [1](https://raw.githubusercontent.com/nsawill1405/Hitbox-Plus/main/src/Server/Validators.luau) [2](https://raw.githubusercontent.com/nsawill1405/Hitbox-Plus/main/README.md) [3](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/scripting/security/client-server-boundary.md) [4](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/scripting/security/security-tactics.md)
+- **Linked challenges:** `pairs_with` `ch_client_reported_hit_validation`: Adds concrete validator defaults and duplicate/cooldown checks.; `pairs_with` `ch_lag_compensation_rewind`: Snapshot history lets the server judge hits at the client's time.; `pairs_with` `ch_server_authoritative_validation`: Server is the source of truth for hits.
+- **Evidence prior:** primary code or spec, validity 0.9, novelty 0.58.
+
+### Items duplicate when a trader leaves, hops servers or the save fails around a trade (`ch_trade_leave_before_save_duplication`)
+- **Symptom:** After a trade, one player rejoins with the item they gave away while the other keeps it, or items duplicate across server hops.
+- **Fix:** Validate all data before any trade write, commit both sides as one transaction that either fully applies or fully reverts, use session locking so one server owns each profile, and handle a leaving player by cancelling or completing the trade deterministically.
+- **Concrete settings & micro-insights:**
+  - Roblox security docs trading exploit example: a player initiates a trade, sends their item to another player, then immediately leaves; if the trade completes but their DataStore save fails due to invalid data, they rejoin with their original items while the other player keeps the traded items.
+  - Roblox prevention listed there: validate all data before any trade operations, use transaction-like patterns where all players' data is validated before committing any changes, and revert all changes if any part fails.
+  - DevForum thread 2688896 (archived copy): use session locking so only one server loads a player's data at a time; a remaining failure is giving the item succeeding while removing it fails, so both adjustments must succeed; save transactions and their data so that when a player joins the record can fix their data, and kick the player if that fails because they hold an invalid item.
+  - DevForum thread 3174956 (archived copy): most dupes rely on rejoining before the trade saves; suggestions were a suspend state for items in a trade, cancelling and returning items if a player disconnects, and locking the inventory during the trade so no other trade, item use or leave-triggered action interferes. One reply worried a global UUID-to-owner key would hit the DataStore size limit.
+  - Roblox DataStore limits: 4,194,304 bytes per key, so a single global index of every item UUID is a scaling risk; per-item rows or sharded indexes avoid one giant key.
+- **Trade-off:** Transactional commits and locks add latency and storage writes to every trade, but partial trades are the main dupe source.
+- **Sources:** [1](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/scripting/security/client-server-boundary.md) [2](https://web.archive.org/web/2025/https://devforum.roblox.com/t/preventing-duping-methods-in-trading/2688896) [3](https://web.archive.org/web/2025/https://devforum.roblox.com/t/how-do-i-prevent-duping-in-trading-system/3174956) [4](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/cloud-services/data-stores/error-codes-and-limits.md)
+- **Linked challenges:** `pairs_with` `ch_roblox_session_lock_shutdown`: Session-lock races across hops are the same duplication family.; `pairs_with` `ch_roblox_cross_server_trade_transaction`: Durable multi-profile transactions close the partial-commit gap.; `pairs_with` `ch_server_authoritative_validation`: Trade state must be server-owned.; `pairs_with` `ch_trade_disconnect_partial_transaction`: Same mid-trade disconnect duplication, written from the QA test-route side (D14).
+- **Evidence prior:** primary code or spec, validity 0.9, novelty 0.6.
+
+### Cancelling a trade restores an old inventory copy and wipes or duplicates changes made during the trade (`ch_trade_snapshot_restore_and_parallel_actions`)
+- **Symptom:** A player opens a trade, changes their inventory through another feature (packing items, using, dropping, NPC shop), then cancels, and ends up with both the old and the new items.
+- **Fix:** Do not implement trade cancel as restoring a saved inventory snapshot; reserve offered items in place, block other inventory mutations while a trade or NPC transaction is open with a per-player state machine, and move items only at commit.
+- **Concrete settings & micro-insights:**
+  - OpenMU author postmortem on MU Online dupes: cancelling a trade reset the whole inventory to its previous state; hackers opened a trade, sent a packet to pack jewels at the Lahap NPC, then cancelled, keeping both packed and unpacked jewels. Fixes: allow NPC functions only while that NPC is open, prevent NPC dialogs and trades at the same time, and implement the cancel reset correctly.
+  - Diablo 2 exploit walkthrough (Luffles gist): trades act on a duplicate of the inventory so cancelling returns it exactly as it began; overlapping an NPC transaction with a player trade and closing one abnormally left the duplicate trade buffer behind, which could then be dropped.
+  - OpenMU stores items in their own table with a GUID primary key so one item id can belong to only one account, and uses a thread-safe per-player state machine that only allows opening an NPC dialog when no trade is open and the player is in the world.
+  - Trade System Guide (GeekChamp): lock item instances or mark them reserved for trade when added to the offer, verify lock ownership during commit, release locks on cancel, expire or rollback, and reject ITEM_ALREADY_RESERVED.
+- **Trade-off:** Snapshot restore makes cancel trivial to code but creates a second copy of state; reservations need lock cleanup on every exit path.
+- **Sources:** [1](https://munique.net/item-duplication-exploits/) [2](https://gist.github.com/Luffles/0918e5fb975d1d4fa6394761cc664c64) [3](https://geekchamp.com/trade-system-guide-2/)
+- **Linked challenges:** `pairs_with` `ch_trade_leave_before_save_duplication`: Both are trade-state duplication paths.; `pairs_with` `ch_trade_offer_change_resets_confirmation`: Reserved offers also underpin confirmation rules.
+- **Evidence prior:** measured postmortem or peer consensus, validity 0.82, novelty 0.8.
+
+### Logging in twice or holding an old server connection during a server change rolls an account back after items moved (`ch_double_login_and_server_transfer_rollback_dupe`)
+- **Symptom:** Items traded away reappear on the sender after a reconnect, map change or server transfer, because an older copy of the account was saved last.
+- **Fix:** Allow one live session per account with a thread-safe login check, save and release the old session before handing out a transfer token or loading elsewhere, and use optimistic or pessimistic version checks so an older session cannot overwrite a newer save.
+- **Concrete settings & micro-insights:**
+  - OpenMU postmortem: in a very early MU Online version an account could log in twice if done synchronously enough; the account could trade the same item to two characters, or trade to one and disconnect the trading session first.
+  - OpenMU postmortem server-change dupe: the server saves after a connection closes; keeping the first connection open while the client connected to the next map server, trading, leaving, then closing the first connection let the old data overwrite the newer save, so traded items existed on both accounts.
+  - Listed fixes: send the transfer token only after the first server saved, close the first connection right after sending the token, or use optimistic or pessimistic locks; OpenMU sets an account offline only after saving its data.
+  - OpenMU notes periodic database scans for duplicate serials should not run while servers are live, because one side of a transfer may be saved before the other, causing false positives; dupers used the delay to wash items through NPC sales or packing, which assigns new ids.
+- **Trade-off:** Strict single-session enforcement can kick legitimate reconnects during slow saves; version checks let the newer save win without kicking.
+- **Sources:** [1](https://munique.net/item-duplication-exploits/)
+- **Linked challenges:** `pairs_with` `ch_roblox_session_lock_shutdown`: Same stale-session overwrite race on Roblox server hops.; `pairs_with` `ch_trade_leave_before_save_duplication`: Rollback after a trade duplicates the traded item.; `pairs_with` `ch_reconnect_session_lock_stale_load`: Session locking and stale loads on fast reconnects or server transfers (D14).
+- **Evidence prior:** measured postmortem or peer consensus, validity 0.8, novelty 0.72.
+
+### Trade or offer amounts of NaN or infinity slip past type and range checks (`ch_roblox_trade_nan_and_invalid_arguments`)
+- **Symptom:** An exploiter creates a trade offer or transfer with an amount they do not own, and the bad number spreads into other calculations or saves.
+- **Fix:** Reject non-finite numbers with math.isfinite before any comparison, check types, integer-ness and ranges, and validate table keys and strings from clients before they reach trade or DataStore code.
+- **Concrete settings & micro-insights:**
+  - Roblox security docs: typeof(NaN) is 'number', and both (NaN < 0) and (NaN > 1000000) are false, so a range check does nothing; (NaN > player.Gold.Value) is also false, so the inventory check is bypassed and a fraudulent trade offer with NaN gold is created.
+  - Roblox docs fix: if not math.isfinite(offeredGold) then return false.
+  - Roblox docs DataStore notes: instance values cannot be serialized, table indices cannot be NaN or nil, strings must be valid UTF-8 (utf8.len returns nil on invalid input), and clients can add limitless arbitrary keys unless capped.
+  - Accord transfer helper asserts amount > 0 and amount < math.huge and amount % 1 == 0, and that sender and recipient keys differ.
+- **Trade-off:** Extra validation adds a few lines per remote but removes a whole class of silent bypasses.
+- **Sources:** [1](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/scripting/security/client-server-boundary.md) [2](https://raw.githubusercontent.com/frrazer/accord/main/docs/guides/trades.md)
+- **Linked challenges:** `pairs_with` `ch_trade_leave_before_save_duplication`: Invalid data can also make the trade save fail.; `pairs_with` `ch_server_authoritative_validation`: Remote arguments are untrusted.
+- **Evidence prior:** primary code or spec, validity 0.93, novelty 0.55.
+
+### A trade between players on different servers commits on one profile but not the other after a crash or lost reply (`ch_roblox_cross_server_trade_transaction`)
+- **Symptom:** One player ends up with both items or neither after a server crash, or a retry after a timeout applies the transfer twice.
+- **Fix:** Use a durable multi-profile transaction with a saved unique intent id: record the decision once, look the id up after any error instead of retrying blindly, and never treat an expired id as permission to issue a second transfer.
+- **Concrete settings & micro-insights:**
+  - Accord (MIT, beta) trades guide: assign a unique ID to the authorized intent and save it before submitting; reuse it only for that exact intent, because Accord cannot compare callbacks or detect a changed amount on replay.
+  - Accord decision steps: read profiles and run the pure callback on copies; reserve each participant after checking expected version and session; record a durable commit or abort; apply to each profile, which can finish at different times.
+  - Accord lost reply: a thrown error can follow a successful write; look up the original ID with StatusAsync. Committed means done; Aborted means nothing changed; Preparing means retry recovery with the same ID; nil means no decision found, so check expiry.
+  - Accord callback rules: change only draft tables and return a boolean; do not yield, fire remotes, grant items outside the drafts or make another DataStore request inside the callback.
+  - Accord profiles guide: a trade flushes pending local edits before proposing; if a trade changes a profile while a save waits, OnSave edits are discarded and re-run, so they must be safe to repeat; copying a whole inventory back after a Conflict can reverse a completed trade.
+  - Accord measured two-server trade times (75 s runs, committed trades only): standard median 2.40 s, 95th percentile 2.80 s (30 commits); MemoryStore handoff 2.45 s / 3.15 s (26); parallel 1.90 s / 3.72 s (27). Crash tests preserved every balance and all 18 unique items exactly once.
+- **Trade-off:** Durable transactions cost seconds per cross-server trade and need reconciliation records, but they remove partial commits.
+- **Sources:** [1](https://raw.githubusercontent.com/frrazer/accord/main/docs/guides/trades.md) [2](https://raw.githubusercontent.com/frrazer/accord/main/docs/guides/profiles.md) [3](https://raw.githubusercontent.com/frrazer/accord/main/docs/operations/testing.md) [4](https://raw.githubusercontent.com/frrazer/accord/main/LICENSE)
+- **Linked challenges:** `pairs_with` `ch_trade_leave_before_save_duplication`: Transactions make both sides of a trade atomic.; `pairs_with` `ch_roblox_session_lock_shutdown`: Session tokens stop stale owners from proposing trades.; `pairs_with` `ch_roblox_datastore_ordered_retries`: Lost replies must be resolved by lookup, not blind retry.
+- **Evidence prior:** primary code or spec, validity 0.9, novelty 0.78.
+
+### A trade partner swaps or removes an offered item after the other player accepted (`ch_trade_offer_change_resets_confirmation`)
+- **Symptom:** A player accepts a trade, the other side changes the offer at the last moment, and the trade completes with different items than the one accepted.
+- **Fix:** Bind each confirmation to the exact offer snapshot or version on the server; any add, remove or quantity change clears confirmations, the final commit checks both confirmations refer to the current snapshot, and optionally add a short review countdown before executing.
+- **Concrete settings & micro-insights:**
+  - Trade System Guide (GeekChamp): if offered items change after confirming, auto-unconfirm the other player (or both); most games do this to avoid surprise swaps. Show a final preview generated from the server snapshot.
+  - Same guide states: BothConfirmed means both players confirmed the current offer snapshot; commit only when both confirmed the current snapshot, locks are still valid, and items still exist with matching quantities.
+  - Accord confirmation step: PrepareAsync reserves terms while players confirm; on Prepared display the exact reserved terms and check both confirmations against this offer; CommitAsync commits; any changed offer gets a fresh ID. The decision window starts at proposal creation and defaults to 20 seconds including service delays; a manual trade never authorizes itself.
+  - Roblox support: deals made outside official features cannot be enforced, so in-game trades should keep every exchanged item visible in the final confirmation.
+- **Trade-off:** Resetting confirmations adds clicks for honest traders but removes the last-second swap scam.
+- **Sources:** [1](https://geekchamp.com/trade-system-guide-2/) [2](https://raw.githubusercontent.com/frrazer/accord/main/docs/guides/trades.md)
+- **Linked challenges:** `pairs_with` `ch_trade_snapshot_restore_and_parallel_actions`: Offer snapshots and reservations work together.; `pairs_with` `ch_roblox_cross_server_trade_transaction`: Reserved terms give confirmations a durable reference.
+- **Evidence prior:** measured postmortem or peer consensus, validity 0.8, novelty 0.7.
+
+### Simultaneous confirms, retried commit requests or a disconnect mid-trade commit twice or leave trades stuck (`ch_trade_commit_idempotency_and_disconnect`)
+- **Symptom:** Both players confirm at nearly the same time and items move twice, a client retry repeats a commit, or a trade hangs after one player drops.
+- **Fix:** Model the trade as a server state machine, commit once with a conditional update on committedAt or a unique constraint, require an idempotency key per confirm, re-validate ownership and locks at commit, and define disconnect behaviour (commit if both confirmed and locks valid, or expire after a grace period).
+- **Concrete settings & micro-insights:**
+  - Trade System Guide states: Created, Offered, BothConfirmed, Committing, Committed, Cancelled, Expired.
+  - Same guide: the server must ensure only the first commit succeeds when both confirm nearly simultaneously, using a conditional update on committedAt or a unique constraint; use tradeId plus an action requestId so duplicate commit calls return the previously computed outcome.
+  - Disconnect guidance there: if a client drops after confirming, the server can still commit if the other side is confirmed and locks remain valid; or switch confirmed states to a grace period and expire after N seconds, with 30-120 seconds given as a common choice.
+  - If inventory changes outside the trade (item used, listed, crafted), re-validate at confirm or commit and cancel with an error such as OFFER_INVALIDATED; audit logs should persist trade attempts with before/after inventory deltas.
+  - DevForum thread 3174956 (archived copy): if a player leaves before the trade finishes, detect this and revert or complete the trade.
+- **Trade-off:** Committing after a disconnect avoids stuck trades but can surprise a player who dropped intending to cancel; a grace period is safer but slower.
+- **Sources:** [1](https://geekchamp.com/trade-system-guide-2/) [2](https://web.archive.org/web/2025/https://devforum.roblox.com/t/how-do-i-prevent-duping-in-trading-system/3174956)
+- **Linked challenges:** `pairs_with` `ch_trade_offer_change_resets_confirmation`: Commit checks confirmations against the current snapshot.; `pairs_with` `ch_roblox_cross_server_trade_transaction`: Idempotent ids also protect durable cross-server commits.
+- **Evidence prior:** single practitioner report, validity 0.72, novelty 0.62.
+
+### Godot NavigationAgent skips path points and leaves the mesh, or overshoots waypoints and backtracks or loops (`ch_godot_navagent_desired_distance_overshoot`)
+- **Symptom:** An agent cuts across corners off the navmesh, walks back to a waypoint behind it, or stands trembling near a waypoint without advancing.
+- **Fix:** Size path_desired_distance and target_desired_distance to the distance the agent moves per physics tick (speed divided by tick rate), keep them large enough that a fast agent cannot step over the acceptance radius, and small enough that waypoints are not skipped across corners.
+- **Concrete settings & micro-insights:**
+  - NavigationAgent3D class docs: path_desired_distance default 1.0 m; too high and the agent skips points on the path, which can lead to it leaving the navigation mesh; too low and it gets stuck in a repath loop because it constantly overshoots the distance to the next point on each physics frame update.
+  - Same docs: target_desired_distance default 1.0 m; if too low, the agent is stuck in a repath loop because it constantly overshoots the distance to the target on each physics frame update.
+  - Godot navigation agents tutorial: if an agent moves very fast it might overshoot the path_desired_distance check without ever advancing the path index, then backtrack to the path point behind it; increase the desired distances for the agent speed and update rate.
+  - Vav Labs diagnosis (Godot 4.7.1, NavigationAgent2D): distance per physics frame is speed divided by tick rate and must stay under path_desired_distance; the repath-loop fingerprint is a frozen path index with path_changed firing repeatedly while the body stands in place. 2D default path_desired_distance is 20 px.
+  - Godot source (master): a waypoint counts as reached when origin.distance_to(waypoint) < path_desired_distance, and the agent advances to the farthest possible waypoint in a loop, so a large radius can skip several close waypoints at once.
+- **Trade-off:** Larger acceptance radii make fast agents reliable but round corners more loosely; smaller radii follow paths tightly but fail at speed.
+- **Sources:** [1](https://raw.githubusercontent.com/godotengine/godot/master/doc/classes/NavigationAgent3D.xml) [2](https://raw.githubusercontent.com/godotengine/godot/master/scene/3d/navigation/navigation_agent_3d.cpp) [3](https://raw.githubusercontent.com/godotengine/godot-docs/master/tutorials/navigation/navigation_using_navigationagents.rst) [4](https://vav-labs.com/blog/why-navigationagent-gets-stuck-in-godot/)
+- **Linked challenges:** `pairs_with` `ch_navmesh_chunk_maps_corner_cutting`: Corner cutting also comes from steering leaving the mesh.; `pairs_with` `ch_godot_navagent_corner_cutting_stuck`: Skipped waypoints are one cause of corner stuck agents.
+- **Evidence prior:** primary code or spec, validity 0.92, novelty 0.64.
+
+### Godot agents stop and report finished without reaching the target, or gameplay waits forever for target_reached (`ch_godot_navagent_finished_vs_reached_unreachable`)
+- **Symptom:** An enemy stops short of its goal, is_navigation_finished becomes true while is_target_reached stays false, or code waiting on target_reached never continues when the target is off the mesh.
+- **Fix:** Treat navigation_finished and target_reached as different events: finished means the path ended, reached means the agent came within target_desired_distance of the target. Check is_target_reachable, and clamp unreachable targets to the map with map_get_closest_point or handle 'could not reach' in gameplay.
+- **Concrete settings & micro-insights:**
+  - NavigationAgent3D docs: is_navigation_finished is true when navigation has finished; if the target is reachable, navigation ends when the target is reached; if unreachable, navigation ends when the last waypoint of the path is reached.
+  - Docs: target_reached is emitted only once per loaded path and just before navigation_finished when the target is reachable; it may not always be possible to reach the target but it should always be possible to reach the final position.
+  - Godot source (master): after advancing waypoints, if last_waypoint_reached and the target is not reachable, the agent transitions to navigation_finished; target reached requires origin.distance_to(target_position) < target_desired_distance.
+  - Vav Labs fingerprint: finished=true, target_reached=false, target_reachable=false means the target is unreachable and the agent correctly stopped at the closest reachable point.
+  - Godot forum thread 75946 (4.2.2): a user observed is_target_reached using target_desired_distance and is_navigation_finished using path_desired_distance, then noted they had read the master branch rather than 4.2.2-stable, so behaviour differs between versions.
+- **Trade-off:** Waiting on finished handles unreachable goals but can hide a target that was never reached; waiting on reached is precise but can hang.
+- **Sources:** [1](https://raw.githubusercontent.com/godotengine/godot/master/doc/classes/NavigationAgent3D.xml) [2](https://raw.githubusercontent.com/godotengine/godot/master/scene/3d/navigation/navigation_agent_3d.cpp) [3](https://vav-labs.com/blog/why-navigationagent-gets-stuck-in-godot/) [4](https://forum.godotengine.org/t/why-does-navigationagent3d-is-navigation-finished-and-is-target-reached-behave-differently/75946.json)
+- **Linked challenges:** `pairs_with` `ch_godot_navagent_desired_distance_overshoot`: Target distance thresholds decide when reached fires.; `pairs_with` `ch_godot_navagent_height_offset_reachable`: Reachability depends on the final path position.
+- **Evidence prior:** primary code or spec, validity 0.92, novelty 0.66.
+
+### Godot NavigationAgent3D with a path_height_offset never counts the target as reachable or finishes in the wrong place (`ch_godot_navagent_height_offset_reachable`)
+- **Symptom:** An agent whose body origin sits above or below the navmesh surface stops early or never reports the target reached, even though it stands near the goal.
+- **Fix:** Remember that path positions are offset by path_height_offset before distance checks; keep the offset consistent with where the agent parent origin is relative to the baked mesh, and compare reachability using the agent's own final position rather than raw mesh coordinates.
+- **Concrete settings & micro-insights:**
+  - NavigationAgent3D docs: path_height_offset (default 0.0) is subtracted from the y-axis value of any vector path position for this NavigationAgent and does not change the navigation mesh or pathfinding query result.
+  - Godot source (master): _get_final_position returns the last path point minus (0, path_height_offset, 0), and _is_target_reachable returns target_desired_distance >= final position distance to target_position.
+  - Godot source (master): waypoint distance subtracts path_height_offset from the waypoint before comparing with path_desired_distance, and the off-path check subtracts it from both segment ends before measuring distance against path_max_distance.
+  - Search excerpts of Godot issue #108261 and PR #82561 describe agents finishing early or never reaching targets when path_height_offset interacted with is_target_reachable (thread bodies not read; the source above shows current master applies the offset to the final position).
+- **Trade-off:** Offsetting path points lets agents whose origin is not on the floor follow paths, but a wrong offset shifts every distance check vertically.
+- **Sources:** [1](https://raw.githubusercontent.com/godotengine/godot/master/doc/classes/NavigationAgent3D.xml) [2](https://raw.githubusercontent.com/godotengine/godot/master/scene/3d/navigation/navigation_agent_3d.cpp)
+- **Linked challenges:** `pairs_with` `ch_godot_navagent_finished_vs_reached_unreachable`: Reachability decides whether finishing at the last waypoint is correct.
+- **Evidence prior:** primary code or spec, validity 0.9, novelty 0.7.
+
+### Godot NavigationAgent cuts corners off the navmesh and grinds against walls or falls off platforms (`ch_godot_navagent_corner_cutting_stuck`)
+- **Symptom:** An agent walks outside the navigation mesh while turning around corners or avoiding others, then gets stuck on a static collider corner.
+- **Fix:** Bake the navmesh with an agent_radius at least as large as the body's collision radius, keep path_desired_distance from skipping corner waypoints, and remember the agent's radius property only sizes avoidance, not path clearance.
+- **Concrete settings & micro-insights:**
+  - Godot issue #60354 (3.5 beta4, archived): the NavigationAgent takes shortcuts and travels outside the navigation mesh around corners and round objects, and when avoiding dynamic obstacles; reducing target_desired_distance mitigated it, but around 0.2 the agent got stuck and returned its current position as next_location. The enemy radius was 0.5 while the mesh was baked with 0.9.
+  - Godot issue #88237 (4.2.1, archived): get_next_path_position allows agents to path outside the navigation mesh, getting stuck on corners of static colliders or falling off platforms, regardless of agent radius, desired distance and other parameters.
+  - NavigationAgent3D docs: radius (default 0.5) is the body of the avoidance agent and does not affect normal pathfinding; to change pathfinding radius bake NavigationMesh resources with a different agent_radius and use different navigation maps for each actor size.
+  - Vav Labs: a bake-radius mismatch shows as the debug path hugging a corner, the body stopped there, and velocity still nonzero as the agent keeps pushing.
+  - Godot forum 'Enemy navigation issues' (4.1): enemies walked straight toward the player through water and stuck on walls; a reply suggested lowering the desired distances and adjusting agent size in the navmesh and rebaking; the asker reported it worked after changing the pathfinding distance.
+- **Trade-off:** Larger baked radii keep clearance but close narrow passages; tighter desired distances follow corners but can cause overshoot loops.
+- **Sources:** [1](https://web.archive.org/web/2024/https://github.com/godotengine/godot/issues/60354) [2](https://web.archive.org/web/2025/https://github.com/godotengine/godot/issues/88237) [3](https://raw.githubusercontent.com/godotengine/godot/master/doc/classes/NavigationAgent3D.xml) [4](https://vav-labs.com/blog/why-navigationagent-gets-stuck-in-godot/) [5](https://forum.godotengine.org/t/enemy-navigation-issues/110518.json)
+- **Linked challenges:** `pairs_with` `ch_navmesh_bake_parameters`: Baked agent_radius sets path clearance.; `pairs_with` `ch_godot_navagent_desired_distance_overshoot`: Large desired distances skip corner waypoints.; `pairs_with` `ch_navmesh_chunk_maps_corner_cutting`: Corner cutting across chunked meshes.
+- **Evidence prior:** measured postmortem or peer consensus, validity 0.85, novelty 0.55.
+
+### Godot avoidance pushes agents off the navmesh or into obstacles, then repeated repaths make them jitter (`ch_godot_navagent_avoidance_pushes_off_path`)
+- **Symptom:** Agents dodging each other drift sideways off the route, push into walls or obstacles, and periodically snap back as the path recalculates.
+- **Fix:** Treat avoidance as velocity steering that knows nothing about the navmesh: add NavigationObstacle shapes for walls that must constrain avoidance, tune path_max_distance so a shove triggers a repath before the agent strays far, give priority agents higher avoidance_priority, and use obstacles baked into the mesh (Godot 4.3+) when they should block paths.
+- **Concrete settings & micro-insights:**
+  - Godot agents tutorial: avoidance exists in its own space and has no information from navigation meshes or physics collision; avoidance does not affect pathfinding.
+  - NavigationAgent3D docs: path_max_distance default 5.0 m is the maximum distance allowed away from the ideal path, which can happen due to trying to avoid collisions; when exceeded, the ideal path is recalculated.
+  - Godot source (master): the off-path check compares the origin to the closest point on the current path segment and reloads the path when the distance is >= path_max_distance.
+  - Godot forum thread 61812 (4.2.2), maintainer: a NavigationObstacle3D is avoidance only in 4.2.2 and could not be baked into a navigation mesh until 4.3 beta; if a path point lies under an obstacle the agent cannot reach, it might get stuck on it.
+  - Vav Labs: in a doorway crowd the loop push, deviate, snap-repath, push again can hold two agents indefinitely; mitigations are higher avoidance_priority, proportionate path_max_distance, and simplify_path for steering wobble in open fields.
+  - NavigationAgent3D defaults: neighbor_distance 50.0 m, max_neighbors 10, time_horizon_agents 1.0 s, time_horizon_obstacles 0.0 s, max_speed 10.0 m/s, avoidance_priority 1.0.
+- **Trade-off:** Avoidance keeps crowds apart cheaply but can violate the navmesh; baking obstacles changes paths but costs rebakes.
+- **Sources:** [1](https://raw.githubusercontent.com/godotengine/godot-docs/master/tutorials/navigation/navigation_using_navigationagents.rst) [2](https://raw.githubusercontent.com/godotengine/godot/master/doc/classes/NavigationAgent3D.xml) [3](https://raw.githubusercontent.com/godotengine/godot/master/scene/3d/navigation/navigation_agent_3d.cpp) [4](https://forum.godotengine.org/t/how-to-update-the-navigation-map/61812.json) [5](https://vav-labs.com/blog/why-navigationagent-gets-stuck-in-godot/)
+- **Linked challenges:** `pairs_with` `ch_local_avoidance_rvo_orca_deadlocks`: Doorway deadlocks come from the same avoidance limits.; `pairs_with` `ch_crowd_avoidance_sampling_defaults`: Avoidance tuning defaults.; `pairs_with` `ch_godot_navagent_map_change_repath`: Obstacles that should change routes need rebakes.
+- **Evidence prior:** primary code or spec, validity 0.91, novelty 0.6.
+
+### Godot agents keep following old paths after the navmesh is rebaked, a link is toggled or an obstacle moves (`ch_godot_navagent_map_change_repath`)
+- **Symptom:** A door opens or an obstacle moves, but agents still walk the old route or into the moved obstacle; moving a NavigationObstacle does nothing to paths.
+- **Fix:** Change routes by changing the navigation mesh: rebake the region or update its mesh resource. Agents reload their path when the server reports the agent map changed, so after a rebake let the map synchronize before judging paths, and do not expect avoidance obstacles to alter pathfinding.
+- **Concrete settings & micro-insights:**
+  - Godot source (master): _update_navigation reloads the path if NavigationServer3D agent_is_map_changed is true, or if the current path is empty, or if the agent is at least path_max_distance from its current path segment; a reload resets navigation_finished and emits path_changed.
+  - NavigationAgent3D docs: path_changed is emitted when the agent had to update the loaded path because the path was previously empty, because the navigation map has changed, or because the agent was pushed further from the current path segment than path_max_distance.
+  - Godot forum thread 61812, maintainer: pathfinding is based entirely on the navigation mesh surface, so to change anything about the path, change the navigation mesh by rebaking with NavigationRegion3D.bake_navigation_mesh or the NavigationServer3D parse and bake functions.
+  - Same thread: avoidance never changes the path and does not know a path or navigation mesh exists.
+  - Godot agents tutorial: a path queried before navigation map synchronization, for example in _ready, might return empty; get_next_path_position then returns the parent's position and the agent considers the path end reached. Fix with a deferred call or by waiting for the map changed signal; sample code returns early while map_get_iteration_id is 0.
+- **Trade-off:** Automatic repath on map change keeps agents current but frequent rebakes cause repeated repaths and jitter.
+- **Sources:** [1](https://raw.githubusercontent.com/godotengine/godot/master/scene/3d/navigation/navigation_agent_3d.cpp) [2](https://raw.githubusercontent.com/godotengine/godot/master/doc/classes/NavigationAgent3D.xml) [3](https://forum.godotengine.org/t/how-to-update-the-navigation-map/61812.json) [4](https://raw.githubusercontent.com/godotengine/godot-docs/master/tutorials/navigation/navigation_using_navigationagents.rst)
+- **Linked challenges:** `pairs_with` `ch_navmesh_bake_parameters`: Runtime rebake cost and source geometry parsing.; `pairs_with` `ch_godot_navagent_avoidance_pushes_off_path`: Avoidance obstacles do not change paths.
+- **Evidence prior:** primary code or spec, validity 0.92, novelty 0.62.
+
+### Godot agents jitter in place, dance between two positions, or freeze after signal callbacks (`ch_godot_navagent_update_contract_jitter`)
+- **Symptom:** A standing agent trembles, an agent oscillates between two nearby points, faces backwards for a frame, or the game hitches or overflows the stack when a waypoint signal sets a new target.
+- **Fix:** Call get_next_path_position once per physics frame and stop once is_navigation_finished is true; avoid repathing every frame; do not call path-updating methods directly inside agent signal callbacks, use the physics step or call_deferred.
+- **Concrete settings & micro-insights:**
+  - NavigationAgent3D docs: after setting target_position, get_next_path_position must be used once every physics frame to update the internal path logic; while navigation is finished, prefer to stop calling it to avoid jittering the standing agent.
+  - Docs warning: several methods, such as get_next_path_position, can trigger a new path calculation; calling them in a callback to an agent's signal, such as waypoint_reached, can cause infinite recursion; call them in the physics step or defer with call_deferred or CONNECT_DEFERRED.
+  - Tutorial: an agent stuck dancing between two positions is usually caused by very frequent path updates every frame, deliberate or accidental (for example path_max_distance set too short), because the first path position can switch between in front of and behind the agent.
+  - Tutorial: an agent looking backwards for a frame can happen when placed directly over a navmesh edge or edge connection; it is mostly visible if actors instantly rotate to face the current path position.
+  - Docs: set_velocity_forced replaces the internal avoidance velocity and should be used in the same frame an agent is teleported; if called frequently it can get agents stuck. An avoidance-only agent still needs a target_position, otherwise safe_velocity is always zero.
+- **Trade-off:** Strict update discipline avoids jitter but means gameplay code must route target changes through the physics step.
+- **Sources:** [1](https://raw.githubusercontent.com/godotengine/godot/master/doc/classes/NavigationAgent3D.xml) [2](https://raw.githubusercontent.com/godotengine/godot-docs/master/tutorials/navigation/navigation_using_navigationagents.rst) [3](https://vav-labs.com/blog/why-navigationagent-gets-stuck-in-godot/)
+- **Linked challenges:** `pairs_with` `ch_godot_navagent_map_change_repath`: Frequent repaths cause dancing.; `pairs_with` `ch_godot_navagent_desired_distance_overshoot`: Overshoot loops also tremble in place.
+- **Evidence prior:** primary code or spec, validity 0.92, novelty 0.6.
+
+### Agent-made or keyframed cutscene cameras start, stop or turn faster than any real camera support could (`ch_cinematic_camera_support_motion_limits`)
+- **Symptom:** A cutscene or trailer camera moves like a machine: it jumps to speed, brakes instantly, corners too sharply, or a move looks wrong but nobody can say why from still frames.
+- **Fix:** Judge camera moves against per-support limits for speed, acceleration, jolt and cornering, sampled at a fixed rate; report the time and the rule that failed and suggest more time between marks rather than raising limits. Sample the finished pose, including operator motion, separately from the planned path.
+- **Concrete settings & micro-insights:**
+  - BloodGrip (MIT) measures a take 60 times a second against what its support can do; for its own takes it tries a fix and names it only if it works. Example report: dolly travel.acceleration 22.80 m/s^2 against a limit of 4.50, suggesting 2.8 s between marks instead of 1.20 s.
+  - BloodGrip dolly limits (travel speed m/s, acceleration m/s^2, jolt m/s^3): 2.6, 4.5, 40. Shoulder: 7.0, 9.0, 155. Gimbal: 5.5, 7.5, 95. Drone: 24.0, 12.0, 125. FPV: 40.0, 25.0, 320. Generic limits for cameras BloodGrip did not make: travel 6.0, 8.0, 95 and turn 120 deg/s, 500 deg/s^2, 4800 deg/s^3.
+  - Head limits: normal head 95 deg/s, 360 deg/s^2, 3200 deg/s^3; whip budget 420 deg/s, 2300 deg/s^2, 26000 deg/s^3, applied only inside declared whip stretches.
+  - Jolts are judged over one 24th of a second, so a finer reading never makes a move look worse; the kick check (speed jump between readings) only runs when the sampling stride is above 1 and adds noise room for single-precision cameras.
+  - For takes with a body, carried supports use limits scaled up (travel speed and acceleration x2, travel jolt x3; turn acceleration x6, turn jolt x12), and other supports are eased by 1.5, so recorded shake is not flagged as a move fault.
+  - README guidance: never raise a limit to hide a FAULT; shorten the distance, add time, or choose another support. Limits are rehearsal limits for believable moves, not manufacturer figures.
+- **Trade-off:** Strict physical limits make moves believable but reject stylized or game-like camera moves that are meant to be impossible.
+- **Sources:** [1](https://raw.githubusercontent.com/IchoTolotos/bloodgrip/main/README.md) [2](https://raw.githubusercontent.com/IchoTolotos/bloodgrip/main/src/check.blood) [3](https://raw.githubusercontent.com/IchoTolotos/bloodgrip/main/src/support.blood)
+- **Linked challenges:** `pairs_with` `ch_camera_comfort_motion`: Abrupt camera acceleration also affects comfort.; `pairs_with` `ch_cinematic_whip_pan_and_pan_stutter`: Whips use a separate, higher turn budget.
+- **Evidence prior:** primary code or spec, validity 0.9, novelty 0.82.
+
+### Handheld or follow cameras in cutscenes look weightless, or shake at the wrong pace for the movement (`ch_cinematic_operator_body_motion`)
+- **Symptom:** A shoulder camera following a character floats without footsteps, keeps shaking after it stops, or a 'running' follow looks like slow motion with a shaky hand.
+- **Fix:** Drive handheld motion from recorded steps, breath and tremor played by ground covered rather than by time, choose a support whose give matches the shot, and space marks so travel speed matches the intended pace.
+- **Concrete settings & micro-insights:**
+  - BloodGrip: steps follow the ground the camera covers, so when the camera stops, so do they; walking and running loops come from TUM-VIE handheld rig recordings (CC BY 4.0), stored at 40 readings a second.
+  - Pace guidance: a walk is 1.2 to 1.5 m/s, a jog 2.5, a run 4 to 5; 4 s of running needs 16 to 18 m between marks. Recorded walks were 1.5 to 1.8 m/s and runs a mean of 4.0 to 4.5 m/s.
+  - Stride length step_m is 0.70 m; operator shake, breath, steps, response and tremor each run 0 to 4 with 1 as tuned.
+  - Manner .Rough (small camera in both hands, documentary or panic) is exactly as recorded; default .Carried is a film operator, about half as shaky. A phone preset: Shoulder, 26 mm lens, stop 0, kg 2.0, Rough.
+  - Steadicam float: operator.breath 0.4 is nearly a gimbal, 1 a calm operator, 1.6 as much as a real five-minute take floats; a Steadicam floats two to three times as much as a gimbal.
+  - Path recipe: space marks in time as they are spaced in distance, or the move speeds up and slows down; give a stretch where the camera starts or stops 1.5 times the time; a move that starts and stops inside the shot looks like a machine (report rule move.ends).
+- **Trade-off:** Recorded body motion adds realism but CC BY recordings require attribution, and strong shake can hurt readability or comfort.
+- **Sources:** [1](https://raw.githubusercontent.com/IchoTolotos/bloodgrip/main/README.md) [2](https://raw.githubusercontent.com/IchoTolotos/bloodgrip/main/docs/recordings.md)
+- **Linked challenges:** `pairs_with` `ch_cinematic_camera_support_motion_limits`: Body motion is checked separately from the planned move.; `pairs_with` `ch_camera_comfort_motion`: Handheld shake interacts with comfort settings.
+- **Evidence prior:** primary code or spec, validity 0.9, novelty 0.8.
+
+### Whip pans and slow pans in cutscenes feel mechanical, overshoot wrongly, or strobe at low frame rates (`ch_cinematic_whip_pan_and_pan_stutter`)
+- **Symptom:** A turn from one character to another drags through empty space, a whip pan stops dead without settling, or a slow pan's background jumps from frame to frame.
+- **Fix:** Use a dedicated pan or whip move between look targets instead of interpolating aim through the gap; let whips swing slightly past and settle; keep slow pans slow enough that the per-frame background step stays under the stutter threshold at the output frame rate.
+- **Concrete settings & micro-insights:**
+  - BloodGrip whip: it swings a hair past and settles for 0.5 s; allow about 0.55 s for 60 degrees, 0.85 s for 120 degrees and 1.1 s for 180 degrees; it turns the shorter way.
+  - BloodGrip: two look keys between people would drag the aim through the empty space between them, or through the camera; pan turns from one person to another.
+  - BloodGrip stutter check: the cinematographers' rule is seven seconds for a picture width to cross at 24 fps (168 steps), with a fifth more let through (threshold 1.2/168 of the width per frame); steps wider than 1/16 of the width read as blur like a whip; a stutter shorter than 0.4 s is ignored.
+  - BloodGrip: from 48 pictures a second on, motion looks smooth at any pace, and the check is skipped at 47 fps and above; it only applies to pans with nobody followed.
+  - Recordings notes: real basketball camera operator pans peak at 28 deg/s as a rule and 65 deg/s at most.
+- **Trade-off:** Motion blur hides stutter but changes the look; higher frame rates remove it but cost performance on trailers rendered in-engine.
+- **Sources:** [1](https://raw.githubusercontent.com/IchoTolotos/bloodgrip/main/README.md) [2](https://raw.githubusercontent.com/IchoTolotos/bloodgrip/main/src/stutter.blood) [3](https://raw.githubusercontent.com/IchoTolotos/bloodgrip/main/docs/recordings.md)
+- **Linked challenges:** `pairs_with` `ch_cinematic_camera_support_motion_limits`: Whips are exempt from normal turn limits only inside declared stretches.; `pairs_with` `ch_cinematic_cut_continuity_rules`: Cutting on a whip is allowed but flagged.
+- **Evidence prior:** primary code or spec, validity 0.9, novelty 0.8.
+
+### Cuts between cutscene shots flip left and right, jump, or reverse screen direction (`ch_cinematic_cut_continuity_rules`)
+- **Symptom:** After a cut, characters swap sides, a character seems to jump because the framing barely changed, or someone moving right before the cut moves left after it.
+- **Fix:** Check each cut against continuity rules: keep the camera on one side of the line between the two people in the scene, change angle by about 30 degrees or skip a shot size, avoid near-identical framings, keep eyelines opposed, and keep screen direction.
+- **Concrete settings & micro-insights:**
+  - BloodGrip cut checker rules, all reported as LOOK because they can be meant: cut.line (camera changes sides of the line between two people, so left and right swap), cut.jump (two pictures nearly the same), cut.step (same person twice but neither 30 degrees further round nor a size skipped), cut.eyeline (two people look at each other but the same way across the picture), cut.direction (someone goes right, then left after the cut).
+  - cuts.blood constants: cuts are read at 24 fps, 6 frames either side of a cut say which way somebody goes; the angle threshold is 29.0 degrees and the size threshold 1.4 rungs, where one size on is 1 and one skipped is 2.
+  - Strict mode asks for both the angle change and the skipped size; the line runs between whoever fills the picture and the one they look at, unless the scene names the pair.
+  - README: the cut checker gives the same verdicts as the original film tool on 214 cuts, wherever both have the same rule.
+  - Shot sizes by name: ExtremeCloseUp, CloseUp, MediumCloseUp, Medium, Cowboy (to mid-thigh), Full, Wide; default framing angle round_deg is 35.
+- **Trade-off:** Continuity rules catch mistakes agents cannot see in stills, but deliberate jump cuts and axis crosses must be allowed as intentional.
+- **Sources:** [1](https://raw.githubusercontent.com/IchoTolotos/bloodgrip/main/README.md) [2](https://raw.githubusercontent.com/IchoTolotos/bloodgrip/main/src/cuts.blood)
+- **Linked challenges:** `pairs_with` `ch_cinematic_camera_support_motion_limits`: Move checks and cut checks together validate a sequence.; `pairs_with` `ch_lock_on_target_switching`: Screen-side consistency also matters for gameplay cameras.
+- **Evidence prior:** primary code or spec, validity 0.9, novelty 0.8.
+
+### Cutscene framing puts characters at inconsistent sizes, clips faces at frame edges, or mixes lenses so shots feel unrelated (`ch_cinematic_shot_size_lens_framing`)
+- **Symptom:** Dialogue shots vary in head size from cut to cut, a face leaves the frame at the end of a move, or wide lenses distort close-ups.
+- **Fix:** Frame by named shot size and a small lens set: pick the lens first, then compute camera placement for the requested size; keep to a few focal lengths per sequence; check at the end of each move that faces stay inside a margin and in focus.
+- **Concrete settings & micro-insights:**
+  - BloodGrip default lens: 35 mm on 36 mm film at f/4; on that film 18 is very wide, 24 wide, 35 natural and good for following people, 50 neutral, 85 a close-up, 135 distant and compressed.
+  - BloodGrip lens sets: Classic 18, 25, 32, 40, 50, 75, 100 (Super 35); a 32 on Classic frames like a 46 on full frame.
+  - keeps(from, to, aspect, edge) finds when a face leaves the picture or goes soft; edge 1 is the frame edge, 0.9 leaves some air. touches finds walls the camera goes through or passes closer than 0.2 m.
+  - LOOK rules frame.near and frame.size flag a lens too wide for the requested shot size; Person tall_m defaults to 1.75.
+  - Focus stays on what the camera looks at until the first pull; pull focus a beat after the camera settles.
+- **Trade-off:** Named sizes speed up consistent framing but assume human-like subjects; creatures need explicit head measurements.
+- **Sources:** [1](https://raw.githubusercontent.com/IchoTolotos/bloodgrip/main/README.md)
+- **Linked challenges:** `pairs_with` `ch_cinematic_cut_continuity_rules`: Shot size changes feed the cut step rule.; `pairs_with` `ch_2d_camera_deadzone_lookahead`: Framing margins also guide gameplay cameras.
+- **Evidence prior:** primary code or spec, validity 0.9, novelty 0.72.
+
+### Wave 5 practitioner notes
+
+Condensed rules distilled by the researching stream from practitioner threads, code-change comments and measured reports. The matching challenge nodes carry the sources.
+
+- Drive hitbox active windows from simulation-frame ranges, not animation events: Unity Blend Tree events fire only from the highest-weight clip and can be skipped at low frame rates.
+- Godot cast_motion ignores shapes already overlapping the query shape; add a start-pose overlap query to swept melee checks.
+- Multi-hit moves: share one hit identity across boxes; AFT defaults HitCount 1 and MultiHitInterval 4 frames at 60 Hz.
+- Roblox hit validation: reject stale client timestamps (Hitbox Plus default 0.2 s), repeated attack ids and rapid repeat hits; measure distance from server positions.
+- Trade duplication comes from stale or parallel copies of state: cancel snapshots, double logins, held old connections, leaving before save. Reserve items in place and commit both sides once.
+- Reject NaN and inf with math.isfinite before trade comparisons.
+- Cross-server trades need a saved intent id and status lookup after errors; Accord two-server trades took a median 2.40 s.
+- Any offer change clears trade confirmations; bind confirmations to the offer snapshot.
+- Godot NavigationAgent3D: desired distances default 1.0 m; keep them above distance moved per physics tick. finished means path ended; reached means within target_desired_distance.
+- Godot agent radius only affects avoidance; path clearance comes from the baked navmesh agent_radius.
+- Cinematic cameras: check speed, acceleration and jolt against support limits at a fixed sample rate; judge jolts over 1/24 s; whips settle about 0.5 s; slow pans stutter below 48 fps when faster than about seven seconds per picture width.
+
 ## Subdomain Synopses & Meta-Thoughts
 
 Category-level synthesis written by the subdomain leads and domain stewards over the Wave 3 worker findings. Each synopsis explains the recurring mechanism behind a group of challenges; each meta-thought records the design principle or process lesson that follows. Hypotheses are labelled and remain untested until a playtest or field report confirms them.
@@ -788,6 +1172,38 @@ Engine-specific character bugs cluster around moving platforms and update order.
 
 **Meta-thought:** For character controllers, record the update order of platform motion, character update and gravity, and test moving platforms while standing still, walking, and jumping off. Check layer masks and body types before writing custom carry code. Guard the timestep against stalls (clamp delta, cap substeps, reset on tab return) and guard ragdolls against initial overlap, small limits and unbounded velocity. Several fixes trade one artifact for another, so keep the trade-off with the fix.
 
+### D06.1 Combat, Weapons & Hit Detection
+
+**Nodes:** `ch_hitbox_activation_frame_event_data`, `ch_fighting_default_boxes_and_attack_levels`, `ch_godot_shape_cast_initial_overlap_ignored`, `ch_melee_trace_between_sockets_and_frames`, `ch_multi_hit_moves_interval_and_shared_hit_index`, `ch_post_hit_protection_wakeup_throw`, `ch_roblox_melee_hit_server_validation`
+
+Combat hit detection failures split into timing source, sweep geometry and hit bookkeeping. AFT (Unreal fighter template) stores moves as fixed 60 Hz simulation frames, and a hitbox event runs on every frame of [StartFrame, StartFrame + Duration); Quinn's heavy punch is 28 frames with its hitbox on frames 11 to 15. Unity animation events fire only from the highest-weight clip in a Blend Tree and can be skipped when a low frame rate or transition jumps past the event frame, so damage windows should come from frame data, not callbacks. Active windows are short: usually about 1-4 active frames in a move of about 30 frames. Sweeps have their own hole: Godot cast_motion ignores shapes the query shape already overlaps, so a swing starting inside a target needs a collide_shape or zero-length shapecast at the start pose. Socket traces run from previous-frame to current-frame socket positions; ShapecastHitbox advises against server-side use because it can be taxing. Multi-hit moves use a shared HitIndex with HitCount and MultiHitInterval (default 4 frames at 60 Hz). Protection is state: AFT backdash invulnerability on frames 1 to 7, wakeup invulnerability after KnockdownFrames, throw protection after hit or block stun. Roblox validation defaults in Hitbox Plus: max latency 0.2 s, duplicate and target cooldown windows off by default, example max distance 14 studs, history 0.25 s; distance measured from a client-supplied attacker position must be replaced by the server's own position.
+
+**Meta-thought:** The recurring mistake is letting a presentation system own gameplay truth: animation events own hit windows, overlap callbacks own hit counts, and the client owns the attacker's position. Each one works until timing, blending or a hostile client changes the schedule. A combat steward should ask what clock owns the window, what query covers the start pose as well as the motion, and which side supplies every position used in a check.
+
+### D06.2 Inventory, Crafting & Economy Logic (duplication and trading)
+
+**Nodes:** `ch_trade_leave_before_save_duplication`, `ch_trade_snapshot_restore_and_parallel_actions`, `ch_double_login_and_server_transfer_rollback_dupe`, `ch_roblox_trade_nan_and_invalid_arguments`, `ch_roblox_cross_server_trade_transaction`, `ch_trade_offer_change_resets_confirmation`, `ch_trade_commit_idempotency_and_disconnect`
+
+Duplication almost always comes from two copies of state or two saves racing. Roblox docs describe a trader who sends an item and leaves, whose save fails, and who rejoins with the original item while the receiver keeps it; the fix is validation before any trade write, transaction-like commits and reverting all changes if any part fails. MU Online dupes used trade cancel restoring an inventory snapshot after jewels were packed during the trade, double login, and a held old connection during a server change whose later close overwrote the newer save. Diablo 2 trades acted on a duplicate inventory so cancel could restore it, and abnormal closure left that copy behind. NaN bypasses type, range and inventory checks because every comparison with NaN is false; math.isfinite rejects it. Accord (MIT, beta) makes cross-server trades durable with a saved intent id, a recorded commit or abort, and status lookup after lost replies; its two-server trades had a standard median of 2.40 s and 95th percentile 2.80 s, and crash tests kept all 18 unique items exactly once. Scam resistance is snapshot-bound confirmation: changing an offer clears confirmations, and Accord's prepare step reserves exact terms with a default 20 s decision window. Commits must happen once, with idempotency keys and a defined disconnect policy (grace period commonly 30-120 s).
+
+**Meta-thought:** Trade security is a state-ownership problem before it is a validation problem. Every dupe found here had a moment where an older or parallel copy of an inventory could become the saved truth: a cancel snapshot, a second login, a stale connection, a failed save after leaving. The durable pattern is reserve in place, decide once under a saved id, and make every exit path release or complete the reservation explicitly.
+
+### D06.3 NPC AI, Behavior Trees, FSMs & Pathfinding (Godot navigation agents)
+
+**Nodes:** `ch_godot_navagent_desired_distance_overshoot`, `ch_godot_navagent_finished_vs_reached_unreachable`, `ch_godot_navagent_height_offset_reachable`, `ch_godot_navagent_corner_cutting_stuck`, `ch_godot_navagent_avoidance_pushes_off_path`, `ch_godot_navagent_map_change_repath`, `ch_godot_navagent_update_contract_jitter`
+
+Godot NavigationAgent problems are mostly threshold and contract problems. path_desired_distance and target_desired_distance default to 1.0 m in 3D; too high skips waypoints and can leave the mesh, too low makes a fast agent overshoot and loop. Distance per physics frame is speed divided by tick rate and must stay under the acceptance radius. navigation_finished means the path ended, while target_reached means the agent came within target_desired_distance; if the target is unreachable, navigation finishes at the last waypoint, so finished=true with target_reached=false and target_reachable=false is expected. path_height_offset is subtracted from path positions, including the final position used by is_target_reachable. Corner sticking comes from a navmesh baked for a thinner body: the agent radius (default 0.5) only sizes avoidance, and issue #60354 saw a 0.5 radius enemy on a mesh baked at 0.9 cut corners, while lowering target_desired_distance to around 0.2 made it stuck. Avoidance knows nothing about the navmesh; path_max_distance (default 5.0 m in 3D) triggers a repath when pushed off the path. Agents reload paths when the map changed, and a path queried before map synchronization can be empty. Calling get_next_path_position after finishing jitters a standing agent, and calling it from waypoint_reached can recurse infinitely.
+
+**Meta-thought:** Most 'stuck agent' reports are really a mismatch between three radii: the baked clearance, the body's collision radius, and the acceptance distances scaled by speed per tick. Add the version-dependent meaning of finished versus reached, and the diagnosis becomes a short checklist instead of trial and error. Avoidance should be treated as a separate steering layer that can push agents off the very mesh the path assumes.
+
+### D06.5 Cameras, Aim & Framing (agent-directed cinematic cameras)
+
+**Nodes:** `ch_cinematic_camera_support_motion_limits`, `ch_cinematic_operator_body_motion`, `ch_cinematic_whip_pan_and_pan_stutter`, `ch_cinematic_cut_continuity_rules`, `ch_cinematic_shot_size_lens_framing`
+
+BloodGrip (MIT, runs only inside a Bloodshot checkout) turns camera direction into checkable rules. It measures takes 60 times a second against support limits: dolly travel 2.6 m/s, 4.5 m/s^2, 40 m/s^3; shoulder 7.0, 9.0, 155; generic camera 6.0, 8.0, 95 with turn 120 deg/s, 500 deg/s^2, 4800 deg/s^3; whips get 420 deg/s, 2300 deg/s^2, 26000 deg/s^3 inside declared stretches. Jolts are judged over one 24th of a second so finer sampling does not make a move look worse. Handheld motion comes from recordings played by ground covered; a walk is 1.2 to 1.5 m/s and a run 4 to 5 m/s, and 4 s of running needs 16 to 18 m. Whips swing slightly past and settle for 0.5 s, needing about 0.55 s for 60 degrees, 0.85 s for 120 and 1.1 s for 180. Pan stutter uses the seven-seconds-per-picture-width rule at 24 fps (168 steps, 1.2x allowance), ignores stutters under 0.4 s, and is skipped from 47 fps. Cut checks flag crossing the line, near-identical frames, less than about 30 degrees or no skipped shot size (29.0 degrees, 1.4 rungs), mismatched eyelines and reversed direction; the checker matched the original tool on 214 cuts.
+
+**Meta-thought:** The transferable idea is not the Blood language but the separation of planned move, body motion and edit, each with its own checks, plus sampling rules that make verdicts independent of frame rate. Those checks only need camera poses over time and actor positions, so an engine-agnostic validator could sample any engine's cutscene camera at 60 Hz and apply the same limits, provided limits are treated as believability guides rather than hard rules.
+
 ### Cross-domain links
 
 Typed edges that connect this domain to other domains after the Wave 3 merge. Hypothesis links are untested.
@@ -824,6 +1240,26 @@ Typed edges that connect this domain to other domains after the Wave 3 merge. Hy
 - `ch_navmesh_bake_parameters` (D07) **pairs_with** `ch_character_stair_autostep` (D06): Navmesh climb should match the character's step capability.
 - `ch_parry_iframe_windows` (D06) **pairs_with** `ch_input_accessibility_options` (D11): Tight windows can block some players (D11).
 - `ch_screen_shake_trauma_curve` (D06) **pairs_with** `ch_hit_impact` (D10): Shake as part of hit feedback (D10).
+- `ch_double_login_and_server_transfer_rollback_dupe` (D06) **pairs_with** `ch_reconnect_session_lock_stale_load` (D14): Session locking and stale loads on fast reconnects or server transfers (D14).
+- `ch_double_login_and_server_transfer_rollback_dupe` (D06) **pairs_with** `ch_roblox_session_lock_shutdown` (D12): Same stale-session overwrite race on Roblox server hops.
+- `ch_godot_characterbody3d_corner_wedge` (D14) **pairs_with** `ch_character_skin_and_predictive_contacts` (D06): Contact margins affect wedging.
+- `ch_godot_characterbody3d_corner_wedge` (D14) **pairs_with** `ch_unity_character_controller_tuning` (D06): Similar controller tuning in Unity.
+- `ch_godot_navagent_corner_cutting_stuck` (D06) **pairs_with** `ch_navmesh_bake_parameters` (D07): Baked agent_radius sets path clearance.
+- `ch_godot_navagent_corner_cutting_stuck` (D06) **pairs_with** `ch_navmesh_chunk_maps_corner_cutting` (D07): Corner cutting across chunked meshes.
+- `ch_godot_navagent_desired_distance_overshoot` (D06) **pairs_with** `ch_navmesh_chunk_maps_corner_cutting` (D07): Corner cutting also comes from steering leaving the mesh.
+- `ch_godot_navagent_map_change_repath` (D06) **pairs_with** `ch_navmesh_bake_parameters` (D07): Runtime rebake cost and source geometry parsing.
+- `ch_hitbox_activation_frame_event_data` (D06) **pairs_with** `ch_rollback_determinism` (D12): Frame events must re-simulate identically after rollback.
+- `ch_roblox_cross_server_trade_transaction` (D06) **pairs_with** `ch_roblox_datastore_ordered_retries` (D12): Lost replies must be resolved by lookup, not blind retry.
+- `ch_roblox_cross_server_trade_transaction` (D06) **pairs_with** `ch_roblox_session_lock_shutdown` (D12): Session tokens stop stale owners from proposing trades.
+- `ch_roblox_melee_hit_server_validation` (D06) **pairs_with** `ch_lag_compensation_rewind` (D12): Snapshot history lets the server judge hits at the client's time.
+- `ch_roblox_melee_hit_server_validation` (D06) **pairs_with** `ch_server_authoritative_validation` (D15): Server is the source of truth for hits.
+- `ch_roblox_trade_nan_and_invalid_arguments` (D06) **pairs_with** `ch_server_authoritative_validation` (D15): Remote arguments are untrusted.
+- `ch_tile_seam_ghost_collision_snag` (D14) **pairs_with** `ch_mesh_internal_edge_ghosts` (D06): Same internal-edge problem on 3D meshes.
+- `ch_tile_seam_ghost_collision_snag` (D14) **pairs_with** `ch_rigid_body_stability` (D06): Contact stability affects snagging.
+- `ch_trade_leave_before_save_duplication` (D06) **pairs_with** `ch_roblox_session_lock_shutdown` (D12): Session-lock races across hops are the same duplication family.
+- `ch_trade_leave_before_save_duplication` (D06) **pairs_with** `ch_server_authoritative_validation` (D15): Trade state must be server-owned.
+- `ch_trade_leave_before_save_duplication` (D06) **pairs_with** `ch_trade_disconnect_partial_transaction` (D14): Same mid-trade disconnect duplication, written from the QA test-route side (D14).
+- `ch_vr_swing_fast_sweep_sampling` (D18) **pairs_with** `ch_melee_swept_hit_detection` (D06): Same swept-hit problem in non-VR melee.
 
 ## 5. PRN Triggers & Detailed Playbooks
 - **QR Nodes:** `qr_genre_stack`, `qr_save_data` (Triggers A & B).

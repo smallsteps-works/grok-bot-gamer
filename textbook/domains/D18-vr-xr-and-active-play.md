@@ -508,6 +508,453 @@ Condensed rules distilled by the researching stream from practitioner threads, c
 - VR multiplayer physics: distributed authority with ownership/authority sequences, held objects sent in avatar state, 100 ms avatar jitter buffer, quantize on both sides, force rest after 16 stable frames.
 - Active play: calorie estimates vary by method (waist accelerometer -157 kcal, heart-rate equations +115 to +141 kcal, wrist accelerometer +24 kcal vs indirect calorimetry in n=8); label as estimates.
 
+### Wave 5 challenge nodes (31)
+
+Merged from the Wave 5 parallel research streams (December 28, 2026). Each entry mirrors one shard node; linked challenges include cross-domain edges, and links marked as hypotheses are untested.
+
+### VR sword or tool swings do nothing, or light touches count as hits (`ch_vr_swing_speed_threshold`)
+- **Symptom:** A VR melee weapon deals damage when it merely touches an enemy, or real swings fail to register because the speed gate is wrong.
+- **Fix:** Gate hits on the speed of the weapon tip, measured in room coordinates and averaged over a short window, and scale damage with speed above the gate. Tune the gate from logged swing speeds rather than guessing.
+- **Concrete settings & micro-insights:**
+  - Vivecraft SwingTracker (LGPL-3.0, reference only) sets SPEED_THRESH = 2.5 m/s and comments that at a 0.3 m tip offset on Index controllers 2.5 m/s is an intended smack, while 7 m/s is about as high as an arm can go (tuning tuple: 2.5 m/s, tip offset 0.3 m, Vivecraft/Minecraft VR).
+  - Vivecraft averages tip speed over 0.33 s and computes it in room coordinates, so player locomotion does not add to swing speed.
+  - Vivecraft multiplies the threshold by 1.5 in creative mode, and a swing cannot act while the weapon was solid on the previous tick (lastWeaponSolid), which stops resting contact from counting.
+  - Vivecraft damage adds min(speed - threshold, 4.0) so faster swings help but cap out.
+  - VRMod melee (Garry's Mod VR) defaults vrmod_melee_velthreshold to 1.5, multiplied by 50 before comparing with hand velocity in Source units, uses a 0.45 s melee delay, and scales damage by min(5.0, 1.0 + relativeSpeed * 0.05).
+  - Store swing tuning as (value, unit, averaging window, engine) tuples: (2.5, m/s, 0.33 s, Vivecraft) and (0.45, s, cooldown, VRMod).
+- **Trade-off:** A higher gate stops accidental hits but frustrates children and seated players; expose it as a difficulty or accessibility setting.
+- **Sources:** [1](https://raw.githubusercontent.com/Vivecraft/VivecraftMod/Multiloader-26.1/common/src/main/java/org/vivecraft/client_vr/gameplay/trackers/SwingTracker.java) [2](https://raw.githubusercontent.com/Abyss-c0re/vrmod-x64/main/lua/vrmod/combat/sh_combat.lua)
+- **Linked challenges:** `pairs_with` `ch_vr_swing_ramp_deadband`: Speed gates must not trap the ramp-up of a swing.; `pairs_with` `ch_vr_throw_release_velocity`: Both estimate controller velocity from recent samples.
+- **Evidence prior:** primary code or spec, validity 0.91, novelty 0.7.
+
+### Flat slaps with the side of a VR blade count the same as clean edge cuts (`ch_vr_swing_blade_alignment`)
+- **Symptom:** Players hit with the flat of the sword or wave it in circles, and the game scores those the same as a clean edge-aligned slash.
+- **Fix:** Sample the weapon base and tip over a short history, measure how planar the motion is and how well the swing plane aligns with the blade edge, and multiply speed by that quality.
+- **Concrete settings & micro-insights:**
+  - Ilysia developer reply (Unity Discussions, May 2020, archived copy): sample the base and tip of the weapon every 0.05 s and keep the last 5 samples, a 0.25 s window (tuning tuple: 0.05 s sample interval, 5 samples, Unity).
+  - The same reply computes how planar those samples are and, for an edged weapon, how aligned the swing is with the plane of the blade.
+  - Swing quality there is the tip velocity, computed as the distance between the current tip position and the oldest sampled tip position, times the planarity; it triggers the trail and sets damage.
+  - Beat Saber scoring (community ranking guide) splits a cut into up to 70 points for a 100 degree approach swing, 30 points for a 60 degree follow-through and 15 points for cutting through the center, which rewards swing arc rather than contact alone.
+- **Trade-off:** Alignment checks punish unusual grips and left-handed or mirrored play unless the blade plane is defined per weapon and hand.
+- **Sources:** [1](https://web.archive.org/web/2025/https://discussions.unity.com/t/vr-swing-detection/791844) [2](https://raw.githubusercontent.com/bsmg/wiki/master/wiki/ranking-guide.md)
+- **Linked challenges:** `pairs_with` `ch_vr_swing_speed_threshold`: Quality multiplies the speed gate.
+- **Evidence prior:** single practitioner report, validity 0.7, novelty 0.72.
+
+### Fast VR swings pass through targets or blocks without registering (`ch_vr_swing_fast_sweep_sampling`)
+- **Symptom:** A quick slash moves the blade farther between frames than the target is thick, so the hit test at the current pose misses it.
+- **Fix:** Sweep between the previous and current blade poses, adding intermediate samples as the blade rotates, and trace from the last known free position.
+- **Concrete settings & micro-insights:**
+  - Vivecraft interpolates block hits between the previous and current mining point and subdivides by rotation: subdivisions = floor(angle / PI * 8), described in code as at most 22.5 degree sample steps, adding up to 8 points.
+  - Intermediate samples slerp the hand rotation and lerp the hand position, then re-apply the weapon length along the interpolated direction.
+  - Vivecraft traces from the last known air position to the current position when checking blocks along the path.
+  - BC2VR v0.1.199 release notes: point-blank stealth knife misses when crouched or standing still (|velocity| <= 1.0 m/s) happened because the native melee retry returned nothing; bounded fallback searches (head gaze, downward knee-cone pitch, short forward/backward steps) were added.
+  - A BC2VR v0.1.198 note moved the melee acquisition ray origin back to the knife handle/wrist instead of 17 cm ahead of the fist, fixing close-range stabs.
+- **Trade-off:** More subdivisions cost raycasts per frame; cap the count (Vivecraft caps at 8) and skip interpolation when the weapon cannot act.
+- **Sources:** [1](https://raw.githubusercontent.com/Vivecraft/VivecraftMod/Multiloader-26.1/common/src/main/java/org/vivecraft/client_vr/gameplay/trackers/SwingTracker.java) [2](https://newreleases.io/project/github/justiceofrip/BC2VR/release/v0.1.199)
+- **Linked challenges:** `pairs_with` `ch_melee_swept_hit_detection`: Same swept-hit problem in non-VR melee.; `pairs_with` `ch_vr_swing_speed_threshold`: Sweep only while the speed gate passes.
+- **Evidence prior:** primary code or spec, validity 0.9, novelty 0.66.
+
+### Natural VR slashes are silently swallowed while the swing speeds up (`ch_vr_swing_ramp_deadband`)
+- **Symptom:** Sideways, diagonal or downward slashes that accelerate smoothly sometimes never fire, and rapid follow-up slashes are missed.
+- **Fix:** Use one entry speed for starting and tracking a swing, track cumulative arc travel along curved swings, and re-arm quickly after the hand pulls back.
+- **Concrete settings & micro-insights:**
+  - BC2VR v0.1.202 release notes (Dec 22, 2026): MeleeStroke accepted swings starting at 0.42 m/s but required 0.85 m/s to enter slash tracking, and any frame in the 0.42-0.85 m/s ramp-up band reset the state to Settling, swallowing natural slashes.
+  - The fix enters tracking directly at minimumSpeed 0.38 m/s with no deadband between start and tracking thresholds.
+  - The same release tracks cumulative arc travel along curved forearm/wrist swings instead of rejecting arcs against the frame-1 tangent, and lets a reversal out of a backswing wind-up start the forward swing immediately.
+  - Pulling the hand back after rearmNs (90 ms) re-arms MeleeStroke so rapid double-slashes register without freezing the hand between swings (tuning tuple: 90 ms, re-arm, BC2VR).
+- **Trade-off:** A single low entry speed admits more accidental motion; pair it with arc-length and direction checks.
+- **Sources:** [1](https://newreleases.io/project/github/justiceofrip/BC2VR/release/v0.1.202)
+- **Linked challenges:** `pairs_with` `ch_vr_swing_speed_threshold`: Entry speed and hit speed gates interact.
+- **Evidence prior:** single practitioner report, validity 0.68, novelty 0.8.
+
+### One VR swing hits the same target many times, or hits feel weak (`ch_vr_melee_repeat_hits_and_feedback`)
+- **Symptom:** A single swing registers several hits across frames, gentle contact damages enemies, or hits land without the player feeling them.
+- **Fix:** Count one hit per target per swing, keep the damage collider on the blade or head only, and confirm hits with a short haptic pulse scaled by swing speed plus layered sounds.
+- **Concrete settings & micro-insights:**
+  - Deep Matrix melee guide (Oct 2026): check swing speed, direction and one hit per swing; track which targets were hit during the current swing and ignore repeats.
+  - The same guide says to keep the handle out of the damage collider, log speed at contact during testing, and use continuous collision detection for fast weapons against thin geometry.
+  - It recommends a short haptic pulse scaled with swing speed, because a long buzz blurs into noise and makes the next hit feel weaker.
+  - VRChat Weapon Slash (MIT) triggers slash effects from arm motion through a polar-limited PhysBone and Contact receivers, with separate light and heavy slash containers; its PhysBone force and receiver radius tune how hard a slash must be.
+- **Trade-off:** Per-swing hit sets need a clear swing end condition; reuse the speed gate falling below threshold or a direction reversal.
+- **Sources:** [1](https://deep-matrix.com/blog/designing-vr-melee-combat/) [2](https://raw.githubusercontent.com/VRLabs/Weapon-Slash/main/README.md)
+- **Linked challenges:** `pairs_with` `ch_vr_haptic_effect_design`: Short impact haptics.; `pairs_with` `ch_vr_swing_speed_threshold`: Speed gate defines a swing.
+- **Evidence prior:** single practitioner report, validity 0.62, novelty 0.5.
+
+### VR boxing punches feel weak, or slow punches do surprising damage (`ch_vr_punch_velocity_damage`)
+- **Symptom:** Punch damage in a VR boxing game does not match how hard the player punched, or players find slow aligned punches score too well.
+- **Fix:** Base impact on relative fist velocity and a mass term, cap the computed force, and cap alignment credit so slow but well-aligned punches cannot reach stun damage.
+- **Concrete settings & micro-insights:**
+  - Community posts about Thrill of the Fight describe damage based on relative impact velocity, a punch angle modifier, a calibration modifier and a mass credit, with the force term capped; these posts were seen only as search excerpts, so the exact formula is left out.
+  - A developer reply quoted in a search excerpt describes capping alignment credit so slow, well-aligned punches cannot reach stun damage; the thread was not opened, so no threshold from it is recorded here.
+  - VR & AR Wiki on Thrill of the Fight 2: the original game determined punch impact mainly from controller velocity with a force adjustment approach; the sequel uses a physics system that also accounts for how a player angles and times hits and how they guard.
+  - The same wiki notes a Dec 2025 review criticized the sequel's damage detection, writing that punches felt like pillows, so physics-based punches still need tuning feedback.
+- **Trade-off:** Velocity-only damage is predictable and easy to calibrate per player; physics-based damage rewards angle and timing but is harder to make feel consistent.
+- **Sources:** [1](https://vrarwiki.com/wiki/The_Thrill_of_the_Fight_2)
+- **Linked challenges:** `pairs_with` `ch_vr_punch_flailing_and_classification`: Damage model depends on punch classification.; `pairs_with` `ch_vr_active_play_energy_estimates`: Effort readouts in fitness boxing.
+- **Evidence prior:** single practitioner report, validity 0.6, novelty 0.62.
+
+### Flailing or accidental hand motion counts as punches, and hooks are misread (`ch_vr_punch_flailing_and_classification`)
+- **Symptom:** Players wave their arms and score hits, open-hand motions register as punches, or hooks and uppercuts are classified worse than jabs.
+- **Fix:** Require a closed fist or controller pose, gate on a speed band, classify punch type from trajectory, and reject accidental motions with a staged filter.
+- **Concrete settings & micro-insights:**
+  - Vision Pro hand-tracked boxing study (Sensors 2025, 12 participants): a fist is detected when all five fingertips are within a threshold of the wrist center; 1.0, 1.5 and 2.0 cm were tested and 1.5 cm balanced false positives and negatives.
+  - The same study found best movement detection for punch speeds between 2.8 m/s and 8.4 m/s; below 1.2 m/s accuracy fell to 83.3% because slow motion resembles natural hand drift, and above 12 m/s it was 87.2%.
+  - Punch type identification reached 93.8% over 8750 samples: jabs 98.9% and crosses 98.1%, versus hooks 87.8% and uppercuts 89.1%; classification averaged 156 ms from movement initiation.
+  - Intentional punches were separated from incidental hand gestures with 95.4% accuracy across 2340 mixed-movement scenarios using geometric filtering, biomechanical validation and technique assessment.
+  - Pipeline cost on Vision Pro: gesture recognition 2.8 ms per frame for both hands, movement tracking 1.4 ms, collision and validation 4.1 ms during active collisions.
+  - VRMod melee checks head speed against half the hand threshold for headbutts; its code comment calls this a higher threshold, but the multiplier lowers it, so verify comment and code agree.
+- **Trade-off:** Strict fist and speed gates reject flailing but can reject players with limited grip strength; offer a controller mode.
+- **Sources:** [1](https://www.mdpi.com/1424-8220/25/16/4943) [2](https://raw.githubusercontent.com/Abyss-c0re/vrmod-x64/main/lua/vrmod/combat/sh_combat.lua)
+- **Linked challenges:** `pairs_with` `ch_hand_punch_fist_gate_visionos`: Hand-tracking lane: fist gate details.; `pairs_with` `ch_vr_punch_velocity_damage`: Damage after a punch is accepted.
+- **Evidence prior:** measured postmortem or peer consensus, validity 0.82, novelty 0.74.
+
+### Hand-tracked punches fire while the hand is open or relaxed (`ch_hand_punch_fist_gate_visionos`)
+- **Symptom:** On a hand-tracked headset, open-hand gestures or relaxed hands trigger punch collisions.
+- **Fix:** Gate punch collision on a fist flag computed from fingertip-to-wrist distances, with a threshold tuned for hand size.
+- **Concrete settings & micro-insights:**
+  - Vision Pro boxing study: fist detection compares five fingertip joints with the wrist anchor and raises a binary flag only when all distances are below the threshold; that flag enables or suppresses punch collision detection.
+  - Threshold 1.5 cm was chosen after testing 1.0, 1.5 and 2.0 cm; the authors note it may need calibration for different hand sizes.
+  - The study reports the Vision Pro hand tracking system operates at 60 Hz, and the pipeline ran at 60 FPS with 18.3 ms latency.
+  - Lane: hand tracking steward (separate from grabbing, throwing and VR UI).
+- **Trade-off:** A conservative fist threshold reduces false punches but rejects loose fists.
+- **Sources:** [1](https://www.mdpi.com/1424-8220/25/16/4943)
+- **Linked challenges:** `pairs_with` `ch_hand_pinch_grab_hysteresis`: Same need for tuned distance thresholds with hysteresis.; `pairs_with` `ch_vr_punch_flailing_and_classification`: Active-play use of the fist gate.
+- **Evidence prior:** measured postmortem or peer consensus, validity 0.82, novelty 0.7.
+
+### Godot Meta hand gestures fire for one frame or trigger system menus (`ch_godot_meta_hand_tracking_aim_gestures`)
+- **Symptom:** In Godot with the OpenXR vendors plugin, pinch or menu gestures from XR_FB_hand_tracking_aim are missed, or palm gestures collide with system gestures.
+- **Fix:** Read XR_FB_hand_tracking_aim through an XRController3D on /user/fbhandaim/left or right, latch one-frame gestures, and avoid gestures reserved by the system.
+- **Concrete settings & micro-insights:**
+  - Godot OpenXR Vendors docs: XR_FB_hand_tracking_aim signals arrive on an XRController3D whose tracker is /user/fbhandaim/left or /user/fbhandaim/right; input_float_changed reports pinch strength 0.0 to 1.0.
+  - A pinch is considered pressed when it is at full strength.
+  - System and menu gestures are detected when the user turns the palms to face the HMD; the menu gesture belongs exclusively to the left hand and the system gesture to the right.
+  - menu_pressed fires when pinching the index with the menu gesture active, is pressed for one frame only and releases immediately, so latch it; no system equivalent to menu_pressed exists.
+  - All Meta hand extensions also need the OpenXR hand tracking setting enabled, and their own settings under Meta in Extensions, visible with Advanced Settings.
+  - Hand capsules from XR_FB_hand_tracking_capsules are relative to XROrigin3D; build them once and drive them from the hand skeleton rather than rebuilding every frame, and align with bone_transform.inverse() * capsule_transform.
+- **Trade-off:** Meta-specific aim gestures do not exist on every runtime; fall back to joint-distance pinch detection.
+- **Sources:** [1](https://godotvr.github.io/godot_openxr_vendors/manual/meta/hand_tracking.html)
+- **Linked challenges:** `pairs_with` `ch_hand_microgestures_menu_input`: Other low-effort hand menu inputs.; `pairs_with` `ch_webxr_hand_tracking_feature_request`: Hand tracking feature availability.; `pairs_with` `res_godot_openxr_vendors`: Plugin providing the Meta extensions.
+- **Evidence prior:** primary code or spec, validity 0.93, novelty 0.68.
+
+### Quest games translated to Vision Pro lose hand speed or controller buttons (`ch_avp_play_hand_input_mapping`)
+- **Symptom:** A translated Quest game on Vision Pro reports moving bare hands as still, or controller buttons stop working after another window takes over.
+- **Fix:** Use the translation layer's hand-velocity fix and controller mapping, and document which inputs map to PS VR2 Sense, gamepads and pinch.
+- **Concrete settings & micro-insights:**
+  - AVP Play release notes quoted in search results (1.10.37): games now get the speed of a hand tracked without a controller; before, a moving hand was reported as standing still, which in Half-Life: Alyx broke gravity-glove pulls and throws. Seen as a snippet only.
+  - AVP Play Controls wiki: a pinch (thumb and index together) works like the trigger, but most games cannot be fully played hands-only.
+  - Elixir plays with hands only; Angry Birds VR: Isle of Pigs uses controllers while held and switches to hands when they are put down (fist grabs the slingshot, pinch pulls it).
+  - An ordinary game controller (DualSense, Xbox) works together with hands: hands show position and grab with a pinch, the controller adds sticks and buttons; L2/R2 are triggers and L1/R1 are grips.
+  - The FAQ says controller buttons stopped working after another window took over (Mac Virtual Display or a system window); fixed since AVP Play 1.10.7, and looking at the game and tapping once with the fingers is the workaround.
+  - Lane: hand tracking steward for the hands-only and pinch mappings.
+- **Trade-off:** Hands-only play is accessible but incomplete for most controller games.
+- **Sources:** [1](https://raw.githubusercontent.com/wiki/myMartek/avp-play/Controls.md) [2](https://raw.githubusercontent.com/wiki/myMartek/avp-play/Help-and-FAQ.md)
+- **Linked challenges:** `pairs_with` `ch_visionos_transient_pointer_input`: Vision Pro pinch input model.; `pairs_with` `ch_avp_play_psvr2_sense_menu`: Controller mapping counterpart.
+- **Evidence prior:** primary code or spec, validity 0.9, novelty 0.66.
+
+### Godot OpenXR fails to start, or a vendor feature silently does nothing on another runtime (`ch_godot_openxr_optional_extension_fallback`)
+- **Symptom:** A Godot OpenXR game fails to initialize on one runtime, or a vendor feature works on Quest but not on SteamVR or a streaming runtime.
+- **Fix:** Treat vendor extensions as optional: Godot disables an unsupported optional extension instead of failing, so check the enabled flag before using a feature and provide a fallback.
+- **Concrete settings & micro-insights:**
+  - Godot openxr_api.cpp: when a requested extension is not supported and its enabled pointer is null, it is mandatory and initialization fails with 'OpenXR Runtime does not support <name> extension!'; otherwise the extension is marked not supported by setting the flag to false.
+  - Godot OpenXR Vendors README: the plugin adds vendor-specific OpenXR extensions that cannot be part of Godot itself; sources are MIT except some vendor components under separate licenses listed in their folders.
+  - Enable verbose output in Project Settings > Debug to list the extensions the active runtime supports, as the vendors plugin maintainer suggested in issue #333.
+- **Trade-off:** Optional extensions keep one build portable, but every feature needs a runtime capability check and a fallback path.
+- **Sources:** [1](https://raw.githubusercontent.com/godotengine/godot/master/modules/openxr/openxr_api.cpp) [2](https://raw.githubusercontent.com/GodotVR/godot_openxr_vendors/master/README.md) [3](https://www.gitmemories.com/GodotVR/godot_openxr_vendors/issues/333)
+- **Linked challenges:** `pairs_with` `ch_godot_openxr_link_scene_runtime_gap`: Streaming runtimes expose different extensions.; `pairs_with` `res_godot_openxr_vendors`: Vendor plugin.
+- **Evidence prior:** primary code or spec, validity 0.94, novelty 0.6.
+
+### Godot OpenXR fails to start on older Pico headsets after a vendors plugin upgrade (`ch_godot_openxr_pico_loader_runtime`)
+- **Symptom:** On Pico Neo 3 Pro or some Pico 4 firmware, Godot logs 'Failed to find default runtime' and 'Failed to enumerate number of extension properties', and OpenXR falls back to normal mode.
+- **Fix:** Check the vendors plugin version: older Pico system software needed the older Pico loader that plugin 3.x replaced with the Khronos loader; version 2.0.4 was reported working.
+- **Concrete settings & micro-insights:**
+  - godot_openxr_vendors issue #201: Pico Neo 3 Pro on PUI 5.9.9.0 failed with 'RuntimeInterface::LoadRuntimes - failed to load a runtime' and Godot started in normal mode.
+  - A reporter said vendors plugin 2.x runs on Pico Neo 3 with Godot 4.3, while 3.x fails to enter the program; another saw the same on Pico 4 (5.3.3) with vendors 3.0.1 and said 2.0.4 works fine.
+  - The maintainer noted PR #180 removed the old Pico loader and asked whether it should be added back.
+- **Trade-off:** Pinning an older plugin keeps old devices working but misses newer vendor features.
+- **Sources:** [1](https://www.gitmemories.com/GodotVR/godot_openxr_vendors/issues/201)
+- **Linked challenges:** `pairs_with` `ch_godot_openxr_optional_extension_fallback`: Runtime startup differences.
+- **Evidence prior:** single practitioner report, validity 0.7, novelty 0.7.
+
+### Godot Meta scene manager works on the headset but not over Meta Link (`ch_godot_openxr_link_scene_runtime_gap`)
+- **Symptom:** OpenXRFbSceneManager places room elements at the scene origin and repeats 'Unknown OpenXR component type: 8' when run over Meta Link, while it works on the headset.
+- **Fix:** Remember that PC streaming is a different OpenXR runtime with different extensions; test scene features on the headset or in Meta XR Simulator, and check the runtime version.
+- **Concrete settings & micro-insights:**
+  - godot_openxr_vendors issue #333: scene nodes were stuck at the origin over Meta Link, with the unknown component type error repeated.
+  - The maintainer explained that OpenXRFbSceneManager needs XR_FB_spatial_entity, XR_FB_scene, XR_FB_spatial_entity_query and XR_FB_spatial_entity_storage, and that Meta Link did not support them at the time; Steam Link and Virtual Desktop are different runtimes too.
+  - The reporter later said that in Meta Link v78 those extensions, passthrough and hand tracking were supported, some behind Settings > Beta in the Meta Link desktop app.
+- **Trade-off:** Testing MR scene features over Link is convenient but can hide or create runtime-specific bugs.
+- **Sources:** [1](https://www.gitmemories.com/GodotVR/godot_openxr_vendors/issues/333)
+- **Linked challenges:** `pairs_with` `ch_mr_scene_anchor_placement`: Scene anchors depend on runtime support.; `pairs_with` `ch_godot_openxr_optional_extension_fallback`: Extension availability checks.
+- **Evidence prior:** single practitioner report, validity 0.7, novelty 0.66.
+
+### Godot OpenXR Vendors plugin throws duplicate registration errors (`ch_godot_openxr_vendors_install_path`)
+- **Symptom:** After installing or removing the vendors plugin, the editor reports extension classes, editor plugins or singletons already registered.
+- **Fix:** Install the plugin only into the addons folder for the vendors plugin; the zip's asset root folder can leave a second copy that keeps throwing errors after deletion.
+- **Concrete settings & micro-insights:**
+  - Godot forum thread 64084 (May 2024): errors such as 'Attempt to register extension class OpenXREditorExportPlugin, which appears to be already registered' and 'Singleton already registered: OpenXRFbSpatialEntityExtensionWrapper'.
+  - The reporter found an extra folder named asset caused the errors after deleting the plugin; deleting the plugin and the asset folder stopped them.
+  - Maintainer reply: the asset root folder exists only to make the asset library happy, and the plugin must be installed into its addons folder; otherwise two versions can coexist.
+- **Trade-off:** None significant; this is an install hygiene issue.
+- **Sources:** [1](https://forum.godotengine.org/t/godot-openxr-vendors-plugin-has-cursed-my-project/64084.json)
+- **Linked challenges:** `pairs_with` `ch_godot_openxr_optional_extension_fallback`: Plugin setup.
+- **Evidence prior:** single practitioner report, validity 0.68, novelty 0.55.
+
+### WebXR Enter VR button does nothing or requestSession is rejected (`ch_webxr_session_user_activation`)
+- **Symptom:** Calling requestSession('immersive-vr') fails with a security error, or nothing happens when the page tries to enter VR automatically.
+- **Fix:** Call requestSession directly inside a click or other user-activation handler, in a focused secure document, and handle each rejection name separately.
+- **Concrete settings & micro-insights:**
+  - WebXR spec: an immersive session request is allowed only if made while the global object has transient activation or while launching a web application, and user intent is understood.
+  - The spec notes the requesting browsing context must be an ancestor or same origin-domain descendant of the context containing the UI control, and must recently have been the active document.
+  - MDN requestSession rejections: InvalidStateError if an immersive-vr session is already active or being set up (only one at a time); NotSupportedError if no compatible device exists, the mode is unsupported, or a required option is unsupported; SecurityError if permission is denied.
+  - MDN permissions guide: immersive-vr requests are rejected if the domain lacks the xr-spatial-tracking permissions policy; the document must be trustworthy, responsible, active and focused.
+  - three.js VRButton requests local-floor, bounded-floor and layers as optional features, and uses navigator.xr.offerSession when available so the browser can offer VR entry; it shows 'WEBXR NEEDS HTTPS' when window.isSecureContext is false.
+- **Trade-off:** Requiring a gesture prevents surprise VR entry but blocks auto-start flows; offerSession is the browser-mediated alternative where supported.
+- **Sources:** [1](https://raw.githubusercontent.com/immersive-web/webxr/main/index.bs) [2](https://developer.mozilla.org/en-US/docs/Web/API/XRSystem/requestSession) [3](https://developer.mozilla.org/en-US/docs/Web/API/WebXR_Device_API/Permissions_and_security) [4](https://raw.githubusercontent.com/mrdoob/three.js/dev/examples/jsm/webxr/VRButton.js)
+- **Linked challenges:** `pairs_with` `ch_webxr_support_detection_and_iframes`: Embedded pages add policy checks.; `pairs_with` `ch_webxr_hand_tracking_feature_request`: Required features can fail the session request.
+- **Evidence prior:** primary code or spec, validity 0.95, novelty 0.55.
+
+### WebXR game embedded in an iframe or portal never shows the VR button (`ch_webxr_support_detection_and_iframes`)
+- **Symptom:** isSessionSupported('immersive-vr') resolves false or rejects when the game is embedded, or the VR button shows 'VR NOT ALLOWED'.
+- **Fix:** Allow xr-spatial-tracking on the iframe, distinguish a rejected support check (policy) from a false result (no device), and keep a non-VR fallback.
+- **Concrete settings & micro-insights:**
+  - WebXR spec isSessionSupported: for inline it resolves true; for an immersive mode, if the requesting document's origin is not allowed to use the xr-spatial-tracking permissions policy, the promise is rejected with SecurityError.
+  - WebKit bug 271363: 'WebXR should not work from an iFrame unless it is allowed to use the xr-spatial-tracking permissions policy', fixed in commit 277301@main.
+  - three.js VRButton maps a rejected isSessionSupported promise to 'VR NOT ALLOWED' and a false result to 'VR NOT SUPPORTED', and hides the button until the check resolves.
+  - The spec's application flow: query isSessionSupported, advertise XR content, wait for transient activation, then request the session inside the activation event.
+- **Trade-off:** Embedding helps distribution on portals but adds permission-policy requirements outside the game's control.
+- **Sources:** [1](https://raw.githubusercontent.com/immersive-web/webxr/main/index.bs) [2](https://bugs.webkit.org/show_bug.cgi?id=271363) [3](https://raw.githubusercontent.com/mrdoob/three.js/dev/examples/jsm/webxr/VRButton.js)
+- **Linked challenges:** `pairs_with` `ch_webxr_session_user_activation`: Session start requirements.; `pairs_with` `ch_vr_headless_testing`: Automated checks of VR entry.
+- **Evidence prior:** primary code or spec, validity 0.94, novelty 0.62.
+
+### Unity OpenXR build shows the world but controllers are not tracked or have no input (`ch_unity_openxr_interaction_profile_missing`)
+- **Symptom:** A Unity Quest build renders and tracks the head, but controllers do not appear, hand models are missing, or no input is registered.
+- **Fix:** Enable the interaction profile feature for each controller the game binds to, bind to the OpenXR device layouts, and make sure actions are enabled at runtime.
+- **Concrete settings & micro-insights:**
+  - Unity OpenXR input docs: to receive input from OpenXR, the enabled Interaction Features must contain the devices used in bindings; for example a binding to <WMRSpatialController>{leftHand}/trigger needs the Microsoft Motion Controller feature enabled.
+  - The runtime decides which bindings to use based on the set of interaction profiles sent to it; Unity recommends selecting only profiles the developer can test with.
+  - Unity recommends binding to OpenXR layouts (suffix '(OpenXR)'), using specific control bindings over usages, and avoiding generic <XRController> bindings.
+  - OpenXR requires all bindings to be attached only once at application startup, so Unity recommends Input Action Assets and Input Action References.
+  - Input System V1.0.0 to V1.1.0 route XR input to the editor only while in Game view; enable 'Lock Input to the Game Window' in the Input Debugger.
+  - Unity Discussions thread (Jan 2024, archived copy): Quest 2 controllers not tracking in OpenXR; one user's workaround toggled the Meta XR feature group off and accepted the runtime prompt to enable it, but another user said it fixed Play mode only and the Quest 2 Windows build did not work, so treat it as an unreliable hack.
+- **Trade-off:** Enabling many profiles widens device support but makes untested bindings harder to debug.
+- **Sources:** [1](https://docs.unity3d.com/Packages/com.unity.xr.openxr@1.16/manual/input.html) [2](https://web.archive.org/web/2026/https://discussions.unity.com/t/fix-for-oculus-quest-2-controllers-not-tracking-in-open-xr/938232) [3](https://bugnet.io/blog/fix-unity-android-quest-vr-controllers-not-detected)
+- **Linked challenges:** `pairs_with` `ch_unity_openxr_touch_plus_profile`: Quest 3 controller profile specifics.; `pairs_with` `res_unity_xr_interaction_toolkit`: Unity XR stack.
+- **Evidence prior:** primary code or spec, validity 0.9, novelty 0.6.
+
+### Quest 3 or Quest 3S controllers behave differently from Quest 2 Touch controllers in Unity (`ch_unity_openxr_touch_plus_profile`)
+- **Symptom:** Bindings written for the Quest Touch controller profile miss inputs on Touch Plus controllers, or profile-specific features such as trigger curl are unavailable.
+- **Fix:** Enable the Meta Quest Touch Plus Controller Profile for Quest 3 family controllers and bind to its layout; treat it as a separate profile from older Touch controllers.
+- **Concrete settings & micro-insights:**
+  - Unity OpenXR 1.16 docs: the Meta Quest Touch Plus Controller Profile enables the OpenXR interaction profile for Touch Plus controllers and exposes the <QuestTouchPlusController> device layout.
+  - In that layout primaryButton, secondaryButton and their touched states are right hand only for A/B and left hand only for X/Y; trigger and thumb proximity use /input/trigger/proximity_meta and /input/thumb_meta/proximity_meta.
+  - Meta docs: the Touch Plus interaction profile is unique from other Meta Quest controller interaction profiles, and Touch Plus supports the index trigger curl and slide inputs available on Touch Pro.
+- **Trade-off:** Supporting both Touch and Touch Plus profiles covers Quest 2 and Quest 3 but doubles binding checks.
+- **Sources:** [1](https://docs.unity3d.com/Packages/com.unity.xr.openxr@1.16/manual/features/metaquesttouchpluscontrollerprofile.html) [2](https://developers.meta.com/vr/documentation/unity/unity-touch-plus-controllers/)
+- **Linked challenges:** `pairs_with` `ch_unity_openxr_interaction_profile_missing`: Profile setup.; `pairs_with` `ch_vr_haptic_effect_design`: Touch Plus haptics hardware differs.
+- **Evidence prior:** primary code or spec, validity 0.93, novelty 0.58.
+
+### Creator wants owned Quest or Steam VR games on a standalone Vision Pro (`ch_avp_play_owned_game_translation`)
+- **Symptom:** A player owns Quest or Steam VR games and wants to run them natively on Apple Vision Pro without streaming from a PC.
+- **Fix:** Treat AVP Play plus the Klepton translation toolchain as a compatibility route for owned games, not a build path; check the per-game compatibility label and expect per-game adjustments.
+- **Concrete settings & micro-insights:**
+  - AVP Play README: a Mac app that downloads purchased Quest games from Meta with the user's own account, translates them on the Mac with the Klepton toolchain, signs them with the user's own Apple developer account and copies them to the headset; Steam purchases with Android builds are also supported.
+  - Compatibility labels: Verified (tested by the project, with a recipe), Community Verified (players report it runs), Works Partly, Untested and Incompatible.
+  - FAQ: every verified game needed its own adjustments, so untested games often do not work; 32-bit games such as Republique VR cannot run because the Vision Pro chip cannot run 32-bit code.
+  - VR.org (Oct 10, 2026): Klepton is a JIT-less relinker and compatibility layer turning Android ARM64 libraries into Apple libraries, with prebuilt ANGLE (OpenGL ES) and MoltenVK (Vulkan on Metal); each recipe pins one build with checksums, so a game update breaks the match.
+  - The first start translates graphics ('Preparing graphics'), which can take a few minutes; later starts take seconds.
+- **Trade-off:** Translation widens Vision Pro game reach but depends on one maintainer, per-game recipes and Apple developer signing.
+- **Sources:** [1](https://raw.githubusercontent.com/myMartek/avp-play/main/README.md) [2](https://raw.githubusercontent.com/wiki/myMartek/avp-play/Help-and-FAQ.md) [3](https://vr.org/articles/avp-play-quest-games-apple-vision-pro-klepton-2026)
+- **Linked challenges:** `pairs_with` `ch_avp_play_signing_requirements`: Signing limits.; `pairs_with` `ch_avp_play_policy_license_boundaries`: Policy and license boundaries.
+- **Evidence prior:** primary code or spec, validity 0.9, novelty 0.78.
+
+### Translated Vision Pro games stop opening or installation is refused (`ch_avp_play_signing_requirements`)
+- **Symptom:** A game installed by AVP Play stops opening after a week, or Apple refuses installation because of app count or weekly limits.
+- **Fix:** Know the free Apple account limits and renewal flow, or use a paid developer membership; trust the developer certificate once on the headset.
+- **Concrete settings & micro-insights:**
+  - AVP Play FAQ: with a free Apple account a game opens for 7 days and then must be signed again; reinstalling renews it, or Settings > Renew signatures does it automatically while the headset is on and on the same Wi-Fi.
+  - Free account limits: at most 3 apps from the account on the Vision Pro at once, and at most 10 new games per week; a very large game may fail on memory with a free account.
+  - Installed game won't open with 'untrusted developer': on the Vision Pro go to Settings > General > VPN & Device Management, choose the account and tap Trust, once per account.
+  - README requirements: Apple silicon Mac on macOS 14 or later with Xcode and the visionOS platform, Vision Pro paired with Xcode and Developer Mode on.
+  - VR.org reported at the first release (Oct 10, 2026) that free teams did not work because needed entitlements were missing; the current README and FAQ say a free account works with limits, so the requirement changed between versions.
+- **Trade-off:** Free signing costs nothing but adds weekly renewal and app-count friction.
+- **Sources:** [1](https://raw.githubusercontent.com/wiki/myMartek/avp-play/Help-and-FAQ.md) [2](https://raw.githubusercontent.com/myMartek/avp-play/main/README.md) [3](https://vr.org/articles/avp-play-quest-games-apple-vision-pro-klepton-2026)
+- **Linked challenges:** `pairs_with` `ch_avp_play_owned_game_translation`: Install flow.
+- **Evidence prior:** primary code or spec, validity 0.9, novelty 0.7.
+
+### Translated games on Vision Pro need tracked controllers and an in-game menu (`ch_avp_play_psvr2_sense_menu`)
+- **Symptom:** Quest games expect room-tracked controllers, and Vision Pro has no Quest controllers or Quest menu button.
+- **Fix:** Pair PlayStation VR2 Sense controllers over Bluetooth; use the translated layer's menu chord and Digital Crown for quit and recenter.
+- **Concrete settings & micro-insights:**
+  - AVP Play Controls wiki: most Quest games expect tracked controllers; on Vision Pro these are the PlayStation VR2 Sense controllers, paired under Settings > Bluetooth, and games pick them up by themselves.
+  - Sense mapping: left Create and right Options become Menu; face buttons become A/B/X/Y as on Quest; the PS button belongs to the Vision Pro (Home) and the game doesn't get it.
+  - Holding Create and Options together for one second opens a menu over the game, which waits while it is open; either stick moves, Cross or a trigger selects, Circle goes back.
+  - The menu shows a performance panel (fps, GPU, CPU, memory, heat); a red bar at a frame-rate drop means a graphic was translated for the first time.
+  - Digital Crown press quits the game shortly after, and there is no pausing in the background; press and hold the Digital Crown to recenter.
+  - Surreal Touch controllers are an option chosen in the start window; if hands drift, squeezing both grips five times within three seconds recalibrates.
+- **Trade-off:** Sense controllers add cost and pairing steps; gamepads plus hands cover only some games.
+- **Sources:** [1](https://raw.githubusercontent.com/wiki/myMartek/avp-play/Controls.md) [2](https://raw.githubusercontent.com/wiki/myMartek/avp-play/On-the-Vision-Pro.md)
+- **Linked challenges:** `pairs_with` `ch_avp_play_hand_input_mapping`: Hand and gamepad mappings.; `pairs_with` `ch_openxr_recenter_reference_space`: Recenter behavior.
+- **Evidence prior:** primary code or spec, validity 0.91, novelty 0.72.
+
+### Running translated store games on another headset raises policy and license questions (`ch_avp_play_policy_license_boundaries`)
+- **Symptom:** A creator or player asks whether translating owned Quest or Steam games to Vision Pro is allowed, and whether the toolchain can be reused.
+- **Fix:** Report the project's own position and license facts without giving legal conclusions: it checks ownership, ships no game content, and leaves store and game terms to the user; check bundled component licenses before reuse.
+- **Concrete settings & micro-insights:**
+  - AVP Play README legal section: not affiliated with, endorsed by or supported by Apple, Meta or publishers; contains no game content and does not remove or bypass purchase checks; whether using purchases this way is permitted by store and game terms is for the user to check.
+  - AVP Play LICENSE is MIT (Copyright (c) 2026 myMartek); upstream Klepton LICENSE is MIT (Copyright (c) 2026 Max Thomas).
+  - Sign-ins go to Meta's ovr-platform-util and Valve's SteamCMD, downloaded from their makers and run only after signatures check out; the Meta token stays in the macOS keychain.
+  - The catalogue service receives searches, opened game pages, chosen reports and daily-use telemetry without identifiers, and can be turned off.
+  - THIRD-PARTY.md: the Vice City recipe uses reVC, whose original repository has no license; some bundled Beat Saber mods are GPL-3.0 or state no license; the Skyrim VR port builds on xrizer (GPL-3.0). Do not vendor these into an MIT knowledge base.
+  - VR.org labels it a fan-made compatibility app and advises using only the official link and only owned games.
+- **Trade-off:** The MIT license of the tool does not settle platform terms or the licenses of bundled third-party engines and mods.
+- **Sources:** [1](https://raw.githubusercontent.com/myMartek/avp-play/main/README.md) [2](https://raw.githubusercontent.com/myMartek/avp-play/main/LICENSE) [3](https://raw.githubusercontent.com/myMartek/avp-play/main/THIRD-PARTY.md) [4](https://raw.githubusercontent.com/shinyquagsire23/Klepton/master/LICENSE)
+- **Linked challenges:** `pairs_with` `ch_reference_game_ip_boundaries`: IP and license boundaries.; `pairs_with` `ch_avp_play_owned_game_translation`: Ownership checks.
+- **Evidence prior:** primary code or spec, validity 0.9, novelty 0.7.
+
+### Teleport arc lands on walls, steep slopes or flickers between valid and invalid (`ch_vr_teleport_arc_targeting`)
+- **Symptom:** The teleport arc lets players land on walls or steep slopes, the target marker jitters, or a forbidden long-distance target briefly turns valid.
+- **Fix:** Trace the arc in steps against a player-sized shape, accept only surfaces within a slope limit and on allowed layers, stabilize the marker, and re-check range at release.
+- **Concrete settings & micro-insights:**
+  - Godot XR Tools function_teleport.gd defaults: strength 5.0, player_height 1.8 m, player_radius 0.4 m, max_slope 20 degrees; arc colors green for valid, red for invalid, blue when nothing is hit.
+  - It steps along the arc up to 25 segments using collide_shape with the player shape, and on a hit halves the step repeatedly (fine_tune doubles up to 16) before deciding.
+  - A downward ray from 0.5 player heights above to 1.1 player heights below checks the floor; the surface counts as floor only if up dot normal exceeds cos(max_slope).
+  - The collision point updates only if it moved more than 0.1 m, which the code says solves a little jittering.
+  - godot-xr-tools issue #721 (Godot 4.4.1, XR Tools 4.4.0): pulling the trigger for a long distance marks the line as out of range, but slightly decreasing distance or tilting forward made it valid for a split second, letting a release teleport too far; still open and labeled needs investigation.
+  - Meta teleport curves article: a static Bezier curve can end above the controller as pitch changes; a parabolic curve always ends below the controller and is the most expensive; tall ray casting uses one ray from above and is cheapest.
+- **Trade-off:** Finer arc steps and shape casts are more accurate but cost physics queries each frame while aiming.
+- **Sources:** [1](https://raw.githubusercontent.com/GodotVR/godot-xr-tools/master/addons/godot-xr-tools/functions/function_teleport.gd) [2](https://gitmemories.com/GodotVR/godot-xr-tools/issues/721) [3](https://developers.meta.com/vr/blog/teleport-curves-with-the-gear-vr-controller/)
+- **Linked challenges:** `pairs_with` `ch_vr_teleport_orientation_after`: Target marker also shows arrival facing.; `pairs_with` `ch_vr_teleport_fade_duration`: Comfort transition after release.
+- **Evidence prior:** primary code or spec, validity 0.92, novelty 0.66.
+
+### Players face the wrong way after teleporting, or get turned unexpectedly (`ch_vr_teleport_orientation_after`)
+- **Symptom:** After a teleport the player faces away from the point of interest, or the view rotates unexpectedly and disorients them.
+- **Fix:** Choose the arrival orientation explicitly: keep current facing, match a target's forward, or let the player pick facing with the stick while aiming.
+- **Concrete settings & micro-insights:**
+  - Unity XR Interaction Toolkit teleportation docs: Match Orientation options are WorldSpaceUp, TargetUp (match the target's up vector, for walls or ceilings used as floors), TargetUpAndForward (match the exact rotation of the target transform) and None (keep orientation).
+  - Match Directional Input rotates the rig to match the forward direction of the selecting interactor's attach transform, only when Match Orientation is World Space Up or Target Up.
+  - Godot XR Tools lets the player rotate the target with the stick while aiming: teleport_rotation += delta * stick x * -4.0; on release the basis y is reset to the player's up vector before teleporting.
+  - Godot XR Tools resets teleport_rotation to 0 when aiming starts, so each aim begins facing the aim direction.
+- **Trade-off:** Forced arrival facing helps authored scenes but removes player control; stick-chosen facing adds a control to learn.
+- **Sources:** [1](https://docs.unity3d.com/Packages/com.unity.xr.interaction.toolkit@3.0/manual/teleportation.html) [2](https://docs.unity3d.com/Packages/com.unity.xr.interaction.toolkit@3.0/manual/teleportation-anchor.html) [3](https://raw.githubusercontent.com/GodotVR/godot-xr-tools/master/addons/godot-xr-tools/functions/function_teleport.gd)
+- **Linked challenges:** `pairs_with` `ch_vr_teleport_arc_targeting`: Aiming stage.; `pairs_with` `ch_vr_snap_turn_angle_options`: Turning comfort.
+- **Evidence prior:** primary code or spec, validity 0.93, novelty 0.6.
+
+### Teleport transitions feel jarring or too slow (`ch_vr_teleport_fade_duration`)
+- **Symptom:** Instant teleports disorient some players, while long fades feel sluggish during frequent teleporting.
+- **Fix:** Use a short fade-to-black or blink around the teleport, default near 0.3 s total, and let players adjust or disable it; use the provider delay to time comfort effects.
+- **Concrete settings & micro-insights:**
+  - Teleport distance-perception study (arXiv 2406.19895) pre-study with 9 participants aged 25-67: preferred fade-to-black duration mean 0.31 s, SD 0.13 s, median 0.30 s, min 0.10 s, max 0.70 s; the initial value 0.4 s was split evenly into fade-out and fade-in, adjustable in 0.1 s steps.
+  - Three of those participants preferred 0 s if possible; one found too-fast animation bothersome during frequent teleportation and a long wait also bothersome.
+  - The same paper cites earlier constant fade durations of 1.6 s (Lindal et al.), 1.0 s (Drogemuller et al.) and 1.5 s (Rahimi et al.), much longer than the preferred value.
+  - Delaying teleport by walking-speed travel reduced distance underestimation from 27% to 16.8% in that study.
+  - Unity XR Interaction Toolkit Teleportation Provider Delay Time delays teleportation once activated, for example as time to set a tunneling vignette effect.
+  - Meta locomotion comfort page lists blinks and warps, plus spatial sound, as ways to reduce disorientation from teleportation.
+- **Trade-off:** Fades hide the jump but add waiting time; instant teleports are faster but more disorienting for some players.
+- **Sources:** [1](https://arxiv.org/html/2406.19895) [2](https://docs.unity3d.com/Packages/com.unity.xr.interaction.toolkit@3.2/manual/teleportation-provider.html) [3](https://developers.meta.com/vr/design/locomotion-comfort-usability/)
+- **Linked challenges:** `pairs_with` `ch_vr_comfort_vignette_tuning`: Vignette alternative to fades.; `pairs_with` `ch_vr_teleport_arc_targeting`: Teleport targeting.
+- **Evidence prior:** measured postmortem or peer consensus, validity 0.78, novelty 0.7.
+
+### Comfort vignette is too strong, too weak, or pops in and out (`ch_vr_comfort_vignette_tuning`)
+- **Symptom:** The tunneling vignette during artificial movement blocks too much view, does not reduce discomfort, or appears and disappears abruptly.
+- **Fix:** Drive vignette strength from movement and rotation speed, close quickly, hold briefly, reopen slowly, and ease transitions; expose strength as a comfort option.
+- **Concrete settings & micro-insights:**
+  - Godot XR Tools vignette.gd defaults: radius 1.0 (fully open), fade ring 0.05, steps 32, auto_inner_radius 0.35 (smallest inner radius when moving), auto_fade_out_factor 1.5 s (time to reopen from fully closed), auto_fade_delay 1.0 s.
+  - It closes fully at auto_rotation_limit 20 degrees per second of origin rotation, or at auto_velocity_limit 10 m/s; below those rates it closes proportionally, and it takes the smaller of the two radii.
+  - Rotation is measured from the origin point, not head movement, so physical head turns do not close the vignette; the code notes velocity includes the player's physical speed.
+  - Unity XR Interaction Toolkit Tunneling Vignette: aperture size ranges [0, 1] where 1 means no vignette; when several providers trigger it, the smallest aperture wins; Ease In Time Lock keeps the ease-in going for instant changes such as snap turn and teleport; Ease Out Delay Time holds it before reopening.
+  - Meta comfort page: vignettes darken or occlude screen edges during movement to limit optic flow; advanced vignettes can selectively block areas with the most motion cues.
+- **Trade-off:** Stronger vignettes reduce optic flow but reduce visibility and can annoy players who are not sensitive.
+- **Sources:** [1](https://raw.githubusercontent.com/GodotVR/godot-xr-tools/master/addons/godot-xr-tools/effects/vignette.gd) [2](https://docs.unity3d.com/Packages/com.unity.xr.interaction.toolkit@3.0/manual/tunneling-vignette-controller.html) [3](https://developers.meta.com/vr/design/locomotion-comfort-usability/)
+- **Linked challenges:** `pairs_with` `ch_vr_optic_flow_comfort`: Other optic-flow reductions.; `pairs_with` `ch_vr_snap_turn_angle_options`: Snap turns can trigger the vignette.
+- **Evidence prior:** primary code or spec, validity 0.92, novelty 0.72.
+
+### Godot XR Tools turning defaults feel too small or repeat too fast (`ch_godot_xr_tools_snap_turn_defaults`)
+- **Symptom:** Default snap turning in Godot XR Tools turns 20 degrees per step, and holding the stick repeats snaps.
+- **Fix:** Know the defaults and adjust step angle and repeat delay; keep snap turning as the default user setting with smooth turning optional.
+- **Concrete settings & micro-insights:**
+  - Godot XR Tools movement_turn.gd defaults: step_turn_angle 20.0 degrees, step_turn_delay 0.2 s, smooth_turn_speed 2.0 rad/s (about 115 degrees per second), turn_mode DEFAULT which follows the user setting.
+  - Repeat snap turning is disabled if the delay is zero.
+  - Godot XR Tools user_settings.gd defaults snap_turning to true.
+  - 20 degrees sits below the 22.5, 30 and 45 degree options discussed in the existing snap-turn node, so offer it as one more choice rather than a fixed value.
+- **Trade-off:** Smaller steps are gentler but need more snaps to turn around.
+- **Sources:** [1](https://raw.githubusercontent.com/GodotVR/godot-xr-tools/master/addons/godot-xr-tools/functions/movement_turn.gd) [2](https://raw.githubusercontent.com/GodotVR/godot-xr-tools/master/addons/godot-xr-tools/user_settings/user_settings.gd)
+- **Linked challenges:** `pairs_with` `ch_vr_snap_turn_angle_options`: Snap angle evidence and options.
+- **Evidence prior:** primary code or spec, validity 0.93, novelty 0.55.
+
+### Quest game misses frame deadlines and shows judder or black edges (`ch_quest_frame_budget_stale_frames`)
+- **Symptom:** A Quest app drops to half rate, shows judder or flickering black bars at the periphery, yet GPU utilization looks low.
+- **Fix:** Budget CPU and GPU work inside the refresh interval, watch stale frames rather than FPS alone, and remember GPU% falls when the app runs at half rate.
+- **Concrete settings & micro-insights:**
+  - Meta missed-frames docs: per-frame budgets are 13.9 ms at 72 Hz, 11.1 ms at 90 Hz and 8.3 ms at 120 Hz.
+  - On a missed deadline the compositor re-displays the previous frame (Stale in VrApi logs) and applies rotational TimeWarp; TimeWarp does not correct head translation, so positional drift can show.
+  - Sustained drops cause judder, flickering black bars at the periphery when the head rotates beyond rendered areas, and increased latency.
+  - At 72 Hz, GPU work of 18 ms drops the app to 36 FPS with a 27.8 ms interval; GPU utilization can read 65% while GPU-bound. To recover full rate, GPU utilization at half rate must drop below about 50%.
+  - Meta refresh-rate docs: Quest 3 supports 72, 80, 90, 96, 100 and 120 Hz; 60 Hz is for media apps only and non-media apps that set 60 Hz fail Store review.
+  - VRC.Quest.Performance.1: rendering rate at least 60 fps; apps are exempt during loading screens or full-screen fades, and AppSW apps may render at half the refresh rate with motion vectors.
+- **Trade-off:** Higher refresh rates feel smoother but shrink the budget from 13.9 ms to 8.3 ms.
+- **Sources:** [1](https://developers.meta.com/horizon/documentation/unity/os-missed-frames/) [2](https://developers.meta.com/horizon/documentation/unity/unity-set-disp-freq/) [3](https://developers.meta.com/horizon/resources/vrc-quest-performance-1)
+- **Linked challenges:** `pairs_with` `ch_quest_compat_mode_refresh_rate`: Refresh-rate availability.; `pairs_with` `ch_vr_stale_frame_latency_modes`: Latency side of missed frames.; `pairs_with` `ch_quest_functional_vrc_failures`: Store review checks.
+- **Evidence prior:** primary code or spec, validity 0.95, novelty 0.5.
+
+### Vision Pro app drops frames or halves its frame rate under load or heat (`ch_visionos_frame_rate_budget`)
+- **Symptom:** A visionOS immersive app shows dropped frames, or the frame rate halves during long sessions.
+- **Fix:** Target the system's 90 FPS cadence (about 11.1 ms per frame), profile with the RealityKit Trace template on device, and reduce power to avoid thermal halving.
+- **Concrete settings & micro-insights:**
+  - Apple visionOS performance docs: the system tries to render new frames for Apple Vision Pro at 90 FPS, and at other rates depending on content and surroundings; each frame has a deadline and missing it drops the frame.
+  - If the render server can't maintain 90 FPS due to thermal pressure, it might reduce its frame rate in half; then all frames show as missing deadlines. Use the Thermal State instrument to tell thermal limiting from content cost.
+  - RealityKit Frames colors frames green before the deadline, orange close to it and red when dropped; frames close to the deadline also indicate problems.
+  - Profile on a real device; simulator timing is not reliable.
+  - AVP Play wiki: frame-rate choices are 'Up to 100' (default) or 'Up to 120' on M5 Vision Pro, and 90 or 100 on M2; when a game can't keep up, the Vision Pro halves the rate for a while, and the FAQ mentions drops to 50 (or 60).
+- **Trade-off:** Higher frame-rate caps look smoother but raise power and thermal risk.
+- **Sources:** [1](https://developer.apple.com/tutorials/data/documentation/visionos/analyzing-the-performance-of-your-visionos-app.json) [2](https://raw.githubusercontent.com/wiki/myMartek/avp-play/On-the-Vision-Pro.md) [3](https://raw.githubusercontent.com/wiki/myMartek/avp-play/Help-and-FAQ.md)
+- **Linked challenges:** `pairs_with` `ch_quest_frame_budget_stale_frames`: Quest budgets for comparison.; `pairs_with` `ch_ios_compat_mode_review_devices`: Vision Pro review devices.
+- **Evidence prior:** primary code or spec, validity 0.92, novelty 0.66.
+
+### VR hands and view lag behind real motion even at full frame rate (`ch_vr_late_latching_latency`)
+- **Symptom:** Motion-to-photon latency feels high although the app holds its frame rate, especially for held controllers.
+- **Fix:** Enable late latching where available so head and controller poses are sampled at the end of the render thread, and measure the saving with the runtime prediction latency.
+- **Concrete settings & micro-insights:**
+  - Meta late latching docs: removes up to 1 additional frame of latency in head and controller poses; poses are sampled at the end of the render thread and every uniform derived from a head or controller pose is rewritten.
+  - Requires Multi-View and the Vulkan API on Quest.
+  - With Phase Sync, a simple app taking 1 ms on the main thread and 3 ms on the render thread gains only 4 ms from late latching; the docs still recommend using both.
+  - Meta's example compares the VrApi Prd (Prediction Latency) value: 35 ms with late latching versus 45 ms without saves 10 ms.
+  - Late-latched rendering can use poses gameplay has not processed, so a head or hand can pass through a wall for a frame even though gameplay collision stops it.
+  - OptoFidelity measured angular motion-to-photon latency and reported HTC at about 4 ms, with Quest Pro, Quest 3 and Vision Pro performing well; per-device medians are only in a chart image, so they are not quoted.
+- **Trade-off:** Late latching lowers visual latency but decouples rendered poses from gameplay poses for a frame.
+- **Sources:** [1](https://developers.meta.com/vr/documentation/unity/enable-late-latching/) [2](https://www.optofidelity.com/insights/blogs/apple-vision-pro-bencmark-test-2.-angular-motion-to-photon-latency-in-vr)
+- **Linked challenges:** `pairs_with` `ch_vr_stale_frame_latency_modes`: Pipeline latency modes.; `pairs_with` `ch_vr_openxr_frame_loop`: Frame loop timing.
+- **Evidence prior:** primary code or spec, validity 0.92, novelty 0.66.
+
+### VR gameplay latency grows from threading or extra latency modes (`ch_vr_stale_frame_latency_modes`)
+- **Symptom:** A VR game runs at full frame rate but controls and world feel delayed, or latency spikes for several frames after a GPU overrun.
+- **Fix:** Count pipeline stages between gameplay pose sampling and display, avoid extra render threads unless needed, and keep GPU time within budget to avoid multi-frame latency spikes.
+- **Concrete settings & micro-insights:**
+  - Meta gameplay latency article (2019): the lowest-latency single-thread loop needs CPU + GPU within one frame, 13.89 ms at 72 Hz or 16.67 ms at 60 Hz.
+  - Extra Latency Mode always uses the frame submitted for the previous frame, trading one frame of latency for full-frame CPU and GPU use; Unity and UE4 force it on by default.
+  - Multithreaded rendering adds one frame of latency between gameplay logic and the rendered frame.
+  - UE4 RHIThread adds one more frame that late latching does not mitigate, because late latching stays on the render thread; total latency can be well over 50 ms.
+  - If the GPU runs past the next virtual VSync, at least 3 high-latency frames are presented before recovery; the number of stale frames matters more than frame rate, because stale frames can occur at full frame rate.
+  - Meta 2015 late-latching post: on a modern Windows machine the graphics pipeline can add up to three frames of latency; in its 100 Hz example, pose sampled at 0 ms and displayed at 30 ms is 30 ms of latency.
+- **Trade-off:** Extra latency and threads raise throughput and stability but add frames of delay that players feel in VR.
+- **Sources:** [1](https://developers.meta.com/horizon/blog/understanding-gameplay-latency-for-oculus-quest-oculus-go-and-gear-vr/) [2](https://developers.meta.com/horizon/blog/optimizing-vr-graphics-with-late-latching/)
+- **Linked challenges:** `pairs_with` `ch_vr_late_latching_latency`: Late latching mitigation.; `pairs_with` `ch_quest_frame_budget_stale_frames`: Frame budget.
+- **Evidence prior:** primary code or spec, validity 0.9, novelty 0.64.
+
+### Wave 5 practitioner notes
+
+Condensed rules distilled by the researching stream from practitioner threads, code-change comments and measured reports. The matching challenge nodes carry the sources.
+
+- Swing gates from shipped or widely used VR melee: Vivecraft 2.5 m/s at a 0.3 m tip offset, averaged over 0.33 s in room coordinates; BC2VR enters slash tracking at 0.38 m/s and re-arms after 90 ms.
+- Judge swing quality by planarity and blade alignment (Ilysia: base and tip sampled every 0.05 s, last 5 samples).
+- Sweep fast swings: Vivecraft subdivides by rotation in steps of at most 22.5 degrees, up to 8 points.
+- Hand-tracked punches: fist gate at 1.5 cm fingertip-to-wrist distance; best detection 2.8-8.4 m/s; hooks and uppercuts classify worse than jabs and crosses.
+- Godot XR Tools defaults: teleport max_slope 20 degrees, vignette inner radius 0.35 at 20 deg/s or 10 m/s, snap turn 20 degrees with 0.2 s repeat delay.
+- Preferred teleport fade about 0.3 s in a 9-person pre-study.
+- Quest frame budgets 13.9/11.1/8.3 ms at 72/90/120 Hz; Vision Pro targets 90 FPS and may halve under thermal pressure.
+- Late latching saves up to one frame (Meta example 45 ms to 35 ms); Extra Latency Mode, multithreaded rendering and RHIThread each add latency.
+- WebXR immersive sessions need transient user activation and the xr-spatial-tracking permissions policy, including in iframes.
+- AVP Play: MIT tool that translates owned Quest/Steam Android builds for Vision Pro; free Apple signing lasts 7 days; PS VR2 Sense Create+Options held one second opens its menu; store-terms permission is left to the user.
+
 ## Subdomain Synopses & Meta-Thoughts
 
 Category-level synthesis written by the subdomain leads and domain stewards over the Wave 3 worker findings. Each synopsis explains the recurring mechanism behind a group of challenges; each meta-thought records the design principle or process lesson that follows. Hypotheses are labelled and remain untested until a playtest or field report confirms them.
@@ -566,6 +1013,38 @@ Consumer estimates of effort and calories vary strongly by sensor and method, an
 
 **Meta-thought (steward synthesis at merge):** Consumer effort and calorie estimates vary by sensor and method, so present them as relative estimates, pace sessions with warm-up and rest, and keep wellness wording away from measurement or clinical claims.
 
+### D18.4 VR Sports & Active Play (swing and punch detection)
+
+**Nodes:** `ch_vr_swing_speed_threshold`, `ch_vr_swing_blade_alignment`, `ch_vr_swing_fast_sweep_sampling`, `ch_vr_swing_ramp_deadband`, `ch_vr_melee_repeat_hits_and_feedback`, `ch_vr_punch_velocity_damage`, `ch_vr_punch_flailing_and_classification`
+
+Swing and punch detection share one pattern: gate on speed, then judge quality. Vivecraft gates swings at 2.5 m/s measured at a 0.3 m tip offset, averages tip speed over 0.33 s in room coordinates, raises the gate 1.5x in creative mode and caps bonus damage at min(speed - threshold, 4.0). Ilysia samples base and tip every 0.05 s over 5 samples and scores swing quality as tip velocity times planarity and blade alignment. Fast swings need swept tests: Vivecraft subdivides by rotation in steps of at most 22.5 degrees, up to 8 points. BC2VR v0.1.202 shows a state-machine trap: swings were accepted from 0.42 m/s but needed 0.85 m/s to enter tracking, so slashes accelerating through that band were reset; the fix enters tracking at 0.38 m/s and re-arms 90 ms after the hand pulls back. For punches, a Vision Pro hand-tracked boxing study found best detection between 2.8 and 8.4 m/s, weaker accuracy below 1.2 m/s (83.3%) and above 12 m/s (87.2%), and better classification for jabs (98.9%) and crosses (98.1%) than hooks (87.8%) and uppercuts (89.1%). Thrill of the Fight 2 moved from controller-velocity damage to physics that includes angle, timing and guard.
+
+**Meta-thought:** Treat a swing or punch as a short state machine, not a single threshold: entry speed, tracking, swept contact, one hit per target, and re-arm. Most missed hits in the sources came from gaps between states or from sampling too coarsely, not from the headline speed value.
+
+### D18.3 Spatial interaction, hand tracking lane
+
+**Nodes:** `ch_hand_punch_fist_gate_visionos`, `ch_godot_meta_hand_tracking_aim_gestures`, `ch_avp_play_hand_input_mapping`
+
+Hand tracking lane (own steward per the director note). Hand input needs explicit gates because hands have no buttons: the Vision Pro boxing study flags a fist only when all five fingertips are within 1.5 cm of the wrist center, chosen over 1.0 and 2.0 cm, and uses that flag to enable punch collisions. Godot's Meta hand tracking aim reports pinch strength 0.0 to 1.0, treats a pinch as pressed only at full strength, and fires menu_pressed for one frame only, so it must be latched; palm-facing-HMD gestures are reserved, menu on the left hand and system on the right. On translated Vision Pro games, a pinch acts as the trigger, some games support real hand tracking (Elixir hands-only; Angry Birds switches to hands when controllers are put down), and a release note reports bare-hand velocity was previously reported as zero.
+
+**Meta-thought:** Hand tracking failures are usually missing gates or missed one-frame events. Give the hand tracking steward the thresholds, hysteresis and latching rules, and link them to active-play nodes that consume hand input.
+
+### D18.1 VR / XR Engine & Stack Alternates (Godot OpenXR vendors, WebXR session start, Unity OpenXR profiles, AVP Play)
+
+**Nodes:** `ch_godot_openxr_optional_extension_fallback`, `ch_godot_openxr_pico_loader_runtime`, `ch_godot_openxr_link_scene_runtime_gap`, `ch_godot_openxr_vendors_install_path`, `ch_webxr_session_user_activation`, `ch_webxr_support_detection_and_iframes`, `ch_unity_openxr_interaction_profile_missing`, `ch_unity_openxr_touch_plus_profile`, `ch_avp_play_owned_game_translation`, `ch_avp_play_signing_requirements`, `ch_avp_play_psvr2_sense_menu`, `ch_avp_play_policy_license_boundaries`
+
+Stack issues are mostly capability mismatches. Godot treats an unsupported optional OpenXR extension as disabled rather than failing, while a missing mandatory extension fails initialization. Older Pico system software failed to find a runtime after vendors plugin 3.x moved to the Khronos loader, and 2.0.4 was reported working. Meta scene features worked on the headset but not over older Meta Link, which lacked FB spatial entity and scene extensions until later versions such as v78. WebXR immersive sessions need transient user activation, a focused trustworthy document and the xr-spatial-tracking policy; isSessionSupported rejects with SecurityError when the policy disallows it, including iframes without allow permission (WebKit bug 271363). Unity OpenXR only delivers input for enabled interaction profiles that match the bindings, and Touch Plus is its own profile. AVP Play translates owned Quest or Steam Android builds to visionOS with Klepton, signs with the user's Apple account (free accounts: 7 days per signature, 3 apps, 10 new games per week), maps PS VR2 Sense Create and Options to Menu, and opens a menu when both are held for one second.
+
+**Meta-thought:** Portable XR code should ask the runtime what it supports and degrade gracefully, and platform reach tools such as AVP Play should be recorded with their compatibility labels, signing limits and license boundaries rather than treated as build paths.
+
+### D18.2 VR Comfort, Safety & Frame-Time Engineering (teleport, vignette, snap turn, frame budgets, latency)
+
+**Nodes:** `ch_vr_teleport_arc_targeting`, `ch_vr_teleport_orientation_after`, `ch_vr_teleport_fade_duration`, `ch_vr_comfort_vignette_tuning`, `ch_godot_xr_tools_snap_turn_defaults`, `ch_quest_frame_budget_stale_frames`, `ch_visionos_frame_rate_budget`, `ch_vr_late_latching_latency`, `ch_vr_stale_frame_latency_modes`
+
+Comfort and frame time have concrete defaults. Godot XR Tools teleport defaults to max_slope 20 degrees, player radius 0.4 m and strength 5.0, stabilizes the marker within 0.1 m, and lets the stick rotate arrival facing; issue #721 reports a brief valid state that allows out-of-range teleports. Unity XRI offers WorldSpaceUp, TargetUp, TargetUpAndForward and None for arrival orientation. A 9-person pre-study found a preferred teleport fade of about 0.3 s (mean 0.31 s, range 0.10-0.70 s), while older studies used 1.0-1.6 s. Godot XR Tools vignette closes to an inner radius of 0.35 at 20 degrees per second of origin rotation or 10 m/s, waits 1.0 s and reopens over 1.5 s; Unity XRI aperture runs 0 to 1 where 1 is no vignette. Godot snap turn defaults to 20 degrees with a 0.2 s repeat delay. Quest budgets are 13.9, 11.1 and 8.3 ms at 72, 90 and 120 Hz, and GPU% can read 65% while GPU-bound at half rate. Vision Pro targets 90 FPS and may halve the rate under thermal pressure. Late latching saves up to one frame, 10 ms in Meta's 45 to 35 ms example, and Extra Latency Mode, multithreaded rendering and UE4 RHIThread each add frames of latency.
+
+**Meta-thought:** Comfort settings are tuning tuples, not booleans: record value, unit, trigger and engine. Frame-time comfort depends on stale frames and pipeline latency as much as on average FPS, so measure stale frames and prediction latency on device.
+
 ### Cross-domain links
 
 Typed edges that connect this domain to other domains after the Wave 3 merge. Hypothesis links are untested.
@@ -594,6 +1073,10 @@ Typed edges that connect this domain to other domains after the Wave 3 merge. Hy
 - `res_godot_xr_tools` (router) **solves** `ch_vr_godot_xr_tools_pickable_freeze` (D18): Correct XR Tools node hierarchy.
 - `res_pmndrs_xr` (router) **solves** `ch_webxr_hand_tracking_feature_request` (D18): @react-three/xr requests hand tracking by default.
 - `res_roblox_vr` (router) **solves** `ch_roblox_vr_avatar_tracking_limits` (D18): Roblox VRService provides tracking and comfort options.
+- `ch_avp_play_policy_license_boundaries` (D18) **pairs_with** `ch_reference_game_ip_boundaries` (D01): IP and license boundaries.
+- `ch_quest_frame_budget_stale_frames` (D18) **pairs_with** `ch_quest_functional_vrc_failures` (D14): Store review checks.
+- `ch_visionos_frame_rate_budget` (D18) **pairs_with** `ch_ios_compat_mode_review_devices` (D14): Vision Pro review devices.
+- `ch_vr_swing_fast_sweep_sampling` (D18) **pairs_with** `ch_melee_swept_hit_detection` (D06): Same swept-hit problem in non-VR melee.
 
 ## 7. PRN Triggers & Detailed Playbooks
 - **Triggers:** A (a creator asks for VR/XR or an active sports game), B (before freezing a VR build, check comfort and frame time), D (a new VR or biomechanics resource appears, such as the Booca release), E (before reporting a VR game ready).

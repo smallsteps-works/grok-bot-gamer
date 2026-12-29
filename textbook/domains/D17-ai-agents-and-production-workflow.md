@@ -352,6 +352,458 @@ Condensed rules distilled by the researching stream from practitioner threads, c
 - Parallel agents: claim work before editing, land contract changes first, check overlap with git merge-tree, and run the full suite on the merged result.
 - Review agent progress by opening the scene that demonstrates the latest slice, and check that separate demo scenes are being integrated into one game. For art, give a concrete reference and say what to preserve instead of adding adjectives.
 
+### Wave 5 challenge nodes (32)
+
+Merged from the Wave 5 parallel research streams (December 28, 2026). Each entry mirrors one shard node; linked challenges include cross-domain edges, and links marked as hypotheses are untested.
+
+### Agent's Godot parse check passes scripts that fail only when the scene runs (`ch_godot_agent_parse_check_runtime_legacy`)
+- **Symptom:** The agent reports the script is fine because godot --headless --check-only passed, but the game errors or silently misbehaves when the scene runs.
+- **Fix:** Run the parse check, then run the scene headless for a fixed number of frames and read the log for SCRIPT ERROR lines instead of trusting the exit code; keep a list of Godot 3 forms that pass the parse check.
+- **Concrete settings & micro-insights:**
+  - Ziva ran every Godot 3 form through Godot 4.7.2: --check-only rejects export var, onready var, tool, setget, yield, remote func, the string connect() form, File.new(), Directory.new(), OS.get_ticks_msec(), rand_range(), update(), BUTTON_LEFT, .empty() on a typed Array, move_and_slide(velocity, Vector2.UP), and classes such as KinematicBody2D, Spatial, Position2D and PoolStringArray.
+  - Forms that pass Godot 4.7.2 --check-only and fail only when the line runs: scene.instance(), get_tree().change_scene() and change_scene_to(), Tween.new() and the Tween node's interpolate_property(), yield(get_tree(), "idle_frame") rewritten as await get_tree().idle_frame, TileMap set_cellv() and world_to_map(), and rect_position or .empty() on an untyped variable.
+  - Ziva's headless run godot --headless --path <project> --quit-after 120 res://main.tscn: a scene calling change_scene() printed "Invalid call. Nonexistent function 'change_scene' in base 'SceneTree'." and Godot still exited with code 0, so the log, not the exit code, is the verdict.
+  - The BUTTON_LEFT to MOUSE_BUTTON_LEFT rename is described by Ziva as a runtime-only failure that no static linter catches because the comparison is syntactically valid; Ziva's later 4.7.2 run lists BUTTON_LEFT among forms --check-only rejects, so check which engine version the project's gate uses.
+  - Ziva's editor-side agent check is a parse (GDScript language server plus script reload), the same kind of check as --check-only; on all 21 writes in its build-it chats it returned "No problems in this file or its callers."
+- **Trade-off:** Running every scene costs time per edit; a parse check is cheap but blind to runtime-only legacy calls and to logic bugs.
+- **Sources:** [1](https://ziva.sh/blogs/chatgpt-godot-3-code) [2](https://dev.to/ziva/7-godot-4-api-calls-your-ai-assistant-still-gets-wrong-3ep6)
+- **Linked challenges:** `pairs_with` `ch_ai_godot_version_drift_review`: D05 review list of Godot 3 patterns; this node covers which checks catch them.; `pairs_with` `ch_godot_headless_ci_exit_zero`: Headless Godot failures that exit 0.; `pairs_with` `ch_godot_agent_scripted_playtest`: Scripted play adds behavior checks beyond parse and log.
+- **Evidence prior:** measured postmortem or peer consensus, validity 0.84, novelty 0.7.
+
+### Complaints that AI writes Godot 3 code may come from older models, while current models fail differently (`ch_godot_agent_model_currency_legacy_rate`)
+- **Symptom:** A creator asks an AI for Godot code and expects KinematicBody2D or yield, or the agent passes checks yet the scene misbehaves.
+- **Fix:** Pin the engine version in the agent instructions, but judge output by running it: check for parse errors and for runtime-only bugs rather than only scanning for Godot 3 names.
+- **Concrete settings & micro-insights:**
+  - Ziva asked GPT-6 Luna 10 beginner Godot prompts, captured on 10 November 2026 and checked on Godot 4.7.2: 0 Godot 3 API errors in 150 answers across setups that said "Godot 4", said only "Godot", or used web search.
+  - Seven of the 150 plain-chat answers had code that does not work in Godot 4.7.2: four fail to parse and three parse cleanly and break at runtime; two more gave wrong setup instructions.
+  - Without a version in the prompt and without search, 18 of 30 plain-chat answers said they target Godot 4 and none targeted Godot 3; docs pages for Godot 3 or older appeared in search results of 23 of 60 web-search answers, and none of those answers cited one or used Godot 3 code.
+  - Ziva notes 0 in 150 bounds the rate below about 2% at 95% confidence only if answers were independent, and answers to the same prompt are not; one model on one date was tested, through the Codex endpoint rather than the ChatGPT app.
+  - Complaints Ziva cites: October 2024 forum code with onready var and string connect() from GPT-4o; September 2025 and September 2026 forum replies about Godot 3/4 mixes that do not name the model.
+- **Trade-off:** Dropping legacy-API guards because one current model scored zero would leave older models, other providers and chat apps uncovered.
+- **Sources:** [1](https://ziva.sh/blogs/chatgpt-godot-3-code)
+- **Linked challenges:** `pairs_with` `ch_godot_agent_parse_check_runtime_legacy`: Runtime-only failures replace most legacy-syntax failures.; `pairs_with` `ch_ai_godot_version_drift_review`: D05 legacy review list.
+- **Evidence prior:** measured postmortem or peer consensus, validity 0.8, novelty 0.72.
+
+### AI-written Godot 4 code uses valid syntax that errors at runtime (`ch_godot_agent_runtime_traps_valid_syntax`)
+- **Symptom:** The script parses, but the Output shows an error when the player touches an object or when an exported value is set in the Inspector.
+- **Fix:** Use deferred changes inside in/out signal handlers, guard child-node access in setters with is_node_ready(), and run the scene to read runtime errors.
+- **Concrete settings & micro-insights:**
+  - Ziva saw this line in five places across plain chat and its agent, in coin and trap prompts: monitoring = false inside _on_body_entered. --check-only accepts it; Godot 4.7.2 prints "ERROR: Function blocked during in/out signal. Use set_deferred(\"monitoring\", true/false)." and monitoring stays true.
+  - A health-bar script with an @export setter that writes $ProgressBar.max_value parses; when Health is set to 50 in the Inspector the saved value is applied before the ProgressBar child is added, giving "Node not found: \"ProgressBar\"" and the bar shows 0 until health changes in code. Fix: wrap the child writes in if is_node_ready(): and update once in _ready().
+  - Four answers failed to parse, three of them on an untyped loop variable such as for direction in [Vector2i.UP, ...]: var neighbor := cell + direction; writing for direction: Vector2i in [...] fixes it, and --check-only catches this one.
+  - scoyoc5's MIT Godot rules list add_child(coin) inside body_entered ("Can't change this state while flushing queries", fix add_child.call_deferred(coin)) and .bind("weapon") with handler (slot, index) ("Cannot convert argument 1 from int to String"; bound args come last).
+- **Trade-off:** Deferred calls fix the signal-time state change but run later in the frame, so order-sensitive logic must account for the delay.
+- **Sources:** [1](https://ziva.sh/blogs/chatgpt-godot-3-code) [2](https://raw.githubusercontent.com/scoyoc5/godot-ai-agent-rules/HEAD/README.md)
+- **Linked challenges:** `pairs_with` `ch_godot_agent_parse_check_runtime_legacy`: Same gap between parse checks and runtime behavior.
+- **Evidence prior:** measured postmortem or peer consensus, validity 0.82, novelty 0.74.
+
+### Agent instructions do not pin the engine version, so generated code drifts to older APIs (`ch_agent_instruction_version_pin`)
+- **Symptom:** The agent writes code for a different engine version than the project uses, or says done without running a check.
+- **Fix:** Add a short project instruction file that names the engine version source (project.godot config/features, or ProjectVersion.txt and manifest.json), lists banned legacy forms, and names the verification command.
+- **Concrete settings & micro-insights:**
+  - scoyoc5 Godot AGENTS.md (MIT): read project.godot for the engine version (config/features), [autoload] singletons and [input] actions; require @export, @onready, await, instantiate(), CharacterBody2D/3D with the velocity property and move_and_slide() with no arguments; before saying done run godot --headless --check-only --script on each changed script.
+  - scoyoc5 Unity AGENTS.md (MIT): read ProjectSettings/ProjectVersion.txt and Packages/manifest.json first and target that version and only installed packages; Unity 6 uses linearVelocity/linearDamping, 2022 LTS uses velocity/drag.
+  - gamedevaihub suggests stating the exact version, pasting the scene tree, and adding an explicit negative instruction such as not using KinematicBody2D; it says this reduces Godot 3 leakage but gives no measurement.
+  - gamedevaihub advises that one Godot 3 reference in AI output usually means the rest of the response follows a Godot 3 model, so re-prompt rather than patch by hand; this is practitioner advice without a measured rate.
+  - Security: both rule repos were read only as raw text; their AGENTS.md and priming header contain engine rules and no install commands, hooks or network calls. Instruction files can carry hidden instructions, so review any third-party rules file before copying it in.
+- **Trade-off:** Long rule files consume context on every turn; keep the version pin and banned-form list short and put detail in on-demand files.
+- **Sources:** [1](https://raw.githubusercontent.com/scoyoc5/godot-ai-agent-rules/HEAD/AGENTS.md) [2](https://raw.githubusercontent.com/scoyoc5/godot-ai-agent-rules/HEAD/PRIMING_HEADER.md) [3](https://raw.githubusercontent.com/scoyoc5/unity-ai-agent-rules/HEAD/AGENTS.md) [4](https://gamedevaihub.com/how-to-use-ai-with-godot/)
+- **Linked challenges:** `requires` `ch_agent_instruction_file_poisoning`: Review third-party instruction files before an agent reads them.; `pairs_with` `ch_ai_godot_version_drift_review`: D05 legacy review list.
+- **Evidence prior:** single practitioner report, validity 0.7, novelty 0.55.
+
+### Unity agent mixes 2022 LTS and Unity 6 APIs, drops usings, or uses fake null checks (`ch_unity_agent_version_api_mixup`)
+- **Symptom:** After an agent edit Unity reports CS0246, obsolete-API warnings appear, or prefab values quietly reset after a field rename.
+- **Fix:** Have the agent read ProjectVersion.txt and manifest.json first, keep existing using directives, match API names to the project's Unity version, and recompile and read the console before done.
+- **Concrete settings & micro-insights:**
+  - scoyoc5 Unity rules (MIT) name missing or deleted using directives as the top cause of CS0246 after an AI edit, and list invented APIs such as GameObject.FindByTag, transform.GetChildByName and Rigidbody.AddVelocity.
+  - Version table in those rules: rb.velocity (2022.3 LTS) vs rb.linearVelocity (Unity 6); rb.drag and rb.angularDrag vs rb.linearDamping and rb.angularDamping; FindObjectOfType is obsolete in favor of FindFirstObjectByType or FindAnyObjectByType.
+  - Bugs that compile: target?.TakeDamage(1) throws MissingReferenceException after Destroy because ?. cannot see Unity's fake null, so use target != null; renaming serialized speed to moveSpeed resets every prefab's tuned value unless [FormerlySerializedAs("speed")] is added; += on an event in Start with no -= errors after a scene reload, so subscribe in OnEnable and unsubscribe in OnDisable.
+  - The rules suggest that after script changes the agent recompiles and reads the Editor console, for example unity recompile then unity logs --console when the Unity CLI and a running Editor are available.
+- **Trade-off:** Version tables age as Unity releases; re-check renames against the project's version rather than trusting a static list.
+- **Sources:** [1](https://raw.githubusercontent.com/scoyoc5/unity-ai-agent-rules/HEAD/README.md) [2](https://raw.githubusercontent.com/scoyoc5/unity-ai-agent-rules/HEAD/AGENTS.md)
+- **Linked challenges:** `pairs_with` `ch_unity_mcp_domain_reload_retry`: Recompiles after agent edits trigger domain reloads.; `pairs_with` `ch_agent_instruction_version_pin`: Version pinning in instruction files.
+- **Evidence prior:** single practitioner report, validity 0.68, novelty 0.66.
+
+### Agent writes legacy Input Manager calls for a project set to the Input System, or the reverse (`ch_unity_agent_input_backend_mismatch`)
+- **Symptom:** Input code compiles or partly works in the editor but keys, axes or clicks do nothing, or the console reports that the input backend is disabled.
+- **Fix:** Check Edit > Project Settings > Player > Other Settings > Active Input Handling (or the ENABLE_INPUT_SYSTEM and ENABLE_LEGACY_INPUT_MANAGER symbols) and write input code for the enabled backend.
+- **Concrete settings & micro-insights:**
+  - Unity Input System migration docs: when installing the new Input System, Unity prompts to enable it and disable the old one; the setting can be changed later under Edit > Project Settings > Player > Other Settings > Active Input Handling.
+  - Scripting symbols ENABLE_INPUT_SYSTEM and ENABLE_LEGACY_INPUT_MANAGER allow conditional compilation; both systems can be enabled at the same time, in which case both code paths are active.
+  - The migration table maps old calls such as Input.GetAxis and Input.anyKey to Input System equivalents in the UnityEngine.InputSystem namespace, for example InputSystem.onAnyButtonPress for Input.anyKey.
+  - No measured report of agents specifically writing the wrong input backend was found in this pass; treat the backend check as a preventive rule derived from the engine setting.
+- **Trade-off:** Enabling both backends avoids breakage during migration but ships two input paths and hides which one the project intends.
+- **Sources:** [1](https://docs.unity3d.com/Packages/com.unity.inputsystem@1.10/manual/Migration.html) [2](https://raw.githubusercontent.com/scoyoc5/unity-ai-agent-rules/HEAD/README.md)
+- **Linked challenges:** `pairs_with` `ch_unity_agent_version_api_mixup`: Same version-awareness rule for Unity agents.
+- **Evidence prior:** primary code or spec, validity 0.9, novelty 0.5.
+
+### Generated Luau uses throttled wait(), spawn() or delay() instead of the task library (`ch_roblox_agent_legacy_scheduler_globals`)
+- **Symptom:** Timers, cooldowns or loops written by an agent run later or less precisely than intended, or a migration scan flags every task.wait as legacy.
+- **Fix:** Replace wait, spawn and delay with task.wait, task.spawn and task.delay, and when scanning, confirm each wait( hit is the global rather than task.wait.
+- **Concrete settings & micro-insights:**
+  - Roblox globals reference: wait yields with throttling; the delay has a minimum duration of 29 milliseconds, which may be higher depending on target framerate and throttling; if seconds is not specified the minimum duration is used, and the seconds default is 0.03.
+  - Roblox globals reference: spawn runs its callback the next time the Task Scheduler runs an update cycle, at least 29 milliseconds later but arbitrarily longer; delay has the same minimum of 29 milliseconds.
+  - task.wait yields without throttling and guarantees resumption on the first Heartbeat that occurs when it is due; with no duration it resumes on the very next step, like RunService.Heartbeat:Wait().
+  - roblox-dev-skill (MIT) migration table lists spawn(func) to task.spawn(func), delay(n, func) to task.delay(n, func) and wait(n) to task.wait(n) as drop-in replacements, and notes task.wait() returns actual elapsed time.
+  - roblox-dev-skill detection note: script_grep("wait(") also matches task.wait(; confirm each result with script_read, or use a regex such as \bwait\s*\((?!.*task\.).
+- **Trade-off:** Mechanical replacement is safe for scheduling, but code that relied on the legacy throttle timing can change pace after migration.
+- **Sources:** [1](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/reference/engine/globals/RobloxGlobals.yaml) [2](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/reference/engine/libraries/task.yaml) [3](https://raw.githubusercontent.com/MSayib/roblox-dev-skill/HEAD/references/legacy-migration.md)
+- **Linked challenges:** `pairs_with` `ch_ai_roblox_legacy_api_review`: D05 legacy Roblox review list.
+- **Evidence prior:** primary code or spec, validity 0.92, novelty 0.5.
+
+### AI-written Roblox client code sits in a server Script, so LocalPlayer UI never appears (`ch_roblox_agent_client_code_wrong_container`)
+- **Symptom:** A UI or input script from an AI does nothing in Play, and the Output points to code that touches the local player.
+- **Fix:** Decide whether code runs on the client or server before placing it; put client code in a LocalScript in a client container or a Script with RunContext Client, and check the placement when AI code 'does nothing'.
+- **Concrete settings & micro-insights:**
+  - DevForum thread 'Issue with an AI code' (topic 2613255, September 2023; archive snapshot): a beginner used AI for a touch-triggered UI frame transition; the script created a ScreenGui parented to game.Players.LocalPlayer:WaitForChild("PlayerGui"). A helper judged from the output that it was running on a server script and had to be local; moving the same code into a LocalScript in StarterCharacterScripts made it work, and the helper wrote that nothing was wrong with the original code, only the placing.
+  - Roblox script locations docs: a Script's default RunContext is Legacy, meaning it is server-side and only runs in a server container such as ServerScriptService or Workspace.
+  - A Script with RunContext Client can run in ReplicatedStorage; in StarterCharacterScripts or StarterPlayerScripts the original script and its copy both run, which is not desirable.
+  - Roblox recommends ModuleScripts for most client and server code, required from one client entry script and one server entry script, and LocalScripts sparingly.
+- **Trade-off:** Moving code to the client fixes UI access but makes it exploitable if it also decides game state; keep state changes on the server.
+- **Sources:** [1](https://web.archive.org/web/2025/https://devforum.roblox.com/t/issue-with-an-ai-code/2613255) [2](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/scripting/locations.md)
+- **Linked challenges:** `pairs_with` `ch_roblox_agent_remote_trusts_client`: Client/server placement also decides where validation must live.
+- **Evidence prior:** measured postmortem or peer consensus, validity 0.8, novelty 0.62.
+
+### Agent-written remotes let the client decide rewards, hits or purchases (`ch_roblox_agent_remote_trusts_client`)
+- **Symptom:** A shop, damage or reward remote works in a solo playtest, but an exploiter can fire it with any arguments.
+- **Fix:** Add a server review pass for every RemoteEvent and RemoteFunction: check permission and context, argument types and values, and rate limits, and never let the client state what it received or hit.
+- **Concrete settings & micro-insights:**
+  - Roblox remote events docs warn that the server can't trust anything a client sends through FireServer() or InvokeServer(), because exploiters can call them with any arguments.
+  - Client-server boundary docs: validate context and permission (for example distance to a shop), type and structure, and values; for combat, the client should send shot origin and claimed hit and the server validates, including fire-rate checks.
+  - The same docs recommend rate limiting any server logic a client can trigger, with a token bucket as a common approach, and note ProximityPrompts, ClickDetectors and DragDetectors can be triggered by exploiters from any distance.
+  - A Roblox Cursor rules example tells agents: the server owns the truth; validate remote argument types and ranges; do not trust the client to say what item it received; reject a bad remote with a warn naming the player and reason rather than kicking for one bad packet.
+  - roblox-dev-skill agent-safety notes that validation belongs at the capability, not the parser: a well-typed call to a dangerous function is still dangerous.
+- **Trade-off:** Strict server validation adds round trips and code, but client-side checks alone are not security.
+- **Sources:** [1](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/scripting/events/remote.md) [2](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/scripting/security/client-server-boundary.md) [3](https://vibespell.com/cursor-rules/roblox) [4](https://raw.githubusercontent.com/MSayib/roblox-dev-skill/HEAD/references/agent-safety.md)
+- **Linked challenges:** `pairs_with` `ch_roblox_agent_client_code_wrong_container`: Placement decides which side runs the logic.
+- **Evidence prior:** primary code or spec, validity 0.91, novelty 0.55.
+
+### Roblox Studio MCP agent writes to the wrong place, touches live data, or relies on undo (`ch_roblox_studio_mcp_agent_write_safety`)
+- **Symptom:** An agent edit lands in another open place, a test writes live DataStore data, or an undo removes more than the last change.
+- **Fix:** Publish or save a version before large agent requests, resolve studio_id with list_roblox_studios before mutating, prefer multi_edit for script changes, and confirm before persistence, upload or bulk destructive calls.
+- **Concrete settings & micro-insights:**
+  - Studio MCP docs: MCP clients can read and modify content in any place you can open in Studio, not only the place you have open; connect only clients you trust.
+  - save_place saves a new place version for places opened from Roblox, or back to the file for local rbxl/rbxlx places, and never publishes, so players don't see changes until you publish.
+  - roblox-dev-skill agent-safety (MIT, re-verified against Studio 0.749 on 2026-12-06): execute_luau runs at plugin privilege; there is no dry-run, diff preview or transaction, and multi_edit is atomic only within one call.
+  - Measured there in Studio 0.742 (2026-10-11): each execute_luau call leaves an undo waypoint named Assistant N, but a multi_edit did not leave its own waypoint, and one Undo after it removed a script an earlier execute_luau call had created.
+  - With Studio API access enabled and data scopes on, execute_luau reaches production DataStores in Edit as well as in playtests; open_cloud_invoke can publish, set prices, ban players and upload assets that Open Cloud cannot delete.
+  - A skill is documentation and cannot enforce anything; enforcement comes from the host's permission system and Studio's MCP Permissions.
+- **Trade-off:** Frequent save points and confirmations slow iteration but make agent mistakes recoverable.
+- **Sources:** [1](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/studio/mcp.md) [2](https://raw.githubusercontent.com/MSayib/roblox-dev-skill/HEAD/references/agent-safety.md)
+- **Linked challenges:** `pairs_with` `ch_roblox_headless_studio_mcp_limits`: Headless Studio limits on undo and saves.; `pairs_with` `ch_roblox_fresh_vs_existing_place_detection`: Targeting the right Studio instance.; `requires` `ch_mcp_tool_description_poisoning`: Treat MCP tool metadata as untrusted.
+- **Evidence prior:** primary code or spec, validity 0.9, novelty 0.7.
+
+### Reviewer that shares the builder's context or fixes its own findings stops being independent (`ch_reviewer_fresh_context_no_stake`)
+- **Symptom:** Review passes work that later fails in play, and the review reads like a defense of the implementation.
+- **Fix:** Start the reviewer fresh, name the exact commit, forbid edits other than the report, and hand fixes to a different fresh session; check with git status that the reviewer changed nothing else.
+- **Concrete settings & micro-insights:**
+  - Game Code School's reviewer chapter: a fresh session that did not write the code or brief and has not read the builder's report has nothing to defend; a reviewer that fixed what it found would be a builder again.
+  - In the book's build, Chapter 8's work had passed every test and its review; the reviewer still found five problems in about 22 minutes and about 368,000 tokens, after the builder changed 31 files and added 2,587 lines.
+  - The reviewer writes one report file; git status --short should show only that new report, and any other change is reverted while the report is kept.
+  - The fixer is a second fresh session that works from the report alone, so every finding must carry file, line, what is wrong and why it matters; the book's fixer took about 11 minutes and about 220,000 tokens.
+  - Anthropic's evaluator agent definition: 'You did not see how it was built and you should not trust the builder's own assessment'; it has no Write/Edit tools, and its Bash is granted for git diff only and is not a hard read-only boundary.
+- **Trade-off:** Separate reviewer and fixer sessions add token cost and handoff steps.
+- **Sources:** [1](https://gamecodeschool.com/with-ai/the-reviewer.html) [2](https://raw.githubusercontent.com/anthropics/cwc-long-running-agents/main/claude-code-config/.claude/agents/evaluator.md)
+- **Linked challenges:** `pairs_with` `ch_agent_game_unplayed_done`: Builder self-reports are not verification.; `requires` `proto_07_maker_checker`: Maker-checker separation.
+- **Evidence prior:** single practitioner report, validity 0.72, novelty 0.66.
+
+### Reviewer judges builder-supplied screenshots and logs instead of running checks itself (`ch_reviewer_runs_checks_itself`)
+- **Symptom:** The review passes because the builder's screenshot or log is labeled as passing, or a bug lives in another file or repository.
+- **Fix:** Allow the reviewer to build and run tests and replays without editing source, require each finding to say whether it was observed, and ask for the commands that show a finding.
+- **Concrete settings & micro-insights:**
+  - Anthropic's evaluator reads screenshots or console logs the builder saved and is told to look at what they actually show, not what the filenames imply; a file that fails to open counts as missing evidence, and missing evidence for any acceptance criterion is NEEDS_WORK. It cannot run the application.
+  - Game Code School lets the reviewer build the game and run its tests and runner, since a build writes only to an ignored out folder; a finding the reviewer watched happen is worth more than one worked out by reading.
+  - In that build the fixer reproduced finding 4 itself: replaying a bats-fight record with no foe named printed 37b704190e530cfa and exited 0, while naming the bats printed 8de2a8f44c599389.
+  - Virtual Elephant: the Vault-token finding was not in the diff; the reviewer opened another repository's Ansible role, found the executor token lives 1,200 seconds, and read a bootstrap script that waits up to 40 minutes, so a build slower than twenty minutes would lose the new cluster's credentials.
+- **Trade-off:** Letting reviewers run code widens their permissions; keep them unable to edit source.
+- **Sources:** [1](https://raw.githubusercontent.com/anthropics/cwc-long-running-agents/main/claude-code-config/.claude/agents/evaluator.md) [2](https://gamecodeschool.com/with-ai/the-reviewer.html) [3](https://www.virtualelephant.com/articles/cross-model-code-review-ai-agents)
+- **Linked challenges:** `pairs_with` `ch_reviewer_fresh_context_no_stake`: Independence needs both fresh context and its own checks.; `pairs_with` `ch_agent_playtest_report_replay_confirm`: Replay confirmation of reported bugs.
+- **Evidence prior:** measured postmortem or peer consensus, validity 0.8, novelty 0.7.
+
+### Reviewer's severity marks underrate a check that passes when it should fail (`ch_reviewer_severity_marks_misranked`)
+- **Symptom:** A review report says nothing must be fixed, yet a verification tool prints success for a case that never ran.
+- **Fix:** Treat marks as a first opinion; promote any finding where a test, replay or runner can say all is well when it isn't, and record which findings are left and why.
+- **Concrete settings & micro-insights:**
+  - Game Code School: the reviewer marked 'the runner could print a hash for the wrong fight' as could fix; the lead called it the finding worth paying for the reviewer to get, because a check telling a lie is worse than no check.
+  - The failing case: a record with version 1, seed 7 and nine 'end' lines, replayed with no foe named, printed a hash and exited with 0 for a fight that never happened; after the fix, a replay whose choices run out before the fight is over prints a message and exits with 1.
+  - The finding had lived through 117 contract test cases; the fixer added six tests, taking the test program from 117 to 123 cases.
+  - The fixer improved a suggested test by reading the caver's health from the data's tuning instead of writing 50, and proved the new tests could fail by breaking starterFight() for one build, where the new tests failed 7 checks while all 117 contract tests still passed.
+- **Trade-off:** Re-ranking needs a person who knows the design; automated severity alone can bury silent-pass bugs.
+- **Sources:** [1](https://gamecodeschool.com/with-ai/the-reviewer.html)
+- **Linked challenges:** `pairs_with` `ch_reviewer_fresh_context_no_stake`: Human judges the reviewer's report.; `pairs_with` `ch_agent_game_unplayed_done`: Checks that pass without playing.
+- **Evidence prior:** single practitioner report, validity 0.72, novelty 0.78.
+
+### Review approval survives later commits, or findings quietly disappear (`ch_cross_model_review_commit_bound`)
+- **Symptom:** A change pushed after approval ships unreviewed, or a finding vanishes between review rounds.
+- **Fix:** Record base SHA, head SHA and diff hash in the review; mark approval stale when HEAD moves; require each finding to end verified, open, disputed or accepted_risk, with accepted risk tied to a person's recorded decision.
+- **Concrete settings & micro-insights:**
+  - Virtual Elephant: from late October to mid-December 2026, Codex reviewed 1,853 commits across 47 repositories written by Claude; first verdicts were 1,031 approved (56%), 530 changes requested (29%) and 292 insufficient evidence (16%).
+  - The 530 reviews that asked for changes raised 706 findings: 183 high, 486 medium and 37 low; 452 of those items ended approved after fixes, 302 needed one verification round and 39 needed more than three, the longest thirteen.
+  - At each item's last verification, 665 findings were verified fixed, 27 were still open, 8 were accepted as risk by an operator decision and 4 were disputed.
+  - A verified finding must cite a later fix commit with a non-empty diff; a merge that leaves the reviewed tree unchanged doesn't count as a fix.
+  - The relay stops for a person on a disputed finding, an accepted risk, a provider failure, any validation failure, or after three fix rounds; the Codex reviewer seat could reach loopback only, so it could run local tests but not the network.
+- **Trade-off:** Commit-bound review re-runs after every small follow-up commit, which costs review time.
+- **Sources:** [1](https://www.virtualelephant.com/articles/cross-model-code-review-ai-agents)
+- **Linked challenges:** `pairs_with` `ch_reviewer_fresh_context_no_stake`: Reviewer from another maker.; `pairs_with` `ch_parallel_agent_semantic_conflicts`: Later changes can invalidate earlier checks.
+- **Evidence prior:** measured postmortem or peer consensus, validity 0.84, novelty 0.72.
+
+### Reviewer approves when a needed check could not run (`ch_reviewer_not_run_is_not_pass`)
+- **Symptom:** The reviewer writes passed, but schema validation, a browser test or a build never executed in its environment.
+- **Fix:** Require the review to list checks run and not run, treat not run as insufficient evidence, and have reviewers state their limitations.
+- **Concrete settings & micro-insights:**
+  - Virtual Elephant: 292 of 1,853 reviews (16%) had no findings but would not approve, because a needed check couldn't run in the sandbox, such as Kubernetes schema validation that needs downloads or a site build whose browser wouldn't launch; they wrote 'not run'.
+  - A verification of a lease fix said exactly what it hadn't proved: 'This is offline evidence, not a Kubernetes integration test.'
+  - A reviewer can be wrong from a stale checkout: a high finding cited line numbers from an old commit where the producer lacked arguments it already sent on the current branch; the finding was recorded as disputed.
+  - When a handoff claimed the operator accepted two findings but the reviewer could not read the referenced note, it marked them disputed rather than accepted.
+- **Trade-off:** Blocking on every unrun check slows merges; scope required checks to the change.
+- **Sources:** [1](https://www.virtualelephant.com/articles/cross-model-code-review-ai-agents)
+- **Linked challenges:** `pairs_with` `ch_cross_model_review_commit_bound`: Same review protocol.; `pairs_with` `ch_godot_headless_ci_exit_zero`: A check that did not run can look like success.
+- **Evidence prior:** measured postmortem or peer consensus, validity 0.82, novelty 0.7.
+
+### Review loop repeats rounds with the same reviewer or never stops (`ch_review_loop_fresh_reviewer_round_cap`)
+- **Symptom:** Later review rounds repeat earlier comments, or fixes cycle without converging.
+- **Fix:** Give each round a brand-new reviewer that reads the diff since the last check plus earlier findings, cap the loop (for example stop at round 3), and keep a misses list of bugs found later.
+- **Concrete settings & micro-insights:**
+  - Aleksandr Nariadchikov's agentic game development write-up: every round gets a new reviewer, because one resumed from an earlier round tends to recheck its own old findings; later rounds get a new reviewer that reads only the diff since the last check.
+  - Round cap: if round 3 still fails, the loop stops and the human gets the question of approach instead of round 4.
+  - Reviewers judge code and tech only, never design decisions; review reports are written to a file and posted by a script that checks the hosted copy byte for byte, so nobody paraphrases a verdict.
+  - He refused to drop the second reviewer in round 1 because on one PR each reviewer found a blocker the other missed.
+  - A bug found in the human's playtest after review goes on a misses list with the check that should have caught it.
+- **Trade-off:** Fresh reviewers each round repeat some reading cost.
+- **Sources:** [1](https://sashanaria.com/agentic-game-development)
+- **Linked challenges:** `pairs_with` `ch_cross_model_review_commit_bound`: Round limits and finding tracking.; `pairs_with` `ch_reviewer_roles_judge_tech_not_design`: Reviewer scope.
+- **Evidence prior:** single practitioner report, validity 0.72, novelty 0.68.
+
+### Large studio-style agent rosters add coordination cost without measured benefit (`ch_agent_studio_role_roster_overhead`)
+- **Symptom:** A project loads dozens of role agents, and work slows in handoffs and queues.
+- **Fix:** Start with a few roles tied to real handoffs (plan, build, test, review), measure where time goes before adding agents, and add a role only when a repeated handoff needs it.
+- **Concrete settings & micro-insights:**
+  - Claude Code Game Studios roster (MIT): 3 leadership agents, 8 department leads, 23 specialists and engine-specific leads and sub-specialists for Unreal, Unity and Godot.
+  - The Menon Lab counted 48 agent definitions, 37 slash commands, 8 hooks, 11 path-scoped rules and 29 templates, and 247 forks out of 1,978 stars; it describes model tiers per role as cost routing, not a measured outcome.
+  - Nariadchikov measured: 16 minutes per full render with only one Godot running at a time; 45-66% of an author's time went to Godot, build and verify runs, and queueing with reviewers; 3-5 hours per item from brief to merge when nothing waited on him; one playtest of his held up three stacked PRs.
+  - Rene Fengler: the role system required adaptation between projects, and additional roles were expected to consume more tokens per feature, a trade-off documented but not measured.
+- **Trade-off:** Too few roles mixes concerns in one context; too many adds relay loss and token cost.
+- **Sources:** [1](https://raw.githubusercontent.com/Donchitos/Claude-Code-Game-Studios/HEAD/.claude/docs/agent-roster.md) [2](https://themenonlab.blog/blog/claude-code-game-studios-48-agents-model-tiers-org-chart) [3](https://sashanaria.com/agentic-game-development) [4](https://renefengler.dev/blog/ai-agent-teams-godot-margin-call/)
+- **Linked challenges:** `pairs_with` `ch_multiagent_research_orchestration`: Orchestration overhead and over-spawning.; `pairs_with` `ch_agent_parallel_subagents_file_ownership`: Parallel sessions need file ownership.
+- **Evidence prior:** single practitioner report, validity 0.7, novelty 0.62.
+
+### One long agent conversation does design, art, balance and QA and produces muddled results (`ch_agent_roles_skills_two_hats`)
+- **Symptom:** A single conversation mixes code, art direction, balance and QA, and the same agent declares its own work good.
+- **Fix:** Define each role as a written job description with what it owns, reads, may use and must hand back; run review in a fresh review mode; let QA play in a real browser and UX play as a new player.
+- **Concrete settings & micro-insights:**
+  - K3 Games Studio (Kelvin Biffi): asking one long conversation to do everything produced mush; each role became a skill that says what the role owns, which files it reads, which tools it may use and what it has to hand back.
+  - Two hats rule: whoever creates does not approve their own work; each creative skill has a create mode and a review mode, and the review re-derives everything from the design document.
+  - game-qa plays the game through a real browser and reports bugs with steps and screenshots; game-ux plays it as a brand new player; game-balance proves numbers with a headless simulator that plays thousands of runs.
+  - A game moves to done only when quality gates pass, for example no open blockers from QA and a minimum UX score; publishing needs the human's explicit approval.
+- **Trade-off:** Role skills add setup and handoff files; for tiny changes a single agent is cheaper.
+- **Sources:** [1](https://k3gamesstudio.com/blog/how-the-studio-works/)
+- **Linked challenges:** `pairs_with` `ch_reviewer_fresh_context_no_stake`: Review mode with fresh eyes.; `pairs_with` `ch_agent_studio_role_roster_overhead`: Role count versus overhead.
+- **Evidence prior:** single practitioner report, validity 0.68, novelty 0.6.
+
+### Specialist agent team reports success from tests that never ran or measured the wrong thing (`ch_agent_team_director_gates_fact_checker`)
+- **Symptom:** The team shows a green test report, but tests were skipped or checks measured the wrong thing.
+- **Fix:** Have the director own integration and commits, keep subagents from committing, escalate to a human after repeated QA rejection, and check what a passing check actually ran.
+- **Concrete settings & micro-insights:**
+  - Rene Fengler's Godot 4.7 trading roguelite: one coordinating main agent and nine specialist subagents (product owner, game designer, developer, copywriter, test writer, QA tester, balancing analyst, decision recorder, Godot fact checker); as of December 9, 2026 the project recorded 713 tests and 51 decision records.
+  - Subagents neither spawn more subagents nor create commits; the director owns integration. Small fixes go developer then QA; if QA still rejects after two rounds, a person gets involved.
+  - The test framework could exit successfully when it hadn't executed any tests; the project's wrapper now treats a missing test summary as failure. Broken test files can be skipped while the framework still reports passing, and a dedicated detection check remained outstanding.
+  - Layout checks measured text using the wrong font and reported that it fit even though the in-game window already scrolled.
+  - The Godot fact checker verifies engine assumptions with the installed engine version, small experiments and official sources, because the editor and exported web build differed (an empty text field type in the browser, runtime audio buses interfering with muting).
+  - Parallel feature branches were given separate decision-number ranges, yet some index entries were missing and shared files remained conflict points.
+- **Trade-off:** More roles and records add overhead; the author says total human effort and cost were not measured.
+- **Sources:** [1](https://renefengler.dev/blog/ai-agent-teams-godot-margin-call/)
+- **Linked challenges:** `pairs_with` `ch_godot_headless_ci_exit_zero`: Passing results that did not run checks.; `pairs_with` `ch_agent_long_project_memory_files`: Decision records as durable memory.
+- **Evidence prior:** single practitioner report, validity 0.72, novelty 0.7.
+
+### Reviewer agents overrule design decisions or the human loses track of who decided what (`ch_reviewer_roles_judge_tech_not_design`)
+- **Symptom:** A reviewer flags a deliberate design choice as a bug, or an agent claims the human decided something that was only proposed.
+- **Fix:** Write down who decides what; record each decision with the human's words, date and channel, and treat anything without a quote as a proposal; restrict reviewers to technical findings.
+- **Concrete settings & micro-insights:**
+  - Nariadchikov: only he decides how the game plays, every name, number and word a player sees, look, scope and order, and merges; agents handle code structure, tests, CI, review process and fixes that change nothing a player sees.
+  - Every decision is written down with his words quoted, the date and the channel; without a quote it is a proposal, whoever wrote it.
+  - Reviewers judge code and tech only: correctness, tests, gates and security, never the design or his decisions.
+  - Seven check layers end with his own playtest: rule tests, preview equals outcome, headless smoke, rendered review, readability bar, bots, and his playtest; machines prove the wiring, he judges the feel.
+  - A bot once read its own picks to him as another agent's, so every proposal now names its author.
+- **Trade-off:** Human design review is the throughput limit when many PRs wait on one playtest.
+- **Sources:** [1](https://sashanaria.com/agentic-game-development)
+- **Linked challenges:** `pairs_with` `ch_agent_long_project_memory_files`: Recorded decisions prevent reopening.; `pairs_with` `ch_review_loop_fresh_reviewer_round_cap`: Review loop rules.
+- **Evidence prior:** single practitioner report, validity 0.72, novelty 0.66.
+
+### Roblox Studio MCP build run hands one agent every studio role and trusts its own checks (`ch_roblox_studio_mcp_role_seats_workflow`)
+- **Symptom:** An agent builds a Roblox game through Studio MCP, reports it tested, and the creator cannot tell which checks actually ran.
+- **Fix:** Give the agent one seat at a time from a one-page design file, save a version before big requests, check on-screen results yourself, and treat automated playtest reports as leads.
+- **Concrete settings & micro-insights:**
+  - Studio MCP docs list a subagent tool with types explore and playtest; playtest runs gameplay scenarios and verifies outcomes.
+  - screen_capture returns the Studio viewport and during a playtest can record video for motion and timing; screenshots remain the default because they're much cheaper.
+  - save_place never publishes, so a saved version is not visible to players until publishing.
+  - A bookmarked workflow article describes one seat at a time, a private publish before every big request, and checking on-screen results because the agent's Play screenshots may not work; its author ran part of the flow once on one Mac in 69 minutes and $11.36 at API list prices, and says the game earned nothing.
+  - The article's claims that the Playtest Agent can report false passes, has a daily cap and does not cover multiplayer, leaderboards or data stores remain leads for the Roblox Studio MCP lane to confirm against Roblox docs.
+- **Trade-off:** Seat-by-seat work is slower than one large request but keeps each step reviewable.
+- **Sources:** [1](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/studio/mcp.md) [2](https://x.com/0xKense1/status/2116639754598903932)
+- **Linked challenges:** `pairs_with` `ch_roblox_studio_mcp_agent_write_safety`: Write safety for Studio MCP agents.; `pairs_with` `ch_agent_playtest_structured_state`: Playtest subagent reliability.
+- **Evidence prior:** single practitioner report, validity 0.66, novelty 0.6.
+
+### Knowledge lookup misses the right challenge node when the query lacks the code's identifiers (`ch_retrieval_lexical_vs_dense_code_queries`)
+- **Symptom:** A symptom query like 'player falls through floor' misses a node titled with engine identifiers, or embedding search returns loosely related nodes.
+- **Fix:** Keep a fair lexical index (BM25 or FTS) alongside embeddings, fuse both, and expand symptom queries with likely engine identifiers before lexical search.
+- **Concrete settings & micro-insights:**
+  - arXiv 2611.20455 (Repo-Premium, 91 repositories, pull requests from 2022 to 2026) traces dense retrieval's advantage to evaluation choices that favor it, such as splitting files into chunks for BM25 and counting edited tests as relevant, and to queries that lack the code's rare identifiers.
+  - Expanding the query with LLM-written identifiers (generate-then-grep) helps BM25 far more than dense retrieval, letting it match dense retrieval in every Python pool, even on pull requests opened after the LLM was released.
+  - No method the authors tried predicts which retriever will win on a given query; their guidelines are to measure dense gains against a fair lexical baseline, fuse dense retrieval with BM25, and add the code's words to queries that lack them.
+  - For a game-dev challenge index, symptom phrasing rarely contains identifiers such as CharacterBody2D or task.wait, so identifier expansion or tags on nodes can close that gap.
+- **Trade-off:** Hybrid retrieval and query expansion add indexing and latency cost over a single lexical index.
+- **Sources:** [1](https://arxiv.org/abs/2611.20455)
+- **Linked challenges:** `pairs_with` `ch_agent_long_project_memory_files`: Retrieving exact lines from saved records.; `pairs_with` `sub_d17_prn`: Knowledge retrieval routing.
+- **Evidence prior:** measured postmortem or peer consensus, validity 0.84, novelty 0.66.
+
+### Keyword search scores zero on code-style names because identifiers are not split (`ch_retrieval_code_identifier_tokenization`)
+- **Symptom:** A search for 'factors' or 'wait' misses nodes or tools whose names are compound identifiers.
+- **Fix:** Tokenize identifiers into parts and keep the compound; index full descriptions rather than trimmed ones.
+- **Concrete settings & micro-insights:**
+  - Towards Data Science tool-retrieval test: if text is split on spaces, get_factors stays one word and no plain-English question contains it, so the tool scores zero, which looks like a bad result rather than a bug; the fix splits on underscores and capital letters and keeps the original.
+  - On the full pile of 3,794 tools, BM25, BGE-large, Qwen3-Embedding-8B and BGE plus reranker landed between 0.481 and 0.494 nDCG@10, treated as ties over 200 questions.
+  - BM25 built its index in 9 ms and answered in 0.47 ms per question on CPU; BGE-large took 19 ms and Qwen3-8B 192 ms per question.
+  - Full tool documentation beat trimmed descriptions in every row by about 0.02 to 0.04 nDCG; BM25 on full documentation reached 0.533 on the full pile.
+  - Even the best setup got every needed tool into the top ten only 65% of the time on the full pile.
+- **Trade-off:** Splitting identifiers increases index size and can add false matches on common word parts.
+- **Sources:** [1](https://towardsdatascience.com/keyword-search-tied-an-8b-embedding-model-at-picking-agent-tools/)
+- **Linked challenges:** `pairs_with` `ch_retrieval_lexical_vs_dense_code_queries`: Lexical retrieval quality depends on tokenization.; `pairs_with` `ch_mcp_tool_surface_budget`: Large tool lists motivate retrieval.
+- **Evidence prior:** single practitioner report, validity 0.74, novelty 0.6.
+
+### Retrieval quality drops as the knowledge base or tool list grows (`ch_retrieval_corpus_growth_degrades_ranking`)
+- **Symptom:** Lookups that worked on a small index return worse top results after many nodes or tools are added.
+- **Fix:** Track ranking quality as the corpus grows, keep descriptions rich, and evaluate rerankers on order, not only recall.
+- **Concrete settings & micro-insights:**
+  - Towards Data Science: going from 1,000 to 3,794 tools cost BGE-large 0.118, BM25 0.128, the reranker 0.139 and Qwen3-8B 0.151 nDCG@10, and none of the lines levelled off; roughly 0.04 nDCG per extra thousand tools.
+  - Qwen3-8B started on top and fell furthest, so being 24 times bigger did not help it ignore extra junk.
+  - The reranker got the right tool into the top ten more often (Recall@10 from 0.742 to 0.798 at 1,000 tools) but had lower nDCG on four of five piles because it ordered them worse.
+  - Putting every tool in the prompt: at 1,000 tools the prompt was 53,160 tokens and a local Gemma 3 12B took 215 seconds to read it.
+- **Trade-off:** Sharding or filtering by domain can offset growth but risks hiding cross-domain matches.
+- **Sources:** [1](https://towardsdatascience.com/keyword-search-tied-an-8b-embedding-model-at-picking-agent-tools/)
+- **Linked challenges:** `pairs_with` `ch_retrieval_code_identifier_tokenization`: Same tool-retrieval experiment.
+- **Evidence prior:** single practitioner report, validity 0.72, novelty 0.62.
+
+### Agent memory retrieves an outdated engine fact alongside the current one (`ch_memory_stale_fact_supersession`)
+- **Symptom:** The agent cites an old API name or setting after the engine changed it, because both old and new notes are retrieved.
+- **Fix:** Store facts with validity over time and retire the older value when a newer assertion contradicts the same subject and relation, instead of relying on similarity.
+- **Concrete settings & micro-insights:**
+  - arXiv 2606.26511: cosine similarity distinguishes a contradicted fact from a duplicated one with AUROC 0.59, near chance, because contradictions are often more embedding-similar to the original than rephrased duplicates.
+  - MemStrata uses a deterministic (subject, relation, object) supersession rule in a bi-temporal ledger, with no similarity threshold and no LLM call.
+  - Across six benchmarks with a local 7B model, it ties RAG on static knowledge and reaches 0.95-1.00 accuracy on evolving knowledge, where RAG reaches 0.20-0.47.
+  - When required to answer, RAG serves superseded values 15-40% of the time; MemStrata drives this to about 0%, at about 2.1 s retrieval latency versus about 16-18 s for LLM-reranking baselines.
+- **Trade-off:** Supersession needs consistent subject and relation keys; inconsistent naming leaves stale facts active.
+- **Sources:** [1](https://arxiv.org/abs/2606.26511)
+- **Linked challenges:** `pairs_with` `ch_agent_long_project_memory_files`: Continuity files can also hold stale decisions.
+- **Evidence prior:** measured postmortem or peer consensus, validity 0.82, novelty 0.74.
+
+### Agent memory creates duplicate nodes for the same engine, tool or concept (`ch_memory_duplicate_entity_resolution`)
+- **Symptom:** Lookups return partial information because related notes hang off separate duplicate entries.
+- **Fix:** Normalize names into blocking keys, gather a small candidate set, score with name, identifier, type and neighbor overlap, and merge only above a threshold with provenance kept.
+- **Concrete settings & micro-insights:**
+  - HelixDB guide: prompting the LLM to check for duplicates before writing won't fix duplicates; use a deterministic entity resolution pipeline.
+  - Pairwise comparison is O(n^2): 50,000 entities means over 1.2 billion comparisons; blocking keeps the candidate list under 50 records per incoming entity.
+  - Blocking uses type filters, normalized names with sorted tokens, and exact BM25 queries for high-entropy identifiers.
+  - Embedding a bare name creates false matches; embed the name plus context, and never merge on vector similarity alone.
+- **Trade-off:** Aggressive merging can fuse distinct concepts; keep a review band between merge and keep-separate.
+- **Sources:** [1](https://www.helix-db.com/content/guides/deduplicate-entities-in-an-agent-memory-knowledge-graph)
+- **Linked challenges:** `pairs_with` `ch_memory_derived_cleanup_receipts`: Merges are derived artifacts that must be revisited on retraction.
+- **Evidence prior:** single practitioner report, validity 0.66, novelty 0.58.
+
+### Retracting a source leaves merged or summarized memory built on it (`ch_memory_derived_cleanup_receipts`)
+- **Symptom:** A source is corrected or removed, yet summaries and merged nodes still repeat it.
+- **Fix:** Record source evidence per derived artifact at creation, keep one receipt per summary sentence, and audit receipts by re-derivation.
+- **Concrete settings & micro-insights:**
+  - arXiv 2610.17719: deployed pipelines delete only directly extracted facts; on its corpus that reduces contaminated queries from 32.2% to 28.0% under a real retraction and changes nothing under predicate revocation.
+  - Two builds of the same 300-document corpus differ in 29,475 artifacts, five times the 6,248 that removing the 61 retracted documents changes, so rebuilding is no repair for a sampling constructor.
+  - Merge receipts agreed with re-derivation 68% and 85% of the time; summary receipts stored as one flat list were wrong about two thirds of the time, almost always by keeping dead content; one receipt per sentence was 100% and 88% faithful and kept 33 of 35 touched summaries.
+  - Distrusting the summary layer cuts contaminated queries to 0.4% and 0.8% at 99.8 to 100% of the recall of a perfect maintainer.
+- **Trade-off:** Receipts add storage and bookkeeping to every write.
+- **Sources:** [1](https://arxiv.org/abs/2610.17719)
+- **Linked challenges:** `pairs_with` `ch_memory_stale_fact_supersession`: Stale and retracted knowledge both need maintenance.
+- **Evidence prior:** measured postmortem or peer consensus, validity 0.82, novelty 0.76.
+
+### Graph memory extraction loses exact wording, and pruning can remove useful nodes (`ch_memory_graph_pruning_recall`)
+- **Symptom:** The agent cannot recall an exact earlier message, error string or decision wording from graph memory.
+- **Fix:** Keep raw records alongside extracted graphs for exact recall, and prune by a measured score while checking recall on exact-wording questions.
+- **Concrete settings & micro-insights:**
+  - arXiv 2608.28978 on LongMemEval: the graph did not outperform a flat vector baseline at five retrieval roots; token F1 0.417 against 0.468, paired bootstrap difference -0.050 (95% CI [-0.085, -0.016]).
+  - The gap is widest on questions recalling a specific prior assistant turn, where judged correctness falls from 0.911 to 0.607.
+  - Applied once to a persistent 27,021-node graph, pruning by recency, access frequency, degree centrality and age removed 9.8% of nodes and 9.5% of stored bytes; token F1 unchanged (+0.001) and judged correctness fell 1.6 points.
+  - The authors note a single small extractor on one benchmark, so results characterize this pipeline rather than graph memory in general.
+- **Trade-off:** Keeping raw records costs storage; extracting graphs helps relational queries but can lose wording.
+- **Sources:** [1](https://arxiv.org/abs/2608.28978)
+- **Linked challenges:** `pairs_with` `ch_agent_long_project_memory_files`: Exact strings are often lost in summaries.
+- **Evidence prior:** measured postmortem or peer consensus, validity 0.8, novelty 0.66.
+
+### More agent compute on one procedural 3D asset buys less visible detail per dollar (`ch_ai_3d_compute_budget_diminishing_returns`)
+- **Symptom:** An agent keeps refining a code-generated 3D asset while time and token cost climb faster than visible improvement.
+- **Fix:** Record cost and time per refinement step, compare versions at the size players will see, and stop or switch to human cleanup when the next step adds detail nobody sees.
+- **Concrete settings & micro-insights:**
+  - astra-hand REFERENCE.md (MIT): six versions, each developed from the previous one; added cost and time per version were $9.95 in 0:47:20, $19.94 in 1:47:23, $39.90 in 3:41:18, $68.26 in 6:21:26, $149.82 in 14:33:10 and $212.05 in 25:37:19, with running totals rounded to $10, $30, $70, $140, $290 and $500.
+  - All six versions took 52 h 47 min 55 s and 833,949,574 tokens, including 832,696,533 input tokens; the code was developed on a Codex subscription and priced at $8 per million uncached input, $0.40 per million cached input and $40 per million output tokens, total estimate $499.92.
+  - Version 6 alone took about 48.5% of total development time (25:37:19 of 52:47:55) and about 42% of the estimated cost.
+  - The README says labels show cumulative API-equivalent cost rounded to the nearest $10, and the final hand has visible tendons, veins and cuticles.
+  - Replies to the post question whether the curve repeats on other objects, say fingers look oddly shaped even at the top tier, and note the spend is API-equivalent rather than money actually spent.
+- **Trade-off:** Higher budgets can add close-up detail that matters for hero renders but not for small in-game assets.
+- **Sources:** [1](https://raw.githubusercontent.com/petergpt/astra-hand/main/REFERENCE.md) [2](https://raw.githubusercontent.com/petergpt/astra-hand/main/README.md) [3](https://x.com/petergostev/status/2137330455955337246)
+- **Linked challenges:** `pairs_with` `ch_ai_3d_character_modular_retopo`: Generated 3D assets still need cleanup and review.; `pairs_with` `ch_ai_3d_review_cycle_cost_driver`: Review cycles drive token cost.
+- **Evidence prior:** primary code or spec, validity 0.9, novelty 0.76.
+
+### Procedural 3D generation cost is dominated by render-review cycles (`ch_ai_3d_review_cycle_cost_driver`)
+- **Symptom:** Generating one code-built 3D prop consumes far more tokens than expected.
+- **Fix:** Write a detailed spec and detail inventory before code generation, gate codegen on spec completeness, and limit review cycles.
+- **Concrete settings & micro-insights:**
+  - img2threejs TOKEN_COST.md (Apache-2.0) gives engineering estimates, not a measured benchmark: deterministic scripts about 2k-5k tokens, spec and assessment about 15k-25k, writing the Three.js factory about 20k-45k, and the render-review loop of 5-8 cycles about 30k-70k, for about 80k-180k per object.
+  - One render-review cycle is estimated at about 5k-12k tokens, mostly vision inspection of a comparison sheet and writing the review.
+  - Characters are estimated at about 150k-350k tokens because of more review cycles plus landmark and projection checks.
+  - The doc says each avoided bad render saves roughly one full cycle (about 10k-20k tokens), and the biggest lever is review-cycle count.
+  - 3DCodeBench (arXiv 2606.01057) reports failures mostly arise from API mismatches, successful renders still suffer from disconnected or floating components, and test-time scaling such as higher thinking budgets and multi-turn refinement improves performance overall.
+- **Trade-off:** Fewer review cycles save tokens but can leave floating or mismatched parts.
+- **Sources:** [1](https://raw.githubusercontent.com/img2threejs/img2threejs/main/docs/TOKEN_COST.md) [2](https://arxiv.org/abs/2606.01057)
+- **Linked challenges:** `pairs_with` `ch_ai_3d_compute_budget_diminishing_returns`: Cost per refinement step.
+- **Evidence prior:** single practitioner report, validity 0.66, novelty 0.64.
+
+### X listicle and roundup posts hide most of their list in note text or images (`ch_listicle_discovery_pointer_protocol`)
+- **Symptom:** A 'top repos' post shows a truncated list, and useful repos are missed or adopted without checks.
+- **Fix:** Fetch the post by id, read note text and attached images, resolve every repo, mark duplicates, read LICENSE and README from raw hosts without cloning or running anything, and keep distinct items with caveats.
+- **Concrete settings & micro-insights:**
+  - Example post by sarthakforges listing 10 open-source GitHub repos: the full list sat in note text and an image; it was not present in 593 timeline posts, 700 likes or 98 bookmarks, so it was fetched directly by id.
+  - Of the 10, four were absent from the knowledge base: Effekseer (MIT), Voxel Tools (MIT), ozz-animation (MIT) and FastNoise2 (MIT); the other six were duplicates already covered.
+  - Security notes from raw files: Voxel Tools is a C++ module or GDExtension built from source or CI builds, so review build scripts; FastNoise2 publishes prebuilt Node Editor binaries on Releases, so prefer building from source; Effekseer plugins should be audited before use.
+  - The X API home timeline is the reverse-chronological Following feed, not the algorithmic For You feed; six timeline pages covered about 58 minutes, so likes and bookmarks are the better proxy for what the owner was shown.
+- **Trade-off:** Expanding every listicle costs lookups; prioritize posts the owner liked or bookmarked.
+- **Sources:** [1](https://x.com/sarthakforges/status/2137446703406223535) [2](https://raw.githubusercontent.com/effekseer/Effekseer/HEAD/LICENSE) [3](https://raw.githubusercontent.com/Zylann/godot_voxel/HEAD/LICENSE.md) [4](https://raw.githubusercontent.com/guillaumeblanc/ozz-animation/HEAD/LICENSE.md) [5](https://raw.githubusercontent.com/Auburn/FastNoise2/HEAD/LICENSE)
+- **Linked challenges:** `pairs_with` `ch_multiagent_research_orchestration`: Discovery sweeps feed the research backlog.; `pairs_with` `ref_discovery_search_strategy`: Discovery search strategy.
+- **Evidence prior:** measured postmortem or peer consensus, validity 0.78, novelty 0.7.
+
+### Agent skills, rules and MCP servers from roundups may be compromised or unlicensed (`ch_agent_skill_registry_supply_chain`)
+- **Symptom:** A recommended skill or MCP server changes agent behavior, installs packages, or has no license.
+- **Fix:** Allowlist sources, read instruction and config files as text, reject items without a verifiable permissive license, and keep enforcement in host permissions rather than in skill text.
+- **Concrete settings & micro-insights:**
+  - roblox-dev-skill agent-safety: a skill is documentation and cannot enforce anything; enforcement comes from the host's permission system and Studio's MCP Permissions.
+  - Rule repos audited in this pass (scoyoc5 Godot and Unity rules, MIT) contained only markdown rules and plugin metadata in the files read; no install hooks were present in those files.
+  - Roblox Studio MCP docs warn that connected clients can read and modify content in any place the user can open.
+- **Trade-off:** Manual audits slow adoption of useful community skills.
+- **Sources:** [1](https://raw.githubusercontent.com/MSayib/roblox-dev-skill/HEAD/references/agent-safety.md) [2](https://raw.githubusercontent.com/scoyoc5/godot-ai-agent-rules/HEAD/AGENTS.md) [3](https://raw.githubusercontent.com/scoyoc5/unity-ai-agent-rules/HEAD/README.md) [4](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/studio/mcp.md)
+- **Linked challenges:** `requires` `ch_agent_instruction_file_poisoning`: Instruction files can carry planted instructions.; `requires` `ch_mcp_tool_description_poisoning`: MCP tool descriptions can carry hidden instructions.; `pairs_with` `ch_listicle_discovery_pointer_protocol`: Roundups are a common source of skills and MCP servers.
+- **Evidence prior:** single practitioner report, validity 0.68, novelty 0.6.
+
+### Wave 5 practitioner notes
+
+Condensed rules distilled by the researching stream from practitioner threads, code-change comments and measured reports. The matching challenge nodes carry the sources.
+
+- Godot: --check-only catches most Godot 3 syntax, but scene.instance(), change_scene(), Tween.new() and TileMap set_cellv()/world_to_map() fail only at runtime; a headless run can print SCRIPT ERROR and exit 0.
+- Godot 4.7.2 runtime traps in AI code: monitoring = false inside body_entered needs set_deferred; @export setters touching children need is_node_ready().
+- Unity: read ProjectVersion.txt and manifest.json first; Unity 6 uses linearVelocity/linearDamping; use == null, not ?., on UnityEngine.Object; check Active Input Handling before writing input code.
+- Roblox: legacy wait/spawn/delay have a minimum of 29 ms and throttle; task.wait does not throttle. Check script type, location and RunContext when AI client code does nothing.
+- Roblox Studio MCP: resolve studio_id before writes, prefer multi_edit, do not rely on undo, and confirm before DataStore, upload or Open Cloud writes.
+- Reviewers: fresh session, report only, separate fixer, allowed to run tests; bind approval to a commit; treat not-run checks as insufficient evidence; re-rank severity for checks that pass falsely.
+- Roles: start small, measure bottlenecks (engine slot, human playtest), keep design authority with the creator.
+- Retrieval: split identifiers for BM25, index full text, expand symptom queries with engine identifiers, fuse lexical and dense.
+- Memory: supersede stale facts by subject and relation, dedupe deterministically, keep per-claim provenance, keep raw records for exact wording.
+- Code 3D budget: track cost and time per refinement; the last hand version took 25:37:19 and $212.05 of $499.92 API-equivalent.
+- Listicles: expand note text and images, dedupe, audit each repo's license and security from raw files.
+
 ## Subdomain Synopses & Meta-Thoughts
 
 Category-level synthesis written by the subdomain leads and domain stewards over the Wave 3 worker findings. Each synopsis explains the recurring mechanism behind a group of challenges; each meta-thought records the design principle or process lesson that follows. Hypotheses are labelled and remain untested until a playtest or field report confirms them.
@@ -404,6 +856,38 @@ Hierarchies scale breadth through separate contexts but cost many times more tok
 - Apply the frame-lock replay idea to research itself: store fetched pages once (already done by the shared cache) and have synthesis stewards re-read cached pages for cross-domain links rather than re-fetching. (hypothesis, partially already implemented by web-cache)
 - Treat editor mode transitions (Play/Edit, domain reload, close) as a generic 'persistence checkpoint' tag across engine MCP nodes so preflight can warn agents to verify saves after transitions. (hypothesis, untested)
 
+### D17.5 Coding-agent failure modes: deprecated engine APIs, Luau mistakes, compute budget for code 3D
+
+**Nodes:** `ch_godot_agent_parse_check_runtime_legacy`, `ch_godot_agent_model_currency_legacy_rate`, `ch_godot_agent_runtime_traps_valid_syntax`, `ch_agent_instruction_version_pin`, `ch_unity_agent_version_api_mixup`, `ch_unity_agent_input_backend_mismatch`, `ch_roblox_agent_legacy_scheduler_globals`, `ch_roblox_agent_client_code_wrong_container`, `ch_roblox_agent_remote_trusts_client`, `ch_roblox_studio_mcp_agent_write_safety`, `ch_ai_3d_compute_budget_diminishing_returns`, `ch_ai_3d_review_cycle_cost_driver`
+
+Deprecated-API failures split by what catches them. In Godot, Ziva ran every Godot 3 form through 4.7.2: --check-only rejects export var, onready var, yield, string connect(), KinematicBody2D and move_and_slide(velocity, Vector2.UP), but scene.instance(), change_scene(), Tween.new(), TileMap set_cellv() and world_to_map() pass the parse check and fail only when the line runs. A headless scene run that hit change_scene() printed the error and still exited 0, so the log is the verdict. In 150 answers from one current model (GPT-6 Luna, 10 November 2026) there were 0 Godot 3 API errors, but seven answers failed in Godot 4.7.2, four at parse and three only at runtime, including monitoring = false inside body_entered (needs set_deferred) and an @export setter touching a child before it exists (needs is_node_ready()). Unity agents mix 2022.3 and Unity 6 names (velocity vs linearVelocity, drag vs linearDamping), drop usings (CS0246), and use ?. on fake-null objects; input code must match Active Input Handling. In Roblox, legacy wait, spawn and delay have a minimum of 29 ms and throttle, while task.wait does not throttle; script_grep("wait(") also matches task.wait(. A 2023 DevForum thread shows AI client UI code placed in a server Script, fixed only by moving it to a LocalScript. Generated remotes need server-side context, type, value and rate checks. Studio MCP writes have no dry run, coarse tool-dependent undo, and silent studio_id targeting. For code-generated 3D, the astra-hand table shows version 6 alone taking 25:37:19 and $212.05 of a 52:47:55, $499.92 API-equivalent total, and img2threejs estimates the render-review loop at 30k-70k of 80k-180k tokens per object.
+
+**Meta-thought:** The useful question is not whether agents still write old APIs, but which check can see the failure. Parse checks, exit codes and self-reports each miss a different class: runtime-only legacy calls, valid syntax that errors when run, and checks that never ran. Version pins and rename tables reduce drift, but the durable guard is running the scene and reading its log. For asset generation the same budget logic applies: spend is dominated by review cycles, and the last refinement step can cost nearly half the time.
+
+### D17.1 Multi-agent studio: reviewer independence and role splits
+
+**Nodes:** `ch_agent_roles_skills_two_hats`, `ch_agent_studio_role_roster_overhead`, `ch_agent_team_director_gates_fact_checker`, `ch_cross_model_review_commit_bound`, `ch_review_loop_fresh_reviewer_round_cap`, `ch_reviewer_fresh_context_no_stake`, `ch_reviewer_not_run_is_not_pass`, `ch_reviewer_roles_judge_tech_not_design`, `ch_reviewer_runs_checks_itself`, `ch_reviewer_severity_marks_misranked`, `ch_roblox_studio_mcp_role_seats_workflow`
+
+Reviewer independence comes from fresh context, no stake, its own checks, and a human who re-ranks findings. Game Code School's reviewer was a fresh session that wrote only a report; on work that had passed every test and its review it found five problems in about 22 minutes and about 368,000 tokens, including a runner that printed a hash and exited 0 for a fight that never happened, which the reviewer marked could fix and the lead promoted. Anthropic's evaluator reads the builder's saved screenshots and logs but cannot run the application, so evidence it cannot open counts as missing. Virtual Elephant bound reviews to commits: across 1,853 cross-model reviews, 56% were approved, 29% requested changes and 16% were insufficient evidence because a needed check could not run. Nariadchikov uses a new reviewer each round, stops at round 3, and kept a second round-1 reviewer because each found a blocker the other missed. Role splits help when they match real handoffs: K3 uses role skills with a two-hats rule; Fengler's director plus nine specialists hit a test framework that exited 0 with zero tests executed; a 48-agent roster is a template without measured outcomes, and measured bottlenecks were one Godot slot (16 minutes per full render) and the human's playtest.
+
+**Meta-thought:** Independence is structural, not a prompt tone: separate sessions, separate fixers, commit-bound approvals, and explicit not-run states. More roles do not fix a single shared engine instance or a human review queue, so role design should follow measured bottlenecks. Reviewers should judge technical correctness and leave design authority with the creator.
+
+### D17.2 Knowledge retrieval and agent memory maintenance
+
+**Nodes:** `ch_retrieval_lexical_vs_dense_code_queries`, `ch_retrieval_code_identifier_tokenization`, `ch_retrieval_corpus_growth_degrades_ranking`, `ch_memory_stale_fact_supersession`, `ch_memory_duplicate_entity_resolution`, `ch_memory_derived_cleanup_receipts`, `ch_memory_graph_pruning_recall`
+
+Retrieval quality depends on query wording, tokenization and corpus size. arXiv 2611.20455 finds dense retrieval's benchmark advantage comes partly from evaluation choices and from queries lacking rare identifiers; expanding queries with LLM-written identifiers lets BM25 match dense retrieval in every Python pool. A tool-retrieval test found BM25, BGE-large, Qwen3-8B and a reranker tied between 0.481 and 0.494 nDCG@10 on 3,794 tools, while BM25 answered in 0.47 ms on CPU; identifier splitting matters because unsplit names like get_factors score zero, and full descriptions beat trimmed ones by about 0.02-0.04. Ranking fell for every method as the pile grew from 1,000 to 3,794. Memory maintenance has three failure types: stale facts (cosine similarity separates contradictions from duplicates at AUROC 0.59; deterministic supersession cut stale-fact serving from 15-40% to about 0%), duplicates (blocking keeps candidates under 50 per entity instead of O(n^2) comparisons), and derived artifacts left after retraction (deleting only direct facts moved contaminated queries from 32.2% to 28.0%; per-sentence receipts were far more faithful than flat summary receipts). Graph extraction lost exact prior-turn recall (judged correctness 0.911 to 0.607), while pruning 9.8% of nodes left token F1 unchanged.
+
+**Meta-thought:** For symptom-style game-dev queries, the cheap wins are lexical: split identifiers, index full node text, expand symptom phrases with engine identifiers, and fuse with embeddings rather than replacing lexical search. Memory should keep raw records for exact wording, retire superseded facts by key rather than similarity, and track provenance so corrections propagate to merges and summaries.
+
+### D17.3 Discovery sweeps: listicles as pointers and supply-chain audit of skills and MCP servers
+
+**Nodes:** `ch_listicle_discovery_pointer_protocol`, `ch_agent_skill_registry_supply_chain`, `ch_roblox_studio_mcp_agent_write_safety`
+
+Roundup posts are pointers. The sarthakforges 10-repo post kept its full list in note text and an image and was absent from the timeline, likes and bookmarks sample, so it had to be fetched by id. Four of the ten repos (Effekseer, Voxel Tools, ozz-animation, FastNoise2) were new to the knowledge base and all four are MIT by their own license files; build scripts and prebuilt release binaries were flagged for review. The X API home timeline is the Following feed, not For You, and six pages covered about 58 minutes, so likes and bookmarks are the better signal. Skills, rules files and MCP servers discovered this way are instructions or tool access for agents: audited rule repos contained only markdown rules in the files read, and a Roblox skill notes that skill text cannot enforce anything; enforcement belongs to host permissions and Studio MCP Permissions.
+
+**Meta-thought:** Discovery and security are one step: expand the pointer fully, dedupe, then judge each item from its own raw files. Popularity signals such as stars or install counts are not evidence of safety, and instruction files deserve the same review as code.
+
 ### Cross-domain links
 
 Typed edges that connect this domain to other domains after the Wave 3 merge. Hypothesis links are untested.
@@ -447,6 +931,21 @@ Typed edges that connect this domain to other domains after the Wave 3 merge. Hy
 - `ch_unreal_mcp_agent_editor_gotchas` (D17) **pairs_with** `sub_d04_mcp` (router): Engine MCP bridge behavior.
 - `ch_web_agent_deterministic_replay_notes` (D17) **pairs_with** `ch_cross_platform_determinism` (D05): Deterministic simulation enables exact replays.
 - `ch_web_agent_deterministic_replay_notes` (D17) **pairs_with** `sub_d17_handoffs` (router): Creator notes replayed by the agent.
+- `ch_agent_instruction_version_pin` (D17) **requires** `ch_agent_instruction_file_poisoning` (D04): Review third-party instruction files before an agent reads them.
+- `ch_agent_instruction_version_pin` (D17) **pairs_with** `ch_ai_godot_version_drift_review` (D05): D05 legacy review list.
+- `ch_agent_skill_registry_supply_chain` (D17) **requires** `ch_agent_instruction_file_poisoning` (D04): Instruction files can carry planted instructions.
+- `ch_agent_skill_registry_supply_chain` (D17) **requires** `ch_mcp_tool_description_poisoning` (D04): MCP tool descriptions can carry hidden instructions.
+- `ch_agent_team_director_gates_fact_checker` (D17) **pairs_with** `ch_godot_headless_ci_exit_zero` (D14): Passing results that did not run checks.
+- `ch_code_authored_realistic_human_reuse_cost` (D08) **pairs_with** `ch_ai_3d_compute_budget_diminishing_returns` (D17): Spend and time curve for code-authored 3D refinement (D17, staged by Wave 5 stream 7; stream 3 left it there instead of duplicating).
+- `ch_godot_agent_model_currency_legacy_rate` (D17) **pairs_with** `ch_ai_godot_version_drift_review` (D05): D05 legacy review list.
+- `ch_godot_agent_parse_check_runtime_legacy` (D17) **pairs_with** `ch_ai_godot_version_drift_review` (D05): D05 review list of Godot 3 patterns; this node covers which checks catch them.
+- `ch_godot_agent_parse_check_runtime_legacy` (D17) **pairs_with** `ch_godot_headless_ci_exit_zero` (D14): Headless Godot failures that exit 0.
+- `ch_malicious_agent_skill_install_steps` (D15) **pairs_with** `ch_agent_skill_registry_supply_chain` (D17): General skill and MCP registry audit protocol; this node adds measured malicious-skill patterns (D17).
+- `ch_reviewer_fresh_context_no_stake` (D17) **requires** `proto_07_maker_checker` (router): Maker-checker separation.
+- `ch_reviewer_not_run_is_not_pass` (D17) **pairs_with** `ch_godot_headless_ci_exit_zero` (D14): A check that did not run can look like success.
+- `ch_roblox_agent_legacy_scheduler_globals` (D17) **pairs_with** `ch_ai_roblox_legacy_api_review` (D05): D05 legacy Roblox review list.
+- `ch_roblox_studio_mcp_agent_write_safety` (D17) **requires** `ch_mcp_tool_description_poisoning` (D04): Treat MCP tool metadata as untrusted.
+- `ch_roblox_studio_mcp_agent_write_safety` (D17) **pairs_with** `ch_roblox_fresh_vs_existing_place_detection` (D01): Targeting the right Studio instance.
 
 ## 5. PRN Triggers & Detailed Playbooks
 - **QR Nodes:** `qr_tool_stack_minimal`, `qr_skill_install_safety`, `qr_review_independently`, `qr_after_failure` (Triggers A–E).

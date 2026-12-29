@@ -324,6 +324,481 @@ Condensed rules distilled by the researching stream from practitioner threads, c
 - 16 KB page size: apps targeting API 35+ must support it; from Feb 1, 2027 non-compliant updates cannot be released.
 - Quest functional VRCs: no crash/freeze, pause on system pause, never stuck, never lose data, works for multiple entitled users.
 
+### Wave 5 challenge nodes (35)
+
+Merged from the Wave 5 parallel research streams (December 28, 2026). Each entry mirrors one shard node; linked challenges include cross-domain edges, and links marked as hypotheses are untested.
+
+### Luau circular require stops the server boot script and every later system silently waits (`ch_luau_circular_require_boot_failure`)
+- **Symptom:** Two ModuleScripts require each other. Roblox raises 'Requested module was required recursively', and if that happens inside the server Main script, later setup such as creating remotes never runs, so client scripts wait forever.
+- **Fix:** Keep the require graph acyclic in published Roblox games: move shared code into a third module, or pass the dependency in at startup. Detect cycles before play with a static require-graph check that prints the loop.
+- **Concrete settings & micro-insights:**
+  - Roblox creator-docs module guide: circular requires between module scripts result in a 'Requested module was required recursively' error.
+  - The repo's own boot-integrity gate records a live bug where a circular require between RoundService and VictoryFinaleService killed the server Main script before remotes were created; lint and type checks did not catch it, so the gate runs first as Tier 0.
+  - That gate builds the require graph from Rojo-style script.Parent paths and relative string requires, then reports each cycle as a path such as A -> B -> A. Dynamic or service-rooted requires are not resolved statically, so a cycle hidden behind a computed require can slip through.
+  - require caches the returned object: later requires of the same ModuleScript on the same side of the client-server boundary return the same object, and client and server keep separate copies, so a cycle can reproduce on one side only.
+- **Trade-off:** A static graph check is cheap and runs headless, but it cannot see requires built at runtime; a runtime smoke test still has to boot the place.
+- **Sources:** [1](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/scripting/module.md) [2](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/reference/engine/globals/LuaGlobals.yaml)
+- **Linked challenges:** `pairs_with` `res_test_boot_integrity`: The Tier 0 gate already checks circular requires.; `pairs_with` `ch_roblox_headless_smoke_test`: A boot smoke test catches cycles the static check cannot resolve.; `verifies` `ch_luau_cyclic_export_beta_limits`: Cycle rules change only if export-based cyclic requires ship.
+- **Evidence prior:** primary code or spec, validity 0.92, novelty 0.45.
+
+### Export-based cyclic requires in Luau are limited to export modules and were still a Studio beta (`ch_luau_cyclic_export_beta_limits`)
+- **Symptom:** A developer reads that Luau now supports cyclic requires and ships code that depends on it, but published Roblox games still error, or a cycle loads with missing fields.
+- **Fix:** Treat cyclic requires as unsupported in published Roblox games until the feature is confirmed released there. If cycles are used in a standalone Luau runtime, make every module in the cycle use export and only touch the other module inside functions that run after loading.
+- **Concrete settings & micro-insights:**
+  - Luau recap of 2026-12-18: previously two modules that required each other produced an error; now, as long as every module in the cycle uses export, they can reference each other, provided cross-module accesses happen inside functions that run after loading rather than at the top level. It still recommends avoiding cycles.
+  - The cyclic-require RFC describes the mechanism: on a cycle, require returns a placeholder table that is later populated, and a CyclicDependencyError metatable blocks reads and writes of an incomplete export with a clear message.
+  - RFC edge case: if a module in the cycle returns a different value instead of its export table, the speculative placeholder is marked unusable (CyclicDependencyError metatable) and frozen.
+  - A third-party Luau reference checked on 2026-12-06 listed Luau Modularity (export values and cyclic requires, DevForum topic 4988432) as an opt-in Studio beta with RolloutPercent 0, and said it must not be relied on in published games. That status can change; re-check before relying on it.
+  - The same reference notes Luau 0.736 improved cyclic-require errors and let modules without a return join cyclic groups, and 0.737 removed the require-cycle length limit.
+- **Trade-off:** Allowing cycles removes lazy-require workarounds, but a cycle still cannot be read at top level, and beta status means published games cannot depend on it.
+- **Sources:** [1](https://luau.org/news/2026-12-18-luau-recap-language-2026/) [2](https://raw.githubusercontent.com/luau-lang/rfcs/master/docs/support-for-cyclic-requires.md) [3](https://raw.githubusercontent.com/MSayib/roblox-dev-skill/master/references/luau-fundamentals.md)
+- **Linked challenges:** `constrains` `ch_luau_circular_require_boot_failure`: Until release, cycles still fail at boot.; `pairs_with` `ch_luau_cyclic_toplevel_access`: Top-level access is the remaining restriction.; `pairs_with` `ch_luau_embedder_cycle_placeholder`: Embedders must implement the placeholder handshake.
+- **Evidence prior:** primary code or spec, validity 0.9, novelty 0.72.
+
+### Cyclic Luau modules fail when one reads the other at the top level while loading (`ch_luau_cyclic_toplevel_access`)
+- **Symptom:** Two modules that require each other load, but one errors during startup because it reads a field of the other module while its own top-level code runs.
+- **Fix:** Move cross-module reads in a cycle into functions that run after all modules finish loading, or break the cycle with a shared third module. Add a boot test that requires each module first, in different orders.
+- **Concrete settings & micro-insights:**
+  - Cyclic-require RFC: a module in a cycle can freely access imported symbols within function bodies, but not at the top level, because those symbols cannot be guaranteed to have been evaluated yet.
+  - RFC: if two mutually recursive modules need access to one another at the top level, the code will fail to load.
+  - RFC: classes are always defined at the top level and must be entirely defined within a single module, which makes cycles harder when classes are involved.
+  - Because the placeholder is filled only after the other module finishes, which module loads first changes whether a top-level read sees a value; test both entry orders.
+- **Trade-off:** Deferring reads into functions keeps the cycle working but hides initialization-order bugs until that function is first called.
+- **Sources:** [1](https://raw.githubusercontent.com/luau-lang/rfcs/master/docs/support-for-cyclic-requires.md) [2](https://luau.org/news/2026-12-18-luau-recap-language-2026/)
+- **Linked challenges:** `requires` `ch_luau_cyclic_export_beta_limits`: Only applies where cyclic requires are enabled.
+- **Evidence prior:** primary code or spec, validity 0.91, novelty 0.66.
+
+### A Luau host that skips the placeholder handshake breaks cyclic requires even when the language supports them (`ch_luau_embedder_cycle_placeholder`)
+- **Symptom:** Cyclic modules work in one Luau runtime but fail in another with 'attempt to index nil', because the host never created the placeholder export table.
+- **Fix:** When running headless Luau tests outside Roblox, check the runtime version and whether its module loader implements the cyclic-require handshake. Keep cycles out of test code that must run on several runtimes.
+- **Concrete settings & micro-insights:**
+  - Lute issue 1274: Lute's file loader resumed each module with zero arguments, so the placeholder received through 'local Module = ...' was nil and the cycle failed with "B.luau:3: attempt to index nil with 'Value'". Tested on Lute v1.0.1-nightly.20260729 embedding Luau 0.731.
+  - The same issue notes the protocol changed between versions: Luau 0.731 passed the require table as the first vararg, while Luau 0.732 has the host call luarequire_createplaceholder after loading a closure that uses exports, then resume with zero arguments. The two protocols must not be combined.
+  - Luau's own CLI loader (ReplRequirer.cpp) creates the placeholder only when LuauCyclicRequireShortCircuit is on and the loaded chunk uses export.
+  - The issue was still open in the mirror, and a maintainer said the design was changed so cycles are supported only with export syntax.
+- **Trade-off:** Headless runtimes make fast CI possible, but loader differences mean a passing test in one runtime does not prove the same modules load in Roblox.
+- **Sources:** [1](https://www.gitmemories.com/luau-lang/lute/issues/1274) [2](https://raw.githubusercontent.com/luau-lang/luau/master/CLI/src/ReplRequirer.cpp)
+- **Linked challenges:** `pairs_with` `ch_roblox_headless_smoke_test`: Headless Luau runners differ from Roblox loading.; `requires` `ch_luau_cyclic_export_beta_limits`: Placeholder creation depends on export usage.
+- **Evidence prior:** measured postmortem or peer consensus, validity 0.8, novelty 0.78.
+
+### Browser canvas screenshots differ across OS, hardware, power source and headless mode (`ch_playwright_screenshot_environment_drift`)
+- **Symptom:** A visual smoke test of a browser game passes locally and fails in CI, or fails at random, because the rendered pixels differ from the baseline even though the game did not change.
+- **Fix:** Generate baselines in the same environment that runs the tests, keep a separate baseline per browser and platform, and let the comparison wait until the frame is stable.
+- **Concrete settings & micro-insights:**
+  - Playwright docs warn that browser rendering can vary with host OS, version, settings, hardware, power source (battery vs power adapter), headless mode and other factors, and recommend running tests in the same environment where baselines were generated.
+  - toHaveScreenshot takes screenshots until two consecutive screenshots match, then compares; this absorbs short animations but not a canvas that never settles, such as a running particle effect.
+  - Snapshot names include the browser and platform, for example chromium-darwin, because screenshots differ between browsers and platforms due to rendering and fonts.
+  - Hover effects can change a frame: the docs move the mouse to (-1, -1) before taking the screenshot.
+- **Trade-off:** Pinning the environment (for example one container image) makes baselines stable but can hide rendering differences players see on other platforms.
+- **Sources:** [1](https://playwright.dev/docs/test-snapshots)
+- **Linked challenges:** `pairs_with` `tool_playwright_pygame_headless_qa`: Existing headless visual QA resource.; `pairs_with` `ch_playwright_screenshot_diff_tolerance`: Tolerance settings decide which pixel differences fail.
+- **Evidence prior:** primary code or spec, validity 0.93, novelty 0.55.
+
+### Screenshot comparisons are too strict or too loose for animated game canvases (`ch_playwright_screenshot_diff_tolerance`)
+- **Symptom:** Small anti-aliasing or timing differences fail a canvas screenshot test, or a loose tolerance lets a real visual bug through.
+- **Fix:** Set the per-pixel color threshold and the allowed number of differing pixels deliberately, hide volatile overlays with a stylesheet, and keep tolerances tight enough to catch missing sprites.
+- **Concrete settings & micro-insights:**
+  - Playwright uses pixelmatch. threshold is the acceptable perceived color difference between the same pixel in two images, from 0 (strict) to 1 (lax), and defaults to 0.2.
+  - maxDiffPixels is the acceptable number of differing pixels and is unset by default; the docs show examples such as maxDiffPixels 100 with threshold 0.1.
+  - stylePath applies a stylesheet while taking the screenshot, for example hiding iframes, to filter dynamic elements.
+  - Defaults can be shared in the Playwright config under expect.toHaveScreenshot, globally or per project.
+- **Trade-off:** Raising tolerance reduces flakes but also reduces the chance of catching small HUD or sprite regressions.
+- **Sources:** [1](https://playwright.dev/docs/test-snapshots) [2](https://playwright.dev/docs/api/class-snapshotassertions)
+- **Linked challenges:** `pairs_with` `ch_playwright_screenshot_environment_drift`: Environment drift is the main source of small diffs.
+- **Evidence prior:** primary code or spec, validity 0.93, novelty 0.5.
+
+### Headless Chromium canvas smoke tests capture a blank or black WebGL canvas (`ch_headless_chromium_webgl_swiftshader_optin`)
+- **Symptom:** A browser game renders in a normal browser, but the headless screenshot in CI shows a black rectangle or empty canvas, and getContext('webgl') returns null or false.
+- **Fix:** Opt in to software WebGL explicitly, choose the ANGLE backend deliberately, and make the smoke test assert that a WebGL context exists and report the renderer string before comparing screenshots.
+- **Concrete settings & micro-insights:**
+  - Chromium docs: automatic fallback to SwiftShader-backed WebGL is deprecated, and WebGL context creation will fail instead of falling back. Opt in with --enable-unsafe-swiftshader.
+  - Chromium docs list --use-gl=angle --use-angle=swiftshader to use SwiftShader as the OpenGL ES driver, and --use-gl=angle --use-angle=swiftshader-webgl --enable-unsafe-swiftshader for the unsafe WebGL fallback.
+  - Chromium issue 338414704, 'chrome --headless does not initialize webgl on MacOS arm64 v13 or v14': --headless --enable-gpu --screenshot showed getContext('webgl') as false, and adding --use-angle made it true.
+  - Chromium issue 430336817: chrome-headless-shell on GPU-less macOS failed to create a WebGL context even with --use-angle --enable-unsafe-swiftshader after a regression from Chromium change 6488514. The report notes macos-13 and macos-14 'large' runners have no GPU while the 'xlarge' runners do.
+  - A screenshot-service blog (Oct 2026) says Docker's default shared memory of 64 MB can crash the GPU process with BUS_ADRERR on WebGL framebuffers and suggests --shm-size=2gb, and claims a Three.js scene taking about 200 ms on a GPU took 8-24 seconds through SwiftShader. These figures are that vendor's claims, not independently measured.
+- **Trade-off:** Software rendering makes CI independent of GPUs but is slower and can render slightly differently from real GPUs, which affects screenshot baselines.
+- **Sources:** [1](https://raw.githubusercontent.com/chromium/chromium/main/docs/gpu/swiftshader.md) [2](https://issues.chromium.org/issues/338414704) [3](https://issues.chromium.org/430336817) [4](https://screenshotrun.com/blog/docker-headless-chrome-webgl-fix)
+- **Linked challenges:** `pairs_with` `ch_headless_webgl_black_screenshot_buffer`: A working context can still screenshot black.; `pairs_with` `ch_webgl_context_lost_restore`: Blank canvases also come from lost contexts.; `pairs_with` `tool_playwright_pygame_headless_qa`: Headless renderers can miss GPU-specific failures.
+- **Evidence prior:** primary code or spec, validity 0.9, novelty 0.7.
+
+### WebGL renders correctly but the automated screenshot is black because the drawing buffer was cleared (`ch_headless_webgl_black_screenshot_buffer`)
+- **Symptom:** The game canvas looks right on screen, yet the screenshot taken by the test tool is black.
+- **Fix:** Create the WebGL context with preserveDrawingBuffer: true for screenshot tests, or capture within the same frame after rendering. If the app code cannot change, the test can wrap getContext before the page loads.
+- **Concrete settings & micro-insights:**
+  - A screenshot-service blog explains that WebGL clears the drawing buffer after compositing each frame, so a later screenshot can capture a wiped buffer.
+  - Its fix is application-level: new THREE.WebGLRenderer({ preserveDrawingBuffer: true }).
+  - For apps it does not control, it injects a wrapper around HTMLCanvasElement.prototype.getContext before navigation to add preserveDrawingBuffer: true.
+  - preserveDrawingBuffer can cost performance, so keep it to test builds.
+- **Trade-off:** Preserving the buffer makes screenshots reliable but adds memory and copy cost during normal play.
+- **Sources:** [1](https://screenshotrun.com/blog/docker-headless-chrome-webgl-fix)
+- **Linked challenges:** `pairs_with` `ch_headless_chromium_webgl_swiftshader_optin`: Separate cause of black headless canvases.
+- **Evidence prior:** single practitioner report, validity 0.62, novelty 0.68.
+
+### A bot that cannot find a target does not prove the target is unreachable (`ch_bot_playtest_fail_vs_inconclusive`)
+- **Symptom:** An automated playtester fails to reach an item or area, and the report calls the level broken even though the bot simply did not explore everywhere.
+- **Fix:** Record navigation coverage with every bot verdict. Report 'fail' only when the reachable graph was fully explored; otherwise report 'inconclusive' and rerun with a longer budget or better navigation.
+- **Concrete settings & micro-insights:**
+  - iv4XR paper (arXiv 2009.07015): if the agent cannot find entity x and all vertices in the navgraph are explored, x does not exist and the verdict is fail; if not all vertices (or at least all center vertices) are explored, the verdict is inconclusive.
+  - For checking all entities of a type, the paper wants full vertex coverage, otherwise the verdict stays inconclusive even if every found entity is correct.
+  - For checking that walls are solid, it wants coverage over all border edges.
+  - Cheat spots where a player cannot be shot are often corners; the paper identifies candidate corners as border vertices whose outgoing border edges form an angle under, for example, 150 degrees.
+- **Trade-off:** Requiring full coverage makes verdicts trustworthy but costs more test time on large maps.
+- **Sources:** [1](https://arxiv.org/html/2009.07015)
+- **Linked challenges:** `pairs_with` `ch_bot_playtest_teleport_invalid_verdict`: Coverage must come from real navigation.; `pairs_with` `ch_replay_input_fuzzing_invariants`: Fuzzing also needs explicit invariants and coverage.
+- **Evidence prior:** measured postmortem or peer consensus, validity 0.84, novelty 0.74.
+
+### A test bot that teleports to its target can pass a level a player cannot reach (`ch_bot_playtest_teleport_invalid_verdict`)
+- **Symptom:** An automated test moves the agent straight to a lever or checkpoint and reports success, although the lever is unreachable from the player's start.
+- **Fix:** Make test agents obey player movement rules: no teleporting and no seeing through walls. Reach targets by navigation from the start position.
+- **Concrete settings & micro-insights:**
+  - iv4XR paper: teleporting to the levers might give an incorrect verdict, for example if one lever is unreachable from the player's starting location.
+  - The paper says agent control and observation should follow the same constraints as human players: the agent cannot just teleport, nor see through a solid wall.
+  - It notes that if the agent cannot navigate to a lever, it cannot test it either, so navigation quality limits test coverage.
+- **Trade-off:** Teleporting is faster for setup, but it skips the reachability question the test is meant to answer.
+- **Sources:** [1](https://arxiv.org/html/2009.07015)
+- **Linked challenges:** `constrains` `ch_bot_playtest_fail_vs_inconclusive`: Verdicts assume human-like navigation.
+- **Evidence prior:** measured postmortem or peer consensus, validity 0.84, novelty 0.7.
+
+### Difficulty checks by bots miss levels where luck beats skill (`ch_bot_balance_random_agent_chance`)
+- **Symptom:** A level passes bot playtests, but players report it depends on luck, or a harder version scores better for a weak agent.
+- **Fix:** Run trained agents at more than one skill level plus a random agent. If the random agent scores as well as or better than trained agents, flag the level as chance-driven.
+- **Concrete settings & micro-insights:**
+  - arXiv 2304.08699 used a play session of 180 seconds, had the agent play twice, and used the median of the two runs.
+  - It compared novice and professional skill levels, with agent skill set by training time (novice trained with 100K steps), plus one random agent.
+  - Rule from the paper: compare the random agent with trained agents; if the random agent performs better, the game has a balance problem.
+  - In the Batkill case, median scores (bats killed minus hits taken) for version 1 were 78 and 59 for professional and novice humans, and -13 for the random agent; later versions changed these sharply.
+  - The authors note reward design is heuristic and costly, and agents can play unlike humans, for example jumping and attacking constantly even after a penalty was added.
+- **Trade-off:** Training agents per game version costs compute and tuning, and inhuman agent behavior can distort difficulty readings.
+- **Sources:** [1](https://arxiv.org/html/2304.08699v1) [2](https://arxiv.org/abs/2304.08699)
+- **Linked challenges:** `pairs_with` `ch_bot_playtest_fail_vs_inconclusive`: Balance bots also need coverage and repeat runs.
+- **Evidence prior:** measured postmortem or peer consensus, validity 0.82, novelty 0.76.
+
+### A character running along flat tiles suddenly stops at a seam between tiles (`ch_tile_seam_ghost_collision_snag`)
+- **Symptom:** While moving along a flat floor made of separate tile colliders, the player catches on the boundary between two tiles as if hitting a wall.
+- **Fix:** Use chain or edge shapes with ghost vertices where the engine supports them, or disable the tiny seam contact for one frame in a presolve callback. Test by running along long flat tile rows at several speeds.
+- **Concrete settings & micro-insights:**
+  - Box2D collision docs: a polygon sliding along chained segments can hit an internal vertex (a ghost collision); chain segments carry ghost vertices to prevent this, and chains are one-sided.
+  - Brian Semrau (Goober Dash, Winterpixel) describes overlap slop making a seam contact normal point against the player's motion and block them.
+  - His presolve fix disables a contact when the normal opposes the player's velocity, the contact is face-face (pointCount > 1), and the contact area is smaller than 4.0 * b2_linearSlop; the comment says the threshold needs to be at least 2.0 * b2_linearSlop, doubled for safety.
+  - He notes the fix targets axis-aligned rectangles and face-face contacts; point-face contacts may still ghost. Clipped corners or capsules avoid a full stop but can cause small hops, and chain shapes are hollow and harder to use with tilemaps.
+- **Trade-off:** Disabling seam contacts for one frame is invisible at small overlap but can let a body sink slightly if the threshold is too large.
+- **Sources:** [1](https://github.com/erincatto/box2d/blob/main/docs/collision.md) [2](https://briansemrau.github.io/dealing-with-ghost-collisions)
+- **Linked challenges:** `pairs_with` `ch_mesh_internal_edge_ghosts`: Same internal-edge problem on 3D meshes.; `pairs_with` `ch_rigid_body_stability`: Contact stability affects snagging.; `pairs_with` `ch_godot_tile_corner_snag_tuning`: Godot tile snags have their own tuning.
+- **Evidence prior:** measured postmortem or peer consensus, validity 0.82, novelty 0.62.
+
+### Godot CharacterBody2D halts on tilemap corners while running on flat ground (`ch_godot_tile_corner_snag_tuning`)
+- **Symptom:** A Godot platformer player running across a TileMap suddenly stops at a tile corner.
+- **Fix:** Try a capsule collider, adjust floor snapping and safe margin, and give move_and_slide enough slide iterations; retest on flat tile rows and slope transitions.
+- **Concrete settings & micro-insights:**
+  - Godot CharacterBody2D defaults: max_slides 4, safe_margin 0.08, floor_snap_length 1.0, floor_max_angle 0.7853982 radians (45 degrees).
+  - A Bugnet troubleshooting article recommends a capsule instead of a rectangle, floor_snap_length 4.0 for 16 px tiles, safe_margin 0.001 and max_slides 6. These are practitioner suggestions, not engine defaults.
+  - The same article says that if floor_snap_length is zero or too small, the body can leave the floor for a frame on slope transitions and change slide direction, which looks like a snag.
+  - It also says complex corner contacts (floor + wall + adjacent seam) can use up the default 4 slide iterations.
+- **Trade-off:** A smaller safe margin and longer snap reduce snags but can change how the body behaves on slopes and moving platforms.
+- **Sources:** [1](https://raw.githubusercontent.com/godotengine/godot-docs/master/classes/class_characterbody2d.rst) [2](https://bugnet.io/blog/fix-godot-character-body-2d-stuck-on-tile-corners)
+- **Linked challenges:** `pairs_with` `ch_tile_seam_ghost_collision_snag`: Tile seams cause similar snags in Box2D.; `trades_off_against` `ch_godot_capsule_slope_corner_stall`: Capsules help tile seams but can stall on slope corners.
+- **Evidence prior:** single practitioner report, validity 0.66, novelty 0.5.
+
+### Godot 4.7 CharacterBody2D with a capsule slows or stops going up slope corners (`ch_godot_capsule_slope_corner_stall`)
+- **Symptom:** A capsule-shaped CharacterBody2D moves down slopes fine but stops or slows when going up where slope corners meet.
+- **Fix:** If a capsule snags on slope corners, test a rectangle collision shape, or a shape with a separation ray for small step-ups. Include both uphill and downhill runs in movement tests.
+- **Concrete settings & micro-insights:**
+  - Godot forum topic 143924 (Godot 4.7): the reporter used a capsule and move_and_slide, and the problem happened only when moving up slopes.
+  - The reporter later wrote that changing the collision shape to a rectangle solved the problem, and that the capsule corners seemed to hit the slope corners like a wall.
+  - Another reply suggested a collision shape with a separation ray for small step-up situations.
+  - This is one user's result; capsule advice for flat tile seams points the other way, so test the shape against the actual level geometry.
+- **Trade-off:** Rectangles slide cleanly up some slope corners but catch on flat tile seams, so the best shape depends on the level.
+- **Sources:** [1](https://forum.godotengine.org/t/characterbody2d-getting-stuck-going-over-corners-on-slopes/143924.json)
+- **Linked challenges:** `trades_off_against` `ch_godot_tile_corner_snag_tuning`: Capsule vs rectangle depends on geometry.
+- **Evidence prior:** single practitioner report, validity 0.62, novelty 0.72.
+
+### Godot CharacterBody2D with a circle shape keeps sliding around corners after velocity is set to zero (`ch_godot_circle_corner_drift_zero_velocity`)
+- **Symptom:** In Godot 4.2.2 floating motion mode, a circle-shaped CharacterBody2D hits a corner and slowly slides along it in an unpredictable direction, even though velocity is (0, 0).
+- **Fix:** Only call the move function when velocity is not zero, or handle corner contacts explicitly. Test circle colliders against rectangle and capsule corners.
+- **Concrete settings & micro-insights:**
+  - Godot forum topic 75939: with a circle CollisionShape2D, the body slid along rectangle corners or capsule ends until it stopped at a seemingly random point.
+  - The reporter saw velocity stay (0, 0) while get_real_velocity() was not zero during the slide.
+  - The reporter could not reproduce it with a square or capsule CollisionShape2D.
+  - The reporter's final fix was to call move_and_collide() only if the velocity is not 0.
+- **Trade-off:** Skipping movement at zero velocity avoids the drift but also skips collision resolution that might push the body out of overlap.
+- **Sources:** [1](https://forum.godotengine.org/t/very-weird-sliding-behavior-when-characterbody2d-hits-a-corner/75939.json)
+- **Linked challenges:** `pairs_with` `ch_godot_tile_corner_snag_tuning`: Collider shape changes corner behavior.
+- **Evidence prior:** single practitioner report, validity 0.64, novelty 0.74.
+
+### Godot CharacterBody3D gets wedged in a corner between collision shapes and cannot move or jump (`ch_godot_characterbody3d_corner_wedge`)
+- **Symptom:** In Godot 4.4, a CharacterBody3D jumps into the corner between collision shapes and becomes unable to move or jump out; while stuck, is_on_floor() is false.
+- **Fix:** Reproduce in a small corner test scene. Try raising floor_max_angle and the safe margin, and consider a smaller capsule placed lower; retest with the physics engine the game ships.
+- **Concrete settings & micro-insights:**
+  - Godot forum topic 106332: safe_margin 0.04 made the stuck state rarer but did not remove it; widening the gap let the character drop down.
+  - Switching to Jolt did not fix it for the reporter, and lowering gravity from 9.8 to 3.8 changed nothing.
+  - The reporter said setting floor max angle to 60 degrees mostly solved it in the sandbox and a real project, and the real project also needed Collision Safe Margin raised from 0.001 m to 0.04 m.
+  - The reporter also recommended a smaller collision capsule placed at the bottom to pass tight spaces.
+  - Single-thread practitioner result; defaults differ, so treat the values as a starting point.
+- **Trade-off:** A larger floor max angle lets the body treat steeper contacts as floor, which can also let it climb surfaces meant to be walls.
+- **Sources:** [1](https://forum.godotengine.org/t/godot-3d-collision-and-physics-stuck-in-a-corner-bug/106332.json)
+- **Linked challenges:** `pairs_with` `ch_character_skin_and_predictive_contacts`: Contact margins affect wedging.; `pairs_with` `ch_unity_character_controller_tuning`: Similar controller tuning in Unity.
+- **Evidence prior:** single practitioner report, validity 0.64, novelty 0.7.
+
+### Reading Godot slide collisions after a signal can hit an out-of-bounds error, often on diagonal corner hits (`ch_godot_slide_collision_read_after_signal`)
+- **Symptom:** Godot 4.4.1 logs 'Index p_bounce = 1 is out of bounds (motion_results.size() = 0)' while looping over get_slide_collision() results, mainly when moving diagonally into tile edges or outside corners.
+- **Fix:** Do not trigger movement or scene changes from inside the slide-collision loop. Use Area2D triggers for enemy contact and room transitions, and defer transitions until after movement.
+- **Concrete settings & micro-insights:**
+  - Godot forum topic 128315: the error came from a loop over get_slide_collision_count() that emitted signals; a null check on the collision stopped the crash but the error remained.
+  - One reply asked whether anything in the loop, such as a signal handler, could call move_and_slide() again.
+  - Another reply noted collision.get_position() + velocity.normalized() is unreliable on corners when moving diagonally.
+  - The suggested redesign used Area2D nodes with collision layers and masks for enemy contact and transition tiles instead of inspecting slide collisions.
+  - The root cause was not confirmed in the thread.
+- **Trade-off:** Area triggers add nodes and layer setup but separate detection from movement.
+- **Sources:** [1](https://forum.godotengine.org/t/collision-error-only-when-going-diagonal/128315.json)
+- **Linked challenges:** `pairs_with` `ch_godot_tile_corner_snag_tuning`: Diagonal corner contacts are a shared test case.
+- **Evidence prior:** single practitioner report, validity 0.58, novelty 0.66.
+
+### Saving during a cutscene reloads into gameplay because the cutscene progress was not saved (`ch_save_mid_cutscene_actionlist_lost`)
+- **Symptom:** A player saves mid-cutscene or mid-conversation. On load the game returns to gameplay and the cutscene does not continue.
+- **Fix:** Block manual saves during scripted sequences, or autosave only at clean points such as scene starts. If mid-sequence saves are required, save the running action index and restore scene state that the sequence does not track.
+- **Concrete settings & micro-insights:**
+  - Adventure Creator forum topic 16349 (Oct 2025): built-in menus and actions restrict saving during cutscenes because ActionList state and progress are not included in save data; reloading a mid-ActionList save enters gameplay mode and the ActionList does not continue.
+  - The suggested simple route is autosave at predetermined points, and running needed logic on load through the scene's OnLoad cutscene or event system.
+  - A custom Remember script can store the currently running action index and resume from it, but the author cautioned that scene state is not always reflected by ActionList state, for example a character told to move with 'Wait until finish?' unchecked.
+- **Trade-off:** Blocking saves during cutscenes is simple and safe but frustrates players who want to save anytime.
+- **Sources:** [1](https://adventurecreator.org/forum/discussion/16349/cutscenes-and-saving)
+- **Linked challenges:** `pairs_with` `ch_free_save_transient_state`: Same rule: save only serializable, settled state.; `pairs_with` `ch_save_schema_versioning`: Saved sequence state must be versioned.
+- **Evidence prior:** single practitioner report, validity 0.7, novelty 0.7.
+
+### A custom save handler never reports completion, leaving the game stuck in cutscene state (`ch_save_completion_callback_missing`)
+- **Symptom:** After saving through a custom save handler, the cursor stays hidden and gameplay is blocked because the game remains in cutscene state.
+- **Fix:** Make every custom save handler signal completion, success or failure, and test saving on each target platform, including console storage.
+- **Concrete settings & micro-insights:**
+  - Adventure Creator forum topic 11311 (April 2021): a custom Switch save handler did not call SaveSystem.OnFinishSaveRequest, so the Save action kept waiting and the game stayed in Cutscene state after saving.
+  - The support reply said the Save action waits until the save-finished event fires, and advised checking that event with a debug log.
+  - The report says the PC version worked, so the bug appeared only with the platform-specific handler.
+- **Trade-off:** Platform-specific save handlers are needed for console storage rules but each one must repeat the completion contract.
+- **Sources:** [1](https://adventurecreator.org/forum/discussion/11311/solved-game-stays-in-cutscene-state-after-save)
+- **Linked challenges:** `pairs_with` `ch_save_mid_cutscene_actionlist_lost`: Cutscene state and saving interact.; `pairs_with` `ch_atomic_save_write_recovery`: Save completion must be known before trusting a write.
+- **Evidence prior:** single practitioner report, validity 0.68, novelty 0.64.
+
+### A Roblox tool equipped when the player leaves is lost because only the Backpack was saved (`ch_roblox_equipped_tool_missing_on_save`)
+- **Symptom:** Inventory saves correctly unless the player leaves while holding a tool; that tool is gone on the next join.
+- **Fix:** Save the owned-tool list (for example StarterGear) rather than only Backpack children, or also scan the character for an equipped Tool. Test leaving while each tool is equipped.
+- **Concrete settings & micro-insights:**
+  - Scripting Helpers question 98217 (2020, archived): the save loop read Backpack children, and an equipped tool is no longer in the Backpack.
+  - The accepted answer suggested saving StarterGear instead, and the asker confirmed that worked.
+  - The posted script also checked part.IsA without calling it and inserted the Tool instance instead of its name, so equipped-tool handling had more than one bug.
+  - Historical thread; confirm current Backpack and StarterGear behavior before relying on it.
+- **Trade-off:** StarterGear reflects granted tools, but tools granted by other systems may need their own saved list.
+- **Sources:** [1](https://scriptinghelpers.org/questions/98217/why-doesnt-my-tool-save-if-i-equip-it-and-then-leave-the-game/)
+- **Linked challenges:** `pairs_with` `ch_free_save_transient_state`: Equipped state is transient state that saves must include.
+- **Evidence prior:** single practitioner report, validity 0.6, novelty 0.62.
+
+### Saving at any moment captures half-finished transitions and breaks the loaded game (`ch_free_save_transient_state`)
+- **Symptom:** A free-save system saves during a scene transition, a half-executed sequence or a pending async operation, and loading restores a broken state.
+- **Fix:** Either restrict saving to clean checkpoints, or make every transient state serializable and resumable. Test saves during transitions, cutscenes, carrying, combat and pending network calls.
+- **Concrete settings & micro-insights:**
+  - Sinfull Studios save-system guide: a free save must be serializable from any point, with no mid-transition states, half-executed sequences or dangling async operations.
+  - The same guide says checkpoints are easier because save moments are controlled and clean.
+  - Mid-action cases seen elsewhere: cutscene progress not saved, and an equipped tool stored outside the saved container.
+- **Trade-off:** Free saves are convenient for players but multiply the states that must be serialized and tested.
+- **Sources:** [1](https://sinfullstudios.com/save-systems-game-dev-guide/)
+- **Linked challenges:** `pairs_with` `ch_save_mid_cutscene_actionlist_lost`: Cutscenes are a common transient state.; `pairs_with` `ch_roblox_equipped_tool_missing_on_save`: Equipped tools are transient state.; `pairs_with` `ch_mobile_suspend_save_lifecycle`: Suspend can trigger saves mid-action.
+- **Evidence prior:** single practitioner report, validity 0.64, novelty 0.55.
+
+### Repeated button presses run twice because a yielding remote handler lets the next request start (`ch_remote_handler_yield_double_submit`)
+- **Symptom:** A player mashes a buy or claim button and receives the item or reward twice, even though RemoteEvents deliver in order.
+- **Fix:** Treat ordered delivery as ordering of handler starts only. Guard each purchase or reward on the server with an in-progress flag or per-player lock set before any yield, and make the grant idempotent.
+- **Concrete settings & micro-insights:**
+  - Roblox remote docs: RemoteEvents are reliable and ordered, including across different RemoteEvent instances.
+  - If a client fires faster than the throttling limit, excess events are processed later instead of dropped, and keep their order.
+  - Ordering applies to when each handler starts, not when it finishes: if a handler yields, for example with task.wait() or WaitForChild(), Roblox can start handling the next message before the earlier handler resumes.
+  - So a check-then-yield-then-grant handler can pass the check twice before either grant is recorded.
+- **Trade-off:** Server locks prevent double grants but must be cleared on errors and disconnects or the player stays blocked.
+- **Sources:** [1](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/scripting/events/remote.md)
+- **Linked challenges:** `pairs_with` `ch_idempotency_key_retry_grants`: Idempotency protects retries as well as double clicks.; `pairs_with` `ch_remote_token_bucket_rate_limit`: Rate limits slow spam but do not make handlers atomic.; `pairs_with` `ch_roblox_processreceipt_idempotency`: Purchase grants need the same idempotent record.
+- **Evidence prior:** primary code or spec, validity 0.93, novelty 0.72.
+
+### Retries after a timeout grant a purchase or reward twice (`ch_idempotency_key_retry_grants`)
+- **Symptom:** A purchase or reward request times out, the client retries, and the item is granted twice.
+- **Fix:** Attach a unique idempotency key to each logical operation, create it before the first attempt, reuse it on retries, and reject reuse with a different body.
+- **Concrete settings & micro-insights:**
+  - PlayFab Economy v2 docs: an IdempotencyId is stored for 14 days; a repeat request with the same ID returns the original result without processing again.
+  - Guidance: generate the ID client-side before the first attempt so all retries share it; the same ID with a different request body causes a conflict error; after 14 days the ID can be reused.
+  - For server-side reward grants, the docs suggest a deterministic ID such as questId-playerId to prevent double grants.
+  - Marketplace redeem APIs are described as automatically idempotent.
+- **Trade-off:** Idempotency records need storage and expiry handling, and keys must be scoped so different operations never share one.
+- **Sources:** [1](https://learn.microsoft.com/en-us/xbox/playfab/economy-monetization/economy-v2/tutorials/idempotent-transactions-and-retries)
+- **Linked challenges:** `pairs_with` `ch_roblox_processreceipt_idempotency`: Roblox PurchaseId plays the same role.; `pairs_with` `ch_remote_handler_yield_double_submit`: Double submits are duplicate logical operations.
+- **Evidence prior:** primary code or spec, validity 0.93, novelty 0.55.
+
+### Fast reconnects, teleports or trades load stale player data on a second server (`ch_reconnect_session_lock_stale_load`)
+- **Symptom:** A player hops servers quickly. The new server loads old data before the old server saves, progress disappears, or items duplicate, often with no error.
+- **Fix:** Session-lock each player's data, write with UpdateAsync so the lock is checked atomically, retry with backoff, and release the lock on leave and shutdown. Test rapid rejoin, teleport and disconnect during save.
+- **Concrete settings & micro-insights:**
+  - Roblox player-data docs: if one player's data is loaded in memory on multiple servers, one server can save out-of-date information, leading to data loss and item duplication loopholes, particularly in games with trading.
+  - Session locking writes a lock into the key's metadata atomically inside the same UpdateAsync call that reads it; other servers do not proceed while a valid lock is present.
+  - The lock must be released in PlayerRemoving or BindToClose, but unlock can fail if the server crashed or the unlock was skipped; locks expire so another server can take over.
+  - A practitioner post (Dec 2026) describes server A mid-save while server B loads the profile, then B saves ten minutes later and A's progress is gone; it advises never using SetAsync for player data, retrying with backoff, and flushing on BindToClose. The post also promotes a paid module pack.
+- **Trade-off:** Session locks prevent stale overwrites but add waiting on join and need expiry tuning for crashed servers.
+- **Sources:** [1](https://create.roblox.com/docs/cloud-services/data-stores/player-data-purchasing) [2](https://dev.to/aguro_key/the-datastore-bug-that-only-fires-when-two-servers-save-at-once-3fn3)
+- **Linked challenges:** `pairs_with` `ch_roblox_session_lock_shutdown`: Existing session-lock and shutdown node.; `pairs_with` `fm_roblox_bindtoclose_cutoff`: Shutdown flush has a time limit.; `pairs_with` `ch_trade_disconnect_partial_transaction`: Trades amplify stale-load duplication.
+- **Evidence prior:** primary code or spec, validity 0.9, novelty 0.4.
+
+### Disconnecting mid-trade duplicates or loses items (`ch_trade_disconnect_partial_transaction`)
+- **Symptom:** A player leaves before a trade finishes saving, or one side of the transfer fails, and items end up duplicated or lost.
+- **Fix:** Treat a trade as one transaction: lock inventories during the trade, cancel and return items if a participant disconnects, record the transaction, and repair incomplete transactions on join or kick the player if repair fails.
+- **Concrete settings & micro-insights:**
+  - DevForum topic 2688896 (archived, Nov 2023): if giving the item succeeds but removing it fails, or the reverse, the transaction is incomplete; save transactions and use them to fix data on join, and kick the player if the fix fails so the invalid item is not traded again. It also recommends session locking.
+  - DevForum topic 3174956 (archived, Sep 2024): the asker noted most dupes rely on rejoining before the trade saves.
+  - Replies there suggested detecting a leave before the trade finishes and reverting or completing it, suspending items in a trade, cancelling and returning items on disconnect, and locking inventories so no other trade, item use or leave happens during the trade.
+- **Trade-off:** Inventory locks and transaction logs add complexity and can trap items if a lock is never released.
+- **Sources:** [1](https://web.archive.org/web/2025/https://devforum.roblox.com/t/preventing-duping-methods-in-trading/2688896) [2](https://web.archive.org/web/2025/https://devforum.roblox.com/t/how-do-i-prevent-duping-in-trading-system/3174956)
+- **Linked challenges:** `requires` `ch_reconnect_session_lock_stale_load`: Trades across servers need session locks.; `pairs_with` `ch_remote_undelivered_on_disconnect`: Disconnects drop pending messages.
+- **Evidence prior:** measured postmortem or peer consensus, validity 0.76, novelty 0.62.
+
+### Remote messages not yet delivered are lost when a player disconnects (`ch_remote_undelivered_on_disconnect`)
+- **Symptom:** A server sends a final state or reward notice just before a player leaves or the connection drops, and the client never receives it.
+- **Fix:** Do not rely on a last message reaching a leaving client. Persist important results on the server and resend them on rejoin. Connect handlers before messages can arrive, or keep the unhandled queue in mind.
+- **Concrete settings & micro-insights:**
+  - Roblox remote docs: RemoteEvents retransmit lost messages until they arrive, as long as the recipient stays connected.
+  - Messages that have not been delivered when a client leaves are lost.
+  - If no handler is connected when a message arrives, Roblox queues it and delivers it in order once a handler connects; the queue is limited in count and memory, and when full further messages are discarded with a 'Remote event invocation' error in Output.
+  - RemoteFunction:InvokeClient() throws an error if the client disconnects while invoked, and the server yields forever if the client never returns.
+- **Trade-off:** Persisting and resending results costs storage and logic but survives disconnects.
+- **Sources:** [1](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/scripting/events/remote.md)
+- **Linked challenges:** `pairs_with` `ch_trade_disconnect_partial_transaction`: Disconnect timing breaks multi-step actions.; `pairs_with` `ch_remote_handler_yield_double_submit`: Same delivery rules govern handler ordering.
+- **Evidence prior:** primary code or spec, validity 0.93, novelty 0.58.
+
+### First launch of a Proton game can blank Steam Cloud saves across platforms (`ch_proton_cloud_save_blank_prefix`)
+- **Symptom:** A player with Windows saves installs a Proton game on Linux or Steam Deck. The game shows only New Game, and the blank save then syncs back to Windows.
+- **Fix:** Include a first-install-on-Proton case in the save test matrix: install fresh with cloud saves present, launch, and check saves on another platform afterwards. Keep backups or versioned cloud saves so a blank overwrite can be recovered.
+- **Concrete settings & micro-insights:**
+  - Proton issue 8768 (opened 2025): on Ubuntu and Bazzite, Proton games lost Windows cloud saves on first install, with no cloud error, and booting Windows afterwards also showed the blank save.
+  - A commenter explained that Steam Cloud first creates a prefix directory containing only the save; Proton treats that prefix as corrupt because files such as tracked_files and version are missing, regenerates it without copying the saves (leaving a corrupted-pfx backup folder), and Steam Cloud then syncs the empty state.
+  - One user said switching to Proton Experimental avoided it; another said switching Proton versions did not help. Treat both as unverified user reports.
+  - The issue was open in the mirror; no confirmed fix was recorded.
+- **Trade-off:** Cloud sync across platforms is convenient but lets one bad first launch overwrite good saves everywhere.
+- **Sources:** [1](https://www.gitmemories.com/ValveSoftware/Proton/issues/8768) [2](https://partner.steamgames.com/doc/features/cloud)
+- **Linked challenges:** `pairs_with` `ch_cloud_save_rollback_known_good`: Recovery needs a known-good save.; `pairs_with` `ch_steam_deck_suspend_dynamic_cloud_sync`: Deck suspend also moves cloud saves.; `pairs_with` `fm_save_path_redirected_by_cloud_sync`: Cloud sync can change which save is used.
+- **Evidence prior:** single practitioner report, validity 0.66, novelty 0.8.
+
+### Suspending on Steam Deck uploads saves mid-session, and another device can change them before resume (`ch_steam_deck_suspend_dynamic_cloud_sync`)
+- **Symptom:** A player suspends on Steam Deck, plays on another device, then resumes on the Deck, and the save state differs or conflicts.
+- **Fix:** For games that support dynamic Cloud sync, test suspend, play elsewhere, and resume. Handle cloud changes that arrive while the game is running.
+- **Concrete settings & micro-insights:**
+  - Steamworks Cloud docs: dynamic Cloud sync lets changes in the Cloud be downloaded during an application session; the current example is a suspended game session on the Steam Deck.
+  - For apps marked as supporting dynamic Cloud sync, Steam synchronizes files up to the Cloud at suspend time; the user may then run the game on another device, which receives the updates.
+- **Trade-off:** Dynamic sync keeps devices current but adds a resume-time conflict case that normal launch-time sync does not have.
+- **Sources:** [1](https://partner.steamgames.com/doc/features/cloud)
+- **Linked challenges:** `pairs_with` `ch_cloud_save_conflict_resolution`: Resume can surface a cloud conflict.; `pairs_with` `ch_mobile_suspend_save_lifecycle`: Suspend timing also matters on mobile.
+- **Evidence prior:** primary code or spec, validity 0.91, novelty 0.66.
+
+### Godot release exports log script errors without backtraces, and custom loggers can recurse or race (`ch_godot_logger_release_script_errors`)
+- **Symptom:** Script errors reported from released Godot builds lack a call stack, or a custom Logger crashes, deadlocks or logs twice.
+- **Fix:** Enable call-stack tracking for release builds when reports need backtraces, protect logger callbacks with a Mutex, and never print or push errors from inside them.
+- **Concrete settings & micro-insights:**
+  - Godot Logger docs: script backtraces are included in editor and debug builds by default; release builds need ProjectSettings debug/settings/gdscript/always_track_call_stacks.
+  - Logger callbacks can be called from threads other than the main thread, possibly at the same time, so implementations need thread safety such as a Mutex.
+  - Calling push_error, push_warning or print inside the callbacks is not supported because it can cause infinite recursion.
+  - script_backtraces do not contain captured variables because of cost; use Engine.capture_script_backtraces() to get those.
+  - The logging tutorial notes _log_message is not called for messages from push_error() and push_warning(), even though those print to stderr; those arrive through _log_error.
+- **Trade-off:** Tracking call stacks in release builds makes reports useful but costs performance.
+- **Sources:** [1](https://raw.githubusercontent.com/godotengine/godot-docs/master/classes/class_logger.rst) [2](https://raw.githubusercontent.com/godotengine/godot-docs/master/tutorials/scripting/logging.rst)
+- **Linked challenges:** `pairs_with` `ch_godot_log_file_release_flush`: File logging decides what survives a crash.; `pairs_with` `ch_crash_symbolication_build_uuid`: Native crash reports need symbols too.
+- **Evidence prior:** primary code or spec, validity 0.93, novelty 0.66.
+
+### Godot release builds delay writing print output to the log file until exit or crash (`ch_godot_log_file_release_flush`)
+- **Symptom:** A log file from a running release build seems to miss recent print() lines, or buffered custom logs lose the last messages before a crash.
+- **Fix:** Know which stream is flushed when. Use printerr, push_error or push_warning for messages that must be written immediately, or enable flushing stdout on print; flush custom log buffers on errors.
+- **Concrete settings & micro-insights:**
+  - Godot logging docs: by default desktop log files go to user://logs/godot.log, up to 5 log files are kept by default (debug/file_logging/max_log_files), and file logging can be disabled with debug/file_logging/enable_file_logging.
+  - Standard output is flushed on every print in debug builds only; in release exports it is flushed only when the project exits or crashes. The standard error stream used by printerr, push_error and push_warning is always flushed on every print, even in release.
+  - application/run/flush_stdout_on_print makes release builds flush stdout on every print, useful for dedicated servers.
+  - A Godot forum Logger tutorial (topic 127006) buffers messages (example buffer size 10) because flushing is expensive, and notes a bigger buffer risks losing messages on a crash; it flushes on errors.
+  - The same tutorial says file, line and function in _log_error refer to engine C++ source, while rationale holds the debugger message and is empty for push_error.
+- **Trade-off:** Flushing every line keeps logs complete but slows logging-heavy games.
+- **Sources:** [1](https://raw.githubusercontent.com/godotengine/godot-docs/master/tutorials/scripting/logging.rst) [2](https://forum.godotengine.org/t/how-to-use-the-new-logger-class-in-godot-4-5/127006.json)
+- **Linked challenges:** `pairs_with` `ch_godot_logger_release_script_errors`: Logger callbacks feed the file.; `pairs_with` `ch_godot_crash_backtrace_needs_symbols`: Crash logs share the log file.
+- **Evidence prior:** primary code or spec, validity 0.91, novelty 0.7.
+
+### Godot crash logs from official binaries have no usable backtrace (`ch_godot_crash_backtrace_needs_symbols`)
+- **Symptom:** A released Godot game crashes and writes a crash log, but the backtrace has no function names or lines.
+- **Fix:** Ship custom export templates built with debugging symbols, or keep matching symbol files, for builds whose crashes must be diagnosed. Read the previous session's log on next start.
+- **Concrete settings & micro-insights:**
+  - Godot logging docs: when the project crashes, crash logs are written to the same file as the log file, and the crash log contains a usable backtrace only if the binary has debugging symbols or a matching symbols file can be found.
+  - Official binaries do not provide debugging symbols, so this requires a custom build.
+  - The docs show reading the last rotated log on the next start and searching for 'Program crashed with signal' to report the previous crash.
+  - Debug > Settings > Crash Handler > Message customizes the text above the backtrace, for example to show a support URL.
+- **Trade-off:** Symbol-enabled builds are larger and expose more internals, but make crash reports actionable.
+- **Sources:** [1](https://raw.githubusercontent.com/godotengine/godot-docs/master/tutorials/scripting/logging.rst)
+- **Linked challenges:** `pairs_with` `ch_crash_symbolication_build_uuid`: Symbol files must match the build.; `pairs_with` `ch_godot_log_file_release_flush`: Crash logs are stored with normal logs.
+- **Evidence prior:** primary code or spec, validity 0.93, novelty 0.6.
+
+### Roblox server out-of-memory crashes need snapshot and uptime analysis to find the leak (`ch_roblox_server_oom_snapshot_treemap`)
+- **Symptom:** Roblox servers crash from running out of memory, and it is unclear whether the cause is a startup spike or a slow leak.
+- **Fix:** Use the server out-of-memory snapshots: filter by place version, compare by server uptime, and open the treemap to see which services or assets dominate memory.
+- **Concrete settings & micro-insights:**
+  - Roblox crash analytics docs: snapshots can be examined by timestamp, place ID, place version, server version or server uptime, to find long-term leaks or line up crashes with reports.
+  - A snapshot from a server that crashed within minutes of starting suggests a massive, acute memory spike during initialization.
+  - The docs' example treemap shows Clouds as the largest node, with ParticleEmitter making up 50% of it, indicating heavy assets cloned at startup but not parented or destroyed.
+- **Trade-off:** Snapshots show what used memory at crash time, not which script allocated it, so code inspection follows.
+- **Sources:** [1](https://create.roblox.com/docs/production/analytics/crashes)
+- **Linked challenges:** `pairs_with` `ch_soak_test_memory_leaks`: Soak tests reproduce slow growth before release.; `pairs_with` `ch_roblox_error_telemetry_cardinality`: Crash grouping depends on telemetry labels.
+- **Evidence prior:** primary code or spec, validity 0.92, novelty 0.55.
+
+### Steam Deck and Steam Machine compatibility depends on Proton behavior and differs by device (`ch_steam_deck_proton_compat_test_matrix`)
+- **Symptom:** A Windows game works on a desktop but is rated Unsupported or Playable on Steam Deck or Steam Machine because of Proton-specific bugs, unsupported middleware or input problems.
+- **Fix:** Test the Windows build through Proton on Steam Deck and on SteamOS hardware, at Deck native resolutions, with controller-only navigation. Track Proton-specific blocking bugs separately per device.
+- **Concrete settings & micro-insights:**
+  - Steamworks compatibility docs: an Unsupported rating means the game does not function on the device due to incompatibility with Proton or specific hardware components.
+  - If testing finds blocking bugs or performance problems specific to Proton, the game appears with an Unsupported badge; once resolved, Valve notifies the developer and re-tests.
+  - Unsupported ratings often come from middleware Deck/Machine does not support, such as some anti-cheat providers or media codecs.
+  - Deck display tests require a supported resolution; Valve recommends the Deck's native resolutions of 1280x800 (preferred) or 1280x720. Display tests are not performed for Steam Machine because resolution and text size vary with the display.
+  - The review covers Steam Deck and Steam Machine, and results are published after the review process.
+- **Trade-off:** Testing each SteamOS device and Proton version adds matrix size, but a pass on one device does not guarantee the others.
+- **Sources:** [1](https://partner.steamgames.com/doc/steamdeck/compat)
+- **Linked challenges:** `pairs_with` `ch_steam_deck_verification`: Verified criteria overlap the test matrix.; `pairs_with` `ch_proton_cloud_save_blank_prefix`: Proton first launch can affect saves.
+- **Evidence prior:** primary code or spec, validity 0.92, novelty 0.6.
+
+### Windows handle leaks grow over long sessions and cause failures unrelated to memory size (`ch_windows_handle_leak_soak`)
+- **Symptom:** A Windows build runs for a long time and then fails to open files, create events or start threads, while memory looks normal.
+- **Fix:** During soak tests, record the process handle count alongside memory. A handle count that keeps rising points to a handle leak; inspect which object types grow.
+- **Concrete settings & micro-insights:**
+  - Mark Russinovich, Pushing the Limits of Windows: Handles: the Executive caps a process at 16,777,216 handles, and a process with more than ten thousand handles open at any time is likely poorly designed or has a handle leak.
+  - Usable handles are slightly fewer because the first entry of each handle-table page is reserved: 16,711,680 on 64-bit Windows.
+  - A handle leak usually leaks the objects too; leaked event objects consume nonpaged pool as well as paged pool.
+  - Process Explorer's handle view highlights new handles in green and closed ones in red; lots of green with little red suggests a leak.
+- **Trade-off:** Handle tracking adds tooling to soak tests but catches leaks that memory charts miss.
+- **Sources:** [1](https://learn.microsoft.com/en-us/archive/blogs/markrussinovich/pushing-the-limits-of-windows-handles)
+- **Linked challenges:** `pairs_with` `ch_soak_test_memory_leaks`: Soak tests should track handles as well as memory.
+- **Evidence prior:** measured postmortem or peer consensus, validity 0.86, novelty 0.7.
+
+### Unity TempJob allocations kept past 4 frames warn only for some collection types, and Persistent leaks are not detected by lifetime (`ch_unity_tempjob_leak_detection_gaps`)
+- **Symptom:** A Unity game leaks native memory, but leak warnings are missing or misleading depending on allocator and collection type.
+- **Fix:** Enable native leak detection in development builds, prefer Native collections over Unsafe ones when checking lifetimes, and use soak tests for Persistent allocations whose lifetime cannot be checked automatically.
+- **Concrete settings & micro-insights:**
+  - Unity Collections 6.4 allocator docs: TempJob allocations must be deallocated within 4 frames; if not, Unity writes a warning but the allocation stays valid and must still be disposed.
+  - Native collection types log warnings when a TempJob allocation exceeds 4 frames; Unsafe collection types skip safety checks and log no warning.
+  - If TempJob allocations still exist when the allocator is disposed, for example at exit, Unity reports them as memory leaks when native leak detection is enabled.
+  - Persistent allocations can remain indefinitely, so safety checks cannot detect that one outlived its intended lifetime.
+- **Trade-off:** Safety checks catch short-lived misuse but add overhead and are absent in release builds.
+- **Sources:** [1](https://docs.unity3d.com/Packages/com.unity.collections@6.4/manual/allocator-overview.html)
+- **Linked challenges:** `pairs_with` `ch_soak_test_memory_leaks`: Persistent leaks need trend-based soak tests.; `pairs_with` `ch_addressables_bundle_refcount_soak`: Other Unity leaks also show up in soaks.
+- **Evidence prior:** primary code or spec, validity 0.93, novelty 0.62.
+
+### Wave 5 practitioner notes
+
+Condensed rules distilled by the researching stream from practitioner threads, code-change comments and measured reports. The matching challenge nodes carry the sources.
+
+- Roblox circular requires raise 'Requested module was required recursively' and can kill the server boot script before remotes exist; check the require graph before play.
+- Luau cyclic requires work only when every module in the cycle uses export and cross-module access happens inside functions after loading; as of 2026-12-06 this was still a Studio beta (RolloutPercent 0) per a third-party reference.
+- Playwright screenshot threshold defaults to 0.2, maxDiffPixels is unset by default, and baselines are kept per browser and platform.
+- Headless Chromium needs --enable-unsafe-swiftshader for software WebGL since automatic SwiftShader fallback was deprecated; on macOS arm64 adding --use-angle restored WebGL in one issue.
+- A bot that cannot find an entity proves failure only if it explored the whole navgraph; otherwise the verdict is inconclusive. Test agents should not teleport.
+- Box2D seam ghost fix: disable a face-face contact for one frame when the normal opposes velocity and contact area is below 4.0 * b2_linearSlop.
+- Roblox RemoteEvent ordering applies to handler start, not finish; a yielding handler can let the next request start, so guard grants before any yield.
+- PlayFab IdempotencyId is stored 14 days; reuse the same ID on retries and never change the body.
+- Godot release exports omit script backtraces unless always_track_call_stacks is on, flush stdout to logs only on exit or crash, and official binaries lack debug symbols for crash backtraces.
+- Windows: more than ten thousand open handles suggests poor design or a leak; the per-process cap is 16,777,216.
+- Unity TempJob allocations should be disposed within 4 frames; Unsafe collections skip the warning, and Persistent leaks are not detected by lifetime.
+
 ## Subdomain Synopses & Meta-Thoughts
 
 Category-level synthesis written by the subdomain leads and domain stewards over the Wave 3 worker findings. Each synopsis explains the recurring mechanism behind a group of challenges; each meta-thought records the design principle or process lesson that follows. Hypotheses are labelled and remain untested until a playtest or field report confirms them.
@@ -359,6 +834,30 @@ Leaks hide in short sessions and show up across repeated scene transitions. Engi
 Device-specific failures cluster around launch and lifecycle: iOS watchdog kills (0x8badf00d) when the first frame is late or the main thread blocks; iPhone apps running in iPad/Mac/Vision Pro compatibility modes; Android native libraries not aligned for 16 KB pages; Quest lifecycle events (system pause, headset removal, secondary entitled users). Crash evidence is only useful if symbols for that exact build were archived.
 
 **Meta-thought:** Build a device matrix from where the app can actually run, not from intended targets, and include lifecycle events (launch, pause, resume, second user). Archive dSYMs/PDBs/native symbols per immutable build and verify UUID/GUID match. Watch per-device vitals: Android's per-device bad-behavior threshold is 8% versus 1.09% overall crash and 0.47% overall ANR, so one bad model can hurt visibility while averages look fine.
+
+### D14.1 Headless, automated and smoke testing
+
+**Nodes:** `ch_luau_circular_require_boot_failure`, `ch_luau_cyclic_export_beta_limits`, `ch_luau_cyclic_toplevel_access`, `ch_luau_embedder_cycle_placeholder`, `ch_playwright_screenshot_environment_drift`, `ch_playwright_screenshot_diff_tolerance`, `ch_headless_chromium_webgl_swiftshader_optin`, `ch_headless_webgl_black_screenshot_buffer`
+
+Headless checks fail in two very different ways: code that never boots, and pictures that cannot be trusted. On the boot side, Roblox raises 'Requested module was required recursively' when ModuleScripts require each other, and the repo's own boot-integrity notes record a circular require between RoundService and VictoryFinaleService that killed the server Main script before remotes were created, leaving client HUD scripts waiting forever; lint and type checks missed it, so a static require-graph check runs first as Tier 0, though dynamic requires are not resolved statically. Luau's December 2026 recap says cyclic requires now work only if every module in the cycle uses export and cross-module access happens inside functions that run after loading, and it still recommends avoiding cycles. The RFC adds a placeholder table guarded by a CyclicDependencyError metatable, and notes classes are defined at the top level, which makes cycles harder. A third-party reference checked on 2026-12-06 listed Luau Modularity (DevForum topic 4988432) as a Studio beta with RolloutPercent 0 that published games must not rely on. Lute issue 1274 shows a host can break cycles by itself: its loader resumed modules with zero arguments, the placeholder was nil, and the cycle failed with 'attempt to index nil with Value'; the handshake also changed between Luau 0.731 and 0.732. On the picture side, Playwright warns that rendering varies with OS, hardware, battery versus adapter and headless mode, takes screenshots until two consecutive frames match, and names baselines by browser and platform. pixelmatch threshold defaults to 0.2 and maxDiffPixels is unset by default; stylePath hides volatile elements and moving the mouse to (-1,-1) avoids hover states. Headless WebGL is fragile: Chromium deprecated automatic SwiftShader fallback and requires --enable-unsafe-swiftshader; on macOS arm64, --headless --enable-gpu screenshots had no WebGL until --use-angle was added; chrome-headless-shell on GPU-less macOS failed even with --use-angle --enable-unsafe-swiftshader after a regression. A vendor blog adds that a cleared drawing buffer can make a correct WebGL frame screenshot black unless preserveDrawingBuffer is true.
+
+**Meta-thought:** A headless pass is only evidence about the runtime and renderer that produced it. For Luau, the loader contract (Roblox versus a standalone runtime, export versus return) decides whether a cycle is an error, a placeholder or a nil. For browser canvases, the GPU path, the drawing-buffer setting and the baseline environment decide whether a black or different image is a game bug or a test-rig bug. Smoke tests should assert their own preconditions, such as 'a WebGL context exists' and 'the renderer is the expected one', before judging the game.
+
+### D14.2 Playtest routes, edge cases and interruption testing
+
+**Nodes:** `ch_bot_playtest_fail_vs_inconclusive`, `ch_bot_playtest_teleport_invalid_verdict`, `ch_bot_balance_random_agent_chance`, `ch_tile_seam_ghost_collision_snag`, `ch_godot_tile_corner_snag_tuning`, `ch_godot_capsule_slope_corner_stall`, `ch_godot_circle_corner_drift_zero_velocity`, `ch_godot_characterbody3d_corner_wedge`, `ch_godot_slide_collision_read_after_signal`, `ch_save_mid_cutscene_actionlist_lost`, `ch_save_completion_callback_missing`, `ch_roblox_equipped_tool_missing_on_save`, `ch_free_save_transient_state`, `ch_remote_handler_yield_double_submit`, `ch_idempotency_key_retry_grants`, `ch_reconnect_session_lock_stale_load`, `ch_trade_disconnect_partial_transaction`, `ch_remote_undelivered_on_disconnect`, `ch_proton_cloud_save_blank_prefix`, `ch_steam_deck_suspend_dynamic_cloud_sync`, `ch_windows_handle_leak_soak`, `ch_unity_tempjob_leak_detection_gaps`
+
+Playtest routes are about reaching states players actually reach, then interrupting them. Bot validation: the iv4XR paper separates fail from inconclusive by coverage, so a missing entity is a failure only if all navgraph vertices were explored, and it warns that teleporting a test agent to a target can give a wrong verdict when the target is unreachable from the start. It flags corner cheat spots as border vertices whose outgoing border edges form an angle under, for example, 150 degrees. The balance paper ran 180-second sessions twice and took the median, and treats a random agent scoring better than trained agents as a sign the game rewards chance over skill. Collision: Box2D chain ghost vertices prevent seam hits, and Brian Semrau's presolve fix disables a face-face contact for one frame when its normal opposes player velocity and its contact area is under 4.0 * b2_linearSlop. Godot CharacterBody2D defaults are max_slides 4, safe_margin 0.08, floor_snap_length 1.0 and floor_max_angle 45 degrees; practitioner advice for tile seams favors capsules, yet a Godot 4.7 report found a capsule stalling on uphill slope corners and a rectangle fixing it. A circle collider in floating mode kept sliding around corners with velocity (0, 0) until movement was skipped at zero velocity. A CharacterBody3D wedged in a corner with is_on_floor() false improved when floor max angle went to 60 degrees and safe margin from 0.001 m to 0.04 m. Saves: Adventure Creator does not save ActionList progress, so a mid-cutscene save reloads into gameplay; a custom save handler that never called OnFinishSaveRequest left the game in cutscene state. A Roblox tool equipped on leave is missing from Backpack, and StarterGear was the accepted fix. Double submits: Roblox orders RemoteEvent handlers by when they start, so a handler that yields can let the next request start before it records the grant. PlayFab keeps an IdempotencyId for 14 days and returns the original result on retry. Reconnects: session locks stop a second server loading stale data, and trade threads recommend locking inventories, cancelling on disconnect and repairing incomplete transactions on join. Messages not delivered before a client leaves are lost. Proton issue 8768 reports first launches blanking Steam Cloud saves, and Steam Deck suspend uploads cloud saves for dynamic sync.
+
+**Meta-thought:** Most edge-case bugs here are timing bugs in disguise: a handler yields between check and grant, a save happens between two halves of a transition, a second server loads between another server's load and save, or a disconnect lands between delivery and processing. A good playtest route therefore names the moment of interruption, not just the feature: save while equipped, leave while trading, mash while the first request is still yielding, suspend while another device plays. Collision routes are the exception, where geometry and shape choice matter more than timing, and the same shape can help one case and hurt another.
+
+### D14.4 Crash reporting, logs and device compatibility matrices
+
+**Nodes:** `ch_godot_logger_release_script_errors`, `ch_godot_log_file_release_flush`, `ch_godot_crash_backtrace_needs_symbols`, `ch_roblox_server_oom_snapshot_treemap`, `ch_steam_deck_proton_compat_test_matrix`
+
+Crash evidence is only as good as what the build chose to record. Godot Logger backtraces are present in editor and debug builds by default, but release builds need debug/settings/gdscript/always_track_call_stacks. Logger callbacks may run on other threads at the same time, so they need a Mutex, and printing or pushing errors inside them can recurse infinitely. _log_message is not called for push_error and push_warning, which arrive through _log_error. Desktop logs default to user://logs/godot.log with up to 5 rotated files. In release exports stdout is flushed to the log only on exit or crash, while stderr from printerr, push_error and push_warning is flushed every time; application/run/flush_stdout_on_print changes that. A forum Logger tutorial buffers writes (example size 10) and warns that bigger buffers risk losing messages on crash. Crash backtraces are usable only when the binary has debugging symbols, and official Godot binaries do not, so custom builds are needed; the previous session's log can be scanned on the next start for 'Program crashed with signal'. Roblox server out-of-memory snapshots can be filtered by place version and server uptime; a crash within minutes of startup suggests an acute initialization spike, and the docs' example treemap shows ParticleEmitter at 50% of the Clouds node. For device matrices, Steamworks marks a game Unsupported when it fails because of Proton or hardware incompatibility, tracks Proton-specific blocking bugs and re-tests after fixes, and recommends Deck native resolutions of 1280x800 (preferred) or 1280x720; display tests are skipped for Steam Machine.
+
+**Meta-thought:** Release builds trade diagnostic detail for speed: no script backtraces, delayed stdout flush, no debug symbols. A crash-reporting plan should decide before release which of those to turn back on, and keep symbol files matched to each build. Compatibility results are per device and per compatibility layer, so a Deck result does not stand in for Steam Machine or for a different Proton version.
 
 ### Cross-domain links
 
@@ -401,6 +900,33 @@ Typed edges that connect this domain to other domains after the Wave 3 merge. Hy
 - `ch_soak_test_memory_leaks` (D14) **pairs_with** `ch_roblox_mobile_memory_oom` (D13): Roblox mobile OOM crashes (D13).
 - `ch_unity_test_framework_ci_traps` (D14) **pairs_with** `ch_hot_reload_state_pitfalls` (D04): Reload-related stale state (D04).
 - `ch_unity_test_framework_ci_traps` (D14) **pairs_with** `ch_unity_mcp_domain_reload_retry` (D17): Domain reload also drops Unity MCP calls (D17, staged).
+- `ch_agent_team_director_gates_fact_checker` (D17) **pairs_with** `ch_godot_headless_ci_exit_zero` (D14): Passing results that did not run checks.
+- `ch_double_login_and_server_transfer_rollback_dupe` (D06) **pairs_with** `ch_reconnect_session_lock_stale_load` (D14): Session locking and stale loads on fast reconnects or server transfers (D14).
+- `ch_free_save_transient_state` (D14) **pairs_with** `ch_mobile_suspend_save_lifecycle` (D05): Suspend can trigger saves mid-action.
+- `ch_godot_agent_parse_check_runtime_legacy` (D17) **pairs_with** `ch_godot_headless_ci_exit_zero` (D14): Headless Godot failures that exit 0.
+- `ch_godot_characterbody3d_corner_wedge` (D14) **pairs_with** `ch_character_skin_and_predictive_contacts` (D06): Contact margins affect wedging.
+- `ch_godot_characterbody3d_corner_wedge` (D14) **pairs_with** `ch_unity_character_controller_tuning` (D06): Similar controller tuning in Unity.
+- `ch_headless_chromium_webgl_swiftshader_optin` (D14) **pairs_with** `ch_webgl_context_lost_restore` (D05): Blank canvases also come from lost contexts.
+- `ch_headless_chromium_webgl_swiftshader_optin` (D14) **pairs_with** `tool_playwright_pygame_headless_qa` (router): Headless renderers can miss GPU-specific failures.
+- `ch_idempotency_key_retry_grants` (D14) **pairs_with** `ch_roblox_processreceipt_idempotency` (D16): Roblox PurchaseId plays the same role.
+- `ch_playwright_screenshot_environment_drift` (D14) **pairs_with** `tool_playwright_pygame_headless_qa` (router): Existing headless visual QA resource.
+- `ch_proton_cloud_save_blank_prefix` (D14) **pairs_with** `ch_cloud_save_rollback_known_good` (D16): Recovery needs a known-good save.
+- `ch_proton_cloud_save_blank_prefix` (D14) **pairs_with** `fm_save_path_redirected_by_cloud_sync` (D05): Cloud sync can change which save is used.
+- `ch_quest_frame_budget_stale_frames` (D18) **pairs_with** `ch_quest_functional_vrc_failures` (D14): Store review checks.
+- `ch_reconnect_session_lock_stale_load` (D14) **pairs_with** `ch_roblox_session_lock_shutdown` (D12): Existing session-lock and shutdown node.
+- `ch_reconnect_session_lock_stale_load` (D14) **pairs_with** `fm_roblox_bindtoclose_cutoff` (D12): Shutdown flush has a time limit.
+- `ch_remote_handler_yield_double_submit` (D14) **pairs_with** `ch_remote_token_bucket_rate_limit` (D12): Rate limits slow spam but do not make handlers atomic.
+- `ch_remote_handler_yield_double_submit` (D14) **pairs_with** `ch_roblox_processreceipt_idempotency` (D16): Purchase grants need the same idempotent record.
+- `ch_reviewer_not_run_is_not_pass` (D17) **pairs_with** `ch_godot_headless_ci_exit_zero` (D14): A check that did not run can look like success.
+- `ch_save_completion_callback_missing` (D14) **pairs_with** `ch_atomic_save_write_recovery` (D05): Save completion must be known before trusting a write.
+- `ch_save_mid_cutscene_actionlist_lost` (D14) **pairs_with** `ch_save_schema_versioning` (D05): Saved sequence state must be versioned.
+- `ch_steam_deck_proton_compat_test_matrix` (D14) **pairs_with** `ch_steam_deck_verification` (D16): Verified criteria overlap the test matrix.
+- `ch_steam_deck_suspend_dynamic_cloud_sync` (D14) **pairs_with** `ch_cloud_save_conflict_resolution` (D16): Resume can surface a cloud conflict.
+- `ch_steam_deck_suspend_dynamic_cloud_sync` (D14) **pairs_with** `ch_mobile_suspend_save_lifecycle` (D05): Suspend timing also matters on mobile.
+- `ch_tile_seam_ghost_collision_snag` (D14) **pairs_with** `ch_mesh_internal_edge_ghosts` (D06): Same internal-edge problem on 3D meshes.
+- `ch_tile_seam_ghost_collision_snag` (D14) **pairs_with** `ch_rigid_body_stability` (D06): Contact stability affects snagging.
+- `ch_trade_leave_before_save_duplication` (D06) **pairs_with** `ch_trade_disconnect_partial_transaction` (D14): Same mid-trade disconnect duplication, written from the QA test-route side (D14).
+- `ch_visionos_frame_rate_budget` (D18) **pairs_with** `ch_ios_compat_mode_review_devices` (D14): Vision Pro review devices.
 
 ## 5. PRN Triggers & Detailed Playbooks
 - **QR Nodes:** `qr_boot_broken`, `qr_playtest_ready`, `qr_review_independently`, `qr_after_failure` (Triggers B, C, E).

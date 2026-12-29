@@ -242,6 +242,452 @@ Condensed rules distilled by the researching stream from practitioner threads, c
 - Animation compression: smallest-three quaternion quantization (48 bits) and adaptive error margins that tighten toward the root reduce compressed foot sliding.
 - 2D: hold the hit frame about twice as long, shorten the frame before it, and fire damage on the hit frame.
 
+### Wave 5 challenge nodes (31)
+
+Merged from the Wave 5 parallel research streams (December 28, 2026). Each entry mirrors one shard node; linked challenges include cross-domain edges, and links marked as hypotheses are untested.
+
+### AI turnaround drifts because no approved master image or fixed-trait list anchors it (`ch_ai_turnaround_reference_anchor`)
+- **Symptom:** The side or back view of an AI character sheet shows a different face, hair length, jacket or body build than the front view.
+- **Fix:** Make one approved master image, list the traits that must stay fixed, generate the sheet from that master, and review each panel against the master. Never promote a drifted output to be the new reference.
+- **Concrete settings & micro-insights:**
+  - SeedRouter's character-sheet guide: use one approved image as the identity reference, preferably with a clear face and visible clothing; if only a description exists, establish a single character image and review it before asking for several angles.
+  - Write a short list of fixed traits (face shape, hairstyle, build, garment colors, footwear, distinctive accessories) and separate confirmed details from anything the input does not show.
+  - CharaFold's consistency guide: replacing the reference with a drifting output can carry the unwanted change forward; correct one drifting feature at a time and compare against the original reference before replacing anything.
+  - Review checklist from the same guides: identity (jaw, nose, eye spacing, hairline, skin tone), outfit (collar, closures, sleeve length, colors, footwear), proportions (head size, shoulder width, height, limb length), accessories (shape, placement, character's left or right side), view (a true side or back view rather than another three-quarter pose), and usability (complete hands and feet).
+  - A larger canvas does not automatically fix identity drift; if a face becomes too small after cropping, request that view separately instead of packing more panels into the sheet.
+  - These are prompt-guide workflows, not measured success rates; none of the guides reports a pass rate.
+- **Trade-off:** A locked master and trait list cost one review step but stop drift from compounding across views.
+- **Sources:** [1](https://seedrouter.ai/blog/ai-character-reference-sheet-prompts) [2](https://charafold.com/guides/consistent-ai-characters/)
+- **Linked challenges:** `solves` `fm_character_identity_drift`: ; `pairs_with` `qr_character_consistency`: 
+- **Evidence prior:** single practitioner report, validity 0.7, novelty 0.55.
+
+### Back view or lower body invents details the reference never showed (`ch_ai_turnaround_unseen_details_invented`)
+- **Symptom:** The back view adds a hood, logo, bag or different hair length, or the legs and shoes differ from what the creator imagined.
+- **Fix:** Specify unseen sides explicitly (for example 'the back of the jacket is plain, with no logo or hood'), or supply a full-body or rear reference; treat unspecified hidden details as undecided rather than as errors or as canon.
+- **Concrete settings & micro-insights:**
+  - SeedRouter template line: 'The back of the jacket is plain rust fabric, with no logo or hood.' A front-facing portrait cannot establish the back of a jacket; specify that design or accept an interpretation.
+  - CVY.AI turnaround tutorial: its reference photo showed only the upper body, so the model chose the jeans and shoes itself; use a full-body reference or describe the lower half in the prompt.
+  - CharaFold: look for a bag, seams, logos, hair length or accessories that the original never showed; clarify the missing design in words or add a rear reference if the editor supports it.
+  - AI-generated body views can disagree on perspective or measurements, so an artist should reconcile the geometry before 3D modeling or animation production.
+- **Trade-off:** Describing hidden sides removes invention but fixes design choices early; leaving them open invites variation between generations.
+- **Sources:** [1](https://seedrouter.ai/blog/ai-character-reference-sheet-prompts) [2](https://cvy.ai/blog/character-reference-sheet-ai) [3](https://charafold.com/guides/consistent-ai-characters/)
+- **Linked challenges:** `pairs_with` `ch_ai_turnaround_reference_anchor`: ; `fails_via` `fm_character_identity_drift`: 
+- **Evidence prior:** single practitioner report, validity 0.7, novelty 0.6.
+
+### Requested side view comes back as a three-quarter view (`ch_ai_turnaround_side_view_three_quarter`)
+- **Symptom:** The side panel of a turnaround is not a true profile: the far eye, both arms or part of the face still show, so the sheet cannot guide side-view modeling.
+- **Fix:** Give each view its own sentence that states what is visible from that angle, for example only one arm, one eye and one ear for the side, and no face for the back.
+- **Concrete settings & micro-insights:**
+  - CVY.AI lesson: with only '90-degree profile', the head often turns most of the way and the far eye still shows; adding 'only one eye visible, the far eye and cheek not visible' helps a lot (practitioner observation, no measured rate).
+  - CVY.AI per-view wording: SIDE is 'a true 90-degree left profile of the whole body... only one arm, one eye and one ear visible'; BACK is 'facing directly away from the viewer... no face visible'.
+  - SeedRouter review list includes 'View: a true side or back view rather than another three-quarter pose'.
+  - Use four views (front, left, right, back) when the character is not the same on both sides, for example a scar on one cheek or a bag on one shoulder.
+- **Trade-off:** Per-view visibility sentences make prompts longer but catch angle errors that identity checks miss.
+- **Sources:** [1](https://cvy.ai/blog/character-reference-sheet-ai) [2](https://seedrouter.ai/blog/ai-character-reference-sheet-prompts)
+- **Linked challenges:** `pairs_with` `ch_ai_turnaround_reference_anchor`: 
+- **Evidence prior:** single practitioner report, validity 0.68, novelty 0.62.
+
+### Style, outfit or pose references leak their own face, or a reused seed is expected to keep the face (`ch_ai_reference_roles_and_seed_limits`)
+- **Symptom:** The character picks up the style reference's face or hair, two characters in one scene swap features, or reusing a seed still produces a different face.
+- **Fix:** For every reference image, state what to take and what to ignore; use faceless bodies, mannequins or grey pose figures so only one face is present; use reference images plus a relationship instruction for identity, not a fixed seed.
+- **Concrete settings & micro-insights:**
+  - CVY.AI: 'For every image, say what to take and what to ignore. The style image has a person in it too. Without "ignore its face, hair, clothing and pose", his looks can leak into your character.'
+  - CVY.AI biker example: the body reference wears a full-face helmet and the riding suit sits on a headless grey mannequin, so only one face exists among the references; a grey 3D pose figure with no facial features supplies the pose.
+  - AIUnpacker, citing Midjourney seed docs: the same seed with an identical prompt and settings gives similar results, and any wording change reshuffles the outcome; a seed locks composition and style, not a face in a different scene.
+  - Google's prompting formula quoted by AIUnpacker: [Reference images] + [Relationship instruction] + [New scenario].
+  - Midjourney's Edit Model docs, as quoted by AIUnpacker, suggest combining characters into a single reference image when features start blending between characters; Midjourney caps references at four.
+  - Reference counts reported by AIUnpacker (secondary guide): Nano Banana Pro up to 14 reference images, FLUX.2 up to 10, Midjourney Edit Model up to 4.
+- **Trade-off:** Role instructions and faceless helper images add setup but prevent identity leakage; LoRAs hold identity longer but need curated images.
+- **Sources:** [1](https://cvy.ai/blog/character-reference-sheet-ai) [2](https://aiunpacker.com/guides/keeping-the-same-face-across-ai-images-methods-that-actually-help)
+- **Linked challenges:** `pairs_with` `ch_ai_turnaround_reference_anchor`: ; `fails_via` `fm_character_identity_drift`: 
+- **Evidence prior:** single practitioner report, validity 0.68, novelty 0.66.
+
+### Generated character resembles a real person or a copyrighted character (`ch_ai_character_likeness_and_ip_screening`)
+- **Symptom:** A generated hero, NPC portrait or store image looks like a celebrity, a player, a friend, or a known game or film character.
+- **Fix:** Use original descriptions or photos you own or have permission to use; reject outputs recognizable as a real person or a known character; keep the master, references and prompts; check store disclosure rules for AI-generated content that ships.
+- **Concrete settings & micro-insights:**
+  - OpenAI usage policies prohibit use of someone's likeness, including their photorealistic image or voice, without their consent in ways that could confuse authenticity.
+  - A law-firm explainer (general information, not legal advice) says a lookalike claim generally needs the character to be recognizable as that person, a covered use such as advertising, merchandise or trade, and no consent; it notes New York's highest court rejected two GTA V lookalike claims in 2018 because neither woman was recognizable in the images.
+  - The same explainer notes Vidal v. Elster (June 13, 2024) upheld the Lanham Act bar on registering a trademark that identifies a living individual without written consent; that concerns registration, not whether a name may appear inside a game.
+  - Game Developer (January 16, 2026): Valve's updated Steam disclosure does not require disclosure of AI-powered workflow tools, but does require listing AI used to generate content for the game, including marketing assets or the store page, and checking a box when AI content is generated during gameplay.
+  - CVY.AI: use only your own photo, or one you have permission to use. The router already records a consent rule for photo-to-person tools such as Photohuman.
+  - US Copyright Office AI reports: Part 1 (July 31, 2024) covers digital replicas and Part 2 (January 29, 2025) covers copyrightability of generative AI outputs; the report texts were not read in this pass.
+- **Trade-off:** Screening and consent records add review time but reduce takedown, publicity and store-review risk.
+- **Sources:** [1](https://openai.com/policies/usage-policies/) [2](https://kohenavocats.com/en/gta-6-likeness-lawsuit-can-a-real-person-sue-over-a-lookalike-game-character/) [3](https://www.gamedeveloper.com/business/valve-tweaks-and-clarifies-ai-disclosure-rules-for-steam) [4](https://www.copyright.gov/ai/) [5](https://cvy.ai/blog/character-reference-sheet-ai)
+- **Linked challenges:** `pairs_with` `ch_reference_game_ip_boundaries`: ; `pairs_with` `ch_asset_license_cc_gpl_traps`: ; `pairs_with` `res_photohuman`: 
+- **Evidence prior:** measured postmortem or peer consensus, validity 0.78, novelty 0.7.
+
+### Automatic weights fail or leave gaps because the mesh is dirty, split or unscaled (`ch_autoweight_bone_heat_fails_on_mesh`)
+- **Symptom:** Parenting with automatic weights errors out, or the rig binds but gaps and hard seams open where the legs meet the pelvis or at the armpits.
+- **Fix:** Clean the mesh before binding: merge by distance, dissolve degenerates, delete loose geometry, fix non-manifold edges and interior faces, apply scale on mesh and armature, rig one connected body, then attach clothes. If it still fails, use a volumetric binder.
+- **Concrete settings & micro-insights:**
+  - Blender Artists armpit/pelvis thread: the mesh was not joined in those areas, leaving a space with hard weight between areas; Merge by Distance joined 600+ vertices, and re-parenting with automatic weights fixed it. The same reply notes Bone Relation was set to Tail and needed to be Head.
+  - Same thread: run automatic weights only on single, manifold meshes; they work badly on separated meshes and meshes with holes. If the rips are needed, copy weights from a merged version to the ripped version.
+  - Cinevva guide: fix with Mesh > Clean Up > Merge by Distance, Degenerate Dissolve, Delete Loose, then Select > Select All by Trait > Non Manifold; Rigify assumes 1 unit is 1 meter, so a human is about 2 units tall.
+  - Blender Tutoring: delete existing vertex groups before retrying, because leftover weight data from a previous attempt can confuse the result; check that Deform is ticked on bones that should move the mesh.
+  - Jessy Leite skinning benchmark (vendor-run, June 2026 pre-release of the author's own binder): Blender Automatic Weights bound 58 of 102 Mixamo characters and 85 of 100 RigNet characters; failures were dense, multi-part and non-manifold meshes. Voxel Heat Diffuse, Surface Heat Diffuse and Adaptive Auto Skinning bound all 202.
+  - Same benchmark, Mixamo dominant-bone match: Adaptive Auto Skinning 80.9%, Voxel Heat Diffuse (res 128) 75.2%, Surface Heat Diffuse 75.0%, Automatic Weights 38.8% including failures. Raising Voxel Heat Diffuse from 128 to 368 added little quality (75.2% to 76.0%) for a bind time from 1.87 s to 139.75 s.
+- **Trade-off:** Volumetric binders handle multi-shell meshes but can be slower and, per the Voxel Heat Diffuse listing, weaker on fine details such as fingers.
+- **Sources:** [1](https://blenderartists.org/t/automatic-weight-paints-creating-gaps-in-pelvis-and-armpit-areas/1536794) [2](https://app.cinevva.com/guides/blender-weight-painting-problems) [3](https://www.blendertutoring.com/blog/blender-rig-deforms-badly) [4](https://jessyleite.dev/posts/automatic-skinning-benchmark-comparison/)
+- **Linked challenges:** `pairs_with` `res_unirig`: ; `pairs_with` `ch_autoskin_weight_bleed_shoulders_armpits`: 
+- **Evidence prior:** measured postmortem or peer consensus, validity 0.82, novelty 0.7.
+
+### Auto-rigged shoulders, armpits or hips drag the torso or the wrong limb (`ch_autoskin_weight_bleed_shoulders_armpits`)
+- **Symptom:** When the arm is raised, the underside of the shoulder bulges or the chest and ribs follow the arm; the thigh bend folds the crotch; a hand drags a patch of hip.
+- **Fix:** Find which bone owns the stray vertices, rerun automatic weights only on the faces that should belong to that limb, or subtract stray weights, then smooth and clean. Pose into the worst positions and paint while posed.
+- **Concrete settings & micro-insights:**
+  - Blender Artists Auto-Rig Pro shoulder thread: the shoulder bone influenced points in the chest and torso that it should not; responders said much of the upper-arm bone is likely half weighted to the chest, and that no automatic weighting works 100% without some cleanup.
+  - Same thread: the asker tried a slimmer model, manually tweaked weights under the shoulder joint and saw major improvement; another tester replaced the rig with Rigify automatic weights plus quick shoulder cleanup. The asker felt Rigify's auto-weights handled shoulders slightly better than Auto-Rig Pro's default, but kept Auto-Rig Pro for finger alignment.
+  - Same thread: a nasty stretch in the under-arm when the upper arm rotates can come from the bone-to-clavicle position being wrong for the bend, not only from weights.
+  - Cinevva: bleeding fix is face selection masking, select the faces that belong to the limb, then Weights > Assign Automatic from Bones; for smaller bleeds subtract with low strength, then Weights > Smooth (Factor 0.5, two or three iterations) and Weights > Clean.
+  - Cinevva prevention: pose limbs apart (T-pose or A-pose with a gap between hand and hip) and do not rig a mesh whose arms touch its sides; a hand resting near the hip in the bind pose can grab the hip.
+  - Blender Tutoring workflow: automatic weights first, pose the rig into worst positions (arm fully up, elbow fully bent, head turned hard), fix in that pose, use Smooth before the brush, and re-pose, because fixing an elbow often moves the problem to the forearm.
+  - AccuRIG-specific weight threads were not opened in this pass; treat AccuRIG cleanup as the same general checklist until a source is read.
+- **Trade-off:** Manual cleanup gives the best shoulders but costs time; volumetric binders reduce failures but still need extreme-pose checks.
+- **Sources:** [1](https://blenderartists.org/t/how-to-fix-shoulder-weights-after-rigging-with-auto-rig-pro/1597317) [2](https://app.cinevva.com/guides/blender-weight-painting-problems) [3](https://www.blendertutoring.com/blog/blender-rig-deforms-badly)
+- **Linked challenges:** `pairs_with` `ch_autoweight_bone_heat_fails_on_mesh`: ; `pairs_with` `qr_rig_animation_check`: ; `pairs_with` `ch_skin_weights_asymmetric_or_unnormalized`: 
+- **Evidence prior:** measured postmortem or peer consensus, validity 0.78, novelty 0.68.
+
+### One side of the rig bends cleanly and the other does not, or weights look right in Blender but wrong after export (`ch_skin_weights_asymmetric_or_unnormalized`)
+- **Symptom:** The left arm deforms well and the right arm collapses, or the mesh deforms correctly in Blender and differently in Unity, Unreal, glTF or a web viewer.
+- **Fix:** Mirror vertex groups with Mirror Weights and Flip Group Names, run Normalize All with Lock Active off, limit total influences to the target's count, clean tiny weights, and normalize again before export.
+- **Concrete settings & micro-insights:**
+  - Cinevva export order: fix bleeding and asymmetry first; Limit Total 4 for glTF, three.js, Babylon.js, Unity at default settings and most mobile targets; Normalize All with Lock Active off; Clean with Limit 0.001 and Keep Single on; Normalize All again because Clean can leave a vertex at 0.999.
+  - glTF 2.0 stores skinning in JOINTS_0 and WEIGHTS_0 with at most 4 joints per vertex per set; extra influences go to JOINTS_1/WEIGHTS_1, which many runtimes ignore. glTF commonly stores weights as normalized bytes, so weights under about 1/255 (0.004) round to nothing.
+  - Blender Tutoring: four influences is a long-standing convention, not a universal hard limit; Unity exposes Skin Weights as a setting and Unreal has historically supported up to eight, so check the target.
+  - Mirroring needs a symmetric rest pose across X and paired bone names such as hand.L/hand.R or Mixamo LeftHand/RightHand; names like handL without a separator or Bone_012 cannot be paired. Topology Mirror handles meshes that are only nearly symmetric.
+  - Un-normalized weights: painting 0.5 of forearm onto a vertex whose upper arm already holds 1.0 gives 1.5 of total influence, and nothing in the viewport explains the odd movement.
+- **Trade-off:** Limiting to four influences is portable but can soften deformation on rigs authored for eight.
+- **Sources:** [1](https://app.cinevva.com/guides/blender-weight-painting-problems) [2](https://www.blendertutoring.com/blog/blender-rig-deforms-badly)
+- **Linked challenges:** `pairs_with` `ch_autoskin_weight_bleed_shoulders_armpits`: 
+- **Evidence prior:** measured postmortem or peer consensus, validity 0.78, novelty 0.6.
+
+### Forearm or shoulder pinches like a twisted candy wrapper, and the Blender fix disappears in the engine (`ch_candy_wrapper_twist_export`)
+- **Symptom:** Twisting the wrist or forearm about 90 degrees narrows it to a pinched waist; turning Preserve Volume on fixes it in Blender, but the pinch returns after export.
+- **Fix:** For engine targets, add twist bones that split the roll into smaller steps, spread weights over more edge loops so no vertex sits at the 50/50 point, or use corrective shapes. Keep Preserve Volume for renders inside Blender only.
+- **Concrete settings & micro-insights:**
+  - Blender manual as quoted by Cinevva: without Preserve Volume, rotations at joints tend to scale down neighboring geometry, up to nearly zero at 180 degrees from rest; with it, geometry is not scaled down, but there is a gap, a discontinuity, at 180 degrees from rest.
+  - Preserve Volume is a modifier setting, not mesh data; glTF and FBX do not carry it, and engines skin linearly unless switched, so the pinch comes back on import.
+  - Blender Tutoring twist-bone fix: add a twist bone between forearm and hand, give it a Copy Rotation constraint reading the hand's roll, and weight the forearm so twist is shared along its length; corrective shape keys are the other common approach. Both survive export.
+  - Blender Artists shoulder thread: disabling Preserve Volume reduced the shoulder bulge, but twisting the arm introduced new distortions; a weight-painted Corrective Smooth modifier was suggested as often having a bigger impact.
+  - Joint topology matters: a joint with one edge loop cannot bend well; two or three loops through each major joint help more than hours of painting.
+  - ozz-animation lists a skinning technique that removes linear blend collapsing artifacts, an engine-side alternative to twist bones.
+- **Trade-off:** Dual quaternion skinning preserves volume but bulges and breaks near 180 degrees; twist bones survive export but add bones and weight work.
+- **Sources:** [1](https://app.cinevva.com/guides/blender-weight-painting-problems) [2](https://www.blendertutoring.com/blog/blender-rig-deforms-badly) [3](https://blenderartists.org/t/how-to-fix-shoulder-weights-after-rigging-with-auto-rig-pro/1597317) [4](https://guillaumeblanc.github.io/ozz-animation/documentation/features/)
+- **Linked challenges:** `pairs_with` `ch_skin_weights_asymmetric_or_unnormalized`: ; `pairs_with` `ch_autoskin_weight_bleed_shoulders_armpits`: 
+- **Evidence prior:** measured postmortem or peer consensus, validity 0.8, novelty 0.66.
+
+### Clothing or armor pokes through or stays behind because it got its own automatic weights (`ch_clothing_shell_weights_disagree_with_body`)
+- **Symptom:** The body moves well, but a jacket, trousers or armor clips through the body or does not follow it.
+- **Fix:** Add a Data Transfer modifier on the clothing with the body as source, Vertex Groups, Nearest Face Interpolated, Layer Mapping By Name, click Generate Data Layers, add an Armature modifier for the same armature, and apply the transfer before export.
+- **Concrete settings & micro-insights:**
+  - Cinevva: give clothing the body's weights, not its own; Data Transfer with Nearest Face Interpolated suits a shell a few millimetres off the skin.
+  - The Generate Data Layers button matters: the modifier does not create missing layers automatically.
+  - Weights > Transfer Weights requires the objects to be at the same location; placed side-by-side, the transfer will not work.
+  - For thick shells such as heavy coats or armor, transferred weights still beat automatic ones because they cannot disagree with the body underneath.
+  - Rig the body alone first and attach clothes afterwards; characters assembled from body, hair, eyes, teeth, boots and belt as separate islands are a classic trigger for bone-heat failure.
+- **Trade-off:** Transferred weights keep clothing aligned but follow the body's deformation, so loose cloth still needs bones, simulation or shapes.
+- **Sources:** [1](https://app.cinevva.com/guides/blender-weight-painting-problems)
+- **Linked challenges:** `pairs_with` `ch_autoweight_bone_heat_fails_on_mesh`: ; `pairs_with` `ch_threadfit_cloth_layer_order_and_contact`: 
+- **Evidence prior:** single practitioner report, validity 0.72, novelty 0.62.
+
+### Old SkeletonIK3D setups need migrating to Godot 4.6 IK modifiers, and behavior differs (`ch_godot_skeletonik3d_migration_to_modifiers`)
+- **Symptom:** A project upgraded to Godot 4.6 shows deprecation warnings for SkeletonIK3D, or a migrated IK no longer rotates the hand or foot the way the old node did.
+- **Fix:** Replace SkeletonIK3D with the matching 4.6 modifier: TwoBoneIK3D for arms and legs, FABRIK3D/CCDIK3D/SplineIK3D for longer chains. Rebuild tip orientation with a BoneConstraint3D such as CopyTransformModifier3D, and order modifiers in the tree because they run in tree order.
+- **Concrete settings & micro-insights:**
+  - SkeletonIK3D class docs mark the class deprecated ('This class may be changed or removed in future versions'). It solves with FABRIK and applies results through Skeleton3D bone global pose overrides; an influence at or below 0.01 removes the overrides, and stop() clears overrides on all bones.
+  - Godot blog (December 16, 2025): IK was staged across versions: 4.4 added SkeletonModifier3D, LookAtModifier3D and RetargetModifier3D; 4.5 added SpringBoneSimulator3D and BoneConstraint3D; 4.6 added IKModifier3D and its children TwoBoneIK3D, ChainIK3D, SplineIK3D, IterateIK3D, FABRIK3D, CCDIK3D and JacobianIK3D.
+  - Same blog: TwoBoneIK3D and SplineIK3D are always deterministic; IterateIK3D is deterministic only by option. Deterministic mode ignores the previous frame, so few iterations may never reach the goal, and it can cause large angular jumps that LimitAngularVelocityModifier3D smooths.
+  - PR #110120: the IK modifiers were kept to minimal solvers; extras such as applying the target's rotation to the tip were left to BoneConstraint3D, which in 4.6 can reference Node3D objects, not only bones.
+  - PR #110120: a pole (magnet) for iterative chain IK was tried and dropped because it conflicted strongly with joint limitations and was hard to stabilize even with FABRIK; the author suggests TwoBoneIK or SplineIK when direction must be controlled deterministically, or a LookAtModifier before IterateIK to orient the chain root.
+  - SkeletonIK3D magnet only works if the bone chain has more than 2 bones; the old node's override_tip_basis copies the target rotation onto the tip bone.
+- **Trade-off:** The new modifiers compose cleanly and are deterministic where needed, but projects relying on SkeletonIK3D tip override or magnets need extra nodes.
+- **Sources:** [1](https://cdn.jsdelivr.net/gh/godotengine/godot@master/doc/classes/SkeletonIK3D.xml) [2](https://godotengine.org/article/inverse-kinematics-returns-to-godot-4-6/) [3](https://web.archive.org/web/2026/https://github.com/godotengine/godot/pull/110120)
+- **Linked challenges:** `pairs_with` `ch_foot_ik_terrain_placement`: ; `pairs_with` `ch_godot_twoboneik3d_pole_setup`: ; `pairs_with` `ch_godot_twoboneik3d_end_bone_rotation`: 
+- **Evidence prior:** primary code or spec, validity 0.92, novelty 0.7.
+
+### TwoBoneIK3D turns the joint but the knee or elbow does not bend, or bends the wrong way (`ch_godot_twoboneik3d_pole_setup`)
+- **Symptom:** The limb rotates toward the target but the middle joint stays straight or flips sideways; in a 4.6 development build the console floods with 'Vectors must not be zero'.
+- **Fix:** Give TwoBoneIK3D a pole node separate from the target, placed where the knee or elbow should point, and set the pole direction so it is not colinear with the forward vector. Update to a build that includes the mutable_bone_axis fix if errors spam.
+- **Concrete settings & micro-insights:**
+  - TwoBoneIK3D class docs: 'This IKModifier3D requires a pole target.' It gives deterministic results by constructing a plane from each joint and pole target and finding the intersection of two circles; twist can be set through the pole direction.
+  - Same docs: the pole direction and the forward vector shouldn't be colinear to avoid unintended rotation. If bones lie between the set bones, their rotations are ignored and straight lines between joints act as virtual bones.
+  - Godot Forum thread (February 8, 2026, Godot 4.6, spider legs): the joints did not bend; the answer was to set a different pole node, because if target and pole are the same node nothing happens. The asker then reported a separate pole Marker3D still did nothing; that follow-up was not resolved in the visible replies.
+  - Issue #113047 (opened November 22, 2025, milestone 4.6, labelled regression): TwoBoneIK3D emitted infinite 'Vectors must not be zero' errors from mutable_bone_axis in a 4.6 development build while the IK itself still worked; it was closed by PR #113055.
+  - TwoBoneIK3D docs: the end bone must be a child of the middle bone, and the middle bone a child of the root bone.
+- **Trade-off:** A pole gives stable bend direction but needs a placed node per limb; without it the solver cannot infer the intended knee or elbow direction.
+- **Sources:** [1](https://cdn.jsdelivr.net/gh/godotengine/godot@master/doc/classes/TwoBoneIK3D.xml) [2](https://forum.godotengine.org/t/i-want-to-know-why-the-joints-dont-work-with-twoboneik3d/132879.json) [3](https://web.archive.org/web/2026/https://github.com/godotengine/godot/issues/113047)
+- **Linked challenges:** `pairs_with` `ch_godot_skeletonik3d_migration_to_modifiers`: ; `pairs_with` `ch_foot_ik_terrain_placement`: 
+- **Evidence prior:** primary code or spec, validity 0.9, novelty 0.68.
+
+### Hand or foot no longer matches the target's rotation after moving from SkeletonIK3D to TwoBoneIK3D (`ch_godot_twoboneik3d_end_bone_rotation`)
+- **Symptom:** After migrating, rotating the IK target moves the hand to the target but the hand or foot keeps its animated orientation instead of matching the target.
+- **Fix:** Add a CopyTransformModifier3D (BoneConstraint3D) after the IK to copy the target node's rotation onto the end bone, or extend the end bone and use its tail settings where that fits.
+- **Concrete settings & micro-insights:**
+  - A Godot proposal, seen only as a search excerpt because the thread page was not cached, reports that rotating the target node does not rotate the end bone, unlike the deprecated SkeletonIK3D. This is a reported behavior, consistent with the PR design below, not a confirmed class-doc statement.
+  - PR #110120: applying the target's rotation to the tip was omitted on purpose; the intended approach is to let users specify a node in BoneConstraint3D (CopyTransformModifier3D) rather than hard-coding it into the IK.
+  - SkeletonIK3D docs: if override_tip_basis is true, the tip bone is rotated like the target (or target_node).
+  - TwoBoneIK3D can extend the end bone to have a tail, or treat the end bone as a virtual bone extended from the middle bone.
+- **Trade-off:** Separating tip orientation keeps the IK solver small, but migration needs one extra modifier per limb that used tip override.
+- **Sources:** [1](https://web.archive.org/web/2026/https://github.com/godotengine/godot/pull/110120) [2](https://cdn.jsdelivr.net/gh/godotengine/godot@master/doc/classes/SkeletonIK3D.xml) [3](https://cdn.jsdelivr.net/gh/godotengine/godot@master/doc/classes/TwoBoneIK3D.xml)
+- **Linked challenges:** `pairs_with` `ch_godot_skeletonik3d_migration_to_modifiers`: 
+- **Evidence prior:** primary code or spec, validity 0.9, novelty 0.72.
+
+### FABRIK3D chains zig-zag near the root, or LookAtModifier3D heads snap when the target passes behind or close (`ch_godot_fabrik_zigzag_and_lookat_limits`)
+- **Symptom:** A tail, spine or tentacle folds into a zig-zag when the target comes near its root; a head or eyes snap or spin when the target passes behind the character or very close to the head.
+- **Fix:** Use FABRIK3D for simple chains without limitations and keep targets away from the root, or pick a solver with limits. For look-at, set angle limits and damping thresholds, and keep origin_safe_margin so close targets are interpolated instead of whipping.
+- **Concrete settings & micro-insights:**
+  - FABRIK3D class docs: position-based IK, ideal for simple chains without limitations; the resulting twist around the forward vector is always kept from the previous pose; when the target is close to the root, it tends to produce zig-zag patterns.
+  - LookAtModifier3D docs: time-based interpolation is triggered when the target node changes and when an axis flips due to angle limitation; flipping happens when the target is outside the angle limitation and crosses the plane of the forward axis and primary rotation axis.
+  - LookAtModifier3D origin_safe_margin default 0.1: if the target passes closer to the origin than this value, time-based interpolation is used even within the angular limitations, to prevent angular velocity from becoming too high.
+  - LookAtModifier3D damping thresholds start non-linear (B-spline) damping near the limit so rotation feels more resistant toward the edge, useful for human motion limits.
+  - When applying multiple LookAtModifier3Ds, the modifier on the parent bone must be above the one on the child bone in the list; origin_offset helps multiple bones such as eyes always face the same direction.
+- **Trade-off:** FABRIK tracks precisely but zig-zags near the root; look-at limits and margins prevent snaps but reduce how far the head follows.
+- **Sources:** [1](https://cdn.jsdelivr.net/gh/godotengine/godot@master/doc/classes/FABRIK3D.xml) [2](https://cdn.jsdelivr.net/gh/godotengine/godot@master/doc/classes/LookAtModifier3D.xml)
+- **Linked challenges:** `pairs_with` `ch_godot_skeletonik3d_migration_to_modifiers`: 
+- **Evidence prior:** primary code or spec, validity 0.93, novelty 0.66.
+
+### Procedural run looks natural at a glance but boot soles sink into the floor (`ch_procedural_locomotion_sole_contact_acceptance`)
+- **Symptom:** A procedural run cycle looks fine in a loop, but during a sprint-then-reverse the boots sink into the floor.
+- **Fix:** Add an acceptance test that sprints, reverses, and records the lowest point of each boot sole relative to the floor on every frame. Check the bottom of the boot, not only the ankle.
+- **Concrete settings & micro-insights:**
+  - @marginsystems post (December 28, 2026): sprint then reverse; boot soles sank up to 22.6 mm on the left versus 0.18 mm on the right, same characters, same route, 100% procedural animation. These are the author's reported measurements for that comparison, not a universal threshold.
+  - Check 1 from the same post: check the bottom of the boot; the ankle can be in the right place while the heel is underground.
+  - A reply notes the sprint-then-reverse is a better test than watching the run loop, and that the gap shows the failure is in contact with the floor, not in how natural the motion looks.
+  - Related measured repair in the router (Tailfin walk): standing knee offset fell from 45 mm to 2 mm after aiming two-bone IK at the boot-sole contact and removing the ankle-to-sole offset; that is the author's result, not a threshold.
+  - Suggested pass rule for a QA script: record max sole penetration in millimetres per foot over the sprint-reverse route and compare against the project's own tolerance; no independent threshold was found in practitioner threads.
+- **Trade-off:** Sole-level measurement catches errors ankle checks miss but needs sole markers or mesh bounds per boot.
+- **Sources:** [1](https://x.com/marginsystems/status/2137500411548287470)
+- **Linked challenges:** `pairs_with` `ref_sole_contact_two_bone_walk`: ; `pairs_with` `ch_foot_ik_terrain_placement`: ; `fails_via` `fm_single_frame_animation_review`: 
+- **Evidence prior:** single practitioner report, validity 0.66, novelty 0.74.
+
+### Planted foot skates because contact is not locked in world space, or locks and releases at the wrong time (`ch_procedural_foot_lock_contact_detection`)
+- **Symptom:** The planted foot slides along the ground during stance, or pops when it locks or unlocks.
+- **Fix:** Lock the ground-contact point in world space for the stance, unlock when the animation leaves contact or the foot is pulled too far, and blend lock and unlock with inertialization. Label contacts from toe velocity, with height as a sanity check.
+- **Concrete settings & micro-insights:**
+  - @marginsystems check 2: lock the point touching the ground in world space so the foot can't skate.
+  - Daniel Holden foot-locking recipe: lock when the input says contact and the output is within lockDistance of the input; unlock when the input says no contact or the distance exceeds unlockDistance; transitions use cubic inertialization over a blend time.
+  - Automatic contact labels: in most high quality data a velocity threshold between 0.5 m/s and 0.1 m/s is reasonable, with about 0.1 m as a height threshold depending on toe placement; toe height alone is hard to threshold because feet lift little and height moves during contact.
+  - Post-process labels with a majority-vote (median) filter; a width of 5 frames at 60 Hz is mentioned. At 30 Hz, run contacts can be only 1 or 2 frames, so 60 Hz data helps; cubic interpolation gives velocities easier to threshold when upsampling from 30 Hz.
+  - About 90% of the time in locomotion data the toe part of the foot is in contact; do not lock the heel, because heel-only contact is rarely stable and the heel lifts and pivots.
+  - Pulling the hips down to avoid hyper-extension during foot locking creates a 't-rex' crouch; real legs are often close to hyper-extension.
+- **Trade-off:** World-space locks remove skating but fight large speed mismatches; unlock distances prevent over-stretching but can release early.
+- **Sources:** [1](https://x.com/marginsystems/status/2137500411548287470) [2](https://theorangeduck.com/page/inverse-kinematics-foot-locking)
+- **Linked challenges:** `solves` `fm_foot_sliding`: ; `pairs_with` `ch_locomotion_speed_vs_stride`: ; `pairs_with` `ch_procedural_locomotion_sole_contact_acceptance`: 
+- **Evidence prior:** measured postmortem or peer consensus, validity 0.84, novelty 0.62.
+
+### Feet stay flat through push-off, skid into sharp turns, or twist sideways while planted (`ch_procedural_heel_lift_turn_and_pivot_checks`)
+- **Symptom:** The foot stays flat as the body passes over it, the character takes a long last step into a sharp turn and slides, or a planted foot pivots sideways without lifting.
+- **Fix:** Check per step: the heel lifts and the foot pivots on the ball before toe-off; the last step before a sharp turn is shorter; the foot lifts before the ankle twists sideways.
+- **Concrete settings & micro-insights:**
+  - @marginsystems check 3: let the heel lift; pivot on the ball of the foot. Check 4: shorten the last step before a sharp turn. Check 5: lift the foot before the ankle twists sideways.
+  - Daniel Holden: having the toe in contact without the heel is very common, including pivoting around the toe contact and lifting and dropping the heel; give the heel freedom to move.
+  - Turn-in-place note from the existing locomotion node: if code rotates the capsule uniformly while the performance turns in bursts around planted feet, the mesh skates.
+  - Measurable form: during late stance, heel height should rise while the ball or toe stays near its locked position; before a heading change above a chosen angle, the preceding step length should drop; during stance, ankle yaw change should stay small unless the foot is airborne. Exact angle and length thresholds are project choices; none were published with the checklist.
+- **Trade-off:** Roll and turn checks make procedural gaits look grounded but need per-foot markers for heel, ball and toe.
+- **Sources:** [1](https://x.com/marginsystems/status/2137500411548287470) [2](https://theorangeduck.com/page/inverse-kinematics-foot-locking)
+- **Linked challenges:** `pairs_with` `ch_procedural_foot_lock_contact_detection`: ; `pairs_with` `ch_locomotion_speed_vs_stride`: 
+- **Evidence prior:** single practitioner report, validity 0.68, novelty 0.7.
+
+### Knee straightens for a single frame mid-bend, or acceleration lacks forward lean (`ch_procedural_knee_pop_and_acceleration_pose`)
+- **Symptom:** During a bend the knee snaps straight for one frame; starts and accelerations look upright and stiff.
+- **Fix:** Log knee bend angle every frame and flag a one-frame straightening between bent frames. On acceleration, check that the chest leans forward and the elbows drive back.
+- **Concrete settings & micro-insights:**
+  - @marginsystems check 7: track knee bend frame by frame; flag it if the knee straightens for just one frame mid-bend. Check 6: lean the chest forward and drive the elbows back as you accelerate.
+  - Existing foot IK node: near-straight legs make the knee bend plane unstable; the Kickback addon blends toward the character forward axis continuously so the knee cannot flip between frames.
+  - Dead blending notes that offset-based inertial blending can show knee pops, which a cross-fade between extrapolated and destination poses helps avoid.
+  - Router reference '3D Dope Sheet Motion Review': plot joint paths and joint angles over time so an agent can spot glitches; the all-frames strip review exposed foot sliding that single frames missed.
+- **Trade-off:** Frame-by-frame angle checks catch pops stills miss but need joint-angle logging in the test harness.
+- **Sources:** [1](https://x.com/marginsystems/status/2137500411548287470) [2](https://theorangeduck.com/page/dead-blending)
+- **Linked challenges:** `fails_via` `fm_single_frame_animation_review`: ; `pairs_with` `ref_3d_dope_sheet_review`: ; `pairs_with` `ch_foot_ik_terrain_placement`: 
+- **Evidence prior:** single practitioner report, validity 0.68, novelty 0.66.
+
+### Character keeps running in place when blocked by a wall (`ch_locomotion_animation_driven_by_input_not_motion`)
+- **Symptom:** The character runs into a wall and keeps running in place while the input is held.
+- **Fix:** Choose idle, walk and run and set play rate from the character's actual velocity after collision resolution, not from the input vector.
+- **Concrete settings & micro-insights:**
+  - @marginsystems reply (December 28, 2026): run into a wall; if your character keeps running in place, drive the animation from actual movement instead of keyboard input.
+  - Use horizontal speed after the move step, so sliding along a wall still animates at the sliding speed while a full stop returns to idle.
+  - Pairs with speed-versus-stride matching: once animation follows actual speed, the stride must still match that speed to avoid skating.
+- **Trade-off:** Velocity-driven animation handles walls and knockback correctly but needs smoothing so brief collisions do not flicker between states.
+- **Sources:** [1](https://x.com/marginsystems/status/2137586306452754667)
+- **Linked challenges:** `pairs_with` `ch_locomotion_speed_vs_stride`: ; `solves` `fm_foot_sliding`: 
+- **Evidence prior:** single practitioner report, validity 0.66, novelty 0.58.
+
+### Layered garments clip through the body or through each other (`ch_threadfit_cloth_layer_order_and_contact`)
+- **Symptom:** A skirt passes through trousers, a top intersects a skirt, or cloth sinks into the body on some frames.
+- **Fix:** Assign garments to an explicit layer order and resolve contact in that order. Validate with a deliberate intersecting positive control and a separated negative control, and inspect clipping per layer and worst frames.
+- **Concrete settings & micro-insights:**
+  - CONTACT.md layer order: body/shoes, then fitted mid layer, then skirt/trousers, then overlapping top, then outer, then ribbons; reverse the order where a shirt is tucked into a skirt.
+  - The reference distance field has no inside/outside sign, so it cannot by itself say whether cloth is inside the body.
+  - Final display correction example values in CONTACT.md: gap 0.002, search 0.025, slope 0.085 (metres, given the library's metre units).
+  - Discrete-frame intersection statistics are not signed distance and not continuous collision detection.
+  - Keep a deliberate intersecting positive control and a separated negative control when checking contact.
+  - AGENTS.md: report clipping by layer and worst frames; a passing sample does not verify a different character.
+  - Author post on X (December 22, 2026) claims more precise cloth-body collisions; treat as an author claim.
+- **Trade-off:** Layered contact reduces clipping but depends on a correct layer order per outfit.
+- **Sources:** [1](https://raw.githubusercontent.com/ycwdjb599-hub/ThreadFit/HEAD/ThreadFit/docs/CONTACT.md) [2](https://raw.githubusercontent.com/ycwdjb599-hub/ThreadFit/HEAD/ThreadFit/AGENTS.md) [3](https://x.com/dycwjb5992363/status/2135279589052084452)
+- **Linked challenges:** `pairs_with` `ch_spring_secondary_motion`: ; `pairs_with` `ch_threadfit_license_split_code_and_samples`: 
+- **Evidence prior:** primary code or spec, validity 0.9, novelty 0.72.
+
+### Cloth jitters or explodes when stepped from a variable frame update, or jumps after a teleport (`ch_threadfit_unity_fixed_step_and_teleport`)
+- **Symptom:** Cloth behaves differently at different frame rates, or snaps violently when the character teleports or the animation jumps.
+- **Fix:** Step the cloth at a fixed 1/60 s rather than unconditionally each variable Update. Do not call Teleport on continuous stops. Call discontinuity() on teleport and reset() on a pose jump.
+- **Concrete settings & micro-insights:**
+  - UNITY.md: tested on Windows x64 AVX2 with Unity 6000.3.21f1; thin C# wrapper; Unity metres, Y up; the wrapper swaps Y/Z.
+  - UNITY.md: fixed step 1/60 s; do not step unconditionally in a variable Update.
+  - UNITY.md: continuous stops must not call Teleport.
+  - UNITY.md: two independently stepped garments do not collide with each other automatically; default is single-instance serial.
+  - PORT.md: native units metres, seconds, right-handed Z up; pin 0 fixed, 1 free; up to 64 body capsules; up to 4 wind streams, each at most 18 m/s; inertia defaults 0.45 and 0.40; fixed 1/60 s.
+  - PORT.md: point checks cannot exclude triangle-triangle or between-frame penetration.
+- **Trade-off:** Fixed stepping is stable but needs an accumulator; explicit discontinuity calls avoid explosions but must be wired to game events.
+- **Sources:** [1](https://raw.githubusercontent.com/ycwdjb599-hub/ThreadFit/HEAD/ThreadFit/docs/UNITY.md) [2](https://raw.githubusercontent.com/ycwdjb599-hub/ThreadFit/HEAD/ThreadFit/docs/PORT.md)
+- **Linked challenges:** `pairs_with` `ch_threadfit_cloth_layer_order_and_contact`: 
+- **Evidence prior:** primary code or spec, validity 0.9, novelty 0.64.
+
+### Cloth keeps solving while still, and performance claims are hard to compare (`ch_threadfit_local_sleep_and_cost_reporting`)
+- **Symptom:** Cloth simulation costs time even when the garment is at rest, or a reported millisecond figure is mistaken for a frame-rate budget.
+- **Fix:** Enable local sleep for garments that come to rest, and report cost as median, P95, P99 and peaks of the solve, separate from GPU and character animation.
+- **Concrete settings & micro-insights:**
+  - LOCAL_SLEEP.en.md: Cloth.local_sleep(8); quiet_steps from 2 to 36000 enables, 0 disables; snapshots are 36 bytes per control point.
+  - Rest requires zero measured speed and byte-identical displacement history plus stable inputs; a three-tick guard applies; do not freeze free corners by speed thresholds alone.
+  - GPU stretch ignores rest edges shorter than 0.024 mm; default 5 passes; the first pass is dense, then one-ring neighbours.
+  - PERFORMANCE.md: report median, P95, P99 and peaks; do not treat inverse milliseconds as game FPS. One example reduced 423 physics points to 147 while keeping the display meshes.
+  - The benchmark excludes GPU, character animation and game frame rate.
+  - Author post on X claims median per step in Unity of 0.31 ms CPU and 2.36 ms GPU for an outfit of 90,000 render vertices; these are author claims, not reproduced here.
+- **Trade-off:** Sleep saves cost on still cloth but must not freeze moving free corners.
+- **Sources:** [1](https://raw.githubusercontent.com/ycwdjb599-hub/ThreadFit/HEAD/ThreadFit/docs/LOCAL_SLEEP.en.md) [2](https://raw.githubusercontent.com/ycwdjb599-hub/ThreadFit/HEAD/ThreadFit/docs/PERFORMANCE.md) [3](https://x.com/dycwjb5992363/status/2135279589052084452)
+- **Linked challenges:** `pairs_with` `ch_skeletal_lod_animation_budget`: 
+- **Evidence prior:** primary code or spec, validity 0.9, novelty 0.6.
+
+### ThreadFit code is MIT but bundled sample garments are not redistributable (`ch_threadfit_license_split_code_and_samples`)
+- **Symptom:** A project ships ThreadFit sample outfits because the repository is labelled MIT.
+- **Fix:** Use the MIT code. Do not redistribute or commercially use the AC03 sample assets without separate permission; replace them with assets you have rights to.
+- **Concrete settings & micro-insights:**
+  - LICENSE: MIT, Copyright (c) 2026 ThreadFit contributors.
+  - SAMPLE.md: AC03 garments, textures, body, motion, collision data and renderings are separate sample assets for local study or the rights holder's public demo; redistribution, commercial use and sublicensing need separate permission.
+  - A reply on X described a local copy of 0.4.0-rc.6 with Godot 4 and Unreal components and a Linux native build, MIT notice kept, AC03 sample assets left out, and asked whether to push a fork. No public fork was found; treat Godot and Unreal support as not publicly available.
+  - Native build notes are Windows x64 focused (Visual Studio 2022, Python 3.12).
+- **Trade-off:** The solver is commercially usable, but sample content and non-Windows integrations are limited.
+- **Sources:** [1](https://raw.githubusercontent.com/ycwdjb599-hub/ThreadFit/HEAD/LICENSE) [2](https://raw.githubusercontent.com/ycwdjb599-hub/ThreadFit/HEAD/examples/ac03/sample/SAMPLE.md)
+- **Linked challenges:** `pairs_with` `ch_asset_license_cc_gpl_traps`: 
+- **Evidence prior:** primary code or spec, validity 0.92, novelty 0.66.
+
+### Loose flowing cloth behaves well, but tight clothing compression is not demonstrated (`ch_threadfit_loose_vs_tight_clothing`)
+- **Symptom:** A tight shirt or leggings needs compression and stretch behaviour, or a loose sleeve passes through the arm during a fast bend.
+- **Fix:** Evaluate ThreadFit on the actual garment type. For tight clothing, do not assume compression is handled; test fast bends for sleeve penetration.
+- **Concrete settings & micro-insights:**
+  - Author reply on X: they mostly work with loose flowing garments and have done little on compression of tight clothing; another developer's tight-clothing compression research was described as unpublished.
+  - Reply question: whether loose sleeves stay outside the arm on a fast elbow bend without extra simulation steps. No author answer was found in the captured replies.
+  - PORT.md: point checks cannot exclude triangle-triangle or between-frame penetration, which matters for fast bends.
+- **Trade-off:** Loose garments are the demonstrated case; tight clothing and fast sleeve bends remain open checks.
+- **Sources:** [1](https://x.com/dycwjb5992363/status/2135279589052084452) [2](https://raw.githubusercontent.com/ycwdjb599-hub/ThreadFit/HEAD/ThreadFit/docs/PORT.md)
+- **Linked challenges:** `pairs_with` `ch_threadfit_cloth_layer_order_and_contact`: 
+- **Evidence prior:** single practitioner report, validity 0.64, novelty 0.62.
+
+### Crossfades look floaty or pop, and inertialization drifts away from the destination (`ch_crossfade_vs_inertialization_transition`)
+- **Symptom:** Switching animations pops, feels floaty, or the blended pose drifts from the target animation.
+- **Fix:** Choose crossfade when both poses must be evaluated and the result should stay between them; choose inertialization for cheap transitions that decay the recorded offset. Tune blend time or half-life.
+- **Concrete settings & micro-insights:**
+  - Daniel Holden, inertialization transition cost (June 2, 2022): transition cost can be measured as the displacement of the inertialized transition; a half-life example of 0.15 is used; the feature combines position and velocity terms.
+  - Daniel Holden, dead blending (February 25, 2023): offset inertialization needs the source and destination evaluated with velocities on the transition frame.
+  - Existing node on root motion crossfade drift covers root displacement during blends.
+- **Trade-off:** Crossfades cost two evaluations; inertialization is cheaper after the transition but follows only the destination.
+- **Sources:** [1](https://theorangeduck.com/page/inertialization-transition-cost) [2](https://theorangeduck.com/page/dead-blending)
+- **Linked challenges:** `pairs_with` `ch_root_motion_crossfade_drift`: ; `pairs_with` `ch_dead_blending_transition`: 
+- **Evidence prior:** measured postmortem or peer consensus, validity 0.84, novelty 0.55.
+
+### Inertialized transitions pop on knees or need velocities from both animations (`ch_dead_blending_transition`)
+- **Symptom:** A transition shows knee pops, or inertialization needs source and destination velocities that are not available.
+- **Fix:** Extrapolate the source pose and velocity, then crossfade into the destination. Keep the extrapolation short or use a learned extrapolator if linear extrapolation jitters.
+- **Concrete settings & micro-insights:**
+  - Dead blending needs the current pose and velocity; offset inertialization needs source and destination evaluated with velocities on the transition frame.
+  - A blend can switch shortest-rotation sides (for example +175 degrees to -175 degrees), causing pops; slerp_via keeps the blend direction.
+  - The crossfade result stays between the extrapolated source and the destination, which helps knee pops and floaty motion, but damps destination detail and can slide feet.
+  - Linear extrapolation over 0.2 s can jitter; the neural extrapolation is reported at about 30 microseconds per frame with a network of about 300 KB.
+- **Trade-off:** Dead blending avoids some inertialization pops but can damp detail and slide feet.
+- **Sources:** [1](https://theorangeduck.com/page/dead-blending)
+- **Linked challenges:** `pairs_with` `ch_crossfade_vs_inertialization_transition`: 
+- **Evidence prior:** measured postmortem or peer consensus, validity 0.84, novelty 0.7.
+
+### An interrupted Unity transition blends from a frozen pose or cannot be interrupted (`ch_unity_transition_interruption_static_pose`)
+- **Symptom:** Changing state mid-transition either does nothing, or the character blends from a frozen snapshot and looks stiff.
+- **Fix:** Set Interruption Source deliberately. Expect an interrupted blend to start from a recorded static pose. Check whether Fixed Duration is on: checked means seconds, unchecked means a fraction of the source normalized time.
+- **Concrete settings & micro-insights:**
+  - Unity manual: Fixed Duration checked means the transition duration is in seconds; unchecked means a fraction of the source normalized time. Interruption Source is None by default.
+  - Unity blog (July 13, 2016): transitions cannot be interrupted by default; on interruption the system records the pose and blends from that static pose to the new destination, for performance.
+  - Ordered Interruption is checked by default, so only higher-priority transitions on the current state interrupt.
+- **Trade-off:** Static-pose interruption is cheap but can look stiff compared with blending from a moving pose.
+- **Sources:** [1](https://docs.unity3d.com/6000.2/Documentation/Manual/class-Transition.html) [2](https://unity.com/blog/engine-platform/state-machine-transition-interruptions)
+- **Linked challenges:** `pairs_with` `ch_crossfade_vs_inertialization_transition`: 
+- **Evidence prior:** primary code or spec, validity 0.9, novelty 0.62.
+
+### Godot state changes immediately at crossfade start, or travel() teleports when no path exists (`ch_godot_transition_state_and_travel_teleport`)
+- **Symptom:** Game logic reads the new state before the blend finishes, or a state change pops because no transition path connects the states.
+- **Fix:** Do not treat the reported current state as blend completion. Ensure state machine transitions connect the states you travel between, and choose Immediate, Sync or At End deliberately.
+- **Concrete settings & micro-insights:**
+  - AnimationNodeTransition: current_state and current_index change immediately when the crossfade begins; xfade_time is in seconds; an xfade curve is optional.
+  - AnimationNodeStateMachineTransition switch modes: Immediate, Sync (seek the new state to the old playback position), At End. xfade_time is in seconds.
+  - Advance Condition only checks true, not false; Advance Expression was added in Godot 4.
+  - If travel() finds no path, the graph teleports to the destination state, which causes a pop.
+- **Trade-off:** Immediate state reporting is convenient for logic but misleading during blends; teleporting avoids getting stuck but pops.
+- **Sources:** [1](https://raw.githubusercontent.com/godotengine/godot/master/doc/classes/AnimationNodeTransition.xml) [2](https://raw.githubusercontent.com/godotengine/godot/master/doc/classes/AnimationNodeStateMachineTransition.xml) [3](https://raw.githubusercontent.com/godotengine/godot-docs/master/tutorials/animation/animation_tree.rst)
+- **Linked challenges:** `pairs_with` `ch_crossfade_vs_inertialization_transition`: 
+- **Evidence prior:** primary code or spec, validity 0.92, novelty 0.64.
+
+### Runtime animation data is large, or seeking far in a compressed clip is slow (`ch_ozz_runtime_compression_and_seek`)
+- **Symptom:** Animation memory is high, or jumping to a distant time in a clip costs a long decode.
+- **Fix:** Use ozz's compressed runtime format and I-frames. Seek from an I-frame when the time delta is larger than half the I-frame interval.
+- **Concrete settings & micro-insights:**
+  - Runtime is structure-of-arrays and read-only. Translations and scales are 3 half floats; rotations are quantized to 3x16-bit, restoring the largest component, premultiplied by sqrt(2), extending the range by over 41%.
+  - Keys are sorted by time then track.
+  - I-frames since version 0.15, default interval 10 s; seek to an I-frame if the delta time is bigger than half the interval.
+  - TrackTriggeringJob detects threshold crossings between samples for frame-rate independent events.
+  - Optimizer defaults: tolerance 1e-3 (1 mm), distance 1e-1 (10 cm); hierarchical error; per-joint overrides; defaults favour quality over memory.
+  - LICENSE.md: MIT, Copyright (c) 2020 Guillaume Blanc. Runtime depends only on C++17 and the standard library; tested on WebAssembly, Linux, macOS, Windows, x86/x64/ARM.
+  - Features include two-bone IK, aim IK, root motion tracks, retargeting, hierarchical keyframe optimization, and skinning that removes linear blend collapsing artifacts.
+- **Trade-off:** Compression and I-frames save memory and seek time but add quantization error controlled by optimizer tolerances.
+- **Sources:** [1](https://raw.githubusercontent.com/guillaumeblanc/ozz-animation/HEAD/LICENSE.md) [2](https://guillaumeblanc.github.io/ozz-animation/documentation/animation_runtime/)
+- **Linked challenges:** `pairs_with` `ch_animation_compression_foot_slide`: 
+- **Evidence prior:** primary code or spec, validity 0.92, novelty 0.68.
+
+### A layered animation jerks when blended rotations oppose the base (`ch_ozz_partial_blend_inverse_mask`)
+- **Symptom:** An upper-body wave layered on a walk jerks, and raising the layered weight does not fix it when rotations are opposite.
+- **Fix:** Apply an automatic inverse mask on unmasked base layers, with weight = min(weight, 1 - partialWeight), or ramp the layered weight in over time.
+- **Concrete settings & micro-insights:**
+  - BlendingJob: negative weights are treated as 0; weights are normalized; threshold default 0.1 falls back to the rest pose when accumulated weight is below the threshold. Partial blending uses optional joint_weights; unspecified joint weights are 1.
+  - Partial blend sample: upper and lower body masks; the lower coefficient is 1 minus the upper when automatic.
+  - Issue #119: a layered wave on a walk jerks when shortest-path NLerp flips because blended rotations oppose; giving the layered animation weight of 10 or more drowns the base only if the rotations are not opposite. Suggested fix: automatic inverse mask on unmasked base layers, weight = min(weight, 1 - partialWeight); ezEngine ramped the layered weight over, for example, 300 ms.
+  - Blend sample: synchronize walk, jog and run durations by playback speed so footsteps stay synced.
+- **Trade-off:** Inverse masks keep layered motion stable but reduce the base contribution on masked joints.
+- **Sources:** [1](https://raw.githubusercontent.com/guillaumeblanc/ozz-animation/master/include/ozz/animation/runtime/blending_job.h) [2](https://gitmemories.com/guillaumeblanc/ozz-animation/issues/119)
+- **Linked challenges:** `pairs_with` `ch_blend_tree_phase_sync`: 
+- **Evidence prior:** primary code or spec, validity 0.9, novelty 0.7.
+
+### Additive animation collapses the skeleton or differs from Unity (`ch_ozz_additive_operand_order`)
+- **Symptom:** An additive clip played on the rest pose does not reproduce the source animation, or the skeleton collapses.
+- **Fix:** Use the fixed additive operand order. Test by playing only the additive animation on the rest pose and comparing with the non-additive animation.
+- **Concrete settings & micro-insights:**
+  - Issue #152: additive rotation operand order was swapped versus Unity; the issue notes the additive animation builder already used the right operand order, so only the blending job was swapped.
+  - Test: playing only an additive animation on the rest pose should match the non-additive animation; without the fix the skeleton collapses.
+- **Trade-off:** Matching Unity's operand order helps ported content but changes results for content authored against the old order.
+- **Sources:** [1](https://gitmemories.com/guillaumeblanc/ozz-animation/issues/152)
+- **Linked challenges:** `pairs_with` `ch_ozz_partial_blend_inverse_mask`: 
+- **Evidence prior:** primary code or spec, validity 0.9, novelty 0.66.
+
+### Wave 5 practitioner notes
+
+Condensed rules distilled by the researching stream from practitioner threads, code-change comments and measured reports. The matching challenge nodes carry the sources.
+
+- Godot 4.6 deprecates SkeletonIK3D. TwoBoneIK3D requires a pole target; if the pole and target are the same node, the joint does not bend. Tip rotation is applied with CopyTransformModifier3D rather than inside the IK.
+- Procedural run QA: measure the bottom of the boot. One sprint-then-reverse comparison reported sole sink up to 22.6 mm on the left versus 0.18 mm on the right.
+- Foot locking: about 90% of locomotion contact is the toe area, so lock the toe contact, not the heel. Contact velocity thresholds between 0.5 m/s and 0.1 m/s, with a height check around 0.1 m.
+- Drive locomotion animation from actual movement speed, not keyboard input, or a blocked character runs in place.
+- Unity transitions cannot be interrupted by default. On interruption the system blends from a recorded static pose to the new destination.
+- Godot AnimationNodeTransition changes current_state as soon as the crossfade begins. If travel() finds no path, the state machine teleports to the destination.
+- ThreadFit code is MIT, but AC03 sample garments and motion data need separate permission to redistribute or use commercially. Step cloth at a fixed 1/60 s.
+- ozz additive check: playing only an additive animation on the rest pose should match the non-additive animation; with the swapped operand order the skeleton mostly collapses.
+
 ## Subdomain Synopses & Meta-Thoughts
 
 Category-level synthesis written by the subdomain leads and domain stewards over the Wave 3 worker findings. Each synopsis explains the recurring mechanism behind a group of challenges; each meta-thought records the design principle or process lesson that follows. Hypotheses are labelled and remain untested until a playtest or field report confirms them.
@@ -320,6 +766,30 @@ Animation cost is dominated by per-character updates, IK/corrective nodes and sp
 
 - Hypothesis: hitstop and sprite hold timing should be tuned together; not staged as a node to avoid duplicating D10. Linked concept: `ch_hit_impact` (D10).
 
+### D09.1 Character reference sheets, AI turnaround consistency and likeness risk
+
+**Nodes:** `ch_ai_turnaround_reference_anchor`, `ch_ai_turnaround_unseen_details_invented`, `ch_ai_turnaround_side_view_three_quarter`, `ch_ai_reference_roles_and_seed_limits`, `ch_ai_character_likeness_and_ip_screening`
+
+AI turnaround consistency is mostly a reference-management problem. Guides converge on approving one master image, writing a short fixed-trait list, and comparing every view with that master instead of the previous output, because promoting a drifted output carries the change forward. Side views often come back as three-quarter views, and details the reference never shows (back of outfit, hidden accessories) get invented. Seeds help reproducibility but do not lock identity by themselves. Likeness risk is separate: platform policies restrict generating real people's likeness, lookalike characters can raise right-of-publicity questions, and storefronts ask for AI-content disclosure. The Copyright Office AI page was readable as an index, but its report PDFs were not read as text.
+
+**Meta-thought:** Treat the approved master as the only identity source and log which traits are confirmed versus invented. Consistency advice here comes from prompt guides, not measured pass rates, so a later wave should look for practitioner threads with counted failures on hands, accessories and true profile views.
+
+### D09.2 Auto-rigging and skin weights; D09.5 ThreadFit cloth
+
+**Nodes:** `ch_autoweight_bone_heat_fails_on_mesh`, `ch_autoskin_weight_bleed_shoulders_armpits`, `ch_skin_weights_asymmetric_or_unnormalized`, `ch_candy_wrapper_twist_export`, `ch_clothing_shell_weights_disagree_with_body`, `ch_threadfit_cloth_layer_order_and_contact`, `ch_threadfit_unity_fixed_step_and_teleport`, `ch_threadfit_local_sleep_and_cost_reporting`, `ch_threadfit_license_split_code_and_samples`, `ch_threadfit_loose_vs_tight_clothing`
+
+Auto-skinning fails in predictable places. Bone-heat automatic weights fail on meshes with holes, loose parts or non-manifold geometry, and weights bleed across shoulders, armpits and the pelvis so the wrong side moves. Weights can be asymmetric or not normalized, twist bones can collapse into a candy-wrapper pinch, and clothing shells can carry weights that disagree with the body underneath. A vendor benchmark reports Automatic Weights matching dominant weights on 58 of 102 Mixamo characters and 85 of 100 RigNet characters, while VHD 128 reached 75.2% dominant-weight match on Mixamo; that benchmark is vendor-run. ThreadFit is MIT code for layered cloth. Its contact notes order layers from body and shoes through fitted mid layers, skirts or trousers, overlapping tops, outer layers and ribbons, reversed where a shirt is tucked into a skirt. The reference distance field has no inside/outside sign. Unity integration expects a fixed 1/60 s step, and two independently stepped garments do not collide automatically. Local sleep needs zero measured speed plus byte-identical displacement history. The AC03 sample assets are not covered by the MIT code license.
+
+**Meta-thought:** Skinning and cloth share one failure: the visible surface is not the surface the solver checked. Check final displayed meshes after skinning, cuffs and later corrections. ThreadFit timings posted on X (0.31 ms CPU, 2.36 ms GPU median per step, 90,000 render vertices) are author claims and were not reproduced.
+
+### D09.4 Godot IK and procedural locomotion checks; D09.6 transitions and ozz-animation
+
+**Nodes:** `ch_godot_skeletonik3d_migration_to_modifiers`, `ch_godot_twoboneik3d_pole_setup`, `ch_godot_twoboneik3d_end_bone_rotation`, `ch_godot_fabrik_zigzag_and_lookat_limits`, `ch_procedural_locomotion_sole_contact_acceptance`, `ch_procedural_foot_lock_contact_detection`, `ch_procedural_heel_lift_turn_and_pivot_checks`, `ch_procedural_knee_pop_and_acceleration_pose`, `ch_locomotion_animation_driven_by_input_not_motion`, `ch_crossfade_vs_inertialization_transition`, `ch_dead_blending_transition`, `ch_unity_transition_interruption_static_pose`, `ch_godot_transition_state_and_travel_teleport`, `ch_ozz_runtime_compression_and_seek`, `ch_ozz_partial_blend_inverse_mask`, `ch_ozz_additive_operand_order`
+
+Godot 4.6 replaces deprecated SkeletonIK3D with IKModifier3D children. TwoBoneIK3D needs a pole target that is not the same node as the target, and the pole direction should not be colinear with the forward vector. Tip rotation that SkeletonIK3D could copy from the target is intentionally left to CopyTransformModifier3D. FABRIK3D zig-zags when the target is close to the root. Procedural locomotion QA should measure the boot sole, not the ankle: one sprint-then-reverse comparison reported up to 22.6 mm sole sink on the left versus 0.18 mm on the right. Lock the ground contact in world space, let the heel lift and pivot on the ball, shorten the last step before a sharp turn, lift the foot before a sideways ankle twist, and flag a knee that straightens for one frame. Drive locomotion animation from actual movement, not input, or the character runs in place against a wall. Transitions: Unity records a static pose when a transition is interrupted; Godot reports the new state as soon as a crossfade begins, and travel() teleports if no path exists. Dead blending crossfades an extrapolated source into the destination. ozz stores translations and scales as half floats and quantized rotations, seeks via I-frames (default interval 10 s), and has documented layered-blend jerks and an additive operand-order bug.
+
+**Meta-thought:** Separate solver setup failures (pole, tip rotation, state reporting) from motion-quality failures (sole contact, lock timing, one-frame pops). The procedural checklist is a single practitioner post; the 22.6 mm and 0.18 mm figures are that comparison, not pass thresholds. Contact-label thresholds from Daniel Holden (velocity between 0.5 m/s and 0.1 m/s, height about 0.1 m) are the stronger measured source for foot locking.
+
 ### Cross-domain links
 
 Typed edges that connect this domain to other domains after the Wave 3 merge. Hypothesis links are untested.
@@ -336,6 +806,9 @@ Typed edges that connect this domain to other domains after the Wave 3 merge. Hy
 - `ch_skeletal_lod_animation_budget` (D09) **pairs_with** `ch_mesh_lod_simplification_seams` (D08): Mesh LODs accompany skeleton LODs.
 - `ch_skeletal_lod_animation_budget` (D09) **pairs_with** `ch_mobile_thermal_budget` (D13): Crowd animation cost feeds thermal load.
 - `ch_spring_secondary_motion` (D09) **pairs_with** `ch_interpolation_damping` (D05): Frame-rate-independent smoothing.
+- `ch_ai_character_likeness_and_ip_screening` (D09) **pairs_with** `ch_asset_license_cc_gpl_traps` (D15): 
+- `ch_ai_character_likeness_and_ip_screening` (D09) **pairs_with** `ch_reference_game_ip_boundaries` (D01): 
+- `ch_threadfit_license_split_code_and_samples` (D09) **pairs_with** `ch_asset_license_cc_gpl_traps` (D15): 
 
 ## 5. PRN Triggers & Detailed Playbooks
 - **QR Nodes:** `qr_character_consistency`, `qr_rig_animation_check` (Triggers A, B, C).
