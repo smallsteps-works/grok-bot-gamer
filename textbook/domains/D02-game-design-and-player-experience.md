@@ -863,6 +863,23 @@ Added after Wave 11. Order of work: no glitches, then loops, then visuals. After
 - Enriched: `ch_economy_sink_source_tautness` (dead resources and sinks with no faucet; GL01, GL02), `fm_run_reset_clears_persistent_meta_progress` (lost meta progress breaks the return loop; linked to the DataStore and session-lock nodes), `ch_core_systems_content_order` (gate order), and in D03 `ch_survivors_loop_pacing` (nested-loop frame).
 - Idea source (paraphrased): https://x.com/jasteinerman/status/2137911043787468819
 
+#### Engagement patterns and ethical engagement
+
+Added after Wave 12 from an engagement-pattern assessment (paraphrased). See [Game Loop Design, section 3a](../../playbooks/game-loop-design.md#3a-engagement-patterns-healthy-by-design).
+
+- **Risky choices are pointless: the safe route pays the same, or the risk is hidden until it is too late** (`ch_risk_reward_route_choice`): keep a finishable safe route, make the risky one pay clearly more, and show both before the choice.
+- **Bank-or-continue decisions are missing or hollow** (`ch_press_your_luck_banking`): an unbanked pot, a manual bank action, and a slip that loses only the unbanked pot; no paid rescue, use an earned continue or a fresh run instead.
+- **Repeated actions feel flat, or a combo can be kept alive forever by repeating one move** (`ch_combo_meter_momentum_feedback`): a short combo timer, rising feedback, and variety.
+- **Upgrades only add up, so no combination ever feels exciting** (`ch_upgrade_synergy_multiplicative`): tagged upgrades with some multiplicative interactions.
+- **Resources have only one use, so spending them is never a decision** (`ch_shared_resource_competing_uses`): one earned pool for two needs.
+- **Power-ups feel ordinary because they are common, or end without warning** (`ch_power_spike_contrast`): rare, brief spikes with an end warning.
+- **A loss screen says only that the player lost** (`ch_honest_near_miss_loss_feedback`): show true progress, best attempt and goal, with retry below.
+- **Earned rewards are predictable and flat, or variable rewards are sold for money** (`ch_earned_variable_reward_pity`): earned variable rewards with a pity guarantee; a paid random reward shows every outcome and its odds and respects player restrictions, or the direct item is sold instead.
+- **An outcome looks like luck, but practice never improves it** (`ch_skill_disguised_as_chance_mastery`): skill that looks like luck. Drive a seemingly chancy outcome with consistent, learnable physics and inputs, tight timing windows and readable feedback, so mastery shows over time; prefer it over pure RNG, as the honest alternative to paid randomness.
+- **Engagement features pressure young players** (`ch_ethical_engagement_kids_dark_patterns`): keep the pull, drop the trick. Streaks, surprise rewards, timers, scarcity and risk stay, built in their honest form (grace day, disclosed odds or the direct item, timers kept in play, real scarcity). Checks: GL15, GL16, GL17, which warn and suggest the honest version.
+- Enriched: `ch_loop_session_without_end_or_choice` (offer about three options, none always best), and in D06 `ch_parry_iframe_windows` (perfect-timing bonus on top of normal timing) and in D07 `ch_metroidvania_backtracking_connections` and `ch_metroidvania_ability_gating_optional_powerups` (hinted shortcuts; tools that reopen earlier places).
+- Source (paraphrased): https://x.com/gognaa/status/2137959034422776174
+
 ## Subdomain Synopses & Meta-Thoughts
 
 Category-level synthesis written by the subdomain leads and domain stewards over the Wave 4 worker findings. Each synopsis explains the recurring mechanism behind a group of challenges; each meta-thought records the design principle or process lesson that follows. Hypotheses are labelled and remain untested until a playtest or field report confirms them.
