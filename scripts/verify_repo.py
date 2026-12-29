@@ -101,6 +101,7 @@ REQUIRED_FILES = [
     'textbook/OPEN_SOURCE_PRODUCER_RADAR.md',
     'scripts/producer_radar.json',
     'scripts/shard_store.py',
+    'scripts/failure_index.py',  # [failure-harvest]
     'scripts/shard_benchmark.py',
     'scripts/synapse_scoring_config.json',
 ] + [f'ontology/shards/D{i:02d}.jsonl' for i in range(1, 19)]
@@ -685,6 +686,7 @@ def main() -> int:
         qr_errs.append(f'scripts/qr.py py_compile failed: {exc}')
     for qr_args in (
         ['--check'],
+        ['--diagnose', 'my save data is gone', '--engine', 'godot'],
         ['--list'],
         ['--id', 'qr_performance'],
         ['--domain', 'D08'],

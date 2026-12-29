@@ -261,6 +261,383 @@ Condensed rules distilled by the researching stream from practitioner threads, c
 - Hidden DDA can feel patronizing and be exploited; visible or optional difficulty preserves trust.
 - Keep sinks a little larger than sources; idle next-cost = cost_base x rate_growth^owned.
 
+### Wave 6 challenge nodes (27)
+
+Merged from the Wave 6 parallel research streams (December 29, 2026). Each entry mirrors one shard node; linked challenges include cross-domain edges, and links marked as hypotheses are untested.
+
+### After a retry each pickup scores more than before (Godot signal connections pile up) (`ch_godot_retry_duplicate_signal_connections`)
+- **Symptom:** The first run scores normally, but after dying and retrying each coin or kill gives two points, then three, and the score climbs far too fast.
+- **Fix:** Connect a named method rather than a lambda to long-lived signals such as autoloads, because Godot removes method connections when the connecting node is freed. If a lambda is required, connect in _enter_tree and disconnect in _exit_tree, or guard with is_connected before connecting.
+- **Concrete settings & micro-insights:**
+  - Cause: the level connects a lambda to an autoload signal in _ready every time the level starts; connections pile up and each coin fires the handler once per connection.
+  - Godot warns about duplicate connections of the same method but not about duplicate lambda connections, so the bug is silent.
+  - Self-check: print the autoload signal's get_connections().size(), restart or retry the level five times, and assert the count is unchanged; then collect one coin and assert the score rises by exactly the per-coin value.
+  - Source is a Bugnet worked example that states the game, players and reports are made up while the bug is common and the fix real; treat as a practitioner write-up, not a measured incident.
+- **Trade-off:** Lambdas are convenient for inline handlers but are not cleaned up by node lifetime the way method connections are.
+- **Sources:** [1](https://bugnet.io/blog/coins-count-double-after-retry-godot-signal-investigation)
+- **Linked challenges:** `pairs_with` `ch_instant_retry_after_failure`: Instant retry multiplies how often level setup runs.; `pairs_with` `ch_browser_restart_listener_leak`: Same restart-leak pattern for DOM listeners.
+- **Evidence prior:** single practitioner report, validity 0.66, novelty 0.55.
+
+### A browser game gets slower and reacts many times per key press after repeated restarts (`ch_browser_restart_listener_leak`)
+- **Symptom:** The game gets laggier the more times it is restarted, and one key press makes the character jump or shoot several times.
+- **Fix:** Create one AbortController per run and pass its signal to every addEventListener of that run; abort the previous controller when a new run starts. Clear intervals and timeouts created by the run in the same place.
+- **Concrete settings & micro-insights:**
+  - Cause: keydown listener added each run and never removed; after 20 deaths one key runs the handler 20 times.
+  - Self-check: instrument the handler with a counter, start 50 runs, press one key once, and assert the handler ran exactly once; also assert active interval count returns to the baseline.
+  - Source is a Bugnet worked example that states the game, players and reports are made up while the bug is common and the fix real; treat as a practitioner write-up, not a measured incident.
+- **Trade-off:** A single global listener registered once avoids the leak entirely but must route input to whichever run state is current.
+- **Sources:** [1](https://bugnet.io/blog/game-gets-slower-with-every-restart-investigation)
+- **Linked challenges:** `pairs_with` `ch_instant_retry_after_failure`: Fast retries repeat run setup.; `pairs_with` `ch_godot_retry_duplicate_signal_connections`: Same class of per-restart subscription leak.; `same_root_cause` `fm_godot_csharp_lambda_event_cannot_unsubscribe`: Listeners that are never removed pile up across restarts or scene changes.
+- **Evidence prior:** single practitioner report, validity 0.66, novelty 0.5.
+
+### Items or upgrades from the last run are still there when a new run starts (`ch_run_state_shared_mutable_default`)
+- **Symptom:** Starting a new run, the hero already holds items or upgrades from the previous run.
+- **Fix:** Never use a mutable object as a default argument or class attribute for per-run state. Use a None default and create a new list inside, or dataclass field(default_factory=list); copy shared templates explicitly.
+- **Concrete settings & micro-insights:**
+  - Cause: the default list is created once and shared across all instances.
+  - Self-check: create a hero, append an item, then assert a newly created Hero().items == []; repeat after a simulated new run.
+  - Static check: search generated code for default arguments '= []' and '= {}' and for mutable class attributes used as per-run state.
+  - Source is a Bugnet worked example that states the game, players and reports are made up while the bug is common and the fix real; treat as a practitioner write-up, not a measured incident.
+- **Trade-off:** Shared defaults are harmless for read-only constants; the risk is only when code mutates them.
+- **Sources:** [1](https://bugnet.io/blog/items-from-last-run-still-there-python-investigation)
+- **Linked challenges:** `pairs_with` `ch_instant_retry_after_failure`: New runs must reset per-run state.
+- **Evidence prior:** single practitioner report, validity 0.68, novelty 0.4.
+
+### A counter or objective stops updating in the second level or after a retry (Unity static event) (`ch_unity_static_event_stale_listener_next_level`)
+- **Symptom:** Collecting items updates the counter in level 1, but in level 2 or after a retry the counter stays at zero and the goal cannot be completed.
+- **Fix:** Subscribe in OnEnable and unsubscribe in OnDisable, using a named method so the same delegate can be removed. If Enter Play Mode Options disables domain reload, reset static events with RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration).
+- **Concrete settings & micro-insights:**
+  - Cause: static event keeps a reference to a destroyed level-1 counter; invoking it throws and stops the remaining listeners, so the level-2 counter never receives the event.
+  - Self-check: play level 1, go to level 2 and collect one item; die, retry and collect one item; assert the counter increments and the console has no MissingReferenceException.
+  - Source is a Bugnet worked example that states the game, players and reports are made up while the bug is common and the fix real; treat as a practitioner write-up, not a measured incident.
+- **Trade-off:** Static events are simple global buses but outlive scenes, so every subscriber must manage its own lifetime.
+- **Sources:** [1](https://bugnet.io/blog/error-only-in-the-second-level-unity-event-investigation)
+- **Linked challenges:** `pairs_with` `ch_godot_retry_duplicate_signal_connections`: Subscription lifetime across reloads.; `same_root_cause` `ch_unity_static_state_persists_domain_reload_off`: Static events that outlive their subscribers, here across levels rather than Play mode sessions.
+- **Evidence prior:** single practitioner report, validity 0.66, novelty 0.55.
+
+### Upgrades or unlocks persist while testing in the editor but reset for players in the build (`ch_unity_scriptableobject_progress_lost_in_build`)
+- **Symptom:** In testing, upgrades carry over between sessions, but players report that every upgrade is gone after restarting the game.
+- **Fix:** Use ScriptableObjects only for design-time data. Store player progress in a serializable object written as JSON under Application.persistentDataPath, and load it at startup.
+- **Concrete settings & micro-insights:**
+  - Cause: progress written into the asset; the editor keeps asset changes after play mode, the build reloads the asset.
+  - An asset modified during editor play can be saved and shipped with upgraded values, so new players start with unlocks.
+  - Self-check: run the exported build, buy an upgrade, quit, relaunch and assert the upgrade is still owned; also assert the shipped asset values equal the design defaults.
+  - Source is a Bugnet worked example that states the game, players and reports are made up while the bug is common and the fix real; treat as a practitioner write-up, not a measured incident.
+- **Trade-off:** ScriptableObject state is handy for quick prototypes but hides the missing save system until export.
+- **Sources:** [1](https://bugnet.io/blog/upgrades-save-in-editor-but-not-in-build-unity-investigation)
+- **Linked challenges:** `pairs_with` `ch_save_storage_location_traps`: Where the save file lives also decides whether it survives.
+- **Evidence prior:** single practitioner report, validity 0.68, novelty 0.5.
+
+### Saved inventory or unlocks are missing after loading even though the save file contains them (Godot JSON) (`ch_godot_json_save_numeric_keys_lost`)
+- **Symptom:** The player saved with 12 potions and loads with none, but picking up one potion afterwards works.
+- **Fix:** Normalize the parsed data in one function directly after JSON.parse_string: convert numeric keys with int(key) and amounts with int(value). Alternatively use FileAccess.store_var/get_var, leaving get_var's object-decoding option off, or use string names as keys from the start.
+- **Concrete settings & micro-insights:**
+  - Observed after load: keys changed from numbers to text and amounts gained a decimal point, for example { 3: 12 } became { "3": 12.0 }.
+  - After one pickup the bag held both "3" and 3, and the next save wrote the same key twice.
+  - Self-check: save, load and assert load_state(path) == state with a full bag, an empty bag and a Vector2 position; plain JSON also turns Vector2 into text.
+  - Leave get_var's second parameter alone: allowing objects means a save from someone else could run code.
+  - Source is a Bugnet worked example that states the game, players and reports are made up while the bug is common and the fix real; treat as a practitioner write-up, not a measured incident.
+- **Trade-off:** JSON is readable and portable; store_var preserves types but is Godot-specific and binary.
+- **Sources:** [1](https://bugnet.io/blog/items-missing-after-loading-a-save-godot-json-investigation)
+- **Linked challenges:** `pairs_with` `ch_save_schema_versioning`: Load-time normalization belongs with save migrations.
+- **Evidence prior:** single practitioner report, validity 0.68, novelty 0.6.
+
+### Browser game progress disappears after about a week away, mostly on Safari and iPhone (`ch_browser_save_safari_seven_day_eviction`)
+- **Symptom:** A player returns after a holiday and their whole farm or progress is gone, with no error.
+- **Fix:** Keep a copy outside browser storage: an account with server storage, or a save code the player can copy and paste. Encode with TextEncoder before base64 so non-ASCII names work; offer a file download for saves above about 50 KB. Tell players on the save screen that Safari may delete saves after a week without a visit.
+- **Concrete settings & micro-insights:**
+  - No error occurs: the game looks for a save, finds none and starts a new game.
+  - A tester who plays daily cannot reproduce it; compare the time since the last visit and the browser.
+  - A web app added to the Home Screen is counted separately and is affected far less. navigator.storage.persist() asks the browser to keep data, but the browser decides.
+  - Games embedded on itch.io run in a frame on another domain, where storage rules are stricter; test the embedded page in Safari.
+  - Self-check: export a save code, delete the site's data, reload, import the code and assert the state matches; repeat with a save containing an accented name.
+  - Source is a Bugnet worked example that states the game, players and reports are made up while the bug is common and the fix real; treat as a practitioner write-up, not a measured incident.
+- **Trade-off:** Save codes are cheap but rely on the player copying them; server accounts are reliable but need backend and sign-in.
+- **Sources:** [1](https://bugnet.io/blog/browser-game-progress-gone-after-a-week-investigation)
+- **Linked challenges:** `pairs_with` `ch_web_save_on_hidden_not_unload`: Browser save timing and storage limits.; `pairs_with` `ch_save_storage_location_traps`: Storage location decides persistence.
+- **Evidence prior:** single practitioner report, validity 0.66, novelty 0.6.
+
+### Daily reward can be claimed twice, then not at all, and streaks break for players in some time zones (`ch_daily_reward_utc_day_boundary`)
+- **Symptom:** The daily reward resets in the middle of the afternoon for some players, can be claimed twice, and streaks break.
+- **Fix:** For single-player daily rewards compute the day from the local calendar date; for a shared daily challenge use one global UTC midnight and show a countdown. Compare calendar days, not a 24-hour difference, so daylight saving changes do not shift the boundary.
+- **Concrete settings & micro-insights:**
+  - Cause: toISOString() returns UTC; a Los Angeles evening is already the next UTC day.
+  - Self-check: run the claim logic with the clock set to late evening in America/Los_Angeles, Asia/Tokyo and Europe/London, and across a daylight saving change; assert one claim per local day and that the streak survives.
+  - Source is a Bugnet worked example that states the game, players and reports are made up while the bug is common and the fix real; treat as a practitioner write-up, not a measured incident.
+- **Trade-off:** Local days feel fair to each player; a global UTC reset keeps shared challenges synchronized.
+- **Sources:** [1](https://bugnet.io/blog/daily-reward-given-twice-then-not-at-all-investigation)
+- **Linked challenges:** `pairs_with` `ch_browser_save_safari_seven_day_eviction`: Both are retention features that lose or duplicate progress through storage and time handling.
+- **Evidence prior:** single practitioner report, validity 0.66, novelty 0.55.
+
+### Level select or chapter list is empty in the downloaded game but full in the editor (Godot export) (`ch_level_select_empty_in_exported_build`)
+- **Symptom:** The level select page shows only a back button and no levels, for everyone who downloaded the game.
+- **Fix:** When listing files, trim the .remap suffix before checking the extension and skip duplicates. From Godot 4.4, ResourceLoader.list_directory returns the original names. For control over order and titles, keep the level list in a resource file instead of scanning a folder.
+- **Concrete settings & micro-insights:**
+  - Printed names: editor level_01.tscn, exported level_01.tscn.remap; load() still works because Godot follows the pointer, only name-reading code breaks.
+  - Images and sounds appear as .import files after export, for example icon.png.import.
+  - An empty list caused no error, so nothing was reported automatically.
+  - Self-check: export headless (godot --headless --export-release), run the exported build, count levels at startup and assert the count equals the expected number and is not zero.
+  - Source is a Bugnet worked example that states the game, players and reports are made up while the bug is common and the fix real; treat as a practitioner write-up, not a measured incident.
+- **Trade-off:** Folder scanning picks up new levels automatically but depends on export file names; an explicit list is stable but must be maintained.
+- **Sources:** [1](https://bugnet.io/blog/level-list-empty-in-exported-godot-game-investigation)
+- **Linked challenges:** `pairs_with` `ch_unity_scriptableobject_progress_lost_in_build`: Both work in the editor and fail only in the exported build.
+- **Evidence prior:** single practitioner report, validity 0.68, novelty 0.6.
+
+### Choosing between variants of the same core loop without a test that separates skill from decoration (`ch_loop_variant_skill_outcome_test`)
+- **Symptom:** A prototype loop looks fine but plays itself, is solved at random, or repeats the same content.
+- **Fix:** Prototype two or three variants quickly, including on paper. Keep the variant where different skill levels produce different outcomes, where small patterns chain well, and where new content arrives before repetition; cut mechanics that do not change outcomes.
+- **Concrete settings & micro-insights:**
+  - LD43 QUELTRIS postmortem: pushing whole columns made most moves match at random because seven pieces change; paper prototypes of side-push variants were still too easy; rotating 2x2 groups felt fun even before matching.
+  - Same postmortem: small tetromino patterns beat large 4x5 or 6x6 runes because chaining smaller patterns felt better; equal square counts keep assembly probability similar.
+  - Come Closer, It's Cold design post: 'If a mechanic doesn't change outcomes at different skill levels, it's decoration.' The first build was a screensaver; passive sparks, an eternal-fire win and click-to-stoke were removed.
+  - Same post: tuning used a simulation bench of 300 to 500 Monte Carlo runs per pass; Night 1 introductory and Night 5 intentionally near 0% for careless play.
+  - GMTK 2025 RROD postmortem: a first Gyruss-like concept needed 9 loops and was judged boring because players want new content; it was dropped after about 5 hours.
+  - Design evidence only; it does not by itself prevent technical failures.
+- **Trade-off:** Fast variant comparison finds a better loop, but jam timelines limit how many variants can be tested.
+- **Sources:** [1](https://0xc0de.fr/2018/12/21/ld43-post-mortem.html) [2](https://itch.io/blog/1562441/designing-come-closer-its-cold-what-we-burned-down-to-find-the-game) [3](https://itch.io/blog/1004428/gmtk-2025-postmortem-red-ring-of-death)
+- **Linked challenges:** `pairs_with` `ch_greybox_kill_gate_criteria`: Kill-gate criteria decide whether a variant survives.
+- **Evidence prior:** single practitioner report, validity 0.66, novelty 0.4.
+
+### No baseline for judging whether a Roblox first session completes the core loop early enough (`ch_roblox_first_session_loop_retention_benchmarks`)
+- **Symptom:** A creator cannot tell whether early exits come from the loop, onboarding or performance, and has no comparison numbers.
+- **Fix:** Track completion of each core-loop step, get players to the fun in five minutes or less, end the first loop with a moment of joy, and compare D1 and first-session minute-by-minute retention against published medians before changing the loop.
+- **Concrete settings & micro-insights:**
+  - Roblox retention doc: D1 is the percentage of new users who come back after their first visit; improve it through the core loop, FTUE and performance; track completion of each core-loop step.
+  - Roblox engagement doc: get users into the fun within the first five minutes and avoid long tutorials; the New User First Session Retention chart shows how many new users are still playing X minutes after first join.
+  - Roblox onboarding doc: D1 is gauged by players who make it through the FTUE funnel; Experiments can A/B test tutorial steps.
+  - GameAnalytics 2026 Roblox Benchmark Report (500+ titles with 1M+ MAU, August 2025 to July 2026): median D1 10.3%, D7 1.6%, D30 0.5%; D1 p75 to p90 12.9% to 15.9%.
+  - Same report: median game session length 9.8 minutes, p90 14.7, p99 21.1; median 1.56 game sessions per player per day.
+  - Gap: no DevForum thread correlating first-session loop completion with D1 retention was readable because DevForum and archive snapshots are blocked.
+- **Trade-off:** Benchmarks from large titles may not fit small new games; use them as context, not targets.
+- **Sources:** [1](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/production/analytics/retention.md) [2](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/production/analytics/engagement.md) [3](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/production/game-design/onboarding.md) [4](https://www.gameanalytics.com/reports/2026-roblox-report)
+- **Linked challenges:** `pairs_with` `ch_roblox_onboarding_funnel_dropoff`: Funnel steps show where the first loop loses players.; `verifies` `design_ftue_60s`: Early fun supports the first-minute FTUE goal.
+- **Evidence prior:** measured postmortem or peer consensus, validity 0.82, novelty 0.4.
+
+### Tutorial prompts, highlights or dismissed hints come back or vanish after the player dies (Roblox respawn) (`ch_roblox_tutorial_gui_reset_on_respawn`)
+- **Symptom:** After dying, the tutorial starts over, a hint the player closed pops up again, or the tutorial arrow disappears.
+- **Fix:** Store tutorial step and dismissal in player data or a client module in PlayerScripts, not in GUI instances. Set ResetOnSpawn false and keep the ScreenGui a direct child of StarterGui if it must persist, or re-apply the saved step on CharacterAdded. Re-acquire GUI references after each respawn.
+- **Concrete settings & micro-insights:**
+  - On-screen containers doc: ResetOnSpawn determines whether the ScreenGui deletes itself and re-clones into PlayerGui every time the character respawns; it is true by default.
+  - Same doc: a ScreenGui that is an indirect descendant of StarterGui, for example inside a Folder, resets; only ResetOnSpawn false and a direct descendant of StarterGui does not reset.
+  - Players doc: if StarterGui.ResetPlayerGuiOnSpawn is true, all contents of PlayerGui are cleared and replaced from StarterGui on every respawn.
+  - Self-check: in a Studio playtest, advance the tutorial one step, dismiss a hint, kill the character, wait for respawn, and assert the tutorial step is unchanged, the dismissed hint stays hidden and the current hint is visible; also assert PlayerGui has exactly one copy of each tutorial ScreenGui.
+- **Trade-off:** Resetting UI on respawn gives a clean slate for per-life HUD, but tutorial and preference state must survive.
+- **Sources:** [1](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/ui/on-screen-containers.md) [2](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/reference/engine/classes/ScreenGui.yaml) [3](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/players/index.md)
+- **Linked challenges:** `pairs_with` `ch_roblox_starter_script_respawn_lifecycle`: Respawn lifecycle decides which client code and GUI survive.; `pairs_with` `ch_obby_respawn_spawn_flash`: Respawn behavior in obbies.
+- **Evidence prior:** primary code or spec, validity 0.93, novelty 0.6.
+
+### Menus or tutorial UI never appear when the game controls character spawning (Roblox CharacterAutoLoads) (`ch_roblox_ui_missing_until_character_loads`)
+- **Symptom:** The player joins and sees no menu, HUD or tutorial, even though the UI exists in Studio.
+- **Fix:** If the game sets Players.CharacterAutoLoads to false, call Player:LoadCharacterAsync() when the player should spawn, or create and parent the ScreenGui to PlayerGui from a LocalScript. Do not assume StarterGui has cloned before the character exists.
+- **Concrete settings & micro-insights:**
+  - Players doc: StarterGui contents automatically copy into PlayerGui when the character spawns; if CharacterAutoLoads is false, the character won't spawn and StarterGui contents won't copy over until LoadCharacterAsync is called.
+  - Self-check: join a playtest and, before any character spawn, assert PlayerGui contains each expected ScreenGui or that the game is intentionally in a pre-spawn state; after spawn, assert each ScreenGui exists exactly once.
+- **Trade-off:** Manual character loading enables lobbies and custom spawn flows but moves UI initialization responsibility to the game.
+- **Sources:** [1](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/players/index.md)
+- **Linked challenges:** `pairs_with` `ch_roblox_starter_script_respawn_lifecycle`: Client container lifecycle.
+- **Evidence prior:** primary code or spec, validity 0.93, novelty 0.6.
+
+### Tutorial spotlight or dim overlay makes the highlighted button impossible to press (`ch_tutorial_overlay_blocks_target_input`)
+- **Symptom:** The tutorial says to press a highlighted button, but tapping or clicking it does nothing and the player cannot continue.
+- **Fix:** Unity uGUI: disable Raycast Target on decorative Images and on Text or TextMeshProUGUI labels, or put the overlay under a CanvasGroup with blocksRaycasts false; alpha 0 alone still blocks. Godot: set decorative overlays to MOUSE_FILTER_IGNORE and containers that should pass input to MOUSE_FILTER_PASS; for a forced step, cover everything with input-consuming Controls except the target, or set non-target controls to IGNORE and the target group to STOP.
+- **Concrete settings & micro-insights:**
+  - Unity: the EventSystem sends pointer events to the topmost object under the cursor; an element with Raycast Target and no handler consumes the event silently.
+  - Unity: Text and TextMeshProUGUI have Raycast Target enabled by default; CanvasGroup.interactable false grays out controls but still blocks raycasts, while blocksRaycasts false lets them pass.
+  - Godot forum thread on forcing interaction during a tutorial: a transparent Control on top of elements consumes input, leaving one uncovered; another reply toggles mouse_filter between IGNORE and STOP per tutorial group.
+  - Godot issue 84696: buttons with PROCESS_MODE_DISABLED still respond to hover and focus, because GUI input is separate from processing; disabling process mode does not disable buttons.
+  - Self-check: for each tutorial step, raycast or simulate a click at the center of the highlighted target and assert the target receives it and the step advances; assert clicks outside the target do not trigger other controls; add a timeout that logs a softlock if a step does not advance.
+- **Trade-off:** Blocking everything except the target forces the lesson but turns any overlay mistake into a softlock; non-blocking hints avoid softlocks but players can wander.
+- **Sources:** [1](https://bugnet.io/blog/fix-unity-ui-raycast-blocked) [2](https://unity.huh.how/ugui/input-issues.html) [3](https://bugnet.io/blog/fix-godot-control-mouse-filter-pass-blocking-button-clicks) [4](https://forum.godotengine.org/t/how-to-disable-input-to-parts-of-screen-ui-during-game-tutorial-to-force-interaction/37472.json) [5](https://www.gitmemories.com/godotengine/godot/issues/84696)
+- **Linked challenges:** `pairs_with` `ch_tutorial_text_prompts_overlooked`: Visual highlighting replaces text prompts but must stay clickable.; `pairs_with` `ch_timed_hint_delay`: Highlights used as timed hints.; `pairs_with` `ch_godot_mouse_filter_pass_vs_ignore`: Godot overlay Controls need mouse_filter Ignore so input reaches the target.
+- **Evidence prior:** measured postmortem or peer consensus, validity 0.76, novelty 0.6.
+
+### Roblox onboarding funnel shows steps as completed that players skipped, or mixes old and new tutorial versions (`ch_roblox_onboarding_funnel_misleading_reads`)
+- **Symptom:** The onboarding chart says most players finished early tutorial steps, yet many players clearly never did them, or the chart changes oddly after a tutorial update.
+- **Fix:** Log each step only when it actually happens, on the server, and log a separate event for skips instead of logging the last step. Validate client-reported step numbers on the server. After changing steps, set the dashboard date range to start after the change.
+- **Concrete settings & micro-insights:**
+  - Funnel events doc: if step 3 is logged without steps 1 or 2, the funnel considers steps 1 and 2 completed.
+  - Same doc: repeated steps are ignored by the funnel but still logged and count toward the global rate limit.
+  - Same doc: filters only apply to the first step of the funnel; funnels display by cohort.
+  - Same doc: if a date range includes a funnel step update, a warning displays on the relevant step.
+  - Same doc: validate client-sent steps on the server, for example reject a step above the maximum, to protect funnels from exploiters.
+  - Self-check: in a test session, complete steps out of order and press skip; assert the logged events match the steps actually performed and that skip is recorded as its own event; assert no client step above the maximum is logged.
+- **Trade-off:** Auto-completing skipped steps keeps funnels monotonic but hides skipped or out-of-order tutorial steps.
+- **Sources:** [1](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/production/analytics/funnel-events.md)
+- **Linked challenges:** `pairs_with` `ch_roblox_onboarding_funnel_dropoff`: Drop-off reading depends on correctly logged steps.; `pairs_with` `ch_tutorial_skip_completion_evidence`: Skip behavior changes what funnel steps mean.
+- **Evidence prior:** primary code or spec, validity 0.94, novelty 0.6.
+
+### Tutorial highlights stop appearing when many are used, or cause hitches when toggled by adding and removing (`ch_roblox_tutorial_highlight_limits_and_rebuilds`)
+- **Symptom:** The glow around the tutorial target sometimes does not show, or the game hitches each time a hint appears or disappears.
+- **Fix:** Keep a small pool of Highlight instances, move them by setting Adornee, and show or hide them with Enabled or transparency instead of creating and destroying them. Use DepthMode AlwaysOnTop when the target can be behind walls.
+- **Concrete settings & micro-insights:**
+  - Highlighting doc: Studio only displays 255 simultaneous Highlight instances on the client at a time; additional instances are silently ignored.
+  - Same doc: adding or removing a Highlight can cause a geometry rebuilding step that might lead to performance spikes; changing properties is lightweight.
+  - Same doc: the first Highlight rendered incurs most of the cost, up to 1 millisecond of GPU time on mobile; on mobile, highlights cost more when they cover more of the screen.
+  - Self-check: count enabled Highlight instances on the client during the tutorial and assert the count stays well below 255; count Highlight InstanceAdded/Removed events during a tutorial run and assert hints toggle without creating or destroying instances.
+- **Trade-off:** AlwaysOnTop makes targets easy to find but shows them through walls.
+- **Sources:** [1](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/effects/highlighting.md) [2](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/production/game-design/onboarding-techniques.md)
+- **Linked challenges:** `pairs_with` `ch_tutorial_text_prompts_overlooked`: Highlights are a visual alternative to text.
+- **Evidence prior:** primary code or spec, validity 0.93, novelty 0.55.
+
+### A tutorial action works on PC but not on phone or controller (Roblox prompts and action buttons) (`ch_roblox_tutorial_actions_mobile_gamepad`)
+- **Symptom:** On a phone the tutorial says to interact, but there is no button to tap, or a mobile action button is missing.
+- **Fix:** Prefer default ProximityPrompt UI, which provides touch and gamepad activation; if Style is Custom, build and test the touch button yourself. Keep the number of ContextActionService touch buttons at or below 7, and unbind actions that are no longer needed. Test the tutorial with touch and gamepad emulation.
+- **Concrete settings & micro-insights:**
+  - ProximityPrompt reference: ClickablePrompt false prevents click/tap activation except on mobile.
+  - ProximityPrompt reference: Style Custom provides no default UI.
+  - ContextActionService reference: a maximum of 7 touch buttons can be created through BindAction; touch buttons are parented to ContextButtonFrame inside a ScreenGui named ContextActionGui.
+  - ProximityPrompt defaults: keyboard E, gamepad ButtonX.
+  - DevForum reports about custom prompts not working on mobile were seen only as search snippets because DevForum is blocked; not verified.
+  - Self-check: run the tutorial in Studio device emulation for a phone and a gamepad; for each taught interaction assert an activatable prompt or touch button exists and that completing it advances the tutorial; assert bound touch buttons are 7 or fewer.
+- **Trade-off:** Custom prompt UI allows branding but must reimplement device-specific activation.
+- **Sources:** [1](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/reference/engine/classes/ProximityPrompt.yaml) [2](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/reference/engine/classes/ContextActionService.yaml) [3](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/tutorials/use-case-tutorials/ui/proximity-prompts.md)
+- **Linked challenges:** `pairs_with` `ch_roblox_touch_drag_enters_gui`: Touch input differences on Roblox UI.
+- **Evidence prior:** primary code or spec, validity 0.91, novelty 0.55.
+
+### Players skip or ignore tutorials, and completion differs widely between games (`ch_tutorial_skip_completion_evidence`)
+- **Symptom:** Many new players skip the tutorial or click through text, and some never use the help button.
+- **Fix:** Keep tutorials short, contextual and visual; allow skipping; make sure skipping or ignoring the tutorial cannot block later progression; measure completion per step.
+- **Concrete settings & micro-insights:**
+  - Thermometers Puzzles, Game Developer behavior analysis of 50,128 Android players: tutorial Done was reached by 58% of players attempting the tutorial; many who did not complete it still played a few levels.
+  - Andersen et al., CHI 2012, over 45,000 players: tutorials increased play time by as much as 29% and progress by as much as 75% in the complex game Foldit, with no significant engagement improvement in the simpler games; only 31% of Refraction players who had the help button ever used it.
+  - devtodev tutorial dynamics (vendor guidance): examples of 75% and 40% passing the tutorial, with 70-80% described as optimal.
+  - Roblox onboarding techniques: players generally don't like to read instructions and skip through text prompts to get to gameplay.
+  - Come Closer design post: 'Players skip text. Always.'
+  - Gap: no telemetry fraction specific to Roblox tutorials was verified; DevForum was not reachable.
+- **Trade-off:** Forcing tutorials guarantees exposure but annoys players who skip; optional tutorials respect skippers but leave some players untaught.
+- **Sources:** [1](https://www.gamedeveloper.com/business/behavior-analysis-of-50-000-mobile-players) [2](https://grail.cs.washington.edu/projects/game-abtesting/chi2012/) [3](https://devtodev.com/resources/articles/how-to-optimize-your-game-tutorial) [4](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/production/game-design/onboarding-techniques.md) [5](https://itch.io/blog/1562441/designing-come-closer-its-cold-what-we-burned-down-to-find-the-game)
+- **Linked challenges:** `pairs_with` `ch_tutorial_text_prompts_overlooked`: Skipped text prompts.; `pairs_with` `ch_contextual_tutorial_timing`: Contextual tutorials reduce unwanted instruction.
+- **Evidence prior:** measured postmortem or peer consensus, validity 0.8, novelty 0.4.
+
+### Mobile gesture hints either nag players or never appear when the player is stuck (`ch_mobile_gesture_hint_repeat_rules`)
+- **Symptom:** A hand animation keeps showing after the player already swiped, or a stuck player never gets a hint.
+- **Fix:** Show a gesture hint only if the gesture has not been performed; dismiss it when the taught gesture is detected; repeat it only when the player stalls; teach one interaction at a time.
+- **Concrete settings & micro-insights:**
+  - Material Design gesture education (archived): show only to users who have not performed the gesture; for a critical gesture, up to two prompts in first-run experience and up to two times in distinct sessions; most prompts once; the indicator pauses then disappears once the gesture is detected.
+  - Unity playable ads best practices: teach with one visual hint then remove it; repeat the hint only if the player stalls; players should understand the core mechanic within the first 3 to 5 seconds.
+  - Invisible tutorials (Game Developer): if a player does not move for 5 to 10 seconds, they probably do not understand movement.
+  - No verified numeric hint delay specific to mobile gesture tutorials beyond these ranges.
+- **Trade-off:** Frequent hints help stuck players but annoy those who already know the gesture.
+- **Sources:** [1](https://material.io/archive/guidelines/growth-communications/gesture-education.html) [2](https://docs.unity.com/acquire/en-us/manual/playable-ads-best-practices) [3](https://www.gamedeveloper.com/design/methods-of-creating-invisible-tutorials)
+- **Linked challenges:** `pairs_with` `ch_timed_hint_delay`: Hint delay timing.; `pairs_with` `ch_tutorial_overlay_blocks_target_input`: Hint overlays must not block the gesture.
+- **Evidence prior:** measured postmortem or peer consensus, validity 0.76, novelty 0.35.
+
+### VR first-time tutorial overwhelms newcomers or lets them skip lessons by accident (`ch_vr_onboarding_lesson_state`)
+- **Symptom:** New VR players do not know which button to press, finish a tutorial step without learning it, or feel sick early.
+- **Fix:** Focus the intro on tools and controls and move advanced lessons later; show controller models pointing at the required input; disable irrelevant mechanics until the lesson; store completion per lesson; offer comfort settings before the first unavoidable locomotion; default to teleport and snap turning.
+- **Concrete settings & micro-insights:**
+  - Homeworld VR tutorial case (Josh Squires): dialogue-only instructions were hard for VR newcomers; focusing the intro on controls decreased tutorial completion time by about 10 minutes; accidental completion skipped learning; demo mission completion went from 1/10 before to 8/8 after.
+  - exoa VR onboarding: timeouts should trigger assistance, not silent success; store completion per lesson, not one tutorial-complete flag; prevent stale input from completing the next lesson.
+  - XR Interaction Toolkit examples locomotion setup: defaults are continuous movement on the left hand and teleportation plus snap turning on the right; instant locomotion is the most comfortable for most users.
+  - nullstud.io: teleport and snap turning on by default, smooth opt-in; teach pause and exit in the first minute.
+  - Self-check: drive each lesson with simulated input, including a stale press held from the previous lesson, and assert the next lesson does not complete; assert saved completion is tracked per lesson.
+- **Trade-off:** Locking mechanics until a lesson is done prevents accidental skips but reduces freedom.
+- **Sources:** [1](https://www.joshsquiresdesign.com/homeworld-vast-reaches-tutorial) [2](https://exoa.dev/blog/vr-xr-onboarding-in-unity) [3](https://raw.githubusercontent.com/Unity-Technologies/XR-Interaction-Toolkit-Examples/main/Documentation/LocomotionSetup.md) [4](https://nullstud.io/blog/vr-motion-sickness/)
+- **Linked challenges:** `pairs_with` `ch_vr_snap_turn_angle_options`: Snap turn comfort options.; `pairs_with` `ch_vr_teleport_fade_duration`: Teleport comfort.; `pairs_with` `ch_vr_grab_interactable_setup_requirements`: Grab lessons fail if grab setup is incomplete.
+- **Evidence prior:** single practitioner report, validity 0.7, novelty 0.5.
+
+### A VR tutorial tells the player to grab an object, but the object cannot be picked up (`ch_vr_grab_interactable_setup_requirements`)
+- **Symptom:** The tutorial says to pick up an object, but grabbing it does nothing and the player cannot continue.
+- **Fix:** Add a Rigidbody and a non-trigger Collider to every grab interactable, make mesh colliders convex, make sure the interactable and interactor Interaction Layer Masks overlap, and keep Throw On Detach only when the Rigidbody is not kinematic.
+- **Concrete settings & micro-insights:**
+  - XR Grab Interactable docs: Rigidbody is required for all grab interactables; Collider is required for all interactables; mesh colliders must be convex.
+  - Same docs: if the Colliders list is empty, any child colliders are used.
+  - Same docs: Throw On Detach requires the Rigidbody not to be isKinematic.
+  - Self-check: for each object a tutorial step asks the player to grab, assert it has an XRGrabInteractable, a Rigidbody and at least one enabled collider, and that its interaction layers overlap a player interactor; add a timeout that offers an alternate way past the step.
+- **Trade-off:** Requiring physics components is strict but keeps grabbing predictable.
+- **Sources:** [1](https://raw.githubusercontent.com/needle-mirror/com.unity.xr.interaction.toolkit/master/Documentation~/xr-grab-interactable.md)
+- **Linked challenges:** `pairs_with` `ch_vr_onboarding_lesson_state`: Grab lessons in VR onboarding.
+- **Evidence prior:** primary code or spec, validity 0.92, novelty 0.5.
+
+### The player dies, the picture freezes and the death or retry screen never appears (Unity time scale) (`ch_unity_death_screen_timescale_softlock`)
+- **Symptom:** After dying the game freezes and nothing happens; sometimes the next level starts frozen.
+- **Fix:** Use WaitForSecondsRealtime for delays while time is stopped, set animators to Unscaled Time, and use unscaledDeltaTime for UI motion. Reset Time.timeScale to 1 in the scene loader before loading a retry or the next level.
+- **Concrete settings & micro-insights:**
+  - Also stopped at scale 0: Invoke, FixedUpdate, normal animators and particles.
+  - A boss freeze that restored scale with WaitForSeconds never fired if the hero died during the freeze.
+  - Self-check: die by the boss, die during a freeze effect, die while pause opens, and with scale forced to 0; assert the death screen appears each time and that a retry starts with timeScale 1.
+  - Watchdog: if timeScale is 0 and no pause menu is open for more than 5 seconds of unscaled time, log it and restore the scale.
+  - Source is a Bugnet worked example that states the game, players and reports are made up while the bug is common and the fix real; treat as a practitioner write-up, not a measured incident.
+- **Trade-off:** Freezing time gives dramatic deaths but couples every timer to the time scale.
+- **Sources:** [1](https://bugnet.io/blog/death-screen-never-appears-unity-time-scale-investigation)
+- **Linked challenges:** `pairs_with` `ch_instant_retry_after_failure`: Retry must return control quickly.; `pairs_with` `ch_levelup_choice_pause_semantics`: Pause semantics for menus.
+- **Evidence prior:** single practitioner report, validity 0.68, novelty 0.5.
+
+### After quitting to the menu from pause, the main menu does not respond (Godot pause) (`ch_godot_pause_survives_scene_change_menu_frozen`)
+- **Symptom:** The player pauses, quits to the main menu, and the menu buttons do not react.
+- **Fix:** Set get_tree().paused = false before change_scene, and route every scene change through one function that also resets Engine.time_scale = 1.0 and the mouse mode.
+- **Concrete settings & micro-insights:**
+  - Self-check: take every exit path (pause quit, game over, victory, disconnect, load from pause), then press a menu button and start a new game; assert the tree is not paused and the button responds.
+  - Source is a Bugnet worked example that states the game, players and reports are made up while the bug is common and the fix real; treat as a practitioner write-up, not a measured incident.
+- **Trade-off:** A global pause flag is simple but leaks across scenes unless every exit resets it.
+- **Sources:** [1](https://bugnet.io/blog/main-menu-frozen-after-quitting-from-pause-godot-investigation)
+- **Linked challenges:** `pairs_with` `ch_godot_pause_timer_default`: Pause behavior of timers and menus.; `pairs_with` `ch_levelup_choice_pause_semantics`: Pause semantics.
+- **Evidence prior:** single practitioner report, validity 0.68, novelty 0.45.
+
+### Respawning at a checkpoint brings back collected items, or respawn fires again and again (`ch_checkpoint_respawn_resets_or_repeats`)
+- **Symptom:** After falling, the coins the player already collected are back, doors are closed again, or the player keeps respawning over and over.
+- **Fix:** Respawn by moving only the player to the checkpoint and resetting player values such as velocity, rather than reloading the scene. If the scene must reload, keep the checkpoint position in an autoload. Guard fall handling with a dying flag so respawn starts only once.
+- **Concrete settings & micro-insights:**
+  - UhiyamaLab checkpoint basics: reloading the scene rebuilds everything, so collected coins are back and opened doors close again.
+  - Same source: reset velocity to zero so falling speed is not carried over, and reset other per-life values such as remaining double jumps.
+  - Same source: the fall check is true every frame while past the line, so set a dying flag and exit early while it is set.
+  - Same source: to restore coins and still restart from the flag, keep the respawn position in an Autoload, which survives a reload.
+  - Self-check: collect a coin, open a door, reach a checkpoint, fall, and assert the player is at the checkpoint, the coin count is unchanged, the door stays open and respawn ran exactly once.
+- **Trade-off:** Reloading is simpler and fully resets the world; moving only the player preserves world state but needs explicit per-life resets.
+- **Sources:** [1](https://uhiyama-lab.com/en/notes/godot/checkpoint-respawn-system/)
+- **Linked challenges:** `pairs_with` `ch_obby_checkpoint_stage_order`: Checkpoint ordering.; `pairs_with` `ch_instant_retry_after_failure`: Cheap retries.
+- **Evidence prior:** single practitioner report, validity 0.7, novelty 0.5.
+
+### Roblox checkpoint is touched but the player respawns at the start or somewhere else (`ch_roblox_checkpoint_respawnlocation_ignored`)
+- **Symptom:** The player reaches a checkpoint, dies, and is sent back to the beginning.
+- **Fix:** Place checkpoint SpawnLocations in Workspace, set Neutral true unless teams are used, and assign player.RespawnLocation on touch from the server. Alternatively move the character with PivotTo.
+- **Concrete settings & micro-insights:**
+  - Player.RespawnLocation reference: the SpawnLocation must be a descendant of Workspace, and its TeamColor must match the player's TeamColor or its Neutral property must be true.
+  - Spawn and respawn tutorial: in a game with checkpoints, use Player.RespawnLocation to specify where players respawn after health reaches zero.
+  - Self-check: for every checkpoint SpawnLocation assert it is under Workspace and Neutral or team-matched; simulate touching checkpoint N, kill the character and assert it respawns at checkpoint N.
+- **Trade-off:** Team-based spawns support team games but add a matching condition to checkpoints.
+- **Sources:** [1](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/reference/engine/classes/Player.yaml) [2](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/tutorials/curriculums/gameplay-scripting/spawn-respawn.md)
+- **Linked challenges:** `pairs_with` `ch_obby_checkpoint_stage_order`: Checkpoint stage order in obbies.; `pairs_with` `ch_obby_respawn_spawn_flash`: Respawn presentation.
+- **Evidence prior:** primary code or spec, validity 0.94, novelty 0.55.
+
+### A sudden difficulty spike or long boss runback makes players quit (`ch_difficulty_spike_checkpoint_spacing_evidence`)
+- **Symptom:** Players die far more on one level or boss than on its neighbours and stop playing.
+- **Fix:** Measure deaths per level start and attempts per boss, look for levels far above their neighbours, ease those, and keep respawn close enough that retries stay quick.
+- **Concrete settings & micro-insights:**
+  - Shadow Blade platformer analytics (Game Developer): Level Difficulty = total player deaths in level / total level starts; ideal sawtooth across chapters; level 14 had a high drop and sudden high difficulty.
+  - Elden Ring one-year figures via Den of Geek: 5.9 billion boss attempts; Malenia 329 million, Margit 281 million, Limgrave Tree Sentinel 277 million; attempts are not deaths.
+  - Dan Felder: difficult runbacks of 30 to 60 seconds can be engaging; early Hollow Knight runbacks can be trivial tedium.
+  - Design evidence; checkpoint correctness is covered by the checkpoint failure-mode nodes.
+- **Trade-off:** Long runbacks can build mastery but cost time and patience.
+- **Sources:** [1](https://www.gamedeveloper.com/design/closing-the-loop-validating-design-decisions-using-player-data-for-a-platformer) [2](https://www.denofgeek.com/games/elden-ring-developers-deadliest-boss-fight-numbers/) [3](https://danfelder.net/2017/12/31/designing-for-mastery-the-case-for-annoying-checkpoints/)
+- **Linked challenges:** `pairs_with` `ch_difficulty_assist`: Assist options for spikes.; `pairs_with` `ch_boss_telegraph_fairness`: Fair boss difficulty.; `pairs_with` `ch_checkpoint_respawn_resets_or_repeats`: Checkpoint state bugs.
+- **Evidence prior:** measured postmortem or peer consensus, validity 0.76, novelty 0.35.
+
+### Discovery changes are misread because signals use moving windows, first-session cohorts and capped playtime (`ch_roblox_discovery_signal_windows_and_session_caps`)
+- **Symptom:** A creator changes session length or onboarding and cannot tell whether discovery responded.
+- **Fix:** Compare discovery signals over their moving windows, separate organic Home first sessions from other traffic, and remember playtime per user is capped at 60 minutes per day.
+- **Concrete settings & micro-insights:**
+  - Discovery FAQ: play through rate and first play bounce only measure users acquired organically from Home recommendations in their first session.
+  - Same FAQ: signals use a moving window, with no penalty for initially poor performance; new games do not wait 28 days.
+  - Same FAQ: an impression drop typically follows a drop in play through rate, play days and playtime, and an increase in bounce.
+  - Discovery doc: playtime per user has a maximum of 60 minutes per user, per game, per day.
+  - Gap: DevForum threads linking session length changes to discovery outcomes were not reachable.
+- **Trade-off:** Moving windows smooth noise but delay visible effects of changes.
+- **Sources:** [1](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/discovery-faq.md) [2](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/discovery.md)
+- **Linked challenges:** `pairs_with` `ch_roblox_discovery_early_bounce`: Bounce bands.; `pairs_with` `liveops_discovery_config`: Discovery configuration.
+- **Evidence prior:** primary code or spec, validity 0.92, novelty 0.4.
+
+### Wave 6 practitioner notes
+
+Condensed rules distilled by the researching stream from practitioner threads, code-change comments and measured reports. The matching challenge nodes carry the sources.
+
+- Retry and restart leaks: connect methods rather than lambdas to long-lived Godot signals, abort per-run browser listeners, unsubscribe Unity static events in OnDisable, and avoid shared mutable defaults for per-run state; test by repeating the loop and comparing counts with the first run.
+- Roblox tutorial UI: ScreenGui ResetOnSpawn is true by default and indirect descendants of StarterGui reset anyway; StarterGui copies only when the character spawns.
+- Tutorial overlays must not block the highlighted target: disable Raycast Target on Unity decorations, use MOUSE_FILTER_IGNORE on Godot decorations.
+- Roblox funnels auto-complete earlier steps when a later step is logged; log skips separately.
+- Global time scale and paused flags survive scene changes; reset them in one scene changer.
+- Checkpoints should move only the player or keep state outside the scene; Roblox RespawnLocation requires a Workspace SpawnLocation that is Neutral or team-matched.
+
 ## Subdomain Synopses & Meta-Thoughts
 
 Category-level synthesis written by the subdomain leads and domain stewards over the Wave 4 worker findings. Each synopsis explains the recurring mechanism behind a group of challenges; each meta-thought records the design principle or process lesson that follows. Hypotheses are labelled and remain untested until a playtest or field report confirms them.
@@ -289,6 +666,38 @@ Balance here is about how failure, challenge and resources feel over repeated at
 
 **Meta-thought:** Across failure, difficulty and economy, players react to whether the system feels honest and whether effort still matters. Fast retry keeps failure cheap without changing the rules; hidden adjustment changes the rules without telling the player; catch-up can invert the reward for skill; sinks keep rewards meaningful. The design choice is not whether to help, but whether the help is chosen, visible, or secret, and whether it removes the value of playing well.
 
+### D02.1 Core loop and retention: retry, restart, run reset, progression saves, daily rewards, loop variants, Roblox first-session retention
+
+**Nodes:** `ch_godot_retry_duplicate_signal_connections`, `ch_browser_restart_listener_leak`, `ch_run_state_shared_mutable_default`, `ch_unity_static_event_stale_listener_next_level`, `ch_unity_scriptableobject_progress_lost_in_build`, `ch_godot_json_save_numeric_keys_lost`, `ch_browser_save_safari_seven_day_eviction`, `ch_daily_reward_utc_day_boundary`, `ch_level_select_empty_in_exported_build`, `ch_loop_variant_skill_outcome_test`, `ch_roblox_first_session_loop_retention_benchmarks`
+
+Following the technical-failure override, the core-loop leftovers were re-read as places where loop design choices break technically. Loops built around instant retry, new runs and level changes re-run setup code, and setup that subscribes without cleaning up leaks: Godot lambda connections to autoload signals stack on each retry so coins score more each time; browser keydown listeners stack so one key runs many times; Unity static events keep destroyed listeners and break the next level's counter. New runs leak state through shared mutable defaults. Progression and retention features fail at save boundaries: Unity ScriptableObject progress survives only in the editor, Godot JSON turns numeric dictionary keys into text so loaded inventories look empty, Safari deletes script storage after seven days of browser use without a visit, Godot exports rename scenes to .remap so folder-scanned level lists are empty, and UTC day keys make daily rewards reset mid-afternoon for western time zones. Each node carries a symptom, cause, fix and an automated check. Design leftovers are kept short: jam devlogs chose loop variants where skill changed outcomes, and Roblox retention guidance plus the GameAnalytics 2026 benchmark (median D1 10.3%, median session 9.8 minutes) give context without a DevForum correlation thread.
+
+**Meta-thought:** The retry loop is the most repeated code path in many generated games, so any per-run subscription or state leak compounds exactly where players spend time. A standard bot check should be: run the loop five or more times, then assert subscription counts, handler counts and fresh-run state equal the first-run baseline. Editor-only success (ScriptableObject saves, folder scans) is a second recurring trap, so checks must run exported builds.
+
+### D02.2 FTUE, tutorials and onboarding: tutorial UI lifecycle, overlay input, funnel logging, highlights, mobile/gamepad actions, skip evidence, gesture hints, VR onboarding
+
+**Nodes:** `ch_roblox_tutorial_gui_reset_on_respawn`, `ch_roblox_ui_missing_until_character_loads`, `ch_tutorial_overlay_blocks_target_input`, `ch_roblox_onboarding_funnel_misleading_reads`, `ch_roblox_tutorial_highlight_limits_and_rebuilds`, `ch_roblox_tutorial_actions_mobile_gamepad`, `ch_tutorial_skip_completion_evidence`, `ch_mobile_gesture_hint_repeat_rules`, `ch_vr_onboarding_lesson_state`, `ch_vr_grab_interactable_setup_requirements`
+
+Tutorials add UI layers, forced steps and per-player state, and each creates failure modes. On Roblox, ScreenGuis reset on respawn by default and also when nested in a Folder, so tutorial progress kept in the GUI replays or disappears after death; with CharacterAutoLoads false, StarterGui does not copy until the character loads, so menus never appear. Forced spotlight overlays can sit above the highlighted button with raycasts enabled (Unity) or mouse_filter STOP (Godot), softlocking the step; Godot PROCESS_MODE_DISABLED does not stop button input. Roblox funnels mark earlier steps complete when a later step is logged, so a skip that logs the last step hides drop-off. Highlights are silently ignored past 255 on the client, and ContextActionService creates at most 7 touch buttons. VR grab lessons fail if the interactable lacks a Rigidbody or Collider. Design evidence on skipping: 58% of 50,128 Thermometers Puzzles players finished the tutorial, and only 31% of Refraction players with a help button used it.
+
+**Meta-thought:** Tutorial bugs are softlocks that new players hit first, which is the worst place for them. The bot should treat every tutorial step as a state machine test: advance, respawn or reload, skip, and switch input device, then assert the step is still reachable and the highlighted target actually receives input.
+
+### D02.3 Difficulty, failure and retry: death screens, pause exits, checkpoint respawn state, Roblox checkpoint respawn, difficulty spike evidence
+
+**Nodes:** `ch_unity_death_screen_timescale_softlock`, `ch_godot_pause_survives_scene_change_menu_frozen`, `ch_checkpoint_respawn_resets_or_repeats`, `ch_roblox_checkpoint_respawnlocation_ignored`, `ch_difficulty_spike_checkpoint_spacing_evidence`
+
+Failure handling is where difficulty design meets engine state. Unity death freezes set Time.timeScale to 0 and WaitForSeconds never completes, so the death screen never appears, and the scale survives scene changes. Godot's paused flag survives scene changes, so quitting from pause leaves the main menu frozen. Checkpoint respawn implemented by reloading the scene restores collected coins and opened doors, and an unguarded fall check retriggers respawn every frame. On Roblox, Player.RespawnLocation only works if the SpawnLocation is in Workspace and is Neutral or team-matched. Design evidence on spikes (deaths per level start, Elden Ring attempt counts, 30 to 60 second runbacks) is kept as context.
+
+**Meta-thought:** Death, pause and respawn are state transitions that cross scenes, and global flags such as time scale and paused leak across them. A single scene-change routine that resets global time and pause state, plus a test that dies in every special state, covers most of these softlocks.
+
+### D02.5 Roblox discovery and session length
+
+**Nodes:** `ch_roblox_discovery_signal_windows_and_session_caps`
+
+The discovery FAQ clarifies that play through rate and first play bounce only measure users acquired organically from Home recommendations in their first session, that signals are per-user averages over moving windows, and that new games do not wait 28 days. Playtime per user is capped at 60 minutes per user, per game, per day. No creator thread linking a session-length change to impressions could be read.
+
+**Meta-thought:** Discovery reads are easy to misattribute because of cohort and window rules; for a bot, the actionable part is making sure analytics and session tracking are implemented correctly rather than tuning for an algorithm it cannot observe.
+
 ### Cross-domain links
 
 Typed edges that connect this domain to other domains after the Wave 4 merge. Hypothesis links are untested.
@@ -306,6 +715,32 @@ Typed edges that connect this domain to other domains after the Wave 4 merge. Hy
 - `ch_spawn_first_seconds_orientation` (D02) **pairs_with** `ch_level_wayfinding_readability` (D07): Spawn framing is the first wayfinding cue.
 - `ch_spawn_first_seconds_orientation` (D02) **requires** `proto_05_playtest_legibility` (router): Spawn sightline check.
 - `ch_tutorial_text_prompts_overlooked` (D02) **pairs_with** `ch_level_wayfinding_readability` (D07): In-world cues guide without text.
+- `ch_browser_restart_listener_leak` (D02) **same_root_cause** `fm_godot_csharp_lambda_event_cannot_unsubscribe` (D05): Listeners that are never removed pile up across restarts or scene changes.
+- `ch_browser_save_safari_seven_day_eviction` (D02) **pairs_with** `ch_save_storage_location_traps` (D05): Storage location decides persistence.
+- `ch_browser_save_safari_seven_day_eviction` (D02) **pairs_with** `ch_web_save_on_hidden_not_unload` (D05): Browser save timing and storage limits.
+- `ch_checkpoint_respawn_resets_or_repeats` (D02) **pairs_with** `ch_obby_checkpoint_stage_order` (D03): Checkpoint ordering.
+- `ch_difficulty_spike_checkpoint_spacing_evidence` (D02) **pairs_with** `ch_boss_telegraph_fairness` (D06): Fair boss difficulty.
+- `ch_godot_json_save_numeric_keys_lost` (D02) **pairs_with** `ch_save_schema_versioning` (D05): Load-time normalization belongs with save migrations.
+- `ch_godot_pause_survives_scene_change_menu_frozen` (D02) **pairs_with** `ch_godot_pause_timer_default` (D05): Pause behavior of timers and menus.
+- `ch_godot_pause_survives_scene_change_menu_frozen` (D02) **pairs_with** `ch_levelup_choice_pause_semantics` (D03): Pause semantics.
+- `ch_roblox_checkpoint_respawnlocation_ignored` (D02) **pairs_with** `ch_obby_checkpoint_stage_order` (D03): Checkpoint stage order in obbies.
+- `ch_roblox_checkpoint_respawnlocation_ignored` (D02) **pairs_with** `ch_obby_respawn_spawn_flash` (D03): Respawn presentation.
+- `ch_roblox_discovery_signal_windows_and_session_caps` (D02) **pairs_with** `liveops_discovery_config` (router): Discovery configuration.
+- `ch_roblox_first_session_loop_retention_benchmarks` (D02) **verifies** `design_ftue_60s` (router): Early fun supports the first-minute FTUE goal.
+- `ch_roblox_tutorial_actions_mobile_gamepad` (D02) **pairs_with** `ch_roblox_touch_drag_enters_gui` (D11): Touch input differences on Roblox UI.
+- `ch_roblox_tutorial_gui_reset_on_respawn` (D02) **pairs_with** `ch_obby_respawn_spawn_flash` (D03): Respawn behavior in obbies.
+- `ch_roblox_tutorial_gui_reset_on_respawn` (D02) **pairs_with** `ch_roblox_starter_script_respawn_lifecycle` (D05): Respawn lifecycle decides which client code and GUI survive.
+- `ch_roblox_ui_missing_until_character_loads` (D02) **pairs_with** `ch_roblox_starter_script_respawn_lifecycle` (D05): Client container lifecycle.
+- `ch_tutorial_overlay_blocks_target_input` (D02) **pairs_with** `ch_godot_mouse_filter_pass_vs_ignore` (D11): Godot overlay Controls need mouse_filter Ignore so input reaches the target.
+- `ch_unity_death_screen_timescale_softlock` (D02) **pairs_with** `ch_levelup_choice_pause_semantics` (D03): Pause semantics for menus.
+- `ch_unity_scriptableobject_progress_lost_in_build` (D02) **pairs_with** `ch_save_storage_location_traps` (D05): Where the save file lives also decides whether it survives.
+- `ch_unity_static_event_stale_listener_next_level` (D02) **same_root_cause** `ch_unity_static_state_persists_domain_reload_off` (D13): Static events that outlive their subscribers, here across levels rather than Play mode sessions.
+- `ch_vr_onboarding_lesson_state` (D02) **pairs_with** `ch_vr_snap_turn_angle_options` (D18): Snap turn comfort options.
+- `ch_vr_onboarding_lesson_state` (D02) **pairs_with** `ch_vr_teleport_fade_duration` (D18): Teleport comfort.
+- `fm_godot_csharp_lambda_event_cannot_unsubscribe` (D05) **same_root_cause** `ch_unity_static_event_stale_listener_next_level` (D02): Stale listener (D02).
+- `fm_godot_lambda_capture_freed_object_error` (D05) **pairs_with** `ch_godot_retry_duplicate_signal_connections` (D02): Duplicate lambda connections on retry (D02).
+- `fm_indexeddb_private_mode_or_quota_write_failure` (D05) **pairs_with** `ch_browser_save_safari_seven_day_eviction` (D02): Browser storage eviction (D02).
+- `fm_safari_indexeddb_background_internal_error` (D05) **pairs_with** `ch_browser_save_safari_seven_day_eviction` (D02): Safari storage behaviour (D02).
 
 ## 5. PRN Triggers & Detailed Playbooks
 - **QR Nodes:** `qr_start_new_game`, `qr_playtest_ready` (Triggers A & B).

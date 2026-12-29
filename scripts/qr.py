@@ -8,6 +8,7 @@ Examples:
   python3 scripts/qr.py --domain D08
   python3 scripts/qr.py --symptom "lag on phones"
   python3 scripts/qr.py --intent "snowy village path"
+  python3 scripts/qr.py --diagnose "player falls through the floor" --engine godot   # [failure-harvest]
   python3 scripts/qr.py --trigger B
   python3 scripts/qr.py --failures domain_d05
   python3 scripts/qr.py --neighbors domain_d08
@@ -32,7 +33,11 @@ GRAPH_PATH = REPO_ROOT / "textbook" / "GRAPH.md"
 
 
 def load_ontology() -> dict:
-    return json.loads(ONTO_PATH.read_text(encoding="utf-8"))
+    data = json.loads(ONTO_PATH.read_text(encoding="utf-8"))
+    for n in data.get("nodes", []):  # some router nodes carry "label" instead of "name"
+        if "name" not in n:
+            n["name"] = n.get("label", n.get("id", ""))
+    return data
 
 
 def index_nodes(data: dict) -> dict[str, dict]:
@@ -90,6 +95,12 @@ def print_challenge(node: dict, data: dict) -> None:
     for item in c.get("micro_insights", []):
         print(f"    - {item}")
     print(f"  Trade-off: {c.get('tradeoff', '')}")
+    f = node.get("failure") or {}
+    if f:
+        print(f"  Failure class: {f.get('class', '')}")
+        print(f"  Root cause: {f.get('root_cause_principle', '')}")
+        sc = f.get("self_check") or {}
+        print(f"  Self-check: {sc.get('recipe', '')} (pass when: {sc.get('pass_when', '')})")
     for edge in data["edges"]:
         if edge["rel"] == "hands_off_to":
             continue
@@ -109,7 +120,7 @@ def cmd_id(data: dict, node_id: str) -> int:
         return 1
     if node.get("kind") == "quick_reference":
         print_qr(node, nodes)
-    elif node.get("kind") in ("challenge", "micro_insight"):
+    elif node.get("kind") in ("challenge", "micro_insight") or node.get("failure"):
         print_challenge(node, data)
     else:
         print(f"[{node['id']}] {node['name']} ({node.get('kind')}, domain={node.get('domain', '-')}, stage={node.get('stage')})")
@@ -218,7 +229,7 @@ def cmd_symptom(data: dict, query: str) -> int:
         if (n.get("synapse") or {}).get("status", "active") != "active":
             continue
         blob = f"{n['id']} {n['name']} {n.get('summary', '')} {' '.join(n.get('chapters', []))}".lower()
-        if n.get("kind") in ("challenge", "micro_insight"):
+        if n.get("kind") in ("challenge", "micro_insight") or n.get("failure"):
             c = n.get("challenge") or {}
             blob += " " + " ".join([c.get("symptom", ""), c.get("fix", ""), c.get("tradeoff", "")]
                                    + list(c.get("micro_insights") or []) + list(n.get("tags") or [])).lower()
@@ -237,7 +248,7 @@ def cmd_symptom(data: dict, query: str) -> int:
     for score, n in hits[:5]:
         if n.get("kind") == "quick_reference":
             print_qr(n, nodes)
-        elif n.get("kind") in ("challenge", "micro_insight"):
+        elif n.get("kind") in ("challenge", "micro_insight") or n.get("failure"):
             print_challenge(n, data)
         else:
             print(f"[{n['id']}] ({n['kind']}) {n['name']}: {n.get('summary', '')}")
@@ -530,7 +541,7 @@ def _facets_in(text: str, table: dict) -> list[str]:
 # version, or the FTS5 mode changes, or when the cache is missing or unreadable.
 # ---------------------------------------------------------------------------
 GLOBAL_SOURCES = ("ontology.json", "scripts/intent_taxonomy.json", "scripts/synapse_scoring_config.json")
-INDEX_SCHEMA = "6-discovery-prior"  # adds source_tier, source_validity, novelty_score, discovery_prior
+INDEX_SCHEMA = "7-failure-block"  # adds source_tier, source_validity, novelty_score, discovery_prior
 
 
 def _rel(root: Path, f: Path) -> str:
@@ -614,7 +625,7 @@ def _infer_genres(n: dict) -> list[str]:
 
 def _payload(n: dict) -> dict:
     keep = ("id", "name", "kind", "domain", "summary", "chapters", "playbooks", "challenge", "license", "status",
-            "engine", "intents", "platforms", "genres", "tags", "synapse", "superseded_by", "stage")
+            "engine", "intents", "platforms", "genres", "tags", "synapse", "superseded_by", "stage", "failure")
     p = {k: n[k] for k in keep if k in n}
     eb = n.get("empirical_benchmarks")
     if eb:
@@ -645,6 +656,9 @@ def _index_text(n: dict, plats: list[str], gens: list[str]) -> tuple[str, str, s
         body = " ".join([c.get("symptom", ""), c.get("fix", ""), " ".join(c.get("micro_insights") or []), c.get("tradeoff", "")])
     else:
         body = n.get("summary", "") or ""
+    f = n.get("failure")
+    if f:
+        body += " " + " ".join([f.get("symptom_plain", ""), f.get("root_cause_principle", "")] + list(f.get("symptom_signals") or []))
     return name, tags, body
 
 
@@ -1212,6 +1226,8 @@ def preflight(idx: PreflightIndex, assignment: str, platform: str | None = None,
         n = idx.by_rid(k)
         es = seed_edges[n["id"]] = idx.edges(n["id"])
         for a, rl, b, _ in es:
+            if rl in ("fix_conflicts_with", "supersedes"):
+                continue
             o = idx.by_id(b if a == n["id"] else a)
             if not o or not o["hot"] or o["kind"] not in KNOW_KINDS and o["kind"] not in KIT_KINDS:
                 continue
@@ -1248,6 +1264,19 @@ def preflight(idx: PreflightIndex, assignment: str, platform: str | None = None,
         ranked.append((s, r, n))
     ranked.sort(key=lambda x: (-x[0], x[2]["id"]))
     know = [x for x in ranked if x[2]["kind"] in KNOW_KINDS]
+    # When a platform and a genre are both requested, genre-tagged nodes can fill every
+    # early slot. Mix in up to two entries written only for the requested platform family.
+    if plats and gens and plats[0] not in ("pc", "roblox"):
+        p0 = plats[0]
+        fam = set(PLATFORM_FAMILY.get(p0, (p0,)))
+        if fam & {"ios", "android", "mobile"}:
+            fam |= {"ios", "android", "mobile"}
+        spec = [x for x in know if x[2]["plats"] and set(x[2]["plats"]) <= fam]
+        spec = sorted(spec, key=lambda x: p0 not in x[2]["plats"] and p0 not in ("mobile",))[:2]
+        for slot, x in zip((1, 3), spec):
+            i = next(j for j, y in enumerate(know) if y is x)
+            if i > slot:
+                know.insert(slot, know.pop(i))
     kits = [x for x in ranked if x[2]["kind"] in KIT_KINDS]
 
     def edges_of(n):
@@ -1508,6 +1537,10 @@ def main() -> int:
     parser.add_argument("--failures", help="Show fails_via failure modes for a node id")
     parser.add_argument("--neighbors", help="Show all incoming/outgoing typed edges for a node id")
     parser.add_argument("--check", action="store_true", help="Validate all quick-reference node references")
+    parser.add_argument("--diagnose", help="Rank fixes and self-checks for a log line, error or plain-language glitch")
+    parser.add_argument("--engine", help="Engine hint for --diagnose (e.g. roblox, godot, unity, unreal)")
+    parser.add_argument("--failure-class", help="Restrict --diagnose to one failure class")
+    parser.add_argument("--json", action="store_true", help="Emit --diagnose results as JSON")
     parser.add_argument("--preflight", help="Compact, token-budgeted Pre-Flight Awareness Brief for an assignment")
     parser.add_argument("--platform", help="Platform hint for --preflight (e.g. vr, ios, android, pc, steam_deck, web, roblox)")
     parser.add_argument("--genre", help="Genre hint for --preflight (e.g. platformer, rpg, shooter)")
@@ -1517,6 +1550,10 @@ def main() -> int:
     parser.add_argument("--prefer-novel", action="store_true",
                         help="With --preflight: raise the novelty_score weight in the discovery prior (creative brainstorming)")
     args = parser.parse_args()
+
+    if args.diagnose is not None:
+        import failure_index
+        return failure_index.run(args.diagnose, args.engine, args.platform, args.failure_class, args.json, REPO_ROOT)
 
     if args.preflight is not None:
         if args.min_validity is not None and not 0.0 <= args.min_validity <= 1.0:

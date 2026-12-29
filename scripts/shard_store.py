@@ -32,7 +32,7 @@ TAG_RE = re.compile(r"[a-z0-9_]{1,48}")
 CHALLENGE_KEYS = ("symptom", "fix", "micro_insights", "tradeoff", "sources")
 REQUIRED_KEYS = ("id", "kind", "domain", "name", "stage", "summary", "chapters", "edges", "synapse")
 ALLOWED_KEYS = set(REQUIRED_KEYS) | {"engine", "challenge", "platforms", "genres", "tags", "intents",
-                                     "superseded_by", "sources", "url", "playbooks", "empirical_benchmarks"}
+                                     "superseded_by", "sources", "url", "playbooks", "empirical_benchmarks", "failure"}
 SYNAPSE_KEYS = ("utility_weight", "helpful_count", "unhelpful_count", "last_validated",
                 "decay_half_life_days", "status", "signal_tags")
 # Discovery-time prior (set once when a node is discovered; never changed by field reports).
@@ -47,6 +47,14 @@ DEFAULT_TIER_BANDS = {
 }
 DEFAULT_PRIOR_CFG = {"center": 1.0, "validity_weight": 0.7, "novelty_weight": 0.4, "min": 0.65, "max": 1.55,
                      "prior_strength": 3.0, "prefer_novel_novelty_weight": 0.9}
+
+
+# [failure-harvest] Optional technical failure-mode block; fix, evidence and platforms stay in their existing fields.
+FAILURE_CLASSES = ('script_errors', 'replication_desync', 'persistence_data_loss', 'physics_collision', 'ui_scaling', 'input_platform', 'build_publish_toolchain', 'performance_memory', 'audio_vfx', 'rendering_animation')
+SELF_CHECK_METHODS = ('static', 'log', 'runtime', 'measure', 'build')
+FAILURE_REQUIRED = ("class", "root_cause_principle", "self_check")
+FAILURE_KEYS = set(FAILURE_REQUIRED) | {"symptom_plain", "symptom_signals", "engines", "versions", "confirmations", "variants"}
+VARIANT_KEYS = {"engine", "fix", "versions", "self_check", "symptom_signals", "source", "node"}
 
 
 def config_path(root: Path = REPO_ROOT) -> Path:
@@ -329,6 +337,52 @@ def validate_synapse(s, cfg: dict) -> list[str]:
     return errs
 
 
+def _strs(v) -> bool:
+    return isinstance(v, list) and all(isinstance(x, str) and x.strip() for x in v)
+
+
+def _txt(v) -> bool:
+    return isinstance(v, str) and bool(v.strip())
+
+
+def validate_failure(f) -> list[str]:
+    if not isinstance(f, dict):
+        return ["failure must be an object"]
+    errs = [f"failure missing {k}" for k in FAILURE_REQUIRED if k not in f]
+    extra = set(f) - FAILURE_KEYS
+    if extra:
+        errs.append(f"failure unknown keys {sorted(extra)}")
+    if errs:
+        return errs
+    if f["class"] not in FAILURE_CLASSES:
+        errs.append(f"failure.class must be one of {FAILURE_CLASSES}")
+    if not _txt(f["root_cause_principle"]):
+        errs.append("failure.root_cause_principle must be a non-empty string")
+    sc = f["self_check"]
+    if not isinstance(sc, dict) or set(sc) != {"method", "recipe", "pass_when"}:
+        errs.append("failure.self_check needs exactly method, recipe, pass_when")
+    elif sc["method"] not in SELF_CHECK_METHODS or not _txt(sc["recipe"]) or not _txt(sc["pass_when"]):
+        errs.append(f"failure.self_check invalid (method in {SELF_CHECK_METHODS}; recipe and pass_when non-empty)")
+    for k in ("symptom_plain", "versions"):
+        if k in f and not _txt(f[k]):
+            errs.append(f"failure.{k} must be a non-empty string")
+    for k in ("symptom_signals", "engines"):
+        if k in f and not _strs(f[k]):
+            errs.append(f"failure.{k} must be a list of strings")
+    if "confirmations" in f and (not _is_int(f["confirmations"]) or f["confirmations"] < 1):
+        errs.append("failure.confirmations must be an integer >= 1")
+    vs = f.get("variants", [])
+    if not isinstance(vs, list):
+        errs.append("failure.variants must be a list")
+    else:
+        for v in vs:
+            if not isinstance(v, dict) or set(v) - VARIANT_KEYS or not _txt(v.get("engine")) or not _txt(v.get("fix")):
+                errs.append("failure.variants entries need engine and fix")
+            elif "symptom_signals" in v and not _strs(v["symptom_signals"]):
+                errs.append("failure.variants symptom_signals must be a list of strings")
+    return errs
+
+
 def validate_node(node, domain: str, cfg: dict, stage_ids: set, rels: set, intent_ids: set | None = None,
                   root: Path | None = None, file_cache: dict | None = None) -> list[str]:
     if not isinstance(node, dict):
@@ -362,7 +416,9 @@ def validate_node(node, domain: str, cfg: dict, stage_ids: set, rels: set, inten
                 fc[ch] = isinstance(ch, str) and not ch.startswith("/") and ".." not in ch.split("/") and (root / ch).is_file()
             if not fc[ch]:
                 errs.append(f"missing chapter {ch}")
-    if kind in ("challenge", "micro_insight"):
+    if "failure" in node:
+        errs += validate_failure(node["failure"])
+    if kind in ("challenge", "micro_insight") or "failure" in node:
         c = node.get("challenge")
         if not isinstance(c, dict):
             errs.append("challenge record missing")

@@ -787,12 +787,22 @@
         "MIT (Accord)"
       ],
       "provenance_tier": "verified_indie_builder",
-      "cadence_notes": "Release cadence not measured in the corpus; compare releases, tags, and the default-branch head on each weekly check. Wave 5 (December 28, 2026): MIT beta Roblox DataStore library with recoverable multi-profile transactions for trades.",
+      "cadence_notes": "Release cadence not measured in the corpus; compare releases, tags, and the default-branch head on each weekly check. Wave 5 (December 28, 2026): MIT beta Roblox DataStore library with recoverable multi-profile transactions for trades. Wave 6 (December 29, 2026): Apache-2.0 ProfileStore session locking, messaging and developer-product save confirmation.",
       "notable_vetted_nodes": [
         "data_profilestore_accord",
         "ch_roblox_trade_nan_and_invalid_arguments",
         "ch_roblox_cross_server_trade_transaction",
-        "ch_trade_offer_change_resets_confirmation"
+        "ch_trade_offer_change_resets_confirmation",
+        "fm_roblox_datastore_per_key_throughput",
+        "fm_roblox_datastore_unsavable_data_silent",
+        "fm_roblox_datastore_version_history_hourly",
+        "fm_profilestore_slow_load_unreleased_session",
+        "fm_profilestore_write_after_session_end",
+        "fm_profilestore_steal_and_studio_live_keys",
+        "fm_profilestore_messageasync_unprocessed_repeat",
+        "fm_roblox_receipt_ack_before_saved",
+        "fm_roblox_purchaseid_cache_eviction_double_grant",
+        "ch_roblox_profile_migration_reconcile_versions"
       ],
       "watch_for": [
         "ProfileStore and Accord releases",
@@ -801,7 +811,8 @@
       ],
       "corpus_evidence": [
         "engines/roblox/DESIGN_NETCODE_MONETIZATION_LIVEOPS.md",
-        "textbook/domains/D06-gameplay-systems-ai-and-physics.md"
+        "textbook/domains/D06-gameplay-systems-ai-and-physics.md",
+        "textbook/domains/D12-multiplayer-netcode-and-persistence.md"
       ],
       "yield_stats": {
         "checks": 0,
@@ -1341,16 +1352,19 @@
         "MIT (pygbag)"
       ],
       "provenance_tier": "established_org",
-      "cadence_notes": "Release cadence not measured in the corpus; compare releases, tags, and the default-branch head on each weekly check.",
+      "cadence_notes": "Release cadence not measured in the corpus; compare releases, tags, and the default-branch head on each weekly check. Wave 6 (December 29, 2026): MIT packager for pygame-ce in the browser.",
       "notable_vetted_nodes": [
-        "engine_pygame_pack"
+        "engine_pygame_pack",
+        "fm_pygbag_web_loop_not_async",
+        "fm_pygbag_ios_start_prompt_and_audio"
       ],
       "watch_for": [
         "pygame-ce releases",
         "Pygbag web export changes"
       ],
       "corpus_evidence": [
-        "engines/pygame/PLAYBOOK.md"
+        "engines/pygame/PLAYBOOK.md",
+        "textbook/domains/D04-engine-selection-and-toolchains.md"
       ],
       "yield_stats": {
         "checks": 0,
@@ -6506,21 +6520,25 @@
         "phase_2_general"
       ],
       "domains": [
-        "D05"
+        "D05",
+        "D02",
+        "D03"
       ],
       "typical_licenses": [
         "Practitioner source; no code adopted"
       ],
       "provenance_tier": "emerging_watch",
-      "cadence_notes": "Wave 4 (December 28, 2026): Unity 6 obsolete API migration table, including 6.4 Find-family changes.",
+      "cadence_notes": "Wave 4 (December 28, 2026): Unity 6 obsolete API migration table, including 6.4 Find-family changes. Wave 6 (December 29, 2026): Godot checkpoint respawn basics with state-reset pitfalls.",
       "notable_vetted_nodes": [
-        "ch_ai_unity_obsolete_api_review"
+        "ch_ai_unity_obsolete_api_review",
+        "ch_checkpoint_respawn_resets_or_repeats"
       ],
       "watch_for": [
         "New write-ups, releases or follow-up threads on the same topic"
       ],
       "corpus_evidence": [
-        "textbook/domains/D05-programming-architecture-and-scripting.md"
+        "textbook/domains/D05-programming-architecture-and-scripting.md",
+        "textbook/domains/D02-game-design-and-player-experience.md"
       ],
       "yield_stats": {
         "checks": 0,
@@ -6658,9 +6676,13 @@
         "Practitioner source; no code adopted"
       ],
       "provenance_tier": "emerging_watch",
-      "cadence_notes": "Wave 4 (December 28, 2026): Unreal PSO compile costs, precaching coverage and bundled PSO tradeoffs.",
+      "cadence_notes": "Wave 4 (December 28, 2026): Unreal PSO compile costs, precaching coverage and bundled PSO tradeoffs. Wave 6 (December 29, 2026): Detailed Unreal PSO precaching and bundled PSO workflow with testing pitfalls.",
       "notable_vetted_nodes": [
-        "ch_unreal_pso_precaching_coverage"
+        "ch_unreal_pso_precaching_coverage",
+        "ch_unreal_pso_precaching_incomplete_combine_bundled",
+        "ch_unreal_pso_driver_cache_clear_testing",
+        "ch_unreal_pso_late_skip_proxy_vs_skip_draw",
+        "ch_unreal_bundled_pso_startup_compile_before_level"
       ],
       "watch_for": [
         "New write-ups, releases or follow-up threads on the same topic"
@@ -6842,9 +6864,10 @@
         "Practitioner source; no code adopted"
       ],
       "provenance_tier": "emerging_watch",
-      "cadence_notes": "Wave 4 (December 28, 2026): Roblox lag compensation library docs with measured median rewind errors for three shot-time methods.",
+      "cadence_notes": "Wave 4 (December 28, 2026): Roblox lag compensation library docs with measured median rewind errors for three shot-time methods. Wave 6 (December 29, 2026): Chrono lag-compensation guide with measured rewind error.",
       "notable_vetted_nodes": [
-        "ch_roblox_lagcomp_render_time_rewind"
+        "ch_roblox_lagcomp_render_time_rewind",
+        "fm_roblox_hitreg_shot_time_ignores_render_time"
       ],
       "watch_for": [
         "New write-ups, releases or follow-up threads on the same topic"
@@ -8406,6 +8429,475 @@
         "rejected_or_cautioned": 0,
         "last_checked": null
       }
+    },
+    {
+      "id": "prod_michaelvqq_rollbackhitbox",
+      "name": "michaelvqq (RollbackHitbox)",
+      "github_org_or_user": "michaelvqq",
+      "github_url": "https://github.com/michaelvqq",
+      "source_url": "https://github.com/michaelvqq/RollbackHitbox",
+      "tracked_repos": [],
+      "phases": [
+        "phase_1_roblox"
+      ],
+      "domains": [
+        "D12"
+      ],
+      "typical_licenses": [
+        "MIT"
+      ],
+      "provenance_tier": "emerging_watch",
+      "cadence_notes": "Wave 6 (December 29, 2026): MIT Roblox rollback hitbox library with documented rewind clamps.",
+      "notable_vetted_nodes": [
+        "fm_roblox_client_reported_hit_unclamped_timestamp"
+      ],
+      "watch_for": [
+        "New write-ups, releases or follow-up threads on the same topic"
+      ],
+      "corpus_evidence": [
+        "textbook/domains/D12-multiplayer-netcode-and-persistence.md"
+      ],
+      "yield_stats": {
+        "checks": 0,
+        "new_releases_spotted": 0,
+        "accepted_net_new": 0,
+        "rejected_or_cautioned": 0,
+        "last_checked": null
+      }
+    },
+    {
+      "id": "prod_prototype_everything_vehicle_fundamentals",
+      "name": "Prototype Everything (Vehicle Fundamentals)",
+      "github_org_or_user": null,
+      "github_url": null,
+      "source_url": "https://vehicle-fundamentals.prototypeeverything.com/",
+      "tracked_repos": [],
+      "phases": [
+        "phase_1_roblox",
+        "phase_2_general"
+      ],
+      "domains": [
+        "D03",
+        "D06"
+      ],
+      "typical_licenses": [
+        "MIT-0 for knowledge, formulas and snippets; documentation text is not to be republished"
+      ],
+      "provenance_tier": "emerging_watch",
+      "cadence_notes": "Wave 6 (December 29, 2026): MIT-0 raycast car controller documentation with measured failure cases.",
+      "notable_vetted_nodes": [
+        "ch_raycast_vehicle_suspension_teleport_damper_kick",
+        "ch_raycast_vehicle_high_speed_pitch_bounce",
+        "ch_raycast_vehicle_ray_hits_own_body_or_stale_aabb",
+        "ch_vehicle_suspension_rest_sag_and_damping_ratio",
+        "ch_arcade_vehicle_landing_grip_snap_and_rollover",
+        "ch_arcade_handbrake_drift_spin_assist"
+      ],
+      "watch_for": [
+        "New write-ups, releases or follow-up threads on the same topic"
+      ],
+      "corpus_evidence": [
+        "textbook/domains/D03-genre-design-and-smart-defaults.md"
+      ],
+      "yield_stats": {
+        "checks": 0,
+        "new_releases_spotted": 0,
+        "accepted_net_new": 0,
+        "rejected_or_cautioned": 0,
+        "last_checked": null
+      }
+    },
+    {
+      "id": "prod_ian_curtis_raycast_rc_car",
+      "name": "Ian Curtis (Raycast RC Car)",
+      "github_org_or_user": "icurtis1",
+      "github_url": "https://github.com/icurtis1",
+      "source_url": "https://github.com/icurtis1/raycast-vehicle",
+      "tracked_repos": [],
+      "phases": [
+        "phase_2_general"
+      ],
+      "domains": [
+        "D03"
+      ],
+      "typical_licenses": [
+        "MIT"
+      ],
+      "provenance_tier": "emerging_watch",
+      "cadence_notes": "Wave 6 (December 29, 2026): MIT three.js/cannon-es arcade car with documented tuning defaults and landing grip fade.",
+      "notable_vetted_nodes": [
+        "ch_raycast_vehicle_ray_hits_own_body_or_stale_aabb",
+        "ch_arcade_vehicle_landing_grip_snap_and_rollover",
+        "ch_arcade_handbrake_drift_spin_assist"
+      ],
+      "watch_for": [
+        "New write-ups, releases or follow-up threads on the same topic"
+      ],
+      "corpus_evidence": [
+        "textbook/domains/D03-genre-design-and-smart-defaults.md"
+      ],
+      "yield_stats": {
+        "checks": 0,
+        "new_releases_spotted": 0,
+        "accepted_net_new": 0,
+        "rejected_or_cautioned": 0,
+        "last_checked": null
+      }
+    },
+    {
+      "id": "prod_bugnet_blog_bug_investigations",
+      "name": "Bugnet blog bug investigations",
+      "github_org_or_user": null,
+      "github_url": null,
+      "source_url": "https://bugnet.io/blog",
+      "tracked_repos": [],
+      "phases": [
+        "phase_1_roblox",
+        "phase_2_general"
+      ],
+      "domains": [
+        "D02",
+        "D05",
+        "D12"
+      ],
+      "typical_licenses": [
+        "Practitioner source; no code adopted"
+      ],
+      "provenance_tier": "emerging_watch",
+      "cadence_notes": "Wave 6 (December 29, 2026): Worked examples of common engine bugs with fixes and checks; pages state the games and reports are made up, so scored as practitioner write-ups.",
+      "notable_vetted_nodes": [
+        "fm_fp_compiler_fma_transcendental_desync",
+        "fm_lockstep_iteration_order_and_input_desync",
+        "ch_godot_retry_duplicate_signal_connections",
+        "ch_browser_restart_listener_leak",
+        "ch_run_state_shared_mutable_default",
+        "ch_unity_static_event_stale_listener_next_level",
+        "ch_unity_scriptableobject_progress_lost_in_build",
+        "ch_godot_json_save_numeric_keys_lost",
+        "ch_browser_save_safari_seven_day_eviction",
+        "ch_daily_reward_utc_day_boundary",
+        "ch_level_select_empty_in_exported_build",
+        "ch_tutorial_overlay_blocks_target_input",
+        "ch_unity_death_screen_timescale_softlock",
+        "ch_godot_pause_survives_scene_change_menu_frozen",
+        "fm_frame_rate_dependent_speed_high_refresh"
+      ],
+      "watch_for": [
+        "New write-ups, releases or follow-up threads on the same topic"
+      ],
+      "corpus_evidence": [
+        "textbook/domains/D02-game-design-and-player-experience.md"
+      ],
+      "yield_stats": {
+        "checks": 0,
+        "new_releases_spotted": 0,
+        "accepted_net_new": 0,
+        "rejected_or_cautioned": 0,
+        "last_checked": null
+      }
+    },
+    {
+      "id": "prod_alexey_pelykh_puppeteer_capture",
+      "name": "Alexey Pelykh (puppeteer-capture)",
+      "github_org_or_user": "alexey-pelykh",
+      "github_url": "https://github.com/alexey-pelykh",
+      "source_url": "https://github.com/alexey-pelykh/puppeteer-capture",
+      "tracked_repos": [],
+      "phases": [
+        "phase_2_general"
+      ],
+      "domains": [
+        "D16"
+      ],
+      "typical_licenses": [
+        "MIT"
+      ],
+      "provenance_tier": "emerging_watch",
+      "cadence_notes": "Wave 6 (December 29, 2026): MIT deterministic browser video capture using HeadlessExperimental.beginFrame.",
+      "notable_vetted_nodes": [
+        "ch_browser_realtime_capture_nondeterminism"
+      ],
+      "watch_for": [
+        "New write-ups, releases or follow-up threads on the same topic"
+      ],
+      "corpus_evidence": [
+        "textbook/domains/D16-publishing-marketing-monetization-and-liveops.md"
+      ],
+      "yield_stats": {
+        "checks": 0,
+        "new_releases_spotted": 0,
+        "accepted_net_new": 0,
+        "rejected_or_cautioned": 0,
+        "last_checked": null
+      }
+    },
+    {
+      "id": "prod_honkinggoose_proton_codec_tracker",
+      "name": "HonkingGoose (Proton codec tracker)",
+      "github_org_or_user": "honkinggoose",
+      "github_url": "https://github.com/honkinggoose",
+      "source_url": "https://github.com/HonkingGoose/proton_codecs_media_support_tracker",
+      "tracked_repos": [],
+      "phases": [
+        "phase_2_general"
+      ],
+      "domains": [
+        "D13"
+      ],
+      "typical_licenses": [
+        "Reference tracker only; no code adopted"
+      ],
+      "provenance_tier": "emerging_watch",
+      "cadence_notes": "Wave 6 (December 29, 2026): Maintains codec and media framework support tables for Proton. Listed nodes cover the same Proton codec failures; they cite Proton issue mirrors and Valve docs.",
+      "notable_vetted_nodes": [
+        "ch_proton_video_test_pattern_missing_codec",
+        "ch_proton_h264_missing_decoder_black_screen"
+      ],
+      "watch_for": [
+        "New write-ups, releases or follow-up threads on the same topic"
+      ],
+      "corpus_evidence": [
+        "textbook/domains/D13-performance-and-platform-optimization.md"
+      ],
+      "yield_stats": {
+        "checks": 0,
+        "new_releases_spotted": 0,
+        "accepted_net_new": 0,
+        "rejected_or_cautioned": 0,
+        "last_checked": null
+      }
+    },
+    {
+      "id": "prod_marco_eidinger",
+      "name": "Marco Eidinger",
+      "github_org_or_user": null,
+      "github_url": null,
+      "source_url": "https://blog.eidinger.info/prevent-your-apps-files-from-being-included-in-icloud-backup",
+      "tracked_repos": [],
+      "phases": [
+        "phase_2_general"
+      ],
+      "domains": [
+        "D05"
+      ],
+      "typical_licenses": [
+        "Practitioner source; no code adopted"
+      ],
+      "provenance_tier": "emerging_watch",
+      "cadence_notes": "Wave 6 (December 29, 2026): Summarises Apple iCloud backup locations and isExcludedFromBackup behaviour.",
+      "notable_vetted_nodes": [
+        "fm_ios_save_in_caches_or_excluded_from_backup"
+      ],
+      "watch_for": [
+        "New write-ups, releases or follow-up threads on the same topic"
+      ],
+      "corpus_evidence": [
+        "textbook/domains/D05-programming-architecture-and-scripting.md"
+      ],
+      "yield_stats": {
+        "checks": 0,
+        "new_releases_spotted": 0,
+        "accepted_net_new": 0,
+        "rejected_or_cautioned": 0,
+        "last_checked": null
+      }
+    },
+    {
+      "id": "prod_jake_archibald_idb",
+      "name": "Jake Archibald (idb)",
+      "github_org_or_user": "jakearchibald",
+      "github_url": "https://github.com/jakearchibald",
+      "source_url": "https://github.com/jakearchibald/idb",
+      "tracked_repos": [],
+      "phases": [
+        "phase_2_general"
+      ],
+      "domains": [
+        "D05"
+      ],
+      "typical_licenses": [
+        "ISC"
+      ],
+      "provenance_tier": "emerging_watch",
+      "cadence_notes": "Wave 6 (December 29, 2026): ISC IndexedDB promise wrapper with transaction lifetime guidance.",
+      "notable_vetted_nodes": [
+        "fm_indexeddb_transaction_inactive_after_await"
+      ],
+      "watch_for": [
+        "New write-ups, releases or follow-up threads on the same topic"
+      ],
+      "corpus_evidence": [
+        "textbook/domains/D05-programming-architecture-and-scripting.md"
+      ],
+      "yield_stats": {
+        "checks": 0,
+        "new_releases_spotted": 0,
+        "accepted_net_new": 0,
+        "rejected_or_cautioned": 0,
+        "last_checked": null
+      }
+    },
+    {
+      "id": "prod_effekseer_project",
+      "name": "Effekseer Project",
+      "github_org_or_user": "effekseer",
+      "github_url": "https://github.com/effekseer",
+      "source_url": "https://github.com/effekseer/Effekseer",
+      "tracked_repos": [],
+      "phases": [
+        "phase_2_general",
+        "phase_3_vr_xr"
+      ],
+      "domains": [
+        "D10"
+      ],
+      "typical_licenses": [
+        "MIT; tool help lists texture and effect data as CC0"
+      ],
+      "provenance_tier": "emerging_watch",
+      "cadence_notes": "Wave 6 (December 29, 2026): MIT particle effect editor with runtimes for Unity, Unreal, Godot, web and native APIs.",
+      "notable_vetted_nodes": [
+        "ch_effekseer_plugin_engine_version_mismatch",
+        "ch_effekseer_godot_effect_sounds_silent",
+        "ch_effekseer_import_dependencies_scale_reimport",
+        "ch_effekseer_unity_render_pipeline_hookup_missing",
+        "ch_effekseer_unity_vr_single_pass_instanced",
+        "ch_effekseer_web_runtime_loading_and_state",
+        "ch_effekseer_license_and_sample_effect_provenance"
+      ],
+      "watch_for": [
+        "New write-ups, releases or follow-up threads on the same topic"
+      ],
+      "corpus_evidence": [
+        "textbook/domains/D10-vfx-audio-and-game-feel.md"
+      ],
+      "yield_stats": {
+        "checks": 0,
+        "new_releases_spotted": 0,
+        "accepted_net_new": 0,
+        "rejected_or_cautioned": 0,
+        "last_checked": null
+      }
+    },
+    {
+      "id": "prod_yong_su_jeantimex",
+      "name": "Yong Su (jeantimex)",
+      "github_org_or_user": "jeantimex",
+      "github_url": "https://github.com/jeantimex",
+      "source_url": "https://github.com/jeantimex/Intertidal",
+      "tracked_repos": [],
+      "phases": [
+        "phase_2_general"
+      ],
+      "domains": [
+        "D10"
+      ],
+      "typical_licenses": [
+        "MIT"
+      ],
+      "provenance_tier": "emerging_watch",
+      "cadence_notes": "Wave 6 (December 29, 2026): MIT WebGPU water and whitewater simulation with documented quality tiers and pacing.",
+      "notable_vetted_nodes": [
+        "ch_webgpu_particle_quality_tiers_budget",
+        "ch_webgpu_adaptive_pacing_resolution_first",
+        "ch_webgpu_particle_grid_scatter_determinism"
+      ],
+      "watch_for": [
+        "New write-ups, releases or follow-up threads on the same topic"
+      ],
+      "corpus_evidence": [
+        "textbook/domains/D10-vfx-audio-and-game-feel.md"
+      ],
+      "yield_stats": {
+        "checks": 0,
+        "new_releases_spotted": 0,
+        "accepted_net_new": 0,
+        "rejected_or_cautioned": 0,
+        "last_checked": null
+      }
+    },
+    {
+      "id": "prod_m4bwav_roblox_agent",
+      "name": "m4bwav/roblox-agent",
+      "github_org_or_user": "m4bwav",
+      "github_url": "https://github.com/m4bwav",
+      "source_url": "https://github.com/m4bwav/roblox-agent",
+      "tracked_repos": [],
+      "phases": [
+        "phase_1_roblox"
+      ],
+      "domains": [
+        "D04",
+        "D17"
+      ],
+      "typical_licenses": [
+        "MIT"
+      ],
+      "provenance_tier": "emerging_watch",
+      "cadence_notes": "Wave 6 (December 29, 2026): MIT evergreen skill suite tracking Roblox Studio MCP setup bugs, 401 cause, sandbox rollouts and December 2026 fixes.",
+      "notable_vetted_nodes": [
+        "fm_roblox_studio_mcp_windows_401_auth_token",
+        "fm_roblox_studio_mcp_connection_setup_failures",
+        "fm_roblox_studio_mcp_duplicate_or_third_party_server",
+        "fm_roblox_studio_mcp_stale_read_multiedit",
+        "fm_roblox_studio_mcp_execute_luau_capability_sandbox",
+        "fm_roblox_studio_mcp_edit_during_playtest_and_save",
+        "fm_roblox_playtest_agent_false_pass_coverage_caps",
+        "fm_roblox_studio_mcp_save_point_publish_confusion",
+        "fm_roblox_generate_mesh_and_asset_uploads_persist",
+        "fm_roblox_studio_mcp_open_cloud_permissions_live_data",
+        "fm_roblox_studio_mcp_creator_store_insert_backdoor",
+        "fm_roblox_studio_mcp_place_tools_studio_id_change"
+      ],
+      "watch_for": [
+        "New write-ups, releases or follow-up threads on the same topic"
+      ],
+      "corpus_evidence": [
+        "textbook/domains/D04-engine-selection-and-toolchains.md"
+      ],
+      "yield_stats": {
+        "checks": 0,
+        "new_releases_spotted": 0,
+        "accepted_net_new": 0,
+        "rejected_or_cautioned": 0,
+        "last_checked": null
+      }
+    },
+    {
+      "id": "prod_chrrxs_robloxstudio_mcp",
+      "name": "Chrrxs/robloxstudio-mcp",
+      "github_org_or_user": "chrrxs",
+      "github_url": "https://github.com/chrrxs",
+      "source_url": "https://github.com/Chrrxs/robloxstudio-mcp",
+      "tracked_repos": [],
+      "phases": [
+        "phase_1_roblox"
+      ],
+      "domains": [
+        "D04",
+        "D17"
+      ],
+      "typical_licenses": [
+        "MIT (third-party MCP server; docs read only, not recommended by default)"
+      ],
+      "provenance_tier": "emerging_watch",
+      "cadence_notes": "Wave 6 (December 29, 2026): MIT third-party Roblox Studio MCP server with multiplayer test windows and host window capture fallback.",
+      "notable_vetted_nodes": [
+        "fm_roblox_studio_mcp_play_screenshot_missing_ui"
+      ],
+      "watch_for": [
+        "New write-ups, releases or follow-up threads on the same topic"
+      ],
+      "corpus_evidence": [
+        "textbook/domains/D04-engine-selection-and-toolchains.md"
+      ],
+      "yield_stats": {
+        "checks": 0,
+        "new_releases_spotted": 0,
+        "accepted_net_new": 0,
+        "rejected_or_cautioned": 0,
+        "last_checked": null
+      }
     }
   ],
   "in_development_watch_queue": [
@@ -8618,6 +9110,10 @@
     {
       "date": "2026-12-28",
       "change": "Wave 5 added 34 producers from eight parallel research streams, including small and unknown contributors. Roblox data libraries (MadStudioRoblox ProfileStore, frrazer Accord), Vav Labs, PlayCanvas, Godot XR (Godot XR Tools) were already tracked and were extended rather than duplicated. No new repositories were added as tracked repos."
+    },
+    {
+      "date": "2026-12-29",
+      "change": "Wave 6 added 12 producers from eight parallel research streams, including small and unknown contributors. Roblox data libraries (MadStudioRoblox ProfileStore, frrazer Accord), Chrono (parihsz), UhiyamaLab, Tom Looman PSO caching, Pygame Community Edition and Pygbag were already tracked and were extended rather than duplicated. No new repositories were added as tracked repos."
     }
   ]
 }

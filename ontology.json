@@ -11,7 +11,10 @@
     "hands_off_to": "A hands_off_to B: A passes its artifact, decision, or build to B along the lifecycle.",
     "fails_via": "A fails_via B: A fails in build, playtest, or live operation through failure mode B.",
     "solves": "A solves B: A is a tool, technique, or fix that addresses the challenge or failure mode B.",
-    "pairs_with": "A pairs_with B: A and B combine well; using them together covers gaps either leaves alone."
+    "pairs_with": "A pairs_with B: A and B combine well; using them together covers gaps either leaves alone.",
+    "same_root_cause": "A same_root_cause B: A and B are distinct failure modes driven by the same root-cause principle.",
+    "supersedes": "A supersedes B: A replaces B as the current fix or finding; B should carry superseded_by A once retired.",
+    "fix_conflicts_with": "A fix_conflicts_with B: applying A's fix and B's fix together cancels out or breaks one of them."
   },
   "stages": [
     {
@@ -195,6 +198,7 @@
         "challenge",
         "empirical_benchmarks",
         "engine",
+        "failure",
         "genres",
         "intents",
         "platforms",
@@ -219,7 +223,52 @@
         "decay_half_life_days",
         "status",
         "signal_tags"
-      ]
+      ],
+      "failure": {
+        "required": [
+          "class",
+          "root_cause_principle",
+          "self_check"
+        ],
+        "optional": [
+          "symptom_plain",
+          "symptom_signals",
+          "engines",
+          "versions",
+          "confirmations",
+          "variants"
+        ],
+        "aliases": {
+          "fix": "challenge.fix",
+          "evidence": "challenge.sources",
+          "platforms": "platforms",
+          "symptom_plain_default": "challenge.symptom"
+        },
+        "classes": [
+          "script_errors",
+          "replication_desync",
+          "persistence_data_loss",
+          "physics_collision",
+          "ui_scaling",
+          "input_platform",
+          "build_publish_toolchain",
+          "performance_memory",
+          "audio_vfx",
+          "rendering_animation"
+        ],
+        "self_check": {
+          "method": [
+            "static",
+            "log",
+            "runtime",
+            "measure",
+            "build"
+          ],
+          "recipe": "steps the bot runs on the project",
+          "pass_when": "observable pass condition"
+        },
+        "lookup": "scripts/qr.py --diagnose"
+      }
     },
     "phases": {
       "phase_1_roblox": {

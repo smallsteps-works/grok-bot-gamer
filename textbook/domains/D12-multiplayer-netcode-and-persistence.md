@@ -664,6 +664,474 @@ Condensed rules distilled by the researching stream from practitioner threads, c
 - Bandwidth: smallest-three orientation 29 bits, quantized position 50 bits in Gaffer's example; delta baselines are about RTT old; snapshots above the MTU fragment and one lost fragment loses the snapshot.
 - Rollback: GGRS sparse saving saves only the minimum confirmed frame; GGPO and GGRS cap prediction at 8 frames; Killer Instinct uses a fixed 3-frame input delay.
 
+### Wave 6 challenge nodes (30)
+
+Merged from the Wave 6 parallel research streams (December 29, 2026). Each entry mirrors one shard node; linked challenges include cross-domain edges, and links marked as hypotheses are untested.
+
+### Roblox saves silently fail with 'request dropped, throttled request queue was full' (errors 301-306) (`fm_roblox_datastore_throttle_queue_dropped`)
+- **Symptom:** Players lose recent progress or purchases, and the output shows errors such as '302: SetAsync request dropped. Request was throttled, but throttled request queue was full' or 304 for UpdateAsync.
+- **Fix:** Stop sending one DataStore request per gameplay event. Keep player data in server memory, save on a staggered interval, on leave and on shutdown, queue requests per key, and check GetRequestBudgetForRequestType before non-critical writes.
+- **Concrete settings & micro-insights:**
+  - Each of the four request queues (Set, Ordered set, Get, Ordered get) holds 30 requests; when a queue is full, further requests fail with error codes 301-306 and are dropped entirely.
+  - A throttled request keeps yielding while queued; if the key itself is throttled, the request is queued but temporarily skipped.
+  - Experience-wide standard limits per minute: reads 300 + concurrentUsers x 40, writes 300 + concurrentUsers x 20, lists 300 + concurrentUsers x 2, removes 300 + concurrentUsers x 40. UpdateAsync consumes both the read and write budgets.
+  - Default per-server limits per minute: standard reads and writes 60 + numPlayers x 40 each, lists 5 + numPlayers x 2. Servers get a one-time startup burst; SetRateLimitForRequestType can change these limits.
+  - Game servers and Open Cloud share the experience-level budget, so an admin or migration script can throttle live saves.
+  - Studio Run mode uses a separate set of static limits that may be lower than configured limits; the docs recommend Team Create when testing rate limits.
+  - Self-check: Count DataStore calls per player per minute in a multi-client Studio or test-server run; fail if any key is written more than once per autosave interval outside purchases, leaves and shutdown, and fail on any 301-306 error in the log.
+- **Trade-off:** Buffering in memory cuts requests but widens the window of progress lost on a crash; shorter autosave intervals shrink that window but spend budget.
+- **Sources:** [1](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/cloud-services/data-stores/error-codes-and-limits.md) [2](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/cloud-services/data-stores/best-practices.md)
+- **Linked challenges:** `pairs_with` `ch_roblox_datastore_ordered_retries`: Ordered per-key retries after throttling.; `pairs_with` `ch_roblox_session_lock_shutdown`: Throttled final saves delay lock release.
+- **Evidence prior:** primary code or spec, validity 0.95, novelty 0.45.
+
+### One shared Roblox DataStore key gets throttled (KeyThrottled) when many servers read or write it (`fm_roblox_datastore_per_key_throughput`)
+- **Symptom:** A global value such as event weather, a shared counter or a leaderboard stops updating or errors once the game is busy, even though each server writes rarely.
+- **Fix:** Keep per-player data under per-player keys. For shared read-mostly data, copy it to a fixed set of shard keys and assign each server a shard; for shared writes, batch them on one server or move fast-changing shared state to MemoryStore.
+- **Concrete settings & micro-insights:**
+  - Per-key throughput, across all servers, over the last 60 seconds: reads 25 MB per minute, writes 4 MB per minute. UpdateAsync counts against both read and write throughput.
+  - Throughput is rounded up to the next kilobyte for every request, so many tiny writes cost at least 1 KB each.
+  - A fixed 6-second write cooldown per key is not listed on the current limits page; ProfileStore's documentation says the outdated 7 second DataStore queue was replaced by a queue that runs calls to the same key as soon as earlier calls finish. Treat a fixed 6-second cooldown as legacy guidance.
+  - Sharding read copies helps only per-key read throttling; it does not raise write throughput or the experience or server budgets, and copies are not updated atomically.
+  - Heavy traffic to one data store can also throttle at the internal partition level; throttling shows as DatastoreThrottled or KeyThrottled.
+  - Self-check: Log bytes written per key per rolling 60 s (rounded up to 1 KB per request); warn above 50% of 4 MB/min writes or 25 MB/min reads for any single key.
+- **Trade-off:** Sharded copies spread reads but add writes and temporary disagreement between copies.
+- **Sources:** [1](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/cloud-services/data-stores/error-codes-and-limits.md) [2](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/cloud-services/data-stores/best-practices.md) [3](https://madstudioroblox.github.io/ProfileStore/)
+- **Linked challenges:** `pairs_with` `fm_roblox_datastore_throttle_queue_dropped`: Per-key throttling feeds the request queues.; `pairs_with` `ch_trade_leave_before_save_duplication`: A single global item index is a hot, oversized key (D06).
+- **Evidence prior:** primary code or spec, validity 0.93, novelty 0.55.
+
+### A Roblox verification read right after a failed save returns the old value (`fm_roblox_datastore_getasync_stale_cache`)
+- **Symptom:** After a save error the game re-reads the key to see whether the write landed, decides wrongly, and retries or refunds incorrectly; cross-server reads can also show data a few seconds old.
+- **Fix:** Verify writes with GetAsync and DataStoreGetOptions.UseCache = false, and treat a failed write as possibly committed until that uncached read confirms the stored value.
+- **Concrete settings & micro-insights:**
+  - GetAsync caches values locally for 4 seconds; cached reads do not count toward server or throughput limits.
+  - UpdateAsync modifications update the cache immediately and restart the 4-second timer.
+  - GetVersionAsync, ListVersionsAsync, ListKeysAsync and ListDataStoresAsync do not use the cache and always read the backend.
+  - The cache is per data store instance, so the same key accessed through a different scope or with AllScopes can be cached differently and look inconsistent.
+  - A failed write call means no successful response arrived; the backend may still have written.
+  - Self-check: Static scan: any GetAsync used to confirm a write after a pcall failure must pass options with UseCache = false.
+- **Trade-off:** Uncached verification reads cost budget; use them only after errors or when another server may have written.
+- **Sources:** [1](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/cloud-services/data-stores/versioning-listing-and-caching.md) [2](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/reference/engine/classes/GlobalDataStore.yaml) [3](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/cloud-services/data-stores/error-codes-and-limits.md)
+- **Linked challenges:** `requires` `ch_roblox_datastore_ordered_retries`: Unknown write outcomes must be verified before retrying.
+- **Evidence prior:** primary code or spec, validity 0.94, novelty 0.62.
+
+### Roblox session locks or GDPR user-ID tags disappear after an UpdateAsync save (`fm_roblox_updateasync_metadata_userid_cleared`)
+- **Symptom:** Players get locked out or data is overwritten by another server, or deletion requests miss player data, after some code path saved the key with UpdateAsync.
+- **Fix:** In every UpdateAsync callback return three values: the new value, keyInfo:GetUserIds() and keyInfo:GetMetadata(), unless you intentionally change them. Never yield inside the callback.
+- **Concrete settings & micro-insights:**
+  - UpdateAsync callback returns up to three values: new value, UserIds array and metadata table. GetUserIds() should be returned unless the IDs change; otherwise all existing IDs are cleared. GetMetadata() should be returned unless metadata changes; otherwise all existing metadata is cleared.
+  - Returning nil from the callback cancels the write.
+  - If another server updated the key between the read and the write, UpdateAsync calls the callback again and discards the earlier result, until saved or until the callback returns nil.
+  - The callback cannot yield; do not call task.wait() inside it.
+  - The official session-lock sample stores its LockId in key metadata, so a callback that drops metadata drops the lock. ProfileStore keeps its ActiveSession inside the stored value and returns the profile's UserIds and RobloxMetaData.
+  - SetAsync writes the value together with UserIds and metadata; metadata is passed through a DataStoreSetOptions object, so a SetAsync that omits it does not carry the previous metadata forward.
+  - Self-check: Static scan of every UpdateAsync transform: flag callbacks whose return statement has fewer than three values unless the code never uses metadata or UserIds; flag any yielding call inside the callback.
+- **Trade-off:** Always echoing metadata preserves locks and tags but means metadata changes must be deliberate.
+- **Sources:** [1](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/reference/engine/classes/GlobalDataStore.yaml) [2](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/cloud-services/data-stores/player-data-purchasing.md)
+- **Linked challenges:** `requires` `ch_roblox_session_lock_shutdown`: Lock metadata must survive every write.
+- **Evidence prior:** primary code or spec, validity 0.94, novelty 0.74.
+
+### Roblox progress stops saving after a new field is added (NaN, Vector3, mixed or sparse tables) (`fm_roblox_datastore_unsavable_data_silent`)
+- **Symptom:** A player's data saved fine until an update, then nothing new saves, or some values come back as nil or missing.
+- **Fix:** Before saving, validate the table: no NaN or infinities, keys only strings or numbers, no mixed string and number keys, arrays sequential from 1, no cycles, no userdata such as Vector3, CFrame, Color3 or Instances. Convert userdata to plain tables or numbers.
+- **Concrete settings & micro-insights:**
+  - ProfileStore does not check Profile.Data for unsavable values; NaN (for example 0/0 or math.acos(2)), non-string/number keys, mixed keys, sparse numeric indexes, cyclic tables and userdata can make saves fail.
+  - Sparse numeric indexes can be stored by turning the numbers into string keys, for example tostring(user_id).
+  - DataStore serialization stores data as JSON; unsupported types either fail with an error or are stored as nil. HttpService:JSONEncode shows how a value will be stored.
+  - Strings must be valid UTF-8; a lone byte above 127 makes SetAsync or UpdateAsync fail.
+  - The serialized value limit is 4,194,304 bytes per key; names, keys and scopes are limited to 50 characters.
+  - Self-check: Run a recursive serializability check on each profile before autosave: reject NaN (x ~= x), inf, userdata, non-string/number keys, mixed keys, holes in arrays and cycles; log the failing path.
+- **Trade-off:** Validation costs a recursive scan per save; run it on autosave and before critical saves rather than on every change.
+- **Sources:** [1](https://madstudioroblox.github.io/ProfileStore/troubleshooting/) [2](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/cloud-services/data-stores/versioning-listing-and-caching.md) [3](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/cloud-services/data-stores/error-codes-and-limits.md) [4](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/reference/engine/classes/GlobalDataStore.yaml)
+- **Linked challenges:** `pairs_with` `ch_roblox_session_lock_shutdown`: Unsavable data blocks the final save and lock release.; `pairs_with` `ch_roblox_remote_nan_payload`: NaN also breaks remote validation.
+- **Evidence prior:** primary code or spec, validity 0.93, novelty 0.58.
+
+### Roblox rollback after data loss finds no version from the time the player lost progress (`fm_roblox_datastore_version_history_hourly`)
+- **Symptom:** Support tries to restore a player's data from before a bug, but the version history has gaps or nothing older than expected.
+- **Fix:** Rely on versioning for coarse restore points only: the first write to a key in each UTC hour is kept as a backup, and backups expire 30 days after a newer write overwrites them. Take an Open Cloud snapshot before publishing any update that changes storage logic, and keep your own backups for finer recovery.
+- **Concrete settings & micro-insights:**
+  - SetAsync, UpdateAsync and IncrementAsync create a versioned backup from the first write to each key in each UTC hour; later writes in the same UTC hour permanently overwrite the previous data.
+  - Versioned backups expire 30 days after a new write overwrites them; the latest version never expires.
+  - Without a snapshot, an update published at 3:30 UTC that corrupts data overwrites data written between 3:00 and 3:30 UTC; a snapshot at 3:29 UTC preserves the latest data written in that window.
+  - The snapshot API can snapshot all data stores once a day.
+  - RemoveAsync leaves a tombstone; older versions remain readable through ListVersionsAsync and GetVersionAsync.
+  - ProfileStore VersionQuery wraps ListVersionsAsync; its docs note a rough UTC date can be off by up to 24 hours, and Profile:SetAsync on a queried version performs the rollback and ends any active session for that profile.
+  - Self-check: Release checklist: before publishing a change to save structure, record that a data store snapshot was taken; after a restore, load the restored profile and compare key fields with the expected pre-incident values.
+- **Trade-off:** Hourly backups are cheap but cannot restore to an exact minute; custom backups cost storage.
+- **Sources:** [1](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/cloud-services/data-stores/versioning-listing-and-caching.md) [2](https://madstudioroblox.github.io/ProfileStore/api/)
+- **Linked challenges:** `pairs_with` `ch_cloud_save_rollback_known_good`: Cloud-save restore points on other platforms (D16).; `pairs_with` `ch_liveops_rollback_save_compat`: Snapshot before storage-logic updates (D16).; `pairs_with` `ch_roblox_datastore_snapshot_before_update`: Version history is hourly, so take a snapshot before a data-changing update.
+- **Evidence prior:** primary code or spec, validity 0.93, novelty 0.66.
+
+### Roblox player rejoins to default data after a DataStore outage and later overwrites real progress (`fm_roblox_failed_load_default_overwrite`)
+- **Symptom:** During an outage a player starts with starter data; after the outage ends, their real progress is gone or purchases made meanwhile vanish.
+- **Fix:** If the initial load fails, mark the profile errored, never save that session's default data, block purchases, and tell the player their progress could not load. Kick instead only if the design requires it.
+- **Concrete settings & micro-insights:**
+  - Official sample: if the load fails, default data is used and the profile is marked errored so it is not written later; the docs recommend letting the player play with default data and clear messaging rather than kicking.
+  - Check hasErrored before allowing purchases, because purchases cannot be saved without a successful load.
+  - Error statuses replicated to the client are DataStoreError and SessionLocked; use them to disable purchase prompts and show warnings.
+  - On leave, the sample first checks it is safe to write: data that failed to load or is still loading is not saved.
+  - Self-check: Fault-injection test: make the load fail, change data and attempt a purchase, end the session, then confirm the stored key is unchanged and the purchase prompt was refused.
+- **Trade-off:** Letting players play on defaults avoids kicks but risks confusion if the warning is missed; blocking purchases is mandatory either way.
+- **Sources:** [1](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/cloud-services/data-stores/player-data-purchasing.md)
+- **Linked challenges:** `pairs_with` `ch_roblox_session_lock_shutdown`: Same rule: never save fallback data.
+- **Evidence prior:** primary code or spec, validity 0.94, novelty 0.5.
+
+### Roblox players wait many seconds on 'loading data' or get kicked after hopping servers (`fm_profilestore_slow_load_unreleased_session`)
+- **Symptom:** Joining or teleporting takes more than about 5 seconds before data appears, or the player is kicked with a load failure.
+- **Fix:** Call Profile:EndSession() immediately in PlayerRemoving, pass a Cancel function that returns true when the player left, and keep ProfileStore updated. Investigate any profile load slower than 5 seconds.
+- **Concrete settings & micro-insights:**
+  - ProfileStore troubleshooting: profiles loading slower than 5 seconds are loading too slow; causes include an outdated module, not calling EndSession when done, and not releasing immediately after the player leaves.
+  - Errors inside PlayerRemoving are hard to notice in solo testing because the tester leaves before the error appears.
+  - If the player reaches server 2 before server 1 calls EndSession, server 2 waits until server 1 releases the profile.
+  - Conflict timing defaults: retry after 5 seconds (FIRST_LOAD_REPEAT), then every 10 seconds (LOAD_REPEAT_PERIOD), steal after 40 seconds (SESSION_STEAL), assume a crashed server after 630 seconds without updates (ASSUME_DEAD), stop trying after 120 seconds (START_SESSION_TIMEOUT).
+  - StartSessionAsync can return nil when another server tries to start the same profile at the same time; the docs recommend kicking the player in that case.
+  - Using the Cancel argument disables the default session start timeout.
+  - Self-check: Log StartSessionAsync duration per join; flag loads over 5 s. In a two-server teleport test, assert EndSession is called within one frame of PlayerRemoving and the destination load finishes under 5 s.
+- **Trade-off:** Faster stealing shortens waits after crashes but risks discarding the previous server's unsaved final changes.
+- **Sources:** [1](https://madstudioroblox.github.io/ProfileStore/troubleshooting/) [2](https://madstudioroblox.github.io/ProfileStore/api/) [3](https://raw.githubusercontent.com/MadStudioRoblox/ProfileStore/main/ProfileStore.luau) [4](https://madstudioroblox.github.io/ProfileStore/tutorial/)
+- **Linked challenges:** `pairs_with` `ch_roblox_session_lock_shutdown`: Session release timing on leave and shutdown.; `pairs_with` `fm_roblox_bindtoclose_cutoff`: Shutdown release.; `pairs_with` `ch_reconnect_session_lock_stale_load`: Fast reconnects and teleports loading stale data (D14).
+- **Evidence prior:** primary code or spec, validity 0.94, novelty 0.6.
+
+### Roblox progress made just before leaving or being kicked is lost (`fm_profilestore_write_after_session_end`)
+- **Symptom:** A player is kicked with a message like 'profile session ended, please rejoin', or rewards granted by a delayed callback never persist.
+- **Fix:** Treat OnSessionEnd as the end of writes: remove the profile from lookup tables, kick the player with a clear message, and check Profile:IsActive() immediately before critical writes without yielding afterwards. Apply final changes in OnLastSave, not OnSessionEnd.
+- **Concrete settings & micro-insights:**
+  - Changes to Profile.Data are guaranteed to save only while the session is active; after OnSessionEnd no further changes should be made.
+  - Profile:IsActive() can change at any moment, so critical data must be written immediately after the check without yielding.
+  - OnSessionEnd also fires when a session is stolen, whereas OnLastSave does not; the ProfileStore tutorial kicks the player on OnSessionEnd.
+  - OnLastSave gives a reason: Manual, External or Shutdown. It may not fire if the server crashes, so nothing critical should depend on it.
+  - A practitioner guide lists writes to Profile.Data after OnSessionEnd as a common cause of lost progress and lock-lost kicks.
+  - Self-check: Wrap profile writes in a helper that asserts Profile:IsActive() and logs the call stack when a write happens after OnSessionEnd; fail tests if any such write occurs.
+- **Trade-off:** Kicking on session end interrupts play but prevents the player from continuing on data that will never save.
+- **Sources:** [1](https://madstudioroblox.github.io/ProfileStore/api/) [2](https://madstudioroblox.github.io/ProfileStore/tutorial/) [3](https://mattqdev.github.io/blog/datastore-lock-lost-roblox-fix)
+- **Linked challenges:** `pairs_with` `ch_roblox_session_lock_shutdown`: Session end handling.
+- **Evidence prior:** primary code or spec, validity 0.91, novelty 0.55.
+
+### Roblox data is overwritten by a Studio playtest or by code that forces a session (`fm_profilestore_steal_and_studio_live_keys`)
+- **Symptom:** Live players lose progress or items duplicate after a developer tested in Studio, or after a 'fix' that forces loading.
+- **Fix:** Never use StartSessionAsync with Steal = true for normal player loads. Use ProfileStore.Mock or a separate DataStore name in Studio, and do not start the same profile from several scripts.
+- **Concrete settings & micro-insights:**
+  - ProfileStore docs: Steal disregards an existing session lock and does not let the active session make final changes; it bypasses the locks needed for item dupe prevention and is for debugging.
+  - By default Studio saves do not persist; with Studio access to API services enabled, ProfileStore writes live DataStore keys unless Mock is used.
+  - Studio playtests share live keys, so testing while also in the live game can cause a session conflict where one side is kicked (practitioner report).
+  - ProfileStore uses one SetAsync at Studio startup to check DataStore access.
+  - Self-check: Static scan: fail if 'Steal = true' appears outside debug code; fail if Studio code opens the live store name without Mock when API access is enabled.
+- **Trade-off:** Mock data isolates tests but does not exercise live throttling or conflicts.
+- **Sources:** [1](https://madstudioroblox.github.io/ProfileStore/api/) [2](https://madstudioroblox.github.io/ProfileStore/troubleshooting/) [3](https://mattqdev.github.io/blog/datastore-lock-lost-roblox-fix)
+- **Linked challenges:** `pairs_with` `ch_roblox_session_lock_shutdown`: Session lock integrity.
+- **Evidence prior:** primary code or spec, validity 0.91, novelty 0.52.
+
+### Roblox gifts or offline grants arrive twice, or never arrive (`fm_profilestore_messageasync_unprocessed_repeat`)
+- **Symptom:** A gifted item is delivered again every time the recipient joins, or a gift sent to an offline player never shows up.
+- **Fix:** Use ProfileStore:MessageAsync for critical offline delivery, and call processed() inside the MessageHandler only after the grant is applied. Make the grant idempotent with a message or transaction ID stored in Profile.Data.
+- **Concrete settings & micro-insights:**
+  - If processed() is not called, the message is passed to other handlers and is broadcast again on later sessions until processed.
+  - MessageAsync costs one UpdateAsync to send plus one UpdateAsync on the server holding the session; use it only for critical data such as gifting paid items, and use MessagingService when delivery may fail.
+  - The profile message queue holds at most 1000 messages (MAX_MESSAGE_QUEUE).
+  - MessageAsync stores the message immediately even when the target session is on the same server.
+  - MessagingService delivery is best effort, so it is not suitable alone for paid gifts.
+  - Self-check: Test: send a gift to an offline profile, join twice, and assert the grant count increases exactly once; scan handlers to ensure processed() is called on every success path.
+- **Trade-off:** Durable messages cost DataStore writes; MessagingService is cheaper but can drop messages.
+- **Sources:** [1](https://madstudioroblox.github.io/ProfileStore/api/) [2](https://madstudioroblox.github.io/ProfileStore/datause/) [3](https://raw.githubusercontent.com/MadStudioRoblox/ProfileStore/main/ProfileStore.luau) [4](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/reference/engine/classes/MessagingService.yaml)
+- **Linked challenges:** `pairs_with` `ch_roblox_processreceipt_idempotency`: Same idempotent-grant principle for paid items (D16).; `pairs_with` `fm_roblox_messagingservice_best_effort`: MessagingService delivery is not guaranteed.
+- **Evidence prior:** primary code or spec, validity 0.93, novelty 0.68.
+
+### Roblox currency or inventory changes during a teleport between places, or players arrive with old data (`fm_roblox_teleport_data_insecure_or_stale`)
+- **Symptom:** After teleporting to another place, a player's coins reset, duplicate, or show values the player edited.
+- **Fix:** Persist secure data through DataStores with session locking, end the session before teleporting, and use TeleportData only for non-secure hints. Handle TeleportInitFailed and retry failed teleports.
+- **Concrete settings & micro-insights:**
+  - Teleporting discards local data for that user; secure data such as currency or inventory should use data stores or memory stores between places.
+  - TeleportData set with SetTeleportData is visible to the client and unencrypted; do not pass secure data.
+  - A teleport call can succeed yet fail at the last moment without an error, leaving the user in the server; TeleportInitFailed fires then.
+  - The docs' SafeTeleport sample retries up to 5 attempts with a 1 second delay.
+  - PrivateServerId and JobId are empty in Test mode, and Team Test servers are all private, so private-server checks behave differently in Studio.
+  - Self-check: Static scan: flag currency or inventory fields placed in SetTeleportData; teleport test across two places asserting EndSession precedes TeleportAsync and destination data equals source data.
+- **Trade-off:** Ending the session before teleport adds a save round trip but prevents the destination from loading stale data.
+- **Sources:** [1](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/projects/teleport.md) [2](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/cloud-services/data-stores/player-data-purchasing.md)
+- **Linked challenges:** `pairs_with` `fm_profilestore_slow_load_unreleased_session`: Destination waits for the source to release.; `pairs_with` `ch_roblox_session_lock_shutdown`: Teleport races are a duplication path.; `pairs_with` `ch_reconnect_session_lock_stale_load`: Teleport handoff can load stale data (D14).; `pairs_with` `ch_roblox_teleport_data_missing_or_stripped`: TeleportData is neither secure nor guaranteed to arrive; keep important data server-side.
+- **Evidence prior:** primary code or spec, validity 0.93, novelty 0.6.
+
+### Roblox player pays Robux, sees the item, then loses it after a server crash (`fm_roblox_receipt_ack_before_saved`)
+- **Symptom:** A purchased currency or perk appears, then disappears after a crash or rejoin, and the purchase is not delivered again.
+- **Fix:** Record the PurchaseId in the player's saved data together with the grant, save, and return PurchaseGranted only after that PurchaseId appears in the last successfully saved data (ProfileStore: Profile.LastSavedData). Return NotProcessedYet otherwise.
+- **Concrete settings & micro-insights:**
+  - ProfileStore developer-product guide: the official-style sample can lose a reward in the rare case where all DataStore requests fail before a server crash after returning PurchaseGranted.
+  - Its safer pattern stores PurchaseIds in Profile.Data, grants at the same time, yields ProcessReceipt until Profile.LastSavedData contains the PurchaseId, then returns PurchaseGranted.
+  - The official sample flow grants locally before saving, so if the save fails the player keeps the purchase for free for that session; a later successful save lets the next ProcessReceipt return PurchaseGranted.
+  - If the PurchaseId is recorded as processed but not yet saved, the official sample returns NotProcessedYet.
+  - ProcessReceipt can yield as long as needed; a yielded callback's result is still accepted.
+  - ProfileStore Profile:Save() costs one UpdateAsync and resets the 300-second autosave timer.
+  - Self-check: Fault-injection test: fail the save during ProcessReceipt and crash the server; on rejoin assert the receipt is redelivered and the grant is applied exactly once, and assert PurchaseGranted is never returned before the PurchaseId is in saved data.
+- **Trade-off:** Waiting for the save delays the purchase confirmation by one DataStore write and spends write budget.
+- **Sources:** [1](https://madstudioroblox.github.io/ProfileStore/devproducts/) [2](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/cloud-services/data-stores/player-data-purchasing.md) [3](https://madstudioroblox.github.io/ProfileStore/datause/)
+- **Linked challenges:** `pairs_with` `ch_roblox_processreceipt_idempotency`: Receipt idempotency rules this node extends with save confirmation (D16).; `requires` `ch_roblox_session_lock_shutdown`: Session lock keeps the receipt record owned by one server.; `pairs_with` `ch_idempotency_key_retry_grants`: General idempotency keys for retried grants (D14).; `same_root_cause` `ch_roblox_receipt_saved_before_grant_confirmed`: Same rule: return PurchaseGranted only after the PurchaseId is saved; D16 adds forced-save-failure and double-replay checks.
+- **Evidence prior:** primary code or spec, validity 0.94, novelty 0.7.
+
+### Roblox purchase granted twice after many later purchases (`fm_roblox_purchaseid_cache_eviction_double_grant`)
+- **Symptom:** A player who bought many products later receives an old purchase again.
+- **Fix:** Keep the PurchaseId cache large enough for the redelivery window, or store PurchaseIds durably elsewhere; if trimming, never trim IDs that Roblox could still redeliver, and log trims.
+- **Concrete settings & micro-insights:**
+  - ProfileStore's PurchaseId cache sample trims the oldest entries once the cache reaches PURCHASE_ID_CACHE_SIZE = 100.
+  - If a receipt is redelivered after its PurchaseId was trimmed, the idempotency check no longer finds it and the grant can be applied again; this follows from the trim logic and the redelivery behavior, and should be tested.
+  - The result of ProcessReceipt might fail to be recorded on the backend even after PurchaseGranted, so the purchase stays unresolved and is delivered again.
+  - Official player-data guidance says every purchase, even one-time consumables, should be reflected in the DataStore so the user's purchase history is included with their session data.
+  - Self-check: Test: process 101 distinct purchases, then redeliver the first receipt; fail if the grant is applied again.
+- **Trade-off:** A larger cache grows the saved profile; a separate durable receipt store adds writes.
+- **Sources:** [1](https://madstudioroblox.github.io/ProfileStore/devproducts/) [2](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/reference/engine/classes/MarketplaceService.yaml)
+- **Linked challenges:** `pairs_with` `ch_roblox_processreceipt_idempotency`: Idempotency depends on retaining PurchaseIds (D16).; `pairs_with` `fm_roblox_receipt_ack_before_saved`: Same receipt flow.; `pairs_with` `ch_roblox_receipt_saved_before_grant_confirmed`: Stored PurchaseId history must survive for the double-grant check to hold.
+- **Evidence prior:** primary code or spec, validity 0.9, novelty 0.72.
+
+### Roblox update adds or renames saved fields and old players load broken or reset data (`ch_roblox_profile_migration_reconcile_versions`)
+- **Symptom:** After an update, returning players miss new stats, have nil errors in scripts, or lose renamed items.
+- **Fix:** Keep a template of defaults and call Profile:Reconcile() after loading to fill missing keys. Store a schema version in the profile and run stepwise migrations for renames or type changes before gameplay reads the data. Snapshot data stores before publishing.
+- **Concrete settings & micro-insights:**
+  - Profile:Reconcile() fills missing nil string-key entries in Profile.Data from the template passed to ProfileStore.New; template changes apply to old profiles only when Reconcile is called.
+  - The ProfileStore tutorial calls Reconcile after starting the session and adding the UserId.
+  - ProfileStore profiles are backwards compatible with ProfileService, but ProfileService may have trouble loading profiles after ProfileStore:MessageAsync() has been used; test in Studio with API access first.
+  - Take a snapshot before publishing any update that changes data storage logic.
+  - DataStore2 is legacy; Roblox advises against it for new experiences and offers a beta migration tool from its one-data-store-per-player pattern.
+  - Self-check: Keep fixture profiles from each released schema; load each through the migration path and assert required fields exist, renamed values map correctly, and a second load does not re-grant rewards.
+- **Trade-off:** Reconcile handles additions only; renames and semantic changes need explicit migrations.
+- **Sources:** [1](https://madstudioroblox.github.io/ProfileStore/api/) [2](https://madstudioroblox.github.io/ProfileStore/tutorial/) [3](https://madstudioroblox.github.io/ProfileStore/) [4](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/cloud-services/data-stores/versioning-listing-and-caching.md) [5](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/cloud-services/data-stores/best-practices.md)
+- **Linked challenges:** `pairs_with` `ch_save_schema_versioning`: General save schema versioning (D05).; `requires` `ch_save_migration_fixture_testing`: Fixture saves from each release (D16).
+- **Evidence prior:** primary code or spec, validity 0.92, novelty 0.55.
+
+### Roblox cross-server features stop working with memory store quota errors (`fm_roblox_memorystore_quota_expiry_exhaustion`)
+- **Symptom:** Matchmaking, global leaderboards or cross-server trading start failing for everyone, with TotalMemoryOverLimit errors.
+- **Fix:** Delete processed items explicitly, set the shortest useful expiration, keep only needed fields, and shard large structures. Do not store persistent player records in MemoryStore.
+- **Concrete settings & micro-insights:**
+  - Memory quota is experience-wide: 64 KB + 1.2 KB x number of users. It rises immediately when users join but takes an eight-day traceback period to fall.
+  - After the memory quota is hit, requests that increase memory fail; requests that decrease or keep memory succeed.
+  - Default expiration is 45 days for MemoryStoreQueue:AddAsync and MemoryStoreSortedMap:SetAsync; the maximum expiration is 3,888,000 seconds (45 days).
+  - A sorted map or queue holds at most 1,000,000 items and 100 MB; item values are limited to 32 KB; hash map and sorted map keys are limited to 128 characters.
+  - An Open Cloud flush clears all queues, sorted maps and hash maps in the chosen scope, including data live features still need.
+  - Studio and production memory stores are isolated.
+  - Self-check: Monitor MemoryStore usage against quota in a load test; fail if any item uses the default 45-day expiration without an explicit reason, and fail on TotalMemoryOverLimit.
+- **Trade-off:** Short expirations free quota but can drop data still needed if set too aggressively.
+- **Sources:** [1](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/cloud-services/memory-stores/index.md) [2](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/cloud-services/memory-stores/hash-map.md) [3](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/cloud-services/memory-stores/best-practices.md)
+- **Linked challenges:** `pairs_with` `fm_roblox_memorystore_partition_throttle`: Request limits on the same service.
+- **Evidence prior:** primary code or spec, validity 0.94, novelty 0.6.
+
+### Roblox MemoryStore calls are throttled on one popular queue or key (`fm_roblox_memorystore_partition_throttle`)
+- **Symptom:** A single matchmaking queue or shared counter starts returning throttling errors while the rest of the game is fine.
+- **Fix:** Shard hot sorted maps and queues into several structures, spread hash map access across keys, cache reads on each server, and retry throttling with exponential backoff.
+- **Concrete settings & micro-insights:**
+  - Request-unit quota is experience-wide: 1000 + 120 x concurrent users per minute.
+  - GetRangeAsync and queue ReadAsync consume units by items returned (minimum one); ReadAsync also consumes a unit every two seconds while waiting; hash map UpdateAsync consumes at least two; ListItemsAsync consumes partitions scanned plus items returned.
+  - Per-partition throttling begins at roughly 30,000 request units per minute; these are estimates that can change. Sorted maps and queues each live on one partition.
+  - Hash map per-key limits are about 5,000 write and 15,000 read request units per minute; UpdateAsync counts against both.
+  - Partition or per-key throttling returns PartitionRequestsOverLimit; a data structure request limit of 100,000 request units per minute is listed as DataStructureRequestsOverLimit.
+  - Hash maps have no individual memory or item limits and are automatically sharded, but one nested metadata key still funnels all requests to one key.
+  - Self-check: Count MemoryStore requests per structure and per key per minute in a load test; warn when one sorted map or queue exceeds a safe share of the estimated 30,000 units/min partition rate.
+- **Trade-off:** Sharding raises throughput but complicates ordering across shards.
+- **Sources:** [1](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/cloud-services/memory-stores/index.md) [2](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/cloud-services/memory-stores/best-practices.md)
+- **Linked challenges:** `pairs_with` `fm_roblox_datastore_per_key_throughput`: Same hot-key pattern in DataStores.
+- **Evidence prior:** primary code or spec, validity 0.93, novelty 0.62.
+
+### Roblox matchmaking or job queue processes the same entry twice or loses it (`fm_roblox_memorystore_queue_duplicate_processing`)
+- **Symptom:** Two servers start the same match, or a queued request disappears without being handled.
+- **Fix:** Read with an invisibility timeout longer than processing, remove items by ID only after processing succeeds, and make processing idempotent. Keep item expiration longer than the worst-case queue wait.
+- **Concrete settings & micro-insights:**
+  - ReadAsync makes items invisible to other readers for the invisibility timeout, 30 seconds by default, to prevent duplicate processing.
+  - Items must be explicitly removed with RemoveAsync before the invisibility timeout expires; otherwise they become visible again.
+  - GetSizeAsync counts invisible items unless excludeInvisible is true.
+  - Best practice: remove processed items consistently, and use expiration as a safety net.
+  - Self-check: Two-server test: have both read the same queue while one stalls past the invisibility timeout; assert each item is acted on once by checking an idempotency record.
+- **Trade-off:** Longer invisibility reduces duplicates but delays retry after a crashed worker.
+- **Sources:** [1](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/cloud-services/memory-stores/queue.md) [2](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/cloud-services/memory-stores/index.md) [3](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/reference/engine/classes/MemoryStoreQueue.yaml)
+- **Linked challenges:** `pairs_with` `fm_roblox_memorystore_partition_throttle`: Queue throughput.
+- **Evidence prior:** primary code or spec, validity 0.93, novelty 0.64.
+
+### Roblox global announcements or cross-server commands sometimes never arrive (`fm_roblox_messagingservice_best_effort`)
+- **Symptom:** Some servers miss an announcement, admin command or update notice.
+- **Fix:** Treat MessagingService as a hint, not a source of truth: store the authoritative state in a DataStore or MemoryStore and let servers poll it on a staggered interval; keep messages under 1 kB.
+- **Concrete settings & micro-insights:**
+  - Delivery is best effort and not guaranteed; design so delivery failures are not critical.
+  - Messages typically arrive within 1-2 seconds; topics are 1-80 characters; message size limit 1 kB.
+  - Limits per minute: messages sent per game server 600 + 240 x players in that server; messages received per topic 40 + 80 x servers; messages received for the whole game 400 + 200 x servers; subscribe requests per server 240.
+  - Subscriptions allowed per game server: 20 + 8 x players in that server.
+  - Self-check: Static scan: flag game state that changes only inside a SubscribeAsync callback without a periodic DataStore or MemoryStore refresh.
+- **Trade-off:** Polling adds requests but recovers missed messages.
+- **Sources:** [1](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/reference/engine/classes/MessagingService.yaml)
+- **Linked challenges:** `pairs_with` `fm_profilestore_messageasync_unprocessed_repeat`: Durable alternative for critical delivery.
+- **Evidence prior:** primary code or spec, validity 0.94, novelty 0.5.
+
+### Cloud save from another device overwrites progress made offline (`ch_cloud_save_conflict_timestamp_lock`)
+- **Symptom:** A player plays offline on one device and online on another, then one device's progress disappears.
+- **Fix:** Compare whether local and cloud copies changed since the last sync. If only one changed, take it; if both changed, keep both and ask the player. Use platform locks so two devices do not write at once, and detect stale writes with write locks or versions.
+- **Concrete settings & micro-insights:**
+  - Xbox Game Saves compares local save time and cloud save time: neither changed means do nothing; only local changed uploads; only cloud changed downloads; both changed is a conflict that prompts 'Which one do you want to use?'.
+  - Game Saves are atomic at the container (folder) level; a blob present in only one folder makes the folders conflict.
+  - If another device holds the lock, the user may force-acquire it, causing the other device to lose session data, retry, or cancel into offline mode.
+  - XGameSaveFiles and no-code cloud saves upload after 30 minutes since the last write; XGameSave uploads every 30 minutes of gameplay; session end uploads and releases the lock.
+  - On PC, if another device took the lock during a connection loss, gameplay continues and conflicts resolve on the next sync; consoles terminate the title when the lock was taken.
+  - Unity Cloud Save returns an error when saving with a stale writeLock; Play Games Saved Games sync offline writes after reconnection, a common conflict source.
+  - Self-check: Conflict matrix test: run the four local/cloud change combinations and assert only the both-changed case prompts, both copies are retained until the choice, and a stale write lock is rejected.
+- **Trade-off:** Prompting the player avoids silent loss but adds a dialog; automatic merges need per-field rules.
+- **Sources:** [1](https://learn.microsoft.com/en-us/gaming/gdk/docs/features/common/game-save/game-saves-syncing?view=gdk-2610) [2](https://docs.unity.com/en-us/cloud-save/concepts/write-locks) [3](https://developer.android.com/games/pgs/savedgames)
+- **Linked challenges:** `pairs_with` `ch_cloud_save_conflict_resolution`: Existing conflict policy node (D16).; `pairs_with` `ch_steam_cloud_saves`: Steam Cloud setup.; `pairs_with` `ch_proton_cloud_save_blank_prefix`: Blank saves syncing across platforms (D14).
+- **Evidence prior:** primary code or spec, validity 0.93, novelty 0.58.
+
+### Roblox physics object changes owner or behaves oddly after being anchored and unanchored (`fm_roblox_anchor_resets_network_ownership`)
+- **Symptom:** A carried or frozen object suddenly lags, jitters or becomes controllable by another player after a script anchors and unanchors it.
+- **Fix:** After unanchoring, re-apply the intended owner with SetNetworkOwner, or keep gameplay-critical parts server-owned. Remember ownership cannot be set while anchored.
+- **Concrete settings & micro-insights:**
+  - The server always owns anchored parts and ownership cannot be changed while anchored.
+  - Unanchoring a lone assembly loses its previous ownership and returns it to automatic handling.
+  - Anchoring one assembly inside a broader mechanism sends that assembly to the server but leaves other assemblies' ownership unchanged; unanchoring restores its previously set ownership.
+  - Setting ownership on one assembly of an unanchored mechanism sets it for every assembly in that mechanism.
+  - Automatic ownership depends on client hardware capacity and proximity to the player's character.
+  - Self-check: Test: set an owner, anchor, unanchor, then assert GetNetworkOwner() equals the intended owner; flag scripts that unanchor owned parts without resetting ownership.
+- **Trade-off:** Re-applying ownership after unanchoring adds bookkeeping but keeps control predictable.
+- **Sources:** [1](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/physics/network-ownership.md)
+- **Linked challenges:** `pairs_with` `ch_roblox_server_owned_physics_jitter`: Ownership choice affects jitter.; `pairs_with` `ch_roblox_owned_part_exploit_surface`: Ownership changes alter who controls physics.
+- **Evidence prior:** primary code or spec, validity 0.94, novelty 0.66.
+
+### Roblox physics ownership problems are hard to see while testing (`ch_roblox_network_owner_visualization_check`)
+- **Symptom:** Objects jitter, lag or freeze for some players and the cause is unclear.
+- **Fix:** Enable the Studio 'Network owners' visualization in a multi-client test and read outline colors to see which peer simulates each part; black outlines mean no owner and no physics.
+- **Concrete settings & micro-insights:**
+  - Green: your client owns and simulates the part. Red: buffer zone where your client simulates it but another peer owns it.
+  - White/grey: server or another client owns it. Black: owned by neither server nor client, and physics will not apply.
+  - In multi-client simulation each client gets a unique color, mirrored in the Server view.
+  - Enable it from the visualization options button in the upper-right of the 3D viewport.
+  - Self-check: Server-side test script logs GetNetworkOwner() for gameplay-critical unanchored parts every second; fail if a critical part is owned by a client or reports no owner while unanchored.
+- **Trade-off:** Visualization is manual; pair it with logged GetNetworkOwner checks for automated tests.
+- **Sources:** [1](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/physics/network-ownership.md)
+- **Linked challenges:** `solves` `ch_roblox_server_owned_physics_jitter`: Diagnosing jitter source.; `pairs_with` `fm_roblox_anchor_resets_network_ownership`: Ownership resets.
+- **Evidence prior:** primary code or spec, validity 0.93, novelty 0.5.
+
+### Roblox players are flung or damaged from far away by exploiters moving loose parts (`fm_roblox_client_owned_touched_and_fling`)
+- **Symptom:** Players suddenly fly off the map, or take damage from a weapon that never touched them.
+- **Fix:** Server-own gameplay-critical unanchored parts, and validate Touched-based damage on the server by distance and ownership before applying it.
+- **Concrete settings & micro-insights:**
+  - Roblox cannot verify physics for client-owned parts; clients can teleport parts, send Inf or NaN CFrames or velocities, and fling other players' characters.
+  - Touched events are tied to network ownership: a client can fire Touched on a part it owns even if the server sees no contact, for example sword damage across the map.
+  - An exploiter can teleport to gain ownership of as many unanchored parts as the server allows.
+  - Server authority, currently in beta per the security docs, moves physics and movement validation to the server.
+  - Self-check: Server damage handler test: fire a Touched-based hit from beyond weapon range and assert no damage; scan unanchored damaging parts and flag any that can be client-owned.
+- **Trade-off:** Server ownership prevents manipulation but can add jitter for clients.
+- **Sources:** [1](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/scripting/security/network-ownership.md) [2](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/physics/network-ownership.md)
+- **Linked challenges:** `pairs_with` `ch_roblox_owned_part_exploit_surface`: Existing exploit-surface node; this adds the Touched and fling self-check.; `pairs_with` `ch_roblox_client_owned_movement_authority`: Client authority over movement is the related exploit surface.
+- **Evidence prior:** primary code or spec, validity 0.93, novelty 0.35.
+
+### Lockstep or replay multiplayer desyncs between debug and release builds, or between CPU vendors (`fm_fp_compiler_fma_transcendental_desync`)
+- **Symptom:** Two players start the same match but see different outcomes after a while, or a replay recorded on one build fails on another.
+- **Fix:** For cross-build determinism, use fixed-point math or strict IEEE modes, avoid fast-math and contraction, replace library transcendentals with a portable implementation, and pin compiler versions for patches. Compare per-tick checksums across builds.
+- **Concrete settings & micro-insights:**
+  - Gaffer On Games: floating point can be deterministic across computers built with the same compiler and architecture; arbitrary C/C++ float code should not be expected to match across compilers, architectures, or debug versus release.
+  - MotoGP could not share input replays between Xbox and PC, or between debug and release builds, and patches had to use the exact compiler of the original release.
+  - Battlezone 2 found AMD and Intel differed on sin, cos, tan and inverses, and wrapped them in non-optimized calls to keep single precision.
+  - Gas Powered Games set x87 precision to 24-bit (_PC_24) and rounding to nearest, and asserted both every tick because DLLs such as Direct3D can change them.
+  - Bugnet: fmadd (fused multiply-add) differs from separate multiply and add, and compilers may substitute it when fast-math is enabled; disable fast-math (-fno-fast-math, /fp:strict).
+  - Integer modulo is implementation-defined in C++ when multiple compilers or platforms are used (Pandemic, quoted by Gaffer).
+  - Self-check: CI: replay one recorded input stream on debug and release builds and on each target architecture, compare per-tick checksums, and fail on the first divergent tick with a subsystem breakdown.
+- **Trade-off:** Strict modes and fixed-point cost performance; same-build determinism is cheaper but limits cross-platform play and replay sharing.
+- **Sources:** [1](https://gafferongames.com/post/floating_point_determinism/) [2](https://bugnet.io/blog/how-to-debug-desync-in-deterministic-lockstep-games)
+- **Linked challenges:** `pairs_with` `ch_rollback_determinism`: Rollback determinism checklist.; `pairs_with` `ch_cross_platform_determinism`: Cross-platform determinism overview (D05).
+- **Evidence prior:** measured postmortem or peer consensus, validity 0.84, novelty 0.6.
+
+### Physics-based rollback game desyncs only when one player is on Apple Silicon and the other on x86 (`fm_simd_reduction_order_cross_arch_desync`)
+- **Symptom:** Cross-play matches between Mac and PC drift apart even though each platform is stable alone.
+- **Fix:** Do not assume an 'enhanced determinism' feature covers SIMD reduction order. Enable scalar math paths (for glam, scalar-math), use portable libm transcendentals, and test across architectures.
+- **Concrete settings & micro-insights:**
+  - bevy_xpbd issue 1030: enhanced-determinism routes transcendentals through portable libm but glam 0.32.1 reduces 4-lane dots differently: SSE2 as (x^2+z^2)+(y^2+w^2), NEON pairwise as (x^2+y^2)+(z^2+w^2).
+  - macOS aarch64 and Linux x86_64 builds were bit-identical for 2,314 ticks at 64 Hz, then diverged a few ticks after steering began: rotation.z and rotation.w off by 1 ULP, position.y by 16 ULPs (5.96e-8 m).
+  - Same-architecture runs were byte-identical for the full 3,072-tick scenario.
+  - The reporter verified the gap is at the feature-contract level and suggested enabling glam/scalar-math.
+  - Self-check: Cross-architecture replay test comparing raw f32 bit patterns per tick; report the first tick and field that differ.
+- **Trade-off:** Scalar math can be slower than SIMD.
+- **Sources:** [1](https://gitmemories.com/Jondolf/bevy_xpbd/issues/1030)
+- **Linked challenges:** `pairs_with` `fm_fp_compiler_fma_transcendental_desync`: Other floating-point divergence sources.; `pairs_with` `fm_rapier_libm_fixed_timestep_determinism`: Rapier determinism requirements.
+- **Evidence prior:** single practitioner report, validity 0.72, novelty 0.8.
+
+### Rapier or Bevy physics rollback desyncs across machines or frame rates (`fm_rapier_libm_fixed_timestep_determinism`)
+- **Symptom:** A physics game using rollback desyncs between platforms, or between players with different frame rates.
+- **Fix:** Enable enhanced-determinism (not with simd8), use fixed timesteps, spawn and modify physics entities in the same order, and use portable math (nalgebra ComplexField, Bevy libm feature) for initial values.
+- **Concrete settings & micro-insights:**
+  - Rapier is locally deterministic by default with the same machine, Rapier version and Rust compiler; other computers may differ.
+  - enhanced-determinism cannot be combined with simd8; parallel can be combined, and parallel solver results match sequential results regardless of thread count.
+  - Use ComplexField::sin instead of f32::sin for initialization values that must match across platforms.
+  - Bevy's default TimestepMode::Variable depends on frame rate; use TimestepMode::Fixed, ideally in FixedUpdate.
+  - Bevy math such as Quat::from_rotation_y is not cross-platform deterministic unless Bevy's libm feature is enabled.
+  - bevy_ggrs_rapier_example issue 22: M1 versus x86 desync traced to f32::sin_cos inside Quat::from_rotation_z; replacing it with libm sincosf removed the desync.
+  - Self-check: Build check: assert enhanced-determinism and libm features are enabled and simd8 is not; replay test at two frame rates must give identical checksums.
+- **Trade-off:** Portable math and fixed steps cost some performance and flexibility.
+- **Sources:** [1](https://rapier.rs/docs/user_guides/bevy_plugin/determinism) [2](https://www.gitmemories.com/cscorley/bevy_ggrs_rapier_example/issues/22)
+- **Linked challenges:** `pairs_with` `fm_simd_reduction_order_cross_arch_desync`: SIMD reduction order.; `requires` `ch_rollback_determinism`: Deterministic simulation for rollback.
+- **Evidence prior:** primary code or spec, validity 0.92, novelty 0.7.
+
+### Deterministic multiplayer desyncs from hash map order, uninitialized fields or mismatched inputs (`fm_lockstep_iteration_order_and_input_desync`)
+- **Symptom:** Matches diverge even though floating-point settings look correct.
+- **Fix:** Hash inputs per tick separately from state, use ordered collections or sort by stable IDs, initialize every field, keep simulation single-threaded, and compare per-subsystem checksums to find the first divergence.
+- **Concrete settings & micro-insights:**
+  - If input hashes match but state hashes diverge, the cause is the simulation; if input hashes diverge, it is the network layer.
+  - Hash map and set iteration order can vary between platforms and runs; use sorted arrays or ordered maps for simulation data.
+  - Sorting by pointer or memory address differs between machines; sort by entity ID.
+  - Uninitialized fields and thread scheduling are common desync sources; keep simulation logic single-threaded or behind deterministic barriers.
+  - coherence lists coroutines, async code, system time and Unity physics as determinism pitfalls, and notes inputs polled only in a slower fixed network update can be lost unless sampled every Update.
+  - Self-check: Per-tick log of input hash plus subsystem state hashes; on mismatch, diff structured state dumps from two replays and report the first differing line.
+- **Trade-off:** Ordered structures and checksums add overhead but make desyncs diagnosable.
+- **Sources:** [1](https://bugnet.io/blog/how-to-debug-desync-in-deterministic-lockstep-games) [2](https://docs.coherence.io/manual/advanced-topics/competitive-games/determinism-prediction-rollback)
+- **Linked challenges:** `pairs_with` `ch_rollback_determinism`: Rollback determinism checklist.; `pairs_with` `ch_desync_replay_divergence_tooling`: Checksum and state-dump tooling for divergence (D14).
+- **Evidence prior:** measured postmortem or peer consensus, validity 0.78, novelty 0.5.
+
+### High-ping shooters kill players who already moved behind cover (`ch_valorant_rewind_cap_140ms`)
+- **Symptom:** Players complain they were shot after reaching cover when facing high-ping opponents.
+- **Fix:** Cap server rewind and tune the cap deliberately: VALORANT lowered its maximum server rewind from 200 ms to 140 ms to reduce deaths behind cover against high-ping players, accepting some hit registration inaccuracy for high-ping shooters.
+- **Concrete settings & micro-insights:**
+  - VALORANT patch 6.02: 'Adjusted max server rewind limit down to 140 ms from 200 ms.'
+  - Riot expected fewer cases of being shot behind cover by high-ping players, and that high-ping players may start to experience hit registration inaccuracy.
+  - Riot said low-ping games should not notice the change.
+  - Self-check: Bot test: replay a shot from a simulated 250 ms ping shooter at a target that entered cover; record whether the hit registers under each candidate rewind cap.
+- **Trade-off:** A lower cap protects targets behind cover but makes high-ping shooters miss shots that looked on target.
+- **Sources:** [1](https://liquipedia.net/valorant/Patch_6.02)
+- **Linked challenges:** `pairs_with` `ch_rewind_window_limits_and_history`: Existing rewind window node; adds the shipped 200 to 140 ms change.; `pairs_with` `ch_lag_compensation_rewind`: Rewind timing basics.
+- **Evidence prior:** measured postmortem or peer consensus, validity 0.86, novelty 0.62.
+
+### Roblox shooter hits that looked on target miss on the server (`fm_roblox_hitreg_shot_time_ignores_render_time`)
+- **Symptom:** Players hit enemies on their screen but the server says they missed, especially against moving targets.
+- **Fix:** Rewind to the time the shooter actually rendered the target, not just the shot's send time. Send the target render time (Chrono Entity.GetTargetRenderTime) and convert it on the server, and clamp the rewind to the snapshot history.
+- **Concrete settings & micro-insights:**
+  - Chrono: sending workspace:GetServerTimeNow() and rewinding by arrival latency leaves out the interpolation buffer and the snapshot trip, so the rewind lands behind what the shooter saw; median error 2-4 studs at 16 studs/s.
+  - ServerClock (Chrono v2.3.0+) converts the target render time; median error 0.001-0.3 studs in the same test.
+  - The interpolation-buffer method subtracts the buffer and estimates latency twice; median error 0.3-2 studs, and it has no rewind limit so it must be clamped.
+  - ServerClock.ToServerTime clamps to the last second by default; the third argument sets the limit.
+  - Set STORE_SNAPSHOTS = true for server-owned entities or Entity.GetAt returns the current CFrame; default MAX_SNAPSHOT_COUNT of 30 covers about 1.5 seconds at 20 Hz.
+  - Self-check: Server test with a moving target dummy and simulated latency: compare hit results using send-time rewind versus render-time rewind; fail if render-time rewind misses hits the shooter's view registered.
+- **Trade-off:** Render-time rewind is accurate but trusts a client timestamp that must be clamped.
+- **Sources:** [1](https://parihsz.github.io/Chrono/guides/lag-compensation/)
+- **Linked challenges:** `pairs_with` `ch_roblox_lagcomp_render_time_rewind`: Existing Roblox render-time rewind node.; `pairs_with` `ch_lag_compensation_rewind`: General rewind timing.
+- **Evidence prior:** primary code or spec, validity 0.9, novelty 0.6.
+
+### Roblox exploiters claim hits on players far away or long ago (`fm_roblox_client_reported_hit_unclamped_timestamp`)
+- **Symptom:** Players die from shots that clearly missed, or from across the map.
+- **Fix:** Validate client-reported hits on the server against rewound hitboxes, clamp the client timestamp to a maximum rewind, check the shot origin against the shooter's rewound position, and add a server line-of-sight check because shot direction can be fabricated.
+- **Concrete settings & micro-insights:**
+  - RollbackHitbox (MIT) defaults: MAX_REWIND_SECONDS 0.5 s, INTERPOLATION_BUFFER 0.1 s for Roblox's roughly 20 Hz character replication delay, MAX_ORIGIN_DISTANCE 12 studs, MAX_PLAYER_SPEED 60 studs/s, BUFFER_CAPACITY 24 snapshots (about 400 ms at 60 Hz).
+  - clientTimestamp is clamped to [0, MAX_REWIND_SECONDS] so a client cannot claim an arbitrarily old position.
+  - The server decides headshot versus body shot by which rewound hitbox the ray intersects.
+  - Documented gap: shotDirection is trusted; add a server-side line-of-sight raycast.
+  - BUFFER_CAPACITY must grow if MAX_REWIND_SECONDS is raised.
+  - Self-check: Exploit simulation: send hits with timestamps older than the rewind cap, origins far from the shooter, and directions through walls; assert all are rejected.
+- **Trade-off:** Larger rewind and forgiveness help laggy players but widen abuse windows.
+- **Sources:** [1](https://raw.githubusercontent.com/michaelvqq/RollbackHitbox/main/README.md)
+- **Linked challenges:** `pairs_with` `ch_client_driven_checks_server_sanity`: Server sanity checks for client-driven actions.; `pairs_with` `ch_rewind_window_limits_and_history`: Rewind caps.
+- **Evidence prior:** primary code or spec, validity 0.9, novelty 0.58.
+
+### Wave 6 practitioner notes
+
+Condensed rules distilled by the researching stream from practitioner threads, code-change comments and measured reports. The matching challenge nodes carry the sources.
+
+- DataStore throttling: four request queues hold 30 each; overflow drops requests with errors 301-306. Per-key throughput is 25 MB/min reads and 4 MB/min writes over the last 60 seconds, rounded up to 1 KB per request. A fixed 6-second write cooldown is not on the current limits page.
+- GetAsync caches for 4 seconds. After a failed write, verify with UseCache = false because the write may still have committed.
+- UpdateAsync callbacks must return GetUserIds() and GetMetadata() unless those are intentionally changed, or existing IDs and metadata, including metadata session locks, are cleared.
+- ProfileStore: loads slower than 5 seconds are too slow; conflict retry 5 s then every 10 s; steal after 40 s; assume dead after 630 s; start timeout 120 s. End the session immediately on leave. Do not write Profile.Data after OnSessionEnd.
+- Developer products: return PurchaseGranted only after the PurchaseId is present in saved data. ProfileStore's PurchaseId cache trims at 100 entries.
+- MemoryStore: memory quota 64 KB + 1.2 KB x users, decreasing only after an eight-day traceback; default expiration 45 days; queue invisibility timeout defaults to 30 seconds.
+- MessagingService delivery is best effort, typically within 1-2 seconds, message size 1 kB.
+- Determinism: glam SIMD dot reductions can differ between SSE2 and NEON; one report diverged after 2,314 ticks at 64 Hz by 1 ULP in rotation and 16 ULPs in position.y.
+- VALORANT patch 6.02 lowered max server rewind from 200 ms to 140 ms. Roblox render-time rewind is more accurate than shot-time rewind; clamp client timestamps.
+
 ## Subdomain Synopses & Meta-Thoughts
 
 Category-level synthesis written by the subdomain leads and domain stewards over the Wave 4 worker findings. Each synopsis explains the recurring mechanism behind a group of challenges; each meta-thought records the design principle or process lesson that follows. Hypotheses are labelled and remain untested until a playtest or field report confirms them.
@@ -692,6 +1160,30 @@ Rollback cost is dominated by saving and resimulating state. GGRS saves every fr
 
 **Meta-thought:** Design rollback around three budgets: save cost per frame, resimulation cost per rollback, and inconsistency per predicted frame. Reduce save cost by shrinking saved state before changing save frequency; use sparse saving only when saves are expensive. Choose a small fixed input delay for the average connection instead of exposing a 0 option, and keep prediction within the library cap so stalls freeze briefly rather than diverge. Plan serialization early: retrofitting Mortal Kombat X took about eight man-years, while Skullgirls added GGPO in about two weeks early in development.
 
+### D12.5 Persistence, session locks, migrations and economy ledgers: DataStore limits, ProfileStore sessions, receipts, MemoryStore, cloud conflicts
+
+**Nodes:** `fm_roblox_datastore_throttle_queue_dropped`, `fm_roblox_datastore_per_key_throughput`, `fm_roblox_datastore_getasync_stale_cache`, `fm_roblox_updateasync_metadata_userid_cleared`, `fm_roblox_datastore_unsavable_data_silent`, `fm_roblox_datastore_version_history_hourly`, `fm_roblox_failed_load_default_overwrite`, `fm_profilestore_slow_load_unreleased_session`, `fm_profilestore_write_after_session_end`, `fm_profilestore_steal_and_studio_live_keys`, `fm_profilestore_messageasync_unprocessed_repeat`, `fm_roblox_teleport_data_insecure_or_stale`, `fm_roblox_receipt_ack_before_saved`, `fm_roblox_purchaseid_cache_eviction_double_grant`, `ch_roblox_profile_migration_reconcile_versions`, `fm_roblox_memorystore_quota_expiry_exhaustion`, `fm_roblox_memorystore_partition_throttle`, `fm_roblox_memorystore_queue_duplicate_processing`, `fm_roblox_messagingservice_best_effort`, `ch_cloud_save_conflict_timestamp_lock`
+
+Most Roblox save loss is a write that should not have happened, or a success that was acknowledged too early. Throttled requests sit in one of four queues that each hold 30; when a queue is full, errors 301-306 drop the request. Per-key throughput over the last 60 seconds is 25 MB/min reads and 4 MB/min writes, rounded up to 1 KB per request, and the current limits page does not list a fixed 6-second per-key write cooldown. GetAsync can return a 4-second local cache, so a verification read after a failed write must use UseCache = false, because a failed call may still have committed. An UpdateAsync callback that omits GetUserIds() or GetMetadata() clears them, which can drop a metadata session lock. Unsavable values such as NaN, userdata, mixed keys or invalid UTF-8 can stop saves. Version history keeps the first write per key per UTC hour, and backups expire 30 days after a newer write overwrites them; snapshot before storage-logic updates. A failed load must never be saved over real data, and purchases must be blocked while the load is errored. ProfileStore treats loads slower than 5 seconds as too slow, steals a conflicting session after 40 seconds, assumes a dead server after 630 seconds, and stops after 120 seconds. Writes after OnSessionEnd are lost, Steal = true bypasses duplication protection, and Studio with API access writes live keys unless Mock is used. MessageAsync redelivers until processed() is called, with a queue cap of 1000. TeleportData is client-visible, and a teleport can fail after appearing to succeed. Developer products should return PurchaseGranted only after the PurchaseId is in saved data; ProfileStore's safer cache trims at 100 IDs. Reconcile fills missing template keys but does not rename fields. MemoryStore memory quota is 64 KB + 1.2 KB per user and falls only after an eight-day traceback; default expiration is 45 days; queue reads stay invisible for 30 seconds by default and reappear if not removed. MessagingService is best effort, typically 1-2 seconds, with a 1 kB message limit. Xbox Game Saves treats both-changed local and cloud copies as a conflict and asks which one to use.
+
+**Meta-thought:** Persistence failures are mostly ordering and ownership failures: who may write, whether the write is confirmed, and whether a retry can apply the same grant twice. The bot should treat every save, receipt and cross-server message as unconfirmed until a read-back or saved PurchaseId proves it, and should refuse to write fallback data. Automated checks can inject load failures, crashes during receipt handling, and duplicate deliveries without asking the creator.
+
+### D12.2 Replication and network ownership: anchoring resets, ownership visualization, client-owned Touched and fling exploits
+
+**Nodes:** `fm_roblox_anchor_resets_network_ownership`, `ch_roblox_network_owner_visualization_check`, `fm_roblox_client_owned_touched_and_fling`
+
+Network ownership decides which peer simulates an unanchored part, and several ordinary operations silently change it. The server always owns anchored parts. Unanchoring a lone assembly loses its previous owner and returns it to automatic assignment based on client hardware and proximity. Anchoring one assembly inside a mechanism sends only that assembly to the server, and unanchoring restores its previously set owner. Studio network-owner outlines are green for the local client, red for a buffer zone, white or grey for the server or another client, and black when no peer owns the part and physics will not apply. Client-owned physics cannot be verified: owners can send Inf or NaN velocities and fling characters, and a client can fire Touched on a part it owns even when the server sees no contact. Existing nodes already cover server-owned jitter and passenger-first vehicle ownership, so these nodes add the anchor reset, the diagnostic colors, and a server-side Touched check.
+
+**Meta-thought:** Ownership is state that scripts accidentally reset. Any anchor, unanchor or mechanism change should be followed by an ownership assertion, and any Touched damage should be rechecked on the server by distance. The visualization colors are a human debug aid; the automated check is GetNetworkOwner logged over time.
+
+### D12.3 and D12.4 Determinism, rewind caps and Roblox hit registration
+
+**Nodes:** `fm_fp_compiler_fma_transcendental_desync`, `fm_simd_reduction_order_cross_arch_desync`, `fm_rapier_libm_fixed_timestep_determinism`, `fm_lockstep_iteration_order_and_input_desync`, `ch_valorant_rewind_cap_140ms`, `fm_roblox_hitreg_shot_time_ignores_render_time`, `fm_roblox_client_reported_hit_unclamped_timestamp`
+
+Cross-build desyncs come from floating-point differences that same-machine tests never show. Arbitrary C or C++ float code should not be expected to match across compilers, architectures, or debug versus release. FMA contraction and fast-math can change results; disable contraction with -ffp-contract=off and fast-math with -fno-fast-math or /fp:strict, and prefer fixed-point for simulation that must match. A bevy_xpbd report found glam 0.32.1 SIMD reductions differ between SSE2 and NEON: bit-identical for 2,314 ticks at 64 Hz, then rotation off by 1 ULP and position.y by 16 ULPs (5.96e-8 m), while same-architecture runs stayed byte-identical for 3,072 ticks. Rapier needs enhanced-determinism, which cannot combine with simd8, fixed timesteps, stable spawn order, and portable libm math. Hash-map iteration, uninitialized fields, pointer sorting and threads also desync lockstep. For rewind, VALORANT patch 6.02 lowered the maximum server rewind from 200 ms to 140 ms. On Roblox, rewinding by shot send time misses the interpolation buffer; Chrono measured median error of 2-4 studs for shot-time rewind versus 0.001-0.3 studs for ServerClock render-time conversion at 16 studs/s. RollbackHitbox clamps client timestamps to a 0.5 s rewind, uses a 0.1 s interpolation buffer, and notes shot direction is trusted unless a server line-of-sight raycast is added.
+
+**Meta-thought:** Determinism and hit registration both fail when a test runs on only one machine or trusts one clock. The useful self-check is a replay compared bit-for-bit across debug/release and CPU architectures, plus a hit test that compares what the shooter saw with what the server rewound to, including forged timestamps and directions.
+
 ### Cross-domain links
 
 Typed edges that connect this domain to other domains after the Wave 4 merge. Hypothesis links are untested.
@@ -717,6 +1209,33 @@ Typed edges that connect this domain to other domains after the Wave 4 merge. Hy
 - `ch_simulator_pet_equip_validation` (D03) **pairs_with** `ch_roblox_remote_nan_payload` (D12): Instance arguments from clients must be validated.
 - `ch_snapshot_quantization_position_orientation` (D12) **pairs_with** `ch_large_world_precision_jitter` (D07): D07 precision far from origin affects quantized positions.
 - `ch_stream_rate_limit_jitter_margin` (D12) **pairs_with** `ch_roblox_vr_avatar_tracking_limits` (D18): VR pose streaming limits.
+- `ch_cloud_save_conflict_timestamp_lock` (D12) **pairs_with** `ch_cloud_save_conflict_resolution` (D16): Existing conflict policy node (D16).
+- `ch_cloud_save_conflict_timestamp_lock` (D12) **pairs_with** `ch_proton_cloud_save_blank_prefix` (D14): Blank saves syncing across platforms (D14).
+- `ch_fighting_rollback_unsaved_combat_state` (D03) **pairs_with** `ch_rollback_determinism` (D12): General rollback determinism checklist in D12.
+- `ch_fighting_rollback_unsaved_combat_state` (D03) **pairs_with** `ch_rollback_state_scope_and_serialization` (D12): State scope for rollback saves.
+- `ch_fighting_rollback_unsaved_combat_state` (D03) **same_root_cause** `fm_lockstep_iteration_order_and_input_desync` (D12): Determinism depends on every piece of simulation state being saved and ordered the same way.
+- `ch_roblox_memorystore_queue_duplicate_match` (D03) **same_root_cause** `fm_roblox_memorystore_queue_duplicate_processing` (D12): MemoryStore queue items can be delivered again or expire, so matchmaking tickets need idempotent claiming.
+- `ch_roblox_profile_migration_reconcile_versions` (D12) **requires** `ch_save_migration_fixture_testing` (D16): Fixture saves from each release (D16).
+- `ch_roblox_profile_migration_reconcile_versions` (D12) **pairs_with** `ch_save_schema_versioning` (D05): General save schema versioning (D05).
+- `ch_roblox_receipt_saved_before_grant_confirmed` (D16) **pairs_with** `ch_roblox_session_lock_shutdown` (D12): Session locking keeps purchase history current.
+- `ch_roblox_teleport_client_call_or_access_settings` (D03) **pairs_with** `ch_roblox_owned_part_exploit_surface` (D12): Client authority is a recurring exploit surface.
+- `ch_roblox_update_mixed_server_versions` (D16) **pairs_with** `ch_roblox_session_lock_shutdown` (D12): Restarts trigger shutdown saves that must finish within the shutdown window.
+- `ch_steam_beta_branch_save_incompatibility` (D16) **pairs_with** `ch_steam_cloud_saves` (D12): Cloud sync spreads changed saves.
+- `fm_fp_compiler_fma_transcendental_desync` (D12) **pairs_with** `ch_cross_platform_determinism` (D05): Cross-platform determinism overview (D05).
+- `fm_lockstep_iteration_order_and_input_desync` (D12) **pairs_with** `ch_desync_replay_divergence_tooling` (D14): Checksum and state-dump tooling for divergence (D14).
+- `fm_profilestore_messageasync_unprocessed_repeat` (D12) **pairs_with** `ch_roblox_processreceipt_idempotency` (D16): Same idempotent-grant principle for paid items (D16).
+- `fm_profilestore_slow_load_unreleased_session` (D12) **pairs_with** `ch_reconnect_session_lock_stale_load` (D14): Fast reconnects and teleports loading stale data (D14).
+- `fm_roblox_datastore_per_key_throughput` (D12) **pairs_with** `ch_trade_leave_before_save_duplication` (D06): A single global item index is a hot, oversized key (D06).
+- `fm_roblox_datastore_version_history_hourly` (D12) **pairs_with** `ch_cloud_save_rollback_known_good` (D16): Cloud-save restore points on other platforms (D16).
+- `fm_roblox_datastore_version_history_hourly` (D12) **pairs_with** `ch_liveops_rollback_save_compat` (D16): Snapshot before storage-logic updates (D16).
+- `fm_roblox_datastore_version_history_hourly` (D12) **pairs_with** `ch_roblox_datastore_snapshot_before_update` (D16): Version history is hourly, so take a snapshot before a data-changing update.
+- `fm_roblox_purchaseid_cache_eviction_double_grant` (D12) **pairs_with** `ch_roblox_processreceipt_idempotency` (D16): Idempotency depends on retaining PurchaseIds (D16).
+- `fm_roblox_purchaseid_cache_eviction_double_grant` (D12) **pairs_with** `ch_roblox_receipt_saved_before_grant_confirmed` (D16): Stored PurchaseId history must survive for the double-grant check to hold.
+- `fm_roblox_receipt_ack_before_saved` (D12) **pairs_with** `ch_idempotency_key_retry_grants` (D14): General idempotency keys for retried grants (D14).
+- `fm_roblox_receipt_ack_before_saved` (D12) **pairs_with** `ch_roblox_processreceipt_idempotency` (D16): Receipt idempotency rules this node extends with save confirmation (D16).
+- `fm_roblox_receipt_ack_before_saved` (D12) **same_root_cause** `ch_roblox_receipt_saved_before_grant_confirmed` (D16): Same rule: return PurchaseGranted only after the PurchaseId is saved; D16 adds forced-save-failure and double-replay checks.
+- `fm_roblox_teleport_data_insecure_or_stale` (D12) **pairs_with** `ch_reconnect_session_lock_stale_load` (D14): Teleport handoff can load stale data (D14).
+- `fm_roblox_teleport_data_insecure_or_stale` (D12) **pairs_with** `ch_roblox_teleport_data_missing_or_stripped` (D03): TeleportData is neither secure nor guaranteed to arrive; keep important data server-side.
 
 ## 5. PRN Triggers & Detailed Playbooks
 - **QR Nodes:** `qr_multiplayer_bug`, `qr_save_data` (Triggers B & C).
