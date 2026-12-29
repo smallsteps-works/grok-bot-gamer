@@ -997,6 +997,214 @@ Condensed rules distilled by the researching stream from practitioner threads, c
 - Godot keyboard and controller navigation does nothing until a control is focused in code.
 - Browser touch-action: none on the game stage stops the browser from claiming pan and pinch gestures.
 
+### Wave 8 challenge nodes (12)
+
+Merged from the Wave 8 failure-class research streams (December 29, 2026). Each entry mirrors one failure-mode shard node; linked challenges include cross-domain edges, and links marked as hypotheses are untested.
+
+### One click runs the button action several times because its handler was registered more than once (`fm_handler_registered_repeatedly`)
+- **Symptom:** I pressed the button once, but it crafted or bought the item twice.
+- **Failure class:** ui_scaling
+- **Root cause:** Each registration adds another copy of the handler, so a handler registered in code that runs more than once is invoked once per copy for a single event.
+- **Fix:** Register button handlers once, in setup code that runs a single time, and guard repeated connections with an is-connected check or by disconnecting before reconnecting. For one-shot buttons use a once-listener or a debounce flag reset when the action finishes.
+- **Signals:** event firing more than once; fire more than once on one click; placed the code in the update function instead of the initialize function
+- **Versions:** not version-specific in the source
+  - Variant (playcanvas): Move handler registration from update into initialize; use .once for one-shot buttons.
+  - Variant (godot): When two scripts react to the same press, have the first consumer call get_viewport().set_input_as_handled(), and prefer _unhandled_input for gameplay so GUI gets first chance.
+- **Self-check (static):** Scan scripts for .on(, .connect(, addEventListener or AddListener calls inside per-frame callbacks (update, _process, Update) or inside functions that run on every show; then click each button once in a runtime test and count handler calls. Pass when: No handler is registered from a repeating callback, and one click produces exactly one handler call.
+- **Concrete settings & micro-insights:**
+  - PlayCanvas forum, event firing more than once: a button that crafts an item fired more than once per click because the handler code sat in the update function instead of initialize; moving it to initialize fixed it.
+  - PlayCanvas forum, button clicked event firing multiple times: suggested remedies were using mouseup, using .once instead of .on for one-shot actions such as changing scene, or a boolean guard reset when the button should work again.
+  - Godot forum, odd issue with input duplication: one key press was consumed by two scripts; the accepted fix was Viewport.set_input_as_handled() in the consumer, and using _unhandled_input instead of _input, which always runs first.
+- **Trade-off:** A debounce flag prevents repeats but must be reset, or the button stays dead after the first use.
+- **Sources:** [1](https://forum.playcanvas.com/t/solved-event-firing-more-than-once/35250.json) [2](https://forum.playcanvas.com/t/button-clicked-event-firing-multiple-times/34488.json) [3](https://forum.godotengine.org/t/odd-issue-with-input-duplication/119013.json)
+- **Linked challenges:** `same_root_cause` `fm_scene_restart_duplicates_long_lived_listeners`: Both multiply handlers by registering again; that node is about scene restarts on long-lived emitters.; `same_root_cause` `ch_godot_retry_duplicate_signal_connections`: Repeated registration runs one handler several times per event.; `pairs_with` `fm_same_sound_triggered_by_multiple_instances_doubles`: One event producing repeated reactions from duplicate handlers or instances.
+- **Evidence prior:** measured postmortem or peer consensus, validity 0.8, novelty 0.6.
+
+### A visible button never reacts because the button itself, or its input plumbing, is set not to receive pointer input (`fm_control_itself_ignores_pointer`)
+- **Symptom:** The button looks normal, but clicking or tapping it does nothing at all.
+- **Failure class:** ui_scaling
+- **Root cause:** A control receives pointer events only if it opts in to input and the input router exists; a disabled flag on the control fails silently, with no error.
+- **Fix:** Check the control's own input settings before looking for overlays: the mouse filter must be Stop or Pass, Use Input must be on, and the button must be active. In engine-only web projects, create the UI input manager under the option name the engine reads.
+- **Signals:** mouse filter set to Ignore; pc.app.elementInput returns null; A button with active off fires no button events; No ElementInput
+- **Versions:** not version-specific in the source
+  - Variant (godot): Set the button's mouse_filter to MOUSE_FILTER_STOP or MOUSE_FILTER_PASS; set blocking backgrounds to IGNORE.
+  - Variant (playcanvas): Pass elementInput (not input) in Application options, enable Use Input on the element, and keep the Button active.
+- **Self-check (static):** For every interactive control, read its input flags (mouse_filter, useInput, active/interactable) and confirm the UI input manager exists (for PlayCanvas engine-only apps, app.elementInput is not null). Pass when: Every required control accepts pointer input and the UI input manager is present.
+- **Concrete settings & micro-insights:**
+  - Godot forum, button is not capturing mouse input: the Play button itself had mouse filter Ignore; setting it to Stop (or Pass) fixed it, and the background ColorRect was set to Ignore because it was also blocking.
+  - PlayCanvas UI troubleshooting: clicks are ignored when the Engine application has no ElementInput, when Use Input is off on the element, when the button's active is off, or in the Editor viewport, where UI does not respond until the scene is launched.
+  - PlayCanvas forum, screen/buttons not responding in engine-only project: the app option was written as input: new pc.ElementInput(canvas), so pc.app.elementInput was null; the option name must be elementInput.
+- **Trade-off:** Turning input on for a control also lets it block whatever is behind it, so decorative siblings still need input off.
+- **Sources:** [1](https://forum.godotengine.org/t/button-is-not-capturing-mouse-input/106861.json) [2](https://developer.playcanvas.com/user-manual/user-interface/troubleshooting/) [3](https://forum.playcanvas.com/t/solved-screen-buttons-are-not-responding-in-engine-only-project/32751.json)
+- **Linked challenges:** `same_root_cause` `fm_ui_blocked_by_noninteractive_overlay`: Opposite side of hit testing: here the target itself refuses input rather than something in front taking it.
+- **Evidence prior:** primary code or spec, validity 0.9, novelty 0.6.
+
+### Visible UI ignores clicks because hit testing is limited by a mask, by which camera renders its layer, or by pointer lock (`fm_ui_hit_test_gated_by_render_or_pointer_state`)
+- **Symptom:** The menu is on screen, but clicking it does nothing.
+- **Failure class:** ui_scaling
+- **Root cause:** Hit testing follows rendering and pointer state: an element that no active camera renders for input, that lies outside its mask, or that is shown while the pointer is captured, is not a hit target even though it is visible.
+- **Fix:** Make sure a camera renders the UI element's layer, keep interactive parts inside the mask rectangle, and release pointer lock before showing clickable UI.
+- **Signals:** Elements are tested only through the cameras that render their layers; only the part within the mask's rectangle receives input; Mouse presses are ignored while the pointer is locked
+- **Versions:** not version-specific in the source
+- **Self-check (runtime):** For each visible interactive element, confirm at least one enabled camera renders its layer, its centre lies inside any ancestor mask rectangle, and the pointer is not locked while the menu is open; then hit-test the centre. Pass when: Every visible interactive element is the hit target at its centre.
+- **Concrete settings & micro-insights:**
+  - PlayCanvas UI troubleshooting, clicks are ignored: elements are tested only through the cameras that render their layers.
+  - Same page: inside a mask, only the part within the mask's rectangle receives input.
+  - Same page: mouse presses are ignored while the pointer is locked.
+- **Trade-off:** Pointer lock is needed for mouse-look gameplay, so menus must release it on open and re-lock on close.
+- **Sources:** [1](https://developer.playcanvas.com/user-manual/user-interface/troubleshooting/)
+- **Linked challenges:** `same_root_cause` `fm_ui_element_outside_input_root`: Both are cases where a visible element is outside the input pass.
+- **Evidence prior:** primary code or spec, validity 0.9, novelty 0.7.
+
+### On phones, tapping a button also presses whatever appears or sits behind it (`fm_touch_compat_mouse_click_hits_revealed_control`)
+- **Symptom:** I tapped a button and the thing that appeared in its place got pressed too.
+- **Failure class:** ui_scaling
+- **Root cause:** Touch is followed by synthesized mouse events; if the UI changes between the touch and those mouse events, the mouse event hits a different target.
+- **Fix:** Cancel the canvas touchend events so the browser does not send compatibility mouse events, or ignore mouse events that follow a touch on touch devices.
+- **Signals:** A Tap Clicks What Is Behind a Button; emulated mouse events
+- **Versions:** not version-specific in the source
+- **Self-check (runtime):** In a touch-emulated browser session, tap a button that hides itself and reveals another control at the same spot; count activations of the revealed control. Pass when: The revealed control is not activated by the tap that revealed it.
+- **Concrete settings & micro-insights:**
+  - PlayCanvas UI troubleshooting: after a tap, the browser sends emulated mouse events, which reach what is behind a button that hid itself when it was tapped; the documented fix is to cancel the canvas's touchend events.
+  - Godot emulates mouse events from touch by default (emulate_mouse_from_touch), so handlers that listen to both touch and mouse can see one tap twice; this is recorded in the Godot touch/mouse emulation node.
+- **Trade-off:** Cancelling touchend can suppress other mouse-based behaviour that relied on compatibility events.
+- **Sources:** [1](https://developer.playcanvas.com/user-manual/user-interface/troubleshooting/)
+- **Linked challenges:** `same_root_cause` `ch_godot_touch_mouse_emulation`: Both come from touch being mirrored as mouse events.
+- **Evidence prior:** primary code or spec, validity 0.9, novelty 0.7.
+
+### On-screen buttons drawn by the engine GUI cannot be pressed on phones because a separate HTML canvas, such as a virtual joystick layer, sits on top (`fm_html_overlay_canvas_covers_engine_gui`)
+- **Symptom:** On my phone the action buttons next to the joystick do nothing.
+- **Failure class:** input_platform
+- **Root cause:** Separate DOM layers stacked over the game canvas receive touches before anything drawn inside the canvas, and in-canvas controls cannot change their DOM stacking.
+- **Fix:** Keep engine GUI buttons out from under any separate input canvas, make the overlay canvas ignore pointer events where buttons are, or build the touch buttons as HTML elements placed above that canvas.
+- **Signals:** This won't work with the current architecture of both the GUI and the virtual joystick; VirtualJoystick.Canvas.style.pointerEvents
+- **Versions:** not version-specific in the source
+- **Self-check (runtime):** In mobile emulation, list canvas and overlay elements with pointer-events not none at each touch-button centre using document.elementsFromPoint; assert the top element is the game canvas or the button's own element. Pass when: No separate overlay canvas sits above any touch button.
+- **Concrete settings & micro-insights:**
+  - Babylon forum, z-index not updating on buttons: staff explained the GUI and virtual joystick architecture cannot stack GUI buttons above the joystick canvas; suggested setting VirtualJoystick.Canvas.style.pointerEvents = "none" when the touch is in the button area, noting mobile has no hover to know position before a tap.
+  - Same thread: the reporter solved it by replacing GUI buttons with HTML buttons, which can be stacked above the joystick canvas with CSS z-index; staff noted HTML does not carry over to WebXR or native compilation.
+- **Trade-off:** HTML buttons stack easily but are unavailable in WebXR and native targets; pointer-events toggling needs touch-position logic.
+- **Sources:** [1](https://forum.babylonjs.com/t/sort-of-resolved-z-index-not-updating-on-buttons/51192.json)
+- **Linked challenges:** `same_root_cause` `fm_roblox_custom_hud_covers_touch_controls`: Both are touch controls blocked by another control layer drawn over them.
+- **Evidence prior:** single practitioner report, validity 0.74, novelty 0.7.
+
+### Text looks blurry on phones or when the game is scaled up because it was rasterized at a lower resolution and then stretched (`fm_canvas_text_rasterized_then_scaled_blurs`)
+- **Symptom:** The writing on screen looks fuzzy.
+- **Failure class:** ui_scaling
+- **Root cause:** Rasterized text keeps the resolution it was drawn at; any later upscale, or a canvas below device resolution, stretches those pixels.
+- **Fix:** Render text at the resolution it will be displayed: raise the text resolution or draw larger and scale down, use bitmap fonts sized for the display, and let the engine adapt to the device pixel ratio.
+- **Signals:** blurry; it looses it's vectorial nature and become a bitmap; adaptiveScaling
+- **Versions:** not version-specific in the source
+- **Self-check (measure):** Compare the canvas backing-store size with CSS size times devicePixelRatio, and compare each text texture resolution with its displayed scale. Pass when: Canvas backing store matches device pixels and no text is displayed larger than its rasterized size.
+- **Concrete settings & micro-insights:**
+  - Phaser forum, text becomes blurry on scaling: Phaser Text is canvas text drawn via an intermediate texture and cannot appear sharper than the texture or canvas resolution; text with origin 0.5 can be a little blurry in WebGL when roundPixels is off. A later reply suggests resolution matching the container scale.
+  - Phaser forum, fixing blurriness on mobile: creating text at twice the pixel size and scaling to half kept it crisp on desktop and mobile, because scaled text is a bitmap and is not re-rasterized.
+  - Babylon forum, GUI mobile is all blurry: staff suggested adaptToDeviceRatio true in engine options plus adaptiveScaling true in CreateFullscreenUI; the reporter instead removed the viewport meta tag, which another reply discouraged.
+- **Trade-off:** Higher text resolution costs texture memory.
+- **Sources:** [1](https://phaser.discourse.group/t/text-becomes-blurry-on-scaling/1367.json) [2](https://phaser.discourse.group/t/fixing-blurriness-issue-on-mobile/15522.json) [3](https://forum.babylonjs.com/t/babylon-gui-mobile-is-all-blurry/34783.json)
+- **Linked challenges:** `pairs_with` `ch_cjk_font_fallback_tofu`: Font asset and rasterization issues affect text rendering.
+- **Evidence prior:** measured postmortem or peer consensus, validity 0.78, novelty 0.6.
+
+### Wrapped text is cut off until the window is resized because its container size was changed during the layout pass (`fm_layout_changed_during_layout_pass_stale`)
+- **Symptom:** The second line of text is cut off until I resize the window.
+- **Failure class:** ui_scaling
+- **Root cause:** Layout computed in one pass does not see size changes made while that pass is running, so the displayed size stays stale until something else triggers layout.
+- **Fix:** Do not change control sizes inside layout callbacks; defer the change to the next tick so the layout recomputes.
+- **Signals:** cuts off text; onLinesReadyObservable
+- **Versions:** not version-specific in the source
+- **Self-check (runtime):** Change text so it wraps to more lines without resizing the window, wait two frames, and compare the text block's rendered height with its measured content height. Pass when: Container height matches wrapped content without a window resize.
+- **Concrete settings & micro-insights:**
+  - Babylon forum, GUI StackPanel resizing cuts off text: the accepted answer says updating text block heights in onLinesReadyObservable happens during the control update, so the change does not trigger recomputation; postponing with setTimeout(..., 0) fixed it, with a brief blink as the text is first drawn with the old size.
+  - Babylon forum, resizeToFit after lineSpacing: a reporter found resizeToFit did not account for lineSpacing and truncated text at the bottom; no fix was confirmed in the thread.
+- **Trade-off:** Deferring causes a one-frame flash with the wrong size.
+- **Sources:** [1](https://forum.babylonjs.com/t/gui-stackpanel-resizing-cuts-off-text/11039.json)
+- **Evidence prior:** single practitioner report, validity 0.72, novelty 0.7.
+
+### Part of a scrolling list is out of view from the start because the content is placed by a centred pivot (`fm_scroll_content_pivot_offsets_content`)
+- **Symptom:** The list starts halfway off to the side or above the box.
+- **Failure class:** ui_scaling
+- **Root cause:** A scroll container positions content relative to the content's pivot, so a pivot other than the expected corner shifts the content out of the viewport.
+- **Fix:** Set the scroll content pivot to the top-left corner.
+- **Signals:** Part of the Scrolled Content Is Out of View
+- **Versions:** not version-specific in the source
+- **Self-check (static):** For each scroll view, read the content element's pivot. Pass when: Every scroll content pivot is [0, 1].
+- **Concrete settings & micro-insights:**
+  - PlayCanvas UI troubleshooting: the scroll view places the content by its pivot, which must be the content's top-left corner, [0, 1]; with a centered pivot, half of the content starts off the viewport's left or top edge.
+- **Trade-off:** None significant.
+- **Sources:** [1](https://developer.playcanvas.com/user-manual/user-interface/troubleshooting/)
+- **Evidence prior:** primary code or spec, validity 0.9, novelty 0.65.
+
+### On-screen touch buttons never register a just-pressed check inside the physics step (`fm_touch_just_pressed_missed_in_physics_step`)
+- **Symptom:** The on-screen button does nothing when the game checks for a fresh press.
+- **Failure class:** input_platform
+- **Root cause:** Edge-triggered input state is valid only within the update phase that processes it; a touch-generated press processed in a different phase can be cleared before the physics step reads it.
+- **Fix:** Read just-pressed edges in the frame update rather than the physics step, or use the held check, and upgrade past the affected beta.
+- **Signals:** TouchScreenButton never triggers Input.is_action_just_pressed() within _physics_process
+- **Versions:** Godot 4.3 beta 3 regression
+- **Self-check (runtime):** Simulate a TouchScreenButton press and record is_action_just_pressed for its action in both _process and _physics_process. Pass when: The just-pressed edge is seen exactly once in the phase the gameplay code reads it.
+- **Concrete settings & micro-insights:**
+  - Godot forum, TouchScreenButton never triggers is_action_just_pressed within _physics_process (Godot 4.3 beta 3): keyboard and gamepad triggered it, TouchScreenButton did not; is_action_pressed worked, and _process worked. The accepted reply links the regression, reproducible in 4.3 beta 3 and not in 4.3 beta 2 or 4.2.2 stable, fixed shortly after.
+- **Trade-off:** Moving checks to _process changes timing relative to physics.
+- **Sources:** [1](https://forum.godotengine.org/t/touchscreenbutton-never-triggers-input-is-action-just-pressed-within-physics-process/74651.json)
+- **Linked challenges:** `same_root_cause` `fm_unity_input_pressed_checked_in_wrong_update_phase`: Same edge-versus-update-phase mechanism.; `same_root_cause` `ch_fixed_timestep_input`: Input edges sampled on a different cadence than the simulation.
+- **Evidence prior:** single practitioner report, validity 0.72, novelty 0.6.
+
+### A gamepad does nothing in a browser game because gamepad support is off, or the browser has not exposed the pad until a button is pressed (`fm_gamepad_support_disabled_or_undetected_until_press`)
+- **Symptom:** My controller works in other games, but this one ignores it.
+- **Failure class:** input_platform
+- **Root cause:** Browser gamepad access is opt-in per engine and gated by user activation, and pad slots can be empty, so code that assumes detection or non-null slots sees nothing or throws.
+- **Fix:** Enable gamepad support in the engine or project settings, prompt the player to press a button, poll pads each frame and skip null slots, and allow rebinding when the browser mapping is wrong.
+- **Signals:** Cannot read properties of null (reading 'buttons'); Gamepads will not be detected until one of their button is pressed; input.gamepad undefined
+- **Versions:** not version-specific in the source
+- **Self-check (static):** For web targets, check gamepad support is enabled in config or project settings, gamepad reads skip null slots, and the UI tells players to press a button to connect. Pass when: Gamepad support enabled, null slots guarded, connect prompt present.
+- **Concrete settings & micro-insights:**
+  - Phaser forum, gamepad can't add: this.input.gamepad was undefined; the accepted answer was to set input: { gamepad: true } in the game config.
+  - PlayCanvas forum, gamepad input: staff asked whether gamepads were enabled in project settings; the reporter had forgotten to turn them on. Reading navigator.getGamepads() slots can give null, producing "Cannot read properties of null (reading 'buttons')".
+  - Godot web export docs: gamepads will not be detected until one of their buttons is pressed, and may have the wrong mapping depending on browser/OS/gamepad because the Gamepad API does not reliably expose model information; requires a secure context.
+- **Trade-off:** Rebinding covers bad mappings but adds a settings screen.
+- **Sources:** [1](https://phaser.discourse.group/t/gamepad-cant-add-unable-to-use-any-logic-referring-to-gamepads/14206.json) [2](https://forum.playcanvas.com/t/solved-gamepad-input/35489.json) [3](https://raw.githubusercontent.com/godotengine/godot-docs/master/tutorials/export/exporting_for_web.rst)
+- **Linked challenges:** `same_root_cause` `fm_action_missing_binding_for_device`: Missing device support versus missing binding.
+- **Evidence prior:** primary code or spec, validity 0.9, novelty 0.6.
+
+### Nintendo controller A/B and X/Y act swapped after an engine upgrade (`fm_controller_face_button_labels_swapped`)
+- **Symptom:** On my Nintendo controller the confirm and cancel buttons are swapped.
+- **Failure class:** input_platform
+- **Root cause:** Engines normalize controller buttons by physical position, while vendors print different labels at those positions; a mapping change swaps which label maps to which position.
+- **Fix:** Map controller buttons by position rather than by printed label, and test with a Nintendo-layout pad. The thread was not marked solved and no fixed version is stated, so a swap option in settings is the reliable creator-side remedy.
+- **Signals:** Nintendo Button Mapping Reversed; ABXY button mapping incorrect
+- **Versions:** Godot 4.3; fix version unknown
+- **Self-check (runtime):** With a Nintendo-layout virtual or physical pad, press the bottom face button and assert the confirm action fires; repeat for the right face button and cancel. Pass when: Bottom face button confirms and right face button cancels on Nintendo-layout pads.
+- **Concrete settings & micro-insights:**
+  - Godot forum, Nintendo button mapping reversed in 4.3: reporter saw mappings from [A, B, X, Y] to [B, A, Y, X] on macOS 14.6.1 and iOS 17.5.1; replies pointed to the SDL game controller database and to a regression issue about Switch Pro Controller ABXY mapping after a controller-driver change.
+- **Trade-off:** Position-based mapping keeps layouts consistent but labels differ by vendor.
+- **Sources:** [1](https://forum.godotengine.org/t/nintendo-button-mapping-reversed-in-4-3/79329.json)
+- **Evidence prior:** single practitioner report, validity 0.65, novelty 0.7.
+
+### Gamepad menu navigation seems broken because the focused button has no visible focus style (`fm_focus_moves_without_visible_focus_style`)
+- **Symptom:** I press the controller in the menu and nothing seems to happen.
+- **Failure class:** input_platform
+- **Root cause:** Focus navigation changes internal focus state; without a visual focus style the change is invisible and looks like missing input.
+- **Fix:** Give every focusable control a distinct focus style, set an initial focused control, and confirm the accept action activates the focused control.
+- **Signals:** I had to set a separate focus texture
+- **Versions:** not version-specific in the source
+- **Self-check (static):** For each focusable control, compare its focus style or texture with its normal style. Pass when: Every focusable control has a focus style different from normal.
+- **Concrete settings & micro-insights:**
+  - Godot forum, controlling main menu buttons with a gamepad (Godot 4.2.2): the reporter had focus modes All and neighbours set; the accepted reply noted Godot moves focus but the reporter had to handle pressing; the reporter concluded they assumed hover texture would be used and had to set a separate focus texture.
+- **Trade-off:** Extra focus art costs a little work but is required for non-pointer play.
+- **Sources:** [1](https://forum.godotengine.org/t/need-help-with-controlling-main-menu-buttons-with-a-gamepad/114433.json)
+- **Linked challenges:** `same_root_cause` `ch_gamepad_menu_focus`: Focus prerequisites for gamepad menus.
+- **Evidence prior:** single practitioner report, validity 0.7, novelty 0.6.
+
+### Wave 8 practitioner notes
+
+Condensed rules distilled by the researching stream from practitioner threads, code-change comments and measured reports. The matching challenge nodes carry the sources.
+
+- PlayCanvas: characters missing from a font are drawn as spaces with a console warning; text draws nothing without a loaded font.
+- PlayCanvas: mouse presses are ignored while the pointer is locked; elements are hit-tested only through cameras that render their layer.
+- Web safe-area insets are 0 unless the page sets viewport-fit=cover.
+- Godot web exports have no system font fallback.
+- Browser gamepads are not detected until a button is pressed.
+
 ## Subdomain Synopses & Meta-Thoughts
 
 Category-level synthesis written by the subdomain leads and domain stewards over the Wave 4 worker findings. Each synopsis explains the recurring mechanism behind a group of challenges; each meta-thought records the design principle or process lesson that follows. Hypotheses are labelled and remain untested until a playtest or field report confirms them.
@@ -1065,6 +1273,22 @@ Platform input failures come from events that never arrive or arrive late: a dev
 
 **Meta-thought:** The checks that catch most of these: per-device input smoke tests, a blur-and-return held-state check, and a mobile browser drag that asserts the page does not scroll.
 
+### Wave 8 UI layout and scaling failures (ui_scaling)
+
+**Nodes:** `fm_handler_registered_repeatedly`, `fm_control_itself_ignores_pointer`, `fm_ui_hit_test_gated_by_render_or_pointer_state`, `fm_touch_compat_mouse_click_hits_revealed_control`, `fm_canvas_text_rasterized_then_scaled_blurs`, `fm_layout_changed_during_layout_pass_stale`, `fm_scroll_content_pivot_offsets_content`
+
+Beyond overlays and anchors, silent UI failures come from the control's own input flags, from hit testing that depends on cameras, masks and pointer lock, from handlers registered repeatedly, from touch being mirrored as mouse events, from safe-area insets that are zero or stale, and from fonts or raster resolution that differ by platform. Roblox InputSink is now a rollout-gated successor to Active.
+
+**Meta-thought:** A static audit of each control's input flags, handler registration sites, font coverage and safe-area setup, followed by a one-click count and a touch-then-mouse replay, catches most of these without asking the creator.
+
+### Wave 8 Input and platform controls failures (input_platform)
+
+**Nodes:** `fm_html_overlay_canvas_covers_engine_gui`, `fm_touch_just_pressed_missed_in_physics_step`, `fm_xr_pose_action_name_mismatch`, `fm_xr_input_read_through_flat_input_api`, `fm_xr_input_source_kind_lacks_expected_pose_or_axis`, `fm_webxr_runtime_missing_session_feature_list`, `fm_webxr_pointer_release_emitted_twice`, `fm_gamepad_support_disabled_or_undetected_until_press`, `fm_controller_face_button_labels_swapped`, `fm_focus_moves_without_visible_focus_style`, `fm_mobile_orientation_locked_to_one_direction`, `fm_web_canvas_not_resized_after_orientation_change`
+
+Platform input fails when the device or input source is a different kind than the code expects: XR actions live outside the flat input map, pose actions are matched by name, hands lack grip poses, browser gamepads are opt-in and hidden until a button press, and separate DOM canvases take touches meant for engine GUI. Orientation settings and stale resize reports break mobile targets.
+
+**Meta-thought:** Per-platform readiness checks (gamepad enabled, XR action map and pose names, input source kind, orientation setting, rotation resize) plus a mobile emulation pass catch most of these.
+
 ### Cross-domain links
 
 Typed edges that connect this domain to other domains after the Wave 4 merge. Hypothesis links are untested.
@@ -1094,6 +1318,18 @@ Typed edges that connect this domain to other domains after the Wave 4 merge. Hy
 - `fm_ui_blocked_by_noninteractive_overlay` (D11) **same_root_cause** `ch_tutorial_overlay_blocks_target_input` (D02): Tutorial overlays swallow the target click.
 - `fm_ui_container_disabled_or_not_delivered` (D11) **pairs_with** `ch_roblox_starter_script_respawn_lifecycle` (D05): Respawn re-clones UI and restarts client scripts.
 - `fm_ui_container_disabled_or_not_delivered` (D11) **same_root_cause** `ch_roblox_ui_missing_until_character_loads` (D02): Roblox-specific case where StarterGui is not cloned until the character loads.
+- `fm_automated_action_reports_success_without_effect` (D17) **same_root_cause** `fm_ui_blocked_by_noninteractive_overlay` (D11): A covered button is the underlying UI cause.
+- `fm_handler_registered_repeatedly` (D11) **same_root_cause** `ch_godot_retry_duplicate_signal_connections` (D02): Repeated registration runs one handler several times per event.
+- `fm_handler_registered_repeatedly` (D11) **pairs_with** `fm_same_sound_triggered_by_multiple_instances_doubles` (D10): One event producing repeated reactions from duplicate handlers or instances.
+- `fm_handler_registered_repeatedly` (D11) **same_root_cause** `fm_scene_restart_duplicates_long_lived_listeners` (D05): Both multiply handlers by registering again; that node is about scene restarts on long-lived emitters.
+- `fm_menu_button_inherits_paused_processing` (D02) **pairs_with** `fm_control_itself_ignores_pointer` (D11): A dead button may be paused rather than ignoring pointer input.
+- `fm_menu_button_inherits_paused_processing` (D02) **same_root_cause** `fm_ui_blocked_by_noninteractive_overlay` (D11): The other reason a shown button does nothing: another Control takes the click.
+- `fm_menu_button_inherits_paused_processing` (D02) **pairs_with** `fm_ui_hit_test_gated_by_render_or_pointer_state` (D11): Check pause state when a visible control receives no input.
+- `fm_overlap_callback_repeats_while_touching` (D06) **pairs_with** `fm_handler_registered_repeatedly` (D11): Repeated actions need a once or guard flag.
+- `fm_restart_keeps_state_outside_restarted_scope` (D05) **pairs_with** `fm_held_input_stuck_after_focus_loss` (D11): Held input state can also be lost or carried wrongly across a restart.
+- `fm_touch_just_pressed_missed_in_physics_step` (D11) **same_root_cause** `ch_fixed_timestep_input` (D05): Input edges sampled on a different cadence than the simulation.
+- `fm_touch_just_pressed_missed_in_physics_step` (D11) **same_root_cause** `fm_unity_input_pressed_checked_in_wrong_update_phase` (D05): Same edge-versus-update-phase mechanism.
+- `fm_web_canvas_not_resized_after_orientation_change` (D01) **same_root_cause** `fm_godot_portrait_landscape_stretch_scale_mismatch` (D11): Orientation changes that leave scaling wrong.
 
 ## 5. PRN Triggers & Detailed Playbooks
 - **QR Nodes:** `qr_hud_mobile`, `qr_genre_defaults` (Triggers B & C).

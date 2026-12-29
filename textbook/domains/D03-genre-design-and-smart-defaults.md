@@ -1088,6 +1088,125 @@ Merged from the Wave 7 failure-class research streams (December 29, 2026). Each 
 - **Linked challenges:** `pairs_with` `ch_lobby_waiting_without_activity`: Lobby behavior.
 - **Evidence prior:** single practitioner report, validity 0.6, novelty 0.58.
 
+### Wave 8 challenge nodes (6)
+
+Merged from the Wave 8 failure-class research streams (December 29, 2026). Each entry mirrors one failure-mode shard node; linked challenges include cross-domain edges, and links marked as hypotheses are untested.
+
+### A lobby or ready state changes for everyone except the player who changed it (`fm_rpc_call_remote_skips_sender_state`)
+- **Symptom:** When I press Ready, other players see me as ready but my own screen still says not ready, so the game never starts.
+- **Failure class:** replication_desync
+- **Root cause:** Remote calls run on remote peers only unless local execution is requested. State that the sender also displays must be applied locally or broadcast with local execution.
+- **Fix:** Update the sender's own state locally, or declare the RPC with call_local when every peer including the sender should run it. Keep the authoritative copy on the server and have it confirm the change.
+- **Signals:** ready state not updated locally; call_local missing; lobby never starts because one player shows not ready
+- **Self-check (runtime):** Start a host and two clients in the lobby. Toggle each player's ready state from each peer, including the host, and compare the ready list shown on every peer, including the one that toggled. Pass when: Every peer, including the sender, shows the same ready state for every player, and a late joiner sees the current states.
+- **Concrete settings & micro-insights:**
+  - Godot forum, solved (4.2.2): pressing Ready showed the player as ready on other players' screens but not on their own; the player_ready RPC was missing call_local, and adding it as rpc("any_peer", "call_local", "reliable") fixed it.
+  - Same thread: a newly connected client did not receive the ready states of players already in the room; the fix requests synchronization of all ready statuses on connection.
+  - Godot 4.0 multiplayer report: call_local makes an RPC also execute locally on the sending peer.
+- **Trade-off:** call_local keeps every peer's view consistent, but the sender must still accept a server rejection if the server is authoritative.
+- **Sources:** [1](https://forum.godotengine.org/t/multiplayer-lobby-not-updating-local-ready-state/70692) [2](https://godotengine.org/article/multiplayer-changes-godot-4-0-report-2/)
+- **Linked challenges:** `pairs_with` `fm_late_joiner_missing_current_state`: Late joiners also need the current lobby state.
+- **Evidence prior:** single practitioner report, validity 0.74, novelty 0.65.
+
+### A player who joins a friend lands straight in a match without the lobby checks (`fm_friend_follow_bypasses_lobby_admission`)
+- **Symptom:** My friend joined me in the middle of a match and showed up without a team, or someone got into a private match without being invited.
+- **Failure class:** replication_desync
+- **Root cause:** Admission checks placed only in the lobby are skipped by any join path that lands a player directly in the destination server. Every arrival path must be validated where the player arrives.
+- **Fix:** On reserved match servers, treat an arriving player with FollowUserId not equal to 0 as a late join: run the same server-side setup and checks as the lobby (team, level requirement, invite or ranked rules), or send them back to the lobby with TeleportAsync. Do not enroll ranked or invite-only places in the feature.
+- **Signals:** FollowUserId; friend join reserved server; arrived with no TeleportData
+- **Versions:** Friend joins into reserved servers beta from December 14, 2026
+- **Self-check (static):** Check whether the place uses reserved servers and whether PlayerAdded on the match server validates arrivals that did not come through the lobby, including players with FollowUserId not equal to 0 and players with no TeleportData. Simulate such an arrival in a test. Pass when: Every arriving player is assigned a team and passes the match's entry rules, or is sent back to the lobby, regardless of how they joined.
+- **Concrete settings & micro-insights:**
+  - roblox-skills teleport and matchmaking reference (MIT): friend joins into reserved servers are in beta from December 14, 2026, enrolled per place; a player who joins a friend lands directly in that friend's reserved server.
+  - Same reference: they skip the lobby, so they arrive with no TeleportData and without the lobby's checks; treat player.FollowUserId ~= 0 as a late join and run the same server-side setup or send them back to the lobby.
+  - Same reference: do not enroll ranked or invite-only places.
+- **Trade-off:** Allowing friend joins makes it easy to play together, but every arrival path needs the same server-side checks.
+- **Sources:** [1](https://raw.githubusercontent.com/EL4CTEO/roblox-skills/HEAD/skills/roblox-teleport-matchmaking/SKILL.md)
+- **Linked challenges:** `pairs_with` `ch_roblox_teleport_data_missing_or_stripped`: Arrivals without teleport data.; `pairs_with` `ch_backfill_late_join_disadvantage`: Late join handling.
+- **Evidence prior:** single practitioner report, validity 0.7, novelty 0.8.
+
+### A daily reward or round reward can be claimed repeatedly or never arrives because the client decides it (`fm_reward_granted_from_client_trusted_time_or_state`)
+- **Symptom:** Some players get the daily reward over and over, or my reward didn't save after I claimed it.
+- **Failure class:** persistence_data_loss
+- **Root cause:** The client controls its own code and messages, so any reward decision or timestamp it supplies can be forged or lost before the server saves it.
+- **Fix:** Handle reward claims on the server: read the saved last-claim time from the player's data, compare with server time, grant, and save the new claim time and streak in the same server step. Ignore any time, amount or eligibility sent by the client.
+- **Signals:** daily reward claimed repeatedly; reward not saved after claim
+  - Variant (roblox): Server RemoteFunction or RemoteEvent handler reads saved last-claim time, checks os.time() on the server, grants and saves the claim time.
+- **Self-check (static):** Scan reward claim handlers for client-side eligibility checks, and for server handlers that use a time, amount or streak value passed from the client. Then call the claim remote twice quickly and with a forged time. Pass when: Eligibility and timestamps come from server state and server time, and repeated or forged claims grant nothing extra.
+- **Concrete settings & micro-insights:**
+  - Scripting Helpers archive question 85103 (2019): the daily reward claim check ran in a client script, and the client sent its own time to the server to save; a commenter noted saving failed because of the queue and advised saving when the player is removed.
+  - Same thread accepted answer: server-side check compares os.time() minus the saved last time against 60 * 60 * 24 seconds.
+  - Existing guidance keeps tycoon drop values and payouts on the server.
+- **Trade-off:** Server checks add a remote call, but they are the only trustworthy place for rewards.
+- **Sources:** [1](https://scriptinghelpers.org/questions/85103/how-can-i-make-my-daily-reward-timer-after-claiming-the-reward-start-again-at-24-hours/)
+- **Linked challenges:** `same_root_cause` `ch_roblox_agent_remote_trusts_client`: Server trusts client-supplied reward data.; `pairs_with` `ch_tycoon_client_drop_cash_exploit`: Client-side reward values in tycoons.
+- **Evidence prior:** single practitioner report, validity 0.6, novelty 0.5.
+
+### Phaser moving platforms made by a Physics Group slide out from under the player (`fm_phaser_group_created_body_friction_defaults_zero`)
+- **Symptom:** I stand on a moving platform and it slides away under my feet instead of carrying me.
+- **Failure class:** physics_collision
+- **Root cause:** A container that creates bodies can apply different defaults than a body created on its own; a carry rule that multiplies by the platform's friction then multiplies by zero.
+- **Fix:** If moving platforms should carry riders, set their horizontal friction explicitly: put frictionX: 1 in the Physics Group config, or call setFrictionX(1) on each platform. Use 0 for ice and values in between for slippery platforms.
+- **Signals:** moving platforms refuse to carry anyone; platform slides out from under your feet
+  - Variant (phaser, Phaser 4.3 guide; friction on Body since Phaser 2): Set frictionX: 1 in the group config or call setFrictionX(1) on rideable platforms; setFrictionX(0) makes ice.
+- **Self-check (runtime):** Find moving immovable Arcade bodies created through this.physics.add.group. For each, read body.friction.x. In a test scene, stand the player on each moving platform for one second and compare the player's x displacement with the platform's. Pass when: Every moving platform meant to carry riders has friction.x 1 (or the intended value), and the test rider moves with the platform.
+- **Concrete settings & micro-insights:**
+  - Phaser ride-on platforms guide: when a body is separated vertically from an immovable body that moves, Arcade multiplies the platform's travel in that step by the platform body's friction.x and adds it to the rider's x position.
+  - A new Arcade Body starts with friction 1 on x and 0 on y. With friction.x 1 the rider moves exactly as far as the platform; at 0 the rider does not move; at 0.5 the rider goes half as far.
+  - The same guide: a Physics Group sets defaults from its config on every body it creates, and frictionX and frictionY both default to 0 there, so every platform the group makes is ice until changed. The guide names this as the first thing to check when moving platforms refuse to carry anyone.
+  - friction.y does the same for a body pressed against the side of an immovable body moving up or down, and is 0 by default.
+- **Trade-off:** Full friction carries riders exactly, which is wrong for ice or conveyor-style platforms.
+- **Sources:** [1](https://phaser.io/tutorials/guides/ride-on-platforms)
+- **Linked challenges:** `same_root_cause` `ch_character_moving_platform_carry`: Carry depends on platform motion being transferred to the rider.
+- **Evidence prior:** primary code or spec, validity 0.9, novelty 0.7.
+
+### A character sinks into, slides on, or is left behind by a moving platform (`fm_moving_platform_not_synchronized_with_physics`)
+- **Symptom:** Riding an elevator or moving platform, my character sinks into it, slides off, or stays behind.
+- **Failure class:** physics_collision
+- **Root cause:** A character can only follow a platform whose motion the physics step and the controller both see; motion applied outside that path, or a surface the controller does not classify as moving, leaves the character behind or inside the platform.
+- **Fix:** Use the engine's moving-platform body and keep its physics synchronization on, move platforms through physics rather than by teleporting the transform, and meet the character controller's requirements for recognizing moving surfaces.
+- **Signals:** characters sinking into or floating above moving platforms; character does not follow the platform
+  - Variant (godot, Godot 4): In Godot 4, make moving platforms AnimatableBody2D/3D and enable sync_to_physics.
+  - Variant (unity): Opsive Ultimate Character Controller: put the platform and any child surface collider on the MovingPlatform layer, keep the collider inside the synchronized hierarchy, and drive motion with either Moving Platform or Animator Update.
+- **Self-check (runtime):** Find moving platforms and check their body type and sync setting, and whether they move by transform. For controller assets, check the surface collider layer and hierarchy. In a test, stand the character still on each moving platform for several seconds and measure the gap and sideways drift. Pass when: The character stays on every moving platform without sinking, floating or drifting.
+- **Concrete settings & micro-insights:**
+  - Godot 4 migration write-up: characters sinking into or floating above moving platforms after migrating from Godot 3; the sync to physics option of KinematicBody is no longer on CharacterBody, and the fix is AnimatableBody2D/3D with sync_to_physics enabled.
+  - Opsive Ultimate Character Controller docs: while grounded, Character Locomotion recognizes a surface collider whose hit transform is on the MovingPlatform layer and tracks that transform's position and rotation.
+  - Same docs: the component warns and corrects its own GameObject's layer at runtime, but it does not change child layers, so a separate child surface collider must be set to the MovingPlatform layer.
+  - Same docs troubleshooting: the character does not follow when the moving surface is not on the MovingPlatform layer, its collider is outside the synchronized hierarchy, or two systems drive the same transform.
+- **Trade-off:** Physics synchronization for many moving bodies costs some performance.
+- **Sources:** [1](https://openillumi.com/en/en-godot4-moving-platform-slide-fix/) [2](https://opsive.com/support/documentation/ultimate-character-controller/moving-platforms/)
+- **Linked challenges:** `same_root_cause` `ch_character_moving_platform_carry`: Carry needs the platform's motion to be visible to the controller.; `same_root_cause` `ch_character_on_descending_platform_jitter`: Update order between platform and character.
+- **Evidence prior:** single practitioner report, validity 0.7, novelty 0.62.
+
+### The player can jump again in mid-air shortly after jumping (`fm_coyote_window_reopens_after_jump`)
+- **Symptom:** Right after I jump, pressing jump again makes me jump a second time in the air.
+- **Failure class:** physics_collision
+- **Root cause:** Leaving the ground happens both by walking off and by jumping; a grace window keyed only on leaving the ground also opens after a jump and grants an extra jump.
+- **Fix:** Start coyote time only when the character leaves the ground without jumping, for example when vertical velocity is zero or downward, and close the window as soon as a jump starts.
+- **Signals:** second jump in mid-air; coyote time gives double jump
+  - Variant (phaser): Start the edge timer only when wasStanding && !standing && body.velocity.y >= 0, and clear it after a jump.
+- **Self-check (runtime):** In a test, jump from flat ground and press jump again within the coyote window while still rising and again near the apex; also walk off a ledge and press within the window. Pass when: The mid-air second press does not jump, and the ledge press within the window does.
+- **Concrete settings & micro-insights:**
+  - Phaser ride-on platforms guide: the coyote timer starts only if the player was standing last frame, is not standing now, and body.velocity.y >= 0; a jump sets velocity.y to -500, so leaving the ground upward is a jump.
+  - Same guide: without the velocity check, the frame after a jump would start the timer as well, giving a second jump in mid-air; the earlier 2015 code started it on every take-off and needed a second timer of 750 ms to stop that.
+  - Same guide: clearing the edge timer after a jump stops the window being used twice.
+  - SpriteCook: coyote time must not give a double jump; close the window the moment a jump starts, and set air_ticks to a large value after jumping so there is one jump per time on the ground.
+- **Trade-off:** Checking take-off direction also treats being launched upward by a spring as a jump, so tune for those cases.
+- **Sources:** [1](https://phaser.io/tutorials/guides/ride-on-platforms) [2](https://www.spritecook.ai/blog/coyote-time-jump-buffering-corner-correction)
+- **Linked challenges:** `same_root_cause` `ch_platformer_forgiveness`: Coyote window rules belong with platformer forgiveness.
+- **Evidence prior:** measured postmortem or peer consensus, validity 0.8, novelty 0.66.
+
+### Wave 8 practitioner notes
+
+Condensed rules distilled by the researching stream from practitioner threads, code-change comments and measured reports. The matching challenge nodes carry the sources.
+
+- Godot lobby RPCs without call_local do not update the sender.
+- Friend joins into reserved servers skip the lobby; validate arrivals with FollowUserId ~= 0 on the match server.
+- Reward eligibility and claim times are decided on the server.
+- Phaser Physics Group defaults frictionX and frictionY to 0; standalone Arcade bodies start at friction.x 1.
+- Coyote time must start only when leaving the ground without jumping (velocity.y >= 0), or it grants a mid-air jump.
+
 ## Subdomain Synopses & Meta-Thoughts
 
 Category-level synthesis written by the subdomain leads and domain stewards over the Wave 4 worker findings. Each synopsis explains the recurring mechanism behind a group of challenges; each meta-thought records the design principle or process lesson that follows. Hypotheses are labelled and remain untested until a playtest or field report confirms them.
@@ -1253,6 +1372,14 @@ Typed edges that connect this domain to other domains after the Wave 4 merge. Hy
 - `fm_roblox_touch_requires_physics_motion_and_cantouch` (D06) **pairs_with** `ch_roblox_queue_pad_touch_membership_drift` (D03): TouchEnded also depends on physical simulation.
 - `fm_spawn_overlap_depenetration_launch` (D06) **pairs_with** `ch_raycast_vehicle_suspension_teleport_damper_kick` (D03): Launches after respawn or teleport.
 - `fm_swap_remove_changes_enemy_index` (D03) **same_root_cause** `fm_stored_reference_used_after_node_freed` (D05): A saved handle no longer names the object it was saved for.
+- `fm_change_callback_skipped_on_authority_side` (D17) **same_root_cause** `fm_rpc_call_remote_skips_sender_state` (D03): A notification or call tied to remote delivery skips the side that originated it.
+- `fm_client_writes_shared_state_locally` (D17) **pairs_with** `fm_reward_granted_from_client_trusted_time_or_state` (D03): Shared and reward state belongs on the server.
+- `fm_moving_platform_not_synchronized_with_physics` (D03) **same_root_cause** `ch_character_moving_platform_carry` (D06): Carry needs the platform's motion to be visible to the controller.
+- `fm_moving_platform_not_synchronized_with_physics` (D03) **same_root_cause** `ch_character_on_descending_platform_jitter` (D06): Update order between platform and character.
+- `fm_phaser_group_created_body_friction_defaults_zero` (D03) **same_root_cause** `ch_character_moving_platform_carry` (D06): Carry depends on platform motion being transferred to the rider.
+- `fm_reward_granted_from_client_trusted_time_or_state` (D03) **same_root_cause** `ch_roblox_agent_remote_trusts_client` (D17): Server trusts client-supplied reward data.
+- `fm_rpc_call_remote_skips_sender_state` (D03) **pairs_with** `fm_late_joiner_missing_current_state` (D12): Late joiners also need the current lobby state.
+- `fm_saved_cooldown_or_reward_trusts_device_clock` (D02) **same_root_cause** `fm_reward_granted_from_client_trusted_time_or_state` (D03): Clock or eligibility supplied by the player device can be forged.
 
 ## 5. PRN Triggers & Detailed Playbooks
 - **QR Nodes:** `qr_genre_defaults`, `qr_genre_stack` (Trigger A; verified at Trigger B).

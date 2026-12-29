@@ -122,6 +122,8 @@ Before writing a single script or building a single part:
 
 Once confirmed, save `GAME_SPEC.md`, record preferences in native memory, and transition smoothly into **Stage 1 (Concept, Core Loop & GDD)** in [../../lifecycle/ROBLOX_LIFECYCLE_OUTLINE.md](../../lifecycle/ROBLOX_LIFECYCLE_OUTLINE.md) (for Roblox) or [../../lifecycle/GENERAL_GAMING_LIFECYCLE.md](../../lifecycle/GENERAL_GAMING_LIFECYCLE.md) (for Godot, WebGL, Unity, Unreal, or Pygame-CE).
 
+**Next build-loop rule (Stability-Before-Polish Gate):** once building starts, every glitch self-check must pass (no script errors in the logs, no multiplayer desync, no save loss or corruption, input that works on every target device, and a frame-time and memory budget that is met) before finesse or visual polish begins. After that, the visual target is Roblox-compatible quality comparable to classic top-down action-adventure games, made with original art only and no third-party IP. See [../../GAMING_BOT_OPERATING_MANUAL.md](../../GAMING_BOT_OPERATING_MANUAL.md#stability-before-polish-gate).
+
 ---
 
 ## Automatic Upstream GitHub Sync Setup (Right After Onboarding)

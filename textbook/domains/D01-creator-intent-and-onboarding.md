@@ -326,6 +326,103 @@ Condensed rules distilled by the researching stream from practitioner threads, c
 - Before an agent edits, record git status, whether HEAD is on a branch, and whether assets are LFS pointers; never undo with checkout, reset or clean over uncommitted work.
 - Inventory dependency manifests, lockfiles, add-on folders and license files before a drop-in, and diff them afterwards.
 
+### Wave 8 challenge nodes (5)
+
+Merged from the Wave 8 failure-class research streams (December 29, 2026). Each entry mirrors one failure-mode shard node; linked challenges include cross-domain edges, and links marked as hypotheses are untested.
+
+### A landscape mobile game refuses to flip when the phone is turned the other way (`fm_mobile_orientation_locked_to_one_direction`)
+- **Symptom:** The game stays upside down when I turn my phone around.
+- **Failure class:** input_platform
+- **Root cause:** Mobile orientation is controlled by project and platform settings that can permit only one direction, so export options alone may not allow rotation between the two landscape directions.
+- **Fix:** Choose a sensor orientation that allows both directions of the intended orientation, and test both rotations on iOS and Android.
+- **Signals:** locked to only one of the two landscape orientations; sensor_landscape
+- **Versions:** not version-specific in the source
+- **Self-check (static):** Read the project orientation setting and compare with the intended orientations; for landscape games that should flip, require a sensor landscape mode. Pass when: Orientation setting allows every intended direction.
+- **Concrete settings & micro-insights:**
+  - Godot forum, ios landscape locked to only one orientation: on iOS, with both landscape options selected in export options, the app stayed in one landscape orientation; the reporter fixed it by setting Project Settings display/window orientation to sensor_landscape.
+- **Trade-off:** Allowing both directions needs layouts that handle either notch side.
+- **Sources:** [1](https://forum.godotengine.org/t/ios-landscape-locked-to-only-one-orientation/13695.json)
+- **Evidence prior:** single practitioner report, validity 0.7, novelty 0.6.
+
+### A web game keeps the old size or cuts off edges after the phone is rotated (`fm_web_canvas_not_resized_after_orientation_change`)
+- **Symptom:** After I rotate my phone, part of the game is cut off or there is blank space.
+- **Failure class:** input_platform
+- **Root cause:** Mobile browsers can report stale viewport sizes around orientation changes, so a canvas sized from those values keeps the old dimensions.
+- **Fix:** Listen for resize and orientation changes, clear stale canvas CSS sizes before resizing, and re-check the canvas size shortly after rotation; keep aspect ratio with a rotate prompt when one orientation is unsupported.
+- **Signals:** not filling the window; Playcanvas not filling window on iOS when orientation changes
+- **Versions:** not version-specific in the source
+- **Self-check (runtime):** In mobile emulation, rotate portrait to landscape and back, then compare canvas client size with the viewport size after each rotation. Pass when: Canvas fills the viewport after every rotation.
+- **Concrete settings & micro-insights:**
+  - PlayCanvas forum, not filling window on iOS when orientation changes: window.innerWidth/innerHeight reported different heights across rotations on iPhone XR/XS; a Samsung browser case was fixed by clearing canvas CSS width and height before resize. Later replies show remaining iPad issues, so treat the workaround as partial.
+  - PlayCanvas forum, scale game to portrait and landscape: keep-aspect fill mode does not fit all landscape ratios; another developer paused and showed a rotate prompt in portrait.
+- **Trade-off:** Polling size catches missed resize events but costs a timer.
+- **Sources:** [1](https://forum.playcanvas.com/t/playcanvas-not-filling-window-on-ios-when-orientation-changes/14917.json) [2](https://forum.playcanvas.com/t/solved-scale-game-to-portrait-and-landscape/12211.json)
+- **Linked challenges:** `same_root_cause` `fm_godot_portrait_landscape_stretch_scale_mismatch`: Orientation changes that leave scaling wrong.
+- **Evidence prior:** single practitioner report, validity 0.65, novelty 0.6.
+
+### After an automatic engine upgrade, some scripts or settings still use the old version because the converter skipped large files or only partly converts certain syntax (`fm_upgrade_converter_leaves_files_or_settings_unconverted`)
+- **Symptom:** After upgrading the engine, some parts of my game break, even though the upgrade said it finished.
+- **Failure class:** build_publish_toolchain
+- **Root cause:** An automatic project converter applies mechanical rewrites within limits and cannot translate every construct, so files beyond its size limits and partly supported syntax stay in the old form while the upgrade reports completion.
+- **Fix:** Back up the project before upgrading, because the converter makes none. Run the converter's validation mode first and read its list. Raise the size limits so large files are converted, then check the items the converter documents as partial or unsupported, such as setters and getters, built-in tool scripts and moved settings.
+- **Signals:** --convert-3to4; --validate-conversion-3to4; tool
+  - Variant (godot, Godot 3 to 4 conversion): Validate with --validate-conversion-3to4, convert with raised limits when files exceed 4 MB or 100,000 lines, then fix setters, getters and built-in tool scripts by hand.
+- **Self-check (build):** Before converting, list project files larger than the converter limits. After converting, run the engine headless to import and check scripts, and scan converted scripts for old setter/getter syntax and bare tool keywords in built-in scripts. Pass when: No file was skipped for size, the headless check reports no parse errors, and no leftover old syntax remains.
+- **Concrete settings & micro-insights:**
+  - Godot upgrading to Godot 4 docs: make a full backup first; the project upgrade tool will not perform any backups.
+  - Same docs: the converter's default limits are 4 MB and 100,000 lines; a file that hits either limit will not be upgraded. Running --convert-3to4 40000 1000000 raises both limits tenfold.
+  - Same docs: --validate-conversion-3to4 lists planned upgrades without changing files.
+  - Same docs: GDScript setter and getter syntax is only partially converted, and in most cases manual changes are required.
+  - Same docs: built-in scripts that are tool scripts do not get the tool keyword converted to the @tool annotation.
+  - Same docs: old Environment quality settings aren't converted automatically to project settings; removed nodes such as AnimationTreePlayer and BakedLightmap must be set up again.
+- **Trade-off:** Raising limits makes conversion slower on large resources, which is why the defaults exist.
+- **Sources:** [1](https://raw.githubusercontent.com/godotengine/godot-docs/master/tutorials/migrating/upgrading_to_godot_4.rst)
+- **Linked challenges:** `same_root_cause` `ch_bevy_minor_version_breaking_changes`: Both are engine upgrades that break existing projects.; `same_root_cause` `fm_agent_silently_changes_dependencies_or_addons`: Both change project files during setup or upgrade.
+- **Evidence prior:** primary code or spec, validity 0.9, novelty 0.68.
+
+### After upgrading an engine package, input or another runtime system stops working until the editor restarts, because the upgrade renamed the object that kept its state (`fm_package_upgrade_drops_runtime_state_holder`)
+- **Symptom:** After an update, the keyboard, mouse or controller suddenly does nothing, and playing again does not help.
+- **Failure class:** build_publish_toolchain
+- **Root cause:** Editor state that survives reloads lives in objects found by type; a package upgrade that renames or removes that type discards the state, and if the native side reports devices only once per process, the loss lasts until restart.
+- **Fix:** After a package or engine upgrade, restart the editor before judging whether input works, and test input in the editor and in a build. If devices stay missing, check the package changelog for upgrade fixes and update to the fixed version.
+- **Signals:** ISX-2569; InputSystemObject; InputSystemStateManager
+  - Variant (unity): Restart the editor after the Input System upgrade; if devices remain lost, update to the Input System version that restores and migrates InputSystemObject.
+- **Self-check (runtime):** After any package upgrade, restart the editor, enter play mode and check that expected input devices are listed and respond; repeat in a clean build. Pass when: Keyboard, mouse and controller are detected and respond after the upgrade, in the editor and in the build.
+- **Concrete settings & micro-insights:**
+  - Unity Input System fix PR for ISX-2569 (gitmemories mirror): upgrading a working project from a pre-change Input System to the version with the change broke all input because all devices were lost during the upgrade.
+  - Same PR: native code only communicates the current devices once per Unity process, so once devices are lost it is permanent until the editor restarts; entering play mode does not list devices again.
+  - Same PR: the loss happened because an in-memory ScriptableObject class that kept state across domain reloads was renamed from InputSystemObject to InputSystemStateManager, so on upgrade recompilation Unity dropped it and the devices died with it.
+  - Same PR: the fix reintroduces the legacy class and migrates its state to the new manager.
+  - Practitioner guide (gamineai): after upgrading to Unity 6.4, input actions can keep working in editor play mode but fail in a standalone build because of stale action asset import state or an outdated generated wrapper; treat as a single practitioner report.
+- **Trade-off:** Restarting the editor is cheap, but a real regression needs the fixed package version.
+- **Sources:** [1](https://gitmemories.com/Unity-Technologies/InputSystem/issues/2438) [2](https://gamineai.com/help/unity-6-4-upgrade-broke-input-actions-build-reimport-generated-wrapper-fix)
+- **Linked challenges:** `same_root_cause` `ch_unity_agent_input_backend_mismatch`: Both leave Unity input not responding because of configuration or package state.; `same_root_cause` `fm_unity_domain_reload_off_static_event_duplicates`: Both involve state that survives or is lost across domain reloads.
+- **Evidence prior:** primary code or spec, validity 0.9, novelty 0.66.
+
+### Automated exports fail or export the wrong thing because the export preset file is missing from version control or the preset name does not match the build script (`fm_ci_export_preset_file_missing_or_name_mismatch`)
+- **Symptom:** The automatic build cannot find my export settings, or says my platform is not available even though I set it up.
+- **Failure class:** build_publish_toolchain
+- **Root cause:** Command-line export selects presets by exact name from a file that lives in the project; if that file is not shared through version control, or the name differs in case or wording, automation cannot find the preset.
+- **Fix:** Commit the export preset file, but keep credentials in the separate credentials file and out of version control. Make preset names match the names the build script expects exactly, including case, and quote names with spaces.
+- **Signals:** Export presets file NOT found; is not available in export_presets.cfg; export_presets.cfg
+  - Variant (godot): Commit export_presets.cfg, keep export_credentials.cfg ignored, and use the exact preset name in the export command.
+- **Self-check (static):** Check that the export preset file is tracked by version control, list its preset names, and compare them exactly with the names used in CI scripts; also check that credential files are not tracked. Pass when: The preset file is tracked, every preset name used by CI exists exactly, and no credential file is tracked.
+- **Concrete settings & micro-insights:**
+  - godot-ci README troubleshooting: check that export_presets.cfg is committed to version control and not in .gitignore.
+  - Same README: do not accidentally commit Android release keystore or Windows codesigning credentials, which cannot be revoked if leaked.
+  - Same README: export names in export_presets.cfg must match the ones used in the CI script (case-sensitive), and preset names with spaces must be quoted.
+  - Godot build pipeline notes (rk042): a pipeline reported "Export platform 'windows' is not available" when the preset was named 'Windows Desktop' or 'Android (APK)', because it matched preset names exactly.
+- **Trade-off:** Exact preset names keep scripts simple but break when presets are renamed.
+- **Sources:** [1](https://raw.githubusercontent.com/abarichello/godot-ci/master/README.md) [2](https://raw.githubusercontent.com/rk042/godot-build-pipeline-python/Master/Common%20Errors%20%26%20Mistakes.md)
+- **Linked challenges:** `same_root_cause` `fm_vcs_ignore_rules_miss_generated_or_secret_files`: Both concern which project files version control keeps or leaks.
+- **Evidence prior:** measured postmortem or peer consensus, validity 0.78, novelty 0.55.
+
+### Wave 8 practitioner notes
+
+Condensed rules distilled by the researching stream from practitioner threads, code-change comments and measured reports. The matching challenge nodes carry the sources.
+
+- Godot 3 to 4 converter skips files over 4 MB or 100,000 lines and makes no backup.
+
 ## Subdomain Synopses & Meta-Thoughts
 
 Category-level synthesis written by the subdomain leads and domain stewards over the Wave 4 worker findings. Each synopsis explains the recurring mechanism behind a group of challenges; each meta-thought records the design principle or process lesson that follows. Hypotheses are labelled and remain untested until a playtest or field report confirms them.
@@ -382,6 +479,14 @@ Typed edges that connect this domain to other domains after the Wave 4 merge. Hy
 - `ch_roblox_fresh_vs_existing_place_detection` (D01) **requires** `qr_drop_in_existing` (router): Drop-in detection precedes edits.
 - `fm_third_party_asset_license_notice_lost` (D01) **pairs_with** `ch_asset_license_drift_keep_downloaded_license` (D08): Keeping downloaded license files.
 - `fm_vcs_ignore_rules_miss_generated_or_secret_files` (D01) **same_root_cause** `fm_moved_asset_sidecar_identity_lost` (D04): Sidecar files carry asset identity and must be committed and moved together.
+- `fm_build_plugin_duplicate_copy_breaks_build_rules` (D04) **same_root_cause** `fm_agent_silently_changes_dependencies_or_addons` (D01): Both break builds through unexpected plugin or dependency state.
+- `fm_bundled_font_or_third_party_component_missing_license_copy` (D15) **same_root_cause** `fm_third_party_asset_license_notice_lost` (D01): Both end with a release missing required license notices.
+- `fm_package_manager_resolves_private_name_from_public_registry` (D15) **same_root_cause** `fm_agent_silently_changes_dependencies_or_addons` (D01): Both involve dependency changes that alter what code runs.
+- `fm_package_upgrade_drops_runtime_state_holder` (D01) **same_root_cause** `ch_unity_agent_input_backend_mismatch` (D17): Both leave Unity input not responding because of configuration or package state.
+- `fm_package_upgrade_drops_runtime_state_holder` (D01) **same_root_cause** `fm_unity_domain_reload_off_static_event_duplicates` (D04): Both involve state that survives or is lost across domain reloads.
+- `fm_physics_backend_change_alters_tuned_behavior` (D06) **pairs_with** `fm_upgrade_converter_leaves_files_or_settings_unconverted` (D01): Engine upgrades can change behaviour without code changes.
+- `fm_upgrade_converter_leaves_files_or_settings_unconverted` (D01) **same_root_cause** `ch_bevy_minor_version_breaking_changes` (D04): Both are engine upgrades that break existing projects.
+- `fm_web_canvas_not_resized_after_orientation_change` (D01) **same_root_cause** `fm_godot_portrait_landscape_stretch_scale_mismatch` (D11): Orientation changes that leave scaling wrong.
 
 ## 5. PRN Triggers & Detailed Playbooks
 - **QR Nodes:** `qr_start_new_game`, `qr_drop_in_existing`, `qr_facilitation_inference`, `qr_progressive_disclosure` (Trigger A; progressive disclosure also Trigger E).

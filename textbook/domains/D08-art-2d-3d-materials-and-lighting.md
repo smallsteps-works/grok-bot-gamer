@@ -842,6 +842,215 @@ Condensed rules distilled by the researching stream from practitioner threads, c
 - Normal bake margins suggested at 8 px at 1K and 16 px at 2K with Adjacent Faces.
 - A correct tangent-space normal map is mostly RGB 128, 128, 255.
 
+### Wave 8 challenge nodes (10)
+
+Merged from the Wave 8 failure-class research streams (December 29, 2026). Each entry mirrors one failure-mode shard node; linked challenges include cross-domain edges, and links marked as hypotheses are untested.
+
+### A photogrammetry or headset scan looks right but has no real size, so the prop is far too big or small in the engine (`fm_photogrammetry_scan_has_no_real_scale`)
+- **Symptom:** A scanned object imports at an arbitrary size or tilted, and different scans disagree on scale.
+- **Failure class:** rendering_animation
+- **Root cause:** Multi-view photo reconstruction recovers shape only up to an unknown scale and orientation. Without a measured reference in the capture, the exported size is arbitrary.
+- **Fix:** Capture a known-size reference (a ruler, a printed scale marker, or a depth/LiDAR sensor) and scale the scan to it before cleanup. Level the object, apply rotation and scale, then check the imported size against a 1.8 m reference capsule in the engine. Do not rely on automatic unit guesses except for unambiguous millimetre or centimetre exports.
+- **Signals:** SCALE
+- **Versions:** Engine-independent; Polycam guidance as of November 2026.
+- **Self-check (measure):** Record the real height of the scanned object (or the reference marker size). After import, measure the model bounding-box height in engine units and compare; also check the up axis and that object scale is applied (1,1,1). Pass when: Imported height matches the real height within a few percent, the object stands upright, and its transform scale is 1.
+- **Concrete settings & micro-insights:**
+  - Strayspark scan-to-prop guide: photos alone cannot tell a reconstruction how big anything is; a ruler or a depth sensor gives a measurement to scale to. Two jobs are always yours: cut the object free of the ground, and set its real size and orientation; no automatic tool knows which way is up.
+  - Same guide example: a 40 cm vase that is 4 units tall and tilted 12 degrees off vertical; apply all transforms, because unapplied transforms give the wrong engine size.
+  - Same guide: its cleanup tool only corrects scale when unambiguous, treating over 5,000 units as millimetres and over 500 as centimetres, and reports anything else without changing it.
+  - Polycam: photo scans have shape but no size; a printed AprilTag seen in at least eight photos scales the capture automatically, typically to better than 99 percent; print at 100 percent, keep it flat, use one tag only. Automatic tag scaling is limited to Business and Enterprise plans.
+  - Vuforia Object Capture guidance: LiDAR depth helps with scale; validate scale after reconstruction.
+- **Trade-off:** A scale reference adds a capture step but removes guesswork; LiDAR gives scale directly but only on devices that have it.
+- **Sources:** [1](https://www.strayspark.studio/blog/photogrammetry-scan-to-game-ready-prop-blender-2026) [2](https://poly.cam/blog/how-to-get-true-scale-from-a-photo-scan) [3](https://developer.vuforia.com/library/vuforia-engine/images-and-objects/model-targets/using-3d-scans/model-targets-apples-object-capture/)
+- **Linked challenges:** `pairs_with` `ch_asset_pack_scale_reference_check`: Same reference-capsule check after import.; `pairs_with` `fm_import_unit_or_up_axis_mismatch`: Unit and up-axis conversion at import is a separate cause of wrong size.
+- **Evidence prior:** measured postmortem or peer consensus, validity 0.82, novelty 0.85.
+
+### Scans come back with holes, warped or missing parts because surfaces are shiny, transparent, textureless, thin, or hidden from the camera (`fm_photogrammetry_holes_reflective_thin_or_occluded`)
+- **Symptom:** The reconstructed model has gaps under overhangs, on shiny patches or at the base, or thin parts such as wires and leaves are missing or blobby.
+- **Failure class:** rendering_animation
+- **Root cause:** Reconstruction needs the same surface point to look the same and be visible in several images. View-dependent highlights, missing texture, transparency, thin geometry and occlusion break that correspondence.
+- **Fix:** Prevent at capture: use diffuse light, cross-polarisation or a temporary matte coating for shiny objects, but keep some texture in the coating because a uniform white coat can leave nothing to match. Raise the object so the underside is visible or plan to cap the base. Add angles that see recesses. In cleanup, fill small holes, use Grid Fill for large holes, and recapture when a whole side is missing, because no filler invents a surface the camera never saw. Avoid voxel remeshing sizes larger than thin parts you need.
+- **Signals:** NOT_WATERTIGHT; holes; warping
+- **Versions:** Engine-independent capture guidance.
+- **Self-check (measure):** After reconstruction, count boundary edges (edges used by only one face) and separate loose shells; compare against the source photos for missing sides. Flag non-manifold edges before retopology. Pass when: The mesh has no boundary edges except planned caps, no unexpected loose parts, and thin features visible in the photos are present.
+- **Concrete settings & micro-insights:**
+  - Strayspark guide quoting KIRI Engine (July 2026): reflective, transparent or very uniform, low-texture surfaces produce holes, warping, or soft geometry; a temporary matte coating is the usual fix for small objects.
+  - Same guide: an object on a table has no underside; raise it on something narrow or plan to cap the base. Grid Fill makes a quad grid that bakes better than one giant n-gon; a whole missing side is a recapture.
+  - Same guide: voxel remeshing can lose parts thinner than a voxel; its cleanup tool fills holes up to 8 sides only.
+  - 3DX shiny-object guide: cross-polarisation blocks specular glare; for glass, chrome and mirror-like or transparent surfaces a coating is treated as the dependable method; a uniform white coat can leave nothing to match.
+  - Heritage troubleshooting guide: holes come from occlusion, poor overlap or featureless surfaces; most failures are prevented in the field, not corrected in software.
+  - Phantom XR Object Capture guide: avoid thin, transparent, reflective and textureless objects; recommends overlap between adjacent photos and at least 30 photos.
+  - Vuforia Object Capture guidance: overlap of 70 percent or more, a minimum of 100 images, same focal length, shutter, aperture and ISO throughout.
+- **Trade-off:** Coatings and polarisers change or add equipment to the capture; filling holes is quick but flattens detail that was never captured.
+- **Sources:** [1](https://www.strayspark.studio/blog/photogrammetry-scan-to-game-ready-prop-blender-2026) [2](https://3dx.info/photogrammetry-shiny-reflective-objects/) [3](https://evergreenorigins.in/resources/troubleshooting-heritage-photogrammetry) [4](https://docs.phantomsxr.com/experience-manual/dev-tools/object-capture) [5](https://developer.vuforia.com/library/vuforia-engine/images-and-objects/model-targets/using-3d-scans/model-targets-apples-object-capture/)
+- **Linked challenges:** `pairs_with` `fm_photogrammetry_blur_low_overlap_or_doming`: Blur and overlap failures share the correspondence root cause.
+- **Evidence prior:** measured postmortem or peer consensus, validity 0.82, novelty 0.82.
+
+### Headset or video capture aligns badly, or reconstructs a subtly bowed shape, because frames are blurred, overlap is low, or every view is square-on (`fm_photogrammetry_blur_low_overlap_or_doming`)
+- **Symptom:** Some photos do not align, the model is incomplete, or a flat surface comes out gently curved.
+- **Failure class:** rendering_animation
+- **Root cause:** Structure from motion estimates camera poses from matched features. Blur and low overlap remove matches, and a capture with no angled views cannot separate lens distortion from surface shape.
+- **Fix:** Prefer still photos; if using video, record at maximum resolution and 24 fps or lower, use a fast shutter of 1/1000 s or faster, and disable digital stabilisation. Keep overlap high between neighbouring views and move slowly. Add convergent oblique views at about 20-45 degrees across surfaces, and check alignment: most cameras aligned and low reprojection error. Detect doming with independent check measurements.
+- **Signals:** alignment failure; reprojection error; doming
+- **Versions:** Engine-independent; thresholds from a heritage photogrammetry troubleshooting guide.
+- **Self-check (log):** Read the reconstruction report: share of aligned cameras and mean reprojection error; measure a known flat surface or distance across the model for bowing. Pass when: Aligned cameras are above 95 percent, reprojection error is below 1.0 px, and measured flat surfaces stay flat across the model.
+- **Concrete settings & micro-insights:**
+  - pix-pro video photogrammetry guide: video frames are lower quality than photos; use maximum resolution, no more than 24 fps, shutter 1/1000 s or faster to remove motion blur, and manual settings.
+  - Heritage troubleshooting guide: alignment failure comes from blur, insufficient overlap or featureless images; check aligned cameras above 95 percent and reprojection error below 1.0 px.
+  - Same guide: doming comes from nadir-only or square-on-only capture; add convergent oblique images at 20-45 degrees; doming passes every visual check and fails every measurement.
+  - Vuforia Object Capture guidance: overlap of 70 percent or more and at least 100 images.
+  - Phantom XR guide: overlap between adjacent photos recommended, at least 30 photos.
+- **Trade-off:** Slower, deliberate capture gives better data; video is easier to record while walking but yields weaker frames.
+- **Sources:** [1](https://www.pix-pro.com/blog/video-photogrammetry) [2](https://evergreenorigins.in/resources/troubleshooting-heritage-photogrammetry) [3](https://developer.vuforia.com/library/vuforia-engine/images-and-objects/model-targets/using-3d-scans/model-targets-apples-object-capture/) [4](https://docs.phantomsxr.com/experience-manual/dev-tools/object-capture)
+- **Linked challenges:** `pairs_with` `fm_photogrammetry_holes_reflective_thin_or_occluded`: Capture-side causes of bad reconstruction.
+- **Evidence prior:** single practitioner report, validity 0.72, novelty 0.8.
+
+### A cleaned scan is too heavy, not watertight, or has zero-thickness parts, so it fails engine import limits or performs badly (`fm_scan_mesh_too_dense_open_or_zero_thickness`)
+- **Symptom:** The scanned prop lags the game, or the importer rejects it or renders holes and backfaces.
+- **Failure class:** rendering_animation
+- **Root cause:** Reconstruction optimises for measured detail, not runtime cost or engine validity. Triangle count, holes and thin shells must be fixed before import.
+- **Fix:** Keep a hidden copy of the original as the bake source. Level, scale, cut the ground with Bisect using Clear and Fill, merge by distance, delete loose geometry and floaters, and close holes. Decimate a clean closed scan; voxel-remesh a messy one, accepting that parts thinner than a voxel can disappear. Rebuild to a budget, then bake detail back from the original.
+- **Signals:** TRI_SOUP; OVER_BUDGET; NOT_WATERTIGHT; MULTI_PARTS
+- **Versions:** Roblox creator docs general mesh specifications; Blender 5.2 manual guidance quoted by the cleanup guide.
+  - Variant (roblox): Keep each MeshPart mesh at or under 20,000 triangles, watertight, with volume; split large scans into several meshes.
+- **Self-check (build):** Count triangles, boundary edges, zero-area faces and loose parts of the exported mesh; compare triangles with the target engine budget (Roblox hard limit 20,000 per mesh). Pass when: Triangles are within the target budget, there are no boundary edges or backfaces, and every part has volume.
+- **Concrete settings & micro-insights:**
+  - Strayspark guide: a scan is a measurement, not an asset; order is level and scale, cut ground, merge, delete floaters, fill holes, rebuild topology, unwrap, bake Selected to Active.
+  - Same guide: decimate a clean closed scan; voxel-remesh messy scans; QuadriFlow refuses non-manifold meshes; neither method makes animation-ready topology.
+  - Same guide prop budgets: Unreal Engine 5 20,000 tris, Unity 6 15,000, Godot 4 10,000, web/glTF 6,000.
+  - Roblox modeling specifications: individual meshes cannot exceed 20,000 triangles; geometry must be watertight without exposed holes or backfaces; meshes must have some volume, not zero thickness.
+  - Godot export docs: glTF is right-handed Y-up with front +Z; triangulate before export.
+- **Trade-off:** Voxel remeshing repairs messy scans but loses thin parts; decimation keeps shape but fails on messy topology.
+- **Sources:** [1](https://www.strayspark.studio/blog/photogrammetry-scan-to-game-ready-prop-blender-2026) [2](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/art/modeling/specifications.md)
+- **Linked challenges:** `pairs_with` `ch_roblox_mesh_collision_invisible_wall`: Roblox mesh collision fidelity decides how scan shapes collide.; `pairs_with` `ch_godot_decorative_mesh_collision_proxy`: Use a simplified collision mesh instead of the scan surface.
+- **Evidence prior:** measured postmortem or peer consensus, validity 0.84, novelty 0.7.
+
+### A scan's baked colour texture comes out black, double-darkened, or with real-world shadows painted in (`fm_scan_bake_black_metallic_or_baked_lighting`)
+- **Symptom:** The cleaned scan's new texture is black or too dark, or shows shadows from the day it was photographed.
+- **Failure class:** rendering_animation
+- **Root cause:** Baking reads the source material inputs. Missing scan material data falls back to format defaults, and photographed lighting is already stored in the colour.
+- **Fix:** Before baking, set Metallic to 0 (and check Roughness) on the scan material, or route colour through emission. Do not add full-strength AO on top of photographed shading. Capture in flat light; otherwise de-light the texture. Match normal-map convention: DirectX (green down) for Unreal, OpenGL (green up) for Unity and Godot.
+- **Signals:** bakes black; metallic factor is 1.0
+- **Versions:** Blender Cycles bake behaviour as described by the guide.
+- **Self-check (measure):** Read the source material Metallic value before baking; after baking, compute mean luminance of the colour texture and compare with the source texture; inspect for directional shadow gradients. Pass when: Metallic is 0 for the bake, the baked texture is not near black, and its brightness is close to the source texture.
+- **Concrete settings & micro-insights:**
+  - Strayspark guide: a scan carries no material data, and the glTF default metallic factor is 1.0; whatever constant sits in that socket is what gets baked.
+  - Same guide: its tool routes colour through emission so a metallic surface does not bake black, and uses a cage extrusion of 2 percent of the asset's largest dimension.
+  - Same guide: a baked AO map on top of real-world occlusion darkens crevices a second time; hard shadows get baked into the texture and no mesh tool can remove them; Agisoft Texture De-Lighter removes shadows from textures.
+  - Same guide: Unreal reads DirectX normals, Unity and Godot read OpenGL normals.
+- **Trade-off:** Routing colour through emission avoids lighting in the bake but also drops any wanted shading.
+- **Sources:** [1](https://www.strayspark.studio/blog/photogrammetry-scan-to-game-ready-prop-blender-2026)
+- **Linked challenges:** `pairs_with` `fm_normal_bake_black_or_skewed_cage_rays_colorspace`: Other causes of black or wrong bakes: cage rays and colour space.
+- **Evidence prior:** single practitioner report, validity 0.7, novelty 0.8.
+
+### A Gaussian splat from a headset or phone capture cannot be imported as a game mesh, and splat-to-mesh conversion gives a soft surface (`fm_splat_export_is_not_a_mesh`)
+- **Symptom:** The captured splat opens as a point cloud, conversion fails or looks blobby, or the converted asset cannot be used commercially.
+- **Failure class:** rendering_animation
+- **Root cause:** Splats represent appearance as volumetric blobs, not surfaces. Turning them into meshes is approximate surface reconstruction, and the popular research converters restrict commercial use.
+- **Fix:** Decide early whether the game needs a mesh. For mesh assets, reconstruct from the original photos with photogrammetry or a mesh pipeline. If converting a splat, compute normals first because stored splat normals are zeros and Poisson needs them; expect a soft result suitable as a collision proxy. Check licenses: SuGaR and 2D Gaussian Splatting use the Inria/MPII non-commercial research license, and NVIDIA BundleSDF is non-commercial research only.
+- **Signals:** no faces; cloud of dots
+- **Versions:** 3DGS PLY layout as described by the guide.
+- **Self-check (static):** Inspect the exported file: count faces; if it is a splat PLY with scale_, rot_ and opacity fields and no faces, route it to splat rendering or conversion. Check the license file of any converter before shipping its output in a commercial game. Pass when: The asset used as a mesh has faces, and every converter in the pipeline has a commercial-safe license.
+- **Concrete settings & micro-insights:**
+  - SplatDrop guide: a Gaussian splat is a cloud of blobs with position, colour, opacity, scale and rotation; there are no faces anywhere in the file.
+  - Same guide: in a standard 3DGS PLY the nx, ny, nz values are zeros, so normal-based reconstruction such as Poisson must compute normals first.
+  - Same guide: SuGaR, 2DGS and GOF re-train from the original multi-view photos and are non-commercial; converted meshes are soft and blobby, fit for a collision proxy rather than a crisp asset.
+  - SuGaR LICENSE.md and 2DGS LICENSE.md: Gaussian-Splatting license for research or evaluation, non-commercial.
+  - BundleSDF LICENSE.txt: use only non-commercially, for research or evaluation purposes; project page describes RGB-D input and a first-frame segmentation mask.
+- **Trade-off:** Keeping the splat preserves looks but needs splat rendering and a separate collider; converting gives a mesh but loses detail.
+- **Sources:** [1](https://splatdrop.com/guides/gaussian-splat-to-mesh.html) [2](https://raw.githubusercontent.com/Anttwo/SuGaR/main/LICENSE.md) [3](https://raw.githubusercontent.com/hbb1/2d-gaussian-splatting/main/LICENSE.md) [4](https://bundlesdf.github.io/)
+- **Linked challenges:** `pairs_with` `ch_gaussian_splat_collision_proxy`: Collision for splats is generated as a separate proxy mesh.
+- **Evidence prior:** measured postmortem or peer consensus, validity 0.8, novelty 0.85.
+
+### Wind makes leaves slide off branches, bends the trunk base, or rotated trees sway in the wrong direction (`fm_foliage_wind_pivot_weights_or_rotated_instances`)
+- **Symptom:** Leaves separate from branches in the wind, the tree slides at its base, or neighbouring rotated trees sway in different directions.
+- **Failure class:** rendering_animation
+- **Root cause:** Wind displacement must be anchored at each part's attachment point and weighted by distance from it. Uniform or unmasked offsets, and offsets in local space, detach parts or follow instance rotation.
+- **Fix:** Drive wind from masks and pivots: a height gradient keeps the trunk planted, a branch gradient runs from branch base to tip, and leaf flutter uses its own channel. Make leaves and connected branches inherit matching values at joints. Compute phase from world position so copies differ, and transform local wind motion by the model matrix so rotated trees sway with the world wind. For hierarchical motion, store per-branch pivot position, parent index, direction and extent (Pivot Painter style).
+- **Signals:** leaves detach; sway in local direction
+- **Versions:** Godot 4 spatial shaders.
+  - Variant (web): In three.js, compute bend from height, add per-instance phase from world or instance position, and scale leaf flutter by a painted vertex colour.
+  - Variant (unreal): Use Pivot Painter 2 textures (pivot, parent index, direction, extent via UV2) so motion cascades from trunk to branch to leaf.
+- **Self-check (runtime):** Render the tree at maximum wind strength from a fixed camera; compare leaf-to-branch attachment positions between rest and bent frames; place the same tree rotated 90 degrees and compare sway direction in world space; check base vertices stay fixed. Pass when: Leaves stay attached to their branches, base vertices do not move, and rotated copies sway in the same world direction.
+- **Concrete settings & micro-insights:**
+  - Victor Karp Godot wind tutorial: a red vertex-colour height gradient keeps the trunk planted while branches move with the trunk; a green gradient runs from branch base to tip; world position seeds the phase.
+  - Same tutorial: rotated trees sway in their local direction unless the motion is transformed with model_matrix, which makes all trees sway in the same direction.
+  - Godot making trees shader docs: COLOR.r scales sway strength; world_vertex_coords keeps duplicated and moved trees consistent.
+  - Pivot Painter 2 write-up: two textures addressed by UV2 store pivot position, parent index, branch direction and extent, enough to reconstruct the hierarchy and drive wind from root to branch to leaf.
+  - GPU Gems 3 chapter 6: a tree is modelled as a shallow hierarchy two to three nodes deep, with branches rotating around their parent joints; distant trees keep trunk motion while branch detail matters up close.
+  - three.js foliage guide: bend more with height, offset phase per instance so the forest does not move in lockstep, and add faster leaf flutter scaled by a vertex colour on leaf tips.
+- **Trade-off:** Painted masks are simple and cheap; hierarchical pivot data gives better branch motion but needs an export pipeline.
+- **Sources:** [1](https://victorkarp.com/godot-foliage-wind/) [2](https://raw.githubusercontent.com/godotengine/godot-docs/master/tutorials/shaders/making_trees.rst) [3](https://tianc377.github.io/posts/TreeWindAnimationWithUnrealPivotPainter/) [4](https://developer.nvidia.com/gpugems/GPUGems3/gpugems3_ch06.html) [5](https://threejsresources.com/guides/foliage-trees)
+- **Linked challenges:** `pairs_with` `fm_foliage_shadow_ignores_wind_displacement`: Shadow passes need the same wind displacement.
+- **Evidence prior:** measured postmortem or peer consensus, validity 0.8, novelty 0.85.
+
+### Tree shadows stay still or do not match the swaying leaves because the shadow pass uses a different vertex shader (`fm_foliage_shadow_ignores_wind_displacement`)
+- **Symptom:** Leaves sway but their shadows on the ground stay still, or the shadow shape does not match the tree.
+- **Failure class:** rendering_animation
+- **Root cause:** Shadow maps are drawn by a separate pass. Vertex animation applied only in the visible material is not applied to the caster.
+- **Fix:** Give the mesh a custom depth material that repeats the wind displacement. In node-based materials, set the position node once so the shadow pass reuses it. In Godot, use an alpha depth prepass so leaves cast shadows.
+- **Signals:** shadows stay still
+- **Versions:** three.js WebGLRenderer customDepthMaterial; WebGPURenderer TSL positionNode.
+  - Variant (godot): Use render_mode depth_prepass_alpha so alpha-cut leaves write depth and cast shadows.
+- **Self-check (runtime):** Capture two frames a half wind cycle apart with shadows on; compare the shadow outline of the tree with the visible leaf outline. Pass when: The shadow moves in step with the visible foliage in both frames.
+- **Concrete settings & micro-insights:**
+  - three.js foliage guide: give the mesh a customDepthMaterial with the same displacement, or the shadows stay still.
+  - Same guide: on WebGPURenderer with TSL, material.positionNode is reused for the shadow pass, so shadows follow automatically.
+  - Godot making trees docs: render_mode depth_prepass_alpha lets leaves cast shadows.
+- **Trade-off:** A duplicated depth shader can drift from the main shader; sharing one position expression avoids that.
+- **Sources:** [1](https://threejsresources.com/guides/foliage-trees) [2](https://raw.githubusercontent.com/godotengine/godot-docs/master/tutorials/shaders/making_trees.rst)
+- **Linked challenges:** `pairs_with` `fm_foliage_wind_pivot_weights_or_rotated_instances`: Wind displacement setup.
+- **Evidence prior:** single practitioner report, validity 0.72, novelty 0.82.
+
+### Distant trees go bald because mipmaps average leaf alpha below the alpha-test cutoff (`fm_foliage_distant_leaves_vanish_mipmap_alpha`)
+- **Symptom:** Trees look full up close but lose leaves or turn into bare branches far away.
+- **Failure class:** rendering_animation
+- **Root cause:** A fixed alpha cutoff applied to mip-filtered alpha changes coverage as textures shrink, so distant foliage loses pixels.
+- **Fix:** Use alpha to coverage with MSAA, or sharpen alpha in the shader using screen-space derivatives (fwidth) so coverage stays constant with distance. Keep alpha-tested leaves in the masked path rather than blending.
+- **Signals:** trees go bald; mipmaps eat leaves
+- **Versions:** three.js alphaToCoverage requires antialias true.
+- **Self-check (runtime):** Capture the same tree near and far; compare the fraction of canopy pixels covered by leaves. Pass when: Distant canopy coverage stays close to the near view instead of thinning.
+- **Concrete settings & micro-insights:**
+  - three.js foliage guide: at a distance the averaged alpha drops below the cutoff and trees go bald; use alphaToCoverage with MSAA, or sharpen alpha with fwidth.
+  - Same guide: alphaToCoverage needs the renderer created with antialias true, including on WebGPURenderer.
+  - Cinevva overdraw article: distant mips make alpha-tested leaves vanish; hashed alpha and dithered LOD stay in the masked path; alpha to coverage needs MSAA.
+- **Trade-off:** Alpha to coverage needs MSAA, which costs memory and bandwidth on mobile.
+- **Sources:** [1](https://threejsresources.com/guides/foliage-trees) [2](https://app.cinevva.com/blog/2026-05-11-foliage-overdraw)
+- **Linked challenges:** `pairs_with` `fm_foliage_alpha_overdraw_disables_early_z`: Same masked-material path.
+- **Evidence prior:** single practitioner report, validity 0.72, novelty 0.8.
+
+### Trees pop when switching LOD or to billboards, and wind motion jumps when a cheaper LOD uses simpler wind (`fm_tree_lod_or_billboard_pop_and_wind_lod_jump`)
+- **Symptom:** Trees visibly snap to a simpler shape or billboard, or their swaying changes abruptly at a distance.
+- **Failure class:** rendering_animation
+- **Root cause:** Discrete LOD swaps replace one representation with another in a single frame. Differences in silhouette, shading or wind model become visible pops unless the switch is blended or made consistent.
+- **Fix:** Cross-fade LODs with dithering, add hysteresis so the camera at the edge does not flip back and forth, and generate impostors that match the model. Keep wind consistent across LODs: use smooth wind LOD transitions, and give billboards the global wind if the last mesh LOD has wind. Reduce wind complexity with distance (full, branch, global, none).
+- **Signals:** LOD pop; billboard
+- **Versions:** Unity 6 LOD Group; Godot 4 visibility ranges.
+  - Variant (unity): Use LOD Group cross-fade (dithered) and Speed Tree fade mode for SpeedTree assets other than .st9.
+  - Variant (godot): Set visibility range Begin Margin and End Margin for hysteresis between LOD meshes.
+- **Self-check (runtime):** Move the camera slowly toward and away from a tree through each LOD distance, including hovering at the boundary; measure frame-to-frame image difference around switches and compare wind phase before and after. Pass when: No single-frame silhouette jump at LOD switches, no rapid flip-flop at boundaries, and wind motion stays continuous across LODs.
+- **Concrete settings & micro-insights:**
+  - SpeedTree billboard docs: billboards are impostors used far away; smooth LOD down to a billboard is required to keep the illusion; typical usage is 6-10 billboards per tree.
+  - SpeedTree performance docs: wind LOD options are Full, Branch, Global and None; with smooth LOD enabled, shaders transition smoothly between wind effects with no noticeable pop; full wind can add several hundred instructions to a vertex shader, and wind can reach 400+ instruction vertex shaders.
+  - SpeedTree runtime SDK wind docs: branch wind can be the most expensive wind component; wind independence 0.0 makes instances identical and 1.0 gives no synchronisation.
+  - Unity LOD Group docs: cross-fading uses dithering or transparency; Speed Tree fade mode exists except for .st9 files.
+  - Godot visibility ranges docs: Begin Margin and End Margin hysteresis prevents LODs popping back and forth when the camera moves at the edge of a transition.
+  - three.js foliage guide: impostors past about 100-200 m.
+- **Trade-off:** Cross-fades and smooth wind transitions cost extra shading during the transition but hide pops.
+- **Sources:** [1](https://docs.speedtree.com/doku.php?id=compiler_billboards) [2](https://docs.speedtree.com/doku.php?id=performance) [3](https://docs.unity.com/en-us/speedtree-runtime-sdk/10/wind-shader-configuration) [4](https://docs.unity3d.com/6000.2/Documentation/Manual/lod/lod-transitions-lod-group.html) [5](https://raw.githubusercontent.com/godotengine/godot-docs/master/tutorials/3d/visibility_ranges.rst) [6](https://threejsresources.com/guides/foliage-trees)
+- **Linked challenges:** `pairs_with` `fm_unreal_lod_popping_silhouette_snap`: Dithered LOD transitions for characters.; `pairs_with` `ch_foliage_density_lod_distance_modulation`: Density-based LOD distances for forests.
+- **Evidence prior:** primary code or spec, validity 0.9, novelty 0.7.
+
+### Wave 8 practitioner notes
+
+Condensed rules distilled by the researching stream from practitioner threads, code-change comments and measured reports. The matching challenge nodes carry the sources.
+
+- Photo scans have shape but no size; capture a scale reference.
+- Roblox meshes: 20,000 triangles max, watertight, with volume.
+- glTF default metallic factor 1.0 can make scan diffuse bakes black.
+- Alpha-tested foliage: depth prepass plus depth-equal shades each pixel once; overdraw drops from 8-15x to 1-2x.
+- SpeedTree wind LOD: Full, Branch, Global, None; full wind can add several hundred vertex instructions.
+
 ## Subdomain Synopses & Meta-Thoughts
 
 Category-level synthesis written by the subdomain leads and domain stewards over the Wave 3 worker findings. Each synopsis explains the recurring mechanism behind a group of challenges; each meta-thought records the design principle or process lesson that follows. Hypotheses are labelled and remain untested until a playtest or field report confirms them.
@@ -936,6 +1145,14 @@ Gaussian splat environments can be streamed on the web, but they are not game le
 
 **Meta-thought:** A splat renderer solves display and streaming, not playability. Budget and sort settings decide whether a phone or laptop can show the scene; a voxel collision proxy, a lightness grid and edit-aware picking decide whether a player can walk, see a character that belongs there, and click what is visible. Marketing claims about portals or per-splat physics should be checked against the docs before they become a recommendation.
 
+### Wave 8 Rendering and animation failures (rendering_animation)
+
+**Nodes:** `fm_quest_passthrough_camera_permission_resolution_change`, `fm_xr_camera_fov_latency_black_frame`, `fm_photogrammetry_scan_has_no_real_scale`, `fm_photogrammetry_holes_reflective_thin_or_occluded`, `fm_photogrammetry_blur_low_overlap_or_doming`, `fm_scan_mesh_too_dense_open_or_zero_thickness`, `fm_scan_bake_black_metallic_or_baked_lighting`, `fm_splat_export_is_not_a_mesh`, `fm_foliage_wind_pivot_weights_or_rotated_instances`, `fm_foliage_shadow_ignores_wind_displacement`, `fm_foliage_distant_leaves_vanish_mipmap_alpha`, `fm_tree_lod_or_billboard_pop_and_wind_lod_jump`, `fm_character_built_outside_in_wrong_joint_placement`, `fm_outfit_deformed_by_own_rules_separates_from_body`
+
+Capture and foliage failures mostly come from assumptions the data does not support. Headset camera capture assumes permission is granted and a fixed resolution, but Quest adds resolutions over OS versions (1280x960, then 1280x1280 in v83, 1728x1728 in v209) and Android XR camera field of view can differ from the display. Photo reconstruction recovers shape without size, so scans need a measured reference; shiny, textureless, thin or hidden surfaces break feature matching and leave holes; blur, low overlap and square-on-only views cause alignment failure or invisible doming. Scans arrive with millions of triangles and no material data, so Roblox's 20,000-triangle, watertight, volume rules and the glTF default metallic of 1.0 (black diffuse bakes) matter. Splats have no faces, and popular splat-to-mesh converters are non-commercial. Foliage wind needs masks and pivots anchored at attachment points and world-space direction; shadow passes need the same displacement; mipmaps thin distant alpha-tested leaves; LOD and wind LOD changes pop unless blended.
+
+**Meta-thought:** Checks that catch most of these: static scan of camera permission and resolution selection; compare imported scan size with a real measurement; count boundary edges and loose parts; read alignment reports (aligned cameras above 95 percent, reprojection error below 1.0 px); count triangles against engine budgets; check Metallic before baking and license files of converters; render trees at maximum wind and across LOD boundaries and compare attachment, shadow and silhouette continuity.
+
 ### Cross-domain links
 
 Typed edges that connect this domain to other domains after the Wave 3 merge. Hypothesis links are untested.
@@ -971,6 +1188,13 @@ Typed edges that connect this domain to other domains after the Wave 3 merge. Hy
 - `fm_web_black_screen_delivery_or_hidden_canvas` (D08) **pairs_with** `ch_godot_web_export_threads` (D04): Missing cross-origin isolation headers can leave a Godot web export blank or hanging.
 - `fm_web_build_compression_or_mime_headers` (D04) **same_root_cause** `fm_web_black_screen_delivery_or_hidden_canvas` (D08): Host delivery headers decide whether a web build can start.
 - `fm_web_export_renderer_not_supported_black_screen` (D08) **pairs_with** `ch_godot_gpu_particles_compatibility_limits` (D10): Compatibility renderer feature limits on web.
+- `fm_foliage_alpha_overdraw_disables_early_z` (D13) **pairs_with** `fm_foliage_distant_leaves_vanish_mipmap_alpha` (D08): Alpha handling also affects distant leaves.
+- `fm_foliage_distant_leaves_vanish_mipmap_alpha` (D08) **pairs_with** `fm_foliage_alpha_overdraw_disables_early_z` (D13): Same masked-material path.
+- `fm_photogrammetry_scan_has_no_real_scale` (D08) **pairs_with** `fm_import_unit_or_up_axis_mismatch` (D04): Unit and up-axis conversion at import is a separate cause of wrong size.
+- `fm_project_or_pack_scripts_execute_on_open` (D15) **pairs_with** `ch_roblox_toolbox_model_script_vetting` (D08): Third-party content can run hidden code when opened or inserted.
+- `fm_scan_mesh_too_dense_open_or_zero_thickness` (D08) **pairs_with** `ch_godot_decorative_mesh_collision_proxy` (D07): Use a simplified collision mesh instead of the scan surface.
+- `fm_scan_mesh_too_dense_open_or_zero_thickness` (D08) **pairs_with** `ch_roblox_mesh_collision_invisible_wall` (D07): Roblox mesh collision fidelity decides how scan shapes collide.
+- `fm_tree_lod_or_billboard_pop_and_wind_lod_jump` (D08) **pairs_with** `ch_foliage_density_lod_distance_modulation` (D07): Density-based LOD distances for forests.
 
 ## 5. PRN Triggers & Detailed Playbooks
 - **QR Nodes:** `qr_reuse_asset`, `qr_visual_polish` (Triggers A, B, D).

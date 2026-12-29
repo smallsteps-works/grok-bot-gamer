@@ -800,6 +800,54 @@ Merged from the Wave 7 failure-class research streams (December 29, 2026). Each 
 - **Linked challenges:** `pairs_with` `ch_tile_seam_ghost_collision_snag`: Snagging on seams.; `pairs_with` `ch_level_wayfinding_readability`: Clear entry points.
 - **Evidence prior:** single practitioner report, validity 0.58, novelty 0.5.
 
+### Wave 8 challenge nodes (2)
+
+Merged from the Wave 8 failure-class research streams (December 29, 2026). Each entry mirrors one failure-mode shard node; linked challenges include cross-domain edges, and links marked as hypotheses are untested.
+
+### Phaser tiles added or changed after setup let the player fall through (`fm_phaser_tiles_placed_later_not_collidable`)
+- **Symptom:** Walls that appear later in the level, or tiles that changed, don't stop the player.
+- **Failure class:** physics_collision
+- **Root cause:** Collision flags live on tile instances or on remembered indexes; setup calls that only mark existing tiles, or index changes that do not refresh flags, leave later tiles with stale collision.
+- **Fix:** After placing tiles at runtime, set collision on each new tile with tile.setCollision(true), or use setCollision by index so later tiles of those indexes collide. After randomize, replace, swap or shuffle, set collision again.
+- **Signals:** player falls through tiles placed later; tile collision not updated after replace
+  - Variant (phaser, Phaser 4 guide): Call tile.setCollision(true) on tiles placed later, or mark collision by index with setCollision/setCollisionBetween; re-apply collision after index-changing calls.
+- **Self-check (runtime):** Scan scripts for setCollisionByProperty or setCollisionFromCollisionGroup, and for putTileAt, fill, randomize, replaceByIndex, swapByIndex or shuffle called afterwards. In a test, place or change tiles at runtime, then move the player into each changed tile that should be solid. Pass when: Every runtime-placed or changed tile that should be solid blocks the player.
+- **Concrete settings & micro-insights:**
+  - Phaser tilemaps guide: setCollision and setCollisionBetween remember their indexes, so a tile placed later with putTileAt or fill collides if its index is one of them.
+  - setCollisionByExclusion remembers the indexes that were in the layer when it was called.
+  - setCollisionByProperty and setCollisionFromCollisionGroup mark only the tiles in the layer when called; for a tile placed later, call tile.setCollision(true).
+  - fill makes its tiles collide if their index was set to collide by setCollision or setCollisionBetween; randomize, weightedRandomize, replaceByIndex, swapByIndex and shuffle change indexes only and leave each tile's collision as it was, so collision should be set after them.
+  - putTileAt changes the index of the tile already in the cell, and the tile keeps its properties.
+- **Trade-off:** Index-based collision is convenient but makes every tile of that index solid, including decorative copies.
+- **Sources:** [1](https://phaser.io/oss/docs/phaser/concepts/tilemaps)
+- **Linked challenges:** `same_root_cause` `fm_arcade_physics_pair_never_registered`: Both leave a pair without the collision setup it needs.
+- **Evidence prior:** primary code or spec, validity 0.9, novelty 0.68.
+
+### Generated chunks connect hallways in the middle or facing the wrong way because chunk bounds or connection sockets do not match the templates (`fm_chunk_hallway_connects_at_wrong_socket`)
+- **Symptom:** Hallways between generated chunks overlap rooms or connect at the wrong point, so passages do not line up.
+- **Failure class:** physics_collision
+- **Root cause:** Chunk connectors are placed from declared bounds and sockets. If those do not match the actual geometry, paths are routed to the wrong point.
+- **Fix:** Set each chunk's bounds to match its assets exactly, and make sure connection points sit on the chunk edge where the doorway is. Keep hallway templates simple and provide the variants the generator needs, such as shortened corners. Check that door sockets on neighbouring chunks meet.
+- **Signals:** overlapping into the chunks; facing the wrong direction
+- **Versions:** LevelGenerator issue from 2018.
+- **Self-check (runtime):** Generate many seeds and, for each pair of connected chunks, check that hallway openings meet at the shared chunk boundary and that no hallway overlaps a room interior. Pass when: Every connection meets at matching edge sockets and no hallway overlaps room geometry.
+- **Concrete settings & micro-insights:**
+  - LevelGenerator issue thread (gitmemories mirror): hallways overlapped into chunks, connecting the hallway centre with the chunk door instead of the template edge, with designated edges facing the wrong direction.
+  - Maintainer reply: the generator assumed rooms were smaller than they actually were; adjust the Abstract Bounds so the mesh overlaps the assets perfectly.
+  - Same thread: hallways are generated on a grid by connecting nodes on the shortest path; extra nodes existed because bounds were too small.
+  - Reporter noted the connecting point of the grid was in the middle of the hallway rather than on its edge.
+- **Trade-off:** Exact bounds and sockets take setup time per chunk but prevent misaligned connections.
+- **Sources:** [1](https://www.gitmemories.com/Moolt/LevelGenerator/issues/4)
+- **Linked challenges:** `pairs_with` `ch_procgen_prefab_embedding`: Authored pieces embedded in generated maps.; `pairs_with` `ch_procgen_dungeon_connectivity`: Connectivity checks on generated dungeons.
+- **Evidence prior:** single practitioner report, validity 0.62, novelty 0.72.
+
+### Wave 8 practitioner notes
+
+Condensed rules distilled by the researching stream from practitioner threads, code-change comments and measured reports. The matching challenge nodes carry the sources.
+
+- Phaser setCollisionByProperty and setCollisionFromCollisionGroup mark only tiles present at call time; set collision on tiles placed later.
+- Chunk bounds and sockets must match template geometry.
+
 ## Subdomain Synopses & Meta-Thoughts
 
 Category-level synthesis written by the subdomain leads and domain stewards over the Wave 3 worker findings. Each synopsis explains the recurring mechanism behind a group of challenges; each meta-thought records the design principle or process lesson that follows. Hypotheses are labelled and remain untested until a playtest or field report confirms them.
@@ -950,6 +998,12 @@ Typed edges that connect this domain to other domains after the Wave 3 merge. Hy
 - `fm_queue_lane_gaps_and_snag_corners` (D07) **pairs_with** `ch_tile_seam_ghost_collision_snag` (D14): Snagging on seams.
 - `fm_roblox_floor_missing_for_client_or_streamed_out` (D06) **pairs_with** `ch_roblox_mesh_collision_invisible_wall` (D07): Mesh collision fidelity.
 - `fm_roblox_viewportframe_blank_outside_playergui` (D11) **pairs_with** `fm_roblox_surfacegui_faces_away_from_players` (D07): SurfaceGui placement and facing.
+- `fm_phaser_tiles_placed_later_not_collidable` (D07) **same_root_cause** `fm_arcade_physics_pair_never_registered` (D06): Both leave a pair without the collision setup it needs.
+- `fm_scan_mesh_too_dense_open_or_zero_thickness` (D08) **pairs_with** `ch_godot_decorative_mesh_collision_proxy` (D07): Use a simplified collision mesh instead of the scan surface.
+- `fm_scan_mesh_too_dense_open_or_zero_thickness` (D08) **pairs_with** `ch_roblox_mesh_collision_invisible_wall` (D07): Roblox mesh collision fidelity decides how scan shapes collide.
+- `fm_tree_lod_or_billboard_pop_and_wind_lod_jump` (D08) **pairs_with** `ch_foliage_density_lod_distance_modulation` (D07): Density-based LOD distances for forests.
+- `fm_unity_navmesh_agent_setup_prevents_movement` (D06) **same_root_cause** `ch_navmesh_bake_parameters` (D07): Bake radius and step height decide reachable areas.
+- `fm_unreal_world_partition_actors_missing_or_clustered` (D13) **pairs_with** `ch_chunk_streaming_hitch_budget` (D07): Streaming hitches and popping.
 
 ## 5. PRN Triggers & Detailed Playbooks
 - **QR Nodes:** `qr_genre_stack`, `qr_visual_polish` (Triggers A & B).

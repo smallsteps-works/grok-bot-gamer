@@ -892,6 +892,52 @@ Merged from the Wave 7 failure-class research streams (December 29, 2026). Each 
 - **Linked challenges:** `trades_off_against` `ch_unity_low_level_animation_crowd`: Culling saves crowd cost but can stop gameplay animation.
 - **Evidence prior:** primary code or spec, validity 0.91, novelty 0.58.
 
+### Wave 8 challenge nodes (2)
+
+Merged from the Wave 8 failure-class research streams (December 29, 2026). Each entry mirrors one failure-mode shard node; linked challenges include cross-domain edges, and links marked as hypotheses are untested.
+
+### A character built from clothing or suit inward looks dislocated at the shoulders and has wrong proportions (`fm_character_built_outside_in_wrong_joint_placement`)
+- **Symptom:** A posed character looks dislocated or oddly proportioned at shoulders, hips or limbs.
+- **Failure class:** rendering_animation
+- **Root cause:** Outer shapes inherit the position of the joints and masses beneath them. If the outer layer is modelled first, joint locations are guessed and break when posed.
+- **Fix:** Build from the inside out: place the skeleton from anatomy references first, then muscle and fat masses, then skin and clothing. Review joint placement such as the shoulder blade over several rounds before adding outer layers. Treat this as one practitioner's method for a rendered character, not a proven rigging rule.
+- **Signals:** shoulder looked dislocated
+- **Versions:** Anecdotal build breakdown posted on X.
+- **Self-check (runtime):** Pose the arms raised and bent; compare shoulder and elbow silhouettes with anatomy references and check joint centres sit inside the limb volume. Pass when: Raised and bent poses show no dislocated-looking joints and proportions match the reference.
+- **Concrete settings & micro-insights:**
+  - Aurora build slides by sam_builds: started as a suit with little inside; lifting an arm made the shoulder look dislocated; restarted from bones outward.
+  - Same slides: skeleton based on a male anatomy atlas plus CT-derived female pelvis and legs; shoulder blade placement took five review rounds.
+  - Same slides: 268 muscle pieces; shoulder muscles added onto the existing body looked stuck on.
+  - Same slides: suit pressed the seat flat so there was nothing to fill; ankle ledge came from tendons standing off the bone.
+  - Same slides: hands from survey averages were lengthened; three rule-built fists looked wrong, so a filmed real fist was copied.
+  - Anatomy sources credited as CC BY 4.0. The result is shown as a film/render character; rig-ready deformation for games is not shown.
+- **Trade-off:** Anatomy-first takes longer up front but avoids rebuilding outer layers; it is anecdotal evidence from one build.
+- **Sources:** [1](https://x.com/sam_builds/status/2137692576748580957)
+- **Linked challenges:** `pairs_with` `ch_clothing_shell_weights_disagree_with_body`: Clothing deformation relative to the body.
+- **Evidence prior:** single practitioner report, validity 0.58, novelty 0.7.
+
+### An outfit bent by its own deformation rules drifts away from the body at shoulders and elbows (`fm_outfit_deformed_by_own_rules_separates_from_body`)
+- **Symptom:** Clothing separates from or sinks into the body when the character bends.
+- **Failure class:** rendering_animation
+- **Root cause:** Two independently deformed layers drift apart because their deformation rules differ. Deriving the outer layer from the inner surface keeps them together.
+- **Fix:** Deform the body first and drive the outfit from the body surface rather than deforming the outfit independently. Add an automatic distance check between outfit and skin at joints for each pose.
+- **Signals:** stood up to 20 mm off
+- **Versions:** Anecdotal build breakdown posted on X.
+- **Self-check (measure):** For each test pose, measure the gap between outfit and skin vertices near shoulders and elbows. Pass when: The gap stays within the intended clothing offset in every test pose.
+- **Concrete settings & micro-insights:**
+  - Aurora build slides by sam_builds: the suit bent by its own rules stood up to 20 mm off at shoulders and elbows.
+  - Same slides: fix was to move the body first, let the suit ride on the skin, plus an automatic check per slip.
+- **Trade-off:** Driving clothing from the body keeps contact but needs the body deformation to be correct first.
+- **Sources:** [1](https://x.com/sam_builds/status/2137692576748580957)
+- **Linked challenges:** `same_root_cause` `ch_clothing_shell_weights_disagree_with_body`: Clothing that does not follow the body deformation.
+- **Evidence prior:** single practitioner report, validity 0.56, novelty 0.65.
+
+### Wave 8 practitioner notes
+
+Condensed rules distilled by the researching stream from practitioner threads, code-change comments and measured reports. The matching challenge nodes carry the sources.
+
+- Aurora build: anatomy-first order and suit driven by the body (up to 20 mm drift when deformed by its own rules).
+
 ## Subdomain Synopses & Meta-Thoughts
 
 Category-level synthesis written by the subdomain leads and domain stewards over the Wave 3 worker findings. Each synopsis explains the recurring mechanism behind a group of challenges; each meta-thought records the design principle or process lesson that follows. Hypotheses are labelled and remain untested until a playtest or field report confirms them.

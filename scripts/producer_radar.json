@@ -446,7 +446,11 @@
         "D10",
         "D14",
         "D17",
-        "D18"
+        "D18",
+        "D15",
+        "D12",
+        "D16",
+        "D06"
       ],
       "typical_licenses": [
         "MIT (roblox-blender-plugin, roblox-studio-agent-plugin)",
@@ -454,7 +458,7 @@
         "Roblox platform terms (Studio features and VR)"
       ],
       "provenance_tier": "established_org",
-      "cadence_notes": "Release cadence not measured in the corpus; compare releases, tags, and the default-branch head on each weekly check.",
+      "cadence_notes": "Release cadence not measured in the corpus; compare releases, tags, and the default-branch head on each weekly check. Wave 8 (December 29, 2026): cited as evidence for 7 more failure-mode nodes.",
       "notable_vetted_nodes": [
         "tool_studio_mcp",
         "res_roblox_studio_agent_plugin",
@@ -463,7 +467,14 @@
         "res_roblox_audio_debug_tools",
         "res_roblox_vr",
         "asset_blender_pbr",
-        "catalog_roblox_ai_skills_knowledge"
+        "catalog_roblox_ai_skills_knowledge",
+        "fm_chat_delivery_callback_yields_blocks_chat",
+        "fm_cross_channel_state_and_event_order_not_guaranteed",
+        "fm_publish_target_left_in_draft_or_unreleased",
+        "fm_respawn_script_reads_previous_character",
+        "fm_roblox_adaptive_stepping_changes_simulation_stability",
+        "fm_scan_mesh_too_dense_open_or_zero_thickness",
+        "fm_text_filter_call_contract_or_environment_mismatch"
       ],
       "watch_for": [
         "New official Studio, MCP, Open Cloud, and agent-plugin releases",
@@ -473,7 +484,13 @@
       "corpus_evidence": [
         "engines/roblox/AI_SKILLS_AND_KNOWLEDGE.md",
         "engines/roblox/X_COMMUNITY_INDEX.md",
-        "ontology.json"
+        "ontology.json",
+        "textbook/domains/D08-art-2d-3d-materials-and-lighting.md",
+        "textbook/domains/D05-programming-architecture-and-scripting.md",
+        "textbook/domains/D15-safety-compliance-licensing-and-privacy.md",
+        "textbook/domains/D12-multiplayer-netcode-and-persistence.md",
+        "textbook/domains/D16-publishing-marketing-monetization-and-liveops.md",
+        "textbook/domains/D06-gameplay-systems-ai-and-physics.md"
       ],
       "yield_stats": {
         "checks": 0,
@@ -916,15 +933,41 @@
       "domains": [
         "D04",
         "D13",
-        "D18"
+        "D18",
+        "D10",
+        "D08",
+        "D05",
+        "D01",
+        "D02",
+        "D11",
+        "D06"
       ],
       "typical_licenses": [
         "MIT"
       ],
       "provenance_tier": "established_org",
-      "cadence_notes": "Release cadence not measured in the corpus; compare releases, tags, and the default-branch head on each weekly check.",
+      "cadence_notes": "Release cadence not measured in the corpus; compare releases, tags, and the default-branch head on each weekly check. Wave 8 (December 29, 2026): cited as evidence for 19 more failure-mode nodes.",
       "notable_vetted_nodes": [
-        "engine_godot_pack"
+        "engine_godot_pack",
+        "fm_assigning_stream_cuts_off_playing_sound",
+        "fm_foliage_alpha_overdraw_disables_early_z",
+        "fm_foliage_shadow_ignores_wind_displacement",
+        "fm_foliage_wind_pivot_weights_or_rotated_instances",
+        "fm_gamepad_support_disabled_or_undetected_until_press",
+        "fm_godot_jolt_kinematic_frozen_contacts_not_reported",
+        "fm_godot_jolt_raycast_face_index_unavailable",
+        "fm_godot_jolt_single_body_joint_limits_inverted",
+        "fm_godot_move_and_collide_sticks_on_angled_contact",
+        "fm_godot_web_sample_playback_bypasses_bus_effects",
+        "fm_godot_web_sample_playback_memory_leak",
+        "fm_parallel_browser_tabs_overwrite_save",
+        "fm_physics_backend_change_alters_tuned_behavior",
+        "fm_saved_cooldown_or_reward_trusts_device_clock",
+        "fm_session_clock_used_for_persistent_cooldown",
+        "fm_settings_file_rewritten_without_loading_existing",
+        "fm_sound_effect_late_from_decode_cost_or_leading_silence",
+        "fm_tree_lod_or_billboard_pop_and_wind_lod_jump",
+        "fm_upgrade_converter_leaves_files_or_settings_unconverted"
       ],
       "watch_for": [
         "Godot releases (playbooks cite Godot 4.8)",
@@ -932,7 +975,15 @@
         "Export template changes for PC and mobile"
       ],
       "corpus_evidence": [
-        "ontology.json engine_godot_pack"
+        "ontology.json engine_godot_pack",
+        "textbook/domains/D13-performance-and-platform-optimization.md",
+        "textbook/domains/D10-vfx-audio-and-game-feel.md",
+        "textbook/domains/D08-art-2d-3d-materials-and-lighting.md",
+        "textbook/domains/D05-programming-architecture-and-scripting.md",
+        "textbook/domains/D01-creator-intent-and-onboarding.md",
+        "textbook/domains/D02-game-design-and-player-experience.md",
+        "textbook/domains/D11-ui-ux-input-and-accessibility.md",
+        "textbook/domains/D06-gameplay-systems-ai-and-physics.md"
       ],
       "yield_stats": {
         "checks": 0,
@@ -4106,9 +4157,10 @@
         "Article source; no code license claimed"
       ],
       "provenance_tier": "established_org",
-      "cadence_notes": "Wave 2 (December 28, 2026): lag compensation rewind caps and history limits across engines.",
+      "cadence_notes": "Wave 2 (December 28, 2026): lag compensation rewind caps and history limits across engines. Wave 8 (December 29, 2026): cited as evidence for 1 more failure-mode node.",
       "notable_vetted_nodes": [
-        "ch_lag_compensation_rewind"
+        "ch_lag_compensation_rewind",
+        "fm_host_migration_loses_state_successor_never_received"
       ],
       "watch_for": [
         "Netcode glossary updates"
@@ -4921,22 +4973,31 @@
         "phase_3_vr_xr"
       ],
       "domains": [
-        "D18"
+        "D18",
+        "D13",
+        "D08"
       ],
       "typical_licenses": [
         "Practitioner source; no code adopted"
       ],
       "provenance_tier": "emerging_watch",
-      "cadence_notes": "Wave 3 (December 28, 2026): Practical WebXR on Vision Pro and hand tracking guides; author notes Vision Pro article is based on docs, not device tests.",
+      "cadence_notes": "Wave 3 (December 28, 2026): Practical WebXR on Vision Pro and hand tracking guides; author notes Vision Pro article is based on docs, not device tests. Wave 8 (December 29, 2026): cited as evidence for 5 more failure-mode nodes.",
       "notable_vetted_nodes": [
         "ch_visionos_transient_pointer_input",
-        "ch_webxr_hand_tracking_feature_request"
+        "ch_webxr_hand_tracking_feature_request",
+        "fm_foliage_alpha_overdraw_disables_early_z",
+        "fm_foliage_distant_leaves_vanish_mipmap_alpha",
+        "fm_foliage_shadow_ignores_wind_displacement",
+        "fm_foliage_wind_pivot_weights_or_rotated_instances",
+        "fm_tree_lod_or_billboard_pop_and_wind_lod_jump"
       ],
       "watch_for": [
         "New write-ups, releases or follow-up threads on the same topic"
       ],
       "corpus_evidence": [
-        "textbook/domains/D18-vr-xr-and-active-play.md"
+        "textbook/domains/D18-vr-xr-and-active-play.md",
+        "textbook/domains/D13-performance-and-platform-optimization.md",
+        "textbook/domains/D08-art-2d-3d-materials-and-lighting.md"
       ],
       "yield_stats": {
         "checks": 0,
@@ -5378,11 +5439,15 @@
         "Practitioner source; no code adopted"
       ],
       "provenance_tier": "emerging_watch",
-      "cadence_notes": "Wave 3 (December 28, 2026): Unity MCP domain reload and duplicate retry analysis citing GitHub issues. Wave 4 (December 28, 2026): GDD template focused on scope, pillars, technical fields and cut rules. Wave 7 (December 29, 2026): cited as evidence for 1 more failure-mode node.",
+      "cadence_notes": "Wave 3 (December 28, 2026): Unity MCP domain reload and duplicate retry analysis citing GitHub issues. Wave 4 (December 28, 2026): GDD template focused on scope, pillars, technical fields and cut rules. Wave 7 (December 29, 2026): cited as evidence for 1 more failure-mode node. Wave 8 (December 29, 2026): cited as evidence for 4 more failure-mode nodes.",
       "notable_vetted_nodes": [
         "ch_unity_mcp_domain_reload_retry",
         "ch_game_spec_completeness_fields",
-        "fm_normal_bake_black_or_skewed_cage_rays_colorspace"
+        "fm_normal_bake_black_or_skewed_cage_rays_colorspace",
+        "fm_photogrammetry_holes_reflective_thin_or_occluded",
+        "fm_photogrammetry_scan_has_no_real_scale",
+        "fm_scan_bake_black_metallic_or_baked_lighting",
+        "fm_scan_mesh_too_dense_open_or_zero_thickness"
       ],
       "watch_for": [
         "New write-ups, releases or follow-up threads on the same topic"
@@ -5557,21 +5622,24 @@
         "phase_2_general"
       ],
       "domains": [
-        "D06"
+        "D06",
+        "D03"
       ],
       "typical_licenses": [
         "Practitioner source; no code adopted"
       ],
       "provenance_tier": "emerging_watch",
-      "cadence_notes": "Wave 3 (December 28, 2026): Tested numeric 2D camera values for dead zone, smoothing, look-ahead and points of interest.",
+      "cadence_notes": "Wave 3 (December 28, 2026): Tested numeric 2D camera values for dead zone, smoothing, look-ahead and points of interest. Wave 8 (December 29, 2026): cited as evidence for 1 more failure-mode node.",
       "notable_vetted_nodes": [
-        "ch_2d_camera_deadzone_lookahead"
+        "ch_2d_camera_deadzone_lookahead",
+        "fm_coyote_window_reopens_after_jump"
       ],
       "watch_for": [
         "New write-ups, releases or follow-up threads on the same topic"
       ],
       "corpus_evidence": [
-        "textbook/domains/D06-gameplay-systems-ai-and-physics.md"
+        "textbook/domains/D06-gameplay-systems-ai-and-physics.md",
+        "textbook/domains/D03-genre-design-and-smart-defaults.md"
       ],
       "yield_stats": {
         "checks": 0,
@@ -6177,13 +6245,14 @@
         "phase_2_general"
       ],
       "domains": [
-        "D03"
+        "D03",
+        "D12"
       ],
       "typical_licenses": [
         "Practitioner source; no code adopted"
       ],
       "provenance_tier": "emerging_watch",
-      "cadence_notes": "Wave 4 (December 28, 2026): Roblox genre guides with server-authoritative patterns and stated playtest status.",
+      "cadence_notes": "Wave 4 (December 28, 2026): Roblox genre guides with server-authoritative patterns and stated playtest status. Wave 8 (December 29, 2026): cited as evidence for 1 more failure-mode node.",
       "notable_vetted_nodes": [
         "ch_obby_checkpoint_stage_order",
         "ch_obby_respawn_spawn_flash",
@@ -6191,13 +6260,15 @@
         "ch_tycoon_client_drop_cash_exploit",
         "ch_tycoon_claim_reset_duplicate_loops",
         "ch_simulator_click_rate_limit",
-        "ch_simulator_pet_equip_validation"
+        "ch_simulator_pet_equip_validation",
+        "fm_cross_channel_state_and_event_order_not_guaranteed"
       ],
       "watch_for": [
         "New write-ups, releases or follow-up threads on the same topic"
       ],
       "corpus_evidence": [
-        "textbook/domains/D03-genre-design-and-smart-defaults.md"
+        "textbook/domains/D03-genre-design-and-smart-defaults.md",
+        "textbook/domains/D12-multiplayer-netcode-and-persistence.md"
       ],
       "yield_stats": {
         "checks": 0,
@@ -8599,13 +8670,14 @@
         "D01",
         "D09",
         "D11",
-        "D06"
+        "D06",
+        "D13"
       ],
       "typical_licenses": [
         "Practitioner source; no code adopted"
       ],
       "provenance_tier": "emerging_watch",
-      "cadence_notes": "Wave 6 (December 29, 2026): Worked examples of common engine bugs with fixes and checks; pages state the games and reports are made up, so scored as practitioner write-ups. Wave 7 (December 29, 2026): cited as evidence for 15 more failure-mode nodes.",
+      "cadence_notes": "Wave 6 (December 29, 2026): Worked examples of common engine bugs with fixes and checks; pages state the games and reports are made up, so scored as practitioner write-ups. Wave 7 (December 29, 2026): cited as evidence for 15 more failure-mode nodes. Wave 8 (December 29, 2026): cited as evidence for 6 more failure-mode nodes.",
       "notable_vetted_nodes": [
         "fm_fp_compiler_fma_transcendental_desync",
         "fm_lockstep_iteration_order_and_input_desync",
@@ -8636,7 +8708,13 @@
         "fm_unity_animation_event_only_highest_blend_weight",
         "fm_unreal_lod_popping_silhouette_snap",
         "fm_vcs_ignore_rules_miss_generated_or_secret_files",
-        "fm_web_memory_filesystem_not_flushed"
+        "fm_web_memory_filesystem_not_flushed",
+        "fm_godot_jolt_kinematic_frozen_contacts_not_reported",
+        "fm_godot_jolt_single_body_joint_limits_inverted",
+        "fm_run_reset_clears_persistent_meta_progress",
+        "fm_unity_navmesh_agent_offmesh_link_never_completed",
+        "fm_unity_navmesh_agent_setup_prevents_movement",
+        "fm_unreal_world_partition_actors_missing_or_clustered"
       ],
       "watch_for": [
         "New write-ups, releases or follow-up threads on the same topic"
@@ -8649,7 +8727,8 @@
         "textbook/domains/D01-creator-intent-and-onboarding.md",
         "textbook/domains/D09-characters-rigging-and-animation.md",
         "textbook/domains/D11-ui-ux-input-and-accessibility.md",
-        "textbook/domains/D06-gameplay-systems-ai-and-physics.md"
+        "textbook/domains/D06-gameplay-systems-ai-and-physics.md",
+        "textbook/domains/D13-performance-and-platform-optimization.md"
       ],
       "yield_stats": {
         "checks": 0,
@@ -9181,6 +9260,10 @@
     {
       "date": "2026-12-29",
       "change": "Wave 7 added no new producers. 8 already-tracked producers were extended with the failure-mode nodes that cite them: Glenn Fiedler (Gaffer On Games), Darrell Best / angelofcuriosity, StraySpark, UhiyamaLab, VerveCode, ToanLB, MaterialPropertyBlock and SRP Batcher, OpenMU duplication postmortem (Sven), Bugnet blog bug investigations. No new repositories were added as tracked repos."
+    },
+    {
+      "date": "2026-12-29",
+      "change": "Wave 8 added no new producers. 8 already-tracked producers were extended with the failure-mode nodes that cite them: Roblox (official), Godot Engine, Philip Coté (Edgegap lag compensation notes), Peter Csipkay (threejsresources.com), StraySpark, SpriteCook, RoCode guides, Bugnet blog bug investigations. No new repositories were added as tracked repos."
     }
   ]
 }

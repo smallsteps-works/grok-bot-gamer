@@ -1570,6 +1570,425 @@ Condensed rules distilled by the researching stream from practitioner threads, c
 - Godot GPUParticles2D visibility_rect defaults to Rect2(-100, -100, 200, 200); a null texture draws 1x1 pixel squares.
 - Roblox disabling a ParticleEmitter stops new particles but existing ones remain until they expire; Clear() removes them. Lifetime is capped at 20 seconds.
 
+### Wave 8 challenge nodes (26)
+
+Merged from the Wave 8 failure-class research streams (December 29, 2026). Each entry mirrors one failure-mode shard node; linked challenges include cross-domain edges, and links marked as hypotheses are untested.
+
+### A Godot 4.3 web game slowly uses up the browser's memory as sound effects play, until the tab crashes (`fm_godot_web_sample_playback_memory_leak`)
+- **Symptom:** The browser version of my game crashes after a while, and it gets worse the more sound effects play. The desktop version is fine.
+- **Failure class:** audio_vfx
+- **Root cause:** When the engine hands each played sound to browser audio objects and does not release them afterwards, every playback keeps memory alive, so memory grows with the number of sounds played rather than with the number of live objects.
+- **Fix:** Export with Godot 4.4 or later, which fixes the audio sample leak. If the project must stay on 4.3, set the web playback type to Stream (Audio > General > Default Playback Type.web, or Playback Type on each player) so sounds do not use the leaking sample path, accepting higher latency on single-threaded exports.
+- **Signals:** web export memory keeps increasing; memory usage immediately shot up; Fix leak when using audio samples instead of streams
+- **Versions:** Godot 4.3 web exports (sample playback default on web); fixed in Godot 4.4 (GH-96572).
+- **Self-check (measure):** Run the web export in a browser, record JS heap or tab memory, then play sound effects repeatedly for a few minutes and record again; note the Godot version and the web playback type. Pass when: Memory returns to a stable level after repeated sound playback, or the export uses Godot 4.4 or later, or web playback is set to Stream.
+- **Concrete settings & micro-insights:**
+  - Godot forum (4.3): the web export used up to the limit of memory available (around 2.4 GB) and kept crashing, while the Windows executable used around 170 MB; the profiler showed no orphaned nodes.
+  - Same thread: the poster tied the growth to AudioStreamPlayer playback of mp3 effects; playing the effects every frame made browser memory immediately shoot up to 1 GB, and disabling SFX on web kept memory around 400 MB. The thread has no accepted root cause.
+  - Godot web export docs: since Godot 4.3, audio playback on web uses the Web Audio API Sample playback mode, and Default uses Sample on web.
+  - Godot 4.4 changelog: 'Fix leak when using audio samples instead of streams (GH-96572)'.
+- **Trade-off:** Stream playback avoids the sample path but raises latency on single-threaded web exports; upgrading to 4.4 or later keeps sample playback without the leak.
+- **Sources:** [1](https://forum.godotengine.org/t/my-web-export-has-a-memory-leak/112958.json) [2](https://raw.githubusercontent.com/godotengine/godot/4.4-stable/CHANGELOG.md) [3](https://raw.githubusercontent.com/godotengine/godot-docs/master/tutorials/export/exporting_for_web.rst)
+- **Linked challenges:** `same_root_cause` `fm_godot_ios_web_silent_reload_audio_or_streaming`: Both are Godot web audio regressions that end in a crashed or reloaded browser tab; this one is the 4.3 sample leak, the other the 4.4.1 iOS WebKit leak.; `pairs_with` `fm_wasm_heap_growth_contiguous_block_mobile`: Web export memory growth can exhaust the browser tab.; `pairs_with` `ch_soak_test_memory_leaks`: Soak tests catch audio playback memory growth.
+- **Evidence prior:** primary code or spec, validity 0.9, novelty 0.8.
+
+### In a Godot web build, reverb, pitch shift and other bus effects do nothing, and some 3D sounds start and end muffled (`fm_godot_web_sample_playback_bypasses_bus_effects`)
+- **Symptom:** In the browser my sound effects lose their echo and filters, and the voice speed trick sounds chipmunk-like, but the desktop build sounds right.
+- **Failure class:** audio_vfx
+- **Root cause:** A platform playback path that hands mixing to the browser bypasses the engine's own mixing stage, so features implemented in that stage (bus effects, reverb, doppler) silently do nothing.
+- **Fix:** If the game relies on bus effects, pitch shifting or positional details, set Playback Type to Stream on those players or set Audio > General > Default Playback Type.web to Stream. Stream playback raises latency, especially without thread support.
+- **Signals:** AudioEffects are not supported; the driver doesn't support sample playback; bus effects take no effect on web
+- **Versions:** Godot 4.3 and later web exports (Sample is the web default).
+- **Self-check (static):** For web export presets, read Audio > General > Default Playback Type.web and each AudioStreamPlayer's Playback Type; list audio buses that have effects and players that use pitch shift or procedural streams. Pass when: Every player that depends on bus effects, reverb, doppler or procedural audio uses Stream playback in the web export, or the project accepts the missing effects.
+- **Concrete settings & micro-insights:**
+  - Godot web export docs: Sample playback 'allows for low latency even when the project is exported without thread support, but it has several limitations': AudioEffects are not supported; reverberation and doppler effects are not supported; procedural audio generation is not supported; positional audio may not always work correctly depending on the node's properties.
+  - Godot 4.3/4.6.3 solved thread: pitch compensation with a PitchShift bus effect worked in the editor but not in the web build; accepted answer: change playback type to Stream, because the web default Sample does not support AudioEffects; the poster confirmed each AudioStreamPlayer2D needed Stream.
+  - Godot 4.7 solved thread: phaser and distortion bus effects worked on Windows but not on web; answer pointed to playback type Stream and the web export docs.
+  - Godot 4.3 solved thread: after upgrading from 4.2.2, 3D audio nodes on web produced strange muffled sounds at the beginning and end of each sound; changing Default Playback type.web to Stream fixed it.
+  - Godot 4.6 solved thread: a web export had no audio; a later reply on 4.6.3 says web builds needed Playback Type Stream, and polyphonic playback needed AudioServer.PLAYBACK_TYPE_STREAM passed to play_stream because setting it in the editor was not enough.
+- **Trade-off:** Stream restores effects but adds latency, especially in single-threaded exports; Sample keeps latency low for plain sounds.
+- **Sources:** [1](https://raw.githubusercontent.com/godotengine/godot-docs/master/tutorials/export/exporting_for_web.rst) [2](https://forum.godotengine.org/t/x/139949.json) [3](https://forum.godotengine.org/t/x/142269.json) [4](https://forum.godotengine.org/t/x/79287.json) [5](https://forum.godotengine.org/t/x/136174.json)
+- **Linked challenges:** `same_root_cause` `fm_volume_control_misses_unrouted_sounds`: Both make audio processing silently skip some sounds; here the web sample path skips the bus effect stage.; `pairs_with` `fm_godot_web_sample_playback_memory_leak`: Both come from Godot web sample playback.
+- **Evidence prior:** primary code or spec, validity 0.9, novelty 0.7.
+
+### A sound hosted on a CDN does not play when its web address has extra settings after the file name (`fm_audio_url_query_string_breaks_format_detection`)
+- **Symptom:** The music link works when I open it in the browser, but the game stays silent.
+- **Failure class:** audio_vfx
+- **Root cause:** When a loader infers the audio format from the end of the URL, anything appended after the file name hides the extension, so the loader cannot choose a decoder and the sound stays silent.
+- **Fix:** Use sound URLs that end in the file extension. If the host requires query parameters, pass skipCodecCheck: true in the Sound options, or download the file yourself and pass the data instead of the URL.
+- **Signals:** Sound url doesn't work with query parameter; skipCodecCheck
+- **Self-check (static):** Scan sound URLs in web builds for a '?' or '#' after the file name and check whether the loader is told to skip its codec or extension check. Pass when: Every sound URL either ends with its audio extension or is loaded with the codec check skipped or from downloaded data.
+- **Concrete settings & micro-insights:**
+  - Babylon.js solved thread: a sound URL with a ?v= cache parameter did not play even after clicking the unmute icon; accepted answer: the Sound object does not like the ?v= parameter, and removing it made it work.
+  - Babylon.js solved thread: a CDN required query parameters and the sound only played without them; the accepted workaround loaded the data, and a later reply: set skipCodecCheck: true in the Sound constructor so the sound can also be streamed.
+  - Same thread: the streaming option only applies when the Sound is constructed and does nothing when an ArrayBuffer is passed.
+- **Trade-off:** Skipping the codec check lets unusual URLs load, but a truly unsupported format then fails later instead of being rejected early.
+- **Sources:** [1](https://forum.babylonjs.com/t/x/14081.json) [2](https://forum.babylonjs.com/t/sound-url-doesnt-work-with-query-parameter-there-is-a-work-around/39901.json)
+- **Linked challenges:** `same_root_cause` `fm_audio_player_not_in_tree_or_stream_unassigned`: Both leave a sound silent because no playable audio data reaches the player.
+- **Evidence prior:** measured postmortem or peer consensus, validity 0.78, novelty 0.7.
+
+### On iPad and Safari, a streamed background track plays once but will not play again after switching tabs (`fm_streaming_sound_cannot_replay_after_page_hidden_safari`)
+- **Symptom:** On my iPad the music plays the first time, but after I switch to another tab and come back it never plays again.
+- **Failure class:** audio_vfx
+- **Root cause:** Streamed playback depends on a browser media element whose pause and resume behaviour differs between browsers; when that element silently fails to resume, the engine still believes the sound is playing.
+- **Fix:** Do not use streaming sounds that must pause and resume on Safari or iPadOS. Decode them normally, or store the sound's currentTime, dispose it, recreate it and play it from that offset (streaming sounds accept the play offset since Babylon.js PR 15526).
+- **Signals:** sound element won't play a second time; streaming: true; sound is playing when it's clearly not playing
+- **Versions:** Babylon.js before and around PR 15526; Safari and iPadOS.
+- **Self-check (runtime):** In Safari and on an iPad, play each streaming sound, hide the page or switch tabs, return, pause and play again, and compare the reported playing state with audible output. Pass when: Every sound that should resume after the page was hidden is audible again, and no streamed sound is paused and resumed on Safari.
+- **Concrete settings & micro-insights:**
+  - Babylon.js solved thread (iPad Pro, iPadOS 17.5.1): a streamed sound would not play a second time after opening another tab and returning; it only happened with streaming turned on; also reproduced on desktop Safari.
+  - Same thread, Babylon.js maintainer: 'Safari is broken in this case. It tells me everything is fine and the sound is playing when it's clearly not playing'; pause/resume of streamed sounds can replay the current stream buffer twice in rapid succession.
+  - Same thread, accepted answer: PR 15526 makes streaming sounds work with the Sound.play offset parameter, so pause can store currentTime, dispose and recreate the sound, and play from the stored offset; the poster confirmed on the device.
+- **Trade-off:** Decoding sounds fully uses more memory than streaming long files; recreating streamed sounds on pause keeps streaming but adds code.
+- **Sources:** [1](https://forum.babylonjs.com/t/sound-element-not-playing-after-window-blur-on-ipados/52802.json)
+- **Linked challenges:** `same_root_cause` `ch_web_audio_interrupted_resume`: Both leave web audio silent after the page is hidden; here the cause is the streamed media element on Safari, not a suspended AudioContext.
+- **Evidence prior:** measured postmortem or peer consensus, validity 0.82, novelty 0.7.
+
+### A sound effect or music that starts before the first click never plays, even after the player clicks to unmute (`fm_oneshot_sound_before_unlock_never_starts`)
+- **Symptom:** The game asks me to click to turn sound on, I click, and the music or the intro sound still never plays.
+- **Failure class:** audio_vfx
+- **Root cause:** A play request made while browser audio is locked is dropped for sounds the engine does not treat as auto-starting, and unlocking only starts the sounds that were marked to autoplay or loop, so other sounds need a fresh play call after unlocking.
+- **Fix:** Check whether audio is unlocked before playing (Babylon.js Engine.audioEngine.unlocked), and start title music from the unlock event, or set looping or autoplay on sounds that should begin as soon as audio unlocks. Queue one-shots that must still be heard and replay them when unlocked.
+- **Signals:** The unmute button will not auto-start one-shot sounds; music.play() is called, the audio has not been unlocked
+  - Variant (babylon): Check Engine.audioEngine.unlocked before playing; start title music from the unlock event, or set loop or autoplay on sounds that should begin once unlocked; replay queued one-shots on unlock.
+  - Variant (phaser): If sound.locked, start title music from the UNLOCKED event; otherwise play it directly.
+- **Self-check (runtime):** Load the web build with autoplay blocked, trigger each sound that should be heard at start, then perform the first click or tap and check which sounds are audible. Pass when: Every sound meant to start at the beginning is audible after the first user gesture, including one-shot sounds.
+- **Concrete settings & micro-insights:**
+  - Babylon.js solved thread: clicking the unmute icon did not start the sound; staff reply: 'this is the intended behavior for sounds that do not loop and are not set to autoplay. The unmute button will not auto-start one-shot sounds. They must have their play function called after the audio engine is unlocked.'
+  - Same thread: background music or ambience that starts before unlocking gets ignored even after the unlock; a community reply queued such play commands and replayed them at the right index once unlocked.
+  - Same thread: a sound that fails to play because audio is locked must be played again after unlocking; listen for the audio unlocked event or set autoplay.
+  - Phaser audio docs: use the UNLOCKED event to start title-screen music, checking sound.locked first.
+- **Trade-off:** Replaying queued one-shots after unlock can play sounds late; skipping them avoids late sounds but loses the feedback.
+- **Sources:** [1](https://forum.babylonjs.com/t/issue-with-unmuting-and-playing-sound-in-browser/49601.json) [2](https://docs.phaser.io/phaser/concepts/audio)
+- **Linked challenges:** `same_root_cause` `ch_web_audio_autoplay_unlock`: Same browser autoplay lock; this node covers sounds that stay silent after unlocking because they were not autoplay or looping.
+- **Evidence prior:** primary code or spec, validity 0.9, novelty 0.7.
+
+### On phones, a Phaser game using HTML5 audio plays nothing, or sounds loaded in later scenes stay silent until another tap (`fm_phaser_html5_audio_touch_unlock_misses_later_audio`)
+- **Symptom:** On my phone the game has no sound, or sounds from later levels only start after I tap again.
+- **Failure class:** audio_vfx
+- **Root cause:** Mobile browsers only allow audio to be loaded or started inside a user gesture, so audio that is loaded after the gesture that unlocked earlier audio stays locked until another gesture.
+- **Fix:** Prefer Web Audio. If HTML5 Audio is required, load all audio before the first tap in a preloader scene, and use Phaser 4.3 or later when targeting touch devices.
+- **Signals:** HTML5 Audio never played on a touch device; Audio loaded by a later Scene stays locked until the next tap
+- **Versions:** Phaser 4.0 to 4.2 affected; fixed in Phaser 4.3.
+- **Self-check (build):** Read the Phaser version and audio configuration of the web build; list audio loaded outside the preloader scene. Pass when: If HTML5 Audio is used on touch devices, the Phaser version is 4.3 or later and all audio is loaded before the first tap, or Web Audio is used.
+- **Concrete settings & micro-insights:**
+  - Phaser audio docs: with HTML5 Audio on a touch device, the audio isn't loaded until a tap; each tap loads the audio still locked and runs waiting actions such as play.
+  - Same docs: audio loaded by a later Scene stays locked until the next tap, so load all audio before the first tap, in a preloader Scene.
+  - Same docs: this was fixed in Phaser 4.3; in Phaser 4.0 to 4.2, HTML5 Audio never played on a touch device.
+- **Trade-off:** Loading all audio up front delays the first load; Web Audio avoids the touch lock but is not available everywhere HTML5 Audio is used.
+- **Sources:** [1](https://docs.phaser.io/phaser/concepts/audio)
+- **Evidence prior:** primary code or spec, validity 0.9, novelty 0.7.
+
+### A sound effect is heard a moment after the jump, shot or hit that should make it (`fm_sound_effect_late_from_decode_cost_or_leading_silence`)
+- **Symptom:** When I jump or shoot, the sound comes a split second after I see it happen.
+- **Failure class:** audio_vfx
+- **Root cause:** The audible part of a sound starts only after the clip is decoded and after any silent samples at its start have played, so decode cost and leading silence both delay the moment the player hears it.
+- **Fix:** Use uncompressed WAV for short, time-critical sound effects, and trim leading silence from effect clips so the sound starts at the first sample. Keep compressed formats for music and long ambience.
+- **Signals:** half second pause before OGG sound effects; Silence still takes up time in audio clip; add latency to the moment they are played back
+  - Variant (godot): Use WAV for short time-critical effects; enable Edit > Trim on import to remove leading and trailing silence below -50 dB.
+  - Variant (unity): Trim leading silence from shot and impact clips before importing.
+- **Self-check (measure):** For each short sound effect, detect the format and measure leading silence below about -50 dB at the start of the clip; in a runtime test, log the time from the trigger to the first audible sample. Pass when: Time-critical effects are uncompressed or preloaded, have no leading silence, and start within one or two frames of their trigger.
+- **Concrete settings & micro-insights:**
+  - Godot 4.7 solved thread: about a half second pause before OGG sound effects played, on both web and Linux desktop; accepted answer: OGG files need extra CPU work to decompress, so use .wav for audio that needs little or no delay and keep OGG for long background sounds.
+  - Godot audio import docs: WAV is lightweight to play back and recommended for short and repetitive sound effects; Ogg Vorbis requires significantly more processing power to play back; source files may contain long silences at the beginning or end that add latency to the moment they are played back; Trim removes audio below -50 dB after normalization with a 500-sample fade.
+  - Unity troubleshooting page: silence still takes up time in an audio clip; effects like shots or impacts should start immediately with no silence preceding them; trim leading silence.
+- **Trade-off:** WAV effects load faster and start sooner but take more download size and memory than compressed formats.
+- **Sources:** [1](https://forum.godotengine.org/t/x/140670.json) [2](https://raw.githubusercontent.com/godotengine/godot-docs/master/tutorials/assets_pipeline/importing_audio_samples.rst) [3](https://unity.huh.how/audio/delays/trimming-audio.html)
+- **Linked challenges:** `same_root_cause` `ch_unity_audio_clip_first_play_stall`: Both delay the first playback of a sound; that node is about loading clip data, this one about decode cost and silence inside the clip.; `same_root_cause` `ch_gapless_audio_loop`: Encoder padding silence also causes loop gaps.
+- **Evidence prior:** primary code or spec, validity 0.9, novelty 0.7.
+
+### Layered looping tracks that start together slowly drift apart and overlap after a few minutes (`fm_parallel_loops_drift_apart_without_gapless_looping`)
+- **Symptom:** The layered music starts in sync, but after a few minutes the layers slide apart and sound messy.
+- **Failure class:** audio_vfx
+- **Root cause:** Independent loops stay in phase only if each loop restart is sample-exact; if the audio layer inserts even a tiny gap or delay at each restart, the error accumulates every loop until the layers audibly drift.
+- **Fix:** Do not rely on independent loop restarts to stay in phase. Schedule each repeat from the audio clock as one-shots at exact times, or play one combined loop and move voices spatially, and check that loops are gapless on the target platform.
+- **Signals:** WebAudio doesn't do gapless looping; starts playing faster than the other
+- **Self-check (measure):** Play the layered loops together for several minutes in the target browser or platform and compare their playback positions or record the output to detect drift. Pass when: Layered loops stay in phase for the longest expected play session.
+- **Concrete settings & micro-insights:**
+  - Babylon.js solved thread: after looping for 3-4 minutes some sounds started playing faster than others; each clip was exactly 389092 samples at 44100 Hz (8.8229 s).
+  - Same thread, accepted answer: 'WebAudio doesn't do gapless looping'; layered loops must be gapless to restart together; alternatives are playing each sound as a one-shot with your own logic, or one loop containing all voices moved to spatial locations.
+- **Trade-off:** Scheduling repeats manually needs an audio-clock scheduler; one combined loop is simpler but less flexible for changing layers.
+- **Sources:** [1](https://forum.babylonjs.com/t/desynchronization-of-sounds-after-they-are-playing-in-loop-for-a-long-time/14018.json)
+- **Linked challenges:** `same_root_cause` `ch_gapless_audio_loop`: Both come from gaps at loop points; that node covers a single loop's audible gap, this one covers drift between parallel loops.; `same_root_cause` `ch_adaptive_music`: Layered stems must stay phase-aligned.
+- **Evidence prior:** single practitioner report, validity 0.7, novelty 0.7.
+
+### A footstep or landing sound is cut off abruptly when the next sound starts on the same player (`fm_assigning_stream_cuts_off_playing_sound`)
+- **Symptom:** Sounds get chopped off when another sound starts right after, like a landing sound cut by the next footstep.
+- **Failure class:** audio_vfx
+- **Root cause:** A single player voice holds one stream, so replacing its stream ends the current sound; overlapping sounds need separate voices, either extra players or a polyphonic stream.
+- **Fix:** Use a polyphonic stream on the player and start each sound with play_stream, or use separate players or a pool so a new sound does not replace a playing one.
+- **Signals:** abruptly cuts off whatever sound it was playing; Setting this property stops all currently playing sounds
+- **Self-check (static):** Find players whose stream is reassigned while they may still be playing, such as shared footstep or effect players. Pass when: No player replaces its stream while a sound that should finish is still playing, or it uses a polyphonic stream or a pool.
+- **Concrete settings & micro-insights:**
+  - Godot 4.6 solved thread: changing the Stream of an AudioStreamPlayer3D abruptly cut off the sound being played, noticeable on longer landing sounds; accepted answer: use an AudioStreamPolyphonic and call PlayStream() on its playback.
+  - Same thread: call Play() at least once before GetStreamPlayback(), or an error is raised; polyphony max channels is 32.
+  - Godot AudioStreamPlayer docs: setting the stream property stops all currently playing sounds.
+- **Trade-off:** Polyphonic playback shares one position and bus, and has a maximum number of simultaneous streams per player.
+- **Sources:** [1](https://forum.godotengine.org/t/x/141208.json) [2](https://raw.githubusercontent.com/godotengine/godot/master/doc/classes/AudioStreamPlayer.xml)
+- **Linked challenges:** `same_root_cause` `fm_looping_music_restarted_by_stream_reassign`: Same mechanism: assigning a stream stops current playback; there it restarts music, here it cuts off overlapping effects.
+- **Evidence prior:** primary code or spec, validity 0.9, novelty 0.7.
+
+### A sound plays twice at once and sounds twice as loud, because two copies of the object both trigger it (`fm_same_sound_triggered_by_multiple_instances_doubles`)
+- **Symptom:** Sometimes a sound plays twice at the same moment and is much louder than usual.
+- **Failure class:** audio_vfx
+- **Root cause:** A trigger condition that is not scoped to one instance fires for every instance that meets it, so one event starts the same sound several times and the copies add up in loudness.
+- **Fix:** Make sure only the instance that owns the event plays the sound: test the specific instance or zone (for example a local rectangle around that instance) instead of a global condition, and collapse duplicate plays of the same sound in the same frame.
+- **Signals:** the sound plays twice; 2X louder
+- **Self-check (runtime):** Log each sound start with its source instance and frame; run a playthrough that triggers shared events with several instances present. Pass when: No sound is started more than once in the same frame by different instances of the same object unless layering is intended.
+- **Concrete settings & micro-insights:**
+  - Godot 4.4 thread: an elevator sound sometimes played twice (2X louder); the poster found two elevators in the level both started from the same y position and both passed the same playerPosition.y check, so both moved and both played the sound; fixed by checking a Rect2 around each elevator.
+  - Godot Sound Manager keeps a sound_once_per_frame option, off by default, to collapse same-frame duplicates.
+- **Trade-off:** Collapsing same-frame duplicates can also suppress intentional layering of the same sound.
+- **Sources:** [1](https://forum.godotengine.org/t/elevator-sound-playing-twice-position-problem/112263.json)
+- **Linked challenges:** `same_root_cause` `fm_global_sounds_stack_on_scene_restart`: Both make one sound play over itself; there repeated scene starts add instances, here several object instances fire the same trigger.
+- **Evidence prior:** single practitioner report, validity 0.68, novelty 0.7.
+
+### Rapid repeated sounds like gunshots or footsteps cut each other off instead of overlapping (`fm_slot_without_overlap_restarts_repeated_sound`)
+- **Symptom:** When I shoot fast, each shot cuts off the one before, so it sounds choppy.
+- **Failure class:** audio_vfx
+- **Root cause:** A playback slot that owns a single voice restarts that voice when played again, so repeated triggers cut the previous sound unless the slot is allowed to spawn overlapping voices.
+- **Fix:** Turn Overlap on for slots that should let repeats overlap, and change a playing overlapped sound through its sound instance rather than the slot or component.
+- **Signals:** Sounds Cut Each Other Off; A slot plays one sound at a time
+- **Self-check (static):** List sound slots played repeatedly in quick succession, such as weapons and footsteps, and read their Overlap setting. Pass when: Every slot that should overlap repeats has Overlap on, and overlapping slots are stopped before their entity is destroyed.
+- **Concrete settings & micro-insights:**
+  - PlayCanvas audio troubleshooting: 'A slot plays one sound at a time, so playing it again restarts it. Turn Overlap on for sounds that should pile up, such as gunshots and footsteps.'
+  - Same page: sounds on an overlapping slot play to their end even when the entity is destroyed or disabled; stop the slot before destroying the entity, or turn Overlap off.
+  - Same page: on an overlapping slot, changes to volume, pitch, startTime and duration apply to the next play; set the property on the sound instance to change a sound that is playing.
+- **Trade-off:** Overlap lets repeats pile up but overlapped sounds continue after the entity is destroyed unless stopped explicitly.
+- **Sources:** [1](https://developer.playcanvas.com/user-manual/audio/troubleshooting/)
+- **Linked challenges:** `same_root_cause` `fm_assigning_stream_cuts_off_playing_sound`: Both cut off a playing sound when the same player or slot starts another sound.
+- **Evidence prior:** primary code or spec, validity 0.9, novelty 0.7.
+
+### When many sound effects play together the mix turns harsh, crunchy or distorted (`fm_summed_overlapping_sounds_clip_and_distort`)
+- **Symptom:** When lots of enemies get hit at once, the sound gets crunchy and harsh.
+- **Failure class:** audio_vfx
+- **Root cause:** Mixing adds the waveforms of simultaneous sounds, so overlapping loud sounds can exceed the maximum level and clip, which is heard as crackle or distortion even though each sound alone is clean.
+- **Fix:** Leave headroom on the effects bus and master, lower per-sound volume when many can overlap, limit simultaneous instances of the same sound, and add a limiter on the master bus.
+- **Signals:** sounds crusty when multiple AudioStreamPlayers are running; amps the volume gain to the point it starts crackling
+- **Self-check (measure):** Record the master output during the busiest combat moment and measure peak level and clipped samples. Pass when: Master peaks stay below full scale (about -1 dBTP) during the busiest overlap.
+- **Concrete settings & micro-insights:**
+  - Godot 4.2.1 solved thread: multiple AudioStreamPlayers playing together sounded crusty and irritating; the poster found lowering the bus volume in dB helped, noting overlapping effects amp the gain until it crackles.
+  - Godot web crackle guidance recorded earlier: lower the master bus volume to rule out clipping, which sounds like crackle on loud moments.
+- **Trade-off:** Lowering bus volume or limiting voices prevents clipping but can make busy moments quieter or drop sounds.
+- **Sources:** [1](https://forum.godotengine.org/t/x/54920.json)
+- **Linked challenges:** `same_root_cause` `ch_sfx_mix_control`: Voice limits and loudness targets prevent summed clipping.
+- **Evidence prior:** single practitioner report, validity 0.68, novelty 0.7.
+
+### Stopping a long or loud sound in the middle makes an audible pop or click (`fm_stop_cuts_waveform_causing_pop`)
+- **Symptom:** When a sound stops suddenly, I hear a click or pop.
+- **Failure class:** audio_vfx
+- **Root cause:** An instant stop cuts the waveform at a non-zero amplitude, and the discontinuity is heard as a click; a short fade brings the amplitude to zero before playback ends.
+- **Fix:** Fade the sound out over a few tens of milliseconds before stopping it, or give clips short fade-in and fade-out ramps; if a fade itself crackles on web, test on the target browser and engine version.
+- **Signals:** Audiostreamplayer.stop() causes popping noise; audible pop
+- **Self-check (measure):** Stop each looping or long sound mid-playback in the target build and inspect the recorded waveform for a discontinuity at the stop point. Pass when: Stopping a sound produces no click; stops fade out or occur at a zero crossing.
+- **Concrete settings & micro-insights:**
+  - Godot 4.4 thread (web build): stopping a long loud sound caused an audible pop because the sound goes from loud to instantly stopping; fading volume_db to -80 over 0.1 s with a tween, bus fades and seeking to the end also crackled for this poster.
+  - A reply pointed to a known engine issue and a pull request described as a partial fix; the linked issue pages were not opened, so no fixed version is claimed.
+- **Trade-off:** A short fade avoids the pop but delays the stop slightly.
+- **Sources:** [1](https://forum.godotengine.org/t/x/104413.json)
+- **Evidence prior:** single practitioner report, validity 0.62, novelty 0.6.
+
+### After switching away from the browser tab and back, two music tracks play over each other (`fm_focus_handler_starts_music_that_overlaps_current_track`)
+- **Symptom:** When I come back to the game tab, two songs play at the same time.
+- **Failure class:** audio_vfx
+- **Root cause:** When several event handlers each start music, a track started by one handler can survive if the handler that runs later stops a different track, so music changes must go through one owner that knows the current track.
+- **Fix:** Route music changes through one music controller that stops the current track before starting another, and do not start tracks from focus-lost handlers that the focus-gained handler will not undo.
+- **Signals:** Looping Sound Not Stopping; overlapping both Pause and Menu BG Music
+- **Self-check (runtime):** During a browser test, switch away from the tab and back several times in menus and gameplay, and count playing music tracks. Pass when: At most one music track is playing after focus changes.
+- **Concrete settings & micro-insights:**
+  - PlayCanvas solved thread: stopping looping background music with entity.sound.stop('SoundName') did not prevent overlap; the poster traced it to the sequence of losing focus (pause music played, menu music stopped) and regaining focus (menu music played, pause music stopped), and stopped playing the pause music while the tab went out of focus.
+- **Trade-off:** A single music controller adds structure but prevents independent systems from starting music directly.
+- **Sources:** [1](https://forum.playcanvas.com/t/x/26262.json)
+- **Linked challenges:** `same_root_cause` `fm_global_sounds_stack_on_scene_restart`: Both leave two music tracks playing; there scene restarts add instances, here focus handlers start tracks they do not stop.
+- **Evidence prior:** single practitioner report, validity 0.68, novelty 0.7.
+
+### Music or sounds from one scene keep playing after moving to another scene (`fm_sounds_keep_playing_after_scene_switch_shared_audio_engine`)
+- **Symptom:** When I go to the next screen, the music from the previous screen keeps playing.
+- **Failure class:** audio_vfx
+- **Root cause:** When audio playback is owned by a global audio system rather than by the scene, unloading or switching scenes does not stop its sounds, so scene-scoped sounds must be stopped explicitly.
+- **Fix:** Keep a list of sounds owned by each scene and stop or dispose them when leaving that scene; do not assume that changing scenes stops their sounds.
+- **Signals:** the sound is played on all the scenes; only one audio subsystem
+  - Variant (babylon): Stop or dispose sounds owned by a scene when switching away from it; scenes share one audio engine.
+  - Variant (playcanvas): Stop overlapping slots before destroying or disabling their entity, because overlapped sounds otherwise play to their end.
+- **Self-check (runtime):** Switch between scenes that start music or ambience and list sounds still playing after each switch. Pass when: No sound owned by a previous scene is still playing after the switch, unless it is meant to continue.
+- **Concrete settings & micro-insights:**
+  - Babylon.js solved thread: with several scenes, a sound played on all the scenes; accepted answer: there are multiple scenes but only one audio subsystem, so it is up to the developer to stop the sounds to stop.
+  - PlayCanvas audio troubleshooting: sounds on an overlapping slot play to their end even when the entity is destroyed or disabled.
+- **Trade-off:** Stopping scene sounds on exit prevents leaks between scenes but stops music that was meant to continue.
+- **Sources:** [1](https://forum.babylonjs.com/t/sound-and-multiscene-played-on-all-the-scenes/10224.json) [2](https://developer.playcanvas.com/user-manual/audio/troubleshooting/)
+- **Linked challenges:** `same_root_cause` `fm_global_sounds_stack_on_scene_restart`: Both come from sounds outliving the scene that started them.; `same_root_cause` `fm_zone_audio_and_banners_leak_between_areas`: Both let audio from one area continue in another.
+- **Evidence prior:** measured postmortem or peer consensus, validity 0.8, novelty 0.7.
+
+### A trail behind a moving character or ball is drawn away from it or flies off to the side (`fm_trail_points_added_in_moving_parent_space`)
+- **Symptom:** The trail behind my character doesn't start at the character; it floats somewhere else.
+- **Failure class:** audio_vfx
+- **Root cause:** Points recorded in world space are drawn in the coordinate space of the node that holds them, so a trail node that moves with its target transforms those points again and draws them in the wrong place.
+- **Fix:** Keep world-space trails independent of the moving object: enable Top Level on the Line2D, or put it in the level and add global positions. If the line stays a child, add new points at local zero and shift existing points by the opposite of the movement.
+- **Signals:** trail appears offset; trails are always drawn from some offset; Line2D uses local coordinates
+- **Self-check (static):** Find Line2D or trail nodes parented to moving objects that add global or parent positions as points, and check Top Level or the point conversion. Pass when: Every world-space trail is top level or outside the moving object, or converts points into its own local space and compensates for its movement.
+- **Concrete settings & micro-insights:**
+  - Godot 4.3 solved thread: a trail child of a moving player was drawn from an offset; Line2D uses local coordinates; accepted fix: set Top Level on the trail node so it stops moving with the parent and can use the parent's global position.
+  - Godot solved thread: a Line2D trail instantiated way off the ball; answer: Line2D position is relative to its parent; either offset existing points by pos - old_pos and add Vector2.ZERO, or move the Line2D into the level and use global positions.
+  - Godot 4.4.1 solved thread: a water trail behind a boat was always offset; accepted fix: move the Line2D out of the SubViewport to be a direct child and draw as if the boat were at the origin.
+- **Trade-off:** Top Level detaches the trail from parent transforms, so parent visibility or transforms no longer apply to it.
+- **Sources:** [1](https://forum.godotengine.org/t/x/82315.json) [2](https://forum.godotengine.org/t/x/129221.json) [3](https://forum.godotengine.org/t/x/114420.json)
+- **Linked challenges:** `same_root_cause` `fm_particle_effect_spawned_under_moving_or_freed_parent`: Both misplace an effect because of the coordinate space or lifetime of its parent.
+- **Evidence prior:** measured postmortem or peer consensus, validity 0.8, novelty 0.7.
+
+### Particles that should come from a vehicle's wheels appear somewhere else in the world (`fm_effect_follows_target_but_top_level_uses_global_transform`)
+- **Symptom:** The dust or smoke from my car's wheels shows up in the wrong place instead of behind the wheels.
+- **Failure class:** audio_vfx
+- **Root cause:** A node flagged as top level ignores its parent's transform, so an effect attached to a moving part is placed by its local numbers as if they were world coordinates.
+- **Fix:** Keep Top Level disabled on emitters that should follow their parent, and check local versus global coordinate settings when an attached effect appears at the wrong place.
+- **Signals:** particles aren't following the wheels; top_level flag is disabled
+- **Self-check (static):** List particle, trail and effect nodes parented to moving objects and read their top_level flag. Pass when: Effects that should follow a parent do not have Top Level enabled.
+- **Concrete settings & micro-insights:**
+  - Godot 4.7.2 solved thread: GPUParticle3D emitters attached to the rear wheels did not follow the wheels; accepted answer: make sure the top_level flag is disabled for the particle nodes; when enabled, the numbers in the node's local transforms are interpreted as global.
+- **Trade-off:** Top Level is useful for world-space trails but wrong for effects that must follow a moving parent.
+- **Sources:** [1](https://forum.godotengine.org/t/x/145736.json)
+- **Linked challenges:** `same_root_cause` `fm_trail_points_added_in_moving_parent_space`: Top Level is the fix for world-space trails but breaks effects that must follow a parent.
+- **Evidence prior:** single practitioner report, validity 0.68, novelty 0.7.
+
+### After turning an effect off, particles made with a custom shader keep flying and live longer than their lifetime (`fm_custom_particle_shader_never_deactivates_expired_particles`)
+- **Symptom:** I turn the speed lines off, but the streaks keep flying across the screen.
+- **Failure class:** audio_vfx
+- **Root cause:** Built-in particle materials retire particles at the end of their lifetime, but a custom shader replaces that logic, so particles stay active forever unless the shader deactivates them.
+- **Fix:** In a custom particles shader, advance the lifetime counter and set ACTIVE = false when it passes the end, following the code Godot generates when a ParticleProcessMaterial is converted to a shader.
+- **Signals:** particles live longer than the Lifetime property; ACTIVE = false
+- **Self-check (static):** Find custom shader_type particles shaders and check that process() sets ACTIVE = false when the particle's age exceeds its lifetime. Pass when: Every custom particle shader deactivates particles at the end of their lifetime.
+- **Concrete settings & micro-insights:**
+  - Godot 4.5.1 solved thread: after switching off Emitting in GPUParticles3D, particles lived longer than the Lifetime property and flew on; accepted answer: when using a custom shader you are responsible for deactivating the particle when its lifetime is up; the generated process code sets ACTIVE = false when CUSTOM.y > CUSTOM.w.
+- **Trade-off:** Custom shaders give full control but take over lifetime handling that built-in materials do automatically.
+- **Sources:** [1](https://forum.godotengine.org/t/x/130470.json)
+- **Linked challenges:** `same_root_cause` `fm_disabled_emitter_leaves_live_particles_or_never_stops`: Both leave particles visible after emitting is turned off; here the custom shader never retires them.
+- **Evidence prior:** single practitioner report, validity 0.7, novelty 0.7.
+
+### A particle effect looks right while still, but changes completely when the object carrying it moves (`fm_particle_acceleration_relative_to_moving_emitter_changes_effect`)
+- **Symptom:** My fire effect looks right when standing still, but when I move it the flames stop going up and down.
+- **Failure class:** audio_vfx
+- **Root cause:** An acceleration defined relative to the emitter's position is recomputed as the emitter moves, so the forces on existing particles change with emitter motion and the effect looks different while moving.
+- **Fix:** For effects that move, drive particle motion with spawn velocity and gravity rather than radial acceleration, or test the effect while moving before shipping.
+- **Signals:** effect changes completely when moving; RadialAccel
+- **Self-check (runtime):** Play each particle effect both stationary and while its parent moves, and compare particle directions. Pass when: Moving effects keep the same spread and direction as when stationary, unless the change is intended.
+- **Concrete settings & micro-insights:**
+  - Godot 4.4 solved thread: a fire effect emitted in all directions while still, but when the node moved the Y component was almost completely missing; accepted fix: the problem was Accelerations/RadialAccel; setting RadialAccel back to 0 and using Spawn/Velocity fixed it.
+- **Trade-off:** Spawn velocity keeps motion stable while moving but may not reproduce the exact look of radial acceleration.
+- **Sources:** [1](https://forum.godotengine.org/t/x/105082.json)
+- **Evidence prior:** single practitioner report, validity 0.66, novelty 0.7.
+
+### A pooled muzzle flash or burst starts late when it is reused (`fm_pooled_gpu_particles_restart_delayed_until_slots_recycle`)
+- **Symptom:** My gun's muzzle flash sometimes shows up a moment late when I shoot again.
+- **Failure class:** audio_vfx
+- **Root cause:** A GPU particle pool keeps a fixed set of particles that keep ageing even when dead, so restarting emission can wait until particles become available again instead of starting at once.
+- **Fix:** Use CPU particles for short, frequently restarted bursts that are pooled, or reset GPU systems in a way that does not wait for old particles to recycle, and test repeated triggers.
+- **Signals:** GPU particle system start delay; Particle never really disappear
+- **Self-check (runtime):** Trigger each pooled burst effect repeatedly with pauses between triggers and measure the delay from the trigger to the first visible particle. Pass when: Every repeated burst appears on the trigger frame or the next frame.
+- **Concrete settings & micro-insights:**
+  - Babylon.js solved thread: a pooled muzzle GPU particle system started with a small delay after being stopped and reactivated; accepted answer: GPU particles do not work like CPU particles, particles never really disappear, they keep being simulated but do not write pixels when dead, so CPU particles are the better choice here.
+- **Trade-off:** CPU particles restart promptly but cost more CPU for large effects than GPU particles.
+- **Sources:** [1](https://forum.babylonjs.com/t/x/60561.json)
+- **Linked challenges:** `same_root_cause` `fm_one_shot_particles_restart_clears_or_fails_to_retrigger`: Both concern restarting burst effects; here the GPU pool delays the restart.
+- **Evidence prior:** single practitioner report, validity 0.72, novelty 0.7.
+
+### Particles appear with the wrong rotation for a moment before turning to align with their direction (`fm_particle_alignment_applied_one_frame_after_spawn`)
+- **Symptom:** My sparks pop in pointing the wrong way for a split second.
+- **Failure class:** audio_vfx
+- **Root cause:** If particles are drawn in the frame they are created but orientation is computed in the next update, the first visible frame shows the default orientation.
+- **Fix:** Spawn particles invisible and let the update loop make them visible after alignment is applied, or accept the one-frame difference for tiny particles.
+- **Signals:** AlignAngle block lags 1 frame behind
+- **Self-check (runtime):** Capture the first frames after each aligned particle effect starts and compare the particle orientation on the spawn frame with later frames. Pass when: Aligned particles show their aligned orientation from their first visible frame.
+- **Concrete settings & micro-insights:**
+  - Babylon.js solved thread: particles spawned with the default rotation and took the aligned angle only after about 1 frame; delay start did not help; accepted answer: the system spawns on frame 1 and starts updating on frame 2; create the particle as an invisible entity and let the update loop flag it as visible.
+- **Trade-off:** Hiding particles for the first frame avoids the wrong rotation but delays their first visible frame.
+- **Sources:** [1](https://forum.babylonjs.com/t/x/60709.json)
+- **Evidence prior:** single practitioner report, validity 0.72, novelty 0.7.
+
+### Particle trails look choppy, cropped, or connect to other particles (`fm_particle_trails_broken_by_view_depth_draw_order`)
+- **Symptom:** The trails behind my particles look broken and messy.
+- **Failure class:** audio_vfx
+- **Root cause:** Trail geometry is built from particles in their stored order, so a draw order that reorders particles by view depth breaks which trail segments belong together.
+- **Fix:** Do not use View Depth draw order on particle systems with trails; choose another draw order, and do not rely on particle trails on the Compatibility renderer used by web exports.
+- **Signals:** Trails do not render correctly when is set to View Depth; trails are choppy, cropped
+- **Self-check (static):** Find GPUParticles3D nodes with trails enabled and read Drawing > Draw Order and the renderer used by each export. Pass when: No trail-enabled particle system uses View Depth draw order, and trail effects are not required on the Compatibility renderer.
+- **Concrete settings & micro-insights:**
+  - Godot 4.4 solved thread: GPUParticles3D trails were choppy, cropped and connecting to other particles, on Forward+ and Mobile; accepted answer: the problem was Drawing > draw_order, because trails do not render correctly when set to View Depth; the poster noted Compatibility does not support particle trails at all.
+- **Trade-off:** Other draw orders fix trails but change how overlapping transparent particles are sorted.
+- **Sources:** [1](https://forum.godotengine.org/t/x/105199.json)
+- **Evidence prior:** single practitioner report, validity 0.7, novelty 0.7.
+
+### Soft particles become barely visible after an engine update (`fm_soft_particles_fade_without_requested_depth_map`)
+- **Symptom:** Some of my particles became faint and hard to see after an update, while others look normal.
+- **Failure class:** audio_vfx
+- **Root cause:** Soft particles compute their fade from a depth texture that is only rendered when something requests it; if the camera does not request it, the fade uses missing or stale depth and the particles become too faint.
+- **Fix:** When using soft particles, request the scene depth map on the camera (requestSceneDepthMap(true) in PlayCanvas), and recheck soft particles after engine upgrades.
+- **Signals:** particles change opacity drastically; requestSceneDepthMap
+- **Versions:** PlayCanvas engine 1.54.1 and later.
+- **Self-check (static):** Find particle systems using soft particles and check that each camera rendering them requests the scene depth map; compare engine versions across upgrades. Pass when: Every camera that renders soft particles requests the scene depth map.
+- **Concrete settings & micro-insights:**
+  - PlayCanvas thread: after updating from engine 1.53.4 to 1.54.1, one set of particles changed opacity drastically and was barely visible; a maintainer linked the change to soft particles needing the camera to request the scene color or depth map.
+  - Same thread: the fix was adding a camera script calling requestSceneDepthMap(true).
+- **Trade-off:** Requesting the scene depth map adds a depth render pass cost.
+- **Sources:** [1](https://forum.playcanvas.com/t/x/26264.json)
+- **Evidence prior:** single practitioner report, validity 0.7, novelty 0.7.
+
+### The muzzle flash or shot effect appears in the right place when facing right but in the wrong place when facing left (`fm_facing_flip_mirrors_sprite_but_not_effect_offset`)
+- **Symptom:** When I shoot to the left, the flash and bullet come out of the wrong spot.
+- **Failure class:** audio_vfx
+- **Root cause:** A sprite flip only mirrors pixels around the sprite's own origin; positions of child nodes and spawn offsets are separate data, so facing changes must mirror those positions explicitly.
+- **Fix:** When the character changes facing, mirror the position or offset of attached effects and spawn points (negate the x offset or set side-specific positions), not only the sprite flip.
+- **Signals:** Gun Flash is in the wrong position only when shooting to the left
+- **Self-check (static):** Find characters that flip sprites when changing direction and list child effect, muzzle or spawn nodes with a non-zero x offset; check that the facing code mirrors those offsets. Pass when: Every side-offset effect or spawn point is mirrored when the character faces the other way.
+- **Concrete settings & micro-insights:**
+  - Godot 4.3 solved thread: the gun flash and bullet were correct shooting right but wrong shooting left; the code toggled flip_h of the FireFlash but did not flip the Muzzle or FireFlash position; accepted fix sets muzzle.position.x to the mirrored offset when facing left and restores it when facing right.
+- **Trade-off:** Side-specific offsets are simple but must be kept in sync if the art or muzzle position changes.
+- **Sources:** [1](https://forum.godotengine.org/t/x/109855.json)
+- **Linked challenges:** `same_root_cause` `fm_effect_attached_to_posed_part_points_wrong_way`: Both put a directional effect in the wrong place or direction because the attachment transform does not match the visual orientation.
+- **Evidence prior:** single practitioner report, validity 0.7, novelty 0.7.
+
+### Hitting an enemy again quickly does not flash it again; the flash only restarts after the first one ends (`fm_feedback_animation_replay_ignored_while_already_playing`)
+- **Symptom:** When I hit an enemy several times fast, it only flashes the first time.
+- **Failure class:** audio_vfx
+- **Root cause:** A play request for the animation that is already current is treated as no change, so retriggering feedback during playback does nothing unless playback is reset first.
+- **Fix:** To retrigger a feedback animation, stop it first and then play it, or seek to the start, so repeated hits restart the flash.
+- **Signals:** play() while this node is already playing; flash doesn't reset instantly
+- **Self-check (runtime):** Trigger each hit or damage feedback twice within its duration and record whether the animation restarted from the beginning. Pass when: Repeated triggers restart the feedback animation each time.
+- **Concrete settings & micro-insights:**
+  - Godot 4.3 solved thread: a hit flash animation reset only when it ended instead of instantly when hit again; accepted answer: if you use AnimationPlayer.play while this node is already playing that animation the call is simply ignored; stop the animation first to reset the animation position and then play it again.
+  - Same thread: the poster later found a separate delay from awaiting a 0.3 second explosion animation and replaced it with a timer.
+- **Trade-off:** Restarting the flash on every hit keeps feedback responsive but can look flickery during very rapid hits.
+- **Sources:** [1](https://forum.godotengine.org/t/x/95957.json)
+- **Linked challenges:** `same_root_cause` `fm_one_shot_particles_restart_clears_or_fails_to_retrigger`: Both fail to show repeated feedback because a restart request is ignored or clears the effect.; `pairs_with` `fm_dead_actor_keeps_processing_or_overlapping`: Hit feedback and actor processing continue while states overlap.
+- **Evidence prior:** single practitioner report, validity 0.7, novelty 0.7.
+
+### Changing the game volume does nothing to music or sounds that are already playing (`fm_global_volume_change_does_not_affect_playing_sounds`)
+- **Symptom:** I move the volume slider, but the music that is playing stays just as loud.
+- **Failure class:** audio_vfx
+- **Root cause:** When default playback settings are copied into a sound at the moment it starts, changing the defaults later does not reach sounds that already started; those need their own live controls changed.
+- **Fix:** Apply volume changes to the AudioSink or SpatialAudioSink of sounds that are already playing (set_volume), in addition to updating GlobalVolume for sounds started later.
+- **Signals:** changing GlobalVolume does not affect audio that is already playing
+  - Variant (bevy): Call set_volume on the AudioSink or SpatialAudioSink of playing sounds when the volume setting changes; GlobalVolume only applies to sinks created afterwards.
+  - Variant (playcanvas): On overlapping slots, set volume or pitch on the playing sound instance, because slot and component changes apply to the next play.
+- **Self-check (runtime):** Start music, change the global or default volume, and measure the output level of the playing music; then start a new sound and measure it. Pass when: Volume changes affect sounds already playing as well as sounds started afterwards.
+- **Concrete settings & micro-insights:**
+  - Bevy audio guide (Bevy 0.20): changing GlobalVolume does not affect audio that is already playing; the new value is only applied when a sink is created, and the same is true for changing PlaybackSettings on a playing entity.
+  - PlayCanvas audio troubleshooting: on an overlapping slot, changes to volume and pitch apply to the next play, not to sounds already playing; set the property on the sound instance.
+- **Trade-off:** Updating live sinks keeps volume responsive but requires tracking every playing sound.
+- **Sources:** [1](https://taintedcoders.com/bevy/audio) [2](https://developer.playcanvas.com/user-manual/audio/troubleshooting/)
+- **Linked challenges:** `same_root_cause` `fm_volume_control_misses_unrouted_sounds`: Both make a volume control seem not to work for some sounds.
+- **Evidence prior:** measured postmortem or peer consensus, validity 0.78, novelty 0.7.
+
+### Wave 8 practitioner notes
+
+Condensed rules distilled by the researching stream from practitioner threads, code-change comments and measured reports. The matching challenge nodes carry the sources.
+
+- Godot 4.4 changelog: fixed a leak when using audio samples instead of streams; web exports default to Sample playback since 4.3.
+- Godot web Sample playback does not support AudioEffects, reverb or doppler, or procedural audio; set Playback Type to Stream to restore them, at higher latency.
+- Babylon.js does not auto-start one-shot sounds that were requested before audio unlock; play them after unlocking.
+- Phaser 4.0 to 4.2 HTML5 Audio never played on touch devices; fixed in 4.3.
+- Unity Web: Decompress On Load clips are silent on iOS devices in Silent Mode; Compressed In Memory clips are audible.
+- Godot AnimationPlayer.play ignores a call for the animation that is already playing; stop it first to restart a hit flash.
+- Bevy changing GlobalVolume does not affect audio that is already playing.
+
 ## Subdomain Synopses & Meta-Thoughts
 
 Category-level synthesis written by the subdomain leads and domain stewards over the Wave 4 worker findings. Each synopsis explains the recurring mechanism behind a group of challenges; each meta-thought records the design principle or process lesson that follows. Hypotheses are labelled and remain untested until a playtest or field report confirms them.
@@ -1638,6 +2057,14 @@ Silent audio is usually not a missing file: the sound is restarted every frame s
 
 **Meta-thought:** Most of these fail silently, so the checks that catch them are structural: count listeners, trace routing from source to output and to the bus a control changes, check players are in the tree with audio assigned, and check particle draw passes and textures. Runtime checks are needed for restarts, stacking, one-shot retriggers and device changes, where the bug only appears across frames or scene changes.
 
+### Wave 8 Audio and visual effects failures (audio_vfx)
+
+**Nodes:** `fm_godot_web_sample_playback_memory_leak`, `fm_godot_web_sample_playback_bypasses_bus_effects`, `fm_audio_url_query_string_breaks_format_detection`, `fm_streaming_sound_cannot_replay_after_page_hidden_safari`, `fm_oneshot_sound_before_unlock_never_starts`, `fm_phaser_html5_audio_touch_unlock_misses_later_audio`, `fm_sound_effect_late_from_decode_cost_or_leading_silence`, `fm_parallel_loops_drift_apart_without_gapless_looping`, `fm_assigning_stream_cuts_off_playing_sound`, `fm_same_sound_triggered_by_multiple_instances_doubles`, `fm_slot_without_overlap_restarts_repeated_sound`, `fm_summed_overlapping_sounds_clip_and_distort`, `fm_stop_cuts_waveform_causing_pop`, `fm_focus_handler_starts_music_that_overlaps_current_track`, `fm_sounds_keep_playing_after_scene_switch_shared_audio_engine`, `fm_trail_points_added_in_moving_parent_space`, `fm_effect_follows_target_but_top_level_uses_global_transform`, `fm_custom_particle_shader_never_deactivates_expired_particles`, `fm_particle_acceleration_relative_to_moving_emitter_changes_effect`, `fm_pooled_gpu_particles_restart_delayed_until_slots_recycle`, `fm_particle_alignment_applied_one_frame_after_spawn`, `fm_particle_trails_broken_by_view_depth_draw_order`, `fm_soft_particles_fade_without_requested_depth_map`, `fm_facing_flip_mirrors_sprite_but_not_effect_offset`, `fm_feedback_animation_replay_ignored_while_already_playing`, `fm_global_volume_change_does_not_affect_playing_sounds`
+
+Most audio and effect glitches this wave come from a layer between the game and the output that behaves differently from what the game assumes. On the web, browser rules and browser mixing paths decide whether sound is heard: one-shot sounds started before unlock are dropped, HTML5 audio on touch stays locked for later scenes, streamed media elements on Safari fail to resume, query strings hide file extensions, and Godot's web sample playback skips bus effects and leaked memory in 4.3. Latency and drift come from content and looping details: compressed decode cost, leading silence, and loop restarts that are not gapless. Cut-offs and doubling come from one voice being reused (stream reassignment, slots without overlap) or from a trigger that is not scoped to one instance. Effects and trails go missing or land wrong because of coordinate spaces (local versus world trail points, Top Level), draw order, missing depth maps, custom shaders that never retire particles, and GPU pools that recycle late. Feedback animations ignore a replay of the animation already playing.
+
+**Meta-thought:** The checks that catch most of these are structural and can run without the creator: list web playback types, unlock handling and sound URLs; inspect clip formats and leading silence; find players or slots that restart or replace a playing sound; check trail and effect parents for Top Level and coordinate conversion; check particle draw order, depth requests and custom shader lifetime handling; and retrigger each feedback animation during playback. Runtime browser tests on Safari/iPad and Android catch the platform-specific cases.
+
 ### Cross-domain links
 
 Typed edges that connect this domain to other domains after the Wave 4 merge. Hypothesis links are untested.
@@ -1696,6 +2123,14 @@ Typed edges that connect this domain to other domains after the Wave 4 merge. Hy
 - `fm_pooled_physics_body_keeps_velocity` (D06) **pairs_with** `ch_trail_connects_across_teleport` (D10): Trail reset on reuse.
 - `fm_time_scale_speedup_stretches_physics_step` (D10) **same_root_cause** `ch_ccd_thin_wall_tunneling` (D06): Raising time scale lengthens each physics step, so swept or continuous detection matters more.
 - `fm_web_export_renderer_not_supported_black_screen` (D08) **pairs_with** `ch_godot_gpu_particles_compatibility_limits` (D10): Compatibility renderer feature limits on web.
+- `fm_feedback_animation_replay_ignored_while_already_playing` (D10) **pairs_with** `fm_dead_actor_keeps_processing_or_overlapping` (D02): Hit feedback and actor processing continue while states overlap.
+- `fm_foliage_alpha_overdraw_disables_early_z` (D13) **pairs_with** `ch_particle_alpha_overdraw` (D10): Alpha overdraw from large transparent particles.
+- `fm_game_level_pause_survives_scene_switch` (D02) **same_root_cause** `fm_sounds_keep_playing_after_scene_switch_shared_audio_engine` (D10): State owned above the scene survives a scene switch unless cleaned up.
+- `fm_godot_web_sample_playback_memory_leak` (D10) **pairs_with** `ch_soak_test_memory_leaks` (D14): Soak tests catch audio playback memory growth.
+- `fm_godot_web_sample_playback_memory_leak` (D10) **same_root_cause** `fm_godot_ios_web_silent_reload_audio_or_streaming` (D13): Both are Godot web audio regressions that end in a crashed or reloaded browser tab; this one is the 4.3 sample leak, the other the 4.4.1 iOS WebKit leak.
+- `fm_godot_web_sample_playback_memory_leak` (D10) **pairs_with** `fm_wasm_heap_growth_contiguous_block_mobile` (D13): Web export memory growth can exhaust the browser tab.
+- `fm_handler_registered_repeatedly` (D11) **pairs_with** `fm_same_sound_triggered_by_multiple_instances_doubles` (D10): One event producing repeated reactions from duplicate handlers or instances.
+- `fm_streaming_sound_cannot_replay_after_page_hidden_safari` (D10) **same_root_cause** `ch_web_audio_interrupted_resume` (D05): Both leave web audio silent after the page is hidden; here the cause is the streamed media element on Safari, not a suspended AudioContext.
 
 ## 5. PRN Triggers & Detailed Playbooks
 - **QR Nodes:** `qr_vfx_sfx`, `qr_performance` (Triggers A & B).

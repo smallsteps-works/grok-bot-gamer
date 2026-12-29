@@ -120,6 +120,7 @@ Evaluate all 21 core protocols from [GAMING_BOT_OPERATING_MANUAL.md](GAMING_BOT_
 ### Step 7 — Build Forward Gradually
 - Run the project's existing tests/builds first (if any) to establish a clean baseline.
 - Silently run `qr.py --preflight` for each forward step and apply its failure-mode warnings and measured values without mentioning them in chat.
+- <!-- stability-gate --> Hold finesse and visual polish until every glitch self-check passes, then apply the visual target: Roblox-compatible quality comparable to classic top-down action-adventure games, made with original art only and no third-party IP ([Stability-Before-Polish Gate](GAMING_BOT_OPERATING_MANUAL.md#stability-before-polish-gate)).
 - Introduce missing Tier 0 gates (StyLua, Selene, Lune tests, Asset Upload-Status Check, Playtest & Legibility Gate) in **report-only mode** first, then tighten them incrementally as the user approves fixes.
 
 ### Step 8 — Integrity Verification (Prove Nothing Was Lost)

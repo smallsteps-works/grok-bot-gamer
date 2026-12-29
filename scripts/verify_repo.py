@@ -197,6 +197,13 @@ def check_shards() -> list[str]:
     for doc in ('GAMING_BOT_OPERATING_MANUAL.md', 'UPGRADE_PATCH_DROP_IN.md', 'README.md'):
         if 'qr.py --preflight' not in (REPO_ROOT / doc).read_text(encoding='utf-8'):
             errs.append(f'{doc} missing the qr.py --preflight rule')
+    gate_docs = ['GAMING_BOT_OPERATING_MANUAL.md', 'UPGRADE_PATCH_DROP_IN.md', 'lifecycle/ROBLOX_LIFECYCLE_OUTLINE.md',
+                 'lifecycle/GENERAL_GAMING_LIFECYCLE.md', 'skills/gamer-getting-started/SKILL.md',
+                 'engines/roblox/ASSETS_3D_VFX_AUDIO_UI.md', 'engines/CROSS_ENGINE_ASSETS_AND_PUBLISHING.md']
+    gate_docs += [str(p.relative_to(REPO_ROOT)) for p in sorted((REPO_ROOT / 'engines').glob('*/PLAYBOOK.md'))]
+    for doc in gate_docs:
+        if 'stability-before-polish gate' not in (REPO_ROOT / doc).read_text(encoding='utf-8').lower():
+            errs.append(f'{doc} missing the Stability-Before-Polish Gate')
     return errs
 
 
@@ -218,6 +225,8 @@ def check_preflight() -> list[str]:
         for s in sections:
             if s not in out:
                 errs.append(f'qr.py --preflight {q!r} missing section {s}')
+        if 'GATE stability before polish' not in out:
+            errs.append(f'qr.py --preflight {q!r} missing the stability-before-polish gate')
         if want not in out:
             errs.append(f'qr.py --preflight {q!r} missing expected node {want}')
         if len(out) > 1200 * 4:

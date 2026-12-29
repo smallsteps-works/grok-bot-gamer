@@ -2,6 +2,8 @@
 
 > **Phase 2 Scope:** End-to-end native mobile game development and publishing for **iOS (App Store / TestFlight / Metal)** and **Android (Google Play / AAB / Vulkan & GLES 3.0)**, touch UX defaults, child-safety compliance, and Protocol 20-verified open-source mobile kits.
 
+> **STABILITY-BEFORE-POLISH GATE:** Start no finesse or visual polish work until every glitch self-check passes (no script errors in the logs, no multiplayer desync, no save loss or corruption, input that works on every target device, and a frame-time and memory budget that is met). Only after that gate passes, apply the visual target: Roblox-compatible quality comparable to classic top-down action-adventure games, made with original art only and no third-party IP. Rerun the self-checks after each polish pass. Full rule: [Stability-Before-Polish Gate](../../GAMING_BOT_OPERATING_MANUAL.md#stability-before-polish-gate).
+
 ---
 
 ## 1. Core Principle #0: Silent Smart Defaults (Zero-Overwhelm)

@@ -1092,6 +1092,10 @@
     {
       "date": "2026-12-29",
       "change": "Wave 7 merged 98 net-new collocations and 35 net-new negative-prosody anti-patterns from eight failure-class streams (script errors, replication and desync, persistence and data loss, physics and collision, UI and input, build and publishing, performance and rendering, and audio and VFX), and recorded 9 additional high-signal venues under research_lenses.high_signal_venues."
+    },
+    {
+      "date": "2026-12-29",
+      "change": "Wave 8 merged 124 net-new collocations and 37 net-new negative-prosody anti-patterns from eight failure-class streams (script errors, replication and desync, persistence and data loss, physics and collision, UI and input, build and publishing, performance and rendering, and audio and VFX), and recorded 10 additional high-signal venues under research_lenses.high_signal_venues."
     }
   ],
   "research_lenses": {
@@ -2119,7 +2123,131 @@
       "depthwrite",
       "linear_to_db",
       "playback_speed_scale",
-      "useunscaledtime"
+      "useunscaledtime",
+      "restart reuses last start data",
+      "constructor runs once",
+      "init runs every start",
+      "wake data",
+      "broad off shutdown",
+      "render loop started again",
+      "SET_DATA",
+      "CHANGE_DATA",
+      "Character.Parent is nil",
+      "process mode Always",
+      "still move after death",
+      "this is the button",
+      "active true before preload",
+      "RepNotify on the server",
+      "pageerror",
+      "click never landed",
+      "step no physics process",
+      "Play Mode changes are temporary",
+      "ordered channel",
+      "call_local",
+      "disconnect_peer",
+      "allowReconnection",
+      "host migration baseline",
+      "LocalEpoch",
+      "server_disconnected",
+      "reckon time",
+      "SubtickAccuracy",
+      "FollowUserId",
+      "config files will not merge on their own",
+      "[object Object]",
+      "out of sync",
+      "Upload your local files",
+      "OnPurchasePending",
+      "DuplicateTransaction",
+      "FetchPurchases",
+      "user_lastplayed",
+      "get_unix_time_from_system",
+      "DynamicScene resources",
+      "Unload",
+      "Generate All Kinematic Contacts",
+      "Enable Ray Cast Face Index",
+      "face_index -1",
+      "Joints World Node",
+      "single-body joint",
+      "PhysicsSteppingMethod Adaptive",
+      "solver islands",
+      "Box2D v3 soft-step solver",
+      "speculative with sub-stepping",
+      "frictionX default 0",
+      "setCollisionByProperty later tiles",
+      "CompleteOffMeshLink",
+      "autoTraverseOffMeshLink",
+      "PathPartial",
+      "isOnNavMesh",
+      "For each collision",
+      "sync_to_physics",
+      "MovingPlatform layer",
+      "Extrusion Factor",
+      "Offset Distance",
+      "GetKeyDown FixedUpdate",
+      "fires twice",
+      "elementInput",
+      "pointer lock",
+      "viewport-fit=cover",
+      "allow_system_fallback",
+      "default_pose",
+      "enabledFeatures",
+      "gamepad: true",
+      "sensor_landscape",
+      "emulated mouse events",
+      "Result={Failed}",
+      "TEST COMPLETE. EXIT CODE",
+      "error CS0101",
+      ".nojekyll",
+      "__start__.js",
+      "Draft visibility",
+      "Primary build",
+      "Unable to cast Instance to int64",
+      "ShouldDeliverCallback",
+      "HTTP disabled",
+      "Name@hash",
+      "InitializeOnLoad",
+      "scopedRegistries",
+      "--convert-3to4",
+      "ISX-2569",
+      "export_presets.cfg",
+      "XR_RUNTIME_JSON",
+      "XR_ERROR_FORM_FACTOR_UNAVAILABLE",
+      "com.oculus.supportedDevices",
+      "Passthrough Camera API",
+      "CurrentResolution",
+      "RequestedResolution",
+      "headset camera permission",
+      "AprilTag scale",
+      "convergent oblique",
+      "doming",
+      "reprojection error",
+      "watertight",
+      "metallic factor",
+      "splat to mesh",
+      "Poisson normals",
+      "depth_prepass_alpha",
+      "customDepthMaterial",
+      "alphaToCoverage",
+      "wind LOD",
+      "visibility range margin",
+      "World Partition data layer",
+      "replication focus",
+      "last handle dropped",
+      "instantiateModelsToScene",
+      "Choreographer vsync",
+      "skipCodecCheck",
+      "playback type sample",
+      "streaming: true",
+      "audio engine unlocked",
+      "leading silence",
+      "gapless looping",
+      "AudioStreamPolyphonic",
+      "Overlap slot",
+      "top level",
+      "draw order view depth",
+      "requestSceneDepthMap",
+      "isAlwaysVisible",
+      "AlignAngle"
     ],
     "semantic_fields": [
       "XR frame economy (foveation, frame synthesis, compositor layers, render-target hygiene)",
@@ -2500,7 +2628,44 @@
       "the volume slider does nothing",
       "my particles look like squares",
       "the effect turned pink",
-      "slow motion doesn't slow the sound"
+      "slow motion doesn't slow the sound",
+      "resetting run state in the constructor",
+      "calling restart without data and expecting a clean start",
+      "removing all shutdown listeners to clean up",
+      "starting the render loop inside restart",
+      "trusting a click that reported success",
+      "treating compile success as a played game",
+      "reliable means it arrives even if I disconnect right after",
+      "ordered on one channel keeps every stream current",
+      "the new host knows everything the old host knew",
+      "saving the new value means the file is updated",
+      "the reward showed up so it was saved",
+      "the device clock is the real time",
+      "switching physics engines only changes performance",
+      "a collision callback runs once per contact",
+      "a group creates bodies with the same defaults as a single body",
+      "tiles placed later inherit the collision setup",
+      "coyote time only helps after walking off a ledge",
+      "editor text means shipped text",
+      "tracked controller means button input",
+      "safe-area insets are always reported",
+      "exit code 0 means the tests passed",
+      "upload succeeded so players can see it",
+      "the import preview shows what is inside",
+      "free to download means free to use",
+      "the upgrade tool converted everything",
+      "scan looks right means scan is game-ready",
+      "highest camera resolution is best",
+      "splat export is a mesh",
+      "research code is free to ship",
+      "alpha leaves are cheap because they are small",
+      "frame cap interval equals frame rate",
+      "the browser version crashes after a while",
+      "the echo is missing in the browser",
+      "the sound comes a split second late",
+      "the sound plays twice as loud",
+      "the trail floats away from my character",
+      "it only flashes the first time"
     ],
     "micro_insight_capture": "Preserve exact millisecond, frame, unit and threshold values and the mechanism behind them inside challenge nodes (kind: challenge) appended to ontology/shards/<domain>.jsonl with scripts/shard_store.py append, and mirror them in the matching domain chapter.",
     "high_signal_venues": [
@@ -3032,6 +3197,87 @@
           "8"
         ],
         "wave": 7
+      },
+      {
+        "venue": "developer.playcanvas.com UI, XR and audio troubleshooting pages",
+        "use": "Symptom, cause and fix tables for PlayCanvas UI, WebXR and audio.",
+        "streams": [
+          "5",
+          "8"
+        ],
+        "wave": 8
+      },
+      {
+        "venue": "netick.net host migration docs",
+        "use": "Detailed state transfer, leave policies and epoch handling for host migration.",
+        "streams": [
+          "2"
+        ],
+        "wave": 8
+      },
+      {
+        "venue": "browserball.io networking write-ups",
+        "use": "Measured browser WebTransport fallback thresholds and input redundancy.",
+        "streams": [
+          "2"
+        ],
+        "wave": 8
+      },
+      {
+        "venue": "lib.rs crate pages",
+        "use": "Readable documentation for Bevy and Rust game crates.",
+        "streams": [
+          "3"
+        ],
+        "wave": 8
+      },
+      {
+        "venue": "unrealdirective.com Unreal reference pages",
+        "use": "Concise Unreal behaviour notes, such as RepNotify differences between C++ and Blueprint.",
+        "streams": [
+          "1"
+        ],
+        "wave": 8
+      },
+      {
+        "venue": "coplaydev.github.io and ai-game.dev Unity MCP troubleshooting",
+        "use": "Port conflicts, plugin loading and multi-instance routing for editor MCP bridges.",
+        "streams": [
+          "6"
+        ],
+        "wave": 8
+      },
+      {
+        "venue": "developers.meta.com Passthrough Camera API docs",
+        "use": "Permission, resolution history and known issues for headset camera capture.",
+        "streams": [
+          "7"
+        ],
+        "wave": 8
+      },
+      {
+        "venue": "docs.speedtree.com documentation",
+        "use": "Billboard counts and wind LOD behaviour for trees.",
+        "streams": [
+          "7"
+        ],
+        "wave": 8
+      },
+      {
+        "venue": "forum.gdevelop.io Discourse threads",
+        "use": "Solved event-sheet collision threads.",
+        "streams": [
+          "4"
+        ],
+        "wave": 8
+      },
+      {
+        "venue": "taintedcoders.com Bevy guides",
+        "use": "Practical Bevy audio behaviour notes.",
+        "streams": [
+          "8"
+        ],
+        "wave": 8
       }
     ]
   }

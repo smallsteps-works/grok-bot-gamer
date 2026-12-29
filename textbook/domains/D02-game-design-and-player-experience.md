@@ -656,6 +656,154 @@ Merged from the Wave 7 failure-class research streams (December 29, 2026). Each 
 - **Linked challenges:** `pairs_with` `ch_roblox_boot_replication_order`: Startup replication order.
 - **Evidence prior:** primary code or spec, validity 0.9, novelty 0.5.
 
+### Wave 8 challenge nodes (8)
+
+Merged from the Wave 8 failure-class research streams (December 29, 2026). Each entry mirrors one failure-mode shard node; linked challenges include cross-domain edges, and links marked as hypotheses are untested.
+
+### After leaving a paused game, the next scene never updates (`fm_game_level_pause_survives_scene_switch`)
+- **Symptom:** I pause or finish, go to another screen, and nothing moves or responds there.
+- **Failure class:** script_errors
+- **Root cause:** A pause held by the game or tree is global state. A scene change replaces scenes but does not clear that pause, so the next scene stays frozen.
+- **Fix:** Resume the game before or while switching scenes, for example if the game is paused call resume in the scene-switch helper. Keep scene-level pause separate from game-level pause.
+- **Signals:** update lifecycle method does NOT run again; game.pause called by TestScene before swithing scenes
+- **Self-check (runtime):** Pause the game, switch to each other scene through every exit path, and check that the new scene's update runs and responds to input. Pass when: Every scene reached from a paused state updates and responds.
+- **Concrete settings & micro-insights:**
+  - Phaser forum, solved, 'update not working after restart a scene': update did not run after switching because game.pause had been called by the scene before switching; the fix resumed the game in the reset helper when pGame.isPaused.
+  - Phaser scenes skill: a paused Scene doesn't update and takes no input, but still renders; a sleeping Scene doesn't update or render and keeps its state.
+- **Trade-off:** Resuming automatically can unpause a game the player meant to keep paused; resume only on transitions that leave the paused screen.
+- **Sources:** [1](https://phaser.discourse.group/t/update-not-working-after-restart-a-scene/14310.json) [2](https://raw.githubusercontent.com/phaserjs/phaser/master/skills/scenes/SKILL.md)
+- **Linked challenges:** `same_root_cause` `ch_godot_pause_survives_scene_change_menu_frozen`: Same principle on Godot: the tree stays paused after changing scenes.; `same_root_cause` `fm_sounds_keep_playing_after_scene_switch_shared_audio_engine`: State owned above the scene survives a scene switch unless cleaned up.
+- **Evidence prior:** single practitioner report, validity 0.7, novelty 0.55.
+
+### The retry or resume button does nothing because the game is paused and the button pauses with it (`fm_menu_button_inherits_paused_processing`)
+- **Symptom:** I die or pause, the menu appears, but clicking Retry or Resume does nothing.
+- **Failure class:** script_errors
+- **Root cause:** Pausing stops processing for nodes that inherit the paused state. A menu shown while paused inherits that state unless it opts out, so its buttons never receive input.
+- **Fix:** Set the pause or game-over menu root, or each button, to process mode Always or When Paused, so it still receives input while the tree is paused. Unpause before reloading or changing scenes.
+- **Signals:** button wasn't even having it's click registered; buttons won't work; Process Mode
+- **Self-check (runtime):** Trigger death and pause, then click each menu button in the shown menu and check that its action happens. Statically, check the process mode of each menu root shown while paused. Pass when: Every button on a menu shown while paused responds.
+- **Concrete settings & micro-insights:**
+  - Godot forum, solved, Godot 4.2, Pong restart button: the click was not registered at all while the tree was paused; the accepted fix set the button's process mode to Always or When Paused.
+  - Godot forum, solved, 'play again' button: if the game is paused the buttons won't work; set Node.process_mode to Always or When Paused on them or on a parent. If not paused, another Control may eat the click; Debugger > Misc shows the last clicked Control.
+  - Godot forum, solved, Godot 4.5.1: setting the pause menu root to Always lets child buttons work while paused.
+- **Trade-off:** Always also lets the node keep processing, which is fine for menus but wrong for gameplay nodes.
+- **Sources:** [1](https://forum.godotengine.org/t/my-restart-button-wont-work/67889.json) [2](https://forum.godotengine.org/t/having-trouble-getting-a-play-again-button-in-my-menu-to-work-when-clicked/119230.json) [3](https://forum.godotengine.org/t/button-input-on-pause/129003.json)
+- **Linked challenges:** `same_root_cause` `ch_godot_pause_survives_scene_change_menu_frozen`: Both leave menus unresponsive because of pause state, at different moments.; `same_root_cause` `fm_ui_blocked_by_noninteractive_overlay`: The other reason a shown button does nothing: another Control takes the click.; `pairs_with` `fm_control_itself_ignores_pointer`: A dead button may be paused rather than ignoring pointer input.; `pairs_with` `fm_ui_hit_test_gated_by_render_or_pointer_state`: Check pause state when a visible control receives no input.
+- **Evidence prior:** measured postmortem or peer consensus, validity 0.8, novelty 0.5.
+
+### After dying, the player can still move, or dies again right after respawning (`fm_dead_actor_keeps_processing_or_overlapping`)
+- **Symptom:** After I die, my character still moves around, or I come back and die again straight away.
+- **Failure class:** script_errors
+- **Root cause:** Death is a state change that must also stop the actor's inputs, processing and physical presence. Leaving any of them active lets the dead actor act or be hit again.
+- **Fix:** On death, stop the player's processing and input (set_process, set_physics_process, set_process_input and set_process_unhandled_input false) and move it to a safe place away from hazards until respawn. Restore processing on respawn, and guard the death handler so it runs once.
+- **Signals:** you can still move around; _on_body_entered fires again after respawn; Too far, won't kill player
+- **Self-check (runtime):** Kill the player while holding a movement input and check it does not move during the death sequence. Respawn it several times next to hazards and count death events per life. Pass when: A dead player does not move, and each life produces at most one death.
+- **Concrete settings & micro-insights:**
+  - Godot forum, solved, Godot 4.3: the player could still move right after dying; set_block_signals did not stop movement. The accepted fix turned off process, physics process, input and unhandled input on death and turned them back on after reload.
+  - Godot forum, solved, Godot 4.2: body_entered fired again after respawn, sometimes, with the player far from the asteroid at the second hit. The fix, from the tutorial, was to move the player to a safe place on death so it is not hit again at its old location.
+  - Same thread: the second hit happened even though the player had set process_mode to disabled while dead, so disabling processing did not stop the overlap callback.
+- **Trade-off:** Moving the dead player away can be visible unless it is hidden first.
+- **Sources:** [1](https://forum.godotengine.org/t/death-and-respawn-all-in-one-but-buggin/133190.json) [2](https://forum.godotengine.org/t/on-body-entered-fires-again-after-respawn/64009.json)
+- **Linked challenges:** `same_root_cause` `ch_godot_double_death_before_free`: Both cause death to be handled more than once.; `same_root_cause` `ch_checkpoint_respawn_resets_or_repeats`: That node guards repeated respawn with a dying flag.
+- **Evidence prior:** measured postmortem or peer consensus, validity 0.76, novelty 0.6.
+
+### Claimed offline or idle earnings come back after restarting the game (`fm_offline_progress_timestamp_not_persisted_on_claim`)
+- **Symptom:** I claimed my idle money, closed the game and opened it again right away, and the same money was waiting to be claimed again.
+- **Failure class:** persistence_data_loss
+- **Root cause:** Elapsed-time rewards are derived from a stored reference time, so if the reference time is advanced only in memory, the next launch recomputes the same interval and grants it again.
+- **Fix:** When offline progress is claimed or recalculated, write the new reference timestamp to storage in the same step. On load, compute elapsed time from the saved timestamp, clamp negative elapsed time to zero, and cap the total.
+- **Signals:** claim button shows the same amount after restart; offline cash claimed again
+  - Variant (godot): Save user_lastplayed whenever lastplayed changes and on NOTIFICATION_APPLICATION_PAUSED; compute increments from the saved value.
+- **Self-check (runtime):** Accumulate offline progress, claim it, save, restart the game immediately, and read the claimable amount; also restart without claiming and check the amount is unchanged. Pass when: After a claim and immediate restart the claimable amount is zero or only newly earned, and unclaimed progress is preserved.
+- **Concrete settings & micro-insights:**
+  - Godot forum 53171 (Godot 4.1, Android): after claiming, closing and reopening within seconds, the claim button showed the same amount as before; the reply said the latest last_played value was not being saved to user_lastplayed and should be updated on app exit or whenever it changes.
+  - Same thread: the design paid every two minutes, including while not playing, capped at 21600 after 24 hours.
+  - Godot forum 21101: the usual approach is to save the current time on quit and compare it with the current time on the next open.
+- **Trade-off:** Saving the timestamp on every change adds writes; saving on claim and on pause is usually enough.
+- **Sources:** [1](https://forum.godotengine.org/t/my-system-for-earning-cash-every-two-minutes-even-while-not-playing-the-game-isnt-working/53171.json) [2](https://forum.godotengine.org/t/how-to-handle-time-in-an-idle-game/21101.json)
+- **Linked challenges:** `same_root_cause` `ch_idempotency_key_retry_grants`: A reward that can be granted again because its claimed state was not stored.
+- **Evidence prior:** single practitioner report, validity 0.6, novelty 0.75.
+
+### Daily rewards, offline earnings or cooldowns can be skipped or broken by changing the device clock (`fm_saved_cooldown_or_reward_trusts_device_clock`)
+- **Symptom:** Someone changed the clock on their device and got the daily reward again, or my timer shows a strange negative time after the clock changed.
+- **Failure class:** persistence_data_loss
+- **Root cause:** Wall-clock time from the device is player-controlled input, so any saved cooldown or reward keyed to it can be moved forward or backward at will.
+- **Fix:** For rewards with value, decide eligibility with server time (Roblox server os.time, a backend, or a trusted time source). For offline single-player, store UTC timestamps, clamp negative elapsed time to zero, remember the latest seen time, and use monotonic ticks only for timing within one session.
+- **Signals:** daily reward claimed again after changing date; negative time left; clock changed
+  - Variant (godot): Use UTC unix time for saved timestamps, clamp negative elapsed time, store the latest seen time, and fetch trusted time for valuable rewards.
+  - Variant (unity): Save DateTime.UtcNow rather than local time for persisted cooldowns, and validate against server time when rewards matter.
+- **Self-check (runtime):** Start a cooldown or daily reward, close the game, move the test device clock forward past the cooldown and relaunch, then move it back before the saved time and relaunch. For server-authoritative rewards, repeat with a modified client clock. Pass when: Forward changes do not grant server-authoritative rewards, and backward changes never produce negative timers or extra rewards.
+- **Concrete settings & micro-insights:**
+  - Godot Time docs: the _from_system methods use the system clock that the user can manually set, and results are subject to automatic adjustments by the user or the operating system; get_unix_time_from_system always uses UTC.
+  - Godot forum 51934 (Godot 4): replies warned that closing the game, changing the date and reopening gives more daily rewards, and suggested an online time server for the harder, cheat-resistant version.
+  - Godot forum 8549: a daily chest answer noted the approach assumes fair play and is susceptible to time hacks such as changing the system's clock.
+  - Radiator Blog Unity cooldown: a saved system timestamp compared with DateTime.Now persists across restarts but is trivially bypassed by changing the clock; a more secure version would store it on a server.
+  - Godot forum 53171: saving a newer last-played time than expected produced a negative earned amount, showing negative elapsed time must be handled.
+- **Trade-off:** Server time needs connectivity; offline games can only make clock changes less rewarding, not impossible.
+- **Sources:** [1](https://raw.githubusercontent.com/godotengine/godot-docs/master/classes/class_time.rst) [2](https://forum.godotengine.org/t/how-i-make-daily-rewards-help/51934.json) [3](https://forum.godotengine.org/t/how-can-i-make-a-daily-rewards-system-in-gdscript/8549.json) [4](https://www.blog.radiator.debacle.us/2015/03/implementing-real-world-real-time.html) [5](https://forum.godotengine.org/t/my-system-for-earning-cash-every-two-minutes-even-while-not-playing-the-game-isnt-working/53171.json)
+- **Linked challenges:** `same_root_cause` `ch_daily_reward_utc_day_boundary`: Both are daily reward timing errors, from different clock problems.; `pairs_with` `fm_offline_progress_timestamp_not_persisted_on_claim`: Other saved-timestamp reward bug.; `same_root_cause` `fm_reward_granted_from_client_trusted_time_or_state`: Clock or eligibility supplied by the player device can be forged.
+- **Evidence prior:** measured postmortem or peer consensus, validity 0.75, novelty 0.6.
+
+### A cooldown or energy timer resets when the game is restarted (`fm_session_clock_used_for_persistent_cooldown`)
+- **Symptom:** I closed the game during a cooldown and when I opened it again the cooldown had started over, or it was already finished.
+- **Failure class:** persistence_data_loss
+- **Root cause:** Session-relative clocks have no meaning across process launches, so persisting their values makes a saved cooldown restart or expire incorrectly.
+- **Fix:** Store the UTC time when the cooldown ends, or the remaining seconds plus the UTC time of saving. On launch compute the remaining time from the current UTC time. Use session clocks only for timers that do not need to survive a restart.
+- **Signals:** cooldown reset after restart; timer starts over when reopening
+  - Variant (unity): Save the cooldown end as DateTime.UtcNow plus duration (for example with ToBinary) and compare with DateTime.UtcNow on load.
+  - Variant (godot): Save Time.get_unix_time_from_system() timestamps for persistent cooldowns; use ticks only within a session.
+- **Self-check (static):** Scan save code for cooldown or timer end values taken from Time.realtimeSinceStartup, Time.time, get_ticks_msec, os.clock or tick() without adding a wall-clock base. Then start a cooldown, restart the game and compare remaining time. Pass when: Every persisted cooldown is stored as an absolute timestamp or remaining time plus save time, and remaining time after restart matches elapsed real time.
+- **Concrete settings & micro-insights:**
+  - Unity docs: Time.realtimeSinceStartup is the real time in seconds since the game started, so it restarts from zero each launch.
+  - Godot Time docs: get_ticks_usec and get_ticks_msec are monotonic and meant for precise time calculation, but they count from engine start.
+  - Radiator Blog: real-world cooldown timers that persist even if the player restarts the program save a system timestamp and compare it on loading.
+- **Trade-off:** Absolute timestamps survive restarts but depend on the device clock unless checked against server time.
+- **Sources:** [1](https://docs.unity3d.com/6000.7/Documentation/ScriptReference/Time-realtimeSinceStartup.html) [2](https://raw.githubusercontent.com/godotengine/godot-docs/master/classes/class_time.rst) [3](https://www.blog.radiator.debacle.us/2015/03/implementing-real-world-real-time.html)
+- **Linked challenges:** `same_root_cause` `fm_saved_cooldown_or_reward_trusts_device_clock`: Persistent timers depend on which clock is saved.
+- **Evidence prior:** primary code or spec, validity 0.9, novelty 0.6.
+
+### Quest or progression counters jump ahead or roll back after a save retry or rejoin (`fm_progress_counter_delta_reapplied_on_retry`)
+- **Symptom:** My quest says I killed more enemies than I did, or it went back to an earlier number after I rejoined.
+- **Failure class:** persistence_data_loss
+- **Root cause:** Increment operations depend on the previous value, so replaying them is not safe; absolute state writes are.
+- **Fix:** Apply increments only to the in-memory profile, mark it dirty, and save the whole current counter values on a schedule, on completion, on leave and on shutdown. Never write increments as deltas to storage, and make any retry write the latest snapshot.
+- **Signals:** quest counter too high after rejoin; quest progress rolled back
+  - Variant (roblox): Dirty-flag write-behind of the profile snapshot every 30 seconds, immediate flush on quest completion, PlayerRemoving and BindToClose.
+- **Self-check (runtime):** Increment a quest counter several times, force the save to fail and retry, then rejoin and compare the counter with the number of increments. Scan storage writes for delta updates to counters. Pass when: Counters equal the number of increments after retries and rejoins, and storage writes save absolute values.
+- **Concrete settings & micro-insights:**
+  - Roblox quest systems guide: an inventory write like {sword = 1} is idempotent, but kills = kills + 1 applied twice produces 2; a quest retry that re-applies a delta double-counts, and one that re-applies a stale snapshot rolls the player backward.
+  - Same guide: increments mutate the in-memory profile and set a dirty flag; a loop flushes dirty profiles every 30 seconds, and BindToClose plus PlayerRemoving force a flush, bounding crash loss to the flush interval.
+  - Same guide: quest completion gets an immediate forced flush because losing a completed reward is worse than losing one kill.
+  - Same guide: objective counters lost between the last write and a disconnect are silently lost, for example 10 wolves showing as 3 after a crash.
+- **Trade-off:** Snapshot saves write more data than deltas, but they are safe to retry.
+- **Sources:** [1](https://simplified.media/guides/roblox-quest-systems)
+- **Linked challenges:** `same_root_cause` `ch_roblox_datastore_ordered_retries`: Retries can restore stale data.; `pairs_with` `fm_roblox_datastore_throttle_queue_dropped`: Saving on intervals instead of every event.; `pairs_with` `ch_idempotency_key_retry_grants`: Retries need either idempotent writes or an idempotency key.
+- **Evidence prior:** single practitioner report, validity 0.6, novelty 0.7.
+
+### Dying or starting a new run wipes permanent unlocks or meta currency (`fm_run_reset_clears_persistent_meta_progress`)
+- **Symptom:** I died and lost all the permanent upgrades and currency I had earned over many runs.
+- **Failure class:** persistence_data_loss
+- **Root cause:** A reset that clears all saved state cannot distinguish temporary run data from permanent progress when both share storage or reset paths.
+- **Fix:** Store the active run in a run save that is deleted on death, and permanent currency, unlocks and achievements in a profile save that is only added to. On death, add the run's earned meta rewards to the profile and save it before deleting the run file.
+- **Signals:** meta progression wiped on death; unlocks lost after new run
+  - Variant (godot): Use run.save for the active run and profile.save for persistent meta; bank rewards into profile.save before deleting run.save.
+- **Self-check (runtime):** Earn meta currency and unlocks, die or start a new run, restart the game, and check the profile values; repeat with a kill between banking and deleting the run. Pass when: Profile currency and unlocks never decrease on death or new run, and banked rewards survive a crash during the reset.
+- **Concrete settings & micro-insights:**
+  - Bugnet Godot fix: keep two separate saves, a volatile run save deleted on death and a persistent profile save that is only appended to; permadeath should erase the run, not the account.
+  - Same article: on death, first add the run's meta currency to the profile and flush it, then delete the run file, so a crash mid-death cannot lose both.
+  - Same article: audit death and game-over code for any call that touches profile data; the only profile write on death should be additive.
+- **Trade-off:** Two saves need clear ownership of each field, but they prevent one reset from erasing long-term progress.
+- **Sources:** [1](https://bugnet.io/blog/how-to-fix-permadeath-wiping-meta-progression-currency)
+- **Linked challenges:** `pairs_with` `ch_atomic_save_write_recovery`: Banking order matters for crash safety.
+- **Evidence prior:** single practitioner report, validity 0.6, novelty 0.7.
+
+### Wave 8 practitioner notes
+
+Condensed rules distilled by the researching stream from practitioner threads, code-change comments and measured reports. The matching challenge nodes carry the sources.
+
+- Persist cooldowns and offline rewards as UTC timestamps, save the timestamp when claiming, and treat the device clock as untrusted.
+- Roguelite run resets must not clear the permanent profile.
+
 ## Subdomain Synopses & Meta-Thoughts
 
 Category-level synthesis written by the subdomain leads and domain stewards over the Wave 4 worker findings. Each synopsis explains the recurring mechanism behind a group of challenges; each meta-thought records the design principle or process lesson that follows. Hypotheses are labelled and remain untested until a playtest or field report confirms them.
@@ -775,6 +923,22 @@ Typed edges that connect this domain to other domains after the Wave 4 merge. Hy
 - `fm_stale_previous_action_state_replayed` (D05) **pairs_with** `ch_run_state_shared_mutable_default` (D02): State carried across runs.
 - `fm_ui_blocked_by_noninteractive_overlay` (D11) **same_root_cause** `ch_tutorial_overlay_blocks_target_input` (D02): Tutorial overlays swallow the target click.
 - `fm_ui_container_disabled_or_not_delivered` (D11) **same_root_cause** `ch_roblox_ui_missing_until_character_loads` (D02): Roblox-specific case where StarterGui is not cloned until the character loads.
+- `fm_dead_actor_keeps_processing_or_overlapping` (D02) **same_root_cause** `ch_godot_double_death_before_free` (D05): Both cause death to be handled more than once.
+- `fm_feedback_animation_replay_ignored_while_already_playing` (D10) **pairs_with** `fm_dead_actor_keeps_processing_or_overlapping` (D02): Hit feedback and actor processing continue while states overlap.
+- `fm_game_level_pause_survives_scene_switch` (D02) **same_root_cause** `fm_sounds_keep_playing_after_scene_switch_shared_audio_engine` (D10): State owned above the scene survives a scene switch unless cleaned up.
+- `fm_handler_registered_repeatedly` (D11) **same_root_cause** `ch_godot_retry_duplicate_signal_connections` (D02): Repeated registration runs one handler several times per event.
+- `fm_menu_button_inherits_paused_processing` (D02) **pairs_with** `fm_control_itself_ignores_pointer` (D11): A dead button may be paused rather than ignoring pointer input.
+- `fm_menu_button_inherits_paused_processing` (D02) **same_root_cause** `fm_ui_blocked_by_noninteractive_overlay` (D11): The other reason a shown button does nothing: another Control takes the click.
+- `fm_menu_button_inherits_paused_processing` (D02) **pairs_with** `fm_ui_hit_test_gated_by_render_or_pointer_state` (D11): Check pause state when a visible control receives no input.
+- `fm_offline_progress_timestamp_not_persisted_on_claim` (D02) **same_root_cause** `ch_idempotency_key_retry_grants` (D14): A reward that can be granted again because its claimed state was not stored.
+- `fm_play_mode_scene_changes_discarded_on_exit` (D17) **same_root_cause** `ch_unity_scriptableobject_progress_lost_in_build` (D02): ScriptableObject changes persist in the editor, the opposite surprise.
+- `fm_progress_counter_delta_reapplied_on_retry` (D02) **pairs_with** `ch_idempotency_key_retry_grants` (D14): Retries need either idempotent writes or an idempotency key.
+- `fm_progress_counter_delta_reapplied_on_retry` (D02) **same_root_cause** `ch_roblox_datastore_ordered_retries` (D12): Retries can restore stale data.
+- `fm_progress_counter_delta_reapplied_on_retry` (D02) **pairs_with** `fm_roblox_datastore_throttle_queue_dropped` (D12): Saving on intervals instead of every event.
+- `fm_render_loop_started_again_on_restart` (D05) **same_root_cause** `ch_browser_restart_listener_leak` (D02): Per-run registrations that survive a restart accumulate with every retry.
+- `fm_restart_keeps_state_outside_restarted_scope` (D05) **same_root_cause** `ch_checkpoint_respawn_resets_or_repeats` (D02): Respawn by reload rebuilds the scene but not autoload state.
+- `fm_run_reset_clears_persistent_meta_progress` (D02) **pairs_with** `ch_atomic_save_write_recovery` (D05): Banking order matters for crash safety.
+- `fm_saved_cooldown_or_reward_trusts_device_clock` (D02) **same_root_cause** `fm_reward_granted_from_client_trusted_time_or_state` (D03): Clock or eligibility supplied by the player device can be forged.
 
 ## 5. PRN Triggers & Detailed Playbooks
 - **QR Nodes:** `qr_start_new_game`, `qr_playtest_ready` (Triggers A & B).

@@ -819,6 +819,58 @@ Merged from the Wave 7 failure-class research streams (December 29, 2026). Each 
 - **Linked challenges:** `same_root_cause` `ch_luau_circular_require_boot_failure`: Same circular-require cause; this node adds the player-visible boot symptoms and a spawn fallback.; `pairs_with` `ch_roblox_waitforchild_no_timeout`: Clients hang on the missing remotes folder.; `solves` `ch_roblox_headless_smoke_test`: Headless boot smoke test.; `same_root_cause` `fm_roblox_circular_module_require`: A circular module require stops the boot sequence.
 - **Evidence prior:** primary code or spec, validity 0.91, novelty 0.55.
 
+### Wave 8 challenge nodes (3)
+
+Merged from the Wave 8 failure-class research streams (December 29, 2026). Each entry mirrors one failure-mode shard node; linked challenges include cross-domain edges, and links marked as hypotheses are untested.
+
+### A scene that starts at boot shows missing images because the loading scene has not finished (`fm_scene_starts_before_shared_assets_loaded`)
+- **Symptom:** The game starts, but one screen shows missing or blank pictures.
+- **Failure class:** script_errors
+- **Root cause:** Scenes marked to start at boot run in parallel with the loading scene, so they can use assets that are not loaded yet.
+- **Fix:** Do not mark a scene active if it needs assets loaded by another scene. Launch it from the loading scene after loading finishes, or from the scene that leads to it.
+- **Signals:** active:true; Failed to process file; green square
+- **Self-check (log):** Boot the game and scan the console for failed file loads and missing texture warnings, and check that no scene other than the loader is active before loading completes. Pass when: No missing-texture placeholder appears and no dependent scene starts before loading finishes.
+- **Concrete settings & micro-insights:**
+  - Phaser forum, solved: GameOver had { active:true }, so it started immediately while Preload was still loading; the scene order showed Preload loading, Game init, GameOver running.
+  - Same thread: the fix used this.scene.launch('GameOver') after loading instead of active:true.
+  - Phaser common errors guide: a green square with a line through it means the texture is missing; using an image loaded in create on the next line also fails because loading takes time.
+- **Trade-off:** Launching later means the scene cannot show anything during loading; use a separate loading display.
+- **Sources:** [1](https://phaser.discourse.group/t/my-preload-is-not-sending-assets-to-all-scenes/5187.json) [2](https://blog.petehouston.com/posts/phaser-common-errors/)
+- **Linked challenges:** `same_root_cause` `fm_asset_path_case_mismatch_export_or_deploy`: Another cause of missing textures, from path case.
+- **Evidence prior:** measured postmortem or peer consensus, validity 0.78, novelty 0.55.
+
+### A stepped playtest checks the game before it has actually advanced a frame (`fm_frame_step_tool_advances_no_game_tick`)
+- **Symptom:** The automated test steps the game and checks it, but the result does not match what happens when playing.
+- **Failure class:** script_errors
+- **Root cause:** A harness that pauses and steps a game can count steps that the game never simulated. Checks made after such a step observe the previous state.
+- **Fix:** Drive steps from a game-side tick clock that counts a tick only when a witness node ran in it, inject each tick's input before that tick outside physics, and limit physics steps per frame to one while stepping.
+- **Signals:** a 1-frame step gave the scene no _physics_process call; arrived a tick late
+- **Self-check (runtime):** Step one frame with a counter incremented in _physics_process and confirm the counter increases by one per step; check that an input injected for a step is seen in that step. Pass when: Each step advances exactly one physics tick and inputs land on the intended tick.
+- **Concrete settings & micro-insights:**
+  - Beckett Godot MCP thread, v1.17.0: time_control op=step froze the game inside the last tick it counted, so a 1-frame step gave the scene no _physics_process call, and events in inputs_per_frame arrived a tick late.
+  - Same post: steps, step_until and playtest replay now share one game-side tick clock that counts a tick only when a pausable witness node ran in it; while a window is open Engine.max_physics_steps_per_frame is 1.
+  - Same thread, v1.8.0: replay injects recorded input at the stamped physics frame while the game runs unpaused, so _input callbacks and polled Input reproduce the run; replay from a fresh play session.
+- **Trade-off:** A witness node adds a small dependency on pause settings.
+- **Sources:** [1](https://forum.godotengine.org/t/beckett-zero-sidecar-mcp-server-for-godot-4-2-the-ai-sees-and-optionally-playtests-your-game/141177.json)
+- **Linked challenges:** `same_root_cause` `ch_godot_agent_scripted_playtest`: Both concern scripted Godot playtests that must advance physics frames deliberately.
+- **Evidence prior:** single practitioner report, validity 0.66, novelty 0.68.
+
+### The game passes a playthrough at normal speed but breaks on slower machines (`fm_low_frame_rate_only_failures_missed_by_single_speed_run`)
+- **Symptom:** The game works on my computer, but on a slower device I fall through floors or jumps change.
+- **Failure class:** script_errors
+- **Root cause:** Some logic depends on the size of the time step. A test at one frame rate samples only one step size and misses failures at others.
+- **Fix:** Replay the same scripted inputs from an identical start at several fixed frame times, for example 144, 60, 45, 30 and 20 fps, using virtual time and a seeded random source, and compare outcomes such as deaths or position.
+- **Signals:** at 30 fps or lower the player passes through the thin green bridge
+- **Self-check (runtime):** Run the critical path, such as landing on thin platforms and jumping, at several fixed frame times from the same start, and compare deaths and end positions. Pass when: Outcomes match across the tested frame rates.
+- **Concrete settings & micro-insights:**
+  - gameprobe README (MIT): a blind agent found that at 30 fps or lower the player passed through a thin bridge; the fall per frame was larger than the overlap window. A sweep over 144, 60, 45, 30 and 20 fps landed at 45 and above and died at 30 and 20.
+  - Same README: virtual time replaces requestAnimationFrame, performance.now and Date.now, and Math.random is seeded, so the same inputs give identical state.
+  - Same README: hidden tabs and headless browsers can throttle or stop requestAnimationFrame, giving a black canvas.
+- **Trade-off:** Sweeps multiply test time by the number of frame rates.
+- **Sources:** [1](https://raw.githubusercontent.com/ahnminjae08043-glitch/gameprobe/main/README.md)
+- **Linked challenges:** `same_root_cause` `fm_swept_motion_check_disabled_or_missing`: The physics cause behind low-frame-rate fall-through.; `pairs_with` `ch_ccd_thin_wall_tunneling`: Low frame rates expose collision tunneling.
+- **Evidence prior:** single practitioner report, validity 0.68, novelty 0.62.
+
 ## Subdomain Synopses & Meta-Thoughts
 
 Category-level synthesis written by the subdomain leads and domain stewards over the Wave 3 worker findings. Each synopsis explains the recurring mechanism behind a group of challenges; each meta-thought records the design principle or process lesson that follows. Hypotheses are labelled and remain untested until a playtest or field report confirms them.
@@ -963,6 +1015,22 @@ Typed edges that connect this domain to other domains after the Wave 3 merge. Hy
 - `fm_unity_batchmode_hides_logs_and_failed_build_exit` (D17) **same_root_cause** `ch_godot_test_framework_cli_traps` (D14): A test runner can exit 0 when no test ran.
 - `fm_unreliable_message_dropped_without_handler_or_oversize` (D12) **pairs_with** `ch_remote_undelivered_on_disconnect` (D14): Reliable Roblox remotes queue until a handler connects; unreliable ones do not.
 - `fm_wasm_fragmentation_oom_scene_transition` (D13) **pairs_with** `ch_soak_test_memory_leaks` (D14): Transition loops reveal growth and fragmentation.
+- `ch_soak_test_memory_leaks` (D14) **same_root_cause** `fm_threejs_shadow_internal_depth_material_not_disposed` (D13): Repeated load and dispose loops are the shared detection method for these growth failures.
+- `fm_babylon_instantiate_models_duplicates_skeletons_leak` (D13) **pairs_with** `ch_soak_test_memory_leaks` (D14): Soak loops reveal growth.
+- `fm_bevy_asset_unloaded_when_last_handle_dropped` (D13) **pairs_with** `ch_addressables_bundle_refcount_soak` (D14): Reference-counted asset lifetimes in Unity Addressables.
+- `fm_ci_test_run_exit_status_not_propagated` (D04) **same_root_cause** `ch_godot_headless_ci_exit_zero` (D14): Godot headless runs likewise exit 0 on failure.
+- `fm_ci_test_run_exit_status_not_propagated` (D04) **same_root_cause** `ch_godot_test_framework_cli_traps` (D14): Godot test frameworks likewise exit 0 when no tests ran; Unreal adds exit codes that differ by platform.
+- `fm_cross_channel_state_and_event_order_not_guaranteed` (D12) **pairs_with** `ch_remote_handler_yield_double_submit` (D14): Ordering within RemoteEvents applies to handler start only.
+- `fm_frame_step_tool_advances_no_game_tick` (D14) **same_root_cause** `ch_godot_agent_scripted_playtest` (D17): Both concern scripted Godot playtests that must advance physics frames deliberately.
+- `fm_godot_web_sample_playback_memory_leak` (D10) **pairs_with** `ch_soak_test_memory_leaks` (D14): Soak tests catch audio playback memory growth.
+- `fm_low_frame_rate_only_failures_missed_by_single_speed_run` (D14) **pairs_with** `ch_ccd_thin_wall_tunneling` (D06): Low frame rates expose collision tunneling.
+- `fm_low_frame_rate_only_failures_missed_by_single_speed_run` (D14) **same_root_cause** `fm_swept_motion_check_disabled_or_missing` (D06): The physics cause behind low-frame-rate fall-through.
+- `fm_offline_progress_timestamp_not_persisted_on_claim` (D02) **same_root_cause** `ch_idempotency_key_retry_grants` (D14): A reward that can be granted again because its claimed state was not stored.
+- `fm_progress_counter_delta_reapplied_on_retry` (D02) **pairs_with** `ch_idempotency_key_retry_grants` (D14): Retries need either idempotent writes or an idempotency key.
+- `fm_reliable_message_lost_when_sender_disconnects_peer` (D12) **same_root_cause** `ch_remote_undelivered_on_disconnect` (D14): Undelivered messages are lost when a connection ends; here the sender ends it.
+- `fm_scene_starts_before_shared_assets_loaded` (D14) **same_root_cause** `fm_asset_path_case_mismatch_export_or_deploy` (D04): Another cause of missing textures, from path case.
+- `fm_store_pending_purchase_redelivered_grants_twice` (D16) **same_root_cause** `ch_idempotency_key_retry_grants` (D14): Key each grant by a stable id so redelivery cannot grant twice.
+- `fm_test_passes_while_runtime_errors_logged` (D17) **same_root_cause** `ch_godot_headless_ci_exit_zero` (D14): Both trust a coarse pass signal while the log holds the failure.
 
 ## 5. PRN Triggers & Detailed Playbooks
 - **QR Nodes:** `qr_boot_broken`, `qr_playtest_ready`, `qr_review_independently`, `qr_after_failure` (Triggers B, C, E).

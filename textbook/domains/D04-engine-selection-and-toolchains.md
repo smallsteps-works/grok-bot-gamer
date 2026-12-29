@@ -1271,6 +1271,137 @@ Condensed rules distilled by the researching stream from practitioner threads, c
 - butler ignores .git, .hg, .svn, .DS_Store, __MACOSX, ._* , Thumbs.db and .itch by default, but not every dotfile, so secrets such as .env can ship unless ignored.
 - itch.io HTML5 needs a lowercase index.html at the ZIP root; limits are 1,000 files, 240-character paths, 500 MB extracted and 200 MB per file.
 
+### Wave 8 challenge nodes (6)
+
+Merged from the Wave 8 failure-class research streams (December 29, 2026). Each entry mirrors one failure-mode shard node; linked challenges include cross-domain edges, and links marked as hypotheses are untested.
+
+### Automated tests fail in CI, but the pipeline reports success, or a passing run on another operating system reports failure, because the test runner's exit status does not match the result (`fm_ci_test_run_exit_status_not_propagated`)
+- **Symptom:** The build server says everything passed, but the game's automated tests actually failed, so a broken game goes out.
+- **Failure class:** build_publish_toolchain
+- **Root cause:** A test runner or wrapper can finish with an exit status that reflects how the process shut down, or whether it ran at all, rather than whether the tests passed, so CI that trusts the exit code can pass failing tests or fail passing ones.
+- **Fix:** Do not trust the exit code of a test or build wrapper alone. Parse the log for the engine's own result lines, require that the expected number of tests actually ran, and check the completion banner. Treat a run that executed no tests as a failure.
+- **Signals:** Test Completed. Result={Failed}; Setting GIsCriticalError due to test failures; TEST COMPLETE. EXIT CODE: 0; RequestExit(1)
+  - Variant (unreal): Scan for 'Result={Failed}' and require the 'TEST COMPLETE. EXIT CODE' banner; do not rely on the process exit code, which on Linux can be 1 after a successful forced exit and 0 when an invalid filter runs no tests.
+- **Self-check (log):** After the CI test step, scan the log for failure result lines and for the completion banner, count how many tests ran, and compare with the exit code. Fail if any failure line appears, if zero tests ran, or if the banner is missing. Pass when: The completion banner is present, at least one test ran, no test reports a failed result, and the exit code agrees.
+- **Concrete settings & micro-insights:**
+  - ue4cli issue 15 (2020, ue4-full Docker image, UE4 4.24.2): the team had passing builds with failing tests because ue4 test was the last pipeline command and did not detect failures.
+  - Same thread: the log still printed 'LogAutomationController: Error: Test Completed. Result={Failed}' and 'Setting GIsCriticalError due to test failures (will cause non-zero exit code)', so the log carried the truth the exit code lost.
+  - Maintainer: newer Unreal versions still exit 0 when no tests run because of an error in the logic that specifies them, for example an invalid filter; the wrapper kept its log heuristics for that case.
+  - Same thread: on Linux a successful run printed 'TEST COMPLETE. EXIT CODE: 0' and then 'FUnixPlatformMisc::RequestExit(1)', exiting 1 because it was a forced exit, while Windows exited 0; propagating the raw exit code broke passing runs, and ue4cli 0.0.44 went back to reading the stated exit code from the log.
+  - Godot CI node: headless Godot runs also exit 0 on script errors, so log scanning is the shared remedy.
+- **Trade-off:** Log heuristics depend on log wording that can change between engine versions; pinning the engine version and asserting the completion banner limits that drift.
+- **Sources:** [1](https://gitmemories.com/adamrehn/ue4cli/issues/15)
+- **Linked challenges:** `same_root_cause` `fm_unity_batchmode_hides_logs_and_failed_build_exit`: Both are headless runs whose exit code does not report the real result.; `same_root_cause` `ch_godot_headless_ci_exit_zero`: Godot headless runs likewise exit 0 on failure.; `same_root_cause` `ch_godot_test_framework_cli_traps`: Godot test frameworks likewise exit 0 when no tests ran; Unreal adds exit codes that differ by platform.
+- **Evidence prior:** single practitioner report, validity 0.68, novelty 0.6.
+
+### Packaging fails with duplicate-definition compiler errors because a second copy of a plugin sits somewhere under the project's Plugins folder (`fm_build_plugin_duplicate_copy_breaks_build_rules`)
+- **Symptom:** The game suddenly will not build, and the error talks about duplicate definitions or a broken target file, which does not sound like anything I changed.
+- **Failure class:** build_publish_toolchain
+- **Root cause:** A build system that compiles every plugin rules file it finds under the plugins tree treats a backup or duplicate copy as a second declaration of the same module, so the failure surfaces as a duplicate-definition compiler error rather than a duplicate-plugin message.
+- **Fix:** Keep only one copy of each plugin under the project's Plugins folder, including its subfolders. Move backups outside the project. When the build reports a duplicate type, read the path on the first compiler error: it names the extra copy.
+- **Signals:** error CS0101; error CS0111; Result: Failed (RulesError); ExitCode=8
+  - Variant (unreal, UE 5.4.4 and 5.8.3): Delete or move the extra plugin copy named in the CS0101 path out of Plugins/, then rebuild.
+- **Self-check (static):** List every .uplugin file under the project's Plugins folder recursively, and fail if two share the same plugin name or module name. On a failed build, check whether the log contains CS0101 or CS0111 and name the paths involved. Pass when: Each plugin and module name appears once under Plugins/, and the build log has no duplicate-definition errors.
+- **Concrete settings & micro-insights:**
+  - Measured postmortem (dev.to, Unreal Engine 5.4.4 and 5.8.3, 37 controlled runs): a plugin copied twice under Plugins/ produced 'error CS0101: The namespace ... already contains a definition for' and 'error CS0111', with no 'duplicate plugin' message anywhere.
+  - Same write-up: UnrealBuildTool compiles every .Build.cs of the project into one C# assembly, so two copies declare the same class twice.
+  - Same write-up: the next line, 'Expecting to find a type to be declared in a target rules named ...', looks like a broken Target.cs error but is only a consequence; the fix is in the first line, whose path points at the second copy.
+  - Same write-up: every subfolder of Plugins/ is scanned, including one where a backup was parked.
+  - Same write-up: ExitCode=8 means UnrealBuildTool failed and the cook never started; ExitCode=25 (Error_UnknownCookFailure) means the cook failed.
+- **Trade-off:** Scanning the whole Plugins tree is what lets plugins live in subfolders, so the cost is discipline about where backups go.
+- **Sources:** [1](https://dev.to/elrendir/the-last-error-in-an-unreal-engine-cook-log-is-often-a-lie-notes-from-37-controlled-runs-268a)
+- **Linked challenges:** `same_root_cause` `fm_agent_silently_changes_dependencies_or_addons`: Both break builds through unexpected plugin or dependency state.
+- **Evidence prior:** measured postmortem or peer consensus, validity 0.8, novelty 0.7.
+
+### A web game deployed through GitHub Pages is blank or missing scripts because the host's default site builder leaves out files whose names start with an underscore (`fm_web_host_build_step_drops_underscore_files`)
+- **Symptom:** The browser game works on my computer, but after putting it online it is blank or broken.
+- **Failure class:** build_publish_toolchain
+- **Root cause:** Some static hosts run a site generator over the uploaded files, and that generator silently omits files with reserved name prefixes, so engine files that start with an underscore never reach players.
+- **Fix:** When deploying a web build through GitHub Pages' default branch build, add an empty .nojekyll file to the root of the published folder, or deploy with a GitHub Actions workflow that skips that build step. Then load the live URL and check that every file the page requests returns successfully.
+- **Signals:** __start__.js; 404
+  - Variant (playcanvas): Add an empty .nojekyll at the root of the GitHub Pages build so __start__.js and similar files are served.
+- **Self-check (runtime):** Fetch the deployed index.html, collect every script and asset URL it references, and request each one. Also check whether the host is GitHub Pages and whether .nojekyll exists at the published root. Pass when: Every referenced file returns HTTP 200, and a GitHub Pages deployment either has .nojekyll or was deployed by an Actions workflow.
+- **Concrete settings & micro-insights:**
+  - PlayCanvas web hosting docs: by default GitHub Pages builds a site with Jekyll, which leaves out files whose names start with an underscore.
+  - Same docs: Editor builds of projects with Classic scripts contain files like __start__.js, so add an empty file named .nojekyll to the root of the build.
+  - Same docs: publishing with a GitHub Actions workflow, as Vite's deployment guide describes, skips Jekyll.
+  - Same docs: a build does not run from a file:// URL, so test it from a local web server.
+- **Trade-off:** Disabling Jekyll only affects sites that relied on Jekyll processing, which game builds do not.
+- **Sources:** [1](https://developer.playcanvas.com/user-manual/publishing/web-hosting/)
+- **Linked challenges:** `same_root_cause` `fm_web_asset_url_root_or_base_path`: Both make a deployed web build lose files that load locally.; `same_root_cause` `fm_deploy_upload_includes_unintended_files`: Both concern which files the host actually serves or ships.
+- **Evidence prior:** primary code or spec, validity 0.9, novelty 0.7.
+
+### The engine MCP bridge never connects because a host permission is off, the ports differ, or another process owns the port (`fm_mcp_bridge_blocked_by_host_setting_or_port_conflict`)
+- **Symptom:** The AI helper says it cannot reach the game editor, even though the editor is open.
+- **Failure class:** build_publish_toolchain
+- **Root cause:** An editor MCP bridge is a chain of server, transport, port and host permission; any broken link leaves the tools listed but unreachable, and the failure usually shows as a generic disconnected state rather than the specific cause.
+- **Fix:** Check the bridge in layers: the server is running and healthy, the plugin or editor side uses the same port, the host allows the connection (for Roblox Studio plugins, HTTP requests), and nothing else owns the port. Read the plugin status text, which usually names the failing layer.
+- **Signals:** Connection refused on port 6005; HTTP disabled; Roblox Studio plugin is not connected; EADDRINUSE; Auth failed; External
+  - Variant (roblox): Match the widget port to ROBLOX_MCP_PORT, enable Allow HTTP Requests, connect from the MCP widget, and stop duplicate servers that cause EADDRINUSE.
+  - Variant (godot): Start Godot with the project open, enable the language server, and set GODOT_LSP_PORT if the port differs from 6005.
+  - Variant (unity): If the server shows as External, stop the process on the project's port or choose another port and reconfigure the agent.
+- **Self-check (log):** Probe the bridge health endpoint or port, compare the port configured on the editor side with the server port, read the plugin status for permission messages, and check which process owns the port. Pass when: The health probe succeeds, both sides use the same port, no permission is reported disabled, and the editor plugin reports connected.
+- **Concrete settings & micro-insights:**
+  - Third-party Roblox Studio MCP troubleshooting doc: the widget stays 'Connecting...' or 'Disconnected' when the port differs from ROBLOX_MCP_PORT (default 3667), or when HTTP requests are disabled; status shows 'HTTP disabled' and the fix is Game Settings > Security > Allow HTTP Requests.
+  - Same doc: 'Roblox Studio plugin is not connected' means no plugin has polled recently (45 s window); one server pairs with one Studio session, and two Studios compete for commands.
+  - Same doc: EADDRINUSE at startup means another process, often a second MCP client instance, owns the port.
+  - Same doc: 'Auth failed' means the widget token differs from the server token; tokens must be at least 16 characters.
+  - minimal-godot-mcp troubleshooting doc: 'Connection refused on port 6005' can mean the editor is not running, LSP is disabled under Editor Settings > Network > Language Server, or another port is configured; port 6007 is Godot's remote debugger, not LSP.
+  - Same doc: only one LSP client should connect at a time, and diagnostics cached from the LSP can be stale until the file is saved and about 500 ms passes.
+  - AI Game Developer Unity MCP troubleshooting (updated November 4, 2026): each project gets a fixed port between 20000 and 29999 derived from its path; if something else listens there the window shows the server as External.
+- **Trade-off:** Opening HTTP requests in a Roblox place widens what scripts can reach, so enable it only for local development places.
+- **Sources:** [1](https://raw.githubusercontent.com/Meganugger/roblox-studio-mcp/main/docs/troubleshooting.md) [2](https://raw.githubusercontent.com/ryanmazzolini/minimal-godot-mcp/main/docs/troubleshooting.md) [3](https://ai-game.dev/docs/wiki/unity/troubleshooting)
+- **Linked challenges:** `same_root_cause` `ch_godot_mcp_bridge_connection`: Same bridge-connection family on Godot.; `same_root_cause` `fm_roblox_studio_mcp_connection_setup_failures`: Same connection family on Roblox Studio MCP.; `pairs_with` `fm_mcp_plugin_not_loaded_or_editor_modal_blocks_commands`: Bridge connection and plugin loading are both prerequisites for agent commands.
+- **Evidence prior:** measured postmortem or peer consensus, validity 0.78, novelty 0.55.
+
+### With several editor projects open, the agent's MCP edits land in a different project than the one intended (`fm_mcp_command_routed_to_wrong_editor_instance`)
+- **Symptom:** The AI changed the wrong game, or says it changed something I cannot find in my project.
+- **Failure class:** build_publish_toolchain
+- **Root cause:** An MCP server that fronts several editor instances routes calls by session state; when the intended instance is not pinned, or disappears, a call can reach a different project.
+- **Fix:** When more than one editor is connected, select the target instance explicitly by its stable identifier before editing, and confirm the project path of the active instance. If one editor disconnects, re-select rather than letting the next call fall through to whichever editor remains.
+- **Signals:** Name@hash; External
+  - Variant (unity): Call the instance list, then set_active_instance with the Name@hash of the intended project, or pass unity_instance on each call.
+- **Self-check (runtime):** List connected editor instances before editing. If more than one is connected, require an explicit instance selection and compare its project path with the intended project before any write. Pass when: Either one editor is connected, or the selected instance's project path equals the intended project.
+- **Concrete settings & micro-insights:**
+  - MCP for Unity multi-instance guide: each connected editor advertises an ID of the form Name@hash, where Name is the productName and hash is a stable 8-character hash of the project path.
+  - Same guide: if one of several editors disconnects from the local HTTP server, the remaining editor could belong to another project; for the next 10 minutes, or until the disconnected project reconnects, the server asks you to choose.
+  - Same guide: hosted HTTP always requires an explicit selection; a single local editor can serve one call automatically.
+  - AI Game Developer Unity MCP troubleshooting: when several projects are open, an unpinned server URL may route to another editor; use the pinned URL that Configure writes.
+  - Same page: project-level configs such as .mcp.json are only read when the client runs in the Unity project folder.
+- **Trade-off:** Explicit selection adds a step, but prevents silent edits to the wrong project.
+- **Sources:** [1](https://coplaydev.github.io/unity-mcp/guides/multi-instance) [2](https://ai-game.dev/docs/wiki/unity/troubleshooting)
+- **Linked challenges:** `same_root_cause` `fm_roblox_studio_mcp_place_tools_studio_id_change`: Both send agent actions to a stale or unintended editor target.
+- **Evidence prior:** primary code or spec, validity 0.9, novelty 0.65.
+
+### MCP tools are missing or commands time out because the editor plugin did not load, or a dialog or save prompt is blocking the editor (`fm_mcp_plugin_not_loaded_or_editor_modal_blocks_commands`)
+- **Symptom:** The AI helper cannot do anything in the editor, or it waits and then gives up.
+- **Failure class:** build_publish_toolchain
+- **Root cause:** Editor plugins load only when the editor compiles, and editor commands run on the editor's main loop; a compile error unloads the bridge, and a modal dialog blocks the loop so commands hang until timeout.
+- **Fix:** Check the editor console for compile errors, because an error anywhere can stop editor plugins from loading. Then look for modal dialogs and dismiss them. For a place that was never saved, save it once so saving does not open a blocking dialog.
+- **Signals:** Command; timed out; Server binary error; Path too long; Save As
+  - Variant (unity): Fix compile errors first, resolve NuGet DLLs, and shorten project paths over 260 characters on Windows.
+  - Variant (roblox): Dismiss modal dialogs, and save a new place once so save commands do not open Save As.
+- **Self-check (log):** Read the editor log for compile errors, check that the plugin assembly loaded, and capture a screenshot or window list to detect modal dialogs before retrying a timed-out command. Pass when: No compile errors, the plugin is loaded, and no modal dialog is open.
+- **Concrete settings & micro-insights:**
+  - AI Game Developer Unity MCP troubleshooting: a compile error anywhere in the project stops the plugin's editor scripts from loading.
+  - Same page: missing McpPlugin, SignalR or RQL types are fixed by waiting for the first import and using Force Resolve NuGet DLLs; on Windows, paths past the 260-character limit fail even with long paths enabled.
+  - Same page: screenshots fail in batch mode when the editor started with -nographics because there is no graphics device.
+  - Third-party Roblox Studio MCP troubleshooting doc: 'Command ... timed out' happens when Studio is busy with a modal dialog, script editor popup or heavy computation.
+  - Same doc: save_project reports Studio stopped responding when Ctrl+S on a never-saved place opens the Save As dialog; create places with create_place_file or save once manually.
+  - Same doc: start_playtest uses Run mode, so there is no player character, and changes made by scripts during Run mode persist afterwards.
+- **Trade-off:** Dismissing dialogs automatically can discard a prompt the creator meant to answer, so report what was dismissed.
+- **Sources:** [1](https://ai-game.dev/docs/wiki/unity/troubleshooting) [2](https://raw.githubusercontent.com/Meganugger/roblox-studio-mcp/main/docs/troubleshooting.md)
+- **Linked challenges:** `same_root_cause` `ch_unity_mcp_domain_reload_retry`: Both interrupt MCP calls inside the editor.
+- **Evidence prior:** measured postmortem or peer consensus, validity 0.78, novelty 0.55.
+
+### Wave 8 practitioner notes
+
+Condensed rules distilled by the researching stream from practitioner threads, code-change comments and measured reports. The matching challenge nodes carry the sources.
+
+- Unreal automation tests can exit 0 when no tests ran, and on Linux a successful run can exit 1; scan for 'Result={Failed}' and the completion banner.
+- GameCI treats a custom buildMethod as successful when Unity exits 0.
+- GitHub Pages' default Jekyll build leaves out files starting with an underscore unless .nojekyll exists.
+
 ## Subdomain Synopses & Meta-Thoughts
 
 Category-level synthesis written by the subdomain leads and domain stewards over the Wave 4 worker findings. Each synopsis explains the recurring mechanism behind a group of challenges; each meta-thought records the design principle or process lesson that follows. Hypotheses are labelled and remain untested until a playtest or field report confirms them.
@@ -1445,6 +1576,20 @@ Typed edges that connect this domain to other domains after the Wave 4 merge. Hy
 - `fm_vcs_ignore_rules_miss_generated_or_secret_files` (D01) **same_root_cause** `fm_moved_asset_sidecar_identity_lost` (D04): Sidecar files carry asset identity and must be committed and moved together.
 - `fm_web_black_screen_delivery_or_hidden_canvas` (D08) **pairs_with** `ch_godot_web_export_threads` (D04): Missing cross-origin isolation headers can leave a Godot web export blank or hanging.
 - `fm_web_build_compression_or_mime_headers` (D04) **same_root_cause** `fm_web_black_screen_delivery_or_hidden_canvas` (D08): Host delivery headers decide whether a web build can start.
+- `fm_automated_action_reports_success_without_effect` (D17) **pairs_with** `fm_mcp_command_routed_to_wrong_editor_instance` (D04): A successful agent command may have no effect on the intended project.
+- `fm_automated_action_reports_success_without_effect` (D17) **pairs_with** `fm_mcp_plugin_not_loaded_or_editor_modal_blocks_commands` (D04): Confirm the effect of an automated editor action instead of trusting its response.
+- `fm_automated_action_reports_success_without_effect` (D17) **same_root_cause** `fm_roblox_playtest_agent_false_pass_coverage_caps` (D04): Both accept a reported pass without independent evidence.
+- `fm_build_plugin_duplicate_copy_breaks_build_rules` (D04) **same_root_cause** `fm_agent_silently_changes_dependencies_or_addons` (D01): Both break builds through unexpected plugin or dependency state.
+- `fm_ci_test_run_exit_status_not_propagated` (D04) **same_root_cause** `ch_godot_headless_ci_exit_zero` (D14): Godot headless runs likewise exit 0 on failure.
+- `fm_ci_test_run_exit_status_not_propagated` (D04) **same_root_cause** `ch_godot_test_framework_cli_traps` (D14): Godot test frameworks likewise exit 0 when no tests ran; Unreal adds exit codes that differ by platform.
+- `fm_ci_test_run_exit_status_not_propagated` (D04) **same_root_cause** `fm_unity_batchmode_hides_logs_and_failed_build_exit` (D17): Both are headless runs whose exit code does not report the real result.
+- `fm_mcp_bridge_blocked_by_host_setting_or_port_conflict` (D04) **same_root_cause** `ch_godot_mcp_bridge_connection` (D17): Same bridge-connection family on Godot.
+- `fm_mcp_plugin_not_loaded_or_editor_modal_blocks_commands` (D04) **same_root_cause** `ch_unity_mcp_domain_reload_retry` (D17): Both interrupt MCP calls inside the editor.
+- `fm_package_upgrade_drops_runtime_state_holder` (D01) **same_root_cause** `fm_unity_domain_reload_off_static_event_duplicates` (D04): Both involve state that survives or is lost across domain reloads.
+- `fm_photogrammetry_scan_has_no_real_scale` (D08) **pairs_with** `fm_import_unit_or_up_axis_mismatch` (D04): Unit and up-axis conversion at import is a separate cause of wrong size.
+- `fm_scene_starts_before_shared_assets_loaded` (D14) **same_root_cause** `fm_asset_path_case_mismatch_export_or_deploy` (D04): Another cause of missing textures, from path case.
+- `fm_test_passes_while_runtime_errors_logged` (D17) **same_root_cause** `fm_ci_test_run_exit_status_not_propagated` (D04): A nominal pass signal can hide failures recorded only in the logs.
+- `fm_upgrade_converter_leaves_files_or_settings_unconverted` (D01) **same_root_cause** `ch_bevy_minor_version_breaking_changes` (D04): Both are engine upgrades that break existing projects.
 
 ## 5. PRN Triggers & Detailed Playbooks
 - **QR Nodes:** `qr_pick_engine`, `qr_genre_stack`, `qr_facilitation_inference` (Triggers A & B).
