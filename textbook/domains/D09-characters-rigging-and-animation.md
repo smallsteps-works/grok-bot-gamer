@@ -938,6 +938,59 @@ Condensed rules distilled by the researching stream from practitioner threads, c
 
 - Aurora build: anatomy-first order and suit driven by the body (up to 20 mm drift when deformed by its own rules).
 
+### Wave 10 challenge nodes (2)
+
+Merged from the Wave 10 failure-class research streams (December 29, 2026). Each entry mirrors one failure-mode shard node; linked challenges include cross-domain edges, and links marked as hypotheses are untested.
+
+### A Unity humanoid character does not animate correctly because its Avatar could not map the required bones or the model is not in a T-pose (`fm_unity_humanoid_avatar_invalid_or_not_tpose`)
+- **Symptom:** My character stands in a strange pose or moves wrongly when I play a humanoid animation, even though the animation works on other characters.
+- **Failure class:** rendering_animation
+- **Root cause:** Humanoid retargeting goes through a standard skeleton defined by the Avatar and assumes a T-pose reference. If required bones are unmapped or the reference pose is not a T-pose, clips are applied from the wrong mapping or base pose.
+- **Fix:** On the model's Rig tab set Animation Type to Humanoid and check that the Avatar is valid. If mapping fails, open Configure, clear the mapping, sample the bind pose, automap, and enforce the T-pose; assign any missing bones by hand, using clear bone names such as LeftArm. If the message says the character is not in a T-pose, enforce the T-pose or rotate the remaining bones into it. For separate animation files that share the mesh's bone structure, copy the Avatar from the mesh model.
+- **Signals:** Character not in T-Pose; Unity failed to create a valid Avatar
+- **Versions:** Unity 6.2 manual; Avatar.isValid reference for Unity 6.4.
+  - Variant (unity): Configure the Avatar: clear mapping, Sample Bind-pose, Automap, Enforce T-Pose, then assign missing bones manually.
+- **Self-check (static):** For every model imported as Humanoid, load its Avatar sub-asset and check Avatar.isValid and Avatar.isHuman; list humanoid models with no Avatar sub-asset, and check import logs or the Avatar configuration for unmapped required bones and the not-in-T-pose message. Pass when: Every humanoid model has a valid human Avatar, all required bones are mapped, and no model reports that the character is not in a T-pose.
+- **Concrete settings & micro-insights:**
+  - Unity manual (6.2), importing humanoid animations: a humanoid model needs at least 15 bones organized loosely like a human skeleton, mapped to a Humanoid Avatar.
+  - Same page: if Unity cannot create the Avatar, a cross appears next to Configure and no Avatar sub-asset appears; a successful match only means all required bones matched, and optional bones and a proper T-pose still need checking.
+  - Same page: if mapping fails, clear the mapping, choose Sample Bind-pose, choose Mapping Automap, then Pose Enforce T-Pose; bones Unity thinks fit appear green, others red.
+  - Same page: if bone assignment is correct but the pose is not, the message "Character not in T-Pose" appears; Enforce T-Pose or manual rotation fixes it.
+  - Same page: naming bones after body parts, such as LeftArm and RightForearm, improves automatic matching; animation files with the same bone structure can use Copy From Other Avatar.
+  - Avatar.isValid scripting reference: returns true if the avatar is a valid Mecanim avatar, generic or human.
+- **Trade-off:** Humanoid Avatars enable retargeting between characters, but they require a valid bone mapping and T-pose that generic rigs do not.
+- **Sources:** [1](https://docs.unity3d.com/6000.2/Documentation/Manual/ConfiguringtheAvatar.html) [2](https://docs.unity3d.com/6000.4/Documentation/ScriptReference/Avatar-isValid.html) [3](https://docs.unity3d.com/Manual/Retargeting.html)
+- **Linked challenges:** `same_root_cause` `fm_retarget_rest_pose_family_mismatch`: Both come from a retargeting reference pose that does not match the expected T-pose.
+- **Evidence prior:** primary code or spec, validity 0.93, novelty 0.62.
+
+### A carefully weighted Unity character deforms unevenly after import because mesh compression rounds skin weights to coarse steps (`fm_unity_mesh_compression_quantizes_skin_weights`)
+- **Symptom:** My character's skin bends unevenly or jerks in places that looked smooth in the modeling program, even though the weights were carefully painted.
+- **Failure class:** rendering_animation
+- **Root cause:** Import compression can quantize skin weights to a few bits. Rounding changes the balance between bones on a vertex, and pushing the rounding remainder onto one bone distorts smoothly weighted areas.
+- **Fix:** Check whether Mesh Compression is enabled on imported skinned models whose weights matter, especially faces. If compressed weights are being rounded, turn Mesh Compression off for those models, or separate the sensitive mesh and set its Max Bones/Vertex above four, which in the measured test kept weights uncompressed. Compare imported weights with the source before accepting compression.
+- **Signals:** Mesh Compression; skin weights quantized
+- **Versions:** Measured on Unity 6000.7.0f1.
+  - Variant (unity): Turn Mesh Compression off for weight-sensitive skinned models, or split out the sensitive mesh and set Max Bones/Vertex above 4 so its weights stay uncompressed.
+- **Self-check (static):** List skinned model importers with Mesh Compression not Off, read each skinned mesh's bone weights, and check whether the weights fall on coarse steps such as multiples of 1/31; compare with the same model imported with compression Off. Pass when: Skin weights on compressed skinned meshes match the uncompressed import within a small tolerance, or compression is intentionally off for weight-sensitive meshes.
+- **Concrete settings & micro-insights:**
+  - Qiita measurement (Unity 6000.7.0f1): with Max Bones/Vertex at 4 or fewer, Mesh Compression Low, Medium and High all store skinning at 5 bit, about 3.23 percent steps, while Off keeps Float32.
+  - Same article, author's estimated algorithm: each weight is multiplied by 31 and rounded down, and the remainder is added to the last bone, which can shift by up to about 3/31; weights under about 3.23 percent can become zero except for the smallest influence.
+  - Same article: with Max Bones/Vertex set to 8, a face mesh that had one vertex with five influences kept Float32 weights and unchanged positions, normals, tangents and UVs, while a body mesh in the same FBX with four influences per vertex was still quantized.
+  - Same article: turning Mesh Compression off avoids the rounding but increases size, roughly tripling it as a rough guide.
+  - Skinned Mesh Renderer reference: Unity can skin each vertex with one to 32 bones on import, and the Quality setting caps bones per vertex at runtime.
+- **Trade-off:** Mesh compression saves size, but for meshes with up to four bones per vertex it rounds skin weights coarsely; raising the bone limit avoids that only for the renderer that exceeds four.
+- **Sources:** [1](https://qiita.com/yamahigashi@github/items/a79d65d531dead110e6c) [2](https://docs.unity3d.com/Manual/class-SkinnedMeshRenderer.html)
+- **Linked challenges:** `same_root_cause` `ch_skin_weights_asymmetric_or_unnormalized`: Both change authored weights between the modeling tool and the engine; that node covers mirroring, normalization and influence limits.
+- **Evidence prior:** single practitioner report, validity 0.7, novelty 0.78.
+
+### Wave 10 practitioner notes
+
+Condensed rules distilled by the researching stream from practitioner threads, code-change comments and measured reports. The matching challenge nodes carry the sources.
+
+- Check humanoid models for a valid Avatar and the 'Character not in T-Pose' message.
+- Unity animation curves bind by name path and fail silently after a rename; the Animation window shows (Missing!).
+- Unity Mesh Compression can round skin weights to coarse steps on meshes with up to four bones per vertex.
+
 ## Subdomain Synopses & Meta-Thoughts
 
 Category-level synthesis written by the subdomain leads and domain stewards over the Wave 3 worker findings. Each synopsis explains the recurring mechanism behind a group of challenges; each meta-thought records the design principle or process lesson that follows. Hypotheses are labelled and remain untested until a playtest or field report confirms them.

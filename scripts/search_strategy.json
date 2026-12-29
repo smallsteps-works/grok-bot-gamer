@@ -1100,6 +1100,10 @@
     {
       "date": "2026-12-29",
       "change": "Wave 9 merged 48 net-new collocations and 15 net-new negative-prosody anti-patterns from four failure-class streams (Roblox and engine script and build failures, release and policy checks, performance and rendering, and input and UI), and recorded 3 additional high-signal venues under research_lenses.high_signal_venues."
+    },
+    {
+      "date": "2026-12-29",
+      "change": "Wave 10 merged 43 net-new collocations and 14 net-new negative-prosody anti-patterns from four failure-class streams (Roblox, Bevy and Godot script failures, replication and saves, streaming and rendering, store declarations, upgrades and CI), and recorded 5 additional high-signal venues under research_lenses.high_signal_venues."
     }
   ],
   "research_lenses": {
@@ -2299,7 +2303,50 @@
       "grab stickiness",
       "ForceGlobalUpdateTriggers",
       "HDR Precision",
-      "Alpha Processing"
+      "Alpha Processing",
+      "Unable to find module for asset id",
+      "MainModule",
+      "cyclic require calls do not generate errors",
+      "script:WaitForChild",
+      "once and only once per Luau environment",
+      "Lambda capture at index",
+      "despawn_related",
+      "on_remove observers",
+      "plugin added twice",
+      "Studio edits are overwritten on the next sync",
+      "rojo syncback",
+      "Keep Studio",
+      "SetReplicates(false)",
+      "ROLE_None",
+      "FlushNetDormancy",
+      "Set Control Rotation",
+      "Use Controller Rotation Yaw",
+      "sort_custom() is not stable",
+      "unstable sort",
+      "stalled_progress",
+      "progress heartbeat",
+      "max server rewind limit",
+      "ModelStreamingMode Atomic",
+      "non-atomic root",
+      "LevelOfDetail SLIM",
+      "r.PSOPrecache.Validation",
+      "r.PSOPrecache.GlobalShaders",
+      "NumActivePrecacheRequests",
+      "r.DiscardUnusedQuality",
+      "uncooked shader map ID",
+      "Character not in T-Pose",
+      "(Missing!)",
+      "reset_smoothing",
+      "IsInstanceValid",
+      "Mesh Compression",
+      "Max Bones/Vertex",
+      "Could not set global default tracing subscriber",
+      "disable LogPlugin from Bevy's DefaultPlugins",
+      "advertising ID permission merged into the app manifest",
+      "Data safety mismatches blocked updates",
+      "behavior changes that remain source compatible",
+      "nested-task result order is nondeterministic",
+      "docs.github.com links returning 403 to CI runners"
     ],
     "semantic_fields": [
       "XR frame economy (foveation, frame synthesis, compositor layers, render-target hygiene)",
@@ -2732,7 +2779,21 @@
       "frame time is CPU work",
       "the loading screen waits for isDone",
       "the plural key is set on the text element",
-      "release is handled only in OnPointerUp"
+      "release is handled only in OnPointerUp",
+      "it is named MainModule, so require by asset id will load it",
+      "a circular require always prints an error",
+      "I edited the Rojo script in Studio, so the change is saved",
+      "the sort keeps equal items in order",
+      "the test passed so the game cannot be stuck",
+      "I rotated it on my screen so everyone sees it",
+      "turning replication off sends the last changes first",
+      "atomic is always better for streaming",
+      "SLIM only helps distant models",
+      "a camera that worked before reload still has its target",
+      "not null means valid",
+      "weights painted in the modeling tool are the weights the engine uses",
+      "the tests passed when run one at a time",
+      "the upgrade compiled so nothing changed"
     ],
     "micro_insight_capture": "Preserve exact millisecond, frame, unit and threshold values and the mechanism behind them inside challenge nodes (kind: challenge) appended to ontology/shards/<domain>.jsonl with scripts/shard_store.py append, and mirror them in the matching domain chapter.",
     "high_signal_venues": [
@@ -3368,6 +3429,46 @@
         "use": "Documented UI behaviour such as nested ScrollRect drag conflicts.",
         "streams": [
           "4"
+        ],
+        "wave": 9
+      },
+      {
+        "venue": "Google Play Console Help, Advertising ID and Data safety",
+        "use": "Official rules for the AD_ID permission, SDK manifest merge, and Data safety mismatches that block updates.",
+        "streams": [
+          "4"
+        ],
+        "wave": 9
+      },
+      {
+        "venue": "Godot upgrading guides, Behavior changes sections",
+        "use": "Official notes on runtime changes that stay source compatible after an upgrade.",
+        "streams": [
+          "4"
+        ],
+        "wave": 9
+      },
+      {
+        "venue": "Qiita technical articles",
+        "use": "Measured Unity import behaviour, such as skin weight quantization under mesh compression, with version and test setup stated.",
+        "streams": [
+          "3"
+        ],
+        "wave": 9
+      },
+      {
+        "venue": "bevy_playtest README",
+        "use": "MIT playtest harness documenting progress-stall gates and thresholds.",
+        "streams": [
+          "2"
+        ],
+        "wave": 9
+      },
+      {
+        "venue": "Official VALORANT patch notes",
+        "use": "Primary source for rewind cap changes and their reasoning.",
+        "streams": [
+          "2"
         ],
         "wave": 9
       }

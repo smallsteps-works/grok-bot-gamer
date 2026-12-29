@@ -954,6 +954,99 @@ Condensed rules distilled by the researching stream from practitioner threads, c
 - Confirm crash reporting is enabled, not just installed, with a deliberate test error.
 - Forward browser errors from the host page and keep web symbol files; capture Roblox watchdog timeouts through log output.
 
+### Wave 10 challenge nodes (4)
+
+Merged from the Wave 10 failure-class research streams (December 29, 2026). Each entry mirrors one failure-mode shard node; linked challenges include cross-domain edges, and links marked as hypotheses are untested.
+
+### An automated playthrough keeps running and passes even though the game stopped making progress (`fm_playthrough_passes_while_progress_stalled`)
+- **Symptom:** The test bot played for a long time and reported no errors, but the player would have been stuck with no way to continue.
+- **Failure class:** script_errors
+- **Root cause:** A softlock is the absence of progress, not the presence of an error. A harness that only watches crashes, logs or repeated inputs cannot see it unless the game declares which state counts as progress and the harness measures how long that state has stayed unchanged.
+- **Fix:** Declare which game state means progress, such as objective markers, quest stage, score or reachable area. During automated play, track when that state last changed and fail the run when it has not changed for a chosen time or action count, even if the world is still moving. Report a frozen world separately as a diagnostic, and treat a stall as a lead to review rather than proof the level is impossible.
+- **Signals:** stalled_progress; progress_surface_empty; consecutive actions without progress
+  - Variant (bevy): Pass a scenario that declares progress under liveness.progress; stalled_progress then fails the run after 8 s without change to the declared state, while a frozen world is only a diagnostic.
+- **Self-check (runtime):** Declare the progress state for the game, run the automated playthrough, and record the time or action count since that state last changed. Also run a seeded case where progression is deliberately blocked, and confirm the stall is reported. Pass when: The deliberately blocked case is reported as stalled, and normal runs show progress changing within the chosen window.
+- **Concrete settings & micro-insights:**
+  - bevy_playtest README (MIT): the progress heartbeat fails a run as stalled_progress when the world churns without any game-verifiable state evolving for 8 s, and only when the scenario declares what progress means (markers, include_paths or require_surface under liveness.progress); an undeclared scenario stays silent.
+  - Same README: a scenario that declares progress but watches an empty surface gets a warn-only progress_surface_empty note that never gates.
+  - Same README: a frozen world, meaning no entity movement or visible UI change across a liveness grace window of 2 s by default, is reported as a soft-lock diagnostic and never gates.
+  - Same README: the built-in battery does not fail on progress because it does not know what progress means for the game; a scenario file must name the reflected resources that hold progress.
+  - TITAN automated game testing paper: reflection is triggered after a configured number of consecutive actions without measurable progress, set to 20 consecutive actions in its experiments, and this helps detect logical bugs such as unreachable states or missing triggers; if reflection keeps stalling, an oracle flags a potential stuck issue with a diagnosis report.
+- **Trade-off:** Short stall windows flag slow but legitimate play such as long cutscenes or puzzles; long windows let real softlocks run longer before detection.
+- **Sources:** [1](https://raw.githubusercontent.com/mcanevet/bevy_playtest/main/README.md) [2](https://arxiv.org/html/2509.22170v1)
+- **Linked challenges:** `same_root_cause` `ch_softlock_detection_all_reachable_states`: Both look for states where the goal can no longer be reached; one checks play traces, the other model-checks the state graph.; `pairs_with` `ch_bot_playtest_fail_vs_inconclusive`: A stall caused by poor bot exploration should be reported as inconclusive unless coverage shows the goal is unreachable.
+- **Evidence prior:** primary code or spec, validity 0.9, novelty 0.68.
+
+### A second headless Bevy test panics because each app tries to install the process-wide logger (`fm_process_global_logger_breaks_later_test_apps`)
+- **Symptom:** The automated tests pass when run one at a time, but running the whole test set makes a later test crash before it checks anything.
+- **Failure class:** script_errors
+- **Root cause:** A logging plugin installs a process-wide subscriber. The first App in the process succeeds, and a later App in the same process panics when it tries to install the subscriber again.
+- **Fix:** Treat the logger as process-wide state, not per-app state. In tests, disable LogPlugin when adding DefaultPlugins, or use MinimalPlugins and add only the plugins the test needs. If the test needs its own tracing subscriber, disable LogPlugin so the two do not both claim the global slot. Run the test binary as a whole, not only one test at a time.
+- **Signals:** Could not set global default tracing subscriber. If you've already set up a tracing subscriber, please disable LogPlugin from Bevy's DefaultPlugins
+- **Versions:** Reported on Bevy 0.5. Fixed upstream by a later pull request; the capture does not name the release.
+  - Variant (bevy, Reported on Bevy 0.5; workaround still applies when LogPlugin is enabled in more than one App in one process.): In tests, disable LogPlugin with DefaultPlugins.build().disable::<LogPlugin>() (older Bevy: add_plugins_with and group.disable), or use MinimalPlugins plus only the plugins the test needs. Disable LogPlugin if the test installs its own tracing subscriber.
+- **Self-check (runtime):** Run the whole Bevy test binary with cargo test, including every test that builds an App with DefaultPlugins. Also run two such tests in one process on purpose. Scan the output for the global tracing subscriber panic. Pass when: The full test binary finishes without 'Could not set global default tracing subscriber', and a second App built in the same process does not panic.
+- **Concrete settings & micro-insights:**
+  - Bevy issue on headless tests in Bevy 0.5: building an App with DefaultPlugins in more than one test panics, because each LogPlugin tries to set the global tracing subscriber.
+  - The same issue records the panic text: Could not set global default tracing subscriber. If you've already set up a tracing subscriber, please disable LogPlugin from Bevy's DefaultPlugins.
+  - Workaround recorded on that issue: disable LogPlugin in tests. Older Bevy used add_plugins_with(DefaultPlugins, |group| group.disable::<bevy::log::LogPlugin>()); newer Bevy uses DefaultPlugins.build().disable::<LogPlugin>(). MinimalPlugins plus only the plugins the test needs also avoids the second install.
+  - The issue was fixed upstream by a later pull request. The capture does not name the Bevy release that contains the fix, so older versions still need the workaround.
+  - A reply notes that LogPlugin starts a tracing collector in an opinionated way, so a test or tool that wants its own subscriber should disable LogPlugin from DefaultPlugins.
+  - A separate headless playtest harness notes the same process-global slot from the other side: if DefaultPlugins' LogPlugin is added before the harness plugin, the harness cannot capture logs, and it reports that log capture is unavailable rather than pretending it listened.
+- **Trade-off:** Disabling LogPlugin keeps multi-test runs alive but hides Bevy logs during the test. Keep logging in the game build, and disable it only in the test App.
+- **Sources:** [1](https://github.com/bevyengine/bevy/issues/1969) [2](https://raw.githubusercontent.com/mcanevet/bevy_playtest/main/README.md)
+- **Linked challenges:** `same_root_cause` `fm_bevy_states_never_run_without_states_plugin`: Both are headless Bevy App setup failures, but one is a process-wide logger installed twice and the other is a missing StatesPlugin.
+- **Evidence prior:** primary code or spec, validity 0.91, novelty 0.78.
+
+### A test fails only sometimes because it expects results from nested tasks in an order the task system does not guarantee (`fm_test_asserts_unguaranteed_task_result_order`)
+- **Symptom:** An automated test passes most of the time and fails now and then, even though nobody changed the code.
+- **Failure class:** build_publish_toolchain
+- **Root cause:** Concurrent work can record or finish nested tasks in different orders from run to run. A test that asserts one particular order fails whenever the scheduler takes the other path, even though the results are correct.
+- **Fix:** Find out whether the test asserts an order that the code never promises. If tasks can finish or be recorded in different orders between runs, compare results without depending on order, for example as a set or by matching each result to its task, or assert order only where the documentation says the order is deterministic. Do not retry the test until it passes; remove the unguaranteed assumption.
+- **Signals:** failed in about 1 of 20 runs; nested-task result order is nondeterministic; self.spawned.push(task)
+- **Versions:** Reported in 2022 against bevy_tasks; fixed by a merged pull request. The capture does not name the release.
+  - Variant (bevy): In bevy_tasks scopes, do not assume a parent task is pushed to the spawned queue before a task it spawns. Remove order assertions on nested-task results, or assert order only where the docs say results are deterministic.
+- **Self-check (runtime):** Run the test suite repeatedly, for example 20 times, and list tests that both pass and fail. For each intermittent test, look for assertions on the order of results from spawned or nested tasks. Check the task API documentation for whether that order is guaranteed. Pass when: Repeated runs give the same result for every test, and no test asserts an ordering of task results that the task system does not document as deterministic.
+- **Concrete settings & micro-insights:**
+  - Bevy issue 6306: a doc test in bevy_tasks task_pool.rs failed in about 1 of 20 runs.
+  - Same issue: the test assumed that a task which spawns another task is always pushed to the scope's spawned queue before the task it spawns.
+  - Fix in the merged pull request: the nested task can be spawned between executor.spawn(f) and self.spawned.push(task), so nested-task result order is nondeterministic.
+  - The fix removed the order assertion and documented when results are deterministic.
+  - The capture gives no error string and does not name the Bevy release that contains the fix.
+- **Trade-off:** Dropping the order assertion stops the flake but no longer checks order. If order matters to the game, document and enforce the ordering in the task system instead of asserting an order it does not promise.
+- **Sources:** [1](https://github.com/bevyengine/bevy/issues/6306)
+- **Linked challenges:** `same_root_cause` `fm_process_global_logger_breaks_later_test_apps`: Both make Bevy tests fail for reasons outside the code under test, but one is an unguaranteed result order and the other is process-wide logger state.
+- **Evidence prior:** primary code or spec, validity 0.9, novelty 0.72.
+
+### A CI check fails on and off and blocks merges because it asks an outside website that refuses or rate-limits CI runners (`fm_ci_check_depends_on_external_site_response`)
+- **Symptom:** Merging keeps getting blocked by a check that fails sometimes and passes when run again, even though the change did not touch what it checks.
+- **Failure class:** build_publish_toolchain
+- **Root cause:** A CI check that depends on a response from an outside website inherits that site's refusals and rate limits. When the site rejects automated CI runners, the check fails intermittently and can block merges although nothing in the project is broken.
+- **Fix:** Separate checks of the project itself from checks that contact outside websites. When an outside site returns 403 or rate-limits CI runners, do not treat that response as a broken link in the project. Ignore hosts known to refuse automated requests, authenticate the checker where the site allows it, or make the outside-link check non-blocking so it reports without stopping merges. Keep blocking checks for problems inside the repository.
+- **Signals:** docs.github.com links returning 403 to CI runners; check-markdown-links is painfully flaky
+- **Versions:** Reported in 2022; resolved by merged pull requests that ignored the host and then removed the blocking dead-link check.
+  - Variant (bevy): For the markdown link check, ignore hosts that return 403 to CI runners, use a checker token where the host allows it, or stop making the outside dead-link check block merges.
+- **Self-check (log):** List CI steps that fetch outside websites, such as link checks. For recent failed runs, read the step log and record the HTTP status returned by each outside host. Rerun the failed job and compare. Flag any blocking step whose failures come from 403 or rate-limit responses by an outside host. Pass when: No blocking CI step fails because an outside website returned 403 or a rate-limit response to the runner, and outside-link failures are reported separately from project failures.
+- **Concrete settings & micro-insights:**
+  - Bevy issue 4575: a CI link-check step was flaky and blocked merges.
+  - The failures were docs.github.com links returning 403 to CI runners, likely rate protection against Actions.
+  - First docs.github.com was added to the ignore list; then the blocking dead-link check was removed.
+  - A reply suggested a link-checking action with a token to avoid GitHub rate limits.
+  - The capture gives no error string beyond the 403 responses and does not name a release.
+- **Trade-off:** Ignoring hosts or making the check non-blocking stops false failures, but real dead links to those hosts are no longer caught by the blocking check. Review outside links on a schedule instead.
+- **Sources:** [1](https://github.com/bevyengine/bevy/issues/4575)
+- **Linked challenges:** `same_root_cause` `fm_ci_test_run_exit_status_not_propagated`: Both make the CI result disagree with the state of the project, but one is an outside site refusing the runner and the other is an exit status that does not match the test result.
+- **Evidence prior:** primary code or spec, validity 0.9, novelty 0.7.
+
+### Wave 10 practitioner notes
+
+Condensed rules distilled by the researching stream from practitioner threads, code-change comments and measured reports. The matching challenge nodes carry the sources.
+
+- Declare what progress means and fail automated playthroughs when it stops changing.
+- Run the whole Bevy test binary. If a later test panics because the global tracing subscriber is already set, disable LogPlugin in test Apps or use MinimalPlugins.
+- Rerun flaky tests many times. If a test asserts an order of task results the task system does not guarantee, compare results without relying on order.
+- If a blocking CI check fails because an outside website returns 403 to the runner, ignore that host or make the outside-link check non-blocking.
+
 ## Subdomain Synopses & Meta-Thoughts
 
 Category-level synthesis written by the subdomain leads and domain stewards over the Wave 3 worker findings. Each synopsis explains the recurring mechanism behind a group of challenges; each meta-thought records the design principle or process lesson that follows. Hypotheses are labelled and remain untested until a playtest or field report confirms them.
@@ -1013,6 +1106,22 @@ Playtest routes are about reaching states players actually reach, then interrupt
 Crash evidence is only as good as what the build chose to record. Godot Logger backtraces are present in editor and debug builds by default, but release builds need debug/settings/gdscript/always_track_call_stacks. Logger callbacks may run on other threads at the same time, so they need a Mutex, and printing or pushing errors inside them can recurse infinitely. _log_message is not called for push_error and push_warning, which arrive through _log_error. Desktop logs default to user://logs/godot.log with up to 5 rotated files. In release exports stdout is flushed to the log only on exit or crash, while stderr from printerr, push_error and push_warning is flushed every time; application/run/flush_stdout_on_print changes that. A forum Logger tutorial buffers writes (example size 10) and warns that bigger buffers risk losing messages on crash. Crash backtraces are usable only when the binary has debugging symbols, and official Godot binaries do not, so custom builds are needed; the previous session's log can be scanned on the next start for 'Program crashed with signal'. Roblox server out-of-memory snapshots can be filtered by place version and server uptime; a crash within minutes of startup suggests an acute initialization spike, and the docs' example treemap shows ParticleEmitter at 50% of the Clouds node. For device matrices, Steamworks marks a game Unsupported when it fails because of Proton or hardware incompatibility, tracks Proton-specific blocking bugs and re-tests after fixes, and recommends Deck native resolutions of 1280x800 (preferred) or 1280x720; display tests are skipped for Steam Machine.
 
 **Meta-thought:** Release builds trade diagnostic detail for speed: no script backtraces, delayed stdout flush, no debug symbols. A crash-reporting plan should decide before release which of those to turn back on, and keep symbol files matched to each build. Compatibility results are per device and per compatibility layer, so a Deck result does not stand in for Steam Machine or for a different Proton version.
+
+### Wave 10 Script errors and silent non-execution failures (script_errors)
+
+**Nodes:** `fm_process_global_logger_breaks_later_test_apps`
+
+Headless Bevy tests fail together when a plugin installs process-wide state. LogPlugin sets the global tracing subscriber once, so a second App built with DefaultPlugins in the same test process panics. The fix is to disable LogPlugin in tests or use MinimalPlugins plus only the plugins the test needs.
+
+**Meta-thought:** Run the whole test binary, not one test at a time, and treat process-global setup such as the tracing subscriber as shared state between tests.
+
+### Wave 10 Build, publish and toolchain failures (build_publish_toolchain)
+
+**Nodes:** `fm_store_data_safety_declaration_omits_sdk_collection`, `fm_upgrade_behavior_change_survives_successful_compile`, `fm_test_asserts_unguaranteed_task_result_order`, `fm_ci_check_depends_on_external_site_response`
+
+Store and upgrade failures this wave come from a check that looks only at the project's own files. The Data safety form must include data collected by SDKs, and an ad SDK can merge the advertising ID permission into the manifest by default, so the uploaded build can disagree with a form filled from the project manifest. Engine upgrades can also change behavior while the project still compiles: stored path formats, default settings, serialization and tuned physics or query results. Flaky CI also comes from checks that assert something the system does not promise or does not control: a Bevy doc test asserted an order of nested-task results that is nondeterministic, and a CI link check failed when an outside documentation site returned 403 to CI runners. The fixes removed the unguaranteed order assertion, and ignored the refusing host or stopped the outside-link check from blocking merges.
+
+**Meta-thought:** Two checks catch most of these: a pre-upload comparison of the merged manifest and SDK list against the Data safety answers, and an upgrade check that reads behavior-change notes and compares reference runs instead of stopping at a clean compile. For flaky CI, rerun the suite many times, then ask whether each intermittent failure asserts an unguaranteed order or depends on an outside site's response.
 
 ### Cross-domain links
 
@@ -1122,6 +1231,10 @@ Typed edges that connect this domain to other domains after the Wave 3 merge. Hy
 - `fm_scene_activation_held_stalls_loading_and_queue` (D02) **same_root_cause** `fm_scene_starts_before_shared_assets_loaded` (D14): Both are loading-lifecycle ordering faults; this one is a held activation, the other is a scene starting too early.
 - `fm_visual_check_passes_because_region_masked_or_baseline_replaced` (D14) **pairs_with** `ch_reviewer_not_run_is_not_pass` (D17): A skipped check is not a pass.
 - `fm_visual_check_passes_because_region_masked_or_baseline_replaced` (D14) **pairs_with** `fm_roblox_studio_mcp_play_screenshot_missing_ui` (D04): Capture itself can leave UI out of the picture.
+- `fm_ci_check_depends_on_external_site_response` (D14) **same_root_cause** `fm_ci_test_run_exit_status_not_propagated` (D04): Both make the CI result disagree with the state of the project, but one is an outside site refusing the runner and the other is an exit status that does not match the test result.
+- `fm_playthrough_passes_while_progress_stalled` (D14) **same_root_cause** `ch_softlock_detection_all_reachable_states` (D07): Both look for states where the goal can no longer be reached; one checks play traces, the other model-checks the state graph.
+- `fm_process_global_logger_breaks_later_test_apps` (D14) **same_root_cause** `fm_bevy_states_never_run_without_states_plugin` (D05): Both are headless Bevy App setup failures, but one is a process-wide logger installed twice and the other is a missing StatesPlugin.
+- `fm_replication_disabled_before_pending_updates_sent` (D12) **same_root_cause** `ch_remote_undelivered_on_disconnect` (D14): Both lose messages that were queued but not yet delivered when the channel closes.
 
 ## 5. PRN Triggers & Detailed Playbooks
 - **QR Nodes:** `qr_boot_broken`, `qr_playtest_ready`, `qr_review_independently`, `qr_after_failure` (Triggers B, C, E).
