@@ -2122,3 +2122,20 @@ Merged from the Wave 15 research streams (December 29, 2026). Each entry mirrors
   - Root cause: Processor options that change the pixel format can bypass the intended compression path, so default settings may store textures uncompressed.
   - Self-check (build): Build content and compare XNB texture sizes with the expected compressed size. Pass when: Texture XNB sizes match the chosen compressed format.
   - Sources: https://community.monogame.net/t/monogame-content-pipeline-xnb-compression-not-compressing/19127, https://github.com/MonoGame/MonoGame/blob/b21463b419e55b4c898030fc22bee77dabb11210/MonoGame.Framework.Content.Pipeline/Processors/TextureProcessor.cs#L51
+
+### Wave 16 challenge nodes (2)
+
+Merged from verified local-triage drafts (December 29, 2026). Each entry mirrors one shard node: symptom, fix, root-cause principle and self-check.
+
+- **Unity static batching makes the built level data huge** (`fm_unity_static_batching_inflates_level_size`; engine unity; platforms mobile; code type none; game types any)
+  - Symptom: After building, level data takes most of the build size.
+  - Fix: Reduce the geometry of scenery assets before marking them Batching Static, or use GPU instancing for many repeated meshes.
+  - Root cause: Static batching copies each instance's geometry into the combined level mesh, so repeated high-poly meshes multiply the stored data.
+  - Self-check (build): Inspect the build report's size by category and compare level size with static batching on and off. Pass when: Level data stays within the size budget.
+  - Sources: https://gamedev.stackexchange.com/q/162340
+- **Android GLSurfaceView in RENDERMODE_WHEN_DIRTY stops drawing** (`fm_android_render_when_dirty_requestrender_inside_ondrawframe`; engine android; platforms mobile; code type java_kotlin; game types any)
+  - Symptom: A GLSurfaceView set to RENDERMODE_WHEN_DIRTY goes black and stops updating.
+  - Fix: Call requestRender() from outside onDrawFrame(), from the thread or event that changes what should be drawn.
+  - Root cause: On-demand rendering waits for an external wake-up, so requesting a redraw only from inside the draw callback cannot start it.
+  - Self-check (runtime): Trigger a state change from the UI thread and confirm onDrawFrame runs. Pass when: Each state change produces a redraw.
+  - Sources: https://gamedev.stackexchange.com/q/47606

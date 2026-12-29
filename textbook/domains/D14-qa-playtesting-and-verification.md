@@ -1382,3 +1382,20 @@ Typed edges that connect this domain to other domains after the Wave 3 merge. Hy
 - **QR Nodes:** `qr_boot_broken`, `qr_playtest_ready`, `qr_review_independently`, `qr_after_failure` (Triggers B, C, E).
 - **Detailed References:** [PRN_REVIEW_ROUTING.md](../PRN_REVIEW_ROUTING.md) · [CROSS_ENGINE_ASSETS_AND_PUBLISHING.md](../../engines/CROSS_ENGINE_ASSETS_AND_PUBLISHING.md) · [LUAU_ARCHITECTURE_AND_PATTERNS.md](../../engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md) · [test_boot_integrity.luau](../../engines/roblox/templates/tests/test_boot_integrity.luau)
 - **Challenge Nodes:** `ch_roblox_headless_smoke_test`, `ch_roblox_error_telemetry_cardinality`, `ch_godot_headless_ci_exit_zero`, `ch_godot_test_framework_cli_traps`, `ch_unity_test_framework_ci_traps`, `ch_deterministic_replay_bug_reports`, `ch_replay_version_silent_divergence`, `ch_desync_replay_divergence_tooling`, `ch_replay_input_fuzzing_invariants`, `ch_soak_test_memory_leaks`, `ch_godot_orphan_node_leak`, `ch_addressables_bundle_refcount_soak`, `ch_ios_watchdog_launch_termination`, `ch_crash_symbolication_build_uuid`, `ch_android_vitals_device_crash_anr`, `ch_android_16kb_page_size`, `ch_ios_compat_mode_review_devices`, `ch_quest_functional_vrc_failures` (look up with `scripts/qr.py --id` or `--neighbors`).
+
+### Wave 16 challenge nodes (2)
+
+Merged from verified local-triage drafts (December 29, 2026). Each entry mirrors one shard node: symptom, fix, root-cause principle and self-check.
+
+- **Unity WebGL page memory grows on every reload while browser developer tools are open** (`fm_unity_webgl_memory_growth_from_open_devtools`; engine unity; platforms web; code type none; game types any)
+  - Symptom: Reloading a Unity WebGL page keeps increasing memory until the tab runs out of memory.
+  - Fix: Close the browser developer tools before measuring reload memory in Chrome.
+  - Root cause: Open developer tools can retain page memory across reloads, which looks like a leak in the game.
+  - Self-check (measure): Reload the page several times with developer tools closed and record tab memory. Pass when: Memory stays flat across reloads.
+  - Sources: https://gamedev.stackexchange.com/q/169073
+- **The first OpenGL draw call after a buffer swap looks unusually slow** (`fm_opengl_draw_call_cpu_timing_includes_queued_gpu_work`; engine android; platforms mobile; code type java_kotlin; game types any)
+  - Symptom: CPU profiling shows the first glDrawElements after swapping buffers taking much longer than others.
+  - Fix: Add glFinish after the buffer swap while measuring, so queued GPU work does not inflate the next draw call's timing.
+  - Root cause: Drivers defer state changes and GPU work, so CPU time on a draw call can include waiting for earlier work.
+  - Self-check (measure): Profile the draw call with and without glFinish after the swap. Pass when: The timing no longer spikes on the first draw call.
+  - Sources: https://gamedev.stackexchange.com/q/51329

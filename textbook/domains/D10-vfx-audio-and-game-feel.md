@@ -2151,3 +2151,26 @@ Merged from the Wave 15 research streams (December 29, 2026). Each entry mirrors
   - Root cause: Instantiating a particle prefab creates the object but does not guarantee playback; without Play On Awake or an explicit Play call, the object exists but emits nothing.
   - Self-check (runtime): Trigger the hit and check the Hierarchy for the effect instance and whether its particle count rises above zero. Pass when: The effect instance appears and emits particles within one frame of the hit.
   - Sources: https://community.gamedev.tv/t/galaxy-strike-problem-instantiation-not-working/254977
+
+### Wave 16 challenge nodes (3)
+
+Merged from verified local-triage drafts (December 29, 2026). Each entry mirrors one shard node: symptom, fix, root-cause principle and self-check.
+
+- **Cocos Creator 3.8.6 crashes on Android when a particle node is deactivated and reactivated in the same pass** (`fm_cocos_android_particle_node_active_toggled_twice_crashes`; engine cocos; platforms mobile; code type js_ts; game types any)
+  - Symptom: Switching particle effects crashes the Android build, while the editor and browser run fine.
+  - Fix: Set each particle node's active flag once per switch, true only for the target and false for the rest, instead of deactivating all and then reactivating one.
+  - Root cause: Toggling a node's activation off and back on within one frame can leave native render state inconsistent.
+  - Self-check (runtime): On an Android device, switch between the particle nodes repeatedly. Pass when: No crash occurs.
+  - Sources: https://forum.cocos.org/t/topic/169014
+- **Movement along a Bezier curve changes speed** (`fm_bezier_motion_speed_varies_with_parameter`; engine cocos; platforms mobile; code type swift_objc; game types any)
+  - Symptom: An object moving along a Bezier curve speeds up and slows down.
+  - Fix: Advance the curve parameter by the desired distance divided by the length of the curve's derivative at that point.
+  - Root cause: A Bezier curve's parameter is not proportional to distance along the curve.
+  - Self-check (measure): Sample positions each frame and compare the distances travelled. Pass when: Distance per frame stays nearly constant.
+  - Sources: https://gamedev.stackexchange.com/q/27056
+- **OpenGL ES shader effect shows blocky artifacts on Android but not on PC** (`fm_gles_shader_loop_accumulated_offset_drifts_on_mobile`; engine android; platforms mobile; code type glsl_hlsl_wgsl; game types any)
+  - Symptom: A god-ray shader looks correct on PC but shows odd squares on Android.
+  - Fix: Compute the sampled texture coordinate from scratch in each loop iteration instead of repeatedly subtracting a delta.
+  - Root cause: Repeatedly adding a small offset in a low-precision shader loop accumulates rounding error.
+  - Self-check (runtime): Run the shader on a mobile device and compare the output with the desktop result. Pass when: No blocky artifacts appear on the device.
+  - Sources: https://gamedev.stackexchange.com/q/104537

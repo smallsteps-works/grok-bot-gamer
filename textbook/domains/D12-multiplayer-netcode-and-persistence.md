@@ -2446,3 +2446,14 @@ Merged from the Wave 15 research streams (December 29, 2026). Each entry mirrors
   - Root cause: Authority and responsiveness pull in opposite directions: the server must decide state, while the client must respond immediately.
   - Self-check (runtime): Add artificial latency and play; compare client movement response and final agreement with the server. Pass when: Local movement responds immediately and converges to the server state.
   - Sources: https://gamedev.stackexchange.com/q/61642
+
+### Wave 16 challenge nodes (1)
+
+Merged from verified local-triage drafts (December 29, 2026). Each entry mirrors one shard node: symptom, fix, root-cause principle and self-check.
+
+- **Writing to external storage on Android fails despite the manifest permission** (`fm_android_external_storage_needs_runtime_permission`; engine libgdx; platforms mobile; code type java_kotlin; game types any)
+  - Symptom: Writing a file to external storage fails even though the permission is declared in the manifest.
+  - Fix: On Android 6 and later, check the permission at run time and request it with requestPermissions from the Android launcher activity.
+  - Root cause: Android 6 moved dangerous permissions to run-time approval, so a manifest entry alone no longer grants access.
+  - Self-check (runtime): Install fresh, deny and then grant the permission, and retry the write. Pass when: The write succeeds only after the permission is granted.
+  - Sources: https://gamedev.stackexchange.com/q/116628

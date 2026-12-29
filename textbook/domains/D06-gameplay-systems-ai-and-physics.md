@@ -2686,3 +2686,38 @@ Merged from the Wave 15 research streams (December 29, 2026). Each entry mirrors
   - Root cause: Axis-aligned bounds and drawing origins do not follow rotation, so a rotated sprite needs a collision test and origin that match its drawn rotation.
   - Self-check (runtime): Rotate the sprite through several angles and test collisions at its corners and edges. Pass when: Collisions match the drawn rotated sprite at every angle.
   - Sources: https://community.monogame.net/t/2d-collision-detection-drawing-on-a-backscreen/18980
+
+### Wave 16 challenge nodes (5)
+
+Merged from verified local-triage drafts (December 29, 2026). Each entry mirrors one shard node: symptom, fix, root-cause principle and self-check.
+
+- **Phaser Matter collisions stop working after several level restarts because nextCategory() runs out of bits** (`fm_phaser_matter_nextcategory_exhausts_bits_after_restarts`; engine phaser; platforms web; code type js_ts; game types any)
+  - Symptom: After restarting a level a few times, collisions stop and bodies fall through the floor.
+  - Fix: Assign fixed power-of-two collision categories (1, 2, 4, 8, ...) instead of calling this.matter.world.nextCategory() on every scene create. Calling this.matter.world.resetCollisionIDs() was also suggested.
+  - Root cause: A category allocator that keeps advancing across scene restarts eventually shifts past the width of the bit mask, so later categories no longer match.
+  - Self-check (runtime): Restart the scene more times than the number of categories per scene allows and check that a test body still collides with the floor. Pass when: Collisions still register after many restarts.
+  - Sources: https://phaser.discourse.group/t/unintuitive-matter-physics-nextcategory-behavior/14962
+- **Box2D bodies collide but do not rotate** (`fm_box2d_fixture_without_density_does_not_rotate`; engine core; platforms mobile; code type cpp; game types any)
+  - Symptom: Box2D bodies detect and resolve collisions but refuse to rotate.
+  - Fix: Set fixtureDef.density before calling CreateFixture.
+  - Root cause: A fixture created with zero density gives the body no mass or rotational inertia.
+  - Self-check (runtime): After creating each dynamic body, assert its mass and inertia are above zero. Pass when: Every dynamic body has positive mass and inertia.
+  - Sources: https://gamedev.stackexchange.com/q/15973
+- **Interpolated physics motion is jumpy because the previous state resets every frame** (`fm_interpolation_previous_state_reset_every_render_frame`; engine android; platforms mobile; code type cpp; game types any)
+  - Symptom: Motion interpolated between fixed physics steps looks jumpy.
+  - Fix: Update the previous-position state only inside the loop that runs physics steps, not on every render frame.
+  - Root cause: Interpolation needs the state from the last physics step; overwriting it each render frame collapses the interpolation.
+  - Self-check (log): Log previous and current positions across frames between physics steps. Pass when: The previous position changes only when a physics step runs.
+  - Sources: https://gamedev.stackexchange.com/q/18724
+- **Object spawned outside the play bounds seems to lag before appearing** (`fm_spawn_outside_play_bounds_stalls_object`; engine android; platforms mobile; code type java_kotlin; game types any)
+  - Symptom: A launched object appears late, which looks like a collision-detection slowdown.
+  - Fix: Move the spawn point inside the playable bounds.
+  - Root cause: An object spawned outside the simulated area is pushed around by boundary handling before it enters play.
+  - Self-check (runtime): Assert every spawn position lies inside the play bounds. Pass when: All spawns are inside the bounds.
+  - Sources: https://gamedev.stackexchange.com/q/48345
+- **Phaser Arcade bodies still overlap even with a collider between them** (`fm_phaser_arcade_dynamic_bodies_overlap_despite_collider`; engine phaser; platforms web; code type js_ts; game types any)
+  - Symptom: Two dynamic Arcade bodies with a registered collider sometimes overlap visibly.
+  - Fix: Raise fps above 60 or overlapBias above 4 in the Arcade Physics config, or add a duplicate collider for the same bodies.
+  - Root cause: Arcade Physics separates bodies in a limited number of passes per step, so some overlap can remain.
+  - Self-check (runtime): Push one body into another and measure the overlap depth. Pass when: Overlap stays within the accepted tolerance.
+  - Sources: https://phaser.discourse.group/t/two-arcade-bodies-overlap-in-v-3-80-1/14252

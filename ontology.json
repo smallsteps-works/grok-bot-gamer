@@ -12219,7 +12219,7 @@
       "name": "libgdx/libgdx (Apache-2.0)",
       "stage": 2,
       "kind": "resource",
-      "engine": "core",
+      "engine": "libgdx",
       "domain": "D04",
       "summary": "Mature cross-platform Java/Kotlin 2D/3D game framework with tiny Android builds and iOS/desktop/HTML5 targets; audited Clean at 75732cf.",
       "chapters": [
@@ -12233,7 +12233,7 @@
         "mobile"
       ],
       "language": [
-        "unknown"
+        "java_kotlin"
       ],
       "game_types": [
         "any"
