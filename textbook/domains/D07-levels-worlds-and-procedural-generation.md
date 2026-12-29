@@ -1105,6 +1105,103 @@ Condensed rules distilled by the researching stream from practitioner threads, c
 
 - Use floor, not int casts, for noise lattice cells, and handle negative chunk coordinates with floored division or power-of-two masks.
 
+### Wave 13 challenge nodes (6)
+
+Merged from the Wave 13 failure-class research streams (December 29, 2026). Each entry mirrors one failure-mode shard node; linked challenges include cross-domain edges, and links marked as hypotheses are untested.
+
+### Procedurally generated terrain tiles show lighting seams at their edges because edge normals are computed without the neighbouring tile's data (`fm_procedural_tile_normals_missing_neighbour_border`)
+- **Symptom:** My generated terrain shows visible lines or lighting changes along the borders between tiles.
+- **Failure class:** rendering_animation
+- **Root cause:** A normal is a neighbourhood calculation. At a tile boundary the neighbourhood crosses into the next tile, so computing it from one tile alone gives a different normal on each side.
+- **Fix:** Normals at a tile edge depend on heights just outside the tile. Generate a one-sample border around each tile, or read neighbour heights, before computing normals so edge normals use the real neighbouring heights.
+- **Signals:** seams between procedurally-generated
+- **Versions:** Unity procedural planet generation.
+- **Self-check (runtime):** Generate adjacent terrain tiles and compare normals of shared edge vertices from both tiles. Pass when: Shared edge vertices have matching normals and no lighting seam is visible.
+- **Concrete settings & micro-insights:**
+  - Game Dev Stack Exchange question 112206 (Unity procedural planet tiles, accepted answer): the seams came from normals on tile edges, which cannot be calculated without the next tile.
+  - Accepted answer: generate a border row around the tile, or voxel chunk, so mesh building can determine the real normals.
+- **Trade-off:** A border adds a ring of extra samples per tile.
+- **Sources:** [1](https://gamedev.stackexchange.com/q/112206)
+- **Linked challenges:** `same_root_cause` `ch_terrain_lod_cracks_seams`: Both produce seams at terrain tile borders from per-tile calculations.
+- **Evidence prior:** single practitioner report, validity 0.68, novelty 0.66.
+
+### A heightmap terrain built from quads shows the outline of every quad because each quad is split along the same diagonal (`fm_heightmap_quad_diagonal_split_shows_grid`)
+- **Symptom:** My generated terrain looks like a grid, with each square of the heightmap visible.
+- **Failure class:** rendering_animation
+- **Root cause:** Two triangles interpolate a quad differently depending on which diagonal splits it. A consistent diagonal creates a repeating directional pattern.
+- **Fix:** A heightmap quad split into two triangles along one diagonal interpolates heights differently from the other diagonal, which shows as a pattern aligned with the grid. Alternate or choose the split diagonal based on the heights, or use a triangulation that follows the terrain, and check lighting on the mesh.
+- **Signals:** lighting artifact on my dynamic terrain mesh
+- **Versions:** Unity dynamic terrain mesh.
+- **Self-check (runtime):** Render the generated terrain under angled light and look for a repeating grid pattern. Pass when: No regular quad outlines are visible on the terrain.
+- **Concrete settings & micro-insights:**
+  - Game Dev Stack Exchange question 90177 (Unity dynamic terrain mesh, accepted answer): the visible quads were not caused by UVs or normals but by triangle interpolation, a common problem for quad-based heightmaps.
+  - Accepted answer: each heightmap quad was split into triangles by a diagonal connecting the same pair of corners, so the interpolation pattern repeated across the grid.
+- **Trade-off:** Choosing diagonals per quad adds a small build step.
+- **Sources:** [1](https://gamedev.stackexchange.com/q/90177)
+- **Linked challenges:** `pairs_with` `fm_procedural_tile_normals_missing_neighbour_border`: Other generated-terrain lighting artifacts.
+- **Evidence prior:** single practitioner report, validity 0.68, novelty 0.66.
+
+### Perlin noise shows lines along the lattice because the distance vector to the opposite lattice corner is computed as 1 minus the fraction instead of the fraction minus 1 (`fm_perlin_opposite_corner_offset_uses_one_minus_x`)
+- **Symptom:** My Perlin noise has obvious lines between the lattice points.
+- **Failure class:** rendering_animation
+- **Root cause:** Gradient noise dots each corner gradient with the vector from that corner to the sample. A sign error on the far corners makes the contribution discontinuous across cell borders.
+- **Fix:** The distance vector from the far lattice corner must point from that corner toward the sample, so its component is the fractional position minus 1, which is negative. Using 1 minus the fraction gives the opposite sign and breaks continuity at cell borders, which shows up as lines on the lattice. Compute each corner distance as sample position minus that corner position.
+- **Signals:** lines being drawn between the points of the lattice
+- **Versions:** Classic 2D gradient noise implementations.
+- **Self-check (runtime):** Render the noise and inspect cell borders, and compare values just on either side of each lattice line. Pass when: Noise is continuous across lattice lines, with no visible grid.
+- **Concrete settings & micro-insights:**
+  - Game Dev Stack Exchange question 139542 (accepted answer by the asker): lattice lines disappeared after changing the opposite-corner distance from 1 minus the normalized fraction to the fraction minus 1.
+  - The question code built the far-corner distance as 1 minus the fractional coordinate before the dot product with that corner gradient.
+- **Trade-off:** None; the corrected sign is the standard formulation.
+- **Sources:** [1](https://gamedev.stackexchange.com/q/139542)
+- **Linked challenges:** `pairs_with` `fm_noise_lattice_index_truncated_toward_zero`: Other lattice-noise discontinuities.
+- **Evidence prior:** single practitioner report, validity 0.68, novelty 0.66.
+
+### Generated noise has sharp edges because one interpolation blends the wrong pair of lattice corners (`fm_noise_bilinear_blend_uses_wrong_corner`)
+- **Symptom:** My noise image has sharp edges instead of smooth changes.
+- **Failure class:** rendering_animation
+- **Root cause:** Smooth noise depends on each cell edge being interpolated from the same two corner values on both sides of the edge. Mixing corners breaks that shared edge.
+- **Fix:** Bilinear interpolation blends the two corners along one edge, then the two corners along the opposite edge, then blends those two results. If one of those blends uses a corner from the other edge, the cell no longer matches its neighbours and sharp edges appear. Check that each horizontal blend uses the two corners of the same row.
+- **Signals:** sharp edges
+- **Versions:** Value or gradient noise with bilinear interpolation.
+- **Self-check (runtime):** Sample noise along lines that cross cell borders and plot the values. Pass when: Values change smoothly across cell borders, with no jumps.
+- **Concrete settings & micro-insights:**
+  - Game Dev Stack Exchange question 52846 (accepted answer): sharp edges came from a typo in the interpolation, where one blend used the diagonally opposite corner instead of the corner on the same row.
+- **Trade-off:** None.
+- **Sources:** [1](https://gamedev.stackexchange.com/q/52846)
+- **Linked challenges:** `pairs_with` `fm_perlin_opposite_corner_offset_uses_one_minus_x`: Other noise interpolation mistakes that create lattice artifacts.
+- **Evidence prior:** single practitioner report, validity 0.68, novelty 0.66.
+
+### Terrain thresholds placed near the middle of Perlin noise reveal straight grid-aligned bands (`fm_perlin_threshold_near_midpoint_shows_grid`)
+- **Symptom:** My terrain noise looks stretched and lined up with a grid, especially the sand band.
+- **Failure class:** rendering_animation
+- **Root cause:** Lattice gradient noise is constrained at grid corners. A contour taken near the value it is forced to at those corners follows the grid.
+- **Fix:** Perlin noise crosses zero at every corner of its square lattice, so slicing it near zero shows grid-aligned shapes. When the noise is remapped to 0..1, that zero becomes 0.5. Move terrain thresholds away from 0.5, add more octaves, or rotate or warp the sample coordinates so the lattice alignment is less visible.
+- **Signals:** elongated and straight
+- **Versions:** Unity Mathf.PerlinNoise remaps to 0..1.
+- **Self-check (runtime):** Generate terrain with the planned thresholds and look for straight, grid-aligned bands. Pass when: Terrain bands do not follow the noise lattice.
+- **Concrete settings & micro-insights:**
+  - Game Dev Stack Exchange question 187581 (accepted answer): a single octave of Perlin noise crosses zero at every lattice corner, and a sand cutoff near the remapped midpoint of 0.5 highlights that anisotropy.
+  - Accepted answer: moving the threshold away from that midpoint reduces the artifact.
+- **Trade-off:** Moving thresholds changes the amount of each terrain type, so retune the bands afterwards.
+- **Sources:** [1](https://gamedev.stackexchange.com/q/187581)
+- **Linked challenges:** `pairs_with` `fm_perlin_opposite_corner_offset_uses_one_minus_x`: Other Perlin artifacts tied to the lattice.
+- **Evidence prior:** single practitioner report, validity 0.68, novelty 0.66.
+
+### The same procedural seed produces different worlds in two languages because each language uses its own random generator (`fm_cross_platform_noise_differs_by_random_generator`)
+- **Symptom:** The same seed makes a different map in the browser build than in the desktop build.
+- **Failure class:** rendering_animation
+- **Root cause:** Procedural output is determined by the random sequence. Different generators, or an unseeded generator, produce different sequences from the same seed.
+- **Fix:** Built-in random generators differ between languages, and JavaScript has no standard way to seed Math.random. Use the same explicitly seeded generator in both languages, such as a small 32-bit generator implemented identically, and test that a fixed seed produces the same sequence on each platform.
+- **Signals:** Same noise generator
+- **Versions:** Cross-language procedural generation.
+- **Self-check (runtime):** Generate content from the same set of seeds in each language or platform and compare hashes of the output. Pass when: The same seed produces identical output on every platform.
+- **Concrete settings & micro-insights:**
+  - Game Dev Stack Exchange question 178399 (accepted answer): JavaScript cannot be seeded in a standard portable way, so the answer implements the same small seeded generator in JavaScript and C#.
+- **Trade-off:** A shared generator must be kept identical, including integer overflow behavior.
+- **Sources:** [1](https://gamedev.stackexchange.com/q/178399)
+- **Evidence prior:** single practitioner report, validity 0.68, novelty 0.66.
+
 ## Subdomain Synopses & Meta-Thoughts
 
 Category-level synthesis written by the subdomain leads and domain stewards over the Wave 3 worker findings. Each synopsis explains the recurring mechanism behind a group of challenges; each meta-thought records the design principle or process lesson that follows. Hypotheses are labelled and remain untested until a playtest or field report confirms them.

@@ -1297,6 +1297,7 @@ Typed edges that connect this domain to other domains after the Wave 3 merge. Hy
 - `fm_upgrade_behavior_change_survives_successful_compile` (D17) **same_root_cause** `ch_engine_version_probe_before_generation` (D01): Version probing catches removed or renamed APIs. This node covers changes that still compile.
 - `fm_upgrade_behavior_change_survives_successful_compile` (D17) **same_root_cause** `fm_upgrade_runtime_textures_ignore_mipmap_limits` (D04): The mipmap-limit change is one Unity 6 default flip that compiles and changes runtime results.
 - `fm_upgrade_behavior_change_survives_successful_compile` (D17) **same_root_cause** `fm_upgrade_stops_automatic_environment_lighting_bake` (D04): Removed automatic lighting bake is another Unity 6 behavior change that does not fail compilation.
+- `fm_rojo_sync_silently_not_running` (D04) **pairs_with** `fm_rojo_live_sync_overwrites_studio_edits` (D17): Other Rojo sync surprises.
 
 ## 5. PRN Triggers & Detailed Playbooks
 - **QR Nodes:** `qr_tool_stack_minimal`, `qr_skill_install_safety`, `qr_review_independently`, `qr_after_failure` (Triggers A–E).

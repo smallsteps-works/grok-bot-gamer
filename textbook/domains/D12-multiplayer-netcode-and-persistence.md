@@ -2034,6 +2034,97 @@ Condensed rules distilled by the researching stream from practitioner threads, c
 
 - Keep persistent object save identifiers identical across scenes.
 
+### Wave 13 challenge nodes (5)
+
+Merged from the Wave 13 failure-class research streams (December 29, 2026). Each entry mirrors one failure-mode shard node; linked challenges include cross-domain edges, and links marked as hypotheses are untested.
+
+### After an Unreal listen-server host migration, restored timers restart or health returns to its starting value because BeginPlay runs after the restore and writes start values (`fm_unreal_host_migration_restored_state_reset_by_beginplay`)
+- **Symptom:** After the host drops and another player takes over, some timers start over and health goes back to full.
+- **Failure class:** replication_desync
+- **Root cause:** Restored state and default initialization both write the same fields. If initialization runs after the restore, it replaces migrated values with defaults.
+- **Fix:** During a migration, saved state is restored before BeginPlay runs on the new host, so BeginPlay code that sets starting values overwrites the restored state. In BeginPlay, check whether the actor was restored from a migration and skip start-value setup when it was. Start timers that must continue in the migration-resumed handler instead of BeginPlay.
+- **Signals:** Timers start over, or health is back at its start value; Was Actor Restored
+- **Versions:** Unreal Engine 5.5 to 5.8 listen servers, per HostMigrationCore documentation.
+- **Self-check (runtime):** Run a listen-server match with two or more clients, change health and start timers, kill the host process, and compare those values on the new host after migration. Pass when: Health, scores and running timers continue from their pre-migration values on the new host.
+- **Concrete settings & micro-insights:**
+  - HostMigrationCore documentation for Unreal Engine listen servers (supports UE 5.5 to 5.8): during a migration the state is restored before BeginPlay, and a restored or respawned actor already has its saved migration id in BeginPlay.
+  - Troubleshooting table: timers start over, or health is back at its start value, because BeginPlay runs after the restore; start timers in the host-migration-resumed event and check whether the actor was restored.
+  - Same documentation: SaveGame-marked variables on actors, components, PlayerStates, GameState and GameMode carry over, and the actor transform is always saved.
+- **Trade-off:** Guarding BeginPlay adds a branch to every migrated actor, but keeps one setup path for normal starts.
+- **Sources:** [1](https://hostmigrationcore.eeldev.com/docfiles/getting_started/troubleshooting) [2](https://hostmigrationcore.eeldev.com/docfiles/features/what-gets-saved)
+- **Linked challenges:** `same_root_cause` `fm_host_migration_loses_state_successor_never_received`: Both lose migrated state, one before restore and one after it.
+- **Evidence prior:** primary code or spec, validity 0.92, novelty 0.62.
+
+### After an Unreal host migration, actors appear twice or migrated data is missing because the game respawns runtime actors or actors lack a migration id or SaveGame flag (`fm_unreal_host_migration_runtime_actors_duplicated_or_unsaved`)
+- **Symptom:** After another player takes over as host, some objects show up twice, or some progress comes back missing.
+- **Failure class:** replication_desync
+- **Root cause:** A migration restores actors from a snapshot while the new host also runs its normal startup spawning. Without stable ids and cleanup, the two sources disagree and produce duplicates or gaps.
+- **Fix:** Actors spawned at runtime by the game, in BeginPlay, by spawners or in the GameMode, are spawned again on the new host and are also in the snapshot, so they can exist twice unless the new host removes the runtime actors it spawned that are not in the snapshot. Give every actor that must survive a unique migration id, and mark every variable to carry over, including struct members, as SaveGame. Duplicate migration ids, for example from two level instances loaded at the same place, mean only one of the actors is saved.
+- **Signals:** Actors exist twice on the new host; Host Migration Id; is used by both
+- **Versions:** Unreal Engine 5.5 to 5.8 listen servers, per HostMigrationCore documentation.
+- **Self-check (runtime):** Before and after a forced host migration, count each migrated actor class and compare saved variables. Pass when: Actor counts match the pre-migration match, migration ids are unique, and saved variables keep their values.
+- **Concrete settings & micro-insights:**
+  - HostMigrationCore troubleshooting: actors exist twice on the new host because the game spawns them again.
+  - Same table: the match comes back without your data when the actor has no migration id, or the variable or a struct member inside it is not marked SaveGame.
+  - What-gets-saved page: placed actors, runtime-spawned actors and player pawns need a migration id; PlayerStates are matched by unique net id; each migration id must belong to one actor, and a log warning reports an id used by two actors.
+  - Known limitations: actors without a migration id keep references only for placed actors; references to PlayerStates of players who have not reconnected yet come back null, so store the unique net id; soft object pointers to runtime-spawned actors do not survive.
+- **Trade-off:** Cleaning up respawned runtime actors avoids duplicates but must not remove actors the snapshot expects.
+- **Sources:** [1](https://hostmigrationcore.eeldev.com/docfiles/getting_started/troubleshooting) [2](https://hostmigrationcore.eeldev.com/docfiles/features/what-gets-saved) [3](https://hostmigrationcore.eeldev.com/docfiles/features/known-limitations) [4](https://hostmigrationcore.eeldev.com/docfiles/features/game-ready)
+- **Linked challenges:** `pairs_with` `fm_unreal_host_migration_restored_state_reset_by_beginplay`: Other Unreal host migration restore failures.
+- **Evidence prior:** primary code or spec, validity 0.92, novelty 0.62.
+
+### After an Unreal host migration the state comes back and then the match starts over, because the game sets up the match after the map loads and the restore ran too early (`fm_unreal_host_migration_restore_before_match_setup`)
+- **Symptom:** After the host changes, the saved match appears for a moment and then everything resets as if the match just started.
+- **Failure class:** replication_desync
+- **Root cause:** Restore timing must follow the game's own initialization order. A restore that lands before the objects holding match state exist is overwritten by the setup that creates them.
+- **Fix:** Some games finish setting up the match after the map has loaded its actors: they load game mode data, features or components asynchronously and only then spawn pawns and add components that hold scores. Restoring before that puts the state on objects that do not exist yet, and the later setup starts the match from scratch. Delay the restore until the game reports that match setup is finished, and send that ready signal on every match start.
+- **Signals:** The state comes back, then the match starts over; Notify Game Ready was not called within
+- **Versions:** Unreal Engine 5.5 to 5.8 listen servers, per HostMigrationCore documentation.
+- **Self-check (runtime):** Force a host migration in a game that sets up its match asynchronously after map load, and watch scores and spawned actors for a minute afterwards. Pass when: Restored state stays in place after match setup finishes, with no reset.
+- **Concrete settings & micro-insights:**
+  - HostMigrationCore page on games that set up the match later: by default the new host restores saved state as soon as the map has loaded its actors; restoring before later setup is too early, and the game then starts the match from scratch.
+  - With Wait For Game Ready on, the new host loads the map and is announced right away so others can connect while it waits; after the game calls Notify Game Ready, the plugin restores actors, GameMode, GameState and players, including players who connected while it waited.
+  - If Notify Game Ready is not called within the Game Ready Timeout, 30 seconds by default, the plugin restores anyway. Troubleshooting lists "The state comes back, then the match starts over".
+- **Trade-off:** Waiting for setup delays the restore, so players see the reconnecting screen longer.
+- **Sources:** [1](https://hostmigrationcore.eeldev.com/docfiles/features/game-ready) [2](https://hostmigrationcore.eeldev.com/docfiles/getting_started/troubleshooting)
+- **Linked challenges:** `pairs_with` `fm_unreal_host_migration_restored_state_reset_by_beginplay`: Both lose restored state to later initialization.
+- **Evidence prior:** primary code or spec, validity 0.92, novelty 0.62.
+
+### An Unreal client with a brief network problem splits off or drops to the menu because a lost connection is treated as the host leaving (`fm_unreal_client_hiccup_mistaken_for_host_loss`)
+- **Symptom:** My connection hiccups for a moment, and I end up alone in a separate match or back at the main menu while my friends keep playing.
+- **Failure class:** replication_desync
+- **Root cause:** A connection loss is ambiguous: it can be the client's own network, a map change, or the host leaving. Treating every loss as host loss starts unnecessary migrations and splits the match.
+- **Fix:** A dropped connection does not always mean the host is gone. When the connection drops, check whether the host is still in the session through lobby membership: if it is, rejoin the same host and get state back as a returning player instead of migrating. Detect a crashed host that is still listed by its lobby heartbeat: hosts update it every heartbeat interval (default 5 seconds), and clients treat it as gone if it has not changed for the heartbeat timeout (default 15 seconds, at least three times the interval). Do not migrate while only this client lost the host but the host still has other players. Hold back the engine disconnect travel to the main menu while waiting. Presence and announcements from the session backend are needed; without them, two hosts can still happen on a LAN.
+- **Signals:** Host lost; not migrating; RejoiningHost
+- **Versions:** Unreal Engine 5.5 to 5.8 listen servers, per HostMigrationCore documentation.
+- **Self-check (runtime):** In a listen-server match with three clients, briefly interrupt one client's network while the host stays up, then crash the host and measure what each client does. Pass when: A client with a brief interruption rejoins the same host, and clients migrate only after the host is confirmed gone.
+- **Concrete settings & micro-insights:**
+  - HostMigrationCore lost-connection page: if the host is still in the session, the client rejoins it for up to the rejoin timeout and gets its state back as a returning player, so a hiccup never splits off into a match of its own.
+  - Same page: every host updates a heartbeat in the lobby every Heartbeat Interval (default 5 s); if it has not changed for Heartbeat Timeout (default 15 s), the client migrates without waiting for the lobby to drop the crashed host. The check is skipped when the client could not follow the host to a new map, because a loading host does not update its heartbeat.
+  - Same page: while waiting, the engine disconnect travel (?closed, normally to the main menu) is held back; when a host closes the connection itself, the client waits 1.5 seconds before deciding to rejoin, migrate or leave.
+  - Known limitations: rejoining and split-brain detection need an adapter with presence and announcements (Steam, EOS); with the Null adapter, two hosts can still happen on a LAN.
+  - Troubleshooting: players end up in the main menu when the host leaves if a session plugin destroys the session, or the host left with a plain open, which ends the match.
+- **Trade-off:** Waiting to confirm the host is gone delays migration after a real crash by up to the heartbeat timeout.
+- **Sources:** [1](https://hostmigrationcore.eeldev.com/docfiles/features/lost-connection) [2](https://hostmigrationcore.eeldev.com/docfiles/features/known-limitations) [3](https://hostmigrationcore.eeldev.com/docfiles/getting_started/troubleshooting)
+- **Linked challenges:** `same_root_cause` `fm_host_migration_successor_conflict_or_stale_peer`: Both concern deciding that the host is gone and keeping one successor.; `pairs_with` `fm_host_departure_leaves_clients_stranded`: Related Unreal listen-server host departure behavior.
+- **Evidence prior:** primary code or spec, validity 0.92, novelty 0.62.
+
+### Phaser multiplayer objects ignore or fight network updates because position is written on the sprite, velocity is not sent, or updates are applied as soon as they arrive (`fm_phaser_network_state_applied_outside_update`)
+- **Symptom:** Collision and movement do not match between players in my Phaser multiplayer game.
+- **Failure class:** replication_desync
+- **Root cause:** A physics engine owns movement state and applies it on its own schedule. Writing the display object, omitting velocity, or writing outside the physics step leaves the simulation out of sync with the network state.
+- **Fix:** Send every piece of state that affects movement, including velocity, not only position. For physics sprites, set the physics body position rather than the sprite position, because the body overrides the sprite. Buffer incoming updates and apply them during the update step, because Phaser expects physics changes at specific times.
+- **Signals:** Collision not working
+- **Versions:** Phaser with Arcade or similar physics and a Node server.
+- **Self-check (runtime):** Run two clients against the server, move and collide objects, and compare body positions and velocities after updates arrive. Pass when: Clients agree on positions and collisions, and network updates are applied during the update step.
+- **Concrete settings & micro-insights:**
+  - Game Dev Stack Exchange question 141727 (accepted answer): position alone is not enough, because velocity also affects how bodies move; send state that affects movement and interpolate those properties.
+  - Same answer: for physics-enabled sprites, set the body position, not the sprite position, because the body overrides it.
+  - Same answer: applying updates as soon as they arrive does not play well with Phaser; buffer them and apply them in update().
+- **Trade-off:** Buffering adds up to one frame of delay.
+- **Sources:** [1](https://gamedev.stackexchange.com/q/141727)
+- **Evidence prior:** single practitioner report, validity 0.68, novelty 0.66.
+
 ## Subdomain Synopses & Meta-Thoughts
 
 Category-level synthesis written by the subdomain leads and domain stewards over the Wave 4 worker findings. Each synopsis explains the recurring mechanism behind a group of challenges; each meta-thought records the design principle or process lesson that follows. Hypotheses are labelled and remain untested until a playtest or field report confirms them.
@@ -2133,6 +2224,22 @@ The only DataStore capture is partial. It reports HTTP 429 responses and two inv
 A save that works across quit and reload but not across scene changes points at the per-object key: the same logical object carried different identifiers in two scenes.
 
 **Meta-thought:** Compare save identifiers of persistent objects across scenes whenever state is lost only on scene change.
+
+### Wave 13 Replication and desync failures (replication_desync)
+
+**Nodes:** `fm_unreal_host_migration_restored_state_reset_by_beginplay`, `fm_unreal_host_migration_runtime_actors_duplicated_or_unsaved`, `fm_unreal_host_migration_restore_before_match_setup`, `fm_unreal_client_hiccup_mistaken_for_host_loss`
+
+Unreal listen-server migration fails after the snapshot is restored: BeginPlay overwrites restored values, runtime actors are spawned again, and match setup runs after an early restore. A client hiccup can also be mistaken for the host leaving.
+
+**Meta-thought:** Run the self-check on each node: reproduce the failure, apply the fix, and confirm the pass condition.
+
+### Wave 13 Replication and desync failures (replication_desync)
+
+**Nodes:** `fm_phaser_network_state_applied_outside_update`
+
+Network updates applied outside the update step, or written to the sprite instead of the body, desync Phaser multiplayer motion.
+
+**Meta-thought:** Run the self-check on each node: reproduce the failure, apply the fix, and confirm the pass condition.
 
 ### Cross-domain links
 

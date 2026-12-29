@@ -253,6 +253,11 @@ Venues already listed above and used again in Wave 11: Unity docs and Discussion
 
 Venues already listed above and confirmed again in Wave 12: the Roblox creator-docs Rojo guides, forum.godotengine.org, forums.unrealengine.com, the Roblox Developer Forum and the Roblox and Godot docs on raw.githubusercontent.com. GitHub issue and pull request pages were read through browser captures.
 
+**Wave 13 additions (December 29, 2026):** three lean streams added 0 collocations and 0 anti-patterns to `research_lenses` in [`scripts/search_strategy.json`](../scripts/search_strategy.json). High-signal venues discovered in Wave 13:
+
+
+Venues already listed above and confirmed again in Wave 13: the Roblox creator-docs Rojo guides, forum.godotengine.org, forums.unrealengine.com, the Roblox Developer Forum and the Roblox and Godot docs on raw.githubusercontent.com. GitHub issue and pull request pages were read through browser captures.
+
 ---
 
 ## 3. Reply-Mining and Quote-Mining Rule
