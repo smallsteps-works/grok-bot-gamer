@@ -1271,3 +1271,26 @@ Merged from the Wave 15 research streams (December 29, 2026). Each entry mirrors
   - Root cause: Permission is only valid from whoever holds the rights, and an artist who assigned rights to an agency no longer holds them.
   - Self-check (static): For each music track, record who granted the licence and whether the rights are assigned to an agency. Pass when: Every track has written permission from the current rights holder.
   - Sources: https://gamedev.stackexchange.com/q/44217
+
+### Wave 18 challenge nodes (3)
+
+Added by Wave 18 thin-coverage research (December 29, 2026). Each entry mirrors one shard node: symptom, fix, root-cause principle and self-check.
+
+- **Unsure whether a Unity project's source can be published** (`ch_unity_project_source_can_be_shared_without_engine_source`; engine unity; platforms pc, mobile, console, web; code type csharp; game types any)
+  - Symptom: A developer wants to host a Unity project's source and assets publicly and is unsure whether the engine terms allow it.
+  - Fix: Creating a game with Unity does not transfer rights to the creator's own content, so the project source and owned or licensed assets can be shared. Do not include engine source or other material you are not licensed to redistribute, and check third-party asset licenses.
+  - Root cause: The engine license covers the engine, not the creator's own project content, but redistributing engine internals or third-party assets depends on their own licenses.
+  - Self-check (static): Review the repository for engine source and third-party assets before publishing. Pass when: Only owned or redistributable content is included.
+  - Sources: https://gamedev.stackexchange.com/q/135795
+- **Unsure whether CC-BY-SA assets force the game code to use CC-BY-SA** (`ch_cc_by_sa_assets_in_game_treated_as_collection`; engine agnostic; platforms unknown; code type none; game types any)
+  - Symptom: A game uses CC-BY-SA music and textures, and the developer worries the share-alike term requires the code to use the same license.
+  - Fix: Treat the game as a collection: the CC-BY-SA legal code says that when the work is incorporated in a collection, the collection apart from the work itself does not have to be under CC-BY-SA, and a collection is not considered an adaptation. Keep the CC-BY-SA assets unmodified and attributed as their license requires. This is not legal advice.
+  - Root cause: Share-alike applies to adaptations of the work, while a collection that includes the work unmodified alongside separate works does not extend the license to the rest.
+  - Self-check (static): Check that CC-BY-SA assets are included unmodified and credited. Pass when: Assets are unmodified and attributed, and license files are included.
+  - Sources: https://gamedev.stackexchange.com/q/19230
+- **Unreleased content leaks into live game builds** (`ch_release_branches_keep_unreleased_content_out_of_builds`; engine agnostic; platforms unknown; code type none; game types any)
+  - Symptom: In trunk-based development for a live game, future assets and features end up in builds before release, and players extract them.
+  - Fix: Use a development branch plus a release branch for each released version. Cut the release branch at a feature release, ship only hotfixes from it, and merge those fixes back into development. Feature toggles with conditional compilation help for code, but branches keep unreleased content out.
+  - Root cause: If future content lives on the same branch that builds are made from, it is packaged into the build.
+  - Self-check (build): Inspect a release build's packaged assets and code. Pass when: No unreleased content is present in the release build.
+  - Sources: https://gamedev.stackexchange.com/q/200434

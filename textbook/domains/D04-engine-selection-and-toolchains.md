@@ -2121,3 +2121,14 @@ Merged from verified local-triage drafts (December 29, 2026). Each entry mirrors
   - Root cause: Build tools that pass paths through scripts can mishandle non-ASCII characters and spaces.
   - Self-check (static): Check keystore, cache and project paths for non-ASCII characters or spaces before export. Pass when: All paths are plain ASCII without spaces.
   - Sources: https://gamedev.stackexchange.com/q/141369
+
+### Wave 18 challenge nodes (1)
+
+Added by Wave 18 thin-coverage research (December 29, 2026). Each entry mirrors one shard node: symptom, fix, root-cause principle and self-check.
+
+- **Phaser scene transition works once, then the target camera is undefined** (`fm_phaser_transition_target_camera_undefined_after_scene_stopped`; engine phaser; platforms web, mobile; code type js_ts; game types any)
+  - Symptom: A transition that moves the target scene's main camera works the first time, but the next time the target scene's main camera is undefined.
+  - Fix: Capture the target camera in the transition's onStart callback, which receives the target scene, instead of storing it before the transition.
+  - Root cause: When a scene is stopped, all of its cameras are discarded, so a camera reference saved earlier becomes undefined.
+  - Self-check (runtime): Transition to a scene, stop it, go back and transition again. Pass when: The transition animates the target camera every time.
+  - Sources: https://phaser.discourse.group/t/scene-transitions/13982

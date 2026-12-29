@@ -2052,3 +2052,74 @@ Merged from verified local-triage drafts (December 29, 2026). Each entry mirrors
   - Root cause: Generated mip maps, which are meant for 3D textures seen at varying distances, cause the flicker on mobile.
   - Self-check (runtime): Build for Android and watch the sprites during play. Pass when: No sprite flicker.
   - Sources: https://gamedev.stackexchange.com/q/108747
+
+### Wave 18 challenge nodes (11)
+
+Added by Wave 18 thin-coverage research (December 29, 2026). Each entry mirrors one shard node: symptom, fix, root-cause principle and self-check.
+
+- **GameMaker pixel art looks blurry when scaled up** (`fm_gamemaker_pixel_art_blurred_when_scaled_up`; engine gamemaker; platforms pc, mobile; code type none; game types any)
+  - Symptom: Scaled-up pixel art textures render blurry in a GameMaker Studio game, while small textures look fine.
+  - Fix: In Global Game Settings, open the target platform section, open Graphics, and turn off Interpolate colors between pixels.
+  - Root cause: Linear interpolation between pixels smooths scaled textures, which blurs pixel art that should keep hard pixel edges.
+  - Self-check (runtime): Scale the pixel art up in a running build on each target platform. Pass when: Scaled pixels stay sharp squares with no blur.
+  - Sources: https://gamedev.stackexchange.com/q/66192
+- **WebGL post-processing cannot read the color of the pixel it is writing** (`fm_webgl_post_process_cannot_read_the_target_it_writes`; engine webgl2; platforms web; code type glsl_hlsl_wgsl; game types any)
+  - Symptom: A color post-processing effect needs the current pixel color, but a fragment shader cannot read the framebuffer it renders to.
+  - Fix: Use ping-pong buffers: render the scene to one framebuffer, then read that texture while writing the processed result to a second framebuffer, which is finally shown on screen.
+  - Root cause: GPUs run fragments in parallel, so a render target is write-only during a pass and the texture being sampled must be a different buffer; reading a target still being written would force serialization.
+  - Self-check (runtime): Apply the post effect and inspect the output and the WebGL error state. Pass when: The effect reads the previous pass correctly and no framebuffer feedback loop is reported.
+  - Sources: https://gamedev.stackexchange.com/q/202746
+- **Hardware bilinear texture filtering shows stepping when a texture stores data** (`fm_webgl_hardware_bilinear_filtering_quantizes_blend_weights`; engine webgl; platforms web; code type glsl_hlsl_wgsl; game types any)
+  - Symptom: Bilinear sampling looks lower quality than interpolating the four texels manually; the difference shows up in the derivative as spikes.
+  - Fix: When a texture is used as a lookup table, heightfield or other data rather than as a color image, sample the four neighboring texels yourself and interpolate them in the shader instead of relying on hardware filtering.
+  - Root cause: Hardware texture interpolation is built for color textures and uses limited fixed-point precision, described as 24.8, which allows at most 256 intermediate values between two adjacent texels.
+  - Self-check (measure): Compare the derivative of hardware-filtered and manually interpolated samples of the data texture. Pass when: The manual interpolation shows no stepping in the derivative.
+  - Sources: https://gamedev.stackexchange.com/q/101953
+- **WebGL point sprites keep the same size regardless of distance** (`fm_webgl_point_sprites_do_not_shrink_with_distance`; engine webgl; platforms web; code type glsl_hlsl_wgsl; game types any)
+  - Symptom: Point sprites drawn in perspective stay the same pixel size as they move away from the camera.
+  - Fix: Set gl_PointSize in the vertex shader to (heightOfNearPlane * pointSize) / gl_Position.w, with heightOfNearPlane = viewport height / (2 * tan(0.5 * fovy)), passed as a uniform. On desktop GL the answer's comment notes glEnable(GL_VERTEX_PROGRAM_POINT_SIZE) is needed.
+  - Root cause: Point size is given in pixels, so perspective foreshortening does not apply unless the shader divides by clip-space w.
+  - Self-check (runtime): Move point sprites toward and away from the camera. Pass when: Point sprites shrink with distance in proportion to perspective.
+  - Sources: https://gamedev.stackexchange.com/q/54391
+- **Blender mesh mirrored by negative scale imports with broken normals** (`fm_blender_mirrored_mesh_negative_scale_flips_normals_on_export`; engine blender; platforms pc; code type none; game types any)
+  - Symptom: A mesh mirrored in Blender shows wrong normals after import into the game engine.
+  - Fix: Before exporting, select the object and apply its scale (Ctrl-A, Apply Scale) in Blender. Blender may warn on export that the object's transforms are bad and that applying scale fixes it.
+  - Root cause: Mirroring by a negative scale reverses the transform, so the exported normals and winding no longer match the visible surface until the scale is applied.
+  - Self-check (runtime): Import the mirrored mesh and view it with lighting from several angles. Pass when: Normals face outward and lighting matches the Blender viewport.
+  - Sources: https://gamedev.stackexchange.com/q/44856
+- **Blender cube models are lit as if they were rounded** (`fm_blender_hard_surface_exported_with_smooth_normals`; engine blender; platforms pc; code type none; game types any)
+  - Symptom: Lighting on cube models is not continuous across faces and looks odd, as if the cubes were six-sided approximations of spheres.
+  - Fix: Mark the cube edges as sharp or flat instead of smooth in Blender; the asker did this with the EdgeSplit modifier. Hard corners need separate normals per face.
+  - Root cause: Smooth vertex normals average across faces that should meet at a sharp edge, so lighting bends around corners that should be crisp.
+  - Self-check (runtime): Light the imported model and compare with the floor tiles that already looked right. Pass when: Cube faces are evenly lit with crisp edges.
+  - Sources: https://gamedev.stackexchange.com/q/35730, https://gamedev.stackexchange.com/q/7502
+- **Seams appear on textured models at lower mipmap levels** (`fm_blender_uv_island_borders_shift_in_lower_mip_levels`; engine blender; platforms pc; code type none; game types any)
+  - Symptom: Objects show seams along texture borders when rendered small enough to use lower mipmap levels.
+  - Fix: Do not map abrupt UV coordinate changes to abrupt texture changes: add padding around UV islands in the texture so downscaled mip levels blend into matching colors, rather than relying on disabling mipmaps.
+  - Root cause: Each mip level halves the texture, so borders that fell on texel boundaries at full size can fall between texels when halved, and the downscale filter mixes neighboring colors across the border.
+  - Self-check (runtime): Move the camera away until lower mip levels are used. Pass when: No seams appear along UV island borders at any distance.
+  - Sources: https://gamedev.stackexchange.com/q/50023
+- **PixiJS particle tint shows the wrong color when set as a number** (`fm_pixi_particle_numeric_tint_read_as_bgr`; engine pixijs; platforms web, mobile; code type js_ts; game types any)
+  - Symptom: Setting particle.tint to the number 0xff0000 shows blue, while the string "#ff0000" shows red as expected.
+  - Fix: Set Particle tint with a string color such as "#ff0000" as the interim workaround reported in the issue, or update to a PixiJS version that includes the fix.
+  - Root cause: In PixiJS 8.5.x the numeric tint value on Particle was interpreted as BGR while string colors were read as RGB.
+  - Self-check (runtime): Tint particles red with both a numeric and a string value. Pass when: Both forms show the same red color.
+  - Sources: https://github.com/pixijs/pixijs/issues/11478
+- **PixiJS mask shared by two objects masks only one correctly** (`fm_pixi_one_mask_object_reused_on_two_objects`; engine pixijs; platforms web, mobile; code type js_ts; game types any)
+  - Symptom: Using the same mask object for two objects does not work properly.
+  - Fix: Give each masked object its own mask, using mask.clone() to make a copy for the second object.
+  - Root cause: Masks in PixiJS are one-to-one: mask state such as stencil pipe state, container flags and batcher element offsets is tracked per mask object, so a mask reused in the same batch gets its offsets overwritten and only the last object is masked correctly.
+  - Self-check (runtime): Mask two objects with one mask and with a cloned mask. Pass when: Both objects are masked correctly when each has its own mask.
+  - Sources: https://github.com/pixijs/pixijs/issues/11366
+- **PixiJS objects with filters look blurry on high-DPI screens** (`fm_pixi_filters_render_low_resolution_on_high_dpi`; engine pixijs; platforms web, mobile; code type js_ts; game types any)
+  - Symptom: When the renderer resolution is greater than 1, for example when using window.devicePixelRatio, objects with filters render at lower quality.
+  - Fix: Before creating filters, set Filter.defaultOptions.resolution = "inherit" so filters use the renderer resolution, or set resolution on individual filters.
+  - Root cause: Filters default to resolution 1, so on a renderer with higher resolution they render to relatively lower-resolution textures.
+  - Self-check (runtime): Run on a high-DPI display with filters applied. Pass when: Filtered objects are as sharp as unfiltered ones.
+  - Sources: https://github.com/pixijs/pixijs/issues/11467
+- **PixiJS inverse mask hides a container with several children** (`fm_pixi_inverse_mask_fails_on_container_with_multiple_children`; engine pixijs; platforms web, mobile; code type js_ts; game types any)
+  - Symptom: Enabling an inverse mask on a container with two graphics makes the container disappear instead of cutting a hole.
+  - Fix: Update to PixiJS v8.10.0 or later, which fixes the issue. As a workaround, draw a mask covering the whole area with a transparent hole and use it as an alpha mask, where white stays visible and black becomes transparent.
+  - Root cause: The inverse mask did not combine correctly across multiple children of a container in PixiJS 8.9.2.
+  - Self-check (runtime): Apply the inverse mask to a container with several children. Pass when: A hole is cut through all children and the rest stays visible.
+  - Sources: https://github.com/pixijs/pixijs/issues/11418

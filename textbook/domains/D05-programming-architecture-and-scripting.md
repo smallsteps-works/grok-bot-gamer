@@ -2698,3 +2698,38 @@ Merged from verified local-triage drafts (December 29, 2026). Each entry mirrors
   - Root cause: Scenes run independently, so a background scene can stay running while other scenes are switched.
   - Self-check (runtime): Switch between menu, level select and game scenes. Pass when: The background animation keeps running throughout.
   - Sources: https://phaser.discourse.group/t/use-a-scene-as-a-fullscreen-background-animation-for-all-other-game-scenes/14483
+
+### Wave 18 challenge nodes (5)
+
+Added by Wave 18 thin-coverage research (December 29, 2026). Each entry mirrors one shard node: symptom, fix, root-cause principle and self-check.
+
+- **GameMaker variable declared without var is shared instead of temporary** (`fm_gamemaker_variable_without_var_becomes_instance_variable`; engine gamemaker; platforms pc, mobile, web, console; code type none; game types any)
+  - Symptom: A variable meant as a temporary value inside an event or script keeps or leaks its value, because it was declared without the var keyword.
+  - Fix: Declare temporary variables with the var keyword. Variables declared with var are local to the event or script, while variables declared without var are instance variables.
+  - Root cause: Without var, GameMaker stores the variable on the instance, so it lives beyond the event and is visible to other code on that instance.
+  - Self-check (static): Search scripts and events for temporary variables declared without var. Pass when: Every temporary variable is declared with var.
+  - Sources: https://gamedev.stackexchange.com/q/111331
+- **GameMaker array slot still holds a destroyed instance id** (`fm_gamemaker_destroyed_instance_reference_checked_as_undefined`; engine gamemaker; platforms pc, mobile, web, console; code type none; game types any)
+  - Symptom: After destroying an instance stored in an array, checking the array slot for undefined does not show that the instance is gone.
+  - Fix: Check with instance_exists(objects[i, j]), which returns false when the instance has been destroyed. Optionally also set the slot to undefined when destroying the instance.
+  - Root cause: Destroying an instance does not clear variables that stored its id, so the stored id is not undefined; only instance_exists reports that the instance no longer exists.
+  - Self-check (runtime): Destroy an instance referenced from an array and run the existence check. Pass when: The check reports the destroyed instance as missing and live instances as present.
+  - Sources: https://gamedev.stackexchange.com/q/144898
+- **Armory logic node array loop with remove deletes only half the objects** (`fm_armory_array_loop_remove_skips_every_other_object`; engine armory; platforms pc, mobile, web; code type visual_scripting, haxe; game types any)
+  - Symptom: Looping over an array of objects and removing objects inside the loop deletes only about half of them.
+  - Fix: Collect the objects to delete in a separate array, then iterate over that array while deleting from the original array, and clear the temporary array afterwards.
+  - Root cause: Removing an element shifts the following elements down, so the next object moves into the current index and is skipped when the loop index advances.
+  - Self-check (runtime): Run the loop on an array of several objects that should all be removed. Pass when: Every intended object is removed.
+  - Sources: https://github.com/armory3d/armory_legacy/issues/2182
+- **Armory child object drifts when its fetched location is set back** (`fm_armory_get_location_world_space_set_location_local_space`; engine armory; platforms pc, mobile, web; code type visual_scripting, haxe; game types any)
+  - Symptom: Using a location read with Get object location to later set the location moves a child object wrongly, and it drifts as its parent moves.
+  - Fix: Convert the world-space location to the parent's local space with the World Vector to Local Space node before setting it, or use the Parent Relative option added to the location nodes.
+  - Root cause: Get object location returns the world-space location, while Set object location sets the local position relative to the parent object.
+  - Self-check (runtime): Move the parent and copy the child's location back to itself. Pass when: The child stays in place relative to its parent.
+  - Sources: https://github.com/armory3d/armory_legacy/issues/2241
+- **Luau prints different results at different optimization levels** (`fm_luau_constant_folding_ignores_metamethod_side_effects`; engine luau; platforms roblox; code type luau; game types any)
+  - Symptom: A table field read prints one value without optimization and a stale value at optimization levels 1 and 2.
+  - Fix: Update to a Luau version that includes the fix that stops constant-folding fields of tables passed to a metamethod.
+  - Root cause: Table field constant propagation could fold a read to a stale value when the table was handed to a metamethod on a different value, which could change the field.
+  - Self-check (runtime): Run the same script at optimization level 0 and at levels 1 and 2. Pass when: All optimization levels print the same result.
+  - Sources: https://github.com/luau-lang/luau/issues/2978

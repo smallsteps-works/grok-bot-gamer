@@ -1851,3 +1851,38 @@ Merged from verified local-triage drafts (December 29, 2026). Each entry mirrors
   - Root cause: Stretching the whole texture scales the end caps along with the bar.
   - Self-check (runtime): Draw the bar at 0, 50 and 100 percent. Pass when: The end caps keep their shape at every value.
   - Sources: https://gamedev.stackexchange.com/q/110086
+
+### Wave 18 challenge nodes (5)
+
+Added by Wave 18 thin-coverage research (December 29, 2026). Each entry mirrors one shard node: symptom, fix, root-cause principle and self-check.
+
+- **GameMaker menu buttons stop responding to clicks in fullscreen** (`fm_gamemaker_fullscreen_click_test_uses_window_mouse_coordinates`; engine gamemaker; platforms pc, web; code type none; game types any)
+  - Symptom: After switching a GameMaker game to fullscreen, mouse clicks on menu buttons do nothing, while keyboard shortcuts still work; clicks seem to land as if on a shifted copy of the room.
+  - Fix: Test the click against room coordinates with mouse_x and mouse_y instead of window_mouse_get_x() and window_mouse_get_y(). In the reported case the button test used point_in_rectangle with the window mouse functions, and switching to mouse_x and mouse_y made the buttons respond in fullscreen.
+  - Root cause: Window mouse coordinates are measured in window pixels, while mouse_x and mouse_y are in room coordinates; when fullscreen scales or offsets the room, the two coordinate spaces no longer match.
+  - Self-check (runtime): Toggle fullscreen and click every menu button at several window sizes. Pass when: Each button responds to clicks in both windowed and fullscreen modes.
+  - Sources: https://gamedev.stackexchange.com/q/166088
+- **GameMaker drawing follows the mouse correctly only at the origin and drifts as the view scrolls** (`fm_gamemaker_draw_gui_event_ignores_view_scrolling`; engine gamemaker; platforms pc, mobile, web; code type none; game types any)
+  - Symptom: Drawing at mouse_x and mouse_y puts the drawing at the mouse only near 0,0; farther right or down the offset grows, as if the coordinates were scaled, and enemy health bars drawn at enemy positions appear far off while the view scrolls.
+  - Fix: Put world drawing code in the Draw event, not the Draw GUI event. Draw uses room coordinates, while Draw GUI uses positions relative to the window, so drawing tied to objects in a scrolling view belongs in Draw.
+  - Root cause: The Draw GUI event draws in window-relative coordinates, so positions taken from the room or the mouse drift once a view scrolls away from the room origin.
+  - Self-check (runtime): Scroll the view and draw a marker at mouse_x, mouse_y and health bars at enemy positions. Pass when: Markers and bars stay attached to their room positions while the view scrolls.
+  - Sources: https://gamedev.stackexchange.com/q/84568
+- **GameMaker cannot tell a click that missed every object from one that hit** (`fm_gamemaker_click_outside_object_needs_begin_end_step_flags`; engine gamemaker; platforms pc, mobile, web; code type none; game types any)
+  - Symptom: A click-the-target game needs to detect clicks that land off the target, but the target's own click event only fires when the target is hit.
+  - Fix: Use the event order: mouse click events run between Begin Step and End Step. Clear clicked and hit flags in Begin Step, set clicked in the Global Mouse Left Pressed event, set hit in the target's Left Pressed event, then in End Step treat clicked true with hit false as a miss.
+  - Root cause: A miss is the absence of a hit, so it can only be decided after all object click events for the frame have run, which is at End Step.
+  - Self-check (runtime): Click on targets and on empty space repeatedly. Pass when: Hits score and misses are counted only for clicks that hit no target.
+  - Sources: https://gamedev.stackexchange.com/q/55866
+- **Roblox UICorner circles turn into arches after building with Rojo** (`fm_rojo_build_distorts_uicorner_circles_after_publish`; engine roblox; platforms roblox; code type luau; game types any)
+  - Symptom: UI elements using UICorner to make circular images look right in Studio while syncing, but after building with Rojo and publishing, they are distorted and look like arches.
+  - Fix: Update to Rojo v7.7.0 or later, which includes the fix.
+  - Root cause: Not stated in the source; the problem appeared only after building and publishing through Rojo, not when publishing from Studio.
+  - Self-check (build): Build with Rojo, publish, and view UICorner elements in the published game. Pass when: Circular UI elements keep their circular shape.
+  - Sources: https://github.com/rojo-rbx/rojo/issues/1258
+- **Roblox UI style transitions do not reach Studio through Rojo** (`fm_rojo_style_rule_transitions_dropped_on_sync`; engine roblox; platforms roblox; code type luau; game types any)
+  - Symptom: With Rojo 7.7.0, transitions authored on StyleRule instances in style guides do not sync to Studio.
+  - Fix: Update to Rojo 7.7.1 or later for both the command-line tool and the Studio plugin.
+  - Root cause: Rojo 7.7.0 dropped the serialized property transitions data, so transitions did not reach Studio.
+  - Self-check (runtime): Sync a style rule with a transition and inspect it in the Style Editor. Pass when: The transitions appear on the synced rule.
+  - Sources: https://github.com/rojo-rbx/rojo/issues/1328

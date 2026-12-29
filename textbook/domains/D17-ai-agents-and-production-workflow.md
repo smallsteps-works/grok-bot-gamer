@@ -1389,3 +1389,20 @@ Merged from the Wave 15 research streams (December 29, 2026). Each entry mirrors
   - Root cause: A command-line tool reads only the flags it defines, so a guessed flag name is ignored or rejected.
   - Self-check (build): Run the command-line build in CI. Pass when: The build finds the project and completes.
   - Sources: https://forum.cocosengine.org/t/command-line-build-with-cocoscreator-3-8-6/62463
+
+### Wave 18 challenge nodes (2)
+
+Added by Wave 18 thin-coverage research (December 29, 2026). Each entry mirrors one shard node: symptom, fix, root-cause principle and self-check.
+
+- **Colyseus process stays alive after shutdown** (`fm_colyseus_disposed_room_keeps_seat_and_reconnection_timers`; engine colyseus; platforms web, mobile; code type js_ts; game types multiplayer)
+  - Symptom: After a clean shutdown the Node process did not exit for up to 30 seconds, so deploys hang and may be killed by the orchestrator.
+  - Fix: Update to @colyseus/core 0.18.21 or later, which clears these timers when a room is disposed.
+  - Root cause: Disposing a room cleared its patch, simulation and auto-dispose timers and clock, but not its seat-reservation timers, 15 seconds by default, or its allowReconnection holds, so the process could not exit until the oldest of them fired.
+  - Self-check (runtime): Reserve seats and allow reconnection, then shut the server down. Pass when: The process exits promptly after shutdown.
+  - Sources: https://github.com/colyseus/colyseus/issues/991
+- **Rojo live sync silently stops updating after the initial sync** (`fm_rojo_project_path_case_mismatch_silently_stops_live_sync`; engine roblox; platforms roblox; code type luau; game types any)
+  - Symptom: On macOS with a case-insensitive file system, changes to files stop reaching Studio during live sync, while the initial sync worked fine.
+  - Fix: Make the paths in default.project.json match the real folder names exactly, including letter case, or update to a Rojo version that canonicalizes all paths used for file watching.
+  - Root cause: A case mismatch between a path in default.project.json and the actual filesystem path broke live sync on a case-insensitive file system, and it failed silently.
+  - Self-check (runtime): Edit a synced file and check that Studio updates. Pass when: Every file change appears in Studio during live sync.
+  - Sources: https://github.com/rojo-rbx/rojo/issues/1188
