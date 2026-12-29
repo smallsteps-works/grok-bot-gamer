@@ -549,6 +549,15 @@ Wave 11 added no new producers. 2 already-tracked producers were extended with t
 | Godot Engine | `fm_godot_alpha_material_joins_transparent_pass_sorted_by_aabb`, `fm_godot_child_bones_inherit_blender_non_inherited_scale`, `fm_godot_ragdoll_starts_from_pose_before_skeleton_modifiers`, `fm_godot_spawned_node_runs_before_setup_call`, `fm_imported_facial_animation_loses_small_bone_motion` |
 | Unity Technologies (official packages and samples) | `fm_unity_touch_fingerid_assumed_zero_after_resume` |
 
+## 3.7 Wave 12 Producer Updates (December 29, 2026)
+
+Wave 12 added no new producers. 2 already-tracked producers were extended with the failure-mode nodes that cite them; the machine-readable records are in [`scripts/producer_radar.json`](../scripts/producer_radar.json). No new repositories were added as tracked repos.
+
+| Producer | Newly cited failure-mode nodes |
+| --- | --- |
+| Godot Engine | `fm_editor_crash_on_open_from_stale_script_cache`, `fm_godot_animation_scale_tracks_combined_in_parent_space` |
+| Other engines already indexed (Bevy, GDevelop, Ren'Py) | `fm_bevy_2d_cameras_different_msaa_share_depth_texture`, `fm_bevy_despawn_on_exit_skips_same_state_transition`, `fm_bevy_dev_overlay_crashes_webgl_build`, `fm_bevy_overlay_camera_without_clear_none_wipes_scene`, `fm_bevy_reparent_under_hidden_parent_keeps_old_visibility`, `fm_bevy_skinned_mesh_storage_buffer_corrupt_on_adreno`, `fm_bevy_wasm_firefox_slows_after_refocus` |
+
 
 ## 4. Producers by Phase
 

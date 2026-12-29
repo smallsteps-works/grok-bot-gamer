@@ -246,6 +246,13 @@ Venues already listed above and confirmed again in Wave 10: the Roblox creator-d
 
 Venues already listed above and used again in Wave 11: Unity docs and Discussions captures, forums.unrealengine.com captures, forum.godotengine.org threads from the harvester, and raw source files on raw.githubusercontent.com read through the authenticated GitHub API.
 
+**Wave 12 additions (December 29, 2026):** three lean streams added 10 collocations and 0 anti-patterns to `research_lenses` in [`scripts/search_strategy.json`](../scripts/search_strategy.json). High-signal venues discovered in Wave 12:
+
+- **Game Dev Stack Exchange data dump (accepted-answer questions):** Local bulk lane of solved questions; paraphrase and cite the question URL under CC BY-SA.
+- **GitHub fixed-issue captures for Bevy, Phaser, PlayCanvas, Babylon.js, Luau and Rojo:** Merged fixes with versions and code-level causes for the thin engines.
+
+Venues already listed above and confirmed again in Wave 12: the Roblox creator-docs Rojo guides, forum.godotengine.org, forums.unrealengine.com, the Roblox Developer Forum and the Roblox and Godot docs on raw.githubusercontent.com. GitHub issue and pull request pages were read through browser captures.
+
 ---
 
 ## 3. Reply-Mining and Quote-Mining Rule

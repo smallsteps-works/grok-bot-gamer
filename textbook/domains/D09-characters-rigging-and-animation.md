@@ -1060,6 +1060,178 @@ Condensed rules distilled by the researching stream from practitioner threads, c
 - Check Blender Inherit Scale before exporting bone-scale animations.
 - Turn off animation optimization for facial animation.
 
+### Wave 12 challenge nodes (10)
+
+Merged from the Wave 12 failure-class research streams (December 29, 2026). Each entry mirrors one failure-mode shard node; linked challenges include cross-domain edges, and links marked as hypotheses are untested.
+
+### Skinned characters render as stretched fragments on Android Adreno GPUs when Bevy skins with storage buffers (`fm_bevy_skinned_mesh_storage_buffer_corrupt_on_adreno`)
+- **Symptom:** On some Android phones my animated characters look like stretched shards or collapse to a few pixels, while the same build looks fine on desktop.
+- **Failure class:** rendering_animation
+- **Root cause:** Some mobile GPU drivers misread matrix elements from a bare runtime-sized storage array. Shader layouts that wrap such arrays in a struct change the access pattern and avoid the driver bug.
+- **Fix:** Update Bevy to a release that includes the fix that wraps the skinning joint-matrix storage array in a struct (merged December 2026). On affected Adreno Vulkan drivers, reading a matrix straight from a bare storage array of matrices returns the first column correctly and garbage for the other columns. Wrapping the array in a struct avoids the driver bug while keeping storage-buffer skinning. Switching only skinning to uniform buffers is not enough if morph targets still use storage buffers.
+- **Signals:** var<storage>; array<mat4x4<f32>>; stretched fragments; Adreno
+- **Versions:** Bevy 0.19.0 and 0.20-dev; fixed by merged PR 26831 (December 2026).
+- **Self-check (runtime):** Run the Android build on an Adreno device, or a device farm, and capture skinned characters in motion; compare with desktop. Pass when: Skinned meshes keep their shape on Adreno devices and match the desktop render.
+- **Concrete settings & micro-insights:**
+  - Bevy issue 24926 (Bevy 0.19.0 and 0.20 dev, fixed by merged PR 26831): skinned GLB models rendered as stretched fragments, or a few pixels at the bottom of the screen, on Android Vulkan Adreno devices using the storage-buffer skinning path; the same app worked on desktop.
+  - Issue analysis: on Adreno Vulkan drivers 506, 540, 650 and 730, reading a matrix directly from a bare storage array of mat4x4 gives column 0 correctly and garbage for columns 1 to 3.
+  - Second confirmation on Adreno 650 (Motorola device, Android 13): falling back to uniform buffers in skin.rs broke when morph targets still used storage buffers; wrapping the runtime-sized array in a Joints struct avoided the driver bug without losing storage-buffer skinning or batching.
+- **Trade-off:** The struct wrapper keeps batching and storage buffers; a uniform-buffer fallback is simpler but has size limits and interacts with morph targets.
+- **Sources:** [1](https://github.com/bevyengine/bevy/issues/24926)
+- **Linked challenges:** `same_root_cause` `fm_imported_rig_bones_move_mesh_static`: Both leave skinned characters deformed or unmoved because the skinning data is not read as intended.
+- **Evidence prior:** primary code or spec, validity 0.93, novelty 0.62.
+
+### Drawing an outline on a GPU-skinned Babylon.js mesh corrupts the look of other meshes that share its material (`fm_babylon_overlay_leaks_texture_bindings_into_shared_material`)
+- **Symptom:** When I highlight one animated character with an outline, other characters using the same material suddenly look wrong.
+- **Failure class:** rendering_animation
+- **Root cause:** A renderer that caches bound material state skips rebinding when it thinks the material is unchanged. An intermediate pass that binds other textures without clearing that cache leaves the wrong textures bound for the next draw.
+- **Fix:** Update Babylon.js to a version that resets the cached material state before enabling the outline effect (merged August 2026). Outline rendering binds auxiliary textures such as the bone matrix texture without invalidating the cached material, so the next mesh sharing the material skipped rebinding and sampled the bone texture as its BRDF lookup texture.
+- **Signals:** renderOverlay; environmentBrdfSampler; bone texture
+- **Versions:** Fixed by merged PR 18828 (August 2026).
+- **Self-check (runtime):** Enable outlines on one of several skinned meshes sharing a material and capture the frame; inspect texture bindings with a frame debugger. Pass when: Meshes sharing the material keep their correct textures while an outline is drawn.
+- **Concrete settings & micro-insights:**
+  - Babylon.js issue 18805 (fixed by merged PR 18828): renderOverlay on a GPU-skinned mesh using the bone-texture path corrupted the material pass of sibling meshes sharing the same material.
+  - Merged PR: outline rendering changes the active effect and binds auxiliary textures, but did not invalidate the scene's cached material state; the next mesh could sample the bone texture through environmentBrdfSampler.
+  - Merged PR: the fix resets the cached material before enabling the outline effect, and Spector.js confirmed later PBR draws restore the BRDF lookup texture on unit 0.
+- **Trade-off:** Resetting the material cache costs a few extra bindings per overlay draw.
+- **Sources:** [1](https://github.com/babylonjs/Babylon.js/issues/18805)
+- **Evidence prior:** primary code or spec, validity 0.93, novelty 0.62.
+
+### A Unity character keeps playing its current animation, such as idle, before switching, because the transition has Has Exit Time enabled (`fm_unity_animator_transition_waits_for_exit_time`)
+- **Symptom:** When I press walk, my character finishes its idle animation first and only then starts walking.
+- **Failure class:** rendering_animation
+- **Root cause:** An exit time makes a transition wait until a point in the current clip, regardless of when its conditions become true. Input-driven transitions then lag by the remaining clip time.
+- **Fix:** For transitions that should react immediately to input, uncheck Has Exit Time on the transition, or lower the exit time, and check the transition duration. With Has Exit Time on, the condition is only checked once the exit time in the current animation is reached. Animator.Play can also jump to a state without a transition.
+- **Signals:** Has Exit Time; Exit Time
+- **Versions:** Unity Mecanim; reported on Unity 5 and 2018.3.
+- **Self-check (runtime):** Trigger each input-driven animation change at several points in the current animation and measure the delay before the new state starts. Pass when: Input-driven transitions begin within one or two frames, unless a delay is intended.
+- **Concrete settings & micro-insights:**
+  - Game Dev Stack Exchange question 108034 (Unity, 2.5D platformer, accepted answer): the walk animation took long to begin; a parameter condition is not checked until the transition's exit time is reached.
+  - Accepted answer: reduce the exit time or uncheck Has Exit Time; a long transition duration can also delay the change, and anim.Play skips the transition.
+  - Game Dev Stack Exchange question 103782 (Unity 5, accepted answer): idle only changed to walking after the whole idle animation; unchecking Has Exit Time fixed it.
+  - Game Dev Stack Exchange question 175000 (Unity 2018.3): even an exit time of 0 does not transition on the first update, because the state's normalized time advances before transition logic runs.
+- **Trade-off:** Immediate transitions can cut animations abruptly; use a short transition duration to blend.
+- **Sources:** [1](https://gamedev.stackexchange.com/q/108034) [2](https://gamedev.stackexchange.com/q/103782) [3](https://gamedev.stackexchange.com/q/175000)
+- **Linked challenges:** `same_root_cause` `ch_unity_transition_interruption_static_pose`: Both are Unity Animator transition settings that delay or distort animation changes.
+- **Evidence prior:** measured postmortem or peer consensus, validity 0.8, novelty 0.62.
+
+### An upper-body animation layer in Unity bends the whole torso because the avatar mask includes the abdomen or spine (`fm_unity_avatar_mask_includes_spine_bends_torso`)
+- **Symptom:** When my character shoots, its whole upper body twists into a strange pose instead of only moving its arms.
+- **Failure class:** rendering_animation
+- **Root cause:** An override layer replaces the pose of every bone in its mask. Including spine bones makes the layer override torso orientation from a different animation, which can conflict with the base pose.
+- **Fix:** Edit the avatar mask of the upper-body layer so it includes only the bones that should follow that animation. If the torso bends wrongly, exclude the abdomen or lower spine from the mask and keep the arms, and optionally the upper chest.
+- **Signals:** Avatar Mask; abdomen
+- **Versions:** Unity Animator layers.
+- **Self-check (runtime):** Play the upper-body animation over each base locomotion animation and capture the torso and arms. Pass when: Only the intended bones follow the upper-body layer, and the torso keeps the base pose.
+- **Concrete settings & micro-insights:**
+  - Game Dev Stack Exchange question 184573 (Unity, accepted answer): an upper-body pistol shooting layer with an avatar mask produced a strange pose over the idle base layer.
+  - Accepted answer: excluding the abdomen from the mask made the result look as expected.
+- **Trade-off:** Masking out the spine keeps the base pose stable but removes torso motion from the upper-body animation.
+- **Sources:** [1](https://gamedev.stackexchange.com/q/184573)
+- **Evidence prior:** single practitioner report, validity 0.68, novelty 0.66.
+
+### Duplicated objects with a vertex-animation shader, such as waving flags, become wildly distorted when Unity batches them (`fm_unity_dynamic_batching_breaks_local_space_vertex_animation`)
+- **Symptom:** One flag waves nicely, but when I add more copies they all twist and stretch when the game starts.
+- **Failure class:** rendering_animation
+- **Root cause:** Batching transforms vertices into a common space before the vertex shader runs. Shaders that use local vertex positions as animation inputs then receive batched coordinates.
+- **Fix:** Stop batching for materials whose vertex shader depends on the model's local coordinates. In Unity, add the DisableBatching tag to the shader so each object keeps its own local space, or turn off dynamic batching. Batching bakes each object's transform into its vertices in a shared space, which breaks shaders that displace vertices based on local position.
+- **Signals:** DisableBatching; dynamic batching
+- **Versions:** Unity dynamic batching.
+- **Self-check (runtime):** Place several copies of each vertex-animated object and compare their animation with a single copy. Pass when: Every copy animates the same way as a single instance.
+- **Concrete settings & micro-insights:**
+  - Game Dev Stack Exchange question 143205 (Unity, vertex shader flag, accepted answer): a single flag animated correctly, but duplicates became wildly distorted in play mode.
+  - Accepted answer: automatic batching combines small models with the same material into one mesh and bakes their transforms into vertex positions in a shared coordinate system.
+  - Accepted answer: this breaks vertex shaders that assume local-space layout, such as vertex animations; the quick fix is the DisableBatching shader tag.
+- **Trade-off:** Disabling batching increases draw calls.
+- **Sources:** [1](https://gamedev.stackexchange.com/q/143205)
+- **Linked challenges:** `same_root_cause` `fm_static_batch_split_by_material_lightmap_scale_or_limit`: Both concern Unity batching changing how objects are rendered.
+- **Evidence prior:** single practitioner report, validity 0.68, novelty 0.66.
+
+### A loaded rig is missing bones because the importer keeps only bones that have vertex weights (`fm_importer_drops_bones_without_vertex_weights`)
+- **Symptom:** My character model loads with fewer bones than it has in the modeling tool, so some controls or attachments are missing.
+- **Failure class:** rendering_animation
+- **Root cause:** Skin data lists bones by their vertex influences. Bones used only for hierarchy or attachment have no influences and can be omitted by importers that build the bone list from skin data.
+- **Fix:** Expect loaders such as Assimp to drop bones that influence no vertices. Give structural bones, such as root or helper bones, a tiny weight on at least one vertex, or read the node hierarchy separately from the skin bone list when those bones are needed.
+- **Signals:** aiBone; vertex weights
+- **Versions:** Assimp COLLADA import.
+- **Self-check (static):** Compare the bone count and names in the source file with the bones loaded by the engine. Pass when: Every bone needed by gameplay or animation is present after import.
+- **Concrete settings & micro-insights:**
+  - Game Dev Stack Exchange question 153458 (Assimp, COLLADA from Blender, accepted answer): the loader reported the wrong number of bones for a simple figure.
+  - Accepted answer: the bone structure stores vertex weights, and bones that affect no vertices were not loaded.
+- **Trade-off:** Adding tiny weights changes skin data slightly; reading the node hierarchy needs extra code.
+- **Sources:** [1](https://gamedev.stackexchange.com/q/153458)
+- **Evidence prior:** single practitioner report, validity 0.64, novelty 0.66.
+
+### An Unreal root motion animation from Mixamo moves the character oddly and snaps back, because the rig has no root bone above the hips (`fm_unreal_root_motion_without_root_bone_snaps_back`)
+- **Symptom:** My stop animation moves the character strangely, and at the end it jumps back to where it started.
+- **Failure class:** rendering_animation
+- **Root cause:** Root motion reads movement from a dedicated root bone. If the top bone is the hips, the motion is taken from a bone that also animates the body, so the movement and the pose conflict.
+- **Fix:** Add a root bone at the origin as the parent of all bones, for example in Blender, before exporting animations for Unreal root motion. Mixamo rigs use the hips as the top bone, so the hips carry the movement that Unreal expects on a root bone.
+- **Signals:** root motion; Root bone; Mixamo
+- **Versions:** Unreal Engine 4 with Mixamo animations.
+- **Self-check (runtime):** Play each root motion clip and compare the character position at the end with the root bone trajectory. Pass when: The character ends where the root motion moves it, with no snap back.
+- **Concrete settings & micro-insights:**
+  - Game Dev Stack Exchange question 141170 (Unreal Engine 4, Mixamo animation, accepted answer): a run-to-stop animation behaved oddly with root motion, and without root motion the character snapped back.
+  - Accepted answer: Mixamo uses the hip bone as the root, so a root bone was added as the parent of all bones in Blender, which fixed it.
+- **Trade-off:** Adding a root bone requires re-exporting animations.
+- **Sources:** [1](https://gamedev.stackexchange.com/q/141170)
+- **Linked challenges:** `same_root_cause` `fm_blender_fbx_leaf_bones_bone_axes_root`: Both are rig export problems caused by the root or bone hierarchy not matching what the engine expects.
+- **Evidence prior:** single practitioner report, validity 0.68, novelty 0.66.
+
+### Cloth on a character swings in the same direction as the character moves, because the cloth was merged into the character mesh (`fm_cloth_merged_with_character_moves_with_it`)
+- **Symptom:** My character's cape or flag moves the same way the character moves, instead of trailing behind.
+- **Failure class:** rendering_animation
+- **Root cause:** Cloth simulation moves cloth relative to the object it is attached to. Merging cloth into the moving mesh makes it part of that motion, so the relative drag is lost.
+- **Fix:** Keep simulated cloth as a separate object and attach it to the character, instead of combining it into the character mesh. When merged, the cloth follows the character's movement directly.
+- **Signals:** cloth simulation; combined the cloth
+- **Versions:** UDK cloth.
+- **Self-check (runtime):** Move the character in each direction and observe the cloth. Pass when: Cloth trails behind the direction of movement.
+- **Concrete settings & micro-insights:**
+  - Game Dev Stack Exchange question 113238 (UDK cloth, accepted answer): cloth moved in the same direction as the pawn instead of dragging behind.
+  - Accepted answer: the cloth had been combined with the pawn; separating it as another object and attaching it to the pawn fixed the motion.
+- **Trade-off:** A separate attached cloth object needs its own attachment setup.
+- **Sources:** [1](https://gamedev.stackexchange.com/q/113238)
+- **Linked challenges:** `same_root_cause` `ch_clothing_shell_weights_disagree_with_body`: Both are clothing setup problems that make cloth move wrongly relative to the body.
+- **Evidence prior:** single practitioner report, validity 0.62, novelty 0.66.
+
+### A Godot 4.7 animation that animates position, rotation and scale together applies the scale in the wrong space (`fm_godot_animation_scale_tracks_combined_in_parent_space`)
+- **Symptom:** After updating Godot, some animated objects scale or stretch wrongly when their animation also moves and rotates them.
+- **Failure class:** rendering_animation
+- **Root cause:** Scale can be applied in local or parent space, and the two differ when the object is rotated. Combining animation tracks through the parent-space operation changes the result for rotated objects.
+- **Fix:** Update Godot to a version that applies combined scale tracks locally (merged August 2026), or use 4.6.3. In 4.7, when position, rotation and scale tracks were combined into one transform, the scale was applied in parent space instead of local space.
+- **Signals:** Basis::scaled; AnimationMixer
+- **Versions:** Regression in Godot 4.7; fixed by merged PR 122879 (August 2026).
+- **Self-check (runtime):** Play animations that animate position, rotation and scale together on rotated nodes, and compare with the previous engine version. Pass when: Animated scale matches the intended local scale and the previous version.
+- **Concrete settings & micro-insights:**
+  - Godot issue 121158 (Godot 4.7-stable, not reproducible in 4.6.3, fixed by merged PR 122879): AnimationMixer applied Node3D scale animation tracks in parent space when combining position, rotation and scale.
+  - Merged PR: the combined path used Basis::scaled(), which scales in parent space; the fix uses Basis::scaled_local().
+  - Maintainer comment: bisected to PR 117277.
+- **Trade-off:** Pinning to 4.6.3 avoids the bug but misses later fixes.
+- **Sources:** [1](https://github.com/godotengine/godot/issues/121158)
+- **Evidence prior:** primary code or spec, validity 0.93, novelty 0.62.
+
+### Importing a skeletal mesh crashes the engine because deleted helper meshes left connections in the rig (`fm_skeletal_import_crash_from_leftover_blend_shape_inputs`)
+- **Symptom:** My character crashes the engine when I import it, after I deleted some extra objects from the rig.
+- **Failure class:** build_publish_toolchain
+- **Root cause:** Exported skin data must list influences for every vertex. Hidden connections from deleted objects can change that data so the counts no longer match, and the importer asserts.
+- **Fix:** Before exporting a skeletal mesh, remove leftover inputs and connections on the mesh, such as blend shapes linked to deleted objects, so only the skin cluster remains. Deleting helper objects alone can leave connections that corrupt the exported skin data.
+- **Signals:** Wedges.Num() == WedgeInfluenceIndices.Num(); appError
+- **Versions:** UDK with ActorX export from Maya.
+- **Self-check (build):** Import each skeletal mesh into the engine and check the import log. Pass when: Every skeletal mesh imports without assertion failures or crashes.
+- **Concrete settings & micro-insights:**
+  - Game Dev Stack Exchange question 12188 (Maya to UDK via ActorX, accepted answer): deleting objects that had been skinned to the character caused UDK to crash on import.
+  - Accepted answer: a blend shape on the character still had a connection with those objects; deleting all inputs except the skin cluster fixed the export.
+  - Error text: "Assertion failed: Wedges.Num() == WedgeInfluenceIndices.Num()".
+- **Trade-off:** Cleaning history removes blend shapes that may need to be recreated.
+- **Sources:** [1](https://gamedev.stackexchange.com/q/12188)
+- **Evidence prior:** single practitioner report, validity 0.68, novelty 0.66.
+
+### Wave 12 practitioner notes
+
+Condensed rules distilled by the researching stream from practitioner threads, code-change comments and measured reports. The matching challenge nodes carry the sources.
+
+- On Adreno Vulkan, wrap storage-buffer matrix arrays in a struct for skinning.
+
 ## Subdomain Synopses & Meta-Thoughts
 
 Category-level synthesis written by the subdomain leads and domain stewards over the Wave 3 worker findings. Each synopsis explains the recurring mechanism behind a group of challenges; each meta-thought records the design principle or process lesson that follows. Hypotheses are labelled and remain untested until a playtest or field report confirms them.
@@ -1178,6 +1350,14 @@ Import and rig failures from the harvester share one pattern: the engine plays t
 
 **Meta-thought:** Compare extreme poses and bone scales in the engine against the source file frame by frame, and record ragdoll bone rotations just before and after simulation starts.
 
+### Wave 12 Rendering and animation failures (rendering_animation)
+
+**Nodes:** `fm_chunk_border_gaps_from_combined_view_model_matrix`, `fm_noise_lattice_index_truncated_toward_zero`, `fm_procedural_mesh_black_missing_normals`, `fm_diamond_square_patches_do_not_share_edges`, `fm_tile_linear_filter_bleeds_diagonal_seams`, `fm_unity_animator_transition_waits_for_exit_time`, `fm_unity_avatar_mask_includes_spine_bends_torso`, `fm_unity_dynamic_batching_breaks_local_space_vertex_animation`, `fm_importer_drops_bones_without_vertex_weights`, `fm_unreal_root_motion_without_root_bone_snaps_back`, `fm_cloth_merged_with_character_moves_with_it`, `fm_godot_animation_scale_tracks_combined_in_parent_space`, `fm_webgl_npot_texture_black_with_default_wrap`
+
+Procedural worlds and animation share a theme: small numeric or setup choices change results. Truncation toward zero breaks negative grid coordinates and noise near zero, matrix combination order opens chunk seams, missing normals make generated meshes black, and independent patch borders leave seams. Animation delays and distortions come from exit times, avatar masks, batching, missing root bones and merged cloth.
+
+**Meta-thought:** Generate across negative coordinates and chunk borders, check generated mesh normals, and trigger animation transitions at several points in a clip.
+
 ### Cross-domain links
 
 Typed edges that connect this domain to other domains after the Wave 3 merge. Hypothesis links are untested.
@@ -1207,6 +1387,8 @@ Typed edges that connect this domain to other domains after the Wave 3 merge. Hy
 - `fm_unity_animator_culled_stops_offscreen_logic` (D09) **trades_off_against** `ch_unity_low_level_animation_crowd` (D13): Culling saves crowd cost but can stop gameplay animation.
 - `fm_unreal_lod_popping_silhouette_snap` (D08) **pairs_with** `ch_skeletal_lod_animation_budget` (D09): LOD transitions for animated characters.
 - `fm_godot_child_bones_inherit_blender_non_inherited_scale` (D09) **same_root_cause** `fm_blender_fbx_armature_scale_100` (D04): Both are Blender-to-engine rig scale mismatches; here the mismatch is per-bone scale inheritance rather than armature scale.
+- `fm_unity_dynamic_batching_breaks_local_space_vertex_animation` (D09) **same_root_cause** `fm_static_batch_split_by_material_lightmap_scale_or_limit` (D13): Both concern Unity batching changing how objects are rendered.
+- `fm_unreal_root_motion_without_root_bone_snaps_back` (D09) **same_root_cause** `fm_blender_fbx_leaf_bones_bone_axes_root` (D04): Both are rig export problems caused by the root or bone hierarchy not matching what the engine expects.
 
 ## 5. PRN Triggers & Detailed Playbooks
 - **QR Nodes:** `qr_character_consistency`, `qr_rig_animation_check` (Triggers A, B, C).

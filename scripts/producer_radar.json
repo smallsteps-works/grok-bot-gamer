@@ -978,7 +978,7 @@
         "MIT"
       ],
       "provenance_tier": "established_org",
-      "cadence_notes": "Release cadence not measured in the corpus; compare releases, tags, and the default-branch head on each weekly check. Wave 8 (December 29, 2026): cited as evidence for 19 more failure-mode nodes. Wave 9 (December 29, 2026): cited as evidence for 2 more failure-mode nodes. Wave 10 (December 29, 2026): cited as evidence for 4 more failure-mode nodes. Wave 11 (December 29, 2026): cited as evidence for 5 more failure-mode nodes.",
+      "cadence_notes": "Release cadence not measured in the corpus; compare releases, tags, and the default-branch head on each weekly check. Wave 8 (December 29, 2026): cited as evidence for 19 more failure-mode nodes. Wave 9 (December 29, 2026): cited as evidence for 2 more failure-mode nodes. Wave 10 (December 29, 2026): cited as evidence for 4 more failure-mode nodes. Wave 11 (December 29, 2026): cited as evidence for 5 more failure-mode nodes. Wave 12 (December 29, 2026): cited as evidence for 2 more failure-mode nodes.",
       "notable_vetted_nodes": [
         "engine_godot_pack",
         "fm_assigning_stream_cuts_off_playing_sound",
@@ -1010,7 +1010,9 @@
         "fm_godot_child_bones_inherit_blender_non_inherited_scale",
         "fm_godot_ragdoll_starts_from_pose_before_skeleton_modifiers",
         "fm_godot_spawned_node_runs_before_setup_call",
-        "fm_imported_facial_animation_loses_small_bone_motion"
+        "fm_imported_facial_animation_loses_small_bone_motion",
+        "fm_editor_crash_on_open_from_stale_script_cache",
+        "fm_godot_animation_scale_tracks_combined_in_parent_space"
       ],
       "watch_for": [
         "Godot releases (playbooks cite Godot 4.8)",
@@ -1490,7 +1492,10 @@
         "D04",
         "D05",
         "D14",
-        "D17"
+        "D17",
+        "D13",
+        "D08",
+        "D09"
       ],
       "typical_licenses": [
         "MIT OR Apache-2.0 (Bevy)",
@@ -1498,7 +1503,7 @@
         "MIT with LGPL portions (Ren'Py)"
       ],
       "provenance_tier": "established_org",
-      "cadence_notes": "Release cadence not measured in the corpus; compare releases, tags, and the default-branch head on each weekly check. Wave 10 (December 29, 2026): cited as evidence for 7 more failure-mode nodes.",
+      "cadence_notes": "Release cadence not measured in the corpus; compare releases, tags, and the default-branch head on each weekly check. Wave 10 (December 29, 2026): cited as evidence for 7 more failure-mode nodes. Wave 12 (December 29, 2026): cited as evidence for 7 more failure-mode nodes.",
       "notable_vetted_nodes": [
         "engine_phase2_general",
         "res_gdevelop",
@@ -1509,7 +1514,14 @@
         "fm_ci_check_depends_on_external_site_response",
         "fm_process_global_logger_breaks_later_test_apps",
         "fm_test_asserts_unguaranteed_task_result_order",
-        "fm_upgrade_behavior_change_survives_successful_compile"
+        "fm_upgrade_behavior_change_survives_successful_compile",
+        "fm_bevy_2d_cameras_different_msaa_share_depth_texture",
+        "fm_bevy_despawn_on_exit_skips_same_state_transition",
+        "fm_bevy_dev_overlay_crashes_webgl_build",
+        "fm_bevy_overlay_camera_without_clear_none_wipes_scene",
+        "fm_bevy_reparent_under_hidden_parent_keeps_old_visibility",
+        "fm_bevy_skinned_mesh_storage_buffer_corrupt_on_adreno",
+        "fm_bevy_wasm_firefox_slows_after_refocus"
       ],
       "watch_for": [
         "Engine releases and license changes"
@@ -1519,7 +1531,11 @@
         "ontology.json",
         "textbook/domains/D05-programming-architecture-and-scripting.md",
         "textbook/domains/D14-qa-playtesting-and-verification.md",
-        "textbook/domains/D17-ai-agents-and-production-workflow.md"
+        "textbook/domains/D17-ai-agents-and-production-workflow.md",
+        "textbook/domains/D13-performance-and-platform-optimization.md",
+        "textbook/domains/D08-art-2d-3d-materials-and-lighting.md",
+        "textbook/domains/D04-engine-selection-and-toolchains.md",
+        "textbook/domains/D09-characters-rigging-and-animation.md"
       ],
       "yield_stats": {
         "checks": 0,
@@ -9359,6 +9375,10 @@
     {
       "date": "2026-12-29",
       "change": "Wave 11 added no new producers. 2 already-tracked producers were extended with the failure-mode nodes that cite them: Godot Engine, Unity Technologies (official packages and samples). No new repositories were added as tracked repos."
+    },
+    {
+      "date": "2026-12-29",
+      "change": "Wave 12 added no new producers. 2 already-tracked producers were extended with the failure-mode nodes that cite them: Godot Engine, Other engines already indexed (Bevy, GDevelop, Ren'Py). No new repositories were added as tracked repos."
     }
   ]
 }

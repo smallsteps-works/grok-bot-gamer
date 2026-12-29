@@ -926,6 +926,25 @@ Condensed rules distilled by the researching stream from practitioner threads, c
 
 - Before a Play upload, compare the merged manifest and bundled SDKs with the Data safety form, including the advertising ID permission an ad SDK may have merged in.
 
+### Wave 12 challenge nodes (1)
+
+Merged from the Wave 12 failure-class research streams (December 29, 2026). Each entry mirrors one failure-mode shard node; linked challenges include cross-domain edges, and links marked as hypotheses are untested.
+
+### Unity refuses Android builds with a license error after signing in to the Asset Store, because the local license file is out of date (`fm_unity_android_license_stale_after_account_change`)
+- **Symptom:** Unity suddenly says my license does not cover Android publishing, even though it worked before.
+- **Failure class:** build_publish_toolchain
+- **Root cause:** Editor license checks read a cached local license file. If the cached file predates a change in entitlements, the editor reports missing features that the account actually has.
+- **Fix:** Refresh the local license: sign out of the Unity account in the editor, close Unity, reopen it, sign in and choose the license again. The local license file can be stale after account or version changes.
+- **Signals:** Your license does not cover Android Publishing
+- **Versions:** Unity 2017.1 report.
+- **Self-check (build):** Run an Android build and check the editor log for license errors. Pass when: The Android build completes without a license error.
+- **Concrete settings & micro-insights:**
+  - Game Dev Stack Exchange question 147985 (Unity 2017.1, accepted answer): after signing in to the Asset Store, Android builds failed with a license error.
+  - Accepted answer: sign out from the account menu, close and reopen Unity, then log in and choose the license to get the latest license file.
+- **Trade-off:** Refreshing the license requires signing in again.
+- **Sources:** [1](https://gamedev.stackexchange.com/q/147985)
+- **Evidence prior:** single practitioner report, validity 0.6, novelty 0.66.
+
 ## Subdomain Synopses & Meta-Thoughts
 
 Category-level synthesis written by the subdomain leads and domain stewards over the Wave 3 worker findings. Each synopsis explains the recurring mechanism behind a group of challenges; each meta-thought records the design principle or process lesson that follows. Hypotheses are labelled and remain untested until a playtest or field report confirms them.
@@ -1043,6 +1062,7 @@ Typed edges that connect this domain to other domains after the Wave 3 merge. Hy
 - `fm_analytics_collects_nothing_until_consent_started` (D15) **same_root_cause** `fm_crash_reporting_package_installed_but_service_disabled` (D14): Both are reporting services that are present but inactive until explicitly enabled.
 - `fm_android_manifest_merger_adds_unexpected_permissions` (D15) **same_root_cause** `fm_standalone_xr_export_manifest_missing_device_or_mode` (D18): Both are decided by the merged Android manifest rather than by the project's own settings.
 - `fm_roblox_require_asset_id_not_mainmodule` (D05) **pairs_with** `ch_roblox_free_model_remote_require_backdoor` (D15): require by asset id is also how free-model backdoors load remote code; review any asset id a project requires.
+- `fm_google_play_rejects_debuggable_build` (D16) **same_root_cause** `fm_android_manifest_merger_adds_unexpected_permissions` (D15): Both are Android manifest contents changed by settings or packages that block publishing.
 
 ## 5. PRN Triggers & Detailed Playbooks
 - **QR Nodes:** `qr_license_check`, `qr_skill_install_safety`, `qr_monetization` (Triggers B & D).

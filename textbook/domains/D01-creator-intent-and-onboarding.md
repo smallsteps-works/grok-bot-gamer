@@ -503,6 +503,67 @@ Condensed rules distilled by the researching stream from practitioner threads, c
 - Preflight hidden project settings before blaming code: Roblox Studio API access and HTTP requests, Unity scene lists and build profile overrides, Unreal Game Default Map.
 - Roblox CameraMode changes mouse-look behaviour as well as perspective.
 
+### Wave 12 challenge nodes (3)
+
+Merged from the Wave 12 failure-class research streams (December 29, 2026). Each entry mirrors one failure-mode shard node; linked challenges include cross-domain edges, and links marked as hypotheses are untested.
+
+### After pulling a Unity project from git, scripts are missing and prefabs turn pink because meta files were not tracked (`fm_unity_meta_files_disabled_loses_references_in_git`)
+- **Symptom:** My teammate pulled the project and everything is pink, with missing scripts.
+- **Failure class:** build_publish_toolchain
+- **Root cause:** Unity identifies assets by GUIDs stored in .meta files. If those files are not shared, each checkout creates new GUIDs, and references saved with the old GUIDs point to nothing.
+- **Fix:** Set Version Control Mode to Meta Files in Edit > Project Settings > Editor, and commit the .meta files with their assets. Set Asset Serialization to Force Text so scenes and prefabs merge better. Without meta files, each machine generates new GUIDs and references break.
+- **Signals:** Version Control Mode; Meta Files; missing scripts
+- **Versions:** Unity 4.2 and later for Force Text without Pro.
+- **Self-check (static):** Check the Version Control setting and confirm .meta files are tracked in git; clone the project fresh and open it. Pass when: A fresh clone opens with no missing scripts or pink materials.
+- **Concrete settings & micro-insights:**
+  - Game Dev Stack Exchange question 59802 (Unity, git, accepted answer): after pulling, scripts were missing and prefabs and graphical elements appeared pink.
+  - Accepted answer: set Version Control Mode to Meta Files, not Disabled; from Unity 4.2 Asset Serialization Mode can be set to Force Text without a Pro license.
+  - Game Dev Stack Exchange question 34245 (accepted answer): commit the Assets and ProjectSettings folders, and do not commit Library or top-level generated files.
+- **Trade-off:** Tracking meta files adds files to the repository but keeps references stable.
+- **Sources:** [1](https://gamedev.stackexchange.com/q/59802) [2](https://gamedev.stackexchange.com/q/34245)
+- **Linked challenges:** `same_root_cause` `fm_moved_asset_sidecar_identity_lost`: Both lose asset references when sidecar identity files are missing or regenerated.
+- **Evidence prior:** measured postmortem or peer consensus, validity 0.77, novelty 0.62.
+
+### A change made to a file inside a Unity package is lost every time the project reloads (`fm_unity_package_cache_edit_reset_on_reload`)
+- **Symptom:** I edited a rendering package script, but my change disappears whenever I reopen the project.
+- **Failure class:** build_publish_toolchain
+- **Root cause:** Package cache contents are managed by the package manager and restored from the package source. Edits there are overwritten, and machine-specific paths break on other machines.
+- **Fix:** Do not edit files inside the package cache, because the Package Manager restores them. Copy the package to a folder outside the project, edit the copy, and add it with Package Manager > Add package from disk. For shared repositories, keep the local package inside the repository and reference it by a relative path, so other machines can find it.
+- **Signals:** PackageCache; Add package from disk
+- **Versions:** Unity Package Manager.
+- **Self-check (static):** Search for modified files under the package cache and check local package references for absolute paths; reload the project and compare. Pass when: Custom package changes live in a repository-local package referenced by a relative path, and survive reloads.
+- **Concrete settings & micro-insights:**
+  - Game Dev Stack Exchange question 186169 (Unity URP ShadowCaster2D.cs in Library/PackageCache, accepted answer): the edited file reset every time the project reloaded.
+  - Accepted answer: copy the package outside the project structure and add it from disk through its package.json.
+  - Accepted answer update: referencing a local package by an absolute path made Unity crash on startup on another machine, because the path did not exist there.
+- **Trade-off:** A local package copy no longer receives upstream package updates automatically.
+- **Sources:** [1](https://gamedev.stackexchange.com/q/186169)
+- **Linked challenges:** `same_root_cause` `ch_unity_library_cache_restore_traps`: Both involve Unity regenerating or restoring Library contents.
+- **Evidence prior:** single practitioner report, validity 0.68, novelty 0.66.
+
+### A project crashes the editor every time it is opened after a script save crashed or scripts were removed (`fm_editor_crash_on_open_from_stale_script_cache`)
+- **Symptom:** My project won't open anymore; the editor crashes as soon as I try.
+- **Failure class:** build_publish_toolchain
+- **Root cause:** An editor cache can reference files that no longer exist or are damaged. If loading a missing cache entry is not handled, opening the project crashes every time.
+- **Fix:** Update Godot to a version that reports a failure to load a script from cache as an error instead of crashing (merged August 2021). To recover an affected project, clear the editor cache in the project's hidden cache folder so stale script entries are rebuilt.
+- **Signals:** handle_crash: Program crashed with signal 11; failed to load script from cache
+- **Versions:** Godot 4.0 dev; fixed by merged PR 51762 (August 2021).
+- **Self-check (build):** Open the project from the command line and check the log for crashes during load. Pass when: The project opens without crashing.
+- **Concrete settings & micro-insights:**
+  - Godot issue 50587 (Godot 4.0 dev, fixed by merged PR 51762): the editor crashed while saving a GDScript, and afterwards crashed whenever the project was opened.
+  - Merged PR: turns a consistent crash when loading a project into an error when a script fails to load from cache.
+  - Maintainer comment: the crash could happen when cached scripts no longer existed after pulling a new version.
+- **Trade-off:** Clearing the cache forces a reimport, which takes time on large projects.
+- **Sources:** [1](https://github.com/godotengine/godot/issues/50587)
+- **Linked challenges:** `same_root_cause` `ch_dropin_editor_stale_buffer_overwrite`: Both are editor file-state problems that leave a project unusable until the stale state is cleared.
+- **Evidence prior:** primary code or spec, validity 0.9, novelty 0.62.
+
+### Wave 12 practitioner notes
+
+Condensed rules distilled by the researching stream from practitioner threads, code-change comments and measured reports. The matching challenge nodes carry the sources.
+
+- Track Unity .meta files and keep package edits in a local package outside the cache.
+
 ## Subdomain Synopses & Meta-Thoughts
 
 Category-level synthesis written by the subdomain leads and domain stewards over the Wave 4 worker findings. Each synopsis explains the recurring mechanism behind a group of challenges; each meta-thought records the design principle or process lesson that follows. Hypotheses are labelled and remain untested until a playtest or field report confirms them.
@@ -581,6 +642,8 @@ Typed edges that connect this domain to other domains after the Wave 4 merge. Hy
 - `fm_unreal_packaged_game_starts_wrong_default_map` (D01) **pairs_with** `fm_cooked_build_missing_runtime_referenced_assets` (D04): Both show a black or broken packaged build. This node is the configured start map; content the cooker never discovered is the other node.
 - `fm_upgrade_runtime_textures_ignore_mipmap_limits` (D04) **same_root_cause** `fm_upgrade_converter_leaves_files_or_settings_unconverted` (D01): Both leave a project behaving differently after an upgrade until settings or code are updated.
 - `fm_upgrade_behavior_change_survives_successful_compile` (D17) **same_root_cause** `ch_engine_version_probe_before_generation` (D01): Version probing catches removed or renamed APIs. This node covers changes that still compile.
+- `fm_unity_meta_files_disabled_loses_references_in_git` (D01) **same_root_cause** `fm_moved_asset_sidecar_identity_lost` (D04): Both lose asset references when sidecar identity files are missing or regenerated.
+- `fm_unity_package_cache_edit_reset_on_reload` (D01) **same_root_cause** `ch_unity_library_cache_restore_traps` (D04): Both involve Unity regenerating or restoring Library contents.
 
 ## 5. PRN Triggers & Detailed Playbooks
 - **QR Nodes:** `qr_start_new_game`, `qr_drop_in_existing`, `qr_facilitation_inference`, `qr_progressive_disclosure` (Trigger A; progressive disclosure also Trigger E).
