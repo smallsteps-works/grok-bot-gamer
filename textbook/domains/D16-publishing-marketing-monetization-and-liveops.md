@@ -853,6 +853,141 @@ Condensed rules distilled by the researching stream from practitioner threads, c
 - Steam: store page review before build review; Coming Soon at least two weeks; cannot release while a trailer converts.
 - Android 16 target: predictive back on by default; edge-to-edge opt-out disabled; games excepted from large-screen orientation change.
 
+### Wave 7 challenge nodes (7)
+
+Merged from the Wave 7 failure-class research streams (December 29, 2026). Each entry mirrors one failure-mode shard node; linked challenges include cross-domain edges, and links marked as hypotheses are untested.
+
+### Player cannot buy a consumable pack again, or a paid item never arrives after the purchase seemed to fail (`fm_consumable_purchase_not_consumed_blocks_rebuy`)
+- **Symptom:** I bought the coin pack but can't buy it again, or it says I already own it and I never got the coins.
+- **Failure class:** persistence_data_loss
+- **Root cause:** Store purchases remain in an owned or unacknowledged state until the game finishes them, so an interrupted finish leaves the item undelivered or blocks the next purchase.
+- **Fix:** On billing connection and startup, query existing purchases and process any PURCHASED ones not yet acknowledged or consumed. When a purchase returns ITEM_ALREADY_OWNED, query purchases and deliver the owned one instead of showing an error. Grant first, then consume consumables; if consumption fails, record the token and retry on the next connection.
+- **Signals:** ITEM_ALREADY_OWNED; BillingResponseCode.ITEM_ALREADY_OWNED
+  - Variant (android): queryPurchasesAsync on connection; on ITEM_ALREADY_OWNED recover unacknowledged purchases; consumeAsync consumables after granting and retry failed consumptions.
+- **Self-check (runtime):** With license testers, buy a consumable, kill the app before consumption, relaunch and check the item is delivered and the product can be bought again. Force a consume failure and check the retry clears it on next connection. Buy the same consumable twice in a row. Pass when: Interrupted purchases are delivered on relaunch, consumables can be repurchased, and no ITEM_ALREADY_OWNED error reaches the player.
+- **Concrete settings & micro-insights:**
+  - Practitioner billing guide: without consuming a consumable, the user cannot repurchase it and attempting to do so returns ITEM_ALREADY_OWNED; consuming implicitly acknowledges.
+  - Same guide: ITEM_ALREADY_OWNED happens when the app crashed after receiving the purchase but before acknowledging, a network error prevented acknowledgement, or an acknowledgement error was not retried.
+  - Same guide: on ITEM_ALREADY_OWNED, query existing purchases and process unacknowledged PURCHASED ones; also process them on startup when the billing client connects.
+  - Same guide: if consume fails, the user has the content but cannot buy again, and the purchase may be refunded after three days if not acknowledged; keep pending consumption tokens and retry.
+  - Android docs: consumable one-time products need a consumption request before they can be bought again.
+- **Trade-off:** Automatic recovery can re-deliver a purchase, so grants must be idempotent by purchase token.
+- **Sources:** [1](https://www.revenuecat.com/blog/engineering/google-play-edge-cases) [2](https://developer.android.com/google/play/billing/billing_onetime)
+- **Linked challenges:** `same_root_cause` `ch_play_purchase_acknowledge_refund`: Same acknowledgement lifecycle; this node covers the blocked repurchase and recovery path.; `pairs_with` `ch_storekit_unfinished_transactions_restore`: Unfinished transactions on another store.
+- **Evidence prior:** measured postmortem or peer consensus, validity 0.78, novelty 0.55.
+
+### Player buys several units of a pack in one purchase but receives only one (`fm_multiquantity_purchase_granted_as_one`)
+- **Symptom:** I bought five packs at once but only got one.
+- **Failure class:** persistence_data_loss
+- **Root cause:** A single purchase record can represent several units, so granting a fixed one unit per purchase loses the rest.
+- **Fix:** When granting a consumable, multiply by the purchase quantity reported by the store. Record the purchase token with the granted quantity so a repeated delivery does not grant again.
+- **Signals:** purchase.quantity; received fewer items than purchased
+  - Variant (android): Grant purchase.quantity units for consumables and key the grant by purchase token.
+- **Self-check (runtime):** Simulate or test-purchase a consumable with quantity 3 and compare the granted amount with 3 times the unit amount; replay the same purchase token and confirm no extra grant. Pass when: Granted amount equals unit amount times quantity, and replays grant nothing more.
+- **Concrete settings & micro-insights:**
+  - Practitioner billing guide: a user can buy multiple units of a consumable in one transaction; the quantity is available on the purchase object, and ignoring it grants fewer items than paid for.
+  - Same guide: multi-quantity must be enabled on the product in the store console.
+- **Trade-off:** Supporting multi-quantity adds a field to grant logic and receipts, but avoids under-delivery.
+- **Sources:** [1](https://www.revenuecat.com/blog/engineering/google-play-edge-cases)
+- **Linked challenges:** `same_root_cause` `fm_consumable_purchase_not_consumed_blocks_rebuy`: Same consumable delivery flow.
+- **Evidence prior:** single practitioner report, validity 0.66, novelty 0.6.
+
+### Steam purchase is granted before payment is finalized, or refunded and charged-back purchases keep their items (`fm_store_purchase_granted_before_finalized_or_reversed`)
+- **Symptom:** Someone got items without paying, or kept items after a refund.
+- **Failure class:** persistence_data_loss
+- **Root cause:** Payment finality and later reversals are decided by the store, so grants must follow confirmed finalization and be reversible when settlement changes.
+- **Fix:** Use a unique order ID per purchase. Finalize on the server after authorization, and grant only when finalization succeeds. Store granted order IDs so repeated callbacks do not grant twice. Call the settlement report regularly, at least daily, and remove items tied to refunded, charged-back or fraud-reversed transactions where possible.
+- **Signals:** FinalizeTxn error; Refunded; Chargedback; RefundedSuspectedFraud
+  - Variant (steam): Grant only after successful FinalizeTxn, dedupe by order ID, poll GetReport at least daily, claw back reversed transactions.
+- **Self-check (runtime):** In the Steam sandbox, run a purchase and assert no grant happens before FinalizeTxn succeeds; replay the authorization callback and assert one grant; feed a report entry with a reversed status and assert the clawback runs. Pass when: Grants happen once per finalized order ID, and reversed orders trigger clawback.
+- **Concrete settings & micro-insights:**
+  - Steamworks docs: the order ID is a unique 64-bit number assigned by the game and is the key to the transaction.
+  - Steamworks docs: a successful FinalizeTxn response means the purchase was accepted and the items should be granted; an error means it did not complete.
+  - Steamworks docs: the purchasing server must regularly call GetReport for settlement changes, at least once daily, and may call it as often as every minute.
+  - Steamworks docs: when a transaction enters a reversed state such as Refunded, PartialRefund, Chargedback or fraud refunds, the backend should attempt to claw back the associated items.
+- **Trade-off:** Clawbacks can upset players who spent the items, but leaving reversed purchases granted invites refund abuse.
+- **Sources:** [1](https://partner.steamgames.com/doc/features/microtransactions/implementation)
+- **Linked challenges:** `same_root_cause` `ch_idempotency_key_retry_grants`: Order ID acts as the idempotency key.; `pairs_with` `ch_play_purchase_acknowledge_refund`: Mobile store acknowledgement.
+- **Evidence prior:** primary code or spec, validity 0.92, novelty 0.6.
+
+### Browser game update is deployed, but returning players keep seeing the old version (`fm_web_cached_shell_serves_old_build`)
+- **Symptom:** I uploaded the fix, but players say they still see the old game or a broken screen.
+- **Failure class:** build_publish_toolchain
+- **Root cause:** Offline caches and service workers sit between the server and the player, so a correct deploy does not change what a returning player runs until the worker script itself changes, old clients release it, and cached entry files are refreshed.
+- **Fix:** Treat the four update states separately: make sure the browser fetches a changed service worker (serve it with no-cache and change its bytes or its precache revision), expect a new worker to wait until every old tab or installed window closes, serve navigation HTML network-first and hashed assets cache-first, and migrate saved local data. Do not force skipWaiting plus clients.claim on games with code-split bundles or local databases; instead detect the waiting worker and reload when it is safe.
+- **Signals:** registration.waiting; Failed to fetch dynamically imported module; VersionError
+- **Self-check (runtime):** After deploy, fetch the live entry HTML and the version marker it references and compare with the built version. In a headless browser, load the game once, deploy the new build to the same local server, reload, and read the running version marker; also open a second tab to reproduce the waiting state. Pass when: A returning session runs the new version marker, or shows the update prompt and runs it after reload.
+- **Concrete settings & micro-insights:**
+  - Practitioner article: 'the service worker didn't update' covers four states: no newer script fetched, new worker waiting behind an open page, active worker serving a stale cache, and updated code with incompatible stored data.
+  - Same article: if the app files change but sw.js stays byte-identical, for example when the precache list lives outside sw.js, the browser has no reason to install anything.
+  - Same article: serve sw.js with Cache-Control: no-cache and make sure a CDN is not holding the old file.
+  - Same article: refreshing a single tab usually does not activate a waiting worker, because the old page stays alive during reload; the new worker takes over only once every controlled tab is closed.
+  - Same article: skipWaiting plus clients.claim leaves open tabs running old JavaScript while the new worker handles requests; an old tab can lazy-load a hashed chunk that no longer exists, and an IndexedDB version upgrade can be blocked by the old tab.
+  - Recommended pattern: versioned precache names, network-first for navigations, cache-first for hashed assets, and skipWaiting only when the user accepts an update and the page reloads right after.
+- **Trade-off:** Forcing activation updates faster but can mix versions in one tab; waiting is safer but leaves long-lived tabs on the old build until they close.
+- **Sources:** [1](https://dev.to/deanliu/four-ways-a-service-worker-update-fails-and-why-skipwaiting-isnt-the-fix-5aa0)
+- **Linked challenges:** `same_root_cause` `ch_steam_default_branch_not_set_live`: Both leave players on an older build after a successful upload.
+- **Evidence prior:** single practitioner report, validity 0.68, novelty 0.7.
+
+### Roblox game is published, but images, sounds or models that scripts load by ID do not appear for players because they are still drafts (`fm_roblox_script_loaded_asset_draft_unpublished`)
+- **Symptom:** The new pictures or sounds show up when I test in Studio, but players see nothing there.
+- **Failure class:** build_publish_toolchain
+- **Root cause:** Publishing a place publishes the draft assets it references directly, but references that exist only as IDs inside scripts are invisible to that step, so those assets stay drafts and fail for players.
+- **Fix:** Before publishing, open Asset Manager and manually publish every draft asset that scripts load by ID, such as assets loaded with InsertService:LoadAsset or IDs assigned to Decal.Texture or Sound.SoundId. If an asset was still under moderation review at publish time, publish the game or the asset again after review completes, because reviewed assets are not published automatically later.
+- **Signals:** Draft; asset failed to load
+- **Self-check (static):** Scan scripts for asset ID strings and LoadAsset calls, list the referenced asset IDs, and compare them with asset status in Asset Manager or the Assets API; flag any referenced asset whose latest version is a draft or under review before publishing. Pass when: Every asset ID referenced by scripts is published.
+- **Concrete settings & micro-insights:**
+  - Roblox draft status docs (beta): a Draft version loads only in Studio for the creator and Team Create collaborators and does not load for players, including in the creator's own published experiences.
+  - Same docs: when a place is published, Studio automatically publishes most draft assets the place uses, but not assets a script loads by ID at runtime, such as with InsertService:LoadAsset(), or IDs a script assigns to a property like Decal.Texture or Sound.SoundId.
+  - Same docs: assets still under moderation review are not published automatically later, so publish the game or the assets again after review completes.
+  - Same docs: publishing a draft is irreversible, and exposing a draft by sharing it publishes its latest version.
+- **Trade-off:** Drafts keep unfinished assets away from players, but script-loaded assets need an explicit publish step that is easy to miss.
+- **Sources:** [1](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/projects/assets/draft-status.md)
+- **Linked challenges:** `same_root_cause` `ch_roblox_drafts_not_committed_before_publish`: Both leave changes visible in Studio but absent for players.
+- **Evidence prior:** primary code or spec, validity 0.9, novelty 0.7.
+
+### App Store upload is rejected because the build uses a privacy-sensitive API without a usage description (`fm_ios_missing_privacy_purpose_string`)
+- **Symptom:** The upload to the app store was rejected by email, saying a purpose string is missing.
+- **Failure class:** build_publish_toolchain
+- **Root cause:** Store upload validation scans the binary for privacy-sensitive API use, including use introduced by SDKs, and rejects it when the matching purpose string is absent or empty.
+- **Fix:** Find the key named in the rejection, and add it to Info.plist with a sentence explaining what the game does with that data. If an SDK pulls in the API and the game does not use it, add an honest description or remove that SDK feature. Check the built Info.plist before upload.
+- **Signals:** ITMS-90683; Missing purpose string in Info.plist; NSCameraUsageDescription
+- **Self-check (build):** After building for iOS, list privacy-sensitive symbols linked in the binary and SDK frameworks, then read the built Info.plist and fail if any required NS...UsageDescription key is missing or empty. Pass when: Every privacy-sensitive API found in the build has a non-empty purpose string.
+- **Concrete settings & micro-insights:**
+  - Rejection guide: ITMS-90683 means the binary uses a privacy-sensitive API such as camera, location, photos or contacts, but Info.plist has no usage description explaining why.
+  - Same guide: the key may be missing, or it may exist but be empty.
+  - Same guide: if an SDK pulls in the API and the game does not use it, still add an honest description or remove the SDK feature.
+  - Related upload errors listed by the same guide: ITMS-91053 missing API declaration, ITMS-91061 missing privacy manifest for a third-party SDK, ITMS-91056 invalid privacy manifest.
+- **Trade-off:** Adding descriptions for SDK-triggered APIs passes upload checks but shows players a permission prompt that must be worded honestly.
+- **Sources:** [1](https://ptkd.com/app-store/errors/itms-90683)
+- **Linked challenges:** `pairs_with` `ch_privacy_manifest_invalid_values`: Both are iOS upload-time privacy checks.
+- **Evidence prior:** single practitioner report, validity 0.66, novelty 0.55.
+
+### Google Play rejects an update because it is signed with a different upload key than the one registered (`fm_android_upload_signing_key_mismatch`)
+- **Symptom:** The store will not accept my update and says it was signed with the wrong key.
+- **Failure class:** build_publish_toolchain
+- **Root cause:** The store identifies the uploader by the certificate that signed the upload; a build signed with a debug key, a regenerated keystore or another machine's key fails that identity check.
+- **Fix:** Sign release builds with the registered upload key. Compare the SHA1 fingerprint of the keystore used by the build with the upload certificate shown under App integrity / App signing in Play Console. If the upload key was lost or compromised, request an upload key reset in Play Console rather than creating a new app.
+- **Signals:** signed with the wrong key; Your Android App Bundle is signed with the wrong key
+- **Self-check (build):** Before upload, print the signing certificate fingerprint of the release artifact and compare it with the recorded upload certificate fingerprint for the app; fail if they differ or if the artifact is debug-signed. Pass when: The release artifact's certificate fingerprint matches the registered upload certificate.
+- **Concrete settings & micro-insights:**
+  - Android signing docs: with app bundles, the bundle is signed with an upload key before upload, and Play App Signing signs the distributed APKs with the app signing key.
+  - Same docs: Google uses the upload certificate to verify identity; a separate upload key allows requesting an upload key reset if the key is lost or compromised.
+  - Same docs: for apps not opted in to Play App Signing, losing the app signing key loses the ability to update the app.
+  - Same docs: to use the same signing key across multiple stores, supply your own signing key when configuring Play App Signing instead of letting Google generate one.
+  - Search excerpt only (lead, not confirmed): a Unity Build Automation support article advises comparing the SHA1 fingerprint with the one expected under App Integrity > App Signing.
+- **Trade-off:** Play App Signing protects the signing key and allows upload key resets, but the upload key must still be stored safely by the creator.
+- **Sources:** [1](https://developer.android.com/studio/publish/app-signing)
+- **Evidence prior:** primary code or spec, validity 0.9, novelty 0.55.
+
+### Wave 7 practitioner notes
+
+Condensed rules distilled by the researching stream from practitioner threads, code-change comments and measured reports. The matching challenge nodes carry the sources.
+
+- Google Play consumables cannot be rebought until consumed; ITEM_ALREADY_OWNED should trigger recovery of owned purchases.
+- Steam items are granted only after FinalizeTxn succeeds; poll GetReport at least daily for reversals.
+- After publishing, probe the version players receive; a deployed web build can be hidden by a cached service worker, and Roblox draft assets stay unpublished when the place is published.
+
 ## Subdomain Synopses & Meta-Thoughts
 
 Category-level synthesis written by the subdomain leads and domain stewards over the Wave 3 worker findings. Each synopsis explains the recurring mechanism behind a group of challenges; each meta-thought records the design principle or process lesson that follows. Hypotheses are labelled and remain untested until a playtest or field report confirms them.
@@ -974,6 +1109,12 @@ Typed edges that connect this domain to other domains after the Wave 3 merge. Hy
 - `fm_roblox_receipt_ack_before_saved` (D12) **pairs_with** `ch_roblox_processreceipt_idempotency` (D16): Receipt idempotency rules this node extends with save confirmation (D16).
 - `fm_roblox_receipt_ack_before_saved` (D12) **same_root_cause** `ch_roblox_receipt_saved_before_grant_confirmed` (D16): Same rule: return PurchaseGranted only after the PurchaseId is saved; D16 adds forced-save-failure and double-replay checks.
 - `fm_roblox_studio_mcp_save_point_publish_confusion` (D04) **same_root_cause** `ch_roblox_version_restore_not_published` (D16): Saving or restoring a Roblox version does not publish it.
+- `fm_butler_file_changed_during_push` (D04) **pairs_with** `ch_itch_butler_channel_and_processing` (D16): Channel and processing behavior for itch.io uploads.
+- `fm_destructive_restore_paths_untested` (D05) **requires** `ch_save_migration_fixture_testing` (D16): Fixture saves from past releases.
+- `fm_ios_missing_privacy_purpose_string` (D16) **pairs_with** `ch_privacy_manifest_invalid_values` (D15): Both are iOS upload-time privacy checks.
+- `fm_itch_html5_zip_layout_or_limits` (D04) **pairs_with** `ch_itch_butler_channel_and_processing` (D16): itch.io upload channels and HTML5 tagging.
+- `fm_migration_result_not_saved_or_future_version_applied` (D12) **pairs_with** `ch_liveops_rollback_save_compat` (D16): Rollback exposes newer saves to older builds.
+- `fm_store_purchase_granted_before_finalized_or_reversed` (D16) **same_root_cause** `ch_idempotency_key_retry_grants` (D14): Order ID acts as the idempotency key.
 
 ## 5. PRN Triggers & Detailed Playbooks
 - **QR Nodes:** `qr_roblox_publish_test`, `qr_trailer_thumbnail`, `qr_micro_niche_outreach`, `qr_monetization`, `qr_liveops_update` (Triggers A & B).

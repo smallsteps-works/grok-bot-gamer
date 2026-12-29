@@ -1132,6 +1132,534 @@ Condensed rules distilled by the researching stream from practitioner threads, c
 - Determinism: glam SIMD dot reductions can differ between SSE2 and NEON; one report diverged after 2,314 ticks at 64 Hz by 1 ULP in rotation and 16 ULPs in position.y.
 - VALORANT patch 6.02 lowered max server rewind from 200 ms to 140 ms. Roblox render-time rewind is more accurate than shot-time rewind; clamp client timestamps.
 
+### Wave 7 challenge nodes (27)
+
+Merged from the Wave 7 failure-class research streams (December 29, 2026). Each entry mirrors one failure-mode shard node; linked challenges include cross-domain edges, and links marked as hypotheses are untested.
+
+### An object or player shows up for one player but not for another because a per-peer visibility or observer rule excludes that peer (`fm_replication_scope_hides_object_from_peer`)
+- **Symptom:** My friend can't see my character, or an object appears on one player's screen but not on another's.
+- **Failure class:** replication_desync
+- **Root cause:** Servers send each object only to peers inside its replication scope, and scope is computed from rules such as scene membership, visibility flags and per-client views. When a rule excludes a peer that gameplay expects to see the object, that peer's world silently diverges.
+- **Fix:** Decide per object which peers must see it, then check every rule that can hide it: scene membership, visibility flags and filters, per-client views, and spawners. Make sure the peer is added to the object's scope before the object spawns or updates, and re-check after scene changes and late joins.
+- **Signals:** scene network objects not being enabled for clients; visibility does not affect the MultiplayerSpawner; get_cached_object: ID # not found in cache of peer 1
+  - Variant (fishnet): Make sure each client is added to the scene that holds the scene objects (AddConnectionToScene after OnClientLoadedStartScenes), or review the NetworkObserver scene condition.
+  - Variant (unity_ngo): If CheckObjectVisibility is assigned, confirm it returns true for every client that should see the object, and use NetworkShow(clientId) when visibility changes after spawn.
+  - Variant (colyseus, StateView since Colyseus 0.16): Assign a StateView to client.view and add each schema instance whose .view() fields that client must see.
+  - Variant (godot, reported on Godot 4.6): Avoid nested spawners when using network visibility, keep the spawned node's authority matching the spawner's authority (server) or give authority only to an input child, and add visibility control on dynamically loaded levels.
+- **Self-check (runtime):** Run a server with two or more clients, including one that joins late and one that changes scene. After each join or scene change, list every gameplay object on the server and on each client; compare the sets against the intended visibility for that peer. Pass when: Each client holds exactly the objects it is meant to see, and no object is missing on one client while present on another that should see it.
+- **Concrete settings & micro-insights:**
+  - Fish-Net observers: a client that is not an observer of an object does not activate it and receives no messages for it; scene objects stay disabled and instantiated objects are not created until the client becomes an observer.
+  - Fish-Net scene condition: a common problem is scene network objects not being enabled for clients, because the client is not part of the scene where the object resides. The fix adds the connection to the scene after it loads start scenes (AddConnectionToScene), which the default PlayerSpawner does only when a player object is spawned.
+  - Unity Netcode for GameObjects visibility: when a NetworkObject is hidden from a client, that client despawns and destroys its clone and receives no traffic for it. CheckObjectVisibility runs when new clients connect or just before the object spawns; if it is not assigned, the object is visible to all clients.
+  - Colyseus StateView (since 0.16, replacing the experimental filter decorators): fields tagged .view() are visible only to clients whose StateView contains that schema instance, and a StateView must be assigned to client.view.
+  - Godot MultiplayerSynchronizer: spawners handle nodes according to synchronizer visibility only as long as the node at root_path was spawned by one of them.
+  - Godot forum, nested spawners: nested visibility does not work; if a level is loaded dynamically, a spawn request can arrive before the spawner exists on the client. A later reply found that if a spawned node does not have matching authority with its spawner, synchronizer visibility is disregarded, so player scenes handed to peers spawned everywhere.
+- **Trade-off:** Narrower scope saves bandwidth and hides private data, but every scope rule is another way for a peer to miss an object it needs.
+- **Sources:** [1](https://fish-networking.gitbook.io/docs/guides/features/observers) [2](https://docs.unity3d.com/Packages/com.unity.netcode.gameobjects@2.11/manual/basics/object-visibility.html) [3](https://docs.colyseus.io/state/view/) [4](https://raw.githubusercontent.com/godotengine/godot/master/modules/multiplayer/doc_classes/MultiplayerSynchronizer.xml) [5](https://forum.godotengine.org/t/multiplayersynchonizer-visibility-does-not-affect-spawner/137629)
+- **Linked challenges:** `pairs_with` `ch_interest_management_spatial_hash`: Interest management is deliberate scope; this node covers scope that hides objects by mistake.; `same_root_cause` `fm_godot_synchronizer_visibility_authority_recursive`: Visibility control breaks when the synchronizer's authority moves to a client.
+- **Evidence prior:** primary code or spec, validity 0.9, novelty 0.7.
+
+### Godot spawned objects ignore visibility or fail on the second client because authority was set recursively on their synchronizer (`fm_godot_synchronizer_visibility_authority_recursive`)
+- **Symptom:** The first player who joins sees everything, but the second player gets errors and is missing objects.
+- **Failure class:** replication_desync
+- **Root cause:** Visibility is controlled by the peer that holds authority over the synchronizer. A recursive authority change hands that control to a client, so the server's visibility decisions stop applying to the spawned object.
+- **Fix:** Keep the MultiplayerSynchronizer that controls visibility owned by the server. Call set_multiplayer_authority with recursive false on the spawned object, or set the synchronizer's authority back to the server afterwards, and give client authority only to the child node that sends input.
+- **Signals:** get_cached_object: ID # not found in cache of peer 1
+- **Versions:** reported on Godot 4.3
+- **Self-check (static):** Find every set_multiplayer_authority call on nodes spawned by a MultiplayerSpawner whose synchronizer uses public_visibility false, set_visibility_for or visibility filters. Check that the call passes recursive false or that the synchronizer authority is reset to 1 afterwards. Pass when: Every visibility-controlling synchronizer on spawned objects keeps server authority, and a three-peer run shows no cache errors on the second client.
+- **Concrete settings & micro-insights:**
+  - Godot forum, solved: the problem was that SetMultiplayerAuthority set the authority recursively, including for the synchronizer that controlled visibility. Setting authority only on the parent object and leaving the synchronizer's authority on the server restored the expected behaviour.
+  - Same thread: commenting out the authority assignment in the custom spawn function made the errors disappear; setting it later by RPC brought them back.
+  - Setup in the report: headless dedicated server plus two clients, nested MultiplayerSpawner inside a world spawned by another spawner, world synchronizer public visibility off and enabled per peer.
+  - Related forum reply: avoid giving a scene's authority away when the spawner is authed to the server; auth only a child node that sends input to the server.
+- **Trade-off:** Server-owned synchronizers keep visibility control but need client input to travel by RPC.
+- **Sources:** [1](https://forum.godotengine.org/t/issues-with-multiplayerspawner-multiplayersynchronizer-public-visibility-and-setvisibilityfor-get-cached-object-id-not-found-in-cache-of-peer-1/94304) [2](https://forum.godotengine.org/t/multiplayersynchonizer-visibility-does-not-affect-spawner/137629)
+- **Linked challenges:** `same_root_cause` `fm_replication_scope_hides_object_from_peer`: Scope rules fail when authority over the visibility controller moves.
+- **Evidence prior:** single practitioner report, validity 0.68, novelty 0.72.
+
+### A remote event arrives with nil instead of the object that was sent (`fm_remote_argument_instance_not_replicated`)
+- **Symptom:** The action does nothing and the script complains about a missing object, even though it was passed along.
+- **Failure class:** replication_desync
+- **Root cause:** An instance reference can only cross the network if the receiver can also see that instance; otherwise the reference is replaced by nil without an error at the send site.
+- **Fix:** Only pass instances that both sides can see, such as objects in Workspace or ReplicatedStorage. For server-only or client-only objects, send an identifier or the data the receiver needs instead of the instance, and check received instance arguments for nil.
+- **Signals:** attempt to index nil; received nil instead of the instance
+  - Variant (bevy_replicon): Entity ids differ between server and client; mark entity fields in components with #[entities] and register messages or events that carry entities with the mapped variants such as add_mapped_server_message.
+- **Self-check (static):** For every FireClient, FireAllClients, FireServer or Invoke call, trace each instance argument to where it is created or parented. Flag arguments under ServerStorage, ServerScriptService, or created in a LocalScript and sent to the server. At runtime, log any handler that receives nil where an instance is expected. Pass when: Every instance passed through a remote is replicated to the receiving side, and no handler receives nil for an instance argument.
+- **Concrete settings & micro-insights:**
+  - Roblox remote docs: if a RemoteEvent or RemoteFunction passes a value that is only visible to the sender, it is not replicated and the receiver gets nil instead.
+  - Server to client example: a part parented to ServerStorage and sent with FireClient arrives as nil because the client cannot access ServerStorage.
+  - Client to server example: a part created in a LocalScript and sent with FireServer arrives as nil on the server because the server does not know about it.
+  - Functions passed as remote arguments are also not replicated and arrive as nil; metatables are lost in transfer.
+- **Trade-off:** Sending identifiers needs a lookup on the receiving side, but avoids silent nil arguments.
+- **Sources:** [1](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/scripting/events/remote.md)
+- **Linked challenges:** `pairs_with` `ch_roblox_remote_nan_payload`: Remote argument pitfalls on Roblox.; `same_root_cause` `fm_replication_scope_hides_object_from_peer`: Both come from an object being outside what a peer can see.
+- **Evidence prior:** primary code or spec, validity 0.93, novelty 0.62.
+
+### A change made only on one player's screen disappears after that player walks away and comes back (`fm_local_only_change_lost_on_stream_out`)
+- **Symptom:** I changed something on my screen, walked away, came back, and it was back to how it was.
+- **Failure class:** replication_desync
+- **Root cause:** A streamed instance is re-created on the client from the server's replicated state, so any change that existed only on the client is not part of what comes back.
+- **Fix:** Keep client-only visual state in the client script, keyed by a stable id, and re-apply it when the instance streams back in, or make the change on the server if other players should see it. Do not rely on local property edits of streamed instances surviving stream out.
+- **Signals:** local-only changes lost after streaming out
+- **Self-check (runtime):** In a streaming-enabled playtest, apply each client-side visual change, move the character beyond StreamingTargetRadius until the instance streams out, return, and compare the instance properties with the intended local state. Pass when: Client-side visual state is restored after stream out and stream in, or is intentionally server-owned.
+- **Concrete settings & micro-insights:**
+  - Roblox streaming docs: when an instance streams out it is parented to nil so existing Luau state reconnects if it streams back in; it is not destroyed like Destroy().
+  - Same docs: local-only changes to instance properties, meaning changes that exist on a client and have not been replicated to the server, can be lost if the instance streams out and later streams back in.
+  - Streaming applies only to descendants of Workspace; ReplicatedStorage and ReplicatedFirst are not streamed.
+  - StreamingMinRadius default recommendation is 64; regions inside it never stream out.
+- **Trade-off:** Re-applying local state on stream-in adds bookkeeping, but keeps client-side visuals stable.
+- **Sources:** [1](https://create.roblox.com/docs/workspace/streaming)
+- **Linked challenges:** `pairs_with` `ch_roblox_streaming_waitforchild`: Streaming changes which instances exist on a client.
+- **Evidence prior:** primary code or spec, validity 0.92, novelty 0.66.
+
+### A synced value reaches players once and then never updates again (`fm_unreliable_field_frozen_on_websocket_transport`)
+- **Symptom:** Other players stop moving or a value stays stuck at what it was when I joined.
+- **Failure class:** replication_desync
+- **Root cause:** A delivery option that depends on a transport feature silently stops sending updates when the transport lacks that feature, so clients keep the first value they received.
+- **Fix:** Keep fields reliable unless the room runs on WebTransport. If .unreliable() is used, confirm the transport is WebTransport, and watch the room log for the warning.
+- **Signals:** field reaches clients once, in the full state sync, and then freezes
+- **Versions:** Colyseus 0.18 docs
+- **Self-check (runtime):** Start the room on the deployed transport, change every synced field on the server several times, and record each client's view after each change. Flag fields that change on the server but not on clients, and scan room logs for warnings. Pass when: Every synced field on every client follows server changes, and no unreliable-field warning appears.
+- **Concrete settings & micro-insights:**
+  - Colyseus schema docs: .unreliable() sends the field on the unreliable transport channel, dropped rather than retransmitted when congested, which suits values fully replaced every tick.
+  - Same docs: the feature is experimental and WebTransport only. On every WebSocket transport the field reaches clients once, in the full state sync, and then freezes; tick patches skip it and the room logs a warning.
+  - Plain class properties that are not declared with a t.* builder or @type() decorator are invisible to the serializer.
+- **Trade-off:** Unreliable fields save latency under congestion but tie the field to a datagram transport.
+- **Sources:** [1](https://docs.colyseus.io/state/schema/)
+- **Linked challenges:** `same_root_cause` `fm_replication_scope_hides_object_from_peer`: Updates never reach the client, here because of transport delivery rather than scope.
+- **Evidence prior:** primary code or spec, validity 0.9, novelty 0.74.
+
+### A sync update, RPC or spawn arrives on a peer before the object it refers to exists there (`fm_update_arrives_before_target_exists_on_peer`)
+- **Symptom:** When someone joins late, or a new object appears, it shows up but doesn't move, or errors fill the log.
+- **Failure class:** replication_desync
+- **Root cause:** Messages that refer to an object assume the receiver already has it. Separate channels, scene changes, loading time and nested spawns break that assumption, so the receiver looks up a node that does not exist yet and drops or fails the update.
+- **Fix:** Do not send updates for an object until the receiving peer confirms it has created it. Use the engine's spawner or spawn handshake, keep spawners and synchronizers in a scene that exists on every peer before connecting, pause replication to a peer while it loads, and queue or defer messages that name an object the receiver does not have yet.
+- **Signals:** get_node: Node not found; process_simplify_path: Parameter "node" is null; KeyNotFoundException; The player has not spawned yet on this client
+  - Variant (godot): Spawn replicated nodes through MultiplayerSpawner, keep the spawner in a scene present before connecting, add synchronized children with force_readable_name true, list spawnable scenes by path rather than UID, and send late joiners the current game state before they enter the level.
+  - Variant (unity_ngo, issue 790 on MLAPI 0.1.0, fixed by PR 948): Do not assume an RPC that names a newly spawned NetworkObject arrives after the spawn on older versions; upgrade past the fix, or have the receiver wait until the object is in SpawnedObjects before using it.
+  - Variant (bevy_replicon): Insert Disabled on the ConnectedClient while the client loads and remove it when ready; resend any messages or events the client needs after enabling, because they are not queued while disabled.
+- **Self-check (runtime):** Run a host and two clients; have client B join after client A has spawned and moved, and repeat with artificial latency and a slow scene load. Capture logs on every peer and compare the set of synced objects and their positions across peers after each join. Pass when: No missing-node, cache or spawn-order errors appear, and the late joiner sees every existing object and its subsequent updates.
+- **Concrete settings & micro-insights:**
+  - Godot forum, solved (4.5): a late joiner spawned the earlier client's character but it did not move, with 'get_node: Node not found' and 'process_simplify_path: Parameter "node" is null'. Reply: spawners wait for a confirmation packet before allowing their managed synchronizers to start talking; without a spawner, confirm the remote peer spawned its instance before changing visibility.
+  - Same thread solution: the menu scene that handled connecting had no MultiplayerSpawner, so the client could not find the nodes. A staging scene containing the MultiplayerSpawner was loaded before connecting, then the map was added as a child.
+  - Godot forum (4.6): a late join client that had not spawned the player yet got node-not-found errors; the late joiner needs the game state so it can spawn players and pickups, and should wait to receive it before changing scene.
+  - Godot forum: when adding synchronized children, use add_child with force_readable_name true, otherwise the name based on peer id may be discarded. Godot docs: RPC nodes must have the same NodePath on both sides, so set force_readable_name to true in add_child for nodes that use RPCs.
+  - Godot issue: MultiplayerSpawner Auto Spawn List entries given as UIDs do not spawn on clients and print get_node Node not found and process_simplify_path errors; workaround is to add spawnable scenes by path, resolving UIDs with ResourceUID.get_id_path if needed.
+  - Unity Netcode for GameObjects issue 790 (MLAPI 0.1.0): an RPC that referenced a just-spawned object could arrive before the spawn because spawn calls and RPCs used different ReliableSequenced channels and lost ordering; the lookup threw KeyNotFoundException. Marked fixed by pull request 948.
+  - Bevy replicon: insert Disabled on a client's server-side ConnectedClient to pause replication while it loads; on re-enable, new entities and latest values catch up, but network messages and events are not queued per disabled client for replay.
+  - Godot forum, nested spawners: a peer joining after some children of a nested spawner were freed can get node-not-found errors; one repro turned out to be a missing spawn list entry for the parent spawnable, so the parent never spawned and the host then tried to spawn its child.
+- **Trade-off:** Waiting for spawn confirmation delays the first updates slightly, but prevents updates from being applied to missing objects.
+- **Sources:** [1](https://forum.godotengine.org/t/multiplayersynchronizer-failing-to-sync-for-late-joiners/124269) [2](https://forum.godotengine.org/t/node-not-found-multiplayersynchronizer-on-client-late-joining/137234) [3](https://forum.godotengine.org/t/host-client-desync-on-spawn/138269) [4](https://raw.githubusercontent.com/godotengine/godot-docs/master/tutorials/networking/high_level_multiplayer.rst) [5](https://gitmemories.com/godotengine/godot/issues/90903) [6](https://gitmemories.com/Unity-Technologies/com.unity.netcode.gameobjects/issues/790) [7](https://docs.rs/bevy_replicon/latest/bevy_replicon/) [8](https://forum.godotengine.org/t/multiplayerspawner-node-not-found-error/90343)
+- **Linked challenges:** `same_root_cause` `fm_message_targets_object_already_removed`: Both are messages that name an object the receiver does not have, one too early and one too late.; `pairs_with` `ch_roblox_boot_replication_order`: Client boot order before objects exist.; `requires` `fm_late_joiner_missing_current_state`: Late joiners need the current state before updates apply.
+- **Evidence prior:** measured postmortem or peer consensus, validity 0.84, novelty 0.72.
+
+### An error appears when a message arrives for an object that was already destroyed or despawned (`fm_message_targets_object_already_removed`)
+- **Symptom:** The game works, but errors show up in the log when something gets picked up, destroyed or goes out of view.
+- **Failure class:** replication_desync
+- **Root cause:** Network messages travel with latency, so a message about an object can arrive after the receiver removed it or before the receiver was given it; a receiver that treats the missing object as an error reports a race that is normal.
+- **Fix:** Treat messages for objects that no longer exist as harmless and ignore them, upgrade to engine versions that do so, or keep the object deactivated for a short grace period before freeing it on the authority. Make handlers tolerate a missing target.
+- **Signals:** process_confirm_path: Parameter "node" is null; An RPC called on a NetworkObject that is not in the spawned objects list; OnChangeOwner: Could not find object with netId
+- **Versions:** Godot error appeared in 4.2; NGO fixed in 1.12.0
+  - Variant (godot, seen in 4.2.1, not in 4.1): Deactivate the object on the server and delay queue_free briefly so in-flight RPCs still find it, or upgrade if a later release handles it.
+  - Variant (unity_ngo, fixed in NGO 1.12.0): Upgrade to NGO 1.12.0 or later, which ignores RPCs for despawned objects.
+  - Variant (mirror): Replicate ownership as part of the spawn payload or guard the ownership handler when the object is not spawned on that client.
+- **Self-check (log):** Run a multi-peer session with simulated latency, repeatedly spawn, despawn, pick up and destroy networked objects, and move peers in and out of interest range. Scan logs for missing-node, not-spawned or netId errors. Pass when: No errors are logged for messages that target objects removed or not yet visible on the receiver.
+- **Concrete settings & micro-insights:**
+  - Godot forum (4.2.1): a server RPC that called QueueFree removed the object on both sides but logged 'get_node: Node not found' and 'process_confirm_path: Parameter "node" is null' on the server; the error did not occur in 4.1. Suggested workaround: deactivate the node on the server and delay freeing for a bit, only on the server.
+  - Unity Netcode for GameObjects issue 3007 (NGO 1.9.1): a client RPC arriving after the host despawned the object raised 'InvalidOperationException: An RPC called on a NetworkObject that is not in the spawned objects list.' A maintainer replied it would be resolved in NGO 1.12.0, which ignores the RPC and logs a warning only when developer logging is enabled.
+  - Mirror issue 2988: with interest management, a client can receive a ChangeOwnerMessage before it has spawned the object, logging 'OnChangeOwner: Could not find object with netId'.
+- **Trade-off:** Ignoring late messages hides real mistakes if the target never existed, so log them at debug level.
+- **Sources:** [1](https://forum.godotengine.org/t/sending-rpc-for-queufree-gets-node-not-found-error/37383) [2](https://gitmemories.com/Unity-Technologies/com.unity.netcode.gameobjects/issues/3007) [3](https://gitmemories.com/MirrorNetworking/Mirror/issues/2988)
+- **Linked challenges:** `same_root_cause` `fm_update_arrives_before_target_exists_on_peer`: Messages naming objects the receiver does not have.
+- **Evidence prior:** measured postmortem or peer consensus, validity 0.82, novelty 0.68.
+
+### Godot RPCs fail or behave oddly because the RPC declarations differ between peers (`fm_rpc_declaration_mismatch_between_peers`)
+- **Symptom:** Multiplayer actions don't happen on the other player's side, and the log shows an RPC error.
+- **Failure class:** replication_desync
+- **Root cause:** RPCs are matched across peers by node path and a checksum over the script's RPC declarations, so any difference in declarations or names makes the receiver reject the call.
+- **Fix:** Declare the same RPC functions with the same @rpc settings on every peer, keep them on the same node path, and add dynamically created nodes with force_readable_name so their names match. Make sure all peers run the same game version.
+- **Signals:** The rpc node checksum failed. Make sure to have the same methods on both nodes
+- **Self-check (static):** For each script with @rpc functions, confirm the same script and node path exist on server and client builds, and that every add_child of an RPC-using node passes force_readable_name true. Run two peers and scan logs for checksum errors. Pass when: RPC declarations and node paths match on all peers, and no RPC checksum errors appear in a two-peer run.
+- **Concrete settings & micro-insights:**
+  - Godot high-level multiplayer docs: both sides must declare the RPC with the same signature, evaluated with a checksum of all RPCs; all RPCs in a script are checked at once, even unused ones.
+  - The signature includes the @rpc declaration, the function, return type and the NodePath; function arguments are not checked for matching.
+  - If matching fails, the error message may be unrelated to the RPC function currently being tested.
+  - Nodes expected to use RPCs must have the same NodePath and name; set force_readable_name to true when adding them with add_child.
+  - Godot forum: an RPC node checksum error happens when a node path exists but the RPC method does not; a version check on connection avoids mismatches between different builds.
+- **Trade-off:** Strict matching catches mismatched builds early but makes partial updates between versions fail.
+- **Sources:** [1](https://raw.githubusercontent.com/godotengine/godot-docs/master/tutorials/networking/high_level_multiplayer.rst) [2](https://forum.godotengine.org/t/rpc-checksum-error-handle/94782) [3](https://forum.godotengine.org/t/host-client-desync-on-spawn/138269)
+- **Linked challenges:** `pairs_with` `fm_missing_remote`: Missing remote or RPC targets.
+- **Evidence prior:** primary code or spec, validity 0.9, novelty 0.64.
+
+### Some multiplayer messages never take effect because they were sent unreliably and dropped (`fm_unreliable_message_dropped_without_handler_or_oversize`)
+- **Symptom:** Sometimes an effect, sound or update just doesn't happen for some players.
+- **Failure class:** replication_desync
+- **Root cause:** Unreliable delivery trades arrival guarantees for speed, so a message can vanish when the receiver is not ready, the payload is too large, or the sender is too fast, and nothing reports the loss.
+- **Fix:** Use unreliable delivery only for data that is resent continuously or is cosmetic. Connect handlers before messages can arrive, keep unreliable payloads small, and put anything that changes gameplay state on a reliable channel or replicated property.
+- **Signals:** Remote event invocation; UnreliableRemoteEvent message discarded
+  - Variant (roblox): Connect OnClientEvent or OnServerEvent handlers during startup; keep UnreliableRemoteEvent payloads at or under 1,000 bytes; use a reliable RemoteEvent for state changes.
+  - Variant (unreal): Treat executed GameplayCues as unreliable; for state that must persist, apply the cue through a GameplayEffect and drive visuals from WhileActive and OnRemove.
+- **Self-check (static):** List every unreliable message type (UnreliableRemoteEvent, unreliable RPC or channel, executed gameplay cue). Check that each carries only cosmetic or continuously refreshed data, that its handler is connected at startup before any sender can fire, and that payloads stay under the engine's unreliable size limit. In a test with simulated loss, count sent versus handled messages. Pass when: No gameplay-critical state depends on an unreliable message, handlers are connected before sending starts, and cosmetic loss stays within the tolerated rate.
+- **Concrete settings & micro-insights:**
+  - Roblox remote docs: UnreliableRemoteEvents guarantee neither delivery nor order. They can be dropped when lost in transit, when congested and waiting too long, when the payload is larger than 1,000 bytes, when the client fires faster than the throttling limit, or when nothing is connected to the handler when the message arrives.
+  - Unlike a RemoteEvent, which queues messages until a handler connects, an UnreliableRemoteEvent discards the message immediately if no handler is connected.
+  - Roblox RemoteEvents are reliable and ordered, including across different RemoteEvent instances; if no handler is connected, messages are queued in order, and once the queue is full further messages are discarded with a 'Remote event invocation' error.
+  - Roblox: ordering applies to when each handler starts, not when it finishes, so a yielding handler can let the next message start first. RemoteFunction invocations and RemoteEvent messages have no guaranteed relative order.
+  - Unreal GAS community documentation: executed GameplayCues are applied via unreliable multicasts and are always unreliable; for reliable cue state, apply it from a GameplayEffect and use WhileActive to add and OnRemove to remove the effect.
+- **Trade-off:** Reliable delivery guarantees arrival but can delay later messages behind a lost one.
+- **Sources:** [1](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/scripting/events/remote.md) [2](https://raw.githubusercontent.com/tranek/GASDocumentation/master/README.md)
+- **Linked challenges:** `pairs_with` `ch_remote_undelivered_on_disconnect`: Reliable Roblox remotes queue until a handler connects; unreliable ones do not.
+- **Evidence prior:** primary code or spec, validity 0.92, novelty 0.66.
+
+### A player who left stays visible in the game as a frozen or ghost character (`fm_departed_peer_objects_not_cleaned_up`)
+- **Symptom:** Someone left the game, but their character is still standing there for everyone else.
+- **Failure class:** replication_desync
+- **Root cause:** Object lifetime is tied to a connection only if the authority handles the disconnect and replicates removal. A missed disconnect signal, an unclean leave, or cleanup logic that skips some owned objects leaves orphans that other peers keep displaying.
+- **Fix:** Have the server listen for peer disconnects from startup, remove the departed peer's player and owned objects there, and replicate the removal. Make leaving clients disconnect explicitly instead of only changing scene. Decide deliberately which owned objects survive a disconnect, and test reconnects.
+- **Signals:** player still visible after disconnect; owned object left behind after client disconnects
+  - Variant (godot): Connect peer_disconnected in the host setup, free the peer's node on the server and replicate it, and call disconnect_peer on the server id before the client changes scene.
+  - Variant (mirror, fixed in Mirror 6.5.3): Upgrade to Mirror 6.5.3 or later, and make sure owned objects are destroyed or reassigned on disconnect even when no player controller is used.
+  - Variant (unity_ngo): Set DontDestroyWithOwner on objects that must survive the owner leaving; use a current NGO version where PlayerObject handling respects it, and reassign the kept object on reconnect.
+- **Self-check (runtime):** Run a server with three clients. Disconnect one client by closing it, one by leaving through the menu, and one by kicking; then reconnect one of them. After each step, compare the player and owned-object lists on the server and every remaining client with the connected peer list. Pass when: No object belonging to a departed peer remains unless it is intentionally kept for reconnect, and a reconnecting peer gets exactly one player object.
+- **Concrete settings & micro-insights:**
+  - Godot forum, solved (4.2.1): a player who left by changing to the menu scene still showed on other players' screens. The fix connected multiplayer.peer_disconnected on the host at startup and had the leaving client call multiplayer_peer.disconnect_peer(1) before changing scene.
+  - Same thread: clients should connect to multiplayer.server_disconnected to return to the menu when the host closes; ports below 1024 need admin permissions.
+  - Mirror issue 1346: an object spawned with client authority was left behind when the client disconnected; resolved in Mirror 6.5.3.
+  - Mirror issue 223: owned objects persisted after disconnect when no player controller was used, for example couch co-op with several players per client; a pull request was proposed as the fix.
+  - Unity Netcode for GameObjects ownership docs: set NetworkObject.DontDestroyWithOwner to true so a client-owned NetworkObject is not destroyed when its owning client leaves.
+  - Unity NGO issue 1424 (1.0.0-pre.3): disconnecting destroyed the client's PlayerObject even when DontDestroyWithOwner was set; maintainers posted a fix for the next patch. Keeping the object lets a reconnecting player be reassigned it with its state intact.
+- **Trade-off:** Destroying owned objects on disconnect is simple, but reconnect support needs them kept and reassigned.
+- **Sources:** [1](https://forum.godotengine.org/t/godot-4-disconnect-player/58503) [2](https://gitmemories.com/MirrorNetworking/Mirror/issues/1346) [3](https://gitmemories.com/MirrorNetworking/Mirror/issues/223) [4](https://docs.unity3d.com/Packages/com.unity.netcode.gameobjects@2.11/manual/components/core/networkobject-ownership.html) [5](https://gitmemories.com/Unity-Technologies/com.unity.netcode.gameobjects/issues/1424)
+- **Linked challenges:** `pairs_with` `ch_queue_pad_teleport_flush`: Players left behind in queues after leaving.; `same_root_cause` `fm_late_joiner_missing_current_state`: Join and leave paths must keep every peer's object set equal to the server's.
+- **Evidence prior:** measured postmortem or peer consensus, validity 0.82, novelty 0.66.
+
+### A player who joins after the game started sees an incomplete or frozen world (`fm_late_joiner_missing_current_state`)
+- **Symptom:** When I join a game that's already going, I can't see the other players, or things are stuck where they started.
+- **Failure class:** replication_desync
+- **Root cause:** Change-based replication only sends what changes after a peer is listening. A peer that arrives later must be given the accumulated state explicitly, and any join hook tied to a scene that is no longer active never runs.
+- **Fix:** When a peer becomes ready in the gameplay scene, send it a full snapshot of current players and objects, and have it wait for that snapshot before entering. Keep spawners and synchronizers present in the scene the peer connects into, and check objects whose authority changed after a disconnect.
+- **Signals:** get_node: Node not found; late joiner sees objects stuck at spawn state
+- **Self-check (runtime):** Start a session, let existing players move and change objects, then join a new client and reconnect a previous one. After each join, compare the new client's object list, positions and properties with the server's. Pass when: Every late joiner and reconnecting client matches the server state within a short settling time and receives later updates.
+- **Concrete settings & micro-insights:**
+  - Godot forum (4.6): joining worked when the character was chosen after the client joined, but choosing before the other client joined left the host player floating and produced errors. The connection signal lived in the main menu, so if the server was not in that scene peer_connected never fired for the late joiner. The fix connected peer_connected in the gameplay scene, sent the state to the new client, and had the client wait for it before changing scene.
+  - Godot forum: a late joiner spawned an earlier client's character, but it did not move; the synchronizer reported node not found.
+  - Godot forum, unanswered report (4.4.1): after reassigning a disconnected peer's node authority to the server, already connected clients kept receiving updates, but newly connected clients did not get synchronization for that node and it stayed at its spawned state. Treat as a lead.
+  - Godot forum: nested MultiplayerSpawner node-not-found errors on reconnect or mid-game join were linked to nested spawners and freed children.
+- **Trade-off:** A full snapshot on join costs bandwidth at join time but avoids half-initialized worlds.
+- **Sources:** [1](https://forum.godotengine.org/t/node-not-found-multiplayersynchronizer-on-client-late-joining/137234) [2](https://forum.godotengine.org/t/multiplayersynchronizer-failing-to-sync-for-late-joiners/124269) [3](https://forum.godotengine.org/t/trouble-re-assigning-authority-of-disconnected-peers/122927) [4](https://forum.godotengine.org/t/multiplayerspawner-node-not-found-error/90343)
+- **Linked challenges:** `same_root_cause` `fm_update_arrives_before_target_exists_on_peer`: Late joiners receive updates for objects they have not created yet.; `pairs_with` `ch_round_intermission_late_join`: Late joiners in round-based games.
+- **Evidence prior:** single practitioner report, validity 0.7, novelty 0.66.
+
+### A physics object jumps back and forth between two positions on other players' screens (`fm_remote_physics_proxy_simulated_locally`)
+- **Symptom:** The ball or crate shakes or flickers between two spots on my friend's screen, but looks fine on the host.
+- **Failure class:** replication_desync
+- **Root cause:** A physics body integrates its own motion every step. If a non-authority copy both simulates and receives authoritative transforms, two sources write the same state at different times and the visible result alternates between them.
+- **Fix:** On peers that do not own a physics object, stop local simulation from moving it: freeze it, make it kinematic, or apply received transforms inside the physics step. Drive it from received positions and rotation, interpolate between them, and send pushes or impulses to the authority instead of applying them locally.
+- **Signals:** object glitches between two locations on client; remote physics object jitters
+  - Variant (godot, reported on Godot 4.6.2): Freeze the RigidBody on non-authority peers (freeze = true when not is_multiplayer_authority()), or sync placeholder position and rotation and apply them in _integrate_forces; apply impulses only on the authority and guard repeated push RPCs.
+  - Variant (photon_fusion, Fusion 2.0 vs 2.1): With Forecast disabled, keep proxy rigidbodies kinematic (default in Fusion 2.1; Fusion 2.0 needs the compatibility setting), or use Forecast for interactable physics.
+  - Variant (fishnet): Set NetworkTransform Component Configuration to Rigidbody or Rigidbody2D so non-owners and the server make the body kinematic and smooth it.
+- **Self-check (measure):** Run a host and a client with simulated latency. For each networked physics object on non-authority peers, record position every rendered frame and count direction reversals or jumps larger than the object's normal per-frame motion. Also check that the body is frozen or kinematic there. Pass when: Remote copies move smoothly along the received path with no back-and-forth jumps, and non-authority copies do not run their own dynamics.
+- **Concrete settings & micro-insights:**
+  - Godot forum, solved (4.6.2): the ball was correct on the server but swapped between the server position and a client position on the client. The synchronizer and RigidBody2D update positions at different points, and RigidBody2D does not like manual position updates outside the physics step; the fix synchronized placeholder position and rotation and applied them in _integrate_forces.
+  - Same thread follow-up: setting freeze = true in _ready on peers that are not the multiplayer authority, then syncing only position and rotation, fixed it.
+  - Same thread: a client that sends a push RPC on contact can send it several times before the server responds, so the object is flung with an impulse about 5 times too large; worse with latency.
+  - Photon Fusion physics overview: with Forecast disabled, proxies are in remote time and in Fusion 2.1 their rigidbodies are set to kinematic by default so interactions happen on the authority. Fusion 2.0 did not set proxy rigidbodies kinematic by default and has a compatibility setting.
+  - Fish-Net physics docs: for client-authoritative objects, set the NetworkTransform Component Configuration to Rigidbody or Rigidbody2D so the Rigidbody is made kinematic on non-owners and the server, letting the NetworkTransform smooth it.
+  - Godot forum: default Godot physics is not deterministic, so run physics only on the host and send resulting positions, not velocities; buffer the last snapshots and lerp between them to avoid jitter.
+- **Trade-off:** Proxy objects cannot react physically on remote peers unless authority is handed over or prediction is added.
+- **Sources:** [1](https://forum.godotengine.org/t/muliplayer-syncronizer-on-client-glitches-between-two-locations/142803) [2](https://doc.photonengine.com/fusion/2-shared/manual/physics/physics-overview) [3](https://fish-networking.gitbook.io/docs/guides/features/physics-in-networking) [4](https://forum.godotengine.org/t/physics-networking-how-can-i-properly-do-it-to-my-2d-game/34195)
+- **Linked challenges:** `pairs_with` `ch_roblox_server_owned_physics_jitter`: Ownership choice affects remote jitter.; `pairs_with` `ch_snapshot_interpolation_buffer`: Interpolation smooths proxy playback.; `same_root_cause` `fm_client_authoritative_physics_trusted`: Who simulates a physics object decides both smoothness and cheat exposure.
+- **Evidence prior:** measured postmortem or peer consensus, validity 0.82, novelty 0.7.
+
+### Remote objects jump or jitter because interpolation is off, or snap when a synced transform setting changes (`fm_network_transform_interpolation_off_or_reset`)
+- **Symptom:** Other players or objects move in little jumps instead of smoothly.
+- **Failure class:** replication_desync
+- **Root cause:** Remote transforms arrive in discrete updates. Without buffering and interpolation each update is shown as a jump, and a runtime change to a synchronized setting restarts the interpolation state.
+- **Fix:** Keep interpolation enabled on NetworkTransform for remote objects. Avoid changing synchronized NetworkTransform properties during play; if a change is needed, do it when the object is not moving or hide the one-frame jump.
+- **Signals:** remote object jitter; single frame delta after NetworkTransform property change
+- **Self-check (static):** Check every NetworkTransform: Interpolate enabled for objects seen by non-authorities, and no runtime writes to synchronized NetworkTransform properties while the object moves. In a two-peer test with latency, measure frame-to-frame position deltas of remote objects. Pass when: Remote objects interpolate smoothly and no runtime property change resets interpolation during motion.
+- **Concrete settings & micro-insights:**
+  - NGO NetworkTransform docs: interpolation is enabled by default; when disabled, changes apply immediately on non-authoritative instances, which can result in visual jitter or jumping to new states.
+  - When any synchronized NetworkTransform property changes, the transform is effectively teleported: all values are resynchronized and interpolation is reset, which can cause a single frame delta.
+  - NetworkTransform interpolates client-side only; hosts or servers may still see stutter from low physics update rates.
+  - With unreliable delta updates (UseUnreliableDeltas, enabled by default), each instance sends one axial frame synchronization update per second while moving, so a dropped vital update is corrected within one second. At TickRate 30, losing 5 to 10% of updates over one second still gives a similar interpolated path.
+  - Threshold values are not synchronized; after an ownership change the new owner uses its own local thresholds.
+- **Trade-off:** Interpolation adds a small delay for remote objects in exchange for smoothness.
+- **Sources:** [1](https://docs.unity3d.com/Packages/com.unity.netcode.gameobjects@1.15/manual/components/networktransform.html)
+- **Linked challenges:** `pairs_with` `ch_snapshot_interpolation_buffer`: Interpolation buffer basics.; `same_root_cause` `fm_remote_physics_proxy_simulated_locally`: Remote copies need smoothed playback of received state.
+- **Evidence prior:** primary code or spec, validity 0.92, novelty 0.6.
+
+### Players cheat by moving or teleporting objects because the game trusts positions sent by a client or by the host (`fm_client_authoritative_physics_trusted`)
+- **Symptom:** One player zooms around, teleports objects, or always wins, and nothing stops them.
+- **Failure class:** replication_desync
+- **Root cause:** Whoever simulates an object decides its state. If that machine belongs to a player, the game's truth depends on a party with an incentive to lie, so reported positions and physics results must be validated or moved to a trusted authority.
+- **Fix:** For competitive play, keep simulation authority on a trusted server: clients send inputs, the server simulates and validates, and clients predict and reconcile. If a player hosts, accept that the host can cheat, limit host games to co-op or private matches, or validate between peers. Give physics objects nobody controls to the server.
+- **Signals:** client-owned object teleports; rogue host can cheat
+  - Variant (fishnet): Use server-authoritative NetworkTransform for world physics and client-side prediction with PredictionRigidbody for competitive player objects; reserve client authority for co-op or prototypes.
+  - Variant (photon_fusion): Use a dedicated server for competitive sessions; treat Client Host and Shared Authority as trusting player machines.
+  - Variant (roblox): Keep gameplay-critical parts server-owned with SetNetworkOwner(nil) where exploits matter, accepting possible jitter for clients, and validate client-owned movement.
+- **Self-check (runtime):** Identify which peer simulates each gameplay-critical object and whether the session is hosted by a player. In an automated test, have a client or host report an impossible position or impulse for its objects and check whether the server or other peers accept it. Pass when: In competitive modes, impossible client- or host-reported states are rejected or corrected, or the mode is explicitly limited to trusted co-op.
+- **Concrete settings & micro-insights:**
+  - Fish-Net physics docs: with client authority the owning client runs physics and others only display what they receive; it is not cheat resistant because the server trusts whatever the client sends, and collisions between two players' objects can look wrong because each sees the other slightly in the past.
+  - Fish-Net: server authority suits physics objects nobody controls, such as crates, balls and doors; client-side prediction gives responsiveness with cheat resistance but takes more work. A common mix predicts players while world physics stay server authoritative.
+  - Photon Fusion topologies: Client Host runs on one player's machine and is cheaper than a dedicated server, but at the price of the state authority's trustworthiness: a rogue host can cheat. In Shared Authority, authority over objects is distributed among clients.
+  - Network model guide: without dedicated servers the choice is one player hosting and being able to cheat, or distributing authority so all players can cheat; distributed authority is insecure because it trusts the client.
+  - Godot high-level multiplayer docs: avoid trusting client-reported positions, timers, cooldowns or resource values without checks; send input or movement intent to the authority and validate there.
+  - Roblox network ownership docs: Roblox cannot verify physics calculations when a client owns a part, so clients can send bad data such as teleporting the part or moving it through walls.
+- **Trade-off:** Server authority costs hosting and needs prediction to feel responsive; client or host authority is cheaper and simpler but trusts players.
+- **Sources:** [1](https://fish-networking.gitbook.io/docs/guides/features/physics-in-networking) [2](https://doc.photonengine.com/fusion/current/manual/network-topologies) [3](https://mas-bandwidth.com/choosing-the-right-network-model-for-your-multiplayer-game/) [4](https://raw.githubusercontent.com/godotengine/godot-docs/master/tutorials/networking/high_level_multiplayer.rst) [5](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/physics/network-ownership.md)
+- **Linked challenges:** `same_root_cause` `ch_roblox_client_owned_movement_authority`: Client-owned simulation trusted by the server.; `pairs_with` `ch_server_authoritative_validation`: Server validation of client claims.; `pairs_with` `fm_roblox_client_owned_touched_and_fling`: Client-owned parts abused.; `pairs_with` `ch_roblox_server_owned_physics_jitter`: Decide one owner per physics body before tuning ownership jitter.
+- **Evidence prior:** primary code or spec, validity 0.9, novelty 0.58.
+
+### A browser multiplayer or rollback game stutters or lags whenever a packet is lost (`fm_webrtc_reliable_ordered_channel_blocks_realtime_inputs`)
+- **Symptom:** The online match freezes for a moment or feels delayed whenever the connection hiccups.
+- **Failure class:** replication_desync
+- **Root cause:** A reliable ordered channel delivers every message in order, so one lost packet holds back all newer packets until retransmission succeeds. For inputs that are superseded every frame, waiting is worse than dropping and relying on redundancy.
+- **Fix:** Create separate data channels per traffic type. Send inputs and frequent state on a channel with ordered false and maxRetransmits 0, and include recent previous inputs in each packet so a lost packet is covered by the next one. Keep hashes, full state sync and session control on a reliable ordered channel. Discard stale updates by sequence number or timestamp.
+- **Signals:** packets blocked behind a lost packet; SyntaxError: both maxPacketLifeTime and maxRetransmits specified
+  - Variant (webrtc): createDataChannel(label, { ordered: false, maxRetransmits: 0 }) for inputs; { ordered: true } for sync and control.
+  - Variant (geckos.io, autoManageBuffering since geckos.io 1.5.0): Leave autoManageBuffering on so stale unreliable messages are dropped instead of queued, and use onDrop to lower send rate for clients with heavy drops.
+- **Self-check (static):** Inspect every data channel creation. For channels carrying inputs or per-frame state, confirm ordered is false and maxRetransmits is 0 (or maxPacketLifeTime is set), and that input packets include previous inputs. Confirm reliable ordered channels are used only for hashes, sync and control. Run a two-peer test with simulated packet loss and measure input arrival delay. Pass when: Real-time channels are unordered with no retransmissions, inputs carry redundancy, and simulated loss does not stall newer inputs behind older ones.
+- **Concrete settings & micro-insights:**
+  - MDN createDataChannel: ordered defaults to true; maxRetransmits and maxPacketLifeTime default to null; setting both to non-null values throws SyntaxError.
+  - web.dev: in reliable and ordered mode a lost packet causes other packets to be blocked behind it, and the lost packet might be stale by the time it is retransmitted. For UDP semantics set maxRetransmits to 0 and ordered to false.
+  - Browser rollback library docs (MIT): inputs and input acks use the unreliable channel, while hash, state sync and session control use the reliable channel; the unreliable channel is created with ordered false and maxRetransmits 0, the reliable one with ordered true. Input messages carry a tick, a count and several inputs for redundancy.
+  - Cloudflare Realtime SFU changelog: with ordered delivery a delayed message can block later messages; maxPacketLifeTime is not an end-to-end age deadline, so use timestamps or sequence numbers to discard stale updates.
+  - Gaffer On Games lockstep: TCP waits for resends after loss, causing hitches; redundantly including un-acked inputs in each UDP packet avoids waiting for retransmission, and worked with 25% packet loss in the demonstration.
+  - geckos.io README (BSD-3-Clause): RTCDataChannel queues data it cannot send directly, which is bad for games; autoManageBuffering, default true since 1.5.0, drops messages instead of queueing them, except reliable messages. onDrop can track drops; the docs suggest lowering send rate if about 20% of messages for a client are dropped.
+- **Trade-off:** Unreliable unordered inputs can arrive out of order or be lost, so the game must handle ordering and redundancy itself.
+- **Sources:** [1](https://developer.mozilla.org/en-US/docs/Web/API/RTCPeerConnection/createDataChannel) [2](https://web.dev/articles/webrtc-datachannels) [3](https://raw.githubusercontent.com/someusername6/rollback-netcode/main/docs/architecture.md) [4](https://developers.cloudflare.com/changelog/post/2026-08-13-datachannels-reliability-ordering/) [5](https://gafferongames.com/post/deterministic_lockstep/) [6](https://raw.githubusercontent.com/geckosio/geckos.io/master/README.md)
+- **Linked challenges:** `pairs_with` `ch_rollback_input_delay_budget`: Rollback latency budget.; `same_root_cause` `fm_unreliable_message_dropped_without_handler_or_oversize`: Choosing delivery guarantees per message type.
+- **Evidence prior:** primary code or spec, validity 0.91, novelty 0.7.
+
+### A player on a slower connection sees the game fall further and further behind (`fm_send_queue_delivers_stale_state`)
+- **Symptom:** One player's view of others lags more and more as the match goes on.
+- **Failure class:** replication_desync
+- **Root cause:** When outgoing state is queued faster than the link drains it, each queued update is older by the time it is sent, so latency grows without bound instead of dropping stale data.
+- **Fix:** Do not queue superseded state. Drop unsent outdated updates or skip sending when the channel buffer is above a threshold, and lower the send rate for clients that drop many messages.
+- **Signals:** bufferedAmount keeps growing; client renders old state
+- **Self-check (measure):** Throttle one client to a low bandwidth in an automated session and record the age of each received state update over time, plus channel bufferedAmount. Pass when: Update age stays bounded for the throttled client instead of growing over the session.
+- **Concrete settings & micro-insights:**
+  - geckos.io README: by default the RTCDataChannel queues data if it can't be sent directly, which is very bad for multiplayer games because old state should not be rendered.
+  - autoManageBuffering was added in 1.5.0 and is true by default; it prefers to drop messages instead of adding them to the send queue, while messages marked reliable are still queued.
+  - Example in the docs: sending 30 Kbytes at 60 fps to a client with a 10 Mbit connection cannot deliver everything, so some messages must be dropped.
+  - channel.onDrop reports dropped messages; if about 20% of messages for a client are dropped, decrease the send rate for that client.
+- **Trade-off:** Dropping updates makes motion less detailed for slow clients but keeps them current.
+- **Sources:** [1](https://raw.githubusercontent.com/geckosio/geckos.io/master/README.md)
+- **Linked challenges:** `same_root_cause` `fm_webrtc_reliable_ordered_channel_blocks_realtime_inputs`: Real-time data should not wait behind older data.
+- **Evidence prior:** primary code or spec, validity 0.9, novelty 0.66.
+
+### Remote objects slide too far during packet loss and then jump back (`fm_extrapolation_overshoots_and_snaps_back`)
+- **Symptom:** When the connection lags, other players or objects keep sliding and then suddenly jump back.
+- **Failure class:** replication_desync
+- **Root cause:** Extrapolation assumes motion continues unchanged. When data is missing for long enough, or the object collides or turns, the guessed position drifts away from the true one and the correction appears as a snap.
+- **Fix:** Prefer interpolation with a buffer that survives expected loss. If extrapolation is used, cap how long it runs, use it mainly for mostly linear motion, and blend back to the corrected position instead of snapping. Use smoothing actions that clamp instead of extrapolating for objects that change direction often.
+- **Signals:** remote object overshoots and snaps back; extrapolation through floor
+  - Variant (unity_netcode_entities, Netcode for Entities 7.3 docs): Tune ClientTickRate.MaxExtrapolationTimeSimTicks (default 20 ticks) and choose Clamp or Interpolate SmoothingAction for fields that should not extrapolate.
+- **Self-check (measure):** Run a client with simulated packet loss bursts. For each remote object, record the largest distance between its displayed position and the next authoritative position when data resumes, and how long extrapolation ran. Pass when: Extrapolation never runs beyond its configured limit, and corrections after loss stay below the visible snap threshold or are blended.
+- **Concrete settings & micro-insights:**
+  - Unity Netcode for Entities interpolation docs (7.3): extrapolation continues in the same direction at the same rate when the next snapshot is late; it is often wrong but can beat no estimation. By default extrapolation is limited to 20 ticks, roughly a third of a second at the default 60 Hz simulation rate, adjustable with ClientTickRate.MaxExtrapolationTimeSimTicks.
+  - Same docs: ghosts using static optimization never extrapolate because the server sends them only when data changes. Per GhostField SmoothingAction when snapshots run out: Clamp keeps the last value, Interpolate stops at the last value, InterpolateAndExtrapolate continues up to the limit.
+  - Gaffer On Games snapshot interpolation: extrapolation works poorly for rigid bodies because their motion is non-linear; in a 200 ms extrapolation example, cubes extrapolated through the floor and sprang back. Mostly linear motion such as planes, boats or spacecraft can extrapolate well for short periods of about 50-250 ms.
+  - Existing interpolation nodes record Source extrapolating linearly for at most 0.25 s when more than one snapshot in a row is lost.
+- **Trade-off:** Extrapolation lowers visible delay but adds misprediction and snap-back; interpolation adds delay but stays on known data.
+- **Sources:** [1](https://docs.unity3d.com/Packages/com.unity.netcode@7.3/manual/interpolation.html) [2](https://gafferongames.com/post/snapshot_interpolation/)
+- **Linked challenges:** `pairs_with` `ch_snapshot_interpolation_buffer`: Interpolation buffer sizing and extrapolation trade-offs.; `pairs_with` `ch_interp_ratio_packet_loss_margin`: Loss margin for interpolation.; `same_root_cause` `ch_snapshot_interpolation_buffer`: Extrapolation limits, including the Netcode for Entities default, trade off against the interpolation delay.
+- **Evidence prior:** primary code or spec, validity 0.9, novelty 0.55.
+
+### A browser or cross-platform lockstep game desyncs between players on different browsers, engines or processors (`fm_cross_platform_replay_hash_mismatch`)
+- **Symptom:** The match stays in sync for a while, then players on different devices see different things.
+- **Failure class:** replication_desync
+- **Root cause:** Deterministic lockstep assumes every peer computes identical state from identical inputs. Platform math libraries, object creation order, NaN representations and engine versions can change low bits that compound over ticks until peers diverge.
+- **Fix:** Use deterministic math for any value that feeds the simulation, including initialization; avoid platform transcendentals or use a portable library. Create and remove simulation objects in the same order on every peer. Pin engine and library versions. Run the same recorded inputs on every target platform and compare per-tick state hashes.
+- **Signals:** desync only in browser; state hash mismatch across platforms
+  - Variant (rapier_js, Rapier JavaScript 0.21 docs): Keep the same Rapier version, initialize with deterministic values instead of Math.sin or Math.cos, add and remove bodies in the same order, and compare MD5 of world.takeSnapshot() across machines.
+  - Variant (unity): Use fixed steps and enable physics components in the same order; do not rely on Box2D matching across machines.
+  - Variant (web): Run simulation in WebAssembly with compiled-in transcendentals, and avoid logic that inspects NaN sign or payload bits across browser and native engines.
+- **Self-check (build):** Record one input stream. Replay it on each target: native x86-64, native ARM64, and browser builds in at least two browser engines. Hash full simulation state every tick, including RNG state, and store per-subsystem hashes. Compare hashes across targets and report the first tick, subsystem and field that differ, using raw bit patterns for floats. Pass when: All targets produce identical per-tick hashes for the whole replay.
+- **Concrete settings & micro-insights:**
+  - Rapier JavaScript docs (0.21): the WASM version is fully cross-platform deterministic for the same initial conditions and Rapier version, across browsers, operating systems and processors; an MD5 hash of world.takeSnapshot() taken after the same number of timesteps matches on different machines.
+  - Same docs: initial conditions match only if parameters are initialized with the same values and bodies, colliders and joints are added and removed in the exact same order; Math.sin and Math.cos are not cross-platform deterministic.
+  - Verse determinism docs: WebAssembly fixes basic floating-point operations to the bit, but exp, sin, cos and pow come from platform math libraries natively; hardware disagrees about a NaN's sign and payload, and browsers do not canonicalize NaNs the way that engine does. Before canonicalizing NaNs, about a third of random test programs built to look at NaN bits gave another answer in a browser-style engine.
+  - Unity support: 2D physics (Box2D) is generally deterministic only on the same machine with identical inputs, fixed-step timing and consistent initialization order; cross-machine determinism is unreliable due to compiler and processor floating-point differences.
+  - A public WASM float test ran a 3000-tick, 60 Hz engine simulation and reported deterministic results on one machine in Chrome and Safari; treat cross-browser generality as a lead, not a guarantee.
+- **Trade-off:** Portable math and strict ordering cost some performance and convenience but make replays comparable.
+- **Sources:** [1](https://rapier.rs/docs/user_guides/javascript/determinism/) [2](https://www.versemesh.org/docs/determinism) [3](https://support.unity.com/hc/en-us/articles/360015178512-Determinism-with-2D-Physics) [4](https://wasm-float-determinism-test.pages.dev/)
+- **Linked challenges:** `same_root_cause` `fm_fp_compiler_fma_transcendental_desync`: Platform math differences; this node adds browser and WASM cases and a shared replay check.; `pairs_with` `ch_desync_replay_divergence_tooling`: Replay divergence tooling.; `pairs_with` `fm_rapier_libm_fixed_timestep_determinism`: Rapier determinism settings.; `same_root_cause` `fm_simd_reduction_order_cross_arch_desync`: Determinism mechanisms that surface as cross-peer state divergence.; `same_root_cause` `fm_lockstep_iteration_order_and_input_desync`: Determinism mechanisms that surface as cross-peer state divergence.; `same_root_cause` `ch_cross_platform_determinism`: Determinism mechanisms that surface as cross-peer state divergence.
+- **Evidence prior:** primary code or spec, validity 0.9, novelty 0.6.
+
+### In a listen-server game the host's own objects jump back to older values (`fm_listen_server_replication_applied_back_to_host`)
+- **Symptom:** When I host the game, my own objects sometimes snap back to where they were a moment ago.
+- **Failure class:** replication_desync
+- **Root cause:** Replication echoes delayed copies of state. If the sender and receiver share one world, those delayed copies overwrite newer local state.
+- **Fix:** Do not apply incoming replication to the host's own world. Run the listen server client and server as separate apps or processes, or use receive markers that discard replication on the listen server.
+- **Signals:** host objects override latest values
+- **Self-check (runtime):** Start a listen server with replication enabled, move host-owned entities continuously, and record their values each tick. Flag any value that reverts to an earlier tick's value. Pass when: Host entity state never reverts to delayed replicated values.
+- **Concrete settings & micro-insights:**
+  - Bevy replicon docs: client and server cannot simply run in a single app for a listen server; since they operate on the same world, changes trigger replication that is sent with a delay and applied to the same entities, overriding the latest values and triggering changes again.
+  - Suggested setups: two apps in one process on separate threads, two executables, or receive markers to discard replication on the listen server.
+- **Trade-off:** Separate worlds cost memory and synchronization, but keep host state authoritative.
+- **Sources:** [1](https://docs.rs/bevy_replicon/latest/bevy_replicon/)
+- **Linked challenges:** `pairs_with` `fm_client_authoritative_physics_trusted`: Listen server behaviour.
+- **Evidence prior:** primary code or spec, validity 0.9, novelty 0.7.
+
+### Save file is empty {} or misses fields such as dictionaries, properties or nested lists, with no error (`fm_serializer_silently_drops_unsupported_members`)
+- **Symptom:** I saved, but when I load, my items, inventory counts or stats are back to their starting values.
+- **Failure class:** persistence_data_loss
+- **Root cause:** A serializer that writes only members matching its rules skips everything else without raising an error, so unsupported shapes disappear between saving and loading.
+- **Fix:** Keep save data in a plain data class marked serializable. Use public fields or explicitly serialized private fields, not properties. Wrap lists, arrays or primitives in a container object. Convert dictionaries to lists of key-value pairs unless the engine version documents dictionary support. Store dates as strings or numbers and scene objects by stable name or ID. Add a round-trip test that serializes, deserializes and compares every field.
+- **Signals:** {}; UAC1015; Cannot deserialize JSON to new instances of type
+- **Versions:** Dictionary serialization documented for Unity 7 (7000.0); JsonUtility dictionary support not documented.
+  - Variant (unity): Use a [Serializable] container class with public or [SerializeField] fields; wrap top-level lists; convert Dictionary to List of key/value entries for JsonUtility; save DateTime as string or ticks; save scene objects by name or stable ID; use FromJsonOverwrite for MonoBehaviour or ScriptableObject targets.
+- **Self-check (runtime):** Build a save object with every field set to a non-default value, including dictionaries, lists, nested objects and dates. Serialize it, check the output is not {} and contains every expected key, deserialize into a fresh object and compare field by field. Pass when: The serialized text contains every save field and the deserialized object equals the original.
+- **Concrete settings & micro-insights:**
+  - Unity JSON docs: the serializer serializes fields only, not properties; primitive types or arrays cannot be passed directly and must be wrapped in a class or struct.
+  - Unity JSON docs: if JSON lacks a value for a field, the constructed value for that field is left as is; extra JSON values are ignored.
+  - Unity serialization rules: a field must be public or marked SerializeField, not static, const or readonly; multidimensional arrays, jagged arrays and collections nested directly in another collection such as List<Dictionary<string,int>> are not supported and must be wrapped.
+  - Unity serialization rules: the Serializable attribute is not inherited by subclasses, so each class in a hierarchy must be marked.
+  - Practitioner guide: passing a List directly to JsonUtility.ToJson returns {} without error; nested List<List<int>> and DateTime are not saved; a scene object reference saves only an ID that no longer matches after restart.
+  - Unity 7 dictionary serialization docs describe Inspector dictionary serialization as opt-in with SerializeField and warning UAC1015 when missing; a practitioner reports JsonUtility dictionary round trip only in a Unity 7 alpha and notes the Unity 6.3 manual says JsonUtility does not support Dictionary, so treat dictionary support in JSON as version-dependent.
+- **Trade-off:** A stricter general-purpose JSON library supports more types but is slower and adds a dependency; converting to supported shapes keeps the built-in serializer.
+- **Sources:** [1](https://docs.unity3d.com/Manual/JSONSerialization.html) [2](https://docs.unity3d.com/Manual/script-serialization-rules.html) [3](https://vervecode.dev/en/gamedev/unity-save-json/) [4](https://docs.unity3d.com/7000.0/Documentation/Manual/script-serialization-dictionaries.html)
+- **Linked challenges:** `same_root_cause` `ch_godot_json_save_numeric_keys_lost`: Both lose saved values because the format cannot represent the original types.; `same_root_cause` `fm_roblox_datastore_unsavable_data_silent`: Unsupported values silently fail or become nil.
+- **Evidence prior:** primary code or spec, validity 0.92, novelty 0.55.
+
+### Inventory or collection saved in a browser game loads empty, or special numbers come back as null (`fm_json_drops_maps_sets_and_nonfinite_numbers`)
+- **Symptom:** My collected items or unlocked set is empty after reloading the page, even though saving said it worked.
+- **Failure class:** persistence_data_loss
+- **Root cause:** JSON represents only objects, arrays, strings, numbers, booleans and null, so richer runtime types are converted lossily or dropped, often without an error.
+- **Fix:** Before saving, convert Map to an array of entries, Set to an array, and non-finite numbers to explicit markers or reject them. Give every saved field a defined value. On load, rebuild Maps and Sets and validate numbers. Round-trip test with a Map, a Set, a sparse array and NaN.
+- **Signals:** {}; null; is not a function
+  - Variant (web): Serialize Map as [...map.entries()] and Set as [...set]; revive them on load; replace NaN/Infinity before saving.
+  - Variant (godot): Convert Vector2, Color and similar to dictionaries or arrays, or use ConfigFile or store_var, which keep Godot types.
+  - Variant (roblox): Validate saved tables for NaN and infinities before writing; preview the stored form with JSONEncode.
+- **Self-check (runtime):** Static scan: flag Map, Set, Date or engine vector types placed directly in saved state without conversion. Runtime: save state containing a Map, a Set, a sparse array and a NaN, reload, and compare. Pass when: Collections keep their entries, arrays keep their shape, and no saved number loads as null.
+- **Concrete settings & micro-insights:**
+  - MDN: only enumerable own properties are visited, so Map, Set and similar become {}; undefined, function and symbol values are omitted in objects or changed to null in arrays.
+  - MDN: Infinity, NaN and null are serialized as null; only array indices from 0 to length - 1 are serialized and other properties are ignored.
+  - MDN: Date objects serialize through toJSON as ISO strings and come back as strings.
+  - Roblox docs: do not store inf, -inf or nan in data stores because they do not conform to JSON; numeric keys are translated into strings if the table length is 0.
+  - Godot docs: JSON cannot represent Vector2, Vector3, Color, Rect2 and Quaternion, which must be translated to supported types.
+- **Trade-off:** Tagged encodings preserve more types but make the save format custom and need matching decoders.
+- **Sources:** [1](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/JSON/stringify) [2](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/cloud-services/data-stores/versioning-listing-and-caching.md) [3](https://raw.githubusercontent.com/godotengine/godot-docs/master/tutorials/io/saving_games.rst)
+- **Linked challenges:** `same_root_cause` `fm_serializer_silently_drops_unsupported_members`: Same lossy-format mechanism on other serializers.; `same_root_cause` `ch_godot_json_save_numeric_keys_lost`: JSON key type changes.
+- **Evidence prior:** primary code or spec, validity 0.93, novelty 0.5.
+
+### Items with special abilities or subtypes load as plain base items after loading a save (`fm_polymorphic_save_field_loses_derived_type`)
+- **Symptom:** My special items turned into ordinary items after I loaded my save.
+- **Failure class:** persistence_data_loss
+- **Root cause:** Serialization by declared field type discards the runtime subclass, so polymorphic data is flattened to the base type unless type information is stored explicitly.
+- **Fix:** Avoid relying on inline serialization for fields declared as a base class. Use the engine's managed-reference serialization where available, or store a stable type identifier with each object's data and construct the matching subclass when loading. Round-trip test with at least one instance of every subclass.
+- **Signals:** loaded object is base class; derived fields missing after load
+  - Variant (unity): Mark polymorphic fields [SerializeReference], or store a type ID and payload and rebuild subclasses on load.
+- **Self-check (runtime):** Enumerate save fields whose declared type has subclasses. For each subclass, save an instance, load it and assert the loaded object's runtime type and subclass fields match. Pass when: Every subclass instance loads as the same subclass with its own fields intact.
+- **Concrete settings & micro-insights:**
+  - Unity serialization rules: when a derived instance is assigned to a field typed as the parent class without SerializeReference, Unity serializes only the parent class fields and instantiates the parent class on deserialize.
+  - Unity serialization rules: use SerializeReference for polymorphism, null references, shared references or cycles; direct self-reference cycles in inline serialization make Unity ignore the field, and indirect cycles are serialized with a 10-level recursion limit.
+  - Unity serialization rules: inline serialization duplicates an object referenced from several fields into separate copies.
+- **Trade-off:** Managed references preserve types and sharing but are slower and need stable type names across renames.
+- **Sources:** [1](https://docs.unity3d.com/Manual/script-serialization-rules.html)
+- **Linked challenges:** `same_root_cause` `fm_serializer_silently_drops_unsupported_members`: Both drop data silently under serializer rules.
+- **Evidence prior:** primary code or spec, validity 0.92, novelty 0.6.
+
+### Loaded game points at missing objects, or world objects lose their state because runtime IDs or node paths changed (`fm_saved_runtime_reference_breaks_on_load`)
+- **Symptom:** After loading, some chests are reset or my character's equipment points at nothing.
+- **Failure class:** persistence_data_loss
+- **Root cause:** Runtime identifiers are only valid within one session or scene layout, so persisting them makes saved references dangle after reload.
+- **Fix:** Give every persistent world object a stable authored ID. Save that ID instead of runtime instance IDs, pointers or paths that can change, and resolve IDs through a lookup on load. Treat unresolved IDs as a logged migration case, not a silent skip.
+- **Signals:** missing reference after load; object ID no longer matches
+  - Variant (unity): Do not store scene object references in save data; store a stable name or ID and resolve it after loading the scene.
+- **Self-check (runtime):** Save a game with several stateful world objects, restart the process, load, and compare each object's state and references with the saved snapshot; also scan save code for instance IDs or direct object references. Pass when: Every saved world object resolves to the same object with the same state after a fresh process start.
+- **Concrete settings & micro-insights:**
+  - Practitioner checklist: loaded game references missing objects when runtime IDs or node paths were saved; save stable authored IDs for world objects.
+  - Practitioner guide: a scene object such as a Transform stored by the Unity serializer saves only an object ID that no longer matches after restart; save the object's name or your own ID instead.
+  - Practitioner checklist: saves should hold an explicit schema with no engine objects inside.
+- **Trade-off:** Stable IDs need authoring discipline and uniqueness checks, but survive restarts and content reordering.
+- **Sources:** [1](https://www.skillsdirectory.com/skills/aimwear23-save-systems) [2](https://vervecode.dev/en/gamedev/unity-save-json/)
+- **Linked challenges:** `same_root_cause` `ch_save_schema_versioning`: Stable IDs are also required for safe migrations.
+- **Evidence prior:** single practitioner report, validity 0.66, novelty 0.5.
+
+### After an update or a damaged file, the game starts a new game and the next save overwrites the old progress (`fm_load_error_replaced_by_fresh_save`)
+- **Symptom:** The update came out and my old save turned into a brand new game.
+- **Failure class:** persistence_data_loss
+- **Root cause:** Treating a failed load as a new game discards the evidence and lets the next write replace recoverable data with defaults.
+- **Fix:** Separate 'no save exists' from 'save exists but failed to load'. On load failure, copy the file aside, try the backup, and if migration is missing run it before giving up. Block autosave from overwriting a failed save, and tell the player a backup or recovery is available.
+- **Signals:** JsonSerializationException; ArgumentException; save reset after update
+  - Variant (unity): In the load catch, copy the file to a preserved name before returning defaults, and disable autosave until the player chooses recovery.
+  - Variant (unreal): Branch on SaveVersion; for undefined versions show a message and do not apply or overwrite the slot.
+- **Self-check (runtime):** Prepare saves that fail to load: truncated JSON, an old schema with a changed field type, and an empty file. Launch the game on each, trigger an autosave, then check that the original bytes still exist in the save or a preserved copy, and that a backup was tried. Pass when: No failing save is overwritten by defaults, the original is preserved, and the player is told recovery happened or failed.
+- **Concrete settings & micro-insights:**
+  - Practitioner migration article: a type change such as a flat currency number becoming a nested currencies object makes deserialization throw; broad try-catch blocks that fall back to a fresh save then erase the old progress.
+  - Practitioner Unity guide: returning new default data when the file is corrupt means the next save overwrites the corrupt file; copying it to a .bak first keeps it, but an empty file does not throw and skips that catch.
+  - Practitioner checklist: a corrupted main file should load from .bak with a message to the player.
+  - Migration guide for another engine: for an unknown save format, show a message and do not apply or overwrite.
+- **Trade-off:** Falling back to defaults keeps the game playable, but without preserving the original it turns a recoverable error into permanent loss.
+- **Sources:** [1](https://toanlb.dev/en/posts/game-save-schema-migration-unity/) [2](https://vervecode.dev/en/gamedev/unity-save-json/) [3](https://www.skillsdirectory.com/skills/aimwear23-save-systems) [4](https://uhiyama-lab.com/en/notes/ue/save-data-versioning-migration/)
+- **Linked challenges:** `same_root_cause` `fm_roblox_failed_load_default_overwrite`: Default data after a failed load later overwrites real progress.; `pairs_with` `ch_atomic_save_write_recovery`: Backups make recovery possible.
+- **Evidence prior:** measured postmortem or peer consensus, validity 0.78, novelty 0.55.
+
+### After an engine upgrade, old saves can no longer be read because the old save format library was removed (`fm_removed_save_serializer_orphans_old_saves`)
+- **Symptom:** After the big update the game says my save can't be loaded, or starts over.
+- **Failure class:** persistence_data_loss
+- **Root cause:** Saved data is only readable by the serializer that wrote it; removing that serializer without a conversion step makes existing saves unreadable.
+- **Fix:** Before upgrading past a removed serializer, release a version that still reads the old format and converts each save to the new format on load. Give players time to launch once. Keep fixtures of old-format saves to test the conversion.
+- **Signals:** SYSLIB0011; 'BinaryFormatter' is obsolete
+- **Versions:** BinaryFormatter unsupported in Unity 7 per practitioner report.
+  - Variant (unity, Unity 7): Ship a pre-upgrade release that converts BinaryFormatter saves to JSON, then upgrade.
+- **Self-check (build):** Scan save code for serializers removed in the target engine version. Keep an old-format fixture and load it with the upgraded build. Pass when: No removed serializer remains, or the previous release converted old fixtures and the upgraded build loads the converted saves.
+- **Concrete settings & micro-insights:**
+  - Practitioner guide: games on older Unity versions often saved with BinaryFormatter; it has security problems and is no longer supported in Unity 7, failing to compile with SYSLIB0011, and suppressing the error still throws when saving.
+  - Same guide: Unity 7 cannot read old BinaryFormatter saves, so add conversion code to the version before the upgrade that reads with BinaryFormatter and writes JSON, release that version first and give players time to open the game at least once.
+  - Same guide: the author tested save and load in a Unity 7 alpha but did not separately test the conversion code.
+- **Trade-off:** A transitional release delays the upgrade but prevents stranding saves of players who skip versions.
+- **Sources:** [1](https://vervecode.dev/en/gamedev/unity-save-json/)
+- **Linked challenges:** `same_root_cause` `ch_save_schema_versioning`: Format changes need explicit migration.
+- **Evidence prior:** single practitioner report, validity 0.62, novelty 0.65.
+
+### Migrated progress reverts on the next launch, or a save from a newer build is loaded and mangled by an older build (`fm_migration_result_not_saved_or_future_version_applied`)
+- **Symptom:** My progress was fixed once after the update but went back, or after trying an older version my save got weird.
+- **Failure class:** persistence_data_loss
+- **Root cause:** Migration is complete only when its result is durable, and a reader must reject formats newer than it understands instead of interpreting them.
+- **Fix:** After migrating, write the migrated save and confirm the write succeeded before using it. Accept only known versions; if the save version is higher than the current one, do not apply or overwrite it and show a clear message.
+- **Signals:** Unsupported save format; Could not save the migration result
+  - Variant (unreal): After migration set SaveVersion, call Save Game to Slot, branch on its return value, and only then apply the loaded save; route unknown versions to an unsupported-format message.
+- **Self-check (runtime):** Load an old fixture, let migration run, restart, and check the file version equals the current version. Then create a save with version current+1, load it in the current build, and check the file is unchanged. Pass when: The migrated file carries the current version after restart, and the future-version save is refused without modification.
+- **Concrete settings & micro-insights:**
+  - Unreal migration guide: changing the container's values and updating the file are separate; without saving, the next load still finds the old format. Save right after migrating and confirm the write succeeded.
+  - Same guide: a newer-format save opened by a build that only knows older formats should hit the default branch, show unsupported save format and stop, rather than accepting everything not below the current version.
+  - Same guide: keep a copy of the pre-migration save, because detecting a failed save does not guarantee the original file is intact.
+  - Practitioner checklist: saves from a newer version are refused with a clear message; an older build loading a newer save silently loses data.
+- **Trade-off:** Refusing newer saves blocks players who switch back from a beta, but protects their newer progress from being rewritten.
+- **Sources:** [1](https://uhiyama-lab.com/en/notes/ue/save-data-versioning-migration/) [2](https://www.skillsdirectory.com/skills/aimwear23-save-systems)
+- **Linked challenges:** `same_root_cause` `ch_save_schema_versioning`: Schema versioning basics.; `pairs_with` `ch_liveops_rollback_save_compat`: Rollback exposes newer saves to older builds.; `pairs_with` `ch_save_schema_versioning`: Apply versioned migrations, then persist the result and refuse newer saves.
+- **Evidence prior:** measured postmortem or peer consensus, validity 0.76, novelty 0.5.
+
+### A quick tap shows the effect but the action itself does not happen (`fm_rate_limit_drops_paired_release_event`)
+- **Symptom:** Tapping an ability button plays its trail or sound, but the character does not perform the action.
+- **Failure class:** replication_desync
+- **Root cause:** A quick tap sends press and release within the remote rate-limit window, so the release that drives the action is dropped while local effects still play.
+- **Fix:** Do not rate-limit the release or stop event of a paired action, or coalesce press and release; enforce cooldowns on the action itself.
+- **Self-check (runtime):** Simulate quick taps shorter than the rate-limit window and check the gameplay effect occurs; check local effects never play without the gameplay effect. Pass when: Every quick tap produces the gameplay effect, not only the visual.
+- **Concrete settings & micro-insights:**
+  - Visual effects playing without the gameplay change point to a dropped state change.
+- **Trade-off:** Stricter checks catch more silent failures but add a small amount of test time to each build.
+- **Sources:** [1](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/scripting/events/remote.md)
+- **Linked challenges:** `pairs_with` `ch_remote_token_bucket_rate_limit`: Remote rate limiting.
+- **Evidence prior:** single practitioner report, validity 0.62, novelty 0.64.
+
+### Wave 7 practitioner notes
+
+Condensed rules distilled by the researching stream from practitioner threads, code-change comments and measured reports. The matching challenge nodes carry the sources.
+
+- Replication scope: check scene conditions, visibility callbacks, per-client views and spawner visibility; Godot set_multiplayer_authority is recursive and can move a visibility synchronizer to a client.
+- Readiness: spawners wait for confirmation before synchronizers talk; keep spawners in a scene present before connecting; add RPC nodes with force_readable_name.
+- Roblox UnreliableRemoteEvent drops messages when no handler is connected, payload exceeds 1,000 bytes, or the client exceeds the throttle.
+- WebRTC inputs: ordered false and maxRetransmits 0, with redundant previous inputs; keep sync and control reliable.
+- Unity Netcode for Entities extrapolation default limit is 20 ticks, about a third of a second at 60 Hz.
+- Unity JsonUtility writes {} for a bare list and skips properties, nested collections and unmarked fields without error.
+- JSON.stringify turns Map and Set into {} and NaN or Infinity into null.
+
 ## Subdomain Synopses & Meta-Thoughts
 
 Category-level synthesis written by the subdomain leads and domain stewards over the Wave 4 worker findings. Each synopsis explains the recurring mechanism behind a group of challenges; each meta-thought records the design principle or process lesson that follows. Hypotheses are labelled and remain untested until a playtest or field report confirms them.
@@ -1183,6 +1711,22 @@ Network ownership decides which peer simulates an unanchored part, and several o
 Cross-build desyncs come from floating-point differences that same-machine tests never show. Arbitrary C or C++ float code should not be expected to match across compilers, architectures, or debug versus release. FMA contraction and fast-math can change results; disable contraction with -ffp-contract=off and fast-math with -fno-fast-math or /fp:strict, and prefer fixed-point for simulation that must match. A bevy_xpbd report found glam 0.32.1 SIMD reductions differ between SSE2 and NEON: bit-identical for 2,314 ticks at 64 Hz, then rotation off by 1 ULP and position.y by 16 ULPs (5.96e-8 m), while same-architecture runs stayed byte-identical for 3,072 ticks. Rapier needs enhanced-determinism, which cannot combine with simd8, fixed timesteps, stable spawn order, and portable libm math. Hash-map iteration, uninitialized fields, pointer sorting and threads also desync lockstep. For rewind, VALORANT patch 6.02 lowered the maximum server rewind from 200 ms to 140 ms. On Roblox, rewinding by shot send time misses the interpolation buffer; Chrono measured median error of 2-4 studs for shot-time rewind versus 0.001-0.3 studs for ServerClock render-time conversion at 16 studs/s. RollbackHitbox clamps client timestamps to a 0.5 s rewind, uses a 0.1 s interpolation buffer, and notes shot direction is trusted unless a server line-of-sight raycast is added.
 
 **Meta-thought:** Determinism and hit registration both fail when a test runs on only one machine or trusts one clock. The useful self-check is a replay compared bit-for-bit across debug/release and CPU architectures, plus a hit test that compares what the shooter saw with what the server rewound to, including forged timestamps and directions.
+
+### Wave 7 Replication and desync failures (replication_desync)
+
+**Nodes:** `fm_replication_scope_hides_object_from_peer`, `fm_godot_synchronizer_visibility_authority_recursive`, `fm_remote_argument_instance_not_replicated`, `fm_local_only_change_lost_on_stream_out`, `fm_unreliable_field_frozen_on_websocket_transport`, `fm_update_arrives_before_target_exists_on_peer`, `fm_message_targets_object_already_removed`, `fm_rpc_declaration_mismatch_between_peers`, `fm_unreliable_message_dropped_without_handler_or_oversize`, `fm_departed_peer_objects_not_cleaned_up`, `fm_late_joiner_missing_current_state`, `fm_remote_physics_proxy_simulated_locally`, `fm_network_transform_interpolation_off_or_reset`, `fm_client_authoritative_physics_trusted`, `fm_webrtc_reliable_ordered_channel_blocks_realtime_inputs`, `fm_send_queue_delivers_stale_state`, `fm_extrapolation_overshoots_and_snaps_back`, `fm_cross_platform_replay_hash_mismatch`, `fm_listen_server_replication_applied_back_to_host`
+
+Replication desyncs cluster into a few mechanisms. Scope: peers only receive objects inside their replication scope, so scene conditions (Fish-Net), visibility callbacks (Unity NGO), StateViews (Colyseus) and Godot visibility plus recursive authority can hide objects from some peers, and Roblox remotes turn instances the receiver cannot see into nil. Readiness and ordering: updates, RPCs and nested spawns can arrive before the target exists on a peer, or after it was removed; spawn handshakes, spawners present before connecting, readable node names and tolerant handlers fix these. Lifecycle: departed peers leave ghosts unless the server handles disconnects and replicates removal, and late joiners need a full state snapshot. Authority: non-authority physics copies must be proxies (frozen or kinematic) or they fight received state, and client- or host-simulated physics is trusted and exploitable. Delivery: reliable ordered channels and send queues hold newer real-time data behind older data, so WebRTC inputs use ordered false with maxRetransmits 0 plus redundancy. Determinism: platform math, creation order and NaN bits cause cross-platform divergence.
+
+**Meta-thought:** The checks that catch most of these: a multi-peer runtime comparison of object sets and state after join, late join, scene change, disconnect and reconnect, with simulated latency and loss; static checks of channel settings, authority and visibility ownership, and handler connection order; and cross-target replay hashes.
+
+### Wave 7 Persistence and data loss failures (persistence_data_loss)
+
+**Nodes:** `fm_save_written_to_readonly_project_path`, `fm_web_memory_filesystem_not_flushed`, `fm_save_folder_moves_when_identity_changes`, `fm_cross_site_iframe_storage_not_persisted`, `fm_save_subdirectory_missing_or_case_mismatch`, `fm_serializer_silently_drops_unsupported_members`, `fm_json_drops_maps_sets_and_nonfinite_numbers`, `fm_polymorphic_save_field_loses_derived_type`, `fm_saved_runtime_reference_breaks_on_load`, `fm_load_error_replaced_by_fresh_save`, `fm_removed_save_serializer_orphans_old_saves`, `fm_migration_result_not_saved_or_future_version_applied`, `fm_consumable_purchase_not_consumed_blocks_rebuy`, `fm_multiquantity_purchase_granted_as_one`, `fm_store_purchase_granted_before_finalized_or_reversed`, `fm_inventory_remove_misses_split_stacks`, `fm_inventory_stack_operations_break_conservation`, `fm_concurrent_item_actions_not_atomic`, `fm_save_timing_gap_duplicates_moved_items`, `fm_destructive_restore_paths_untested`
+
+Persistence failures in this harvest are mostly silent successes: the write reports no error, but the data is not where the next launch looks, not flushed, or not representable. Save paths that are writable in the editor (Godot res://, Unity relative paths) fail or move after export; the save folder is derived from company, product or bundle identity, so renaming orphans saves; Unity WebGL keeps writes in an in-memory file system until FS sync or autoSyncPersistentDataPath; cross-site portal iframes accept storage writes that do not survive reload. Serializers drop unsupported members without error: Unity serializes fields not properties and not nested collections, inline polymorphism flattens derived types, and JSON turns Map and Set into {}, and NaN or Infinity into null. Load failures that fall back to defaults let the next save destroy recoverable progress; removed serializers such as BinaryFormatter strand old saves; migrations must be written back and newer versions refused. Purchases lose or block items when consumables are not consumed (ITEM_ALREADY_OWNED), multi-quantity purchases grant one, and Steam grants must follow FinalizeTxn and be clawed back on reversal. Inventory duplication comes from removals that skip smaller split stacks, stack transfers that do not conserve counts, concurrent double submits, and the two sides of a move being saved at different times. Three automated checks catch most of these: a write-restart-read round trip run in the exported build and after a full browser tab close; a serialize-deserialize equality check with every field non-default, including dictionaries, collections, subclasses and engine types; and a destructive restore suite (kill mid-write, corrupt or truncate, clear storage, reinstall, old and future fixtures). For economies, add an item-conservation invariant over random stack operations and interrupted moves, and idempotent grant tests that replay the same receipt, order or operation ID.
+
+**Meta-thought:** Treat every save and grant as unconfirmed until a read-back after a real restart proves it, and treat every failed load as recoverable data rather than a new game.
 
 ### Cross-domain links
 
@@ -1236,6 +1780,27 @@ Typed edges that connect this domain to other domains after the Wave 4 merge. Hy
 - `fm_roblox_receipt_ack_before_saved` (D12) **same_root_cause** `ch_roblox_receipt_saved_before_grant_confirmed` (D16): Same rule: return PurchaseGranted only after the PurchaseId is saved; D16 adds forced-save-failure and double-replay checks.
 - `fm_roblox_teleport_data_insecure_or_stale` (D12) **pairs_with** `ch_reconnect_session_lock_stale_load` (D14): Teleport handoff can load stale data (D14).
 - `fm_roblox_teleport_data_insecure_or_stale` (D12) **pairs_with** `ch_roblox_teleport_data_missing_or_stripped` (D03): TeleportData is neither secure nor guaranteed to arrive; keep important data server-side.
+- `ch_godot_json_save_numeric_keys_lost` (D02) **pairs_with** `fm_json_drops_maps_sets_and_nonfinite_numbers` (D12): Pick a save format that preserves types without decoding arbitrary objects.
+- `fm_client_authoritative_physics_trusted` (D12) **pairs_with** `ch_server_authoritative_validation` (D15): Server validation of client claims.
+- `fm_cross_platform_replay_hash_mismatch` (D12) **same_root_cause** `ch_cross_platform_determinism` (D05): Determinism mechanisms that surface as cross-peer state divergence.
+- `fm_cross_platform_replay_hash_mismatch` (D12) **pairs_with** `ch_desync_replay_divergence_tooling` (D14): Replay divergence tooling.
+- `fm_departed_peer_objects_not_cleaned_up` (D12) **pairs_with** `ch_queue_pad_teleport_flush` (D03): Players left behind in queues after leaving.
+- `fm_json_drops_maps_sets_and_nonfinite_numbers` (D12) **same_root_cause** `ch_godot_json_save_numeric_keys_lost` (D02): JSON key type changes.
+- `fm_late_joiner_missing_current_state` (D12) **pairs_with** `ch_round_intermission_late_join` (D03): Late joiners in round-based games.
+- `fm_load_error_replaced_by_fresh_save` (D12) **pairs_with** `ch_atomic_save_write_recovery` (D05): Backups make recovery possible.
+- `fm_local_only_change_lost_on_stream_out` (D12) **pairs_with** `ch_roblox_streaming_waitforchild` (D13): Streaming changes which instances exist on a client.
+- `fm_migration_result_not_saved_or_future_version_applied` (D12) **pairs_with** `ch_liveops_rollback_save_compat` (D16): Rollback exposes newer saves to older builds.
+- `fm_migration_result_not_saved_or_future_version_applied` (D12) **pairs_with** `ch_save_schema_versioning` (D05): Apply versioned migrations, then persist the result and refuse newer saves.
+- `fm_migration_result_not_saved_or_future_version_applied` (D12) **same_root_cause** `ch_save_schema_versioning` (D05): Schema versioning basics.
+- `fm_removed_save_serializer_orphans_old_saves` (D12) **same_root_cause** `ch_save_schema_versioning` (D05): Format changes need explicit migration.
+- `fm_roblox_humanoid_state_change_ignored` (D06) **same_root_cause** `ch_roblox_network_owner_visualization_check` (D12): Roblox physics behaviour depends on which peer owns the assembly.
+- `fm_roblox_humanoid_state_change_ignored` (D06) **same_root_cause** `ch_roblox_server_owned_physics_jitter` (D12): Roblox physics behaviour depends on which peer owns the assembly.
+- `fm_roblox_humanoid_state_change_ignored` (D06) **pairs_with** `fm_roblox_anchor_resets_network_ownership` (D12): Ownership decides who simulates the character.
+- `fm_roblox_humanoid_state_change_ignored` (D06) **same_root_cause** `fm_roblox_anchor_resets_network_ownership` (D12): Roblox physics behaviour depends on which peer owns the assembly.
+- `fm_saved_runtime_reference_breaks_on_load` (D12) **same_root_cause** `ch_save_schema_versioning` (D05): Stable IDs are also required for safe migrations.
+- `fm_serializer_silently_drops_unsupported_members` (D12) **same_root_cause** `ch_godot_json_save_numeric_keys_lost` (D02): Both lose saved values because the format cannot represent the original types.
+- `fm_unreliable_message_dropped_without_handler_or_oversize` (D12) **pairs_with** `ch_remote_undelivered_on_disconnect` (D14): Reliable Roblox remotes queue until a handler connects; unreliable ones do not.
+- `fm_update_arrives_before_target_exists_on_peer` (D12) **pairs_with** `ch_roblox_boot_replication_order` (D05): Client boot order before objects exist.
 
 ## 5. PRN Triggers & Detailed Playbooks
 - **QR Nodes:** `qr_multiplayer_bug`, `qr_save_data` (Triggers B & C).

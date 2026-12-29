@@ -638,6 +638,24 @@ Condensed rules distilled by the researching stream from practitioner threads, c
 - Global time scale and paused flags survive scene changes; reset them in one scene changer.
 - Checkpoints should move only the player or keep state outside the scene; Roblox RespawnLocation requires a Workspace SpawnLocation that is Neutral or team-matched.
 
+### Wave 7 challenge nodes (1)
+
+Merged from the Wave 7 failure-class research streams (December 29, 2026). Each entry mirrors one failure-mode shard node; linked challenges include cross-domain edges, and links marked as hypotheses are untested.
+
+### Players see the world popping in before the game is ready (`fm_roblox_default_loading_screen_removed_too_early`)
+- **Symptom:** At the start, the player sees unfinished scenery loading in instead of a loading screen.
+- **Failure class:** build_publish_toolchain
+- **Root cause:** The default loading screen is removed before the game shows its own, or content in ReplicatedFirst causes the default screen to be removed after a few seconds while the world is still loading.
+- **Fix:** Remove the default loading screen only when showing a replacement, and keep the replacement until essential assets are ready; let players skip after a timeout.
+- **Self-check (runtime):** Record the join sequence and check a loading screen covers the view until the starting area is loaded. Pass when: No unfinished world is visible before the game is ready.
+- **Concrete settings & micro-insights:**
+  - If any object is placed in ReplicatedFirst, the default loading screen is removed after a few seconds even if RemoveDefaultLoadingScreen was not called.
+  - Preload essential assets, not the entire world.
+- **Trade-off:** Stricter checks catch more silent failures but add a small amount of test time to each build.
+- **Sources:** [1](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/reference/engine/classes/ReplicatedFirst.yaml) [2](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/reference/engine/classes/ContentProvider.yaml)
+- **Linked challenges:** `pairs_with` `ch_roblox_boot_replication_order`: Startup replication order.
+- **Evidence prior:** primary code or spec, validity 0.9, novelty 0.5.
+
 ## Subdomain Synopses & Meta-Thoughts
 
 Category-level synthesis written by the subdomain leads and domain stewards over the Wave 4 worker findings. Each synopsis explains the recurring mechanism behind a group of challenges; each meta-thought records the design principle or process lesson that follows. Hypotheses are labelled and remain untested until a playtest or field report confirms them.
@@ -741,6 +759,22 @@ Typed edges that connect this domain to other domains after the Wave 4 merge. Hy
 - `fm_godot_lambda_capture_freed_object_error` (D05) **pairs_with** `ch_godot_retry_duplicate_signal_connections` (D02): Duplicate lambda connections on retry (D02).
 - `fm_indexeddb_private_mode_or_quota_write_failure` (D05) **pairs_with** `ch_browser_save_safari_seven_day_eviction` (D02): Browser storage eviction (D02).
 - `fm_safari_indexeddb_background_internal_error` (D05) **pairs_with** `ch_browser_save_safari_seven_day_eviction` (D02): Safari storage behaviour (D02).
+- `ch_godot_json_save_numeric_keys_lost` (D02) **pairs_with** `fm_json_drops_maps_sets_and_nonfinite_numbers` (D12): Pick a save format that preserves types without decoding arbitrary objects.
+- `fm_action_missing_binding_for_device` (D11) **pairs_with** `ch_roblox_tutorial_actions_mobile_gamepad` (D02): Roblox tutorial actions missing on phone or controller.
+- `fm_asset_path_case_mismatch_export_or_deploy` (D04) **same_root_cause** `ch_level_select_empty_in_exported_build` (D02): Both are export-only failures invisible in the editor.
+- `fm_cross_site_iframe_storage_not_persisted` (D05) **same_root_cause** `ch_browser_save_safari_seven_day_eviction` (D02): Both lose browser saves through browser storage policy rather than game code.
+- `fm_destroyed_unity_object_compares_unequal_with_csharp_null` (D05) **same_root_cause** `ch_unity_static_event_stale_listener_next_level` (D02): A static event can keep a destroyed listener and throw when invoked.
+- `fm_export_nonresource_data_read_by_filesystem_path` (D04) **same_root_cause** `ch_level_select_empty_in_exported_build` (D02): Packed files change how names and paths appear after export.
+- `fm_godot_pause_cleared_by_other_script` (D05) **pairs_with** `ch_godot_pause_survives_scene_change_menu_frozen` (D02): Pause left on.
+- `fm_json_drops_maps_sets_and_nonfinite_numbers` (D12) **same_root_cause** `ch_godot_json_save_numeric_keys_lost` (D02): JSON key type changes.
+- `fm_particles_and_waits_follow_scaled_time` (D10) **pairs_with** `ch_unity_death_screen_timescale_softlock` (D02): Timers that restore time scale must use unscaled time.
+- `fm_roblox_default_loading_screen_removed_too_early` (D02) **pairs_with** `ch_roblox_boot_replication_order` (D05): Startup replication order.
+- `fm_roblox_proximityprompt_not_clickable_on_desktop` (D11) **pairs_with** `ch_roblox_tutorial_actions_mobile_gamepad` (D02): Prompt actions across devices.
+- `fm_save_written_to_readonly_project_path` (D05) **same_root_cause** `ch_unity_scriptableobject_progress_lost_in_build` (D02): Both pass in the editor and lose progress only in the shipped build.
+- `fm_serializer_silently_drops_unsupported_members` (D12) **same_root_cause** `ch_godot_json_save_numeric_keys_lost` (D02): Both lose saved values because the format cannot represent the original types.
+- `fm_stale_previous_action_state_replayed` (D05) **pairs_with** `ch_run_state_shared_mutable_default` (D02): State carried across runs.
+- `fm_ui_blocked_by_noninteractive_overlay` (D11) **same_root_cause** `ch_tutorial_overlay_blocks_target_input` (D02): Tutorial overlays swallow the target click.
+- `fm_ui_container_disabled_or_not_delivered` (D11) **same_root_cause** `ch_roblox_ui_missing_until_character_loads` (D02): Roblox-specific case where StarterGui is not cloned until the character loads.
 
 ## 5. PRN Triggers & Detailed Playbooks
 - **QR Nodes:** `qr_start_new_game`, `qr_playtest_ready` (Triggers A & B).

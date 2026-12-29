@@ -1067,6 +1067,509 @@ Condensed rules distilled by the researching stream from practitioner threads, c
 - Godot iOS session category defaults to Ambient, which the Ring/Silent switch silences; use Playback to be heard in silent mode.
 - Steam Deck audio loss through SDL3 PipeWire came from treating a temporary buffer failure as disconnect; crackle after suspend often clears on full restart.
 
+### Wave 7 challenge nodes (31)
+
+Merged from the Wave 7 failure-class research streams (December 29, 2026). Each entry mirrors one failure-mode shard node; linked challenges include cross-domain edges, and links marked as hypotheses are untested.
+
+### A sound that is started again every frame never gets past its first instant, so it is silent or only a click (`fm_sound_restarted_every_frame_inaudible`)
+- **Symptom:** I press the button or start walking and there is no sound, even though the sound works when I test it on its own.
+- **Failure class:** audio_vfx
+- **Root cause:** Starting playback resets the playhead to the beginning, so a start call repeated every frame keeps the sound inside its first few milliseconds and nothing audible comes out.
+- **Fix:** Trigger playback once when the state changes, not every frame: only call play when the sound is not already playing, or control a looping sound with pause/resume (Godot stream_paused) instead of repeated play calls.
+- **Signals:** THREE.Audio: Audio is Already Playing; sound restarts from the beginning every frame; Calling Play repeatedly will cause the clip to constantly restart
+  - Variant (godot): Call play() only on the transition into the state, or set stream_paused true/false to pause and resume a loop.
+  - Variant (unity): Do not call AudioSource.Play() from Update while the source is playing; check isPlaying first or use Pause/UnPause for loops.
+  - Variant (threejs): Check audio.isPlaying before calling play().
+- **Self-check (runtime):** Instrument or wrap play calls and log the playback position just before each start; run a playthrough that triggers each looping or held sound. Pass when: No sound is started again while it is already playing and its position is still near zero, and no 'Audio is Already Playing' message appears.
+- **Concrete settings & micro-insights:**
+  - Godot 4.4 solved thread: a walking loop 'receives start every process tick, so it starts playing from the beginning continuously, resulting in no sound at all', while it kept playing after movement stopped; fix was to drive RunSound.stream_paused from the movement state.
+  - Godot 4.6 solved thread: one sound was 'being played every frame causing it to never be heard' in a Windows export, while the editor and Linux build happened to still be audible.
+  - Unity troubleshooting page: 'Calling Play repeatedly will cause the clip to constantly restart. This may appear as silence.'
+  - Three.js solved thread: calling play on a sound that is already playing logs 'THREE.Audio: Audio is Already Playing'; guard with the isPlaying property.
+- **Trade-off:** Guarding with is-playing keeps loops continuous, but one-shot sounds that must retrigger (rapid fire) need a fresh voice or a polyphony slot instead of a guard.
+- **Sources:** [1](https://forum.godotengine.org/t/how-do-i-add-sound-to-walking/137598.json) [2](https://forum.godotengine.org/t/sound-plays-on-linux-export-but-silent-on-windows-export/139237.json) [3](https://unity.huh.how/audio/silence) [4](https://discourse.threejs.org/t/three-js-error-audio-is-already-playing/70761.json)
+- **Linked challenges:** `same_root_cause` `fm_looping_music_restarted_by_stream_reassign`: Both restart playback from the beginning unintentionally.
+- **Evidence prior:** primary code or spec, validity 0.9, novelty 0.7.
+
+### A sound never plays because the object or scene that owns its player is destroyed right after starting it (`fm_sound_cut_off_when_owner_or_scene_freed`)
+- **Symptom:** When the enemy dies, the coin is collected, or I press the button that goes to the next level, the sound that should play is missing.
+- **Failure class:** audio_vfx
+- **Root cause:** A sound player is owned by the node tree it sits in, so freeing that object or unloading its scene destroys the player and stops the sound it just started.
+- **Fix:** Play short sounds that outlive their source from a persistent audio manager outside the object or scene being freed, or wait for the sound to finish before freeing or changing scene.
+- **Signals:** sound stops when queue_free is called; sound does not play before scene change
+  - Variant (godot): Move one-shot sounds to an autoload SoundManager; register the manager scene under Project Settings > Autoload.
+  - Variant (unity): Play the clip from a persistent object (for example AudioSource.PlayClipAtPoint or a DontDestroyOnLoad manager) instead of a source on the object being destroyed.
+- **Self-check (static):** Find every play call followed in the same function or frame by freeing the player, its owner, or changing scene; check that the player is under a persistent node. Pass when: Every sound started just before its owner is freed or the scene changes is played by a player that survives that free.
+- **Concrete settings & micro-insights:**
+  - Godot 4 solved thread: the death sound did not play because queue_free() on the mob also removed its child AudioStreamPlayer2D; accepted fix was a global autoload SoundManager scene registered in Project Settings > Autoload.
+  - Godot 4 solved thread: a button played a sound and then changed scene, and change_scene_to_file 'clears everything in the scene tree root node', destroying the player as it started; accepted answer was an autoload AudioManager or keeping a persistent parent scene.
+  - Unity troubleshooting page: 'Check that the source isn't being destroyed, as this will also stop the audio being played.'
+- **Trade-off:** A persistent manager keeps sounds alive but must itself route to the right buses and clean up finished one-shot players.
+- **Sources:** [1](https://forum.godotengine.org/t/no-sound-is-being-played-when-a-mob-dies/58267.json) [2](https://forum.godotengine.org/t/why-is-the-sound-not-playing/68607.json) [3](https://unity.huh.how/audio/silence)
+- **Linked challenges:** `pairs_with` `fm_global_sounds_stack_on_scene_restart`: Decide which sounds belong to a scene and which outlive it.
+- **Evidence prior:** measured postmortem or peer consensus, validity 0.82, novelty 0.65.
+
+### A sound plays on a player that is not in the scene or has no audio assigned, so nothing is heard and often no error appears (`fm_audio_player_not_in_tree_or_stream_unassigned`)
+- **Symptom:** The code says it played the sound, the log shows the action happened, but nothing is heard.
+- **Failure class:** audio_vfx
+- **Root cause:** Playback needs a player that is part of the running scene and has audio data assigned; a detached player or an empty stream accepts play without producing sound.
+- **Fix:** Use the player node that is in the scene instead of creating a detached one, add any player created in code to the tree, and make sure its stream or clip is assigned before play.
+- **Signals:** AudioStreamPlayer does not work; audio clip not assigned
+  - Variant (godot): Reference the child player with @onready and assign stream in _ready(); do not create a second player in _init().
+- **Self-check (static):** Scan scenes and scripts for audio players with no stream or clip, and for players created in code that are never added to the tree or that overwrite a scene reference. Pass when: Every player that is played is in the scene tree and has audio assigned.
+- **Concrete settings & micro-insights:**
+  - Godot 4.5.1 solved thread: _init() created a new AudioStreamPlayer2D and set its stream, then @onready reassigned the variable to the child player whose stream was never set, so play() ran on a player with no stream; fix was to remove the extra creation and set the stream in _ready().
+  - Godot AudioStreamPlayer docs: 'If left empty, the AudioStreamPlayer does not work.'
+  - Unity troubleshooting page: 'Make sure that the Audio Clip is actually assigned to the Audio Source.'
+- **Trade-off:** Creating players in code is fine for pooled one-shots, but each must be added to the tree and given its clip.
+- **Sources:** [1](https://forum.godotengine.org/t/audiostreamplayer2d-stop-playing-sound-after-moving-it/126024.json) [2](https://raw.githubusercontent.com/godotengine/godot/master/doc/classes/AudioStreamPlayer.xml) [3](https://unity.huh.how/audio/silence)
+- **Linked challenges:** `pairs_with` `fm_audio_output_path_not_connected`: Trace silent audio from the player through to the output.
+- **Evidence prior:** primary code or spec, validity 0.9, novelty 0.6.
+
+### A positional sound plays but is silent because the listener is missing, duplicated, not current, or outside the audible range (`fm_positional_sound_inaudible_listener_or_range`)
+- **Symptom:** The sound effect works in the editor preview, but in the game I cannot hear it unless I stand somewhere, or I never hear it.
+- **Failure class:** audio_vfx
+- **Root cause:** A positional sound's loudness is computed from the listener's position and the attenuation curve, so a missing, inactive or distant listener drives the computed volume to zero without any error.
+- **Fix:** Ensure exactly one listener is active and current, place it where the player hears from (usually the camera), and set min/max distances so gameplay positions fall inside the audible range; switch to a non-positional player for sounds that must always be heard.
+- **Signals:** There are no audio listeners in this scene; Multiple SpatialListeners found.; Spatial AudioPlayer with no GlobalTransform component. Using zero.
+  - Variant (unity): Keep one AudioListener (usually on the main camera); test by setting Spatial Blend to 2D; raise Min Distance or change rolloff if the listener sits outside the audible sphere.
+  - Variant (godot): Call make_current() on the AudioListener3D or AudioListener2D that should hear; keep max_distance at 0 for unlimited range or large enough for the level.
+  - Variant (bevy): Spawn exactly one SpatialListener with a Transform; give spatial AudioPlayers a Transform/GlobalTransform.
+  - Variant (roblox): Set AudioListener Location to Camera or Character (or create and wire a listener yourself) and wire the listener to an AudioDeviceOutput.
+- **Self-check (runtime):** Count active listeners in the running scene; for each positional sound, compare listener distance with its max distance during a playthrough and log sounds whose computed volume is zero while playing. Pass when: Exactly one listener is active, and every positional sound that should be heard is within its audible range of it.
+- **Concrete settings & micro-insights:**
+  - Unity troubleshooting page: there must be an AudioListener and Play Mode should show a single t:AudioListener result; multiple listeners cause other issues. Setting Spatial Blend to 2D shows whether the listener is outside the source's Min/Max Distance spheres; default 3D falloff is Logarithmic, and increasing Min Distance can help.
+  - Godot AudioStreamPlayer3D docs: audio is heard from the camera by default, or from an AudioListener3D after calling make_current() on it; max_distance only has an effect when greater than 0.0. AudioStreamPlayer2D is heard from the screen center unless an AudioListener2D is made current.
+  - Bevy audio source: 'Only one entity with a SpatialListener should be present at any given time'; with several it warns 'Multiple SpatialListeners found.' and uses the first; a spatial player without GlobalTransform warns 'Spatial AudioPlayer with no GlobalTransform component. Using zero.'
+  - Roblox audio objects docs: 3D audio needs an AudioListener wired to an AudioDeviceOutput; ListenerLocation None does not create a listener, while Character or Camera creates one and an AudioDeviceOutput under SoundService at runtime.
+- **Trade-off:** Wider ranges make sounds audible further away but weaken positional cues.
+- **Sources:** [1](https://unity.huh.how/audio/silence) [2](https://raw.githubusercontent.com/godotengine/godot/master/doc/classes/AudioStreamPlayer3D.xml) [3](https://raw.githubusercontent.com/godotengine/godot/master/doc/classes/AudioStreamPlayer2D.xml) [4](https://raw.githubusercontent.com/bevyengine/bevy/main/crates/bevy_audio/src/audio_output.rs) [5](https://raw.githubusercontent.com/bevyengine/bevy/main/crates/bevy_audio/src/audio.rs) [6](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/audio/objects.md)
+- **Linked challenges:** `pairs_with` `ch_roblox_sound_rolloff_pop`: Rolloff settings decide where positional sounds fade out.
+- **Evidence prior:** primary code or spec, validity 0.9, novelty 0.6.
+
+### A sound is playing inside the engine but never reaches the speakers because its path to the output is broken (`fm_audio_output_path_not_connected`)
+- **Symptom:** The sound looks like it is playing, but nothing comes out of the speakers.
+- **Failure class:** audio_vfx
+- **Root cause:** Audio only reaches the speakers through a complete chain from source to output; a missing link or missing device leaves playback running internally with no audible result.
+- **Fix:** Trace each sound from its source to the output: connect every required link (wires, output device) and treat a missing-output-device warning as the cause of silence.
+- **Signals:** No audio device found.
+  - Variant (roblox): Wire AudioPlayer to AudioDeviceOutput for 2D, or AudioPlayer to AudioEmitter and AudioListener to AudioDeviceOutput for 3D.
+  - Variant (bevy): Check the log for 'No audio device found.' on headless or device-less machines before debugging game code.
+- **Self-check (static):** For graph-based audio, walk wires from every AudioPlayer and check it reaches an AudioDeviceOutput (directly or through emitter and listener); scan startup logs for missing-device warnings. Pass when: Every playing source has a complete path to an output device, and no missing-device warning is logged.
+- **Concrete settings & micro-insights:**
+  - Roblox audio objects docs: 2D audio needs an AudioPlayer, a Wire and an AudioDeviceOutput; the Wire's SourceInstance points at the player and TargetInstance at the output. 3D audio needs two wires: player to emitter, and listener to output device.
+  - Bevy audio output source: the output stream is opened once at startup with open_default_sink, and failure logs 'No audio device found.' and leaves the stream empty.
+- **Trade-off:** Explicit graphs are flexible for effects and mixing but add links that can be left unconnected.
+- **Sources:** [1](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/audio/objects.md) [2](https://raw.githubusercontent.com/bevyengine/bevy/main/crates/bevy_audio/src/audio_output.rs)
+- **Evidence prior:** primary code or spec, validity 0.9, novelty 0.6.
+
+### A positional sound does not follow its object or loses its spatial settings after cloning, so it is heard at the wrong volume or place (`fm_spatial_sound_follow_or_clone_loses_spatial_settings`)
+- **Symptom:** The sound stays loud wherever I go, or a copied sound plays the same everywhere instead of coming from its object.
+- **Failure class:** audio_vfx
+- **Root cause:** Positional audio depends on per-instance spatial state and on tracking the attached node's transform; if the engine skips non-mesh nodes or does not copy spatial state into clones, the sound stops following its source.
+- **Fix:** Update to an engine version containing the fix; otherwise attach positional sounds to meshes rather than plain transform nodes, and enable spatial sound on the source before cloning it.
+- **Signals:** cloned sound ignores spatialSound; sound does not follow TransformNode
+- **Self-check (runtime):** Move each positional sound's attached node away from the listener and check the sound gets quieter; repeat for cloned sounds. Pass when: Every positional sound, including clones, changes volume as its attached node moves relative to the listener.
+- **Concrete settings & micro-insights:**
+  - Babylon.js solved thread (May 2020): moving a TransformNode attached to a Sound did not change attenuation, while a Mesh worked; the update handler returned early when the node had no getBoundingInfo; fixed by a pull request allowing TransformNode sources.
+  - Babylon.js solved thread (2022): after cloning, settings such as spatialSound and maxRange were not initialized; workaround was to set the source sound spatial before cloning; fixed by pull request 12062 'fix an issue after cloning a sound'.
+- **Trade-off:** Cloning shares audio data cheaply, but cloned instances must be checked for copied spatial settings.
+- **Sources:** [1](https://forum.babylonjs.com/t/spatial-sound-sound-does-not-follow-a-transformnode-but-a-mesh/10717.json) [2](https://forum.babylonjs.com/t/cloned-sounds-dont-respect-any-sound-settings/28012.json)
+- **Linked challenges:** `pairs_with` `fm_positional_sound_inaudible_listener_or_range`: Check positional sound placement and range together.
+- **Evidence prior:** measured postmortem or peer consensus, validity 0.82, novelty 0.55.
+
+### Background music starts over every time a scene loads because the persistent player is given its stream again (`fm_looping_music_restarted_by_stream_reassign`)
+- **Symptom:** The music jumps back to the beginning every time I go to a new area or restart.
+- **Failure class:** audio_vfx
+- **Root cause:** Assigning a new stream to a player stops current playback, so re-assigning the same track on each scene entry restarts the music from the beginning.
+- **Fix:** Keep one persistent music player and make its play function idempotent: if the requested track is already playing, return without assigning the stream or calling play.
+- **Signals:** music restarts after scene change; music starts from the beginning after reloading the scene
+  - Variant (godot): Guard stream assignment: if stream == requested: return; otherwise assign and play.
+- **Self-check (runtime):** Start the music, record its playback position, change scenes twice, and compare the position after each change. Pass when: The playback position keeps advancing across scene changes when the same track should continue.
+- **Concrete settings & micro-insights:**
+  - Godot AudioStreamPlayer docs: 'Setting this property stops all currently playing sounds.'
+  - Godot 4.3 solved thread: music restarted from the beginning after reloading the scene because the level called stream_music() which reloaded the stream each time; accepted fix: only load and assign the stream if the music is not playing.
+  - Godot 4.7 solved thread: a global MusicControl skipped reassignment with 'if stream == music: return' before setting the stream and playing.
+- **Trade-off:** Skipping reassignment keeps playback continuous, but intentional track changes must still compare the requested track.
+- **Sources:** [1](https://raw.githubusercontent.com/godotengine/godot/master/doc/classes/AudioStreamPlayer.xml) [2](https://forum.godotengine.org/t/need-help-with-singleton/92427.json) [3](https://forum.godotengine.org/t/changing-global-music-volume/141760.json)
+- **Linked challenges:** `same_root_cause` `fm_global_sounds_stack_on_scene_restart`: Both come from scene entry re-running music start logic.
+- **Evidence prior:** primary code or spec, validity 0.9, novelty 0.65.
+
+### Background music plays over itself after a scene restart or when returning to a menu, because sounds outlive the scene and are added again (`fm_global_sounds_stack_on_scene_restart`)
+- **Symptom:** After I die and restart, or go back to the menu, the music plays twice on top of itself and gets louder.
+- **Failure class:** audio_vfx
+- **Root cause:** When the sound manager keeps sounds alive beyond the scene that started them, re-running the scene's start code creates additional playing instances of the same track.
+- **Fix:** Treat music as a single global instance: before starting it, look up the existing sound by key and only play it if it is not already playing; remove scene-owned sounds before restarting a scene.
+- **Signals:** music duplicates every time scene.restart() is called; background music playing over itself
+  - Variant (phaser): Keep a reference to the music sound, or use sound.get() to find it; play only if not already playing; call sound.removeAll() or remove the sound before scene.restart().
+- **Self-check (runtime):** Restart the gameplay scene and revisit the menu three times, then count playing instances of the music key in the sound manager. Pass when: At most one instance of each music track is playing after repeated restarts and revisits.
+- **Concrete settings & micro-insights:**
+  - Phaser forum thread: with scene.restart() the music duplicated on every restart; answer: 'Sounds are global so not affected by scene shutdown. Remove the sound before restarting or do this.sound.removeAll().'
+  - Phaser solved thread: background music triggered in the start menu's create replayed over itself after leaving and revisiting menus, because each visit added a new instance.
+  - Unity: a DontDestroyOnLoad music manager placed in a scene is duplicated when that scene reloads (existing node on duplicate persistent managers).
+- **Trade-off:** A single global music instance needs explicit crossfades when tracks change.
+- **Sources:** [1](https://phaser.discourse.group/t/sound-duplicates-in-one-scene-when-using-scene-restart/8720.json) [2](https://phaser.discourse.group/t/audio-background-music-playing-over-itself/3386.json)
+- **Linked challenges:** `same_root_cause` `ch_unity_dontdestroyonload_duplicate_managers`: Unity duplicate persistent music managers are the same stacking mechanism.
+- **Evidence prior:** measured postmortem or peer consensus, validity 0.8, novelty 0.6.
+
+### A volume slider or mute button changes some sounds but not others, because those sounds are not routed to the bus or group it controls (`fm_volume_control_misses_unrouted_sounds`)
+- **Symptom:** The music slider does nothing, or muting sound effects still leaves some sounds playing.
+- **Failure class:** audio_vfx
+- **Root cause:** A category volume control only scales sounds routed through that category, so any sound left on the default output ignores the control without any error.
+- **Fix:** Route every sound to its intended bus or group explicitly, check that each named bus exists, and make volume controls act on the bus the sounds actually use.
+- **Signals:** volume slider does nothing for music; sound falls back to Master
+  - Variant (godot): Autoload the music scene (.tscn) rather than the script; set each player's bus; after renaming a bus update players; set GUI Theme Bus for UI sounds.
+  - Variant (roblox): Assign each Sound's SoundGroup property to its group instead of parenting it under the group.
+- **Self-check (static):** List every audio player and its bus or group; compare each bus name with the loaded bus layout; for each volume control, mute its bus and measure whether every sound of that category goes silent. Pass when: Every sound is routed to the bus or group its category control changes, and muting a category silences all of its sounds.
+- **Concrete settings & micro-insights:**
+  - Godot 4.7 solved thread: the sound slider worked but the music slider did nothing; the music was autoloaded as a script, which 'will not include any of your scene information, instead creating a default AudioStreamPlayer which targets the Master bus'; fix was to autoload the scene instead.
+  - Godot audio bus docs: stream players identify buses by name; 'if a bus is renamed, the reference will be lost and the Stream Player will output to Master'. Sounds from Control theme items go through Master by default unless Audio > Buses > GUI Theme Bus is set.
+  - Godot AudioStreamPlayer docs: no validation is performed when setting the bus, because bus layouts might load later; at runtime an unresolved bus name falls back to Master.
+  - Roblox sound groups docs: SoundGroups do not use parent-child behavior; each Sound must be assigned through its SoundGroup property regardless of where it sits.
+- **Trade-off:** Falling back to Master keeps sound audible when routing is wrong, which hides the mistake until a volume control is used.
+- **Sources:** [1](https://forum.godotengine.org/t/changing-global-music-volume/141760.json) [2](https://raw.githubusercontent.com/godotengine/godot-docs/master/tutorials/audio/audio_buses.rst) [3](https://raw.githubusercontent.com/godotengine/godot/master/doc/classes/AudioStreamPlayer.xml) [4](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/sound/groups.md)
+- **Linked challenges:** `same_root_cause` `ch_roblox_soundgroup_assignment_ducking`: Existing Roblox node covers the SoundGroup property rule; this node generalizes routing misses across engines.
+- **Evidence prior:** primary code or spec, validity 0.9, novelty 0.65.
+
+### A volume slider barely changes loudness or jumps, because a linear 0-1 or 0-100 slider value is written straight into a decibel volume (`fm_linear_slider_written_directly_to_decibel_volume`)
+- **Symptom:** I drag the volume slider down and the sound hardly gets quieter until the very end.
+- **Failure class:** audio_vfx
+- **Root cause:** Decibel volume is logarithmic while slider input is linear, so passing the slider value straight through compresses most audible change into a small part of the slider.
+- **Fix:** Convert slider values from linear amplitude to decibels before setting bus volume, and treat slider zero as mute (about -80 dB).
+- **Signals:** volume slider barely changes volume; sliders do nothing
+  - Variant (godot): AudioServer.set_bus_volume_db(idx, linear_to_db(value)) with slider value in 0..1; return -80 dB when value is 0.
+  - Variant (unity): AudioMixer exposed volume parameters are in dB (documented slider range -80 to 20 dB); convert the linear slider with Mathf.Log10(value) * 20 before SetFloat.
+- **Self-check (runtime):** Set each volume slider to 100%, 50% and 0%, and read back the bus volume in dB after each change. Pass when: 50% gives about -6 dB, 0% gives mute (about -80 dB or bus mute), and the bus volume changes monotonically.
+- **Concrete settings & micro-insights:**
+  - Godot solved thread (4.3): a slider 'barely' changed the music at first; the conversion '(value / 100.0) * 60 - 60' was not a decibel conversion; accepted fix used linear_to_db on a 0.0 to 1.0 value and returned -80.0 dB at zero.
+  - Godot audio bus docs: the decibel scale is logarithmic; every 6 dB halves or doubles amplitude; sound is considered inaudible between -60 dB and -80 dB.
+  - Godot thread on music sliders: sliders that passed the raw slider value to set_bus_volume_db did nothing useful while mute worked; the suggested fix converted with linear_to_db.
+- **Trade-off:** A logarithmic mapping matches perception but needs care at zero, where linear_to_db is undefined or negative infinity.
+- **Sources:** [1](https://forum.godotengine.org/t/volume-slider-acting-buggy-working-after-clicking-play-and-going-back/87865.json) [2](https://raw.githubusercontent.com/godotengine/godot-docs/master/tutorials/audio/audio_buses.rst) [3](https://forum.godotengine.org/t/need-help-with-music-sliders-solved/99452.json)
+- **Linked challenges:** `pairs_with` `fm_volume_control_misses_unrouted_sounds`: Verify both the routing and the value mapping of each volume control.
+- **Evidence prior:** measured postmortem or peer consensus, validity 0.82, novelty 0.6.
+
+### A saved volume setting is not applied at startup, or mixer snapshots stop changing volume, because of when and how the exposed mixer parameter is set (`fm_mixer_exposed_parameter_set_too_early_or_locks_snapshots`)
+- **Symptom:** The game starts loud even though I turned the volume down last time, or the pause menu no longer muffles the music.
+- **Failure class:** audio_vfx
+- **Root cause:** An exposed mixer parameter is owned either by snapshots or by script; setting it from script takes ownership, and setting it before the mixer is ready can silently fail.
+- **Fix:** Call SetFloat in Start or later, verify it returns true, and keep snapshot-controlled parameters separate from script-controlled ones.
+- **Signals:** SetFloat returns false; Snapshots don't work for exposed parameters after using SetFloat
+- **Self-check (runtime):** Save a non-default volume, restart play, and read back the exposed parameter with GetFloat; trigger each snapshot transition and check snapshot-controlled groups change. Pass when: Saved volumes are applied after startup, SetFloat returns true, and snapshot transitions still change the groups they control.
+- **Concrete settings & micro-insights:**
+  - Unity AudioMixer.SetFloat docs: do not call it in Awake, OnEnable or RuntimeInitializeLoadType.AfterSceneLoad because it can result in unexpected behavior; call it in Start or later. It returns false if the exposed parameter was not found or snapshots are currently being edited.
+  - Unity AudioMixer docs: once SetFloat is called, mixer snapshots no longer control the exposed parameter, and it can only be modified using SetFloat.
+  - Unity issue tracker: 'Snapshots don't work for exposed parameters after using SetFloat', listed as reproducible in 6000.2.0a10, 6000.1.2f1, 6000.0.46f1 and 2022.3.62f1.
+- **Trade-off:** Script control gives exact saved settings but takes the parameter away from snapshot transitions.
+- **Sources:** [1](https://docs.unity3d.com/6000.7/Documentation/ScriptReference/Audio.AudioMixer.SetFloat.html) [2](https://docs.unity3d.com/6000.7/Documentation/ScriptReference/Audio.AudioMixer.html) [3](https://issuetracker.unity3d.com/issues/snapshots-dont-work-for-exposed-parameters-after-using-setfloat)
+- **Linked challenges:** `pairs_with` `fm_volume_control_misses_unrouted_sounds`: Unity mixer parameters have their own timing and snapshot rules.
+- **Evidence prior:** primary code or spec, validity 0.9, novelty 0.6.
+
+### Game audio stops, stays on the old device, or the game crashes when headphones are plugged in or unplugged or a Bluetooth or HDMI device changes (`fm_audio_output_device_lost_or_changed_no_recovery`)
+- **Symptom:** I plugged in my headphones or they disconnected, and the game went silent, kept playing from the old device, or closed.
+- **Failure class:** audio_vfx
+- **Root cause:** An audio output stream is bound to one device; when that device disappears or the default changes, playback must be reopened on the new device, and engines that do not do this go silent or fail.
+- **Fix:** Handle device changes explicitly: listen for the engine's device-change event and reset or restart audio, and test unplug and replug during play.
+- **Signals:** Failed to reset AudioConfiguration after device change.; No audio device found.
+  - Variant (unity): Subscribe to AudioSettings.OnAudioConfigurationChanged; if deviceWasChanged, reset with the current configuration and restart looping sources.
+  - Variant (godot): Keep output_device at 'Default' so the driver follows the system default.
+  - Variant (bevy): Treat device changes as unsupported at runtime unless tested; check logs for 'No audio device found.'
+- **Self-check (runtime):** During an automated play session with music looping, switch or disable the default output device (where the platform allows), then check the game is still running and music is audible or advancing on the new device. Pass when: After each device change the game keeps running and looping audio resumes on the current output device.
+- **Concrete settings & micro-insights:**
+  - Unity AudioSettings.OnAudioConfigurationChanged docs: settings change when AudioSettings.Reset is used, but also from external factors such as the OS changing sample rate or the user changing the default output device by plugging in an HDMI monitor or USB headset; the example, when deviceWasChanged is true, sets dspBufferSize to 512, calls AudioSettings.Reset(config), logs 'Failed to reset AudioConfiguration after device change.' on failure, and plays the source again.
+  - Godot Windows WASAPI driver source: it registers for default device change notifications (OnDefaultDeviceChanged sets default_output_device_changed) and keeps output_reinit_countdown and input_reinit_countdown to reinitialize devices.
+- **Trade-off:** Resetting audio after a device change can cause a short gap, but avoids permanent silence.
+- **Sources:** [1](https://docs.unity3d.com/ScriptReference/AudioSettings.OnAudioConfigurationChanged.html) [2](https://raw.githubusercontent.com/godotengine/godot/master/drivers/wasapi/audio_driver_wasapi.cpp) [3](https://raw.githubusercontent.com/bevyengine/bevy/main/crates/bevy_audio/src/audio_output.rs)
+- **Linked challenges:** `same_root_cause` `ch_unity_audio_stops_after_output_device_change`: Existing Unity node covers the Unity recovery path; this node generalizes device-change recovery across engines.
+- **Evidence prior:** primary code or spec, validity 0.9, novelty 0.5.
+
+### A 3D particle system simulates but draws nothing because no draw pass mesh is set (`fm_particle_draw_pass_mesh_missing`)
+- **Symptom:** The effect is set to emit, but I cannot see any particles.
+- **Failure class:** audio_vfx
+- **Root cause:** Particle simulation and particle rendering are separate: simulation can run while there is no mesh to draw, so the effect is invisible without an error.
+- **Fix:** Give every 3D particle system at least one draw pass mesh with a visible material.
+- **Signals:** particles simulate but nothing renders; draw pass missing
+- **Self-check (static):** For every GPUParticles3D, check that at least one draw pass has a mesh assigned. Pass when: Every 3D particle system has at least one draw pass mesh.
+- **Concrete settings & micro-insights:**
+  - Godot 3D particle tutorial: 'In order to render any particles, at least one draw pass needs to be defined'; set Draw Passes > Pass 1 to New QuadMesh. Up to 4 draw passes per system share the data computed by the process material.
+  - Godot GPUParticles3D class docs describe draw passes as the meshes drawn at each pass index.
+- **Trade-off:** More draw passes add visual layers at extra draw cost.
+- **Sources:** [1](https://raw.githubusercontent.com/godotengine/godot-docs/master/tutorials/3d/particles/creating_a_3d_particle_system.rst) [2](https://raw.githubusercontent.com/godotengine/godot/master/doc/classes/GPUParticles3D.xml)
+- **Linked challenges:** `pairs_with` `fm_particle_texture_missing_or_without_alpha_draws_squares`: An effect needs both draw geometry and a transparent texture.
+- **Evidence prior:** primary code or spec, validity 0.92, novelty 0.6.
+
+### Particles vanish or pop in and out when the emitter is near the edge of the screen, because the visibility bounds are too small (`fm_particle_visibility_bounds_cull_effect`)
+- **Symptom:** The effect disappears suddenly when I move, or only shows when the emitter is in the middle of the screen.
+- **Failure class:** audio_vfx
+- **Root cause:** Culling tests a fixed box around the emitter, not the actual particles, so particles that travel beyond the box are hidden together with the system.
+- **Fix:** Enlarge the particle visibility bounds to enclose all particle positions over their lifetime.
+- **Signals:** particles suddenly appear/disappear when the node enters/exits the screen
+- **Self-check (runtime):** Move the camera so each emitter is just off-screen while its particles still reach the screen, and capture frames to check the particles remain visible. Pass when: Particles stay visible whenever any of them should be on screen.
+- **Concrete settings & micro-insights:**
+  - Godot GPUParticles2D docs: visibility_rect defaults to Rect2(-100, -100, 200, 200) and decides the region that must be visible for the system to be active; 'Grow the rect if particles suddenly appear/disappear when the node enters/exits the screen.'
+  - Godot GPUParticles3D docs: visibility_aabb can be grown via code or with the Particles > Generate AABB editor tool, and is overridden by custom_aabb if set.
+- **Trade-off:** Larger bounds reduce culling savings slightly.
+- **Sources:** [1](https://raw.githubusercontent.com/godotengine/godot/master/doc/classes/GPUParticles2D.xml) [2](https://raw.githubusercontent.com/godotengine/godot/master/doc/classes/GPUParticles3D.xml)
+- **Linked challenges:** `pairs_with` `ch_godot_cpu_gpu_particle_choice`: Existing node notes GPU bursts disappear outside a small visibility rectangle.; `pairs_with` `fm_skinned_mesh_disappears_stale_bounds`: Bounds that are smaller than the visible content cull it.
+- **Evidence prior:** primary code or spec, validity 0.9, novelty 0.55.
+
+### A burst effect never shows on repeated triggers, or vanishes, because a one-shot emitter is restarted or re-enabled at the wrong time (`fm_one_shot_particles_restart_clears_or_fails_to_retrigger`)
+- **Symptom:** The muzzle flash or hit spark shows the first time, then sometimes not at all, or disappears instantly.
+- **Failure class:** audio_vfx
+- **Root cause:** A one-shot emitter runs one emission cycle and will not start another until the cycle ends, while restarting it discards the particles already emitted.
+- **Fix:** Retrigger one-shot bursts with restart(), do not call restart() while the burst should still be visible, and spawn a new instance for overlapping bursts.
+- **Signals:** one_shot emitter does not restart; restart removes all spawned particles
+- **Self-check (runtime):** Trigger each one-shot effect several times in a row at gameplay speed and capture frames after each trigger. Pass when: Every trigger produces visible particles.
+- **Concrete settings & micro-insights:**
+  - Godot GPUParticles3D docs: for one_shot emitters, setting emitting to true does not restart the emission cycle unless all active particles have finished; there may be a short period after the finished signal during which it still will not restart, so call restart() instead. restart() clears existing particles; the finished signal is only emitted by one_shot emitters.
+  - Godot forum thread on gun sparks (unsolved): a reply noted that rays.restart() 'removes all spawned particles' and suggested emitting = true or spawning a particle scene per shot.
+- **Trade-off:** restart() is immediate but cuts off any particles still visible from the previous burst.
+- **Sources:** [1](https://raw.githubusercontent.com/godotengine/godot/master/doc/classes/GPUParticles3D.xml) [2](https://raw.githubusercontent.com/godotengine/godot/master/doc/classes/GPUParticles2D.xml) [3](https://forum.godotengine.org/t/hello-i-made-some-particles-but-they-dont-appear-when-the-gun-shoots/105624.json)
+- **Linked challenges:** `pairs_with` `fm_disabled_emitter_leaves_live_particles_or_never_stops`: Restarting and stopping an emitter are separate operations from enabling emission.
+- **Evidence prior:** primary code or spec, validity 0.9, novelty 0.6.
+
+### Turning an effect off does not remove the particles already on screen, so it looks like the effect never stops (`fm_disabled_emitter_leaves_live_particles_or_never_stops`)
+- **Symptom:** I turned the smoke off, but it keeps floating around for a long time.
+- **Failure class:** audio_vfx
+- **Root cause:** Emission state controls only the creation of new particles, so particles already alive continue until their own lifetime ends unless explicitly cleared.
+- **Fix:** When an effect must stop immediately, clear existing particles as well as disabling emission; otherwise let them expire and keep lifetimes short.
+- **Signals:** particles remain after emitter disabled
+- **Self-check (runtime):** Disable each effect that should stop instantly, then check the particle count after the expected stop time. Pass when: Effects that must stop instantly have no live particles after being turned off.
+- **Concrete settings & micro-insights:**
+  - Roblox ParticleEmitter reference: setting Enabled to false stops further particles from spawning, but existing particles remain active until they expire; to clear all particles from a disabled emitter call Clear(), then optionally Emit().
+  - Roblox particle emitters guide: particles have a maximum lifetime of 20 seconds and higher Lifetime values are capped at 20.
+- **Trade-off:** Clearing removes particles instantly, which can look abrupt compared with letting them fade.
+- **Sources:** [1](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/reference/engine/classes/ParticleEmitter.yaml) [2](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/effects/particle-emitters.md)
+- **Evidence prior:** primary code or spec, validity 0.92, novelty 0.55.
+
+### A spawned hit or impact effect appears in the wrong place, moves with the weapon, or disappears with the object that spawned it (`fm_particle_effect_spawned_under_moving_or_freed_parent`)
+- **Symptom:** The sparks appear somewhere else, follow the gun, or never show where the shot hit.
+- **Failure class:** audio_vfx
+- **Root cause:** A child node inherits its parent's transform and is freed with it, so an effect parented to a moving or soon-freed object is displaced or removed.
+- **Fix:** Parent spawned effects to the scene root or an effects container, position them in world space after parenting, and free them on the finished signal or a timer.
+- **Signals:** effect moves with weapon; impact particles not showing
+- **Self-check (static):** Find instantiate/add_child pairs for effects and check the parent is not a moving weapon, projectile or object freed soon after; check global position is set after add_child. Pass when: Spawned effects are parented to a stable world node and positioned after entering the tree.
+- **Concrete settings & micro-insights:**
+  - Godot forum thread on gun sparks (unsolved): replies pointed out that add_child(spark) on the weapon makes the spark move relative to the weapon, and suggested adding it to the world or root; another reply noted restart() removes spawned particles.
+  - Godot GPUParticles docs: the finished signal is emitted when all active particles finish processing, for one_shot emitters.
+- **Trade-off:** World-parented effects need their own cleanup so they do not accumulate.
+- **Sources:** [1](https://forum.godotengine.org/t/hello-i-made-some-particles-but-they-dont-appear-when-the-gun-shoots/105624.json) [2](https://raw.githubusercontent.com/godotengine/godot/master/doc/classes/GPUParticles3D.xml)
+- **Linked challenges:** `pairs_with` `fm_effect_attached_to_posed_part_points_wrong_way`: Place and aim effects in world space when the parent moves or poses.
+- **Evidence prior:** single practitioner report, validity 0.62, novelty 0.5.
+
+### A particle system used as another system's sub-emitter stops emitting by itself (`fm_sub_emitter_target_no_longer_emits_on_its_own`)
+- **Symptom:** One of my effects stopped appearing after I linked it to another effect.
+- **Failure class:** audio_vfx
+- **Root cause:** A sub-emitter is driven by its parent system's events, so the engine disables its own emission.
+- **Fix:** Do not reuse a standalone emitter as a sub-emitter target; duplicate it for the sub-emitter role.
+- **Signals:** sub emitter target stops emitting
+- **Self-check (static):** List particle nodes referenced as a sub_emitter and check none of them is also expected to emit independently. Pass when: No standalone emitter is also a sub-emitter target.
+- **Concrete settings & micro-insights:**
+  - Godot GPUParticles2D docs: 'When sub_emitter is set, the target GPUParticles2D node will no longer emit particles on its own.'
+- **Trade-off:** Sharing one system saves setup but couples its emission to the parent effect.
+- **Sources:** [1](https://raw.githubusercontent.com/godotengine/godot/master/doc/classes/GPUParticles2D.xml)
+- **Evidence prior:** primary code or spec, validity 0.92, novelty 0.55.
+
+### Particles appear as squares or black squares because the particle texture is missing or has no transparency (`fm_particle_texture_missing_or_without_alpha_draws_squares`)
+- **Symptom:** My sparks and smoke look like little squares or black boxes instead of soft shapes.
+- **Failure class:** audio_vfx
+- **Root cause:** Each particle is drawn as a quad, and only the texture's alpha (or additive blending) hides the quad's corners, so a missing or opaque texture reveals squares.
+- **Fix:** Assign a particle texture with an alpha channel; if the texture is grayscale on black, use additive blending or the engine's light-emission setting so the dark background disappears.
+- **Signals:** particles render as squares; black squares around particles
+- **Self-check (static):** For every particle emitter, check a texture is assigned and that the texture has an alpha channel or the material uses additive blending. Pass when: Every particle emitter has a texture whose transparent areas hide the quad.
+- **Concrete settings & micro-insights:**
+  - Godot GPUParticles2D docs: 'Particle texture. If null, particles will be squares with a size of 1x1 pixels.'
+  - Babylon.js solved thread: particles became black squares because the particle texture had no transparency; with a transparent texture and multiply blend mode the shapes rendered correctly.
+  - Roblox particle emitters guide: use .png with a transparent background; if the texture is grayscale with no alpha channel, try setting LightEmission to 1 to hide the darker regions.
+- **Trade-off:** Additive blending hides black backgrounds but brightens overlapping particles.
+- **Sources:** [1](https://raw.githubusercontent.com/godotengine/godot/master/doc/classes/GPUParticles2D.xml) [2](https://forum.babylonjs.com/t/black-particles-particles-system/41581.json) [3](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/effects/particle-emitters.md)
+- **Evidence prior:** primary code or spec, validity 0.9, novelty 0.65.
+
+### Transparent particles show dark or square edges and hide particles behind them because they write to the depth buffer (`fm_transparent_particles_write_depth_and_occlude`)
+- **Symptom:** The particles have dark squares around them, and particles behind others disappear.
+- **Failure class:** audio_vfx
+- **Root cause:** Depth writes from the transparent parts of a quad mark those pixels as occupied, so particles drawn later behind them fail the depth test and the quad outline shows.
+- **Fix:** Disable depth writing on transparent particle materials (keep depth testing on), and use alpha test if hard edges are acceptable.
+- **Signals:** black squares around the particles; particles behind not rendered
+- **Self-check (runtime):** Render a scene with overlapping transparent particles and capture a frame; check for rectangular outlines or missing particles behind others. Pass when: Overlapping transparent particles blend without rectangular outlines.
+- **Concrete settings & micro-insights:**
+  - Three.js solved thread: particles with a transparent texture showed black squares on a black background; accepted fix was setting depthWrite to false on the particle material; alphaTest 0.5 was also suggested. The reporter later confirmed depthWrite worked and explained that farther particles were not rendered where a particle was in front.
+- **Trade-off:** Without depth writes, transparent particles rely on sorting, which can cause ordering artifacts.
+- **Sources:** [1](https://discourse.threejs.org/t/very-weird-glitch-possibly-a-bug/44445.json)
+- **Linked challenges:** `same_root_cause` `fm_particle_texture_missing_or_without_alpha_draws_squares`: Both show square particle quads, from different causes.
+- **Evidence prior:** single practitioner report, validity 0.7, novelty 0.65.
+
+### Effects or materials turn pink or magenta because the shader they need is not available at runtime (`fm_material_shader_unavailable_renders_pink_error`)
+- **Symptom:** The effects or objects turned bright pink.
+- **Failure class:** audio_vfx
+- **Root cause:** A material renders with a fallback error shader when its shader or compiled variant is missing for the running platform or graphics API.
+- **Fix:** Make sure every material's shader and needed variants are included in the build or bundle for the target platform and graphics API.
+- **Signals:** pink material; magenta shader
+- **Versions:** Unity 6 and later; same causes apply to earlier versions
+- **Self-check (build):** Build the player and any bundles for each target, run scenes with effects, and scan captured frames and logs for error-shader materials. Pass when: No material uses the error shader in any target build.
+- **Concrete settings & micro-insights:**
+  - Unity Support article (checked against Unity 6.0, 6.3 LTS and 6.6): shaders loaded from an AssetBundle render pink when the bundle was built with graphics settings different from the player; build for the same target platform and keep Always Included Shaders and Graphics APIs identical. Pink is Unity's error shader used when it cannot find a usable shader.
+  - Existing node on shader stripping: a stripped variant may be replaced by a similar available variant, so the error shows as wrong rendering rather than pink.
+- **Trade-off:** Including more shaders avoids pink materials but increases build size.
+- **Sources:** [1](https://support.unity.com/hc/en-us/articles/208380753-Why-are-my-shaders-pink-or-magenta-when-loaded-from-an-AssetBundle)
+- **Linked challenges:** `pairs_with` `ch_unity_shader_stripping_substitutes_similar_variant`: Stripping can substitute a similar variant instead of showing the error shader.
+- **Evidence prior:** primary code or spec, validity 0.9, novelty 0.45.
+
+### Flat particles disappear or turn into thin lines when viewed from the side because they do not face the camera (`fm_flat_particles_edge_on_to_camera_invisible`)
+- **Symptom:** The effect looks fine from the front, but from the side the particles vanish.
+- **Failure class:** audio_vfx
+- **Root cause:** A flat quad has no thickness, so when its plane is parallel to the view direction its projected area approaches zero.
+- **Fix:** Make flat particles face the camera with a billboard orientation mode.
+- **Signals:** particles invisible from the side
+- **Self-check (runtime):** Orbit the camera around each flat particle effect and capture frames from several angles. Pass when: The effect stays visible from every viewing angle.
+- **Concrete settings & micro-insights:**
+  - bevy_hanabi issue 'Particles not visible from all angles' (opened Feb 2025): particles fully visible head-on became thin or invisible from the side; maintainer answer: use OrientModifier with OrientMode ParallelCameraDepthPlane or FaceCameraPosition, see the billboard example; reporter confirmed it worked.
+- **Trade-off:** Billboarding costs a little per-particle work and changes how stretched particles look.
+- **Sources:** [1](https://gitmemories.com/djeedai/bevy_hanabi/issues/422)
+- **Linked challenges:** `pairs_with` `fm_particle_visibility_bounds_cull_effect`: View-dependent disappearance of particles.
+- **Evidence prior:** single practitioner report, validity 0.72, novelty 0.6.
+
+### A particle effect shows on one graphics card but not another after its generated particle shader was edited (`fm_edited_generated_particle_shader_fails_on_some_gpus`)
+- **Symptom:** The fire effect shows on my computer but not on my friend's.
+- **Failure class:** audio_vfx
+- **Root cause:** Generated particle shaders rely on code that some drivers need even when it looks unused, so trimming it can fail silently on those GPUs.
+- **Fix:** Do not delete generated code from converted particle shaders; if an effect is missing only on some GPUs, restore the generated shader and compare.
+- **Signals:** particles not showing on one pc
+- **Versions:** Godot 4.4 to 4.6
+- **Self-check (runtime):** Run effects on at least two GPU vendors or in a compatibility test pass and compare captured frames for missing effects. Pass when: Every effect renders on all tested GPUs.
+- **Concrete settings & micro-insights:**
+  - Godot forum solved thread (4.6, issue seen since 4.4): only the fire particle system was invisible on NVIDIA hardware while AMD rendered it, with no error in the editor; the cause found was removed parts of the generated particle shader (radial velocity and orbit velocity); adding them back fixed it on all tested machines.
+- **Trade-off:** Keeping generated code is less tidy but portable across GPU drivers.
+- **Sources:** [1](https://forum.godotengine.org/t/particles-not-showing-on-one-pc-but-are-another/132215.json)
+- **Linked challenges:** `pairs_with` `fm_material_shader_unavailable_renders_pink_error`: Shader failures across GPUs and renderers.
+- **Evidence prior:** single practitioner report, validity 0.66, novelty 0.7.
+
+### Third-party effect emitters ignore camera layer masks or follow their object one frame late (`fm_third_party_vfx_ignores_layer_or_lags_transform`)
+- **Symptom:** The effect shows even when its layer is hidden, or it trails one frame behind the character holding it.
+- **Failure class:** audio_vfx
+- **Root cause:** A plugin renderer that is not integrated as a normal visual instance bypasses engine visibility rules such as layer masks, and updating its transform at the wrong time makes it lag behind its parent.
+- **Fix:** Use an Effekseer plugin release that respects layer masks (1.70e.9 or later) and includes the transform timing fix (1.70e.4 or later), while matching the plugin to the engine version.
+- **Signals:** effect ignores layer mask; effect lags one frame behind
+- **Versions:** EffekseerForGodot4 before 1.70e.9 (layer mask); before 1.70e.4 (one-frame delay)
+- **Self-check (static):** Read the installed Effekseer plugin version and compare it with 1.70e.9; hide the emitter's layer in the camera cull mask and capture a frame. Pass when: Effects disappear when their layer is hidden, and effects stay attached to moving parents without a visible lag.
+- **Concrete settings & micro-insights:**
+  - EffekseerForGodot4 release notes: 1.70e.9 changed the parent class of EffekseerEmitter3D from Node3D to VisualInstance3D, EffekseerEmitter3D now respects the Layer Mask, and EffekseerEmitter2D now respects the Visibility Layer.
+  - EffekseerForGodot4 release notes: 1.70e.4 fixed a bug with a 1 frame delay in transform updates and a 3D reverse rotation bug; 1.70e.5 and 1.70e.10 fixed rendering or material shader errors involving custom data.
+  - Existing node: plugin releases are tied to engine minor versions (1.80.2 needs Godot 4.6).
+- **Trade-off:** Updating the plugin can require a newer engine version.
+- **Sources:** [1](https://effekseer.github.io/Help_Godot/v4/en/history.html)
+- **Linked challenges:** `pairs_with` `ch_effekseer_plugin_engine_version_mismatch`: Plugin release choice also decides engine compatibility.
+- **Evidence prior:** primary code or spec, validity 0.9, novelty 0.6.
+
+### Slow motion leaves sounds at normal speed, or changes their pitch unexpectedly, because engines differ in whether time scale affects audio (`fm_time_scale_audio_pitch_coupling_differs_by_engine`)
+- **Symptom:** In slow motion the music and sounds keep normal speed, or they slow down when they should not.
+- **Failure class:** audio_vfx
+- **Root cause:** Simulation time scale and audio playback rate are separate clocks in some engines, so changing one does not change the other unless the game links them.
+- **Fix:** Decide whether audio should follow slow motion; set the engine's audio speed control explicitly together with the time scale, and restore both afterwards.
+- **Signals:** slow motion audio not slowed; audio pitch changes in slow motion
+- **Self-check (runtime):** Enter slow motion in an automated run and measure audio playback rate or pitch for music and effects against the intended behavior, then exit and check both return to normal. Pass when: Audio speed during slow motion matches the intended behavior, and both time scale and audio speed are restored afterwards.
+- **Concrete settings & micro-insights:**
+  - Godot Engine docs: time_scale 'does not affect audio playback speed. Use AudioServer.playback_speed_scale to adjust audio playback speed independently of Engine.time_scale.'
+  - Godot AudioServer docs: playback_speed_scale scales the rate at which audio is played; 0.5 plays at half speed.
+  - Godot forum tip: a slow-motion helper sets Engine.time_scale and AudioServer.playback_speed_scale together and restores both to 1.0.
+- **Trade-off:** Slowing audio pitch sells slow motion but can make music unpleasant; keeping pitch normal keeps music pleasant but weakens the effect.
+- **Sources:** [1](https://raw.githubusercontent.com/godotengine/godot/master/doc/classes/Engine.xml) [2](https://raw.githubusercontent.com/godotengine/godot/master/doc/classes/AudioServer.xml) [3](https://forum.godotengine.org/t/create-a-slow-motion-effect-with-only-a-few-lines-of-code/36098.json)
+- **Linked challenges:** `pairs_with` `fm_music_desync`: Music timing under time scaling is a related desync failure.
+- **Evidence prior:** primary code or spec, validity 0.9, novelty 0.6.
+
+### During slow motion or pause, effects freeze or crawl when they should keep moving, or timers that restore normal speed never finish (`fm_particles_and_waits_follow_scaled_time`)
+- **Symptom:** When the game goes into slow motion or pauses, the menu effects or hit sparks freeze too.
+- **Failure class:** audio_vfx
+- **Root cause:** Most effect simulation advances by scaled delta time, so a global time scale slows or stops effects unless they opt into unscaled time.
+- **Fix:** Mark effects and restore timers that must run independently of slow motion or pause as unscaled, and restore time scale from an unscaled timer.
+- **Signals:** particles frozen while paused
+- **Self-check (runtime):** Set slow motion and pause in an automated run and capture frames of effects that should keep animating. Pass when: Effects meant to ignore slow motion keep animating, and time scale returns to 1 afterwards.
+- **Concrete settings & micro-insights:**
+  - Unity ParticleSystem.MainModule.useUnscaledTime docs: when true, the particle system uses unscaled delta time; 'useful for playing effects whilst the game is paused and Time.timeScale is set to zero.'
+  - Existing node on Unity death-screen time scale: at scale 0, Invoke, FixedUpdate, normal animators and particles stop, and a restore using WaitForSeconds never fires.
+- **Trade-off:** Unscaled effects ignore slow motion, which can look inconsistent if the effect belongs to the slowed action.
+- **Sources:** [1](https://docs.unity3d.com/6000.5/Documentation/ScriptReference/ParticleSystem.MainModule-useUnscaledTime.html)
+- **Linked challenges:** `pairs_with` `ch_unity_death_screen_timescale_softlock`: Timers that restore time scale must use unscaled time.; `pairs_with` `fm_time_scale_speedup_stretches_physics_step`: Time scale affects particle pacing and physics step size together.; `pairs_with` `fm_time_scale_audio_pitch_coupling_differs_by_engine`: Check particles and audio together under slow motion.
+- **Evidence prior:** primary code or spec, validity 0.9, novelty 0.5.
+
+### Speeding the game up with time scale makes physics less precise, because each physics tick covers more simulated time (`fm_time_scale_speedup_stretches_physics_step`)
+- **Symptom:** When the game is sped up, characters clip through things or physics gets jittery.
+- **Failure class:** audio_vfx
+- **Root cause:** Time scale changes how much simulated time each fixed physics step advances; without raising the tick rate, fast-forward makes each step larger and less accurate.
+- **Fix:** When raising time scale well above 1, raise the physics tick rate as well, and restore both afterwards.
+- **Signals:** physics unstable at high time_scale
+- **Self-check (runtime):** Run a fast-forward scenario with physics interactions and check for tunneling or jitter compared with normal speed. Pass when: Physics behavior at high time scale matches normal-speed behavior within tolerance.
+- **Concrete settings & micro-insights:**
+  - Godot Engine docs: time_scale does not automatically adjust physics_ticks_per_second; with values above 1.0 physics simulation may become less precise, as each physics tick stretches over a larger period of engine time; consider increasing physics_ticks_per_second when speeding up by a large factor.
+  - Godot Engine docs: do not set time_scale to 0.0, as the game may behave unexpectedly otherwise.
+- **Trade-off:** More physics ticks per second cost CPU.
+- **Sources:** [1](https://raw.githubusercontent.com/godotengine/godot/master/doc/classes/Engine.xml)
+- **Linked challenges:** `same_root_cause` `ch_ccd_thin_wall_tunneling`: Raising time scale lengthens each physics step, so swept or continuous detection matters more.
+- **Evidence prior:** primary code or spec, validity 0.92, novelty 0.5.
+
+### Sounds or banners from the match area keep playing or showing in the lobby (`fm_zone_audio_and_banners_leak_between_areas`)
+- **Symptom:** In the lobby a warning sound repeats every several seconds, and match banners appear.
+- **Failure class:** audio_vfx
+- **Root cause:** A match event cycle broadcasts to all players without checking whether each player is in the match or in the lobby.
+- **Fix:** Scope event sounds, music layers and banners to players in the relevant zone or round, and stop match layers when a player returns to the lobby.
+- **Self-check (runtime):** While a test player stands in the lobby during an active round, watch for match-only sounds playing or match-only banners visible for that player. Pass when: No match-only sound or banner reaches the lobby player.
+- **Concrete settings & micro-insights:**
+  - A sound repeating at a fixed interval points to a looping cycle; log which sound starts each time.
+- **Trade-off:** Stricter checks catch more silent failures but add a small amount of test time to each build.
+- **Sources:** [1](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/reference/engine/classes/Workspace.yaml)
+- **Linked challenges:** `pairs_with` `ch_roblox_soundgroup_assignment_ducking`: Sound groups.
+- **Evidence prior:** single practitioner report, validity 0.58, novelty 0.5.
+
+### A directional effect is invisible or points the wrong way while the character is posed (`fm_effect_attached_to_posed_part_points_wrong_way`)
+- **Symptom:** An effect such as a spray does not appear or shoots up or down instead of forward.
+- **Failure class:** audio_vfx
+- **Root cause:** The effect is aimed along a local axis of a body part that the pose rotates, so the world direction changes with the pose.
+- **Fix:** Aim directional effects in world space, along the character's facing or travel direction, independent of the posed part's rotation.
+- **Self-check (runtime):** During each pose, compute the effect's world-space emission direction. Pass when: The emission direction stays within a set angle of the intended direction in every pose.
+- **Concrete settings & micro-insights:**
+  - Test effects while the pose is active, not only in the idle pose.
+- **Trade-off:** Stricter checks catch more silent failures but add a small amount of test time to each build.
+- **Sources:** [1](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/reference/engine/classes/ParticleEmitter.yaml)
+- **Linked challenges:** `pairs_with` `fm_roblox_particleemitter_parented_to_folder`: Particle setup failures.
+- **Evidence prior:** single practitioner report, validity 0.58, novelty 0.55.
+
+### A particle effect never appears even though the ability works (`fm_roblox_particleemitter_parented_to_folder`)
+- **Symptom:** An ability's particles never show, while the gameplay effect still happens.
+- **Failure class:** audio_vfx
+- **Root cause:** A ParticleEmitter only emits when it is parented to a BasePart or an Attachment within one; under a Folder or other container it has nowhere to emit from.
+- **Fix:** Parent ParticleEmitters to a BasePart, or to an Attachment inside a BasePart.
+- **Self-check (static):** Check every ParticleEmitter is a child of a BasePart or of an Attachment whose parent is a BasePart. Pass when: Every ParticleEmitter has a valid emitting parent.
+- **Concrete settings & micro-insights:**
+  - ParticleEmitter docs: to emit and render particles, it must be parented to a BasePart or an Attachment within such a part.
+- **Trade-off:** Stricter checks catch more silent failures but add a small amount of test time to each build.
+- **Sources:** [1](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/reference/engine/classes/ParticleEmitter.yaml)
+- **Linked challenges:** `same_root_cause` `ch_roblox_trail_missing_attachment`: Trails and beams also need attachments.
+- **Evidence prior:** primary code or spec, validity 0.93, novelty 0.5.
+
+### A beam effect between two points never appears (`fm_roblox_beam_missing_attachments`)
+- **Symptom:** A laser, rope or guide line that should connect two points is invisible.
+- **Failure class:** audio_vfx
+- **Root cause:** Beams are drawn between attachments; without attachments they have no endpoints and do not render.
+- **Fix:** Give the Beam two Attachments through Attachment0 and Attachment1, placed on parts in the world.
+- **Self-check (static):** Check every Beam has Attachment0 and Attachment1 set to attachments that are descendants of parts. Pass when: Every Beam has both attachments.
+- **Concrete settings & micro-insights:**
+  - Beams require attachments to function properly.
+  - A beam is a 2D projection in 3D space, so it may not be visible from every angle.
+- **Trade-off:** Stricter checks catch more silent failures but add a small amount of test time to each build.
+- **Sources:** [1](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/effects/beams.md)
+- **Linked challenges:** `same_root_cause` `ch_roblox_trail_missing_attachment`: Trails also require attachments.
+- **Evidence prior:** primary code or spec, validity 0.92, novelty 0.45.
+
+### Wave 7 practitioner notes
+
+Condensed rules distilled by the researching stream from practitioner threads, code-change comments and measured reports. The matching challenge nodes carry the sources.
+
+- A sound started again every frame restarts from the beginning, so it can be silent; Unity notes repeated Play may appear as silence.
+- Godot setting an AudioStreamPlayer stream stops currently playing sounds, so reassigning music on scene entry restarts it.
+- Godot Engine.time_scale does not affect audio playback speed; AudioServer.playback_speed_scale does.
+- Godot GPUParticles2D visibility_rect defaults to Rect2(-100, -100, 200, 200); a null texture draws 1x1 pixel squares.
+- Roblox disabling a ParticleEmitter stops new particles but existing ones remain until they expire; Clear() removes them. Lifetime is capped at 20 seconds.
+
 ## Subdomain Synopses & Meta-Thoughts
 
 Category-level synthesis written by the subdomain leads and domain stewards over the Wave 4 worker findings. Each synopsis explains the recurring mechanism behind a group of challenges; each meta-thought records the design principle or process lesson that follows. Hypotheses are labelled and remain untested until a playtest or field report confirms them.
@@ -1127,6 +1630,14 @@ Output latency lane: Godot rounds the requested output latency to the closest po
 
 **Meta-thought:** Classify 'no sound' and 'bad sound' by lane before changing settings: first play only (decode stall), every play late (output latency), crackle or silence mid-session (underrun, dropout, system audio state), or silence after an OS event (session, interruption, device change). Each lane has a different check: play twice, read effective latency, soak and suspend, and trigger the OS event.
 
+### Wave 7 Audio and visual effects failures (audio_vfx)
+
+**Nodes:** `fm_sound_restarted_every_frame_inaudible`, `fm_sound_cut_off_when_owner_or_scene_freed`, `fm_audio_player_not_in_tree_or_stream_unassigned`, `fm_positional_sound_inaudible_listener_or_range`, `fm_audio_output_path_not_connected`, `fm_spatial_sound_follow_or_clone_loses_spatial_settings`, `fm_looping_music_restarted_by_stream_reassign`, `fm_global_sounds_stack_on_scene_restart`, `fm_volume_control_misses_unrouted_sounds`, `fm_linear_slider_written_directly_to_decibel_volume`, `fm_mixer_exposed_parameter_set_too_early_or_locks_snapshots`, `fm_audio_output_device_lost_or_changed_no_recovery`, `fm_particle_draw_pass_mesh_missing`, `fm_particle_visibility_bounds_cull_effect`, `fm_one_shot_particles_restart_clears_or_fails_to_retrigger`, `fm_disabled_emitter_leaves_live_particles_or_never_stops`, `fm_particle_effect_spawned_under_moving_or_freed_parent`, `fm_sub_emitter_target_no_longer_emits_on_its_own`, `fm_particle_texture_missing_or_without_alpha_draws_squares`, `fm_transparent_particles_write_depth_and_occlude`, `fm_material_shader_unavailable_renders_pink_error`, `fm_flat_particles_edge_on_to_camera_invisible`, `fm_edited_generated_particle_shader_fails_on_some_gpus`, `fm_third_party_vfx_ignores_layer_or_lags_transform`, `fm_time_scale_audio_pitch_coupling_differs_by_engine`, `fm_particles_and_waits_follow_scaled_time`, `fm_time_scale_speedup_stretches_physics_step`
+
+Silent audio is usually not a missing file: the sound is restarted every frame so only its first instant plays, the player is freed with its owner or scene, the player is detached or has no stream, the listener is missing or out of range, or a graph link to the output is missing. Music restarts or stacks when scene entry reassigns the stream or adds another global instance. Volume controls miss sounds left on the default bus or group, linear sliders written as decibels barely change loudness, and Unity mixer parameters set from script stop following snapshots. Particles vanish when there is no draw pass, the visibility box is too small, a one-shot is retriggered wrongly, or flat quads are edge-on; they look like squares when the texture is missing, lacks alpha, or writes depth. Slow motion does not change Godot audio speed unless AudioServer.playback_speed_scale is set, and scaled time freezes particles unless they use unscaled time.
+
+**Meta-thought:** Most of these fail silently, so the checks that catch them are structural: count listeners, trace routing from source to output and to the bus a control changes, check players are in the tree with audio assigned, and check particle draw passes and textures. Runtime checks are needed for restarts, stacking, one-shot retriggers and device changes, where the bug only appears across frames or scene changes.
+
 ### Cross-domain links
 
 Typed edges that connect this domain to other domains after the Wave 4 merge. Hypothesis links are untested.
@@ -1178,6 +1689,13 @@ Typed edges that connect this domain to other domains after the Wave 4 merge. Hy
 - `ch_webgpu_particle_quality_tiers_budget` (D10) **pairs_with** `ch_godot_web_no_webgpu_or_csharp` (D04): Engine web exports may not expose WebGPU.
 - `fm_pygbag_ios_start_prompt_and_audio` (D04) **pairs_with** `ch_ios_silent_switch_mutes_game_audio` (D10): Check the iOS silent switch when a game on iPhone has no sound.
 - `fm_pygbag_ios_start_prompt_and_audio` (D04) **pairs_with** `ch_roblox_sound_first_play_delay` (D10): First-play audio delays on other platforms.
+- `fm_global_sounds_stack_on_scene_restart` (D10) **same_root_cause** `ch_unity_dontdestroyonload_duplicate_managers` (D13): Unity duplicate persistent music managers are the same stacking mechanism.
+- `fm_material_shader_unavailable_renders_pink_error` (D10) **pairs_with** `ch_unity_shader_stripping_substitutes_similar_variant` (D13): Stripping can substitute a similar variant instead of showing the error shader.
+- `fm_particle_visibility_bounds_cull_effect` (D10) **pairs_with** `fm_skinned_mesh_disappears_stale_bounds` (D09): Bounds that are smaller than the visible content cull it.
+- `fm_particles_and_waits_follow_scaled_time` (D10) **pairs_with** `ch_unity_death_screen_timescale_softlock` (D02): Timers that restore time scale must use unscaled time.
+- `fm_pooled_physics_body_keeps_velocity` (D06) **pairs_with** `ch_trail_connects_across_teleport` (D10): Trail reset on reuse.
+- `fm_time_scale_speedup_stretches_physics_step` (D10) **same_root_cause** `ch_ccd_thin_wall_tunneling` (D06): Raising time scale lengthens each physics step, so swept or continuous detection matters more.
+- `fm_web_export_renderer_not_supported_black_screen` (D08) **pairs_with** `ch_godot_gpu_particles_compatibility_limits` (D10): Compatibility renderer feature limits on web.
 
 ## 5. PRN Triggers & Detailed Playbooks
 - **QR Nodes:** `qr_vfx_sfx`, `qr_performance` (Triggers A & B).

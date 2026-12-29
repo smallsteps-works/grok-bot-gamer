@@ -694,6 +694,154 @@ Condensed rules distilled by the researching stream from practitioner threads, c
 - Gaussian Splat Lite default streaming budget is 1.5 million splats on mobile and 2.5 million on desktop. Splats have no colliders; generate a collision mesh. Raycasting ignores splat edits; GPU picking accounts for them.
 - Judge code-authored 3D by export, reuse, startup cost and license. Sculta's current license is MIT. Do not pipe remote install scripts into a shell.
 
+### Wave 7 challenge nodes (8)
+
+Merged from the Wave 7 failure-class research streams (December 29, 2026). Each entry mirrors one failure-mode shard node; linked challenges include cross-domain edges, and links marked as hypotheses are untested.
+
+### Godot web export shows a black screen because the web rendering method is set to Mobile or Forward+ instead of Compatibility (`fm_web_export_renderer_not_supported_black_screen`)
+- **Symptom:** The game works in the editor, but the browser version is just a black screen.
+- **Failure class:** rendering_animation
+- **Root cause:** A platform can support only one rendering backend; a project setting that selects another backend for that platform leaves nothing able to draw the frame.
+- **Fix:** Set Project Settings > Rendering > Renderer > Rendering Method for web to gl_compatibility, and re-export. Treat renderer warnings in the browser console as a hint that the web renderer does not match the project settings.
+- **Signals:** can only be enabled when using the Forward+ renderer
+- **Versions:** Godot 4.x web exports; reported on 4.4 stable.
+- **Self-check (static):** Read project.godot for renderer overrides such as renderer/rendering_method.web and rendering_method.mobile; then load the web export in a browser and sample the canvas pixels after the first frames. Pass when: The web renderer override is gl_compatibility or unset, and the exported canvas is not a single flat colour after startup.
+- **Concrete settings & micro-insights:**
+  - Godot forum (4.4 stable): black screen in HTML game with warnings 'Screen-space ambient occlusion (SSAO) can only be enabled when using the Forward+ renderer', the same for SSIL and SDFGI.
+  - Accepted answer: Project Settings > Rendering > Renderer > Rendering Method.web was accidentally set to gl_mobile; setting gl_compatibility solved it.
+  - Godot web export docs: Godot 4 can only target WebGL 2.0 using the Compatibility rendering method.
+- **Trade-off:** Compatibility supports fewer effects, so desktop-only features must degrade gracefully on web.
+- **Sources:** [1](https://forum.godotengine.org/t/black-screen-in-html-game/120078.json) [2](https://raw.githubusercontent.com/godotengine/godot-docs/master/tutorials/export/exporting_for_web.rst)
+- **Linked challenges:** `pairs_with` `ch_godot_gpu_particles_compatibility_limits`: Compatibility renderer feature limits on web.
+- **Evidence prior:** measured postmortem or peer consensus, validity 0.8, novelty 0.66.
+
+### Browser console prints Context Lost and the 3D view goes blank when navigating between pages that each create their own canvas (`fm_canvas_recreated_on_route_change_context_lost`)
+- **Symptom:** Moving to another page and back leaves the 3D view blank.
+- **Failure class:** rendering_animation
+- **Root cause:** Destroying and recreating the rendering surface throws away the graphics context and its resources; repeated recreation is slow and can hit the browser limit on live contexts.
+- **Fix:** Keep one canvas mounted across routes and switch only the scene content inside it. If a canvas must be destroyed, dispose the renderer deliberately and do not treat the context-lost log from disposal as an error.
+- **Signals:** THREE.WebGLRenderer: Context Lost.
+- **Versions:** three.js with react-three-fiber and client-side routers.
+- **Self-check (log):** Navigate back and forth between pages that show 3D content several times, capture console output, and count canvas elements and renderer creations. Pass when: One canvas persists across navigation, the 3D content renders after returning, and no repeated context-lost messages appear.
+- **Concrete settings & micro-insights:**
+  - three.js forum: routing to another page printed 'THREE.WebGLRenderer: Context Lost.' and the model on the routed page did not show.
+  - Accepted answer: if the canvas is inside the route, everything is dropped on route change and a new canvas is mounted, so the message must print; otherwise it would mean a leak.
+  - Recommendation: put routes inside the canvas so the canvas stays mounted and only its contents change.
+- **Trade-off:** A persistent canvas keeps GPU resources alive between pages, which uses memory while other pages are shown.
+- **Sources:** [1](https://discourse.threejs.org/t/context-lost-when-i-route-to-another-page-in-react-three-fiber/61736.json)
+- **Linked challenges:** `pairs_with` `ch_threejs_dispose_gpu_memory`: Disposal is correct when a renderer is intentionally torn down.
+- **Evidence prior:** single practitioner report, validity 0.64, novelty 0.6.
+
+### Web build shows a black rectangle because files were not delivered correctly or the canvas is hidden or zero-sized (`fm_web_black_screen_delivery_or_hidden_canvas`)
+- **Symptom:** The game area stays black on the website, even though the build worked on the developer's computer.
+- **Failure class:** rendering_animation
+- **Root cause:** A black canvas is an observation, not a diagnosis: the frame may never have been produced because required files failed to load or decode, or it may be produced but hidden by the page.
+- **Fix:** Separate host, delivery and runtime. Open the build directly and inside the site frame; check every required file's status, content type, content encoding and size; check canvas visibility, opacity and bounding rectangle; then inspect runtime errors and the first scene.
+- **Signals:** LinkError; 404; incorrect response header
+- **Versions:** Unity 6 web builds and Godot 4 web exports.
+- **Self-check (build):** Serve the web build, fetch index.html and every build file, and record status, Content-Type and Content-Encoding; read the canvas bounding rectangle and computed visibility; capture console errors; then sample pixels. Pass when: All build files return 200 with correct type and encoding, the canvas has non-zero size and is visible, no load errors appear, and the frame is not blank.
+- **Concrete settings & micro-insights:**
+  - Unity WebGL black-screen guide: a template may return 200 for index.html while a .data, .wasm, framework script or Addressables bundle returns 404 or the wrong content encoding; a stale loader script paired with newer data files can fail without an obvious error.
+  - A host overlay that remains opaque can cover a healthy game; a canvas with zero height may render off-screen.
+  - The iframe load event means the document opened, not that the engine produced a playable frame.
+  - Godot WASM write-up: a blank canvas with no error can come from missing cross-origin isolation headers; 'LinkError' during instantiation means a wrong MIME type, missing COOP/COEP headers or a truncated binary.
+- **Trade-off:** Delivery checks need access to server headers; without it the bot can only report the limitation.
+- **Sources:** [1](https://www.uniblex.com/blog/debugging-a-black-screen-in-unity-webgl) [2](https://allbyte.studio/devlog/wasm-gotchas-and-web-export/)
+- **Linked challenges:** `pairs_with` `fm_web_export_renderer_not_supported_black_screen`: Next check once delivery and canvas visibility pass.; `pairs_with` `ch_godot_web_export_threads`: Missing cross-origin isolation headers can leave a Godot web export blank or hanging.
+- **Evidence prior:** single practitioner report, validity 0.64, novelty 0.6.
+
+### Godot shaders stop applying on web after a few scene reloads because instance uniforms accumulate (`fm_godot_web_instance_uniforms_shaders_stop`)
+- **Symptom:** The glowing or animated effect on sprites works at first, then disappears after a few levels.
+- **Failure class:** rendering_animation
+- **Root cause:** A renderer can have a shared pool for per-instance shader parameters; exceeding it can silently drop shader effects, and web backends may hit the limit sooner.
+- **Fix:** Use as few instance uniforms as possible on web exports, test repeated scene reloads on Safari, and separate leak checks (orphan nodes) from shader failures.
+- **Signals:** shader effects no longer applied; objects with shaders turn red
+- **Versions:** Reported on Godot 4.4.1 web export.
+- **Self-check (runtime):** In the web export, reload or change scenes at least five times on Safari and Chrome, capture screenshots of shader-driven sprites each time, and count instance uniform declarations per shader. Pass when: Shader effects still render after repeated scene loads, and shaders use at most one instance uniform on web.
+- **Concrete settings & micro-insights:**
+  - Godot forum (4.4.1): shaders stopped working after loading the scene a couple of times on iPad Safari or Chrome and desktop Safari; happened in Compatibility and Mobile rendering modes; no console errors.
+  - An orphan-node leak was found and fixed (scene removed from the tree without queue_free), but the shader problem remained.
+  - Accepted direction was to isolate shaders; the reporter concluded instance uniforms were over-used despite staying under the 16 per shader guideline, and that one shader using instance uniforms can affect the total for unrelated shaders.
+  - Fix reported: simplify to a maximum of one instance uniform per shader.
+- **Trade-off:** Fewer instance uniforms means more material duplicates or shader variants for per-instance variation.
+- **Sources:** [1](https://forum.godotengine.org/t/shaders-stop-on-web-when-new-scene-is-loaded/114357.json)
+- **Linked challenges:** `pairs_with` `ch_godot_orphan_node_leak`: The same thread first found an orphan leak that was not the shader cause.
+- **Evidence prior:** single practitioner report, validity 0.64, novelty 0.7.
+
+### Character creases, pinches or collapses at elbows, knees, shoulders or mouth because the retopologised mesh lacks deformation loops or puts poles there (`fm_retopo_joint_loops_missing_or_poles_in_deformation_zones`)
+- **Symptom:** When the character bends an arm or opens its mouth, the skin caves in or pinches.
+- **Failure class:** rendering_animation
+- **Root cause:** Deformation is interpolated across edges, so a joint needs enough edge loops across the bend, arranged along the direction of rotation, and irregular vertices in the bend concentrate distortion.
+- **Fix:** Retopologise characters with mostly quads: lay down loops around eyes and mouth, neck, shoulders, elbows, wrists, knees and waist first, then fill between them. Give elbows and knees several loops across the joint, keep poles in flat areas that do not deform, snap vertices to the sculpt, and test-bend joints with a simple rig before UVs and baking. Use automatic retopology only for non-deforming props.
+- **Signals:** pinching; collapses when it bends
+- **Versions:** Blender 3.6+ retopology overlay and 4.0+ Face Project snapping mentioned by the guide.
+  - Variant (core): For AI-generated characters, retopologise with quad joint loops and weld coincident UV-seam vertices before decimation.
+- **Self-check (runtime):** In Blender, count edge loops crossing each elbow, knee, shoulder and mouth region, list poles inside those regions, then pose a simple test rig at the bend extremes and render; compare volume loss at the joint. Pass when: Each deforming joint has multiple loops across it, no poles sit in joint or mouth corners, and test bends keep volume without pinching.
+- **Concrete settings & micro-insights:**
+  - Retopology guide: characters bend at elbows, knees, shoulders and face, and a mesh deforms cleanly only if edge loops follow those joints and surrounding muscles; random sculpt topology creases, pinches and collapses when rigged.
+  - Elbows and knees need a few loops across the joint so they hold volume when they bend; shoulders and hips need loops that follow the direction the limb rotates.
+  - Keep poles in flat areas that do not deform much, not in the middle of an elbow or the corner of the mouth.
+  - Automatic retopology such as QuadriFlow is advised for non-deforming, non-close-up assets; automatic tools do not know where an elbow bends or how a mouth opens.
+  - Checklist advice: do a rough test bend at elbows and knees with a simple rig before committing to UVs and baking; use a Shrinkwrap modifier to pull the low poly back onto the sculpt.
+- **Trade-off:** Manual retopology gives animation-ready loops but takes far longer than automatic remeshing.
+- **Sources:** [1](https://cada-edu.com/guides/retopology-for-games-what-it-is-and-how-to-do-it-in-blender)
+- **Linked challenges:** `pairs_with` `ch_autoweight_bone_heat_fails_on_mesh`: Clean topology also helps automatic weights.; `pairs_with` `ch_candy_wrapper_twist_export`: Twist deformation needs loops and weights spread along the limb.
+- **Evidence prior:** single practitioner report, validity 0.64, novelty 0.62.
+
+### High-to-low normal map bake comes out black, missing detail, skewed or inverted (`fm_normal_bake_black_or_skewed_cage_rays_colorspace`)
+- **Symptom:** The baked character texture is black, has missing patches, smeared details, or dents where bumps should be.
+- **Failure class:** rendering_animation
+- **Root cause:** A high-to-low bake records what rays from the low-poly surface hit on the high poly, and how the result is stored and interpreted; missed rays, skewed ray directions, wrong colour-space handling or a mismatched channel convention each corrupt the map in a recognisable way.
+- **Fix:** Set the normal image to Non-Color. For Selected to Active, make sure the ray start encloses the high poly: raise Extrusion or Max Ray Distance, or use a cage object that is a pushed-out copy of the low poly with identical topology. Use a cage for hard-surface corners, bake with the same shading and triangulation the engine will use, set margin with Adjacent Faces, and flip the green channel for DirectX-convention engines.
+- **Signals:** black normal map; bumps look like dents
+- **Versions:** Blender Cycles baking in current Blender manual.
+- **Self-check (build):** After baking, compute the average colour of the normal image and the share of near-black pixels, confirm the image colour space is Non-Color, check for black seams at UV borders, and compare the green-channel convention with the target engine. Pass when: The baked normal map averages near lavender-blue, has no large black regions or seam bleed, and uses the target engine's green-channel convention.
+- **Concrete settings & micro-insights:**
+  - Blender manual: for Selected to Active, rays are cast from the low-poly object inwards towards the high-poly object; if the high poly is not entirely enveloped, tweak the ray start with Max Ray Distance or Extrusion, or use a cage.
+  - Without a cage, rays conform to the mesh normals, which produces glitches on the edges. A cage object must have the same topology (number of faces and face order) as the low poly.
+  - Margin avoids discontinuities at UV seams from filtering and mipmapping; Adjacent Faces fills the margin from adjacent faces across UV seams.
+  - Baking guide: a correct tangent-space normal map is mostly flat lavender-blue (RGB roughly 128, 128, 255); sRGB interpretation darkens and corrupts it.
+  - Baking guide: start with Extrusion around 0.05-0.2 m scaled to the model; suggested margins are 8 px at 1K and 16 px at 2K.
+  - Baking guide: Blender bakes OpenGL (Y+) green while DirectX-convention engines expect Y-, so bumps appear as dents until the green channel is flipped.
+- **Trade-off:** A cage gives control but adds a mesh to maintain; larger extrusion catches deep detail but can hit the wrong surface.
+- **Sources:** [1](https://docs.blender.org/manual/en/latest/render/cycles/baking.html) [2](https://www.strayspark.studio/blog/fix-blender-normal-map-baking-errors)
+- **Linked challenges:** `pairs_with` `ch_normal_map_tangent_seams`: Tangent basis and mirrored UV issues after baking.; `pairs_with` `fm_retopo_joint_loops_missing_or_poles_in_deformation_zones`: Low poly must follow the high poly silhouette for a clean bake.
+- **Evidence prior:** primary code or spec, validity 0.92, novelty 0.66.
+
+### Characters visibly snap between LOD levels as the camera moves (`fm_unreal_lod_popping_silhouette_snap`)
+- **Symptom:** Walking backward, a character suddenly changes shape as if replaced by another model.
+- **Failure class:** rendering_animation
+- **Root cause:** LOD levels switch instantly by default, and their silhouettes differ enough for the change to be noticed.
+- **Fix:** Enable dithered LOD transitions on opaque or masked materials, and tighten screen-size thresholds so switches happen when the mesh is small.
+- **Self-check (measure):** Move a camera toward and away from characters while capturing frames, and compare silhouettes between consecutive frames. Pass when: No consecutive frames show a sudden silhouette jump above the threshold.
+- **Concrete settings & micro-insights:**
+  - Dithered transitions cross-fade over a short time; translucent materials cannot use them.
+- **Trade-off:** Stricter checks catch more silent failures but add a small amount of test time to each build.
+- **Sources:** [1](https://bugnet.io/blog/fix-unreal-skeletal-mesh-lod-popping-artifacts)
+- **Linked challenges:** `pairs_with` `ch_skeletal_lod_animation_budget`: LOD transitions for animated characters.; `pairs_with` `ch_mesh_lod_simplification_seams`: LOD seams.
+- **Evidence prior:** single practitioner report, validity 0.64, novelty 0.4.
+
+### A character shows a strange bright spot on the side facing away from a light (`fm_unity_light_probe_ringing_backside_spot`)
+- **Symptom:** A character walking through a lit area gets a light patch on its dark side.
+- **Failure class:** rendering_animation
+- **Root cause:** Light probes approximate lighting with a smooth function. A sharp difference between bright and dark sides can overshoot, lighting the back side.
+- **Fix:** Enable Remove Ringing on the Light Probe Group and check the result, avoid baking direct light into probes by using mixed lighting for direct light, or keep players away from the spot.
+- **Self-check (measure):** Capture characters at probe positions near strong light contrast and compare the unlit side with nearby surfaces. Pass when: The unlit side is not brighter than the surrounding unlit surfaces.
+- **Concrete settings & micro-insights:**
+  - Remove Ringing makes probes less accurate and reduces contrast, so check the visual result.
+  - Direct light has sharp discontinuities such as shadow edges, which suits probes poorly.
+- **Trade-off:** Stricter checks catch more silent failures but add a small amount of test time to each build.
+- **Sources:** [1](https://docs.unity.cn/6000.6/Documentation/Manual/light-probes-troubleshooting.html)
+- **Linked challenges:** `pairs_with` `ch_baked_light_leaks_thin_walls`: Baked lighting artifacts.
+- **Evidence prior:** primary code or spec, validity 0.9, novelty 0.55.
+
+### Wave 7 practitioner notes
+
+Condensed rules distilled by the researching stream from practitioner threads, code-change comments and measured reports. The matching challenge nodes carry the sources.
+
+- Normal bake margins suggested at 8 px at 1K and 16 px at 2K with Adjacent Faces.
+- A correct tangent-space normal map is mostly RGB 128, 128, 255.
+
 ## Subdomain Synopses & Meta-Thoughts
 
 Category-level synthesis written by the subdomain leads and domain stewards over the Wave 3 worker findings. Each synopsis explains the recurring mechanism behind a group of challenges; each meta-thought records the design principle or process lesson that follows. Hypotheses are labelled and remain untested until a playtest or field report confirms them.
@@ -809,6 +957,20 @@ Typed edges that connect this domain to other domains after the Wave 3 merge. Hy
 - `ch_roblox_toolbox_model_script_vetting` (D08) **pairs_with** `ch_roblox_backdoor_hidden_persistence` (D15): Backdoors can persist in UI objects or return from plugins after suspicious scripts are deleted (D15, staged by Wave 5 stream 6; linked at merge as stream 3 asked).
 - `ch_roblox_toolbox_model_script_vetting` (D08) **pairs_with** `ch_roblox_backdoor_scanner_false_positives` (D15): Scanners list candidates only; read each flagged script (D15, staged by Wave 5 stream 6; linked at merge as stream 3 asked).
 - `ch_roblox_toolbox_sandbox_capabilities` (D08) **pairs_with** `ch_roblox_free_model_remote_require_backdoor` (D15): Sandbox capability limits restrict the remote require and asset loading that free-model backdoors use (D15).
+- `fm_camera_clip_planes_exclude_scene_scale` (D06) **pairs_with** `ch_reversed_z_depth_precision` (D08): Large far/near ratios reduce depth precision.
+- `fm_canvas_recreated_on_route_change_context_lost` (D08) **pairs_with** `ch_threejs_dispose_gpu_memory` (D05): Disposal is correct when a renderer is intentionally torn down.
+- `fm_godot_portrait_landscape_stretch_scale_mismatch` (D11) **pairs_with** `ch_pixel_art_non_integer_window_scale` (D08): Stretch scaling.
+- `fm_godot_web_instance_uniforms_shaders_stop` (D08) **pairs_with** `ch_godot_orphan_node_leak` (D14): The same thread first found an orphan leak that was not the shader cause.
+- `fm_import_unit_or_up_axis_mismatch` (D04) **same_root_cause** `ch_asset_pack_scale_reference_check` (D08): Reference-size check for mixed asset packs.
+- `fm_pointer_hit_area_offset_by_coordinate_space` (D11) **pairs_with** `ch_pixel_art_non_integer_window_scale` (D08): Displayed size differs from internal size.
+- `fm_retopo_joint_loops_missing_or_poles_in_deformation_zones` (D08) **pairs_with** `ch_autoweight_bone_heat_fails_on_mesh` (D09): Clean topology also helps automatic weights.
+- `fm_retopo_joint_loops_missing_or_poles_in_deformation_zones` (D08) **pairs_with** `ch_candy_wrapper_twist_export` (D09): Twist deformation needs loops and weights spread along the limb.
+- `fm_template_sculpt_changes_vertex_count_breaks_skinning` (D09) **pairs_with** `fm_retopo_joint_loops_missing_or_poles_in_deformation_zones` (D08): Edge flow at deformation zones matters for both new and modified characters.
+- `fm_third_party_asset_license_notice_lost` (D01) **pairs_with** `ch_asset_license_drift_keep_downloaded_license` (D08): Keeping downloaded license files.
+- `fm_unreal_lod_popping_silhouette_snap` (D08) **pairs_with** `ch_skeletal_lod_animation_budget` (D09): LOD transitions for animated characters.
+- `fm_web_black_screen_delivery_or_hidden_canvas` (D08) **pairs_with** `ch_godot_web_export_threads` (D04): Missing cross-origin isolation headers can leave a Godot web export blank or hanging.
+- `fm_web_build_compression_or_mime_headers` (D04) **same_root_cause** `fm_web_black_screen_delivery_or_hidden_canvas` (D08): Host delivery headers decide whether a web build can start.
+- `fm_web_export_renderer_not_supported_black_screen` (D08) **pairs_with** `ch_godot_gpu_particles_compatibility_limits` (D10): Compatibility renderer feature limits on web.
 
 ## 5. PRN Triggers & Detailed Playbooks
 - **QR Nodes:** `qr_reuse_asset`, `qr_visual_polish` (Triggers A, B, D).

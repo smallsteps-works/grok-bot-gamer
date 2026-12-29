@@ -1088,6 +1088,10 @@
     {
       "date": "2026-12-29",
       "change": "Wave 6 merged 141 net-new collocations and 36 net-new negative-prosody anti-patterns from eight parallel streams (D12 multiplayer and persistence, D03 genre defaults, D02 game design, D16 publishing and liveops, D13 performance and platform optimization, D05 programming and architecture, D10 VFX and audio, D04 engines and toolchains), and recorded 9 additional high-signal venues under research_lenses.high_signal_venues."
+    },
+    {
+      "date": "2026-12-29",
+      "change": "Wave 7 merged 98 net-new collocations and 35 net-new negative-prosody anti-patterns from eight failure-class streams (script errors, replication and desync, persistence and data loss, physics and collision, UI and input, build and publishing, performance and rendering, and audio and VFX), and recorded 9 additional high-signal venues under research_lenses.high_signal_venues."
     }
   ],
   "research_lenses": {
@@ -2017,7 +2021,105 @@
       "Runtime Fee",
       "fblits",
       "pygbag",
-      "ume_block"
+      "ume_block",
+      "script never runs",
+      "wrong container",
+      "inactive GameObject",
+      "not added to the tree",
+      "children ready first",
+      "previously freed",
+      "MissingReferenceException",
+      "fake null",
+      "node count is 0",
+      "exit code 0",
+      "path progress",
+      "diagonal corner",
+      "replication scope",
+      "late joiner",
+      "spawn confirmation",
+      "proxy rigidbody kinematic",
+      "ordered false maxRetransmits 0",
+      "extrapolation limit",
+      "ghost player",
+      "save works in editor but not in export",
+      "request dropped",
+      "ITEM_ALREADY_OWNED",
+      "autoSyncPersistentDataPath",
+      "split stack",
+      "max stack",
+      "collision mask",
+      "collision group race condition",
+      "CanTouch",
+      "direction vector length",
+      "Continuous Speculative",
+      "Use CCD",
+      "bSweepCollision",
+      "speculative margin ghost collision",
+      "velocity multiplied by delta",
+      "half acceleration delta squared",
+      "max physics steps per frame",
+      "maximum allowed timestep",
+      "initial penetration",
+      "maxDepenetrationVelocity",
+      "HipHeight",
+      "EvaluateStateMachine",
+      "MoveTo timeout",
+      "PathStatus NoPath",
+      "PathfindingModifier PassThrough",
+      "pooled rigidbody velocity",
+      "button not clickable",
+      "UI not visible",
+      "focus lost",
+      "key up missed",
+      "touch-action",
+      "pointercancel",
+      "PreferredInput",
+      "SelectedObject",
+      "ClipsDescendants",
+      "AutomaticSize",
+      "UIStroke thickness",
+      "mouse filter stop",
+      "case-sensitive export",
+      "index.html at zip root",
+      "file changed during the push",
+      "Would push",
+      "detached HEAD",
+      "LFS pointer",
+      "upload key",
+      "purpose string",
+      "draft asset",
+      "service worker waiting",
+      "pinned tag audit",
+      "reference count",
+      "SerializedFile memory",
+      "contiguous memory block",
+      "memory.grow",
+      "fragmentation OOM",
+      "Memory Limiter",
+      "Anonymous RSS",
+      "webglcontextlost",
+      "Rendering Method.web",
+      "instance uniform",
+      "Selected to Active",
+      "Cage Extrusion",
+      "Max Ray Distance",
+      "Fix Silhouette",
+      "SkeletonProfileHumanoid",
+      "SkeletonUtils.clone",
+      "AnimationPlayer root node",
+      "Update When Offscreen",
+      "audio is already playing",
+      "calling play repeatedly",
+      "no audio device found",
+      "multiple spatial listeners",
+      "failed to reset audioconfiguration",
+      "snapshots don't work for exposed parameters",
+      "visibility rect",
+      "draw pass",
+      "depthwrite",
+      "linear_to_db",
+      "playback_speed_scale",
+      "useunscaledtime"
     ],
     "semantic_fields": [
       "XR frame economy (foveation, frame synthesis, compositor layers, render-target hygiene)",
@@ -2363,7 +2465,42 @@
       "the screenshot shows the UI is fine",
       "encrypted PCK keeps secrets safe",
       "the model faces backwards so Godot is wrong",
-      "restarting fixes the MCP authentication error"
+      "restarting fixes the MCP authentication error",
+      "trusting exit code 0",
+      "using is null on a Unity object",
+      "assuming parent _ready runs before child _ready",
+      "storing an array index across swap-remove",
+      "reliable means safe for real-time inputs",
+      "spawned means the client has it",
+      "client authority is fine for competitive play",
+      "the save call returned so progress is saved",
+      "load failed so start a new game",
+      "no error means collision works",
+      "CanCollide on means players can stand on it",
+      "delta makes movement frame-rate independent",
+      "deactivating a pooled object resets it",
+      "ComputeAsync always returns a usable path",
+      "visible means clickable",
+      "works on desktop means works on mobile",
+      "closing a menu restores focus",
+      "TouchEnabled means mobile",
+      "Size is the exact size when AutomaticSize is on",
+      "works in the editor so the export works",
+      "upload succeeded so players have it",
+      "published the place so the assets are live",
+      "undo the agent's change with git clean",
+      "released means unloaded",
+      "memory is fine after the spike",
+      "black screen means rendering bug",
+      "animation loaded means animation plays",
+      "auto retopology is fine for characters",
+      "the sound plays but I hear nothing",
+      "the music starts over every time",
+      "the music plays twice",
+      "the volume slider does nothing",
+      "my particles look like squares",
+      "the effect turned pink",
+      "slow motion doesn't slow the sound"
     ],
     "micro_insight_capture": "Preserve exact millisecond, frame, unit and threshold values and the mechanism behind them inside challenge nodes (kind: challenge) appended to ontology/shards/<domain>.jsonl with scripts/shard_store.py append, and mirror them in the matching domain chapter.",
     "high_signal_venues": [
@@ -2820,6 +2957,81 @@
           "8"
         ],
         "wave": 6
+      },
+      {
+        "venue": "phaser.io official guides and API concepts docs",
+        "use": "Phaser scene shutdown listener cleanup and Arcade Physics fixed-step behaviour.",
+        "streams": [
+          "1",
+          "4"
+        ],
+        "wave": 7
+      },
+      {
+        "venue": "itch.io butler, HTML5 and community support pages",
+        "use": "butler error strings, default ignores, HTML5 ZIP limits and portal iframe storage behaviour.",
+        "streams": [
+          "3",
+          "6"
+        ],
+        "wave": 7
+      },
+      {
+        "venue": "spawnstuff.com Roblox guides",
+        "use": "Runtime checklist for falling through floors, including client-side changes and streaming.",
+        "streams": [
+          "4"
+        ],
+        "wave": 7
+      },
+      {
+        "venue": "joonaa.dev Avian release posts",
+        "use": "Detailed continuous-collision and overlap behaviour for Bevy physics.",
+        "streams": [
+          "4"
+        ],
+        "wave": 7
+      },
+      {
+        "venue": "Web engine Discourse forums as .json (forum.playcanvas.com, forum.babylonjs.com, phaser.discourse.group)",
+        "use": "Solved UI, hit-testing, input and audio-unlock threads for web engines.",
+        "streams": [
+          "5",
+          "8"
+        ],
+        "wave": 7
+      },
+      {
+        "venue": "godotneers.github.io G.U.I.D.E reference",
+        "use": "Input thresholds used to detect device switches in Godot.",
+        "streams": [
+          "5"
+        ],
+        "wave": 7
+      },
+      {
+        "venue": "developer.android.com games memory guides",
+        "use": "Android per-app memory limits and Unity allocator retention.",
+        "streams": [
+          "7"
+        ],
+        "wave": 7
+      },
+      {
+        "venue": "allbyte.studio Godot WebAssembly devlog",
+        "use": "Practitioner detail on linear memory, fragmentation and web export failures.",
+        "streams": [
+          "7"
+        ],
+        "wave": 7
+      },
+      {
+        "venue": "unity.huh.how audio silence troubleshooting",
+        "use": "A checklist for silent Unity audio.",
+        "streams": [
+          "8"
+        ],
+        "wave": 7
       }
     ]
   }

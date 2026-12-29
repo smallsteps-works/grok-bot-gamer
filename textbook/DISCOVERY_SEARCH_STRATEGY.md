@@ -191,6 +191,20 @@ Venues already listed above and confirmed again in Wave 5: Godot forum Discourse
 
 Venues already listed above and confirmed again in Wave 6: raw Roblox creator-docs, gitmemories issue mirrors, Godot forum Discourse .json endpoints, robloxapi.github.io, bugs.webkit.org, Steam developer news posts and patch-diff pull request patches.
 
+**Wave 7 additions (December 29, 2026):** eight failure-class streams added 98 collocations and 35 anti-patterns to `research_lenses` in [`scripts/search_strategy.json`](../scripts/search_strategy.json). High-signal venues discovered in Wave 7:
+
+- **phaser.io official guides and API concepts docs:** Phaser scene shutdown listener cleanup and Arcade Physics fixed-step behaviour.
+- **itch.io butler, HTML5 and community support pages:** butler error strings, default ignores, HTML5 ZIP limits and portal iframe storage behaviour.
+- **spawnstuff.com Roblox guides:** Runtime checklist for falling through floors, including client-side changes and streaming.
+- **joonaa.dev Avian release posts:** Detailed continuous-collision and overlap behaviour for Bevy physics.
+- **Web engine Discourse forums as .json (forum.playcanvas.com, forum.babylonjs.com, phaser.discourse.group):** Solved UI, hit-testing, input and audio-unlock threads for web engines.
+- **godotneers.github.io G.U.I.D.E reference:** Input thresholds used to detect device switches in Godot.
+- **developer.android.com games memory guides:** Android per-app memory limits and Unity allocator retention.
+- **allbyte.studio Godot WebAssembly devlog:** Practitioner detail on linear memory, fragmentation and web export failures.
+- **unity.huh.how audio silence troubleshooting:** A checklist for silent Unity audio.
+
+Venues already listed above and confirmed again in Wave 7: support.unity.com, docs.rs crate docs, gitmemories issue mirrors (some mirrors now return 404) and Godot forum Discourse .json endpoints.
+
 ---
 
 ## 3. Reply-Mining and Quote-Mining Rule

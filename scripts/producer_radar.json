@@ -3947,12 +3947,14 @@
         "Article source; no code license claimed"
       ],
       "provenance_tier": "established_org",
-      "cadence_notes": "Wave 2 (December 28, 2026): snapshot interpolation buffer sizing, hermite/slerp choices and adaptive correction smoothing.",
+      "cadence_notes": "Wave 2 (December 28, 2026): snapshot interpolation buffer sizing, hermite/slerp choices and adaptive correction smoothing. Wave 7 (December 29, 2026): cited as evidence for 2 more failure-mode nodes.",
       "notable_vetted_nodes": [
         "ch_fixed_timestep_input",
         "ch_snapshot_interpolation_buffer",
         "ch_client_prediction_reconciliation",
-        "ch_vr_network_grab_authority"
+        "ch_vr_network_grab_authority",
+        "fm_extrapolation_overshoots_and_snaps_back",
+        "fm_webrtc_reliable_ordered_channel_blocks_realtime_inputs"
       ],
       "watch_for": [
         "New netcode or simulation articles"
@@ -5292,22 +5294,25 @@
       ],
       "domains": [
         "D17",
-        "D14"
+        "D14",
+        "D06"
       ],
       "typical_licenses": [
         "Practitioner source; no code adopted"
       ],
       "provenance_tier": "emerging_watch",
-      "cadence_notes": "Wave 3 (December 28, 2026): Frame-counted Godot scripted playtests.",
+      "cadence_notes": "Wave 3 (December 28, 2026): Frame-counted Godot scripted playtests. Wave 7 (December 29, 2026): cited as evidence for 1 more failure-mode node.",
       "notable_vetted_nodes": [
-        "ch_godot_agent_scripted_playtest"
+        "ch_godot_agent_scripted_playtest",
+        "fm_inventory_stack_operations_break_conservation"
       ],
       "watch_for": [
         "New write-ups, releases or follow-up threads on the same topic"
       ],
       "corpus_evidence": [
         "textbook/domains/D14-qa-playtesting-and-verification.md",
-        "textbook/domains/D17-ai-agents-and-production-workflow.md"
+        "textbook/domains/D17-ai-agents-and-production-workflow.md",
+        "textbook/domains/D06-gameplay-systems-ai-and-physics.md"
       ],
       "yield_stats": {
         "checks": 0,
@@ -5366,23 +5371,26 @@
       "domains": [
         "D17",
         "D04",
-        "D01"
+        "D01",
+        "D08"
       ],
       "typical_licenses": [
         "Practitioner source; no code adopted"
       ],
       "provenance_tier": "emerging_watch",
-      "cadence_notes": "Wave 3 (December 28, 2026): Unity MCP domain reload and duplicate retry analysis citing GitHub issues. Wave 4 (December 28, 2026): GDD template focused on scope, pillars, technical fields and cut rules.",
+      "cadence_notes": "Wave 3 (December 28, 2026): Unity MCP domain reload and duplicate retry analysis citing GitHub issues. Wave 4 (December 28, 2026): GDD template focused on scope, pillars, technical fields and cut rules. Wave 7 (December 29, 2026): cited as evidence for 1 more failure-mode node.",
       "notable_vetted_nodes": [
         "ch_unity_mcp_domain_reload_retry",
-        "ch_game_spec_completeness_fields"
+        "ch_game_spec_completeness_fields",
+        "fm_normal_bake_black_or_skewed_cage_rays_colorspace"
       ],
       "watch_for": [
         "New write-ups, releases or follow-up threads on the same topic"
       ],
       "corpus_evidence": [
         "textbook/domains/D04-engine-selection-and-toolchains.md",
-        "textbook/domains/D17-ai-agents-and-production-workflow.md"
+        "textbook/domains/D17-ai-agents-and-production-workflow.md",
+        "textbook/domains/D08-art-2d-3d-materials-and-lighting.md"
       ],
       "yield_stats": {
         "checks": 0,
@@ -6522,23 +6530,27 @@
       "domains": [
         "D05",
         "D02",
-        "D03"
+        "D03",
+        "D12"
       ],
       "typical_licenses": [
         "Practitioner source; no code adopted"
       ],
       "provenance_tier": "emerging_watch",
-      "cadence_notes": "Wave 4 (December 28, 2026): Unity 6 obsolete API migration table, including 6.4 Find-family changes. Wave 6 (December 29, 2026): Godot checkpoint respawn basics with state-reset pitfalls.",
+      "cadence_notes": "Wave 4 (December 28, 2026): Unity 6 obsolete API migration table, including 6.4 Find-family changes. Wave 6 (December 29, 2026): Godot checkpoint respawn basics with state-reset pitfalls. Wave 7 (December 29, 2026): cited as evidence for 2 more failure-mode nodes.",
       "notable_vetted_nodes": [
         "ch_ai_unity_obsolete_api_review",
-        "ch_checkpoint_respawn_resets_or_repeats"
+        "ch_checkpoint_respawn_resets_or_repeats",
+        "fm_load_error_replaced_by_fresh_save",
+        "fm_migration_result_not_saved_or_future_version_applied"
       ],
       "watch_for": [
         "New write-ups, releases or follow-up threads on the same topic"
       ],
       "corpus_evidence": [
         "textbook/domains/D05-programming-architecture-and-scripting.md",
-        "textbook/domains/D02-game-design-and-player-experience.md"
+        "textbook/domains/D02-game-design-and-player-experience.md",
+        "textbook/domains/D12-multiplayer-netcode-and-persistence.md"
       ],
       "yield_stats": {
         "checks": 0,
@@ -6747,24 +6759,37 @@
         "phase_2_general"
       ],
       "domains": [
-        "D11"
+        "D11",
+        "D04",
+        "D05",
+        "D12"
       ],
       "typical_licenses": [
         "Practitioner source; no code adopted"
       ],
       "provenance_tier": "emerging_watch",
-      "cadence_notes": "Wave 4 (December 28, 2026): Step-by-step Unity UI debugging write-ups with measured atlas capacities and version-specific editor behaviour.",
+      "cadence_notes": "Wave 4 (December 28, 2026): Step-by-step Unity UI debugging write-ups with measured atlas capacities and version-specific editor behaviour. Wave 7 (December 29, 2026): cited as evidence for 7 more failure-mode nodes.",
       "notable_vetted_nodes": [
         "ch_unity_ui_raycast_blockers",
         "ch_unity_multiple_eventsystems",
         "ch_cjk_font_fallback_tofu",
-        "ch_tmp_dynamic_atlas_capacity"
+        "ch_tmp_dynamic_atlas_capacity",
+        "fm_load_error_replaced_by_fresh_save",
+        "fm_moved_asset_sidecar_identity_lost",
+        "fm_removed_save_serializer_orphans_old_saves",
+        "fm_save_folder_moves_when_identity_changes",
+        "fm_saved_runtime_reference_breaks_on_load",
+        "fm_serializer_silently_drops_unsupported_members",
+        "fm_ui_blocked_by_noninteractive_overlay"
       ],
       "watch_for": [
         "New write-ups, releases or follow-up threads on the same topic"
       ],
       "corpus_evidence": [
-        "textbook/domains/D11-ui-ux-input-and-accessibility.md"
+        "textbook/domains/D11-ui-ux-input-and-accessibility.md",
+        "textbook/domains/D04-engine-selection-and-toolchains.md",
+        "textbook/domains/D05-programming-architecture-and-scripting.md",
+        "textbook/domains/D12-multiplayer-netcode-and-persistence.md"
       ],
       "yield_stats": {
         "checks": 0,
@@ -7110,21 +7135,30 @@
         "phase_2_general"
       ],
       "domains": [
-        "D13"
+        "D13",
+        "D05",
+        "D12",
+        "D06"
       ],
       "typical_licenses": [
         "Practitioner source; no code adopted"
       ],
       "provenance_tier": "emerging_watch",
-      "cadence_notes": "Wave 4 (December 28, 2026): Clear versus SetPropertyBlock(null), and Unity 6.3 SetShaderUserValue.",
+      "cadence_notes": "Wave 4 (December 28, 2026): Clear versus SetPropertyBlock(null), and Unity 6.3 SetShaderUserValue. Wave 7 (December 29, 2026): cited as evidence for 3 more failure-mode nodes.",
       "notable_vetted_nodes": [
-        "ch_unity_materialpropertyblock_srp_batcher"
+        "ch_unity_materialpropertyblock_srp_batcher",
+        "fm_destructive_restore_paths_untested",
+        "fm_load_error_replaced_by_fresh_save",
+        "fm_pooled_physics_body_keeps_velocity"
       ],
       "watch_for": [
         "New write-ups, releases or follow-up threads on the same topic"
       ],
       "corpus_evidence": [
-        "textbook/domains/D13-performance-and-platform-optimization.md"
+        "textbook/domains/D13-performance-and-platform-optimization.md",
+        "textbook/domains/D05-programming-architecture-and-scripting.md",
+        "textbook/domains/D12-multiplayer-netcode-and-persistence.md",
+        "textbook/domains/D06-gameplay-systems-ai-and-physics.md"
       ],
       "yield_stats": {
         "checks": 0,
@@ -7303,10 +7337,11 @@
         "Practitioner source; no code adopted"
       ],
       "provenance_tier": "emerging_watch",
-      "cadence_notes": "Wave 5 (December 28, 2026): MU Online duplication methods and server-side fixes.",
+      "cadence_notes": "Wave 5 (December 28, 2026): MU Online duplication methods and server-side fixes. Wave 7 (December 29, 2026): cited as evidence for 1 more failure-mode node.",
       "notable_vetted_nodes": [
         "ch_trade_snapshot_restore_and_parallel_actions",
-        "ch_double_login_and_server_transfer_rollback_dupe"
+        "ch_double_login_and_server_transfer_rollback_dupe",
+        "fm_save_timing_gap_duplicates_moved_items"
       ],
       "watch_for": [
         "New write-ups, releases or follow-up threads on the same topic"
@@ -8558,13 +8593,19 @@
       "domains": [
         "D02",
         "D05",
-        "D12"
+        "D12",
+        "D08",
+        "D04",
+        "D01",
+        "D09",
+        "D11",
+        "D06"
       ],
       "typical_licenses": [
         "Practitioner source; no code adopted"
       ],
       "provenance_tier": "emerging_watch",
-      "cadence_notes": "Wave 6 (December 29, 2026): Worked examples of common engine bugs with fixes and checks; pages state the games and reports are made up, so scored as practitioner write-ups.",
+      "cadence_notes": "Wave 6 (December 29, 2026): Worked examples of common engine bugs with fixes and checks; pages state the games and reports are made up, so scored as practitioner write-ups. Wave 7 (December 29, 2026): cited as evidence for 15 more failure-mode nodes.",
       "notable_vetted_nodes": [
         "fm_fp_compiler_fma_transcendental_desync",
         "fm_lockstep_iteration_order_and_input_desync",
@@ -8580,13 +8621,35 @@
         "ch_tutorial_overlay_blocks_target_input",
         "ch_unity_death_screen_timescale_softlock",
         "ch_godot_pause_survives_scene_change_menu_frozen",
-        "fm_frame_rate_dependent_speed_high_refresh"
+        "fm_frame_rate_dependent_speed_high_refresh",
+        "fm_animation_track_path_breaks_when_root_or_names_change",
+        "fm_camera_cull_mask_or_clear_flags_hide_scene",
+        "fm_concurrent_item_actions_not_atomic",
+        "fm_cooked_build_missing_runtime_referenced_assets",
+        "fm_destructive_restore_paths_untested",
+        "fm_godot_jolt_area_ignores_static_bodies",
+        "fm_lifecycle_skipped_while_inactive_or_disabled",
+        "fm_moved_asset_sidecar_identity_lost",
+        "fm_pointer_hit_area_offset_by_coordinate_space",
+        "fm_save_subdirectory_missing_or_case_mismatch",
+        "fm_save_written_to_readonly_project_path",
+        "fm_unity_animation_event_only_highest_blend_weight",
+        "fm_unreal_lod_popping_silhouette_snap",
+        "fm_vcs_ignore_rules_miss_generated_or_secret_files",
+        "fm_web_memory_filesystem_not_flushed"
       ],
       "watch_for": [
         "New write-ups, releases or follow-up threads on the same topic"
       ],
       "corpus_evidence": [
-        "textbook/domains/D02-game-design-and-player-experience.md"
+        "textbook/domains/D02-game-design-and-player-experience.md",
+        "textbook/domains/D08-art-2d-3d-materials-and-lighting.md",
+        "textbook/domains/D04-engine-selection-and-toolchains.md",
+        "textbook/domains/D05-programming-architecture-and-scripting.md",
+        "textbook/domains/D01-creator-intent-and-onboarding.md",
+        "textbook/domains/D09-characters-rigging-and-animation.md",
+        "textbook/domains/D11-ui-ux-input-and-accessibility.md",
+        "textbook/domains/D06-gameplay-systems-ai-and-physics.md"
       ],
       "yield_stats": {
         "checks": 0,
@@ -9114,6 +9177,10 @@
     {
       "date": "2026-12-29",
       "change": "Wave 6 added 12 producers from eight parallel research streams, including small and unknown contributors. Roblox data libraries (MadStudioRoblox ProfileStore, frrazer Accord), Chrono (parihsz), UhiyamaLab, Tom Looman PSO caching, Pygame Community Edition and Pygbag were already tracked and were extended rather than duplicated. No new repositories were added as tracked repos."
+    },
+    {
+      "date": "2026-12-29",
+      "change": "Wave 7 added no new producers. 8 already-tracked producers were extended with the failure-mode nodes that cite them: Glenn Fiedler (Gaffer On Games), Darrell Best / angelofcuriosity, StraySpark, UhiyamaLab, VerveCode, ToanLB, MaterialPropertyBlock and SRP Batcher, OpenMU duplication postmortem (Sven), Bugnet blog bug investigations. No new repositories were added as tracked repos."
     }
   ]
 }

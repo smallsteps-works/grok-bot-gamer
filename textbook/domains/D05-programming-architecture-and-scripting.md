@@ -1204,6 +1204,423 @@ Condensed rules distilled by the researching stream from practitioner threads, c
 - iOS: saves belong in Documents or Library/Application Support, not Caches or tmp.
 - Roblox: Knit is archived; use ModuleScript services from one entry script per side.
 
+### Wave 7 challenge nodes (23)
+
+Merged from the Wave 7 failure-class research streams (December 29, 2026). Each entry mirrors one failure-mode shard node; linked challenges include cross-domain edges, and links marked as hypotheses are untested.
+
+### A script never runs and prints no error because it sits in a container that does not execute that script type (`fm_script_silent_wrong_execution_container`)
+- **Symptom:** I added the script, pressed Play, and nothing happened. There is no error.
+- **Failure class:** script_errors
+- **Root cause:** Engines start a script only when its type and its place in the hierarchy match an execution rule. A mismatch skips the script without raising an error.
+- **Fix:** Place each script where its type is allowed to run. Keep one server Script in ServerScriptService and one client Script with RunContext Client in ReplicatedStorage, or put LocalScripts in StarterPlayerScripts, StarterCharacterScripts, StarterGui or StarterPack. Do not expect scripts stored in ServerStorage to run, and do not put LocalScripts in ReplicatedStorage or Workspace.
+- **Signals:** script never runs; no error in Output; LocalScripts do not run from this location
+- **Versions:** RunContext Client and Server are the current model; Legacy remains the default for a newly created Script.
+- **Self-check (static):** List every Script and LocalScript with its parent chain, class and RunContext. Flag a legacy Script outside Workspace and ServerScriptService, a LocalScript outside the Starter containers and ReplicatedFirst, any script under ServerStorage, and a LocalScript under ReplicatedStorage or Workspace. Pass when: Every script is in a container documented to run its type and RunContext.
+- **Concrete settings & micro-insights:**
+  - Roblox Script reference: a legacy Script runs when Enabled is true and it is a descendant of Workspace or ServerScriptService. If it or an ancestor is destroyed, its thread stops.
+  - Roblox script locations: LocalScripts do not run from ReplicatedStorage. Scripts do not run from ServerStorage, though server ModuleScripts can be stored there and required.
+  - A Script whose RunContext stays Legacy is a server script and only runs in a server container. RunContext Client can run from ReplicatedStorage. A client-context Script in StarterPlayerScripts or StarterCharacterScripts runs twice because the starter container is copied.
+  - LocalScripts are documented to run from StarterCharacterScripts, StarterPlayerScripts, StarterGui and StarterPack.
+- **Trade-off:** A single entry script per side makes placement obvious, but models sold as packages may need scripts inside the model, and those need an explicit RunContext.
+- **Sources:** [1](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/scripting/locations.md) [2](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/includes/engine-comparisons/script-locations.md) [3](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/reference/engine/classes/Script.yaml)
+- **Linked challenges:** `same_root_cause` `ch_roblox_agent_client_code_wrong_container`: The agent-specific case of client code placed in a server container.; `same_root_cause` `ch_roblox_runcontext_client_double_run`: RunContext and container together decide whether a script runs once, twice or not at all.
+- **Evidence prior:** primary code or spec, validity 0.93, novelty 0.55.
+
+### Startup or update code never runs because the object, component or script is inactive or disabled (`fm_lifecycle_skipped_while_inactive_or_disabled`)
+- **Symptom:** The object is in the game, but its behavior never starts.
+- **Failure class:** script_errors
+- **Root cause:** Lifecycle callbacks are gated by an active or enabled flag. When the gate is closed the engine skips the callback and does not report an error.
+- **Fix:** Before treating missing behavior as a logic bug, check that the object is active in the hierarchy, the component or script is enabled, and the node is allowed to process. Enable it, or delay setup until it is enabled.
+- **Signals:** Start is not called; coroutine never starts; PROCESS_MODE_DISABLED; Enabled is false
+  - Variant (unity): Activate the GameObject and enable the MonoBehaviour. Start runs on the frame the script becomes enabled, once per lifetime.
+  - Variant (godot): Keep process_mode out of PROCESS_MODE_DISABLED unless the node should not process, and make sure no ancestor forces disabled through inherit. The node must be inside the tree.
+  - Variant (roblox): Set BaseScript.Enabled true. Toggling it from false to true starts a fresh run of the script.
+- **Self-check (runtime):** After load, for every gameplay script, record whether its object is active, the component is enabled, and processing is allowed. Log a heartbeat from the expected startup callback. Pass when: Every script that should run has emitted its startup heartbeat, or is intentionally inactive and listed as such.
+- **Concrete settings & micro-insights:**
+  - Unity Start: Start is called on the frame when a script is enabled, just before its first Update. It may run on a later frame than Awake if the script is not enabled at initialization. Start runs once in the script lifetime.
+  - Unity example on the Start page: if the GameObject starts inactive, Start and Update run only after it is activated; a component unchecked in the Inspector does not call Start.
+  - Godot Node: PROCESS_MODE_DISABLED never processes. PROCESS_MODE_INHERIT uses the parent. A node that is not inside the tree cannot process, regardless of process mode.
+  - Roblox BaseScript.Enabled false prevents the script from running. Setting Enabled from false to true starts a fresh run.
+  - A Unity practitioner guide says StartCoroutine on an inactive GameObject or a disabled MonoBehaviour does not start the coroutine and throws nothing. That coroutine detail is a practitioner report; the Start rule itself is from the Unity manual.
+- **Trade-off:** Leaving objects inactive is a valid way to delay setup, but any code that assumes Start already ran will see uninitialized state.
+- **Sources:** [1](https://docs.unity3d.com/ScriptReference/MonoBehaviour.Start.html) [2](https://raw.githubusercontent.com/godotengine/godot/master/doc/classes/Node.xml) [3](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/reference/engine/classes/BaseScript.yaml) [4](https://bugnet.io/blog/fix-unity-coroutine-not-starting)
+- **Linked challenges:** `same_root_cause` `fm_script_silent_wrong_execution_container`: Both skip script execution with no error, one by container and one by an enabled gate.
+- **Evidence prior:** primary code or spec, validity 0.92, novelty 0.62.
+
+### A newly created node does not run _ready because it was not added to the scene tree (`fm_instance_created_but_not_entered_tree`)
+- **Symptom:** The new object is created, but the code that should set it up never runs.
+- **Failure class:** script_errors
+- **Root cause:** Creation and tree entry are separate steps. Ready and process callbacks belong to tree entry, so a created node that is never parented stays inert without an error.
+- **Fix:** After creating or instantiating a node, add it to the scene tree with add_child or an equivalent parent call. Do not assume instantiate alone enters the tree.
+- **Signals:** _ready() not called; instantiate is not add_child
+- **Self-check (static):** Find instantiate and new results that are stored or returned. Check that each gameplay instance is passed to add_child or add_sibling on a path that runs. In a headless run, assert is_inside_tree and is_node_ready for spawned gameplay nodes. Pass when: Every spawned gameplay node is inside the tree and ready.
+- **Concrete settings & micro-insights:**
+  - Godot notifications docs: when a script or standalone scene is instantiated, nodes are not added to the SceneTree, so only _init runs. _enter_tree and _ready run when the scene is added to the SceneTree.
+  - Godot forum, 4.1.2: a Control that was instantiated but not added did not print from _ready, because instantiate is not add_child.
+  - Godot Node docs: _ready is called only once. Removing a node and adding it again does not call _ready a second time unless request_ready is used before re-adding.
+- **Trade-off:** Keeping a node outside the tree avoids running gameplay code, which is useful for templates, but callers must remember to add it.
+- **Sources:** [1](https://raw.githubusercontent.com/godotengine/godot-docs/master/tutorials/best_practices/godot_notifications.rst) [2](https://raw.githubusercontent.com/godotengine/godot/master/doc/classes/Node.xml) [3](https://forum.godotengine.org/t/script-on-control-node-doesnt-run/38468.json)
+- **Linked challenges:** `same_root_cause` `fm_lifecycle_skipped_while_inactive_or_disabled`: Both leave lifecycle callbacks uncalled without an error.
+- **Evidence prior:** primary code or spec, validity 0.91, novelty 0.66.
+
+### An instanced node shows up, but its script does not run because the script was missing or overwritten (`fm_attached_script_replaced_or_missing_on_instance`)
+- **Symptom:** It works when I run this scene alone, but inside the level the script does nothing.
+- **Failure class:** script_errors
+- **Root cause:** A node runs only the script currently attached to it. If the instance lost that script, or the built-in script property was overwritten, callbacks never start and the assignment itself is valid.
+- **Fix:** Check that the instance in the parent scene still has its script attached. Do not assign a variable named script unless the intent is to replace the node's script.
+- **Signals:** child scenes scripts not running; _ready() will not be executed
+- **Self-check (static):** For each instanced scene, compare the script on the instance root with the script on the source scene root. Search scripts for assignments to the script property and flag them unless the replacement is intentional. Pass when: Every instance keeps the expected script, and no accidental script-property assignment remains.
+- **Concrete settings & micro-insights:**
+  - Godot forum, solved, 4.2: child scene scripts did not run in the level because the player instance in the level had no script attached. Deleting and re-adding the instance restored the script.
+  - Godot forum, solved, 4.2.2: assigning button.script replaced the attached script, so _ready never ran. The author meant a custom variable, but script is a real Node property, so the assignment produced no error.
+- **Trade-off:** Replacing a script at runtime is possible, but it silently drops the previous script's callbacks.
+- **Sources:** [1](https://forum.godotengine.org/t/child-scenes-scripts-not-running/70265.json) [2](https://forum.godotengine.org/t/ready-not-calling-when-adding-new-button-to-tree/128993.json)
+- **Linked challenges:** `same_root_cause` `fm_instance_created_but_not_entered_tree`: The node exists, but the callback that should start it never runs.
+- **Evidence prior:** measured postmortem or peer consensus, validity 0.78, novelty 0.7.
+
+### A script seems not to run because Play starts a different scene or an old duplicate of the edited scene (`fm_play_runs_different_scene_than_edited`)
+- **Symptom:** The change works when I run this scene, but not when I start the game.
+- **Failure class:** script_errors
+- **Root cause:** The running scene is chosen by the launch mode and the main-scene setting, not by which scene was last edited. A script in an unlaunched copy never runs.
+- **Fix:** Confirm which scene Run Project starts, and edit that scene rather than a duplicate. Compare the main scene path with the scene that contains the new script.
+- **Signals:** run project; run current scene; script isn't running
+- **Self-check (static):** Read the project's main scene. If a recent edit is in a different scene, launch the main scene headless and check that the edited node and script are present in the running tree. Pass when: The scene that Play starts contains the edited script.
+- **Concrete settings & micro-insights:**
+  - Godot forum, solved, 4.2.2: the script did not run on F5 because F5 runs the main scene, not the scene being edited.
+  - Godot forum, solved, 4.5.1: Run Project loaded the main scene, but the pause script had been added to an old duplicate of that scene. Run Current Scene on the edited duplicate worked.
+- **Trade-off:** Running the current scene is useful while building, but it hides a wrong main-scene setting.
+- **Sources:** [1](https://forum.godotengine.org/t/why-isnt-my-script-running/62063.json) [2](https://forum.godotengine.org/t/script-in-main-scene-does-not-run-if-i-click-the-run-project-button-but-it-does-work-if-i-click-run-current-scene/132643.json)
+- **Linked challenges:** `same_root_cause` `fm_attached_script_replaced_or_missing_on_instance`: The script exists, but not on the node that actually runs.
+- **Evidence prior:** measured postmortem or peer consensus, validity 0.76, novelty 0.64.
+
+### Bevy state setup does not run as expected because StatesPlugin is missing or was added too late (`fm_bevy_states_never_run_without_states_plugin`)
+- **Symptom:** The game never enters the state that should start play.
+- **Failure class:** script_errors
+- **Root cause:** A feature that depends on a plugin schedule does not run if that plugin is absent or not yet added when the feature is registered.
+- **Fix:** Add DefaultPlugins, or StatesPlugin, before calling init_state, insert_state, add_computed_state or add_sub_state. Treat the missing-plugin warning as a failed startup check.
+- **Signals:** States were added to the app, but StatesPlugin is not installed.
+- **Self-check (log):** Run the app headless for a few frames and scan the log for the missing StatesPlugin warning. Also check that plugin registration precedes state registration in source order. Pass when: The warning is absent and the expected state is entered.
+- **Concrete settings & micro-insights:**
+  - Bevy issue 14160: when states are added without StatesPlugin, the log can contain: States were added to the app, but StatesPlugin is not installed.
+  - Commenters noted the plugin is included in DefaultPlugins, so the message should also mention DefaultPlugins, and that init_state must run after add_plugins.
+  - The issue was still open when mirrored; the warning text is the usable signal, not a claimed fixed version.
+- **Trade-off:** Minimal plugin sets start faster but omit StatesPlugin unless it is added explicitly.
+- **Sources:** [1](http://www.gitmemories.com/bevyengine/bevy/issues/14160)
+- **Linked challenges:** `same_root_cause` `ch_playcanvas_explicit_component_registration`: A system silently does nothing because its registration step was skipped.
+- **Evidence prior:** single practitioner report, validity 0.68, novelty 0.6.
+
+### A child reads parent setup in its own _ready and finds it missing, because children become ready first (`fm_child_ready_runs_before_parent_ready`)
+- **Symptom:** At the start, a child object cannot see something its parent was supposed to prepare.
+- **Failure class:** script_errors
+- **Root cause:** Initialization callbacks have a fixed tree or phase order that is easy to assume is the opposite. A dependent read placed in the earlier callback sees state the later callback has not written yet.
+- **Fix:** Do not read parent initialization from a child _ready if the parent sets it in its own _ready. Initialize shared data earlier, have the parent push data down after it is ready, or defer the child read until the parent is ready. In Unity, put dependency setup in Awake and dependent use in Start.
+- **Signals:** _ready; children before parents; sceneLoaded
+  - Variant (unity): Initialize dependencies in Awake and consume them in Start. Do not rely on order among scripts that share the default execution order. sceneLoaded fires after OnEnable and before Start.
+  - Variant (godot): Remember children run _ready before parents. Let the parent push data to children, or wait until the parent is ready.
+- **Self-check (runtime):** On startup, log the order of child and parent ready callbacks. Assert that any value a child reads from its parent is already set, including after additive scene loads. Pass when: No child reads a parent value before that value is initialized.
+- **Concrete settings & micro-insights:**
+  - Godot scene tree docs: _ready is the exception to top-to-bottom tree order. A parent _ready runs only after all child _ready calls, a post-order traversal.
+  - Godot notifications docs: _enter_tree cascades downward from the root; then leaf nodes call _ready and the calls go back up to the root.
+  - Unity Start docs: Start is not called on any object until Awake has been called on every object in the scene. If A depends on B, initialize B in Awake and A in Start.
+  - Unity execution order docs: SceneManager.sceneLoaded is raised after OnEnable but before Start for objects in the scene.
+  - When several Unity scripts share the same execution order, the order between them is not deterministic across builds, machines or versions.
+- **Trade-off:** Deferring a child read by one frame hides the order bug but adds a frame of delay and can race with later changes.
+- **Sources:** [1](https://raw.githubusercontent.com/godotengine/godot-docs/master/tutorials/scripting/scene_tree.rst) [2](https://raw.githubusercontent.com/godotengine/godot-docs/master/tutorials/best_practices/godot_notifications.rst) [3](https://docs.unity3d.com/ScriptReference/MonoBehaviour.Start.html) [4](https://docs.unity3d.com/6000.0/Documentation/Manual/execution-order.html) [5](https://docs.unity3d.com/6000.4/Documentation/Manual/script-execution-order.html)
+- **Linked challenges:** `same_root_cause` `ch_godot_signal_missed_after_scene_change`: Both are startup ordering mistakes where a listener or reader runs on the wrong side of the producer.; `pairs_with` `ch_ecs_system_order_commands`: ECS order is a separate mechanism, but the same rule applies: do not assume an undocumented order.
+- **Evidence prior:** primary code or spec, validity 0.93, novelty 0.58.
+
+### A delayed callback uses a destroyed Unity object, and a C# null check does not catch it (`fm_destroyed_unity_object_compares_unequal_with_csharp_null`)
+- **Symptom:** After something is destroyed, a later action errors, and the error text differs between the editor and the phone.
+- **Failure class:** script_errors
+- **Root cause:** Destroying the native object leaves a managed wrapper behind. Language-level null checks do not see that destroyed state, so a later callback touches a dead object.
+- **Fix:** Do not use an object after Destroy. Check with == null or != null, which Unity overloads for destroyed objects. Do not use is null, ?. or ?? for UnityEngine.Object references. Clear stored references when destroying if later code might run.
+- **Signals:** MissingReferenceException: The object of type 'GameObject' has been destroyed but you are still trying to access it.; UnassignedReferenceException; NullReferenceException
+- **Versions:** Unity 6.0 and later: builds report NullReferenceException where the Editor reports MissingReferenceException or UnassignedReferenceException.
+- **Self-check (static):** Find UnityEngine.Object references checked with is null, ?., or ??, and callbacks or coroutines that use a reference after Destroy. Flag those checks. In play mode, destroy the object, advance time past the delayed callback, and scan the log. Pass when: Destroyed Unity objects are tested with == null, and the delayed callback does not log MissingReferenceException or NullReferenceException.
+- **Concrete settings & micro-insights:**
+  - Unity Support, updated November 12, 2026, applies to Unity 6.0 and later: Destroy removes the native object, but the C# wrapper remains until garbage collection.
+  - Editor: accessing a destroyed object throws MissingReferenceException, The object of type 'GameObject' has been destroyed but you are still trying to access it. A build throws NullReferenceException.
+  - An unassigned built-in field is a fake null in the Editor and throws UnassignedReferenceException, for example The variable target of Enemy has not been assigned. In a build it is a real null and throws NullReferenceException. Fields typed as user scripts are real null in both.
+  - In a build log, a destroyed object tends to show Unity methods such as UnityEngine.Object.GetName at the top of the stack; an unassigned field starts in the script. Release stack traces omit file and line unless a development build or detailed IL2CPP stack traces are enabled.
+- **Trade-off:** Unity's overloaded == is slower than a raw null check, but it is the check that sees destroyed objects.
+- **Sources:** [1](https://support.unity.com/hc/en-us/articles/115000404563-Why-am-I-getting-MissingReferenceException-in-the-Editor-and-a-NullReferenceException-on-mobile-devices-when-running-the-same-piece-of-code)
+- **Linked challenges:** `same_root_cause` `ch_unity_agent_version_api_mixup`: The agent review node mentions fake null checks among several version mistakes; this node is the lifetime mechanism itself.; `same_root_cause` `ch_unity_static_event_stale_listener_next_level`: A static event can keep a destroyed listener and throw when invoked.
+- **Evidence prior:** primary code or spec, validity 0.92, novelty 0.5.
+
+### A stored node reference is used after that node was freed (`fm_stored_reference_used_after_node_freed`)
+- **Symptom:** After leaving a menu or deleting an object, the next action errors and does nothing.
+- **Failure class:** script_errors
+- **Root cause:** A variable holds the object identity, not a copy. Freeing the object leaves every stored reference pointing at freed memory.
+- **Fix:** Do not keep a reference to a node after queue_free or free unless you check is_instance_valid before use. If the node must be kept, remove_child instead of freeing it, or duplicate it before freeing the original.
+- **Signals:** previously freed; Attempt to call function 'instantiate' in base 'previously freed' on a null instance
+- **Self-check (static):** Find stored node references that outlive the node, especially across scene transitions. After a free, require is_instance_valid before the next use. Run the transition twice and scan for previously freed. Pass when: No previously freed error appears, and every later use checks validity or uses a node that was not freed.
+- **Concrete settings & micro-insights:**
+  - Godot forum, solved, 4.4.1: Attempt to call function instantiate in base previously freed on a null instance happened because a transition stored the outgoing scene and then freed it, and a return button later used the stored reference.
+  - Assignment copies the reference, not the node. duplicate makes a separate node; remove_child detaches without deleting the node.
+- **Trade-off:** Keeping detached nodes avoids stale references but leaks them if nothing frees them later.
+- **Sources:** [1](https://forum.godotengine.org/t/attempt-to-call-function-instantiate-in-base-previously-freed-on-a-null-instance/111763.json)
+- **Linked challenges:** `same_root_cause` `ch_godot_await_after_free`: Await resumes into a freed owner; this node is a stored reference used later without an await.; `same_root_cause` `fm_destroyed_unity_object_compares_unequal_with_csharp_null`: Same lifetime mistake on another engine.
+- **Evidence prior:** single practitioner report, validity 0.7, novelty 0.48.
+
+### A timer or delegate still calls a destroyed Unreal actor because Destroy does not make IsValid false immediately (`fm_destroyed_actor_still_valid_until_collected`)
+- **Symptom:** After an enemy or object is removed, something still runs on it, or the game later crashes.
+- **Failure class:** script_errors
+- **Root cause:** Destruction is a request, not an immediate invalidation. External timers and delegates can still call the object while validity checks still succeed.
+- **Fix:** In EndPlay, clear timers owned by the actor, for example ClearTimer or ClearAllTimersForObject, and unbind delegates. If a callback can still arrive, set a destroyed flag at the start of EndPlay and return early. Use IsActorBeingDestroyed when the caller must skip actors already marked for destruction. Do not treat IsValid alone as proof the actor should still run.
+- **Signals:** IsValid; IsActorBeingDestroyed; EndPlay
+- **Self-check (static):** For actors that start timers or bind delegates, check that EndPlay clears those timers and unbinds delegates, or sets a destroyed flag checked by the callback. In a test, destroy the actor and advance time past the timer interval. Pass when: No callback runs gameplay logic on an actor after Destroy.
+- **Concrete settings & micro-insights:**
+  - Practitioner UE5 write-up: Destroy requests garbage collection; it does not free the actor immediately. IsValid can remain true after Destroy and after EndPlay.
+  - Timers and subsystems keep calling through delegates until they are cleared. Clear timers in EndPlay, and guard GetWorldTimerManager because the world may already be gone at level end.
+  - A destroyed flag set before other EndPlay cleanup blocks late callbacks even if the registration cannot be removed.
+- **Trade-off:** Clearing timers is precise; a destroyed flag is a backstop when the caller cannot be unbound.
+- **Sources:** [1](https://www.lancarse.co.jp/blog/2026/05/01/%e3%80%90ue5%e3%80%91%e7%a0%b4%e6%a3%84%e6%b8%88%e3%81%bf%e3%81%aeactor%e3%81%ab%e3%82%a2%e3%82%af%e3%82%bb%e3%82%b9%e3%81%97%e3%81%aa%e3%81%84%e3%81%9f%e3%82%81%e3%81%ae%e6%96%b9%e6%b3%95/)
+- **Linked challenges:** `same_root_cause` `fm_stored_reference_used_after_node_freed`: Callbacks and stored references outlive the object.
+- **Evidence prior:** single practitioner report, validity 0.66, novelty 0.67.
+
+### Restarting a scene makes one event run twice, then three times, because listeners on long-lived emitters were added again (`fm_scene_restart_duplicates_long_lived_listeners`)
+- **Symptom:** After I restart or come back to the level, one action happens two or three times.
+- **Failure class:** script_errors
+- **Root cause:** Scene shutdown cleans listeners owned by destroyed scene objects, but not listeners registered on emitters that survive the scene. Restart registers them again.
+- **Fix:** On the scene SHUTDOWN event, remove listeners that were added to emitters that outlive the scene: the scene's own events, game events, registry, scale, sound, textures, anims, and other scenes. Use once for the shutdown cleanup itself. Do not call removeAllListeners on the scene events, because the scene systems listen there.
+- **Signals:** SHUTDOWN; handler then runs twice, then three times
+- **Self-check (runtime):** Restart the scene three times and count how often a scale, sound or scene-event handler runs for one event. Pass when: Each event runs the handler once after repeated restarts.
+- **Concrete settings & micro-insights:**
+  - Phaser events guide: shutdown destroys Game Objects, cameras, tweens and timers, and removes listeners on input, keyboard and load.
+  - Listeners are not removed from this.events, this.game.events, this.registry.events, this.scale, this.sound, this.textures, this.anims, or another scene's events.
+  - A listener added in create on one of those emitters is added again each start, so the handler runs twice, then three times.
+  - removeAllListeners on the scene events, or off with no function, removes the scene system's own listeners and the scene stops working.
+  - Multiplayer case: socket handlers registered in create() are re-registered on every scene restart, causing duplicate or stale handlers; keep the socket outside scenes and remove its handlers on shutdown.
+- **Trade-off:** A shared event bus avoids holding another scene, but each scene must still unsubscribe on shutdown.
+- **Sources:** [1](https://phaser.io/oss/docs/phaser/concepts/events) [2](https://phaser.discourse.group/t/multiplayer-with-socket-io-restart-reconnection-problem/2679)
+- **Linked challenges:** `same_root_cause` `fm_unity_domain_reload_off_static_event_duplicates`: Repeated starts accumulate handlers that were never removed.
+- **Evidence prior:** primary code or spec, validity 0.91, novelty 0.6.
+
+### Save works in the editor but is gone after restart in the exported or packaged game (read-only project path) (`fm_save_written_to_readonly_project_path`)
+- **Symptom:** It saved fine while I was testing, but in the downloaded game my progress is gone every time I restart.
+- **Failure class:** persistence_data_loss
+- **Root cause:** Development environments make the project directory writable, while shipped builds pack or protect it, so a save path that is relative to the project succeeds in the editor and silently fails or writes elsewhere after export.
+- **Fix:** Write every save, settings file and slot under the engine's per-user writable path, never under the project or install folder. Check the result of every open, directory creation and write, and log the resolved absolute path. Test persistence in an exported build, not only in the editor.
+- **Signals:** Unavailable; Couldn't open file because: File not found; save works in editor but not in export
+  - Variant (godot): Replace res:// with user:// for all runtime writes; user:// maps to app_userdata/[project_name] under Godot's data folder by default, or to the OS app-data folder when use_custom_user_dir is on.
+  - Variant (unity): Build save paths with Path.Combine(Application.persistentDataPath, fileName); do not rely on relative paths.
+- **Self-check (runtime):** Static scan: flag any save, settings or slot path that starts with res:// or is relative without the engine user-data prefix. Then run the exported build headless or in a smoke test, save, read back the file at the resolved user-data path, restart the build and load. Pass when: No save path points into the project folder, every write reports success, and the restarted exported build loads the saved values.
+- **Concrete settings & micro-insights:**
+  - Godot docs: use user:// instead of res:// for saves because the project file system is likely read-only at runtime; user:// is created automatically and guaranteed writable even in exported projects.
+  - Godot 4.4.1 export report: creating res://save returned OK in the editor but Unavailable in the exported build, and the following file open failed because the file did not exist.
+  - Unity docs: some APIs treat relative paths as relative to the project directory on Windows Editor and other non-mobile platforms, not persistentDataPath; pass Path.Combine(Application.persistentDataPath, name).
+  - Unity docs: on Web, persistentDataPath is inside the browser IndexedDB file system, formed as idbfs plus an MD5 hash of the URL of the directory containing the page; the file name and query parameters do not change it.
+  - Unity docs: tvOS persistentDataPath is not supported and returns an empty string.
+  - Signal for the Godot case: Unavailable from DirAccess.make_dir_absolute on a res:// path in an exported build.
+- **Trade-off:** Writing into the project folder is convenient for inspecting saves during development, but it hides export-only failures until players report them.
+- **Sources:** [1](https://raw.githubusercontent.com/godotengine/godot-docs/master/tutorials/io/data_paths.rst) [2](https://forum.godotengine.org/t/make-dir-not-available-when-exported/110464.json) [3](https://docs.unity3d.com/ScriptReference/Application-persistentDataPath.html) [4](https://bugnet.io/blog/fix-godot-save-load-game-data-not-persisting)
+- **Linked challenges:** `same_root_cause` `ch_unity_scriptableobject_progress_lost_in_build`: Both pass in the editor and lose progress only in the shipped build.; `pairs_with` `ch_save_storage_location_traps`: Where the persistent folder really is.
+- **Evidence prior:** primary code or spec, validity 0.91, novelty 0.5.
+
+### Browser build saves during play but the save is gone after closing or reloading the page (in-memory file system not synced) (`fm_web_memory_filesystem_not_flushed`)
+- **Symptom:** I saved and it looked fine, but when I closed the browser and came back my progress was gone.
+- **Failure class:** persistence_data_loss
+- **Root cause:** A browser build writes to an in-memory file system that is persisted to browser storage only by an explicit or automatic synchronization step, so a write that is never synced is lost when the page goes away.
+- **Fix:** After each save in a browser build, explicitly synchronize the in-memory file system to browser storage, or turn on the engine option that does it automatically. Also save when the page loses focus or becomes hidden. Verify with a full tab close and reopen, not a refresh.
+- **Signals:** Error: syncfs failed!; FS.syncfs; JS_FileSystem_Sync; autoSyncPersistentDataPath
+- **Versions:** Manual sync documented through Unity 2022.3; autoSyncPersistentDataPath documented for Unity 6 templates.
+  - Variant (unity, Unity 6 web templates): Set autoSyncPersistentDataPath: true in the Web template config, or call JS_FileSystem_Sync() / FS.syncfs(false, cb) after writes; call PlayerPrefs.Save() at each progress point on WebGL.
+- **Self-check (runtime):** Serve the web build, start a new game, change a saved value, close the tab completely, open a new tab at the same URL and read the value. Also check the web template config for autoSyncPersistentDataPath or a sync call after each save. Pass when: The value survives a full tab close, and either automatic sync is enabled or every save path calls the sync function.
+- **Concrete settings & micro-insights:**
+  - Unity Web templates manual: autoSyncPersistentDataPath true makes all file writes inside Application.persistentDataPath persist for the next visit; if unset or false, file modifications must be synced manually by calling the JS_FileSystem_Sync() JavaScript function.
+  - Unity PlayerPrefs docs: on Web, Unity stores up to 1 MB of PlayerPrefs data using the browser's IndexedDB API.
+  - Practitioner write-up: on WebGL, PlayerPrefs writes to the in-memory file system and reaches IndexedDB only on sync; Unity syncs on quit, but a browser has no reliable quit event, so call PlayerPrefs.Save() at save points and on focus loss.
+  - Same write-up: for file saves under persistentDataPath, call FS.syncfs(false) after writing through a JavaScript plugin; a practitioner note says newer Unity versions added autoSyncPersistentDataPath for this.
+  - Test trap from the same write-up: refreshing the tab can still show data held in the browser write path; close the tab fully or restart the browser for a real new-session test, and test on the production host rather than localhost.
+- **Trade-off:** Syncing after every save adds asynchronous work and a small delay; automatic sync is simpler but depends on the template configuration being kept.
+- **Sources:** [1](https://docs.unity3d.com/2022.3/Documentation/Manual/webgl-templates.html) [2](https://docs.unity3d.com/ScriptReference/PlayerPrefs.html) [3](https://bugnet.io/blog/fix-unity-webgl-indexeddb-not-persisting) [4](https://qiita.com/Butterfly-Dream/items/d6cc0db1936dac5fe2dd)
+- **Linked challenges:** `same_root_cause` `ch_web_save_on_hidden_not_unload`: Both lose browser progress because the last write never reached durable storage.; `pairs_with` `fm_firefox_indexeddb_relaxed_durability`: Completion can be reported before the flush.
+- **Evidence prior:** primary code or spec, validity 0.9, novelty 0.62.
+
+### Players lose all progress after an update that renamed the game, company or bundle identifier (`fm_save_folder_moves_when_identity_changes`)
+- **Symptom:** After the update my save slots are empty, as if I never played.
+- **Failure class:** persistence_data_loss
+- **Root cause:** The persistent folder is derived from project identity strings, so changing those strings changes the folder and the game stops seeing saves that are still on disk.
+- **Fix:** Treat company name, product name, bundle identifier and custom user directory name as frozen after release. If a change is unavoidable, on first launch look for the previous folder or preference store and copy saves forward before creating new data. Print the resolved save path in logs to confirm where the build reads.
+- **Signals:** save slots empty after update; new save folder created after rename
+  - Variant (unity): Keep Company Name, Product Name and Bundle Identifier unchanged; migrate from the old LocalLow or Application Support folder if they must change. Remember editor and build PlayerPrefs live in different stores.
+  - Variant (godot): Keep project name and custom_user_dir_name stable; if changed, copy user:// contents from the old directory on first start.
+- **Self-check (build):** Record company name, product name, bundle identifier and custom user dir settings in a release manifest. On each release build compare them with the previous release; if changed, require a migration step that copies the old folder, and run an upgrade test: save in the previous build, install the new build over it, launch. Pass when: Identity settings are unchanged, or the upgrade test loads the previous build's save.
+- **Concrete settings & micro-insights:**
+  - Unity persistentDataPath docs: Windows uses AppData/LocalLow/<companyname>/<productname>; Linux uses $XDG_CONFIG_HOME/unity3d/Company/ProjectName; a GUID based on the Bundle Identifier is part of persistentDataPath on mobile, and keeping the same Bundle Identifier keeps the same location across updates.
+  - Unity persistentDataPath docs: the macOS player uses ~/Library/Application Support/unity.<company>.<product>, but uses the editor path if that directory already exists, so a build on a development Mac can load editor saves.
+  - Unity PlayerPrefs docs: Windows stores PlayerPrefs under Software\<Company>\<Product>, while the editor uses Software\Unity\UnityEditor\<Company>\<Product>, so a build cannot read values saved in the editor; macOS player prefs use the bundle identifier plist.
+  - Practitioner guide: the path contains company and product name, so changing them after release means the game probably will not find existing saves.
+  - Godot docs: the user:// folder name comes from the project name unless custom_user_dir_name is set, and can be overridden per platform with feature tags.
+- **Trade-off:** Renaming can be a branding need, but without a folder migration it silently orphans every player's saves.
+- **Sources:** [1](https://docs.unity3d.com/ScriptReference/Application-persistentDataPath.html) [2](https://docs.unity3d.com/ScriptReference/PlayerPrefs.html) [3](https://vervecode.dev/en/gamedev/unity-save-json/) [4](https://raw.githubusercontent.com/godotengine/godot-docs/master/tutorials/io/data_paths.rst)
+- **Linked challenges:** `same_root_cause` `ch_save_storage_location_traps`: Both make an existing save invisible because the game looks in a different place.
+- **Evidence prior:** primary code or spec, validity 0.9, novelty 0.6.
+
+### Browser game embedded on a portal loses progress between visits, while the same build works when opened directly (`fm_cross_site_iframe_storage_not_persisted`)
+- **Symptom:** When I play it on the game site my progress keeps resetting, but it saves when I open the game by itself.
+- **Failure class:** persistence_data_loss
+- **Root cause:** Storage in a cross-site iframe is partitioned or blocked by tracking prevention, and writes can report success while nothing is kept, so persistence must be proven by reading back after a reload.
+- **Fix:** Do not trust a successful storage write inside an embedded frame. On startup write a probe value, and on the next load check it; if storage does not persist, tell the player and offer a link that opens the game top-level, plus a save code to copy and paste. Keep a server or account save where possible.
+- **Signals:** localStorage writes succeed but do not persist; progress reset after reload in embed; OS.is_userfs_persistent() returns false
+  - Variant (godot): Write a probe file to user:// and read it on next load; do not rely on OS.is_userfs_persistent() alone, which can give false positives and returns false before any file is written.
+  - Variant (web): Probe localStorage or IndexedDB with a write and reload; if missing, show a warning and a link to open the game top-level, and offer save export.
+- **Self-check (runtime):** In an automated browser, load the game inside a cross-site iframe with tracking prevention enabled, write a probe save, reload the frame, and read it back; also run the game top-level for comparison. Pass when: The probe survives reload inside the iframe, or the game shows the persistence warning with a top-level link or save-code option.
+- **Concrete settings & micro-insights:**
+  - Portal support thread: games are embedded in an iframe on a different domain for security and site-locking; on a tablet browser with cross-site tracking prevention on by default, localStorage writes succeed but do not persist across reloads.
+  - Same thread: feature detection by catching localStorage errors does not work in that case because the calls succeed; the suggested workaround that did work was opening the frame URL in a new tab.
+  - Community forum report: saved games in an embedded browser game were deleted after the mobile browser was cleared from memory, while desktop saves persisted; replies attribute it to iframe storage handling on that platform.
+  - Godot web export docs: persistence of user:// needs IndexedDB allowed, and a game in an iframe also needs third-party cookies enabled; private browsing prevents persistence, and OS.is_userfs_persistent() can give false positives.
+  - Godot forum thread: is_userfs_persistent() returned false when only a directory was created and no file written, so probe by writing a file.
+- **Trade-off:** Opening the game in its own tab fixes storage but takes players away from the portal page; a save code works everywhere but adds a manual step.
+- **Sources:** [1](https://itch.io/t/2636350/localstorage-doesnt-work-for-html5-games-on-ipad-by-default) [2](https://intfiction.org/t/local-storage-clears-on-mobile-browsers-deleting-saved-games/74647) [3](https://raw.githubusercontent.com/godotengine/godot-docs/master/tutorials/export/exporting_for_web.rst) [4](https://forum.godotengine.org/t/indexeddb-not-working-on-html5-export/21179)
+- **Linked challenges:** `same_root_cause` `ch_browser_save_safari_seven_day_eviction`: Both lose browser saves through browser storage policy rather than game code.; `pairs_with` `fm_indexeddb_private_mode_or_quota_write_failure`: Private mode also prevents persistence.
+- **Evidence prior:** measured postmortem or peer consensus, validity 0.78, novelty 0.6.
+
+### Save silently fails because its subfolder was never created, or the file name differs in letter case on another platform (`fm_save_subdirectory_missing_or_case_mismatch`)
+- **Symptom:** My save never appears, or it works on one computer but the game starts fresh on another.
+- **Failure class:** persistence_data_loss
+- **Root cause:** A file write needs its parent folder to exist and its path to match exactly on case-sensitive file systems; when either fails and the result is ignored, the save is silently skipped.
+- **Fix:** Before writing into a subfolder, create it and check the result. Define each save path once as a constant so writing and reading use identical spelling. Check every open result and surface failures in logs instead of continuing.
+- **Signals:** Failed to open file; save missing on Linux but present on Windows
+  - Variant (godot): Call DirAccess.make_dir on the subfolder under user:// before FileAccess.open, check the open result with get_open_error(), and keep one lowercase path constant.
+  - Variant (godot): Before FileAccess.open in WRITE mode, ensure the parent directory exists with DirAccess.make_dir_recursive(), because the docs state a created file must be in an already existing directory.
+- **Self-check (static):** Collect every save path string in the project; flag writes into subfolders without a preceding directory creation, and flag pairs of paths that differ only by letter case. Then run a save-restart-load test on a case-sensitive file system or container. Pass when: Every subfolder write is preceded by directory creation, all references to a save use one identical path, and the case-sensitive test reloads the save.
+- **Concrete settings & micro-insights:**
+  - Godot FileAccess docs: when creating a file it must be in an already existing directory; to recursively create directories for a file path use DirAccess.make_dir_recursive().
+  - Practitioner guide: the user:// base directory exists automatically but subdirectories do not; saving to user://saves/slot1.json without creating saves can fail.
+  - Lead, single practitioner guide only: Windows is case-insensitive but Linux and exported packs are case-sensitive, so writing user://SaveGame.json and opening user://savegame.json works on Windows and fails on Linux.
+  - Same guide: always check for a null result after opening a file and read the open error for diagnostics.
+- **Trade-off:** Creating folders and checking results adds a few lines, but prevents saves that appear to work and never land.
+- **Sources:** [1](https://raw.githubusercontent.com/godotengine/godot-docs/master/classes/class_fileaccess.rst) [2](https://bugnet.io/blog/fix-godot-save-load-game-data-not-persisting)
+- **Linked challenges:** `same_root_cause` `fm_save_written_to_readonly_project_path`: Both are save path problems that fail without an obvious error.
+- **Evidence prior:** primary code or spec, validity 0.9, novelty 0.5.
+
+### Save recovery is never tested, so a crash, corrupted file, cleared storage, reinstall or bad update loses progress (`fm_destructive_restore_paths_untested`)
+- **Symptom:** After a crash, reinstall or update, my save is gone and nothing brought it back.
+- **Failure class:** persistence_data_loss
+- **Root cause:** Recovery paths run only after rare failures, so defects in them stay hidden until a real failure destroys progress; deliberately causing each failure proves recovery works.
+- **Fix:** Before release, run a destructive restore suite on each target platform: kill the process during a save; truncate or corrupt the main save; delete the main save but keep the backup; clear browser site data and restore from a save code or account; reinstall or restore from platform backup; load fixtures from every previous release; open a newer-version save in an older build. After each step, load and compare player-facing progress.
+- **Signals:** save file empty or truncated after a crash; old saves crash after an update; save from beta build silently loses data
+  - Variant (roblox): Include DataStore version restore and snapshot restore in the suite, and test failed loads do not save defaults.
+  - Variant (web): Include clearing site data and restoring from a save code or account, and test embedded and private modes.
+- **Self-check (runtime):** Automate the checklist: for each scenario (kill mid-write, truncated main file, missing main file with backup, cleared web storage with export code, reinstall or backup restore, old-version fixtures, future-version save) restore a known progress snapshot, run the scenario, relaunch and compare progress facts. Pass when: Every scenario ends with the saved progress restored or a clear recovery message, and no scenario overwrites a recoverable save with defaults.
+- **Concrete settings & micro-insights:**
+  - Practitioner checklist: writes go through temp file plus rename with a .bak, and killing the process mid-save leaves a loadable save.
+  - Same checklist: a corrupted main file, truncated by hand, loads from .bak with a message; every past release's sample save loads through the migration chain in an automated test; newer-version saves are refused with a clear message.
+  - Same checklist: autosave runs only at safe points, rotates and never overwrites manual slots; a forced cloud conflict shows both saves and loads the one the player picks.
+  - Same checklist: save works in editor but fails in build when writing next to the executable or into the project folder.
+  - Corruption guide: interrupted writes are the most frequent cause of corruption; overlapping autosave and manual save can interleave data.
+  - Migration guide: keep a backup before migration and migrate in memory, writing to a temp file and swapping, so an interrupted migration leaves the original untouched.
+- **Trade-off:** The suite costs time on every platform and release, but catches unrecoverable save loss before players hit it.
+- **Sources:** [1](https://www.skillsdirectory.com/skills/aimwear23-save-systems) [2](https://bugnet.io/blog/how-to-prevent-save-file-corruption-bugs-in-your-game) [3](https://toanlb.dev/en/posts/game-save-schema-migration-unity/) [4](https://qorpo.world/save-game-migration-recovery-testing)
+- **Linked challenges:** `requires` `ch_atomic_save_write_recovery`: Atomic writes and backups are what recovery relies on.; `requires` `ch_save_migration_fixture_testing`: Fixture saves from past releases.; `pairs_with` `fm_android_backup_restore_untested`: Platform backup restore testing.
+- **Evidence prior:** measured postmortem or peer consensus, validity 0.76, novelty 0.55.
+
+### A Godot character moves far too slowly, and slower still at higher frame rates (`fm_character_velocity_scaled_by_delta_twice`)
+- **Symptom:** My character barely moves, and it moves differently when the game runs slower or faster.
+- **Failure class:** physics_collision
+- **Root cause:** A per-second speed multiplied by the step time becomes a per-step distance; if the mover multiplies by step time again, displacement shrinks with the step length and depends on tick rate.
+- **Fix:** Keep CharacterBody velocity in units per second. Pass velocity directly to move_and_slide, and pass velocity times delta only to move_and_collide. Call both from _physics_process.
+- **Signals:** character moves very slowly; motion vector instead of velocity
+- **Self-check (static):** Scan scripts for assignments to velocity that multiply by delta before move_and_slide, and for move_and_slide calls outside _physics_process; flag move_and_collide calls that pass a raw per-second velocity. Pass when: No move_and_slide velocity is pre-multiplied by delta, and movement runs in _physics_process.
+- **Concrete settings & micro-insights:**
+  - Godot CharacterBody3D and CharacterBody2D docs: a common mistake is setting velocity to the desired velocity multiplied by delta, which produces a motion vector (meters or pixels) instead of a speed.
+  - move_and_slide should run in _physics_process, because it uses the physics step's delta automatically; otherwise the simulation runs at an incorrect speed.
+  - Godot character tutorial: move_and_collide takes a relative movement vector, typically velocity multiplied by the frame timestep delta.
+  - Godot character tutorial warns to handle physics body movement in _physics_process and not to set position directly.
+- **Trade-off:** None significant; using the physics step also keeps motion consistent.
+- **Sources:** [1](https://raw.githubusercontent.com/godotengine/godot/master/doc/classes/CharacterBody3D.xml) [2](https://raw.githubusercontent.com/godotengine/godot/master/doc/classes/CharacterBody2D.xml) [3](https://raw.githubusercontent.com/godotengine/godot-docs/master/tutorials/physics/using_character_body_2d.rst)
+- **Linked challenges:** `same_root_cause` `fm_frame_rate_dependent_speed_high_refresh`: Motion scaled by the wrong time base.
+- **Evidence prior:** primary code or spec, validity 0.92, novelty 0.62.
+
+### Jumps or falls reach different heights on different frame rates (`fm_acceleration_integrated_without_half_term`)
+- **Symptom:** My jump is higher on my fast computer than on my slow one.
+- **Failure class:** physics_collision
+- **Root cause:** With variable steps, the order of updating velocity and position changes how much acceleration contributes, and the error per step depends on step length, so different frame rates follow different trajectories.
+- **Fix:** Integrate accelerated motion with position += velocity * dt + 0.5 * acceleration * dt * dt, then velocity += acceleration * dt, or run it on a fixed step.
+- **Signals:** jump height differs by frame rate
+- **Self-check (measure):** Replay a scripted jump at a 30 fps and a 144 fps frame cap and compare apex height and landing time. Pass when: Apex height and time to land agree within a small tolerance across frame rates.
+- **Concrete settings & micro-insights:**
+  - Frame-rate independence write-up: velocity += acceleration * delta_time followed by position += velocity * delta_time gives different results at 60 fps and 30 fps.
+  - The frame-rate independent form is position += velocity * delta_time + 0.5 * acceleration * delta_time^2, then velocity += acceleration * delta_time, which updates position with the average velocity over the step.
+  - Evaluating motion from absolute elapsed time is always frame-rate independent because the number of iterations does not change elapsed time.
+  - A function is frame-rate independent when one step of length x equals two steps whose lengths add to x.
+- **Trade-off:** Fixed-step physics avoids the issue but needs interpolation for rendering.
+- **Sources:** [1](https://marcospereira.me/2023/11/15/frame-rate-independent-lerp/)
+- **Linked challenges:** `same_root_cause` `fm_frame_rate_dependent_speed_high_refresh`: Frame-rate dependent motion.; `pairs_with` `ch_interpolation_damping`: Frame-rate independent smoothing.
+- **Evidence prior:** single practitioner report, validity 0.7, novelty 0.68.
+
+### Objects slow down or slide differently after changing the physics tick rate (`fm_physics_damping_depends_on_tick_rate`)
+- **Symptom:** After I changed the physics rate, things slide farther or stop sooner than before.
+- **Failure class:** physics_collision
+- **Root cause:** Per-tick multiplicative damping compounds once per tick, so its per-second effect depends on how many ticks run per second.
+- **Fix:** When changing physics ticks per second, retune damping values and compare motion over equal real time; do not assume a proportional change.
+- **Signals:** damping changed after tick rate change
+- **Self-check (measure):** Record a sliding body's speed over one second at the old and new tick rates after any tick-rate change. Pass when: Speed decay over equal real time matches the previous tuning within tolerance.
+- **Concrete settings & micro-insights:**
+  - Godot ProjectSettings: during each physics tick velocity is multiplied by 1.0 - combined_damp / physics_ticks_per_second.
+  - Godot warns damping is simulation tick rate dependent; changing physics_ticks_per_second may significantly change outcomes and feel, and the needed damp change is not proportional.
+  - Suggested damp values are 0 to 30; a value equal to or greater than the tick rate stops the object in one iteration.
+  - Default physics ticks per second is 60; below about 30, physics behavior can break down.
+- **Trade-off:** Higher tick rates improve fast-object accuracy but cost CPU.
+- **Sources:** [1](https://raw.githubusercontent.com/godotengine/godot/master/doc/classes/ProjectSettings.xml)
+- **Linked challenges:** `same_root_cause` `fm_frame_rate_dependent_speed_high_refresh`: Step-count dependent update.
+- **Evidence prior:** primary code or spec, validity 0.92, novelty 0.66.
+
+### Browser game bodies move on some frames and not others on high-refresh screens (`fm_arcade_fixed_step_stutters_on_high_refresh`)
+- **Symptom:** Movement looks jerky on my high-refresh monitor even though the frame rate is high.
+- **Failure class:** physics_collision
+- **Root cause:** A fixed-step simulation rendered without interpolation shows zero or more steps per displayed frame, and when rendering outpaces the step rate some frames show no movement.
+- **Fix:** Raise the Arcade fps to match high-refresh displays, or set fixedStep false to step once per frame with the frame's length, and check that gameplay stays consistent.
+- **Signals:** bodies move on some frames and not on others
+- **Self-check (measure):** Run the web build with requestAnimationFrame simulated at 144 Hz and record body positions each rendered frame; count frames with zero displacement while the body is moving. Pass when: A moving body changes position on nearly every rendered frame, or interpolation hides the steps.
+- **Concrete settings & micro-insights:**
+  - Phaser Arcade docs: with fixedStep true, the default, the world takes steps of 1 / fps seconds, as many each frame as needed, which can be none.
+  - On a display that refreshes faster than fps, bodies move on some frames and not on others; raise fps, or set fixedStep false, which takes one step every frame as long as the frame was.
+  - fps and timeScale are not used when fixedStep is false.
+  - Default Arcade config shows fixedStep true and fps 60.
+- **Trade-off:** fixedStep false makes motion depend on frame length unless other logic compensates; higher fps costs more steps.
+- **Sources:** [1](https://phaser.io/oss/docs/phaser/concepts/physics/arcade)
+- **Linked challenges:** `pairs_with` `fm_godot_physics_refresh_mismatch_jitter`: Refresh and step-rate mismatch.; `fix_conflicts_with` `fm_web_physics_step_once_per_animation_frame`: Disabling fixedStep removes stutter but can bring back frame-rate-dependent physics; prefer a higher step rate or interpolation when consistency matters.
+- **Evidence prior:** primary code or spec, validity 0.92, novelty 0.64.
+
+### One action triggers the effect of a previous, different action (`fm_stale_previous_action_state_replayed`)
+- **Symptom:** Using one move also plays the effect of an earlier move.
+- **Failure class:** script_errors
+- **Root cause:** A remembered value from an earlier action is sent with the next action, and the receiver starts the effect when either the current action or the stale value matches.
+- **Fix:** Send only state that belongs to the current action, clear remembered 'last' values when an action ends, and start effects only from the current action type.
+- **Self-check (runtime):** Perform action A with a variant, then action B, for every pair of actions that share state. Pass when: None of action A's effects play during action B.
+- **Concrete settings & micro-insights:**
+  - Stale cached state bugs appear only in sequences, so single-action tests pass.
+- **Trade-off:** Stricter checks catch more silent failures but add a small amount of test time to each build.
+- **Sources:** [1](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/scripting/events/remote.md)
+- **Linked challenges:** `pairs_with` `ch_run_state_shared_mutable_default`: State carried across runs.
+- **Evidence prior:** single practitioner report, validity 0.58, novelty 0.55.
+
+### The game does not pause during a transition even though pause was set (`fm_godot_pause_cleared_by_other_script`)
+- **Symptom:** During a fade or transition, the game keeps running even though it should be paused.
+- **Failure class:** script_errors
+- **Root cause:** Another node's code keeps setting the tree back to unpaused, so a pause set elsewhere is immediately undone.
+- **Fix:** Find every place that writes the paused state, give one owner control of pausing, and make other systems request pause instead of clearing it.
+- **Self-check (runtime):** During each transition, log every write to the paused state with its source, and check the tree stays paused until the transition ends. Pass when: The game stays paused for the whole transition.
+- **Concrete settings & micro-insights:**
+  - The reported case was traced to selection-wheel code that constantly unpaused the game.
+- **Trade-off:** Stricter checks catch more silent failures but add a small amount of test time to each build.
+- **Sources:** [1](https://forum.godotengine.org/t/get-tree-paused-true-not-working-when-setting-unrelated-node-process-mode-to-when-paused/96925)
+- **Linked challenges:** `pairs_with` `ch_godot_pause_timer_default`: Pause behavior.; `pairs_with` `ch_godot_pause_survives_scene_change_menu_frozen`: Pause left on.
+- **Evidence prior:** single practitioner report, validity 0.62, novelty 0.55.
+
+### Wave 7 practitioner notes
+
+Condensed rules distilled by the researching stream from practitioner threads, code-change comments and measured reports. The matching challenge nodes carry the sources.
+
+- Godot res:// is read-only in exports; saves go to user://. Unity relative paths can resolve to the project folder; use persistentDataPath.
+- Unity WebGL persists persistentDataPath writes only with autoSyncPersistentDataPath true or a manual JS_FileSystem_Sync/FS.syncfs call.
+- A failed load must not be replaced by defaults that the next save writes over the old file.
+- Godot move_and_slide uses velocity per second and applies delta itself; do not multiply velocity by delta.
+- Accelerated motion: position += v*dt + 0.5*a*dt^2 for frame-rate independence.
+
 ## Subdomain Synopses & Meta-Thoughts
 
 Category-level synthesis written by the subdomain leads and domain stewards over the Wave 4 worker findings. Each synopsis explains the recurring mechanism behind a group of challenges; each meta-thought records the design principle or process lesson that follows. Hypotheses are labelled and remain untested until a playtest or field report confirms them.
@@ -1288,6 +1705,14 @@ Knit is archived and no longer maintained, and it cannot fully benefit from Luau
 
 **Meta-thought:** Architecture advice for Roblox should be judged by the failures it prevents: startup races, recursive requires and cross-side state assumptions. Plain ModuleScript services with one entry point per side give deterministic order without a dependency on an unmaintained framework. DevForum architecture threads were reachable only as search excerpts, so practitioner claims there are labelled and carry no figures.
 
+### Wave 7 Script errors and silent non-execution failures (script_errors)
+
+**Nodes:** `fm_script_silent_wrong_execution_container`, `fm_lifecycle_skipped_while_inactive_or_disabled`, `fm_instance_created_but_not_entered_tree`, `fm_attached_script_replaced_or_missing_on_instance`, `fm_play_runs_different_scene_than_edited`, `fm_bevy_states_never_run_without_states_plugin`, `fm_child_ready_runs_before_parent_ready`, `fm_destroyed_unity_object_compares_unequal_with_csharp_null`, `fm_stored_reference_used_after_node_freed`, `fm_destroyed_actor_still_valid_until_collected`, `fm_scene_restart_duplicates_long_lived_listeners`, `fm_swap_remove_changes_enemy_index`, `fm_previous_state_loop_keeps_running_after_transition`, `fm_await_killed_tween_never_finishes_caller`, `fm_disabling_script_drops_yielded_thread`, `fm_godot_scene_saved_class_object_in_export`, `fm_godot_preload_reports_scene_node_count_zero`, `fm_moved_asset_sidecar_identity_lost`, `fm_unity_yaml_local_fileid_must_stay_consistent`, `fm_unity_batchmode_hides_logs_and_failed_build_exit`, `fm_tower_first_target_by_path_progress`, `fm_flow_field_diagonal_slips_between_towers`
+
+Most script failures in this harvest are silent. A Roblox script in the wrong container, a Unity object that is inactive, a Godot node that was instantiated but never added, or a script that was detached, all do nothing and print nothing. Initialization order is fixed and easy to reverse: Godot children run _ready before parents, while Unity runs every Awake before any Start, and sceneLoaded lands after OnEnable and before Start. Destroyed objects stay reachable: Unity builds report NullReferenceException where the Editor reports MissingReferenceException, and C# is-null checks miss Unity's fake null; Unreal IsValid can stay true after Destroy, so timers must be cleared in EndPlay. State can wedge when an old state's loop is not stopped, when a tween is killed while awaited, or when disabling a Roblox script drops a yielded thread and re-enabling restarts it. Scene corruption has several causes that look alike: a class object saved into an export, preload reporting node count 0 on Godot 4.2, and path references broken by an external move. Headless Unity batch mode hides logs unless -logFile is set, and a failed build can exit 0. Tower targeting ranks by path progress, and diagonal steps must not slip between two blocked corners. Swap-remove changes enemy indices, so shots should keep a stable id.
+
+**Meta-thought:** The checks that catch most of these are static precondition checks: script container and enabled state, tree membership, attached script, main scene, listener cleanup, and validity checks that use the engine's own null semantics. Runtime checks are needed for order, stale callbacks and stuck awaits. Log checks are required for headless runs, because exit code 0 is not success.
+
 ### Cross-domain links
 
 Typed edges that connect this domain to other domains after the Wave 4 merge. Hypothesis links are untested.
@@ -1358,6 +1783,36 @@ Typed edges that connect this domain to other domains after the Wave 4 merge. Hy
 - `fm_roblox_circular_module_require` (D05) **same_root_cause** `ch_luau_circular_require_boot_failure` (D14): Same recursive require error; the existing node adds the boot-integrity gate.
 - `fm_safari_indexeddb_background_internal_error` (D05) **pairs_with** `ch_browser_save_safari_seven_day_eviction` (D02): Safari storage behaviour (D02).
 - `fm_unity_camera_update_order_and_pixel_snap_jitter` (D05) **pairs_with** `ch_unity_pixel_perfect_camera_jitter` (D08): Pixel Perfect Camera import and scaling checks for shimmering pixel-art cameras.
+- `fm_await_killed_tween_never_finishes_caller` (D06) **same_root_cause** `ch_godot_await_after_free` (D05): An await whose completion never arrives, or arrives after the owner is gone.
+- `fm_bevy_states_never_run_without_states_plugin` (D05) **same_root_cause** `ch_playcanvas_explicit_component_registration` (D04): A system silently does nothing because its registration step was skipped.
+- `fm_canvas_recreated_on_route_change_context_lost` (D08) **pairs_with** `ch_threejs_dispose_gpu_memory` (D05): Disposal is correct when a renderer is intentionally torn down.
+- `fm_cross_platform_replay_hash_mismatch` (D12) **same_root_cause** `ch_cross_platform_determinism` (D05): Determinism mechanisms that surface as cross-peer state divergence.
+- `fm_cross_site_iframe_storage_not_persisted` (D05) **same_root_cause** `ch_browser_save_safari_seven_day_eviction` (D02): Both lose browser saves through browser storage policy rather than game code.
+- `fm_destroyed_unity_object_compares_unequal_with_csharp_null` (D05) **same_root_cause** `ch_unity_agent_version_api_mixup` (D17): The agent review node mentions fake null checks among several version mistakes; this node is the lifetime mechanism itself.
+- `fm_destroyed_unity_object_compares_unequal_with_csharp_null` (D05) **same_root_cause** `ch_unity_static_event_stale_listener_next_level` (D02): A static event can keep a destroyed listener and throw when invoked.
+- `fm_destructive_restore_paths_untested` (D05) **requires** `ch_save_migration_fixture_testing` (D16): Fixture saves from past releases.
+- `fm_disabling_script_drops_yielded_thread` (D06) **same_root_cause** `fm_lifecycle_skipped_while_inactive_or_disabled` (D05): The enabled flag also decides whether the script runs at all.
+- `fm_godot_jolt_area_ignores_static_bodies` (D06) **pairs_with** `fm_jolt_samples_fixed_step_per_vsync_frame` (D05): Other Jolt behavior differences.
+- `fm_godot_pause_cleared_by_other_script` (D05) **pairs_with** `ch_godot_pause_survives_scene_change_menu_frozen` (D02): Pause left on.
+- `fm_load_error_replaced_by_fresh_save` (D12) **pairs_with** `ch_atomic_save_write_recovery` (D05): Backups make recovery possible.
+- `fm_migration_result_not_saved_or_future_version_applied` (D12) **pairs_with** `ch_save_schema_versioning` (D05): Apply versioned migrations, then persist the result and refuse newer saves.
+- `fm_migration_result_not_saved_or_future_version_applied` (D12) **same_root_cause** `ch_save_schema_versioning` (D05): Schema versioning basics.
+- `fm_mobile_webgl_msaa_dpr_context_lost` (D13) **pairs_with** `ch_webgl_context_lost_restore` (D05): Recovery after a context is lost.
+- `fm_pooled_physics_body_keeps_velocity` (D06) **pairs_with** `ch_unity_gc_spikes_pooling` (D05): Pool reset discipline.
+- `fm_previous_state_loop_keeps_running_after_transition` (D06) **same_root_cause** `fm_scene_restart_duplicates_long_lived_listeners` (D05): Work started by an earlier lifetime is not cancelled when that lifetime ends.
+- `fm_queued_input_replayed_after_app_resume` (D11) **pairs_with** `ch_mobile_suspend_save_lifecycle` (D05): Suspend and resume lifecycle.
+- `fm_removed_save_serializer_orphans_old_saves` (D12) **same_root_cause** `ch_save_schema_versioning` (D05): Format changes need explicit migration.
+- `fm_roblox_default_loading_screen_removed_too_early` (D02) **pairs_with** `ch_roblox_boot_replication_order` (D05): Startup replication order.
+- `fm_roblox_server_boot_crash_wrong_spawn_no_hud` (D14) **pairs_with** `ch_roblox_waitforchild_no_timeout` (D05): Clients hang on the missing remotes folder.
+- `fm_roblox_server_boot_crash_wrong_spawn_no_hud` (D14) **same_root_cause** `fm_roblox_circular_module_require` (D05): A circular module require stops the boot sequence.
+- `fm_save_written_to_readonly_project_path` (D05) **same_root_cause** `ch_unity_scriptableobject_progress_lost_in_build` (D02): Both pass in the editor and lose progress only in the shipped build.
+- `fm_saved_runtime_reference_breaks_on_load` (D12) **same_root_cause** `ch_save_schema_versioning` (D05): Stable IDs are also required for safe migrations.
+- `fm_scene_restart_duplicates_long_lived_listeners` (D05) **same_root_cause** `fm_unity_domain_reload_off_static_event_duplicates` (D04): Repeated starts accumulate handlers that were never removed.
+- `fm_script_silent_wrong_execution_container` (D05) **same_root_cause** `ch_roblox_agent_client_code_wrong_container` (D17): The agent-specific case of client code placed in a server container.
+- `fm_stale_previous_action_state_replayed` (D05) **pairs_with** `ch_run_state_shared_mutable_default` (D02): State carried across runs.
+- `fm_swap_remove_changes_enemy_index` (D03) **same_root_cause** `fm_stored_reference_used_after_node_freed` (D05): A saved handle no longer names the object it was saved for.
+- `fm_ui_container_disabled_or_not_delivered` (D11) **pairs_with** `ch_roblox_starter_script_respawn_lifecycle` (D05): Respawn re-clones UI and restarts client scripts.
+- `fm_update_arrives_before_target_exists_on_peer` (D12) **pairs_with** `ch_roblox_boot_replication_order` (D05): Client boot order before objects exist.
 
 ## 5. PRN Triggers & Detailed Playbooks
 - **QR Nodes:** `qr_boot_broken` (Trigger C), `qr_playtest_ready` (Trigger B).

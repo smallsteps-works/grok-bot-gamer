@@ -1029,6 +1029,248 @@ Condensed rules distilled by the researching stream from practitioner threads, c
 - Unity Personal ceiling is $200,000 USD after the Runtime Fee cancellation; Unreal recommended RAM is 32 GB with 8 GB or more graphics memory.
 - pygbag needs pygame-ce, an async loop with await asyncio.sleep(0), and iOS 15 or later.
 
+### Wave 7 challenge nodes (12)
+
+Merged from the Wave 7 failure-class research streams (December 29, 2026). Each entry mirrors one failure-mode shard node; linked challenges include cross-domain edges, and links marked as hypotheses are untested.
+
+### Game works in the editor or on the dev machine, but the exported or deployed build cannot find a file because the path's letter case differs (`fm_asset_path_case_mismatch_export_or_deploy`)
+- **Symptom:** The game plays fine while I test it, but the downloaded or uploaded version is missing a scene, picture or model, or shows a blank screen.
+- **Failure class:** build_publish_toolchain
+- **Root cause:** Development machines usually compare file names without regard to case, but exported packs and Linux or hosted servers compare exactly, so a path whose case differs from the file resolves while testing and fails only in the shipped build.
+- **Fix:** Make every path in code, scenes and HTML match the real file and folder names exactly, including upper and lower case, and rename files through the engine so references update. Run the exported build on a case-sensitive file system (Linux, or the host's server) as the smoke test.
+- **Signals:** Cannot load resource; Cannot open file; Failed loading resource; 404 (Not Found); net::ERR_ABORTED 403
+  - Variant (godot): Correct the res:// path case in the script or scene to match the file name on disk; rename files inside the FileSystem dock.
+  - Variant (web): Match the case of every file name inside the itch.io ZIP and every URL in HTML, CSS and JS; zip the built files and test from a case-sensitive static server.
+  - Variant (three.js): Use the exact file-name case in loader URLs and resolve them against the page base URL.
+- **Self-check (static):** Collect every asset path referenced by scripts, scenes, resources and web pages. Compare each with the real directory listing byte for byte, not case-insensitively. Then export and run the build headless (on Linux or in a container) and scan the log and browser console for load failures. Pass when: Every referenced path matches an existing file exactly, and the exported build logs no missing-resource errors.
+- **Concrete settings & micro-insights:**
+  - Godot forum, Godot 4.2.1: a scene that worked in the editor failed after export with "Cannot load resource" and "Cannot open file"; the cause was a capitalization typo in the file name, and the thread notes capitalization matters.
+  - Search excerpt only (lead, not confirmed): an older Godot issue reports preload() paths were not case sensitive in the editor on Windows but became case sensitive after export.
+  - itch.io HTML5 docs: file names in the uploaded ZIP are case sensitive.
+  - itch.io ZIP write-up: on itch.io Ball.png and ball.png are different files, while on Windows and most Macs they are the same, so the game works until it is uploaded; a wrong capital gives a missing picture.
+  - three.js deploy guide: macOS and Windows usually open House.GLB when asked for house.glb, but a Linux server does not; a missing file is reported as HTTP 404.
+  - Windows and default macOS file systems ignore case, so a wrong-case path resolves locally and only fails where the file system or pack index is case sensitive.
+- **Trade-off:** Exact-case paths are stricter and break if a file is renamed only in case; the check is cheap and catches a failure the creator cannot see on their own machine.
+- **Sources:** [1](https://forum.godotengine.org/t/error-on-loading-scene-with-exported-project/71695.json) [2](https://itch.io/docs/creators/html5) [3](https://bananafest-destiny.com/zoo/itch-io-html5-game-blank-screen-403-too-many-files-in-zip) [4](https://3d-asset.com/guides/threejs-glb-not-loading-not-showing/)
+- **Linked challenges:** `same_root_cause` `ch_level_select_empty_in_exported_build`: Both are export-only failures invisible in the editor.; `same_root_cause` `fm_web_asset_url_root_or_base_path`: Both make deployed web builds lose files that load locally.
+- **Evidence prior:** measured postmortem or peer consensus, validity 0.84, novelty 0.62.
+
+### Exported Godot game cannot read its JSON or other data files that load fine when run from the editor (`fm_export_nonresource_data_read_by_filesystem_path`)
+- **Symptom:** My card or level data loads when I test in the editor, but the exported game has no data, even though I told the export to include the JSON files.
+- **Failure class:** build_publish_toolchain
+- **Root cause:** Export moves project files into a packed archive, so relative file-system paths that pointed at loose files in the project folder no longer point anywhere, while engine resource paths still resolve inside the pack.
+- **Fix:** Data files added through the non-resource include filter are packed inside the PCK, so read them with res:// paths through FileAccess and list folders with DirAccess instead of operating-system paths relative to the working folder or executable. Only use paths next to the executable for files deliberately shipped outside the pack.
+- **Signals:** Could not load card; Could not find file
+- **Versions:** Godot 4.5.1 (reported)
+- **Self-check (build):** Export the release preset headless, run the exported build headless for a few seconds, and fail if logs show data-load errors or if a startup assertion on the number of loaded data records is zero. Statically flag System.IO or OS-relative reads of project data folders. Pass when: The exported build loads the expected number of data records and logs no file-not-found errors.
+- **Concrete settings & micro-insights:**
+  - Godot forum, Godot 4.5.1 mono: JSON card data loaded with Directory.GetFiles("./data/cards/") and File.ReadAllText worked from the editor but not in the exported Windows build, although *.json was added to the non-resource export filter.
+  - Answer in the thread: the *.json files are packed into the PCK; reading files next to the executable needs OS.get_executable_path(), while reading packed JSON uses res:// paths.
+  - Second answer: any resource under res:// ends up inside the PCK; list with DirAccess.get_files_at("res://data/cards") and read with FileAccess.
+  - Godot export docs: one export filter allows non-resource files such as .txt, .json and .csv to be exported with the project.
+- **Trade-off:** Reading through res:// keeps data inside the pack and portable; shipping loose files next to the executable allows editing after release but exposes and can lose them.
+- **Sources:** [1](https://forum.godotengine.org/t/exporting-project-does-not-handle-json-files-as-i-had-expected-how-can-i-achieve-what-i-want/127337.json) [2](https://raw.githubusercontent.com/godotengine/godot-docs/master/tutorials/export/exporting_projects.rst)
+- **Linked challenges:** `same_root_cause` `ch_level_select_empty_in_exported_build`: Packed files change how names and paths appear after export.
+- **Evidence prior:** measured postmortem or peer consensus, validity 0.82, novelty 0.6.
+
+### Unreal packaged build crashes or shows missing content because assets loaded only by path or soft reference were never cooked (`fm_cooked_build_missing_runtime_referenced_assets`)
+- **Symptom:** The game runs in the editor, but the packaged version crashes on startup or shows missing objects.
+- **Failure class:** build_publish_toolchain
+- **Root cause:** A packaged build contains only what the cook step can discover by following tracked references; assets reached only through runtime strings or soft references are left out and load as null.
+- **Fix:** Reference assets through properties the cooker can follow, or add the folders of assets referenced only by string paths or soft pointers to the packaging list of additional directories to cook, or register them as primary asset types. Check every runtime load for null and log the path.
+- **Signals:** Content is missing from cook; Failed to load asset
+- **Self-check (build):** Package the project from the command line, scan the cook log for missing-content errors, then launch the packaged build headless and fail on a crash or on any logged failed asset load. Pass when: The cook log has no missing-content errors and the packaged build starts and loads every critical asset.
+- **Concrete settings & micro-insights:**
+  - Bugnet Unreal fix guide (practitioner write-up): the editor resolves assets from disk, including folders the cooker does not scan; assets loaded by string path at runtime, such as LoadObject with a hard-coded path, may not be cooked, and the load returns null.
+  - Same guide: TSoftObjectPtr and FSoftObjectPath references do not create hard dependency chains for the cooker, so an asset referenced only softly from a data table or Blueprint variable may be skipped.
+  - Same guide: expose assets as UPROPERTY references, add soft-referenced folders under Project Settings > Packaging > Additional Directories to Cook, and register primary asset types in the Asset Manager.
+  - Search excerpt only (lead, not confirmed): forum posts describe 'Content is missing from cook' errors when a referenced package is marked NeverCook or is not cookable for the target platform.
+- **Trade-off:** Cooking only referenced content keeps builds small, but any reference the cooker cannot see must be declared explicitly.
+- **Sources:** [1](https://bugnet.io/blog/fix-unreal-packaged-build-crash-on-startup)
+- **Linked challenges:** `pairs_with` `fm_export_nonresource_data_read_by_filesystem_path`: Runtime-referenced content can be left out of the exported build.
+- **Evidence prior:** single practitioner report, validity 0.66, novelty 0.58.
+
+### Shipped Bevy game cannot find its assets because the asset folder is resolved relative to a different location than during development (`fm_shipped_build_asset_root_differs_from_dev`)
+- **Symptom:** The game runs when I start it from my project, but the copy I send to players cannot find its pictures and sounds.
+- **Failure class:** build_publish_toolchain
+- **Root cause:** The asset root is chosen from the launch environment, so a build started outside the development tool looks for assets in a different place than the one used while developing.
+- **Fix:** Ship the assets folder next to the executable, or embed assets in the binary. For web builds, upload the assets folder next to the generated JavaScript and WASM files. Set BEVY_ASSET_ROOT only for development runs where the working layout differs.
+- **Signals:** Path not found; Asset not found
+  - Variant (bevy, web (wasm)): Place the assets folder next to the wasm-bindgen output (JS and WASM) in the uploaded folder.
+- **Self-check (runtime):** Copy the release binary and assets folder into a clean staging folder, start the binary from a different working directory with BEVY_ASSET_ROOT and CARGO_MANIFEST_DIR unset, and scan the log for asset load errors. For web, serve the upload folder and check that every asset request succeeds. Pass when: The staged build loads all assets when launched from another directory.
+- **Concrete settings & micro-insights:**
+  - Bevy asset file reader source (main branch): the base path is BEVY_ASSET_ROOT if set, otherwise CARGO_MANIFEST_DIR if set, otherwise the folder containing the current executable.
+  - Because cargo sets CARGO_MANIFEST_DIR for cargo run, development finds the project's assets folder, while a shipped executable without that variable looks beside itself.
+  - The same source skips .meta files and hidden files whose names start with a period when listing asset folders.
+  - Unofficial Bevy Cheat Book (written for Bevy 0.12, marked outdated): the uploaded web output must also contain the assets folder, which Bevy expects to find alongside the WASM file; a minimal site is assets/, index.html, the JS file and the WASM file.
+- **Trade-off:** Resolving beside the executable makes distribution simple, but launchers or shortcuts that start the game from another folder still need the assets folder placed correctly.
+- **Sources:** [1](https://raw.githubusercontent.com/bevyengine/bevy/main/crates/bevy_asset/src/io/file/mod.rs) [2](https://bevy-cheatbook.github.io/platforms/wasm/webpage.html)
+- **Linked challenges:** `pairs_with` `fm_asset_path_case_mismatch_export_or_deploy`: Asset paths that work in development can resolve differently after shipping.
+- **Evidence prior:** primary code or spec, validity 0.9, novelty 0.64.
+
+### Browser game works on the local dev server but is blank or missing assets after upload because asset URLs are absolute or built for the wrong base path (`fm_web_asset_url_root_or_base_path`)
+- **Symptom:** The browser game works on my computer, but on the game site it shows a blank page or missing pictures.
+- **Failure class:** build_publish_toolchain
+- **Root cause:** Absolute or root-relative URLs assume the game is served from the domain root, but game hosts serve it from a subfolder, so those requests leave the game's folder and fail only after deployment.
+- **Fix:** Use relative asset URLs. With Vite set base to './' and rebuild, and remove leading slashes from paths typed in game code. Upload the contents of the build output folder, not the source project, and serve the built files.
+- **Signals:** net::ERR_ABORTED 403; Unexpected token '<'; Failed to load module script
+- **Self-check (build):** Build the web output, scan index.html and bundles for src, href and loader paths that start with a single '/', then serve the folder under a subpath on a local static server in a headless browser and fail on any 403, 404 or HTML response for an asset. Pass when: No root-relative asset paths remain and every asset request under the subpath succeeds.
+- **Concrete settings & micro-insights:**
+  - itch.io HTML5 docs: use relative paths when developing so assets load correctly.
+  - itch.io ZIP write-up: itch.io serves the game from a folder on its server, so a path starting with / points outside that folder; write art/ball.png instead of /art/ball.png.
+  - Same write-up: Vite builds with absolute paths by default; setting base to './' fixes the paths Vite writes but not paths typed in code such as load.image with a leading slash.
+  - Same write-up: uploading the npm source folder gives a blank page because the browser cannot resolve bare imports; build first and zip what is inside dist.
+  - three.js deploy guide: when the site is in a subfolder, a root-relative /models/ path asks for the domain root; use the bundler base URL. If a missing model returns the HTML page instead of 404, the loader reports an unexpected '<' token.
+  - itch.io answers 403 rather than 404 for a missing file, so a 403 in the console means the address is wrong, not a permission problem.
+- **Trade-off:** Relative paths work on any host and subfolder; absolute paths are simpler locally but break on hosts that serve the game from a subfolder.
+- **Sources:** [1](https://itch.io/docs/creators/html5) [2](https://bananafest-destiny.com/zoo/itch-io-html5-game-blank-screen-403-too-many-files-in-zip) [3](https://3d-asset.com/guides/threejs-glb-not-loading-not-showing/)
+- **Linked challenges:** `pairs_with` `fm_itch_html5_zip_layout_or_limits`: Both are checked on the ZIP before an itch.io browser upload.
+- **Evidence prior:** measured postmortem or peer consensus, validity 0.82, novelty 0.6.
+
+### Unity web build does not start on the host because compressed files or WebAssembly are served with the wrong HTTP headers (`fm_web_build_compression_or_mime_headers`)
+- **Symptom:** The web version of the game loads on my machine but gets stuck or fails on the website.
+- **Failure class:** build_publish_toolchain
+- **Root cause:** A compressed or streaming web build depends on response headers from the host; if the host does not declare the encoding or media type the loader expects, the browser cannot decode the files.
+- **Fix:** Either enable the decompression fallback, which adds a JavaScript decompressor and a .unityweb extension, or configure the host to send Content-Encoding gzip or br matching the build's compression and Content-Type application/wasm for WebAssembly. Turn off extra server-side compression of already compressed files.
+- **Signals:** Unable to parse; Content-Encoding; incorrect response MIME type
+- **Self-check (build):** Serve the web build with the target host's configuration (or a local copy of it), request each build file, and compare Content-Encoding and Content-Type with the build's compression setting; load the page in a headless browser and fail if the game does not reach its first scene. Pass when: Headers match the build settings, or decompression fallback is enabled, and the game starts.
+- **Concrete settings & micro-insights:**
+  - Unity web deployment docs: with compression enabled, the server must return the correct Content-Encoding header so the browser decompresses natively; set it to gzip or br to match the Player Settings compression format.
+  - Same docs: WebAssembly streaming needs .wasm served with Content-Type application/wasm.
+  - Same docs: decompression fallback is disabled by default; when enabled, Unity embeds a JavaScript decompressor and adds a .unityweb extension, at the cost of a larger loader and less efficient loading.
+  - Same docs: WebAssembly streaming does not work together with JavaScript decompression when decompression fallback is enabled.
+- **Trade-off:** Native browser decompression is faster but needs host header control; the fallback works on hosts that cannot set headers but loads more slowly.
+- **Sources:** [1](https://docs.unity3d.com/Manual/webgl-deploying.html)
+- **Linked challenges:** `same_root_cause` `fm_web_black_screen_delivery_or_hidden_canvas`: Host delivery headers decide whether a web build can start.
+- **Evidence prior:** primary code or spec, validity 0.92, novelty 0.55.
+
+### itch.io upload with butler fails, or the build fails processing, because a file in the build folder changed while uploading (`fm_butler_file_changed_during_push`)
+- **Symptom:** The upload to itch.io stopped with an error, or the uploaded build failed to process.
+- **Failure class:** build_publish_toolchain
+- **Root cause:** The upload records file sizes before reading file contents, so any write into the build folder during the upload makes the patch inconsistent with its manifest and the server rejects it.
+- **Fix:** Close the game, editor and anything else that writes into the build folder, then push again. Prefer pushing a clean copy of the packaged build that nothing runs from, and leave out or ignore folders that hold local logs and settings, such as an Unreal build's Saved folder.
+- **Signals:** a file changed during the push, it was likely edited by another program; applying patch (resume): expected to have; tried to look up hash
+- **Self-check (build):** Before pushing, check that no game or editor process has files open in the build folder, copy the build to a clean staging folder, exclude log and settings folders, run butler push --dry-run to list what would be uploaded, then push and check the butler exit status and output for change errors. Pass when: The push exits successfully and no 'changed during the push' or patch-resume error appears.
+- **Concrete settings & micro-insights:**
+  - butler troubleshooting docs: current butler stops with an error like 'a file changed during the push, it was likely edited by another program', naming the file and the expected and read byte counts.
+  - Same docs: older butler versions finish the push without errors, but the build then fails processing on itch.io, with build log errors such as 'applying patch (resume): expected to have ... hashes in signature' or 'too large ... tried to look up hash'.
+  - Same docs: butler lists files and sizes when the push starts, then reads contents while uploading; a file written between those steps makes the patch no longer match its own file list.
+  - Same docs: the usual cause is running the game or editor from the folder being pushed; Unreal Engine writes logs to Saved/Logs/ inside the packaged build while the game runs.
+  - Documented exclusion example: butler push --ignore 'Saved' on the build folder.
+- **Trade-off:** Ignoring log folders avoids the failure but can also hide files the game needs if the pattern is too broad; pushing a clean copy is safest.
+- **Sources:** [1](https://itch.io/docs/butler/troubleshooting.html) [2](https://itch.io/docs/butler/pushing.html)
+- **Linked challenges:** `pairs_with` `ch_itch_butler_channel_and_processing`: Channel and processing behavior for itch.io uploads.
+- **Evidence prior:** primary code or spec, validity 0.92, novelty 0.66.
+
+### itch.io browser game fails with 'Failed to find index.html', 'Too many files in zip', or a file-size error (`fm_itch_html5_zip_layout_or_limits`)
+- **Symptom:** I uploaded my browser game to itch.io, but it says it cannot find the game, or that there are too many files.
+- **Failure class:** build_publish_toolchain
+- **Root cause:** The browser host looks for a fixed entry file at the archive root and enforces fixed limits, so a nested folder, a wrong name or hidden development folders make a working build fail on upload.
+- **Fix:** Zip the files themselves so index.html, in lower case, is at the root of the ZIP, and check that the file is not really index.html.html. Keep the archive within itch.io's HTML5 limits, and look for hidden folders such as .git or node_modules when the file count is unexpectedly high. Upload a ZIP, not RAR, 7z or tar.gz.
+- **Signals:** Failed to find index.html; Too many files in zip; Zip contains file that is too large
+- **Self-check (static):** Open the ZIP to upload: confirm index.html exists at the archive root with exact lower case, count all entries including hidden ones, measure total and largest uncompressed sizes and longest path, and list entries under .git, node_modules or other hidden folders. Pass when: index.html is at the root, entries are at most 1,000, total size at most 500 MB, each file at most 200 MB, and paths at most 240 characters.
+- **Concrete settings & micro-insights:**
+  - itch.io HTML5 docs: the ZIP must contain a file called index.html, and file names are case sensitive.
+  - Same docs limits: no more than 1,000 individual files after extraction; file name including path no longer than 240 characters; extracted content no more than 500 MB; any single extracted file no more than 200 MB; names encoded as UTF-8.
+  - itch.io ZIP write-up: 'Failed to find index.html' means the main page has another name or is not in the ZIP; Windows may hide the extension so index.html is really index.html.html; zip the files, not the folder they are in.
+  - Same write-up: 'Too many files in zip (1202 > 1000)' counts hidden files; one developer counted about 100 files and was told 1,202, the rest being in a hidden .git folder; node_modules does the same.
+  - Same write-up: only ZIP is accepted for multi-file browser games.
+- **Trade-off:** Packing engine output into fewer files, such as sprite sheets or pack files, helps stay under the file limit but complicates debugging.
+- **Sources:** [1](https://itch.io/docs/creators/html5) [2](https://bananafest-destiny.com/zoo/itch-io-html5-game-blank-screen-403-too-many-files-in-zip)
+- **Linked challenges:** `pairs_with` `ch_itch_butler_channel_and_processing`: itch.io upload channels and HTML5 tagging.
+- **Evidence prior:** primary code or spec, validity 0.9, novelty 0.62.
+
+### Upload to itch.io ships files players should not get, or the upload is larger than expected, because the pushed folder was not exactly the release build (`fm_deploy_upload_includes_unintended_files`)
+- **Symptom:** The download of my game includes files that should not be there, or is much bigger than it should be.
+- **Failure class:** build_publish_toolchain
+- **Root cause:** An upload tool sends everything in the folder except a short fixed ignore list, so any extra file left in the build folder, including secrets or debug files, becomes part of the public download.
+- **Fix:** Push a folder that is exactly the release build. butler's default ignore list only drops .git, .hg, .svn, .DS_Store, __MACOSX, ._* files, Thumbs.db and .itch, so other hidden or local files such as .env, logs or debug symbols are uploaded unless removed or excluded with --ignore. Preview with --dry-run or push-preview before pushing. Do not use --dereference on Linux builds with library symlinks or macOS app bundles, because it copies symlink targets and makes the upload larger.
+- **Signals:** Would push
+- **Self-check (static):** Run butler push --dry-run (or push-preview) on the folder and compare the listed files with an allowlist of expected release files; fail if secret, log, symbol or source patterns appear, such as .env, *.pdb, *.log or Saved/. Pass when: The dry-run list contains only expected release files.
+- **Concrete settings & micro-insights:**
+  - butler pushing docs: the recommended way is to pass a folder that is exactly the release build, with no extra files; --ignore can be repeated and uses filepath.Match pattern syntax; --dry-run lists what would be pushed.
+  - butler filtering source: custom ignore patterns are empty by default and the preset filter comes from the lake library.
+  - lake walk source, preset ignore list: .git, .hg, .svn, .DS_Store, __MACOSX, ._*, Thumbs.db, .itch.
+  - itch.io butler forum thread: a user asked whether .git is uploaded; a moderator tested that .git was ignored, and another user quoted the preset list from the lake source.
+  - butler pushing docs: --dereference pushes symlinks as copies of their targets, which duplicates files in Linux builds with library symlinks and in macOS app bundles.
+  - butler pushing docs: a directory containing exactly one .zip file and nothing else is auto-unzipped and its contents pushed; --no-auto-unzip pushes the zip as is.
+- **Trade-off:** Ignore rules are convenient but easy to get wrong; a clean staging copy makes the uploaded content obvious.
+- **Sources:** [1](https://itch.io/docs/butler/pushing.html) [2](https://raw.githubusercontent.com/itchio/butler/master/filtering/filtering.go) [3](https://raw.githubusercontent.com/itchio/lake/master/tlc/walk.go) [4](https://itch.io/t/1172066/butler-and-git-repositories)
+- **Linked challenges:** `same_root_cause` `fm_godot_export_includes_nonresource_secret_files`: Both ship unintended files because inclusion rules are broader than expected.
+- **Evidence prior:** primary code or spec, validity 0.92, novelty 0.64.
+
+### Imported 3D model arrives far too big, too small, or rotated, because the file's units or up axis differ from the engine's (`fm_import_unit_or_up_axis_mismatch`)
+- **Symptom:** The model I imported is huge, tiny, or lying on its side.
+- **Failure class:** build_publish_toolchain
+- **Root cause:** Model files carry their own unit scale and up axis, and importers apply defaults that may not match, so the engine interprets the same numbers differently from the modeling tool.
+- **Fix:** Set the importer's unit conversion to match the units the file was modeled in, and fix axis differences at import rather than on every placed instance. Check the result against a known reference size.
+- **Signals:** root rotation (-90, 0, 0)
+  - Variant (unity): Enable Convert Units; adjust Scale Factor if still wrong; enable Bake Axis Conversion only when the root imports rotated.
+  - Variant (roblox): Set Scale Unit in the importer to the units used in the modeling tool instead of the default Studs, and set World Forward to match.
+- **Self-check (measure):** After import, measure the model's bounding box and root rotation, and compare the height with a reference object of known size (for a character, about human height); flag models that are off by about 100 times or 0.01 times, or whose root rotation is about -90 degrees on X. Pass when: Imported models have plausible size against the reference and no unexpected root rotation.
+- **Concrete settings & micro-insights:**
+  - Unity support article: one Unity unit is one meter; if an imported model is the wrong size, check that Convert Units is enabled (default) and otherwise change Scale Factor, for example 0.01 to make it 100 times smaller.
+  - Same article: Unity is left-handed Y up, while 3ds Max and Blender are right-handed Z up; Unity converts Z-up files by adding a root rotation, usually -90 on X, and Bake Axis Conversion applies it to vertex and animation data so the root becomes zero.
+  - Same article: only use Bake Axis Conversion for models that import with a root rotation; a model already exported Y up gets an extra -90 rotation if it is enabled.
+  - Roblox importer docs: Scale Unit sets what units the file was modeled in, and defaults to Studs; World Forward sets the forward axis and defaults to Front.
+  - Search excerpt only (lead, not confirmed): a Roblox announcement describes a custom scale factor field and corrected conversion of non-stud units in the importer.
+- **Trade-off:** Fixing scale and axis at import keeps instances clean, but changing import settings later changes every placed instance.
+- **Sources:** [1](https://support.unity.com/hc/en-us/articles/10706367652756-Why-does-the-imported-FBX-model-look-different-from-other-applications) [2](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/studio/importer.md)
+- **Linked challenges:** `same_root_cause` `fm_blender_fbx_armature_scale_100`: Blender FBX unit conversion produces 100 or 0.01 scale.; `same_root_cause` `fm_unity_fbx_root_rotation_minus_90`: Unity adds -90 X root rotation for Z-up FBX.; `same_root_cause` `ch_asset_pack_scale_reference_check`: Reference-size check for mixed asset packs.
+- **Evidence prior:** primary code or spec, validity 0.9, novelty 0.45.
+
+### Imported 3D model is white, grey or untextured because its texture or buffer files were not kept next to it (`fm_import_model_texture_files_not_alongside`)
+- **Symptom:** The model I imported has no textures and looks plain white or grey.
+- **Failure class:** build_publish_toolchain
+- **Root cause:** Some model formats reference textures and buffers by relative path instead of containing them, so moving or importing the model file alone breaks those references and materials load without textures.
+- **Fix:** Keep the model and its referenced files together: an OBJ needs its .mtl and images, a .gltf needs its .bin and image files, and an FBX with linked textures needs those images or embedded textures. Prefer GLB, which packs everything into one file, or FBX exported with embedded textures. If materials imported without textures, extract or reconnect them in the import settings.
+- **Signals:** missing texture; white model
+- **Self-check (static):** For each imported model, parse referenced texture and buffer file names (.mtl entries, glTF uri fields, FBX texture paths) and check each exists relative to the model; after import, flag materials with no base color texture where the source file referenced one. Pass when: Every referenced texture and buffer exists, and imported materials have their textures assigned.
+- **Concrete settings & micro-insights:**
+  - Texture import guide: OBJ stores materials in a separate .mtl file that points to images by name, so copying only the .obj leaves nothing to load; copy the .obj, .mtl and every image, keeping relative paths.
+  - Same guide: FBX can embed textures or link to them on disk, and linked paths often point to the original artist's computer; re-export with embedding on or copy the images next to the FBX.
+  - Same guide: .gltf references separate .bin and image files, while GLB packs everything into one file.
+  - Same guide: OBJ's MTL format predates PBR, so roughness, metallic and packed maps often do not survive.
+  - Godot import docs: Embedded Texture Handling for glTF and FBX can discard, extract or keep embedded textures.
+  - Search excerpt only (lead, not confirmed): a Godot asset library tool notes that a .gltf names its .bin and textures as relative URIs that Godot's dependency graph does not parse, so moving the .gltf alone leaves them behind.
+- **Trade-off:** GLB is the most portable choice, but separate texture files are easier to edit and share between models.
+- **Sources:** [1](https://vi3w.in/guides/textures-missing-after-import) [2](https://raw.githubusercontent.com/godotengine/godot-docs/master/tutorials/assets_pipeline/importing_3d_scenes/import_configuration.rst)
+- **Linked challenges:** `same_root_cause` `fm_threejs_gltf_decoder_missing_or_black_material`: three.js models fail or look black when textures or decoders are missing.
+- **Evidence prior:** single practitioner report, validity 0.68, novelty 0.55.
+
+### After files are moved or renamed outside the editor, scenes and prefabs show missing scripts or missing dependencies because the sidecar identity files did not move with them (`fm_moved_asset_sidecar_identity_lost`)
+- **Symptom:** After reorganizing folders, parts of my game lost their scripts or pictures.
+- **Failure class:** build_publish_toolchain
+- **Root cause:** Engines identify assets by IDs stored in sidecar files rather than by path; moving the asset without its sidecar makes the engine treat it as new and assign a new ID, so every stored reference breaks.
+- **Fix:** Move and rename assets inside the engine's editor so it moves the sidecar files and updates references. If files were moved outside, move the matching .meta, .import or .uid file with each asset. For Unity, restore the old GUID into the regenerated .meta so components return with their saved values. When an agent moves files, make it move sidecar files too and check the diff.
+- **Signals:** The referenced script (Unknown) on this Behaviour is missing!; Missing (Mono Script); invalid UID, using text path instead; Missing dependencies
+  - Variant (unity): Move the .cs or asset together with its .meta; if Unity regenerated the .meta, write the old guid back into it.
+  - Variant (godot, Godot 4.4+ .uid files): Move files in the FileSystem dock, or move .import and .uid files with their assets, then re-save scenes so UID and path are updated.
+  - Variant (godot, UID sidecars for scripts and shaders were introduced in Godot 4.4.): Move and rename inside the editor FileSystem dock when possible. On Godot 4.4 and later, keep the .uid sidecar beside scripts and shaders so UID references survive external moves. If a path broke, restore the old path or update the stored path.
+- **Self-check (static):** Compare git status for renames: every renamed or moved asset must have its sidecar (.meta, .import, .uid) renamed with it, and GUIDs or UIDs in sidecars must be unchanged from the previous commit. Then scan scenes and prefabs for references to IDs that no longer exist. Pass when: Every moved asset kept its sidecar and ID, and no scene or prefab references a missing ID.
+- **Concrete settings & micro-insights:**
+  - Unity missing script guide: scenes and prefabs store the script GUID from its .meta file; if a script is renamed or moved outside Unity without its .meta, or committed without the .meta, Unity generates a new GUID and references to the old one break.
+  - Same guide: compile errors can also make components show as missing until fixed, and Unity warns only about loaded objects, so scan all prefabs.
+  - VerveCode Unity guide: if a script is renamed in the file explorer, or an AI tool edits project files directly, the .meta may be left behind; writing the old GUID back into the new .meta restores the component and its field values.
+  - Same guide: before merging an agent's pull request, check that every renamed or deleted script has its .meta changed next to it. The same guide reports that in its tests of Unity 6.6, 6.7 and Unity 7 a class and file name mismatch did not make the component missing, unlike older advice.
+  - Bugnet Godot UID guide: moving files in the OS file manager or with git leaves scenes pointing at old paths, and if the .import or .uid sidecar did not move too, the UID is lost; copying a file with its sidecar duplicates the UID.
+  - Godot UID article: scenes store both UID and path, and the path is a fallback.
+  - Godot UID article: before 4.0, references were file paths, and moving files could break them. Moves inside the FileSystem dock update paths, but moves outside the editor, or changes while the editor is closed, can leave stale paths.
+  - Godot 4.4 added .uid files beside scripts and shaders, because those text files could not store a UID inside themselves.
+  - A scene can keep both a UID and a path, with the path as a fallback if the UID is invalid.
+- **Trade-off:** Moving inside the editor is safest; external moves and agent edits are faster but must handle sidecars explicitly.
+- **Sources:** [1](https://courses.faktorystudios.com/blog/how-to-find-and-fix-missing-scripts-in-unity-prefabs-scenes-and-why-they-happen) [2](https://vervecode.dev/en/gamedev/unity-missing-script/) [3](https://bugnet.io/blog/fix-godot-resource-uid-broken-after-folder-move) [4](https://godotengine.org/article/uid-changes-coming-to-godot-4-4/)
+- **Linked challenges:** `pairs_with` `ch_unity_serialized_asset_agent_context`: Agents need GUID-to-path awareness in Unity projects.; `same_root_cause` `fm_godot_preload_reports_scene_node_count_zero`: Both can be reported as a corrupt or missing scene dependency.
+- **Evidence prior:** measured postmortem or peer consensus, validity 0.82, novelty 0.6.
+
+### Wave 7 practitioner notes
+
+Condensed rules distilled by the researching stream from practitioner threads, code-change comments and measured reports. The matching challenge nodes carry the sources.
+
+- Export smoke test: run the exported build where file names are case sensitive, and load every scene and data file the game reads.
+- butler ignores .git, .hg, .svn, .DS_Store, __MACOSX, ._* , Thumbs.db and .itch by default, but not every dotfile, so secrets such as .env can ship unless ignored.
+- itch.io HTML5 needs a lowercase index.html at the ZIP root; limits are 1,000 files, 240-character paths, 500 MB extracted and 200 MB per file.
+
 ## Subdomain Synopses & Meta-Thoughts
 
 Category-level synthesis written by the subdomain leads and domain stewards over the Wave 4 worker findings. Each synopsis explains the recurring mechanism behind a group of challenges; each meta-thought records the design principle or process lesson that follows. Hypotheses are labelled and remain untested until a playtest or field report confirms them.
@@ -1102,6 +1344,14 @@ Import and export bugs are usually a setting or a name that silently changes mea
 Engine choice gates are numeric and checkable. Unity cancelled the Runtime Fee for games customers on Sep 12, 2024 and doubled the Personal ceiling from $100,000 to $200,000 USD; from January 1, 2025 Unity Pro costs $2,200 USD per seat per year and is required above $200,000 USD of annual revenue and funding, and Enterprise above $25 million. Client work counts the clients' aggregate revenue. Epic's recommended Unreal PC, as quoted by a secondary guide that read Epic's page on 7 December 2026, is Windows 11, a quad-core 2.5 GHz CPU, 32 GB RAM and a DirectX 12 GPU with 8 GB or more of graphics memory; Epic's notes call 12 to 16 cores a practical baseline for local compiles. pygame-ce speed depends on SDL: a 2024 SDL regression slowed small-surface blits and cut a particle demo from about 20K particles at 60 FPS to about 6800. pygbag supports only pygame-ce, needs an async loop with await asyncio.sleep(0), needs iOS 15 or later, and had iOS start-prompt and sound failures worked around with --ume_block 0 plus an in-game tap before music.
 
 **Meta-thought:** Arbitration should run as a preflight: license totals, hardware readings and target platforms decide the engine before any building starts, and version pins plus a fixed-seed benchmark catch performance regressions after upgrades.
+
+### Wave 7 Build, publish and toolchain failures (build_publish_toolchain)
+
+**Nodes:** `fm_asset_path_case_mismatch_export_or_deploy`, `fm_export_nonresource_data_read_by_filesystem_path`, `fm_cooked_build_missing_runtime_referenced_assets`, `fm_shipped_build_asset_root_differs_from_dev`, `fm_web_asset_url_root_or_base_path`, `fm_web_build_compression_or_mime_headers`, `fm_web_cached_shell_serves_old_build`, `fm_roblox_script_loaded_asset_draft_unpublished`, `fm_ios_missing_privacy_purpose_string`, `fm_android_upload_signing_key_mismatch`, `fm_butler_file_changed_during_push`, `fm_itch_html5_zip_layout_or_limits`, `fm_deploy_upload_includes_unintended_files`, `fm_git_undo_discards_uncommitted_work`, `fm_git_lfs_pointer_checked_out_instead_of_asset`, `fm_git_detached_head_commits_orphaned`, `fm_vcs_ignore_rules_miss_generated_or_secret_files`, `fm_agent_silently_changes_dependencies_or_addons`, `fm_third_party_asset_license_notice_lost`, `fm_import_unit_or_up_axis_mismatch`, `fm_import_model_texture_files_not_alongside`, `fm_moved_asset_sidecar_identity_lost`
+
+The shipped artifact is not the project the creator tested: export packs, case-sensitive hosts, asset roots, base paths and server headers change what files exist and how they are found. A successful save, upload or publish is not delivery: drafts, caches, service workers, branches and channels decide which version players actually load. Stores reject on mechanical mismatches: missing purpose strings, wrong upload keys, target API and page-size rules. Automated edits and cleanups can destroy uncommitted work, sidecar identity, dependency pins and license files without an error. Imported content carries its own units, axes and external file references, and identity lives in sidecar files that must move with the asset.
+
+**Meta-thought:** The checks that catch most of these: Exported-build smoke test on a case-sensitive file system or the real host, loading every scene and data file; Post-publish version probe that compares the version players receive with the version just built; Pre-submit validators for purpose strings, signing keys, target API and native library alignment; Git preflight: status, symbolic-ref HEAD, LFS pointer scan, ignore-rule review, and a snapshot before undo or cleanup; butler push --dry-run file listing before upload, and HTML5 ZIP layout and limit checks; Raw-file audit of any skill library at a pinned tag before it is referenced.
 
 ### Cross-domain links
 
@@ -1181,6 +1431,20 @@ Typed edges that connect this domain to other domains after the Wave 4 merge. Hy
 - `fm_threejs_gltf_optimize_renames_parts` (D04) **pairs_with** `res_gltf_transform` (D08): glTF Transform CLI.
 - `fm_unity_domain_reload_off_static_event_duplicates` (D04) **pairs_with** `ch_unity_mcp_domain_reload_retry` (D17): Domain reload also drops Unity MCP calls.
 - `fm_unity_gltfast_animation_runtime_limits` (D04) **pairs_with** `ch_unity_low_level_animation_crowd` (D13): Unity animation playback paths.
+- `fm_addressables_bundle_metadata_many_small_bundles` (D13) **same_root_cause** `ch_unity_stripping_and_duplicate_assets` (D04): Duplicate dependencies across bundles are the reason deduplication creates many small bundles.
+- `fm_asset_path_case_mismatch_export_or_deploy` (D04) **same_root_cause** `ch_level_select_empty_in_exported_build` (D02): Both are export-only failures invisible in the editor.
+- `fm_bevy_states_never_run_without_states_plugin` (D05) **same_root_cause** `ch_playcanvas_explicit_component_registration` (D04): A system silently does nothing because its registration step was skipped.
+- `fm_butler_file_changed_during_push` (D04) **pairs_with** `ch_itch_butler_channel_and_processing` (D16): Channel and processing behavior for itch.io uploads.
+- `fm_export_nonresource_data_read_by_filesystem_path` (D04) **same_root_cause** `ch_level_select_empty_in_exported_build` (D02): Packed files change how names and paths appear after export.
+- `fm_import_unit_or_up_axis_mismatch` (D04) **same_root_cause** `ch_asset_pack_scale_reference_check` (D08): Reference-size check for mixed asset packs.
+- `fm_imported_rig_bones_move_mesh_static` (D09) **pairs_with** `fm_blender_fbx_leaf_bones_bone_axes_root` (D04): Other Blender export settings that break rigs.
+- `fm_itch_html5_zip_layout_or_limits` (D04) **pairs_with** `ch_itch_butler_channel_and_processing` (D16): itch.io upload channels and HTML5 tagging.
+- `fm_moved_asset_sidecar_identity_lost` (D04) **same_root_cause** `fm_godot_preload_reports_scene_node_count_zero` (D17): Both can be reported as a corrupt or missing scene dependency.
+- `fm_scene_restart_duplicates_long_lived_listeners` (D05) **same_root_cause** `fm_unity_domain_reload_off_static_event_duplicates` (D04): Repeated starts accumulate handlers that were never removed.
+- `fm_unity_yaml_local_fileid_must_stay_consistent` (D17) **pairs_with** `ch_unity_serialized_asset_agent_context` (D04): Agents editing serialized assets need the GUID and file ID links, and those files can carry hidden instructions.
+- `fm_vcs_ignore_rules_miss_generated_or_secret_files` (D01) **same_root_cause** `fm_moved_asset_sidecar_identity_lost` (D04): Sidecar files carry asset identity and must be committed and moved together.
+- `fm_web_black_screen_delivery_or_hidden_canvas` (D08) **pairs_with** `ch_godot_web_export_threads` (D04): Missing cross-origin isolation headers can leave a Godot web export blank or hanging.
+- `fm_web_build_compression_or_mime_headers` (D04) **same_root_cause** `fm_web_black_screen_delivery_or_hidden_canvas` (D08): Host delivery headers decide whether a web build can start.
 
 ## 5. PRN Triggers & Detailed Playbooks
 - **QR Nodes:** `qr_pick_engine`, `qr_genre_stack`, `qr_facilitation_inference` (Triggers A & B).

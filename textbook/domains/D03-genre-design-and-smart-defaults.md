@@ -1022,6 +1022,72 @@ Condensed rules distilled by the researching stream from practitioner threads, c
 - Fighting: save hitstun, blockstun and hitstop counters as rollback state; declare the frame counting convention.
 - Horror: scare triggers need one-shot flags; safe rooms should not admit enemies unless a violation is designed.
 
+### Wave 7 challenge nodes (4)
+
+Merged from the Wave 7 failure-class research streams (December 29, 2026). Each entry mirrors one failure-mode shard node; linked challenges include cross-domain edges, and links marked as hypotheses are untested.
+
+### A shot or tracker follows the wrong enemy because removing an enemy swaps another into its array slot (`fm_swap_remove_changes_enemy_index`)
+- **Symptom:** The shot was aimed at one enemy, then flies toward a different one.
+- **Failure class:** script_errors
+- **Root cause:** A packed array that fills a hole by moving the last element changes the index of a surviving element. Any saved index then refers to a different object.
+- **Fix:** Do not store an enemy's array index across time if removal uses swap-with-last. Store a stable id, and look up the current index when the shot needs the target.
+- **Signals:** swaps the last one into its slot; index can change
+- **Self-check (runtime):** Fire a homing shot, kill a different enemy that causes a swap, and assert the shot still tracks the original target id. Pass when: The shot's target id is unchanged after unrelated removals.
+- **Concrete settings & micro-insights:**
+  - Godot forum tower-defense write-up: enemies are arrays such as position, health and path distance. Removing an enemy swaps the last one into its slot, so an index can change.
+  - Shots keep the target uid, which never changes, and look up its index when needed.
+  - The same write-up uses fixed steps of 1/60 second so results do not depend on frame rate.
+- **Trade-off:** Swap-remove is cheap and keeps arrays packed, but it makes indices unstable.
+- **Sources:** [1](https://forum.godotengine.org/t/tower-defense-in-gdscript-enemies-as-arrays-targeting-buckets-and-waves-built-from-a-budget/146397)
+- **Linked challenges:** `same_root_cause` `fm_stored_reference_used_after_node_freed`: A saved handle no longer names the object it was saved for.
+- **Evidence prior:** single practitioner report, validity 0.7, novelty 0.72.
+
+### A tower set to target the first or last enemy ranks them by path distance, with health as a tie-break for strongest (`fm_tower_first_target_by_path_progress`)
+- **Symptom:** The tower ignores the enemy that is about to reach the end and shoots a farther one.
+- **Failure class:** script_errors
+- **Root cause:** First means furthest along the route to the goal. A local waypoint number measures position on one path, not progress toward the goal, so it can rank enemies incorrectly.
+- **Fix:** Score First by path distance travelled, and Last by the opposite. Score Strong by health, with a small path-distance tie-break. Re-evaluate when the current target dies or leaves range. Do not compare waypoint indices across paths of different lengths.
+- **Signals:** First; e_dist
+- **Self-check (runtime):** Place two enemies in a tower's range with different path progress. Set the tower to First and record the chosen target. Repeat for Last. Pass when: First selects the enemy with the greatest path progress, and Last selects the enemy with the least.
+- **Concrete settings & micro-insights:**
+  - Godot forum tower-defense write-up: First scores path distance, Last scores the negative of path distance, Strong scores health plus path distance times 0.001, and Close scores negative squared distance to the tower.
+  - The same write-up splits the field into 80-pixel buckets and only checks buckets the tower range touches. A stress case of 600 enemies and 30 towers cost about 1 ms per step.
+  - Search excerpts of Unity discussions describe multi-path maps where comparing waypoint index and distance to the next waypoint picks the wrong first enemy. Those threads were not opened because that forum is on the backoff list; treat the multi-path detail as a lead, not a confirmed measurement.
+- **Trade-off:** Re-picking every step tracks movement accurately and costs more than re-picking when the target dies or leaves range.
+- **Sources:** [1](https://forum.godotengine.org/t/tower-defense-in-gdscript-enemies-as-arrays-targeting-buckets-and-waves-built-from-a-budget/146397)
+- **Linked challenges:** `pairs_with` `ch_tower_defense_maze_flow_field`: Flow-field distance to the exit is a remaining-distance measure that works across routes.
+- **Evidence prior:** single practitioner report, validity 0.7, novelty 0.66.
+
+### Enemies slip diagonally through the corner between two towers (`fm_flow_field_diagonal_slips_between_towers`)
+- **Symptom:** Enemies squeeze through a corner between two towers.
+- **Failure class:** script_errors
+- **Root cause:** An eight-direction step can pass between two blocked orthogonal cells. If that diagonal is allowed, the path crosses a corner the obstacles were meant to close.
+- **Fix:** Allow a diagonal step only if both orthogonal cells beside that diagonal are free. Apply the same rule when building the distance field and when walking it. Before placing a tower, reject the placement if the exit can no longer reach the entry and every enemy already on the grid.
+- **Signals:** slip through the corner; diagonal
+- **Self-check (runtime):** Place two towers that touch only at a corner, spawn an enemy, and record whether its path uses the diagonal between them. Pass when: No path takes a diagonal whose two adjacent side cells are blocked.
+- **Concrete settings & micro-insights:**
+  - Practitioner write-up of a 32 by 18 grid, 576 cells: a plain Dijkstra without a heap runs in well under a millisecond and only when a tower is built or sold.
+  - A diagonal step is allowed only if both cells it squeezes between are free. Without that rule, enemies slip through the corner between two towers.
+  - Placement check: temporarily block the cell and breadth-first search from the exit. The exit must still reach the entry and every ground enemy already on the grid. Placing a tower on an enemy is refused.
+  - After placement, rebuild the field once and repath each enemy from its current cell. Flying enemies ignore the maze.
+- **Trade-off:** Blocking diagonal corner cuts makes paths slightly longer and matches what players see as a wall.
+- **Sources:** [1](https://dev.to/nightdrivelabs/let-the-player-build-the-maze-a-576-cell-flow-field-for-a-tower-defense-map-242b) [2](https://redblobgames.com/pathfinding/tower-defense/)
+- **Linked challenges:** `same_root_cause` `ch_tower_defense_maze_flow_field`: The existing maze node covers sealing the path; this node is the diagonal corner leak.
+- **Evidence prior:** single practitioner report, validity 0.72, novelty 0.7.
+
+### Lobby players get match controls while a round runs elsewhere (`fm_zone_rules_gated_on_phase_only`)
+- **Symptom:** In the lobby the character sometimes moves freely and sometimes is locked to lanes, depending on whether a round is active.
+- **Failure class:** script_errors
+- **Root cause:** Mode-specific movement rules are gated only on the round phase, so players outside the match inherit match rules.
+- **Fix:** Gate mode rules on the phase, on whether the player is participating, and on the player's zone; keep separate rule profiles for lobby free play and the match area.
+- **Self-check (runtime):** Start a round with one player in the match and another in the lobby; check the lobby player across every phase. Pass when: The lobby player keeps full free movement and lobby settings in every phase.
+- **Concrete settings & micro-insights:**
+  - Separate lobby and match rule profiles avoid leaking movement constraints between areas.
+- **Trade-off:** Stricter checks catch more silent failures but add a small amount of test time to each build.
+- **Sources:** [1](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/reference/engine/classes/Humanoid.yaml)
+- **Linked challenges:** `pairs_with` `ch_lobby_waiting_without_activity`: Lobby behavior.
+- **Evidence prior:** single practitioner report, validity 0.6, novelty 0.58.
+
 ## Subdomain Synopses & Meta-Thoughts
 
 Category-level synthesis written by the subdomain leads and domain stewards over the Wave 4 worker findings. Each synopsis explains the recurring mechanism behind a group of challenges; each meta-thought records the design principle or process lesson that follows. Hypotheses are labelled and remain untested until a playtest or field report confirms them.
@@ -1181,6 +1247,12 @@ Typed edges that connect this domain to other domains after the Wave 4 merge. Hy
 - `ch_trail_connects_across_teleport` (D10) **same_root_cause** `ch_raycast_vehicle_suspension_teleport_damper_kick` (D03): Systems that keep motion history must reset it on teleport or respawn.
 - `ch_unity_death_screen_timescale_softlock` (D02) **pairs_with** `ch_levelup_choice_pause_semantics` (D03): Pause semantics for menus.
 - `fm_roblox_teleport_data_insecure_or_stale` (D12) **pairs_with** `ch_roblox_teleport_data_missing_or_stripped` (D03): TeleportData is neither secure nor guaranteed to arrive; keep important data server-side.
+- `fm_departed_peer_objects_not_cleaned_up` (D12) **pairs_with** `ch_queue_pad_teleport_flush` (D03): Players left behind in queues after leaving.
+- `fm_late_joiner_missing_current_state` (D12) **pairs_with** `ch_round_intermission_late_join` (D03): Late joiners in round-based games.
+- `fm_roblox_touch_requires_physics_motion_and_cantouch` (D06) **pairs_with** `ch_roblox_kill_brick_touch` (D03): Kill bricks moved into players.
+- `fm_roblox_touch_requires_physics_motion_and_cantouch` (D06) **pairs_with** `ch_roblox_queue_pad_touch_membership_drift` (D03): TouchEnded also depends on physical simulation.
+- `fm_spawn_overlap_depenetration_launch` (D06) **pairs_with** `ch_raycast_vehicle_suspension_teleport_damper_kick` (D03): Launches after respawn or teleport.
+- `fm_swap_remove_changes_enemy_index` (D03) **same_root_cause** `fm_stored_reference_used_after_node_freed` (D05): A saved handle no longer names the object it was saved for.
 
 ## 5. PRN Triggers & Detailed Playbooks
 - **QR Nodes:** `qr_genre_defaults`, `qr_genre_stack` (Trigger A; verified at Trigger B).

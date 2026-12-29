@@ -511,6 +511,492 @@ Condensed rules distilled by the researching stream from practitioner threads, c
 - Text expansion from English (IBM/W3C): <=10 chars 200-300%, 11-20 180-200%, 21-30 160-180%, 31-50 140-160%, 51-70 151-170%, >70 130%. Microsoft pseudo-localization heuristic: +40%.
 - CJK fonts: Noto Sans CJK variable pan-CJK OTC ~32.7 MB, JP subset ~8.1 MB, KR subset ~8.7 MB, SC subset ~15.1 MB. TMP default dynamic atlas holds ~100 Chinese characters; 4096x4096 atlas ~16 MB memory.
 
+### Wave 7 challenge nodes (29)
+
+Merged from the Wave 7 failure-class research streams (December 29, 2026). Each entry mirrors one failure-mode shard node; linked challenges include cross-domain edges, and links marked as hypotheses are untested.
+
+### UI exists in the project but never appears because its screen container is disabled or never reaches the player (`fm_ui_container_disabled_or_not_delivered`)
+- **Symptom:** I made the menu, but when I play there is nothing on the screen.
+- **Failure class:** ui_scaling
+- **Root cause:** A UI tree renders only if its container is enabled and has been delivered to the runtime player context; a disabled or undelivered container hides every descendant silently.
+- **Fix:** Check the container before the widgets: confirm the screen container is enabled, that it is actually delivered to the player (Roblox: cloned from StarterGui into PlayerGui), and that the widget and all its ancestors are visible. Re-check after respawn, because some containers are deleted and re-cloned.
+- **Signals:** ScreenGui missing from PlayerGui; Enabled = false; UI does not appear
+  - Variant (godot): Check CanvasLayer.visible and each Control's visible flag up the ancestor chain; a hidden CanvasLayer hides all its children.
+- **Self-check (runtime):** At each state where a screen is expected (join, spawn, respawn, menu open), list the required screen containers and assert each exists in the player's UI root, is enabled, and has its required child visible. Pass when: Every required screen container exists, is enabled and shows its required children in every expected state.
+- **Concrete settings & micro-insights:**
+  - Roblox LayerCollector.Enabled: when false, the UI contents will not render, process user input, or update in response to changes.
+  - Roblox on-screen containers doc: place a ScreenGui in StarterGui to show it to every player; it is cloned into PlayerGui when the player joins and their character first spawns. If Players.CharacterAutoLoads is disabled, StarterGui contents are not cloned until LoadCharacterAsync is called.
+  - Roblox ResetOnSpawn defaults to true, and a ScreenGui that is an indirect descendant of StarterGui (for example inside a Folder) always resets, so a runtime Enabled change can be lost on respawn.
+  - Godot CanvasLayer: hide() hides any CanvasItem under the layer, equivalent to visible false, so a whole HUD layer can vanish from one parent flag.
+- **Trade-off:** Keeping menus as separate containers that are toggled by Enabled is simple, but every toggle must be restored after respawn or scene reloads.
+- **Sources:** [1](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/reference/engine/classes/LayerCollector.yaml) [2](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/ui/on-screen-containers.md) [3](https://raw.githubusercontent.com/godotengine/godot/master/doc/classes/CanvasLayer.xml)
+- **Linked challenges:** `same_root_cause` `ch_roblox_ui_missing_until_character_loads`: Roblox-specific case where StarterGui is not cloned until the character loads.; `pairs_with` `ch_roblox_starter_script_respawn_lifecycle`: Respawn re-clones UI and restarts client scripts.
+- **Evidence prior:** primary code or spec, validity 0.92, novelty 0.45.
+
+### UI exists and is enabled but is hidden behind another UI piece or drawn in the wrong order (`fm_ui_draw_order_places_content_behind`)
+- **Symptom:** The text in my dialogue box disappeared, or parts of the UI are hidden behind other parts, and it looks different in another browser.
+- **Failure class:** ui_scaling
+- **Root cause:** Within a UI stack the painter's order is decided by hierarchy, layer index or sort settings; when that order is implicit or changes after a visibility toggle, content ends up behind something else without any error.
+- **Fix:** Make draw order explicit: keep one component type per UI entity and put text on its own child element after its background; give stacked screens explicit layer or display order; when UI renders differently across browsers, switch layer sorting from automatic to manual and order it by render order.
+- **Signals:** text is not visible when re-enabling entity; UI elements not properly visible above other elements; same layer index non-deterministic
+  - Variant (godot): Give each CanvasLayer a distinct layer index; equal indices make front-to-back order non-deterministic.
+  - Variant (roblox): Set ScreenGui.DisplayOrder higher on the container that must appear in front.
+- **Self-check (runtime):** For each required UI element, after showing it (including hide-then-show), capture a frame or query draw order and assert the element's pixels are not covered by a sibling background; assert stacked layers have distinct order values; repeat in a second browser for web builds. Pass when: Each required element is drawn in front of its background after every show, and no two stacked layers share an order value.
+- **Concrete settings & micro-insights:**
+  - PlayCanvas forum, text not visible when re-enabling entity: a dialogue box used a sprite component and a text element on the same entity; after enable/disable/enable the text mesh rendered behind the sprite mesh. The fix was to use elements only under the UI screen and keep the text on its own entity.
+  - PlayCanvas forum, UI elements visibility issue on launch: some UI elements were not visible above others in Chrome and Edge while Firefox matched the editor; the reporter fixed it by switching the UI layers' opaque and transparent sorting from automatic to manual and sorting by render order.
+  - Godot CanvasLayer: if multiple CanvasLayers share the same layer index, which one is drawn in front is non-deterministic; give stacked HUD layers distinct indices.
+  - Roblox: ScreenGui.DisplayOrder controls draw order between screen containers; a higher value draws on top.
+- **Trade-off:** Manual ordering is predictable but must be maintained when screens are added; automatic sorting is convenient but can differ by renderer or browser.
+- **Sources:** [1](https://forum.playcanvas.com/t/text-is-not-visible-when-re-enabling-entity/24654.json) [2](https://forum.playcanvas.com/t/ui-elements-visibility-issue-on-launch/22397.json) [3](https://raw.githubusercontent.com/godotengine/godot/master/doc/classes/CanvasLayer.xml) [4](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/reference/engine/classes/ScreenGui.yaml)
+- **Linked challenges:** `same_root_cause` `fm_ui_container_disabled_or_not_delivered`: Both leave required UI unseen; this one is draw order rather than container state.
+- **Evidence prior:** measured postmortem or peer consensus, validity 0.8, novelty 0.65.
+
+### A visible button does nothing because an element in front of it, often transparent, takes the pointer (`fm_ui_blocked_by_noninteractive_overlay`)
+- **Symptom:** The button is right there, but clicking or tapping it does nothing. Or: the popup is open, but I can still press buttons behind it.
+- **Failure class:** ui_scaling
+- **Root cause:** Pointer input is delivered to the topmost element that accepts it, so any element drawn in front that accepts input takes the click, even when it is transparent or has no handler.
+- **Fix:** Probe what the pointer actually hits at the button centre. Make decorative or container elements ignore input, keep the button's own hit area enabled, and make modal backdrops genuinely block input. Respect each engine's ordering rule for which element is in front.
+- **Signals:** button not clickable; nothing receives the click; hidden behind the model-backdrop div; buttons still clickable under other objects
+  - Variant (babylonjs): Give the button a higher zIndex than overlapping full-size controls such as a default TextBlock, or reduce the overlapping control's width and height.
+  - Variant (playcanvas, Input precedence logic changed in engine 1.47.0.): Put the blocking overlay lower in the hierarchy than the buttons it must cover (later siblings draw and receive input first) and keep useInput on; disable useInput on decorative elements that should not block. Keep overlay and buttons on the same screen type.
+  - Variant (phaser): Add an interactive Zone behind the modal covering the canvas so buttons below stop receiving clicks.
+  - Variant (godot): Set decorative Controls such as ColorRect overlays to MOUSE_FILTER_IGNORE; use the debugger Misc tab to see the last clicked node.
+  - Variant (web): Inspect stacking with browser devtools; remove a leftover backdrop or set its z-index below the button.
+- **Self-check (runtime):** For every required button, in its visible state, hit-test the button centre (engine pick, raycast or elementFromPoint for HTML UI) and assert the hit is the button or one of its children; with each modal open, hit-test a button behind it and assert the modal or its blocker receives the hit. Pass when: Every required button is the hit target at its centre, and buttons behind an open modal are not hit.
+- **Concrete settings & micro-insights:**
+  - PlayCanvas forum, HTML button not clickable: the container div with the button was hidden behind a modal-backdrop div with z-index 1040; the fix was removing the backdrop or lowering its z-index below the button.
+  - Babylon GUI forum, TextBlock disables button events: a TextBlock defaults to 100% width and height, so it covered the button, and with equal zIndex 0 and later display order it intercepted the pointer. Fixes: raise the button zIndex above 0 or shrink the text.
+  - PlayCanvas forum, input processing from engine 1.47.0: for 2D elements on the same layer, the lower element in the hierarchy is rendered later and takes input priority; an image's colour or transparency does not affect its input, so a transparent element still needs useInput disabled to let input through. Mixing a 2D screen with a 3D screen (Screen Space off) broke the expected blocking.
+  - Phaser forum, buttons still clickable under other objects: interactive objects are blocked only by other interactive objects, so a modal must sit over an interactive Zone covering the canvas.
+  - Godot forum, buttons won't recognize the mouse: a ColorRect on a CanvasLayer had mouse filter Stop and swallowed input; setting it to Ignore fixed it. The debugger's Misc tab shows the last clicked node.
+  - Unity: an EventSystem without an input module still raycasts but never delivers clicks and prints no warning; an invisible full-screen Image with Raycast Target blocks clicks.
+- **Trade-off:** Letting decorative layers ignore input fixes blocking but a modal that should block must keep an input-blocking surface.
+- **Sources:** [1](https://forum.playcanvas.com/t/solved-html-button-not-clickable/13791.json) [2](https://forum.babylonjs.com/t/gui-textblock-disable-button-events/7977.json) [3](https://forum.playcanvas.com/t/input-processing-from-engine-version-1-47-0/22501.json) [4](https://phaser.discourse.group/t/phaser-buttons-still-clickable-under-other-objects/8606.json) [5](https://forum.godotengine.org/t/buttons-wont-recognize-the-mouse/123099.json) [6](https://vervecode.dev/en/gamedev/unity-button-not-working/)
+- **Linked challenges:** `same_root_cause` `ch_unity_ui_raycast_blockers`: Unity instance of invisible blockers.; `same_root_cause` `ch_godot_mouse_filter_pass_vs_ignore`: Godot mouse filter decides blocking.; `same_root_cause` `ch_tutorial_overlay_blocks_target_input`: Tutorial overlays swallow the target click.; `same_root_cause` `ch_roblox_gui_active_sink`: Named failure mode for overlays swallowing taps.; `pairs_with` `ch_unity_multiple_eventsystems`: Check that exactly one EventSystem is present and that it has an input module.
+- **Evidence prior:** measured postmortem or peer consensus, validity 0.86, novelty 0.4.
+
+### A UI button is visible but receives clicks only sometimes because it is not under the UI root that routes input (`fm_ui_element_outside_input_root`)
+- **Symptom:** The Play button works sometimes, but other times I click it five or six times and nothing happens.
+- **Failure class:** ui_scaling
+- **Root cause:** UI input is routed by a screen root; an element outside that root is drawn but is not reliably part of the input pass.
+- **Fix:** Make every interactive UI element a descendant of a Screen component (2D or 3D), and keep interactive elements on the UI layer.
+- **Signals:** sometimes clickable; does not trigger for even 5 to 6 clicks
+- **Self-check (static):** Walk every element with a Button component or element input handler and assert it has a Screen component ancestor. Pass when: Every interactive element is under a Screen component.
+- **Concrete settings & micro-insights:**
+  - PlayCanvas forum, button click issue: staff noted that button and element click events need the elements to be children of a 2D or 3D Screen component; the reporter confirmed the cause was the button setup (its z position) and it then worked.
+  - Same thread: elements render in the UI layer by default.
+- **Trade-off:** Requiring a Screen root adds one container but makes input routing deterministic.
+- **Sources:** [1](https://forum.playcanvas.com/t/button-click-issue/31572.json)
+- **Linked challenges:** `pairs_with` `fm_ui_blocked_by_noninteractive_overlay`: Trace the input root as well as overlay blockers.
+- **Evidence prior:** single practitioner report, validity 0.68, novelty 0.6.
+
+### Clicks or taps land away from the visible button because pointer coordinates are measured in a different space than the UI (`fm_pointer_hit_area_offset_by_coordinate_space`)
+- **Symptom:** I tap right on the button, but it only reacts when I tap somewhere else, or only on desktop.
+- **Failure class:** input_platform
+- **Root cause:** Hit testing compares pointer coordinates with UI bounds, so if the two are expressed in different coordinate spaces (screen, page, CSS pixels, canvas pixels) the hit area shifts away from what is drawn.
+- **Fix:** Convert every pointer position into the canvas's own rectangle: subtract the canvas bounding rect and divide by its displayed size. Avoid CSS transforms (scale, rotate) on the canvas or its parents, and resize with width and height instead. Recompute after resize, scroll, orientation change and device-pixel-ratio changes.
+- **Signals:** interaction area is uncorrect; click detection zone is way off; touch events are reported relative to the screen; mouseenter event fires in the wrong position
+  - Variant (babylonjs): Do not scale the page or canvas with CSS transforms; size with width and height, or customise pointer calculations.
+  - Variant (bevy, Reported on 0.10.1; a commenter said PR 10702 fixed it. Issue 9116 on 0.11.0 remained open in the mirror.): On web builds, subtract the canvas bounding-rect offset from touch coordinates (or use a fixed engine version); test on a real phone, not only desktop emulation.
+  - Variant (playcanvas): Account for CSS margins or letterboxing of the application element when mapping pointer positions to UI elements.
+  - Variant (web): Convert with the canvas bounding rectangle: subtract its left and top, then multiply by canvas width divided by displayed width and canvas height divided by displayed height. Read the rectangle at event time and handle letterboxing separately.
+- **Self-check (runtime):** In a browser test, place the canvas with a page offset, a CSS margin and a non-1 device pixel ratio; inject a click or tap at the centre of each required button and assert it activates. Repeat after resize and orientation change. Pass when: Each required button activates from a pointer at its drawn centre under offsets, margins and high pixel ratios.
+- **Concrete settings & micro-insights:**
+  - Three.js forum, raycaster pointer shifted: computing mouse coordinates from clientX/window size was vertically shifted; the accepted fix used the canvas getBoundingClientRect and normalised by the rect's width and height.
+  - Babylon forum, body scale: with a CSS scale on the body the GUI drew correctly but the interaction area stayed as before scaling; staff said CSS transformations are not supported for scene picking or GUI input and suggested changing width, height, top and left instead.
+  - PlayCanvas forum, mouseenter fires in the wrong position: fixing the aspect ratio and centring the application added margins, so hover boundaries no longer matched; the reporter patched the engine hit test by subtracting the application element's CSS margins.
+  - Bevy issue 9071 (0.10.1, wasm): touch events were reported relative to the phone screen rather than the canvas; workaround subtracted the canvas bounding rect offset. A commenter later said it should have been fixed by PR 10702.
+  - Bevy issue 9116 (0.11.0, wasm): UI buttons ignored presses on phones or in browser device emulation because the click zone was offset from the visible button; the issue stayed open in the mirror, so treat it as a lead for current versions.
+  - An error that grows with distance from an edge indicates a wrong scale; a constant error indicates an offset.
+  - Device pixel ratio can add another scale on high-DPI screens.
+- **Trade-off:** Normalising by the canvas rect costs a layout read per event or resize, but removes device- and layout-specific offsets.
+- **Sources:** [1](https://discourse.threejs.org/t/raycaster-mouse-pointer-shifted-from-intersection-point/77545.json) [2](https://forum.babylonjs.com/t/when-body-of-html-use-scale-gui-shows-correct-but-button-click-uncorrect-with-wrong-interaction-area/32249.json) [3](https://forum.playcanvas.com/t/ui-mouseenter-event-fires-in-the-wrong-position/37005.json) [4](http://gitmemories.com/bevyengine/bevy/issues/9071) [5](http://gitmemories.com/bevyengine/bevy/issues/9116) [6](https://bugnet.io/blog/shots-miss-after-resizing-the-window-investigation)
+- **Linked challenges:** `same_root_cause` `fm_ui_blocked_by_noninteractive_overlay`: Both make a visible button fail hit testing; this one is a coordinate-space mismatch.; `pairs_with` `ch_pixel_art_non_integer_window_scale`: Displayed size differs from internal size.
+- **Evidence prior:** measured postmortem or peer consensus, validity 0.82, novelty 0.7.
+
+### A 3D or world-space UI button can be clicked even when a wall or object hides it (`fm_world_space_ui_clickable_when_occluded`)
+- **Symptom:** I can press a button through a wall.
+- **Failure class:** ui_scaling
+- **Root cause:** Screen-space UI hit tests do not consult scene depth, so world-space UI behind geometry still receives pointer events unless occlusion is checked explicitly.
+- **Fix:** Before accepting a world-space UI click, raycast from the camera through the pointer and accept the click only if the UI (or its collider) is the first hit; or wrap the UI in a collider and compare the physics pick.
+- **Signals:** UI buttons can still be clicked even when they are obscured
+- **Self-check (runtime):** Place an occluder between the camera and each world-space button, inject a click at the button's screen position, and assert the button does not fire; remove the occluder and assert it fires. Pass when: Occluded world-space buttons ignore clicks and visible ones accept them.
+- **Concrete settings & micro-insights:**
+  - PlayCanvas forum, UI button clicks hidden behind mesh: buttons fired even when obscured by a box; the reporter wrapped the button in a rigid body and collision and raycast on click to confirm which body was hit, ignoring obstructed clicks.
+  - Same thread: another reply toggled the button element's useInput from a line-of-sight check.
+- **Trade-off:** An extra raycast per click is cheap, but collider-based checks need colliders on occluders.
+- **Sources:** [1](https://forum.playcanvas.com/t/handling-ui-button-clicks-hidden-behind-mesh-in-playcanvas/38292.json)
+- **Evidence prior:** single practitioner report, validity 0.66, novelty 0.7.
+
+### A control works with mouse or keyboard but does nothing on touch or gamepad because that device has no binding or handler (`fm_action_missing_binding_for_device`)
+- **Symptom:** It works on my computer, but on my phone tapping the button does nothing.
+- **Failure class:** input_platform
+- **Root cause:** An action fires only for devices that have a binding or handler; a device without one produces no event and no error.
+- **Fix:** Drive gameplay from actions, and give every action a binding for each supported device: keyboard/mouse, gamepad and touch (an on-screen button for touch). Where raw events are used, listen to the click-style event that covers mouse and touch, or add the touch event explicitly.
+- **Signals:** On mobiles, I touch buttons and nothing happens
+  - Variant (roblox): Add InputBindings for keyboard/mouse, gamepad and touch to each InputAction; link the touch binding's UIButton to an on-screen button.
+- **Self-check (static):** For every gameplay action, list its bindings and handlers by device class (keyboard/mouse, gamepad, touch) and flag any supported device class with none; then run an injected-input smoke test per device class. Pass when: Every gameplay action has a binding or handler for each supported device class and responds in the per-device smoke test.
+- **Concrete settings & micro-insights:**
+  - PlayCanvas forum, button component on mobiles: touching buttons did nothing on mobile because only mousedown was handled; adding touchstart fixed it, and staff recommended the button click event, which works for both touch and mouse, plus the button padding property to enlarge the hit area.
+  - Roblox Input Action System doc: each InputAction should have an InputBinding for gamepad, keyboard/mouse and touch; a touch binding can link UIButton to an on-screen GuiButton.
+  - Roblox: InputAction.PreferredBinding returns the child binding best matching the player's current input device and updates as devices change.
+- **Trade-off:** Per-device bindings add setup, but one action path keeps behaviour identical across devices.
+- **Sources:** [1](https://forum.playcanvas.com/t/solved-button-component-on-mobiles/30248.json) [2](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/input/input-action-system.md)
+- **Linked challenges:** `pairs_with` `ch_roblox_tutorial_actions_mobile_gamepad`: Roblox tutorial actions missing on phone or controller.; `same_root_cause` `ch_godot_touch_mouse_emulation`: Touch and mouse event families differ.
+- **Evidence prior:** primary code or spec, validity 0.9, novelty 0.5.
+
+### On phones the browser scrolls, zooms or cancels touches so game controls stop responding (`fm_browser_gesture_cancels_touch_input`)
+- **Symptom:** On my phone, when I drag to move, the page scrolls or zooms instead, or the controls stop working.
+- **Failure class:** input_platform
+- **Root cause:** Browsers claim touch gestures for scrolling and zooming unless told otherwise, and cancel the app's pointer stream when they do; cancelling default touch behaviour in handlers can also break later touch delivery.
+- **Fix:** Opt the game surface out of browser gestures with CSS touch-action: none on the canvas or stage (plus overscroll-behavior: none to stop pull-to-refresh), scoped to the stage rather than the whole page. Avoid calling preventDefault on touch events unless needed, and handle pointercancel by releasing the control.
+- **Signals:** pointercancel; stops processing touches but handles mouse input just fine
+- **Self-check (runtime):** In mobile browser emulation and on a device, dispatch a drag across the canvas and assert the page scroll position and visual viewport scale do not change and the game receives move events; hide and re-show the canvas and assert touch still works. Pass when: Drags on the canvas reach the game, the page neither scrolls nor zooms, and touch survives hide/show cycles.
+- **Concrete settings & micro-insights:**
+  - MDN touch-action: by default panning and pinch gestures are handled exclusively by the browser, and an application using Pointer events receives pointercancel when the browser starts handling a touch gesture; touch events can disable browser handling with preventDefault but should also set touch-action so the browser knows the intent before listeners run.
+  - JREAM responsive controls guide: touch-action: none on the stage suppresses panning, double-tap zoom and pinch zoom; overscroll-behavior: none blocks pull-to-refresh; scope it to the stage, not body, so an embedding page still scrolls.
+  - PlayCanvas forum, mobile input stops working after hiding the canvas: touch input stopped after the game was hidden and shown again in a modal while mouse kept working; the cause was e.event.preventDefault() in the swipe touch handlers, and removing it restored touch.
+- **Trade-off:** Disabling gestures on the stage removes browser scrolling there, so any intentional page scroll must live outside the stage.
+- **Sources:** [1](https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/Properties/touch-action) [2](https://jream.com/learn/game-development/packaging-and-publishing-games/responsive-controls-and-touch) [3](https://forum.playcanvas.com/t/mobile-input-stops-working-after-hiding-the-canvas/19033.json)
+- **Linked challenges:** `pairs_with` `fm_held_input_stuck_after_focus_loss`: Cancelled or lost pointer input leaves controls in the wrong state.
+- **Evidence prior:** primary code or spec, validity 0.9, novelty 0.6.
+
+### Keyboard controls work in the editor but not when the game is embedded in a page (`fm_embedded_game_keyboard_focus_missing`)
+- **Symptom:** The game works when I launch it from the editor, but on the website the keyboard does nothing. The mouse is fine.
+- **Failure class:** input_platform
+- **Root cause:** Keyboard events are delivered to the focused browsing context, so an embedded game that never receives focus silently ignores keys.
+- **Fix:** Make sure the game frame gets keyboard focus: focus the window or canvas on start, or show a click-to-start prompt that focuses it. Test the published embedded page, not only the editor launch.
+- **Signals:** published app wont accept keyboard input
+- **Self-check (runtime):** Load the published build inside an iframe, send a key without clicking, then after the start prompt, and assert the game reacts at least after the prompt. Pass when: Keyboard input reaches the embedded game after startup or the start prompt.
+- **Concrete settings & micro-insights:**
+  - PlayCanvas forum, published app wont accept keyboard input: keyboard worked from the editor but not when published; clicking the iframe and pressing Tab gave focus, and setTimeout(function(){window.focus();}) also solved it, though the reporter noted a side effect on model scaling in that project.
+- **Trade-off:** Auto-focus can disturb other page elements; a click-to-start prompt is safer but adds one tap.
+- **Sources:** [1](https://forum.playcanvas.com/t/published-app-wont-accept-keyboard-input/1383.json)
+- **Linked challenges:** `pairs_with` `fm_held_input_stuck_after_focus_loss`: Focus determines whether an embedded game receives keyboard input.
+- **Evidence prior:** single practitioner report, validity 0.64, novelty 0.6.
+
+### A key or button stays held after the window loses focus, so the character keeps moving or jumping (`fm_held_input_stuck_after_focus_loss`)
+- **Symptom:** I switched away and came back, and my character keeps running or jumping by itself.
+- **Failure class:** input_platform
+- **Root cause:** Held-state input depends on receiving the release event; when focus leaves, the release happens elsewhere and is lost, so the state machine stays in the pressed state.
+- **Fix:** On focus loss (window blur, app pause, visibility hidden), clear all held-input state: release every key, button and touch the game thinks is down, and stop movement. Where the engine already resets keys on blur, still clear game-side held state such as virtual sticks.
+- **Signals:** No key up when focus lost; keeps cursor key as pressed; character keeps moving
+  - Variant (phaser): Use a Phaser version that resets active keys when the browser window loses focus, and clear custom held state on the blur event.
+- **Self-check (runtime):** Hold a movement key, dispatch a window blur (or pause the app), release the key while unfocused, restore focus, and assert the character velocity is zero and no action remains pressed. Pass when: After focus loss and return, no key, button or touch is reported held and the character is idle.
+- **Concrete settings & micro-insights:**
+  - PlayCanvas forum, no key up when focus lost: isPressed on WASD, arrows and space stayed true after focus was lost and regained, until another keyup; staff advised detecting window blur and resetting input state.
+  - Phaser issue 4134 (3.15.1): losing focus while a cursor key was held left it reported as pressed after focus returned, until pressed again; maintainers replied that a fix was implemented on master for the next release.
+  - Godot issues on modifier keys stuck after Alt+Tab and input breaking when focus is lost with a mouse button down were seen only as search results; treat them as leads.
+- **Trade-off:** Clearing held input on blur can interrupt a held action when the player alt-tabs, which is preferable to runaway movement.
+- **Sources:** [1](https://forum.playcanvas.com/t/no-key-up-when-focus-lost-character-keeps-moving/14125.json) [2](https://gitmemories.com/phaserjs/phaser/issues/4134)
+- **Linked challenges:** `same_root_cause` `ch_multitouch_track_by_id`: Touch ownership must be cleared on release or cancel.
+- **Evidence prior:** measured postmortem or peer consensus, validity 0.82, novelty 0.6.
+
+### Typing in a text box also moves the character or camera (`fm_typing_in_text_field_triggers_gameplay`)
+- **Symptom:** When I type in the chat or a text box, my character or the camera moves too.
+- **Failure class:** input_platform
+- **Root cause:** Keyboard events are shared by text entry and gameplay; without a focus gate, the same key press drives both.
+- **Fix:** Track whether a text field has focus and ignore gameplay key handling while it does; or disable the gameplay input context while typing. For captured browser keys, turn capture off while an HTML input has focus.
+- **Signals:** block keyboard controls while using text inputs; A captured key can't be typed into an HTML input
+- **Self-check (runtime):** Focus each text field, send gameplay keys, and assert the character and camera do not move and the text is entered; blur the field and assert gameplay keys work again. Pass when: Gameplay ignores keys while a text field is focused and responds again after blur.
+- **Concrete settings & micro-insights:**
+  - PlayCanvas forum, block keyboard controls while using text inputs: pressing arrow keys in a text input also moved the camera; one suggested fix checks the active DOM element and disables camera movement when it is an input, and the reporter disabled movement on input focus and restored it on blur.
+  - Phaser input guide: a captured key can't be typed into an HTML input; while one has focus, disable global capture and disable the keyboard, and restore both when it loses focus.
+- **Trade-off:** Suspending gameplay keys while typing is expected, but forgetting to restore them leaves controls dead after the field closes.
+- **Sources:** [1](https://forum.playcanvas.com/t/solved-playcanvas-model-viewer-block-keyboard-controls-while-using-text-inputs/41042.json) [2](https://phaser.io/oss/docs/phaser/concepts/input)
+- **Linked challenges:** `same_root_cause` `ch_roblox_inputbegan_vs_processed`: Gameplay must ignore input already consumed by UI.
+- **Evidence prior:** primary code or spec, validity 0.9, novelty 0.55.
+
+### HUD or buttons are cut off or misplaced on phones and unusual aspect ratios because they are positioned for one design size (`fm_ui_anchored_to_design_resolution_clips`)
+- **Symptom:** On my phone the buttons are cut off at the edge, or the menu is stretched.
+- **Failure class:** ui_scaling
+- **Root cause:** A layout authored in fixed coordinates assumes one viewport size; when the viewport's size or aspect differs, unanchored elements keep their design-space position and fall outside or drift from the visible area.
+- **Fix:** Anchor edge HUD to the matching screen edge or corner, use proportional sizes, and choose a scale mode that keeps the aspect ratio while expanding the visible area (or match the axis that must stay visible). Then test a matrix of aspect ratios.
+- **Signals:** UI cut off; not auto-scaling; Constant Pixel Size
+  - Variant (godot): Use stretch mode canvas_items with aspect expand and anchor edge Controls to their corners; stretch disabled keeps one unit per pixel.
+  - Variant (unity): Use Scale With Screen Size with a reference resolution and a Screen Match Mode suited to the target aspects; anchor elements to edges.
+  - Variant (playcanvas): Use element anchors so backgrounds and edge UI stretch to the screen edges across resolutions.
+  - Variant (roblox): Prefer Scale over Offset for sizes and positions that must adapt, and add UISizeConstraint or UIAspectRatioConstraint where needed.
+  - Variant (roblox): Anchor to edges with offsets that keep elements inside, use scale with aspect or size constraints, and size buttons to their text.
+- **Self-check (measure):** Render each screen at 4:3, 16:9, 19.5:9, 21:9 and a tablet ratio, in both orientations where supported; for every interactive element assert its rectangle lies inside the visible viewport (and safe area) and is not clipped by a parent. Pass when: All interactive elements are fully inside the visible area at every tested resolution and orientation.
+- **Concrete settings & micro-insights:**
+  - Godot multiple resolutions doc: with stretch mode disabled one unit equals one pixel and stretch aspect has no effect; recommended for non-pixel-art games is canvas_items with expand, plus Control anchors snapped to the correct corners; expand suits tall phone ratios such as 18:9 or 19:9.
+  - Godot size and anchors doc: anchors set where offsets are relative to, from 0.0 to 1.0 of the parent; by default offsets are relative to the top-left corner.
+  - Unity Canvas Scaler: Constant Pixel Size keeps pixel sizes regardless of screen size; Scale With Screen Size uses a reference resolution, and Screen Match Mode offers Match Width or Height, Expand (canvas never smaller than reference) or Shrink (canvas never larger than reference, cropping).
+  - Unity UI Toolkit Panel Settings offers the same Scale with Screen Size and Screen Match Mode options; Match 0 matches width and 1 matches height.
+  - PlayCanvas forum, UI background not auto scaling: a background looked right only at 720x1280; staff pointed to element anchors so it stretches to the screen edges.
+  - Roblox position and size doc: Scale is a percentage of the container and Offset is pixels, so Offset-sized UI keeps pixel size across devices.
+  - Check several viewport sizes; a layout that fits desktop can clip on a phone.
+- **Trade-off:** Expand shows more area on wide screens, so edge anchors are needed; Shrink avoids cropping content but can letterbox.
+- **Sources:** [1](https://raw.githubusercontent.com/godotengine/godot-docs/master/tutorials/rendering/multiple_resolutions.rst) [2](https://raw.githubusercontent.com/godotengine/godot-docs/master/tutorials/ui/size_and_anchors.rst) [3](https://docs.unity3d.com/2022.3/Documentation/Manual/script-CanvasScaler.html) [4](https://docs.unity.com/en-us/engine/6000.0/manual/uitoolkits/uielements/uie-support-for-runtime-ui/uie-render-runtime-ui/uie-runtime-panel-settings) [5](https://forum.playcanvas.com/t/solved-ui-bg-is-not-auto-scaling/23385.json) [6](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/ui/position-and-size.md) [7](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/reference/engine/classes/UITextSizeConstraint.yaml)
+- **Linked challenges:** `pairs_with` `ch_mobile_cutout_safe_area`: Safe-area insets are an additional clipping source.; `pairs_with` `ch_localization_text_expansion`: Translated text adds overflow.; `pairs_with` `ch_text_autosize_shrink_floor`: Text sizing.
+- **Evidence prior:** primary code or spec, validity 0.93, novelty 0.45.
+
+### UI that should be clipped spills outside its frame when the frame or an ancestor is rotated (`fm_clipping_silently_disabled_by_rotation`)
+- **Symptom:** The list items show outside the box after I rotated the panel.
+- **Failure class:** ui_scaling
+- **Root cause:** Clipping is implemented for axis-aligned rectangles; a rotated clip region falls outside that path and is skipped, so overflow becomes visible.
+- **Fix:** Avoid rotating clipping containers; if rotation is needed, enable StarterGui.ClipsDescendantsSupportsRotation and verify, and do not rely on clipping by rotated parents or UICorner rounded corners.
+- **Signals:** ClipsDescendants; non-zero Rotation; clipping ignored
+- **Self-check (static):** Find every GuiObject with ClipsDescendants true and check its Rotation and ancestors' Rotation; flag non-zero rotation unless ClipsDescendantsSupportsRotation is enabled, and flag clipping parents that are rotated or have UICorner. Pass when: No clipping container depends on unsupported rotated or rounded clipping.
+- **Concrete settings & micro-insights:**
+  - Roblox GuiObject.ClipsDescendants: when StarterGui.ClipsDescendantsSupportsRotation is not enabled and the object or any ancestor has non-zero Rotation, the property is ignored and descendants render regardless.
+  - Same reference: with that support enabled, clipping works for rotated shapes, but clipping by rotated shapes or by UICorner rounded corners is not supported.
+- **Trade-off:** Enabling rotated clipping support changes behaviour project-wide, so re-check existing clipped UI.
+- **Sources:** [1](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/reference/engine/classes/GuiObject.yaml)
+- **Evidence prior:** primary code or spec, validity 0.93, novelty 0.7.
+
+### On iPhone the whole game view jumps up when a text field is focused, and HTML inputs no longer line up with the game UI (`fm_mobile_keyboard_shifts_game_layout`)
+- **Symptom:** When I tap the name box on my iPhone, the game slides up and the text box moves away from where it should be.
+- **Failure class:** ui_scaling
+- **Root cause:** Mobile browsers scroll the visual viewport to keep a focused field visible above the keyboard; content positioned relative to the page moves with it, and overlays positioned differently drift apart.
+- **Fix:** Prefer placing text inputs near the top of the canvas so iOS does not need to scroll, or avoid HTML inputs on mobile in favour of in-game text entry. Treat window.scrollTo(0,0) on focus as a last resort because it flickers against the keyboard animation.
+- **Signals:** HTML Input shifts game canvas up on iOS
+- **Self-check (runtime):** On an iOS device or simulator, focus each text field and compare canvas and overlay positions before and during focus; flag any shift. Pass when: Focusing a text field does not move the canvas or misalign overlays.
+- **Concrete settings & micro-insights:**
+  - PlayCanvas forum, HTML input shifts game canvas up on iOS: preventDefault did not stop the shift; staff found window.scrollTo(0,0) worked but caused flickering during the keyboard opening transition, and recommended moving input fields closer to the top so iOS does not scroll.
+  - Same thread: the HTML input and the PlayCanvas UI scrolled by different amounts, so they stopped lining up.
+- **Trade-off:** Top-placed inputs constrain layout; custom in-game keyboards avoid the shift but cost more work.
+- **Sources:** [1](https://forum.playcanvas.com/t/html-input-shifts-game-canvas-up-on-ios/26113.json)
+- **Evidence prior:** single practitioner report, validity 0.68, novelty 0.65.
+
+### After a menu, popup or dropdown closes, keyboard and controller navigation stops working or jumps somewhere unexpected (`fm_menu_focus_not_restored_after_close`)
+- **Symptom:** I closed the menu and now my controller or arrow keys don't do anything, or the highlight is on the wrong thing.
+- **Failure class:** ui_scaling
+- **Root cause:** Keyboard and controller navigation acts on whichever control currently owns focus; closing or hiding the focused control leaves focus empty or on a hidden or off-screen control, and engines do not always restore it.
+- **Fix:** Treat focus as state that must be restored explicitly. When a menu, popup or dropdown opens, remember the control that had focus; when it closes, give focus back to that control if it is still visible and on screen, otherwise to a default control in the screen underneath. While a popup is open, keep focus inside it, and confine navigation to the open menu. Give focus in code when a menu first appears, because keyboard and controller navigation does nothing until some control is focused.
+- **Signals:** SelectedObject reset to nil; focus goes elsewhere; item_selected was not correctly signaled; pressing buttons or keys won't do anything
+- **Versions:** Godot OptionButton controller focus issue reported on 4.4-stable and still reproduced on 4.6.3; TabBar focus report on 4.2.1; macOS popup window focus report on 4.3.
+  - Variant (godot): Call grab_focus deferred when a menu opens; on popup close restore focus on every close path, including ESC which does not emit item_selected; for TabContainer focus tab_container.get_tab_bar().
+  - Variant (roblox): After closing a menu, set GuiService.SelectedObject to a visible on-screen GuiButton; if AutoSelectGuiEnabled is off, set it manually to start navigation; use a selection group to keep navigation inside the open menu.
+- **Self-check (runtime):** For every menu, popup and dropdown, open it with keyboard or controller navigation, close it by each available path (confirm, cancel, ESC, click outside), then send a navigation input and a confirm input; assert some visible, on-screen control owns focus and that navigation moves it. Pass when: After every close path, a visible on-screen control owns focus and navigation and confirm inputs act on it.
+- **Concrete settings & micro-insights:**
+  - Godot GUI navigation doc: for keyboard and controller navigation to work, a node must be focused by code when the scene starts, otherwise pressing buttons or keys won't do anything; a node can lose focus if it becomes hidden.
+  - Godot forum, OptionButton focus broken with controller usage (reported on 4.4-stable, still seen on 4.6.3): focusing dropdown options moved focus elsewhere. A 4.6.3 workaround disables focus for the whole options menu while the popup is open by setting focus_behavior_recursive, then re-enables it on item_selected and calls grab_focus on the OptionButton. Closing the popup with ESC does not emit item_selected, so that path also needs restoring.
+  - Godot forum, failing to grab focus on child TabBars (4.2.1): calling grab_focus on a TabBar directly never worked; calling tab_container.get_tab_bar().grab_focus() did.
+  - Roblox GuiService.SelectedObject: sets the GuiObject focused by the GUI navigator, and may reset to nil if the object is off screen. If AutoSelectGuiEnabled is disabled, navigation still works when GuiNavigationEnabled is enabled, but SelectedObject must be set manually to start it. AddSelectionParent creates a selection group so navigation only considers selectable objects inside the open menu.
+  - Godot forum, macOS window loses focus (4.3): after closing an always-on-top popup window, focus returned to the main window on Windows but not on macOS, so no keys worked until the main window was clicked; the reported workaround was making the subwindow unfocusable.
+- **Trade-off:** Confining focus to the open popup prevents stray highlights, but every close path (select, cancel, ESC, click outside) must restore focus, not only the confirm path.
+- **Sources:** [1](https://raw.githubusercontent.com/godotengine/godot-docs/master/tutorials/ui/gui_navigation.rst) [2](https://forum.godotengine.org/t/optionbutton-focus-is-broken-with-controller-usage/112055.json) [3](https://forum.godotengine.org/t/failing-to-grab-focus-on-child-tabbars-and-popups/45796.json) [4](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/reference/engine/classes/GuiService.yaml) [5](https://forum.godotengine.org/t/macos-window-loses-focus/79507.json)
+- **Linked challenges:** `pairs_with` `ch_gamepad_menu_focus`: Initial menu focus and navigation confinement.; `same_root_cause` `fm_held_input_stuck_after_focus_loss`: Focus changes also drop release events.
+- **Evidence prior:** measured postmortem or peer consensus, validity 0.84, novelty 0.6.
+
+### After switching away from the app and back, old taps replay all at once (`fm_queued_input_replayed_after_app_resume`)
+- **Symptom:** I switched to another app and came back, and then the game suddenly jumped through several screens by itself.
+- **Failure class:** input_platform
+- **Root cause:** Input that arrives while an app is not processing is buffered by the platform or engine and delivered later as a burst, so handlers see several presses that the player made while the game was unresponsive.
+- **Fix:** Do not assume resume delivers only fresh input. Make one-shot actions idempotent or guard them with a short cooldown or state check, and ignore input for a brief moment after resume. Flushing buffered events delivers them rather than discarding them, and disabling input accumulation only changes when they arrive.
+- **Signals:** all queued events are being sent at once; called multiple times
+- **Versions:** Reported on Godot 3.5.3, 3.6.1 and 4.4.1 on some iOS versions such as 15.8; no engine fix confirmed in the thread.
+- **Self-check (runtime):** Simulate suspend and resume, inject several taps during the suspended interval, resume, and assert one-shot actions such as screen transitions fire at most once. Pass when: Queued taps delivered after resume do not repeat one-shot actions.
+- **Concrete settings & micro-insights:**
+  - Godot forum, clear input queue after app switching (reported on 3.5.3, 3.6.1 and 4.4.1 with some iOS versions such as 15.8): after returning to the app it could gain focus and immediately lose it while staying visible; touches were queued and later delivered at once, firing a one-time screen transition multiple times, through both _input and _gui_input.
+  - Same thread: Input.flush_buffered_events() sends the buffered events instead of discarding them, and Input.use_accumulated_input false only changes timing; the reporter's partial workaround checked for the event flood in the scene navigator and popup close handling.
+- **Trade-off:** Cooldowns and state guards protect one-shot actions but can also swallow a deliberate quick double action if set too long.
+- **Sources:** [1](https://forum.godotengine.org/t/how-to-clear-input-queue-buffer-after-app-switching-workaround-for-ios-related-bug/121353.json)
+- **Linked challenges:** `pairs_with` `ch_mobile_suspend_save_lifecycle`: Suspend and resume lifecycle.
+- **Evidence prior:** single practitioner report, validity 0.62, novelty 0.7.
+
+### Outlines around Roblox UI look too thick or too thin when the UI is resized, and outlined text flickers when the outline is animated (`fm_roblox_stroke_thickness_fixed_pixels`)
+- **Symptom:** The outline around my buttons looks way too thick on my phone, and the outlined text flickers when it animates.
+- **Failure class:** ui_scaling
+- **Root cause:** A decoration specified in absolute pixels does not follow the size of the element it decorates, so proportional layouts drift; animating a text outline forces repeated glyph rasterization.
+- **Fix:** Decide whether outlines should scale: Thickness is measured in pixels by default, or relative to the parent when StrokeSizingMode says so. Use a UIScale on the parent when the whole element, including its UIStroke and UICorner, should scale proportionally. Do not tween UIStroke.Thickness on text; animate another property or the UIScale instead.
+- **Signals:** text flickering; UIStroke.Thickness
+- **Self-check (static):** List UIStroke instances and their StrokeSizingMode; flag pixel-thickness strokes on elements that resize across screens unless a UIScale ancestor scales them; flag tweens of UIStroke.Thickness on TextLabel, TextButton or TextBox. Pass when: Every stroke either scales with its parent or is intentionally fixed, and no text stroke thickness is tweened.
+- **Concrete settings & micro-insights:**
+  - Roblox UIStroke.Thickness: measured in pixels by default, or scaled relative to the parent, depending on StrokeSizingMode.
+  - Roblox UIStroke.Thickness: be mindful of tweening this property when applied to text objects, because it renders and stores many glyph sizes each frame, potentially causing performance issues or text flickering.
+  - Roblox size modifiers doc: UIScale multiplies the parent GuiObject's AbsoluteSize and proportionally scales the object and all of its children, including appearance modifiers such as UIStroke or UICorner.
+- **Trade-off:** Relative stroke thickness keeps proportions but can become sub-pixel and faint on very small UI.
+- **Sources:** [1](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/reference/engine/classes/UIStroke.yaml) [2](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/ui/size-modifiers.md) [3](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/reference/engine/classes/UIScale.yaml)
+- **Linked challenges:** `pairs_with` `fm_ui_anchored_to_design_resolution_clips`: Fixed-pixel strokes drift when the layout scales.
+- **Evidence prior:** primary code or spec, validity 0.93, novelty 0.6.
+
+### A Roblox panel that should shrink to fit its contents stays large, or a scrolling list does not grow (`fm_roblox_automaticsize_treated_as_exact_size`)
+- **Symptom:** The box around my text is much bigger than the text, or my list doesn't grow when I add items.
+- **Failure class:** ui_scaling
+- **Root cause:** Automatic sizing computes a content size and clamps it to a minimum; if the authored size is read as an exact size, the minimum silently wins.
+- **Fix:** When AutomaticSize is enabled, set Size to the desired minimum (zero on an axis means no minimum) and let content drive the rest. For ScrollingFrame, set AutomaticCanvasSize rather than AutomaticSize. Remember automatic sizing resizes from the AnchorPoint.
+- **Signals:** AutomaticSize; minimum size; AutomaticCanvasSize
+- **Self-check (runtime):** For each GuiObject with AutomaticSize not None, compare AbsoluteSize with the content bounds; flag objects whose Size minimum is larger than their content when shrink-to-fit is intended, and ScrollingFrames that set AutomaticSize instead of AutomaticCanvasSize. Pass when: Auto-sized objects match their content or an intentional minimum, and scrolling frames grow their canvas.
+- **Concrete settings & micro-insights:**
+  - Roblox size modifiers doc: when AutomaticSize is enabled, the Size property controls the minimum size, so the GuiObject cannot resize smaller than its core size along any axis; a Size of 0 on both axes means no minimum.
+  - Same doc: ScrollingFrame uses AutomaticCanvasSize instead of AutomaticSize; it behaves the same but resizes CanvasSize, not Size.
+  - Same doc: AutomaticSize takes AnchorPoint into consideration when resizing.
+- **Trade-off:** A minimum size keeps small content readable but surprises authors who expect Size to be the exact size.
+- **Sources:** [1](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/ui/size-modifiers.md)
+- **Linked challenges:** `pairs_with` `fm_ui_anchored_to_design_resolution_clips`: Content-driven sizing complements anchored layouts.
+- **Evidence prior:** primary code or spec, validity 0.93, novelty 0.55.
+
+### Phone players cannot walk because custom HUD buttons cover the built-in thumbstick and jump button (`fm_roblox_custom_hud_covers_touch_controls`)
+- **Symptom:** On a phone the character will not walk, even though the same build works on a computer.
+- **Failure class:** input_platform
+- **Root cause:** Custom controls drawn over the built-in touch thumbstick or jump button receive the touches first, so movement input never reaches the default controls.
+- **Fix:** Keep custom controls out of the default touch-control zones, or replace the default thumbstick with one custom move pad and leave the native jump button clear.
+- **Self-check (runtime):** On phone landscape and portrait sizes, compare rectangles of the default touch thumbstick and jump areas with every custom interactive GuiObject, then simulate a drag in the thumbstick zone. Pass when: No custom interactive control overlaps the default touch controls, and the simulated drag moves the character.
+- **Concrete settings & micro-insights:**
+  - Default touch controls occupy the lower corners on touch devices.
+  - Overlap bugs only show on touch devices, so desktop tests pass.
+- **Trade-off:** Stricter checks catch more silent failures but add a small amount of test time to each build.
+- **Sources:** [1](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/reference/engine/classes/UserInputService.yaml) [2](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/ui/on-screen-containers.md)
+- **Linked challenges:** `pairs_with` `ch_virtual_joystick_floating_vs_fixed`: Custom move pad design.; `pairs_with` `ch_mobile_cutout_safe_area`: Safe-area placement.; `pairs_with` `fm_ui_blocked_by_noninteractive_overlay`: Probe the default touch-control zones as well as custom buttons.
+- **Evidence prior:** single practitioner report, validity 0.66, novelty 0.55.
+
+### A toggle button seems dead on touch because it opens on press and closes on release (`fm_gui_toggle_bound_to_press_and_activated`)
+- **Symptom:** Tapping a settings or menu button on a phone does nothing.
+- **Failure class:** ui_scaling
+- **Root cause:** The same toggle is connected to both a press event and the release-based Activated event, so one tap toggles the panel open and then closed.
+- **Fix:** Bind toggles to exactly one event, preferably GuiButton.Activated, which fires on click release on desktop, touch release on mobile and the confirm button on console.
+- **Self-check (runtime):** For every toggle button, count handlers that change the same panel's visibility; then simulate a tap as press plus release. Pass when: Each toggle has one handler, and one simulated tap changes the panel state exactly once.
+- **Concrete settings & micro-insights:**
+  - GuiButton.Activated fires on left-click press-and-release on desktop, touch release on mobile, and the confirm button in UI navigation on console.
+  - A press flash helps tell a missed tap from a double toggle.
+- **Trade-off:** Stricter checks catch more silent failures but add a small amount of test time to each build.
+- **Sources:** [1](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/reference/engine/classes/GuiButton.yaml)
+- **Linked challenges:** `pairs_with` `ch_roblox_inputbegan_vs_processed`: Choosing the right input event.
+- **Evidence prior:** primary code or spec, validity 0.9, novelty 0.6.
+
+### A control shows the default text 'Button' in a gray square and does not respond (`fm_client_script_error_leaves_default_gui`)
+- **Symptom:** A control appears as a plain gray square with the default word 'Button', and tapping it does nothing.
+- **Failure class:** script_errors
+- **Root cause:** The client script that styles the control and wires its input hits a runtime error partway through, so styling and input hooks after the error never run.
+- **Fix:** Fix the runtime error, style controls when they are created so a later failure cannot leave defaults, and isolate controller startup with pcall.
+- **Signals:** Button
+- **Self-check (runtime):** After client boot, scan PlayerGui for buttons still showing default 'Button' text, and fail on any client error captured through ScriptContext.Error. Pass when: No visible button keeps default text, and no client script error was reported during boot.
+- **Concrete settings & micro-insights:**
+  - A default 'Button' label is a strong sign that the setup script stopped before styling.
+  - A helper defined inside another function is nil when called from outside it.
+- **Trade-off:** Stricter checks catch more silent failures but add a small amount of test time to each build.
+- **Sources:** [1](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/reference/engine/classes/ScriptContext.yaml)
+- **Linked challenges:** `same_root_cause` `fm_roblox_server_boot_crash_wrong_spawn_no_hud`: A startup error silently stops later setup.
+- **Evidence prior:** single practitioner report, validity 0.68, novelty 0.62.
+
+### A drag gesture on a custom control works with touch but not with a mouse (`fm_roblox_mouse_drag_not_tracked_by_input_object`)
+- **Symptom:** Dragging on an on-screen control works on a phone, but on a computer dragging with the mouse does nothing.
+- **Failure class:** input_platform
+- **Root cause:** The drag handler only follows the InputObject from InputBegan. Mouse movement while a button is held arrives as separate MouseMovement input, so the tracked object never updates.
+- **Fix:** While the control is held, also listen to UserInputService.InputChanged for MouseMovement and update the drag from that position; support keyboard and gamepad equivalents too.
+- **Self-check (runtime):** For each drag gesture, simulate a touch drag, a mouse press-and-drag, keyboard and gamepad. Pass when: The same action fires for every input method.
+- **Concrete settings & micro-insights:**
+  - Touch drags keep the same InputObject; mouse drags do not.
+  - Testing only in a touch emulator misses mouse-specific paths.
+- **Trade-off:** Stricter checks catch more silent failures but add a small amount of test time to each build.
+- **Sources:** [1](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/reference/engine/classes/UserInputService.yaml) [2](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/reference/engine/classes/GuiObject.yaml)
+- **Linked challenges:** `pairs_with` `ch_roblox_touch_mouse_sink_difference`: Mouse versus touch differences.
+- **Evidence prior:** single practitioner report, validity 0.64, novelty 0.62.
+
+### Keyboard movement stutters because an idle on-screen move pad overwrites it (`fm_custom_move_pad_overrides_keyboard_when_idle`)
+- **Symptom:** On a computer using the keyboard, walking is partly normal and partly sliding almost in place.
+- **Failure class:** input_platform
+- **Root cause:** An idle on-screen movement pad writes zero movement every frame, overriding the keyboard movement applied that frame.
+- **Fix:** Drive movement from the custom pad only while it is actively dragged; hide the on-screen pad by default on keyboard and mouse devices.
+- **Self-check (runtime):** Hold a movement key for a fixed time with the pad untouched and measure distance moved; repeat with the pad dragged. Pass when: Distance moved with the keyboard is close to speed times time.
+- **Concrete settings & micro-insights:**
+  - Two input sources writing the same movement each frame fight; the last writer wins.
+- **Trade-off:** Stricter checks catch more silent failures but add a small amount of test time to each build.
+- **Sources:** [1](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/reference/engine/classes/UserInputService.yaml)
+- **Linked challenges:** `pairs_with` `ch_virtual_joystick_floating_vs_fixed`: On-screen sticks.; `pairs_with` `fm_action_missing_binding_for_device`: Test each input device together and alone.
+- **Evidence prior:** single practitioner report, validity 0.62, novelty 0.62.
+
+### A HUD button meant for the top corner sits too low or under the top bar (`fm_roblox_hud_trapped_below_topbar_inset`)
+- **Symptom:** A settings button or label is not in the corner where it should be, or sits under the menu button.
+- **Failure class:** ui_scaling
+- **Root cause:** ScreenGui inset settings place content below the top-bar inset, or fixed offsets ignore the inset, so corner elements are pushed down or hidden.
+- **Fix:** Choose ScreenGui inset behavior deliberately and position corner elements relative to the safe area; use the same inset space for hit tests and AbsolutePosition.
+- **Self-check (runtime):** On phone, tablet and desktop sizes, check corner HUD elements are within a small margin of the intended corner and outside the top-bar area. Pass when: Corner elements sit in the intended corner and are not covered by the top bar.
+- **Concrete settings & micro-insights:**
+  - GuiService.GetGuiInset returns the pixel inset of user GUIs from the top-left and bottom-right.
+  - Mixing inset and non-inset coordinates makes hit tests miss by the height of the top bar.
+  - ScreenGui docs: ScreenGui.ScreenInsets defaults to CoreUISafeInsets; setting None lets content sit under core UI or a notch. ClipToDeviceSafeArea defaults to true and is ignored when ScreenInsets is None. SafeAreaCompatibility defaults to FullscreenExtension; docs recommend ScreenInsets for new work instead of fullscreen extensions.
+- **Trade-off:** Stricter checks catch more silent failures but add a small amount of test time to each build.
+- **Sources:** [1](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/reference/engine/classes/ScreenGui.yaml) [2](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/reference/engine/classes/GuiService.yaml)
+- **Linked challenges:** `pairs_with` `ch_mobile_cutout_safe_area`: Safe areas.; `same_root_cause` `ch_mobile_cutout_safe_area`: Roblox ScreenGui insets are the engine-specific case of safe-area placement.
+- **Evidence prior:** primary code or spec, validity 0.9, novelty 0.5.
+
+### A 3D avatar preview on an in-world screen shows a blank or white square (`fm_roblox_viewportframe_blank_outside_playergui`)
+- **Symptom:** A preview screen that should show a posed 3D avatar shows only an empty white square.
+- **Failure class:** ui_scaling
+- **Root cause:** The SurfaceGui holding the ViewportFrame was parented to the part in the world instead of the player's GUI container, so the preview does not render for the player.
+- **Fix:** Put the SurfaceGui in StarterGui so it lands in PlayerGui, set its Adornee to the display part, then fill the ViewportFrame with the avatar clone and a camera.
+- **Self-check (static):** Check every ViewportFrame is a descendant of StarterGui, or of PlayerGui at runtime; in a live test capture the display. Pass when: Every ViewportFrame is under a player GUI container, and the display is not a uniform blank color when content is expected.
+- **Concrete settings & micro-insights:**
+  - SurfaceGui interactive elements receive input when the SurfaceGui is in PlayerGui with Adornee pointing at the part.
+  - The blank-preview behavior was observed in a build; the ViewportFrame reference does not state the parenting rule explicitly.
+- **Trade-off:** Stricter checks catch more silent failures but add a small amount of test time to each build.
+- **Sources:** [1](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/reference/engine/classes/SurfaceGui.yaml) [2](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/reference/engine/classes/ViewportFrame.yaml)
+- **Linked challenges:** `pairs_with` `fm_roblox_surfacegui_faces_away_from_players`: SurfaceGui placement and facing.
+- **Evidence prior:** single practitioner report, validity 0.62, novelty 0.62.
+
+### Releasing on a hold-and-slide menu selects nothing after a UI change (`fm_release_hit_test_after_hiding_menu`)
+- **Symptom:** Menu buttons stop responding after an unrelated UI fix; pressing and releasing does nothing.
+- **Failure class:** ui_scaling
+- **Root cause:** The menu is hidden before the release position is hit-tested, and the hit test requires the menu to be visible, so every release finds no target.
+- **Fix:** Hit-test the release position before hiding the menu, or hit-test against stored geometry regardless of visibility.
+- **Self-check (runtime):** After every UI change, press, slide to each item, release, and check that item fires; release on empty space and check nothing fires. Pass when: Each release selects exactly the item under the finger, and empty space selects nothing.
+- **Concrete settings & micro-insights:**
+  - Order of operations between hiding and hit-testing is a common regression source.
+- **Trade-off:** Stricter checks catch more silent failures but add a small amount of test time to each build.
+- **Sources:** [1](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/reference/engine/classes/GuiObject.yaml)
+- **Linked challenges:** `pairs_with` `fm_guiobject_inputended_fires_when_finger_slides_off`: Hold-and-slide menu input.
+- **Evidence prior:** single practitioner report, validity 0.58, novelty 0.6.
+
+### Sliding a finger off a center button closes the menu that should stay open (`fm_guiobject_inputended_fires_when_finger_slides_off`)
+- **Symptom:** In a hold-and-slide menu, sliding from the center onto outer options closes the menu before the player can choose.
+- **Failure class:** input_platform
+- **Root cause:** A GuiObject.InputEnded handler on the center button treats the finger leaving the button as the end of input, even though the finger is still down.
+- **Fix:** Close hold-and-slide menus only from UserInputService.InputEnded, when the finger or button is actually released, and track the active touch by its InputObject.
+- **Self-check (runtime):** Press the center, slide to each outer item without lifting, and check the menu stays open; lift and check selection. Pass when: The menu stays open while the finger slides, and selection happens on lift.
+- **Concrete settings & micro-insights:**
+  - GuiObject input events are tied to one UI element; UserInputService events are not restricted to one element.
+  - The slide-off behavior was observed in a build.
+- **Trade-off:** Stricter checks catch more silent failures but add a small amount of test time to each build.
+- **Sources:** [1](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/reference/engine/classes/GuiObject.yaml) [2](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/reference/engine/classes/UserInputService.yaml)
+- **Linked challenges:** `pairs_with` `ch_multitouch_track_by_id`: Tracking touches.
+- **Evidence prior:** single practitioner report, validity 0.64, novelty 0.6.
+
+### An interaction prompt works by tapping on a phone but cannot be clicked on a computer (`fm_roblox_proximityprompt_not_clickable_on_desktop`)
+- **Symptom:** On a phone the player taps the prompt and it works, but on a computer clicking the prompt does nothing.
+- **Failure class:** input_platform
+- **Root cause:** When ClickablePrompt is false, the prompt cannot be activated by click or tap except on mobile.
+- **Fix:** Leave ClickablePrompt enabled when players should be able to click or tap the prompt UI, and keep the keyboard and gamepad activation keys working.
+- **Self-check (static):** Check every ProximityPrompt that players are expected to click has ClickablePrompt enabled, and test activation by click, tap, keyboard and gamepad. Pass when: Each prompt can be activated on every supported input method.
+- **Concrete settings & micro-insights:**
+  - When ClickablePrompt is false, the prompt cannot be activated by click or tap except on mobile.
+  - RequiresLineOfSight hides a prompt when the path from the camera to the object is obstructed.
+- **Trade-off:** Stricter checks catch more silent failures but add a small amount of test time to each build.
+- **Sources:** [1](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/reference/engine/classes/ProximityPrompt.yaml)
+- **Linked challenges:** `pairs_with` `ch_roblox_tutorial_actions_mobile_gamepad`: Prompt actions across devices.
+- **Evidence prior:** primary code or spec, validity 0.92, novelty 0.55.
+
+### The game looks too small or too large when the phone is rotated (`fm_godot_portrait_landscape_stretch_scale_mismatch`)
+- **Symptom:** Turning the phone from landscape to portrait makes the game view or UI shrink or grow a lot.
+- **Failure class:** ui_scaling
+- **Root cause:** The stretch scale is derived from the base resolution. A wide base resolution scales very differently when the window becomes tall.
+- **Fix:** To support both orientations with a similar scale, use a square base resolution, and choose stretch mode and aspect deliberately.
+- **Self-check (runtime):** Render the UI in landscape and portrait window sizes and compare the scale of UI elements. Pass when: UI scale stays similar between orientations.
+- **Concrete settings & micro-insights:**
+  - The base window size is a design size; the engine does not switch the monitor to it.
+  - Stretch aspect only takes effect when stretch mode is not disabled.
+- **Trade-off:** Stricter checks catch more silent failures but add a small amount of test time to each build.
+- **Sources:** [1](https://raw.githubusercontent.com/godotengine/godot-docs/master/tutorials/rendering/multiple_resolutions.rst)
+- **Linked challenges:** `pairs_with` `ch_pixel_art_non_integer_window_scale`: Stretch scaling.; `pairs_with` `ch_mobile_cutout_safe_area`: Mobile layout.; `pairs_with` `fm_ui_anchored_to_design_resolution_clips`: Stretch settings decide scale after rotation; anchors decide placement.
+- **Evidence prior:** primary code or spec, validity 0.9, novelty 0.5.
+
+### Wave 7 practitioner notes
+
+Condensed rules distilled by the researching stream from practitioner threads, code-change comments and measured reports. The matching challenge nodes carry the sources.
+
+- Roblox LayerCollector.Enabled false: contents do not render, process input, or update.
+- Roblox GetLastInputType thrashes between MouseMovement and Keyboard and between Touch and Gamepad; use PreferredInput. TouchEnabled is true on touchscreen laptops.
+- Roblox GuiService.SelectedObject may reset to nil if the object is off screen.
+- Roblox ClipsDescendants is ignored when the object or an ancestor has non-zero Rotation unless rotated clipping support is enabled.
+- Roblox UIStroke.Thickness is pixels by default; tweening it on text can flicker. UITextSizeConstraint.MinTextSize should not be below 9.
+- When Roblox AutomaticSize is enabled, Size is the minimum size; ScrollingFrame uses AutomaticCanvasSize.
+- Godot keyboard and controller navigation does nothing until a control is focused in code.
+- Browser touch-action: none on the game stage stops the browser from claiming pan and pinch gestures.
+
 ## Subdomain Synopses & Meta-Thoughts
 
 Category-level synthesis written by the subdomain leads and domain stewards over the Wave 4 worker findings. Each synopsis explains the recurring mechanism behind a group of challenges; each meta-thought records the design principle or process lesson that follows. Hypotheses are labelled and remain untested until a playtest or field report confirms them.
@@ -563,6 +1049,22 @@ D11 Wave 4 findings share one theme: input and text are routed by defaults that 
 
 **Meta-thought:** Treat UI/input as an ownership graph across OS, engine GUI, and gameplay layers, and verify ownership on each platform and input medium. Source code and default values settled most disputes; bug threads supplied setup-specific triggers (device, backend, version).
 
+### Wave 7 UI layout and scaling failures (ui_scaling)
+
+**Nodes:** `fm_ui_container_disabled_or_not_delivered`, `fm_ui_draw_order_places_content_behind`, `fm_ui_blocked_by_noninteractive_overlay`, `fm_ui_element_outside_input_root`, `fm_world_space_ui_clickable_when_occluded`, `fm_ui_anchored_to_design_resolution_clips`, `fm_clipping_silently_disabled_by_rotation`, `fm_mobile_keyboard_shifts_game_layout`, `fm_menu_focus_not_restored_after_close`, `fm_roblox_stroke_thickness_fixed_pixels`, `fm_roblox_automaticsize_treated_as_exact_size`
+
+Invisible, unclickable, clipped and unfocused UI usually fails silently. Recurring principles: a container that is disabled, undelivered or drawn behind something hides its children; hit testing follows draw order and coordinate space, so an overlay, a missing input root or a CSS transform moves or swallows clicks; layouts authored for one design size clip unless anchored; focus is state that must be assigned and restored.
+
+**Meta-thought:** The checks that catch most of these: a runtime visibility and draw-order audit after each show, a hit-test probe at each interactive element's centre across resolutions, an aspect-ratio screenshot matrix, and a focus check after every menu close path.
+
+### Wave 7 Input and platform controls failures (input_platform)
+
+**Nodes:** `fm_pointer_hit_area_offset_by_coordinate_space`, `fm_action_missing_binding_for_device`, `fm_browser_gesture_cancels_touch_input`, `fm_embedded_game_keyboard_focus_missing`, `fm_held_input_stuck_after_focus_loss`, `fm_typing_in_text_field_triggers_gameplay`, `fm_queued_input_replayed_after_app_resume`
+
+Platform input failures come from events that never arrive or arrive late: a device with no binding, a browser that claims the gesture, an embedded frame without keyboard focus, a key release lost on blur, and queued touches replayed on resume. Device-switch flicker is the same noisy-inference problem already recorded for glyph switching, now extended with Roblox PreferredInput and the Unity unactuated-control rule.
+
+**Meta-thought:** The checks that catch most of these: per-device input smoke tests, a blur-and-return held-state check, and a mobile browser drag that asserts the page does not scroll.
+
 ### Cross-domain links
 
 Typed edges that connect this domain to other domains after the Wave 4 merge. Hypothesis links are untested.
@@ -582,6 +1084,16 @@ Typed edges that connect this domain to other domains after the Wave 4 merge. Hy
 - `ch_unity_ui_raycast_blockers` (D11) **fails_via** `fm_swallowed_taps_overlay` (router): Invisible raycast targets swallow clicks.
 - `ch_virtual_joystick_screen_size_scaling` (D11) **pairs_with** `ch_hand_ui_target_sizing` (D18): Same minimum-target idea on touch screens and in VR (D18).
 - `res_virtual_joystick_godot` (router) **solves** `ch_virtual_joystick_floating_vs_fixed` (D11): Godot joystick with Fixed, Dynamic and Following modes.
+- `fm_action_missing_binding_for_device` (D11) **pairs_with** `ch_roblox_tutorial_actions_mobile_gamepad` (D02): Roblox tutorial actions missing on phone or controller.
+- `fm_client_script_error_leaves_default_gui` (D11) **same_root_cause** `fm_roblox_server_boot_crash_wrong_spawn_no_hud` (D14): A startup error silently stops later setup.
+- `fm_godot_portrait_landscape_stretch_scale_mismatch` (D11) **pairs_with** `ch_pixel_art_non_integer_window_scale` (D08): Stretch scaling.
+- `fm_pointer_hit_area_offset_by_coordinate_space` (D11) **pairs_with** `ch_pixel_art_non_integer_window_scale` (D08): Displayed size differs from internal size.
+- `fm_queued_input_replayed_after_app_resume` (D11) **pairs_with** `ch_mobile_suspend_save_lifecycle` (D05): Suspend and resume lifecycle.
+- `fm_roblox_proximityprompt_not_clickable_on_desktop` (D11) **pairs_with** `ch_roblox_tutorial_actions_mobile_gamepad` (D02): Prompt actions across devices.
+- `fm_roblox_viewportframe_blank_outside_playergui` (D11) **pairs_with** `fm_roblox_surfacegui_faces_away_from_players` (D07): SurfaceGui placement and facing.
+- `fm_ui_blocked_by_noninteractive_overlay` (D11) **same_root_cause** `ch_tutorial_overlay_blocks_target_input` (D02): Tutorial overlays swallow the target click.
+- `fm_ui_container_disabled_or_not_delivered` (D11) **pairs_with** `ch_roblox_starter_script_respawn_lifecycle` (D05): Respawn re-clones UI and restarts client scripts.
+- `fm_ui_container_disabled_or_not_delivered` (D11) **same_root_cause** `ch_roblox_ui_missing_until_character_loads` (D02): Roblox-specific case where StarterGui is not cloned until the character loads.
 
 ## 5. PRN Triggers & Detailed Playbooks
 - **QR Nodes:** `qr_hud_mobile`, `qr_genre_defaults` (Triggers B & C).
