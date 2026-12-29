@@ -1735,6 +1735,7 @@ Typed edges that connect this domain to other domains after the Wave 4 merge. Hy
 - `fm_upgrade_behavior_change_survives_successful_compile` (D17) **same_root_cause** `ch_bevy_minor_version_breaking_changes` (D04): The Bevy upgrade node focuses on compile breakage across minor versions. This node covers behavior changes that still compile.
 - `fm_upgrade_behavior_change_survives_successful_compile` (D17) **same_root_cause** `fm_upgrade_runtime_textures_ignore_mipmap_limits` (D04): The mipmap-limit change is one Unity 6 default flip that compiles and changes runtime results.
 - `fm_upgrade_behavior_change_survives_successful_compile` (D17) **same_root_cause** `fm_upgrade_stops_automatic_environment_lighting_bake` (D04): Removed automatic lighting bake is another Unity 6 behavior change that does not fail compilation.
+- `fm_godot_child_bones_inherit_blender_non_inherited_scale` (D09) **same_root_cause** `fm_blender_fbx_armature_scale_100` (D04): Both are Blender-to-engine rig scale mismatches; here the mismatch is per-bone scale inheritance rather than armature scale.
 
 ## 5. PRN Triggers & Detailed Playbooks
 - **QR Nodes:** `qr_pick_engine`, `qr_genre_stack`, `qr_facilitation_inference` (Triggers A & B).

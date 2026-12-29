@@ -991,6 +991,75 @@ Condensed rules distilled by the researching stream from practitioner threads, c
 - Unity animation curves bind by name path and fail silently after a rename; the Animation window shows (Missing!).
 - Unity Mesh Compression can round skin weights to coarse steps on meshes with up to four bones per vertex.
 
+### Wave 11 challenge nodes (3)
+
+Merged from the Wave 11 failure-class research streams (December 29, 2026). Each entry mirrors one failure-mode shard node; linked challenges include cross-domain edges, and links marked as hypotheses are untested.
+
+### A Blender animation that scales a parent bone makes child bones grow in Godot because Blender bones default to not inheriting scale (`fm_godot_child_bones_inherit_blender_non_inherited_scale`)
+- **Symptom:** My character's breathing animation looks right in Blender, but after importing it into Godot the arms and head balloon whenever the chest scales.
+- **Failure class:** rendering_animation
+- **Root cause:** Bone scale inheritance is a per-bone rig setting in the authoring tool, but the runtime skeleton applies one inheritance rule. An animation authored with non-inherited scale therefore changes size down the bone chain after import.
+- **Fix:** Blender bones default to Inherit Scale set so children do not inherit the parent's scale, while Godot and most game engines fully inherit parent bone scale. Before export, set the scaled bones' children to inherit scale fully and check the animation in Blender, or avoid bone scaling and animate the motion with bone positions. If the rig must keep Blender's non-inherited scale, add a skeleton modifier that cancels the inherited scale on child bones, or flatten the bone hierarchy, which makes IK and other hierarchy-based tools unusable.
+- **Signals:** Inherit Scale; scale full inherited; scaling issue
+- **Versions:** Reported on Godot 4.8.
+  - Variant (godot): Set child bones to inherit scale fully in Blender before export, animate with bone positions instead of scale, or compensate inherited scale with a SkeletonModifier3D.
+- **Self-check (runtime):** Find animations that key bone scale on bones with children. Play each imported animation in the engine and compare child bone global scale and mesh bounds with the same frame in Blender. Pass when: Child bones and the skinned mesh keep the same size in the engine as in Blender at every frame of each scale-keyed animation.
+- **Concrete settings & micro-insights:**
+  - Godot forum thread (Godot 4.8, December 2026): a character holding a weapon with a breathing animation scaled correctly in Blender, but the imported animation in Godot scaled child bones.
+  - Reply: the cause is Blender's default Inherit Scale setting. In Blender the scale is not inherited by child bones, while Godot, like other game engines, fully inherits it, so scaling the spine also scales all child bones in Godot.
+  - Reply's workarounds: do not use scale and move bones instead, which works best when bones are not connected; or flatten the bone hierarchy, which allows scaling but makes IK and other bone tools that need the hierarchy unusable.
+  - Poster's solution: set Inherit Scale to None to match Blender and use a SkeletonModifier3D script that compensates inherited scale on child bones.
+  - Later reply: for breathing, moving the chest is preferable to scaling bones, and scaling bones makes it harder to add clothes without clipping.
+- **Trade-off:** A compensating modifier keeps the Blender look but adds per-frame work and another dependency; changing the rig or animation is more portable.
+- **Sources:** [1](https://forum.godotengine.org/t/scaling-issue-in-skeleton3d-node/149181)
+- **Linked challenges:** `same_root_cause` `fm_blender_fbx_armature_scale_100`: Both are Blender-to-engine rig scale mismatches; here the mismatch is per-bone scale inheritance rather than armature scale.
+- **Evidence prior:** single practitioner report, validity 0.66, novelty 0.74.
+
+### Facial animation imports with reduced motion because facial bones were left out of the export or animation optimization removed small movements (`fm_imported_facial_animation_loses_small_bone_motion`)
+- **Symptom:** In Blender my character closes its eyes and smiles fully, but in the game the eyelids stop halfway and the smile is weak.
+- **Failure class:** rendering_animation
+- **Root cause:** Small bone movements are easy to lose in the export pipeline: an exporter can omit bones it treats as optional, and keyframe optimization removes tracks or keys whose change is small. Both leave the animation playable but with reduced amplitude.
+- **Fix:** When an imported animation loses small movements, check that every bone the animation uses is included in the export, including facial bones that an exporter add-on may leave out by default, and turn off animation optimization or keyframe reduction for animations with small movements, because optimizers drop keys whose change is below a tolerance.
+- **Signals:** All Facial Bones; Optimizer; eyes do not close fully
+- **Versions:** Reported on Godot 4.8 stable.
+  - Variant (godot): Enable all facial bones in the rig export and disable animation optimization for small-motion animations.
+- **Self-check (runtime):** For each imported facial or other small-motion animation, compare the extreme pose in the engine with the same frame in the source file, measuring eyelid closure and mouth corner movement. Pass when: Extreme poses of imported small-motion animations match the source file within a small tolerance.
+- **Concrete settings & micro-insights:**
+  - Godot forum thread (Godot 4.8 stable, December 2026): facial animation exported from Blender with a rig add-on's glTF export looked normal in Blender, but in Godot and in the import preview the eyes did not close fully and the mouth did not smile all the way; another character exported the same way imported correctly.
+  - Poster's solution: the export option to include all facial bones was not enabled, which is why the eyes did not move correctly.
+  - Poster: disabling the optimizer also helped, because even after enabling facial bones the eyes would not fully close.
+  - Reply: for animations with small movement, such as facial animation, it is better to turn the optimizer off.
+- **Trade-off:** Keeping all keys and facial bones makes animation files larger, but preserves subtle motion.
+- **Sources:** [1](https://forum.godotengine.org/t/blender-to-godot-animation-errors/148954)
+- **Linked challenges:** `same_root_cause` `fm_godot_child_bones_inherit_blender_non_inherited_scale`: Both are Blender-to-Godot animation imports that play but look different from Blender.
+- **Evidence prior:** single practitioner report, validity 0.62, novelty 0.66.
+
+### Starting a ragdoll snaps the body back to an earlier pose because the physical bone simulator does not start from the pose left by skeleton modifiers (`fm_godot_ragdoll_starts_from_pose_before_skeleton_modifiers`)
+- **Symptom:** When an enemy dies, its head and chest were turned toward me, but the ragdoll suddenly snaps to the default pose.
+- **Failure class:** rendering_animation
+- **Root cause:** Procedural bone modifiers are applied as a later pass over the animated pose. A physics simulation that starts from the stored bone pose, not the modified pose, discards those edits at the moment it takes over.
+- **Fix:** SkeletonModifier3D nodes such as look-at modifiers change bone poses in tree order, and the physical bone simulator starts simulation from the skeleton pose without those modifier edits, so the body snaps. The reported workaround is to place the look-at modifiers after the simulator in the tree and keep them active, because the simulator overrides them anyway, and to tween the simulator influence so the switch to ragdoll blends instead of snapping. There is no reported way to snapshot modifier results into the simulation start.
+- **Signals:** PhysicalBonesStartSimulation; LookAtModifier3D; snapping into the default rotation
+- **Versions:** Reported on Godot 4.8 stable mono.
+  - Variant (godot): Place look-at modifiers after the PhysicalBoneSimulator3D, keep them active, and tween the simulator influence.
+- **Self-check (runtime):** For each character that starts a ragdoll while look-at or other skeleton modifiers are active, record bone rotations on the frame before and the frame after PhysicalBonesStartSimulation. Pass when: Bone rotations change smoothly when the ragdoll starts, with no snap back to the unmodified pose.
+- **Concrete settings & micro-insights:**
+  - Godot forum thread (Godot 4.8 stable mono, December 2026): PhysicalBoneSimulator3D did not take LookAtModifier3D edits to bone orientations into account when beginning simulation, so a torso that looked toward the player snapped to the default rotation.
+  - Poster's solution: the modifier states could not be snapshotted before starting simulation; placing the look-at modifiers below the simulator in the node tree and keeping them active worked because the simulator overrides them anyway, and turning them off on the next frame or after await did not work.
+  - Poster: tween the simulator influence for a smoother result.
+  - Reply: SkeletonModifier3D nodes run in tree order from top to bottom, so their order matters; if the look-at modifier is after the physical bone simulator it may not work correctly.
+- **Trade-off:** Keeping modifiers active under the simulator avoids the snap but leaves modifier and simulation order as a project convention that must be checked.
+- **Sources:** [1](https://forum.godotengine.org/t/lookatmodifier3d-and-physicalbonesstartsimulation/149282)
+- **Linked challenges:** `same_root_cause` `ch_godot_skeletonik3d_migration_to_modifiers`: Both depend on the order and handoff of Godot skeleton modifiers.
+- **Evidence prior:** single practitioner report, validity 0.6, novelty 0.72.
+
+### Wave 11 practitioner notes
+
+Condensed rules distilled by the researching stream from practitioner threads, code-change comments and measured reports. The matching challenge nodes carry the sources.
+
+- Check Blender Inherit Scale before exporting bone-scale animations.
+- Turn off animation optimization for facial animation.
+
 ## Subdomain Synopses & Meta-Thoughts
 
 Category-level synthesis written by the subdomain leads and domain stewards over the Wave 3 worker findings. Each synopsis explains the recurring mechanism behind a group of challenges; each meta-thought records the design principle or process lesson that follows. Hypotheses are labelled and remain untested until a playtest or field report confirms them.
@@ -1101,6 +1170,14 @@ Most rendering and animation failures here are silent binding or selection misma
 
 **Meta-thought:** Checks that catch most: play every clip on two instances and compare pose changes, sample the first rendered frame for flat colour, verify the current camera and masks, and compare vertex counts and bake averages.
 
+### Wave 11 Rendering and animation failures (rendering_animation)
+
+**Nodes:** `fm_godot_child_bones_inherit_blender_non_inherited_scale`, `fm_imported_facial_animation_loses_small_bone_motion`, `fm_godot_ragdoll_starts_from_pose_before_skeleton_modifiers`
+
+Import and rig failures from the harvester share one pattern: the engine plays the asset, but a rule differs from the authoring tool or an earlier pose pass is skipped. Blender bones default to not inheriting scale, exporters can drop facial bones, optimizers drop small keys, and a ragdoll starts from the pose before skeleton modifiers.
+
+**Meta-thought:** Compare extreme poses and bone scales in the engine against the source file frame by frame, and record ragdoll bone rotations just before and after simulation starts.
+
 ### Cross-domain links
 
 Typed edges that connect this domain to other domains after the Wave 3 merge. Hypothesis links are untested.
@@ -1129,6 +1206,7 @@ Typed edges that connect this domain to other domains after the Wave 3 merge. Hy
 - `fm_unity_animation_event_only_highest_blend_weight` (D09) **pairs_with** `ch_hitbox_activation_frame_event_data` (D06): Event-driven hit windows.
 - `fm_unity_animator_culled_stops_offscreen_logic` (D09) **trades_off_against** `ch_unity_low_level_animation_crowd` (D13): Culling saves crowd cost but can stop gameplay animation.
 - `fm_unreal_lod_popping_silhouette_snap` (D08) **pairs_with** `ch_skeletal_lod_animation_budget` (D09): LOD transitions for animated characters.
+- `fm_godot_child_bones_inherit_blender_non_inherited_scale` (D09) **same_root_cause** `fm_blender_fbx_armature_scale_100` (D04): Both are Blender-to-engine rig scale mismatches; here the mismatch is per-bone scale inheritance rather than armature scale.
 
 ## 5. PRN Triggers & Detailed Playbooks
 - **QR Nodes:** `qr_character_consistency`, `qr_rig_animation_check` (Triggers A, B, C).

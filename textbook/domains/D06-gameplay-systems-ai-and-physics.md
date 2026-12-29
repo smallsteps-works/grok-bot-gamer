@@ -1957,6 +1957,12 @@ Condensed rules distilled by the researching stream from practitioner threads, c
 - A persistent follow camera should receive its target from the player when the player enters the tree, and check IsInstanceValid before using it.
 - Call reset_smoothing() on a smoothed follow camera after spawn or teleport.
 
+### Wave 11 practitioner notes
+
+Condensed rules distilled by the researching stream from practitioner threads, code-change comments and measured reports. The matching challenge nodes carry the sources.
+
+- After teleporting a Cinemachine target, call OnTargetObjectWarped or clear PreviousStateIsValid.
+
 ## Subdomain Synopses & Meta-Thoughts
 
 Category-level synthesis written by the subdomain leads and domain stewards over the Wave 3 worker findings. Each synopsis explains the recurring mechanism behind a group of challenges; each meta-thought records the design principle or process lesson that follows. Hypotheses are labelled and remain untested until a playtest or field report confirms them.
@@ -2080,6 +2086,14 @@ Recurring principles: physics backends and versions change silent defaults (cont
 Rendering and animation failures here come from a stand-in, reference or stored value that no longer matches the real object. A large SLIM model that is partly streamed shows a level-of-detail stand-in that can sit away from the real parts. A persistent follow camera keeps a freed target after reload, and a smoothed camera interpolates from an old position after spawn. Unity humanoid animation depends on a valid Avatar mapping and a T-pose, and mesh compression can round skin weights to coarse steps.
 
 **Meta-thought:** Validate references and representations at transitions: after reload or respawn check the camera target is valid and settled, check humanoid Avatars are valid and in T-pose, compare compressed skin weights with an uncompressed import, and check SLIM models are small enough to stream in whole.
+
+### Wave 11 Rendering and animation failures (rendering_animation)
+
+**Nodes:** 
+
+Follow-camera failures after respawn or teleport split into two mechanisms already recorded for Godot: the camera keeps a destroyed target, and a damped camera glides from its old position. The Cinemachine captures match both, so they were folded in as Unity variants: reassign the Follow target or reuse the player, and notify cameras of a warp with OnTargetObjectWarped or PreviousStateIsValid = false.
+
+**Meta-thought:** After every respawn, reload or teleport, compare the camera target with the live player and check that the camera is at the target within a frame or two.
 
 ### Cross-domain links
 

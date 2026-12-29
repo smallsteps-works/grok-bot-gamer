@@ -1104,6 +1104,10 @@
     {
       "date": "2026-12-29",
       "change": "Wave 10 merged 43 net-new collocations and 14 net-new negative-prosody anti-patterns from four failure-class streams (Roblox, Bevy and Godot script failures, replication and saves, streaming and rendering, store declarations, upgrades and CI), and recorded 5 additional high-signal venues under research_lenses.high_signal_venues."
+    },
+    {
+      "date": "2026-12-29",
+      "change": "Wave 11 merged 14 net-new collocations and 4 net-new negative-prosody anti-patterns from three lean streams (Roblox, Bevy and Godot script failures, replication and saves, streaming and rendering, store declarations, upgrades and CI), and recorded 3 additional high-signal venues under research_lenses.high_signal_venues."
     }
   ],
   "research_lenses": {
@@ -2346,7 +2350,21 @@
       "Data safety mismatches blocked updates",
       "behavior changes that remain source compatible",
       "nested-task result order is nondeterministic",
-      "docs.github.com links returning 403 to CI runners"
+      "docs.github.com links returning 403 to CI runners",
+      "OnTargetObjectWarped",
+      "fingerId locked after resume",
+      "save identifier differs between scenes",
+      "initAsync resolves before effect ready",
+      "Inherit Scale None",
+      "animation optimizer small movement",
+      "PhysicalBonesStartSimulation modifier pose",
+      "System Used Memory footprint",
+      "stopped scene remove",
+      "dirty rectangle upload",
+      "stale shoreline field",
+      "undo changed rectangle",
+      "webglcontextlost reload rescue",
+      "read-only sandbox reviewer"
     ],
     "semantic_fields": [
       "XR frame economy (foveation, frame synthesis, compositor layers, render-target hygiene)",
@@ -2793,7 +2811,11 @@
       "not null means valid",
       "weights painted in the modeling tool are the weights the engine uses",
       "the tests passed when run one at a time",
-      "the upgrade compiled so nothing changed"
+      "the upgrade compiled so nothing changed",
+      "assuming fingerId starts at zero",
+      "marking solved without posting the solution",
+      "testing memory on the iOS simulator",
+      "reviewer with write access"
     ],
     "micro_insight_capture": "Preserve exact millisecond, frame, unit and threshold values and the mechanism behind them inside challenge nodes (kind: challenge) appended to ontology/shards/<domain>.jsonl with scripts/shard_store.py append, and mirror them in the matching domain chapter.",
     "high_signal_venues": [
@@ -3471,6 +3493,31 @@
           "2"
         ],
         "wave": 9
+      },
+      {
+        "venue": "Babylon.js forum and pull requests",
+        "use": "Maintainer replies and merged fixes for web rendering startup races, with versions.",
+        "streams": [
+          "1"
+        ],
+        "wave": 11
+      },
+      {
+        "venue": "Unity Support Help Center",
+        "use": "Official platform articles such as iOS memory footprint tracking.",
+        "streams": [
+          "2"
+        ],
+        "wave": 11
+      },
+      {
+        "venue": "MacBook forum harvester output (Godot, Phaser, Babylon.js and course community forums)",
+        "use": "Solved threads collected slowly on a separate connection and copied in for distillation.",
+        "streams": [
+          "1",
+          "2"
+        ],
+        "wave": 11
       }
     ]
   }

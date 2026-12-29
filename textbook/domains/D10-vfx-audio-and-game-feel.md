@@ -2132,6 +2132,7 @@ Typed edges that connect this domain to other domains after the Wave 4 merge. Hy
 - `fm_handler_registered_repeatedly` (D11) **pairs_with** `fm_same_sound_triggered_by_multiple_instances_doubles` (D10): One event producing repeated reactions from duplicate handlers or instances.
 - `fm_streaming_sound_cannot_replay_after_page_hidden_safari` (D10) **same_root_cause** `ch_web_audio_interrupted_resume` (D05): Both leave web audio silent after the page is hidden; here the cause is the streamed media element on Safari, not a suspended AudioContext.
 - `fm_preferred_text_size_ignored_or_capped_by_text_settings` (D11) **pairs_with** `ch_reduced_motion_flash_options` (D10): Roblox GuiService exposes the text size, reduced motion and transparency preferences together.
+- `fm_godot_alpha_material_joins_transparent_pass_sorted_by_aabb` (D08) **same_root_cause** `fm_transparent_particles_write_depth_and_occlude` (D10): Both are transparent-pass ordering problems where a transparent surface hides something that should be visible.
 
 ## 5. PRN Triggers & Detailed Playbooks
 - **QR Nodes:** `qr_vfx_sfx`, `qr_performance` (Triggers A & B).

@@ -1622,6 +1622,53 @@ Condensed rules distilled by the researching stream from practitioner threads, c
 - The GPU Resident Drawer silently excludes incompatible renderers; read its exclusion reasons and re-check after each fix.
 - Record build type, device, VSync, profiling instrumentation and render scale with every performance measurement.
 
+### Wave 11 challenge nodes (2)
+
+Merged from the Wave 11 failure-class research streams (December 29, 2026). Each entry mirrors one failure-mode shard node; linked challenges include cross-domain edges, and links marked as hypotheses are untested.
+
+### An iOS game closes without an error when its memory footprint passes the device limit, and Unity's own counters underreport that footprint (`fm_ios_memory_footprint_exceeds_limit_without_exception`)
+- **Symptom:** My game suddenly closes on my iPhone after a while, with no error message.
+- **Failure class:** performance_memory
+- **Root cause:** The operating system enforces a memory limit on the process footprint, which includes native and driver memory outside the engine's own accounting. Exceeding it ends the process without an engine-level error.
+- **Fix:** iOS terminates an app whose memory footprint exceeds a device-dependent limit, without a C# exception or a crash in game code. The footprint includes memory Unity does not track itself, such as native plugins, the graphics driver and system frameworks, so Unity allocation counters read lower than iOS. Track the System Used Memory profiler counter with ProfilerRecorder, which works in release builds and matches the memory Xcode shows, respond to memory warnings by freeing resources, and optionally read remaining headroom with os_proc_available_memory from a native plugin. Test on a device, because the iOS Simulator has no memory limit and os_proc_available_memory returns 0 there.
+- **Signals:** memory footprint; System Used Memory; os_proc_available_memory; terminated
+- **Versions:** Unity 6.0 and later on iOS.
+  - Variant (unity): Track System Used Memory with ProfilerRecorder, free resources on memory warnings, and query os_proc_available_memory on device.
+- **Self-check (measure):** Run the game on the lowest-memory supported iOS device through every scene, log the System Used Memory counter, and check device logs for memory terminations. Confirm the test is on a device, not the simulator. Pass when: The game completes every scene on the lowest-memory supported device without termination, and peak footprint stays below the device limit with margin.
+- **Concrete settings & micro-insights:**
+  - Unity Support article (updated November 2026, Unity 6.0 and later, iOS): iOS terminates an app that uses more memory than the device allows, without a C# exception or a crash in your code, and the limit depends on the device.
+  - Same article: iOS measures the app's memory footprint, which includes memory Unity does not track itself, such as native plugins, the graphics driver and system frameworks, so Unity's own allocation counters show less than iOS does.
+  - Same article: Unity reports the footprint through the System Used Memory profiler counter, read with ProfilerRecorder, which also works in non-development builds.
+  - Same article: a native plugin can call task_info for phys_footprint and os_proc_available_memory for the remaining headroom; in the iOS Simulator os_proc_available_memory returns 0 because the Simulator has no memory limit.
+- **Trade-off:** Tracking footprint and freeing resources on warnings adds monitoring code, but prevents silent terminations on lower-memory devices.
+- **Sources:** [1](https://support.unity.com/hc/en-us/articles/115000172606-How-can-I-track-my-app-s-memory-use-at-runtime-on-iOS)
+- **Linked challenges:** `same_root_cause` `fm_android_memory_limiter_background_kill`: Both are operating-system memory limits that end a mobile game without an engine error.; `pairs_with` `ch_roblox_mobile_memory_oom`: Both concern mobile memory limits that differ from what the editor or Studio shows.
+- **Evidence prior:** primary code or spec, validity 0.9, novelty 0.6.
+
+### Memory grows each time Phaser scenes switch because a stopped scene stays in the Scene Manager until it is removed (`fm_phaser_stopped_scene_stays_in_memory`)
+- **Symptom:** My browser game uses more and more memory every time I go back and forth between levels.
+- **Failure class:** performance_memory
+- **Root cause:** A scene lifecycle that stops a scene keeps it registered and alive for reuse. Repeatedly stopping scenes without removing them retains their objects, so memory grows with each switch.
+- **Fix:** Stopping a Phaser scene shuts it down but keeps the scene in the Scene Manager so it can be started again. If a stopped scene is not needed again in its current state, remove it with the Scene Manager's remove, and add it again before starting it later. Measure memory after forcing garbage collection, because collection is lazy and snapshots taken before it still show freed objects.
+- **Signals:** memory buildup whenever I switch back and forth between two scenes; scene.start; Removing the stopped scene
+- **Versions:** Reported October 2025.
+  - Variant (phaser): Remove stopped scenes that are not reused, and add them again before starting them later.
+- **Self-check (measure):** Switch back and forth between scenes several times in a browser, force garbage collection, and compare heap snapshots after each round trip. Pass when: Heap size returns to a stable level after repeated scene switches once stopped scenes that are not reused are removed.
+- **Concrete settings & micro-insights:**
+  - Phaser forum thread (October 2025, solved by the poster): switching back and forth between scenes with scene.start, which stops the scene that was running, gained around 8 MB each round trip, while all assets together were around 2.5 MB; properties were already nulled on shutdown.
+  - Poster's solution: removing the stopped scene freed the memory; afterwards the scene has to be added again so it can be started.
+  - Poster: after removal, forcing garbage collection and taking a snapshot showed a constant 16 MB after each scene switch; the garbage collector is lazy.
+- **Trade-off:** Removing scenes frees memory but loses any state kept on the scene object, and the scene must be added again before it can start.
+- **Sources:** [1](https://phaser.discourse.group/t/scene-start-stop-memory-leak/15496)
+- **Linked challenges:** `same_root_cause` `fm_scene_restart_duplicates_long_lived_listeners`: Both are Phaser scene lifecycle leftovers; here the leftover is the stopped scene itself rather than its listeners.
+- **Evidence prior:** single practitioner report, validity 0.62, novelty 0.6.
+
+### Wave 11 practitioner notes
+
+Condensed rules distilled by the researching stream from practitioner threads, code-change comments and measured reports. The matching challenge nodes carry the sources.
+
+- Track the iOS memory footprint, not only engine allocation counters.
+
 ## Subdomain Synopses & Meta-Thoughts
 
 Category-level synthesis written by the subdomain leads and domain stewards over the Wave 4 worker findings. Each synopsis explains the recurring mechanism behind a group of challenges; each meta-thought records the design principle or process lesson that follows. Hypotheses are labelled and remain untested until a playtest or field report confirms them.
@@ -1746,6 +1793,14 @@ The new performance findings are mostly silent eligibility and accounting rules.
 
 **Meta-thought:** Four checks catch most of these: a Frame Debugger and GPU Resident Drawer exclusion pass over static scenes, a static scan for per-frame scene searches and readable textures, a collision-pair and frame-time ramp at maximum crowd density, and a capture-conditions record (build type, device, VSync, instrumentation, render scale) attached to every performance verdict.
 
+### Wave 11 Performance and memory failures (performance_memory)
+
+**Nodes:** `fm_ios_memory_footprint_exceeds_limit_without_exception`, `fm_phaser_stopped_scene_stays_in_memory`
+
+Memory failures are silent: iOS ends a game whose footprint, including native and driver memory, passes a device limit, and Phaser keeps stopped scenes alive so memory grows with each switch.
+
+**Meta-thought:** Measure footprint on the lowest-memory device and heap size after forced garbage collection across repeated scene switches.
+
 ### Cross-domain links
 
 Typed edges that connect this domain to other domains after the Wave 4 merge. Hypothesis links are untested.
@@ -1841,6 +1896,8 @@ Typed edges that connect this domain to other domains after the Wave 4 merge. Hy
 - `fm_texture_read_write_keeps_cpu_copy` (D08) **pairs_with** `fm_unity_allocator_retains_peak_memory` (D13): Readable textures keep an extra CPU copy that raises the memory peak.
 - `fm_roblox_atomic_container_model_streams_whole_map` (D07) **same_root_cause** `ch_roblox_streaming_waitforchild` (D13): That node recommends Atomic so descendants arrive together; this node covers the opposite failure when the Atomic model is too large.
 - `fm_roblox_slim_lod_offset_on_large_partial_model` (D07) **same_root_cause** `ch_roblox_slim_distant_composites` (D13): Same SLIM stand-in system; that node covers what SLIM supports and excludes, this one covers misalignment when a large SLIM model is partly streamed.
+- `fm_babylon_webgpu_init_resolves_before_internal_clear_ready` (D08) **same_root_cause** `ch_webkit_webgpu_async_pipeline_stalls_rendering` (D13): Both involve WebGPU pipeline preparation that finishes later than the code that uses it expects.
+- `fm_phaser_stopped_scene_stays_in_memory` (D13) **same_root_cause** `fm_scene_restart_duplicates_long_lived_listeners` (D05): Both are Phaser scene lifecycle leftovers; here the leftover is the stopped scene itself rather than its listeners.
 
 ## 5. PRN Triggers & Detailed Playbooks
 - **QR Nodes:** `qr_performance`, `qr_playtest_ready` (Triggers B & C).

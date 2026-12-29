@@ -1137,6 +1137,54 @@ Condensed rules distilled by the researching stream from practitioner threads, c
 - Read/Write on textures keeps a CPU copy and roughly doubles their memory.
 - A Sprite Atlas with Include in Build off needs an atlasRequested listener or its sprites are blank.
 
+### Wave 11 challenge nodes (2)
+
+Merged from the Wave 11 failure-class research streams (December 29, 2026). Each entry mirrors one failure-mode shard node; linked challenges include cross-domain edges, and links marked as hypotheses are untested.
+
+### A mesh whose material uses alpha transparency draws over or hides other transparent meshes because transparent objects are sorted by bounding-box center (`fm_godot_alpha_material_joins_transparent_pass_sorted_by_aabb`)
+- **Symptom:** My laser beam disappears behind a wall piece in some spots, even though the wall is fully visible and the beam should be in front.
+- **Failure class:** rendering_animation
+- **Root cause:** Turning on alpha transparency moves a surface into a pass that is sorted per object by bounding-box center rather than per pixel by depth. When bounding boxes overlap, the sort order can put a farther surface in front of a nearer one.
+- **Fix:** A material that uses alpha transparency is drawn in the transparent pass even when its alpha is 1, and transparent objects are ordered by the centers of their bounding boxes, so a large object can be drawn after a smaller one that is in front of part of it. Keep materials that do not need blending out of the transparent pass, use geometry instance transparency (GeometryInstance3D transparency) for fading objects that should keep casting shadows, or split large transparent meshes so their bounding boxes sort correctly.
+- **Signals:** render_mode alpha; transparent objects are drawn after all opaque objects; AABB centers
+- **Versions:** Reported on Godot 4.7.2.
+  - Variant (godot): Do not enable alpha transparency on materials that stay opaque; fade with GeometryInstance3D transparency when shadows must remain; split large transparent meshes whose bounds overlap other transparent meshes.
+- **Self-check (runtime):** List MeshInstance3D nodes whose material or shader writes ALPHA or uses a transparency mode while the object is fully opaque. In a test scene, place a small transparent mesh in front of each large fading mesh and orbit and zoom the camera, capturing frames to look for the small mesh disappearing. Pass when: No fully opaque mesh uses alpha transparency, and transparent meshes in front of fading meshes stay visible from every tested camera angle and zoom.
+- **Concrete settings & micro-insights:**
+  - Godot forum thread (Godot 4.7.2, December 2026): a cube that fades its ceiling used a shader writing ALPHA from an instance uniform; when another mesh used alpha transparency, the cube drew over that mesh in some places, and the overlap changed with camera zoom.
+  - Accepted reply: transparent objects are drawn after all opaque objects, and among transparent objects the order is calculated from the AABB centers.
+  - Reply: geometry instance transparency is a good way to keep cast shadows for transparent objects, which material alpha transparency loses.
+  - The cube used a second identical mesh only to cast shadows, because the transparent material stopped casting them.
+- **Trade-off:** Geometry instance transparency keeps shadows and avoids editing the material, but the object still enters transparency sorting; keeping opaque materials opaque avoids the transparent pass entirely.
+- **Sources:** [1](https://forum.godotengine.org/t/3d-model-is-appering-over-a-mesh-but-not-every/149085)
+- **Linked challenges:** `same_root_cause` `fm_transparent_particles_write_depth_and_occlude`: Both are transparent-pass ordering problems where a transparent surface hides something that should be visible.
+- **Evidence prior:** single practitioner report, validity 0.66, novelty 0.72.
+
+### Babylon.js WebGPU sometimes fails on the first frame with a null shader context because initAsync resolved before the internal clear effect was ready (`fm_babylon_webgpu_init_resolves_before_internal_clear_ready`)
+- **Symptom:** Sometimes when my browser 3D view starts, it crashes with an error about reading 'shaderProcessingContext' of null.
+- **Failure class:** rendering_animation
+- **Root cause:** An asynchronous initializer that resolves before its internal GPU resources finish loading leaves a window where the first draw can use an effect that has no pipeline yet. The failure depends on whether the first frame happens to need that effect.
+- **Fix:** On affected Babylon.js versions, await the engine's initAsync and do not render until it resolves, and upgrade to a release that includes the fix that makes initAsync wait for the internal clear-quad effect and reject if its preparation fails. Until then, avoid drawing a scissored clear during startup, because only a scissored clear uses that internal quad.
+- **Signals:** Cannot read properties of null (reading 'shaderProcessingContext'); initAsync; _lookupRenderPipeline
+- **Versions:** Reported on @babylonjs/core 9.37.0; fixed by pull request 19249, merged November 30, 2026.
+  - Variant (babylon): Upgrade to a Babylon.js release containing pull request 19249, which makes initAsync wait for the internal clear-quad effect.
+- **Self-check (runtime):** Check the Babylon.js version against the release that includes the initAsync clear-effect fix. Load the WebGPU build repeatedly, including with pointer movement during loading if the game uses scissored rendering or GPU picking, and scan the console for null shaderProcessingContext errors. Pass when: Repeated WebGPU startups render the first frame without null shader context errors, and the engine version includes the initialization fix or avoids scissored clears during startup.
+- **Concrete settings & micro-insights:**
+  - Babylon.js forum thread (November 2026, @babylonjs/core 9.37.0, ES modules): startup sometimes threw "TypeError: Cannot read properties of null (reading 'shaderProcessingContext')" from the render pipeline lookup during a clear.
+  - Maintainer reply marked as solution: initAsync could resolve while the WGSL shaders for the internal clear quad were still loading; a first frame that needed a scissored clear could hit the null pipeline context, while a regular full-buffer clear does not use that quad.
+  - A follow-up reply: a GPU-picking system used a scissor rect, so the race was triggered only when the cursor moved during loading.
+  - Fix pull request 19249 (merged November 30, 2026): loads the WGSL shader modules during initialization and waits for the clear effect with Effect.executeWhenCompiled after registering an error observer; rejects on shader loading or preparation errors; WebGPUEngine.CreateAsync propagates those errors; no work is added to the render loop.
+- **Trade-off:** Waiting for internal effects during initialization slightly lengthens startup, but removes a timing-dependent first-frame crash.
+- **Sources:** [1](https://forum.babylonjs.com/t/webgpu-should-initasync-wait-for-the-internal-clear-quad-effect-to-become-ready/65039) [2](https://github.com/BabylonJS/Babylon.js/pull/19249)
+- **Linked challenges:** `same_root_cause` `ch_webkit_webgpu_async_pipeline_stalls_rendering`: Both involve WebGPU pipeline preparation that finishes later than the code that uses it expects.
+- **Evidence prior:** primary code or spec, validity 0.92, novelty 0.7.
+
+### Wave 11 practitioner notes
+
+Condensed rules distilled by the researching stream from practitioner threads, code-change comments and measured reports. The matching challenge nodes carry the sources.
+
+- Count context-loss reloads and stop after a few crashes in a row.
+
 ## Subdomain Synopses & Meta-Thoughts
 
 Category-level synthesis written by the subdomain leads and domain stewards over the Wave 3 worker findings. Each synopsis explains the recurring mechanism behind a group of challenges; each meta-thought records the design principle or process lesson that follows. Hypotheses are labelled and remain untested until a playtest or field report confirms them.
@@ -1292,6 +1340,8 @@ Typed edges that connect this domain to other domains after the Wave 3 merge. Hy
 - `fm_sprite_atlas_late_binding_not_supplied` (D08) **pairs_with** `fm_remote_content_built_but_not_uploaded_to_host` (D16): A late-bound Sprite Atlas that ships as remote content stays blank unless both the upload and the atlasRequested handler work.
 - `fm_texture_read_write_keeps_cpu_copy` (D08) **pairs_with** `fm_unity_allocator_retains_peak_memory` (D13): Readable textures keep an extra CPU copy that raises the memory peak.
 - `fm_upgrade_runtime_textures_ignore_mipmap_limits` (D04) **pairs_with** `fm_texture_streaming_budget_counts_non_streaming_textures` (D08): Runtime textures that ignore mipmap limits take extra memory from the same texture budget.
+- `fm_babylon_webgpu_init_resolves_before_internal_clear_ready` (D08) **same_root_cause** `ch_webkit_webgpu_async_pipeline_stalls_rendering` (D13): Both involve WebGPU pipeline preparation that finishes later than the code that uses it expects.
+- `fm_godot_alpha_material_joins_transparent_pass_sorted_by_aabb` (D08) **same_root_cause** `fm_transparent_particles_write_depth_and_occlude` (D10): Both are transparent-pass ordering problems where a transparent surface hides something that should be visible.
 
 ## 5. PRN Triggers & Detailed Playbooks
 - **QR Nodes:** `qr_reuse_asset`, `qr_visual_polish` (Triggers A, B, D).

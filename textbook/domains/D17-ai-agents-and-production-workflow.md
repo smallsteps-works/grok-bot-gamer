@@ -1087,6 +1087,12 @@ Condensed rules distilled by the researching stream from practitioner threads, c
 - Edit Rojo-managed scripts on disk. Use syncback on a disposable branch, preview it, and never import an older snapshot over newer files.
 - After an engine upgrade, read behavior-change notes and compare reference runs. A clean compile does not mean stored values and defaults stayed the same.
 
+### Wave 11 practitioner notes
+
+Condensed rules distilled by the researching stream from practitioner threads, code-change comments and measured reports. The matching challenge nodes carry the sources.
+
+- Keep a reviewing agent read-only; the sandbox is the safety boundary.
+
 ## Subdomain Synopses & Meta-Thoughts
 
 Category-level synthesis written by the subdomain leads and domain stewards over the Wave 3 worker findings. Each synopsis explains the recurring mechanism behind a group of challenges; each meta-thought records the design principle or process lesson that follows. Hypotheses are labelled and remain untested until a playtest or field report confirms them.
