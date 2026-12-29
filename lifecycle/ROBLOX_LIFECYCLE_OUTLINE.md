@@ -9,6 +9,8 @@ Every stage below specifies:
 - **Exit Gate** (what must pass before advancing)
 - **Verified Open-Source Tools & X Community References** (all live-verified Dec 2026)
 
+> **STABILITY-BEFORE-POLISH GATE:** Start no finesse or visual polish work until every glitch self-check passes (no script errors in the logs, no multiplayer desync, no save loss or corruption, input that works on every target device, and a frame-time and memory budget that is met). Only after that gate passes, apply the visual target: Roblox-compatible quality comparable to classic top-down action-adventure games, made with original art only and no third-party IP. Rerun the self-checks after each polish pass. Full rule: [Stability-Before-Polish Gate](../GAMING_BOT_OPERATING_MANUAL.md#stability-before-polish-gate).
+
 ---
 
 ## Stage 0 — Idea Capture & Framing
@@ -53,7 +55,7 @@ Every stage below specifies:
 - **Beginner Goal:** "Play a rough blocky version of the core game right away to prove it's fun before making it pretty."
 - **What the Bot Does:** Builds a playable native-Roblox greybox world (no unuploaded external meshes!), implements the core 60-second loop, runs the Geometry Gate (clearances, ground support, no floating/clipping parts) and initial Monte Carlo timing/balance check, and hands the user `v0.1` to play.
 - **Deliverables:** Playable `builds/game-v0.1.rbxl`, Geometry Gate report, 5-item human playtest card.
-- **Exit Gate:** User plays the greybox and confirms the core loop feels fun and understandable.
+- **Exit Gate:** User plays the greybox and confirms the core loop feels fun and understandable, and the glitch self-checks for the slice pass (Stability-Before-Polish Gate).
 - **Verified Tools & X References:**
   - **Lune** `@lune/roblox` headless world baking & geometry checks (https://github.com/lune-org/lune)
   - **10-tool AI Roblox coding checklist** — `@iamappceo` (https://x.com/iamappceo/status/2130652697091031120)

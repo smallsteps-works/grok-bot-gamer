@@ -955,6 +955,175 @@ Condensed rules distilled by the researching stream from practitioner threads, c
 - WebXR immersive sessions need transient user activation and the xr-spatial-tracking permissions policy, including in iframes.
 - AVP Play: MIT tool that translates owned Quest/Steam Android builds for Vision Pro; free Apple signing lasts 7 days; PS VR2 Sense Create+Options held one second opens its menu; store-terms permission is left to the user.
 
+### Wave 8 challenge nodes (9)
+
+Merged from the Wave 8 failure-class research streams (December 29, 2026). Each entry mirrors one failure-mode shard node; linked challenges include cross-domain edges, and links marked as hypotheses are untested.
+
+### VR controllers stop tracking after the action map is edited because the controller node still points at a pose action that no longer exists (`fm_xr_pose_action_name_mismatch`)
+- **Symptom:** My VR controllers disappeared or froze after I changed the controls.
+- **Failure class:** input_platform
+- **Root cause:** Tracking poses are looked up by action name; a node that references a pose name missing from the action map receives no pose and silently stops tracking.
+- **Fix:** Make each controller node's pose selection match an existing pose action name in the XR action map, and check it after editing the map.
+- **Signals:** You no longer have a pose called default_pose
+- **Versions:** not version-specific in the source
+- **Self-check (static):** For each XR controller node, read its pose selection and resolve default to default_pose; confirm a pose action with that name exists in the XR action map. Pass when: Every controller node references an existing pose action.
+- **Concrete settings & micro-insights:**
+  - Godot forum, controller stopped working after setting up an action map (Godot 4.3, Quest 2 over Linux): the accepted answer says there was no longer a pose called default_pose, so the default selection no longer worked; the pose action was named pose, and setting the XRController3D Pose to pose fixed it.
+- **Trade-off:** Default names are convenient until the map is customized.
+- **Sources:** [1](https://forum.godotengine.org/t/my-controller-stopped-working-after-setting-up-an-action-map/93329.json)
+- **Evidence prior:** single practitioner report, validity 0.74, novelty 0.75.
+
+### VR controller buttons do nothing because the game reads them through the normal input map instead of the XR action map (`fm_xr_input_read_through_flat_input_api`)
+- **Symptom:** I can see my VR controllers move, but pressing their buttons does nothing.
+- **Failure class:** input_platform
+- **Root cause:** XR runtimes deliver controller input through an action system separate from keyboard, mouse and gamepad input, so polling the flat input API never sees VR buttons.
+- **Fix:** Define VR actions in the OpenXR action map with bindings for each interaction profile, and read them with the XR controller node's action methods instead of the standard Input API.
+- **Signals:** cant seem to detect any input from any of the buttons; XR input system is separate from Godots traditional input system
+- **Versions:** not version-specific in the source
+- **Self-check (static):** Find VR button reads that use Input.is_action_* or _input for controller buttons; check the OpenXR action map defines those actions and controller nodes read them. Pass when: VR button actions are defined in the XR action map and read through XR controller nodes.
+- **Concrete settings & micro-insights:**
+  - Godot forum, not detecting Index controller input (Godot 4.5.1, SteamVR): controllers tracked but no button input arrived via _input or the Input detector; the reply explains the XR input system is separate from Godot's traditional input system because of OpenXR action map requirements, and actions are read on the XRController3D node.
+  - Godot forum, SteamVR not tracking controllers: a maintainer noted SteamVR pauses controller tracking when the headset is not worn and while the Valve menu is open, and that the game must have focus; useful to rule out before debugging bindings.
+- **Trade-off:** Separate XR actions need per-profile bindings but work across runtimes.
+- **Sources:** [1](https://forum.godotengine.org/t/godot-not-detecting-index-controller-input/128663.json) [2](https://forum.godotengine.org/t/godot-xr-steamvr-not-tracking-controllers/140071.json)
+- **Evidence prior:** single practitioner report, validity 0.72, novelty 0.7.
+
+### VR controllers or hands seem missing or unresponsive because the input source is a different kind than the code expects, or its visuals were never added (`fm_xr_input_source_kind_lacks_expected_pose_or_axis`)
+- **Symptom:** My VR controllers or hands don't show up, or the thumbstick does nothing.
+- **Failure class:** input_platform
+- **Root cause:** XR input sources differ in kind: hands, controllers and transient pointers expose different poses and axes, and visuals are the app's responsibility, so code written for one kind fails silently on another.
+- **Fix:** Add controller/hand visuals before the session starts and host models locally if the CDN is unreachable; read joint poses for hands instead of grip poses; guard thumbstick reads for input sources without axes.
+- **Signals:** getPosition() and getRotation() return null for a hand; Reading a thumbstick gives undefined; XrControllers was added during the session
+- **Versions:** not version-specific in the source
+- **Self-check (static):** Check the XR rig adds controller visuals before session start; check hand pose reads use joints; check thumbstick reads guard missing axes; check menu interactions disable select-teleport. Pass when: Each input source kind has a valid pose source, guarded axes, and visuals.
+- **Concrete settings & micro-insights:**
+  - PlayCanvas XR troubleshooting: no controllers or hands are drawn because the engine reports poses but does not draw models; add the XrControllers script, which loads models from a CDN unless basePath hosts them; XrControllers added during the session only draws input sources added after it starts.
+  - Same page: getPosition() and getRotation() return null for a hand because tracked hands have no grip pose; use joint poses such as the wrist. Reading a thumbstick gives undefined when the input source is a hand or a controller without a thumbstick; check axes length or use ?? 0.
+  - Same page: selecting a button or menu item also teleports the user because XrNavigation teleports at the end of every select on valid ground; turn teleporting off while a menu is open or a ray points at the interface.
+- **Trade-off:** Handling hands and controllers separately adds branches but avoids null poses.
+- **Sources:** [1](https://developer.playcanvas.com/user-manual/xr/troubleshooting/)
+- **Linked challenges:** `same_root_cause` `ch_webxr_hand_tracking_feature_request`: Hand input sources differ from controllers.
+- **Evidence prior:** primary code or spec, validity 0.9, novelty 0.6.
+
+### Hand tracking throws an error on one headset browser because that runtime does not expose the session's enabled features list (`fm_webxr_runtime_missing_session_feature_list`)
+- **Symptom:** On my Vision Pro the VR scene breaks when hands should appear.
+- **Failure class:** input_platform
+- **Root cause:** WebXR runtimes differ in which optional session properties they expose; engine code that assumes a property exists throws on runtimes that omit it.
+- **Fix:** Upgrade to an engine version that tolerates a missing enabledFeatures list, and feature-detect optional XR capabilities instead of assuming the list exists.
+- **Signals:** undefined is not an object (evaluating 'this._xrSessionManager.session.enabledFeatures.indexOf')
+- **Versions:** Babylon.js before 6.41.1 on Vision Pro Safari
+- **Self-check (static):** Check the Babylon.js version is at least the fixed release, and scan XR setup for direct reads of session.enabledFeatures without a fallback. Pass when: Engine version includes the fix or reads are guarded.
+- **Concrete settings & micro-insights:**
+  - Babylon forum, WebXR hand tracking error on Safari/Vision Pro: error "undefined is not an object (evaluating 'this._xrSessionManager.session.enabledFeatures.indexOf')"; maintainers linked a fix for Vision OS missing enabledFeatures, and reporters confirmed it worked in Babylon 6.41.1.
+  - Same thread: on early visionOS, pinch did not fire selectstart/selectend and the ray came from the centre of the hand; select events were reported working in a visionOS 1.1 beta.
+- **Trade-off:** Feature detection adds code paths but avoids runtime-specific crashes.
+- **Sources:** [1](https://forum.babylonjs.com/t/webxr-hand-tracking-error-on-safari-vision-pro/47849.json)
+- **Linked challenges:** `same_root_cause` `fm_visionos_hand_tracking_session_stall`: visionOS WebXR differences.
+- **Evidence prior:** measured postmortem or peer consensus, validity 0.82, novelty 0.6.
+
+### In WebXR AR on a phone, one tap produces two pointer-up events (`fm_webxr_pointer_release_emitted_twice`)
+- **Symptom:** One tap in AR selects or toggles twice.
+- **Failure class:** input_platform
+- **Root cause:** When release events are synthesized per input source, multiple sources produce multiple releases for one user action.
+- **Fix:** Upgrade to a Babylon.js version with the XR pointer-up fix, or ignore a second pointer-up that arrives for the same tap.
+- **Signals:** Pointer up Event fire twice in WebXR(ar) mode
+- **Versions:** Babylon.js 5.0 WebXR AR
+- **Self-check (runtime):** In an XR AR session test, send one tap and count pointer-up callbacks. Pass when: One tap produces one pointer-up.
+- **Concrete settings & micro-insights:**
+  - Babylon forum, WebXR pointer up event trigger twice on one single touch: a maintainer explained it happens because pointer up is emulated both when a controller is detached and in AR there are two of them; the first PR stopped the double event but broke mesh selection in XR, and the accepted follow-up PR returns the pick when it exists.
+- **Trade-off:** Deduplicating releases can drop legitimate picks if done too broadly.
+- **Sources:** [1](https://forum.babylonjs.com/t/webxr-pointer-up-event-trigger-twice-on-one-single-touch/29370.json)
+- **Evidence prior:** measured postmortem or peer consensus, validity 0.8, novelty 0.6.
+
+### A PC VR game cannot start its OpenXR session because no OpenXR runtime is active, the wrong runtime is active, or an environment variable overrides the chosen runtime (`fm_openxr_runtime_selection_missing_or_overridden`)
+- **Symptom:** I put on the VR headset and start the game, but VR never starts, or it tries to use the wrong VR software.
+- **Failure class:** build_publish_toolchain
+- **Root cause:** The OpenXR loader finds its runtime through system configuration that an environment variable can override, so a missing, wrong or stale runtime selection fails before a session exists, and the error names the loader rather than the setting.
+- **Fix:** Check which OpenXR runtime is active and set the runtime that matches the headset. Look for an XR_RUNTIME_JSON environment variable, which takes precedence over the system setting and can point to a missing or wrong runtime; clear it if it is stale. If the headset is supported but temporarily unavailable, retry briefly instead of failing at once.
+- **Signals:** failed to determine active runtime file path; failed to load a runtime; Failed to find default runtime; XR_ERROR_FORM_FACTOR_UNAVAILABLE; XR_RUNTIME_JSON
+  - Variant (godot, Godot 4.0 beta 13): Set the active OpenXR runtime in the headset software (for example SteamVR) before launching.
+  - Variant (unreal): Delete a stale XR_RUNTIME_JSON environment variable and restart, then select the runtime that matches the headset connection.
+- **Self-check (log):** Read the XR_RUNTIME_JSON environment variable and the active runtime setting, confirm the referenced runtime manifest file exists, and scan the startup log for runtime loader failures and XR_ERROR_FORM_FACTOR_UNAVAILABLE. Pass when: No stale runtime override is set, the active runtime manifest exists, and the startup log shows no runtime loader failure.
+- **Concrete settings & micro-insights:**
+  - Godot issue 71712 (Godot 4.0 beta 13, Linux): the log showed 'RuntimeManifestFile::FindManifestFiles - failed to determine active runtime file path for this environment', 'failed to load a runtime' and 'OpenXR: Failed to enumerate number of extension properties'; setting the current XR runtime in SteamVR made it work on desktop through ALVR.
+  - VREX OpenXR troubleshooting: causes include the active runtime not set or the wrong runtime selected, runtime software not installed, and multiple VR systems installed with the wrong one active; on Windows the active runtime is the ActiveRuntime value under the Khronos OpenXR registry key.
+  - UEVR issue 78 (gitmemories mirror): 'Could not create openxr system: XR_ERROR_FORM_FACTOR_UNAVAILABLE' was resolved when the reporter deleted a stale XR_RUNTIME_JSON environment variable and rebooted; a comment notes this variable takes precedence over the registry and can fool tools that display the selected runtime.
+  - Same thread: a reporter quotes the OpenXR reference that XR_ERROR_FORM_FACTOR_UNAVAILABLE means the form factor is supported but temporarily unavailable and the application may retry xrGetSystem.
+- **Trade-off:** Changing the system runtime affects other VR apps, so prefer clearing a stale override first.
+- **Sources:** [1](https://gitmemories.com/godotengine/godot/issues/71712) [2](https://www.vrex.academy/v2/troubleshooting/openxr/) [3](https://gitmemories.com/praydog/UEVR/issues/78)
+- **Linked challenges:** `same_root_cause` `ch_godot_openxr_pico_loader_runtime`: Both are OpenXR startup failures caused by runtime or loader selection.; `same_root_cause` `ch_godot_openxr_optional_extension_fallback`: Both fail during OpenXR initialization.; `pairs_with` `fm_webxr_runtime_missing_session_feature_list`: XR behaviour depends on the runtime in use.
+- **Evidence prior:** measured postmortem or peer consensus, validity 0.78, novelty 0.7.
+
+### A standalone VR headset build installs but shows a black screen or never enters VR because the Android manifest lacks the headset's required entries or the export is not in XR mode (`fm_standalone_xr_export_manifest_missing_device_or_mode`)
+- **Symptom:** My VR game installs on the headset, but I only see a black screen with a loading symbol.
+- **Failure class:** build_publish_toolchain
+- **Root cause:** A standalone headset decides how to launch an app from manifest metadata written at export; if the export path omits the XR mode or the headset entries, the package installs as a flat or unsupported app and never starts the VR session.
+- **Fix:** Export standalone headset builds with the XR mode and vendor plugin or loader that writes the headset manifest entries, keep those entries when editing the manifest, and check the merged manifest of the built package for the headset's supported-devices entry and VR intent categories.
+- **Signals:** com.oculus.supportedDevices; black screen
+  - Variant (godot, Godot 4.0 beta; later handled by loader and vendors plugins): Use the OpenXR loaders or vendors plugin for Quest export and make sure the manifest lists the target headset.
+- **Self-check (build):** Unpack the built headset package manifest and check for the vendor supported-devices metadata and VR launch category, and check the export preset for XR mode OpenXR. Pass when: The built manifest contains the headset metadata and VR category, and the export preset uses OpenXR mode.
+- **Concrete settings & micro-insights:**
+  - Godot issue 71712 (Godot 4.0 beta 13, Quest 2): the standalone APK showed an entirely black screen with a three-point loading animation.
+  - Same thread: the reporter changed the Meta plugin manifest so the supportedDevices value included the newer headset, and the app then worked; a maintainer confirmed exporting to Quest was the manifest issue and that manually editing the manifest was the way to approach it for now.
+  - Android XR for Godot setup docs: configure the XR mode to OpenXR in the export and install the Godot OpenXR Vendors plugin (version 5.1 or higher in that guide).
+- **Trade-off:** Hand-edited manifests can be overwritten when the export plugin updates, so recheck after plugin upgrades.
+- **Sources:** [1](https://gitmemories.com/godotengine/godot/issues/71712) [2](https://developer.android.com/develop/xr/godot/setup)
+- **Linked challenges:** `same_root_cause` `ch_godot_openxr_vendors_install_path`: Both involve the Godot OpenXR vendor plugin setup.; `pairs_with` `fm_xr_input_read_through_flat_input_api`: XR export and input both depend on XR-specific configuration.
+- **Evidence prior:** measured postmortem or peer consensus, validity 0.76, novelty 0.62.
+
+### Quest headset-camera capture fails to start or breaks after an OS update because camera permission or camera resolution handling is wrong (`fm_quest_passthrough_camera_permission_resolution_change`)
+- **Symptom:** Starting the headset camera throws an exception, no camera texture arrives, or capture-to-world mapping is offset after an OS update.
+- **Failure class:** rendering_animation
+- **Root cause:** Headset camera access is gated by permission and passthrough state, and the set of camera resolutions grows with OS updates. Code that assumes a granted permission or a fixed image size fails when either changes.
+- **Fix:** Request the camera permission before starting any camera session and declare the headset camera feature and permission in the manifest. Do not auto-select the highest resolution: pick a tested resolution or aspect ratio from GetSupportedResolutions and read CurrentResolution after start, because the delivered resolution can differ from the request. Use the camera intrinsics and extrinsics from the API instead of assuming the camera image matches the passthrough view.
+- **Signals:** Exception; CurrentResolution; RequestedResolution; horizonos.permission.HEADSET_CAMERA
+- **Versions:** Horizon OS v74+ for the API; 1280x1280 from v83; 1728x1728 and GetFrameMetadata from v209.
+- **Self-check (static):** Grep the capture code for camera start calls and confirm a permission request and grant callback run first; grep the manifest for the headset camera feature and permission; flag any code that selects max(supported resolutions) or hard-codes width and height; confirm CurrentResolution (or the delivered size) drives intrinsics scaling. Pass when: Permission is requested before the camera starts, the manifest declares headset camera access, and no code assumes the highest or a hard-coded resolution.
+- **Concrete settings & micro-insights:**
+  - Meta PCA overview: Horizon OS v74 or later on Quest 3, Quest 3S and Meta VR Glasses; needs android.permission.CAMERA or horizonos.permission.HEADSET_CAMERA, and passthrough must be enabled.
+  - Resolution history: 1280x960 originally; 1280x1280 added in v83 (wider vertical field of view, still not the whole passthrough view); 1728x1728 added in v209 on Quest 3 and 3S.
+  - Meta pitfall: apps that automatically select the highest available resolution may break when new resolutions arrive; pick a concrete tested resolution such as 1280x960, or filter by aspect ratio.
+  - Unity MRUK PassthroughCameraAccess: if RequestedResolution is unsupported it picks the first smaller resolution with the same aspect ratio, then the first smaller resolution, then the smallest; CurrentResolution may differ from RequestedResolution.
+  - Intrinsics exposed: FocalLength, PrincipalPoint, SensorResolution, LensOffset. From v209, GetFrameMetadata(image Timestamp) can return null because metadata may arrive after the image; retry later with the same saved timestamp.
+  - Spatial Scanner CameraController sample (repository marked deprecated): starting a session before permission is granted throws an exception; manifest needs horizonos.feature.HEADSET_CAMERA and horizonos.permission.HEADSET_CAMERA.
+  - Known issue: RGB channels may be flipped after the first install following an OS flash; a reboot fixes it.
+  - Quest 3/3S performance figures from Meta: 20-40 ms latency, about 1-2% GPU per streamed camera, about 45 MB memory, 60 Hz, YUV420.
+  - Depth API (Quest 3/3S/VR Glasses) gives unreliable depth closer than about 0.2 m, so close-range scans cannot lean on headset depth.
+- **Trade-off:** A fixed tested resolution is robust but may be lower than the newest option; dynamic selection gets more detail but must handle aspect-ratio changes.
+- **Sources:** [1](https://developers.meta.com/vr/documentation/unity/unity-pca-overview/) [2](https://developers.meta.com/vr/documentation/unity/unity-pca-documentation/) [3](https://developers.meta.com/vr/documentation/android-apps/spatial-sdk/spatial-sdk-scanner-api/) [4](https://developers.meta.com/horizon/documentation/unity/unity-depthapi-overview/)
+- **Linked challenges:** `pairs_with` `fm_xr_camera_fov_latency_black_frame`: Android XR camera access has its own permission and projection pitfalls.; `pairs_with` `fm_standalone_xr_export_manifest_missing_device_or_mode`: Standalone headset builds need the right manifest declarations.
+- **Evidence prior:** primary code or spec, validity 0.93, novelty 0.8.
+
+### Android XR camera capture is misaligned, laggy or black because camera field of view, processing delay or passthrough recording limits are ignored (`fm_xr_camera_fov_latency_black_frame`)
+- **Symptom:** Captured camera imagery does not line up with what the user sees, passthrough feels delayed, or camera frames are black.
+- **Failure class:** rendering_animation
+- **Root cause:** XR camera frames live in the camera's own projection and timing, not the display's. Treating them as ordinary 2D camera images, or adding processing delay, misaligns or delays the view.
+- **Fix:** Use the spatial SDK projection matrices and the head pose for the current camera frame instead of computing aspect ratios by hand. Keep camera processing off the main thread and under about 20 ms of added viewfinder delay; share frames with the GPU through hardware buffers. Check whether recording the passthrough layer is supported before relying on captured frames, and handle a black frame.
+- **Signals:** black frame; Session.isRecordingSupported
+- **Versions:** Android XR camera guidance as published on developer.android.com; glasses guidance targets intelligent eyewear.
+- **Self-check (runtime):** Log the camera frame timestamp against the rendered pose time and measure added viewfinder delay; compare projected feature points from the SDK projection matrix with the displayed passthrough; count black frames after starting capture. Pass when: Added viewfinder delay stays at or under 20 ms, projected points land on the matching real features, and no captured frame is entirely black.
+- **Concrete settings & micro-insights:**
+  - Android XR camera skill: on XR devices standard CameraX implementations are often restricted or insufficient; use spatial SDKs (ARCore, OpenXR, OEM SDKs).
+  - Same page: the camera FOV possibly does not match the display FOV; use the SDK projection matrices instead of calculating aspect ratios manually.
+  - Same page: any processing that delays the viewfinder by more than 20 ms causes user sickness; do not process images on the main thread.
+  - Same page: some XR devices return a black frame if you attempt to record the passthrough layer; check Session.isRecordingSupported.
+  - Android XR glasses camera docs (intelligent eyewear, not headsets): use a per-device LifecycleCameraProvider rather than the ProcessCameraProvider singleton, which breaks across reconnects; the camera can disappear during thermal mitigation; the glasses pipeline allows a single active stream.
+  - Android XR permissions docs: glasses permissions must be requested at runtime through ProjectedActivityCompat.requestPermissions even when the phone already holds CAMERA.
+- **Trade-off:** Hardware buffers and SDK projections add platform-specific code but avoid copies and alignment errors.
+- **Sources:** [1](https://developer.android.com/agents/skills/camera/camerax/references/xr) [2](https://developer.android.com/develop/xr/jetpack-xr-sdk/glasses/camera) [3](https://developer.android.com/develop/xr/jetpack-xr-sdk/request-hardware-permissions)
+- **Linked challenges:** `pairs_with` `fm_quest_passthrough_camera_permission_resolution_change`: Quest passthrough camera access has parallel permission and resolution pitfalls.
+- **Evidence prior:** primary code or spec, validity 0.9, novelty 0.78.
+
+### Wave 8 practitioner notes
+
+Condensed rules distilled by the researching stream from practitioner threads, code-change comments and measured reports. The matching challenge nodes carry the sources.
+
+- Godot XR input is separate from the InputMap; read actions on XRController3D.
+- PlayCanvas tracked hands have no grip pose; getPosition() returns null.
+- XR_RUNTIME_JSON overrides the active OpenXR runtime and can be stale.
+- Quest Passthrough Camera API: request permission first; do not auto-pick the highest resolution (1280x960, 1280x1280 from v83, 1728x1728 from v209); read CurrentResolution.
+- Android XR: camera FOV may differ from display FOV; viewfinder delay over 20 ms causes sickness.
+
 ## Subdomain Synopses & Meta-Thoughts
 
 Category-level synthesis written by the subdomain leads and domain stewards over the Wave 3 worker findings. Each synopsis explains the recurring mechanism behind a group of challenges; each meta-thought records the design principle or process lesson that follows. Hypotheses are labelled and remain untested until a playtest or field report confirms them.

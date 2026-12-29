@@ -877,6 +877,89 @@ Merged from the Wave 7 failure-class research streams (December 29, 2026). Each 
 - **Linked challenges:** `same_root_cause` `ch_godot_headless_ci_exit_zero`: Same principle: exit code 0 does not prove the headless run succeeded.; `same_root_cause` `ch_godot_test_framework_cli_traps`: A test runner can exit 0 when no test ran.
 - **Evidence prior:** primary code or spec, validity 0.93, novelty 0.6.
 
+### Wave 8 challenge nodes (5)
+
+Merged from the Wave 8 failure-class research streams (December 29, 2026). Each entry mirrors one failure-mode shard node; linked challenges include cross-domain edges, and links marked as hypotheses are untested.
+
+### A button changes a value on the player's screen, but the server and other players never see it (`fm_client_writes_shared_state_locally`)
+- **Symptom:** I press the button and my stage or score changes on my screen, but it resets or other players don't see it.
+- **Failure class:** script_errors
+- **Root cause:** In a client-server engine, writes made on the client to replicated state stay local. Shared state must be changed by the server.
+- **Fix:** Let the client ask, and let the server change shared state. Fire a RemoteEvent from the LocalScript, and change leaderstats or other shared values in a server Script that validates the request.
+- **Signals:** Leaderstats broken when changed by local script; local scripts only work for the client and not the server
+- **Self-check (runtime):** In a local server playtest with one player, press each UI control that changes progress, then compare the value in the server view and the client view. Pass when: Server and client show the same value after each control is used.
+- **Concrete settings & micro-insights:**
+  - Scripting Helpers archive, accepted, 2018: a GUI LocalScript increased the stage value only in the player's Studio window; the server window stayed at 0. The fix was a RemoteEvent to a server Script in ServerScriptService. Historical thread; filtering is always on in current Roblox.
+- **Trade-off:** Server validation adds a round trip, but stops exploiters from setting their own values.
+- **Sources:** [1](https://scriptinghelpers.org/questions/61461/leaderstats-broken-when-changed-by-local-script/)
+- **Linked challenges:** `same_root_cause` `fm_roblox_module_state_not_shared_across_sides`: Both assume state changed on one side is seen on the other.; `same_root_cause` `ch_roblox_agent_client_code_wrong_container`: Agent placement mistakes put client and server logic on the wrong side.; `pairs_with` `fm_reward_granted_from_client_trusted_time_or_state`: Shared and reward state belongs on the server.; `pairs_with` `ch_server_authoritative_validation`: Validate the client request on the server before changing shared state.
+- **Evidence prior:** single practitioner report, validity 0.66, novelty 0.45.
+
+### The server changes a replicated value but its own reaction to the change never runs (`fm_change_callback_skipped_on_authority_side`)
+- **Symptom:** The health bar updates for other players, but the host or server logic does not react when health changes.
+- **Failure class:** script_errors
+- **Root cause:** A change notification tied to receiving a replicated update does not fire on the side that made the change, so local reactions are skipped there.
+- **Fix:** In C++, call the RepNotify function yourself on the server after changing the value, or put the reaction in a shared function called from both the setter and the notify. Blueprints run RepNotify on the server.
+- **Signals:** RepNotify; doesn't run on the server
+- **Self-check (runtime):** On the server or listen-server host, change each RepNotify property and check that the reaction ran on the server as well as on clients. Pass when: The reaction runs on the server and on clients for every change.
+- **Concrete settings & micro-insights:**
+  - Unreal Directive, checked for UE 5.9: in C++ the RepNotify function doesn't run on the server, so you'll need to call it there yourself; in a Blueprint it will run on the server.
+  - Same page: several notifies don't run in a fixed order; put values that belong together in one struct.
+  - Same page: RPCs run before the property updates that arrive with them, so a value set in one can be overwritten.
+- **Trade-off:** Calling the notify manually can run it twice if replication also triggers it on a listen server; guard against double reactions.
+- **Sources:** [1](https://unrealdirective.com/resources/unreal-decoder/systems/replicated-property-vs-rpc/)
+- **Linked challenges:** `same_root_cause` `fm_rpc_call_remote_skips_sender_state`: A notification or call tied to remote delivery skips the side that originated it.
+- **Evidence prior:** single practitioner report, validity 0.68, novelty 0.6.
+
+### An automated playthrough reaches the expected screen while the game logs errors (`fm_test_passes_while_runtime_errors_logged`)
+- **Symptom:** The test says the game works, but the console shows errors and something breaks later.
+- **Failure class:** script_errors
+- **Root cause:** A visible success condition can hold while errors occur in parts of the program the check does not observe. Verification must include runtime error output, not only the end screen.
+- **Fix:** Collect console warnings and errors and uncaught page exceptions during the whole playthrough, and fail the run if any appear. Keep console and page-error collection separate, because an uncaught exception is not always printed as console.error, and a console.error is not always an uncaught exception.
+- **Signals:** console.error; pageerror
+- **Self-check (log):** Run the scripted playthrough with console and uncaught-exception listeners attached from before page load, then assert both lists are empty. Pass when: The playthrough reaches its goal and no console error, unexplained warning or uncaught exception was recorded.
+- **Concrete settings & micro-insights:**
+  - Qiita, React and TypeScript web RPG series: an E2E run can reach the town after character creation while React threw an exception or the console kept warning; the run should also require no console warnings or errors and no pageerror events.
+  - Same article: listen to the Playwright console event for type error and warning, and to pageerror for uncaught exceptions, then assert both lists are empty at the end.
+  - Same article: put the monitoring in shared E2E setup so individual tests cannot forget it; console.log is not treated as a failure.
+- **Trade-off:** Failing on warnings can flag harmless third-party messages; keep an allowlist of explained warnings.
+- **Sources:** [1](https://qiita.com/mild_bonobo5557/items/57647eb7b494f0458940)
+- **Linked challenges:** `same_root_cause` `ch_agent_game_unplayed_done`: Both let an agent declare success without observing the running game fully.; `same_root_cause` `ch_godot_headless_ci_exit_zero`: Both trust a coarse pass signal while the log holds the failure.; `same_root_cause` `fm_ci_test_run_exit_status_not_propagated`: A nominal pass signal can hide failures recorded only in the logs.
+- **Evidence prior:** single practitioner report, validity 0.68, novelty 0.6.
+
+### The agent's playtest says it clicked a button, but the click never landed (`fm_automated_action_reports_success_without_effect`)
+- **Symptom:** The automated test says it pressed the button, but the game did not react.
+- **Failure class:** script_errors
+- **Root cause:** An action API reports that it ran, not that it had an effect. Without checking the resulting state or errors, a blocked or rejected action counts as success.
+- **Fix:** After each automated action, check its effect: the target was enabled and not covered, and the expected state changed. Attach engine errors raised during a tool call to that call's result, and treat a call that produced errors as failed or suspect.
+- **Signals:** click on a covered/disabled button reports success, never landed; returns normally
+- **Self-check (runtime):** For each automated input in a playtest, record the target state before and after, and collect engine errors during the call. Mark the action failed if nothing changed or an error was raised. Pass when: Every automated action that reports success changed the expected state and raised no engine error.
+- **Concrete settings & micro-insights:**
+  - Beckett Godot MCP devlog thread, v1.10.0: a click on a covered or disabled button reported success but never landed; the fix refuses the click and names the blocker. ui_snapshot flags what covers each control.
+  - Same thread, v1.11.0 (Godot 4.5+): Godot pushes many failures to the console and returns normally, so a tool could report success while the engine rejected the work; error echo attaches engine errors raised during a call to its response.
+  - Same thread: injected events drive the action system and _input callbacks, not raw polling APIs such as Input.get_joy_axis, so a replay can miss polling-based controls.
+- **Trade-off:** Effect checks add steps, but prevent false passes.
+- **Sources:** [1](https://forum.godotengine.org/t/beckett-zero-sidecar-mcp-server-for-godot-4-2-the-ai-sees-and-optionally-playtests-your-game/141177.json)
+- **Linked challenges:** `same_root_cause` `fm_roblox_playtest_agent_false_pass_coverage_caps`: Both accept a reported pass without independent evidence.; `same_root_cause` `fm_ui_blocked_by_noninteractive_overlay`: A covered button is the underlying UI cause.; `pairs_with` `fm_mcp_plugin_not_loaded_or_editor_modal_blocks_commands`: Confirm the effect of an automated editor action instead of trusting its response.; `pairs_with` `fm_mcp_command_routed_to_wrong_editor_instance`: A successful agent command may have no effect on the intended project.
+- **Evidence prior:** single practitioner report, validity 0.68, novelty 0.62.
+
+### Changes made while testing in Play mode disappear when play stops (`fm_play_mode_scene_changes_discarded_on_exit`)
+- **Symptom:** I changed things while testing, stopped, and all my changes were gone.
+- **Failure class:** script_errors
+- **Root cause:** Play mode runs on a temporary copy of the scene. Changes to scene objects in that copy are thrown away when play stops unless copied back.
+- **Fix:** Before leaving Play mode, copy the changed component (Copy Component) and paste its values in Edit mode, or save the object as a prefab. Remember that ScriptableObject assets do keep changes made in Play mode, which can cause the opposite problem.
+- **Signals:** changes you make are temporary; reset when you exit Play Mode
+- **Self-check (runtime):** Record which scene objects changed during a playtest, stop play, and compare those objects with the recorded values. Pass when: Every intended play-mode change is present in Edit mode after stopping.
+- **Concrete settings & micro-insights:**
+  - Unity, huh, how: in Play Mode, any changes you make are temporary, and are reset when you exit Play Mode.
+  - Same page: right-click a component header, Copy Component, exit Play Mode, and Paste Component Values; some properties can be copied individually.
+  - Same page: ScriptableObject assets persist changes across Play Mode, so treat them as immutable data; creating a prefab from an object at runtime keeps its state.
+  - Same page: a Play Mode tint colour makes it easier to notice you are editing in Play mode.
+- **Trade-off:** Copying component by component is slow for many objects; a prefab captures a whole object but is crude.
+- **Sources:** [1](https://unity.huh.how/play-mode/scene-changes)
+- **Linked challenges:** `same_root_cause` `ch_roblox_playtest_edit_sync_loss`: Both lose edits made while a playtest is running.; `same_root_cause` `ch_unity_scriptableobject_progress_lost_in_build`: ScriptableObject changes persist in the editor, the opposite surprise.
+- **Evidence prior:** single practitioner report, validity 0.68, novelty 0.55.
+
 ## Subdomain Synopses & Meta-Thoughts
 
 Category-level synthesis written by the subdomain leads and domain stewards over the Wave 3 worker findings. Each synopsis explains the recurring mechanism behind a group of challenges; each meta-thought records the design principle or process lesson that follows. Hypotheses are labelled and remain untested until a playtest or field report confirms them.
@@ -1026,6 +1109,23 @@ Typed edges that connect this domain to other domains after the Wave 3 merge. Hy
 - `fm_unity_batchmode_hides_logs_and_failed_build_exit` (D17) **same_root_cause** `ch_godot_headless_ci_exit_zero` (D14): Same principle: exit code 0 does not prove the headless run succeeded.
 - `fm_unity_batchmode_hides_logs_and_failed_build_exit` (D17) **same_root_cause** `ch_godot_test_framework_cli_traps` (D14): A test runner can exit 0 when no test ran.
 - `fm_unity_yaml_local_fileid_must_stay_consistent` (D17) **pairs_with** `ch_unity_serialized_asset_agent_context` (D04): Agents editing serialized assets need the GUID and file ID links, and those files can carry hidden instructions.
+- `fm_automated_action_reports_success_without_effect` (D17) **pairs_with** `fm_mcp_command_routed_to_wrong_editor_instance` (D04): A successful agent command may have no effect on the intended project.
+- `fm_automated_action_reports_success_without_effect` (D17) **pairs_with** `fm_mcp_plugin_not_loaded_or_editor_modal_blocks_commands` (D04): Confirm the effect of an automated editor action instead of trusting its response.
+- `fm_automated_action_reports_success_without_effect` (D17) **same_root_cause** `fm_roblox_playtest_agent_false_pass_coverage_caps` (D04): Both accept a reported pass without independent evidence.
+- `fm_automated_action_reports_success_without_effect` (D17) **same_root_cause** `fm_ui_blocked_by_noninteractive_overlay` (D11): A covered button is the underlying UI cause.
+- `fm_change_callback_skipped_on_authority_side` (D17) **same_root_cause** `fm_rpc_call_remote_skips_sender_state` (D03): A notification or call tied to remote delivery skips the side that originated it.
+- `fm_ci_test_run_exit_status_not_propagated` (D04) **same_root_cause** `fm_unity_batchmode_hides_logs_and_failed_build_exit` (D17): Both are headless runs whose exit code does not report the real result.
+- `fm_client_writes_shared_state_locally` (D17) **pairs_with** `ch_server_authoritative_validation` (D15): Validate the client request on the server before changing shared state.
+- `fm_client_writes_shared_state_locally` (D17) **pairs_with** `fm_reward_granted_from_client_trusted_time_or_state` (D03): Shared and reward state belongs on the server.
+- `fm_client_writes_shared_state_locally` (D17) **same_root_cause** `fm_roblox_module_state_not_shared_across_sides` (D05): Both assume state changed on one side is seen on the other.
+- `fm_frame_step_tool_advances_no_game_tick` (D14) **same_root_cause** `ch_godot_agent_scripted_playtest` (D17): Both concern scripted Godot playtests that must advance physics frames deliberately.
+- `fm_mcp_bridge_blocked_by_host_setting_or_port_conflict` (D04) **same_root_cause** `ch_godot_mcp_bridge_connection` (D17): Same bridge-connection family on Godot.
+- `fm_mcp_plugin_not_loaded_or_editor_modal_blocks_commands` (D04) **same_root_cause** `ch_unity_mcp_domain_reload_retry` (D17): Both interrupt MCP calls inside the editor.
+- `fm_package_upgrade_drops_runtime_state_holder` (D01) **same_root_cause** `ch_unity_agent_input_backend_mismatch` (D17): Both leave Unity input not responding because of configuration or package state.
+- `fm_play_mode_scene_changes_discarded_on_exit` (D17) **same_root_cause** `ch_unity_scriptableobject_progress_lost_in_build` (D02): ScriptableObject changes persist in the editor, the opposite surprise.
+- `fm_reward_granted_from_client_trusted_time_or_state` (D03) **same_root_cause** `ch_roblox_agent_remote_trusts_client` (D17): Server trusts client-supplied reward data.
+- `fm_test_passes_while_runtime_errors_logged` (D17) **same_root_cause** `ch_godot_headless_ci_exit_zero` (D14): Both trust a coarse pass signal while the log holds the failure.
+- `fm_test_passes_while_runtime_errors_logged` (D17) **same_root_cause** `fm_ci_test_run_exit_status_not_propagated` (D04): A nominal pass signal can hide failures recorded only in the logs.
 
 ## 5. PRN Triggers & Detailed Playbooks
 - **QR Nodes:** `qr_tool_stack_minimal`, `qr_skill_install_safety`, `qr_review_independently`, `qr_after_failure` (Triggers A–E).

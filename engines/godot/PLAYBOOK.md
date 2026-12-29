@@ -2,6 +2,8 @@
 
 > **Why Godot 4 for Beginners + Grok Bots:** 100% open-source (**MIT**, $0 royalties forever), ~100 MB single binary, plain-text `.gd`/`.tscn`/`.tres` files that Git and AI agents edit cleanly, native Linux `--headless` CLI for tests and exports, and built-in **Jolt 3D physics** (default since Godot 4.6).
 
+> **STABILITY-BEFORE-POLISH GATE:** Start no finesse or visual polish work until every glitch self-check passes (no script errors in the logs, no multiplayer desync, no save loss or corruption, input that works on every target device, and a frame-time and memory budget that is met). Only after that gate passes, apply the visual target: Roblox-compatible quality comparable to classic top-down action-adventure games, made with original art only and no third-party IP. Rerun the self-checks after each polish pass. Full rule: [Stability-Before-Polish Gate](../../GAMING_BOT_OPERATING_MANUAL.md#stability-before-polish-gate).
+
 ---
 
 ## 1. Verified 2026 Defaults & Critical Gotchas

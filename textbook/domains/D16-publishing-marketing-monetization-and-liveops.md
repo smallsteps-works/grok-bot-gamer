@@ -988,6 +988,93 @@ Condensed rules distilled by the researching stream from practitioner threads, c
 - Steam items are granted only after FinalizeTxn succeeds; poll GetReport at least daily for reversals.
 - After publishing, probe the version players receive; a deployed web build can be hidden by a cached service worker, and Roblox draft assets stay unpublished when the place is published.
 
+### Wave 8 challenge nodes (4)
+
+Merged from the Wave 8 failure-class research streams (December 29, 2026). Each entry mirrors one failure-mode shard node; linked challenges include cross-domain edges, and links marked as hypotheses are untested.
+
+### A paid item is given twice after restarting the app, or a purchase stays pending and is refunded (`fm_store_pending_purchase_redelivered_grants_twice`)
+- **Symptom:** I bought something, the app closed, and later I got it twice; or I paid and the item never arrived and the money came back.
+- **Failure class:** persistence_data_loss
+- **Root cause:** Stores deliver a purchase again until it is confirmed, and may report it as pending after confirmation, so granting must be keyed by transaction id and recorded durably.
+- **Fix:** Grant each purchase once per store transaction id, saving the id with the grant before confirming the purchase. On startup fetch purchases, handle pending orders that were not granted, and treat already confirmed non-consumables as owned. If confirmation fails because the store already finished the transaction, treat it as complete.
+- **Signals:** OnPurchasePending is fired more than once for the same order; DuplicateTransaction; pending event received after the purchase has already been confirmed
+  - Variant (unity, Unity IAP 5.x and later; DuplicateTransaction on Apple from 5.4.2): Subscribe to OnPurchasePending and OnPurchasesFetched, call FetchPurchases() after connecting at startup, grant idempotently by transaction id, then ConfirmPurchase; keep the PendingOrder to retry confirmations, since OnPurchaseConfirmed delivers a FailedOrder.
+- **Self-check (runtime):** In a store test environment, buy a consumable, kill the app during the pending handler before confirmation, relaunch, and count grants; relaunch again after confirmation and count grants. Replay the same transaction id twice. Pass when: Each transaction id grants exactly once across crashes and relaunches, and pending orders are confirmed after the grant is saved.
+- **Concrete settings & micro-insights:**
+  - Unity IAP purchases docs: if the app crashes during the OnPurchasePending handler, it is invoked again the next time Unity IAP initializes; implement your own de-duplication logic.
+  - Same docs: if purchases are not confirmed, the store sends them back, and some stores may refund automatically; consumables already fulfilled are not returned by the store.
+  - Same docs: DuplicateTransaction means the store already finished the transaction, reported for Apple platforms as of Unity IAP 5.4.2; don't retry, treat the purchase as complete.
+  - Unity support article (Unity IAP 5.x and later): relying only on OnPurchasePending can deliver duplicate transactions for the same order during app initialization, even after confirmation, because store backend timing can briefly report purchases as pending; use FetchPurchases at startup and handle OnPurchasesFetched.
+- **Trade-off:** Keeping granted transaction ids needs storage and trimming rules; trimming too early allows a late redelivery to grant again.
+- **Sources:** [1](https://docs.unity.com/en-us/iap/purchases.md) [2](https://support.unity.com/hc/en-us/articles/51103147891220-Handling-Duplicate-OnPurchasePending-Events-on-app-startup-in-IAP)
+- **Linked challenges:** `same_root_cause` `ch_roblox_processreceipt_idempotency`: Same redelivery-until-acknowledged pattern on Roblox receipts.; `pairs_with` `ch_storekit_unfinished_transactions_restore`: StoreKit unfinished transactions are the same redelivery mechanism.; `same_root_cause` `fm_consumable_purchase_not_consumed_blocks_rebuy`: Unconfirmed or unconsumed purchases are redelivered or block rebuying.; `same_root_cause` `ch_idempotency_key_retry_grants`: Key each grant by a stable id so redelivery cannot grant twice.
+- **Evidence prior:** primary code or spec, validity 0.9, novelty 0.7.
+
+### A quest or achievement looks complete but never gives its reward after an update lowered the requirement (`fm_completion_not_reevaluated_after_requirement_change`)
+- **Symptom:** My quest shows all the kills done, but I never got the reward, even after rejoining.
+- **Failure class:** persistence_data_loss
+- **Root cause:** Completion checks run on progress events, so a change to the requirement itself does not trigger them, leaving already-qualifying saved progress unrewarded.
+- **Fix:** On load, after migrating and clamping saved counters to current targets, check completion for every active entry and grant rewards once, guarded by a key such as quest id plus accepted time. Do this before expiring time-boxed entries so finished dailies still pay.
+- **Signals:** quest complete but no reward; unrewarded forever
+  - Variant (roblox): Fixed-order rejoin reconciliation: load and lock, migrate, archive orphaned quests, clamp targets, check completion and grant once, expire time-boxed quests, replicate one snapshot.
+- **Self-check (runtime):** Save progress just below a requirement, lower the requirement in the definitions below the saved progress, load, and check the reward is granted exactly once after repeated rejoins. Pass when: The reward is granted once on the first load after the change and never again.
+- **Concrete settings & micro-insights:**
+  - Roblox quest systems guide: a player logs off at 9 of 10 kills, the requirement is lowered to 8 overnight, and on rejoin the quest sits visibly complete but unrewarded forever because nothing re-evaluated completion.
+  - Same guide: lowering a requirement needs no version bump; clamp at load with min(current, newTarget).
+  - Same guide: grant during reconciliation, after target clamping and before expiry checks, guarded by an idempotency key of questId plus acceptedAt.
+  - Same guide: a single if version differs then wipe branch deletes progress of players returning after a long break; use a migration ladder instead.
+- **Trade-off:** Reconciliation adds load-time work, but it fixes silent stuck states after content changes.
+- **Sources:** [1](https://simplified.media/guides/roblox-quest-systems)
+- **Linked challenges:** `same_root_cause` `ch_roblox_profile_migration_reconcile_versions`: Load-time reconciliation after content changes.; `pairs_with` `ch_roblox_update_mixed_server_versions`: Old servers may still apply old requirements during rollout.
+- **Evidence prior:** single practitioner report, validity 0.6, novelty 0.75.
+
+### The game or build was uploaded or published, but the page or game is still a draft or not released, so players cannot find or play it (`fm_publish_target_left_in_draft_or_unreleased`)
+- **Symptom:** I uploaded my game and it says it worked, but my friends cannot open it or download it.
+- **Failure class:** build_publish_toolchain
+- **Root cause:** Storefronts separate storing a build or page from making it visible: a new page starts as a draft, a new game starts private, and a hosted project link plays whichever build is marked primary, so a successful upload says nothing about what players can reach.
+- **Fix:** Treat uploading, publishing and releasing as separate steps. After publishing, check the visibility or audience setting of the page or game, and open the public link from a signed-out browser to confirm players can reach and play it.
+- **Signals:** Draft; Visibility & access; Manage Audience; Primary build
+  - Variant (web): On itch.io, set Visibility & access to Public and save; confirm the page is not left in Draft and downloads are not disabled.
+  - Variant (roblox): Publishing stores the place; release the game and set its audience under Publish settings > Manage Audience before expecting players to join.
+  - Variant (playcanvas): Make the new build the primary build so the project link plays it.
+- **Self-check (runtime):** After publishing, read the visibility or audience state from the platform settings or API, and request the public URL without the creator's login. For hosted builds with a primary flag, compare the primary build with the newest build. Pass when: The page or game is public (or intentionally restricted), the signed-out request reaches playable or downloadable content, and the primary build is the intended one.
+- **Concrete settings & micro-insights:**
+  - itch.io access control docs: Draft is the default visibility state; the project is only accessible by people who can edit it and people with the secret link, and others will not be able to download or purchase it.
+  - Same docs: a draft project is only linked from the dashboard and will not show up anywhere else on itch.io; moving a public project back to draft cuts off everyone who had access.
+  - itch.io getting indexed docs: publishing means selecting the Public option under Visibility & access and saving; 'Disable new downloads & purchases' or 'Unlisted in search & browse' opt out of indexing.
+  - itch.io butler troubleshooting: butler requires an existing project page and does not create one, so a push can succeed to a page that is still a draft.
+  - Roblox publishing docs: by default, new games are only accessible to the creator, users with Edit access, and permitted group members until the game is released to the public.
+  - PlayCanvas publishing docs: the primary build is the build the project's link plays; a newer build in history is not what players get until it is made primary.
+- **Trade-off:** Keeping a draft is useful while finishing the page, so the check belongs at release time rather than blocking uploads.
+- **Sources:** [1](https://itch.io/docs/creators/access-control) [2](https://itch.io/docs/creators/getting-indexed) [3](https://itch.io/docs/butler/troubleshooting.html) [4](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/production/publishing/publish-games-and-places.md) [5](https://developer.playcanvas.com/user-manual/editor/publishing/)
+- **Linked challenges:** `same_root_cause` `ch_steam_default_branch_not_set_live`: Steam likewise stores an upload without making it the build players get.; `same_root_cause` `ch_roblox_opencloud_publish_saved_not_published`: Saving and publishing are separate on Roblox too.; `same_root_cause` `ch_itch_butler_channel_and_processing`: Butler channel state decides what the itch.io page offers.
+- **Evidence prior:** primary code or spec, validity 0.9, novelty 0.62.
+
+### Changes made in the editor after publishing do not appear in the hosted build until a new build is made and published (`fm_hosted_build_is_snapshot_not_live_project`)
+- **Symptom:** I changed my game and saved, but the online version still shows the old game.
+- **Failure class:** build_publish_toolchain
+- **Root cause:** A published web build is a frozen copy of the project at build time, so later editor changes exist only in the project until a new build is produced and promoted.
+- **Fix:** Remember that a hosted build is a snapshot. After editing, make a new build, publish it, make it the one the public link plays, and then open the public link to confirm the change is there.
+- **Signals:** Primary build; Build history
+  - Variant (playcanvas): Publish a new build after editing and set it as the primary build.
+- **Self-check (runtime):** Record the project's last edit time and the time and identity of the primary published build. Fail if the project was edited after the primary build was made. Pass when: The primary published build was made after the latest project edit, and the public link serves it.
+- **Concrete settings & micro-insights:**
+  - PlayCanvas publishing docs: a build is a snapshot of the scenes chosen, packaged with everything they need to run on their own; changes made in the Editor afterwards don't affect a build until a new one is made.
+  - Same docs: Primary build shows the build that the project's link plays, once one has been published; Build history lists published and downloaded builds.
+  - Roblox update docs (related, already covered): publishing updates new servers, while running servers keep the old version until restarted.
+- **Trade-off:** Snapshots make releases reproducible, at the cost of an explicit rebuild step after every change.
+- **Sources:** [1](https://developer.playcanvas.com/user-manual/editor/publishing/)
+- **Linked challenges:** `same_root_cause` `fm_publish_target_left_in_draft_or_unreleased`: Both are gaps between the creator's latest work and what the public link serves.; `same_root_cause` `fm_web_cached_shell_serves_old_build`: Both leave players on an older build after an update.
+- **Evidence prior:** primary code or spec, validity 0.9, novelty 0.5.
+
+### Wave 8 practitioner notes
+
+Condensed rules distilled by the researching stream from practitioner threads, code-change comments and measured reports. The matching challenge nodes carry the sources.
+
+- Unity IAP pending purchases are redelivered until confirmed; grant once per transaction id and fetch purchases at startup.
+- After lowering a quest requirement, re-check completion on load and grant once.
+- Draft is the default itch.io visibility; new Roblox games stay private until released; a PlayCanvas link plays the primary build.
+
 ## Subdomain Synopses & Meta-Thoughts
 
 Category-level synthesis written by the subdomain leads and domain stewards over the Wave 3 worker findings. Each synopsis explains the recurring mechanism behind a group of challenges; each meta-thought records the design principle or process lesson that follows. Hypotheses are labelled and remain untested until a playtest or field report confirms them.
@@ -1115,6 +1202,8 @@ Typed edges that connect this domain to other domains after the Wave 3 merge. Hy
 - `fm_itch_html5_zip_layout_or_limits` (D04) **pairs_with** `ch_itch_butler_channel_and_processing` (D16): itch.io upload channels and HTML5 tagging.
 - `fm_migration_result_not_saved_or_future_version_applied` (D12) **pairs_with** `ch_liveops_rollback_save_compat` (D16): Rollback exposes newer saves to older builds.
 - `fm_store_purchase_granted_before_finalized_or_reversed` (D16) **same_root_cause** `ch_idempotency_key_retry_grants` (D14): Order ID acts as the idempotency key.
+- `fm_completion_not_reevaluated_after_requirement_change` (D16) **same_root_cause** `ch_roblox_profile_migration_reconcile_versions` (D12): Load-time reconciliation after content changes.
+- `fm_store_pending_purchase_redelivered_grants_twice` (D16) **same_root_cause** `ch_idempotency_key_retry_grants` (D14): Key each grant by a stable id so redelivery cannot grant twice.
 
 ## 5. PRN Triggers & Detailed Playbooks
 - **QR Nodes:** `qr_roblox_publish_test`, `qr_trailer_thumbnail`, `qr_micro_niche_outreach`, `qr_monetization`, `qr_liveops_update` (Triggers A & B).

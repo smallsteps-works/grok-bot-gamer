@@ -1085,6 +1085,12 @@ def _est_tokens(s: str, cpt: int = 4) -> int:
     return max(math.ceil(len(s) / cpt), math.ceil(len(s.split()) * 1.33))
 
 
+STABILITY_GATE = ("GATE stability before polish: pass every glitch self-check (no script errors, no desync, no save loss, "
+                  "input works on every target device, perf budget met) before finesse or visual polish. Then aim for "
+                  "Roblox-compatible visual quality comparable to classic top-down action-adventure games, original art only.")
+STABILITY_GATE_SHORT = "GATE stability before polish: pass all glitch self-checks first; then original art only."
+
+
 def preflight(idx: PreflightIndex, assignment: str, platform: str | None = None, genre: str | None = None,
               budget: int | None = None, timing: dict | None = None,
               min_validity: float | None = None, prefer_novel: bool = False) -> str:
@@ -1389,6 +1395,7 @@ def preflight(idx: PreflightIndex, assignment: str, platform: str | None = None,
     if irel:
         meta.append("intents=" + ",".join(sorted(irel, key=lambda k: -irel[k])[:3]))
     out_head = header + ("\n" + " | ".join(meta) if meta else "") + "\n"
+    out_head += (STABILITY_GATE if budget >= 600 else STABILITY_GATE_SHORT) + "\n"
     titles = [f"\n{i}. {t}\n" for i, (t, _, _) in enumerate(sections, 1)]
     avail = max(0, budget - _est_tokens(out_head + "".join(titles), cpt) - 8)
     scale = min(1.0, budget / 1200)

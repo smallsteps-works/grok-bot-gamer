@@ -2,6 +2,8 @@
 
 > **When to Pick Unity 6:** Target **iOS/Android mobile stores**, **VR/XR headsets**, or commercial indie 2D/3D with C# and the largest Asset Store ecosystem. *(For 100% MIT open-source zero-threshold ownership, pick [Godot 4.8](../godot/PLAYBOOK.md); for zero-install browser play, pick [WebGL](../webgl/PLAYBOOK.md); for instant kid-safe multiplayer, pick [Roblox](../roblox/TOOLCHAIN_AND_MCP.md).)*
 
+> **STABILITY-BEFORE-POLISH GATE:** Start no finesse or visual polish work until every glitch self-check passes (no script errors in the logs, no multiplayer desync, no save loss or corruption, input that works on every target device, and a frame-time and memory budget that is met). Only after that gate passes, apply the visual target: Roblox-compatible quality comparable to classic top-down action-adventure games, made with original art only and no third-party IP. Rerun the self-checks after each polish pass. Full rule: [Stability-Before-Polish Gate](../../GAMING_BOT_OPERATING_MANUAL.md#stability-before-polish-gate).
+
 ---
 
 ## 1. Unity 6 Personal Licensing Reality Check (Verified Dec 2026)

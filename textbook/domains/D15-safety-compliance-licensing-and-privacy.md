@@ -685,6 +685,148 @@ Condensed rules distilled by the researching stream from practitioner threads, c
 
 - Audit a skill library as raw files at a pinned tag before referencing it; an unpinned installer follows the default branch.
 
+### Wave 8 challenge nodes (7)
+
+Merged from the Wave 8 failure-class research streams (December 29, 2026). Each entry mirrors one failure-mode shard node; linked challenges include cross-domain edges, and links marked as hypotheses are untested.
+
+### Text filtering errors out or appears to do nothing because the filter call gets the wrong argument type, or because it is tested where filtering does not run (`fm_text_filter_call_contract_or_environment_mismatch`)
+- **Symptom:** The filter for names or signs either shows an error, or bad words go through unchanged while I test.
+- **Failure class:** build_publish_toolchain
+- **Root cause:** A filtering service filters for a specific user and only in a live environment; a wrong argument type makes the call throw, and an editor test returns text unfiltered, so code that ignores errors or trusts editor results can show unfiltered text.
+- **Fix:** Pass the author's user ID, not the player object, to the filter call. Wrap filter calls in a protected call, and when filtering fails, hide or replace the text instead of showing the original. Test filtering in a live server, because it does not filter inside the editor test.
+- **Signals:** Unable to cast Instance to int64; Error generating TextFilterResult
+  - Variant (roblox): Call TextService:FilterStringAsync(text, player.UserId) inside pcall; on failure show a placeholder, and verify in a live server rather than in Studio.
+- **Self-check (static):** Find every FilterStringAsync call and check that its second argument is a UserId expression, that the call is inside pcall, and that the failure branch does not display the raw input. Note in the report that filtering must be verified in a live server. Pass when: Every filter call passes a UserId, is protected, and never falls back to showing the unfiltered text.
+- **Concrete settings & micro-insights:**
+  - Scripting Helpers question 90062 (asked 2019, marked solved; the archive notes its advice may be outdated): passing the Player to FilterStringAsync raised 'Unable to cast Instance to int64'; the fix was to pass Player.UserId.
+  - Same thread: the asker then found that filtering only works in normal Roblox, not in Studio, citing a DevForum thread on the FilterStringAsync yield functions.
+  - Roblox text filtering docs: FilterStringAsync takes the text and the UserId of the user who created it, and the official example wraps it in pcall and warns on failure instead of displaying anything.
+  - Same docs: use GetNonChatStringForBroadcastAsync for text everyone sees and GetNonChatStringForUserAsync for one viewer.
+- **Trade-off:** Hiding text when filtering fails is stricter than showing it, but it avoids showing unfiltered text.
+- **Sources:** [1](https://scriptinghelpers.org/questions/90062/solved-text-being-filtered-for-no-reason-in-textservice-filterstringasync/) [2](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/ui/text-filtering.md)
+- **Linked challenges:** `same_root_cause` `ch_roblox_text_filter_non_chat_surfaces`: Same filtering API; this node covers call and test-environment mistakes.
+- **Evidence prior:** measured postmortem or peer consensus, validity 0.78, novelty 0.55.
+
+### Chat stops delivering or behaves unexpectedly because a custom chat callback waits for something (`fm_chat_delivery_callback_yields_blocks_chat`)
+- **Symptom:** Chat messages stop showing up, or chat acts strangely, after a custom chat rule was added.
+- **Failure class:** build_publish_toolchain
+- **Root cause:** The chat pipeline calls delivery callbacks inline for every recipient, so a callback that yields stalls delivery for the chat system.
+- **Fix:** Keep chat callbacks non-yielding. Do any slow work, such as data store reads, ahead of time and store the result, then have the callback only read that stored value.
+- **Signals:** ShouldDeliverCallback; OnIncomingMessage
+  - Variant (roblox): Make ShouldDeliverCallback and OnIncomingMessage return without yielding; cache any data they need beforehand.
+- **Self-check (static):** Locate assignments to ShouldDeliverCallback and OnIncomingMessage and scan their function bodies for yielding calls such as WaitForChild, task.wait, wait, InvokeServer, or data store calls. Pass when: No chat callback contains a yielding call.
+- **Concrete settings & micro-insights:**
+  - Roblox in-experience text chat docs: all callbacks are expected to be non-yielding functions; yielding or waiting for a response in a callback blocks the chat system and can cause unexpected behavior.
+  - Same docs: the server fires TextChannel.ShouldDeliverCallback to decide whether to deliver a message, and that callback should be defined on the server only.
+  - Same docs: ShouldDeliverCallback fires for each TextSource child of the text channel when a message is sent.
+- **Trade-off:** Precomputing permission data adds a small cache to maintain, but keeps chat responsive.
+- **Sources:** [1](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/chat/in-experience-text-chat.md)
+- **Linked challenges:** `same_root_cause` `ch_roblox_chat_text_compliance`: Same chat system; this node covers a callback implementation bug.
+- **Evidence prior:** primary code or spec, validity 0.9, novelty 0.6.
+
+### Importing a downloaded engine package runs code on the developer's machine as soon as the editor loads or recompiles, including code hidden in a binary disguised as an image (`fm_imported_package_editor_autoload_runs_hidden_binary`)
+- **Symptom:** After I added a free asset pack or plugin, strange things happened on my computer, or security software warned me.
+- **Failure class:** build_publish_toolchain
+- **Root cause:** Editor extensions can execute automatically when a project loads, so a package that carries an auto-run script can run arbitrary code at import or load time, and previews or extensions cannot be trusted to reveal hidden binaries.
+- **Fix:** Before importing a package from outside the official store, list its contents and inspect every script and binary, not just the import preview. Look for editor auto-run hooks, process launching, network calls and dynamic loading, and check that files' real types match their extensions. Import untrusted packages only in a disposable project or isolated environment.
+- **Signals:** [InitializeOnLoad]; Assembly.LoadFrom; ProcessStartInfo; preview.png
+  - Variant (unity): Extract the .unitypackage, map each GUID folder through its pathname file, and audit scripts and binaries before importing; reject packages with InitializeOnLoad code that loads binaries or starts processes.
+- **Self-check (static):** Unpack the package as data into a scratch folder without importing it. List all files, compare each file's magic bytes with its extension, and scan scripts for editor auto-run attributes, Process start calls, network clients, Assembly.Load or native loading, and encoded payloads. Pass when: No auto-run editor script performs process, network or dynamic-load operations, and every file's content type matches its extension.
+- **Concrete settings & micro-insights:**
+  - Security write-up 'Weaponizing Unity Packages for Malware Delivery' (0xFantasy, 2025-08-01): a .unitypackage is essentially a zip archive, and unofficial packages from outside the Asset Store are not reviewed by Unity.
+  - Same write-up: a class marked [InitializeOnLoad] runs when Unity loads and when scripts recompile, and can start processes or make HTTP requests.
+  - Same write-up: suspicious logic can be moved into a DLL that the script loads dynamically, and the DLL can be renamed to an image extension such as .png because it is loaded by path.
+  - Same write-up: the import preview shows only thumbnails, names and structure, cannot show file contents, gives no warning for script files, and previews can be spoofed by placing a preview.png in the asset's folder inside the archive.
+  - Unity Asset Store content policy lists malicious or deceptive software as unacceptable content, but packages obtained elsewhere are outside that review.
+- **Trade-off:** Inspecting every file takes time, but editor auto-run code executes before the creator can review it after import.
+- **Sources:** [1](https://blog.fa.nta.sy/posts/2025-08-01-weaponizing-unity-packages) [2](https://unity.com/legal/asset-store-content-transparency)
+- **Linked challenges:** `same_root_cause` `ch_roblox_free_model_remote_require_backdoor`: Both are malicious code arriving inside a downloaded asset.; `same_root_cause` `fm_agent_skill_library_referenced_before_raw_audit`: Both require auditing third-party files before use.
+- **Evidence prior:** single practitioner report, validity 0.7, novelty 0.75.
+
+### A package manager installs a malicious package because a private package name can also be fetched from a public registry, or a lookalike name was installed (`fm_package_manager_resolves_private_name_from_public_registry`)
+- **Symptom:** A package I use started doing things it never did, or a dependency I did not choose appeared.
+- **Failure class:** build_publish_toolchain
+- **Root cause:** When a package name can resolve from more than one registry, the resolver may pick a public package with a higher version over the intended private one, so a stranger's package runs with the developer's permissions.
+- **Fix:** Pin each private package to its private registry with an explicit scope, and do not let a private registry proxy the public registry for those names. Lock dependency versions, review new or renamed packages, and disable install scripts for untrusted packages until reviewed.
+- **Signals:** scopedRegistries; dependency confusion
+  - Variant (unity): Give each registry its own scopedRegistries entry listing exactly the packages it serves, and use a private registry that does not proxy npm.
+  - Variant (web): Use scoped npm package names for private packages and commit the lockfile so resolved sources are reviewable.
+- **Self-check (static):** Read the package manifest and lockfile. For every scoped or private registry, check that its scopes list exact package names, that it does not proxy a public registry, and that each resolved package URL belongs to the expected registry. Pass when: Every private package resolves only from its private registry, and lockfile sources match the expected registries.
+- **Concrete settings & micro-insights:**
+  - Unity blog on UPM dependency confusion (coordinated disclosure with IncludeSecurity): if scoped registries are too broad or the private registry proxies a public registry, an attacker can upload a package with the same name and a higher version to the public registry, and it may be downloaded and run at dependency load time.
+  - Same post: the default Unity Package Manager configuration is not vulnerable; the project must modify manifest.json to become vulnerable.
+  - Same post: the fix splits registries into separate scoped registry blocks and explicitly lists which packages each registry serves.
+  - npm threats and mitigations docs: dependency confusion registers a public package with the same name as a private package, and npm recommends scoped packages; typosquatting registers similar names.
+  - Same npm docs: attackers also add malicious behavior to existing popular packages through maintainer account takeover.
+- **Trade-off:** Explicit scopes need updating when new private packages are added.
+- **Sources:** [1](https://unity.com/blog/engine-platform/upm-dependency-confusion-assetbundle-security-in-the-editor) [2](https://docs.npmjs.com/threats-and-mitigations)
+- **Linked challenges:** `same_root_cause` `fm_agent_silently_changes_dependencies_or_addons`: Both involve dependency changes that alter what code runs.
+- **Evidence prior:** primary code or spec, validity 0.9, novelty 0.7.
+
+### Opening, importing or running a downloaded project, add-on or pack executes its scripts, which can run malicious commands (`fm_project_or_pack_scripts_execute_on_open`)
+- **Symptom:** I opened a project or add-on someone shared, and it did something on my computer that I did not ask for.
+- **Failure class:** build_publish_toolchain
+- **Root cause:** Engines run project and editor scripts when a project is opened, imported or run headless, so a shared project or pack is executable content, and inspection must happen before opening it.
+- **Fix:** Treat opening a project as running its code. Before opening a project or enabling an add-on from an unknown source, read its editor scripts, tool scripts and autoloads as text, and open it first in an isolated environment. Do not run game files or mods from untrusted downloads or messages.
+- **Signals:** @tool; [InitializeOnLoad]; .pck
+  - Variant (godot): Inspect @tool scripts and autoloads listed in project.godot before opening a shared project; open untrusted projects only in isolation.
+  - Variant (unity): Do not load untrusted AssetBundles; if unavoidable, remove or sanitize AnimationEvent, UnityEvent and SendMessage targets.
+- **Self-check (static):** Without opening the project in the editor, list scripts marked as tool or editor scripts and autoloads from project settings, and scan them for process execution, network requests, file writes outside the project and encoded payloads. Pass when: No editor-run script or autoload performs process, network or out-of-project file operations, or each finding has been reviewed.
+- **Concrete settings & micro-insights:**
+  - godot-mcp threat model (sunerpy/godot-mcp, raw doc): loading a Godot project is arbitrary code execution; a @tool script runs inside the editor, a @tool autoload runs as soon as the project loads, an import implies editor mode, and a headless helper run starts every autoload.
+  - Same doc: Godot's own documentation notes the editor carries no protection against misuse of @tool scripts.
+  - Check Point Research (2024): GodLoader used crafted GDScript inside Godot .pck files to deliver malware, undetected by most antivirus engines, infecting over 17,000 machines; .pck files can be separate or embedded in the binary.
+  - Godot statement on GodLoader (November 2024): the technique is not specific to Godot; a common attack on game developers is hacked Discord accounts sending malicious downloads such as 'hey will you try my game?'.
+  - Unity blog: untrusted AssetBundles cannot contain executable code, but AnimationEvent, UnityEvent and SendMessage can call methods, so untrusted bundles should be sanitized or those objects disabled.
+- **Trade-off:** Isolation slows down trying community projects, but opening them runs their code immediately.
+- **Sources:** [1](https://raw.githubusercontent.com/sunerpy/godot-mcp/main/docs/security/threat-model.md) [2](https://research.checkpoint.com/2024/gaming-engines-an-undetected-playground-for-malware-loaders/) [3](https://godotengine.org/article/statement-on-godloader-malware-loader) [4](https://unity.com/blog/engine-platform/upm-dependency-confusion-assetbundle-security-in-the-editor)
+- **Linked challenges:** `same_root_cause` `fm_imported_package_editor_autoload_runs_hidden_binary`: Both execute third-party code automatically inside the editor.; `same_root_cause` `ch_roblox_backdoor_hidden_persistence`: Backdoors also arrive through plugins and shared content.; `pairs_with` `ch_roblox_toolbox_model_script_vetting`: Third-party content can run hidden code when opened or inserted.
+- **Evidence prior:** measured postmortem or peer consensus, validity 0.82, novelty 0.62.
+
+### A game or asset package ships a font or other third-party component without its copyright notice and license text, or submits it under terms that forbid redistribution (`fm_bundled_font_or_third_party_component_missing_license_copy`)
+- **Symptom:** My asset or game got rejected, or I got a complaint, because a font or other file I included did not come with its license.
+- **Failure class:** build_publish_toolchain
+- **Root cause:** Permissive licenses for bundled components still require their notices to travel with the distributed copy, and redistribution channels can add stricter rules, so a component that is free to use can still make a release non-compliant if its license text is missing.
+- **Fix:** For every bundled font or third-party file, ship its copyright notice and full license text with the game or package, for example in a credits screen or a Third-Party Notices file. Check that the license allows the way it is redistributed; some stores reject third-party content whose license requires attribution.
+- **Signals:** Third-Party Notices.txt; OFL.txt
+  - Variant (unity): Include license files and a Third-Party Notices.txt for third-party content in Asset Store packages.
+- **Self-check (static):** Inventory font files and third-party components in the build or package, find a license or notice file for each, and check that the notice text is included in the shipped credits or notices file. Pass when: Every bundled font and third-party component has its license text and copyright notice shipped with the release.
+- **Concrete settings & micro-insights:**
+  - SIL Open Font License FAQ: bundling OFL fonts with software, including games, is allowed, but the font must be accompanied by the copyright notices and licensing information available in OFL.txt.
+  - Same FAQ: when bundling an OFL font with a mobile app, at minimum include the copyright statement, the license notice and the license text; only the fonts actually used are needed.
+  - Same FAQ: OFL fonts may not be sold on their own; they must be part of a larger software package.
+  - Unity Support 'Asset Rejected: Licenses required for third-party assets': packages with third-party fonts, images or audio must include readable license files, and Unity does not accept submissions with third-party assets whose licenses require attribution or have other limitations.
+  - Same article: add a Third-Party Notices.txt in the base package directory and state the components and licenses in the submission description.
+- **Trade-off:** Carrying license texts adds a little size, but missing them causes rejection or complaints after release.
+- **Sources:** [1](https://openfontlicense.org/ofl-faq) [2](https://support.unity.com/hc/en-us/articles/12261177088276-Asset-Rejected-Licenses-required-for-third-party-assets)
+- **Linked challenges:** `same_root_cause` `fm_third_party_asset_license_notice_lost`: Both end with a release missing required license notices.; `same_root_cause` `ch_ofl_reserved_font_name`: Both concern OFL obligations for fonts in games.
+- **Evidence prior:** primary code or spec, validity 0.9, novelty 0.55.
+
+### An asset labeled free, royalty-free or Creative Commons is used in a way its license does not allow, such as commercial use of a non-commercial asset or adapting a no-derivatives work (`fm_asset_license_label_misread_as_unrestricted`)
+- **Symptom:** I used free art or music, and later found out the license did not allow my game, or my credits were not enough.
+- **Failure class:** build_publish_toolchain
+- **Root cause:** License labels describe specific permissions and conditions; treating a price label or a Creative Commons badge as blanket permission ignores non-commercial, no-derivatives and share-alike conditions that apply to games and trailers.
+- **Fix:** Record each asset's exact license and version, author and source. Treat 'royalty-free' as a pricing model, not a permission. Do not use NC assets for commercial releases, do not adapt ND assets, and check whether SA music becomes an adaptation when combined with moving images. Reuploads cannot grant rights the uploader does not have.
+- **Signals:** CC BY-NC; CC BY-ND; CC BY-SA; Royalty-free
+- **Self-check (static):** Read the asset ledger and flag any asset whose license contains NC, ND or SA, or whose license is only described as royalty-free or free, for a check against the release type and any edits made. Pass when: Every asset has a recorded license, and no NC asset is in a commercial release, no ND asset is adapted, and SA conditions are met.
+- **Concrete settings & micro-insights:**
+  - Cinevva game asset licenses guide: CC BY-NC is not licensed for commercial use, and a zero-price download or game does not settle whether the use is commercial.
+  - Same guide: CC BY-ND allows sharing an unadapted work, including commercially, but not sharing adapted material; editing artwork or synchronizing music can raise different questions.
+  - Same guide: the CC BY-SA 4.0 definition of Adapted Material treats synchronization of music with moving images as an adaptation.
+  - Same guide: royalty-free describes an arrangement without recurring royalties, not a standardized set of permissions; a reupload cannot grant rights the uploader does not have.
+  - Same guide: a generic 'sounds from Freesound' line loses the creator, file and license version, and a 'special thanks' line is not a substitute for required attribution.
+- **Trade-off:** Checking each license takes time up front, but replacing assets after release costs more.
+- **Sources:** [1](https://app.cinevva.com/guides/game-asset-licenses)
+- **Linked challenges:** `same_root_cause` `ch_asset_license_cc_gpl_traps`: Same license-trap family; this node adds NC, ND and royalty-free misreads.; `same_root_cause` `ch_royalty_free_music_attribution`: Royalty-free music still carries conditions.
+- **Evidence prior:** single practitioner report, validity 0.66, novelty 0.5.
+
+### Wave 8 practitioner notes
+
+Condensed rules distilled by the researching stream from practitioner threads, code-change comments and measured reports. The matching challenge nodes carry the sources.
+
+- Unpack .unitypackage files and check for InitializeOnLoad scripts and binaries disguised as images before importing.
+- Ship OFL.txt notices with bundled fonts.
+
 ## Subdomain Synopses & Meta-Thoughts
 
 Category-level synthesis written by the subdomain leads and domain stewards over the Wave 3 worker findings. Each synopsis explains the recurring mechanism behind a group of challenges; each meta-thought records the design principle or process lesson that follows. Hypotheses are labelled and remain untested until a playtest or field report confirms them.
@@ -745,6 +887,14 @@ UGC moderation duties are similar across stores but differ in detail. Google Pla
 
 **Meta-thought:** A beginner-friendly UGC checklist is: terms first, filter or pre-moderate before others see content, report and block in-app, rate-limit repeat posting, and explain removals with a contest path. Platform APIs such as Roblox text filtering and ModerationService do part of the work, but the creator still owns surfaces the platform does not filter automatically.
 
+### Wave 8 Build, publish and toolchain failures (build_publish_toolchain)
+
+**Nodes:** `fm_ci_test_run_exit_status_not_propagated`, `fm_build_plugin_duplicate_copy_breaks_build_rules`, `fm_web_host_build_step_drops_underscore_files`, `fm_publish_target_left_in_draft_or_unreleased`, `fm_hosted_build_is_snapshot_not_live_project`, `fm_text_filter_call_contract_or_environment_mismatch`, `fm_chat_delivery_callback_yields_blocks_chat`, `fm_mcp_bridge_blocked_by_host_setting_or_port_conflict`, `fm_mcp_command_routed_to_wrong_editor_instance`, `fm_mcp_plugin_not_loaded_or_editor_modal_blocks_commands`, `fm_imported_package_editor_autoload_runs_hidden_binary`, `fm_package_manager_resolves_private_name_from_public_registry`, `fm_project_or_pack_scripts_execute_on_open`, `fm_upgrade_converter_leaves_files_or_settings_unconverted`, `fm_package_upgrade_drops_runtime_state_holder`, `fm_ci_export_preset_file_missing_or_name_mismatch`, `fm_bundled_font_or_third_party_component_missing_license_copy`, `fm_asset_license_label_misread_as_unrestricted`, `fm_openxr_runtime_selection_missing_or_overridden`, `fm_standalone_xr_export_manifest_missing_device_or_mode`
+
+Across these assignments the recurring principle is that a tool's success signal is not the truth: CI exit codes, upload confirmations, editor previews, converter completion and license labels each report something narrower than what players or the developer actually get. A second principle is that editors and build tools execute or rewrite project content on their own: editor auto-run scripts, plugin folders scanned recursively, converters with size limits, and hosts that post-process uploads. A third is configuration outside the project, such as page visibility, the primary build, active OpenXR runtime and MCP routing, decides where output goes.
+
+**Meta-thought:** Most of these are caught by three automated checks: read the log and artifact instead of the exit code or success message; compare the delivered state (visibility, primary build, manifest, runtime, target editor) with the intended one; and audit third-party files and licenses as data before importing or opening them.
+
 ### Cross-domain links
 
 Typed edges that connect this domain to other domains after the Wave 3 merge. Hypothesis links are untested.
@@ -787,6 +937,10 @@ Typed edges that connect this domain to other domains after the Wave 3 merge. Hy
 - `fm_agent_skill_library_referenced_before_raw_audit` (D15) **pairs_with** `ch_agent_skill_registry_supply_chain` (D17): Registry and license checks for skills and MCP servers.
 - `fm_client_authoritative_physics_trusted` (D12) **pairs_with** `ch_server_authoritative_validation` (D15): Server validation of client claims.
 - `fm_ios_missing_privacy_purpose_string` (D16) **pairs_with** `ch_privacy_manifest_invalid_values` (D15): Both are iOS upload-time privacy checks.
+- `fm_bundled_font_or_third_party_component_missing_license_copy` (D15) **same_root_cause** `fm_third_party_asset_license_notice_lost` (D01): Both end with a release missing required license notices.
+- `fm_client_writes_shared_state_locally` (D17) **pairs_with** `ch_server_authoritative_validation` (D15): Validate the client request on the server before changing shared state.
+- `fm_package_manager_resolves_private_name_from_public_registry` (D15) **same_root_cause** `fm_agent_silently_changes_dependencies_or_addons` (D01): Both involve dependency changes that alter what code runs.
+- `fm_project_or_pack_scripts_execute_on_open` (D15) **pairs_with** `ch_roblox_toolbox_model_script_vetting` (D08): Third-party content can run hidden code when opened or inserted.
 
 ## 5. PRN Triggers & Detailed Playbooks
 - **QR Nodes:** `qr_license_check`, `qr_skill_install_safety`, `qr_monetization` (Triggers B & D).

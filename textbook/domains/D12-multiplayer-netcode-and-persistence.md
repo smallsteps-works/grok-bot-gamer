@@ -1660,6 +1660,302 @@ Condensed rules distilled by the researching stream from practitioner threads, c
 - Unity JsonUtility writes {} for a bare list and skips properties, nested collections and unmarked fields without error.
 - JSON.stringify turns Map and Set into {} and NaN or Infinity into null.
 
+### Wave 8 challenge nodes (16)
+
+Merged from the Wave 8 failure-class research streams (December 29, 2026). Each entry mirrors one failure-mode shard node; linked challenges include cross-domain edges, and links marked as hypotheses are untested.
+
+### One kind of synced state stops updating because a newer update of a different kind on the same ordered channel made it look old (`fm_ordered_channel_drops_unrelated_stream_update`)
+- **Symptom:** Some things in the match stop updating, like the enemies freezing while players keep moving, even though nothing crashed.
+- **Failure class:** replication_desync
+- **Root cause:** An ordered channel discards any message older than the newest one already received on that channel. If unrelated streams share the channel, a newer message from one stream makes a still-useful older message from another stream look stale.
+- **Fix:** Give each independent ordered stream its own channel, so ordering is tracked separately per stream. Only share an ordered channel between messages that really belong to one ordered sequence.
+- **Signals:** ordered transfer mode; unreliable_ordered; state update dropped because newer update on same channel
+- **Versions:** Godot 4.0 and later (channels and ordered mode added in 4.0)
+- **Self-check (static):** List every RPC or message declared ordered (unreliable_ordered or ordered). Group them by channel number and flag any channel that carries more than one independent state stream. Then run a two-peer test with simulated reordering and count applied updates per stream. Pass when: Each ordered channel carries one logical stream, and under reordering every stream keeps applying its newest updates.
+- **Concrete settings & micro-insights:**
+  - Godot 4.0 multiplayer progress report: with the ordered transfer mode, do not send heterogeneous messages over the same channel; a 'players' state update could be dropped because a newer 'enemies' state has already been received on that channel.
+  - Same report: reliable messages on different channels can arrive in a different order, because each channel acts independently; use a separate channel for unrelated reliable traffic such as chat to reduce latency.
+  - Godot forum (ENet): ordered packets carry more overhead than reliable packets that are not guaranteed in order, and reliable packets are resent like TCP over UDP.
+- **Trade-off:** Separate channels avoid cross-stream drops but reliable messages on different channels can arrive in a different order relative to each other.
+- **Sources:** [1](https://godotengine.org/article/multiplayer-changes-godot-4-0-report-2/) [2](https://forum.godotengine.org/t/enet-reliable-rpc-vs-tcp/46751)
+- **Linked challenges:** `same_root_cause` `fm_webrtc_reliable_ordered_channel_blocks_realtime_inputs`: Both come from ordering guarantees applied to data that does not need them.
+- **Evidence prior:** primary code or spec, validity 0.9, novelty 0.75.
+
+### A client reacts to an event before the matching state change arrives, or applies two kinds of messages in the wrong order (`fm_cross_channel_state_and_event_order_not_guaranteed`)
+- **Symptom:** Sometimes the game reacts to a message before the thing it talks about has changed, so a door opens with the old state or a score shows late.
+- **Failure class:** replication_desync
+- **Root cause:** Delivery order is guaranteed only within one channel or message class. State replication and event messages travel on separate paths, so an event can be handled before the state change that was sent before it.
+- **Fix:** Do not assume order between different replication paths. Make the receiver react to the state change itself, for example by listening for the property or attribute change, or send related messages through the same remote type, or add sequence numbers and apply changes only when their prerequisites are present.
+- **Signals:** property change arrives after remote; RemoteFunction and RemoteEvent order; client sees stale value in remote handler
+- **Self-check (static):** Find client handlers of server remotes that read a property or attribute the server sets just before firing, and RemoteFunction results used to order RemoteEvent effects. Flag each case that does not listen for the state change or carry a sequence number. Run a two-client test with latency and log the order in which the state change and the event are observed. Pass when: No handler depends on a state change arriving before an event from a different replication path, or the dependency is enforced by listening to the change or by sequence numbers.
+- **Concrete settings & micro-insights:**
+  - Roblox remote guide: property and attribute changes are not ordered against remotes; if the server changes a property and then fires a remote, the client may see either first. Listen for the change itself, for example with GetPropertyChangedSignal.
+  - Same guide: RemoteFunctions and RemoteEvents are not ordered against each other; if code depends on strict order, send related messages through the same remote type or add a sequence number.
+  - Same guide: RemoteEvents are reliable and ordered even across different RemoteEvent instances, and ordering applies per connection and direction.
+  - UnreliableRemoteEvent messages have no ordering relationship with RemoteEvents or RemoteFunctions; if order matters, include a sequence number or timestamp and ignore older messages.
+- **Trade-off:** Listening for the state change itself is more robust than ordering assumptions, but handlers must tolerate the change arriving before or after the event.
+- **Sources:** [1](https://www.rocode.app/guides/roblox-remoteevents) [2](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/scripting/events/remote.md)
+- **Linked challenges:** `same_root_cause` `fm_update_arrives_before_target_exists_on_peer`: Both are ordering gaps between separate delivery paths.; `pairs_with` `ch_remote_handler_yield_double_submit`: Ordering within RemoteEvents applies to handler start only.
+- **Evidence prior:** measured postmortem or peer consensus, validity 0.82, novelty 0.7.
+
+### A reply sent just before kicking or disconnecting a player never arrives (`fm_reliable_message_lost_when_sender_disconnects_peer`)
+- **Symptom:** When the server rejects a login or kicks someone, the player never sees the reason; they just get disconnected.
+- **Failure class:** replication_desync
+- **Root cause:** Closing a connection discards whatever is still queued for that peer. A reliable message is only reliable while the connection stays open long enough to send and acknowledge it.
+- **Fix:** Do not disconnect a peer in the same step as sending it a final message. Wait until the message is acknowledged or allow a short delay, or let the client disconnect itself after it handles the message, and always show a local fallback reason if the connection closes without one.
+- **Signals:** rpc not received before disconnect; disconnect_peer before rpc; kicked without reason shown
+- **Versions:** Reported on Godot 4.1 and 4.2 stable
+- **Self-check (static):** Search for disconnect_peer, kick or close calls that follow an RPC or send to the same peer in the same function or frame. In a two-peer test, trigger each rejection or kick path and record whether the client received the final message. Pass when: Every final message sent before a disconnect is received by the peer, or the client shows a fallback reason when it is disconnected without one.
+- **Concrete settings & micro-insights:**
+  - Godot forum, solved (4.1 and 4.2): a server sent a login response RPC and then called disconnect_peer; the client never received the RPC. The reply identified the disconnect_peer call as the cause.
+  - Linked Godot issue report: Network.disconnect_peer() terminates client connectivity before any rpc() calls can happen; reproducible in v4.2.stable with rpc_id followed immediately by network.disconnect_peer.
+  - Godot forum: the RPC was declared reliable, so reliability alone did not protect it.
+- **Trade-off:** Waiting for acknowledgement before disconnecting delays the kick slightly but ensures the reason reaches the player.
+- **Sources:** [1](https://forum.godotengine.org/t/server-rpc-call-not-being-received-by-client/38421)
+- **Linked challenges:** `same_root_cause` `ch_remote_undelivered_on_disconnect`: Undelivered messages are lost when a connection ends; here the sender ends it.
+- **Evidence prior:** single practitioner report, validity 0.72, novelty 0.75.
+
+### A player is suddenly disconnected after sending a message the server does not recognize (`fm_unhandled_message_type_disconnects_sender`)
+- **Symptom:** I get kicked out of the match for no reason, sometimes right after pressing a button.
+- **Failure class:** replication_desync
+- **Root cause:** Some servers treat an unknown message type as a protocol violation and close the connection. A mismatch between client and server message names then looks like random disconnects.
+- **Fix:** Register every message type the clients send, keep client and server message names in one shared list, and add a wildcard handler or explicit handling for unknown types if unknown messages should be logged rather than disconnect the player. Log unhandled messages with the unhandled-message hook.
+- **Signals:** 4002; CloseCode.WITH_ERROR; INVALID_PAYLOAD; 4217; no_handler; Unhandled message
+- **Versions:** Colyseus 0.18 docs
+- **Self-check (static):** Collect message type strings sent by clients and the types registered with onMessage on the server. Flag client types with no handler and no wildcard fallback. In a test room, send one unknown type and record whether the client is disconnected. Pass when: Every client message type has a server handler, or unknown types are handled without disconnecting the player.
+- **Concrete settings & micro-insights:**
+  - Colyseus room lifecycle docs (0.18): after onUnhandledMessage returns, the server disconnects the client with code 4002 (CloseCode.WITH_ERROR) for room.send() and room.sendBytes(); in devMode the client stays connected and room.onError receives INVALID_PAYLOAD (4217).
+  - Same docs: room.request() with no handler is rejected with a no_handler error instead.
+  - Same docs: a "*" fallback handler accepts every message type instead of disconnecting the client, but it does not answer room.request().
+  - Colyseus reconnection docs: close code 4002 means closed due to an error.
+- **Trade-off:** Disconnecting on unknown messages limits abuse, while a wildcard handler keeps players connected but must still validate payloads.
+- **Sources:** [1](https://docs.colyseus.io/room/lifecycle) [2](https://docs.colyseus.io/room/reconnection)
+- **Linked challenges:** `same_root_cause` `fm_unreliable_message_dropped_without_handler_or_oversize`: Missing handlers lose messages; here they also drop the connection.
+- **Evidence prior:** primary code or spec, validity 0.9, novelty 0.7.
+
+### After reconnecting, players see doubled or leftover copies of objects (`fm_reconnect_duplicates_previously_replicated_entities`)
+- **Symptom:** After my connection dropped and came back, I see two of some objects, or old objects that should be gone.
+- **Failure class:** replication_desync
+- **Root cause:** A reconnect starts a new replication session. Client-side copies from the old session are not matched to the new session's entities unless they are removed or explicitly repaired, so the new copies arrive alongside the old ones.
+- **Fix:** On disconnect, clean up replicated entities on the client, or keep replication state across reconnects with reconnect repair that removes replicated components that did not come back. Hold the player on a loading screen until the first server replication message and any initialization messages have arrived.
+- **Signals:** duplicated entities after reconnect; replicated as new entities on reconnect; ServerInitTick
+- **Versions:** bevy_replicon 0.29 with bevy_replicon_repair 0.11
+- **Self-check (runtime):** Connect a client, disconnect it, reconnect it, and count client entities carrying replicated components, grouped by the server entity they map to. Repeat with a reconnect during active gameplay. Pass when: After reconnect the client has exactly one copy of each replicated entity and no stale copies from the previous session.
+- **Concrete settings & micro-insights:**
+  - bevy_replicon_repair docs (0.11, for bevy_replicon 0.29): without the crate, all bevy_replicon replicated entities must be cleaned up manually on a client when it disconnects, since those entities will be replicated as new entities on reconnect.
+  - Same docs: client and server events can fail if sent at or after a disconnect, so state tied to events may be stale; the server should send initialization messages to a newly connected client.
+  - Same docs: keep the client in a loading screen until initialization arrives; change detection on ServerInitTick shows when the first server replication message arrives.
+  - Same docs: renet does not support automatic reconnects; a reconnect needs a new connect token and recreated renet client and transport resources.
+- **Trade-off:** Cleaning up on disconnect is simple; repair keeps client state across reconnects but still needs initialization messages for event-based state.
+- **Sources:** [1](https://docs.rs/bevy_replicon_repair/latest/bevy_replicon_repair/)
+- **Linked challenges:** `pairs_with` `fm_late_joiner_missing_current_state`: Reconnect behaves like a new join for state delivery.; `same_root_cause` `fm_load_without_clearing_current_state_duplicates_entities`: Rebuilding a world without clearing the previous session leaves duplicate entities.
+- **Evidence prior:** primary code or spec, validity 0.9, novelty 0.75.
+
+### A player who briefly loses connection comes back as a new player or loses their place (`fm_reconnect_grace_state_removed_too_early`)
+- **Symptom:** My internet hiccuped for a second and when I came back my character was gone or I was treated as a new player.
+- **Failure class:** replication_desync
+- **Root cause:** A dropped connection is not always a departure. Removing session state at the moment of the drop destroys the identity a reconnect needs, so the returning player cannot be matched to their earlier state.
+- **Fix:** Hold the player's seat and state for a grace period when the disconnect was not consented. Mark the player disconnected instead of removing them, restore them on reconnect, and remove state only when the player leaves for good or the grace period expires. Store the reconnection token so a page reload can rejoin.
+- **Signals:** onDrop; allowReconnection; 4003 FAILED_TO_RECONNECT; reconnectionToken
+- **Versions:** Colyseus 0.18 docs
+  - Variant (unity, Netcode for GameObjects 2.10 docs): Unity Netcode for GameObjects session management: a reconnecting player gets a new default Player Object; restore its state from session data saved on disconnect or periodically, keyed by a player identifier, in OnNetworkSpawn. For manually owned objects, keep them on disconnect and map the player identifier to their NetworkObjectIds, then reassign ownership in OnClientConnectedCallback.
+- **Self-check (runtime):** Join a client, drop its connection without consent, reconnect within the grace period, then repeat with a reconnect after the grace period and with a consented leave. Compare the player's session identity and state after each case. Pass when: A reconnect within the grace period restores the same player and state, and state is removed only after a consented leave or an expired grace period.
+- **Concrete settings & micro-insights:**
+  - Colyseus reconnection docs (0.18): call allowReconnection(client, seconds) inside onDrop to hold the seat; the example uses 30 seconds, and "manual" holds it until the code rejects it.
+  - Same docs: onDrop fires for non-consented disconnections such as abnormal closure 1006, tab closed 1001 and no status 1005; a consented leave (4000) goes directly to onLeave.
+  - Same docs: do not remove player data in onDrop, wait for onLeave; mark players disconnected in state so others can show it.
+  - Same docs: on automatic reconnection the server sends a full state snapshot reconciled into the existing tree, so callbacks stay valid; after a manual reconnect the new room receives the snapshot as initial state.
+  - Same docs: persist room.reconnectionToken, for example in sessionStorage, after joining and after each reconnection; suggested windows are about 30 seconds for fast-paced games and 5 minutes for turn-based games.
+- **Trade-off:** Longer grace periods help returning players but keep seats and state occupied for players who left.
+- **Sources:** [1](https://docs.colyseus.io/room/reconnection)
+- **Linked challenges:** `pairs_with` `fm_departed_peer_objects_not_cleaned_up`: Objects kept for reconnect must still be cleaned up when the grace period ends.
+- **Evidence prior:** primary code or spec, validity 0.9, novelty 0.65.
+
+### When the host leaves and another player takes over, some objects, loot or progress disappear or roll back (`fm_host_migration_loses_state_successor_never_received`)
+- **Symptom:** The host left, the game carried on with someone else hosting, but some enemies, items or progress vanished or went back to how they were earlier.
+- **Failure class:** replication_desync
+- **Root cause:** Host migration can only restore what surviving peers already hold. Any state that lived only on the old host, or that a successor was not receiving, is lost unless it was copied to potential successors ahead of time.
+- **Fix:** Before migration is needed, deliver periodic full baselines of host state to every peer that could become host, including state they cannot currently see. On promotion, restore missing host-owned entities from the newest complete baseline before applying leave policies, keep network identities stable, and choose the baseline interval based on how much recent change the game can afford to lose.
+- **Signals:** host migration in progress; lost loot after host migration; entities missing after new host
+  - Variant (unity, Fusion 1 manual; Fusion 2 sample 2.1.2 uses NetworkTypeId instead of NetworkGuid): Photon Fusion: enable Host Migration in Network Project Config; in OnHostMigration shut down the runner with ShutdownReason.HostMigration, start a new runner with the HostMigrationToken, and in HostMigrationResume respawn each object from GetResumeSnapshotNetworkObjects and copy state with CopyStateFrom.
+- **Self-check (runtime):** Run a host with three clients, hide some host-owned entities from one client through interest filtering, then kill the host while messages are in flight and promote that client. Compare the entity list and key state after migration with a snapshot taken just before the host died. Pass when: The new host holds every surviving entity with state no older than the configured baseline interval, and no entity is duplicated.
+- **Concrete settings & micro-insights:**
+  - Netick host migration docs (v3): the successor combines live proxies it already holds with a recent baseline keyframe from the old host, which recovers entities the successor could not see because of interest filtering or because they were created after its last live update.
+  - Same docs: backfill must run before peer-leave handling; it adds old-host state the successor lacks but does not replace entities the successor kept receiving, whose state is newer.
+  - Same docs: a two-second baseline cadence can restore cold entities up to roughly two seconds old; if no valid baseline exists, unseen host-owned entities cannot be recovered.
+  - Same docs: a difference baseline is only usable against the exact baseline it was encoded from; send a keyframe to a peer that does not hold the previous baseline complete.
+  - Photon Fusion host migration manual (Fusion 1): the snapshot interval defaults recommendation is 30 seconds for most games; only the latest snapshot is stored, so changes between the last snapshot and the migration are lost. The snapshot is sent only to the new host, and a new runner must be created.
+  - Edgegap host migration glossary: rebuilding state that existed only on the old host is the step behind lost loot or progress; the Warframe wiki notes mission pickups can be lost on a failed host migration because rewards are determined client-side.
+- **Trade-off:** More frequent baselines reduce lost state but cost bandwidth to every potential successor.
+- **Sources:** [1](https://netick.net/docs/3/host-client/core/host-migration) [2](https://doc.photonengine.com/fusion/v1/manual/host-migration) [3](https://edgegap.com/glossary/host-migration)
+- **Linked challenges:** `same_root_cause` `fm_late_joiner_missing_current_state`: Both need a full state baseline for a peer that missed earlier updates.; `pairs_with` `fm_replication_scope_hides_object_from_peer`: Interest filtering decides what a successor has seen.
+- **Evidence prior:** primary code or spec, validity 0.9, novelty 0.85.
+
+### After the host drops, players end up split between two new hosts, or old messages corrupt the new session (`fm_host_migration_successor_conflict_or_stale_peer`)
+- **Symptom:** After the host left, some players continued in one game and others in a different one, or strange old positions came back.
+- **Failure class:** replication_desync
+- **Root cause:** State transfer does not settle who is in charge or which session a packet belongs to. Without one agreed successor and a way to tell old occupants from new ones, migration can split the match or apply stale data.
+- **Fix:** Use one authority, such as a backend, lobby owner or explicit election, to declare the host gone and name exactly one successor. Treat a short route interruption as not departed. When a peer slot is reused by a new session, give it a higher epoch and reject packets from older epochs. Reapply per-connection settings such as interest groups after peers reconnect to the successor.
+- **Signals:** split brain; two hosts after migration; LocalEpoch; delayed packets from previous occupant
+- **Self-check (runtime):** Simulate host loss with a network partition between clients, and check that exactly one successor is chosen. Reuse a departed peer number with delayed packets from the old occupant and check they are rejected. After migration, compare interest groups on the new host with those before. Pass when: All surviving peers follow one successor, packets from a previous occupant of a reused peer slot are rejected, and connection settings are restored on the new host.
+- **Concrete settings & micro-insights:**
+  - Netick host migration docs: Netick does not elect a new host or detect that the old host failed; if two partitions independently promote different peers, ownership convergence cannot prevent the product-level split brain.
+  - Same docs: call the peer-leave handling only after the application has declared a peer departed; a temporary route interruption is not sufficient, because the call may destroy entities.
+  - Same docs: when a new process reuses an old numeric peer slot, create it with a higher LocalEpoch; preserve the epoch across reconnects of the same occupancy, so delayed packets from a previous occupant are not accepted.
+  - Same docs: connection state is not migrated; reapply group interest, endpoint-to-peer mapping and per-peer sync settings on the new connections.
+  - Mirror FAQ: host migration is not built into Mirror; the suggested workaround stores a backup host on each client, reconnects everyone to it on disconnect and restores saved positions and variables.
+- **Trade-off:** A backend or lobby authority avoids split brain but adds a dependency outside the match.
+- **Sources:** [1](https://netick.net/docs/3/host-client/core/host-migration) [2](https://mirror-networking.gitbook.io/docs/manual/faq)
+- **Linked challenges:** `same_root_cause` `fm_host_migration_loses_state_successor_never_received`: Other half of host migration: choosing and reconnecting to the successor.
+- **Evidence prior:** primary code or spec, validity 0.9, novelty 0.85.
+
+### When the host quits, other players are left frozen in the world instead of returning to the menu (`fm_host_departure_leaves_clients_stranded`)
+- **Symptom:** The host left and now I'm stuck looking at the corner of the map and can't move.
+- **Failure class:** replication_desync
+- **Root cause:** In a host-client session the host is the authority. When it disappears, clients keep their last scene unless they react to the server-disconnect event.
+- **Fix:** On every client, connect the server-disconnected signal at startup and return to the menu or start host migration. Also handle connection failure separately from a later disconnect.
+- **Signals:** server_disconnected; clients stuck after host left; cannot move after host quit
+- **Self-check (static):** Check that client code connects multiplayer.server_disconnected (or the engine's equivalent host-lost callback) and that the handler leaves the match scene or starts migration. In a test, close the host and observe each client. Pass when: Every client leaves the match or migrates within a short time after the host disconnects.
+- **Concrete settings & micro-insights:**
+  - Godot forum (4.6): when the host left, the host returned to the menu, but the other players saw the corner of the map and could not move; the answer was to connect to the multiplayer.server_disconnected signal on clients.
+  - Earlier solved Godot thread recorded in the departed-peer node: clients should connect to multiplayer.server_disconnected to return to the menu when the host closes.
+- **Trade-off:** Returning to the menu is simple; host migration keeps the match but needs state transfer.
+- **Sources:** [1](https://forum.godotengine.org/t/how-to-check-if-the-host-left-the-game-multiplayer/133115) [2](https://forum.godotengine.org/t/godot-4-disconnect-player/58503)
+- **Linked challenges:** `pairs_with` `fm_departed_peer_objects_not_cleaned_up`: Disconnect signals on both sides.; `pairs_with` `fm_host_migration_loses_state_successor_never_received`: Migration is the alternative to returning to the menu.; `pairs_with` `ch_roblox_session_lock_shutdown`: Server shutdown must save and release session state before players move on.
+- **Evidence prior:** measured postmortem or peer consensus, validity 0.78, novelty 0.55.
+
+### Players get disconnected when one side pauses, loads a level or stops processing for a while (`fm_peer_timeout_when_network_not_polled`)
+- **Symptom:** Sometimes everyone gets disconnected for no reason, like when the game pauses or loads.
+- **Failure class:** replication_desync
+- **Root cause:** Liveness detection is based on receiving traffic within a timeout. A peer that is alive but not servicing its network connection looks dead to the other side.
+- **Fix:** Keep polling the multiplayer connection during pauses and loads, spread heavy loading so the process keeps servicing the network, or raise the peer timeout for sessions where long stalls are expected. Do not treat a timeout during a known stall as a real disconnect without checking.
+- **Signals:** peer timeout; disconnect at breakpoint; ENET_PEER_TIMEOUT_MINIMUM
+- **Self-check (runtime):** Run a host and client, block the main thread of one side for longer than the minimum peer timeout (5 seconds by default in ENet), and record whether the other side reports a disconnect. Pass when: A temporary stall shorter than the configured timeout does not disconnect peers, and long loads keep the connection serviced.
+- **Concrete settings & micro-insights:**
+  - Godot forum (4.4.1): debugging a client or server in Visual Studio disconnects the other side at a breakpoint, because the multiplayer API is not being polled; setting timeouts high on both sides, for example 10 minutes, avoided it.
+  - Same thread: the default ENet timeout values are listed as 32, 5000 and 30000, matching ENET_PEER_TIMEOUT_LIMIT, ENET_PEER_TIMEOUT_MINIMUM and ENET_PEER_TIMEOUT_MAXIMUM in enet.h; SetTimeout takes the limit, minimum and maximum.
+  - Same thread: running both peers in one scene tree makes both pause together at a breakpoint.
+- **Trade-off:** Longer timeouts tolerate stalls but delay detecting peers that really disconnected.
+- **Sources:** [1](https://forum.godotengine.org/t/peer-timeout-disconnect-when-debugging-c-visual-studio/107358)
+- **Linked challenges:** `pairs_with` `fm_host_departure_leaves_clients_stranded`: Unexpected disconnects on clients.
+- **Evidence prior:** single practitioner report, validity 0.7, novelty 0.7.
+
+### Other players move smoothly on a local network but look choppy online (`fm_remote_state_lerped_once_per_update`)
+- **Symptom:** Other players move in a jerky way, especially when the internet is uneven.
+- **Failure class:** replication_desync
+- **Root cause:** Smoothing must advance with time, not with packet arrival. A correction applied only when a packet arrives moves in steps set by network timing, so jitter in arrival becomes visible jitter.
+- **Fix:** Store the received target and move toward it continuously every frame, over the expected time between updates. Better, buffer snapshots and interpolate along a timeline slightly in the past.
+- **Signals:** lerp on receive; choppy remote players online but smooth on LAN
+- **Self-check (static):** Find remote-entity smoothing that applies a lerp only inside a receive handler or RPC and not per frame. Then run a client with simulated jitter and measure frame-to-frame speed changes of remote entities. Pass when: Remote entities are advanced every frame toward buffered or timed targets, and speed stays steady under jitter.
+- **Concrete settings & micro-insights:**
+  - Godot forum (4.2.1): a custom synchronizer lerped 0.85 toward each received position and 0.9 toward rotation only when the RPC arrived; the reply said that when updates arrive at random intervals this starts feeling choppy, and suggested storing the received position and lerping toward it continuously in _process.
+  - Godot forum interpolation thread: a fixed smooth_speed lerp not based on network timing was replaced by lerping over the average time between synchronizations, measured from the synchronized signal; the author reported smooth movement even at 300 ms latency.
+- **Trade-off:** Continuous or buffered interpolation is smoother under jitter but adds a small display delay.
+- **Sources:** [1](https://forum.godotengine.org/t/custom-multiplayersynchronizer/50233) [2](https://forum.godotengine.org/t/is-it-possible-to-achieve-network-interpolation-with-multiplayer-synchronizer/48514)
+- **Linked challenges:** `same_root_cause` `fm_network_transform_interpolation_off_or_reset`: Remote motion needs time-based interpolation.; `pairs_with` `ch_snapshot_interpolation_buffer`: Buffered interpolation is the robust form.
+- **Evidence prior:** measured postmortem or peer consensus, validity 0.76, novelty 0.65.
+
+### Other players look choppy even though the frame rate is fine (`fm_render_settings_stall_network_updates`)
+- **Symptom:** Other players stutter or jump even though my game says it runs smoothly.
+- **Failure class:** replication_desync
+- **Root cause:** Network updates are applied by the game loop. Frame-time spikes from rendering delay when updates are applied, so remote motion hitches even when the average frame rate is high.
+- **Fix:** When remote players are choppy but the frame rate looks fine, test with expensive rendering features turned off, and compare network update timing rather than average FPS. Keep frame hitches low enough that received updates are applied on time, and interpolate remote entities.
+- **Signals:** SDFGI; multiplayer choppy while fps fine
+- **Self-check (measure):** With two peers and simulated latency, record frame times and the time between applied remote updates. Repeat with heavy rendering features such as SDFGI toggled. Pass when: Remote update application intervals stay close to the send interval and no rendering setting introduces recurring frame spikes.
+- **Concrete settings & micro-insights:**
+  - Godot forum: remote players looked very choppy with replication interval 0.0 while _process and _physics_process ran fast; the author later found that enabling SDFGI really messed up network smoothness, and disabling it fixed the choppiness. The underlying mechanism was not explained.
+  - Same thread: setting the synchronizer process priority to -1 reduced jitter for another user but did not remove it.
+- **Trade-off:** Disabling heavy rendering features can restore smooth remote motion at a visual quality cost.
+- **Sources:** [1](https://forum.godotengine.org/t/multiplayer-is-visually-very-choppy-even-with-process-and-physics-process-running-fine/143149)
+- **Linked challenges:** `pairs_with` `fm_network_transform_interpolation_off_or_reset`: Interpolation hides small timing variation but not long stalls.
+- **Evidence prior:** single practitioner report, validity 0.6, novelty 0.7.
+
+### Shots that looked on target miss because the server rewound to a different moment than the one the shooter saw (`fm_lagcomp_rewind_timeline_differs_from_client_view`)
+- **Symptom:** I shot right at someone and it didn't count, or a hit counted on someone who had just teleported.
+- **Failure class:** replication_desync
+- **Root cause:** A hit test is fair only if the server reconstructs the target exactly as the shooter rendered it. Any difference between the client's display timeline or interpolation method and the server's rewind timeline moves the target away from where the shooter aimed.
+- **Fix:** Record which display mode each target uses on clients and rewind on the matching timeline: snapshot render time for interpolated targets, reckoned time for forward-extrapolated targets. Use step interpolation for discrete motion such as teleports, keep the rewind stamp tied to the client's actual interpolation delay, and make sure the maximum rewind covers the interpolation delay plus round-trip time plus one tick.
+- **Signals:** hit but no damage; double-compensate; rewind clamp truncates; SubtickAccuracy
+- **Versions:** Colyseus 0.18 and later; Photon Fusion 2 docs
+  - Variant (unity): Photon Fusion: enable SubtickAccuracy for queries against the exact interpolated pose; remember regular PhysX colliders included with IncludePhysX are tested at their current state; split hitboxes across several roots above 31 Hitbox nodes per HitboxRoot.
+- **Self-check (runtime):** For each lag-compensated target type, record the client display mode (interpolated, extrapolated, step). In a test with a moving target, a forward-extrapolated target and a teleporting target, fire at the rendered position from a client with 150 ms latency and compare the server's rewound position with the position the client rendered. Pass when: The rewound position matches the rendered position for every target type, including extrapolated and teleporting targets, and legitimate rewinds are not truncated by the maximum rewind.
+- **Concrete settings & micro-insights:**
+  - Colyseus lag compensation docs (0.18): mode "snapshot" rewinds to the client's renderTime for interpolated targets; mode "reckon" rewinds to the client's reckonTime for forward-extrapolated targets, because rewinding a forward-reckoned target to the raw snapshot stamp would double-compensate.
+  - Same docs: interpolate "step" holds the last sample for discrete motion like teleports, where a lerp would smear across the jump.
+  - Same docs: the real rewind distance is roughly renderDelay + RTT + one tick; if maxRewindMs (default 500) is smaller, the clamp truncates legitimate rewinds and hits land slightly ahead of the crosshair.
+  - Same docs: a per-attach delay that differs from the Predict default delay breaks the pairing between render delay and rewind stamp; reverting remotes to damped smoothing silently degrades the rewind to an approximation.
+  - Photon Fusion lag compensation docs: by default queries resolve against the From or To state used for view interpolation; the SubtickAccuracy hit option queries the interpolated state at the exact interpolation factor seen when the input was polled.
+  - Same Fusion docs: a lag-compensated raycast can include regular PhysX colliders with IncludePhysX, but those are seen in their current state, not rewound; limit of 31 Hitbox nodes per HitboxRoot.
+- **Trade-off:** Matching each target's display timeline improves fairness but requires the server and clients to agree on display modes.
+- **Sources:** [1](https://docs.colyseus.io/netcode/lag-compensation) [2](https://doc.photonengine.com/fusion/v2/manual/advanced/lag-compensation)
+- **Linked challenges:** `same_root_cause` `ch_roblox_lagcomp_render_time_rewind`: Rewind must use the time the shooter rendered.; `pairs_with` `ch_dual_time_streams_interaction`: Interpolated and predicted objects live on different timelines.; `same_root_cause` `fm_roblox_hitreg_shot_time_ignores_render_time`: Roblox case of rewinding to a different moment than the shooter saw; this node adds display-mode mismatch and teleport smear.
+- **Evidence prior:** primary code or spec, validity 0.9, novelty 0.75.
+
+### A browser match freezes because the fast connection stopped delivering without reporting an error (`fm_stale_datagram_transport_falls_back_silently`)
+- **Symptom:** The match suddenly froze and other players stopped moving, even though I was still connected.
+- **Failure class:** replication_desync
+- **Root cause:** Unreliable transports can stop delivering without closing. Liveness must be judged by arriving game state, and queued stale state should be replaced by the newest state.
+- **Fix:** Watch the time since the last state arrived; if none arrives for a short window, close the fast session and continue over the reliable fallback, retrying the fast path later with backoff. When the network is busy, replace a waiting state with the newest one instead of queueing old states, keep critical events on the reliable channel, and repeat recent inputs so a lost release is not lost.
+- **Signals:** session looks open and no states come; WebTransport fallback; requireUnreliable
+- **Self-check (runtime):** In a browser multiplayer test, block UDP traffic mid-match without closing the session and measure how long until the client detects missing states and switches to the fallback transport. Also check that a key release is delivered when input datagrams are dropped. Pass when: The client switches to the fallback within about half a second of states stopping, the match continues, and releases are not lost.
+- **Concrete settings & micro-insights:**
+  - BrowserBall write-up: a broken UDP path often says nothing; after 300 to 500 milliseconds without a state in a live match, depending on jitter, the browser closes the session and the match carries on over WebSocket.
+  - Same write-up: it tries the fast lane again 5 seconds later, then waits twice as long after each failure, up to a minute.
+  - Same write-up: if the network is busy when a new state is ready, it replaces the one still waiting to be sent.
+  - Same write-up: each input datagram repeats the last two inputs, and a copy goes by WebSocket so letting go of a key is never lost; goals and tackles go by WebSocket.
+  - Same write-up: snapshots are about 400 bytes for a three-against-three match at 60 states a second and must fit in 1,150 bytes; larger snapshots go by WebSocket. The one-use ticket is good for 15 seconds.
+- **Trade-off:** A second transport and fallback add complexity, a native dependency and a UDP port, in exchange for fewer freezes on lossy connections.
+- **Sources:** [1](https://browserball.io/webtransport)
+- **Linked challenges:** `pairs_with` `fm_send_queue_delivers_stale_state`: Replace queued stale states with the newest.; `pairs_with` `fm_rate_limit_drops_paired_release_event`: A lost release leaves an action held; redundancy protects it.
+- **Evidence prior:** single practitioner report, validity 0.72, novelty 0.75.
+
+### Bevy save loads without global progress or some entity data because it was never written (`fm_bevy_world_snapshot_misses_resources_or_unsaved_components`)
+- **Symptom:** After loading, my character is back but world progress like unlocked doors or boss flags is reset, or some objects lost their data.
+- **Failure class:** persistence_data_loss
+- **Root cause:** A snapshot that only walks entities and components, or only registered serializable types, silently omits state kept elsewhere, such as resources or components without serialization support.
+- **Fix:** Decide explicitly what is saved: mark saveable entities, make every saved component serializable (Reflect for reflection-based savers), and save resource state either in a custom save struct or with a snapshot system that captures resources. Round-trip test with every saved field non-default.
+- **Signals:** resources not saved; component not saved after load; world flags reset after loading
+  - Variant (bevy, Bevy 0.18 guide; bevy_save 2.x): Use a custom serde save struct that includes resources, or bevy_save snapshots, which capture saveable resources, entities and components; with reflection savers, derive Reflect on every saved component and mark saved entities.
+- **Self-check (runtime):** Set world flags stored in resources and every saved component to non-default values, save, restart the app, load, and compare. Scan saved component types for missing Reflect derives. Pass when: Loaded resources and components equal the saved values.
+- **Concrete settings & micro-insights:**
+  - Bevy save/load guide (Bevy 0.18): DynamicScene serializes entities and components only, not Resource types by default, and has no built-in versioning or migration support.
+  - Same guide: rendering components, re-derivable physics state, UI and transient gameplay state should be skipped; tag saveable entities with a marker component.
+  - bevy_atomic_save README: any component which does not derive Reflect is not saved; entities are marked with a Save component.
+  - moonshine_save README: saved components must derive Reflect and entities are marked with Save; the crate separates saved model state from view entities.
+- **Trade-off:** Saving the whole world is simpler but stores view and asset data that breaks across versions; selective saving needs a maintained list of saved types.
+- **Sources:** [1](https://unpkg.com/gamecodex@2.0.1/docs/bevy-arch/guides/G8_save_load_persistence.md) [2](https://lib.rs/crates/bevy_atomic_save) [3](https://raw.githubusercontent.com/Zeenobit/moonshine_save/main/README.md)
+- **Linked challenges:** `same_root_cause` `fm_serializer_silently_drops_unsupported_members`: Saved data silently omitted by serializer rules.
+- **Evidence prior:** measured postmortem or peer consensus, validity 0.75, novelty 0.8.
+
+### Loading a save while playing duplicates the player or objects, or leaves old objects behind (`fm_load_without_clearing_current_state_duplicates_entities`)
+- **Symptom:** After I load my save in the middle of playing, there are two players or old enemies and items are still there.
+- **Failure class:** persistence_data_loss
+- **Root cause:** A load is a spawn of saved entities into a live world, so any current-session entity that is not removed first remains alongside the loaded copy.
+- **Fix:** Before applying a loaded save, despawn the entities that belong to the current session's saved state and their view entities, then spawn the saved entities and rebuild views. Make loading idempotent: loading twice gives the same world as loading once.
+- **Signals:** duplicated entities after load; old entities remain after loading
+  - Variant (bevy): Mark saved entities with Save and view entities with Unload (moonshine_save or bevy_atomic_save), so the load step despawns them before spawning loaded entities.
+- **Self-check (runtime):** Start a game, play, load a save without restarting, and count entities per saved type and view type; repeat the load twice. Pass when: Entity counts after loading match the saved state, and loading again does not change them.
+- **Concrete settings & micro-insights:**
+  - bevy_atomic_save README: loading starts by deserializing the file and then despawning (recursively) all entities marked with Save or Unload components, then spawns new entities and begins the post-load stage.
+  - moonshine_save README: before loading, mark visual and aesthetic entities (view entities) with Unload; the default load observer unloads all entities marked with Unload and loads the saved data.
+  - Bevy discussion on reloading a scene asset without duplicating entities exists on a blocked host; not read.
+- **Trade-off:** Despawning on load must not remove persistent managers or UI that should survive; mark exactly the session entities.
+- **Sources:** [1](https://lib.rs/crates/bevy_atomic_save) [2](https://raw.githubusercontent.com/Zeenobit/moonshine_save/main/README.md)
+- **Linked challenges:** `pairs_with` `fm_bevy_world_snapshot_misses_resources_or_unsaved_components`: Other Bevy save/load completeness problem.
+- **Evidence prior:** measured postmortem or peer consensus, validity 0.75, novelty 0.75.
+
+### Wave 8 practitioner notes
+
+Condensed rules distilled by the researching stream from practitioner threads, code-change comments and measured reports. The matching challenge nodes carry the sources.
+
+- Godot ordered mode tracks one sequence per channel; unrelated ordered streams need separate channels.
+- Roblox property and attribute changes are not ordered against remotes, and RemoteFunctions are not ordered against RemoteEvents.
+- Godot disconnect_peer right after an RPC can drop that RPC, even if reliable.
+- Host migration restores only what successors hold; send periodic baselines and pick one successor through a single authority.
+- Colyseus lag compensation rewinds interpolated targets to render time and extrapolated targets to reckon time; step interpolation suits teleports.
+- Bevy DynamicScene does not save resources by default; mark saved entities and unload current saved and view entities before loading.
+- Browser storage holds strings only; stringify objects, and guard against two tabs writing the same key.
+
 ## Subdomain Synopses & Meta-Thoughts
 
 Category-level synthesis written by the subdomain leads and domain stewards over the Wave 4 worker findings. Each synopsis explains the recurring mechanism behind a group of challenges; each meta-thought records the design principle or process lesson that follows. Hypotheses are labelled and remain untested until a playtest or field report confirms them.
@@ -1727,6 +2023,14 @@ Replication desyncs cluster into a few mechanisms. Scope: peers only receive obj
 Persistence failures in this harvest are mostly silent successes: the write reports no error, but the data is not where the next launch looks, not flushed, or not representable. Save paths that are writable in the editor (Godot res://, Unity relative paths) fail or move after export; the save folder is derived from company, product or bundle identity, so renaming orphans saves; Unity WebGL keeps writes in an in-memory file system until FS sync or autoSyncPersistentDataPath; cross-site portal iframes accept storage writes that do not survive reload. Serializers drop unsupported members without error: Unity serializes fields not properties and not nested collections, inline polymorphism flattens derived types, and JSON turns Map and Set into {}, and NaN or Infinity into null. Load failures that fall back to defaults let the next save destroy recoverable progress; removed serializers such as BinaryFormatter strand old saves; migrations must be written back and newer versions refused. Purchases lose or block items when consumables are not consumed (ITEM_ALREADY_OWNED), multi-quantity purchases grant one, and Steam grants must follow FinalizeTxn and be clawed back on reversal. Inventory duplication comes from removals that skip smaller split stacks, stack transfers that do not conserve counts, concurrent double submits, and the two sides of a move being saved at different times. Three automated checks catch most of these: a write-restart-read round trip run in the exported build and after a full browser tab close; a serialize-deserialize equality check with every field non-default, including dictionaries, collections, subclasses and engine types; and a destructive restore suite (kill mid-write, corrupt or truncate, clear storage, reinstall, old and future fixtures). For economies, add an item-conservation invariant over random stack operations and interrupted moves, and idempotent grant tests that replay the same receipt, order or operation ID.
 
 **Meta-thought:** Treat every save and grant as unconfirmed until a read-back after a real restart proves it, and treat every failed load as recoverable data rather than a new game.
+
+### Wave 8 Replication and desync failures (replication_desync)
+
+**Nodes:** `fm_ordered_channel_drops_unrelated_stream_update`, `fm_cross_channel_state_and_event_order_not_guaranteed`, `fm_reliable_message_lost_when_sender_disconnects_peer`, `fm_rpc_call_remote_skips_sender_state`, `fm_unhandled_message_type_disconnects_sender`, `fm_friend_follow_bypasses_lobby_admission`, `fm_reconnect_duplicates_previously_replicated_entities`, `fm_reconnect_grace_state_removed_too_early`, `fm_host_migration_loses_state_successor_never_received`, `fm_host_migration_successor_conflict_or_stale_peer`, `fm_host_departure_leaves_clients_stranded`, `fm_peer_timeout_when_network_not_polled`, `fm_remote_state_lerped_once_per_update`, `fm_render_settings_stall_network_updates`, `fm_lagcomp_rewind_timeline_differs_from_client_view`, `fm_stale_datagram_transport_falls_back_silently`
+
+This wave's replication failures extend Wave 7's scope, readiness, lifecycle and authority groups with delivery-contract and session-continuity mechanisms. Delivery contracts: ordering holds only within one channel or message class, so unrelated ordered streams sharing a Godot channel drop each other's updates, and Roblox property changes or RemoteFunction results can arrive in a different order than remotes. A reliable message is lost if the sender disconnects the peer right after sending it, and Colyseus disconnects a client that sends an unknown message type (close code 4002). Lobby state: an RPC without call_local updates everyone except the sender, and friend joins into reserved servers skip lobby admission. Session continuity: reconnects duplicate replicated entities unless old copies are cleaned or repaired, dropped clients lose their seat if state is removed before the grace period ends, and ENet times out peers that stop polling. Host migration can only restore what successors already hold, so filtered or recent state needs periodic baselines, and successor choice and peer epochs must be agreed to avoid split brain or stale packets; clients must react to server_disconnected when no migration exists. Remote motion: smoothing applied once per received packet turns arrival jitter into visible choppiness, and heavy rendering settings can delay update handling. Hit registration: the rewind timeline must match how the client displayed the target (interpolated, extrapolated or stepped across teleports). Browser datagram transports can go silent without closing and need state-arrival watchdogs and fallback.
+
+**Meta-thought:** Most of these are caught by a multi-peer scenario runner that exercises join, late join, ready toggles, kick-after-reply, unknown message, drop and reconnect within and after grace, host kill with a filtered successor, and simulated jitter, loss and reordering, then compares each peer's view with the authority. Static checks add value for ordered channels shared by several streams, remote handlers that read state sent on another path, disconnect calls right after sends, missing call_local, missing server_disconnected handlers, and smoothing applied only on receive.
 
 ### Cross-domain links
 
@@ -1801,6 +2105,15 @@ Typed edges that connect this domain to other domains after the Wave 4 merge. Hy
 - `fm_serializer_silently_drops_unsupported_members` (D12) **same_root_cause** `ch_godot_json_save_numeric_keys_lost` (D02): Both lose saved values because the format cannot represent the original types.
 - `fm_unreliable_message_dropped_without_handler_or_oversize` (D12) **pairs_with** `ch_remote_undelivered_on_disconnect` (D14): Reliable Roblox remotes queue until a handler connects; unreliable ones do not.
 - `fm_update_arrives_before_target_exists_on_peer` (D12) **pairs_with** `ch_roblox_boot_replication_order` (D05): Client boot order before objects exist.
+- `fm_completion_not_reevaluated_after_requirement_change` (D16) **same_root_cause** `ch_roblox_profile_migration_reconcile_versions` (D12): Load-time reconciliation after content changes.
+- `fm_cross_channel_state_and_event_order_not_guaranteed` (D12) **pairs_with** `ch_remote_handler_yield_double_submit` (D14): Ordering within RemoteEvents applies to handler start only.
+- `fm_localstorage_object_stored_without_serialization` (D05) **same_root_cause** `fm_json_drops_maps_sets_and_nonfinite_numbers` (D12): Both lose data because of what the storage format can represent.
+- `fm_parallel_browser_tabs_overwrite_save` (D05) **same_root_cause** `ch_cloud_save_conflict_timestamp_lock` (D12): Two writers of one save without conflict detection.
+- `fm_progress_counter_delta_reapplied_on_retry` (D02) **same_root_cause** `ch_roblox_datastore_ordered_retries` (D12): Retries can restore stale data.
+- `fm_progress_counter_delta_reapplied_on_retry` (D02) **pairs_with** `fm_roblox_datastore_throttle_queue_dropped` (D12): Saving on intervals instead of every event.
+- `fm_reliable_message_lost_when_sender_disconnects_peer` (D12) **same_root_cause** `ch_remote_undelivered_on_disconnect` (D14): Undelivered messages are lost when a connection ends; here the sender ends it.
+- `fm_rpc_call_remote_skips_sender_state` (D03) **pairs_with** `fm_late_joiner_missing_current_state` (D12): Late joiners also need the current lobby state.
+- `fm_save_write_failure_ignored_while_memory_updates` (D05) **same_root_cause** `fm_load_error_replaced_by_fresh_save` (D12): Reverting unreadable data to defaults can discard recoverable settings.
 
 ## 5. PRN Triggers & Detailed Playbooks
 - **QR Nodes:** `qr_multiplayer_bug`, `qr_save_data` (Triggers B & C).

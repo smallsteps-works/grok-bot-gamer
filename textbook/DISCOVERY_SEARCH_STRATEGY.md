@@ -205,6 +205,21 @@ Venues already listed above and confirmed again in Wave 6: raw Roblox creator-do
 
 Venues already listed above and confirmed again in Wave 7: support.unity.com, docs.rs crate docs, gitmemories issue mirrors (some mirrors now return 404) and Godot forum Discourse .json endpoints.
 
+**Wave 8 additions (December 29, 2026):** eight failure-class streams added 124 collocations and 37 anti-patterns to `research_lenses` in [`scripts/search_strategy.json`](../scripts/search_strategy.json). High-signal venues discovered in Wave 8:
+
+- **developer.playcanvas.com UI, XR and audio troubleshooting pages:** Symptom, cause and fix tables for PlayCanvas UI, WebXR and audio.
+- **netick.net host migration docs:** Detailed state transfer, leave policies and epoch handling for host migration.
+- **browserball.io networking write-ups:** Measured browser WebTransport fallback thresholds and input redundancy.
+- **lib.rs crate pages:** Readable documentation for Bevy and Rust game crates.
+- **unrealdirective.com Unreal reference pages:** Concise Unreal behaviour notes, such as RepNotify differences between C++ and Blueprint.
+- **coplaydev.github.io and ai-game.dev Unity MCP troubleshooting:** Port conflicts, plugin loading and multi-instance routing for editor MCP bridges.
+- **developers.meta.com Passthrough Camera API docs:** Permission, resolution history and known issues for headset camera capture.
+- **docs.speedtree.com documentation:** Billboard counts and wind LOD behaviour for trees.
+- **forum.gdevelop.io Discourse threads:** Solved event-sheet collision threads.
+- **taintedcoders.com Bevy guides:** Practical Bevy audio behaviour notes.
+
+Venues already listed above and confirmed again in Wave 8: the Godot, Phaser, Babylon.js and PlayCanvas Discourse forums, Phaser official guides, robloxapi.github.io, support.unity.com, rocode.app and godot-docs on raw.githubusercontent.com. Treat unofficial guide bundles such as gamecodex on unpkg.com with caution and confirm their claims against official docs.
+
 ---
 
 ## 3. Reply-Mining and Quote-Mining Rule

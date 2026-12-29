@@ -1621,6 +1621,239 @@ Condensed rules distilled by the researching stream from practitioner threads, c
 - Godot move_and_slide uses velocity per second and applies delta itself; do not multiply velocity by delta.
 - Accelerated motion: position += v*dt + 0.5*a*dt^2 for frame-rate independence.
 
+### Wave 8 challenge nodes (13)
+
+Merged from the Wave 8 failure-class research streams (December 29, 2026). Each entry mirrors one failure-mode shard node; linked challenges include cross-domain edges, and links marked as hypotheses are untested.
+
+### After a retry, old values, old start data or destroyed objects come back because state lives outside what the restart resets (`fm_restart_keeps_state_outside_restarted_scope`)
+- **Symptom:** I press retry and the level starts with the old score or lives, the wrong character, or it freezes with an error.
+- **Failure class:** script_errors
+- **Root cause:** A restart re-runs only part of the setup. State held in code that runs once (constructors, module scope), in data carried over from the last start, or in references to objects destroyed by the previous run survives into the new run.
+- **Fix:** Reset per-run state where the restart actually re-runs. In Phaser put resets in init(data), which runs on every start, not in the constructor, which runs once. Pass explicit data to restart, or pass {} to clear the data kept from the last start. Call this.data.reset() for scene data that should not survive, and keep module-level variables in one reset function. Assign scene properties such as the player on every create, so no property still points at an object destroyed by the previous run.
+- **Signals:** Cannot read properties of undefined (reading 'velocity'); restart() with no data reuses the data from the last start; constructor runs once
+- **Versions:** Phaser 3 and Phaser 4 scene lifecycle.
+  - Variant (godot): Autoloads survive reload_current_scene and change_scene, so call one reset function that restores autoload values from constants before reloading; keep values that must persist, such as shop purchases, separate from values that must reset.
+  - Variant (godot): If a restart leaves the player showing the death sprite, set the starting sprite or AtlasTexture region in the player's _ready(), and reset any dead flag there.
+- **Self-check (runtime):** Play until a per-run value changes (score, lives, chosen character), restart or retry twice with different choices, and compare per-run values and object references with a fresh start. Scan scene classes for state set in the constructor and for restart() or start() calls without data. Pass when: After each restart every per-run value equals its fresh-start value, and no scene property references an object destroyed in the previous run.
+- **Concrete settings & micro-insights:**
+  - Phaser scenes skill (Phaser 4.3): constructor runs once, when the Scene is added; init(data) runs on every start and restart, so reset state there, not in the constructor.
+  - Same skill: restart() with no data, or start(key) with none, reuses the data from the last start; pass {} to clear it.
+  - Same skill: this.data belongs to the Scene and keeps its values across a restart until this.data.reset() is called.
+  - Phaser forum, solved, 'This scene is not starting if you change variables': after returning to the menu and picking a different character, the fight scene failed with "Cannot read properties of undefined (reading 'velocity')" because this.player1 was assigned only inside an if for one character, so on the next run it still held the sprite destroyed when the scene stopped, whose body was removed. Fix: assign the sprite on every create.
+  - Phaser forum, solved, 'Restarting entire game': global variables survived stopping scenes and launching the menu again; the accepted reply was window.location.reload(), which resets everything but also reloads assets. Prefer an explicit reset of the globals.
+  - Phaser forum, solved, constructor and scene re-use: an instance variable kept its value from the previous scene run because the constructor runs once; a shutdown handler was needed to reset it.
+- **Trade-off:** Resetting everything on restart loses values that should carry over, such as total score across levels; keep those in the registry or a deliberate persistent store.
+- **Sources:** [1](https://raw.githubusercontent.com/phaserjs/phaser/master/skills/scenes/SKILL.md) [2](https://phaser.discourse.group/t/this-scene-is-not-starting-if-you-change-variables/14472.json) [3](https://phaser.discourse.group/t/restarting-entire-game/15457.json) [4](https://phaser.discourse.group/t/constructor-scene-re-use-and-parallel-instance/6613.json)
+- **Linked challenges:** `same_root_cause` `fm_scene_restart_duplicates_long_lived_listeners`: Both are restart leftovers, but that node is about duplicated listeners rather than stale values.; `same_root_cause` `ch_godot_pause_timer_default`: That node also says to reset autoload state explicitly when restarting.; `same_root_cause` `ch_checkpoint_respawn_resets_or_repeats`: Respawn by reload rebuilds the scene but not autoload state.; `pairs_with` `fm_held_input_stuck_after_focus_loss`: Held input state can also be lost or carried wrongly across a restart.
+- **Evidence prior:** primary code or spec, validity 0.9, novelty 0.62.
+
+### Starting another scene stops the caller, or launching a scene that is already running restarts it (`fm_scene_transition_call_stops_or_restarts_wrong_scene`)
+- **Symptom:** My score display or timer stops when the next screen opens, or the on-screen display resets when something tries to show it again.
+- **Failure class:** script_errors
+- **Root cause:** Scene-control calls have side effects on the caller or on the target's existing state. Choosing the call by its name rather than its documented effect stops or restarts a scene that should keep running.
+- **Fix:** Use launch to run a scene alongside the current one; start stops the calling scene and removes its timers. Before calling launch, run or switch on a scene that might already be running, paused or asleep, check isActive, because those calls restart it.
+- **Signals:** this.scene.start shuts down the scene that called it; launch or run on a running Scene restarts it
+- **Self-check (static):** List every scene.start, launch, run and switch call. Flag start used where the caller must keep running, and launch, run or switch on a key that may already be active without an isActive guard. In a runtime smoke test, start the overlay twice and check its state is kept. Pass when: No caller that must keep running uses start, and no already-running scene is restarted unintentionally.
+- **Concrete settings & micro-insights:**
+  - Phaser forum, solved, 'Registry doesn't work when scenes start later': the registry updates stopped because this.scene.start('SceneB') shut down the calling scene and removed its timer event; this.scene.launch starts the new scene in parallel and fixed it.
+  - Phaser scenes skill: start(key) stops this Scene and starts key; launch(key) starts key alongside this Scene.
+  - Same skill: starting a Scene which is already running, paused or asleep restarts it; this includes launch or run on a running Scene and switch to a paused Scene. Check this.scene.isActive(key) first.
+  - Same skill: these methods are queued and run at the start of the next game step, so the other Scene is not running on the next line.
+- **Trade-off:** Keeping both scenes running means both keep updating and receiving input; pause the one that should not react.
+- **Sources:** [1](https://phaser.discourse.group/t/registry-doesnt-work-when-scenes-start-later/7172.json) [2](https://raw.githubusercontent.com/phaserjs/phaser/master/skills/scenes/SKILL.md)
+- **Linked challenges:** `same_root_cause` `fm_restart_keeps_state_outside_restarted_scope`: An unintended restart also brings back restart-state problems.
+- **Evidence prior:** primary code or spec, validity 0.9, novelty 0.6.
+
+### Data sent when waking or resuming a scene is ignored because init and create do not run again (`fm_wake_or_resume_data_never_reaches_init`)
+- **Symptom:** I come back from a menu or mini-game and the level ignores what I chose or where I should appear.
+- **Failure class:** script_errors
+- **Root cause:** Waking or resuming a scene continues it without re-running its start callbacks, so start-time data handling never sees the new data.
+- **Fix:** Read data sent to wake or resume in a WAKE or RESUME event listener, as (sys, data). Do not expect init or create to run again. Remove that listener on SHUTDOWN so it is not added again after a restart.
+- **Signals:** init and create don't run again; WAKE
+- **Self-check (runtime):** Sleep or pause the scene, wake or resume it with test data, and assert the scene applied that data. Pass when: Data passed to wake or resume is applied by the scene.
+- **Concrete settings & micro-insights:**
+  - Phaser scenes skill: data given to pause, resume, sleep, wake, and to a switch or run which wakes or resumes a Scene, reaches only that event's listeners, as (sys, data); init and create don't run again.
+  - Phaser forum, solved, 'Scene wake data': data passed with this.scene.wake('mainscene', { exitpoint }) is read in a wake listener, this.events.on('wake', ...) with (sys, data).
+  - Same thread: if the scene restarts, remove the pause and sleep listeners on shutdown to avoid duplicate handlers.
+- **Trade-off:** Handling wake data in a listener adds a second entry path beside init; keep both calling one apply-data function.
+- **Sources:** [1](https://raw.githubusercontent.com/phaserjs/phaser/master/skills/scenes/SKILL.md) [2](https://phaser.discourse.group/t/scene-wake-data/6297.json)
+- **Linked challenges:** `same_root_cause` `ch_godot_signal_missed_after_scene_change`: Both lose data passed across a scene change because the receiver's handler does not run at that moment.
+- **Evidence prior:** primary code or spec, validity 0.9, novelty 0.66.
+
+### Restart makes the scene run twice as fast because cleanup removed the shutdown handler that stops the old run (`fm_cleanup_handler_removed_by_broad_off_call`)
+- **Symptom:** Every time I restart, the game, particles or animations run faster and faster.
+- **Failure class:** script_errors
+- **Root cause:** Engine lifecycle events carry the engine's own cleanup listeners. A broad off call removes them, so the old run is never torn down and keeps updating alongside the new run.
+- **Fix:** Never remove all listeners for a lifecycle event the engine itself uses. Register cleanup with once('shutdown', handler) and remove only your own named listeners. Do not call off('shutdown') or off('destroy') with no function, and do not remove the scene's update handling.
+- **Signals:** frequency doubles; sprite animations doubles too; did not let the scene shut down
+- **Self-check (static):** Search for off( calls on scene or system event emitters that pass only an event name, especially SHUTDOWN, DESTROY and update. Then restart the scene three times and measure update or emission rate. Pass when: No broad off call targets a lifecycle event, and the update or emission rate stays the same after repeated restarts.
+- **Concrete settings & micro-insights:**
+  - Phaser forum, solved, Phaser 3.85 and 3.86: particle emitter frequency doubled with each scene.restart, and sprite animations doubled too. The cause was this.events.off(Phaser.Scenes.Events.SHUTDOWN), which did not let the scene shut down; the author had chained off(SHUTDOWN).once(SHUTDOWN, ...) thinking it re-armed the handler.
+  - Same thread: adding this.events.off('update') hid the symptom but the scene still needs to update after restarting, so it was removed again.
+  - Same thread: game objects on the scene update list or display list are destroyed automatically when the scene stops or restarts.
+  - Phaser events guide, already recorded: removeAllListeners on the scene events removes the scene system's own listeners.
+- **Trade-off:** Named off calls are more verbose than off(event), but they cannot remove engine listeners.
+- **Sources:** [1](https://phaser.discourse.group/t/increasing-the-speed-of-particle-emitter-after-scene-restarts/14843.json) [2](https://phaser.io/oss/docs/phaser/concepts/events)
+- **Linked challenges:** `same_root_cause` `fm_scene_restart_duplicates_long_lived_listeners`: Both make work run multiple times after restart; that node is about listeners added again, this one about the old run never stopping.; `fix_conflicts_with` `fm_scene_restart_duplicates_long_lived_listeners`: Cleaning up listeners with a broad off on SHUTDOWN removes the engine's shutdown handling; remove only named listeners.
+- **Evidence prior:** single practitioner report, validity 0.72, novelty 0.7.
+
+### The game runs faster after every restart because each restart starts another render loop (`fm_render_loop_started_again_on_restart`)
+- **Symptom:** After I restart, everything moves faster than before, and faster again after each restart.
+- **Failure class:** script_errors
+- **Root cause:** A frame loop registered with the browser keeps running until explicitly stopped. Starting it again on each restart adds loops, so updates run once per loop per frame.
+- **Fix:** Start the render loop once, outside any init or restart function. When rebuilding a scene, dispose the old scene but do not start a new render loop.
+- **Signals:** speed increases every time button restart game is pressed; create a new renderLoop whereas the previous one still exists
+- **Self-check (runtime):** Count update calls per animation frame before and after three restarts, or compare a fixed animation's progress over one second. Pass when: Updates per frame and animation speed stay the same after repeated restarts.
+- **Concrete settings & micro-insights:**
+  - Babylon.js forum, solved: particle animation speed increased every time 'restart game' was pressed. The accepted cause was that a new render loop was created while the previous one still existed; in the Playground the loop is set up once.
+  - Same thread: calling engine.stopRenderLoop() did not help the reporter; moving engine.runRenderLoop() outside the init/reinit function fixed it.
+  - Same thread: scene.dispose did nothing at first because the scene was not held in a variable the dispose call could reach.
+- **Trade-off:** A single loop lives for the page lifetime; if rendering must pause, use stopRenderLoop on that one loop rather than creating a new one.
+- **Sources:** [1](https://forum.babylonjs.com/t/particlesystem-faster-animation-after-each-scene-dispose/6920.json)
+- **Linked challenges:** `same_root_cause` `fm_cleanup_handler_removed_by_broad_off_call`: Both make the game run faster after each restart, by different mechanisms.; `same_root_cause` `ch_browser_restart_listener_leak`: Per-run registrations that survive a restart accumulate with every retry.
+- **Evidence prior:** single practitioner report, validity 0.7, novelty 0.62.
+
+### A shared value is shown only if it was set once before, because the first assignment fires a different event (`fm_event_name_differs_for_first_assignment`)
+- **Symptom:** The name or score I entered shows up only sometimes, depending on whether it was set before.
+- **Failure class:** script_errors
+- **Root cause:** Some data stores raise one event when a key is created and another when it changes. A listener for only the change event misses the first write.
+- **Fix:** Listen for both events, or create the key with a default value before anyone listens, so later writes fire changedata. Do not assume the first write and later writes raise the same event.
+- **Signals:** SET_DATA; CHANGE_DATA; changedata
+- **Self-check (runtime):** From a fresh start, write the shared key once and check that every listener reacted; then write it again and check again. Pass when: Listeners react to both the first write and later writes.
+- **Concrete settings & micro-insights:**
+  - Phaser forum, solved: a UI scene wrote this.scene.registry.set('pat', value) and the main scene listened to changedata; the log appeared only when the UI scene had first run this.registry.set('pat', 'boop').
+  - Accepted answer: SET_DATA means the item was created; CHANGE_DATA means an existing item's value was set. Set the key to a default first.
+- **Trade-off:** Pre-creating keys adds setup, but makes every later write a change.
+- **Sources:** [1](https://phaser.discourse.group/t/weird-unexpected-behavior-with-this-registry-set/14537.json)
+- **Evidence prior:** single practitioner report, validity 0.7, novelty 0.7.
+
+### After dying, UI or tool scripts act on the old character that is already gone (`fm_respawn_script_reads_previous_character`)
+- **Symptom:** After I die and come back, a button, tool or health display stops working or uses the old character.
+- **Failure class:** script_errors
+- **Root cause:** Respawn replaces the character in steps. Scripts that restart early in that sequence can read the previous character, which is no longer in the world.
+- **Fix:** In LocalScripts under StarterGui or StarterPack, do not trust Player.Character right away. Check that Character exists and Character.Parent is not nil, or wait for CharacterAdded and then for the character to be parented, and re-bind on each respawn.
+- **Signals:** may refer to the old model whose Parent property is nil; CharacterAdded
+- **Self-check (runtime):** Kill and respawn the player three times in a playtest. In each StarterGui and StarterPack LocalScript, log whether Player.Character.Parent is nil when it first reads the character, and check for errors after each respawn. Pass when: No respawn leaves a script using a character whose Parent is nil, and no errors appear after respawn.
+- **Concrete settings & micro-insights:**
+  - Roblox Player docs: LocalScripts cloned from StarterGui or StarterPack into PlayerGui or Backpack are often run before the old character model is replaced, so Player.Character may refer to the old model whose Parent is nil; check that the parent of Character is not nil before using it.
+  - Same docs: use CharacterAdded to detect when a character loads, and avoid GetPropertyChangedSignal on the Character property.
+  - Player LoadCharacterAsync order: Character is set and the old character removed, CharacterAdded fires, then later the character's Parent is set to the DataModel, the rig builds, and the character moves to the spawn. So CharacterAdded fires before the character is parented to Workspace.
+- **Trade-off:** Waiting for the character adds a short delay to UI setup; use it only for code that needs the character.
+- **Sources:** [1](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/reference/engine/classes/Player.yaml)
+- **Linked challenges:** `same_root_cause` `ch_roblox_starter_script_respawn_lifecycle`: That node covers which client scripts restart on respawn; this one covers reading the old character during respawn.
+- **Evidence prior:** primary code or spec, validity 0.9, novelty 0.64.
+
+### A restart or menu button does nothing because the callback's this is the button, not the scene (`fm_scene_callback_loses_scene_context`)
+- **Symptom:** I click the restart button and nothing happens.
+- **Failure class:** script_errors
+- **Root cause:** A function callback is called with the emitter's context, not the enclosing object. Code that reads this inside it acts on the wrong object.
+- **Fix:** Use an arrow function for callbacks that need the scene, or pass the scene as the callback context. From a button, the scene is this.scene.scene.
+- **Signals:** this in your callback refers to the button sprite; this.scene.scene
+- **Self-check (runtime):** Click every button that changes scenes or restarts, and check the scene actually changes and no error is logged. Statically flag plain function callbacks that use this.scene or this.<scene property>. Pass when: Every scene-changing button performs its change without errors.
+- **Concrete settings & micro-insights:**
+  - Phaser forum, solved: button.on('pointerup', function() { this.scene.restart() }) did not restart; this in the callback referred to the button sprite. An arrow function fixed it.
+  - Same thread: to get the scene from the button, use this.scene.scene.
+  - Phaser common errors guide: this is undefined in a callback when a method is passed without its object, for example this.time.delayedCall(500, this.explode); use an arrow function or pass the context.
+- **Trade-off:** Arrow functions cannot be removed by reference unless stored; keep a reference if the listener must be removed on shutdown.
+- **Sources:** [1](https://phaser.discourse.group/t/the-scene-doesnt-restart/8470.json) [2](https://blog.petehouston.com/posts/phaser-common-errors/)
+- **Evidence prior:** measured postmortem or peer consensus, validity 0.78, novelty 0.45.
+
+### Saving one setting or slot wipes the other saved settings in the same file (`fm_settings_file_rewritten_without_loading_existing`)
+- **Symptom:** My high score is remembered, but the game keeps showing the first-time popup again, or my other saved characters vanish whenever I save a new one.
+- **Failure class:** persistence_data_loss
+- **Root cause:** A whole-file save writes exactly what the in-memory object holds, so an object that was never loaded from disk replaces the file with only the keys set in this session.
+- **Fix:** Before changing one key in a shared settings, config or slot file, load the existing file into the same object, change only that key, then save. Never save a freshly created empty container over a shared file. Keep separate files only when the data really is independent.
+- **Signals:** settings reset after saving another setting; config files will not merge on their own; saved entries overwrite each other
+  - Variant (godot): Call ConfigFile.load(path) on the object before set_value and save; drop set_section calls that reset a section on a new ConfigFile. Avoid spaces in section and key names.
+  - Variant (core): Any key-value or JSON settings store written as a whole file must be read-modify-write: read, merge the change, write.
+- **Self-check (runtime):** Save value A through one code path, then save value B through every other code path that writes the same file, restart, and read both. Also scan for save calls on a newly constructed settings object with no preceding load of the same path. Pass when: Every previously saved key is still present after each later save, and every writer of a shared file loads it before saving.
+- **Concrete settings & micro-insights:**
+  - Godot forum 55869 (Godot 3.5): the high score saved on every launch and deleted the other contents of the config file; the fix was to load the file first (if con.load(path) == OK) before set_value and save, instead of calling set_section on a new ConfigFile.
+  - Godot forum 109721 (Godot 4): saved characters kept overwriting each other because each save created a new empty ConfigFile; the reply explained that config files will not merge on their own.
+  - Godot ConfigFile docs: save() overwrites the file if it already exists, and set_value, clear and erase_section only change what is loaded in memory.
+  - Godot ConfigFile docs: section and property names can't contain spaces; anything after a space is ignored on save and on load.
+- **Trade-off:** Loading before every write adds a read and can fail if the file is corrupt; handle a failed load by keeping the old file rather than replacing it with an empty one.
+- **Sources:** [1](https://forum.godotengine.org/t/configfile-save-conflict-problems/55869.json) [2](https://forum.godotengine.org/t/cfg-overwriting-sections/109721.json) [3](https://raw.githubusercontent.com/godotengine/godot-docs/master/classes/class_configfile.rst)
+- **Linked challenges:** `same_root_cause` `fm_save_written_to_readonly_project_path`: One report also saved to res://, which fails in exports.; `pairs_with` `ch_atomic_save_write_recovery`: A failed load before a merge must not lead to overwriting the file.
+- **Evidence prior:** measured postmortem or peer consensus, validity 0.75, novelty 0.7.
+
+### Browser save reads back as unusable text because an object was stored without converting it to JSON (`fm_localstorage_object_stored_without_serialization`)
+- **Symptom:** My browser game remembers things during play, but after a refresh the saved level or score is missing or the load button does nothing.
+- **Failure class:** persistence_data_loss
+- **Root cause:** String-only storage converts non-string values with their default text form, so an object saved directly becomes placeholder text and its fields are gone.
+- **Fix:** Always write objects with JSON.stringify and read them with JSON.parse inside try/catch. Store each saved field in a form that survives the string conversion, and treat a loaded value that is not valid JSON as a damaged save, not as a new game.
+- **Signals:** [object Object]; LocalStorage only holds string key/value pairs; saved level is empty after refresh
+  - Variant (phaser): Keep game state in a plain object, save with localStorage.setItem(key, JSON.stringify(state)) and load with JSON.parse(localStorage.getItem(key)) inside try/catch.
+  - Variant (web): Same rule for any browser game or engine bridge that writes to localStorage.
+- **Self-check (static):** Scan web save code for localStorage.setItem or sessionStorage.setItem calls whose value is not passed through JSON.stringify, and for getItem results used without JSON.parse. Then save, reload the page and compare the loaded object with the saved one. Pass when: Every stored object is stringified and parsed, and the reloaded object equals the saved object.
+- **Concrete settings & micro-insights:**
+  - Phaser forum thread 'Cannot load localStorage': the saved playerData.level came back empty on the menu; a reply explained that localStorage only holds string key/value pairs and advised JSON.stringify and JSON.parse.
+  - Phaser save tutorial: localStorage only stores strings, so objects must be serialized to JSON, and JSON.parse should be wrapped in try/catch.
+  - Signal: a stored object read back as the text [object Object].
+- **Trade-off:** JSON loses Map, Set and non-finite numbers, so serialization still needs the conversions in the JSON data-loss node.
+- **Sources:** [1](https://phaser.discourse.group/t/cannot-load-localstorage/2931.json) [2](https://generalistprogrammer.com/tutorials/phaser-save-system-tutorial)
+- **Linked challenges:** `same_root_cause` `fm_json_drops_maps_sets_and_nonfinite_numbers`: Both lose data because of what the storage format can represent.; `pairs_with` `fm_parallel_browser_tabs_overwrite_save`: Browser storage pitfalls for web saves.
+- **Evidence prior:** measured postmortem or peer consensus, validity 0.75, novelty 0.6.
+
+### Playing in two browser tabs makes one tab's progress overwrite the other's (`fm_parallel_browser_tabs_overwrite_save`)
+- **Symptom:** I had the game open in two tabs, and when I came back one game's progress had replaced the other.
+- **Failure class:** persistence_data_loss
+- **Root cause:** Tabs of one origin share storage but not memory, so independent in-memory states race to write the same key and the last writer wins without any error.
+- **Fix:** Store a session or game id with the save and only restore a save whose id matches the current session, or listen for the storage event and reload or merge when another tab writes. For engine builds, warn or pause saving when a second tab of the game is open.
+- **Signals:** progress overwritten by another tab; later write overwrites the earlier
+  - Variant (web): Generate a session id per new game, store it with the save, and check it on read; or handle window storage events to react to other tabs.
+- **Self-check (runtime):** Open the web build in two tabs, make different progress in each, save in tab A then tab B, reload both, and compare. Check whether the save carries a session id or the code listens for storage events. Pass when: Neither tab's progress is silently replaced; a conflict is detected, kept separate by session id, or shown to the player.
+- **Concrete settings & micro-insights:**
+  - Practitioner write-up on localStorage traps: a user opens two tabs and plays two games, and the later write overwrites the earlier; the suggested simpler approach is a game ID generated for every new game, checked on read.
+  - Same write-up: the storage event helps detect writes from other tabs; relying on sessionStorage lifecycle is discouraged because tab crash recovery and mobile app switching make it unpredictable.
+  - Godot web export docs: user:// maps to IndexedDB in web exports, so the same shared-origin storage is used by every tab.
+- **Trade-off:** Per-session ids keep tabs separate but can leave several saves; merging needs a rule for which progress wins.
+- **Sources:** [1](https://dev.to/no_momo/a-scoreboard-that-survives-refresh-and-three-real-localstorage-traps-3nii) [2](https://raw.githubusercontent.com/godotengine/godot-docs/master/tutorials/export/exporting_for_web.rst)
+- **Linked challenges:** `same_root_cause` `ch_cloud_save_conflict_timestamp_lock`: Two writers of one save without conflict detection.; `pairs_with` `fm_indexeddb_upgrade_blocked_by_other_tab`: Other multi-tab browser storage problem.
+- **Evidence prior:** single practitioner report, validity 0.6, novelty 0.7.
+
+### A setting or progress change shows in the game but is gone next launch because the write failed silently (`fm_save_write_failure_ignored_while_memory_updates`)
+- **Symptom:** I changed a setting and it worked, but the next time I started the game it was back to the old value.
+- **Failure class:** persistence_data_loss
+- **Root cause:** A save API that updates memory first and reports disk failure only through a return value lets callers ignore the failure, so the session shows data that was never stored.
+- **Fix:** Treat a save as done only when the write reports success. Check the result of every save call, log failures without paths or personal data, keep the previous file, and tell the player when progress could not be saved.
+- **Signals:** failed to save; setting reverted after restart; won't persist to the next game session
+  - Variant (bevy): Check the Result returned by Persistent::set, update or persist; on error keep or restore the previous value and surface a save failure.
+- **Self-check (runtime):** Make the save location unwritable in a test (read-only directory or blocked storage), change a saved value, check that the game detects and reports the failure, restore write access, restart and read the value. Pass when: Every failed write is detected and reported, and no change is presented as saved when its write failed.
+- **Concrete settings & micro-insights:**
+  - bevy-persistent README: set and update write the resource to disk before returning; if any failure happens (for example no permission to read or write the path), the error is returned, but the underlying object is updated and visible for the rest of the game, and it won't persist to the next session.
+  - Same README: frequently updated resources can be changed directly and persisted later with persist().
+  - Same README: a revert-to-default-on-deserialization-error option resets unreadable stored data to defaults.
+- **Trade-off:** Showing a save error interrupts play, but silent failure loses progress without explanation.
+- **Sources:** [1](https://raw.githubusercontent.com/umut-sahin/bevy-persistent/main/README.md)
+- **Linked challenges:** `same_root_cause` `fm_load_error_replaced_by_fresh_save`: Reverting unreadable data to defaults can discard recoverable settings.
+- **Evidence prior:** primary code or spec, validity 0.9, novelty 0.65.
+
+### Autosaves that overlap, or a save that deletes the old file first, leave a broken save (`fm_overlapping_autosaves_corrupt_save`)
+- **Symptom:** Sometimes after an autosave my save won't load, or the save slot is empty.
+- **Failure class:** persistence_data_loss
+- **Root cause:** Concurrent or destructive save sequences can remove the last good copy before the new copy is durable, so an interruption leaves no valid save.
+- **Fix:** Allow only one save at a time with a lock, queue or by cancelling the old autosave cleanly. Write the new save under a new name with a timestamp, verify it with a checksum, and delete the previous file of that slot only after the new one is good. Keep at least two alternating autosave files.
+- **Signals:** save slot empty after autosave; save won't load after autosave
+  - Variant (unreal): Serialize autosaves with a semaphore or queue, write timestamped slot files, verify checksums, and keep the previous file until the new one is verified.
+- **Self-check (runtime):** Trigger autosaves faster than they complete, including on slow storage, and kill the game during overlapping saves; then load and check that the newest or previous save loads and passes its checksum. Pass when: No interrupted or overlapping save leaves the slot without a loadable, checksum-valid file.
+- **Concrete settings & micro-insights:**
+  - Meta Horizon Unreal save best practices: do not let an autosave process start while an old one is still running; use a semaphore, queue, or abort the old autosave cleanly.
+  - Same page: have at least two files that are alternated between and keep the old one as a backup; limit how many are kept to avoid bloating cloud backup.
+  - Same page: name the save with a slot prefix and timestamp and do not delete the previous file of that slot until the new one is correctly written; on load, if the integrity check fails, use the previous good file.
+  - Same page: store an integrity check such as a checksum in the save; incomplete JSON usually indicates an interrupted save.
+- **Trade-off:** Alternating files use more storage and count toward cloud backup size.
+- **Sources:** [1](https://developers.meta.com/horizon/documentation/unreal/ps-save-game-best-practices/)
+- **Linked challenges:** `same_root_cause` `ch_atomic_save_write_recovery`: Both protect the previous good save during writing.
+- **Evidence prior:** primary code or spec, validity 0.9, novelty 0.6.
+
+### Wave 8 practitioner notes
+
+Condensed rules distilled by the researching stream from practitioner threads, code-change comments and measured reports. The matching challenge nodes carry the sources.
+
+- Load a shared settings or config file before changing one key; saving a fresh object overwrites the other keys.
+- Only one save or autosave should run at a time, and the previous file stays until the new one is verified.
+
 ## Subdomain Synopses & Meta-Thoughts
 
 Category-level synthesis written by the subdomain leads and domain stewards over the Wave 4 worker findings. Each synopsis explains the recurring mechanism behind a group of challenges; each meta-thought records the design principle or process lesson that follows. Hypotheses are labelled and remain untested until a playtest or field report confirms them.
@@ -1712,6 +1945,22 @@ Knit is archived and no longer maintained, and it cannot fully benefit from Luau
 Most script failures in this harvest are silent. A Roblox script in the wrong container, a Unity object that is inactive, a Godot node that was instantiated but never added, or a script that was detached, all do nothing and print nothing. Initialization order is fixed and easy to reverse: Godot children run _ready before parents, while Unity runs every Awake before any Start, and sceneLoaded lands after OnEnable and before Start. Destroyed objects stay reachable: Unity builds report NullReferenceException where the Editor reports MissingReferenceException, and C# is-null checks miss Unity's fake null; Unreal IsValid can stay true after Destroy, so timers must be cleared in EndPlay. State can wedge when an old state's loop is not stopped, when a tween is killed while awaited, or when disabling a Roblox script drops a yielded thread and re-enabling restarts it. Scene corruption has several causes that look alike: a class object saved into an export, preload reporting node count 0 on Godot 4.2, and path references broken by an external move. Headless Unity batch mode hides logs unless -logFile is set, and a failed build can exit 0. Tower targeting ranks by path progress, and diagonal steps must not slip between two blocked corners. Swap-remove changes enemy indices, so shots should keep a stable id.
 
 **Meta-thought:** The checks that catch most of these are static precondition checks: script container and enabled state, tree membership, attached script, main scene, listener cleanup, and validity checks that use the engine's own null semantics. Runtime checks are needed for order, stale callbacks and stuck awaits. Log checks are required for headless runs, because exit code 0 is not success.
+
+### Wave 8 Script errors and silent non-execution failures (script_errors)
+
+**Nodes:** `fm_restart_keeps_state_outside_restarted_scope`, `fm_scene_transition_call_stops_or_restarts_wrong_scene`, `fm_wake_or_resume_data_never_reaches_init`, `fm_cleanup_handler_removed_by_broad_off_call`, `fm_render_loop_started_again_on_restart`, `fm_event_name_differs_for_first_assignment`, `fm_game_level_pause_survives_scene_switch`, `fm_respawn_script_reads_previous_character`, `fm_menu_button_inherits_paused_processing`, `fm_dead_actor_keeps_processing_or_overlapping`, `fm_scene_callback_loses_scene_context`, `fm_scene_starts_before_shared_assets_loaded`, `fm_client_writes_shared_state_locally`, `fm_change_callback_skipped_on_authority_side`, `fm_test_passes_while_runtime_errors_logged`, `fm_automated_action_reports_success_without_effect`, `fm_frame_step_tool_advances_no_game_tick`, `fm_low_frame_rate_only_failures_missed_by_single_speed_run`, `fm_play_mode_scene_changes_discarded_on_exit`
+
+Most solved script failures in this harvest are leftovers: a restart, respawn or scene change re-runs only part of setup, so old values, old objects, extra loops, removed cleanup handlers or a global pause survive. A second group is false success: a button callback, an automated click, a playthrough that reached the goal, or a play-mode edit looks successful while the effect, the log, or the saved scene says otherwise. Client and server placement failures are the third group: a change made on one side is not the change the other side sees.
+
+**Meta-thought:** The checks that catch most of these are restart-twice comparisons against a fresh start, a pause-then-click check on every menu shown while paused, and a playthrough that also fails on console errors, uncaught exceptions, actions with no state change, and frame rates other than the one used while developing.
+
+### Wave 8 Persistence and data loss failures (persistence_data_loss)
+
+**Nodes:** `fm_settings_file_rewritten_without_loading_existing`, `fm_localstorage_object_stored_without_serialization`, `fm_parallel_browser_tabs_overwrite_save`, `fm_bevy_world_snapshot_misses_resources_or_unsaved_components`, `fm_load_without_clearing_current_state_duplicates_entities`, `fm_save_write_failure_ignored_while_memory_updates`, `fm_offline_progress_timestamp_not_persisted_on_claim`, `fm_saved_cooldown_or_reward_trusts_device_clock`, `fm_session_clock_used_for_persistent_cooldown`, `fm_store_pending_purchase_redelivered_grants_twice`, `fm_progress_counter_delta_reapplied_on_retry`, `fm_completion_not_reevaluated_after_requirement_change`, `fm_run_reset_clears_persistent_meta_progress`, `fm_overlapping_autosaves_corrupt_save`, `fm_reward_granted_from_client_trusted_time_or_state`
+
+This wave's persistence failures mostly come from saving the wrong thing, the wrong clock, or a write that was never confirmed. Whole-file settings saves written from a fresh object drop every key that was not loaded first (Godot ConfigFile). Browser storage keeps only strings, so an object stored without JSON.stringify becomes placeholder text, and two tabs of one site race to write the same key. Bevy snapshots skip resources and components without Reflect, and loading into a live world duplicates entities unless current saved and view entities are unloaded first. A save helper can update memory even when the disk write fails, so the change vanishes next launch, and overlapping autosaves can remove the last good copy. Time-based rewards fail when the reference timestamp is advanced only in memory (claimed idle earnings return after restart), when the device clock is trusted, when a session clock that restarts each launch is saved, or when the client decides eligibility. Counters saved as deltas double count or roll back on retry, completion is not re-checked after an update lowers a requirement, and a run reset can clear permanent meta progress. Unity IAP redelivers pending purchases after a crash and can report confirmed orders as pending at startup, so grants must be keyed by transaction id.
+
+**Meta-thought:** Four checks catch most of these: a read-modify-write check that saves two different keys through different code paths and confirms both survive; a save-restart-reload round trip with every field non-default, including resources and counters, repeated after a claim, a death and a requirement change; a clock matrix that restarts the game, moves the device clock forward and back, and opens a second tab; and an idempotent grant test that replays the same transaction, receipt or claim after a crash.
 
 ### Cross-domain links
 
@@ -1813,6 +2062,21 @@ Typed edges that connect this domain to other domains after the Wave 4 merge. Hy
 - `fm_swap_remove_changes_enemy_index` (D03) **same_root_cause** `fm_stored_reference_used_after_node_freed` (D05): A saved handle no longer names the object it was saved for.
 - `fm_ui_container_disabled_or_not_delivered` (D11) **pairs_with** `ch_roblox_starter_script_respawn_lifecycle` (D05): Respawn re-clones UI and restarts client scripts.
 - `fm_update_arrives_before_target_exists_on_peer` (D12) **pairs_with** `ch_roblox_boot_replication_order` (D05): Client boot order before objects exist.
+- `fm_client_writes_shared_state_locally` (D17) **same_root_cause** `fm_roblox_module_state_not_shared_across_sides` (D05): Both assume state changed on one side is seen on the other.
+- `fm_dead_actor_keeps_processing_or_overlapping` (D02) **same_root_cause** `ch_godot_double_death_before_free` (D05): Both cause death to be handled more than once.
+- `fm_godot_move_and_collide_sticks_on_angled_contact` (D06) **same_root_cause** `fm_character_velocity_scaled_by_delta_twice` (D05): Both come from mixing up move_and_collide and move_and_slide semantics.
+- `fm_handler_registered_repeatedly` (D11) **same_root_cause** `fm_scene_restart_duplicates_long_lived_listeners` (D05): Both multiply handlers by registering again; that node is about scene restarts on long-lived emitters.
+- `fm_localstorage_object_stored_without_serialization` (D05) **same_root_cause** `fm_json_drops_maps_sets_and_nonfinite_numbers` (D12): Both lose data because of what the storage format can represent.
+- `fm_parallel_browser_tabs_overwrite_save` (D05) **same_root_cause** `ch_cloud_save_conflict_timestamp_lock` (D12): Two writers of one save without conflict detection.
+- `fm_render_loop_started_again_on_restart` (D05) **same_root_cause** `ch_browser_restart_listener_leak` (D02): Per-run registrations that survive a restart accumulate with every retry.
+- `fm_restart_keeps_state_outside_restarted_scope` (D05) **same_root_cause** `ch_checkpoint_respawn_resets_or_repeats` (D02): Respawn by reload rebuilds the scene but not autoload state.
+- `fm_restart_keeps_state_outside_restarted_scope` (D05) **pairs_with** `fm_held_input_stuck_after_focus_loss` (D11): Held input state can also be lost or carried wrongly across a restart.
+- `fm_run_reset_clears_persistent_meta_progress` (D02) **pairs_with** `ch_atomic_save_write_recovery` (D05): Banking order matters for crash safety.
+- `fm_save_write_failure_ignored_while_memory_updates` (D05) **same_root_cause** `fm_load_error_replaced_by_fresh_save` (D12): Reverting unreadable data to defaults can discard recoverable settings.
+- `fm_streaming_sound_cannot_replay_after_page_hidden_safari` (D10) **same_root_cause** `ch_web_audio_interrupted_resume` (D05): Both leave web audio silent after the page is hidden; here the cause is the streamed media element on Safari, not a suspended AudioContext.
+- `fm_threejs_shadow_internal_depth_material_not_disposed` (D13) **pairs_with** `ch_threejs_dispose_gpu_memory` (D05): General three.js disposal rules.
+- `fm_touch_just_pressed_missed_in_physics_step` (D11) **same_root_cause** `ch_fixed_timestep_input` (D05): Input edges sampled on a different cadence than the simulation.
+- `fm_touch_just_pressed_missed_in_physics_step` (D11) **same_root_cause** `fm_unity_input_pressed_checked_in_wrong_update_phase` (D05): Same edge-versus-update-phase mechanism.
 
 ## 5. PRN Triggers & Detailed Playbooks
 - **QR Nodes:** `qr_boot_broken` (Trigger C), `qr_playtest_ready` (Trigger B).

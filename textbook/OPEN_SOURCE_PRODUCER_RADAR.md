@@ -502,6 +502,21 @@ Wave 7 added no new producers. 8 already-tracked producers were extended with th
 | OpenMU duplication postmortem (Sven) | `fm_save_timing_gap_duplicates_moved_items` |
 | Bugnet blog bug investigations | `fm_animation_track_path_breaks_when_root_or_names_change`, `fm_camera_cull_mask_or_clear_flags_hide_scene`, `fm_concurrent_item_actions_not_atomic`, `fm_cooked_build_missing_runtime_referenced_assets`, `fm_destructive_restore_paths_untested`, `fm_godot_jolt_area_ignores_static_bodies`, `fm_lifecycle_skipped_while_inactive_or_disabled`, `fm_moved_asset_sidecar_identity_lost`, `fm_pointer_hit_area_offset_by_coordinate_space`, `fm_save_subdirectory_missing_or_case_mismatch`, `fm_save_written_to_readonly_project_path`, `fm_unity_animation_event_only_highest_blend_weight`, `fm_unreal_lod_popping_silhouette_snap`, `fm_vcs_ignore_rules_miss_generated_or_secret_files`, `fm_web_memory_filesystem_not_flushed` |
 
+## 3.6 Wave 8 Producer Updates (December 29, 2026)
+
+Wave 8 added no new producers. 8 already-tracked producers were extended with the failure-mode nodes that cite them; the machine-readable records are in [`scripts/producer_radar.json`](../scripts/producer_radar.json). No new repositories were added as tracked repos.
+
+| Producer | Newly cited failure-mode nodes |
+| --- | --- |
+| Roblox (official) | `fm_chat_delivery_callback_yields_blocks_chat`, `fm_cross_channel_state_and_event_order_not_guaranteed`, `fm_publish_target_left_in_draft_or_unreleased`, `fm_respawn_script_reads_previous_character`, `fm_roblox_adaptive_stepping_changes_simulation_stability`, `fm_scan_mesh_too_dense_open_or_zero_thickness`, `fm_text_filter_call_contract_or_environment_mismatch` |
+| Godot Engine | `fm_assigning_stream_cuts_off_playing_sound`, `fm_foliage_alpha_overdraw_disables_early_z`, `fm_foliage_shadow_ignores_wind_displacement`, `fm_foliage_wind_pivot_weights_or_rotated_instances`, `fm_gamepad_support_disabled_or_undetected_until_press`, `fm_godot_jolt_kinematic_frozen_contacts_not_reported`, `fm_godot_jolt_raycast_face_index_unavailable`, `fm_godot_jolt_single_body_joint_limits_inverted`, `fm_godot_move_and_collide_sticks_on_angled_contact`, `fm_godot_web_sample_playback_bypasses_bus_effects`, `fm_godot_web_sample_playback_memory_leak`, `fm_parallel_browser_tabs_overwrite_save`, `fm_physics_backend_change_alters_tuned_behavior`, `fm_saved_cooldown_or_reward_trusts_device_clock`, `fm_session_clock_used_for_persistent_cooldown`, `fm_settings_file_rewritten_without_loading_existing`, `fm_sound_effect_late_from_decode_cost_or_leading_silence`, `fm_tree_lod_or_billboard_pop_and_wind_lod_jump`, `fm_upgrade_converter_leaves_files_or_settings_unconverted` |
+| Philip Coté (Edgegap lag compensation notes) | `fm_host_migration_loses_state_successor_never_received` |
+| Peter Csipkay (threejsresources.com) | `fm_foliage_alpha_overdraw_disables_early_z`, `fm_foliage_distant_leaves_vanish_mipmap_alpha`, `fm_foliage_shadow_ignores_wind_displacement`, `fm_foliage_wind_pivot_weights_or_rotated_instances`, `fm_tree_lod_or_billboard_pop_and_wind_lod_jump` |
+| StraySpark | `fm_photogrammetry_holes_reflective_thin_or_occluded`, `fm_photogrammetry_scan_has_no_real_scale`, `fm_scan_bake_black_metallic_or_baked_lighting`, `fm_scan_mesh_too_dense_open_or_zero_thickness` |
+| SpriteCook | `fm_coyote_window_reopens_after_jump` |
+| RoCode guides | `fm_cross_channel_state_and_event_order_not_guaranteed` |
+| Bugnet blog bug investigations | `fm_godot_jolt_kinematic_frozen_contacts_not_reported`, `fm_godot_jolt_single_body_joint_limits_inverted`, `fm_run_reset_clears_persistent_meta_progress`, `fm_unity_navmesh_agent_offmesh_link_never_completed`, `fm_unity_navmesh_agent_setup_prevents_movement`, `fm_unreal_world_partition_actors_missing_or_clustered` |
+
 
 ## 4. Producers by Phase
 

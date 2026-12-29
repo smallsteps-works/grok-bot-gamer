@@ -1711,6 +1711,205 @@ Condensed rules distilled by the researching stream from practitioner threads, c
 - Godot max_physics_steps_per_frame default 8; slow motion below render FPS of ticks/8 (7.5 FPS at defaults).
 - Roblox MoveTo times out after 8 seconds; path requests limited to 3,000 studs and 20,000 nodes.
 
+### Wave 8 challenge nodes (10)
+
+Merged from the Wave 8 failure-class research streams (December 29, 2026). Each entry mirrors one failure-mode shard node; linked challenges include cross-domain edges, and links marked as hypotheses are untested.
+
+### After switching Godot 3D physics to Jolt, a kinematic frozen RigidBody stops reporting contacts with floors and walls (`fm_godot_jolt_kinematic_frozen_contacts_not_reported`)
+- **Symptom:** After changing the physics engine, my moving platform or frozen object no longer notices the floor or walls it touches.
+- **Failure class:** physics_collision
+- **Root cause:** A physics backend may skip contact generation for pairs that cannot push each other (kinematic against static or kinematic); gameplay that reads those contacts breaks silently when the backend changes.
+- **Fix:** If gameplay reads contacts from a kinematic frozen RigidBody3D, enable Generate All Kinematic Contacts in the Jolt simulation settings, or replace the contact read with a shape or ray query. Re-test every contact-driven feature after switching physics engines.
+- **Signals:** get_contact_count() returns 0; kinematic frozen body reports no contacts; FREEZE_MODE_KINEMATIC
+  - Variant (godot, Godot 4.4+ built-in Jolt): Enable Physics > Jolt Physics 3D > Simulation > Generate All Kinematic Contacts, or use intersect_shape/ray queries for the few bodies that need contacts.
+- **Self-check (runtime):** Read physics/3d/physics_engine. If it is Jolt, find RigidBody3D nodes with freeze enabled and freeze_mode kinematic whose scripts read contacts (get_contact_count, get_colliding_bodies or body state contacts) and that touch static or kinematic bodies; check generate_all_kinematic_contacts. In a test scene, freeze such a body on the floor and assert the expected contact count. Pass when: Every kinematic frozen body whose contacts gameplay reads either has all kinematic contacts generated or uses a query instead, and the test scene reports the expected contacts.
+- **Concrete settings & micro-insights:**
+  - Godot Jolt docs: a RigidBody3D frozen with FREEZE_MODE_KINEMATIC will by default not report contacts from collisions with other static or kinematic bodies, for performance reasons, even when max_contacts_reported is non-zero.
+  - The setting is opt-in because many or large kinematic bodies overlapping complex static geometry such as ConcavePolygonShape3D or HeightMapShape3D can waste CPU and memory.
+  - Setting name: physics/jolt_physics_3d/simulation/generate_all_kinematic_contacts in built-in Jolt; the older Godot Jolt extension called it collisions/report_all_kinematic_contacts.
+  - Bugnet lists kinematic contact reporting among the differences to check after switching to Jolt, next to Area3D ignoring static bodies.
+- **Trade-off:** Generating all kinematic contacts costs CPU and memory when large kinematic bodies overlap complex static geometry.
+- **Sources:** [1](https://raw.githubusercontent.com/godotengine/godot-docs/master/tutorials/physics/using_jolt_physics.rst) [2](https://bugnet.io/blog/fix-godot-physics-different-after-switching-to-jolt)
+- **Linked challenges:** `same_root_cause` `fm_godot_jolt_area_ignores_static_bodies`: Both are Jolt defaults that skip reports for pairs involving static bodies.; `same_root_cause` `fm_overlap_event_missing_body_or_monitor`: Contact and overlap reporting is opt-in per body.
+- **Evidence prior:** primary code or spec, validity 0.9, novelty 0.7.
+
+### After switching Godot 3D physics to Jolt, ray hits stop reporting which triangle or face was hit (`fm_godot_jolt_raycast_face_index_unavailable`)
+- **Symptom:** After changing the physics engine, shooting or clicking the ground no longer tells the game which surface or tile was hit.
+- **Failure class:** physics_collision
+- **Root cause:** A physics backend can drop optional query metadata for performance; code that depends on that metadata receives a sentinel value instead of an error.
+- **Fix:** If any code reads face_index from a ray result, enable Enable Ray Cast Face Index in the Jolt query settings, or look up the surface another way. Treat a face_index of -1 as missing data, not as face zero.
+- **Signals:** face_index is -1; face_index always -1
+  - Variant (godot, Godot 4.4+ built-in Jolt): Turn on Enable Ray Cast Face Index if face_index is used; otherwise derive the surface from the collider or a material lookup.
+- **Self-check (static):** Read physics/3d/physics_engine. If it is Jolt, scan scripts for face_index reads from ray results; check physics/jolt_physics_3d/queries/enable_ray_cast_face_index. In a test scene, cast a ray at a known triangle of a concave mesh and assert face_index is not -1 when gameplay uses it. Pass when: Either no gameplay reads face_index under Jolt, or face indices are enabled and the test ray returns the expected face.
+- **Concrete settings & micro-insights:**
+  - Godot Jolt docs: face_index returned by intersect_ray() and RayCast3D is by default always -1 with Jolt; Physics > Jolt Physics 3D > Queries > Enable Ray Cast Face Index turns it on.
+  - Enabling face indices increases the memory of ConcavePolygonShape3D by about 25%.
+  - Code that indexes an array with face_index gets -1, which in GDScript reads the last element instead of failing, so the bug can show as a wrong surface rather than an error.
+- **Trade-off:** Face indices cost about 25% more memory on concave polygon shapes.
+- **Sources:** [1](https://raw.githubusercontent.com/godotengine/godot-docs/master/tutorials/physics/using_jolt_physics.rst)
+- **Linked challenges:** `same_root_cause` `fm_spatial_query_filter_or_length_misses`: Query results depend on backend and filter settings.
+- **Evidence prior:** primary code or spec, validity 0.9, novelty 0.72.
+
+### After switching Godot 3D physics to Jolt, a joint attached to the world swings or slides the wrong way (`fm_godot_jolt_single_body_joint_limits_inverted`)
+- **Symptom:** After changing the physics engine, a door, rope or ragdoll joint that is fixed to the world bends or stops at the wrong angle.
+- **Failure class:** physics_collision
+- **Root cause:** When one side of a constraint is implicit (the world), backends can disagree about which side defines the constraint frame, so limits and axes flip when the backend changes.
+- **Fix:** For joints with only one body assigned, check which node holds the body. Set the Jolt World Node project setting to match the behavior the project was built with, or assign both bodies explicitly, then re-test limit directions.
+- **Signals:** inverted limits; joint limit shape wrong after switching to Jolt
+  - Variant (godot): Use Physics > Jolt Physics 3D > Joints > World Node to choose whether the single body is treated as node_a (Godot Physics behavior) or node_b (Jolt behavior), or give the joint an explicit second body.
+- **Self-check (runtime):** Read physics/3d/physics_engine. Find Joint3D nodes with only one of node_a or node_b set. If the engine is Jolt, record the joints/world_node setting and run a test that drives each such joint to its limits and compares the stop angles or positions with the values recorded under Godot Physics. Pass when: Every single-body joint reaches the same limit directions under the shipped physics engine as in the reference run.
+- **Concrete settings & micro-insights:**
+  - Godot Jolt docs: the node path the single body is assigned to (node_a vs node_b) is ignored. Godot Physics always behaves as if it were assigned to node_a, and node_a defines the frame of reference for the joint limits.
+  - Jolt behaves as if the body were assigned to node_b, with node_a representing the world, which gives inverted limits and a potentially strange limit shape, especially when limits allow both linear and angular degrees of freedom.
+  - The project setting Physics > Jolt Physics 3D > Joints > World Node toggles this behavior for compatibility with existing projects.
+  - Separately, Jolt does not support some soft-limit and spring properties (for example PinJoint3D bias, damping, impulse_clamp) and warns when they are set to non-default values.
+- **Trade-off:** Changing the World Node setting affects every single-body joint in the project.
+- **Sources:** [1](https://raw.githubusercontent.com/godotengine/godot-docs/master/tutorials/physics/using_jolt_physics.rst) [2](https://bugnet.io/blog/fix-godot-physics-different-after-switching-to-jolt)
+- **Linked challenges:** `same_root_cause` `fm_godot_jolt_area_ignores_static_bodies`: Same backend switch, different silent behavior change.
+- **Evidence prior:** primary code or spec, validity 0.9, novelty 0.72.
+
+### Switching or upgrading the physics engine changes how tuned objects move, bounce or collide (`fm_physics_backend_change_alters_tuned_behavior`)
+- **Symptom:** After an engine update or physics setting change, jumps, stacks, bounces or fast objects behave differently than before.
+- **Failure class:** physics_collision
+- **Root cause:** Different physics backends and versions make different solver and collision trade-offs, so identical game code and settings can produce different motion after a switch.
+- **Fix:** Treat a physics backend or version change as a gameplay change: record reference runs before the change (jump height, stack stability, fast-object hits, trigger counts), switch on a branch, compare, and re-tune. Read the backend's migration notes for changed defaults.
+- **Signals:** physics behaves differently after upgrade; behavior changed after switching physics engine
+  - Variant (unity, Unity 6.3): In Unity 6.3 the Box2D v3 based LowLevelPhysics2D API is a separate system from Rigidbody2D and Collider2D. If you port gameplay onto it, treat that as a backend change and replay reference runs.
+  - Variant (godot, Godot 4.4+): When switching 3D physics to Jolt, review margins, joint properties, area and kinematic contact defaults, and replay reference scenes.
+  - Variant (bevy): After upgrading Avian to 0.6, do not rely on contact pair order or on shape-cast hit order; sort hits by distance if gameplay needs the nearest.
+- **Self-check (runtime):** Record the physics backend and engine version in the project. Before any change, run scripted reference scenes (fixed jump, tall stack, fast projectile at a thin wall, trigger walk-through) and store positions and event counts. After the change, rerun and diff. Pass when: Reference runs after the backend change match the stored results within tolerance, or each difference is reviewed and re-tuned.
+- **Concrete settings & micro-insights:**
+  - Unity 6.3 LowLevelPhysics2D docs: the low-level 2D physics API is based on Box2D v3 and is separate from the built-in Rigidbody 2D and Collider 2D components, which it does not interact with or affect. Some unofficial guides wrongly describe this as a replacement of the classic Rigidbody2D backend.
+  - Moving a Unity 2D project from Rigidbody2D components onto that low-level API is therefore a deliberate backend switch whose tuning and collision feel must be re-tested.
+  - Box2D 3.0 release notes: the Soft Step solver is more stable in almost every way than 2.4 but falls slightly behind the older block solver for vertical stacks; pulley and gear joints were removed.
+  - Godot Jolt docs: Jolt treats shape margins as a convex radius that shrinks the shape and then rounds edges without growing it, while Godot Physics does not use the margin property; margins can give odd collision normals in shape queries.
+  - Godot made Jolt the default 3D physics engine for new projects, so a project copied between versions can run on a different backend.
+  - Avian 0.6 migration guide: the new BVH broad phase can change contact pair creation order, which slightly changes behavior, though order stays deterministic across runs with the same inputs.
+- **Trade-off:** Reference runs cost time, but they catch silent behavior changes that unit tests on gameplay code miss.
+- **Sources:** [1](https://docs.unity3d.com/6000.3/Documentation/Manual/2d-physics-api/2d-physics-api-introduction.html) [2](https://box2d.org/posts/2024/08/releasing-box2d-3.0/) [3](https://raw.githubusercontent.com/godotengine/godot-docs/master/tutorials/physics/using_jolt_physics.rst) [4](https://raw.githubusercontent.com/avianphysics/avian/main/migration-guides/0.5-to-0.6.md)
+- **Linked challenges:** `same_root_cause` `fm_godot_jolt_area_ignores_static_bodies`: Specific Jolt default change within the general backend-switch risk.; `same_root_cause` `fm_speculative_ccd_ghost_hits`: Speculative continuous collision can add ghost contacts.; `pairs_with` `fm_upgrade_converter_leaves_files_or_settings_unconverted`: Engine upgrades can change behaviour without code changes.
+- **Evidence prior:** primary code or spec, validity 0.9, novelty 0.66.
+
+### Roblox physics behaves less stably or differently after the stepping method changes (`fm_roblox_adaptive_stepping_changes_simulation_stability`)
+- **Symptom:** Vehicles, contraptions or breaking objects wobble, jitter or behave differently from what the builder tested.
+- **Failure class:** physics_collision
+- **Root cause:** A solver that lowers the step rate for some assemblies trades stability for performance; assemblies that are hard to solve or interact across rates can behave differently than under a fixed high rate.
+- **Fix:** For games that need accurate, stable simulation, such as racing, destruction or complex mechanisms, set Workspace.PhysicsSteppingMethod to Fixed. Use the Studio timestep visualization to see which assemblies run at lower rates.
+- **Signals:** worldStep - Adaptive; contraption wobbles; PhysicsSteppingMethod
+  - Variant (roblox): Set Workspace.PhysicsSteppingMethod to Fixed for racing, destruction or mechanism-heavy games; otherwise keep Adaptive and check the timestep visualization.
+- **Self-check (runtime):** Read Workspace.PhysicsSteppingMethod. If the game has vehicles, destruction or mechanisms and the setting is Default or Adaptive, flag it. In a test run, enable Are Timesteps Shown in Studio physics settings and log assemblies that run below 240 Hz while jitter or instability is measured. Pass when: Accuracy-sensitive games use Fixed, or the adaptive run shows no instability compared with a Fixed reference run.
+- **Concrete settings & micro-insights:**
+  - Roblox adaptive timestepping docs: by default Roblox simulates physics at 240 Hz, about 4 worldsteps per frame at 60 frames per second.
+  - Adaptive assigns parts to solver islands at 240 Hz, 120 Hz or 60 Hz, with emphasis on 60 Hz for performance; assemblies with high velocity, high acceleration and complex mechanisms go to 240 Hz.
+  - PhysicsSteppingMethod enum: Default currently resolves to Adaptive; Fixed advances all assemblies at 240 Hz; Adaptive chooses 240, 120 or 60 Hz per assembly.
+  - Fixed is recommended for racing games, destruction simulations and complex mechanisms such as tanks, and when most parts already run at 240 Hz, because interactions convert lower-rate islands to 240 Hz and can cancel the performance gain.
+  - Adaptive can improve physics performance by up to 2.5 times according to the docs.
+- **Trade-off:** Fixed stepping is more stable but costs more physics time.
+- **Sources:** [1](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/physics/adaptive-timestepping.md) [2](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/reference/engine/enums/PhysicsSteppingMethod.yaml)
+- **Linked challenges:** `same_root_cause` `fm_physics_backend_change_alters_tuned_behavior`: Changing solver settings changes tuned behavior.
+- **Evidence prior:** primary code or spec, validity 0.9, novelty 0.68.
+
+### A Godot character stops dead when it touches an obstacle at an angle (`fm_godot_move_and_collide_sticks_on_angled_contact`)
+- **Symptom:** My character sticks to walls when I push into them diagonally instead of sliding along them.
+- **Failure class:** physics_collision
+- **Root cause:** A movement call that stops at contact without projecting the remaining motion onto the contact surface cancels the whole move, so angled contact turns into a full stop.
+- **Fix:** Use move_and_slide for characters that should slide along obstacles, or write a slide response yourself if you keep move_and_collide. Remember move_and_collide takes a motion vector (velocity times delta), while move_and_slide uses the per-second velocity.
+- **Signals:** obstacle acts like glue; character sticks to wall at an angle
+  - Variant (godot): Replace move_and_collide with move_and_slide for sliding characters, or slide the remainder: remainder.slide(collision.get_normal()).
+- **Self-check (static):** Find player or NPC scripts that move a CharacterBody with move_and_collide and do not compute a slide from the returned collision normal. In a test scene, drive the character diagonally into a flat wall and measure displacement along the wall. Pass when: A character pushed diagonally into a wall keeps moving along the wall.
+- **Concrete settings & micro-insights:**
+  - Godot character body 2D tutorial: with move_and_collide, moving into an obstacle at an angle makes the obstacle act like glue, because there is no collision response; move_and_collide stops the movement when a collision occurs.
+  - The same tutorial: move_and_slide provides a default collision response of sliding the body along the collision object.
+  - move_and_collide returns collision information that custom responses such as bouncing can use.
+- **Trade-off:** move_and_collide gives full control of the response, which bouncing projectiles need, but every response must be written by hand.
+- **Sources:** [1](https://raw.githubusercontent.com/godotengine/godot-docs/master/tutorials/physics/using_character_body_2d.rst)
+- **Linked challenges:** `same_root_cause` `fm_character_velocity_scaled_by_delta_twice`: Both come from mixing up move_and_collide and move_and_slide semantics.
+- **Evidence prior:** primary code or spec, validity 0.9, novelty 0.62.
+
+### A Unity NPC stops at a jump or drop link and waits there forever (`fm_unity_navmesh_agent_offmesh_link_never_completed`)
+- **Symptom:** The enemy walks to the edge of a balcony or gap and just stands there.
+- **Failure class:** physics_collision
+- **Root cause:** A link that hands control to game code leaves the agent paused until that code reports completion; missing completion code turns the handoff into a permanent wait.
+- **Fix:** Either leave automatic traversal on, or add code that detects isOnOffMeshLink, moves the agent across, and calls CompleteOffMeshLink at the end. Snap link endpoints onto the navmesh, and lower a link's cost override if agents walk the long way around.
+- **Signals:** agent.isOnOffMeshLink returns true, velocity is zero; agent waits forever at link
+  - Variant (unity): Set autoTraverseOffMeshLink = true, or run a traversal coroutine and call CompleteOffMeshLink() when it ends; snap link endpoints to the navmesh.
+- **Self-check (runtime):** For each NavMeshAgent, read autoTraverseOffMeshLink and check that some script calls CompleteOffMeshLink. In a test, send each agent across every NavMeshLink and fail if isOnOffMeshLink stays true with zero velocity for more than a few seconds. Pass when: Every agent that enters a link leaves it, either automatically or through CompleteOffMeshLink.
+- **Concrete settings & micro-insights:**
+  - Bugnet: with Auto Traverse Off Mesh Link off and no manual traversal, the agent reaches the link and stops; agent.isOnOffMeshLink returns true, velocity is zero, and the agent never advances.
+  - The same article says Auto Traverse is on by default in Unity 6 and teleports the agent across the link.
+  - Manual traversal moves the transform along the link and calls agent.CompleteOffMeshLink() at the end to return to normal navigation.
+  - If the link's Cost Override is -1, the agent uses the area cost; a high area cost can make agents avoid the link.
+  - NavMeshLink endpoints must sit on the NavMesh; the article suggests the Auto-Update Positions option to snap them.
+  - Unity navmesh skill: OffMeshLink is deprecated in AI Navigation 2.0 and replaced by NavMeshLink, which adds Transform endpoints and an activated flag.
+- **Trade-off:** Automatic traversal teleports the agent, which looks abrupt for jumps; manual traversal needs animation code.
+- **Sources:** [1](https://bugnet.io/blog/fix-unity-navmesh-agent-stuck-at-link-endpoint) [2](https://raw.githubusercontent.com/gamedev-skills/awesome-gamedev-agent-skills/v3.1.0/skills/unity/unity-navmesh/SKILL.md)
+- **Linked challenges:** `same_root_cause` `fm_roblox_path_costs_links_and_client_targets`: Path links need correct endpoints and costs.
+- **Evidence prior:** single practitioner report, validity 0.72, novelty 0.7.
+
+### A Unity NPC does not move, jitters, spins, or stops short of its target (`fm_unity_navmesh_agent_setup_prevents_movement`)
+- **Symptom:** The enemy stands still, shakes, spins in place, walks through new obstacles, or stops before reaching me.
+- **Failure class:** physics_collision
+- **Root cause:** A navigation agent assumes it alone moves the object along a baked mesh; anything else that moves the transform, changes the world without updating the mesh, or puts targets off the mesh breaks that assumption.
+- **Fix:** Snap spawns onto the mesh with NavMesh.SamplePosition and teleport with agent.Warp. Make a Rigidbody on the agent kinematic while the agent drives it, and do not keep a NavMeshObstacle enabled on the same object while the agent moves. Carve or rebake for runtime obstacles, match the agent type to the baked surface, and snap destinations onto the mesh.
+- **Signals:** agent.isOnNavMesh; PathPartial; SetDestination
+  - Variant (unity, AI Navigation 2.0+): Use NavMesh.SamplePosition for spawns and destinations, agent.Warp to teleport, kinematic Rigidbody while the agent drives, one of agent or obstacle enabled, carving or rebake for runtime props, and matching agent types.
+- **Self-check (runtime):** For each NavMeshAgent log isOnNavMesh and pathStatus; flag a non-kinematic Rigidbody or an enabled NavMeshObstacle on the same object, and an agent type that differs from the surface. In a test, send each NPC to its targets and fail on PathPartial, isOnNavMesh false, or no progress for several seconds. Pass when: Every NPC is on the mesh, has a complete path to a reachable target, and reaches it without jitter or spinning.
+- **Concrete settings & micro-insights:**
+  - Unity navmesh skill: an agent that does not move or warps to the origin is not on the baked mesh, or no surface is baked or enabled; only enabled surfaces on active GameObjects load their data. Snap the spawn with NavMesh.SamplePosition and move it with agent.Warp, not the Transform.
+  - Same skill: an NPC with a Rigidbody jitters or drifts because the agent and a non-kinematic Rigidbody both move the Transform; make the body kinematic while the agent is in control.
+  - Same skill: an agent with a NavMeshObstacle on the same GameObject spins or slides because it avoids itself; enable only one at a time.
+  - Same skill: agents ignore new geometry because the mesh is baked data; runtime props need a carving NavMeshObstacle or a BuildNavMesh call.
+  - Same skill: an agent whose size does not match the baked agent type gets stuck in gaps or floats.
+  - Same skill: PathPartial means the target is on another island; a partial path only reaches the near edge.
+  - Same skill: since AI Navigation 2.0.16 a bake includes the trees painted on a terrain, so routes through a forest can vanish after a re-bake; keep a tree out with a NavMeshModifier set to Remove Object.
+  - Bugnet: agents cannot reach positions within Agent Radius of a NavMesh edge; sample destinations with NavMesh.SamplePosition, and a bake Step Height smaller than world steps leaves gaps at staircases.
+- **Trade-off:** Carving obstacles update the mesh with some latency, and frequent carving can make agents jitter.
+- **Sources:** [1](https://raw.githubusercontent.com/gamedev-skills/awesome-gamedev-agent-skills/v3.1.0/skills/unity/unity-navmesh/SKILL.md) [2](https://bugnet.io/blog/fix-unity-navmesh-agent-stuck-on-edge)
+- **Linked challenges:** `same_root_cause` `fm_roblox_moveto_times_out_or_path_blocked`: NPCs stop when the path or movement setup is incomplete.; `same_root_cause` `ch_navmesh_bake_parameters`: Bake radius and step height decide reachable areas.
+- **Evidence prior:** single practitioner report, validity 0.72, novelty 0.66.
+
+### Two projectiles that hit the same enemy on the same frame deal damage only once (`fm_same_frame_hits_collapsed_to_one`)
+- **Symptom:** My twin shots hit together, but the enemy only loses health for one bullet.
+- **Failure class:** physics_collision
+- **Root cause:** A condition evaluated once per event collapses several simultaneous collisions into one action run, unless the actions iterate over each colliding instance.
+- **Fix:** Run the collision actions once per colliding instance, for example with a For each loop over the colliding objects, and destroy or mark each projectile inside that loop.
+- **Signals:** two bullets hit on the exact same frame; damage applied once
+  - Variant (core): GDevelop: wrap the collision event's actions in a For each object loop over the colliding projectiles.
+- **Self-check (runtime):** In event sheets, find collision conditions whose actions change health or score and that are not inside a per-instance loop. In a test, fire two projectiles that reach one target on the same frame and compare the health loss with two hits on different frames. Pass when: Two projectiles hitting on the same frame remove the same health as two hits on separate frames.
+- **Concrete settings & micro-insights:**
+  - Solved GDevelop forum thread: a twin-shot weapon's two bullets hitting a zombie on the same frame lowered 5 hp to 4 instead of 3; the asker first worked around it by alternating shots so bullets landed on different frames.
+  - The accepted fix adds a For each event so each colliding bullet applies its damage; the asker confirmed it worked.
+  - This is the opposite symptom of repeated hits: here distinct projectiles are merged, while a per-activation hit set is meant to stop one swing from hitting the same target every frame.
+- **Trade-off:** Per-instance handling must still skip projectiles that already dealt damage.
+- **Sources:** [1](https://forum.gdevelop.io/t/solved-proper-damage-for-multiple-bullet-collisions-at-once/49862)
+- **Linked challenges:** `fix_conflicts_with` `ch_multi_hit_registration_priority`: A per-target hit set that ignores later hits of the same attack would also drop a second distinct projectile; key the set by projectile instance when separate projectiles should each count.
+- **Evidence prior:** single practitioner report, validity 0.68, novelty 0.7.
+
+### Touching an enemy starts the battle or cutscene many times (`fm_overlap_callback_repeats_while_touching`)
+- **Symptom:** When I touch an enemy, the battle starts again and again.
+- **Failure class:** physics_collision
+- **Root cause:** Contact callbacks are level-triggered while overlap lasts, not edge-triggered on first contact; one-shot logic must remember that it already ran.
+- **Fix:** Guard one-shot reactions with a flag set on the first call, disable the body, or remove the collider, and reset the guard when the scene restarts.
+- **Signals:** battle scene is created multiple times; collision callback firing multiple times
+  - Variant (phaser, Phaser 3 thread): Set a flag on the first callback and skip later calls, or disable the body or remove the collider; reset the flag on scene restart.
+- **Self-check (static):** Find collider callbacks that start scenes, spawn objects, play sounds or change counters, and check for a guard flag, body disable or collider removal. In a test, hold the player against the trigger for one second and count how many times the reaction ran. Pass when: Each contact starts the reaction once.
+- **Concrete settings & micro-insights:**
+  - Solved Phaser forum thread: a collider callback that started a battle scene ran it 8-9 times because the bodies were still colliding; the asker fixed it with an isFighting flag checked inside the callback.
+  - Replies suggested disabling the body or removing the collider, and warned that the flag must be reset when returning to the scene.
+- **Trade-off:** A guard flag must be reset on scene restart, or the next encounter never starts.
+- **Sources:** [1](https://phaser.discourse.group/t/collision-callback-firing-multiple-times/14817)
+- **Linked challenges:** `same_root_cause` `ch_multi_hit_registration_priority`: Repeated contact reports need a once-per-contact guard.; `pairs_with` `fm_handler_registered_repeatedly`: Repeated actions need a once or guard flag.
+- **Evidence prior:** single practitioner report, validity 0.66, novelty 0.55.
+
+### Wave 8 practitioner notes
+
+Condensed rules distilled by the researching stream from practitioner threads, code-change comments and measured reports. The matching challenge nodes carry the sources.
+
+- Godot Jolt: kinematic frozen RigidBody3D reports no contacts with static or kinematic bodies unless Generate All Kinematic Contacts is on; ray face_index is -1 unless Enable Ray Cast Face Index is on (about 25% more ConcavePolygonShape3D memory).
+- Godot Jolt: single-body joints treat the body as node_b with the world as node_a, inverting limits; Joints > World Node restores Godot Physics behavior.
+- Roblox PhysicsSteppingMethod Default resolves to Adaptive (240/120/60 Hz islands); use Fixed (240 Hz) for racing, destruction and complex mechanisms.
+- Unity NavMeshAgent: autoTraverseOffMeshLink off without CompleteOffMeshLink leaves the agent waiting on the link.
+
 ## Subdomain Synopses & Meta-Thoughts
 
 Category-level synthesis written by the subdomain leads and domain stewards over the Wave 3 worker findings. Each synopsis explains the recurring mechanism behind a group of challenges; each meta-thought records the design principle or process lesson that follows. Hypotheses are labelled and remain untested until a playtest or field report confirms them.
@@ -1819,6 +2018,14 @@ Across engines, most physics glitches a creator would see are silent prerequisit
 
 **Meta-thought:** The checks that catch most of these: a static audit of filters, flags, velocity resets and delta usage, plus a two-frame-rate replay and a spawn-overlap query at runtime.
 
+### Wave 8 Physics and collision failures (physics_collision)
+
+**Nodes:** `fm_coyote_window_reopens_after_jump`, `fm_godot_jolt_kinematic_frozen_contacts_not_reported`, `fm_godot_jolt_raycast_face_index_unavailable`, `fm_godot_jolt_single_body_joint_limits_inverted`, `fm_godot_move_and_collide_sticks_on_angled_contact`, `fm_moving_platform_not_synchronized_with_physics`, `fm_overlap_callback_repeats_while_touching`, `fm_phaser_group_created_body_friction_defaults_zero`, `fm_phaser_tiles_placed_later_not_collidable`, `fm_physics_backend_change_alters_tuned_behavior`, `fm_roblox_adaptive_stepping_changes_simulation_stability`, `fm_same_frame_hits_collapsed_to_one`, `fm_unity_navmesh_agent_offmesh_link_never_completed`, `fm_unity_navmesh_agent_setup_prevents_movement`
+
+Recurring principles: physics backends and versions change silent defaults (contact reporting, query metadata, joint frames, solver and step rate), so a switch is a gameplay change; container defaults differ from standalone defaults (Phaser group friction); setup calls that mark only existing objects leave later objects unconfigured (runtime tiles); callbacks are level-triggered or per-event, so one-shot and per-instance logic needs guards or loops; movement helpers differ in collision response (move_and_collide stops, move_and_slide slides); navigation agents stall when control is handed off without completion or when another component drives the same transform.
+
+**Meta-thought:** Most of these are caught by three automated checks: replay recorded reference runs after any physics backend, version or stepping change; run scripted movement tests (diagonal wall push, moving-platform ride, ledge coyote, stairs) and measure drift or stops; and log NPC path status and link state over time to catch permanent waits.
+
 ### Cross-domain links
 
 Typed edges that connect this domain to other domains after the Wave 3 merge. Hypothesis links are untested.
@@ -1898,6 +2105,17 @@ Typed edges that connect this domain to other domains after the Wave 3 merge. Hy
 - `fm_spawn_overlap_depenetration_launch` (D06) **pairs_with** `ch_raycast_vehicle_suspension_teleport_damper_kick` (D03): Launches after respawn or teleport.
 - `fm_time_scale_speedup_stretches_physics_step` (D10) **same_root_cause** `ch_ccd_thin_wall_tunneling` (D06): Raising time scale lengthens each physics step, so swept or continuous detection matters more.
 - `fm_unity_animation_event_only_highest_blend_weight` (D09) **pairs_with** `ch_hitbox_activation_frame_event_data` (D06): Event-driven hit windows.
+- `fm_godot_move_and_collide_sticks_on_angled_contact` (D06) **same_root_cause** `fm_character_velocity_scaled_by_delta_twice` (D05): Both come from mixing up move_and_collide and move_and_slide semantics.
+- `fm_low_frame_rate_only_failures_missed_by_single_speed_run` (D14) **pairs_with** `ch_ccd_thin_wall_tunneling` (D06): Low frame rates expose collision tunneling.
+- `fm_low_frame_rate_only_failures_missed_by_single_speed_run` (D14) **same_root_cause** `fm_swept_motion_check_disabled_or_missing` (D06): The physics cause behind low-frame-rate fall-through.
+- `fm_moving_platform_not_synchronized_with_physics` (D03) **same_root_cause** `ch_character_moving_platform_carry` (D06): Carry needs the platform's motion to be visible to the controller.
+- `fm_moving_platform_not_synchronized_with_physics` (D03) **same_root_cause** `ch_character_on_descending_platform_jitter` (D06): Update order between platform and character.
+- `fm_overlap_callback_repeats_while_touching` (D06) **pairs_with** `fm_handler_registered_repeatedly` (D11): Repeated actions need a once or guard flag.
+- `fm_phaser_group_created_body_friction_defaults_zero` (D03) **same_root_cause** `ch_character_moving_platform_carry` (D06): Carry depends on platform motion being transferred to the rider.
+- `fm_phaser_tiles_placed_later_not_collidable` (D07) **same_root_cause** `fm_arcade_physics_pair_never_registered` (D06): Both leave a pair without the collision setup it needs.
+- `fm_physics_backend_change_alters_tuned_behavior` (D06) **pairs_with** `fm_upgrade_converter_leaves_files_or_settings_unconverted` (D01): Engine upgrades can change behaviour without code changes.
+- `fm_roblox_client_physics_stops_outside_streamed_areas` (D13) **pairs_with** `fm_roblox_adaptive_stepping_changes_simulation_stability` (D06): Workspace settings change how Roblox physics behaves.
+- `fm_unity_navmesh_agent_setup_prevents_movement` (D06) **same_root_cause** `ch_navmesh_bake_parameters` (D07): Bake radius and step height decide reachable areas.
 
 ## 5. PRN Triggers & Detailed Playbooks
 - **QR Nodes:** `qr_genre_stack`, `qr_save_data` (Triggers A & B).

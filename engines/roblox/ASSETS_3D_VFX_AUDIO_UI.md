@@ -4,6 +4,8 @@
 > **Applies to:** [Stages 5, 6, 7, 11](../../lifecycle/ROBLOX_LIFECYCLE_OUTLINE.md)  
 > **Core Protocols Enforced:** [Protocol 3 (Asset Ledger), Protocol 5 (Playtest & Legibility Gate), Protocol 6 (Asset Upload-Status Check), Protocol 13 (CC0/MIT Licensing)](../../GAMING_BOT_OPERATING_MANUAL.md)
 
+> **STABILITY-BEFORE-POLISH GATE:** Start no finesse or visual polish work until every glitch self-check passes (no script errors in the logs, no multiplayer desync, no save loss or corruption, input that works on every target device, and a frame-time and memory budget that is met). Only after that gate passes, apply the visual target: Roblox-compatible quality comparable to classic top-down action-adventure games, made with original art only and no third-party IP. Rerun the self-checks after each polish pass. Full rule: [Stability-Before-Polish Gate](../../GAMING_BOT_OPERATING_MANUAL.md#stability-before-polish-gate).
+
 ---
 
 ## 1. 3D Modeling, Rigging & Blender-to-Roblox Pipelines

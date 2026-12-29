@@ -2,6 +2,8 @@
 
 > **How this relates to Phase 1:** Roblox projects use the detailed 15-stage Roblox outline in [ROBLOX_LIFECYCLE_OUTLINE.md](ROBLOX_LIFECYCLE_OUTLINE.md). Non-Roblox games (**Godot 4, WebGL, Unity 6, Unreal 5.9, Pygame-CE**) follow this streamlined **12-stage engine-agnostic lifecycle**, obeying the exact same **15 Core Protocols** in [../GAMING_BOT_OPERATING_MANUAL.md](../GAMING_BOT_OPERATING_MANUAL.md).
 
+> **STABILITY-BEFORE-POLISH GATE:** Start no finesse or visual polish work until every glitch self-check passes (no script errors in the logs, no multiplayer desync, no save loss or corruption, input that works on every target device, and a frame-time and memory budget that is met). Only after that gate passes, apply the visual target: Roblox-compatible quality comparable to classic top-down action-adventure games, made with original art only and no third-party IP. Rerun the self-checks after each polish pass. Full rule: [Stability-Before-Polish Gate](../GAMING_BOT_OPERATING_MANUAL.md#stability-before-polish-gate).
+
 ---
 
 ## Stage Map: Idea to Live Storefront

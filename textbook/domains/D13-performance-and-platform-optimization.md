@@ -1392,6 +1392,142 @@ Condensed rules distilled by the researching stream from practitioner threads, c
 - Android 17 (API level 37) memory limiter measures Anonymous RSS + uncompressed swap and logs Memory Limiter exits.
 - Godot web: streaming more than about 100 MB timed out on iOS in one 4.4.1 report; iOS audio crash fixed by 4.5 beta 2.
 
+### Wave 8 challenge nodes (7)
+
+Merged from the Wave 8 failure-class research streams (December 29, 2026). Each entry mirrors one failure-mode shard node; linked challenges include cross-domain edges, and links marked as hypotheses are untested.
+
+### Forests tank frame rate because alpha-tested leaves disable early depth rejection and shade each pixel many times (`fm_foliage_alpha_overdraw_disables_early_z`)
+- **Symptom:** A dense forest drops frame rate even though triangle counts look reasonable, worst on mobile GPUs.
+- **Failure class:** performance_memory
+- **Root cause:** Masked materials decide visibility in the fragment shader, so the hardware cannot reject hidden fragments early and every overlapping leaf is shaded.
+- **Fix:** Render masked foliage with a depth prepass that does only the alpha test, then draw the full material with depth test equal so each visible pixel is shaded once. Prefer alpha test over transparency for leaves. Use fewer, larger-coverage leaf cards where possible, and switch distant trees to impostors.
+- **Signals:** overdraw; discard
+- **Versions:** Engine-independent GPU behaviour.
+  - Variant (web): Use alphaTest instead of transparent for leaf cards, reduce leaf card count, and cap pixel ratio around 1.5 on mobile.
+  - Variant (godot): Use render_mode depth_prepass_alpha on the leaf shader.
+- **Self-check (measure):** Capture a forest frame in a GPU profiler and read overdraw or fragment counts for leaf materials; compare with the depth prepass enabled. Pass when: Leaf pixels are shaded about once each and forest frame time fits the platform budget.
+- **Concrete settings & micro-insights:**
+  - Cinevva overdraw article: discard or clip disables early-Z for that draw on most GPUs, and on tile-based GPUs can disable Hi-Z and depth compression for the whole frame; one pixel can run the leaf shader 10 or 15 times.
+  - Same article: a depth prepass plus depth-equal reduces the main pass to shading each visible pixel once; the stack takes effective overdraw from 8-15x in a dense forest down to 1-2x.
+  - three.js foliage guide: use alphaTest, not transparent, because transparent leaves need sorting and still flicker; halving leaf cards can double phone frame rate; cap pixel ratio at 1.5 on mobile.
+  - Godot making trees docs: render_mode depth_prepass_alpha reduces depth artifacts from transparency.
+- **Trade-off:** A prepass adds a cheap extra geometry pass; fewer leaf cards save fill but thin the canopy.
+- **Sources:** [1](https://app.cinevva.com/blog/2026-05-11-foliage-overdraw) [2](https://threejsresources.com/guides/foliage-trees) [3](https://raw.githubusercontent.com/godotengine/godot-docs/master/tutorials/shaders/making_trees.rst)
+- **Linked challenges:** `pairs_with` `ch_particle_alpha_overdraw`: Alpha overdraw from large transparent particles.; `pairs_with` `fm_foliage_distant_leaves_vanish_mipmap_alpha`: Alpha handling also affects distant leaves.
+- **Evidence prior:** measured postmortem or peer consensus, validity 0.82, novelty 0.75.
+
+### Unreal World Partition leaves actors unloaded near the player, or loads a huge area, because of data layers, streaming sources, cell size or hard references (`fm_unreal_world_partition_actors_missing_or_clustered`)
+- **Symptom:** Parts of the world or whole categories of actors do not appear near the player, appear late, or memory stays high because large areas stay loaded.
+- **Failure class:** performance_memory
+- **Root cause:** World Partition loads cells based on streaming sources, data layer state and spatial flags, and groups hard-referenced actors together. Misconfiguration or long hard references change which cells load and when.
+- **Fix:** Set runtime data layers' initial state to activated when their actors should appear, make sure at least one streaming source exists, uncheck Is Spatially Loaded for actors that must always exist, keep cell size sensible relative to streaming distance, and build HLODs. Replace long-distance hard actor references with soft references so actors are not clustered into huge cells.
+- **Signals:** Initial Runtime State; Is Spatially Loaded; No streaming source
+- **Versions:** Unreal World Partition with LH Grid runtime hash as described by the internals article.
+- **Self-check (runtime):** Walk or teleport a test pawn across the map and log actors expected nearby that are not loaded; list data layers with initial runtime state unactivated; scan actor references for hard references spanning more than a few cells; compare loaded cell counts with baseline. Pass when: All expected nearby actors are loaded, always-needed actors exist from the start, and no oversized cluster stays loaded across the map.
+- **Concrete settings & micro-insights:**
+  - bugnet World Partition article: a data layer with Initial Runtime State Unactivated streams none of its actors until code activates it; described as the most common cause when an entire category of actors is missing.
+  - Same article: with no streaming source no cells load; a custom player controller can leave zero active sources.
+  - Same article: a critical actor with Is Spatially Loaded checked does not exist until the player is near its cell.
+  - Same article: if cell size is very large (example 128K units) and streaming distance is smaller, actors at the far edge load late; unbuilt HLODs show nothing at medium distances.
+  - xbloom World Partition internals: hard references cluster actors; an actor that hard references another across the map ends up in a massive cell loaded any time the player is between them; soft references do not do this.
+  - Same article: actors larger than a cell or spanning cells may be promoted to a higher grid level, so streaming levels overlap.
+- **Trade-off:** Soft references allow streaming but need explicit loading when the target is required.
+- **Sources:** [1](https://bugnet.io/blog/fix-unreal-world-partition-actor-not-loading) [2](https://xbloom.io/2025/10/24/unreals-world-partition-internals/)
+- **Linked challenges:** `pairs_with` `ch_chunk_streaming_hitch_budget`: Streaming hitches and popping.
+- **Evidence prior:** single practitioner report, validity 0.7, novelty 0.8.
+
+### Bevy objects respawn invisible, or systems fail, because the asset was unloaded when its last handle was dropped (`fm_bevy_asset_unloaded_when_last_handle_dropped`)
+- **Symptom:** A respawned enemy or prop is invisible for a moment, or a plugin errors because asset data is missing.
+- **Failure class:** performance_memory
+- **Root cause:** Handle-counted asset lifetimes free assets as soon as nothing references them. Temporary gaps in references unload assets that gameplay will need again.
+- **Fix:** Keep a strong handle to assets that will be needed again, for example in a resource loaded at startup, so the asset stays loaded between spawns. Preload assets before gameplay needs them.
+- **Signals:** temporarily become invisible; asset is reloading
+- **Versions:** Bevy book asset lifetimes page.
+- **Self-check (runtime):** Despawn all instances of a reused asset, then spawn one again; log asset load events and check whether the new instance is visible on its first frames. Pass when: Reused assets are not reloaded between uses and respawned instances are visible immediately.
+- **Concrete settings & micro-insights:**
+  - Bevy book asset lifetimes: assets are unloaded when the last handle drops; dropping handles before they are finished being used causes issues.
+  - Same page: after all enemies are despawned, enemy.png is removed as unused; the next spawn reloads it and the enemy may temporarily become invisible while reloading, because rendering avoids drawing missing assets.
+  - Same page: less flexible systems such as third-party plugins may panic if asset data is not available, and the asset must be loaded from disk again.
+- **Trade-off:** Holding handles keeps memory in use; dropping them saves memory but risks reloads.
+- **Sources:** [1](https://bevy.org/learn/book/assets/lifetimes/)
+- **Linked challenges:** `pairs_with` `ch_addressables_bundle_refcount_soak`: Reference-counted asset lifetimes in Unity Addressables.
+- **Evidence prior:** primary code or spec, validity 0.92, novelty 0.75.
+
+### Roblox client physics stops for distant objects, even persistent ones, because client simulation only runs in streamed areas (`fm_roblox_client_physics_stops_outside_streamed_areas`)
+- **Symptom:** A distant moving platform, vehicle or physics object stops or freezes on the client until the player gets closer.
+- **Failure class:** performance_memory
+- **Root cause:** Streaming limits client simulation to areas that are streamed in. Distance from every replication focus suspends client physics regardless of persistence.
+- **Fix:** Add a replication focus near instances that must keep simulating while far from the character, using AddReplicationFocus. Keep the number of extra foci small, because each focus adds server streaming work and too many foci raise client memory risk.
+- **Signals:** only occurs in streamed areas
+- **Versions:** Current Roblox creator docs streaming page.
+- **Self-check (runtime):** Place a moving physics object far from the player, record its position over several seconds on the client, then add a replication focus nearby and repeat. Pass when: Objects that must simulate at a distance keep moving on the client, and the number of extra foci stays small.
+- **Concrete settings & micro-insights:**
+  - Roblox streaming docs: client-side physics simulation, including prediction and resimulations with server authority, only occurs in streamed areas, even for locally created instances and Persistent instances.
+  - Same docs: to keep instances simulating far from the character, create an additional replication focus near them.
+  - Same docs: one player with nine dynamically moving foci could generate server networking and streaming work comparable to ten players; too many foci make clients more likely to be killed by the OS for memory.
+  - Same docs: assemblies stream in as complete units, and avoid moving assemblies with unnecessarily large numbers of instances.
+- **Trade-off:** Extra foci keep distant physics alive but cost server work and client memory.
+- **Sources:** [1](https://create.roblox.com/docs/workspace/streaming)
+- **Linked challenges:** `pairs_with` `ch_roblox_streaming_waitforchild`: Roblox streaming basics and radii.; `pairs_with` `fm_roblox_adaptive_stepping_changes_simulation_stability`: Workspace settings change how Roblox physics behaves.
+- **Evidence prior:** primary code or spec, validity 0.93, novelty 0.78.
+
+### Babylon.js memory grows when models are repeatedly loaded and disposed because instantiateModelsToScene duplicates skeletons that are not disposed (`fm_babylon_instantiate_models_duplicates_skeletons_leak`)
+- **Symptom:** Memory and skeleton count climb as models are loaded and disposed repeatedly.
+- **Failure class:** performance_memory
+- **Root cause:** Instancing creates new owned resources such as skeletons. Disposing the source container does not dispose resources created by instancing.
+- **Fix:** Avoid combining addAllToScene with instantiateModelsToScene unless clones are needed. Keep references to skeletons returned by instantiateModelsToScene and dispose them explicitly when the instances are removed.
+- **Signals:** instantiateModelsToScene; skeletons
+- **Versions:** Babylon.js forum report.
+- **Self-check (measure):** Repeat load, add, instantiate and dispose of a skinned model many times; record scene.skeletons length and heap size after each cycle. Pass when: Skeleton count and memory return to baseline after each dispose cycle.
+- **Concrete settings & micro-insights:**
+  - Babylon.js forum thread 'Frequently Dispose AssetContainer Causes Memory Leak': repro loads a glb with LoadAssetContainerAsync every 100 ms, calls addAllToScene, then dispose.
+  - A forum answer noted both addAllToScene and instantiateModelsToScene were called, and instantiateModelsToScene duplicates the skeletons as per documentation; properly disposing those skeletons stopped the growth.
+- **Trade-off:** Instancing is convenient for clones but creates extra skeletons that need their own disposal.
+- **Sources:** [1](https://forum.babylonjs.com/t/28563.json)
+- **Linked challenges:** `pairs_with` `ch_soak_test_memory_leaks`: Soak loops reveal growth.
+- **Evidence prior:** single practitioner report, validity 0.68, novelty 0.75.
+
+### three.js GPU memory grows across scene changes because internal shadow depth or distance materials are not disposed with the material (`fm_threejs_shadow_internal_depth_material_not_disposed`)
+- **Symptom:** Memory stays high after disposing scenes that used shadows, across repeated scene reloads.
+- **Failure class:** performance_memory
+- **Root cause:** Resources created internally by the renderer are not owned by the user material, so disposing the material does not free them.
+- **Fix:** Dispose geometries, materials and textures as usual, and also account for renderer-internal shadow materials; track renderer.info.memory across reloads to confirm. Treat this as a reported engine behaviour from a forum thread with a proposed fix.
+- **Signals:** MeshDepthMaterial; never removed
+- **Versions:** three.js forum report from December 2023 era.
+- **Self-check (measure):** Load and dispose a shadow-casting scene repeatedly; record renderer.info.memory programs, geometries and textures after each cycle. Pass when: Renderer memory counts return to baseline after each dispose cycle.
+- **Concrete settings & micro-insights:**
+  - three.js forum thread 'Memory Leak With New Scenes': a reply identified that internal, unique depth or distance materials created for shadow map rendering under certain conditions are never removed, even if dispose is called on the actual material.
+  - The existing three.js disposal guidance notes renderer.info.memory can still list internal resources that are reused rather than leaked, so compare against a baseline.
+- **Trade-off:** Disabling shadows avoids the internal materials but changes lighting.
+- **Sources:** [1](https://discourse.threejs.org/t/29917.json)
+- **Linked challenges:** `pairs_with` `ch_threejs_dispose_gpu_memory`: General three.js disposal rules.
+- **Evidence prior:** single practitioner report, validity 0.62, novelty 0.72.
+
+### An Android draw loop capped with a millisecond interval runs at half the intended frame rate because callbacks only fire on vsync (`fm_android_choreographer_interval_gate_halves_frame_rate`)
+- **Symptom:** A frame-rate cap produces a lower, uneven frame rate than the target, and a lower-power mode makes no difference.
+- **Failure class:** performance_memory
+- **Root cause:** Vsync callbacks arrive in discrete steps. Comparing elapsed time against a target without tolerance skips the nearest vsync and drops to a divisor of the refresh rate.
+- **Fix:** Treat a frame as due when the target interval is less than half a vsync away. Measure the vsync period from the callback timestamps, for example the median of recent gaps, instead of assuming 60 Hz.
+- **Signals:** 30 FPS; vsync
+- **Versions:** Android Choreographer loops.
+- **Self-check (measure):** Record present timestamps for several seconds on 60 Hz and 120 Hz displays and compute the delivered frame rate for each configured cap. Pass when: Delivered frame rate matches the configured cap within a small margin on each refresh rate.
+- **Concrete settings & micro-insights:**
+  - myandroidsolutions frame pacing post: a gate of elapsed >= 20 ms on a 60 Hz screen skips the 16.7 ms vsync and draws at 33.3 ms, giving 30 FPS; on 120 Hz the same target gives 40 FPS.
+  - Same post: the fix is half a vsync of tolerance; the vsync period is measured as the median of the last 8 gaps.
+  - Same post: the loop had been close to 50 FPS when driven by a coroutine delay, and moving to Choreographer quietly turned it into 30.
+- **Trade-off:** Tolerance lets frames land slightly early but keeps the average at the target.
+- **Sources:** [1](https://www.myandroidsolutions.com/2026/11/10/android-frame-pacing-choreographer-vsync/)
+- **Linked challenges:** `pairs_with` `ch_mobile_frame_pacing_touch_latency`: Mobile frame pacing and latency.
+- **Evidence prior:** single practitioner report, validity 0.7, novelty 0.78.
+
+### Wave 8 practitioner notes
+
+Condensed rules distilled by the researching stream from practitioner threads, code-change comments and measured reports. The matching challenge nodes carry the sources.
+
+- Bevy unloads assets when the last handle drops.
+- Roblox client physics only runs in streamed areas.
+- Choreographer interval gates need half a vsync of tolerance.
+
 ## Subdomain Synopses & Meta-Thoughts
 
 Category-level synthesis written by the subdomain leads and domain stewards over the Wave 4 worker findings. Each synopsis explains the recurring mechanism behind a group of challenges; each meta-thought records the design principle or process lesson that follows. Hypotheses are labelled and remain untested until a playtest or field report confirms them.
@@ -1500,6 +1636,14 @@ Memory failures in this harvest split into leaks, retained peaks and platform li
 
 **Meta-thought:** Checks that catch most of these: repeated join/leave or scene-transition loops with memory sampled each cycle, peak rather than current memory on a low-end phone, heap growth counts in web builds, and real iPhone runs because iOS reloads silently.
 
+### Wave 8 Performance and memory failures (performance_memory)
+
+**Nodes:** `fm_foliage_alpha_overdraw_disables_early_z`, `fm_unreal_world_partition_actors_missing_or_clustered`, `fm_bevy_asset_unloaded_when_last_handle_dropped`, `fm_roblox_client_physics_stops_outside_streamed_areas`, `fm_babylon_instantiate_models_duplicates_skeletons_leak`, `fm_threejs_shadow_internal_depth_material_not_disposed`, `fm_android_choreographer_interval_gate_halves_frame_rate`
+
+Remaining performance failures in this harvest are ownership and configuration problems rather than raw cost. Streaming hides or freezes content when the loader's rules are not met: World Partition skips actors on unactivated data layers, without a streaming source, or with wrong spatial flags, and long hard references glue distant actors into one huge cell; Bevy unloads an asset once its last handle drops, so a respawn reloads and is briefly invisible; Roblox stops client physics outside streamed areas even for Persistent instances. Memory grows when a resource is owned by something other than the object being disposed: Babylon instantiateModelsToScene creates duplicate skeletons, and three.js shadow rendering creates internal depth materials. Foliage cost is dominated by alpha-tested leaves disabling early-Z, so one pixel can run the leaf shader 10-15 times, cut to about once by a depth prepass. Android frame caps fail by rounding: a 20 ms Choreographer gate lands on every second 16.7 ms vsync and gives 30 FPS.
+
+**Meta-thought:** Checks that catch most of these: walk or teleport across streamed worlds and log expected actors that are missing; despawn and respawn reused assets and check first-frame visibility; repeat load and dispose cycles and compare memory and resource counts with a baseline; profile overdraw in forests; measure delivered frame rate against each configured cap on 60 Hz and 120 Hz.
+
 ### Cross-domain links
 
 Typed edges that connect this domain to other domains after the Wave 4 merge. Hypothesis links are untested.
@@ -1579,6 +1723,17 @@ Typed edges that connect this domain to other domains after the Wave 4 merge. Hy
 - `fm_roblox_streaming_large_parts_missing_near_spawn` (D13) **pairs_with** `fm_roblox_floor_missing_for_client_or_streamed_out` (D06): Streaming can remove both the visible ground and its collision.
 - `fm_unity_animator_culled_stops_offscreen_logic` (D09) **trades_off_against** `ch_unity_low_level_animation_crowd` (D13): Culling saves crowd cost but can stop gameplay animation.
 - `fm_wasm_fragmentation_oom_scene_transition` (D13) **pairs_with** `ch_soak_test_memory_leaks` (D14): Transition loops reveal growth and fragmentation.
+- `ch_soak_test_memory_leaks` (D14) **same_root_cause** `fm_threejs_shadow_internal_depth_material_not_disposed` (D13): Repeated load and dispose loops are the shared detection method for these growth failures.
+- `fm_babylon_instantiate_models_duplicates_skeletons_leak` (D13) **pairs_with** `ch_soak_test_memory_leaks` (D14): Soak loops reveal growth.
+- `fm_bevy_asset_unloaded_when_last_handle_dropped` (D13) **pairs_with** `ch_addressables_bundle_refcount_soak` (D14): Reference-counted asset lifetimes in Unity Addressables.
+- `fm_foliage_alpha_overdraw_disables_early_z` (D13) **pairs_with** `ch_particle_alpha_overdraw` (D10): Alpha overdraw from large transparent particles.
+- `fm_foliage_alpha_overdraw_disables_early_z` (D13) **pairs_with** `fm_foliage_distant_leaves_vanish_mipmap_alpha` (D08): Alpha handling also affects distant leaves.
+- `fm_foliage_distant_leaves_vanish_mipmap_alpha` (D08) **pairs_with** `fm_foliage_alpha_overdraw_disables_early_z` (D13): Same masked-material path.
+- `fm_godot_web_sample_playback_memory_leak` (D10) **same_root_cause** `fm_godot_ios_web_silent_reload_audio_or_streaming` (D13): Both are Godot web audio regressions that end in a crashed or reloaded browser tab; this one is the 4.3 sample leak, the other the 4.4.1 iOS WebKit leak.
+- `fm_godot_web_sample_playback_memory_leak` (D10) **pairs_with** `fm_wasm_heap_growth_contiguous_block_mobile` (D13): Web export memory growth can exhaust the browser tab.
+- `fm_roblox_client_physics_stops_outside_streamed_areas` (D13) **pairs_with** `fm_roblox_adaptive_stepping_changes_simulation_stability` (D06): Workspace settings change how Roblox physics behaves.
+- `fm_threejs_shadow_internal_depth_material_not_disposed` (D13) **pairs_with** `ch_threejs_dispose_gpu_memory` (D05): General three.js disposal rules.
+- `fm_unreal_world_partition_actors_missing_or_clustered` (D13) **pairs_with** `ch_chunk_streaming_hitch_budget` (D07): Streaming hitches and popping.
 
 ## 5. PRN Triggers & Detailed Playbooks
 - **QR Nodes:** `qr_performance`, `qr_playtest_ready` (Triggers B & C).
