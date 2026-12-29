@@ -1348,6 +1348,44 @@ Merged from the Wave 13 failure-class research streams (December 29, 2026). Each
 - **Sources:** [1](https://gamedev.stackexchange.com/q/120049)
 - **Evidence prior:** single practitioner report, validity 0.68, novelty 0.66.
 
+### Wave 14 challenge nodes (2)
+
+Merged from the Wave 14 failure-class research streams (December 29, 2026). Each entry mirrors one failure-mode shard node; linked challenges include cross-domain edges, and links marked as hypotheses are untested.
+
+### A MonoGame Android game in immersive fullscreen still does not cover the whole screen around the display cutout (`fm_monogame_android_fullscreen_leaves_cutout_gap`)
+- **Symptom:** My Android game leaves a black band near the camera cutout even in fullscreen.
+- **Failure class:** ui_scaling
+- **Root cause:** By default Android keeps app content out of the display cutout area, so a fullscreen game still leaves a gap unless it opts into drawing there.
+- **Fix:** Android fullscreen is controlled by several APIs for system bars, view size and display cutouts. To let the game draw into the cutout area on Android 9 (API 28) and later, set Window.Attributes.LayoutInDisplayCutoutMode to LayoutInDisplayCutoutMode.ShortEdges in OnCreate(). Keep interactive HUD inside the safe area.
+- **Signals:** LayoutInDisplayCutoutMode; camera cutoff; immersive
+- **Versions:** Reported for MonoGame Android.
+- **Self-check (runtime):** Run the Android build on a device or emulator with a display cutout and capture the screen. Pass when: The game fills the screen, and HUD elements stay outside the cutout.
+- **Concrete settings & micro-insights:**
+  - MonoGame community thread: immersive mode was set up but the game still did not cover the whole screen on a phone with a camera cutout.
+  - Reply: fullscreen on Android is messy, with several APIs and properties controlling the status bar, keyboard and view size.
+  - A later reply confirmed that adding Window.Attributes.LayoutInDisplayCutoutMode set to ShortEdges fixed the camera cutoff.
+- **Trade-off:** Drawing into the cutout area fills the screen, but UI placed there can be hidden by the cutout.
+- **Sources:** [1](https://community.monogame.net/t/full-screen-on-android/19136)
+- **Linked challenges:** `same_root_cause` `ch_mobile_cutout_safe_area`: Both concern display cutouts on mobile.
+- **Evidence prior:** single practitioner report, validity 0.68, novelty 0.66.
+
+### People watching a VR game on a screen see distorted headset eye views, or a streamed copy is slow and low resolution (`ch_vr_spectator_view_uses_mirror_output_not_frame_streaming`)
+- **Symptom:** The audience sees two distorted circles instead of a normal view of the VR game.
+- **Failure class:** rendering_animation
+- **Root cause:** Headset rendering uses per-eye lens distortion, so the headset output is not suitable for a flat screen without a separate undistorted view.
+- **Fix:** Show spectators a separate undistorted view. Use the VR runtime's mirror output on the external display, either from one eye view or, for better performance, from a separate camera. Sending each frame as pixels to another program is slow, low resolution and complex; replicating the scene as a networked spectator is possible but adds multiplayer complexity. A side-by-side wide window is possible but depends on resolution and monitor placement.
+- **Signals:** distorted circles; mirror; spectator
+- **Versions:** General VR practice.
+- **Self-check (runtime):** Run the VR build with an external display connected and view the spectator output. Pass when: The external display shows an undistorted spectator view.
+- **Concrete settings & micro-insights:**
+  - Game Dev Stack Exchange question: a VR game shown to a group output two distorted circles, which did not display well without the headset.
+  - Accepted answer: run a mirror output on the projector or monitor, from one eye or from a new camera for better performance.
+  - Same answer: sending frames as pixel arrays to a remote client brings delays, low resolution and complexity; a networked spectator works but is hard to add to single-player games.
+- **Trade-off:** A separate spectator camera costs extra rendering.
+- **Sources:** [1](https://gamedev.stackexchange.com/q/88473)
+- **Linked challenges:** `pairs_with` `ch_vr_composition_layers_overdraw`: Both concern VR rendering output.
+- **Evidence prior:** single practitioner report, validity 0.68, novelty 0.66.
+
 ## Subdomain Synopses & Meta-Thoughts
 
 Category-level synthesis written by the subdomain leads and domain stewards over the Wave 3 worker findings. Each synopsis explains the recurring mechanism behind a group of challenges; each meta-thought records the design principle or process lesson that follows. Hypotheses are labelled and remain untested until a playtest or field report confirms them.
@@ -1486,6 +1524,14 @@ Turning a VR view without the player input can cause discomfort.
 
 **Meta-thought:** Run the self-check on each node: reproduce the failure, apply the fix, and confirm the pass condition.
 
+### Wave 14 UI layout and scaling failures (ui_scaling)
+
+**Nodes:** `fm_monogame_android_fullscreen_leaves_cutout_gap`
+
+Android fullscreen can leave the display cutout uncovered.
+
+**Meta-thought:** Run the self-check on each node: reproduce the failure, apply the fix, and confirm the pass condition.
+
 ### Cross-domain links
 
 Typed edges that connect this domain to other domains after the Wave 3 merge. Hypothesis links are untested.
@@ -1523,6 +1569,7 @@ Typed edges that connect this domain to other domains after the Wave 3 merge. Hy
 - `fm_quest_build_missing_focus_aware_manifest_entry` (D18) **pairs_with** `ch_quest_functional_vrc_failures` (D14): Focus handling also has runtime requirements when system UI overlays the app.
 - `fm_sticky_grab_blocks_normal_release` (D18) **same_root_cause** `ch_vr_grab_interactable_setup_requirements` (D02): Both leave a VR object not behaving as the player expects when grabbing or releasing.
 - `fm_vr_billboard_foliage_turns_with_headset` (D18) **same_root_cause** `fm_tree_lod_or_billboard_pop_and_wind_lod_jump` (D08): Both are billboard foliage artifacts; in VR the trigger is head motion rather than LOD switching.
+- `fm_monogame_android_fullscreen_leaves_cutout_gap` (D18) **same_root_cause** `ch_mobile_cutout_safe_area` (D11): Both concern display cutouts on mobile.
 
 ## 7. PRN Triggers & Detailed Playbooks
 - **Triggers:** A (a creator asks for VR/XR or an active sports game), B (before freezing a VR build, check comfort and frame time), D (a new VR or biomechanics resource appears, such as the Booca release), E (before reporting a VR game ready).

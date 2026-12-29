@@ -2134,6 +2134,7 @@ Typed edges that connect this domain to other domains after the Wave 4 merge. Hy
 - `fm_preferred_text_size_ignored_or_capped_by_text_settings` (D11) **pairs_with** `ch_reduced_motion_flash_options` (D10): Roblox GuiService exposes the text size, reduced motion and transparency preferences together.
 - `fm_godot_alpha_material_joins_transparent_pass_sorted_by_aabb` (D08) **same_root_cause** `fm_transparent_particles_write_depth_and_occlude` (D10): Both are transparent-pass ordering problems where a transparent surface hides something that should be visible.
 - `fm_animation_restarted_every_frame_shows_first_frame` (D09) **same_root_cause** `fm_sound_restarted_every_frame_inaudible` (D10): Same mechanism: restarting playback every frame keeps it at the start.
+- `fm_phaser_matter_runs_fast_on_high_refresh_displays` (D06) **same_root_cause** `fm_time_scale_speedup_stretches_physics_step` (D10): Both change physics speed through the step size.
 
 ## 5. PRN Triggers & Detailed Playbooks
 - **QR Nodes:** `qr_vfx_sfx`, `qr_performance` (Triggers A & B).

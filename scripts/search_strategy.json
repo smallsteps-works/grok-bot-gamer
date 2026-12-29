@@ -1116,6 +1116,10 @@
     {
       "date": "2026-12-29",
       "change": "Wave 13 merged 0 net-new collocations and 0 net-new negative-prosody anti-patterns from three lean streams (VR/XR input and rendering, Bevy, Phaser, PlayCanvas, Babylon.js and Luau failures, procedural generation, animation, project setup and store publishing), and recorded 0 additional high-signal venues under research_lenses.high_signal_venues."
+    },
+    {
+      "date": "2026-12-29",
+      "change": "Wave 14 merged 0 net-new collocations and 0 net-new negative-prosody anti-patterns from three lean streams (Babylon.js, Phaser, PlayCanvas, Godot, MonoGame, Cocos, Unreal, Bevy and Luau failures, licensing, playtesting, procedural generation, version control and VR spectator output), and recorded 2 additional high-signal venues under research_lenses.high_signal_venues."
     }
   ],
   "research_lenses": {
@@ -3555,6 +3559,22 @@
           "2"
         ],
         "wave": 12
+      },
+      {
+        "venue": "Babylon.js forum solved threads",
+        "use": "Engine-team answers on Babylon.js and Babylon Lite shader, WebGPU and physics failures.",
+        "streams": [
+          "1"
+        ],
+        "wave": 14
+      },
+      {
+        "venue": "MonoGame community and Cocos forum solved threads",
+        "use": "Content pipeline, platform and native-build fixes for thin engines.",
+        "streams": [
+          "2"
+        ],
+        "wave": 14
       }
     ]
   }

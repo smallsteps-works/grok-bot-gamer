@@ -2195,6 +2195,144 @@ Merged from the Wave 13 failure-class research streams (December 29, 2026). Each
 - **Sources:** [1](https://github.com/playcanvas/engine/issues/6813)
 - **Evidence prior:** primary code or spec, validity 0.92, novelty 0.62.
 
+### Wave 14 challenge nodes (8)
+
+Merged from the Wave 14 failure-class research streams (December 29, 2026). Each entry mirrors one failure-mode shard node; linked challenges include cross-domain edges, and links marked as hypotheses are untested.
+
+### Godot reports "Signal is already connected" because assigning a state runs its setter, which enters the state and connects again (`fm_godot_state_setter_reconnects_signal_already_connected`)
+- **Symptom:** The game logs that a signal is already connected to a function, even though I connect it in only one place.
+- **Failure class:** script_errors
+- **Root cause:** Setters and lifecycle callbacks can run code indirectly, so a connection that looks like it happens once can run twice through a hidden call path.
+- **Fix:** Find every path that reaches the connect() call. A property setter runs whenever the property is assigned, so assigning a new state can call the state's enter function, and if the assignment also happens elsewhere the enter function connects the same signal twice. Put a breakpoint or print on the connect line to see how many times it runs and who calls it, then connect once, or guard with is_connected() before connecting.
+- **Signals:** already connected to given callable; setter; CONNECT_ONE_SHOT
+- **Versions:** Reported on Godot 4.7.2.
+- **Self-check (log):** Run the game through every state change and search the log for "already connected". Pass when: No "already connected" errors appear during state changes.
+- **Concrete settings & micro-insights:**
+  - Godot forum thread (Godot 4.7.2): connecting a named function with CONNECT_ONE_SHOT still produced "Signal is already connected to given callable", while a lambda did not.
+  - Suggested check: put a breakpoint on the connect line and see how many times it executes and where the calls come from.
+  - Reporter found the cause: assigning the new state also called the enter function because of the setter function.
+- **Trade-off:** Guarding with is_connected hides duplicate calls; fixing the double entry fixes the cause.
+- **Sources:** [1](https://forum.godotengine.org/t/error-signal-signal-name-is-already-connected-to-given-callable-callable-function-on-a-callable-function-but-not-a-lambda-function/148234)
+- **Linked challenges:** `same_root_cause` `ch_godot_retry_duplicate_signal_connections`: Both are duplicate signal connections in Godot.
+- **Evidence prior:** single practitioner report, validity 0.68, novelty 0.66.
+
+### A signal emitted by one Godot scene instance is not received by its sibling instances, so only the clicked slot changes (`fm_godot_instance_signal_not_heard_by_other_instances`)
+- **Symptom:** I click one item in a grid to select it, but the other items do not hear the signal and stay selected.
+- **Failure class:** script_errors
+- **Root cause:** Signals are per object, not broadcast by name; only objects connected to that specific instance's signal receive it.
+- **Fix:** A signal declared in a scene belongs to each instance separately, and connections are not shared between instances. Connect each instance's signal in the parent that creates them, and let the parent update all instances, for example by selecting the clicked one and deselecting the others.
+- **Signals:** only one of the instances; signal specific to each instance
+- **Versions:** Reported on Godot 4.7.2.
+- **Self-check (runtime):** Click each item in the grid and count how many items show the selected state. Pass when: Exactly one item is selected after each click, and clicking an empty slot clears the selection.
+- **Concrete settings & micro-insights:**
+  - Godot forum thread (Godot 4.7.2): each inventory slot emitted item_selected(self) and connected to its own signal, expecting every slot to react; only one slot ever received it.
+  - Solution: the signal is specific to each instantiated scene, and connections are not shared; connect it in the parent node where the slots are instanced and toggle selection of all instances there.
+- **Trade-off:** Coordinating in the parent adds a small manager, but keeps instances independent.
+- **Sources:** [1](https://forum.godotengine.org/t/having-trouble-getting-an-instance-to-accept-other-signals/148157)
+- **Linked challenges:** `pairs_with` `fm_godot_state_setter_reconnects_signal_already_connected`: Both are Godot signal wiring mistakes.
+- **Evidence prior:** single practitioner report, validity 0.68, novelty 0.66.
+
+### An else after several separate if statements runs even when an earlier condition was true, so the idle animation overrides the walk animation (`fm_godot_else_after_separate_ifs_runs_for_earlier_branch`)
+- **Symptom:** Moving in one direction plays the walk animation, but moving in another direction stays idle.
+- **Failure class:** script_errors
+- **Root cause:** An else attaches to the nearest if only, and a direction branch that never selects its animation leaves whatever animation played before.
+- **Fix:** In GDScript an else belongs only to the last if before it, not to all earlier ifs. When branches must be mutually exclusive, write them as if / elif / elif / else so that only one branch runs. Also make sure every direction branch plays its own animation: if left and right only change a direction variable and never call play(), releasing another direction while still holding left or right leaves the old walk animation playing. The order of elif checks decides which animation plays when two keys are held.
+- **Signals:** stays in the idle animation; else applies only to the last; stays on the walking down animation
+- **Versions:** Reported on Godot 4.7.
+- **Self-check (runtime):** Hold each direction, then switch between directions and release keys in every order, and record the animation playing. Pass when: The animation always matches the current direction, and idle plays only when no direction is held.
+- **Concrete settings & micro-insights:**
+  - Godot forum thread (Godot 4.7): moving down played the walking animation, but moving up stayed idle; the code used separate if statements and an else that played the idle animation.
+  - Solution: else applies only to the last preceding if, so when up was pressed the else block still ran; use elif for cascading mutually exclusive ifs.
+  - Follow-up thread: after pressing down and then another movement key, releasing down left the walking-down animation playing.
+  - Solution: the left and right branches never played their walk animations, so add those play() calls; the order of checks in the elif block decides which animation plays when two keys are pressed.
+- **Trade-off:** elif chains are clear for exclusive directions, but diagonal input needs an explicit priority.
+- **Sources:** [1](https://forum.godotengine.org/t/animations-not-working/148256) [2](https://forum.godotengine.org/t/if-i-press-down-then-press-any-movement-key-after-moving-down-and-let-go-of-down-it-stays-on-the-walking-down-animation/148366)
+- **Linked challenges:** `same_root_cause` `fm_animation_overwritten_by_state_logic_same_frame`: Both end with the wrong animation because of how movement logic chooses animations.
+- **Evidence prior:** single practitioner report, validity 0.68, novelty 0.66.
+
+### Changing a Cocos Creator node position in place, such as with clampf, works on web but does nothing on iOS native (`fm_cocos_native_node_position_mutation_ignored`)
+- **Symptom:** My character's eyes are clamped correctly in the browser, but on iOS the clamp seems not to run, with no error.
+- **Failure class:** script_errors
+- **Root cause:** A getter that returns a copy on some platforms makes in-place edits silently modify the copy instead of the node.
+- **Fix:** In Cocos Creator, Node.position is read-only. On native platforms it returns a temporary object, so changing that object, for example with position.clampf(), has no effect, while web builds may appear to work. Assign a new value instead: compute the clamped vector and set Node.position = result.
+- **Signals:** Node.position; readonly; clampf; native
+- **Versions:** Reported on Cocos Creator 3.8.3.
+- **Self-check (runtime):** Run the same scene on web and on an iOS native build and compare node positions that are modified in code. Pass when: Node positions match between web and native builds.
+- **Concrete settings & micro-insights:**
+  - Cocos forum thread (Cocos Creator 3.8.3, iOS simulator 17.5): position.clampf() on a node did not clamp on iOS native, with no errors, but worked on web and web-mobile.
+  - Reply: Node.position is a readonly property; on native platforms it returns a temporary JS object, so modifying the temporary object cannot take effect.
+  - Solution: use Node.position = value to modify Node.position.
+- **Trade-off:** Assigning a new vector each time is slightly more allocation, but it is the supported way to change the position.
+- **Sources:** [1](https://forum.cocosengine.org/t/clampf-doesnt-work-in-ios-native-simulator/61061)
+- **Linked challenges:** `pairs_with` `fm_cocos_preview_scene_not_included_in_build`: Both are Cocos Creator platform and build pitfalls.
+- **Evidence prior:** single practitioner report, validity 0.68, novelty 0.66.
+
+### Unreal Possess cannot take an imported mesh actor because only a Pawn can be possessed (`fm_unreal_possess_fails_for_non_pawn_actor`)
+- **Symptom:** I cannot connect my imported character model to the Possess node because the reference types are not compatible.
+- **Failure class:** script_errors
+- **Root cause:** Possession is defined for pawns, so a visual actor that is not a pawn cannot receive player control directly.
+- **Fix:** Possess only works on a Pawn. An imported skeletal mesh placed as an actor is not a Pawn. Place a Pawn subclass such as a Character in the level, assign the imported skeletal mesh in that character's properties, and pass the character actor to Possess.
+- **Signals:** not compatible with pawn; Possess
+- **Versions:** Reported on Unreal Engine 4.
+- **Self-check (runtime):** Start play and confirm the player controls the intended character. Pass when: The player possesses and controls the character.
+- **Concrete settings & micro-insights:**
+  - Game Dev Stack Exchange question: a beginner tried to put pawn control on an imported model, and the object reference was not compatible with a pawn object reference.
+  - Accepted answer: only a Pawn can be possessed, and the imported actor was probably a skeletal mesh actor; place a pawn subclass such as a Character, assign the skeletal mesh to it, and use that character as the Possess input.
+- **Trade-off:** Using a Character adds movement components that may need tuning.
+- **Sources:** [1](https://gamedev.stackexchange.com/q/176365)
+- **Linked challenges:** `pairs_with` `fm_unreal_spawned_actor_ignores_location_without_scene_root`: Both are Unreal actor setup mistakes.
+- **Evidence prior:** single practitioner report, validity 0.68, novelty 0.66.
+
+### A spawned Unreal actor does not move when its location is set because it has no SceneComponent as RootComponent, or its components are not attached to the root (`fm_unreal_spawned_actor_ignores_location_without_scene_root`)
+- **Symptom:** I spawn an actor and set its location, but it stays where it was, or its parts do not follow.
+- **Failure class:** script_errors
+- **Root cause:** An actor's transform lives on its root scene component; without one, or with components not attached to it, location changes have nothing to move or do not reach the children.
+- **Fix:** In the actor constructor, create a SceneComponent (often a shape component) and assign it to RootComponent. Attach every other SceneComponent to that root. The log warns when natively added scene components exist but none is the RootComponent, or when a component is left unattached from the root. The actor must also be movable.
+- **Signals:** none of them were set as the actor; RootComponent; left unattached
+- **Versions:** Reported on Unreal Engine 4.
+- **Self-check (log):** Spawn each custom actor, set its location, and search the log for root component warnings. Pass when: Spawned actors move to the set location, and no root component warnings appear.
+- **Concrete settings & micro-insights:**
+  - Game Dev Stack Exchange question: a custom actor spawned in C++ did not update when its location or component visibility changed.
+  - Warnings quoted: scene components were natively added but none was set as the actor's RootComponent, and a natively added component was left unattached from the actor's root.
+  - Accepted answer: assign a RootComponent that is a SceneComponent in the constructor, then attach the other SceneComponents to it.
+- **Trade-off:** A root component adds one component per actor but gives the actor a transform.
+- **Sources:** [1](https://gamedev.stackexchange.com/q/108384)
+- **Linked challenges:** `pairs_with` `fm_unreal_possess_fails_for_non_pawn_actor`: Both are Unreal actor setup mistakes.
+- **Evidence prior:** single practitioner report, validity 0.68, novelty 0.66.
+
+### An Unreal Blueprint function reports a variable "is not blueprint visible" because a local variable is wired to an output parameter with the same name (`fm_unreal_blueprint_not_visible_when_local_matches_output_name`)
+- **Symptom:** My Blueprint function shows an error that a variable is not blueprint visible, even though I created everything in the editor.
+- **Failure class:** script_errors
+- **Root cause:** When a local variable and an output share a name, the Blueprint compiler can resolve the output to the local variable, which is not exposed, and report it as not visible.
+- **Fix:** Check for a local variable wired to an output parameter of the same name. In the reported case, renaming the output parameter resolved the error. Give local variables and output parameters distinct names.
+- **Signals:** is not blueprint visible; output parameter
+- **Versions:** Reported on Unreal Engine 5.1.
+- **Self-check (build):** Compile all Blueprints and search for "not blueprint visible" warnings. Pass when: No Blueprint reports a variable as not blueprint visible.
+- **Concrete settings & micro-insights:**
+  - Game Dev Stack Exchange question (Unreal 5.1): a Blueprint function library function reported that a value "is not blueprint visible (BlueprintReadOnly or BlueprintReadWrite)".
+  - Accepted answer: the issue was caused by a local variable wired to an output parameter of the same name, and changing the output parameter name resolved it.
+- **Trade-off:** Renaming is trivial but references to the output must be updated.
+- **Sources:** [1](https://gamedev.stackexchange.com/q/205548)
+- **Linked challenges:** `pairs_with` `fm_unreal_beginplay_missing_when_class_inherits_uobject`: Both are Unreal class and Blueprint compile errors.
+- **Evidence prior:** single practitioner report, validity 0.68, novelty 0.66.
+
+### A new Unreal C++ class reports "UObject has no member BeginPlay" because it inherits UObject instead of AActor (`fm_unreal_beginplay_missing_when_class_inherits_uobject`)
+- **Symptom:** A freshly created C++ class shows an error that UObject has no member BeginPlay.
+- **Failure class:** build_publish_toolchain
+- **Root cause:** Lifecycle functions belong to specific base classes; a class created with the wrong base class lacks them.
+- **Fix:** BeginPlay comes from AActor, not UObject. If the class should be an actor, make it inherit from AActor (public AActor) and include the actor header if needed. Also note that editor IntelliSense can show false positives in Unreal projects.
+- **Signals:** has no member; BeginPlay; UObject
+- **Versions:** Reported on Unreal Engine 4.
+- **Self-check (build):** Compile the project and search for missing member errors on lifecycle functions. Pass when: The project compiles without missing BeginPlay errors.
+- **Concrete settings & micro-insights:**
+  - Game Dev Stack Exchange question: newly created bullet and cannon classes immediately showed "UObject has no member BeginPlay" before any code was written.
+  - Accepted answer: UObject does not have BeginPlay; it comes from AActor, and the class was inheriting UObject directly instead of AActor.
+  - Same answer: the error appearing immediately can also be an IntelliSense false positive.
+- **Trade-off:** Actors carry more overhead than plain UObjects, so use UObject only for classes that are not placed in the world.
+- **Sources:** [1](https://gamedev.stackexchange.com/q/121388)
+- **Linked challenges:** `pairs_with` `fm_unreal_blueprint_not_visible_when_local_matches_output_name`: Both are Unreal compile errors.
+- **Evidence prior:** single practitioner report, validity 0.68, novelty 0.66.
+
 ## Subdomain Synopses & Meta-Thoughts
 
 Category-level synthesis written by the subdomain leads and domain stewards over the Wave 4 worker findings. Each synopsis explains the recurring mechanism behind a group of challenges; each meta-thought records the design principle or process lesson that follows. Hypotheses are labelled and remain untested until a playtest or field report confirms them.
@@ -2359,6 +2497,14 @@ Slow frames clamped to a maximum delta make the game run in slow motion, and arr
 
 **Meta-thought:** Run the self-check on each node: reproduce the failure, apply the fix, and confirm the pass condition.
 
+### Wave 14 Script errors and silent non-execution failures (script_errors)
+
+**Nodes:** `fm_godot_state_setter_reconnects_signal_already_connected`, `fm_godot_instance_signal_not_heard_by_other_instances`, `fm_godot_else_after_separate_ifs_runs_for_earlier_branch`, `fm_cocos_native_node_position_mutation_ignored`, `fm_unreal_possess_fails_for_non_pawn_actor`, `fm_unreal_spawned_actor_ignores_location_without_scene_root`, `fm_unreal_blueprint_not_visible_when_local_matches_output_name`
+
+Silent logic mistakes include else binding only to the last if, setters reconnecting signals, per-instance signals not reaching siblings, and Cocos native code ignoring in-place position edits. Unreal errors come from possessing a non-pawn, missing scene roots, and classes that inherit UObject.
+
+**Meta-thought:** Run the self-check on each node: reproduce the failure, apply the fix, and confirm the pass condition.
+
 ### Cross-domain links
 
 Typed edges that connect this domain to other domains after the Wave 4 merge. Hypothesis links are untested.
@@ -2488,6 +2634,14 @@ Typed edges that connect this domain to other domains after the Wave 4 merge. Hy
 - `fm_unity_saveable_entity_id_differs_between_scenes` (D12) **same_root_cause** `fm_save_folder_moves_when_identity_changes` (D05): Both lose saved progress because the key used to find it changed; here the key is the per-object identifier across scenes.
 - `fm_phaser_camera_jitter_following_tweened_target` (D06) **same_root_cause** `fm_unity_camera_reads_rigidbody_position_not_transform` (D05): Both are follow-camera jitter from reading the target at the wrong time or source.
 - `fm_playcanvas_mesh_collider_not_released_on_destroy` (D13) **same_root_cause** `ch_threejs_dispose_gpu_memory` (D05): Both leak because engine-owned native or GPU resources are not released on destroy.
+- `ch_unity_isnull_assertion_fails_for_destroyed_object` (D14) **same_root_cause** `fm_destroyed_unity_object_compares_unequal_with_csharp_null` (D05): Both come from Unity destroyed objects that are not real null.
+- `fm_cocos_native_node_position_mutation_ignored` (D05) **pairs_with** `fm_cocos_preview_scene_not_included_in_build` (D04): Both are Cocos Creator platform and build pitfalls.
+- `fm_cocos_preview_scene_not_included_in_build` (D04) **pairs_with** `fm_cocos_native_node_position_mutation_ignored` (D05): Both are Cocos Creator pitfalls.
+- `fm_godot_else_after_separate_ifs_runs_for_earlier_branch` (D05) **same_root_cause** `fm_animation_overwritten_by_state_logic_same_frame` (D09): Both end with the wrong animation because of how movement logic chooses animations.
+- `fm_godot_respawn_loses_authority_because_queued_node_keeps_name` (D12) **same_root_cause** `ch_godot_double_death_before_free` (D05): Both come from queue_free deleting nodes later.
+- `fm_godot_saved_scene_bundles_scripts_and_hides_global_class` (D12) **pairs_with** `fm_save_written_to_readonly_project_path` (D05): Both concern where and how Godot writes saved files.
+- `fm_godot_state_setter_reconnects_signal_already_connected` (D05) **same_root_cause** `ch_godot_retry_duplicate_signal_connections` (D02): Both are duplicate signal connections in Godot.
+- `fm_phaser_camera_postfx_stays_after_overlay_scene_closes` (D08) **pairs_with** `fm_wake_or_resume_data_never_reaches_init` (D05): Both concern state when a paused Phaser scene resumes.
 
 ## 5. PRN Triggers & Detailed Playbooks
 - **QR Nodes:** `qr_boot_broken` (Trigger C), `qr_playtest_ready` (Trigger B).

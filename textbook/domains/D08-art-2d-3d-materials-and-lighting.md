@@ -1424,6 +1424,269 @@ Merged from the Wave 13 failure-class research streams (December 29, 2026). Each
 - **Sources:** [1](https://github.com/BabylonJS/Babylon.js/issues/10952)
 - **Evidence prior:** primary code or spec, validity 0.92, novelty 0.62.
 
+### Wave 14 challenge nodes (15)
+
+Merged from the Wave 14 failure-class research streams (December 29, 2026). Each entry mirrors one failure-mode shard node; linked challenges include cross-domain edges, and links marked as hypotheses are untested.
+
+### A Babylon Lite custom WGSL shader fails to compile with "unresolved value" because custom uniforms live under shaderUniforms, not materialUniforms (`fm_babylon_lite_shader_material_custom_uniforms_named_shaderuniforms`)
+- **Symptom:** My custom shader material fails to compile in the fragment stage, and the error says a uniform name I used cannot be resolved.
+- **Failure class:** rendering_animation
+- **Root cause:** A shader generator decides the names of the uniform variables it injects. Code written against a guessed or engine-specific name compiles nowhere, and the error names the missing identifier rather than the naming rule.
+- **Fix:** In Babylon Lite shader materials, read custom uniforms through the generated variable shaderUniforms (for example shaderUniforms.uFrontFaceColor). System uniforms such as the camera position stay under shaderSystem (shaderSystem.cameraPosition). Names such as material or materialUniforms are not declared, so replace every custom uniform access with shaderUniforms.
+- **Signals:** unresolved value; materialUniforms; shaderUniforms; CreateShaderModule
+- **Versions:** Reported on Babylon Lite.
+- **Self-check (build):** Compile every custom shader material and search the shader sources for materialUniforms or material. uniform accesses. Pass when: Every custom shader compiles, and custom uniforms are read through shaderUniforms.
+- **Concrete settings & micro-insights:**
+  - Babylon.js forum thread (Babylon Lite): a shader material with custom struct uniforms compiled its types into the shader but failed with "unresolved value materialUniforms" in the fragment stage, whichever of material, materialUniforms or the material name was tried.
+  - Solution: the custom uniform block is bound in both shader stages, but its generated WGSL variable is named shaderUniforms; system uniforms remain under shaderSystem.
+  - Same reply: worldViewProjection already includes the world matrix, so multiplying by world again in the vertex shader applies the world transform twice.
+  - Follow-up in the thread: sampling a placeholder texture for a sampler that is not needed can multiply the colour unexpectedly.
+- **Trade-off:** The generated names are specific to Babylon Lite, so shaders ported from full Babylon.js need their uniform names checked.
+- **Sources:** [1](https://forum.babylonjs.com/t/babylon-lite-createshadermaterial-createshadermodule-fails-to-bind-the-custom-uniforms-struct-in-the-fragment-shader-scope-wgsl-parsing-error/63857)
+- **Linked challenges:** `pairs_with` `ch_babylon_dual_shader_bundle`: Both concern how Babylon.js and Babylon Lite package and generate shader code.
+- **Evidence prior:** single practitioner report, validity 0.68, novelty 0.66.
+
+### A Babylon.js scene with clustered lighting renders on Chrome but shows a blank viewport on Firefox WebGPU, because its WGSL passes storage pointers as function parameters (`fm_babylon_clustered_lighting_wgsl_pointer_params_fail_firefox`)
+- **Symptom:** My web game looks right in Chrome and Edge, but Firefox shows a blank screen or unlit scene when I use WebGPU.
+- **Failure class:** rendering_animation
+- **Root cause:** WebGPU shader validation depends on the browser's WGSL compiler and the optional language features it supports, so a shader that one browser accepts can be a hard validation error in another, and an invalid pipeline can blank the frame.
+- **Fix:** Treat browser shader compilers as different validators. The clustered-lighting WGSL passed a storage-buffer pointer as a function parameter (ptr<storage, array<u32>>), which is legal only under the optional WGSL extension unrestricted_pointer_parameters. Chrome implements it, Firefox (naga) did not. Use an engine version that includes the upstream fix, or rewrite the clustered chunks so storage access happens from module scope. Test WebGPU builds in Firefox as well as Chromium browsers, because Chromium-only testing does not catch this.
+- **Signals:** unrestricted_pointer_parameters; ptr<storage; blank viewport; Firefox WebGPU
+- **Versions:** Reproduced on Babylon.js 9.17 to 9.19 with Firefox stable (August 2026).
+- **Self-check (runtime):** Open the WebGPU build in Firefox and in a Chromium browser with the console open, and look for shader validation errors and blank frames. Pass when: Both browsers render the lit scene, and neither console reports pipeline validation failures.
+- **Concrete settings & micro-insights:**
+  - Babylon.js forum thread (Babylon 9.17 to 9.19, Firefox stable on Windows, August 2026): every material using ClusteredLightContainer had an invalid fragment pipeline on Firefox WebGPU (about 35 failures in the reported scene), and each invalid pipeline cleared the colour of the frame it touched.
+  - Root cause given in the report: pointer parameters to storage buffers need unrestricted_pointer_parameters, which was absent from navigator.gpu.wgslLanguageFeatures on Firefox.
+  - Suggested fix: specialize the clustered chunks per call site so storage access happens at module scope in core WGSL; the reporter shipped this as a client-side transform at createShaderModule, installed only where the extension is missing.
+  - The thread was marked solved with a link to an upstream pull request.
+- **Trade-off:** A client-side source transform fixes shipped builds quickly but must be removed once the engine fix lands; waiting for the engine fix is cleaner.
+- **Sources:** [1](https://forum.babylonjs.com/t/clustered-lighting-wgsl-fails-validation-on-firefox-webgpu-ptr-storage-function-parameter-requires-unrestricted-pointer-parameters-which-naga-doesnt-implement/63887)
+- **Linked challenges:** `same_root_cause` `fm_babylon_webgpu_firefox_paints_textures_black`: Both are Firefox WebGPU differences that Chromium testing misses.; `pairs_with` `fm_babylon_firefox_webgpu_depth_prepass_metal_fails`: Another Firefox WebGPU shader failure that works on other backends.
+- **Evidence prior:** single practitioner report, validity 0.68, novelty 0.66.
+
+### On Firefox WebGPU with Apple Metal, a material with needDepthPrePass stops rendering with a Metal "redefinition of _tmp" shader error (`fm_babylon_firefox_webgpu_depth_prepass_metal_fails`)
+- **Symptom:** My scene renders on WebGL2, but on Firefox with WebGPU on a Mac it stops rendering as soon as a material uses a depth pre-pass.
+- **Failure class:** rendering_animation
+- **Root cause:** A browser can mistranslate valid shader code for one graphics backend, so a material feature fails only on that browser and backend while the same scene works elsewhere.
+- **Fix:** Recognize this as a browser compiler bug rather than a material setup error. On Babylon.js 9.14.0 with Firefox 152 on Apple Silicon, setting needDepthPrePass = true made Firefox translate the WGSL to Metal code that defined _tmp twice, and the fragment shader failed. The reporter confirmed the failure was fixed in Firefox Nightly. Until users have a fixed Firefox, avoid the depth pre-pass on that combination or fall back to WebGL2, and retest on current Firefox before changing materials.
+- **Signals:** needDepthPrePass; redefinition of _tmp; Metal: program_source
+- **Versions:** Reported on Babylon.js 9.14.0 with Firefox 152.0.3 on Apple Silicon.
+- **Self-check (runtime):** Run the scene on Firefox with WebGPU on macOS with the depth pre-pass on and off, and read the console for Metal shader errors. Pass when: The scene renders with the depth pre-pass enabled, or the fallback path is used on affected Firefox versions.
+- **Concrete settings & micro-insights:**
+  - Babylon.js forum thread (Babylon.js 9.14.0, Firefox 152.0.3 on Apple M3, macOS): a minimal playground with needDepthPrePass = true and alpha 1.0 failed only on Firefox WebGPU with Metal; WebGL2 worked.
+  - Console: "Internal error in ShaderStages(FRAGMENT) shader: Metal" followed by "error: redefinition of '_tmp'".
+  - A reply suspected a bug in Firefox's shader compiler (naga); the solution post reports the bug was fixed in Firefox Nightly.
+- **Trade-off:** Disabling the depth pre-pass avoids the crash but loses its depth-sorting benefit for transparent or overlapping geometry.
+- **Sources:** [1](https://forum.babylonjs.com/t/firefox-webgpu-metal-crashes-fails-when-needdepthprepass-is-set-to-true/63723)
+- **Linked challenges:** `same_root_cause` `fm_babylon_clustered_lighting_wgsl_pointer_params_fail_firefox`: Both are Firefox WebGPU shader failures tied to its shader compiler.
+- **Evidence prior:** single practitioner report, validity 0.68, novelty 0.66.
+
+### A Babylon Lite WGSL shader written for thin instances fails on regular meshes, and instance colours are a separate input from vertex colours (`fm_babylon_lite_thin_instance_shader_not_shared_with_regular_mesh`)
+- **Symptom:** My custom shader works on instanced meshes but does not compile on normal meshes, or instanced colours do not show.
+- **Failure class:** rendering_animation
+- **Root cause:** Instanced and non-instanced draws expose different vertex inputs, so a shader that names instance-only inputs is tied to one pipeline variant unless a helper hides the difference.
+- **Fix:** Do not reference thin-instance attributes such as world0 to world3 directly if the shader must also run on regular meshes. In Babylon Lite, enable the opt-in instance world helper (enableShaderMaterialInstanceWorld) and use getFinalWorld(input), which returns the mesh world matrix for regular meshes and the mesh world times the instance matrix for thin-instanced meshes. input.color is the ordinary per-vertex colour, while colours set with setThinInstanceColors() arrive as input.instanceColor only in a thin-instanced pipeline variant with an instance-colour buffer; a shared colour helper was proposed separately.
+- **Signals:** getFinalWorld; enableShaderMaterialInstanceWorld; input.instanceColor; world0
+- **Versions:** Babylon Lite, helper added by pull request 674.
+- **Self-check (build):** Compile the custom shader on both a regular mesh and a thin-instanced mesh, and compare instance colours with the intended tint. Pass when: Both mesh kinds compile and render with the correct transforms and colours.
+- **Concrete settings & micro-insights:**
+  - Babylon.js forum thread (Babylon Lite): full Babylon.js uses includes that make finalWorld the world matrix or world times instance matrix, so one material serves both mesh kinds; Lite had no equivalent at first.
+  - Reply: directly referencing world0 through world3 makes the WGSL specific to thin-instanced meshes; pull request 674 added the opt-in enableShaderMaterialInstanceWorld and getFinalWorld(input).
+  - Same reply: the feature is opt-in, and bundle measurements showed a 0-byte delta for scenes that do not enable it.
+  - Solution: input.color and input.instanceColor are different attributes; a shader that directly references input.instanceColor cannot also be used by a regular mesh.
+- **Trade-off:** The helper keeps one shader source for both mesh kinds but must be enabled per material.
+- **Sources:** [1](https://forum.babylonjs.com/t/lite-custom-wgsl-shaders-for-both-regular-and-thin-instanced-meshes/64050)
+- **Linked challenges:** `pairs_with` `fm_babylon_webgpu_thin_instance_buffer_stale_render_bundle`: Both concern Babylon.js thin-instance rendering.
+- **Evidence prior:** single practitioner report, validity 0.68, novelty 0.66.
+
+### Babylon Lite setClipPlane stores the scene clip plane but built-in PBR, Standard and Shader materials are not clipped (`fm_babylon_lite_scene_clip_plane_ignored_by_builtin_materials`)
+- **Symptom:** I set a clip plane for the scene, but my meshes are not cut by it.
+- **Failure class:** rendering_animation
+- **Root cause:** A scene-level setting only affects rendering if every material path reads it; a setting that is stored and uploaded but not consumed by some materials silently does nothing for them.
+- **Fix:** On Babylon Lite 1.8.0, setClipPlane stored the plane and wrote scene.clipPlane into the scene uniform buffer, but meshes using the built-in PBR, Standard and Shader materials were not clipped. Update to a Babylon Lite version that includes the fix that makes built-in PBR and Standard materials honor the scene clip plane, and verify clipping on each material type used.
+- **Signals:** setClipPlane; scene.clipPlane; not clipped
+- **Versions:** Reported on Babylon Lite 1.8.0.
+- **Self-check (runtime):** Enable the clip plane and view meshes with each material type used in the game. Pass when: Every material type is clipped by the plane.
+- **Concrete settings & micro-insights:**
+  - Babylon.js forum thread (Babylon Lite 1.8.0): SceneContext.clipPlane and setClipPlane(scene, plane) were publicly exposed and the plane reached the scene uniform buffer.
+  - Same report: meshes with built-in PBR materials were not clipped, and the same gap existed in the built-in Standard and Shader material paths.
+  - Solution: linked the fix pull request "honor scene clip plane in built-in PBR and Standard materials".
+- **Trade-off:** Updating the library is the clean fix; a custom shader that clips manually duplicates engine work.
+- **Sources:** [1](https://forum.babylonjs.com/t/lite-setclipplane-pbr-standard-and-shader-materials-are-not-clipped/63747)
+- **Linked challenges:** `pairs_with` `fm_babylon_lite_pbr_self_shadow_missing_lights_uniform`: Both are Babylon Lite built-in material gaps fixed upstream.
+- **Evidence prior:** single practitioner report, validity 0.68, novelty 0.66.
+
+### Babylon Lite PBR materials fail to compile with "unresolved type lightsUniforms" when self-shadowing is used (`fm_babylon_lite_pbr_self_shadow_missing_lights_uniform`)
+- **Symptom:** Turning on shadows breaks my PBR objects with a shader error, while standard materials still work.
+- **Failure class:** rendering_animation
+- **Root cause:** Engines compile shader variants for feature combinations; if a variant is selected before its declarations are loaded, only that combination fails to compile.
+- **Fix:** This was a Babylon Lite PBR shader-generation bug, not a self-shadowing limitation. The shadow pass selected a single-light shader variant whose lightsUniforms declaration was not loaded, so WGSL compilation failed; StandardMaterial worked and disabling receiveShadows avoided the error. Update to a Babylon Lite version that includes the fix that preloads the self-shadow caster shader variant.
+- **Signals:** unresolved type; lightsUniforms; receiveShadows; self shadowing
+- **Versions:** Reported on Babylon Lite before the variant-preload fix.
+- **Self-check (build):** Render PBR meshes that both cast and receive shadows and check the console for WGSL errors. Pass when: PBR meshes compile and show correct shadows, including self-shadowing.
+- **Concrete settings & micro-insights:**
+  - Babylon.js forum thread (Babylon Lite): self-shadowing with the PBR material produced "unresolved type 'lightsUniforms'" and broken shadows; the Standard material worked.
+  - The error disappeared when receiveShadows was disabled on the mesh.
+  - Maintainer reply: the shadow pass selects a single-light shader variant whose lightsUniforms declaration was not loaded.
+  - Solution: linked the fix pull request "preload self-shadow caster shader variant".
+- **Trade-off:** Disabling receiveShadows is a quick workaround but removes shadows on that mesh.
+- **Sources:** [1](https://forum.babylonjs.com/t/lite-shader-error-because-of-self-shadowing/63966)
+- **Linked challenges:** `pairs_with` `fm_babylon_lite_scene_clip_plane_ignored_by_builtin_materials`: Both are Babylon Lite built-in material gaps fixed upstream.
+- **Evidence prior:** single practitioner report, validity 0.68, novelty 0.66.
+
+### Creating a Babylon.js RawCubeTexture on WebGPU with invertY true throws "GPUTexture was provided instead of an InternalTexture" (`fm_babylon_webgpu_raw_cubetexture_inverty_throws`)
+- **Symptom:** My cube texture loads on WebGL, but on WebGPU the game throws an invalid texture error when the texture is created flipped.
+- **Failure class:** rendering_animation
+- **Root cause:** Backends differ in when image flips happen; a code path that hands the backend's native texture object to a step that expects the engine's wrapper fails only when that step runs.
+- **Fix:** This was an engine bug in the WebGPU raw cube texture upload path. WebGPU cannot flip Y at upload time, so Babylon.js runs a GPU post-process that needs its InternalTexture, but updateRawCubeTexture passed the raw GPUTexture. Set invertY to false as a workaround, or update to a Babylon.js version that passes the InternalTexture into the cube update path.
+- **Signals:** RawCubeTexture; invertY; GPUTexture was provided instead of an InternalTexture
+- **Versions:** Reported for the Babylon.js WebGPU engine.
+- **Self-check (runtime):** Create raw cube textures on WebGPU with invertY on and off and watch for exceptions. Pass when: Both settings create the cube texture without errors.
+- **Concrete settings & micro-insights:**
+  - Babylon.js forum thread: creating a RawCubeTexture in WebGPU with invertY true threw "updateTexture: Can't process the texture data because a GPUTexture was provided instead of an InternalTexture!"; invertY false or WebGL did not fail.
+  - Solution: on WebGPU the Y flip is a GPU post-process (invertYPreMultiplyAlpha) that needs an InternalTexture; the cube path passed the raw GPUTexture.
+  - Same reply: the WebGPU 2D raw path already passed the InternalTexture; only the cube path was wrong, and the fix passes the InternalTexture.
+- **Trade-off:** Turning off invertY avoids the crash but may show the cube texture upside down if the data needs flipping.
+- **Sources:** [1](https://forum.babylonjs.com/t/setting-invert-y-when-creating-a-rawcubetexture-in-webgpu-crashes/63895)
+- **Linked challenges:** `pairs_with` `fm_babylon_webgpu_water_material_pipeline_srgb_warning_spam`: Both are Babylon.js WebGPU backend bugs.
+- **Evidence prior:** single practitioner report, validity 0.68, novelty 0.66.
+
+### Babylon.js WebGPU logs thousands of invalid render pipeline warnings every frame when WaterMaterial and DefaultRenderingPipeline are used together (`fm_babylon_webgpu_water_material_pipeline_srgb_warning_spam`)
+- **Symptom:** The browser console fills with the same shader error over and over when water and post-processing are both enabled.
+- **Failure class:** rendering_animation
+- **Root cause:** A shader helper written for one value type fails when a feature combination feeds it a vector, and a per-frame pipeline rebuild turns one error into console spam.
+- **Fix:** On Babylon.js 9.16.1 with the WebGPU backend, using WaterMaterial together with DefaultRenderingPipeline produced a WGSL error every frame: toLinearSpace was called with a vec3 where an f32 was expected. The issue was fixed in 9.16.2, so update to 9.16.2 or later; until then, avoid combining the two on WebGPU or use WebGL.
+- **Signals:** toLinearSpace; Invalid RenderPipeline; WaterMaterial
+- **Versions:** Broken on Babylon.js 9.16.1 WebGPU; fixed in 9.16.2.
+- **Self-check (runtime):** Run the WebGPU build with water and the default rendering pipeline enabled and watch the console for repeated shader errors. Pass when: No repeated pipeline or shader errors appear.
+- **Concrete settings & micro-insights:**
+  - Babylon.js forum thread (Babylon.js 9.16.1, WebGPU, Chrome): with WaterMaterial and DefaultRenderingPipeline together, the console flooded with thousands of warnings every frame.
+  - Error: "type mismatch for argument 1 in call to 'toLinearSpace', expected 'f32', got 'vec3<f32\>'" while validating the pipeline.
+  - Solution: fixed in 9.16.2.
+- **Trade-off:** Updating the engine is the direct fix; disabling one of the two features changes the look.
+- **Sources:** [1](https://forum.babylonjs.com/t/webgpu-watermaterial-defaultrenderingpipeline-together-spam-thousands-of-invalid-renderpipeline-warnings-every-frame/63769)
+- **Linked challenges:** `pairs_with` `fm_babylon_webgpu_raw_cubetexture_inverty_throws`: Both are Babylon.js WebGPU backend bugs.
+- **Evidence prior:** single practitioner report, validity 0.68, novelty 0.66.
+
+### A blur added to a Phaser camera for an overlay scene stays after the overlay closes (`fm_phaser_camera_postfx_stays_after_overlay_scene_closes`)
+- **Symptom:** The game stays blurred after I close the shop or pause menu.
+- **Failure class:** rendering_animation
+- **Root cause:** A camera effect is state owned by the camera, not by the scene that requested it, so closing that scene does not undo it.
+- **Fix:** Camera post effects stay until removed. Keep the effect instance returned by camera.postFX.addBlur() and remove it with camera.postFX.remove(effect) when the overlay closes, or call camera.postFX.clear() if no other effects are on the camera. The game scene can also clear its effects in its RESUME event handler.
+- **Signals:** postFX.addBlur; postFX.remove; postFX.clear
+- **Versions:** Reported on Phaser 3.
+- **Self-check (runtime):** Open and close the overlay scene several times and check the game scene after each close. Pass when: The blur is gone every time the overlay closes.
+- **Concrete settings & micro-insights:**
+  - Phaser forum thread: the game scene was paused and blurred with this.cameras.main.postFX.addBlur() while a shop scene launched in front; the blur remained after leaving the shop.
+  - Solution: call remove on the camera's postFX with the effect instance, or clear to remove all effects without keeping a reference.
+  - Reply: listen for Phaser.Scenes.Events.RESUME in the game scene and clear the post effects there.
+- **Trade-off:** clear() is simpler but removes other camera effects too; remove() needs the stored effect reference.
+- **Sources:** [1](https://phaser.discourse.group/t/removing-blur-effect-from-another-scene/15434)
+- **Linked challenges:** `pairs_with` `fm_wake_or_resume_data_never_reaches_init`: Both concern state when a paused Phaser scene resumes.
+- **Evidence prior:** single practitioner report, validity 0.68, novelty 0.66.
+
+### A Godot instance uniform never changes because the script sets it on the material instead of on the node (`fm_godot_instance_uniform_set_on_material_has_no_effect`)
+- **Symptom:** My shader parameter is declared as an instance uniform, and changing it from code does nothing.
+- **Failure class:** rendering_animation
+- **Root cause:** Instance uniforms are stored on each drawing node so that nodes sharing a material can have different values; writing them through the material targets storage the shader does not read.
+- **Fix:** An instance uniform belongs to the node that draws, not to the shared material. Set it with set_instance_shader_parameter() on the CanvasItem or GeometryInstance3D node, for example the MeshInstance3D, and leave material parameters to set_shader_parameter(). In an import script, set instance parameters on the MeshInstance3D after the loop over mesh surfaces, because the parameter is part of the MeshInstance3D and not the Mesh.
+- **Signals:** instance uniform; set_shader_parameter; set_instance_shader_parameter
+- **Versions:** Reported on Godot 4.7.2.
+- **Self-check (runtime):** Change each instance uniform at runtime and compare the rendered result with the requested value. Pass when: Every instance uniform change is visible on the node it was set on.
+- **Concrete settings & micro-insights:**
+  - Godot forum thread (Godot 4.7.2): a spatial shader declared instance uniform float alpha_wanted_value, and the script called set_shader_parameter on the surface override material; the rendered cube stayed fully visible.
+  - Solution: to modify an instance uniform from GDScript, call set_instance_shader_parameter on the node, not the material.
+  - Godot forum thread (Godot 4.7.2, import script): instance shader parameters were assigned to some imported nodes but not most of them.
+  - Solution: the instance parameter is part of the MeshInstance3D and not the Mesh itself, so set it at the end, outside the surface loop.
+- **Trade-off:** Instance uniforms let copies of one material differ without duplicating the material, but they must be set per node.
+- **Sources:** [1](https://forum.godotengine.org/t/basic-shader-not-working/148368) [2](https://forum.godotengine.org/t/set-instance-shader-parameters-in-import-script/148195)
+- **Linked challenges:** `pairs_with` `fm_godot_web_instance_uniforms_shaders_stop`: Both concern Godot instance uniforms.
+- **Evidence prior:** single practitioner report, validity 0.68, novelty 0.66.
+
+### A Godot 2D player is drawn behind rooms because nodes are drawn in tree order and the player comes first (`fm_godot_2d_node_drawn_behind_later_siblings`)
+- **Symptom:** My character walks behind the scenery instead of in front of it.
+- **Failure class:** rendering_animation
+- **Root cause:** Without explicit depth, 2D draw order follows the scene tree, so spawning order and node order decide what appears in front.
+- **Fix:** In Godot 2D, nodes are drawn in tree order unless z_index or y-sort changes it, so a node that comes earlier in the tree is drawn behind later siblings. Put spawned scenery in a container placed before the player in the tree, move the player after the scenery, or raise the player's z_index.
+- **Signals:** drawn behind; tree order; comes first in the tree
+- **Versions:** Reported on Godot 4.8 rc1.
+- **Self-check (runtime):** Walk the player through every area, including areas with spawned scenery, and capture screenshots. Pass when: The player is drawn in front of scenery that should be behind it.
+- **Concrete settings & micro-insights:**
+  - Godot forum thread (Godot 4.8 rc1): the player walked behind the other rooms of a ship, which were spawned onto markers.
+  - Solution: nodes are drawn in tree order, and the player was drawn before the rooms because it came first in the tree; add a Node2D container before the player to hold the rooms.
+  - Same thread, second bug: a movement flag set to false when opening a UI was not set back to true after closing it, which left the player stuck.
+- **Trade-off:** Tree order is simple but changes whenever nodes are reordered or spawned later.
+- **Sources:** [1](https://forum.godotengine.org/t/not-sure-how-to-keep-the-spaceships-and-players-status-across-different-scenes/148449)
+- **Linked challenges:** `pairs_with` `fm_screen_shader_applied_per_node_misaligned`: Both concern how Godot 2D draws groups of nodes.
+- **Evidence prior:** single practitioner report, validity 0.68, novelty 0.66.
+
+### A fullscreen post-processing ColorRect affects the world and menu but not the in-game UI, which is drawn on a higher canvas layer (`fm_godot_fullscreen_postprocess_misses_ui_on_higher_canvas_layer`)
+- **Symptom:** My screen effect works on the main menu, but once the game starts the in-game UI is not affected.
+- **Failure class:** rendering_animation
+- **Root cause:** Screen effects read the frame as rendered so far, and canvas layers are drawn in layer order, so anything on a later layer is not part of the image the effect reads.
+- **Fix:** A screen-reading shader only affects what was drawn before it. If the in-game UI is on a CanvasLayer above the post-processing rect, it is drawn afterwards and stays unaffected. Put the ColorRect under a CanvasLayer whose layer value is higher than the UI layers it should affect. Watch for side effects: a CanvasLayer that belongs to a scene is freed with that scene, and stacking several post-processing layers can change which layers are visible.
+- **Signals:** post processing; CanvasLayer; UI is no longer affected
+- **Versions:** Reported on Godot 4.7.
+- **Self-check (runtime):** Enable the post-processing effect in the menu and in gameplay and compare the world and every UI layer. Pass when: Every layer that should be affected shows the effect, and layers meant to stay clean are unchanged.
+- **Concrete settings & micro-insights:**
+  - Godot forum thread (Godot 4.7): an autoloaded fullscreen ColorRect applied post-processing to the 3D world and the main menu UI, but not to the UI once the game was entered.
+  - Solution: make a CanvasLayer the parent of the ColorRect and set its layer higher than the UI.
+  - Follow-up: leaving the scene that held the CanvasLayer freed the ColorRect too, so it had to be kept before switching scenes; another post-processing shader drawn under it stopped working, and UI menus disappeared when set to render over that second shader.
+- **Trade-off:** Raising the post-process layer covers the UI but also affects UI that should stay clean, and layer ownership must survive scene changes.
+- **Sources:** [1](https://forum.godotengine.org/t/post-processing-ui-via-autoloaded-node/148060)
+- **Linked challenges:** `pairs_with` `fm_godot_2d_node_drawn_behind_later_siblings`: Both depend on Godot draw order.
+- **Evidence prior:** single practitioner report, validity 0.68, novelty 0.66.
+
+### Per-sprite colour tints stop working in MonoGame after a custom effect is passed to SpriteBatch.Begin (`fm_monogame_spritebatch_effect_ignores_per_sprite_tint`)
+- **Symptom:** After I add a screen shader, sprites no longer take the colour tint I pass when drawing them.
+- **Failure class:** rendering_animation
+- **Root cause:** Sprite tint is applied by the sprite shader; replacing that shader with a custom effect drops the tint unless the effect reads it.
+- **Fix:** A custom effect supplied to SpriteBatch.Begin replaces the default sprite shader, so the per-sprite colour can be ignored unless the effect uses it. For a full-screen effect such as a CRT filter, draw the scene normally to a RenderTarget2D with the default sprite shader so tints apply, then draw that render target to the screen with the effect.
+- **Signals:** color tint; SpriteBatch.Begin; effect
+- **Versions:** Reported on MonoGame.
+- **Self-check (runtime):** Draw tinted sprites with the screen effect enabled and compare their colours with the effect disabled. Pass when: Tinted sprites look the same with and without the screen effect.
+- **Concrete settings & micro-insights:**
+  - MonoGame community thread: after a CRT effect was passed to SpriteBatch.Begin, the colour tints passed to Draw() calls, used to grey out tiles outside the field of view, stopped being applied.
+  - Solution by the reporter: drew everything to a RenderTarget and then applied the effect to that.
+- **Trade-off:** Rendering to a target adds a full-screen pass and memory for the target.
+- **Sources:** [1](https://community.monogame.net/t/color-tint-doesnt-work-after-shader-added-to-spritebatch/20530)
+- **Linked challenges:** `pairs_with` `fm_godot_fullscreen_postprocess_misses_ui_on_higher_canvas_layer`: Both concern full-screen effects.
+- **Evidence prior:** single practitioner report, validity 0.68, novelty 0.66.
+
+### Bevy shadows stay visible after switching RenderLayers because shadows did not respect render layers (`fm_bevy_shadows_ignore_render_layers`)
+- **Symptom:** I switch which layer the camera shows, but shadows of objects on the hidden layer are still drawn.
+- **Failure class:** rendering_animation
+- **Root cause:** Shadow passes render casters separately from the main view; if that pass does not apply the camera's layer filter, hidden objects still cast visible shadows.
+- **Fix:** In Bevy 0.15.2, shadows of objects were still rendered when the camera rendered a different render layer. This was fixed upstream by pull request 20327. Update to a Bevy version that includes the fix, and test layer switching with shadow-casting lights.
+- **Signals:** Shadows do not respect render layers; RenderLayers
+- **Versions:** Reported on Bevy 0.15.2; fixed by PR 20327.
+- **Self-check (runtime):** Switch the camera between render layers with shadow-casting objects on each layer and capture screenshots. Pass when: No shadows from objects on hidden layers are visible.
+- **Concrete settings & micro-insights:**
+  - Bevy issue (Bevy 0.15.2 and main): RenderLayers were used to switch between scenes by changing the camera's RenderLayers, but shadows of objects remained even though the camera rendered a different layer.
+  - Maintainer comment: high impact bug, not a regression, moved out of the 0.16 milestone.
+  - Solution: fixed by Bevy pull request 20327.
+- **Trade-off:** Updating the engine brings the fix but may require other migration changes.
+- **Sources:** [1](https://github.com/bevyengine/bevy/issues/18000) [2](https://github.com/bevyengine/bevy/pull/20327)
+- **Linked challenges:** `pairs_with` `fm_bevy_overlay_camera_without_clear_none_wipes_scene`: Both concern Bevy cameras and layers.
+- **Evidence prior:** primary code or spec, validity 0.92, novelty 0.62.
+
+### PixiJS graphics shapes do not render on some Android phones in Chrome when the browser uses its Vulkan backend (`fm_pixi_shapes_not_rendered_on_some_android_chrome_vulkan`)
+- **Symptom:** Rectangles, circles and other drawn shapes are invisible on some phones, but sprites show.
+- **Failure class:** rendering_animation
+- **Root cause:** A browser graphics backend can fail to upload a canvas used as a texture, so content drawn into that canvas never appears, while ordinary image textures still render.
+- **Fix:** On some Android devices, Chrome used a Vulkan backend that failed to upload the canvas texture PixiJS uses for filled shapes, so Graphics shapes did not render. A contributor found that drawing a single pixel after the fill when creating the white texture forced the upload and fixed the shapes. Update PixiJS to a version that includes that fix. As a diagnostic, disabling Vulkan in the browser flags restored rendering, which points to the browser backend rather than the game code.
+- **Signals:** Shapes not Rendering; Vulkan; Graphics
+- **Versions:** Reported on PixiJS v6 era, 2022.
+- **Self-check (runtime):** Open the web build on Android Chrome devices and check that drawn shapes are visible. Pass when: Graphics shapes render on the tested Android devices.
+- **Concrete settings & micro-insights:**
+  - PixiJS issue: on several recent Samsung phones, PixiJS Graphics shapes such as rectangles, circles and polygons were not rendered at all.
+  - Report workaround: disabling Vulkan in the Chrome flags restored rendering.
+  - Contributor reply: drawing a single pixel after the fillRect when creating the white texture fixed the issue on the affected phone.
+- **Trade-off:** Asking players to change browser flags is not acceptable for a shipped game; the library fix is the right path.
+- **Sources:** [1](https://github.com/pixijs/pixijs/issues/8315)
+- **Linked challenges:** `pairs_with` `fm_babylon_webgpu_firefox_paints_textures_black`: Both are browser-specific rendering failures on the web.
+- **Evidence prior:** primary code or spec, validity 0.92, novelty 0.62.
+
 ## Subdomain Synopses & Meta-Thoughts
 
 Category-level synthesis written by the subdomain leads and domain stewards over the Wave 3 worker findings. Each synopsis explains the recurring mechanism behind a group of challenges; each meta-thought records the design principle or process lesson that follows. Hypotheses are labelled and remain untested until a playtest or field report confirms them.
@@ -1558,6 +1821,22 @@ Procedural and texture artifacts come from lattice math, thresholds near the noi
 
 **Meta-thought:** Run the self-check on each node: reproduce the failure, apply the fix, and confirm the pass condition.
 
+### Wave 14 Rendering and animation failures (rendering_animation)
+
+**Nodes:** `fm_babylon_lite_shader_material_custom_uniforms_named_shaderuniforms`, `fm_babylon_clustered_lighting_wgsl_pointer_params_fail_firefox`, `fm_babylon_firefox_webgpu_depth_prepass_metal_fails`, `fm_babylon_lite_thin_instance_shader_not_shared_with_regular_mesh`, `fm_babylon_lite_scene_clip_plane_ignored_by_builtin_materials`, `fm_babylon_lite_pbr_self_shadow_missing_lights_uniform`, `fm_babylon_webgpu_raw_cubetexture_inverty_throws`, `fm_babylon_webgpu_water_material_pipeline_srgb_warning_spam`, `fm_phaser_tilemap_offset_when_tileset_tile_size_differs`, `fm_phaser_tall_tiles_align_top_instead_of_bottom`, `fm_phaser_camera_postfx_stays_after_overlay_scene_closes`
+
+Thin-engine rendering failures often come from generated names, browser shader compilers and backend paths: Babylon Lite custom uniforms live under shaderUniforms, Firefox WebGPU rejects pointer parameters or mistranslates a depth pre-pass, and WebGPU cube textures fail when flipped. Phaser tilemaps shift when tile sizes differ, tall tiles align to the top, and camera blur stays after an overlay closes.
+
+**Meta-thought:** Run the self-check on each node: reproduce the failure, apply the fix, and confirm the pass condition.
+
+### Wave 14 Rendering and animation failures (rendering_animation)
+
+**Nodes:** `fm_godot_instance_uniform_set_on_material_has_no_effect`, `fm_godot_2d_node_drawn_behind_later_siblings`, `fm_godot_fullscreen_postprocess_misses_ui_on_higher_canvas_layer`, `fm_godot_animated_texture_does_not_support_atlas_frames`, `fm_monogame_spritebatch_effect_ignores_per_sprite_tint`, `fm_armory_object_constraint_animation_not_exported`, `fm_bevy_shadows_ignore_render_layers`
+
+Draw order, shader parameter storage and animation sources decide what appears: Godot 2D draws in tree order, instance uniforms must be set on the node, post-processing misses UI on higher canvas layers, and deprecated AnimatedTexture ignores atlas frames. MonoGame custom sprite effects drop tints, Armory needs constraint animation baked, and Bevy shadows ignored render layers.
+
+**Meta-thought:** Run the self-check on each node: reproduce the failure, apply the fix, and confirm the pass condition.
+
 ### Cross-domain links
 
 Typed edges that connect this domain to other domains after the Wave 3 merge. Hypothesis links are untested.
@@ -1608,6 +1887,13 @@ Typed edges that connect this domain to other domains after the Wave 3 merge. Hy
 - `fm_phaser_tile_seams_flash_when_camera_scrolls` (D07) **same_root_cause** `ch_texture_atlas_mip_bleeding` (D08): Both show seams at tile or atlas edges from sampling across boundaries.
 - `fm_tile_linear_filter_bleeds_diagonal_seams` (D07) **same_root_cause** `ch_texture_atlas_mip_bleeding` (D08): Both bleed neighbouring texels across tile or atlas boundaries.
 - `fm_vr_billboard_foliage_turns_with_headset` (D18) **same_root_cause** `fm_tree_lod_or_billboard_pop_and_wind_lod_jump` (D08): Both are billboard foliage artifacts; in VR the trigger is head motion rather than LOD switching.
+- `ch_marketplace_asset_without_license_text_needs_author_confirmation` (D15) **pairs_with** `ch_asset_license_drift_keep_downloaded_license` (D08): Both rely on keeping each asset's license record.
+- `fm_babylon_lite_shader_material_custom_uniforms_named_shaderuniforms` (D08) **pairs_with** `ch_babylon_dual_shader_bundle` (D04): Both concern how Babylon.js and Babylon Lite package and generate shader code.
+- `fm_bevy_gltf_scene_loads_very_slowly_after_relations_change` (D04) **pairs_with** `fm_bevy_shadows_ignore_render_layers` (D08): Both are Bevy engine bugs fixed upstream.
+- `fm_godot_animated_texture_does_not_support_atlas_frames` (D09) **pairs_with** `fm_sprite_atlas_late_binding_not_supplied` (D08): Both concern atlas textures.
+- `fm_phaser_camera_postfx_stays_after_overlay_scene_closes` (D08) **pairs_with** `fm_wake_or_resume_data_never_reaches_init` (D05): Both concern state when a paused Phaser scene resumes.
+- `fm_pixel_perfect_collision_origin_center_vs_top_left` (D06) **pairs_with** `ch_godot_snap_vertices_rotated_pixel_art` (D08): Both concern rotated sprite coordinates.
+- `fm_saved_tilemap_loads_transposed_from_index_order` (D07) **pairs_with** `fm_texture_pixel_index_swaps_row_and_column` (D08): Both swap rows and columns through an index formula.
 
 ## 5. PRN Triggers & Detailed Playbooks
 - **QR Nodes:** `qr_reuse_asset`, `qr_visual_polish` (Triggers A, B, D).

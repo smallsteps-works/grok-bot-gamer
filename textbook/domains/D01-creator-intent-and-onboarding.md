@@ -583,6 +583,62 @@ Merged from the Wave 13 failure-class research streams (December 29, 2026). Each
 - **Sources:** [1](https://gamedev.stackexchange.com/q/208938)
 - **Evidence prior:** single practitioner report, validity 0.68, novelty 0.66.
 
+### Wave 14 challenge nodes (3)
+
+Merged from the Wave 14 failure-class research streams (December 29, 2026). Each entry mirrors one failure-mode shard node; linked challenges include cross-domain edges, and links marked as hypotheses are untested.
+
+### A nearly finished game stalls because the remaining work keeps growing and the creator loses motivation (`ch_unfinished_game_stalls_without_good_enough_playable_release`)
+- **Symptom:** My game has been almost done for months, and I keep finding more bugs and features.
+- **Failure class:** script_errors
+- **Root cause:** Without a defined good-enough target, remaining polish expands indefinitely and delays all feedback.
+- **Fix:** Get something working, write a to-do list of what remains, and bring it to a good-enough state rather than a perfect one. Have people play it and release it, then fix what players find. Concrete feedback that something was finished, and where work is still needed, helps restore motivation. Keep bug fixes from being held back by large feature updates.
+- **Signals:** nearly there; neverending; finish
+- **Versions:** General practice.
+- **Self-check (static):** Check that the project has a written list of remaining must-fix items and a playable build that others have tried. Pass when: A good-enough playable build exists and remaining items are listed and prioritized.
+- **Concrete settings & micro-insights:**
+  - Game Dev Stack Exchange accepted answer: get something working, organize a to-do list of remaining elements, get it to good-enough condition, then release it.
+  - Same answer: anything missed will be found and can be patched, and feedback that something got done helps motivation.
+  - Roblox Developer Forum thread: a game lost players while bug fixes were held in a long update; a reply suggested separating bug fixes from new updates.
+- **Trade-off:** Releasing earlier means some rough edges are fixed after release.
+- **Sources:** [1](https://gamedev.stackexchange.com/q/56741) [2](https://devforum.roblox.com/t/passion-project-that-got-players-but-then-died-off/5046351)
+- **Linked challenges:** `pairs_with` `ch_creator_cannot_judge_own_game_fun_objectively`: Both rely on having other people play the game.
+- **Evidence prior:** single practitioner report, validity 0.68, novelty 0.66.
+
+### A prototype keeps gaining features that are easy to add, and without a basic design the game loses direction and coherence (`ch_feature_creep_without_basic_design_wastes_prototypes`)
+- **Symptom:** Every time I prototype, new features get added, and the game never settles into what it is supposed to be.
+- **Failure class:** script_errors
+- **Root cause:** Features added because they are easy to build are not chosen for how they serve the game, so without a basic design the scope grows while the game loses focus.
+- **Fix:** Do some design before building, but leave parts of the design for later. Write down the main features and where the basic mechanics should lead, so planning guides the work. Building with no plan wastes time on dead ends from trial and error, and features added only because they are easy can break the coherence of the gameplay. Adding features discovered during prototyping is fine when they fit that basic design.
+- **Signals:** feature creep; prototype; design
+- **Versions:** General practice.
+- **Self-check (static):** Compare the current feature list with the basic design and mark features added without a design reason. Pass when: Every feature supports the basic design, or is listed as a deliberate later addition.
+- **Concrete settings & micro-insights:**
+  - Game Dev Stack Exchange question: asked whether features that get added during prototyping can be used deliberately, starting from basic mechanics and adding features as they appear.
+  - Accepted answer: never build a game before some designing, but parts of the design can be saved for later; treat it as a matter of degree.
+  - Same answer: some planning helps resources and time, because repeated dead ends from trial and error waste as much as unforeseen features.
+  - Same answer: good game design has conceptual coherence, so features should fit the overall gameplay.
+- **Trade-off:** Upfront design gives direction but should stay light enough to change when prototyping reveals better ideas.
+- **Sources:** [1](https://gamedev.stackexchange.com/q/112511)
+- **Linked challenges:** `pairs_with` `ch_scope_one_page`: Both keep a game idea within a workable scope.; `pairs_with` `ch_unfinished_game_stalls_without_good_enough_playable_release`: Both concern finishing a game rather than expanding it.
+- **Evidence prior:** single practitioner report, validity 0.68, novelty 0.66.
+
+### A gameplay prototype is slow to iterate because it is built with the final production tools instead of the fastest way to test the idea (`ch_prototype_tool_chosen_for_iteration_speed`)
+- **Symptom:** Testing a simple game idea takes a long time because setting up the final engine and language is slow.
+- **Failure class:** script_errors
+- **Root cause:** A prototype exists to answer a question quickly; tools chosen for the final product can slow down the answers the prototype is meant to give.
+- **Fix:** Choose the prototype tools based on the goal. If the goal is to prove gameplay, iteration speed matters most, so use a language and environment that let ideas be tried quickly, even if it is not the final one. If the goal is to prove technology, the final language and middleware matter. Learn basic game mechanics and design concepts as well as tools, because tools do not replace understanding the concepts.
+- **Signals:** prototype; iteration; language
+- **Versions:** General practice.
+- **Self-check (static):** Check that the prototype's goal is written down and that the chosen tools match that goal. Pass when: The prototype goal is stated, and the tools fit proving gameplay or proving technology.
+- **Concrete settings & micro-insights:**
+  - Game Dev Stack Exchange accepted answer: if the goal is to prove gameplay, speed of iteration is probably the most important goal, so pick a language and environment to suit that.
+  - Same answer: if the goal is to prove technology, the choice of language is also part of the goal.
+  - Game Dev Stack Exchange accepted answer to a beginner: learn both concepts and tools, starting with the basics of game mechanics and game design, because tools do no good without knowledge of the concepts.
+- **Trade-off:** A prototype in a different language usually cannot become production code and may need to be rebuilt.
+- **Sources:** [1](https://gamedev.stackexchange.com/q/13) [2](https://gamedev.stackexchange.com/q/33339)
+- **Linked challenges:** `pairs_with` `ch_feature_creep_without_basic_design_wastes_prototypes`: Both concern early prototyping decisions.
+- **Evidence prior:** single practitioner report, validity 0.68, novelty 0.66.
+
 ## Subdomain Synopses & Meta-Thoughts
 
 Category-level synthesis written by the subdomain leads and domain stewards over the Wave 4 worker findings. Each synopsis explains the recurring mechanism behind a group of challenges; each meta-thought records the design principle or process lesson that follows. Hypotheses are labelled and remain untested until a playtest or field report confirms them.
@@ -663,6 +719,10 @@ Typed edges that connect this domain to other domains after the Wave 4 merge. Hy
 - `fm_upgrade_behavior_change_survives_successful_compile` (D17) **same_root_cause** `ch_engine_version_probe_before_generation` (D01): Version probing catches removed or renamed APIs. This node covers changes that still compile.
 - `fm_unity_meta_files_disabled_loses_references_in_git` (D01) **same_root_cause** `fm_moved_asset_sidecar_identity_lost` (D04): Both lose asset references when sidecar identity files are missing or regenerated.
 - `fm_unity_package_cache_edit_reset_on_reload` (D01) **same_root_cause** `ch_unity_library_cache_restore_traps` (D04): Both involve Unity regenerating or restoring Library contents.
+- `ch_addressables_group_schemas_must_stay_in_version_control` (D17) **same_root_cause** `fm_vcs_ignore_rules_miss_generated_or_secret_files` (D01): Both concern ignore rules that exclude needed files or include unwanted ones.
+- `ch_licensed_marketplace_assets_kept_out_of_public_repository` (D15) **pairs_with** `fm_vcs_ignore_rules_miss_generated_or_secret_files` (D01): Both concern what version control should exclude.
+- `ch_unfinished_game_stalls_without_good_enough_playable_release` (D01) **pairs_with** `ch_creator_cannot_judge_own_game_fun_objectively` (D14): Both rely on having other people play the game.
+- `ch_version_control_source_content_not_rebuildable_outputs` (D17) **same_root_cause** `fm_vcs_ignore_rules_miss_generated_or_secret_files` (D01): Both concern which files version control should track.
 
 ## 5. PRN Triggers & Detailed Playbooks
 - **QR Nodes:** `qr_start_new_game`, `qr_drop_in_existing`, `qr_facilitation_inference`, `qr_progressive_disclosure` (Trigger A; progressive disclosure also Trigger E).
