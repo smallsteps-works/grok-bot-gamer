@@ -1207,6 +1207,66 @@ Condensed rules distilled by the researching stream from practitioner threads, c
 - Phaser Physics Group defaults frictionX and frictionY to 0; standalone Arcade bodies start at friction.x 1.
 - Coyote time must start only when leaving the ground without jumping (velocity.y >= 0), or it grants a mid-air jump.
 
+### Wave 9 challenge nodes (3)
+
+Merged from the Wave 9 failure-class research streams (December 29, 2026). Each entry mirrors one failure-mode shard node; linked challenges include cross-domain edges, and links marked as hypotheses are untested.
+
+### After undoing and then making a new move, pressing redo replays an old move that no longer fits the board (`fm_redo_stack_not_cleared_after_new_action`)
+- **Symptom:** I undid a move, did something else, and then redo brought back an old move that didn't make sense.
+- **Failure class:** script_errors
+- **Root cause:** Redo replays commands from a history branch that a new action has invalidated, unless every new action clears the redo history.
+- **Fix:** Clear the redo stack whenever a new command is executed. Keep undo and redo as two stacks: undo pushes to redo, redo pushes back to undo, and any new action empties redo.
+- **Signals:** redo stack; redo replays old move
+- **Self-check (runtime):** Script a sequence: do three actions, undo twice, do a different action, then redo. Compare the state with the state before the redo. Pass when: Redo after a new action changes nothing.
+- **Concrete settings & micro-insights:**
+  - Codezup command pattern tutorial: running any new command clears the redo stack; once you've branched off, the old future no longer applies. Forgetting to clear it is called the single most common undo/redo bug: after undoing and doing something new, redo replays an action that no longer makes sense, often reinserting at a position that has since shifted.
+- **Trade-off:** Clearing redo loses the abandoned branch; that is the expected behaviour for players.
+- **Sources:** [1](https://codezup.com/command-pattern-tutorial-implementing-undo-redo-functionality/)
+- **Linked challenges:** `pairs_with` `ch_sokoban_undo_transactions`: Undo must restore every part of one turn; redo must not revive an abandoned branch.; `pairs_with` `fm_undo_command_did_not_record_actual_previous_value`: Both are undo/redo history traps: one fails to discard an invalidated branch, the other records a wrong inverse.
+- **Evidence prior:** single practitioner report, validity 0.66, novelty 0.6.
+
+### Undo puts back the wrong value because the action assumed what it changed instead of recording what was really there (`fm_undo_command_did_not_record_actual_previous_value`)
+- **Symptom:** Undo sometimes puts back the wrong thing, and nothing reports an error.
+- **Failure class:** script_errors
+- **Root cause:** An inverse that is derived from an assumption rather than from the state observed at execution time restores the wrong state whenever the assumption does not hold.
+- **Fix:** When an action runs, record the actual values it replaces or removes. Undo restores exactly those recorded values. Test that doing an action and then undoing it returns the exact original state for many different starting states, not one example.
+- **Signals:** wrong state after undo
+- **Self-check (runtime):** For each undoable action, run it from several different starting states, undo it, and compare the full state with the starting state. Pass when: Every action followed by undo returns exactly the starting state.
+- **Concrete settings & micro-insights:**
+  - Codezup command pattern tutorial: a delete command's undo works only because execute captured the actual removed text. A command that assumes or hardcodes what it will delete undoes correctly against what it was tested with and silently produces the wrong contents for anything else, with no exception.
+  - Same tutorial: test that execute followed by undo returns the exact original state for every command, not just a happy-path example.
+- **Trade-off:** Recording previous values uses more memory per action than recomputing them, but recomputation is where assumptions creep in.
+- **Sources:** [1](https://codezup.com/command-pattern-tutorial-implementing-undo-redo-functionality/)
+- **Linked challenges:** `pairs_with` `ch_sokoban_undo_transactions`: Each state change registers its own inverse during the turn's transaction.
+- **Evidence prior:** single practitioner report, validity 0.62, novelty 0.55.
+
+### The game slows to a crawl when many enemies pile up on the player, even though collision layers look correct (`fm_collision_pairs_explode_when_crowd_overlaps`)
+- **Symptom:** When lots of enemies surround me, the game suddenly becomes very laggy, even though it was smooth before.
+- **Failure class:** performance_memory
+- **Root cause:** Broad-phase collision pairing grows with the number of nearby shape pairs, so a crowd packed into one area creates quadratic collision work unless shape layers are narrow or collision is disabled where it does not matter.
+- **Fix:** Give each shape type its own collision layer (body, hurt box, attack box) and mask only what it must detect. Watch the Collision Pairs monitor while enemies crowd. Disable enemy-to-enemy collision when they are close to the player or far off screen, cap alive enemies, and replace distant stragglers with new spawns.
+- **Signals:** Collision Pairs; collision pairs spike
+- **Versions:** Godot 4.2 forum report; described as applicable to any Godot version.
+  - Variant (godot): Separate layers per shape type, monitor Physics Collision Pairs, disable crowd collision near the player and off screen, and cap enemies.
+- **Self-check (measure):** Run a horde stress scene that spawns the maximum enemy count around the player, read the physics Collision Pairs monitor (Godot Performance monitor or engine equivalent) and frame time, and compare with the same scene where enemy-to-enemy collision is disabled. Pass when: Collision pair counts stay within the project's budget at maximum crowd density, and frame time does not collapse when enemies converge.
+- **Concrete settings & micro-insights:**
+  - Godot forum tips post (Godot 4.2, applicable to any Godot version): for every collision shape the engine creates a collision pair for every other nearby shape it may collide with; 100 enemies next to each other means about 10,000 collision pairs checked every frame.
+  - Same post: if the Collision Pairs monitor goes above about 5k, optimization is likely possible; depending on hardware the problematic number can be 25k or higher.
+  - Same post: if a body Collision Shape collides with enemies and a Hurt Box lives on the same layer, two nearby enemies create four collision pairs instead of two; use a separate layer for each shape type.
+  - Same post: disabling enemy collision shapes near the player (collision_shape.disabled = distance_to_player < threshold) gave about a 10x improvement in the author's game; off-screen enemies can also have collision disabled.
+  - Reply in the same thread: with enemies stacked on each other and about 28k to 30k collision pairs, disabling the collision shape dropped the count sharply.
+- **Trade-off:** Letting enemies overlap near the player removes pushing between them, which can change how the crowd looks.
+- **Sources:** [1](https://forum.godotengine.org/t/collision-pairs-optimizing-performance-of-bullet-hell-enemy-hell-games/)
+- **Linked challenges:** `same_root_cause` `ch_horde_separation_clumping`: Crowds clumping on the player is also where pair counts peak.; `pairs_with` `ch_survivors_spawn_ring_caps`: Enemy caps limit the crowd density that drives pair counts.
+- **Evidence prior:** measured postmortem or peer consensus, validity 0.76, novelty 0.78.
+
+### Wave 9 practitioner notes
+
+Condensed rules distilled by the researching stream from practitioner threads, code-change comments and measured reports. The matching challenge nodes carry the sources.
+
+- Clear redo on every new action, and record the actual previous value for undo.
+- Crowds packed together create collision pairs that grow quadratically; separate layers per shape type and disable unneeded crowd collision.
+
 ## Subdomain Synopses & Meta-Thoughts
 
 Category-level synthesis written by the subdomain leads and domain stewards over the Wave 4 worker findings. Each synopsis explains the recurring mechanism behind a group of challenges; each meta-thought records the design principle or process lesson that follows. Hypotheses are labelled and remain untested until a playtest or field report confirms them.
@@ -1380,6 +1440,8 @@ Typed edges that connect this domain to other domains after the Wave 4 merge. Hy
 - `fm_reward_granted_from_client_trusted_time_or_state` (D03) **same_root_cause** `ch_roblox_agent_remote_trusts_client` (D17): Server trusts client-supplied reward data.
 - `fm_rpc_call_remote_skips_sender_state` (D03) **pairs_with** `fm_late_joiner_missing_current_state` (D12): Late joiners also need the current lobby state.
 - `fm_saved_cooldown_or_reward_trusts_device_clock` (D02) **same_root_cause** `fm_reward_granted_from_client_trusted_time_or_state` (D03): Clock or eligibility supplied by the player device can be forged.
+- `fm_scene_search_by_type_repeated_every_frame` (D13) **same_root_cause** `ch_horde_spatial_grid_data_layout` (D03): Both are per-frame costs that grow faster than the object count in crowd scenes.
+- `fm_teleport_loading_gui_scripts_do_not_run` (D02) **pairs_with** `ch_roblox_teleport_init_failed_retry` (D03): A failed teleport leaves players on the teleport screen; recovery should also clear it.
 
 ## 5. PRN Triggers & Detailed Playbooks
 - **QR Nodes:** `qr_genre_defaults`, `qr_genre_stack` (Trigger A; verified at Trigger B).

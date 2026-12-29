@@ -450,7 +450,11 @@
         "D15",
         "D12",
         "D16",
-        "D06"
+        "D06",
+        "D13",
+        "D01",
+        "D02",
+        "D11"
       ],
       "typical_licenses": [
         "MIT (roblox-blender-plugin, roblox-studio-agent-plugin)",
@@ -458,7 +462,7 @@
         "Roblox platform terms (Studio features and VR)"
       ],
       "provenance_tier": "established_org",
-      "cadence_notes": "Release cadence not measured in the corpus; compare releases, tags, and the default-branch head on each weekly check. Wave 8 (December 29, 2026): cited as evidence for 7 more failure-mode nodes.",
+      "cadence_notes": "Release cadence not measured in the corpus; compare releases, tags, and the default-branch head on each weekly check. Wave 8 (December 29, 2026): cited as evidence for 7 more failure-mode nodes. Wave 9 (December 29, 2026): cited as evidence for 13 more failure-mode nodes.",
       "notable_vetted_nodes": [
         "tool_studio_mcp",
         "res_roblox_studio_agent_plugin",
@@ -474,7 +478,20 @@
         "fm_respawn_script_reads_previous_character",
         "fm_roblox_adaptive_stepping_changes_simulation_stability",
         "fm_scan_mesh_too_dense_open_or_zero_thickness",
-        "fm_text_filter_call_contract_or_environment_mismatch"
+        "fm_text_filter_call_contract_or_environment_mismatch",
+        "fm_camera_mode_changes_mouse_look_behavior",
+        "fm_caught_error_result_ignored",
+        "fm_localized_key_without_message_shows_key",
+        "fm_localized_placeholder_left_unfilled",
+        "fm_performance_reading_distorted_by_waits_editor_or_instrumentation",
+        "fm_preferred_text_size_ignored_or_capped_by_text_settings",
+        "fm_roblox_http_requests_disabled_by_default",
+        "fm_roblox_reimport_matches_meshes_by_path_and_name",
+        "fm_roblox_revert_overwritten_by_collaborator_autosave",
+        "fm_roblox_script_timeout_not_raised_by_error_event",
+        "fm_roblox_studio_datastore_api_access_off",
+        "fm_shared_cached_resource_carries_runtime_edits",
+        "fm_teleport_loading_gui_scripts_do_not_run"
       ],
       "watch_for": [
         "New official Studio, MCP, Open Cloud, and agent-plugin releases",
@@ -490,7 +507,14 @@
         "textbook/domains/D15-safety-compliance-licensing-and-privacy.md",
         "textbook/domains/D12-multiplayer-netcode-and-persistence.md",
         "textbook/domains/D16-publishing-marketing-monetization-and-liveops.md",
-        "textbook/domains/D06-gameplay-systems-ai-and-physics.md"
+        "textbook/domains/D06-gameplay-systems-ai-and-physics.md",
+        "textbook/domains/D13-performance-and-platform-optimization.md",
+        "textbook/domains/D04-engine-selection-and-toolchains.md",
+        "textbook/domains/D01-creator-intent-and-onboarding.md",
+        "textbook/domains/D14-qa-playtesting-and-verification.md",
+        "textbook/domains/D02-game-design-and-player-experience.md",
+        "textbook/domains/D11-ui-ux-input-and-accessibility.md",
+        "textbook/domains/D17-ai-agents-and-production-workflow.md"
       ],
       "yield_stats": {
         "checks": 0,
@@ -946,7 +970,7 @@
         "MIT"
       ],
       "provenance_tier": "established_org",
-      "cadence_notes": "Release cadence not measured in the corpus; compare releases, tags, and the default-branch head on each weekly check. Wave 8 (December 29, 2026): cited as evidence for 19 more failure-mode nodes.",
+      "cadence_notes": "Release cadence not measured in the corpus; compare releases, tags, and the default-branch head on each weekly check. Wave 8 (December 29, 2026): cited as evidence for 19 more failure-mode nodes. Wave 9 (December 29, 2026): cited as evidence for 2 more failure-mode nodes.",
       "notable_vetted_nodes": [
         "engine_godot_pack",
         "fm_assigning_stream_cuts_off_playing_sound",
@@ -967,7 +991,9 @@
         "fm_settings_file_rewritten_without_loading_existing",
         "fm_sound_effect_late_from_decode_cost_or_leading_silence",
         "fm_tree_lod_or_billboard_pop_and_wind_lod_jump",
-        "fm_upgrade_converter_leaves_files_or_settings_unconverted"
+        "fm_upgrade_converter_leaves_files_or_settings_unconverted",
+        "fm_imported_scene_manual_edits_lost_on_reimport",
+        "fm_shared_cached_resource_carries_runtime_edits"
       ],
       "watch_for": [
         "Godot releases (playbooks cite Godot 4.8)",
@@ -983,7 +1009,8 @@
         "textbook/domains/D01-creator-intent-and-onboarding.md",
         "textbook/domains/D02-game-design-and-player-experience.md",
         "textbook/domains/D11-ui-ux-input-and-accessibility.md",
-        "textbook/domains/D06-gameplay-systems-ai-and-physics.md"
+        "textbook/domains/D06-gameplay-systems-ai-and-physics.md",
+        "textbook/domains/D04-engine-selection-and-toolchains.md"
       ],
       "yield_stats": {
         "checks": 0,
@@ -6246,13 +6273,15 @@
       ],
       "domains": [
         "D03",
-        "D12"
+        "D12",
+        "D04",
+        "D05"
       ],
       "typical_licenses": [
         "Practitioner source; no code adopted"
       ],
       "provenance_tier": "emerging_watch",
-      "cadence_notes": "Wave 4 (December 28, 2026): Roblox genre guides with server-authoritative patterns and stated playtest status. Wave 8 (December 29, 2026): cited as evidence for 1 more failure-mode node.",
+      "cadence_notes": "Wave 4 (December 28, 2026): Roblox genre guides with server-authoritative patterns and stated playtest status. Wave 8 (December 29, 2026): cited as evidence for 1 more failure-mode node. Wave 9 (December 29, 2026): cited as evidence for 2 more failure-mode nodes.",
       "notable_vetted_nodes": [
         "ch_obby_checkpoint_stage_order",
         "ch_obby_respawn_spawn_flash",
@@ -6261,14 +6290,18 @@
         "ch_tycoon_claim_reset_duplicate_loops",
         "ch_simulator_click_rate_limit",
         "ch_simulator_pet_equip_validation",
-        "fm_cross_channel_state_and_event_order_not_guaranteed"
+        "fm_cross_channel_state_and_event_order_not_guaranteed",
+        "fm_roblox_error_raised_with_nil_message",
+        "fm_roblox_studio_datastore_api_access_off"
       ],
       "watch_for": [
         "New write-ups, releases or follow-up threads on the same topic"
       ],
       "corpus_evidence": [
         "textbook/domains/D03-genre-design-and-smart-defaults.md",
-        "textbook/domains/D12-multiplayer-netcode-and-persistence.md"
+        "textbook/domains/D12-multiplayer-netcode-and-persistence.md",
+        "textbook/domains/D04-engine-selection-and-toolchains.md",
+        "textbook/domains/D05-programming-architecture-and-scripting.md"
       ],
       "yield_stats": {
         "checks": 0,
@@ -6833,13 +6866,14 @@
         "D11",
         "D04",
         "D05",
-        "D12"
+        "D12",
+        "D01"
       ],
       "typical_licenses": [
         "Practitioner source; no code adopted"
       ],
       "provenance_tier": "emerging_watch",
-      "cadence_notes": "Wave 4 (December 28, 2026): Step-by-step Unity UI debugging write-ups with measured atlas capacities and version-specific editor behaviour. Wave 7 (December 29, 2026): cited as evidence for 7 more failure-mode nodes.",
+      "cadence_notes": "Wave 4 (December 28, 2026): Step-by-step Unity UI debugging write-ups with measured atlas capacities and version-specific editor behaviour. Wave 7 (December 29, 2026): cited as evidence for 7 more failure-mode nodes. Wave 9 (December 29, 2026): cited as evidence for 1 more failure-mode node.",
       "notable_vetted_nodes": [
         "ch_unity_ui_raycast_blockers",
         "ch_unity_multiple_eventsystems",
@@ -6851,7 +6885,8 @@
         "fm_save_folder_moves_when_identity_changes",
         "fm_saved_runtime_reference_breaks_on_load",
         "fm_serializer_silently_drops_unsupported_members",
-        "fm_ui_blocked_by_noninteractive_overlay"
+        "fm_ui_blocked_by_noninteractive_overlay",
+        "fm_unity_scene_missing_from_scene_list_or_profile_override"
       ],
       "watch_for": [
         "New write-ups, releases or follow-up threads on the same topic"
@@ -6860,7 +6895,8 @@
         "textbook/domains/D11-ui-ux-input-and-accessibility.md",
         "textbook/domains/D04-engine-selection-and-toolchains.md",
         "textbook/domains/D05-programming-architecture-and-scripting.md",
-        "textbook/domains/D12-multiplayer-netcode-and-persistence.md"
+        "textbook/domains/D12-multiplayer-netcode-and-persistence.md",
+        "textbook/domains/D01-creator-intent-and-onboarding.md"
       ],
       "yield_stats": {
         "checks": 0,
@@ -8671,13 +8707,14 @@
         "D09",
         "D11",
         "D06",
-        "D13"
+        "D13",
+        "D14"
       ],
       "typical_licenses": [
         "Practitioner source; no code adopted"
       ],
       "provenance_tier": "emerging_watch",
-      "cadence_notes": "Wave 6 (December 29, 2026): Worked examples of common engine bugs with fixes and checks; pages state the games and reports are made up, so scored as practitioner write-ups. Wave 7 (December 29, 2026): cited as evidence for 15 more failure-mode nodes. Wave 8 (December 29, 2026): cited as evidence for 6 more failure-mode nodes.",
+      "cadence_notes": "Wave 6 (December 29, 2026): Worked examples of common engine bugs with fixes and checks; pages state the games and reports are made up, so scored as practitioner write-ups. Wave 7 (December 29, 2026): cited as evidence for 15 more failure-mode nodes. Wave 8 (December 29, 2026): cited as evidence for 6 more failure-mode nodes. Wave 9 (December 29, 2026): cited as evidence for 3 more failure-mode nodes.",
       "notable_vetted_nodes": [
         "fm_fp_compiler_fma_transcendental_desync",
         "fm_lockstep_iteration_order_and_input_desync",
@@ -8714,7 +8751,10 @@
         "fm_run_reset_clears_persistent_meta_progress",
         "fm_unity_navmesh_agent_offmesh_link_never_completed",
         "fm_unity_navmesh_agent_setup_prevents_movement",
-        "fm_unreal_world_partition_actors_missing_or_clustered"
+        "fm_unreal_world_partition_actors_missing_or_clustered",
+        "fm_fire_and_forget_async_exception_unobserved",
+        "fm_shared_cached_resource_carries_runtime_edits",
+        "fm_visual_check_passes_because_region_masked_or_baseline_replaced"
       ],
       "watch_for": [
         "New write-ups, releases or follow-up threads on the same topic"
@@ -8728,7 +8768,8 @@
         "textbook/domains/D09-characters-rigging-and-animation.md",
         "textbook/domains/D11-ui-ux-input-and-accessibility.md",
         "textbook/domains/D06-gameplay-systems-ai-and-physics.md",
-        "textbook/domains/D13-performance-and-platform-optimization.md"
+        "textbook/domains/D13-performance-and-platform-optimization.md",
+        "textbook/domains/D14-qa-playtesting-and-verification.md"
       ],
       "yield_stats": {
         "checks": 0,
@@ -9264,6 +9305,10 @@
     {
       "date": "2026-12-29",
       "change": "Wave 8 added no new producers. 8 already-tracked producers were extended with the failure-mode nodes that cite them: Roblox (official), Godot Engine, Philip Coté (Edgegap lag compensation notes), Peter Csipkay (threejsresources.com), StraySpark, SpriteCook, RoCode guides, Bugnet blog bug investigations. No new repositories were added as tracked repos."
+    },
+    {
+      "date": "2026-12-29",
+      "change": "Wave 9 added no new producers. 5 already-tracked producers were extended with the failure-mode nodes that cite them: Roblox (official), Godot Engine, RoCode guides, VerveCode, Bugnet blog bug investigations. No new repositories were added as tracked repos."
     }
   ]
 }

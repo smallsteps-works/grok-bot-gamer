@@ -220,6 +220,14 @@ Venues already listed above and confirmed again in Wave 7: support.unity.com, do
 
 Venues already listed above and confirmed again in Wave 8: the Godot, Phaser, Babylon.js and PlayCanvas Discourse forums, Phaser official guides, robloxapi.github.io, support.unity.com, rocode.app and godot-docs on raw.githubusercontent.com. Treat unofficial guide bundles such as gamecodex on unpkg.com with caution and confirm their claims against official docs.
 
+**Wave 9 additions (December 29, 2026):** four failure-class streams added 48 collocations and 15 anti-patterns to `research_lenses` in [`scripts/search_strategy.json`](../scripts/search_strategy.json). High-signal venues discovered in Wave 9:
+
+- **coldwave.sh Markdown docs:** Engine and agent docs served as Markdown; a reference for replay-based verification and multi-agent landing. Coldwave itself is source-available, not an OSI-licensed engine.
+- **developers.meta.com Horizon OS lifecycle and focus-awareness docs:** Official Quest lifecycle and focus-awareness requirements for Unity and Unreal.
+- **unity-ui-extensions.github.io examples:** Documented UI behaviour such as nested ScrollRect drag conflicts.
+
+Venues already listed above and confirmed again in Wave 9: support.unity.com, rocode.app, bugnet.io, forum.godotengine.org, developer.playcanvas.com and the Roblox and Godot docs on raw.githubusercontent.com. Some bugnet.io article URLs now return the blog index, so confirm the article body is present before citing one.
+
 ---
 
 ## 3. Reply-Mining and Quote-Mining Rule

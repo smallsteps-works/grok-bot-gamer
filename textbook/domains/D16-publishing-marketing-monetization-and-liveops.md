@@ -1075,6 +1075,34 @@ Condensed rules distilled by the researching stream from practitioner threads, c
 - After lowering a quest requirement, re-check completion on load and grant once.
 - Draft is the default itch.io visibility; new Roblox games stay private until released; a PlayCanvas link plays the primary build.
 
+### Wave 9 challenge nodes (1)
+
+Merged from the Wave 9 failure-class research streams (December 29, 2026). Each entry mirrors one failure-mode shard node; linked challenges include cross-domain edges, and links marked as hypotheses are untested.
+
+### A game update builds its remote content, but players cannot load it because the remote catalog, hash file and bundles were not uploaded to the host (`fm_remote_content_built_but_not_uploaded_to_host`)
+- **Symptom:** After the update, some levels or items never load, or the new content never shows up.
+- **Failure class:** build_publish_toolchain
+- **Root cause:** Remote content is produced by a content build into a local folder and served from a separate host, so a successful player build does not mean the remote catalog and bundles reached the URL players load from.
+- **Fix:** After every full content build or content update build, upload the remote catalog, its hash file and the remote bundles to the host at the URL used by the remote Load Path. Verify from a clean install or cleared cache that the remote content loads before releasing the player update.
+- **Signals:** upload your remote catalog, catalog hash file, and remote bundles; Build Remote Catalog
+  - Variant (unity): Upload the remote catalog, catalog hash file and remote bundles after each full or update content build, and check the hosted hash matches.
+- **Self-check (build):** After a content build, list the remote build output (catalog, catalog hash and bundles) and request each file from the remote Load Path URL; fail if any is missing or the hash does not match the newly built hash. Pass when: The hosted catalog hash matches the latest content build and every remote bundle it references is downloadable.
+- **Concrete settings & micro-insights:**
+  - Unity Addressables 1.20 remote content distribution docs: after building a full build or an update, you must upload the remote catalog, catalog hash file and remote bundles to the hosting service.
+  - Same docs: the catalog and its hash file are built to the Build Path and must be uploaded so they can be accessed at the URL specified by the Load Path.
+  - Same docs: always perform a full content build before rebuilding the player when preparing to publish or update the full application.
+  - Same docs: profiles switch remote URLs between local testing, local hosting, staging and CDN, so a build made with the wrong profile can point at the wrong host.
+- **Trade-off:** Uploading remote content separately allows updates without republishing the player, but it adds a release step that is easy to forget.
+- **Sources:** [1](https://docs.unity3d.com/Packages/com.unity.addressables@1.20/manual/RemoteContentDistribution.html)
+- **Linked challenges:** `same_root_cause` `ch_steam_default_branch_not_set_live`: Both are uploads that succeed locally while players still receive old or missing content.; `same_root_cause` `ch_steam_depot_missing_or_not_in_package`: Both ship a release whose content never reaches players.
+- **Evidence prior:** primary code or spec, validity 0.92, novelty 0.7.
+
+### Wave 9 practitioner notes
+
+Condensed rules distilled by the researching stream from practitioner threads, code-change comments and measured reports. The matching challenge nodes carry the sources.
+
+- After an Addressables content build, upload the remote catalog, hash file and bundles and verify the hosted hash.
+
 ## Subdomain Synopses & Meta-Thoughts
 
 Category-level synthesis written by the subdomain leads and domain stewards over the Wave 3 worker findings. Each synopsis explains the recurring mechanism behind a group of challenges; each meta-thought records the design principle or process lesson that follows. Hypotheses are labelled and remain untested until a playtest or field report confirms them.
@@ -1204,6 +1232,8 @@ Typed edges that connect this domain to other domains after the Wave 3 merge. Hy
 - `fm_store_purchase_granted_before_finalized_or_reversed` (D16) **same_root_cause** `ch_idempotency_key_retry_grants` (D14): Order ID acts as the idempotency key.
 - `fm_completion_not_reevaluated_after_requirement_change` (D16) **same_root_cause** `ch_roblox_profile_migration_reconcile_versions` (D12): Load-time reconciliation after content changes.
 - `fm_store_pending_purchase_redelivered_grants_twice` (D16) **same_root_cause** `ch_idempotency_key_retry_grants` (D14): Key each grant by a stable id so redelivery cannot grant twice.
+- `fm_roblox_revert_overwritten_by_collaborator_autosave` (D17) **pairs_with** `ch_roblox_drafts_not_committed_before_publish` (D16): Other collaboration traps where local or shared script state differs from what is published.
+- `fm_sprite_atlas_late_binding_not_supplied` (D08) **pairs_with** `fm_remote_content_built_but_not_uploaded_to_host` (D16): A late-bound Sprite Atlas that ships as remote content stays blank unless both the upload and the atlasRequested handler work.
 
 ## 5. PRN Triggers & Detailed Playbooks
 - **QR Nodes:** `qr_roblox_publish_test`, `qr_trailer_thumbnail`, `qr_micro_niche_outreach`, `qr_monetization`, `qr_liveops_update` (Triggers A & B).

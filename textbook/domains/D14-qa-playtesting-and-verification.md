@@ -871,6 +871,89 @@ Merged from the Wave 8 failure-class research streams (December 29, 2026). Each 
 - **Linked challenges:** `same_root_cause` `fm_swept_motion_check_disabled_or_missing`: The physics cause behind low-frame-rate fall-through.; `pairs_with` `ch_ccd_thin_wall_tunneling`: Low frame rates expose collision tunneling.
 - **Evidence prior:** single practitioner report, validity 0.68, novelty 0.62.
 
+### Wave 9 challenge nodes (4)
+
+Merged from the Wave 9 failure-class research streams (December 29, 2026). Each entry mirrors one failure-mode shard node; linked challenges include cross-domain edges, and links marked as hypotheses are untested.
+
+### A screenshot check passes while UI or part of the world is missing, because the missing part is masked, too small for the global threshold, or the baseline was replaced by the broken image (`fm_visual_check_passes_because_region_masked_or_baseline_replaced`)
+- **Symptom:** The automatic picture check said everything was fine, but an icon or part of the screen was missing.
+- **Failure class:** script_errors
+- **Root cause:** A screenshot comparison only checks what it compares against and where it looks; excluded regions, loose global thresholds and unreviewed baseline updates let missing content pass.
+- **Fix:** Document every masked region and mask only areas outside the check's purpose. Judge important regions separately instead of relying only on a whole-image threshold. Treat a baseline as an approved expectation and never replace it automatically. Test the check itself by deliberately introducing a visible defect in a covered region and confirming it fails.
+- **Signals:** screenshot comparison passed; masked region in screenshot test
+- **Self-check (runtime):** List masks and thresholds for each visual check. In a copy, hide one required UI element or world object inside each checked region, rerun the check, and confirm it fails. Check that no baseline file changed during the run. Pass when: Each seeded missing element makes the visual check fail, no required region is masked, and baselines change only through an explicit approval.
+- **Concrete settings & micro-insights:**
+  - TestDriver guide for game studio teams: mask a region only when it falls outside the test's purpose, and document the exclusion; masking a changing health bar while claiming to test the HUD removes evidence. A small missing icon can matter more than a large change in an excluded background.
+  - Same guide: a baseline is an approved expectation, not simply the most recent successful upload; neither a confirmed defect nor an invalid capture should silently produce a new baseline. Test the test: in a disposable branch introduce a visible defect such as a clipped menu label, confirm the check fails, then undo it.
+  - Bugnet screenshot guide (practitioner): review the diff image to confirm a change is intentional before updating baselines, and have a reviewer verify the visual change before approving.
+  - Coldwave recorded runs guide: a kept shot is compared, never replaced on its own; new pictures are kept only when asked, after looking. A machine with no graphics adapter skips shots and says so.
+- **Trade-off:** Tighter region checks and manual baseline approval cost review time but prevent silent acceptance of missing content.
+- **Sources:** [1](https://testdriver.ai/articles/visual-regression-testing-for-game-studio-teams-complete-guide/) [2](https://bugnet.io/blog/how-to-automate-screenshot-comparison-testing) [3](https://coldwave.sh/concepts/runs.md)
+- **Linked challenges:** `pairs_with` `ch_playwright_screenshot_diff_tolerance`: Tolerance settings decide whether small missing sprites are caught.; `pairs_with` `fm_roblox_studio_mcp_play_screenshot_missing_ui`: Capture itself can leave UI out of the picture.; `pairs_with` `ch_reviewer_not_run_is_not_pass`: A skipped check is not a pass.
+- **Evidence prior:** single practitioner report, validity 0.7, novelty 0.66.
+
+### A crash reporting package is installed, but no player errors arrive because the service is off by default (`fm_crash_reporting_package_installed_but_service_disabled`)
+- **Symptom:** Players say the game breaks, but my error dashboard never shows anything.
+- **Failure class:** build_publish_toolchain
+- **Root cause:** Installing a reporting package adds code but does not switch the service on, so the build runs without sending reports and the dashboard stays empty without any error.
+- **Fix:** After installing a crash or error reporting package, confirm the service itself is enabled, not just installed. Trigger a deliberate test exception in a development or test build and check that it appears on the dashboard before release.
+- **Signals:** does not enable error reporting by default; not receiving any error or exception reports
+  - Variant (unity): In Package Manager, click configure on the Cloud Diagnostics package and set the service toggle to enabled; verify with a test exception.
+- **Self-check (runtime):** Check the reporting service's enabled setting in project or package configuration, then build, trigger a deliberate test exception, and look for it on the reporting dashboard. Pass when: The service is enabled and the deliberate test exception appears on the dashboard.
+- **Concrete settings & micro-insights:**
+  - Unity Support article (updated September 2025): the Cloud Diagnostics package installed via Package Manager does not enable error reporting by default.
+  - Same article: the most common cause of no error or exception reports is that the service is not enabled; enable it by clicking configure on the package in Package Manager and setting the toggle to enabled.
+  - Same article: once enabled, reports for both errors and exceptions should appear on the Cloud Diagnostics dashboard.
+- **Trade-off:** Enabling reporting sends player error data, so pair it with the privacy and consent settings for diagnostics.
+- **Sources:** [1](https://support.unity.com/hc/en-us/articles/34870918699668-I-have-installed-the-Cloud-Diagnostics-Package-but-I-am-not-receiving-any-error-or-exception-reports)
+- **Linked challenges:** `pairs_with` `ch_crash_symbolication_build_uuid`: Reports that do arrive still need matching symbols to be readable.
+- **Evidence prior:** primary code or spec, validity 0.9, novelty 0.68.
+
+### Errors in a deployed web build stay in the player's browser console, or arrive without function names (`fm_web_production_errors_not_captured_or_unnamed`)
+- **Symptom:** My browser game broke for someone, but I got no report, or the report is just numbers.
+- **Failure class:** build_publish_toolchain
+- **Root cause:** A deployed browser build reports failures only to the browser console unless the host page forwards them, and release stack traces carry function names only when symbol files are generated and kept.
+- **Fix:** Add window.onerror and error event listeners, or console.error hooks, to the page that hosts the game and send captured errors to a reporting service. Build with external symbols so production stack traces include function names, and keep the generated symbol files and MethodMap.tsv with the release artifacts.
+- **Signals:** window.onerror; MethodMap.tsv; External
+  - Variant (unity): Forward browser error events from the host page to a reporting service, enable external symbols, and keep MethodMap.tsv from the IL2CPP symbols folder with the release.
+- **Self-check (build):** Inspect the hosting HTML template for an error handler that forwards window error events, check that the web build uses external symbols, and archive the symbol files and MethodMap.tsv with the release; then throw a test error in the deployed build and confirm a named report arrives. Pass when: A deliberate test error in the deployed web build reaches the reporting service with readable function names.
+- **Concrete settings & micro-insights:**
+  - Unity production web debugging docs (Unity 6.7): to collect error reports from a deployed web build, add JavaScript error handlers in the page that hosts the Unity content and send the results to an analytics or crash reporting service.
+  - Same page: useful hooks are window.onerror, window.addEventListener('error', ...) and console.error; they can capture uncaught JavaScript exceptions, some WebAssembly runtime errors and some engine errors.
+  - Same page: enabling external symbols (Publishing Settings > Debug Settings > External) includes function names; Unity generates symbol files separately from the main build output.
+  - Same page: MethodMap.tsv can map IL2CPP-generated method names back to C# names, especially for overloaded methods, but Unity does not automatically copy it to the build output directory; it is under the IL2CPP symbols folder in Library/Bee/artifacts.
+  - Same page: external symbols do not include exact C# source file names or line numbers.
+- **Trade-off:** External symbols add separate files of roughly 1-2 MB to keep per release, but they are not part of the player's download.
+- **Sources:** [1](https://docs.unity.com/en-us/engine/6000.7/manual/platform-specific/webgl/develop/debugging/web-debugging-production.md)
+- **Linked challenges:** `same_root_cause` `ch_crash_symbolication_build_uuid`: Readable reports depend on keeping the matching symbol files for each release.
+- **Evidence prior:** primary code or spec, validity 0.91, novelty 0.7.
+
+### A Roblox script is stopped by the execution-time watchdog, but an error reporter listening to ScriptContext.Error never hears about it (`fm_roblox_script_timeout_not_raised_by_error_event`)
+- **Symptom:** Part of the game stops working for players, but no error shows up in my reports.
+- **Failure class:** build_publish_toolchain
+- **Root cause:** An error event that reports only unhandled script errors does not cover engine watchdog aborts, so failures stopped by the watchdog never reach a reporter hooked only to that event.
+- **Fix:** Do not rely on ScriptContext.Error alone for error reporting. Also subscribe to LogService.MessageOut, or check log history, for the watchdog message 'Script timeout: exhausted allowed execution time', and report it with the script context available.
+- **Signals:** Script timeout: exhausted allowed execution time; ScriptContext.Error
+  - Variant (roblox): Combine ScriptContext.Error with a LogService.MessageOut listener that reports error messages containing 'Script timeout'.
+- **Self-check (static):** Find the game's error reporting hooks; if they use only ScriptContext.Error, check whether a LogService.MessageOut listener or log scan also captures messages containing 'Script timeout'. Pass when: Watchdog timeout messages are captured by the reporting path, not only unhandled script errors.
+- **Concrete settings & micro-insights:**
+  - Roblox ScriptContext reference: ScriptContext.Error fires when an unhandled error occurs while running a script, passing the message, a formatted stack trace and the script.
+  - Same reference: this event does not fire for errors raised by the watchdog when a script exceeds its execution-time limit (see ScriptContext:SetTimeout).
+  - Same reference: SetTimeout sets the per-resumption execution budget; the timeout defaults to 0, which disables the watchdog, and exceeding a positive limit aborts the thread with 'Script timeout: exhausted allowed execution time'.
+  - Roblox LogService reference: GetLogHistory returns recent Output messages with message type, capped at 512 entries by default.
+- **Trade-off:** Watching all log output catches more, but it also picks up ordinary prints, so filter by message type and text.
+- **Sources:** [1](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/reference/engine/classes/ScriptContext.yaml) [2](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/reference/engine/classes/LogService.yaml)
+- **Linked challenges:** `pairs_with` `ch_roblox_error_telemetry_cardinality`: Captured errors should use stable messages without player identifiers.; `pairs_with` `fm_caught_error_result_ignored`: Two ways Roblox script failures go unreported: an ignored pcall result and a watchdog timeout that never fires ScriptContext.Error.
+- **Evidence prior:** primary code or spec, validity 0.92, novelty 0.74.
+
+### Wave 9 practitioner notes
+
+Condensed rules distilled by the researching stream from practitioner threads, code-change comments and measured reports. The matching challenge nodes carry the sources.
+
+- Prove a visual check can fail by seeding a missing element; never replace baselines automatically.
+- Confirm crash reporting is enabled, not just installed, with a deliberate test error.
+- Forward browser errors from the host page and keep web symbol files; capture Roblox watchdog timeouts through log output.
+
 ## Subdomain Synopses & Meta-Thoughts
 
 Category-level synthesis written by the subdomain leads and domain stewards over the Wave 3 worker findings. Each synopsis explains the recurring mechanism behind a group of challenges; each meta-thought records the design principle or process lesson that follows. Hypotheses are labelled and remain untested until a playtest or field report confirms them.
@@ -1031,6 +1114,14 @@ Typed edges that connect this domain to other domains after the Wave 3 merge. Hy
 - `fm_scene_starts_before_shared_assets_loaded` (D14) **same_root_cause** `fm_asset_path_case_mismatch_export_or_deploy` (D04): Another cause of missing textures, from path case.
 - `fm_store_pending_purchase_redelivered_grants_twice` (D16) **same_root_cause** `ch_idempotency_key_retry_grants` (D14): Key each grant by a stable id so redelivery cannot grant twice.
 - `fm_test_passes_while_runtime_errors_logged` (D17) **same_root_cause** `ch_godot_headless_ci_exit_zero` (D14): Both trust a coarse pass signal while the log holds the failure.
+- `fm_analytics_collects_nothing_until_consent_started` (D15) **same_root_cause** `fm_crash_reporting_package_installed_but_service_disabled` (D14): Both are reporting services that are present but inactive until explicitly enabled.
+- `fm_caught_error_result_ignored` (D05) **pairs_with** `fm_roblox_server_boot_crash_wrong_spawn_no_hud` (D14): Starting each service in pcall isolates boot failures only if each failure is reported.
+- `fm_fire_and_forget_async_exception_unobserved` (D05) **pairs_with** `fm_web_production_errors_not_captured_or_unnamed` (D14): Unobserved task failures never reach a production error reporter.
+- `fm_quest_build_missing_focus_aware_manifest_entry` (D18) **pairs_with** `ch_quest_functional_vrc_failures` (D14): Focus handling also has runtime requirements when system UI overlays the app.
+- `fm_roblox_script_timeout_not_raised_by_error_event` (D14) **pairs_with** `fm_caught_error_result_ignored` (D05): Two ways Roblox script failures go unreported: an ignored pcall result and a watchdog timeout that never fires ScriptContext.Error.
+- `fm_scene_activation_held_stalls_loading_and_queue` (D02) **same_root_cause** `fm_scene_starts_before_shared_assets_loaded` (D14): Both are loading-lifecycle ordering faults; this one is a held activation, the other is a scene starting too early.
+- `fm_visual_check_passes_because_region_masked_or_baseline_replaced` (D14) **pairs_with** `ch_reviewer_not_run_is_not_pass` (D17): A skipped check is not a pass.
+- `fm_visual_check_passes_because_region_masked_or_baseline_replaced` (D14) **pairs_with** `fm_roblox_studio_mcp_play_screenshot_missing_ui` (D04): Capture itself can leave UI out of the picture.
 
 ## 5. PRN Triggers & Detailed Playbooks
 - **QR Nodes:** `qr_boot_broken`, `qr_playtest_ready`, `qr_review_independently`, `qr_after_failure` (Triggers B, C, E).

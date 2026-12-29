@@ -1096,6 +1096,10 @@
     {
       "date": "2026-12-29",
       "change": "Wave 8 merged 124 net-new collocations and 37 net-new negative-prosody anti-patterns from eight failure-class streams (script errors, replication and desync, persistence and data loss, physics and collision, UI and input, build and publishing, performance and rendering, and audio and VFX), and recorded 10 additional high-signal venues under research_lenses.high_signal_venues."
+    },
+    {
+      "date": "2026-12-29",
+      "change": "Wave 9 merged 48 net-new collocations and 15 net-new negative-prosody anti-patterns from four failure-class streams (Roblox and engine script and build failures, release and policy checks, performance and rendering, and input and UI), and recorded 3 additional high-signal venues under research_lenses.high_signal_venues."
     }
   ],
   "research_lenses": {
@@ -2247,7 +2251,55 @@
       "draw order view depth",
       "requestSceneDepthMap",
       "isAlwaysVisible",
-      "AlignAngle"
+      "AlignAngle",
+      "Studio access to API services",
+      "StudioAccessToApisNotAllowed",
+      "Http requests are not enabled",
+      "not been added to the active build profile or shared scene list",
+      "Game Default Map",
+      "resource_local_to_scene",
+      "sharedMaterial",
+      "Error occurred, no output from Luau",
+      "unobserved task exception",
+      "UnityYAMLMerge",
+      "overwrite the revert action",
+      "IMPLIED from",
+      "manifest-merger-release-report.txt",
+      "does not enable error reporting by default",
+      "collects nothing by default",
+      "com.oculus.vr.focusaware",
+      "MethodMap.tsv",
+      "Script timeout: exhausted allowed execution time",
+      "remote catalog hash",
+      "scene inheritance",
+      "MipmapLimitDescriptor",
+      "Draw Static",
+      "Combined Mesh",
+      "DisableBatching",
+      "GRD Exclusion Cause",
+      "DOTS_INSTANCING_ON",
+      "FindObjectsSortMode.None",
+      "WaitForTargetFPS",
+      "Gfx.WaitForPresentOnGfxThread",
+      "desiredTextureMemory",
+      "Memory Budget",
+      "atlasRequested wasn't listened to",
+      "Alpha Is Transparency",
+      "Lightmap Modes",
+      "OcclusionCullingData",
+      "Collision Pairs",
+      "key without a message shows the key itself",
+      "with {number} left in",
+      "allowSceneActivation",
+      "progress stuck at 0.9",
+      "scripts within the ScreenGui do not run",
+      "PreferredTextSize",
+      "TouchPhase.Canceled",
+      "PointerCancelEvent",
+      "grab stickiness",
+      "ForceGlobalUpdateTriggers",
+      "HDR Precision",
+      "Alpha Processing"
     ],
     "semantic_fields": [
       "XR frame economy (foveation, frame synthesis, compositor layers, render-target hygiene)",
@@ -2665,7 +2717,22 @@
       "the sound comes a split second late",
       "the sound plays twice as loud",
       "the trail floats away from my character",
-      "it only flashes the first time"
+      "it only flashes the first time",
+      "the test passed, so the screen is right",
+      "pcall makes the code safe",
+      "undo works in my test case",
+      "the package is installed so reporting works",
+      "the player opted out of ads so analytics stopped",
+      "the build succeeded so remote content is live",
+      "reimport updates the model in place",
+      "static means batched",
+      "the GPU option is on so everything is instanced",
+      "editor memory equals device memory",
+      "works in Play mode means works in the build",
+      "frame time is CPU work",
+      "the loading screen waits for isDone",
+      "the plural key is set on the text element",
+      "release is handled only in OnPointerUp"
     ],
     "micro_insight_capture": "Preserve exact millisecond, frame, unit and threshold values and the mechanism behind them inside challenge nodes (kind: challenge) appended to ontology/shards/<domain>.jsonl with scripts/shard_store.py append, and mirror them in the matching domain chapter.",
     "high_signal_venues": [
@@ -3278,6 +3345,31 @@
           "8"
         ],
         "wave": 8
+      },
+      {
+        "venue": "coldwave.sh Markdown docs",
+        "use": "Engine and agent docs served as Markdown; a reference for replay-based verification and multi-agent landing. Coldwave itself is source-available, not an OSI-licensed engine.",
+        "streams": [
+          "1"
+        ],
+        "wave": 9
+      },
+      {
+        "venue": "developers.meta.com Horizon OS lifecycle and focus-awareness docs",
+        "use": "Official Quest lifecycle and focus-awareness requirements for Unity and Unreal.",
+        "streams": [
+          "2",
+          "4"
+        ],
+        "wave": 9
+      },
+      {
+        "venue": "unity-ui-extensions.github.io examples",
+        "use": "Documented UI behaviour such as nested ScrollRect drag conflicts.",
+        "streams": [
+          "4"
+        ],
+        "wave": 9
       }
     ]
   }

@@ -2116,6 +2116,7 @@ Typed edges that connect this domain to other domains after the Wave 3 merge. Hy
 - `fm_physics_backend_change_alters_tuned_behavior` (D06) **pairs_with** `fm_upgrade_converter_leaves_files_or_settings_unconverted` (D01): Engine upgrades can change behaviour without code changes.
 - `fm_roblox_client_physics_stops_outside_streamed_areas` (D13) **pairs_with** `fm_roblox_adaptive_stepping_changes_simulation_stability` (D06): Workspace settings change how Roblox physics behaves.
 - `fm_unity_navmesh_agent_setup_prevents_movement` (D06) **same_root_cause** `ch_navmesh_bake_parameters` (D07): Bake radius and step height decide reachable areas.
+- `fm_upgrade_stops_automatic_environment_lighting_bake` (D04) **same_root_cause** `fm_physics_backend_change_alters_tuned_behavior` (D06): The same Unity 6 upgrade guide changes lighting defaults and physics torque behaviour.
 
 ## 5. PRN Triggers & Detailed Playbooks
 - **QR Nodes:** `qr_genre_stack`, `qr_save_data` (Triggers A & B).

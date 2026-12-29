@@ -804,6 +804,51 @@ Condensed rules distilled by the researching stream from practitioner threads, c
 - Persist cooldowns and offline rewards as UTC timestamps, save the timestamp when claiming, and treat the device clock as untrusted.
 - Roguelite run resets must not clear the permanent profile.
 
+### Wave 9 challenge nodes (2)
+
+Merged from the Wave 9 failure-class research streams (December 29, 2026). Each entry mirrors one failure-mode shard node; linked challenges include cross-domain edges, and links marked as hypotheses are untested.
+
+### Loading screen waits forever at the end, or later loads never start, because scene activation is held (`fm_scene_activation_held_stalls_loading_and_queue`)
+- **Symptom:** The loading bar stops near the end and the game never starts, or the next scene or unload never happens after a loading screen.
+- **Failure class:** ui_scaling
+- **Root cause:** An async load held before activation reports a fixed partial progress and never reports done, and it blocks every later async operation, so completion checks written for normal loads wait forever.
+- **Fix:** Treat progress of 0.9 with allowSceneActivation false as loaded and waiting to activate. Finish the loading screen or wait for the player's continue input at that point, then set allowSceneActivation true, and keep waiting for isDone only after activation is allowed. Do not leave an operation with activation disabled if later async operations must run.
+- **Signals:** stops AsyncOperation.progress at 0.9; AsyncOperation.isDone remains false; the AsyncOperation queue is stalled
+  - Variant (unity): When progress >= 0.9 and activation is held, consider the scene loaded; set allowSceneActivation = true when ready, then wait for isDone before hiding the loading screen if the screen should cover activation.
+- **Self-check (runtime):** Trigger every scene transition that uses a loading screen. Record progress and isDone of each load operation and whether allowSceneActivation is false. Add a timeout on the loading screen. Pass when: Every loading screen is dismissed within the timeout, no load sits at progress 0.9 with isDone false after the continue condition is met, and later async operations complete.
+- **Concrete settings & micro-insights:**
+  - Unity AsyncOperation.allowSceneActivation docs: when allowSceneActivation is false, Unity stops AsyncOperation.progress at 0.9, and AsyncOperation.isDone remains false; when allowSceneActivation is true, isDone can complete.
+  - Same docs: while isDone is false, the AsyncOperation queue is stalled; if one allowSceneActivation is false and another operation such as SceneManager.UnloadSceneAsync initializes, Unity does not call the second until the first allowSceneActivation becomes true.
+  - Same docs: recommended to set and use allowSceneActivation in coroutines; do not do so from a lifecycle callback like MonoBehaviour.Awake(), which only runs once, synchronously.
+  - Same docs sample: waits while progress is below 0.9, shows 'Press the space bar to continue', and sets allowSceneActivation true on input.
+- **Trade-off:** Holding activation lets the game show a continue prompt, but it blocks the async queue, so keep the hold short and never hold it across other loads.
+- **Sources:** [1](https://docs.unity3d.com/6000.0/Documentation/ScriptReference/AsyncOperation-allowSceneActivation.html)
+- **Linked challenges:** `same_root_cause` `fm_scene_starts_before_shared_assets_loaded`: Both are loading-lifecycle ordering faults; this one is a held activation, the other is a scene starting too early.; `pairs_with` `fm_unity_scene_missing_from_scene_list_or_profile_override`: Two causes of a Unity scene transition that never arrives: a missing scene-list entry and held activation.
+- **Evidence prior:** primary code or spec, validity 0.94, novelty 0.7.
+
+### Custom teleport loading screen shows but its animation, progress or dismiss logic never runs (`fm_teleport_loading_gui_scripts_do_not_run`)
+- **Symptom:** Between places the loading screen appears frozen: the spinner does not spin and the progress text never changes.
+- **Failure class:** ui_scaling
+- **Root cause:** A GUI carried across a teleport is displayed without starting the scripts inside it, so behaviour that depends on those scripts never happens.
+- **Fix:** Do not rely on scripts inside a teleport GUI. Use content that needs no script, or drive animation from outside the GUI before teleporting. After arriving, remove or replace the teleport screen from a LocalScript that runs in the destination place.
+- **Signals:** Any scripts within the ScreenGui do not run
+  - Variant (roblox): Keep teleport GUIs script-free, and clean up the screen from destination-place client code.
+- **Self-check (static):** Find every SetTeleportGui call and the ScreenGui it passes. Check that ScreenGui for descendant LocalScript, Script or ModuleScript instances that drive animation, progress or removal. Pass when: No teleport GUI depends on scripts inside it, or the dependent behaviour is also provided without those scripts.
+- **Concrete settings & micro-insights:**
+  - Roblox teleport docs: a custom teleport screen is added by calling TeleportService:SetTeleportGui() on the client; any scripts within the ScreenGui do not run.
+  - Roblox loading screens docs: custom join loading screens are LocalScripts in ReplicatedFirst, which replicates before anything else, and they wait for game.Loaded before destroying the screen.
+- **Trade-off:** Static teleport screens are reliable but less lively; animated content must not depend on a script inside the GUI.
+- **Sources:** [1](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/projects/teleport.md) [2](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/players/loading-screens.md)
+- **Linked challenges:** `pairs_with` `ch_roblox_teleport_init_failed_retry`: A failed teleport leaves players on the teleport screen; recovery should also clear it.; `same_root_cause` `fm_roblox_default_loading_screen_removed_too_early`: Both are loading-screen lifecycle problems in Roblox with different mechanisms.
+- **Evidence prior:** primary code or spec, validity 0.92, novelty 0.74.
+
+### Wave 9 practitioner notes
+
+Condensed rules distilled by the researching stream from practitioner threads, code-change comments and measured reports. The matching challenge nodes carry the sources.
+
+- Treat Unity async progress 0.9 with activation held as loaded, and never wait for isDone while activation is disabled.
+- Teleport GUIs in Roblox do not run their scripts.
+
 ## Subdomain Synopses & Meta-Thoughts
 
 Category-level synthesis written by the subdomain leads and domain stewards over the Wave 4 worker findings. Each synopsis explains the recurring mechanism behind a group of challenges; each meta-thought records the design principle or process lesson that follows. Hypotheses are labelled and remain untested until a playtest or field report confirms them.
@@ -863,6 +908,14 @@ Failure handling is where difficulty design meets engine state. Unity death free
 The discovery FAQ clarifies that play through rate and first play bounce only measure users acquired organically from Home recommendations in their first session, that signals are per-user averages over moving windows, and that new games do not wait 28 days. Playtime per user is capped at 60 minutes per user, per game, per day. No creator thread linking a session-length change to impressions could be read.
 
 **Meta-thought:** Discovery reads are easy to misattribute because of cohort and window rules; for a bot, the actionable part is making sure analytics and session tracking are implemented correctly rather than tuning for an algorithm it cannot observe.
+
+### Wave 9 UI layout and scaling failures (ui_scaling)
+
+**Nodes:** `fm_scene_activation_held_stalls_loading_and_queue`, `fm_teleport_loading_gui_scripts_do_not_run`, `fm_preferred_text_size_ignored_or_capped_by_text_settings`
+
+Loading screens hang when the completion signal they wait for cannot arrive: Unity holds progress at 0.9 and isDone false while activation is disabled, and stalls later async operations behind it. Roblox teleport screens display without running their scripts, so scripted animation or progress never runs. Accessibility text-size preferences are overridden by TextScaled and UITextSizeConstraint, so some labels ignore the setting while others grow and clip.
+
+**Meta-thought:** Use a loading-screen timeout that records the awaited operation's progress, isDone and activation flag; a static scan for scripts inside teleport GUIs; and a text-size sweep across every PreferredTextSize level comparing rendered bounds and clipping.
 
 ### Cross-domain links
 
@@ -939,6 +992,13 @@ Typed edges that connect this domain to other domains after the Wave 4 merge. Hy
 - `fm_restart_keeps_state_outside_restarted_scope` (D05) **same_root_cause** `ch_checkpoint_respawn_resets_or_repeats` (D02): Respawn by reload rebuilds the scene but not autoload state.
 - `fm_run_reset_clears_persistent_meta_progress` (D02) **pairs_with** `ch_atomic_save_write_recovery` (D05): Banking order matters for crash safety.
 - `fm_saved_cooldown_or_reward_trusts_device_clock` (D02) **same_root_cause** `fm_reward_granted_from_client_trusted_time_or_state` (D03): Clock or eligibility supplied by the player device can be forged.
+- `fm_manual_physics_simulation_skips_grab_overlap_update` (D18) **same_root_cause** `ch_vr_grab_interactable_setup_requirements` (D02): Both make a VR object impossible to grab, for different reasons.
+- `fm_scene_activation_held_stalls_loading_and_queue` (D02) **same_root_cause** `fm_scene_starts_before_shared_assets_loaded` (D14): Both are loading-lifecycle ordering faults; this one is a held activation, the other is a scene starting too early.
+- `fm_scene_activation_held_stalls_loading_and_queue` (D02) **pairs_with** `fm_unity_scene_missing_from_scene_list_or_profile_override` (D01): Two causes of a Unity scene transition that never arrives: a missing scene-list entry and held activation.
+- `fm_shared_cached_resource_carries_runtime_edits` (D05) **same_root_cause** `ch_run_state_shared_mutable_default` (D02): A mutable default shared by every instance carries state between runs.
+- `fm_shared_cached_resource_carries_runtime_edits` (D05) **same_root_cause** `ch_unity_scriptableobject_progress_lost_in_build` (D02): Same shared asset, seen as progress that survives editor play but not a build.
+- `fm_sticky_grab_blocks_normal_release` (D18) **same_root_cause** `ch_vr_grab_interactable_setup_requirements` (D02): Both leave a VR object not behaving as the player expects when grabbing or releasing.
+- `fm_teleport_loading_gui_scripts_do_not_run` (D02) **pairs_with** `ch_roblox_teleport_init_failed_retry` (D03): A failed teleport leaves players on the teleport screen; recovery should also clear it.
 
 ## 5. PRN Triggers & Detailed Playbooks
 - **QR Nodes:** `qr_start_new_game`, `qr_playtest_ready` (Triggers A & B).

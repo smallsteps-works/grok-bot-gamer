@@ -848,6 +848,53 @@ Condensed rules distilled by the researching stream from practitioner threads, c
 - Phaser setCollisionByProperty and setCollisionFromCollisionGroup mark only tiles present at call time; set collision on tiles placed later.
 - Chunk bounds and sockets must match template geometry.
 
+### Wave 9 challenge nodes (2)
+
+Merged from the Wave 9 failure-class research streams (December 29, 2026). Each entry mirrors one failure-mode shard node; linked challenges include cross-domain edges, and links marked as hypotheses are untested.
+
+### Rooms or props placed while the game runs look unlit or wrongly lit in the build, although they looked baked in the editor (`fm_runtime_instantiated_prefab_loses_baked_lighting`)
+- **Symptom:** The level I built by hand looks nicely lit, but levels the game builds itself, or rooms spawned from prefabs, look flat, dark or wrong after I export.
+- **Failure class:** rendering_animation
+- **Root cause:** Baked lighting belongs to the scene that was baked, and build-time stripping keeps only variants that built scenes use, so content placed at runtime has neither its lightmap assignment nor necessarily the shader variants to show it.
+- **Fix:** For runtime-placed baked content, reassign lightmap index and scale-offset by script, or load the baked scene additively so Unity loads and remaps its lightmaps. Set Graphics > Shader Stripping > Lightmap Modes to Custom and enable the modes the prefabs use, check build-profile Graphics overrides, and in URP keep Mixed Lighting enabled when Shadowmask or Subtractive is used. Use realtime lights and probes for truly generated layouts.
+- **Signals:** lightmaps on my prefab missing in a build; Lightmap Modes; Fog Modes
+- **Versions:** Unity 6; Custom was called Manual in Unity 2018.2 and earlier.
+  - Variant (unity): Reassign lightmap index and offset by script or load the baked scene additively; set Lightmap Modes (and Fog Modes) to Custom with the needed modes enabled, and check build profile overrides and URP Mixed Lighting.
+- **Self-check (build):** Build the player, generate or instantiate the runtime level, and compare lighting of runtime-placed renderers with the same prefabs placed in the editor: check lightmapIndex is not the unassigned value for renderers meant to be baked, and scan logs and captures for missing lightmap or fog appearance. Pass when: Runtime-placed objects that should use baked lighting show it in the build, and runtime-enabled fog appears in the build.
+- **Concrete settings & micro-insights:**
+  - Unity Support (updated November 2026): the lightmap index and offset of each Mesh Renderer are stored in the scene's lighting data, not in the prefab; when the prefab is instantiated in a different scene it does not bring its lightmap assignment with it.
+  - Same article: reassign by script with Renderer.lightmapIndex, Renderer.lightmapScaleOffset and LightmapSettings.lightmaps, or load the baked scene additively; additive loading loads its lightmaps and remaps renderers automatically.
+  - Same article: with Lightmap Modes set to Automatic, Unity keeps only the lightmap modes used by scenes included in the build; a prefab instantiated into a scene with no baked lighting, or loaded at runtime, can need variants no scene in the build uses.
+  - Same article: build profiles (Unity 6.1 and later) can have their own Graphics settings that replace Project Settings; URP strips mixed lighting variants when Mixed Lighting is disabled in the URP Asset.
+  - Same article: Fog Modes works like Lightmap Modes, so fog enabled at runtime through RenderSettings.fog can be missing in the build unless Fog Modes is Custom.
+- **Trade-off:** Custom lightmap modes keep more shader variants and increase build size; additive baked scenes limit how freely a level can be rearranged.
+- **Sources:** [1](https://support.unity.com/hc/en-us/articles/208400853-Why-are-the-lightmaps-on-my-prefab-missing-in-a-build)
+- **Linked challenges:** `same_root_cause` `ch_unity_shader_stripping_substitutes_similar_variant`: Automatic lightmap and fog mode stripping is a specific case of variants removed because built scenes do not use them.
+- **Evidence prior:** primary code or spec, validity 0.92, novelty 0.8.
+
+### Occlusion culling stops working when levels are loaded additively because the scenes were baked separately (`fm_occlusion_data_mismatch_with_additive_scenes`)
+- **Symptom:** When the game loads extra pieces of the level on top of the main scene, performance gets worse because hidden rooms are still drawn.
+- **Failure class:** performance_memory
+- **Root cause:** Occlusion culling uses a single baked visibility dataset, so scenes combined at runtime only cull correctly if they were baked into that same dataset.
+- **Fix:** Decide how scenes load at runtime. For Single loading, bake each scene separately. For additive loading, open all scenes of the group together in the editor and bake them together, then load the first scene with Single and the others additively. Runtime-generated layouts cannot rely on editor-baked occlusion data.
+- **Signals:** OcclusionCullingData; occlusion culling not working additive
+  - Variant (unity): Bake additive scene groups together with all scenes open; bake separately only for scenes loaded with LoadSceneMode.Single.
+- **Self-check (runtime):** Load the level as the game does, list loaded scenes and their occlusion culling data references, and check that all additively loaded scenes reference the same asset as the active scene. Pass when: Every additively loaded scene shares the active scene's occlusion data asset, or occlusion culling is not expected for that level.
+- **Concrete settings & micro-insights:**
+  - Unity manual, multiple scenes for occlusion culling: at runtime Unity loads only one occlusion culling data asset at a time, no matter how many scenes are open.
+  - Same page: for additive loading, open the first scene, additively open the others, bake all open scenes together; the data is saved as Assets/[active Scene name]/OcclusionCullingData.asset and referenced by all open scenes.
+  - Same page: if Unity finds that the occlusion data of an additively loaded scene is the same as that of the active scene, occlusion culling works as intended; the shared asset is larger on disk but has no additional runtime CPU impact.
+- **Trade-off:** Shared occlusion data ties the scenes together, so changing which scenes load together requires rebaking.
+- **Sources:** [1](https://docs.unity3d.com/6000.4/Documentation/Manual/occlusion-culling-scene-loading.html)
+- **Linked challenges:** `pairs_with` `fm_runtime_instantiated_prefab_loses_baked_lighting`: Baked scene data such as occlusion culling and lightmaps does not automatically carry over when level pieces are combined at runtime.
+- **Evidence prior:** primary code or spec, validity 0.9, novelty 0.7.
+
+### Wave 9 practitioner notes
+
+Condensed rules distilled by the researching stream from practitioner threads, code-change comments and measured reports. The matching challenge nodes carry the sources.
+
+- Runtime-instantiated prefabs do not carry baked lightmap assignments, and automatic lightmap mode stripping can remove their variants in builds.
+
 ## Subdomain Synopses & Meta-Thoughts
 
 Category-level synthesis written by the subdomain leads and domain stewards over the Wave 3 worker findings. Each synopsis explains the recurring mechanism behind a group of challenges; each meta-thought records the design principle or process lesson that follows. Hypotheses are labelled and remain untested until a playtest or field report confirms them.
@@ -1004,6 +1051,9 @@ Typed edges that connect this domain to other domains after the Wave 3 merge. Hy
 - `fm_tree_lod_or_billboard_pop_and_wind_lod_jump` (D08) **pairs_with** `ch_foliage_density_lod_distance_modulation` (D07): Density-based LOD distances for forests.
 - `fm_unity_navmesh_agent_setup_prevents_movement` (D06) **same_root_cause** `ch_navmesh_bake_parameters` (D07): Bake radius and step height decide reachable areas.
 - `fm_unreal_world_partition_actors_missing_or_clustered` (D13) **pairs_with** `ch_chunk_streaming_hitch_budget` (D07): Streaming hitches and popping.
+- `fm_runtime_instantiated_prefab_loses_baked_lighting` (D07) **same_root_cause** `ch_unity_shader_stripping_substitutes_similar_variant` (D13): Automatic lightmap and fog mode stripping is a specific case of variants removed because built scenes do not use them.
+- `fm_shared_cached_resource_carries_runtime_edits` (D05) **pairs_with** `ch_procgen_prefab_embedding` (D07): That node notes Godot returns a cached resource when loaded again and advises duplicate() before modifying a placed copy.
+- `fm_upgrade_stops_automatic_environment_lighting_bake` (D04) **pairs_with** `fm_runtime_instantiated_prefab_loses_baked_lighting` (D07): Both leave Unity scenes without the baked lighting the creator expected.
 
 ## 5. PRN Triggers & Detailed Playbooks
 - **QR Nodes:** `qr_genre_stack`, `qr_visual_polish` (Triggers A & B).

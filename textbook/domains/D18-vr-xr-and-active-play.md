@@ -1124,6 +1124,68 @@ Condensed rules distilled by the researching stream from practitioner threads, c
 - Quest Passthrough Camera API: request permission first; do not auto-pick the highest resolution (1280x960, 1280x1280 from v83, 1728x1728 from v209); read CurrentResolution.
 - Android XR: camera FOV may differ from display FOV; viewfinder delay over 20 ms causes sickness.
 
+### Wave 9 challenge nodes (3)
+
+Merged from the Wave 9 failure-class research streams (December 29, 2026). Each entry mirrors one failure-mode shard node; linked challenges include cross-domain edges, and links marked as hypotheses are untested.
+
+### A Quest build is rejected by the store because the manifest lost the focus-aware metadata entry (`fm_quest_build_missing_focus_aware_manifest_entry`)
+- **Symptom:** My VR game was rejected by the store even though it runs on the headset.
+- **Failure class:** build_publish_toolchain
+- **Root cause:** Store acceptance can depend on a manifest metadata flag written by the engine's build step, so replacing or editing the manifest can silently remove a required entry.
+- **Fix:** Keep the focus-aware metadata entry that the Quest build adds to the manifest activity. If the project uses a custom Android manifest, make sure the entry is still present, and check the merged manifest of the built APK before submission.
+- **Signals:** com.oculus.vr.focusaware; Focus Aware (Required)
+  - Variant (unity): Keep the generated com.oculus.vr.focusaware metadata in the activity; if using a custom manifest, merge it back and verify the built APK.
+- **Self-check (build):** Unpack or inspect the built Quest APK's merged AndroidManifest.xml and check the activity contains com.oculus.vr.focusaware with value true. Pass when: The merged manifest activity contains the focus-aware metadata entry set to true.
+- **Concrete settings & micro-insights:**
+  - Meta focus awareness docs (Unity, updated November 2026): all apps must be focus aware for Meta Horizon Store to accept them; Horizon OS treats the app as focus aware, so it does not need to be enabled.
+  - Same docs: when targeting Meta Quest, the build adds <meta-data android:name="com.oculus.vr.focusaware" android:value="true"/> to the activity element of the Android manifest; do not add it yourself, but keep it, because the store rejects app builds without it.
+  - Meta lifecycle docs: apps are required to handle lifecycle events to release on the Horizon Store because of VRC.Quest.Functional.2 and VRC.Quest.Input.4.
+- **Trade-off:** Custom manifests are useful for permissions, but every manual edit risks dropping entries the store checks.
+- **Sources:** [1](https://developers.meta.com/vr/documentation/unity/unity-focus-awareness/) [2](https://developers.meta.com/vr/documentation/unity/unity-lifecycle/)
+- **Linked challenges:** `same_root_cause` `fm_standalone_xr_export_manifest_missing_device_or_mode`: Both are standalone headset failures caused by missing entries in the Android manifest.; `pairs_with` `ch_quest_functional_vrc_failures`: Focus handling also has runtime requirements when system UI overlays the app.
+- **Evidence prior:** primary code or spec, validity 0.93, novelty 0.72.
+
+### A grabbed VR object will not drop when the player opens their hand or releases the pinch (`fm_sticky_grab_blocks_normal_release`)
+- **Symptom:** In VR I open my hand to drop or throw something, but it stays stuck to my hand.
+- **Failure class:** input_platform
+- **Root cause:** A hold mode that keeps an object attached until code releases it overrides the gesture release path, so the normal release gesture no longer ends the grab.
+- **Fix:** Use grab stickiness only for objects meant to stay in the hand until a game action releases them. For normal objects, leave stickiness off so releasing the grab gesture drops the object. To release a sticky object, call ReleaseStickyGrabbable() on the grabber holding it from the intended game action.
+- **Signals:** Opening the hand or releasing the pinch gesture does not drop the object; grab stickiness
+  - Variant (unreal): Disable grab stickiness for droppable objects; for sticky tools, call ReleaseStickyGrabbable() on the holding IsdkGrabber from the release action.
+- **Self-check (runtime):** List grabbable objects and whether grab stickiness is enabled. For each non-sticky object, simulate grab then release gesture and check it detaches. For sticky objects, check that a release action calls the sticky release. Pass when: Every object meant to be dropped detaches on the release gesture, and every sticky object has a reachable release action.
+- **Concrete settings & micro-insights:**
+  - Meta Unreal grab interactions docs: by default a grabbed object is released when the user opens their hand or releases the grab gesture; grab stickiness overrides this so the object remains attached until explicitly released through code, useful for tools or weapons.
+  - Same docs: with stickiness, opening the hand or releasing the pinch gesture does not drop the object; call ReleaseStickyGrabbable() on the IsdkGrabber holding it.
+  - Same docs: throwing takes the momentum at release into account and enables physical simulation after release; enable it with Is Throwable on the grab transformer or an IsdkThrowable component whose TrackedComponent points to the tracked scene component.
+- **Trade-off:** Stickiness prevents accidental drops of tools but removes the natural release, so it needs an explicit release action.
+- **Sources:** [1](https://developers.meta.com/horizon/documentation/unreal/unreal-isdk-grab-interactions/)
+- **Linked challenges:** `same_root_cause` `ch_vr_grab_interactable_setup_requirements`: Both leave a VR object not behaving as the player expects when grabbing or releasing.
+- **Evidence prior:** primary code or spec, validity 0.91, novelty 0.76.
+
+### VR grab or hand grab stops detecting objects when physics is simulated manually (`fm_manual_physics_simulation_skips_grab_overlap_update`)
+- **Symptom:** In VR my hand goes into an object but grabbing does nothing, even though the object is right there.
+- **Failure class:** input_platform
+- **Root cause:** Interaction detection that relies on physics trigger overlaps is refreshed by the automatic physics step; when physics is stepped manually, the overlap map goes stale unless it is refreshed explicitly.
+- **Fix:** If the project simulates physics manually (Physics.autoSimulation false), call InteractableTriggerBroadcaster.ForceGlobalUpdateTriggers after each manual physics step so the trigger overlap mapping used by grabs is updated.
+- **Signals:** Physics.autoSimulation is set to false; ForceGlobalUpdateTriggers
+  - Variant (unity): After each Physics.Simulate call, call InteractableTriggerBroadcaster.ForceGlobalUpdateTriggers.
+- **Self-check (static):** Check whether the project sets Physics.autoSimulation to false or calls Physics.Simulate. If so, check that InteractableTriggerBroadcaster.ForceGlobalUpdateTriggers is called after each manual simulation when Meta Interaction SDK grabs are used. Pass when: Either physics auto-simulation is on, or every manual physics step is followed by a trigger overlap refresh.
+- **Concrete settings & micro-insights:**
+  - Meta Interaction SDK physics components docs: if Physics.autoSimulation is set to false, you may need to manually trigger Physics updates for some interactions like Grab and HandGrab that utilize CollisionInteractionRegistry; after each manual physics step, call InteractableTriggerBroadcaster.ForceGlobalUpdateTriggers to update the trigger overlap mapping.
+  - Same docs: PhysicsGrabbable makes the object kinematic during a grab and can apply a velocity when released; the associated interactable must reference the Physics Grabbable.
+- **Trade-off:** Forcing trigger updates after every manual step adds a small cost but keeps grab detection in sync with physics.
+- **Sources:** [1](https://developers.meta.com/vr/documentation/unity/unity-isdk-using-with-physics/)
+- **Linked challenges:** `same_root_cause` `ch_vr_grab_interactable_setup_requirements`: Both make a VR object impossible to grab, for different reasons.
+- **Evidence prior:** primary code or spec, validity 0.9, novelty 0.8.
+
+### Wave 9 practitioner notes
+
+Condensed rules distilled by the researching stream from practitioner threads, code-change comments and measured reports. The matching challenge nodes carry the sources.
+
+- Check the built Quest APK manifest keeps the focus-aware metadata entry.
+- Check grab stickiness when VR objects will not drop, and refresh interaction triggers after manual physics steps.
+- Passthrough needs alpha preserved through HDR and post-processing, not only a transparent clear.
+
 ## Subdomain Synopses & Meta-Thoughts
 
 Category-level synthesis written by the subdomain leads and domain stewards over the Wave 3 worker findings. Each synopsis explains the recurring mechanism behind a group of challenges; each meta-thought records the design principle or process lesson that follows. Hypotheses are labelled and remain untested until a playtest or field report confirms them.
@@ -1214,6 +1276,14 @@ Comfort and frame time have concrete defaults. Godot XR Tools teleport defaults 
 
 **Meta-thought:** Comfort settings are tuning tuples, not booleans: record value, unit, trigger and engine. Frame-time comfort depends on stale frames and pipeline latency as much as on average FPS, so measure stale frames and prediction latency on device.
 
+### Wave 9 Rendering and animation failures (rendering_animation)
+
+**Nodes:** `ch_passthrough_alpha_compositing`
+
+Passthrough findings this wave repeated the existing alpha-compositing mechanism: opaque camera background, HDR formats without alpha, URP post-processing discarding alpha, Unreal Link post-processing alpha support, and the passthrough subsystem not being created when Passthrough Enabled is off. They were added to the existing passthrough node.
+
+**Meta-thought:** A static passthrough configuration check: transparent camera background, alpha-preserving HDR and post-processing settings, passthrough capability enabled, and shaders that write alpha.
+
 ### Cross-domain links
 
 Typed edges that connect this domain to other domains after the Wave 3 merge. Hypothesis links are untested.
@@ -1246,6 +1316,10 @@ Typed edges that connect this domain to other domains after the Wave 3 merge. Hy
 - `ch_quest_frame_budget_stale_frames` (D18) **pairs_with** `ch_quest_functional_vrc_failures` (D14): Store review checks.
 - `ch_visionos_frame_rate_budget` (D18) **pairs_with** `ch_ios_compat_mode_review_devices` (D14): Vision Pro review devices.
 - `ch_vr_swing_fast_sweep_sampling` (D18) **pairs_with** `ch_melee_swept_hit_detection` (D06): Same swept-hit problem in non-VR melee.
+- `fm_android_manifest_merger_adds_unexpected_permissions` (D15) **same_root_cause** `fm_standalone_xr_export_manifest_missing_device_or_mode` (D18): Both are decided by the merged Android manifest rather than by the project's own settings.
+- `fm_manual_physics_simulation_skips_grab_overlap_update` (D18) **same_root_cause** `ch_vr_grab_interactable_setup_requirements` (D02): Both make a VR object impossible to grab, for different reasons.
+- `fm_quest_build_missing_focus_aware_manifest_entry` (D18) **pairs_with** `ch_quest_functional_vrc_failures` (D14): Focus handling also has runtime requirements when system UI overlays the app.
+- `fm_sticky_grab_blocks_normal_release` (D18) **same_root_cause** `ch_vr_grab_interactable_setup_requirements` (D02): Both leave a VR object not behaving as the player expects when grabbing or releasing.
 
 ## 7. PRN Triggers & Detailed Playbooks
 - **Triggers:** A (a creator asks for VR/XR or an active sports game), B (before freezing a VR build, check comfort and frame time), D (a new VR or biomechanics resource appears, such as the Booca release), E (before reporting a VR game ready).
