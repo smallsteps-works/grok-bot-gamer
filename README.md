@@ -121,6 +121,7 @@ Not sure which engine fits your idea and computer? See the plain-English **[Engi
 | [engines/CROSS_ENGINE_ASSETS_AND_PUBLISHING.md](engines/CROSS_ENGINE_ASSETS_AND_PUBLISHING.md) | Shared 2D art/tilemap tools, shader/asset license trap warnings, ink/Yarn Spinner, audio/FMOD/Wwise, multiplayer backends, itch.io/Steam/mobile publishing, and 4-point accessibility gate. |
 | [lifecycle/GENERAL_GAMING_LIFECYCLE.md](lifecycle/GENERAL_GAMING_LIFECYCLE.md) | Engine-agnostic 12-stage lifecycle for Godot, WebGL, Unity, Unreal, and Pygame-CE from idea to storefront launch. |
 | [lifecycle/ROBLOX_LIFECYCLE_OUTLINE.md](lifecycle/ROBLOX_LIFECYCLE_OUTLINE.md) | Master 15-stage Roblox development guide from Idea Capture to LiveOps. |
+| [playbooks/game-loop-design.md](playbooks/game-loop-design.md) | Game-loop completeness gate: nested core, session and meta loops, economy sinks, progression and the automated loop check, run after glitch checks and before polish. |
 | [engines/godot/PLAYBOOK.md](engines/godot/PLAYBOOK.md) | Godot 4.8 (MIT) playbook + [project.godot](engines/godot/templates/project.godot) + [export_itch.yml](engines/godot/templates/export_itch.yml). |
 | [engines/webgl/PLAYBOOK.md](engines/webgl/PLAYBOOK.md) | WebGL (KAPLAY, Phaser 4, PixiJS, Three.js, Babylon, PlayCanvas) playbook + [playwright_canvas_smoke.spec.ts](engines/webgl/templates/playwright_canvas_smoke.spec.ts). |
 | [engines/unity/PLAYBOOK.md](engines/unity/PLAYBOOK.md) | Unity 6 playbook (Personal $200k licensing, Unity MCPs, GameCI, MIT packages, official starters). |

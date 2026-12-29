@@ -1,0 +1,37 @@
+{
+  "schema": "game-loop-economy/1",
+  "currencies": [
+    {
+      "id": "coins"
+    },
+    {
+      "id": "harvest_tokens"
+    }
+  ],
+  "faucets": [
+    {
+      "id": "sell_crops",
+      "currency": "coins"
+    },
+    {
+      "id": "harvest",
+      "currency": "harvest_tokens"
+    }
+  ],
+  "sinks": [
+    {
+      "id": "seed_shop",
+      "currency": "coins"
+    },
+    {
+      "id": "festival_entry",
+      "currency": "festival_tickets"
+    }
+  ],
+  "upgrades": [
+    {
+      "id": "bigger_harvest",
+      "adds_option_or_verb": false
+    }
+  ]
+}

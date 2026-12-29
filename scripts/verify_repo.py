@@ -449,6 +449,15 @@ def check_templates() -> list[str]:
             if proc.returncode != 0:
                 errors.append(f'{rel} failed under lune: {(proc.stdout + proc.stderr).strip()[-600:]}')
 
+    # Game-loop completeness gate: built-in good/bad example checks
+    loop_check = REPO_ROOT / 'scripts/check_game_loop.py'
+    if not loop_check.is_file():
+        errors.append('Missing scripts/check_game_loop.py')
+    else:
+        proc = subprocess.run([sys.executable, str(loop_check), '--self-test'], capture_output=True, text=True)
+        if proc.returncode != 0:
+            errors.append(f'check_game_loop.py --self-test failed: {(proc.stdout + proc.stderr).strip()[-600:]}')
+
     # Python template syntax check
     for py_path in sorted(REPO_ROOT.rglob('*.py')):
         if '.git' in py_path.parts or '__pycache__' in py_path.parts:

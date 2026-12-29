@@ -1,0 +1,120 @@
+{
+  "schema": "game-loop-spec/1",
+  "genre": "auto-fire survival roguelite",
+  "core_verb": {
+    "action": "move and dodge through crowds while weapons fire on their own",
+    "feedback_events": [
+      "hit_flash",
+      "hit_sound",
+      "knockback",
+      "pickup_pop",
+      "damage_numbers"
+    ],
+    "fun_without_rewards_minutes": 5
+  },
+  "session": {
+    "start": "pick a starting weapon and begin the run",
+    "goal": "survive until the run timer ends",
+    "end_condition": "the run timer reaches zero (win) or the player runs out of health (loss)",
+    "target_minutes": 10,
+    "choices_per_cycle": [
+      {
+        "id": "level_up_pick",
+        "options": [
+          "wider shots",
+          "faster shots",
+          "a new orbiting weapon"
+        ],
+        "meaningful": true
+      },
+      {
+        "id": "route_choice",
+        "options": [
+          "safe path around the crowd",
+          "risky path through the pickups"
+        ],
+        "meaningful": true
+      }
+    ]
+  },
+  "meta": {
+    "persisted": true,
+    "persistence": "profilestore",
+    "persisted_keys": [
+      "MetaCoins",
+      "UnlockedWeapons",
+      "UnlockedArenas",
+      "RunsPlayed"
+    ],
+    "changes_future_options": true,
+    "loss_banks": [
+      "meta coins earned during the run",
+      "progress toward the next weapon unlock"
+    ]
+  },
+  "economy": {
+    "resources": [
+      {
+        "id": "run_xp",
+        "faucets": [
+          "enemy_defeat"
+        ],
+        "sinks": [
+          "level_up_pick"
+        ]
+      },
+      {
+        "id": "meta_coins",
+        "faucets": [
+          "run_end_payout",
+          "arena_clear_bonus"
+        ],
+        "sinks": [
+          "weapon_unlock",
+          "arena_unlock",
+          "starting_perk"
+        ]
+      }
+    ]
+  },
+  "progression": {
+    "upgrades": [
+      {
+        "id": "damage_up",
+        "kind": "vertical",
+        "adds_option_or_verb": false
+      },
+      {
+        "id": "orbiting_weapon",
+        "kind": "horizontal",
+        "adds_option_or_verb": true,
+        "unlocks": "orbiting attack"
+      },
+      {
+        "id": "dash_unlock",
+        "kind": "horizontal",
+        "adds_option_or_verb": true,
+        "unlocks": "dash verb"
+      }
+    ]
+  },
+  "escalation": {
+    "new_behaviors": [
+      "enemies that split when defeated",
+      "enemies that charge in a straight line",
+      "ranged enemies"
+    ],
+    "tradeoffs": [
+      "pickups spawn inside dense crowds"
+    ]
+  },
+  "feedback": {
+    "shows_what_you_did": true,
+    "shows_what_you_got": true,
+    "shows_whats_next": true
+  },
+  "return_hooks": [
+    "next unlock shown on the results screen",
+    "a newly unlocked weapon changes the next run"
+  ]
+}

@@ -15,6 +15,7 @@
 - **5-Step Simplification (Protocol 17):** question every feature → delete mechanics, menus, and currencies the core loop does not need → simplify what remains → speed up the playable loop → automate last. Every extra tap, menu, or tutorial wall between the player and the fun is a flaw to remove.
 - **Story Plan Before More Areas (§6.15):** after the first polished cell, agree on the hero's goal, opposition, the question that keeps the player going, twist and ending, side quests, and difficulty rewards; keep it retellable in one minute; then split it into cells, one cell per chapter, before building more ([CROSS_ENGINE §6.15](../../engines/CROSS_ENGINE_ASSETS_AND_PUBLISHING.md#615-polish-one-complete-cell-then-multiply-it-waves-plain-words-feedback-and-parallel-copies-vetted-december-28-2026)).
 - Respawn or retry immediately and offer an opt-in assist rather than a hidden punishment (`ch_difficulty_assist`).
+- **Game-loop gate (no glitches, then loops, then visuals):** after the glitch self-checks pass and before polish, the nested loops (core verb, session, meta) must pass `python3 scripts/check_game_loop.py`; see [Game Loop Design](../../playbooks/game-loop-design.md).
 
 ## 3. Verified AI / Superintelligence Integrations
 - **Simulated Player & Economy Runs:** headless Luau/Python simulations (`economy_sim.luau`) to catch runaway inflation or dead-end progression.
@@ -848,6 +849,19 @@ Condensed rules distilled by the researching stream from practitioner threads, c
 
 - Treat Unity async progress 0.9 with activation held as loaded, and never wait for isDone while activation is disabled.
 - Teleport GUIs in Roblox do not run their scripts.
+
+
+### Game-loop completeness gate
+
+Added after Wave 11. Order of work: no glitches, then loops, then visuals. After the glitch self-checks pass and before finesse or visual polish, the bot fills in a nested loop spec (core verb, session, meta loop, economy, progression, escalation, choices, feedback, return hooks) and runs `python3 scripts/check_game_loop.py`. Full spec, Roblox data structures and creator cards: [Game Loop Design](../../playbooks/game-loop-design.md).
+
+- **Players enjoy the first session but quit and never return because there is no meta loop** (`ch_loop_no_meta_players_quit_after_one_session`): persist progress that changes future options, show the next unlock, and let a loss bank something. Check: GL04, GL09, GL10.
+- **Upgrade treadmill: every upgrade only raises numbers, so choices never change** (`ch_loop_upgrade_treadmill_numbers_only`): mix vertical power with horizontal options or verbs. Check: GL03.
+- **Core verb feels dead because each use gives little or no feedback** (`ch_loop_core_verb_feels_dead_missing_feedback`): define feedback events and run the 5-minute reward-free test. Check: GL07, GL14.
+- **Difficulty escalates only by inflating numbers, so later cycles feel the same but longer** (`ch_loop_escalation_by_number_inflation_only`): add new behaviors and tradeoffs. Check: GL08.
+- **Session loop has no clear end, or every cycle repeats with no meaningful choice** (`ch_loop_session_without_end_or_choice`): give the session a start, goal and end, and one meaningful choice per cycle. Check: GL05, GL06, GL12.
+- Enriched: `ch_economy_sink_source_tautness` (dead resources and sinks with no faucet; GL01, GL02), `fm_run_reset_clears_persistent_meta_progress` (lost meta progress breaks the return loop; linked to the DataStore and session-lock nodes), `ch_core_systems_content_order` (gate order), and in D03 `ch_survivors_loop_pacing` (nested-loop frame).
+- Idea source (paraphrased): https://x.com/jasteinerman/status/2137911043787468819
 
 ## Subdomain Synopses & Meta-Thoughts
 
