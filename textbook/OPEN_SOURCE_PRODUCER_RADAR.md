@@ -529,6 +529,17 @@ Wave 9 added no new producers. 5 already-tracked producers were extended with th
 | VerveCode | `fm_unity_scene_missing_from_scene_list_or_profile_override` |
 | Bugnet blog bug investigations | `fm_fire_and_forget_async_exception_unobserved`, `fm_shared_cached_resource_carries_runtime_edits`, `fm_visual_check_passes_because_region_masked_or_baseline_replaced` |
 
+## 3.7 Wave 10 Producer Updates (December 29, 2026)
+
+Wave 10 added no new producers. 4 already-tracked producers were extended with the failure-mode nodes that cite them; the machine-readable records are in [`scripts/producer_radar.json`](../scripts/producer_radar.json). No new repositories were added as tracked repos.
+
+| Producer | Newly cited failure-mode nodes |
+| --- | --- |
+| Roblox (official) | `fm_roblox_atomic_container_model_streams_whole_map`, `fm_roblox_require_asset_id_not_mainmodule`, `fm_roblox_slim_lod_offset_on_large_partial_model` |
+| Godot Engine | `fm_follow_camera_holds_freed_target_after_reload`, `fm_follow_camera_smoothing_glides_in_on_spawn`, `fm_turn_order_tie_left_to_unstable_sort`, `fm_upgrade_behavior_change_survives_successful_compile` |
+| Other engines already indexed (Bevy, GDevelop, Ren'Py) | `fm_bevy_despawn_related_hides_relationship_from_removal_observers`, `fm_bevy_plugin_added_twice_through_plugin_groups`, `fm_bevy_removal_hook_runs_before_removal_observers`, `fm_ci_check_depends_on_external_site_response`, `fm_process_global_logger_breaks_later_test_apps`, `fm_test_asserts_unguaranteed_task_result_order`, `fm_upgrade_behavior_change_survives_successful_compile` |
+| Unity Technologies (official packages and samples) | `fm_unity_humanoid_avatar_invalid_or_not_tpose`, `fm_unity_mesh_compression_quantizes_skin_weights`, `fm_upgrade_behavior_change_survives_successful_compile` |
+
 
 ## 4. Producers by Phase
 

@@ -580,6 +580,7 @@ Typed edges that connect this domain to other domains after the Wave 4 merge. Hy
 - `fm_scene_activation_held_stalls_loading_and_queue` (D02) **pairs_with** `fm_unity_scene_missing_from_scene_list_or_profile_override` (D01): Two causes of a Unity scene transition that never arrives: a missing scene-list entry and held activation.
 - `fm_unreal_packaged_game_starts_wrong_default_map` (D01) **pairs_with** `fm_cooked_build_missing_runtime_referenced_assets` (D04): Both show a black or broken packaged build. This node is the configured start map; content the cooker never discovered is the other node.
 - `fm_upgrade_runtime_textures_ignore_mipmap_limits` (D04) **same_root_cause** `fm_upgrade_converter_leaves_files_or_settings_unconverted` (D01): Both leave a project behaving differently after an upgrade until settings or code are updated.
+- `fm_upgrade_behavior_change_survives_successful_compile` (D17) **same_root_cause** `ch_engine_version_probe_before_generation` (D01): Version probing catches removed or renamed APIs. This node covers changes that still compile.
 
 ## 5. PRN Triggers & Detailed Playbooks
 - **QR Nodes:** `qr_start_new_game`, `qr_drop_in_existing`, `qr_facilitation_inference`, `qr_progressive_disclosure` (Trigger A; progressive disclosure also Trigger E).

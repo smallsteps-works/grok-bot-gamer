@@ -1910,6 +1910,53 @@ Condensed rules distilled by the researching stream from practitioner threads, c
 - Roblox PhysicsSteppingMethod Default resolves to Adaptive (240/120/60 Hz islands); use Fixed (240 Hz) for racing, destruction and complex mechanisms.
 - Unity NavMeshAgent: autoTraverseOffMeshLink off without CompleteOffMeshLink leaves the agent waiting on the link.
 
+### Wave 10 challenge nodes (2)
+
+Merged from the Wave 10 failure-class research streams (December 29, 2026). Each entry mirrors one failure-mode shard node; linked challenges include cross-domain edges, and links marked as hypotheses are untested.
+
+### A follow camera stops tracking after the level reloads or the player respawns because it still points at the old, freed target (`fm_follow_camera_holds_freed_target_after_reload`)
+- **Symptom:** The camera follows my character fine until I die or restart the level; after that the view stays stuck and the character walks off screen.
+- **Failure class:** rendering_animation
+- **Root cause:** A camera that outlives its target keeps a reference captured once. When the target is freed and replaced, the camera still holds the old reference, and a freed object can be non-null yet invalid.
+- **Fix:** Do not let a long-lived camera find its target only once. Have the target register itself with the camera when it enters the tree, so every respawn or reload hands the camera the new target, and clear or ignore the target when it leaves. Before reading the target each frame, check that it is still a valid instance rather than only checking for null, because a freed object is not null.
+- **Signals:** Cannot access a disposed object; System.ObjectDisposedException; previously freed instance
+- **Versions:** Reported on Godot 4.2.2 mono (C#).
+  - Variant (godot): Have the player register itself with the persistent camera in _EnterTree, and guard camera updates with IsInstanceValid on the target.
+- **Self-check (runtime):** Start the game, reload the current scene and respawn the player twice, and after each change compare the active follow camera's target with the current player instance and scan the log for disposed or freed object errors; move the player and check the camera position changes. Pass when: After every reload or respawn the follow camera targets the current player, follows its movement, and no disposed or freed object errors are logged.
+- **Concrete settings & micro-insights:**
+  - Godot forum (4.2.2 mono): an autoloaded Camera2D found the player in _Ready and copied its position every frame; after ReloadCurrentScene it failed with System.ObjectDisposedException: Cannot access a disposed object.
+  - Reply: _Ready runs only once, and a reference that is not null can still be invalid, so check with IsInstanceValid rather than a null check.
+  - Accepted fix: the player sets the camera's player reference in its own _EnterTree, so each newly spawned player re-registers; clearing the reference in _ExitTree caused a NullReferenceException unless the camera also checks validity.
+  - Reply: keeping the camera inside the level or player scene, so it is recreated with the level, avoids the stale reference entirely.
+- **Trade-off:** A persistent camera keeps smoothing and limits across reloads, but it must be told about every new target; a camera inside the level resets itself but loses that state.
+- **Sources:** [1](https://forum.godotengine.org/t/camera-loses-tracking-when-reloading-scene-object-disposed-exception/77295)
+- **Linked challenges:** `same_root_cause` `fm_restart_keeps_state_outside_restarted_scope`: Both are stale state that survives outside what a restart recreates; this node is the camera-target case.
+- **Evidence prior:** single practitioner report, validity 0.66, novelty 0.68.
+
+### The view slides across the level to the player when the level starts or the player is placed, because camera position smoothing animates from the camera's old position (`fm_follow_camera_smoothing_glides_in_on_spawn`)
+- **Symptom:** When the level starts, the camera swoops across the screen before it settles on my character.
+- **Failure class:** rendering_animation
+- **Root cause:** A smoothed follow camera interpolates from its current position toward the target, so any instant placement of the target or camera is shown as a glide unless the smoothing state is reset.
+- **Fix:** After spawning or teleporting the followed target, reset the camera's smoothing so it jumps straight to the target instead of interpolating from where it was. Keep smoothing for normal movement.
+- **Signals:** camera moves across screen to get to the player; reset_smoothing
+- **Versions:** Reported on Godot 4.2.
+  - Variant (godot): Call reset_smoothing() on the Camera2D in _ready() and after instant target moves.
+- **Self-check (runtime):** Load each level with a smoothing follow camera and record the camera position for the first second; also teleport the player and record the camera for the next second. Pass when: On level start and after teleports the camera is at the target within the first frame or two, with no visible slide across the level.
+- **Concrete settings & micro-insights:**
+  - Godot forum (4.2): a player instantiated with a child Camera2D made the camera move across the screen to reach the player.
+  - Accepted reply: call reset_smoothing() on the camera so it instantly reaches the player; the replier reproduced the glide after moving the sprite and confirmed reset_smoothing() moved camera and sprite instantly.
+  - The reporter confirmed that calling reset_smoothing() in the camera's _ready() fixed it.
+- **Trade-off:** Resetting smoothing removes the glide after teleports and spawns, but calling it every frame would disable smoothing.
+- **Sources:** [1](https://forum.godotengine.org/t/instantiated-player-camera-odd-movement/77177)
+- **Evidence prior:** single practitioner report, validity 0.64, novelty 0.6.
+
+### Wave 10 practitioner notes
+
+Condensed rules distilled by the researching stream from practitioner threads, code-change comments and measured reports. The matching challenge nodes carry the sources.
+
+- A persistent follow camera should receive its target from the player when the player enters the tree, and check IsInstanceValid before using it.
+- Call reset_smoothing() on a smoothed follow camera after spawn or teleport.
+
 ## Subdomain Synopses & Meta-Thoughts
 
 Category-level synthesis written by the subdomain leads and domain stewards over the Wave 3 worker findings. Each synopsis explains the recurring mechanism behind a group of challenges; each meta-thought records the design principle or process lesson that follows. Hypotheses are labelled and remain untested until a playtest or field report confirms them.
@@ -2026,6 +2073,14 @@ Recurring principles: physics backends and versions change silent defaults (cont
 
 **Meta-thought:** Most of these are caught by three automated checks: replay recorded reference runs after any physics backend, version or stepping change; run scripted movement tests (diagonal wall push, moving-platform ride, ledge coyote, stairs) and measure drift or stops; and log NPC path status and link state over time to catch permanent waits.
 
+### Wave 10 Rendering and animation failures (rendering_animation)
+
+**Nodes:** `fm_roblox_slim_lod_offset_on_large_partial_model`, `fm_follow_camera_holds_freed_target_after_reload`, `fm_follow_camera_smoothing_glides_in_on_spawn`, `fm_unity_humanoid_avatar_invalid_or_not_tpose`, `fm_unity_mesh_compression_quantizes_skin_weights`
+
+Rendering and animation failures here come from a stand-in, reference or stored value that no longer matches the real object. A large SLIM model that is partly streamed shows a level-of-detail stand-in that can sit away from the real parts. A persistent follow camera keeps a freed target after reload, and a smoothed camera interpolates from an old position after spawn. Unity humanoid animation depends on a valid Avatar mapping and a T-pose, and mesh compression can round skin weights to coarse steps.
+
+**Meta-thought:** Validate references and representations at transitions: after reload or respawn check the camera target is valid and settled, check humanoid Avatars are valid and in T-pose, compare compressed skin weights with an uncompressed import, and check SLIM models are small enough to stream in whole.
+
 ### Cross-domain links
 
 Typed edges that connect this domain to other domains after the Wave 3 merge. Hypothesis links are untested.
@@ -2117,6 +2172,7 @@ Typed edges that connect this domain to other domains after the Wave 3 merge. Hy
 - `fm_roblox_client_physics_stops_outside_streamed_areas` (D13) **pairs_with** `fm_roblox_adaptive_stepping_changes_simulation_stability` (D06): Workspace settings change how Roblox physics behaves.
 - `fm_unity_navmesh_agent_setup_prevents_movement` (D06) **same_root_cause** `ch_navmesh_bake_parameters` (D07): Bake radius and step height decide reachable areas.
 - `fm_upgrade_stops_automatic_environment_lighting_bake` (D04) **same_root_cause** `fm_physics_backend_change_alters_tuned_behavior` (D06): The same Unity 6 upgrade guide changes lighting defaults and physics torque behaviour.
+- `fm_follow_camera_holds_freed_target_after_reload` (D06) **same_root_cause** `fm_restart_keeps_state_outside_restarted_scope` (D05): Both are stale state that survives outside what a restart recreates; this node is the camera-target case.
 
 ## 5. PRN Triggers & Detailed Playbooks
 - **QR Nodes:** `qr_genre_stack`, `qr_save_data` (Triggers A & B).

@@ -1938,6 +1938,90 @@ Condensed rules distilled by the researching stream from practitioner threads, c
 - Check the success value of every pcall or xpcall and report failures; await async tasks or log their faults.
 - Keep per-instance runtime state off shared resources, materials and module tables, or give each instance a copy.
 
+### Wave 10 challenge nodes (4)
+
+Merged from the Wave 10 failure-class research streams (December 29, 2026). Each entry mirrors one failure-mode shard node; linked challenges include cross-domain edges, and links marked as hypotheses are untested.
+
+### Roblox require by asset id fails with 'Unable to find module for asset id' because the uploaded asset is not a ModuleScript named MainModule (`fm_roblox_require_asset_id_not_mainmodule`)
+- **Symptom:** My game can't load a library I uploaded, and the output says it can't find the module for that asset id, even though I named it MainModule.
+- **Failure class:** script_errors
+- **Root cause:** Loading a module by asset id looks the asset up by a fixed contract: it must be a module of the right class with a fixed name, loaded from the right side. A name match alone does not satisfy the contract, so an asset that looks right still fails to load.
+- **Fix:** Make sure the uploaded asset is a ModuleScript, not a Script or LocalScript, and that it is named MainModule. Call require on the asset id only from a server Script. If the library is yours, insert it from the Toolbox, place the ModuleScript under the script that needs it, and use require on that instance instead of the asset id.
+- **Signals:** Unable to find module for asset id; Does the asset have a ModuleScript named "MainModule"
+- **Self-check (static):** Find every require call whose argument is a number or an asset id. For each one, confirm it runs in a server Script, and check in Studio that the referenced asset is a ModuleScript named MainModule. Scan server Output during a playtest for the asset-id module error. Pass when: Every require by asset id is on the server and points at a ModuleScript named MainModule, and no playtest logs 'Unable to find module for asset id'.
+- **Concrete settings & micro-insights:**
+  - Roblox forum thread (2021): loading a module by asset id failed with 'Unable to find module for asset id' although the item was named MainModule; the accepted reply found the asset was a Script, not a ModuleScript, and the author acknowledged the mistake.
+  - Reply in that thread: an alternative is to insert the asset through the Toolbox, put it under the script, and require the ModuleScript instance directly.
+  - Roblox require reference: if the ModuleScript has been uploaded to Roblox with the instance named MainModule, it can be loaded by calling require on the asset id, though only on the server.
+  - Requiring code by asset id runs code from outside the place. Treat third-party asset ids as untrusted, the same way free-model backdoors load remote modules.
+- **Trade-off:** Loading by asset id lets a library update outside the place, but the place then depends on an external asset and its permissions; a copy inside the place is easier to review and version.
+- **Sources:** [1](https://devforum.roblox.com/t/error-loading-module-script-get-error-unable-to-find-module-for-asset-id-6717001828-does-the-asset-have-a-modulescript-named-mainmodule/1183385) [2](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/reference/engine/globals/LuaGlobals.yaml)
+- **Linked challenges:** `pairs_with` `ch_roblox_free_model_remote_require_backdoor`: require by asset id is also how free-model backdoors load remote code; review any asset id a project requires.
+- **Evidence prior:** single practitioner report, validity 0.7, novelty 0.62.
+
+### Bevy removal observers on children cannot see the parent relationship when the children are despawned through despawn_related (`fm_bevy_despawn_related_hides_relationship_from_removal_observers`)
+- **Symptom:** When I delete a parent object, the cleanup that should run for its children acts as if the children never had a parent.
+- **Failure class:** script_errors
+- **Root cause:** A bulk removal tears down the link between parent and children before the children's own removal callbacks run, so callbacks that inspect that link observe a state that no longer reflects why the child is being removed.
+- **Fix:** Upgrade to Bevy 0.17.0 or later, where observers can still see relationship data during despawn_related. On Bevy 0.16, read the related children into a temporary list before despawning them, so cleanup can use that list, or do the cleanup from the parent's own removal instead of relying on the child's relationship inside its observer.
+- **Signals:** despawn_related; Entity should have a ChildOf relationship
+- **Versions:** Broken in Bevy 0.16.1; fixed in v0.17.0 by PR 20258.
+- **Self-check (runtime):** Read the Bevy version from Cargo.lock. In a test, spawn a parent with children, attach an OnReplace or OnRemove observer to the child component that records whether the child still has ChildOf, call despawn_related on the parent, and check the recorded values. Pass when: On Bevy 0.17.0 or later, each child's removal observer still sees ChildOf; on earlier versions, the project does not rely on the relationship inside those observers, or copies the children first.
+- **Concrete settings & micro-insights:**
+  - Bevy issue 20106 (Bevy 0.16.1): commands.entity(root).despawn_related::<Children>() called take on the RelationshipTarget, and its hooks removed ChildOf from every child before the children despawned, so the children's OnReplace observers could not see the relationship and a check for ChildOf returned false.
+  - PR 20258, released in v0.17.0, is titled as fixing observers' access to relationship data during despawn_related.
+  - Workaround given for versions before the fix: copy the children with get into a temporary list before despawning them.
+  - A maintainer noted the temporary list allocates, but saw no better way to get the correct behavior before the fix.
+- **Trade-off:** Copying the children costs a small allocation per despawn; upgrading removes the need for the copy.
+- **Sources:** [1](https://github.com/bevyengine/bevy/issues/20106) [2](https://github.com/bevyengine/bevy/pull/20258)
+- **Linked challenges:** `same_root_cause` `fm_bevy_removed_components_missed_in_fixed_update`: Both lose removal information because of when removal bookkeeping happens relative to the code that reads it.
+- **Evidence prior:** primary code or spec, validity 0.91, novelty 0.7.
+
+### Bevy on_replace and on_remove hooks ran before their observers, so cleanup hooks removed state that removal observers still needed (`fm_bevy_removal_hook_runs_before_removal_observers`)
+- **Symptom:** When an object loses a component or is deleted, my reaction code runs too late and the data it needed has already been cleaned up.
+- **Failure class:** script_errors
+- **Root cause:** Setup and teardown callbacks have an implicit order. If teardown runs the low-level cleanup before the reactions that depend on the state being cleaned up, those reactions see missing state, even though each callback is correct on its own.
+- **Fix:** On Bevy 0.16.0 or later, rely on the fixed order: hooks run first when a component is added, and observers run before hooks when a component is replaced or removed. On Bevy 0.15 or earlier, do not put cleanup in an on_replace or on_remove hook that observers depend on; move that cleanup into an observer that runs after the others, or upgrade.
+- **Signals:** on_replace hook; on_remove observers
+- **Versions:** Old order in Bevy 0.15.0-rc.3 and earlier; changed in v0.16.0 by PR 16499.
+- **Self-check (runtime):** Read the Bevy version from Cargo.lock. Find components that register both an on_remove or on_replace hook and observers for the same event. In a test, remove the component and record the order in which the hook and observers run. Pass when: On Bevy 0.16.0 or later, removal observers run before the matching removal hook; on earlier versions, no removal observer depends on state that a removal hook clears.
+- **Concrete settings & micro-insights:**
+  - Bevy issue 16498 (Bevy 0.15.0-rc.3 and earlier): on add the order is on_add hook, on_add observers, on_insert hook, on_insert observers; on removal hooks also ran first, as on_replace hook, on_replace observers, on_remove hook, on_remove observers.
+  - PR 16499, released in v0.16.0, runs observers before hooks for on_replace and on_remove, so hooks run first on add and last on remove, as last-line setup and cleanup.
+  - Maintainer comment: hooks should run first and last, as the last-line cleanup and setup.
+  - A contributor noted that Flecs also runs on_remove hooks after OnRemove observers.
+- **Trade-off:** Code written against the old removal order can change behavior when upgrading to 0.16, so check removal hooks and observers during the upgrade.
+- **Sources:** [1](https://github.com/bevyengine/bevy/issues/16498) [2](https://github.com/bevyengine/bevy/pull/16499)
+- **Linked challenges:** `same_root_cause` `fm_bevy_despawn_related_hides_relationship_from_removal_observers`: Both are removal-time ordering problems where observers see state that earlier cleanup already changed.
+- **Evidence prior:** primary code or spec, validity 0.92, novelty 0.66.
+
+### A Bevy app panics at startup because two plugin groups each add the same plugin (`fm_bevy_plugin_added_twice_through_plugin_groups`)
+- **Symptom:** My game crashes as soon as it starts after I added a second UI library, even though each library works on its own.
+- **Failure class:** script_errors
+- **Root cause:** Independently written bundles can each include the same shared component, and a runtime that rejects duplicates turns combining two working bundles into a startup crash.
+- **Fix:** Find the plugin that both groups add. Disable it on one group with the plugin group's disable method for that plugin, or upgrade to a version where the shared plugin is part of DefaultPlugins and the groups no longer add it themselves. Do not rely on a group silently skipping a plugin that is already added.
+- **Signals:** InputDispatchPlugin
+- **Versions:** Reported in 2025; the issue was closed under milestone 0.19, when the shared plugin moved into DefaultPlugins.
+- **Self-check (build):** List the plugin groups the app adds. Start the app or run its startup test and watch for a panic about a plugin being added more than once. When two groups are combined, check their source or docs for plugins both of them add. Pass when: The app starts with every plugin group enabled and logs no panic about a plugin added twice.
+- **Concrete settings & micro-insights:**
+  - Bevy issue 21111 (2025): FeathersPlugins and a text input crate both added InputDispatchPlugin, so using them together panicked at runtime because the plugin was added twice.
+  - Workaround in that issue: call disable for InputDispatchPlugin on the FeathersPlugins builder.
+  - Maintainer reply: a conditional-add check would break the PluginGroup, and fixing the third-party crate upstream was enough for now.
+  - Solution comment: InputDispatchPlugin moves into DefaultPlugins, and the issue was closed under milestone 0.19.
+- **Trade-off:** Disabling the plugin on one group works only while the other group still adds it; if that group later stops adding it, the plugin is missing.
+- **Sources:** [1](https://github.com/bevyengine/bevy/issues/21111)
+- **Linked challenges:** `pairs_with` `fm_bevy_states_never_run_without_states_plugin`: Both are plugin composition failures at startup: one plugin added twice, the other missing or added too late.
+- **Evidence prior:** single practitioner report, validity 0.68, novelty 0.64.
+
+### Wave 10 practitioner notes
+
+Condensed rules distilled by the researching stream from practitioner threads, code-change comments and measured reports. The matching challenge nodes carry the sources.
+
+- require by asset id only loads a server-side ModuleScript named MainModule.
+- A Roblox require that never returns and prints nothing can be a circular require.
+- On Bevy before 0.17, do not expect child removal observers to see ChildOf during despawn_related; on Bevy before 0.16, removal hooks ran before removal observers.
+- When combining Bevy plugin groups, disable a plugin that both groups add.
+
 ## Subdomain Synopses & Meta-Thoughts
 
 Category-level synthesis written by the subdomain leads and domain stewards over the Wave 4 worker findings. Each synopsis explains the recurring mechanism behind a group of challenges; each meta-thought records the design principle or process lesson that follows. Hypotheses are labelled and remain untested until a playtest or field report confirms them.
@@ -2053,6 +2137,14 @@ This wave's persistence failures mostly come from saving the wrong thing, the wr
 This wave's script failures are mostly silent sharing and silent loss of error information. A cached resource, material or module is one object shared by every instance, so a runtime edit on one copy changes all copies and survives scene reloads (Godot resources, Unity shared materials and ScriptableObject assets, Roblox module tables). Errors disappear when a protected call's failure result is ignored, when an async task is never awaited, or when error() is raised with nil and prints no message or line. Undo and redo break when redo history from an abandoned branch is kept, or when undo restores an assumed value instead of the value recorded at execution. Visual checks pass while content is missing when the region is masked, the threshold is global, or a baseline is replaced without review.
 
 **Meta-thought:** The checks that catch most of these: run with two instances and change one; require every protected call and async task to report failure; compare state after action-then-undo and after undo-new action-redo; and seed a visible defect to prove a visual check can fail.
+
+### Wave 10 Script errors and silent non-execution failures (script_errors)
+
+**Nodes:** `fm_roblox_require_asset_id_not_mainmodule`, `fm_bevy_despawn_related_hides_relationship_from_removal_observers`, `fm_bevy_removal_hook_runs_before_removal_observers`, `fm_bevy_plugin_added_twice_through_plugin_groups`
+
+Script wiring failures in this stream are mostly about when shared code is loaded and in what order callbacks see state. A Roblox module loaded by asset id must be a ModuleScript named MainModule and can only be loaded that way on the server, so an uploaded Script with that name fails. Roblox circular requires can hang forever without the recursive-require error, and a child ModuleScript indexed before it is available fails in the live game even when Studio works. A module runs once per Luau environment, so separate environments such as the Command Bar get separate state. In Bevy, removal-time observers can miss relationship data or run after cleanup hooks on older versions, and two plugin groups that each add the same plugin crash at startup. Godot RefCounted lifetime issues from the captures matched existing lambda and Callable nodes.
+
+**Meta-thought:** The checks that catch most of these: require child and replicated modules with WaitForChild; treat a require that never returns as a possible cycle; load each module from one environment and one launcher; on Bevy, check the version before trusting removal observer order or relationship data, and start the app once with every plugin group enabled.
 
 ### Cross-domain links
 
@@ -2176,6 +2268,9 @@ Typed edges that connect this domain to other domains after the Wave 4 merge. Hy
 - `fm_shared_cached_resource_carries_runtime_edits` (D05) **pairs_with** `ch_procgen_prefab_embedding` (D07): That node notes Godot returns a cached resource when loaded again and advises duplicate() before modifying a placed copy.
 - `fm_shared_cached_resource_carries_runtime_edits` (D05) **same_root_cause** `ch_run_state_shared_mutable_default` (D02): A mutable default shared by every instance carries state between runs.
 - `fm_shared_cached_resource_carries_runtime_edits` (D05) **same_root_cause** `ch_unity_scriptableobject_progress_lost_in_build` (D02): Same shared asset, seen as progress that survives editor play but not a build.
+- `fm_follow_camera_holds_freed_target_after_reload` (D06) **same_root_cause** `fm_restart_keeps_state_outside_restarted_scope` (D05): Both are stale state that survives outside what a restart recreates; this node is the camera-target case.
+- `fm_process_global_logger_breaks_later_test_apps` (D14) **same_root_cause** `fm_bevy_states_never_run_without_states_plugin` (D05): Both are headless Bevy App setup failures, but one is a process-wide logger installed twice and the other is a missing StatesPlugin.
+- `fm_roblox_require_asset_id_not_mainmodule` (D05) **pairs_with** `ch_roblox_free_model_remote_require_backdoor` (D15): require by asset id is also how free-model backdoors load remote code; review any asset id a project requires.
 
 ## 5. PRN Triggers & Detailed Playbooks
 - **QR Nodes:** `qr_boot_broken` (Trigger C), `qr_playtest_ready` (Trigger B).

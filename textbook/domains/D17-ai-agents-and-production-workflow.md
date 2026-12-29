@@ -1022,6 +1022,71 @@ Condensed rules distilled by the researching stream from practitioner threads, c
 - Merge Unity scenes and prefabs with UnityYAMLMerge or lock them; disable collaboration before reverting a Roblox place.
 - Land a parallel agent's change only if a replay differs only where the agent said it would.
 
+### Wave 10 challenge nodes (2)
+
+Merged from the Wave 10 failure-class research streams (December 29, 2026). Each entry mirrors one failure-mode shard node; linked challenges include cross-domain edges, and links marked as hypotheses are untested.
+
+### Edits made in Studio to a Rojo-managed script or content are wiped by the next Rojo sync, and a stale Syncback import can overwrite newer files (`fm_rojo_live_sync_overwrites_studio_edits`)
+- **Symptom:** I fixed a script in Studio, but after syncing with Rojo my fix was gone and the old code came back.
+- **Failure class:** build_publish_toolchain
+- **Root cause:** A one-way sync tool treats one side as the source of truth and rebuilds the other side from it, so edits made on the receiving side are discarded on the next sync. The reverse import is a separate snapshot operation that can itself overwrite newer work if the snapshot is stale.
+- **Fix:** Edit Rojo-managed scripts and managed content in the files on disk, not in Studio. To bring Studio-made changes into the repository, save the place to a file, run rojo syncback on a clean disposable branch with a dry run first, review the diff, rebuild and check the result. Record which commit the saved place came from, and never import an older snapshot over newer files. If the team wants Studio and disk to stay in sync both ways for scripts, use Studio's Script Sync, and when it reports a conflict choose Keep Studio or Keep Disk deliberately.
+- **Signals:** Studio edits are overwritten on the next sync; Never hand-edit a Rojo-managed script or ManagedContent in Studio. The next sync wipes it.; Rojo deleted content that artists added.
+- **Versions:** Syncback added in Rojo 7.7; Syncback limitations observed with Rojo 7.7.1.
+  - Variant (roblox): Studio Script Sync is two-way for scripts and folders. When Studio and disk differ on start or resume, read the conflict dialog and choose Keep Studio or Keep Disk; leave the default that does not resume conflicted sync automatically. Do not have several people sync and edit the same script at once.
+- **Self-check (static):** If the project has a Rojo project file, list the scripts and managed content it maps from disk. Before and after a Rojo sync, compare the Studio script source of each mapped script with its file on disk, and flag any Studio-side difference that is not in the file. After a syncback, review the staged Git diff for deleted or rewritten script files. Pass when: Every mapped script in Studio matches its file on disk after sync, no Studio-only edit to a Rojo-managed script is missing from disk, and any syncback diff was reviewed before commit.
+- **Concrete settings & micro-insights:**
+  - Roblox partially managed Rojo guide: for managed content, Rojo rebuilds it from disk, so Studio edits are overwritten on the next sync; edit the files on disk.
+  - Same guide: never hand-edit a Rojo-managed script or managed content in Studio, because the next sync wipes it.
+  - Roblox Rojo guide: Rojo syncs files on disk into the Studio data model; changes made in the text editor sync to Studio.
+  - Roblox Rojo troubleshooting: Rojo deleted content that artists added; set ignoreUnknownInstances to true on services that both Rojo and artists use.
+  - Roblox Syncback guide: Syncback imports supported changes from a saved place or model file into a Rojo project, updating, creating and removing files. It is a one-time snapshot import, not continuous two-way sync, and the filesystem and Git stay the reviewed source of truth.
+  - Same guide: Syncback can delete or rewrite repository files; run it on a clean disposable branch and preview every change. Syncback does not compare the snapshot against Git history, so importing an older snapshot silently overwrites newer repository edits.
+  - Same guide, observed with Rojo 7.7.1: if an instance has two children with the same name, Syncback writes the whole instance as one model file and deletes its directory, including scripts that were previously text files.
+  - Rojo changelog: Rojo 6.0 release candidates added an experimental Two-Way Sync toggle that tried to save Studio changes back to the filesystem, labelled very early and very broken; Syncback arrived later as a separate command in 7.7.
+  - Roblox Script Sync guide: Script Sync synchronizes scripts both ways between Studio and local files. When starting or resuming, if Studio and disk differ, a dialog lists what will be added, modified or deleted on each side so the user can choose Keep Studio or Keep Disk. The default resume setting does not resume conflicted sync, to avoid data loss.
+  - Roblox file-based workflow comparison: in a partially managed setup Git is the source of truth for code and the place on Roblox is the source of truth for models, terrain and UI; teammates overwrite each other's script changes when two people sync the same scripts into one Team Create session.
+- **Trade-off:** Treating disk as the only source of truth prevents silent loss but means Studio-side edits must be exported on purpose. Continuous two-way sync is more convenient but needs an explicit conflict choice.
+- **Sources:** [1](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/projects/rojo/partially-managed.md) [2](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/projects/rojo/index.md) [3](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/projects/rojo/syncback.md) [4](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/scripting/sync.md) [5](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/projects/file-based-workflows.md) [6](https://raw.githubusercontent.com/rojo-rbx/rojo/master/CHANGELOG.md)
+- **Linked challenges:** `same_root_cause` `ch_roblox_playtest_edit_sync_loss`: Both lose Studio-side edits in a file-mirror workflow, but for different reasons: here the next file-to-Studio sync overwrites them; there Studio-to-file sync is paused during play.; `pairs_with` `tool_rojo`: Rojo file-to-DataModel sync tool.
+- **Evidence prior:** primary code or spec, validity 0.93, novelty 0.68.
+
+### After an engine upgrade the project still compiles, but stored values, defaults or tuned behavior changed (`fm_upgrade_behavior_change_survives_successful_compile`)
+- **Symptom:** After updating the engine, the game still opens and the scripts still compile, but some files, settings or gameplay no longer behave the way they did before.
+- **Failure class:** build_publish_toolchain
+- **Root cause:** An engine release can change runtime behavior, stored formats or defaults without removing the API the project calls, so the upgrade compiles while results differ from the previous version.
+- **Fix:** Do not treat a successful compile as a successful upgrade. For every engine version between the old one and the new one, read both the breaking-changes list and the behavior-changes notes. Look for changes that keep source compatible: stored path formats, defaults that flipped, serialization formats, and physics or query results. Record reference behavior before the upgrade, upgrade on a copy, and compare. Apply the migration note's compatibility option when one exists, such as keeping the old path format or restoring the old force mode.
+- **Signals:** The behavior of @export_file changed; Android sensor events are no longer enabled by default; Android permissions are no longer requested automatically; Changed how torque is computed when ForceMode.VelocityChange or ForceMode.Acceleration is used; no longer ignore default query filters
+- **Versions:** Godot 4.3 and 4.4 behavior-change notes; Unity 6.0 upgrade from 2022 LTS; Bevy 0.17.
+  - Variant (godot, Godot 4.4 for @export_file and sensors; Godot 4.3 for automatic permission requests; @export_file_path from Godot 4.5.): Read the Behavior changes section of each upgrading guide, not only the compatibility table. For @export_file values assigned in the Inspector on 4.4, expect uid:// references, and use @export_file_path from 4.5 to keep res:// paths. Re-enable Android sensors if the project uses them, and request Android permissions explicitly from 4.3.
+  - Variant (unity, Unity 6.0 compared with Unity 2022 LTS.): Read the Unity upgrade guide for behavior changes that still compile. If torque from AddForceAtPosition or AddExplosionForce changed under ForceMode.VelocityChange or ForceMode.Acceleration, multiply the force by mass and use Force or Impulse to recreate the earlier result.
+  - Variant (bevy, Bevy 0.17.): Read the migration guide for each minor step. If queries of EntityRef or EntityMut used to include Disabled entities, add Allows<Disabled> or Has<Disabled>. If smooth normals changed, use the area-weighted method when the old result is required.
+- **Self-check (build):** Record the project engine version and the target version. Open the migration guide for each version step and list behavior changes separately from compile-breaking API changes. Build the project, then compare reference checks that a compiler does not see: exported file paths, default project settings such as sensors or permissions, serialization round-trips, and tuned physics or query results. Fail the upgrade check if a behavior-change note applies and the reference result changed. Pass when: The project builds, every behavior-change note for the crossed versions has been reviewed, and reference checks of stored values, defaults and tuned behavior match the pre-upgrade results or the documented new behavior.
+- **Concrete settings & micro-insights:**
+  - Godot 4.4 migration guide: the behavior of @export_file changed. When assigning a new value from the Inspector, the path is stored and returned as a uid:// reference instead of a res:// path. Exported arrays of files may contain a mix of uid:// and res:// paths if they were partly edited in the Inspector.
+  - Same guide: in 4.4, the only way to retain the res:// format is to edit the .tscn or .tres files in a text editor. Starting in Godot 4.5, @export_file_path can keep raw res:// paths.
+  - Same guide, behavior changes: the Curve resource now enforces its value range, so min_value and max_value need to be changed if points fall outside the default 0 to 1 range.
+  - Same guide: Android sensor events are no longer enabled by default. Projects that use sensor events can enable them in Project Settings under Input Devices > Sensors.
+  - Godot 4.3 migration guide: behavior changes include binary serialization of scripted Objects and typed Arrays, and a more compact PackedByteArray encoding that older versions may not open.
+  - Same guide: Android permissions are no longer requested automatically. Use OS.request_permission and the on_request_permissions_result signal on MainLoop.
+  - Same guide: decals now convert the modulate color from sRGB to linear, like other inputs, so existing projects can see a visual change.
+  - Unity 6.0 upgrade guide: Rigidbody.AddForceAtPosition and Rigidbody.AddExplosionForce apply a different amount of torque when using ForceMode.VelocityChange or ForceMode.Acceleration than in Unity 2022 LTS and earlier.
+  - Same guide: to recreate the earlier logic, multiply the force by the body's mass and switch Acceleration to Force, or VelocityChange to Impulse.
+  - Bevy 0.16 to 0.17 migration guide: EntityRef, EntityMut and Option<&Disabled> no longer ignore default query filters. To include entities with Disabled, add an Allows<Disabled> filter or Has<Disabled> query data.
+  - Same guide: the default smooth-normal calculation switched from triangle area-weighted to corner angle-weighted. The old algorithm remains available as a separate method.
+  - Godot marks many added optional parameters as still compatible, and separates those from behavior changes. A compatibility check mark does not mean runtime behavior stayed the same.
+- **Trade-off:** Compatibility methods and annotations preserve old behavior, but only where the migration guide provides them. Where it does not, the project must adopt the new behavior or pin the old engine version.
+- **Sources:** [1](https://raw.githubusercontent.com/godotengine/godot-docs/master/tutorials/migrating/upgrading_to_godot_4.4.rst) [2](https://raw.githubusercontent.com/godotengine/godot-docs/master/tutorials/migrating/upgrading_to_godot_4.3.rst) [3](https://docs.unity.com/en-us/engine/6000.0/manual/upgrade-guides/upgrade-guide-unity6.md) [4](https://bevyengine.org/learn/migration-guides/0-16-to-0-17)
+- **Linked challenges:** `same_root_cause` `fm_upgrade_runtime_textures_ignore_mipmap_limits`: The mipmap-limit change is one Unity 6 default flip that compiles and changes runtime results.; `same_root_cause` `fm_upgrade_stops_automatic_environment_lighting_bake`: Removed automatic lighting bake is another Unity 6 behavior change that does not fail compilation.; `same_root_cause` `ch_engine_version_probe_before_generation`: Version probing catches removed or renamed APIs. This node covers changes that still compile.; `same_root_cause` `ch_bevy_minor_version_breaking_changes`: The Bevy upgrade node focuses on compile breakage across minor versions. This node covers behavior changes that still compile.
+- **Evidence prior:** primary code or spec, validity 0.93, novelty 0.64.
+
+### Wave 10 practitioner notes
+
+Condensed rules distilled by the researching stream from practitioner threads, code-change comments and measured reports. The matching challenge nodes carry the sources.
+
+- Edit Rojo-managed scripts on disk. Use syncback on a disposable branch, preview it, and never import an older snapshot over newer files.
+- After an engine upgrade, read behavior-change notes and compare reference runs. A clean compile does not mean stored values and defaults stayed the same.
+
 ## Subdomain Synopses & Meta-Thoughts
 
 Category-level synthesis written by the subdomain leads and domain stewards over the Wave 3 worker findings. Each synopsis explains the recurring mechanism behind a group of challenges; each meta-thought records the design principle or process lesson that follows. Hypotheses are labelled and remain untested until a playtest or field report confirms them.
@@ -1105,6 +1170,14 @@ Retrieval quality depends on query wording, tokenization and corpus size. arXiv 
 Roundup posts are pointers. The sarthakforges 10-repo post kept its full list in note text and an image and was absent from the timeline, likes and bookmarks sample, so it had to be fetched by id. Four of the ten repos (Effekseer, Voxel Tools, ozz-animation, FastNoise2) were new to the knowledge base and all four are MIT by their own license files; build scripts and prebuilt release binaries were flagged for review. The X API home timeline is the Following feed, not For You, and six pages covered about 58 minutes, so likes and bookmarks are the better signal. Skills, rules files and MCP servers discovered this way are instructions or tool access for agents: audited rule repos contained only markdown rules in the files read, and a Roblox skill notes that skill text cannot enforce anything; enforcement belongs to host permissions and Studio MCP Permissions.
 
 **Meta-thought:** Discovery and security are one step: expand the pointer fully, dedupe, then judge each item from its own raw files. Popularity signals such as stars or install counts are not evidence of safety, and instruction files deserve the same review as code.
+
+### Wave 10 Build, publish and toolchain failures (build_publish_toolchain)
+
+**Nodes:** `fm_rojo_live_sync_overwrites_studio_edits`
+
+Rojo live sync sends files on disk into Studio. For scripts and managed content that Rojo owns, the files are the source of truth, so a hand edit made in Studio is overwritten on the next sync. Bringing Studio changes back is a separate one-time Syncback from a saved place file, and an older snapshot can silently overwrite newer repository files. Studio Script Sync is the two-way option for scripts, and it asks Keep Studio or Keep Disk when the two sides differ.
+
+**Meta-thought:** Decide which side owns each part of the project before syncing. After a sync, compare Rojo-managed Studio scripts with their files, and review every Syncback diff on a disposable branch before committing.
 
 ### Cross-domain links
 
@@ -1192,6 +1265,11 @@ Typed edges that connect this domain to other domains after the Wave 3 merge. Hy
 - `fm_parallel_agent_change_lands_outside_declared_scope` (D17) **pairs_with** `fm_git_undo_discards_uncommitted_work` (D01): Undoing one agent's change must not discard other work.
 - `fm_roblox_revert_overwritten_by_collaborator_autosave` (D17) **pairs_with** `ch_roblox_drafts_not_committed_before_publish` (D16): Other collaboration traps where local or shared script state differs from what is published.
 - `fm_visual_check_passes_because_region_masked_or_baseline_replaced` (D14) **pairs_with** `ch_reviewer_not_run_is_not_pass` (D17): A skipped check is not a pass.
+- `fm_rojo_live_sync_overwrites_studio_edits` (D17) **pairs_with** `tool_rojo` (router): Rojo file-to-DataModel sync tool.
+- `fm_upgrade_behavior_change_survives_successful_compile` (D17) **same_root_cause** `ch_bevy_minor_version_breaking_changes` (D04): The Bevy upgrade node focuses on compile breakage across minor versions. This node covers behavior changes that still compile.
+- `fm_upgrade_behavior_change_survives_successful_compile` (D17) **same_root_cause** `ch_engine_version_probe_before_generation` (D01): Version probing catches removed or renamed APIs. This node covers changes that still compile.
+- `fm_upgrade_behavior_change_survives_successful_compile` (D17) **same_root_cause** `fm_upgrade_runtime_textures_ignore_mipmap_limits` (D04): The mipmap-limit change is one Unity 6 default flip that compiles and changes runtime results.
+- `fm_upgrade_behavior_change_survives_successful_compile` (D17) **same_root_cause** `fm_upgrade_stops_automatic_environment_lighting_bake` (D04): Removed automatic lighting bake is another Unity 6 behavior change that does not fail compilation.
 
 ## 5. PRN Triggers & Detailed Playbooks
 - **QR Nodes:** `qr_tool_stack_minimal`, `qr_skill_install_safety`, `qr_review_independently`, `qr_after_failure` (Triggers A–E).

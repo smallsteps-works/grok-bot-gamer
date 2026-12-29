@@ -1267,6 +1267,36 @@ Condensed rules distilled by the researching stream from practitioner threads, c
 - Clear redo on every new action, and record the actual previous value for undo.
 - Crowds packed together create collision pairs that grow quadratically; separate layers per shape type and disable unneeded crowd collision.
 
+### Wave 10 challenge nodes (1)
+
+Merged from the Wave 10 failure-class research streams (December 29, 2026). Each entry mirrors one failure-mode shard node; linked challenges include cross-domain edges, and links marked as hypotheses are untested.
+
+### Units with the same initiative act in a different order from one run to the next (`fm_turn_order_tie_left_to_unstable_sort`)
+- **Symptom:** Two characters with the same speed sometimes act in one order and sometimes in the other, so replays and retries play out differently.
+- **Failure class:** script_errors
+- **Root cause:** An unstable sort may reorder elements that compare equal, so any tie the comparator does not break is resolved by the algorithm's internal state. Order between tied items then depends on run, input arrangement or implementation rather than on game rules.
+- **Fix:** Sort the turn queue with a comparison that never leaves ties unresolved: compare the main priority, then any design tie-breakers, and finally a unique, stable key such as the order commands were issued or a unit id. Do not rely on the sort keeping the previous order, and do not use scene-tree position, dictionary iteration order, network arrival time or a random comparator as the hidden final tie-breaker.
+- **Signals:** The sorting algorithm used is not stable; This implementation performs an unstable sort; Equal-initiative units change order
+  - Variant (godot): Array.sort() and sort_custom() are unstable; in the comparator, fall through to command_sequence and then unit_id so no two entries compare equal.
+  - Variant (unity): List<T>.Sort and Array.Sort are unstable; include a unique tie-break key in the Comparison, or use LINQ OrderBy/ThenBy, which preserve order for equal keys.
+- **Self-check (runtime):** Build a turn queue containing several units with identical initiative, resolve the order, then rebuild the same queue with the tied units inserted in different orders and on a second run. Compare the resolved order each time. Statically flag turn-order sorts whose comparator returns equal without a unique final key. Pass when: Tied units resolve in the same order regardless of insertion order or run, and every turn-order comparator ends in a unique stable key.
+- **Concrete settings & micro-insights:**
+  - Godot Array docs: the sorting algorithm used by sort() and sort_custom() is not stable, so values considered equal may have their order changed.
+  - Microsoft .NET List<T>.Sort docs: this implementation performs an unstable sort; if two elements are equal, their order might not be preserved, unlike a stable sort.
+  - Godot tactical turn-order write-up (verified for Godot 4.7): because sort_custom() is not stable, initiative needs secondary and final keys, and the comparison must end in a unique, stable key; its example compares initiative descending, then command_sequence ascending, then unit_id ascending.
+  - Same write-up: never use scene-tree position, dictionary iteration order, network arrival timing or a random comparator as an accidental final tie-breaker.
+  - Godot forum thread on stable sorting: sort() and sort_custom() use heap sort, which is unstable; later replies note that a hand-written merge sort is stable only if the merge comparison keeps equal elements from the left half first (use <= rather than <).
+- **Trade-off:** A fixed final key makes ties deterministic but always favours the same unit; if fairness matters, rotate the tie-break by round using a stored value rather than leaving it to the sort.
+- **Sources:** [1](https://raw.githubusercontent.com/godotengine/godot-docs/master/classes/class_array.rst) [2](https://learn.microsoft.com/en-us/dotnet/api/system.collections.generic.list-1.sort?view=net-9.0) [3](https://vav-labs.com/blog/turn-order-and-movement-planning-in-godot/) [4](https://forum.godotengine.org/t/what-do-yall-do-when-you-need-a-stable-sorting-algorithm/63057)
+- **Linked challenges:** `same_root_cause` `fm_lockstep_iteration_order_and_input_desync`: Both come from an order the engine leaves undefined, such as hash iteration or unstable sorting.
+- **Evidence prior:** primary code or spec, validity 0.92, novelty 0.7.
+
+### Wave 10 practitioner notes
+
+Condensed rules distilled by the researching stream from practitioner threads, code-change comments and measured reports. The matching challenge nodes carry the sources.
+
+- Give turn order a total ordering that ends in a unique stable key, because built-in sorts are not stable.
+
 ## Subdomain Synopses & Meta-Thoughts
 
 Category-level synthesis written by the subdomain leads and domain stewards over the Wave 4 worker findings. Each synopsis explains the recurring mechanism behind a group of challenges; each meta-thought records the design principle or process lesson that follows. Hypotheses are labelled and remain untested until a playtest or field report confirms them.
@@ -1365,6 +1395,14 @@ Vehicle failures come from contact and velocity measurement. Damper speed measur
 
 **Meta-thought:** Genre defaults should ship with genre-specific self-checks: teleport the car and watch vertical velocity, land while steering, tip tall vehicles, run rollback sync tests, and walk through scare triggers twice. Design advice is useful only when it maps to a checkable condition, such as a scare on a mechanic never shown safely or an enemy entering a safe room.
 
+### Wave 10 Script errors and silent non-execution failures (script_errors)
+
+**Nodes:** `fm_turn_order_tie_left_to_unstable_sort`, `fm_playthrough_passes_while_progress_stalled`
+
+Both findings are about checks that assume an implicit guarantee the engine does not give: an unstable sort does not keep tied units in order, and a playthrough that sees no crash or error does not know whether progress happened.
+
+**Meta-thought:** Make the implicit explicit: end every ordering comparator in a unique key, and declare which state counts as progress so a stall can be measured.
+
 ### Cross-domain links
 
 Typed edges that connect this domain to other domains after the Wave 4 merge. Hypothesis links are untested.
@@ -1442,6 +1480,7 @@ Typed edges that connect this domain to other domains after the Wave 4 merge. Hy
 - `fm_saved_cooldown_or_reward_trusts_device_clock` (D02) **same_root_cause** `fm_reward_granted_from_client_trusted_time_or_state` (D03): Clock or eligibility supplied by the player device can be forged.
 - `fm_scene_search_by_type_repeated_every_frame` (D13) **same_root_cause** `ch_horde_spatial_grid_data_layout` (D03): Both are per-frame costs that grow faster than the object count in crowd scenes.
 - `fm_teleport_loading_gui_scripts_do_not_run` (D02) **pairs_with** `ch_roblox_teleport_init_failed_retry` (D03): A failed teleport leaves players on the teleport screen; recovery should also clear it.
+- `fm_turn_order_tie_left_to_unstable_sort` (D03) **same_root_cause** `fm_lockstep_iteration_order_and_input_desync` (D12): Both come from an order the engine leaves undefined, such as hash iteration or unstable sorting.
 
 ## 5. PRN Triggers & Detailed Playbooks
 - **QR Nodes:** `qr_genre_defaults`, `qr_genre_stack` (Trigger A; verified at Trigger B).

@@ -228,6 +228,16 @@ Venues already listed above and confirmed again in Wave 8: the Godot, Phaser, Ba
 
 Venues already listed above and confirmed again in Wave 9: support.unity.com, rocode.app, bugnet.io, forum.godotengine.org, developer.playcanvas.com and the Roblox and Godot docs on raw.githubusercontent.com. Some bugnet.io article URLs now return the blog index, so confirm the article body is present before citing one.
 
+**Wave 10 additions (December 29, 2026):** four failure-class streams added 43 collocations and 14 anti-patterns to `research_lenses` in [`scripts/search_strategy.json`](../scripts/search_strategy.json). High-signal venues discovered in Wave 10:
+
+- **Google Play Console Help, Advertising ID and Data safety:** Official rules for the AD_ID permission, SDK manifest merge, and Data safety mismatches that block updates.
+- **Godot upgrading guides, Behavior changes sections:** Official notes on runtime changes that stay source compatible after an upgrade.
+- **Qiita technical articles:** Measured Unity import behaviour, such as skin weight quantization under mesh compression, with version and test setup stated.
+- **bevy_playtest README:** MIT playtest harness documenting progress-stall gates and thresholds.
+- **Official VALORANT patch notes:** Primary source for rewind cap changes and their reasoning.
+
+Venues already listed above and confirmed again in Wave 10: the Roblox creator-docs Rojo guides, forum.godotengine.org, forums.unrealengine.com, the Roblox Developer Forum and the Roblox and Godot docs on raw.githubusercontent.com. GitHub issue and pull request pages were read through browser captures.
+
 ---
 
 ## 3. Reply-Mining and Quote-Mining Rule

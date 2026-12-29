@@ -889,6 +889,43 @@ Condensed rules distilled by the researching stream from practitioner threads, c
 - Check the merged Android manifest and merger report for permissions added by plug-ins.
 - Apply a player's opt-out to every analytics and ads service, and start analytics only after consent.
 
+### Wave 10 challenge nodes (1)
+
+Merged from the Wave 10 failure-class research streams (December 29, 2026). Each entry mirrors one failure-mode shard node; linked challenges include cross-domain edges, and links marked as hypotheses are untested.
+
+### Google Play blocks an update because the Data safety form leaves out data collected by bundled SDKs, including the advertising ID an ad SDK adds to the manifest (`fm_store_data_safety_declaration_omits_sdk_collection`)
+- **Symptom:** Google Play asks for a fix, blocks the update, or removes the game because the privacy answers do not match what the uploaded build actually collects.
+- **Failure class:** build_publish_toolchain
+- **Root cause:** The store declaration is checked against what the shipped package and its SDKs actually collect. A dependency can add the advertising ID permission during the manifest merge, so a form filled from the project's own manifest can disagree with the uploaded build.
+- **Fix:** Before upload, read the merged Android manifest and list every permission and SDK in the build. Declare every data type collected or shared by the game and by its SDKs. If the merged manifest contains the advertising ID permission, or an ad SDK uses the advertising ID, declare the advertising ID under Device or other IDs with the purpose Advertising or marketing, unless the game is in a children-only audience that must not use it. Update the one form for the package whenever an SDK or data practice changes. Do not treat an empty form as safe: every app needs an accurate form, including apps that collect no data, except apps distributed only through internal testing.
+- **Signals:** com.google.android.gms.permission.AD_ID; Device or other IDs; Advertising or marketing
+- **Versions:** AD_ID permission declaration applies to apps that target Android 13 or higher and use the advertising ID. An accurate Data safety form has been required since July 20, 2022, except internal-testing-only apps.
+  - Variant (unity, Target Android 13 or higher for the AD_ID permission declaration.): After the Android build, inspect the merged manifest for com.google.android.gms.permission.AD_ID and trace it to the ad SDK that merged it. Align the Data safety form with that merged result and with each SDK's data collection, including advertising ID under Device or other IDs for Advertising or marketing.
+  - Variant (godot): Export the Android build, read the merged manifest, and compare AD_ID and SDK permissions with the Data safety form. Declare SDK-collected data even when the game code never reads it.
+- **Self-check (build):** Build the release APK or AAB and read the merged manifest. Record whether com.google.android.gms.permission.AD_ID is present and which SDK added it. List analytics, ads and login SDKs. Compare that list with the Data safety answers: advertising ID under Device or other IDs with purpose Advertising or marketing when it is used, and every SDK collection or sharing declared. Fail the pre-upload check if the permission is present and the form says the advertising ID is not collected, or if an SDK collects data the form omits. Pass when: Every data type collected or shared by the game and its SDKs is declared, the advertising ID declaration matches whether the merged manifest and ad SDKs use it, and the form covers every distributed version of the package.
+- **Concrete settings & micro-insights:**
+  - Play Console Help, Advertising ID: apps that target Android 13 or higher and use the advertising ID must declare the permission com.google.android.gms.permission.AD_ID.
+  - Same page: ad SDKs such as play-services-ads may already declare that permission, and it is merged into the app manifest by default.
+  - Same page: if the user deletes their advertising ID, reads return a string of zeros. This has been enforced for all devices since April 1, 2022.
+  - Same page: use App Set ID for analytics and fraud prevention. Advertising must use the advertising ID rather than other device identifiers.
+  - Play Console Help, Data safety: declare all data collected or shared, including by third-party SDKs. Check permissions, the APIs used and the SDKs first.
+  - Same page: the Android advertising ID goes under Device or other IDs with the purpose Advertising or marketing.
+  - Same page: an SDK that builds cross-customer ad profiles counts as sharing, not as a service provider.
+  - Same page: one global form per package must cover every distributed version and region. Update it when practices change.
+  - Same page: mismatches lead to required fixes, blocked updates or removal.
+  - Same page: all apps have needed an accurate form since July 20, 2022, even with no data collected. Apps distributed only through internal testing are exempt.
+  - Same page: allow up to 7 days for the published Data safety section to appear.
+- **Trade-off:** Declaring every SDK data type avoids a blocked update, but an over-broad declaration can misstate the game. Match the form to the merged build and the SDK disclosures, not to a guess.
+- **Sources:** [1](https://support.google.com/googleplay/android-developer/answer/6048248?hl=en) [2](https://support.google.com/googleplay/android-developer/answer/10787469?hl=en)
+- **Linked challenges:** `same_root_cause` `fm_android_manifest_merger_adds_unexpected_permissions`: Both come from the manifest merger adding permissions from SDKs. This node is the store declaration disagreeing with that merged result, not the unexpected permission itself.; `pairs_with` `ch_google_play_families_data_sdks`: Children-only apps must not request the advertising ID permission, which is a separate audience rule from declaring the advertising ID when the app uses it.
+- **Evidence prior:** primary code or spec, validity 0.94, novelty 0.76.
+
+### Wave 10 practitioner notes
+
+Condensed rules distilled by the researching stream from practitioner threads, code-change comments and measured reports. The matching challenge nodes carry the sources.
+
+- Before a Play upload, compare the merged manifest and bundled SDKs with the Data safety form, including the advertising ID permission an ad SDK may have merged in.
+
 ## Subdomain Synopses & Meta-Thoughts
 
 Category-level synthesis written by the subdomain leads and domain stewards over the Wave 3 worker findings. Each synopsis explains the recurring mechanism behind a group of challenges; each meta-thought records the design principle or process lesson that follows. Hypotheses are labelled and remain untested until a playtest or field report confirms them.
@@ -1005,6 +1042,7 @@ Typed edges that connect this domain to other domains after the Wave 3 merge. Hy
 - `fm_project_or_pack_scripts_execute_on_open` (D15) **pairs_with** `ch_roblox_toolbox_model_script_vetting` (D08): Third-party content can run hidden code when opened or inserted.
 - `fm_analytics_collects_nothing_until_consent_started` (D15) **same_root_cause** `fm_crash_reporting_package_installed_but_service_disabled` (D14): Both are reporting services that are present but inactive until explicitly enabled.
 - `fm_android_manifest_merger_adds_unexpected_permissions` (D15) **same_root_cause** `fm_standalone_xr_export_manifest_missing_device_or_mode` (D18): Both are decided by the merged Android manifest rather than by the project's own settings.
+- `fm_roblox_require_asset_id_not_mainmodule` (D05) **pairs_with** `ch_roblox_free_model_remote_require_backdoor` (D15): require by asset id is also how free-model backdoors load remote code; review any asset id a project requires.
 
 ## 5. PRN Triggers & Detailed Playbooks
 - **QR Nodes:** `qr_license_check`, `qr_skill_install_safety`, `qr_monetization` (Triggers B & D).

@@ -1505,6 +1505,28 @@ Condensed rules distilled by the researching stream from practitioner threads, c
 - Keep manual changes to imported scenes in inherited scenes, and keep mesh names stable for Roblox reimport.
 - After upgrading to Unity 6, regenerate lighting and opt runtime textures into mipmap limits where needed.
 
+### Wave 10 challenge nodes (1)
+
+Merged from the Wave 10 failure-class research streams (December 29, 2026). Each entry mirrors one failure-mode shard node; linked challenges include cross-domain edges, and links marked as hypotheses are untested.
+
+### An Unreal packaged build stops compiling shaders after a runtime quality change because the cook discarded the unused material quality levels (`fm_unreal_discarded_quality_levels_block_runtime_shader_compile`)
+- **Symptom:** The game runs in the editor, but in the packaged build changing quality or scalability at runtime stops compiling shaders, and materials fall back to the default material.
+- **Failure class:** build_publish_toolchain
+- **Root cause:** A cook step can drop content the editor still has, based on the settings used at cook time. If the shipped game later asks for a quality level whose shader maps were discarded, the packaged build cannot compile them.
+- **Fix:** If the game changes scalability or material quality at runtime, turn off the setting that discards unused material quality levels (r.DiscardUnusedQuality) before cooking, then package again and change quality in the packaged build. Keep it on only when the shipped game never leaves the default quality level.
+- **Signals:** Tried to access an uncooked shader map ID in a cooked application; with cooked content, will use default material instead; r.DiscardUnusedQuality
+- **Versions:** Reported on UE 5.6.1
+- **Self-check (build):** Package the game, launch the packaged build, and switch scalability or material quality through every level the settings menu offers. Scan the log for uncooked shader map errors and watch for materials replaced by the default material. Pass when: Every runtime quality change in the packaged build keeps the intended materials, and the log has no 'uncooked shader map ID' or 'with cooked content' errors.
+- **Concrete settings & micro-insights:**
+  - Unreal forum thread (UE 5.6.1, packaged Linux build, marked solution): runtime quality and scalability changes stopped compiling shaders and ShaderCompilerWorker never started; the poster had suspected recent PSO settings.
+  - Marked solution in that thread: the cause was r.DiscardUnusedQuality=True, the discard unused material qualities setting. It strips the shader maps for quality levels other than the default, so any game that changes scalability at runtime must leave it off.
+  - Error strings reported in that thread: 'LogMaterial: Error: Tried to access an uncooked shader map ID in a cooked application', 'Can't compile ... with cooked content, will use default material instead.' and 'Failed to compile Material for platform SF_VULKAN_SM6, Default Material will be used in game.'
+  - Handed over from the performance and rendering stream: cook-time stripping is a build root cause, not a PSO hitch, so it belongs to build_publish_toolchain.
+- **Trade-off:** Discarding unused quality levels makes the cooked build smaller, but removes the shaders a runtime quality change needs.
+- **Sources:** [1](https://forums.unrealengine.com/t/shaders-are-not-compiling-on-packaged-build/2666569)
+- **Linked challenges:** `pairs_with` `fm_cooked_build_missing_runtime_referenced_assets`: Both are packaged-build failures where the cook left out content the editor could still use.
+- **Evidence prior:** single practitioner report, validity 0.68, novelty 0.66.
+
 ## Subdomain Synopses & Meta-Thoughts
 
 Category-level synthesis written by the subdomain leads and domain stewards over the Wave 4 worker findings. Each synopsis explains the recurring mechanism behind a group of challenges; each meta-thought records the design principle or process lesson that follows. Hypotheses are labelled and remain untested until a playtest or field report confirms them.
@@ -1709,6 +1731,10 @@ Typed edges that connect this domain to other domains after the Wave 4 merge. Hy
 - `fm_upgrade_stops_automatic_environment_lighting_bake` (D04) **same_root_cause** `fm_physics_backend_change_alters_tuned_behavior` (D06): The same Unity 6 upgrade guide changes lighting defaults and physics torque behaviour.
 - `fm_upgrade_stops_automatic_environment_lighting_bake` (D04) **pairs_with** `fm_runtime_instantiated_prefab_loses_baked_lighting` (D07): Both leave Unity scenes without the baked lighting the creator expected.
 - `fm_visual_check_passes_because_region_masked_or_baseline_replaced` (D14) **pairs_with** `fm_roblox_studio_mcp_play_screenshot_missing_ui` (D04): Capture itself can leave UI out of the picture.
+- `fm_ci_check_depends_on_external_site_response` (D14) **same_root_cause** `fm_ci_test_run_exit_status_not_propagated` (D04): Both make the CI result disagree with the state of the project, but one is an outside site refusing the runner and the other is an exit status that does not match the test result.
+- `fm_upgrade_behavior_change_survives_successful_compile` (D17) **same_root_cause** `ch_bevy_minor_version_breaking_changes` (D04): The Bevy upgrade node focuses on compile breakage across minor versions. This node covers behavior changes that still compile.
+- `fm_upgrade_behavior_change_survives_successful_compile` (D17) **same_root_cause** `fm_upgrade_runtime_textures_ignore_mipmap_limits` (D04): The mipmap-limit change is one Unity 6 default flip that compiles and changes runtime results.
+- `fm_upgrade_behavior_change_survives_successful_compile` (D17) **same_root_cause** `fm_upgrade_stops_automatic_environment_lighting_bake` (D04): Removed automatic lighting bake is another Unity 6 behavior change that does not fail compilation.
 
 ## 5. PRN Triggers & Detailed Playbooks
 - **QR Nodes:** `qr_pick_engine`, `qr_genre_stack`, `qr_facilitation_inference` (Triggers A & B).

@@ -1956,6 +1956,55 @@ Condensed rules distilled by the researching stream from practitioner threads, c
 - Bevy DynamicScene does not save resources by default; mark saved entities and unload current saved and view entities before loading.
 - Browser storage holds strings only; stringify objects, and guard against two tabs writing the same key.
 
+### Wave 10 challenge nodes (2)
+
+Merged from the Wave 10 failure-class research streams (December 29, 2026). Each entry mirrors one failure-mode shard node; linked challenges include cross-domain edges, and links marked as hypotheses are untested.
+
+### Changes and effects made just before an actor stops replicating never reach other players (`fm_replication_disabled_before_pending_updates_sent`)
+- **Symptom:** When a pooled object is put away, other players never see its last state change or its final effect, even though the reliable event arrives.
+- **Failure class:** replication_desync
+- **Root cause:** Turning replication off removes the actor from the next network update, so any change or unreliable message that had not been sent yet is discarded. Reliable messages survive only because they are sent immediately.
+- **Fix:** Do not turn replication off in the same frame as the last state changes. Wait until clients have received them, for example by having clients confirm receipt with a server RPC, use TearOff when the actor will not replicate again, or use dormancy, which waits for clients to acknowledge all changes before the actor becomes fully dormant.
+- **Signals:** SetReplicates(false); ROLE_None; ServerReplicateActors_BuildConsiderList
+- **Versions:** reported on UE 5.4
+  - Variant (unreal, reported on UE 5.4): Confirm receipt from clients before SetReplicates(false), call TearOff when the actor will not replicate again, or switch to dormancy and call FlushNetDormancy after changing a dormant actor.
+- **Self-check (runtime):** Find every SetReplicates(false) call on pooled or retired actors. In a listen-server or dedicated-server test with a client, change a replicated property and send an unreliable multicast just before each call, then compare the client's property value and received effects with the server's. Pass when: Every property change and multicast issued before replication is disabled is observed on each relevant client.
+- **Concrete settings & micro-insights:**
+  - Unreal forum thread (UE 5.4, actor pooling, marked solution): SetReplicates(false) sets the remote role to ROLE_None, and ServerReplicateActors_BuildConsiderList drops the actor on the next net update.
+  - Same thread: reliable multicasts are sent immediately, while unreliable multicasts wait for the next property update and are dropped when replication is turned off first.
+  - Same thread: alternatives are client confirmation through a server RPC, AActor::TearOff if the actor will not replicate again, or dormancy, which waits for clients to acknowledge all changes before going fully dormant.
+  - Same thread: an RPC on a dormant actor opens a channel and forces an initial replication, and a client entering relevancy gets an initial replication even while the actor is dormant.
+  - Same thread, later reply: a level-placed actor using Dormancy_All runs only its initial OnRep when it enters relevancy; later changes need FlushNetDormancy, and out-of-range actors deliver no RPCs or OnReps except to their owner.
+- **Trade-off:** Waiting for client confirmation adds a round trip before the actor can be pooled, and TearOff ends replication for that actor permanently.
+- **Sources:** [1](https://forums.unrealengine.com/t/setreplicates-does-not-send-prior-rpcs-or-that-frames-property-changes/2531151)
+- **Linked challenges:** `same_root_cause` `fm_unreliable_message_dropped_without_handler_or_oversize`: Both lose unreliable messages silently; here the loss comes from ending replication before the pending send.; `same_root_cause` `ch_remote_undelivered_on_disconnect`: Both lose messages that were queued but not yet delivered when the channel closes.
+- **Evidence prior:** single practitioner report, validity 0.66, novelty 0.72.
+
+### A character turns on its own screen but other players and the server never see it turn (`fm_owning_client_rotation_change_stays_local`)
+- **Symptom:** My character faces the cursor on my screen, but other players see it facing the wrong way, and the server acts as if it never turned.
+- **Failure class:** replication_desync
+- **Root cause:** A replicated character's facing is derived from state the owning client sends to the server, such as control rotation. A direct local transform change bypasses that path, so it exists only on the machine that made it.
+- **Fix:** On the owning client, do not rotate a replicated character directly. Turn off Orient Rotation to Movement and, only when the pawn is locally controlled, set the control rotation toward the target. With Use Controller Rotation Yaw on, the control rotation reaches the server and the movement component replicates the yaw. If the camera must stay fixed, rotate only the mesh locally and send the yaw to the server with an unreliable Server RPC.
+- **Signals:** Set Actor Rotation; server never sees the client characters rotate
+  - Variant (unreal): Disable Orient Rotation to Movement, set control rotation on the locally controlled pawn, enable Use Controller Rotation Yaw; or rotate the mesh locally and send yaw with an unreliable Server RPC.
+- **Self-check (runtime):** Scan owning-client code for Set Actor Rotation or direct rotation writes on replicated characters. In a two-player test, rotate the client character and compare its yaw on the server and on the other client with the owning client's yaw. Pass when: The server and other clients show the same facing as the owning client within a short settling time.
+- **Concrete settings & micro-insights:**
+  - Unreal forum thread (marked solution): Set Actor Rotation on the owning client stays local; the server never sees the client characters rotate.
+  - Same thread: turn off Orient Rotation to Movement and call Set Control Rotation toward the cursor only when Is Locally Controlled; with Use Controller Rotation Yaw on, the control rotation reaches the server automatically and the movement component replicates the yaw.
+  - Same thread: if the camera must stay fixed, rotate the mesh locally and send the yaw by an unreliable Server RPC; a Blueprint Interface between pawn and controller avoids casting.
+  - Same thread, later reply: player-index nodes break in multiplayer because index 0 is the host on a listen server; use Get Controller, and do not cache it in BeginPlay because the controller may not exist yet.
+- **Trade-off:** Driving rotation through the control rotation couples facing to the camera; keeping the camera fixed needs a separate yaw RPC.
+- **Sources:** [1](https://forums.unrealengine.com/t/struggling-with-rotation-in-multiplayer/2839891)
+- **Linked challenges:** `same_root_cause` `fm_local_only_change_lost_on_stream_out`: Both are changes made only on one client that the server never learns about.
+- **Evidence prior:** single practitioner report, validity 0.64, novelty 0.66.
+
+### Wave 10 practitioner notes
+
+Condensed rules distilled by the researching stream from practitioner threads, code-change comments and measured reports. The matching challenge nodes carry the sources.
+
+- Before disabling replication on a pooled Unreal actor, make sure its last property changes and unreliable multicasts have been sent.
+- Rotate a replicated Unreal character through control rotation on the owning client, not with a direct actor rotation.
+
 ## Subdomain Synopses & Meta-Thoughts
 
 Category-level synthesis written by the subdomain leads and domain stewards over the Wave 4 worker findings. Each synopsis explains the recurring mechanism behind a group of challenges; each meta-thought records the design principle or process lesson that follows. Hypotheses are labelled and remain untested until a playtest or field report confirms them.
@@ -2031,6 +2080,22 @@ Persistence failures in this harvest are mostly silent successes: the write repo
 This wave's replication failures extend Wave 7's scope, readiness, lifecycle and authority groups with delivery-contract and session-continuity mechanisms. Delivery contracts: ordering holds only within one channel or message class, so unrelated ordered streams sharing a Godot channel drop each other's updates, and Roblox property changes or RemoteFunction results can arrive in a different order than remotes. A reliable message is lost if the sender disconnects the peer right after sending it, and Colyseus disconnects a client that sends an unknown message type (close code 4002). Lobby state: an RPC without call_local updates everyone except the sender, and friend joins into reserved servers skip lobby admission. Session continuity: reconnects duplicate replicated entities unless old copies are cleaned or repaired, dropped clients lose their seat if state is removed before the grace period ends, and ENet times out peers that stop polling. Host migration can only restore what successors already hold, so filtered or recent state needs periodic baselines, and successor choice and peer epochs must be agreed to avoid split brain or stale packets; clients must react to server_disconnected when no migration exists. Remote motion: smoothing applied once per received packet turns arrival jitter into visible choppiness, and heavy rendering settings can delay update handling. Hit registration: the rewind timeline must match how the client displayed the target (interpolated, extrapolated or stepped across teleports). Browser datagram transports can go silent without closing and need state-arrival watchdogs and fallback.
 
 **Meta-thought:** Most of these are caught by a multi-peer scenario runner that exercises join, late join, ready toggles, kick-after-reply, unknown message, drop and reconnect within and after grace, host kill with a filtered successor, and simulated jitter, loss and reordering, then compares each peer's view with the authority. Static checks add value for ordered channels shared by several streams, remote handlers that read state sent on another path, disconnect calls right after sends, missing call_local, missing server_disconnected handlers, and smoothing applied only on receive.
+
+### Wave 10 Replication and desync failures (replication_desync)
+
+**Nodes:** `fm_replication_disabled_before_pending_updates_sent`, `fm_owning_client_rotation_change_stays_local`
+
+The captured replication failures share one pattern: a change exists on one machine but never enters the path that carries it to the others. A Roblox server re-casts shots against targets whose replicated positions lag the shooter's view, an Unreal client rotates its own character locally instead of through control rotation, and turning replication off drops updates that were still waiting to be sent. Relevancy adds a second pattern: clients destroy dynamic actors the server stops considering relevant.
+
+**Meta-thought:** Most of these are caught by a two-machine comparison test: perform the action on the owning client or server, then compare the resulting state on the server and on a second client, including pooled actors right before replication is disabled and characters right after a client-side rotation.
+
+### Wave 10 Persistence and data loss failures (persistence_data_loss)
+
+**Nodes:** 
+
+The only DataStore capture is partial. It reports HTTP 429 responses and two inventory wipes, staff saw no rate limiting on their side, and the author's closing note says the issue was ProfileService without giving a cause.
+
+**Meta-thought:** Existing nodes already cover throttle queues, failed-load default overwrites, session locks and ProfileStore session end; a wipe blamed on rate limits needs the full thread before it can be tied to one of them.
 
 ### Cross-domain links
 
@@ -2115,6 +2180,8 @@ Typed edges that connect this domain to other domains after the Wave 4 merge. Hy
 - `fm_rpc_call_remote_skips_sender_state` (D03) **pairs_with** `fm_late_joiner_missing_current_state` (D12): Late joiners also need the current lobby state.
 - `fm_save_write_failure_ignored_while_memory_updates` (D05) **same_root_cause** `fm_load_error_replaced_by_fresh_save` (D12): Reverting unreadable data to defaults can discard recoverable settings.
 - `fm_roblox_studio_datastore_api_access_off` (D04) **pairs_with** `fm_profilestore_steal_and_studio_live_keys` (D12): Once Studio access is on, Studio writes live keys; test on a separate copy or with mock stores.
+- `fm_replication_disabled_before_pending_updates_sent` (D12) **same_root_cause** `ch_remote_undelivered_on_disconnect` (D14): Both lose messages that were queued but not yet delivered when the channel closes.
+- `fm_turn_order_tie_left_to_unstable_sort` (D03) **same_root_cause** `fm_lockstep_iteration_order_and_input_desync` (D12): Both come from an order the engine leaves undefined, such as hash iteration or unstable sorting.
 
 ## 5. PRN Triggers & Detailed Playbooks
 - **QR Nodes:** `qr_multiplayer_bug`, `qr_save_data` (Triggers B & C).

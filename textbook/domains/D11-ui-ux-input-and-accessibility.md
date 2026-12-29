@@ -1422,6 +1422,14 @@ Localized text shows its key when a lookup finds no message and the engine retur
 
 **Meta-thought:** A locale sweep that switches every shipped locale, visits every screen, drives counters through 0, 1, 2 and many, and flags labels equal to a key, containing 'No translation found', or containing braces, plus subscriptions to missing-translation and formatting-failure events.
 
+### Wave 10 Input and platform controls failures (input_platform)
+
+**Nodes:** 
+
+No new resume-input node was added. The browser job for input after mobile resume found no exact match. The lead list names cancel and focus-loss cases, but the lead text does not describe a confirmed fix for queued input replayed after resume on Unity, Unreal or Roblox.
+
+**Meta-thought:** A resume-cycle test that backgrounds the app while a touch is held, releases or cancels it while away, and checks that nothing stays held and no burst of old presses fires after return.
+
 ### Cross-domain links
 
 Typed edges that connect this domain to other domains after the Wave 4 merge. Hypothesis links are untested.

@@ -1839,6 +1839,8 @@ Typed edges that connect this domain to other domains after the Wave 4 merge. Hy
 - `fm_runtime_instantiated_prefab_loses_baked_lighting` (D07) **same_root_cause** `ch_unity_shader_stripping_substitutes_similar_variant` (D13): Automatic lightmap and fog mode stripping is a specific case of variants removed because built scenes do not use them.
 - `fm_scene_search_by_type_repeated_every_frame` (D13) **same_root_cause** `ch_horde_spatial_grid_data_layout` (D03): Both are per-frame costs that grow faster than the object count in crowd scenes.
 - `fm_texture_read_write_keeps_cpu_copy` (D08) **pairs_with** `fm_unity_allocator_retains_peak_memory` (D13): Readable textures keep an extra CPU copy that raises the memory peak.
+- `fm_roblox_atomic_container_model_streams_whole_map` (D07) **same_root_cause** `ch_roblox_streaming_waitforchild` (D13): That node recommends Atomic so descendants arrive together; this node covers the opposite failure when the Atomic model is too large.
+- `fm_roblox_slim_lod_offset_on_large_partial_model` (D07) **same_root_cause** `ch_roblox_slim_distant_composites` (D13): Same SLIM stand-in system; that node covers what SLIM supports and excludes, this one covers misalignment when a large SLIM model is partly streamed.
 
 ## 5. PRN Triggers & Detailed Playbooks
 - **QR Nodes:** `qr_performance`, `qr_playtest_ready` (Triggers B & C).

@@ -895,6 +895,57 @@ Condensed rules distilled by the researching stream from practitioner threads, c
 
 - Runtime-instantiated prefabs do not carry baked lightmap assignments, and automatic lightmap mode stripping can remove their variants in builds.
 
+### Wave 10 challenge nodes (2)
+
+Merged from the Wave 10 failure-class research streams (December 29, 2026). Each entry mirrors one failure-mode shard node; linked challenges include cross-domain edges, and links marked as hypotheses are untested.
+
+### A streamed Roblox world lags badly or runs out of memory because one Atomic model holds nearly the whole map (`fm_roblox_atomic_container_model_streams_whole_map`)
+- **Symptom:** After I turned on a streaming setting for my maps, the game lags constantly and the connection ping goes through the roof, even on a good computer.
+- **Failure class:** performance_memory
+- **Root cause:** An atomic streaming group is replicated as one unit, so grouping most of a world into one atomic container makes streaming deliver the whole world at once and removes the memory and bandwidth savings streaming exists for.
+- **Fix:** Keep Atomic models small and local. Use Atomic only on models whose parts belong together, such as one building, vehicle or map section, and never on a container that holds most of the world. Put large maps under a non-atomic root and make their sections smaller Atomic children. Decompose container models that group many unrelated props or NPCs into smaller models of physically close parts.
+- **Signals:** ModelStreamingMode Atomic; continuous lag; high ping
+- **Versions:** Roblox streaming with ModelStreamingMode Atomic, as reported in 2025.
+  - Variant (roblox): Split the oversized Atomic model into many smaller Atomic models; a non-atomic root with smaller Atomic children worked well in staff testing.
+- **Self-check (static):** In a place with Workspace.StreamingEnabled on, list every Model whose ModelStreamingMode is Atomic and count its BasePart descendants and the spatial extent of those parts; compare each count with the total BasePart count in Workspace. Pass when: No Atomic model holds a large share of the world's parts or spans most of the map; large maps use a non-atomic root with smaller Atomic children.
+- **Concrete settings & micro-insights:**
+  - Roblox DevForum bug report (2025): setting race maps to Atomic caused continuous lag and very high ping on all maps, even on a high-end PC, while non-atomic mode worked.
+  - Staff reply in that thread: one Atomic model contained nearly every instance in the world, so the whole world replicated as one unit; many smaller Atomic models, and in staff testing a non-atomic root with smaller Atomic children, greatly improved performance.
+  - ModelStreamingMode reference: an Atomic model and all its descendants stream in together when any descendant BasePart is eligible to stream in, and stream out together only when all descendant BaseParts are eligible to stream out.
+  - Streaming techniques guide: container models, a single huge model holding many NPCs or props, decrease streaming efficiency and are not optimal for model level of detail; decompose them into smaller models with physically close or logically related parts.
+  - Same guide: use Atomic when a script needs all parts of a model, but atomicity only guarantees the initial descendants; instances added later stream normally.
+- **Trade-off:** Atomic models let client scripts read all initial descendants without waiting for each one, but the larger the Atomic model, the more streams in as one unit.
+- **Sources:** [1](https://devforum.roblox.com/t/modelstreamingmode-atomic-on-maps-cause-game-to-crash-forever/3596105) [2](https://create.roblox.com/docs/workspace/streaming/techniques.md) [3](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/reference/engine/enums/ModelStreamingMode.yaml)
+- **Linked challenges:** `same_root_cause` `ch_roblox_streaming_waitforchild`: That node recommends Atomic so descendants arrive together; this node covers the opposite failure when the Atomic model is too large.; `same_root_cause` `fm_roblox_slim_lod_offset_on_large_partial_model`: Both come from models whose spatial extent is too large for streaming and level of detail.
+- **Evidence prior:** measured postmortem or peer consensus, validity 0.8, novelty 0.7.
+
+### Roblox parts appear shifted away from their real position because a large SLIM model is only partly streamed in and shows its level-of-detail stand-in (`fm_roblox_slim_lod_offset_on_large_partial_model`)
+- **Symptom:** Some parts of my map look like they are in the wrong place, shifted away from where they really are and from their selection boxes, when streaming is on.
+- **Failure class:** rendering_animation
+- **Root cause:** A level-of-detail stand-in represents a whole model. When streaming leaves only part of a very large model on the client, the stand-in is drawn for the model as a whole and its parts can appear away from the real positions of the parts that are present.
+- **Fix:** Do not put SLIM level of detail on one very large model. Split large models into smaller models whose parts are close together, and enable SLIM on those smaller models; making the large model Atomic is a fallback. Keep each SLIM model's spatial extent small so the whole model tends to stream in together. If a removed part of a nested model leaves a ghost with the same artifact, check whether an outer model has level of detail enabled.
+- **Signals:** parts visually offset from their bounding box; LevelOfDetail SLIM
+- **Versions:** Roblox StreamingEnabled with SLIM model level of detail, reported 2026.
+  - Variant (roblox): Make the large SLIM model Atomic, or preferably split it into smaller spatially localized models with SLIM enabled on them.
+- **Self-check (runtime):** In a streaming-enabled client playtest, find models with LevelOfDetail set to SLIM, measure the spatial extent of each, and move the player so that each model is partly inside and partly outside the streamed area; compare rendered part positions with the parts' actual positions or bounding boxes. Pass when: No SLIM model spans a large area, and rendered parts stay aligned with their actual positions while the model is partly streamed in.
+- **Concrete settings & micro-insights:**
+  - Roblox DevForum bug report (2026): with StreamingEnabled, parts became visually offset from their bounding boxes or actual positions.
+  - Staff reply: the suspected cause is a very large model with SLIM enabled; when the whole model is not on the client, the client shows the model's level-of-detail representation, which causes the offset. Suggested fixes: make the model Atomic, or preferably split it into smaller spatially localized models, likely Atomic, with SLIM enabled.
+  - Follow-up in the same thread: destroying a Persistent model on the client after PersistentLoaded removed it from Explorer but it stayed visible with the same artifacts; staff asked whether it was nested inside another model with level of detail enabled, because removing part of such an outer model makes the client show the outer model's level of detail.
+  - Streaming techniques guide: keep the spatial extent of each model under about 64 cubic studs to increase the likelihood that the entire actual model streams in together; break very large models into smaller modular models.
+  - SLIM docs: for nested models, the root SLIM-enabled model groups all descendants together and ignores their LevelOfDetail settings; models modified at runtime are excluded from SLIM.
+- **Trade-off:** Smaller SLIM models align better and stream together, but many tiny SLIM models reduce the draw-call savings SLIM provides.
+- **Sources:** [1](https://devforum.roblox.com/t/repost-for-pm-streamingenabled-causing-parts-to-become-visually-offset-from-their-bounding-boxactual-position/4844577) [2](https://create.roblox.com/docs/workspace/streaming/techniques.md) [3](https://create.roblox.com/docs/workspace/streaming/slim.md)
+- **Linked challenges:** `same_root_cause` `ch_roblox_slim_distant_composites`: Same SLIM stand-in system; that node covers what SLIM supports and excludes, this one covers misalignment when a large SLIM model is partly streamed.
+- **Evidence prior:** measured postmortem or peer consensus, validity 0.78, novelty 0.72.
+
+### Wave 10 practitioner notes
+
+Condensed rules distilled by the researching stream from practitioner threads, code-change comments and measured reports. The matching challenge nodes carry the sources.
+
+- Do not make one Atomic model that holds most of a Roblox map; use a non-atomic root with smaller Atomic children.
+- Keep SLIM models spatially small, or split large ones, so a partly streamed model does not show an offset level-of-detail stand-in.
+
 ## Subdomain Synopses & Meta-Thoughts
 
 Category-level synthesis written by the subdomain leads and domain stewards over the Wave 3 worker findings. Each synopsis explains the recurring mechanism behind a group of challenges; each meta-thought records the design principle or process lesson that follows. Hypotheses are labelled and remain untested until a playtest or field report confirms them.
@@ -1019,6 +1070,22 @@ Reachability from the start is not enough: a softlock is a reachable state from 
 
 **Meta-thought:** Validation should ask two questions separately: can the level be finished, and can any reachable state still finish it. Bots answer the first cheaply but only for their own objective; state-space checks answer the second but need a faithful movement and item model.
 
+### Wave 10 Physics and collision failures (physics_collision)
+
+**Nodes:** 
+
+Sources on vertical dungeons describe how to build multiple floors, and reachability guides repeat that one-way drops need a directed fill, which existing nodes already record.
+
+**Meta-thought:** Check reachability with a directed search that follows only moves the player can make, in both directions between start and exit.
+
+### Wave 10 Performance and memory failures (performance_memory)
+
+**Nodes:** `fm_roblox_atomic_container_model_streams_whole_map`
+
+Streaming and PSO systems fail when the unit of work is wrong or coverage is incomplete. One Roblox Atomic model that holds nearly the whole map makes streaming replicate the world as one unit, so the fix is structural: smaller Atomic models under a non-atomic root. Unreal PSO captures mostly confirmed existing coverage: precaching still misses post-processing PSOs at camera cuts, widening precaching adds far more permutations than the few that were missed, and bundled caches remain the complement. Offscreen captures can show low Nanite LODs or untextured meshes because there is no readiness callback.
+
+**Meta-thought:** Check model grouping before tuning radii: flag Atomic or SLIM models that contain a large share of the world. For PSO hitches, run a cleared-driver-cache flythrough and list missed PSOs by pass, then decide between bundled coverage and targeted precaching.
+
 ### Cross-domain links
 
 Typed edges that connect this domain to other domains after the Wave 3 merge. Hypothesis links are untested.
@@ -1054,6 +1121,9 @@ Typed edges that connect this domain to other domains after the Wave 3 merge. Hy
 - `fm_runtime_instantiated_prefab_loses_baked_lighting` (D07) **same_root_cause** `ch_unity_shader_stripping_substitutes_similar_variant` (D13): Automatic lightmap and fog mode stripping is a specific case of variants removed because built scenes do not use them.
 - `fm_shared_cached_resource_carries_runtime_edits` (D05) **pairs_with** `ch_procgen_prefab_embedding` (D07): That node notes Godot returns a cached resource when loaded again and advises duplicate() before modifying a placed copy.
 - `fm_upgrade_stops_automatic_environment_lighting_bake` (D04) **pairs_with** `fm_runtime_instantiated_prefab_loses_baked_lighting` (D07): Both leave Unity scenes without the baked lighting the creator expected.
+- `fm_playthrough_passes_while_progress_stalled` (D14) **same_root_cause** `ch_softlock_detection_all_reachable_states` (D07): Both look for states where the goal can no longer be reached; one checks play traces, the other model-checks the state graph.
+- `fm_roblox_atomic_container_model_streams_whole_map` (D07) **same_root_cause** `ch_roblox_streaming_waitforchild` (D13): That node recommends Atomic so descendants arrive together; this node covers the opposite failure when the Atomic model is too large.
+- `fm_roblox_slim_lod_offset_on_large_partial_model` (D07) **same_root_cause** `ch_roblox_slim_distant_composites` (D13): Same SLIM stand-in system; that node covers what SLIM supports and excludes, this one covers misalignment when a large SLIM model is partly streamed.
 
 ## 5. PRN Triggers & Detailed Playbooks
 - **QR Nodes:** `qr_genre_stack`, `qr_visual_polish` (Triggers A & B).
