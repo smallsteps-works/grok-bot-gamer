@@ -2031,6 +2031,158 @@ Merged from the Wave 12 failure-class research streams (December 29, 2026). Each
 - **Sources:** [1](https://github.com/playcanvas/engine/issues/2152)
 - **Evidence prior:** measured postmortem or peer consensus, validity 0.78, novelty 0.62.
 
+### Wave 13 challenge nodes (9)
+
+Merged from the Wave 13 failure-class research streams (December 29, 2026). Each entry mirrors one failure-mode shard node; linked challenges include cross-domain edges, and links marked as hypotheses are untested.
+
+### A character controller misreads landing or floor contact because it checks is_on_floor() or calls apply_floor_snap() before move_and_slide() has updated collision state (`fm_godot_floor_state_read_before_move_and_slide`)
+- **Symptom:** My character sometimes ends up in the wrong state when landing, as if it did not notice the floor correctly.
+- **Failure class:** physics_collision
+- **Root cause:** Floor and collision flags on a CharacterBody are results of the last move. Reading them before the move runs returns the previous update's state.
+- **Fix:** move_and_slide() is what moves a CharacterBody and refreshes its collision information. Call it before reading collision results such as is_on_floor(), and before floor snapping that depends on the latest contact, so the state checks use this frame's collisions instead of stale ones.
+- **Signals:** apply_floor_snap; is_on_floor; move_and_slide
+- **Versions:** Reported on Godot 4.7.
+- **Self-check (static):** In each CharacterBody controller, check the order of move_and_slide(), apply_floor_snap() and is_on_floor() calls within the physics step. Pass when: Collision state is read only after move_and_slide() in the same physics step, and landing transitions happen on the frame the body reaches the floor.
+- **Concrete settings & micro-insights:**
+  - Godot forum thread (Godot 4.7): a custom controller applied gravity, called apply_floor_snap() and then checked is_on_floor() to switch to idle, and the character ended up wrong while falling.
+  - Accepted reply: move_and_slide() moves the body and updates all collision information, so it must be called before reading whether the body is on the floor when the latest information is needed.
+  - The thread title notes that apply_floor_snap() seemed to ignore a SeparationRayShape3D.
+- **Trade-off:** Ordering movement before checks is simple, but code that needs the state before moving must use last frame's result deliberately.
+- **Sources:** [1](https://forum.godotengine.org/t/characterbody3d-apply-floor-snap-seems-to-ignore-separationrayshape3d/148866)
+- **Linked challenges:** `pairs_with` `ch_godot_characterbody3d_corner_wedge`: Other CharacterBody3D collision-state problems.
+- **Evidence prior:** single practitioner report, validity 0.68, novelty 0.66.
+
+### A look-around camera tumbles or rolls even though pitch and yaw are clamped, because both rotations are applied to one node (`fm_camera_pitch_yaw_on_one_node_adds_roll`)
+- **Symptom:** When I look around, the camera rolls or tumbles even though I limited how far it can turn.
+- **Failure class:** rendering_animation
+- **Root cause:** Euler rotations applied together on one node interact, so combining pitch and yaw there can introduce roll. Separating them onto a parent and child keeps each axis independent.
+- **Fix:** Split look rotation across two nodes: rotate a parent pivot for yaw and the camera child for pitch, so the two rotations do not combine into roll on one node. If roll still appears, lock the roll axis (for example clamp the camera roll to zero) and keep pitch limits on the pitch node only.
+- **Signals:** camera tumbles; rotation.z
+- **Versions:** Reported on Godot 4.7.1.
+- **Self-check (runtime):** Sweep mouse look through the full pitch and yaw range and log the camera roll each frame. Pass when: Camera roll stays at zero through the whole sweep.
+- **Concrete settings & micro-insights:**
+  - Godot forum thread (Godot 4.7.1): a basic camera rig tumbled through a full turn while looking around, although rotation was clamped on both the x and y axes.
+  - Reply: rotate a Node3D on the X axis for pitch, and rotate the camera as its child on the Y axis for yaw.
+  - The reporter fixed the tumble by clamping the camera roll (z rotation) to zero, and described that as a rough fix.
+- **Trade-off:** A two-node rig is clearer and avoids roll; clamping roll hides the symptom but leaves the combined rotation.
+- **Sources:** [1](https://forum.godotengine.org/t/playercamera-tumbles-when-looking-around/148576)
+- **Evidence prior:** single practitioner report, validity 0.68, novelty 0.66.
+
+### An Armory3D object that is scaled down keeps its original collision size because the collider is a child that was not scaled (`fm_armory_scaled_object_keeps_old_collider_size`)
+- **Symptom:** After an object splits or shrinks, it still bumps into things as if it were the old size.
+- **Failure class:** physics_collision
+- **Root cause:** The physics shape belongs to the collider object. If scaling is applied to a different object in the hierarchy, the collider keeps its own size.
+- **Fix:** In Armory3D, scaling the visible object does not necessarily scale its collider when the collider is a child object. Apply the scale to the collider child as well, or make the collider the parent and the graphic the child so scaling the parent scales both.
+- **Signals:** SetObjectScale
+- **Versions:** Armory3D forum report.
+- **Self-check (runtime):** Scale objects that have child colliders and draw physics debug shapes beside the visuals. Pass when: Collider debug shapes match the visible size after scaling.
+- **Concrete settings & micro-insights:**
+  - Armory forum thread: in an asteroids-style game, shot asteroids broke into smaller pieces, but the collision shape stayed the size of the large asteroid.
+  - Accepted reply: call SetObjectScale on the child collider of the rock.
+  - Another reply: a simpler setup makes the collider the parent and the graphic the child, shown at original size and after scaling by 0.5.
+- **Trade-off:** Making the collider the parent simplifies scaling but changes the object hierarchy.
+- **Sources:** [1](https://forums.armory3d.org/t/set-object-scale-when-modifying-the-scale-of-an-object-does-not-modify-the-collision-physics/5748)
+- **Linked challenges:** `same_root_cause` `fm_scaled_collision_shape_misbehaves`: Both leave collision at the wrong size after scaling.
+- **Evidence prior:** single practitioner report, validity 0.68, novelty 0.66.
+
+### A Cinemachine 2D confiner keeps the camera inside the old bounds after the bounding shape or lens size changes, because its cached inner polygon is not rebuilt automatically (`fm_cinemachine_confiner_uses_stale_bounding_cache`)
+- **Symptom:** After I change the level bounds or zoom the camera, the camera still stops at the old edges or shows outside the level.
+- **Failure class:** rendering_animation
+- **Root cause:** The confiner constrains the camera to a derived polygon cached for efficiency. When inputs to that derivation change without invalidation, the camera is constrained by outdated bounds.
+- **Fix:** Cinemachine Confiner 2D computes a smaller inner polygon from the bounding shape, the camera view size and aspect ratio, and caches it. It does not rebuild that cache automatically when the input polygon points change or the polygon is scaled non-uniformly, and it does not adjust when the orthographic size or field of view changes. Call the cache invalidation method after editing the shape (InvalidateBoundingShapeCache in Cinemachine 3, InvalidateCache in Cinemachine 2) and the lens invalidation after changing the lens size. Uniform scaling, translation and rotation keep the cache valid. To switch between areas, blending between several cameras with different bounding shapes is more efficient than changing one confiner's shape.
+- **Signals:** InvalidateBoundingShapeCache; InvalidateLensCache; InvalidateCache
+- **Versions:** Cinemachine 2.10 and 3.1 manuals.
+- **Self-check (runtime):** Change the bounding shape points, scale it non-uniformly, and change the orthographic size during play, then move the camera to each edge. Pass when: After each change, the screen edges stop at the current bounds and current view size.
+- **Concrete settings & micro-insights:**
+  - Cinemachine 3.1 manual: recomputing the secondary polygon is needed when the input polygon points change or the polygon is non-uniformly scaled; Cinemachine does not regenerate it automatically, and the game must call InvalidateBoundingShapeCache.
+  - Same manual: when Orthographic Size or Field of View changes, Cinemachine does not automatically adjust the confiner; call InvalidateLensCache.
+  - Cinemachine 2.10 manual: the same rules use InvalidateCache for both shape and lens changes.
+  - Both manuals: using more cameras with different bounding shapes and blending between them is much more efficient than changing one Confiner 2D input shape, because the initial shape calculation is costly.
+- **Trade-off:** Rebuilding the cache is expensive, so invalidate only when the shape or lens really changes.
+- **Sources:** [1](https://docs.unity3d.com/Packages/com.unity.cinemachine@3.1/manual/CinemachineConfiner2D.html) [2](https://docs.unity3d.com/Packages/com.unity.cinemachine@2.10/manual/CinemachineConfiner2D.html)
+- **Linked challenges:** `pairs_with` `fm_follow_camera_smoothing_glides_in_on_spawn`: Other Cinemachine camera state that must be reset after a sudden change.
+- **Evidence prior:** primary code or spec, validity 0.92, novelty 0.62.
+
+### A confined 2D camera jumps at corners of the bounding shape or hits the level edge abruptly (`fm_cinemachine_confiner_corner_jump_or_edge_overshoot`)
+- **Symptom:** When the camera follows me along the edge of the level and reaches a corner, it jumps, or it stops suddenly at the edge.
+- **Failure class:** rendering_animation
+- **Root cause:** Confining clamps the camera position to a polygon, and clamping is discontinuous at corners and abrupt at edges unless the confiner blends the correction over time or distance.
+- **Fix:** Use the Confiner 2D Damping to smooth the camera around corners of the bounding shape; higher values make the change more gradual. In Cinemachine 3, set Slowing Distance to the size of the slow-down zone at the edge, so the camera decelerates as it approaches the edge instead of stopping abruptly. Build the bounding shape from a Composite Collider 2D set as a trigger with polygon geometry, on a static Rigidbody 2D, with child colliders merged.
+- **Signals:** Slowing Distance; Confiner 2D
+- **Versions:** Cinemachine 2.10 and 3.1 manuals.
+- **Self-check (runtime):** Move the followed target along each edge and around each corner of the confining shape while recording camera position per frame. Pass when: Camera motion stays continuous around corners and slows before reaching edges, and the screen never shows outside the shape.
+- **Concrete settings & micro-insights:**
+  - Cinemachine 2.10 and 3.1 manuals: Damping is applied around corners to avoid jumps; higher numbers are more gradual.
+  - Cinemachine 3.1 manual: Slowing Distance is the size of the slow-down zone at the edge of the bounding shape; when the camera moves toward an edge and is within this distance, it slows down gradually until the edge is reached.
+  - Cinemachine 3.1 manual recommended shape: a Composite Collider 2D with Is Trigger on and Geometry Type Polygons, its Rigidbody 2D set to Static, and child Collider2D components with Composite Operation set to Merge.
+  - Padding can add a small area to zero-area polygons generated for large window sizes, so they do not become disconnected points.
+- **Trade-off:** More damping and slowing make edge motion smoother but let the camera lag behind the target near edges.
+- **Sources:** [1](https://docs.unity3d.com/Packages/com.unity.cinemachine@3.1/manual/CinemachineConfiner2D.html) [2](https://docs.unity3d.com/Packages/com.unity.cinemachine@2.10/manual/CinemachineConfiner2D.html)
+- **Linked challenges:** `pairs_with` `fm_cinemachine_confiner_uses_stale_bounding_cache`: Same Cinemachine confiner component.
+- **Evidence prior:** primary code or spec, validity 0.92, novelty 0.62.
+
+### Bodies connected by a physics joint, such as a wheel and its car, collide and push against each other (`fm_jointed_bodies_collide_with_each_other`)
+- **Symptom:** The wheels of my vehicle keep bumping into the car body and shaking it.
+- **Failure class:** physics_collision
+- **Root cause:** Collision filtering by layer applies to whole categories of objects, while jointed pairs need an exception only between the two connected bodies.
+- **Fix:** Bodies joined together often overlap and should not collide with each other, but collision layers are a poor fit because the vehicle may still need to collide with the wheels of other vehicles. Use a per-joint option that disables collisions between the two bodies connected by that joint, such as Avian JointCollisionDisabled, instead of global layer rules.
+- **Signals:** JointCollisionDisabled
+- **Versions:** Avian; fixed by PR 799, merged August 2025.
+- **Self-check (runtime):** Simulate jointed assemblies such as vehicles and ragdolls and log contacts between bodies connected by a joint. Pass when: No contacts are reported between bodies connected by a joint that disables their collision, while contacts with other assemblies still occur.
+- **Concrete settings & micro-insights:**
+  - Avian issue 274: asked how to disable collisions between bodies connected with a joint.
+  - Merged PR 799 (August 2025) added JointGraph and JointCollisionDisabled: collision layers are typically not suitable, because a car may still collide with the wheels of other cars, and custom hooks are inefficient and complicated for this common case.
+- **Trade-off:** Disabling collision per joint is precise but must be set on each joint that needs it.
+- **Sources:** [1](https://github.com/avianphysics/avian/issues/274)
+- **Linked challenges:** `pairs_with` `fm_collision_filter_pair_not_mutual`: Layer-based collision filtering and its limits.
+- **Evidence prior:** primary code or spec, validity 0.92, novelty 0.62.
+
+### Collisions happen away from where sprites appear to touch because the physics body is offset from the sprite (`fm_phaser_physics_body_offset_from_sprite`)
+- **Symptom:** Objects collide before they touch on screen, or miss when they look like they hit.
+- **Failure class:** physics_collision
+- **Root cause:** Collision uses the physics body, not the drawn sprite. If the body position, size or anchor differs from the sprite, contacts happen where the body is.
+- **Fix:** Turn on physics debug drawing to see where the physics body really is compared with the sprite. If the body is offset, for example because the sprite rotates around a point away from its center, align the body with the visible sprite by adjusting the body offset or the sprite anchor.
+- **Signals:** physics body is offset
+- **Versions:** Phaser 2 with P2 physics.
+- **Self-check (runtime):** Enable physics debug drawing and compare each body outline with its sprite during collisions. Pass when: Each physics body outline matches its visible sprite.
+- **Concrete settings & micro-insights:**
+  - Game Dev Stack Exchange question 109520 (Phaser pool game, accepted answer): collisions happened to the right of the displayed cue sprite because the physics body was offset from the sprite.
+  - Accepted answer: enable debugging on the P2 body by passing true as the second argument when enabling the body, which shows the physics body.
+- **Trade-off:** Debug drawing costs a little performance and should be off in release builds.
+- **Sources:** [1](https://gamedev.stackexchange.com/q/109520)
+- **Evidence prior:** single practitioner report, validity 0.68, novelty 0.66.
+
+### A physics engine asserts that the world is locked when a contact callback teleports or destroys a body (`fm_physics_world_mutated_during_step_callback`)
+- **Symptom:** The game crashes with an assertion that the world is locked when something is hit.
+- **Failure class:** physics_collision
+- **Root cause:** A physics step iterates internal structures. Changing those structures from a callback during the step would invalidate the iteration, so the engine rejects it.
+- **Fix:** During a world step, including contact callbacks, the world is locked against direct structural changes. Do not destroy bodies or call a direct transform set from inside the callback. Record the request and apply it before or after the step. Impulses can be queued during the step because they are applied on the next step.
+- **Signals:** IsLocked; world is locked
+- **Versions:** Box2D and ports such as libGDX.
+- **Self-check (runtime):** Trigger contacts that destroy or teleport bodies and run the game in a debug physics build. Pass when: No locked-world assertion occurs, and deferred destroys and teleports happen after the step.
+- **Concrete settings & micro-insights:**
+  - Game Dev Stack Exchange question 109585 (accepted answer): call SetTransform before or after the world step, not inside a callback, because callbacks run while the world is locked.
+  - Same answer: ApplyLinearImpulse works while locked because it only registers an impulse for the next step.
+  - Game Dev Stack Exchange question 27113 (accepted answer): bodies cannot be removed while the world is being simulated.
+- **Trade-off:** Deferring changes delays them until the end of the step.
+- **Sources:** [1](https://gamedev.stackexchange.com/q/109585) [2](https://gamedev.stackexchange.com/q/27113)
+- **Evidence prior:** single practitioner report, validity 0.68, novelty 0.66.
+
+### Physics objects look steppy at a high frame rate because rendering shows the latest fixed physics pose without interpolation (`fm_rigidbody_rendered_without_interpolation_stutters`)
+- **Symptom:** Movement is not smooth even though the frame rate is high.
+- **Failure class:** physics_collision
+- **Root cause:** Rendering and physics run at different rates. Without interpolation, the renderer repeats the last physics state until the next physics step.
+- **Fix:** The displayed frame rate is the update rate, but physics poses change only on fixed updates. If a rigidbody is not interpolated, rendering shows the last physics pose, so motion steps at the physics rate. Enable interpolation or extrapolation on rigidbodies that must look smooth, or raise the physics rate if the cost is acceptable.
+- **Signals:** not smooth despite a high frame rate
+- **Versions:** Unity Rigidbody interpolation.
+- **Self-check (runtime):** Move a physics object at constant speed with interpolation off and on, and record rendered positions per frame. Pass when: With interpolation on, rendered motion advances smoothly between physics steps.
+- **Concrete settings & micro-insights:**
+  - Game Dev Stack Exchange question 205103 (accepted answer): the high FPS shown is Update, not FixedUpdate; enable Interpolate or Extrapolate on rigidbodies that should look smooth.
+  - Same answer: interpolation uses positions from the previous two physics frames.
+- **Trade-off:** Interpolation adds a small visual delay; extrapolation can overshoot.
+- **Sources:** [1](https://gamedev.stackexchange.com/q/205103)
+- **Evidence prior:** single practitioner report, validity 0.68, novelty 0.66.
+
 ## Subdomain Synopses & Meta-Thoughts
 
 Category-level synthesis written by the subdomain leads and domain stewards over the Wave 3 worker findings. Each synopsis explains the recurring mechanism behind a group of challenges; each meta-thought records the design principle or process lesson that follows. Hypotheses are labelled and remain untested until a playtest or field report confirms them.
@@ -2171,6 +2323,38 @@ Physics integrations break when child colliders ignore hierarchy, transform sync
 
 **Meta-thought:** Draw colliders while moving parents, run debug builds for normalization asserts, and move compound bodies by setting position.
 
+### Wave 13 Physics and collision failures (physics_collision)
+
+**Nodes:** `fm_godot_floor_state_read_before_move_and_slide`, `fm_armory_scaled_object_keeps_old_collider_size`
+
+Movement and collision bugs come from reading state at the wrong time or scaling only the visible object: floor state read before the move, and a scaled object whose child collider keeps the old size.
+
+**Meta-thought:** Run the self-check on each node: reproduce the failure, apply the fix, and confirm the pass condition.
+
+### Wave 13 Physics and collision failures (physics_collision)
+
+**Nodes:** `fm_jointed_bodies_collide_with_each_other`, `fm_phaser_physics_body_offset_from_sprite`
+
+Jointed bodies collide with each other, and a Phaser body offset from its sprite makes contacts happen away from the visible overlap.
+
+**Meta-thought:** Run the self-check on each node: reproduce the failure, apply the fix, and confirm the pass condition.
+
+### Wave 13 Rendering and animation failures (rendering_animation)
+
+**Nodes:** `fm_cinemachine_confiner_uses_stale_bounding_cache`, `fm_cinemachine_confiner_corner_jump_or_edge_overshoot`, `fm_procedural_tile_normals_missing_neighbour_border`, `fm_heightmap_quad_diagonal_split_shows_grid`
+
+A Cinemachine confiner keeps an old cached inner polygon after the shape or lens changes, and corners jump unless damping is set.
+
+**Meta-thought:** Run the self-check on each node: reproduce the failure, apply the fix, and confirm the pass condition.
+
+### Wave 13 Physics and collision failures (physics_collision)
+
+**Nodes:** `fm_physics_world_mutated_during_step_callback`, `fm_rigidbody_rendered_without_interpolation_stutters`
+
+Physics worlds reject structural changes made during a step, and uninterpolated rigidbodies look steppy between fixed updates.
+
+**Meta-thought:** Run the self-check on each node: reproduce the failure, apply the fix, and confirm the pass condition.
+
 ### Cross-domain links
 
 Typed edges that connect this domain to other domains after the Wave 3 merge. Hypothesis links are untested.
@@ -2264,6 +2448,7 @@ Typed edges that connect this domain to other domains after the Wave 3 merge. Hy
 - `fm_upgrade_stops_automatic_environment_lighting_bake` (D04) **same_root_cause** `fm_physics_backend_change_alters_tuned_behavior` (D06): The same Unity 6 upgrade guide changes lighting defaults and physics torque behaviour.
 - `fm_follow_camera_holds_freed_target_after_reload` (D06) **same_root_cause** `fm_restart_keeps_state_outside_restarted_scope` (D05): Both are stale state that survives outside what a restart recreates; this node is the camera-target case.
 - `fm_phaser_camera_jitter_following_tweened_target` (D06) **same_root_cause** `fm_unity_camera_reads_rigidbody_position_not_transform` (D05): Both are follow-camera jitter from reading the target at the wrong time or source.
+- `fm_godot_floor_state_read_before_move_and_slide` (D06) **pairs_with** `ch_godot_characterbody3d_corner_wedge` (D14): Other CharacterBody3D collision-state problems.
 
 ## 5. PRN Triggers & Detailed Playbooks
 - **QR Nodes:** `qr_genre_stack`, `qr_save_data` (Triggers A & B).

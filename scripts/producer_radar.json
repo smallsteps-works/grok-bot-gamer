@@ -972,13 +972,14 @@
         "D06",
         "D03",
         "D17",
-        "D09"
+        "D09",
+        "D15"
       ],
       "typical_licenses": [
         "MIT"
       ],
       "provenance_tier": "established_org",
-      "cadence_notes": "Release cadence not measured in the corpus; compare releases, tags, and the default-branch head on each weekly check. Wave 8 (December 29, 2026): cited as evidence for 19 more failure-mode nodes. Wave 9 (December 29, 2026): cited as evidence for 2 more failure-mode nodes. Wave 10 (December 29, 2026): cited as evidence for 4 more failure-mode nodes. Wave 11 (December 29, 2026): cited as evidence for 5 more failure-mode nodes. Wave 12 (December 29, 2026): cited as evidence for 2 more failure-mode nodes.",
+      "cadence_notes": "Release cadence not measured in the corpus; compare releases, tags, and the default-branch head on each weekly check. Wave 8 (December 29, 2026): cited as evidence for 19 more failure-mode nodes. Wave 9 (December 29, 2026): cited as evidence for 2 more failure-mode nodes. Wave 10 (December 29, 2026): cited as evidence for 4 more failure-mode nodes. Wave 11 (December 29, 2026): cited as evidence for 5 more failure-mode nodes. Wave 12 (December 29, 2026): cited as evidence for 2 more failure-mode nodes. Wave 13 (December 29, 2026): cited as evidence for 7 more failure-mode nodes.",
       "notable_vetted_nodes": [
         "engine_godot_pack",
         "fm_assigning_stream_cuts_off_playing_sound",
@@ -1012,7 +1013,14 @@
         "fm_godot_spawned_node_runs_before_setup_call",
         "fm_imported_facial_animation_loses_small_bone_motion",
         "fm_editor_crash_on_open_from_stale_script_cache",
-        "fm_godot_animation_scale_tracks_combined_in_parent_space"
+        "fm_godot_animation_scale_tracks_combined_in_parent_space",
+        "fm_animation_restarted_every_frame_shows_first_frame",
+        "fm_camera_pitch_yaw_on_one_node_adds_roll",
+        "fm_collectible_freed_before_signal_emitted",
+        "fm_godot_floor_state_read_before_move_and_slide",
+        "fm_godot_save_with_resourcesaver_allows_code_execution",
+        "fm_screen_overlay_shader_cannot_cover_os_cursor",
+        "fm_screen_shader_applied_per_node_misaligned"
       ],
       "watch_for": [
         "Godot releases (playbooks cite Godot 4.8)",
@@ -1032,7 +1040,8 @@
         "textbook/domains/D04-engine-selection-and-toolchains.md",
         "textbook/domains/D03-genre-design-and-smart-defaults.md",
         "textbook/domains/D17-ai-agents-and-production-workflow.md",
-        "textbook/domains/D09-characters-rigging-and-animation.md"
+        "textbook/domains/D09-characters-rigging-and-animation.md",
+        "textbook/domains/D15-safety-compliance-licensing-and-privacy.md"
       ],
       "yield_stats": {
         "checks": 0,
@@ -1495,7 +1504,8 @@
         "D17",
         "D13",
         "D08",
-        "D09"
+        "D09",
+        "D11"
       ],
       "typical_licenses": [
         "MIT OR Apache-2.0 (Bevy)",
@@ -1503,7 +1513,7 @@
         "MIT with LGPL portions (Ren'Py)"
       ],
       "provenance_tier": "established_org",
-      "cadence_notes": "Release cadence not measured in the corpus; compare releases, tags, and the default-branch head on each weekly check. Wave 10 (December 29, 2026): cited as evidence for 7 more failure-mode nodes. Wave 12 (December 29, 2026): cited as evidence for 7 more failure-mode nodes.",
+      "cadence_notes": "Release cadence not measured in the corpus; compare releases, tags, and the default-branch head on each weekly check. Wave 10 (December 29, 2026): cited as evidence for 7 more failure-mode nodes. Wave 12 (December 29, 2026): cited as evidence for 7 more failure-mode nodes. Wave 13 (December 29, 2026): cited as evidence for 5 more failure-mode nodes.",
       "notable_vetted_nodes": [
         "engine_phase2_general",
         "res_gdevelop",
@@ -1521,7 +1531,12 @@
         "fm_bevy_overlay_camera_without_clear_none_wipes_scene",
         "fm_bevy_reparent_under_hidden_parent_keeps_old_visibility",
         "fm_bevy_skinned_mesh_storage_buffer_corrupt_on_adreno",
-        "fm_bevy_wasm_firefox_slows_after_refocus"
+        "fm_bevy_wasm_firefox_slows_after_refocus",
+        "fm_bevy_directional_navigation_includes_parent_hidden_nodes",
+        "fm_bevy_ui_atlas_offset_scaled_by_layout_size",
+        "fm_bevy_ui_grid_pixel_gaps_from_early_rounding",
+        "fm_bevy_ui_target_camera_change_leaves_stale_layout",
+        "fm_bevy_viewport_larger_than_window_panics_on_fullscreen"
       ],
       "watch_for": [
         "Engine releases and license changes"
@@ -1535,7 +1550,8 @@
         "textbook/domains/D13-performance-and-platform-optimization.md",
         "textbook/domains/D08-art-2d-3d-materials-and-lighting.md",
         "textbook/domains/D04-engine-selection-and-toolchains.md",
-        "textbook/domains/D09-characters-rigging-and-animation.md"
+        "textbook/domains/D09-characters-rigging-and-animation.md",
+        "textbook/domains/D11-ui-ux-input-and-accessibility.md"
       ],
       "yield_stats": {
         "checks": 0,
@@ -1574,14 +1590,16 @@
         "Unity engine terms"
       ],
       "provenance_tier": "established_org",
-      "cadence_notes": "Release cadence not measured in the corpus; compare releases, tags, and the default-branch head on each weekly check. Wave 10 (December 29, 2026): cited as evidence for 3 more failure-mode nodes. Wave 11 (December 29, 2026): cited as evidence for 1 more failure-mode node.",
+      "cadence_notes": "Release cadence not measured in the corpus; compare releases, tags, and the default-branch head on each weekly check. Wave 10 (December 29, 2026): cited as evidence for 3 more failure-mode nodes. Wave 11 (December 29, 2026): cited as evidence for 1 more failure-mode node. Wave 13 (December 29, 2026): cited as evidence for 2 more failure-mode nodes.",
       "notable_vetted_nodes": [
         "engine_unity_pack",
         "res_unity_xr_interaction_toolkit",
         "fm_unity_humanoid_avatar_invalid_or_not_tpose",
         "fm_unity_mesh_compression_quantizes_skin_weights",
         "fm_upgrade_behavior_change_survives_successful_compile",
-        "fm_unity_touch_fingerid_assumed_zero_after_resume"
+        "fm_unity_touch_fingerid_assumed_zero_after_resume",
+        "fm_cinemachine_confiner_corner_jump_or_edge_overshoot",
+        "fm_cinemachine_confiner_uses_stale_bounding_cache"
       ],
       "watch_for": [
         "XR Interaction Toolkit, Input System, Cinemachine, and multiplayer sample updates",
@@ -1592,7 +1610,8 @@
         "ontology.json res_unity_xr_interaction_toolkit",
         "textbook/domains/D09-characters-rigging-and-animation.md",
         "textbook/domains/D17-ai-agents-and-production-workflow.md",
-        "textbook/domains/D11-ui-ux-input-and-accessibility.md"
+        "textbook/domains/D11-ui-ux-input-and-accessibility.md",
+        "textbook/domains/D06-gameplay-systems-ai-and-physics.md"
       ],
       "yield_stats": {
         "checks": 0,
@@ -9379,6 +9398,10 @@
     {
       "date": "2026-12-29",
       "change": "Wave 12 added no new producers. 2 already-tracked producers were extended with the failure-mode nodes that cite them: Godot Engine, Other engines already indexed (Bevy, GDevelop, Ren'Py). No new repositories were added as tracked repos."
+    },
+    {
+      "date": "2026-12-29",
+      "change": "Wave 13 added no new producers. 3 already-tracked producers were extended with the failure-mode nodes that cite them: Godot Engine, Other engines already indexed (Bevy, GDevelop, Ren'Py), Unity Technologies (official packages and samples). No new repositories were added as tracked repos."
     }
   ]
 }

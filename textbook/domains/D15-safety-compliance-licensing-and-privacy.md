@@ -945,6 +945,73 @@ Merged from the Wave 12 failure-class research streams (December 29, 2026). Each
 - **Sources:** [1](https://gamedev.stackexchange.com/q/147985)
 - **Evidence prior:** single practitioner report, validity 0.6, novelty 0.66.
 
+### Wave 13 challenge nodes (4)
+
+Merged from the Wave 13 failure-class research streams (December 29, 2026). Each entry mirrors one failure-mode shard node; linked challenges include cross-domain edges, and links marked as hypotheses are untested.
+
+### A save system that stores game objects as Godot resources can run code from a modified save file (`fm_godot_save_with_resourcesaver_allows_code_execution`)
+- **Symptom:** My save system stores the level objects, and I am worried a shared or edited save could do something harmful.
+- **Failure class:** persistence_data_loss
+- **Root cause:** Godot resource files can carry scripts, so loading a resource from a save file treats save data as executable content. A data-only format cannot run code.
+- **Fix:** Do not use ResourceSaver and resource loading to save and load player games, because loading a resource can execute embedded code. Save only plain data, such as JSON, listing which objects exist and their properties, and rebuild the objects from known scenes when loading. Loading packed scenes from a save file has the same code-execution risk.
+- **Signals:** ResourceSaver; allows code execution
+- **Versions:** Reported on Godot 4.7.1.
+- **Self-check (static):** Search save and load code for ResourceSaver, ResourceLoader or packed-scene loading of files under the user save folder. Pass when: Player saves are read and written only as plain data formats, and objects are rebuilt from scenes shipped with the game.
+- **Concrete settings & micro-insights:**
+  - Godot forum thread (Godot 4.7.1): a save/load system appended environment objects to an array, and after loading, the children of those objects were missing, leaving empty bodies.
+  - Accepted reply: do not use ResourceSaver for saving and loading games, because it allows code execution; the documentation shows saving and loading with a JSON file.
+  - Another reply: saving nodes as packed scenes in the save file has the same arbitrary code execution issue; serialize the needed data in a safe format.
+- **Trade-off:** Plain data saves are safe and portable but need explicit code to rebuild objects and their children.
+- **Sources:** [1](https://forum.godotengine.org/t/save-load-system-not-loading-object-children/148297) [2](https://docs.godotengine.org/en/stable/tutorials/io/saving_games.html)
+- **Linked challenges:** `pairs_with` `ch_godot_json_save_numeric_keys_lost`: JSON saves are safer but have their own data pitfalls.
+- **Evidence prior:** single practitioner report, validity 0.68, novelty 0.66.
+
+### Art and audio from an open-source game are reused under the code license, but the assets may have their own license (`fm_open_source_game_assets_under_separate_license`)
+- **Symptom:** I want to reuse art from an open-source game and assume its code license covers the art.
+- **Failure class:** build_publish_toolchain
+- **Root cause:** A repository can hold code and assets under different licenses, so the license on the code does not establish the rights to the assets.
+- **Fix:** Open-source licenses such as the LGPL are generally meant for source code. Many open-source games license content separately, often under a Creative Commons license. Check the license of the specific asset files, and if it is unclear, ask the project leads before reusing them.
+- **Signals:** separate licenses for the source code and the content
+- **Versions:** General licensing practice.
+- **Self-check (static):** For every reused asset from an open-source project, record the license file or notice that applies to that asset. Pass when: Every reused asset has a recorded license that allows the intended use.
+- **Concrete settings & micro-insights:**
+  - Game Dev Stack Exchange question 213 (accepted answer): verify with the project leads whether resources and source code share the same license.
+  - Accepted answer: many open-source games adopt separate licenses for source code and content, and content is often under a Creative Commons license.
+- **Trade-off:** Checking asset licenses takes time but avoids reusing art without permission.
+- **Sources:** [1](https://gamedev.stackexchange.com/q/213)
+- **Linked challenges:** `pairs_with` `fm_asset_license_label_misread_as_unrestricted`: Other asset license mistakes.
+- **Evidence prior:** single practitioner report, validity 0.68, novelty 0.66.
+
+### A game built with a GPL engine is treated like output of a GPL tool, but engine runtime code shipped inside the game can carry GPL obligations (`fm_gpl_engine_runtime_linked_into_distributed_game`)
+- **Symptom:** I want to use a GPL engine and keep my game closed source.
+- **Failure class:** build_publish_toolchain
+- **Root cause:** License obligations follow copied code. Tool output is not a copy of the tool, but a shipped runtime is part of the distributed program.
+- **Fix:** Output of a GPL tool, such as a model from a GPL editor or a program compiled by a GPL compiler, does not become GPL merely because the tool is GPL. A game engine is different when its runtime code is included in the distributed game. Check whether the engine ships runtime code into the game and what license and exceptions apply before distributing a closed-source build. This is not legal advice.
+- **Signals:** GPL license
+- **Versions:** General licensing.
+- **Self-check (static):** List engine libraries included in the distributed build and record each license and any linking exception. Pass when: Every shipped engine component has a recorded license compatible with how the game is distributed.
+- **Concrete settings & micro-insights:**
+  - Game Dev Stack Exchange question 208189 (accepted answer): models made in a GPL editor and programs compiled by a GPL compiler are not GPL because they do not include that tool code, but game engines can include engine code in the game.
+- **Trade-off:** Choosing a permissively licensed engine avoids this distribution question.
+- **Sources:** [1](https://gamedev.stackexchange.com/q/208189)
+- **Linked challenges:** `pairs_with` `fm_open_source_game_assets_under_separate_license`: Other license assumptions that fail at distribution.
+- **Evidence prior:** single practitioner report, validity 0.68, novelty 0.66.
+
+### CC BY-SA on one asset is expected to force other assets in the same game to use the same license (`fm_cc_by_sa_does_not_control_other_assets_in_same_game`)
+- **Symptom:** I licensed my art CC BY-SA so nobody can put it in a game without sharing their own art the same way.
+- **Failure class:** build_publish_toolchain
+- **Root cause:** Share-alike applies to the licensed work and its adaptations, not automatically to a larger collection that merely includes it.
+- **Fix:** CC BY-SA requires attribution and requires adaptations of that work to use the same license. It does not force unrelated assets distributed alongside it to adopt CC BY-SA. If the goal is to control how a whole game is licensed, CC BY-SA on one asset does not do that. This is not legal advice.
+- **Signals:** CC BY-SA
+- **Versions:** CC BY-SA 4.0.
+- **Self-check (static):** For each shared asset, record whether the license restricts adaptations only or also other material distributed with it. Pass when: The recorded license matches the intended restriction.
+- **Concrete settings & micro-insights:**
+  - Game Dev Stack Exchange question 194890 (accepted answer): CC BY-SA covers attribution, but another party can use the asset if they attribute it, without releasing their own assets under the same license.
+- **Trade-off:** Share-alike still applies to adaptations of the licensed asset itself.
+- **Sources:** [1](https://gamedev.stackexchange.com/q/194890)
+- **Linked challenges:** `pairs_with` `fm_open_source_game_assets_under_separate_license`: Other asset-license misunderstandings.
+- **Evidence prior:** single practitioner report, validity 0.68, novelty 0.66.
+
 ## Subdomain Synopses & Meta-Thoughts
 
 Category-level synthesis written by the subdomain leads and domain stewards over the Wave 3 worker findings. Each synopsis explains the recurring mechanism behind a group of challenges; each meta-thought records the design principle or process lesson that follows. Hypotheses are labelled and remain untested until a playtest or field report confirms them.
@@ -1013,6 +1080,14 @@ Across these assignments the recurring principle is that a tool's success signal
 
 **Meta-thought:** Most of these are caught by three automated checks: read the log and artifact instead of the exit code or success message; compare the delivered state (visibility, primary build, manifest, runtime, target editor) with the intended one; and audit third-party files and licenses as data before importing or opening them.
 
+### Wave 13 Persistence and data loss failures (persistence_data_loss)
+
+**Nodes:** `fm_godot_save_with_resourcesaver_allows_code_execution`
+
+Saving games as resources can execute code when the save is loaded.
+
+**Meta-thought:** Run the self-check on each node: reproduce the failure, apply the fix, and confirm the pass condition.
+
 ### Cross-domain links
 
 Typed edges that connect this domain to other domains after the Wave 3 merge. Hypothesis links are untested.
@@ -1063,6 +1138,7 @@ Typed edges that connect this domain to other domains after the Wave 3 merge. Hy
 - `fm_android_manifest_merger_adds_unexpected_permissions` (D15) **same_root_cause** `fm_standalone_xr_export_manifest_missing_device_or_mode` (D18): Both are decided by the merged Android manifest rather than by the project's own settings.
 - `fm_roblox_require_asset_id_not_mainmodule` (D05) **pairs_with** `ch_roblox_free_model_remote_require_backdoor` (D15): require by asset id is also how free-model backdoors load remote code; review any asset id a project requires.
 - `fm_google_play_rejects_debuggable_build` (D16) **same_root_cause** `fm_android_manifest_merger_adds_unexpected_permissions` (D15): Both are Android manifest contents changed by settings or packages that block publishing.
+- `fm_godot_save_with_resourcesaver_allows_code_execution` (D15) **pairs_with** `ch_godot_json_save_numeric_keys_lost` (D02): JSON saves are safer but have their own data pitfalls.
 
 ## 5. PRN Triggers & Detailed Playbooks
 - **QR Nodes:** `qr_license_check`, `qr_skill_install_safety`, `qr_monetization` (Triggers B & D).

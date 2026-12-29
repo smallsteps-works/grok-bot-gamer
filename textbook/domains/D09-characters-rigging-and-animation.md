@@ -1232,6 +1232,28 @@ Condensed rules distilled by the researching stream from practitioner threads, c
 
 - On Adreno Vulkan, wrap storage-buffer matrix arrays in a struct for skinning.
 
+### Wave 13 challenge nodes (1)
+
+Merged from the Wave 13 failure-class research streams (December 29, 2026). Each entry mirrors one failure-mode shard node; linked challenges include cross-domain edges, and links marked as hypotheses are untested.
+
+### An animation only ever shows its first frame, or a one-shot animation keeps restarting, because play() is called again every frame while the state lasts (`fm_animation_restarted_every_frame_shows_first_frame`)
+- **Symptom:** My character animation only shows its first frame, or an animation that should play once keeps starting over.
+- **Failure class:** rendering_animation
+- **Root cause:** play() starts a clip from its beginning. When gameplay code calls it every frame for the current state, the clip is reset every frame and never advances past its first frame.
+- **Fix:** Call play() only when the animation should change, not on every frame while a state is active. Keep the previous state and call play() only when the state changes, or play the animation from a state-switch function or an animation state machine. For a one-shot animation, turn looping off and do not call play() again until it has finished; the finished signal can set a flag that blocks restarts.
+- **Signals:** animation only playing the first frame; animation_finished; AnimatedSprite2D.play
+- **Versions:** Reported on Godot 4.7 and 4.7.2.
+- **Self-check (static):** Search per-frame callbacks (_process, _physics_process) for play() calls that run while a state is unchanged, and log the animation position each frame during a state. Pass when: Each animation advances past its first frame, and one-shot animations finish once instead of restarting.
+- **Concrete settings & micro-insights:**
+  - Godot forum thread (Godot 4.7.2): kick and walk animations showed only the first frame, while other animations played fully; a reply said a clip stuck on its first frame usually means play() is being called over and over instead of once.
+  - Same thread: the reporter fixed it by moving to an animation state machine (AnimationTree) that plays animations according to the player state.
+  - Godot forum thread (Godot 4.7, 2D platformer with a States enum driving AnimatedSprite2D): turning looping off did not help, because the per-frame handler kept calling play() while the state was active.
+  - Accepted reply: with looping off, catch animation_finished, set a flag, and skip play() while the flag is set; or call play() only inside a state-switching function. Another reply keeps a last_state field and calls play() only when the state changed.
+- **Trade-off:** Calling play() only on state changes needs a remembered previous state; an animation state machine removes that bookkeeping but adds setup.
+- **Sources:** [1](https://forum.godotengine.org/t/animation-onyl-playing-the-first-frame/148398) [2](https://forum.godotengine.org/t/animations-with-enum-states/148668)
+- **Linked challenges:** `same_root_cause` `fm_sound_restarted_every_frame_inaudible`: Same mechanism: restarting playback every frame keeps it at the start.; `same_root_cause` `fm_animation_overwritten_by_state_logic_same_frame`: Both come from per-frame state logic deciding which animation plays.
+- **Evidence prior:** single practitioner report, validity 0.68, novelty 0.66.
+
 ## Subdomain Synopses & Meta-Thoughts
 
 Category-level synthesis written by the subdomain leads and domain stewards over the Wave 3 worker findings. Each synopsis explains the recurring mechanism behind a group of challenges; each meta-thought records the design principle or process lesson that follows. Hypotheses are labelled and remain untested until a playtest or field report confirms them.
@@ -1389,6 +1411,7 @@ Typed edges that connect this domain to other domains after the Wave 3 merge. Hy
 - `fm_godot_child_bones_inherit_blender_non_inherited_scale` (D09) **same_root_cause** `fm_blender_fbx_armature_scale_100` (D04): Both are Blender-to-engine rig scale mismatches; here the mismatch is per-bone scale inheritance rather than armature scale.
 - `fm_unity_dynamic_batching_breaks_local_space_vertex_animation` (D09) **same_root_cause** `fm_static_batch_split_by_material_lightmap_scale_or_limit` (D13): Both concern Unity batching changing how objects are rendered.
 - `fm_unreal_root_motion_without_root_bone_snaps_back` (D09) **same_root_cause** `fm_blender_fbx_leaf_bones_bone_axes_root` (D04): Both are rig export problems caused by the root or bone hierarchy not matching what the engine expects.
+- `fm_animation_restarted_every_frame_shows_first_frame` (D09) **same_root_cause** `fm_sound_restarted_every_frame_inaudible` (D10): Same mechanism: restarting playback every frame keeps it at the start.
 
 ## 5. PRN Triggers & Detailed Playbooks
 - **QR Nodes:** `qr_character_consistency`, `qr_rig_animation_check` (Triggers A, B, C).

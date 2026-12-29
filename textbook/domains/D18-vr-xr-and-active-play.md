@@ -1329,6 +1329,25 @@ Condensed rules distilled by the researching stream from practitioner threads, c
 - Poll headset proximity state; dashboard overlays can swallow the events.
 - Set stereoTargetEye to None on secondary cameras in SteamVR scenes.
 
+### Wave 13 challenge nodes (1)
+
+Merged from the Wave 13 failure-class research streams (December 29, 2026). Each entry mirrors one failure-mode shard node; linked challenges include cross-domain edges, and links marked as hypotheses are untested.
+
+### A VR scene turns the player's view for them, which can cause discomfort or simulation sickness (`fm_vr_forced_view_rotation_causes_discomfort`)
+- **Symptom:** When a character leads the player, turning the view to follow feels wrong or makes players sick.
+- **Failure class:** input_platform
+- **Root cause:** In VR the camera is the player's head. Rotating it without the player's motion creates a mismatch between vision and the inner ear.
+- **Fix:** Do not rotate the player's view without their input. Separate body direction from head direction: let the player look around freely, and if guidance is needed, prompt the player to face the guide before the interaction starts rather than turning the camera for them.
+- **Signals:** limit and direct player
+- **Versions:** VR comfort guidance from a 2016 discussion.
+- **Self-check (runtime):** Play the guided sequence in a headset and confirm the view never rotates unless the player turns their head or deliberately turns. Pass when: The view direction changes only from the player's own head or turn input.
+- **Concrete settings & micro-insights:**
+  - Game Dev Stack Exchange question 120049 (accepted answer): separate body rotation from head rotation, and prompt the player to look at the guide before being led, so head movement stays under player control.
+  - Comment on the same question: changing the viewpoint without the player's deliberate input tends to cause discomfort or simulation sickness, and a stated VR rule is not to change the user's view direction.
+- **Trade-off:** Leaving view control with the player can look less realistic when a character leads them.
+- **Sources:** [1](https://gamedev.stackexchange.com/q/120049)
+- **Evidence prior:** single practitioner report, validity 0.68, novelty 0.66.
+
 ## Subdomain Synopses & Meta-Thoughts
 
 Category-level synthesis written by the subdomain leads and domain stewards over the Wave 3 worker findings. Each synopsis explains the recurring mechanism behind a group of challenges; each meta-thought records the design principle or process lesson that follows. Hypotheses are labelled and remain untested until a playtest or field report confirms them.
@@ -1458,6 +1477,14 @@ Plugin-managed VR controller objects can be deactivated while a system overlay i
 Hybrid VR and flat games must set the VR runtime state explicitly per mode, because project-level VR support starts the runtime regardless of the scene.
 
 **Meta-thought:** Launch both modes and check whether the VR runtime starts.
+
+### Wave 13 Input and platform controls failures (input_platform)
+
+**Nodes:** `fm_vr_forced_view_rotation_causes_discomfort`
+
+Turning a VR view without the player input can cause discomfort.
+
+**Meta-thought:** Run the self-check on each node: reproduce the failure, apply the fix, and confirm the pass condition.
 
 ### Cross-domain links
 

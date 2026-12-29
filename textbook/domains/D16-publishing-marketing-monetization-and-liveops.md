@@ -1176,6 +1176,27 @@ Condensed rules distilled by the researching stream from practitioner threads, c
 
 - Check release builds are not debuggable before uploading to Google Play.
 
+### Wave 13 challenge nodes (1)
+
+Merged from the Wave 13 failure-class research streams (December 29, 2026). Each entry mirrors one failure-mode shard node; linked challenges include cross-domain edges, and links marked as hypotheses are untested.
+
+### A Cocos Creator Android build fails when targeting a new Android API level because the generated Gradle project still uses an older Gradle plugin (`fm_cocos_android_target_api_gradle_plugin_too_old`)
+- **Symptom:** My Android build fails after I raise the target API level to meet the store requirement.
+- **Failure class:** build_publish_toolchain
+- **Root cause:** Generated native projects copy tool versions at generation time, so later edits to the engine template do not reach them, and an old Gradle plugin cannot process resources of a newer Android platform.
+- **Fix:** A new target API level can need a newer Android Gradle plugin and Gradle version. Update them in the generated native build project that actually builds, not only in the engine template file, because changing the template does not update projects already generated. Then rebuild.
+- **Signals:** Failed to load resources table in APK; android-35
+- **Versions:** Reported on Cocos Creator 3.7.4 targeting Android API 35.
+- **Self-check (build):** Build the Android release with the required target API level and read the Gradle log. Pass when: The Android build completes and the produced package targets the required API level.
+- **Concrete settings & micro-insights:**
+  - Cocos forum thread (Cocos Creator 3.7.4): building with Target API Level android-35 failed in the make stage, with errors loading the resources table in the android-35 android.jar.
+  - The reporter fixed it by updating the Gradle version properly: changing the Gradle plugin version in native/engine/google-play/build.gradle did not change the plugin version of the generated build projects, so the generated projects had to be changed.
+  - A reply reported using Gradle plugin 8.4.1 with Gradle 8.6 for a Cocos 2.x build.
+- **Trade-off:** Editing generated projects works but must be repeated if the project is regenerated; updating the engine template keeps future exports correct.
+- **Sources:** [1](https://forum.cocosengine.org/t/android-build-fails-when-targeting-api-level-35-android-15/62235)
+- **Linked challenges:** `pairs_with` `ch_play_target_api_billing_deadlines`: Store target API requirements drive these upgrades.
+- **Evidence prior:** single practitioner report, validity 0.68, novelty 0.66.
+
 ## Subdomain Synopses & Meta-Thoughts
 
 Category-level synthesis written by the subdomain leads and domain stewards over the Wave 3 worker findings. Each synopsis explains the recurring mechanism behind a group of challenges; each meta-thought records the design principle or process lesson that follows. Hypotheses are labelled and remain untested until a playtest or field report confirms them.

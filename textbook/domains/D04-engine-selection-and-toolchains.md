@@ -1577,6 +1577,120 @@ Merged from the Wave 12 failure-class research streams (December 29, 2026). Each
 - **Sources:** [1](https://gamedev.stackexchange.com/q/200626)
 - **Evidence prior:** single practitioner report, validity 0.68, novelty 0.66.
 
+### Wave 13 challenge nodes (7)
+
+Merged from the Wave 13 failure-class research streams (December 29, 2026). Each entry mirrors one failure-mode shard node; linked challenges include cross-domain edges, and links marked as hypotheses are untested.
+
+### MonoGame builds fail at random with content file access errors because parallel MSBuild runs process the same content into the same output folder (`fm_monogame_content_build_parallel_file_conflict`)
+- **Symptom:** My Android build sometimes fails saying a content file is in use, and sometimes it works.
+- **Failure class:** build_publish_toolchain
+- **Root cause:** Two concurrent content builds that share output paths race on the same files, so the failure depends on timing and appears random.
+- **Fix:** MSBuild builds projects in parallel, and .NET 9 increased multi-threading, so two builds can run the content builder on the same content and write the same output files at once. Build with parallelism disabled (dotnet build -m:1), or give each target platform its own content output folders, or remove the content build task from projects and run the content builder separately when content changes.
+- **Signals:** MSB3073; The process cannot access the file; mgcb
+- **Versions:** Reported with .NET 8 and .NET 9 Android builds.
+- **Self-check (build):** Run the platform build several times in a row, including after a clean, and count content build failures. Pass when: Repeated builds succeed every time, or content outputs are separated per target.
+- **Concrete settings & micro-insights:**
+  - MonoGame forum thread: Android builds failed at random with MSB3073 and a large negative exit code; cleaning bin/obj helped only sometimes, running the content builder manually worked, and several dotnet and content builder processes were observed.
+  - Reply: parallel MSBuild builds that run the content builder on the same content, or on content that outputs to the same place, are independent processes writing files of the same names to the same paths.
+  - Another thread: Android content builds failed about nine times out of ten with "The process cannot access the file" on the content file; the reply attributed it to .NET 9 multi-threading touching files before processing finished, and gave dotnet build -m:1 as the fix.
+- **Trade-off:** Single-threaded builds are slower but deterministic; separate output folders keep parallelism.
+- **Sources:** [1](https://community.monogame.net/t/monogame-android-random-mgcb-failure-during-dotnet-build-msb3073-exit-code-532462766/21550) [2](https://community.monogame.net/t/stange-error-on-content-building/21491)
+- **Evidence prior:** single practitioner report, validity 0.68, novelty 0.66.
+
+### MonoGame shader effects compiled for the Windows DirectX target fail to load on DesktopGL platforms such as Linux and macOS (`fm_monogame_effect_built_for_other_graphics_target`)
+- **Symptom:** My game runs on another desktop system after I copied the content over, but its shader effects fail.
+- **Failure class:** build_publish_toolchain
+- **Root cause:** Compiled effects contain platform-specific shader bytecode, while compiled textures and sounds use formats shared across desktop targets.
+- **Fix:** Compiled textures and sounds can be shared between MonoGame desktop platforms, but compiled effects cannot: an effect built for the Windows DirectX target will not load on DesktopGL. Build effects with the DesktopGL profile for Linux and macOS. Compiling effects uses the DirectX shader compiler, so build them on Windows or through Wine on Linux or macOS.
+- **Signals:** effect compiled for the Windows; DesktopGL
+- **Versions:** MonoGame DesktopGL.
+- **Self-check (build):** Load every effect on each desktop target platform from the content built for that target. Pass when: All effects load on Windows, Linux and macOS builds.
+- **Concrete settings & micro-insights:**
+  - MonoGame forum thread: a project ported to DesktopGL ran on Linux with Windows-compiled content copied over, and asked whether that was safe.
+  - Accepted reply: textures and sounds can be shared between platforms, but an effect compiled for the Windows DirectX target will not load on DesktopGL, so effects must be built targeting DesktopGL.
+  - Same reply: compiling effects needs the DirectX shader compiler, so build on Windows or use Wine on Linux or macOS.
+- **Trade-off:** Building effects per target adds a build step but keeps shaders portable.
+- **Sources:** [1](https://community.monogame.net/t/windows-targeted-content-files-work-on-linux/21705)
+- **Linked challenges:** `pairs_with` `fm_monogame_content_build_parallel_file_conflict`: Other MonoGame content build failures.
+- **Evidence prior:** single practitioner report, validity 0.68, novelty 0.66.
+
+### Rojo stops syncing files into Roblox Studio without an obvious sign, so edits on disk never reach the place (`fm_rojo_sync_silently_not_running`)
+- **Symptom:** My script changes in the code editor stop showing up in Studio, and I do not notice for a while.
+- **Failure class:** build_publish_toolchain
+- **Root cause:** A sync tool that fails silently leaves the editor showing old content that looks current.
+- **Fix:** Rojo gives little visible sign when it is not syncing, and the place can still be played and saved, so stale content goes unnoticed. Use a Rojo version that shows a reminder notification when entering a place that was synced before, and check the sync status before testing.
+- **Signals:** resume syncing
+- **Versions:** Rojo; reminder added by PR 689, merged July 2023.
+- **Self-check (runtime):** Open a place that uses Rojo without starting sync, change a file on disk, and check whether Studio shows the change or a warning. Pass when: Studio either syncs the change or clearly warns that syncing is not active.
+- **Concrete settings & micro-insights:**
+  - Rojo issue 652: apart from the plugin icon, nothing suggests that syncing is off, and users can still play the place and save to Roblox.
+  - Fixed by merged PR 689 (July 2023): adds a sync reminder notification and notification actions.
+- **Trade-off:** Reminder notifications add a small prompt when opening places.
+- **Sources:** [1](https://github.com/rojo-rbx/rojo/issues/652)
+- **Linked challenges:** `pairs_with` `fm_rojo_live_sync_overwrites_studio_edits`: Other Rojo sync surprises.
+- **Evidence prior:** primary code or spec, validity 0.92, novelty 0.62.
+
+### A web game fails during server-side rendering with "window is undefined" because importing the renderer touches browser globals (`fm_pixi_import_touches_window_during_server_render`)
+- **Symptom:** My web page crashes on the server with a missing window error when it loads the game library.
+- **Failure class:** build_publish_toolchain
+- **Root cause:** Server rendering runs module code without browser globals, so any import-time access to window or document throws.
+- **Fix:** Rendering libraries that access window or document when imported fail in Node.js during server-side rendering. Update to a version that does not call DOM APIs at import time, or load the game only in the browser, for example with a dynamic import after the page mounts.
+- **Signals:** window is undefined
+- **Versions:** PixiJS before PR 8307, merged April 2022.
+- **Self-check (build):** Build and render the site on the server with the game library imported. Pass when: Server rendering completes without missing-window errors, and the game starts in the browser.
+- **Concrete settings & micro-insights:**
+  - PixiJS issue 6990: importing PixiJS in Next.js failed with "window is undefined" because PixiJS does not work in Node.js and broke during server-side rendering.
+  - Fixed by merged PR 8307 (April 2022): removes DOM calls at instantiation time so the library can be imported without failing.
+- **Trade-off:** Browser-only loading delays game start until the client runs.
+- **Sources:** [1](https://github.com/pixijs/pixijs/issues/6990)
+- **Evidence prior:** primary code or spec, validity 0.92, novelty 0.62.
+
+### Bevy panics when switching to fullscreen if the camera viewport is briefly larger than the window (`fm_bevy_viewport_larger_than_window_panics_on_fullscreen`)
+- **Symptom:** The game crashes when I switch it to fullscreen.
+- **Failure class:** build_publish_toolchain
+- **Root cause:** A viewport must fit inside its window. A resize sequence can temporarily violate that, and treating the invalid size as fatal crashes the app.
+- **Fix:** If a viewport is created at the window size and the window is then set to fullscreen, the window can be smaller than the viewport for a moment, which makes the viewport arguments invalid and panics. Update Bevy to a version that shrinks each viewport axis to the window size when the window is smaller.
+- **Signals:** SizedFullscreen
+- **Versions:** Bevy 0.13.0 and 0.13.1; fixed by PR 12861, merged April 2024.
+- **Self-check (runtime):** Start with the viewport set to the camera size, switch to fullscreen, and watch for panics. Pass when: The switch completes without a panic.
+- **Concrete settings & micro-insights:**
+  - Bevy issue 12000 (Bevy 0.13.0 and 0.13.1): switching to sized fullscreen could panic because the window could be smaller than the viewport for a moment.
+  - Fixed by merged PR 12861 (April 2024): matches the viewport size to the smaller window size on each axis.
+- **Trade-off:** Clamping the viewport can briefly change the rendered area during the resize.
+- **Sources:** [1](https://github.com/bevyengine/bevy/issues/12000)
+- **Evidence prior:** primary code or spec, validity 0.92, novelty 0.62.
+
+### A Windows Cocos build fails because zlib functions are declared as imported from a DLL while zlib is linked statically (`fm_cocos_static_zlib_built_with_dllimport`)
+- **Symptom:** The Windows build fails with an error that a dllimport function cannot be defined.
+- **Failure class:** build_publish_toolchain
+- **Root cause:** Import declarations describe a DLL boundary. Defining the same function in a static library contradicts that declaration.
+- **Fix:** zlib headers declare functions as imported from a DLL unless the build says zlib is static. When the project links a static zlib, define the macros that mark zlib as static and internal so the functions are not declared dllimport.
+- **Signals:** definition of dllimport function not allowed
+- **Versions:** Cocos Windows CMake/MSVC build.
+- **Self-check (build):** Build the Windows target with the static zlib and the matching macros. Pass when: The build completes without the dllimport definition error.
+- **Concrete settings & micro-insights:**
+  - Cocos forum thread 62393: MSVC error C2491, definition of dllimport function not allowed, when building on Windows.
+  - Solution post: the project uses a static zlib library; define the static-library macro, and also define the internal macro.
+- **Trade-off:** The macros must match how zlib is actually linked.
+- **Sources:** [1](https://forum.cocosengine.org/t/error-c2491-definition-of-dllimport-function-not-allowed-when-building-on-windows-cmake-msvc/62393)
+- **Evidence prior:** single practitioner report, validity 0.68, novelty 0.66.
+
+### A MonoGame effect compiled for a DirectX shader model fails on the OpenGL target (`fm_monogame_effect_shader_model_exceeds_opengl`)
+- **Symptom:** My shader works on Windows but fails on Android.
+- **Failure class:** build_publish_toolchain
+- **Root cause:** Shader model support depends on the graphics backend. An effect built for the higher model is not valid on the backend with the lower limit.
+- **Fix:** OpenGL targets in MonoGame use shader model 3.0, while DirectX targets can use shader model 4.0. Write effects so the shader model is selected by platform, using 3.0 when OpenGL is defined and 4.0 otherwise.
+- **Signals:** ps_3_0; vs_3_0
+- **Versions:** MonoGame 3.8 effect templates.
+- **Self-check (build):** Build the effect for both the DirectX and OpenGL content targets and run it on each. Pass when: The effect compiles and renders on both targets.
+- **Concrete settings & micro-insights:**
+  - MonoGame forum thread 21465: the standard effect header selects shader model 3.0 when OPENGL is defined, and 4.0 otherwise.
+  - Reply: shader model 3 is the maximum for OpenGL and shader model 4 is the maximum for DirectX on the live platforms.
+- **Trade-off:** Shader model 3.0 has fewer features than 4.0.
+- **Sources:** [1](https://community.monogame.net/t/fx-shaders-on-android/21465)
+- **Linked challenges:** `pairs_with` `fm_monogame_effect_built_for_other_graphics_target`: Other MonoGame effects built for the wrong graphics target.
+- **Evidence prior:** single practitioner report, validity 0.68, novelty 0.66.
+
 ## Subdomain Synopses & Meta-Thoughts
 
 Category-level synthesis written by the subdomain leads and domain stewards over the Wave 4 worker findings. Each synopsis explains the recurring mechanism behind a group of challenges; each meta-thought records the design principle or process lesson that follows. Hypotheses are labelled and remain untested until a playtest or field report confirms them.
@@ -1674,6 +1788,30 @@ This lean wave's build and publish findings mostly come from a final artifact or
 Web and toolchain builds fail on narrower backends: WebGL lacks features used by debug overlays and bloom, and file watchers can crash on files that disappear.
 
 **Meta-thought:** Load WebGL builds with dev features enabled and stress file watchers with deletes and branch switches.
+
+### Wave 13 Build, publish and toolchain failures (build_publish_toolchain)
+
+**Nodes:** `fm_monogame_content_build_parallel_file_conflict`, `fm_monogame_effect_built_for_other_graphics_target`, `fm_cocos_android_target_api_gradle_plugin_too_old`
+
+Content and export builds fail when parallel builds share files or an effect was built for another graphics target.
+
+**Meta-thought:** Run the self-check on each node: reproduce the failure, apply the fix, and confirm the pass condition.
+
+### Wave 13 Build, publish and toolchain failures (build_publish_toolchain)
+
+**Nodes:** `fm_open_source_game_assets_under_separate_license`, `fm_rojo_sync_silently_not_running`, `fm_pixi_import_touches_window_during_server_render`
+
+A sync tool that stops without a visible warning leaves stale content, and importing a renderer during server rendering touches browser globals.
+
+**Meta-thought:** Run the self-check on each node: reproduce the failure, apply the fix, and confirm the pass condition.
+
+### Wave 13 Build, publish and toolchain failures (build_publish_toolchain)
+
+**Nodes:** `fm_gpl_engine_runtime_linked_into_distributed_game`, `fm_cc_by_sa_does_not_control_other_assets_in_same_game`, `fm_bevy_viewport_larger_than_window_panics_on_fullscreen`, `fm_cocos_static_zlib_built_with_dllimport`, `fm_monogame_effect_shader_model_exceeds_opengl`
+
+License assumptions fail when engine runtime code ships in the game or when share-alike is expected to cover other assets.
+
+**Meta-thought:** Run the self-check on each node: reproduce the failure, apply the fix, and confirm the pass condition.
 
 ### Cross-domain links
 
@@ -1798,6 +1936,7 @@ Typed edges that connect this domain to other domains after the Wave 4 merge. Hy
 - `fm_unity_package_cache_edit_reset_on_reload` (D01) **same_root_cause** `ch_unity_library_cache_restore_traps` (D04): Both involve Unity regenerating or restoring Library contents.
 - `fm_unity_webgl_blank_when_opened_from_file_in_chrome` (D16) **same_root_cause** `fm_web_asset_url_root_or_base_path` (D04): Both leave a web build blank because of how its files are delivered.
 - `fm_unreal_root_motion_without_root_bone_snaps_back` (D09) **same_root_cause** `fm_blender_fbx_leaf_bones_bone_axes_root` (D04): Both are rig export problems caused by the root or bone hierarchy not matching what the engine expects.
+- `fm_rojo_sync_silently_not_running` (D04) **pairs_with** `fm_rojo_live_sync_overwrites_studio_edits` (D17): Other Rojo sync surprises.
 
 ## 5. PRN Triggers & Detailed Playbooks
 - **QR Nodes:** `qr_pick_engine`, `qr_genre_stack`, `qr_facilitation_inference` (Triggers A & B).
