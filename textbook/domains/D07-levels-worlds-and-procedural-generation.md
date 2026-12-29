@@ -317,6 +317,459 @@ Condensed rules distilled by the researching stream from practitioner threads, c
 - Godot RandomNumberGenerator auto-seeds from a microsecond clock; consecutive constructions often share a seed (about two thirds in exported 4.6.2 tests). Seed per-chunk RNGs explicitly.
 - Wayfinding cue certainty (Level Design Book): composition/sightlines ~35%, lighting/color ~40%, breadcrumbs ~80%, barriers ~95-98%.
 
+### Wave 5 challenge nodes (30)
+
+Merged from the Wave 5 parallel research streams (December 28, 2026). Each entry mirrors one shard node; linked challenges include cross-domain edges, and links marked as hypotheses are untested.
+
+### Players miss the way forward or never find optional side areas because lighting gives no route hierarchy (`ch_level_lighting_path_highlighting_hints`)
+- **Symptom:** In a plainly lit room players do not know where to go next, or they walk straight past an optional side passage or pickup.
+- **Fix:** Light the goal area more strongly than the rest of the room (exit highlighting). In complex rooms light each step of the correct route (path highlighting). Hint optional passages with slightly raised light that still stands out but does not interfere with the main lighting, and keep the level readable rather than pitch dark unless darkness is a mechanic.
+- **Concrete settings & micro-insights:**
+  - Functional lighting (Magnar Jenssen): exit highlighting raises the intensity of the exit area so it draws the player in; when playtests say an area is confusing, highlighting the correct way forward is a first fix.
+  - Path highlighting extends exit highlighting by showing each step of the route, for example a door at the far end of a room and then the catwalk beyond it.
+  - Hinting: light an optional side slightly so it is more likely to be explored, but do not make the hint too obvious or it lessens discovery, and keep it from interfering with the main lighting.
+  - A pitch dark level is usually bad unless darkness is a mechanic (examples given: Amnesia, Doom 3); players need to read the environment to choose cover or routes.
+  - Enemy presentation: backlight enemies that attack from above to strengthen silhouettes; light streaking from a door shows where enemies enter.
+  - Level Design Book lighting passes: after global lights, light important entrances and exits along the critical path from the desired approach, with more important-looking light on big exits and dimmer light on secondary spaces.
+  - The Level Design Book rates lighting and color as coarse wayfinding cues at about 40% certainty, for example a path implied by light placement in Left 4 Dead or a bright blue door in a dark orange landscape.
+- **Trade-off:** Stronger exit and path light guides reliably but can feel directed; dimmer hints preserve discovery but some players miss them.
+- **Sources:** [1](https://www.worldofleveldesign.com/categories/wold-members-tutorials/magnar_jenssen/functional-lighting-magnar-jenssen.php) [2](https://book.leveldesignbook.com/process/lighting.md) [3](https://book.leveldesignbook.com/process/blockout/wayfinding)
+- **Linked challenges:** `pairs_with` `ch_level_wayfinding_readability`: Extends the wayfinding ladder with lighting-specific techniques.; `pairs_with` `fm_lighting_mismatch`: Guidance lighting must still match the scene mood.
+- **Evidence prior:** measured postmortem or peer consensus, validity 0.8, novelty 0.45.
+
+### Level geometry is hard to read because lighting contrast is too flat or too harsh (`ch_level_contrast_ratio_space_readability`)
+- **Symptom:** Playtesters misjudge ledges, corners or depth in a space that looks fine to the artist, either because the lighting is very even or because deep shadows swallow parts of the geometry.
+- **Fix:** Begin with a moderate contrast ratio around 3:1 between key and fill. Raise contrast for tension, lower it for calm, but avoid going so low that 3D contours disappear (except in cartoon styles with strong color contrast) or so high that the scene breaks into fragments.
+- **Concrete settings & micro-insights:**
+  - Steve Theodore (Game Developer, 2005): contrast is expressed as the key-fill ratio; high ratios suggest tension or drama, low ratios give even, gentle tones.
+  - Start experimenting with a moderate contrast ratio in the region of 3:1; much lower makes 3D contours hard to perceive, except in cartoonish environments with very strong color contrasts.
+  - Very high contrast ratios tend to disassemble the scene, which hurts reading unfamiliar spaces.
+  - TV comedies and talk shows typically use 2:1 or 3:1, which carries no ominous undertone.
+  - People distinguish roughly 100 to 200 shades between black and white, and the eye stretches that range as overall brightness changes, so relative contrast, not absolute brightness, carries the reading.
+  - The Level Design Book notes players focus on contrast in color, shape, lighting and movement, and do not look up unless something draws the eye.
+- **Trade-off:** Moderate contrast keeps spaces readable but limits dramatic mood; strong contrast adds drama but can hide routes and hazards.
+- **Sources:** [1](https://www.gamedeveloper.com/art/lighting-design-fundamentals-using-contrast-in-your-game) [2](https://book.leveldesignbook.com/process/blockout/wayfinding)
+- **Linked challenges:** `pairs_with` `ch_level_lighting_path_highlighting_hints`: Route highlighting depends on readable contrast.; `pairs_with` `ch_level_wayfinding_readability`: Contrast is one of the cues players focus on.
+- **Evidence prior:** single practitioner report, validity 0.7, novelty 0.5.
+
+### Leading lines and ground detail fail to guide players, or guide them into the wrong route (`ch_level_ground_composition_leading_lines`)
+- **Symptom:** The designer laid tracks, planks or lines of props toward the goal, but players still miss the route or follow a decorative line into a side area.
+- **Fix:** Treat ground composition and leading lines as coarse wayfinding cues: make the line lead to a visibly lit exit, keep decorative lines from pointing at dead ends, and only add stronger cues such as item breadcrumbs where playtests show confusion.
+- **Concrete settings & micro-insights:**
+  - The Level Design Book lists ground composition as a coarse wayfinding method at about 55% certainty: planks extending off a ledge (Uncharted), train tracks (Team Fortress 2), scratchy ledge markers (Tomb Raider).
+  - Composition and sightlines are rated about 35%, lighting and color about 40%, environmental storytelling trails about 50%, and lines of collectible items about 80%.
+  - Half-Life 2 city reveal: the exit door frame points outward into the square, using the habit that players look in the direction they are moving.
+  - Existing wayfinding guidance: leading lines only guide where the player has a choice; in a one-way corridor they do no guidance work.
+  - In-world signage is rated about 40% and is easily mistaken for irrelevant set dressing, so a sign alone is a weak leading cue.
+- **Trade-off:** Ground lines are subtle and immersive but only a share of players read them; breadcrumbs are clearer but feel more directed.
+- **Sources:** [1](https://book.leveldesignbook.com/process/blockout/wayfinding)
+- **Linked challenges:** `pairs_with` `ch_level_wayfinding_readability`: Adds ground-composition detail to the existing wayfinding node.; `pairs_with` `ch_level_lighting_path_highlighting_hints`: Lines should end at a lit goal.
+- **Evidence prior:** measured postmortem or peer consensus, validity 0.8, novelty 0.4.
+
+### Roblox decorative meshes or trees have an invisible wall or block doorways after the art pass (`ch_roblox_mesh_collision_invisible_wall`)
+- **Symptom:** Players bump into or get stuck on an invisible boundary around a decorative mesh, or cannot walk through an opening that is clearly visible.
+- **Fix:** Inspect the mesh CollisionFidelity in Studio (Visualization Options, Collision fidelity). If it is Box, try Hull or PreciseConvexDecomposition. If concave openings still fail, set CanCollide false on the decoration and add invisible simple parts (for example a cylinder for a trunk) sized to the visible shape.
+- **Concrete settings & micro-insights:**
+  - Roblox CollisionFidelity Default uses a voxel-based convex-hull decomposition that is relatively fast but may not be highly accurate, especially for holes, doorways and cavities.
+  - Hull uses the convex hull of the visual mesh, so any opening or hollow is filled. Box uses a bounding box around the mesh and is documented as ideal for small or non-interactive objects.
+  - PreciseConvexDecomposition uses a HACD variant and is the most accurate option, with built-in tolerances that reduce hull count by compromising accuracy; it has the highest performance cost.
+  - A newer Tunable fidelity supports a precision slider for convex decomposition; existing experiences are unaffected.
+  - DevForum thread 'Mesh has invisible wall' (March 2022): a tree had an invisible wall around it; the reply suggested checking CollisionFidelity, trying PreciseConvexDecomposition or Hull if it was Box, and otherwise disabling the tree collision and adding an invisible cylinder or two where the hitbox should be.
+  - CanCollide false stops physical collision but Touched events still fire, so decorative triggers keep working.
+- **Trade-off:** Precise collision matches art but costs physics time on many decorative meshes; simple invisible proxies are cheap and predictable but must be placed and updated by hand.
+- **Sources:** [1](https://create.roblox.com/docs/workspace/collisions) [2](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/reference/engine/enums/CollisionFidelity.yaml) [3](https://web.archive.org/web/2026/https://devforum.roblox.com/t/mesh-has-invisible-wall-solved/1719956)
+- **Linked challenges:** `pairs_with` `ch_level_metrics_greybox_scale`: Collision margins set in greybox must survive the art pass.; `pairs_with` `ch_decorative_collision_proxy_handoff`: Same handoff problem across engines.
+- **Evidence prior:** primary code or spec, validity 0.91, novelty 0.6.
+
+### Godot imported art meshes snag players on small details or cost too much because collision copies the render mesh (`ch_godot_decorative_mesh_collision_proxy`)
+- **Symptom:** Players snag on small decorative details of imported meshes, or collision is slow because every art triangle is a collision triangle.
+- **Fix:** Model a simplified collision mesh alongside the art and import it with the -colonly suffix so the visible mesh and the collision are separate. Use -col (trimesh) for level geometry when accuracy matters, avoid -convcol for level geometry because convex shapes fill openings, and exclude small details from collision for performance and game feel.
+- **Concrete settings & micro-insights:**
+  - Godot import suffix -col adds a child static collision node using the same geometry as the mesh: a triangle mesh collision shape, slow but accurate, usually what you want for level geometry.
+  - -convcol creates a convex shape, which cannot represent concave angles, so convex collision shapes are generally not suited for level geometry.
+  - -colonly removes the mesh on import and creates a StaticBody3D collision instead, which separates the visual mesh from the actual collision; -convcolonly does the same with a convex shape.
+  - The docs warn that in both -col and -convcol cases the visual geometry may be too complex or not smooth enough for collisions, creating physics glitches and slowing the engine.
+  - Godot collision shapes guide: if a level has small details, exclude them from collision for performance and game feel by building a simplified collision mesh in a 3D modeler.
+  - Concave (trimesh) shapes only work within StaticBodies, and contact reporting can be less precise than primitive shapes.
+- **Trade-off:** Trimesh collision from art is accurate but slow and snaggy; simplified proxies are smooth and cheap but need authoring and can drift from the art when it changes.
+- **Sources:** [1](https://raw.githubusercontent.com/godotengine/godot-docs/master/tutorials/assets_pipeline/importing_3d_scenes/node_type_customization.rst) [2](https://raw.githubusercontent.com/godotengine/godot-docs/master/tutorials/physics/collision_shapes_3d.rst)
+- **Linked challenges:** `pairs_with` `ch_decorative_collision_proxy_handoff`: Godot-specific import workflow for the same handoff.; `pairs_with` `ch_level_metrics_greybox_scale`: Keep greybox collision margins when art replaces blockout.
+- **Evidence prior:** primary code or spec, validity 0.93, novelty 0.55.
+
+### Unreal art meshes block openings or catch players because auto-generated simple collision fills gaps (`ch_unreal_simple_collision_proxy_openings`)
+- **Symptom:** After replacing blockout with art, players cannot pass through visible openings or catch on collision that does not match the mesh.
+- **Fix:** Show Simple Collision in the Static Mesh editor and inspect hulls. Replace one big hull with several convex hulls placed around openings, or author convex UCX_MeshName_00 hulls in a modeller and import them with the mesh. Use Blocking Volumes for invisible blockers, and reserve Complex Collision (per-triangle) for rare cases because it is expensive.
+- **Concrete settings & micro-insights:**
+  - World of Level Design UE5 guide: imported collision hulls must be convex and cannot be concave or have holes; a concave collision shape is rounded out by UE5, altering the hull.
+  - UCX_ prefix (for example UCX_Cube_00) marks convex collisions on FBX import; UE5 then ignores Generate Missing Collisions for that mesh. UBX_, USP_ and UCP_ exist for box, sphere and capsule.
+  - Doorway example: five primitive collision hulls around the opening keep the doorway passable.
+  - Auto convex decomposition settings mentioned: 8-16 max vertices per hull and 100,000-500,000 precision; aim for the lowest hull and vertex count that stays accurate.
+  - Complex Collision uses the mesh triangles, is expensive for complex meshes and unnecessary for most environment assets.
+  - Blocking Volumes are invisible in game and prevent players passing through.
+  - If a mesh already has UE5-generated collisions, remove them before reimporting UCX hulls to avoid extra collisions added on top.
+- **Trade-off:** Multiple convex hulls keep openings clear and stay cheap but take authoring time; complex collision is exact but costly and can catch players on detail.
+- **Sources:** [1](https://www.worldofleveldesign.com/categories/ue5/collisions-guide.php)
+- **Linked challenges:** `pairs_with` `ch_decorative_collision_proxy_handoff`: Unreal-specific proxy workflow.; `pairs_with` `ch_level_metrics_greybox_scale`: Openings sized in greybox must stay open after art.
+- **Evidence prior:** single practitioner report, validity 0.7, novelty 0.5.
+
+### Greybox-to-art handoff introduces invisible snags because decorative meshes bring their own collision (`ch_decorative_collision_proxy_handoff`)
+- **Symptom:** Players get stuck on invisible edges, ledges or walls that appeared with the art pass, or slide oddly over decorative detail.
+- **Fix:** Keep the tested greybox collision (or simple proxies) as the gameplay collision where possible. For decorative meshes, disable collision or use simplified convex proxies, and keep small details out of collision. Re-run the greybox traversal test after the art pass and visualize collision geometry in the editor.
+- **Concrete settings & micro-insights:**
+  - Roblox: Default CollisionFidelity may be inaccurate for holes, doorways and cavities; Box wraps the bounding box, which is documented as ideal for small or non-interactive objects.
+  - Godot: exclude small level details from collision for performance and game feel, using a simplified collision mesh; -colonly separates visual mesh and collision.
+  - Unreal: convex hulls cannot have holes, so openings need several hulls; Blocking Volumes give invisible blockers.
+  - Godot: most games do not have 100% accurate collision and hide the inaccuracy or make it unnoticeable in normal play.
+  - Hollow Knight production order put the art dressing pass after blockout and before enemy and interactivity placement, so collision-relevant checks belong after dressing.
+- **Trade-off:** Proxy collision keeps movement predictable but can leave visible gaps between art and collision; art-derived collision matches visuals but adds snags and cost.
+- **Sources:** [1](https://create.roblox.com/docs/workspace/collisions) [2](https://raw.githubusercontent.com/godotengine/godot-docs/master/tutorials/physics/collision_shapes_3d.rst) [3](https://raw.githubusercontent.com/godotengine/godot-docs/master/tutorials/assets_pipeline/importing_3d_scenes/node_type_customization.rst) [4](https://www.worldofleveldesign.com/categories/ue5/collisions-guide.php) [5](https://www.pcgamer.com/how-to-design-a-great-metroidvania-map/)
+- **Linked challenges:** `pairs_with` `ch_level_metrics_greybox_scale`: Greybox metrics are the baseline the art pass must preserve.; `pairs_with` `ch_roblox_mesh_collision_invisible_wall`: Roblox case.; `pairs_with` `ch_godot_decorative_mesh_collision_proxy`: Godot case.; `pairs_with` `ch_unreal_simple_collision_proxy_openings`: Unreal case.
+- **Evidence prior:** measured postmortem or peer consensus, validity 0.82, novelty 0.55.
+
+### Metroidvania progression feels linear or over-gated because ability gates are all mandatory (`ch_metroidvania_ability_gating_optional_powerups`)
+- **Symptom:** Players feel funnelled through one route, or progression stalls because every branch needs a specific upgrade.
+- **Fix:** Tie progression to new mechanics (double jump, dash, new movement) rather than arbitrary keys. Past the opening, keep at least two or three areas explorable at any time. Soften hard gating so some power-ups are optional, and leave unintended skips in unless they let players get stuck.
+- **Concrete settings & micro-insights:**
+  - Game Wisdom defines Metroidvania as using new mechanics and systems as a form of gating progression, and says there should always be at least two or three different areas the player can explore at any given time past the opening.
+  - Hollow Knight (PC Gamer interview): the team started with abilities in a rough linear order, then sectioned the progression to be less linear and chipped away at hard gating until many power-ups were optional; speedrunners finish with barely any power-ups.
+  - Hollow Knight skip policy: leave unintended skips in unless a player can easily, without realizing it, get stuck; some flying enemies were placed specifically so players can bounce off them and skip areas, such as a mosquito early in Greenpath.
+  - Hollow Knight contrasts its get-lost-and-discover approach with roller-coaster, funnelled Metroidvanias such as Guacamelee, which give a clearer goal and make it easier to know what the player has at any point.
+- **Trade-off:** Optional gates and skips reward mastery and discovery but make it harder to know the player's state; hard gates give pacing control but feel linear.
+- **Sources:** [1](https://game-wisdom.com/critical/metroidvania-game-design) [2](https://www.pcgamer.com/how-to-design-a-great-metroidvania-map/)
+- **Linked challenges:** `pairs_with` `ch_procgen_lock_key_solvability`: Ability gates are abstract locks; order must stay solvable.; `pairs_with` `ch_metroidvania_backtracking_connections`: Gating choices shape backtracking.
+- **Evidence prior:** measured postmortem or peer consensus, validity 0.78, novelty 0.55.
+
+### Backtracking in a metroidvania is tedious because areas lack shortcuts and connections (`ch_metroidvania_backtracking_connections`)
+- **Symptom:** Players complain that returning to earlier areas is boring, or cannot find how areas connect.
+- **Fix:** Connect areas with as many links, loops and shortcuts as possible so backtracking becomes a short route. Keep the world spatially consistent (no paradoxical room connections) so players can map it mentally. Make return trips worthwhile with new areas, upgrades or secrets rather than small currency.
+- **Concrete settings & micro-insights:**
+  - Hollow Knight (PC Gamer): the team wanted as many connections between areas as possible because it helps backtracking; it is annoying to be very close to a place you want to reach and unable to get there.
+  - Hollow Knight kept the world about 98% spatially pure, with only small cheats such as a tiny room extending lower than it should, and never a room that is a paradox, so players can map it in their heads.
+  - Game Wisdom: forced backtracking is considered poor design, but leaving breadcrumbs of areas to return to motivates exploration; there must be a good reason to return, not just extra health or currency.
+  - Castlevania: Symphony of the Night hidden paths led to new areas, health increases, items and a second harder castle for the true ending.
+  - Hollow Knight cut a very large area partly because the game was already overwhelming for some players, who must keep much of the map in their head.
+- **Trade-off:** Many connections shorten backtracking but make progression harder to control; fewer links control order but add tedious travel.
+- **Sources:** [1](https://www.pcgamer.com/how-to-design-a-great-metroidvania-map/) [2](https://game-wisdom.com/critical/metroidvania-game-design)
+- **Linked challenges:** `pairs_with` `ch_metroidvania_ability_gating_optional_powerups`: Gates decide when connections open.; `pairs_with` `ch_procgen_landmark_dead_end_readability`: Loops and landmarks reduce maze-like backtracking.
+- **Evidence prior:** measured postmortem or peer consensus, validity 0.78, novelty 0.55.
+
+### Metroidvania map planned only as a critical path feels game-like and lacks discovery (`ch_metroidvania_world_first_layout_discovery`)
+- **Symptom:** The map works as a route but players say it feels artificial, or getting lost leads only to blockades and repeated enemies.
+- **Fix:** Lay out areas as a coherent world first (a central crossroads with regions around it), then fit progression into it. Block out rooms quickly with plain tiles and test reach, then dress and place enemies. Put small secrets and unique enemies in side rooms so wandering pays off.
+- **Concrete settings & micro-insights:**
+  - Hollow Knight (PC Gamer): the team started with the idea of the world rather than an analytical path, and contrasted this with building the world around the path, as more funnelled games do.
+  - Early structure: a town at the top, Forgotten Crossroads in the middle, fungus area left, desert right, City of Tears below, with one boss per outer land; the finished game keeps that shape blown up.
+  - The original game jam idea used prefab rooms rearranged procedurally; it was abandoned as a headache and not fun for storytelling, design or technically.
+  - Blockout used black 64x64 pixel tiles that were quick to paint and test; from memory, a world took about two days of tiling from sketches and about four days for the art pass to reach roughly 85-90%.
+  - To reward getting lost, the team added little secrets and a diverse range of enemies, such as a room with an enemy found nowhere else.
+  - The Level Design Book notes that building around a critical path usually results in a video-game-y feeling space.
+- **Trade-off:** World-first layout supports discovery and coherence but gives less control over pacing; path-first layout controls pacing but can feel artificial.
+- **Sources:** [1](https://www.pcgamer.com/how-to-design-a-great-metroidvania-map/) [2](https://www.gamedeveloper.com/design/how-the-i-hollow-knight-i-devs-mapped-out-their-metroidvania-) [3](https://book.leveldesignbook.com/process/layout/criticalpath.md)
+- **Linked challenges:** `pairs_with` `ch_metroidvania_backtracking_connections`: World coherence supports mental mapping.; `pairs_with` `ch_level_wayfinding_readability`: Deliberate anti-wayfinding suits discovery-led worlds.
+- **Evidence prior:** measured postmortem or peer consensus, validity 0.78, novelty 0.5.
+
+### GroundsJS footprints and tracks disappear after long trips, teleports or many visited areas (`ch_groundsjs_reactive_track_cache_retirement`)
+- **Symptom:** Footprints or tyre tracks are gone when the player walks back, especially after a long trip, a teleport or visiting many areas.
+- **Fix:** Treat the reactive cache as short-term memory. For trails that must persist across the world, record contact events (position, kind, direction, tick) in the host and re-stamp them when the area returns. Avoid instant moves of a full window width or more when history matters, and keep coordinates local in large worlds.
+- **Concrete settings & micro-insights:**
+  - README limits: the reactive field follows a player or camera; a fixed-size cache retains recently visited tracks just outside the detailed area, and long trips, teleports and cache pressure can retire them. Use a local coordinate system for large worlds.
+  - REACTIVE.md: the outer window spans three field widths and stores up to 2 * resolution recently allocated blocks of 12 x 12 samples; a full cache reuses the oldest slots, and moving beyond the outer window retires their contents.
+  - An instantaneous move of at least one fine window width on either axis clears all history. For persistent trails over an entire world, save contacts in the host.
+  - Source history.js: capacity = n * 2 blocks of 12 x 12 samples, allocated round-robin, so the oldest block is reused when full. Source field.js: history is kept only when the move is under n cells on both axes.
+  - Test 'a return trip restores an older cut, while wind, reset and travel still retire it' checks that a gradual return restores the cut, wind ages stored cuts, clear() removes them, and a long stepped trip retires them.
+  - Default window is 12 m wide with 512 samples per side at high, 384 at medium and 256 at low quality.
+- **Trade-off:** A bounded cache keeps memory fixed and restores nearby tracks cheaply, but world-wide persistence needs a host-side contact log and replay.
+- **Sources:** [1](https://raw.githubusercontent.com/maxliebscher/groundsjs/main/README.md) [2](https://raw.githubusercontent.com/maxliebscher/groundsjs/main/docs/REACTIVE.md) [3](https://cdn.jsdelivr.net/gh/maxliebscher/groundsjs@main/src/reactive/history.js) [4](https://cdn.jsdelivr.net/gh/maxliebscher/groundsjs@main/src/reactive/field.js) [5](https://cdn.jsdelivr.net/gh/maxliebscher/groundsjs@main/test/reactive.test.mjs)
+- **Linked challenges:** `pairs_with` `ch_groundsjs_deformation_replay_determinism`: Replaying saved contacts depends on ordered stamps.; `pairs_with` `ch_large_world_precision_jitter`: Local coordinates also protect precision far from the origin.; `pairs_with` `ch_chunk_streaming_hitch_budget`: Large worlds stream areas in and out around the player.
+- **Evidence prior:** primary code or spec, validity 0.94, novelty 0.75.
+
+### Deformable ground in multiplayer may differ between clients if stamps or ticks arrive in different orders (`ch_groundsjs_deformation_replay_determinism`)
+- **Symptom:** Players in a shared session see different tracks, or a late joiner's ground does not match others.
+- **Fix:** Use createDeformation (the simulation without a mesh, intended for a game server) as the authority or run the same ordered event stream on every peer. Stamp once per planted foot, use sweeps for continuous motion, step with fixed ticks, and apply inputs in the same order on the same ticks. Compare field samples between peers in tests.
+- **Concrete settings & micro-insights:**
+  - REACTIVE.md: createDeformation runs the same simulation without a mesh, for instance on a game server. step(seconds) accumulates time in 1/60 s ticks; for deterministic replay, apply inputs in the same order on the same ticks. stamp is immediate.
+  - Test 'equal fixed steps replay bit for bit including across physical texture seams': two fields with the same stamps, one stepped 120 times by 1/120 s and one 25 times by 1/25 s, both reach time 1 and have deeply equal sample data, for snow, mud, sand and wetSand.
+  - Test 'rendering and server fields agree through off-screen weather and repeated visits': createDeformation and createReactiveGround given the same moves, stamps and steps return deeply equal surfaceAt samples.
+  - Stamps are not stored as a log: stamp.js writes straight into the sample grid, and the history cache stores sample values, so the host must keep the contact list if it wants to replay.
+  - Stamp edges use a seeded integer-hash grain and noise anchored in world metres, so the seed must match across peers; the default seed is 815.
+  - The library documents same-runtime replay; it does not document bit-identical results across different browsers or JavaScript engines, and no answer to the multiplayer determinism question was found in the repository docs.
+- **Trade-off:** Sending ordered contact events is compact and lets each peer simulate, but any ordering or tick mismatch diverges; sending field snapshots is robust but heavy.
+- **Sources:** [1](https://raw.githubusercontent.com/maxliebscher/groundsjs/main/docs/REACTIVE.md) [2](https://cdn.jsdelivr.net/gh/maxliebscher/groundsjs@main/test/reactive.test.mjs) [3](https://cdn.jsdelivr.net/gh/maxliebscher/groundsjs@main/src/reactive/stamp.js) [4](https://cdn.jsdelivr.net/gh/maxliebscher/groundsjs@main/src/reactive/field.js)
+- **Linked challenges:** `pairs_with` `ch_procgen_seed_determinism`: Shared seeds need stable hashes and matching generator versions.; `pairs_with` `ch_groundsjs_reactive_track_cache_retirement`: Retired history cannot be restored without saved contacts.; `pairs_with` `ch_godot_voxel_multiplayer_sync_experimental`: Server-authoritative terrain edits face the same ordering problem.
+- **Evidence prior:** primary code or spec, validity 0.92, novelty 0.78.
+
+### GroundsJS static grounds get heavy or imprecise when stretched beyond a small site or across a large world (`ch_groundsjs_static_site_size_and_local_coords`)
+- **Symptom:** A large static ground takes long to build, looks coarse, or behaves badly far from the origin.
+- **Fix:** Keep each static ground within about 40 x 40 m, tile larger areas from several sites, and use the player-following reactive ground for tracks. Use local coordinates for large worlds, and place the reactive group with an identity transform.
+- **Concrete settings & micro-insights:**
+  - README limits: static sites are intended for up to about 40 x 40 m per ground; the surface mesh and stones are built up front, and blades are built as the camera approaches.
+  - Use a local coordinate system for large worlds (README limits).
+  - REACTIVE.md: the group uses world coordinates and should have an identity transform; the mesh holds grid addresses for vertex displacement, so use at() for support instead of a CPU raycast on its buffer geometry.
+  - Reactive sampling uses the triangle the mesh diagonal defines; bilinear interpolation would let a foot pass through the side of a deep print (field.js comment).
+  - Walking-line defaults in IMPRESSIONS.md: stride 0.70 m, transverse spacing 0.18 m, foot length 0.29 m, width 0.10 m, depth 0.019 m.
+- **Trade-off:** Small sites keep detail and build time manageable but need tiling and blending at borders.
+- **Sources:** [1](https://raw.githubusercontent.com/maxliebscher/groundsjs/main/README.md) [2](https://raw.githubusercontent.com/maxliebscher/groundsjs/main/docs/REACTIVE.md) [3](https://cdn.jsdelivr.net/gh/maxliebscher/groundsjs@main/src/reactive/field.js) [4](https://raw.githubusercontent.com/maxliebscher/groundsjs/main/docs/IMPRESSIONS.md)
+- **Linked challenges:** `pairs_with` `ch_large_world_precision_jitter`: Local coordinates are the same remedy as floating origin.; `pairs_with` `ch_groundsjs_reactive_track_cache_retirement`: Reactive windows follow the player instead of covering the site.
+- **Evidence prior:** primary code or spec, validity 0.93, novelty 0.6.
+
+### GroundsJS WebGPU node entry looks different or compiles slowly on untested GPUs and browsers (`ch_groundsjs_webgpu_node_entry_experimental`)
+- **Symptom:** Grounds render differently, fail to build, or hitch on first display when using the WebGPU node path.
+- **Fix:** Use the main entry with WebGLRenderer unless WebGPU is required. If using groundsjs/nodes, keep each ground and its renderer on the same path, call renderer.compileAsync or precompile the visible ground before showing it, avoid logarithmic depth, and run the comparison page on target hardware.
+- **Concrete settings & micro-insights:**
+  - README: the node entry remains experimental because hardware validation covers one GPU, browser and Three.js revision; it passed 250 of 250 image comparisons on an RTX 3080 Laptop with Chrome 159 and Three r187.
+  - On a 0-255 scale, WebGPU's highest RGB mean absolute errors were 2.466 for ash stripes and 1.926 for volcanic rock, next highest 0.782; WebGL2 nodes peaked at 0.070.
+  - Custom GLSL is limited: only constructs used by GroundsJS are translated, and unsupported statements fail at material build time.
+  - Height and depth: regular meshes only for depth; await depth.prepare(renderer) before updating; logarithmic depth is unsupported.
+  - First compilation takes longer with nodes, about 0.2 to 1.1 seconds per ground in the reported run; prepare grounds before showing them.
+  - Peer dependency: three >=0.185.1 <0.189. Main entry and node entry must not be mixed for one ground.
+- **Trade-off:** The node entry enables WebGPURenderer but carries single-GPU validation and longer compiles; the classic entry is proven on WebGL2 but cannot use WebGPU.
+- **Sources:** [1](https://raw.githubusercontent.com/maxliebscher/groundsjs/main/README.md) [2](https://raw.githubusercontent.com/maxliebscher/groundsjs/main/docs/NODES.md) [3](https://raw.githubusercontent.com/maxliebscher/groundsjs/main/package.json)
+- **Linked challenges:** `pairs_with` `ch_groundsjs_static_site_size_and_local_coords`: Same library limits.; `trades_off_against` `ch_groundsjs_reactive_track_cache_retirement`: Renderer choice does not change cache behaviour but adds compile cost.
+- **Evidence prior:** primary code or spec, validity 0.92, novelty 0.7.
+
+### Choosing between a deformable reactive ground library and a layered realistic snow shading lab (`ch_groundsjs_vs_layered_snow_lab_choice`)
+- **Symptom:** The team picks a snow resource and later finds it lacks either believable deformation or the layered look they wanted.
+- **Fix:** If actors must sink, leave persistent tracks, or query support height, compaction, grip and slide, use a reactive ground such as GroundsJS. If the goal is realistic snow appearance in a small area, use a layered shading lab and diagnose look problems by layer. Both can be combined by using one for simulation and studying the other for shading cues.
+- **Concrete settings & micro-insights:**
+  - GroundsJS README: 58 surfaces with height, wetness, wear and footstep data; the mesh and the rolling ball use the same height data.
+  - REACTIVE.md default depths: snow 0.46 m, mud 0.155 m, sand 0.124 m, wetSand 0.074 m; surfaceAt reports sinkDepth, compaction, waterDepth, resistance, grip and slide.
+  - Choose a cell smaller than about a quarter of the narrowest contact so tread blocks resolve.
+  - The wobble-fx snow lab (MIT, Three.js, WebGL 2), already recorded in the VFX chapter, builds realistic snow from twelve toggleable layers and maps symptoms to layers, with sharp detail covering about 14 m and phone performance unmeasured.
+  - GroundsJS blades and stones receive shadows but do not cast them.
+- **Trade-off:** Simulation gives gameplay feedback but costs CPU field updates; layered shading gives a rich look without gameplay deformation.
+- **Sources:** [1](https://raw.githubusercontent.com/maxliebscher/groundsjs/main/README.md) [2](https://raw.githubusercontent.com/maxliebscher/groundsjs/main/docs/REACTIVE.md)
+- **Linked challenges:** `pairs_with` `ch_groundsjs_reactive_track_cache_retirement`: Reactive ground persistence limits.; `pairs_with` `ch_terrain_lod_cracks_seams`: Terrain shading and slope rules for large snow areas.
+- **Evidence prior:** primary code or spec, validity 0.9, novelty 0.6.
+
+### Procedural vegetation looks uniform or grows on roads, cliffs and river beds (`ch_vegetation_cascade_placement_rules`)
+- **Symptom:** Vegetation looks like uniform random scatter, repeats species unnaturally, or grows where it should not.
+- **Fix:** Build placement as stacked rules. Spawn large trees first, then medium trees around them, then small trees and bushes. Filter by density, scale, slope and spacing, then by sun direction, species per terrain material, and inclusion or exclusion masks such as flow maps, river beds and cliffs. Combine rules with a delete threshold, and remove roads, railways, water and footpaths automatically.
+- **Concrete settings & micro-insights:**
+  - Ghost Recon Wildlands vegetation (80.lv interview with technical artist Maximilien Cleda): a cascade of vegetation where big trees spawn medium trees, which spawn small trees and bushes.
+  - Rule layers: first density, scale, slope and space between assets; then sun direction, which species on which material splatting, and material inclusion or exclusion such as flow maps, river beds and cliffs; several rules can be combined with a delete threshold between them.
+  - Roads, railway, water area and footpath are removed automatically.
+  - Asset side: use different growth steps of the same species and avoid too many species per rule; more species make a natural result harder and cost memory.
+  - Vegetation rules were matched to terrain material repartition rules, so the amount of vegetation-friendly material, rocks and flow maps directly affected how a forest looked.
+- **Trade-off:** More rule layers give believable distribution but add tuning and dependencies on terrain masks.
+- **Sources:** [1](https://80.lv/articles/vegetation-generation-in-ghost-recon-wildlands)
+- **Linked challenges:** `pairs_with` `ch_terrain_mask_driven_material_and_scatter`: Placement reads masks produced by the terrain pipeline.; `pairs_with` `res_protonscatter`: Scatter add-on that can project and filter placements.
+- **Evidence prior:** measured postmortem or peer consensus, validity 0.82, novelty 0.62.
+
+### Terrain materials and props ignore slope, altitude, flow and curvature, so landscapes look painted at random (`ch_terrain_mask_driven_material_and_scatter`)
+- **Symptom:** Cliffs have grass on vertical faces, river beds lack stones, and props ignore the terrain shape.
+- **Fix:** Generate terrain masks such as slope, height, flow map, density, deposition and curvature, and use them as parameters for procedural terrain material sets. Reuse the same terrain information for scatter rules: materials, curvature, align on slope, cliff and road detection.
+- **Concrete settings & micro-insights:**
+  - Ghost Recon Wildlands landscape pipeline (80.lv): procedural materials called Terrain Procedural Set use parameters by slope, height, flow map, density map, deposition map and curvature.
+  - Rock scattering used terrain information to define scattering rules, as the decal tools did: materials, curvature, align on slope, cliff and road detection; with 11 ecosystems, rules differed per part of the world.
+  - Horizon Zero Dawn world data maps include Erosion_Wear, Erosion_Flow, Erosion_Deposition, Terrain_Cavity and Water_Flow at 0.5 m resolution, alongside placement maps at 1.0-2.0 m.
+  - Existing terrain LOD guidance: slope and height shading example puts rock where the surface tilts past about 30 degrees and snow high up only where flat enough.
+- **Trade-off:** Shared masks keep materials and props consistent but tie art changes to mask generation.
+- **Sources:** [1](https://80.lv/articles/landscape-and-material-pipeline-of-ghost-recon-wildlands) [2](https://www.guerrilla-games.com/media/News/Files/GDC2017_VanMuijden_GPUBasedProceduralPlacementInHorizonZeroDawn.pdf)
+- **Linked challenges:** `pairs_with` `ch_vegetation_cascade_placement_rules`: Vegetation rules consume these masks.; `pairs_with` `ch_terrain_lod_cracks_seams`: Slope and height shading rules.
+- **Evidence prior:** measured postmortem or peer consensus, validity 0.82, novelty 0.58.
+
+### Runtime procedural placement changes when the player moves or revisits, or objects overlap (`ch_density_map_placement_local_stability`)
+- **Symptom:** Procedural props shift between visits, or trees and rocks intersect.
+- **Fix:** Do not place objects directly from random draws tied to visit order. Generate density maps from streamed world data, discretize them with a dither pattern whose spacing matches the footprint, and use layered density maps with a two-sided threshold test so layers with the same footprint do not collide. Keep placement deterministic and locally stable.
+- **Concrete settings & micro-insights:**
+  - Horizon Zero Dawn GDC 2017 (Jaap van Muijden): goals were quick iterations, large variety, believable look and art directability, with data driven, deterministic and locally stable placement.
+  - Density-based placement: procedural logic does not directly place objects; it generates 2D density maps that are discretized.
+  - The GENERATE step is dither based and responsible for collision; patterns follow even spread thresholds and maximize 2D distance, scaled to the footprint.
+  - Collisions between layers with different footprints need read-back and dependencies; layers with the same footprint use layered dithering with two values in the density map and a two-sided threshold test.
+  - Reported scale: procedural placement for all nature, 500+ asset types, 100,000+ objects in scene, about 250 microseconds average busy load on GPU.
+  - World data is a collection of streamed 2D maps, all generated and all paintable, about 4 MB per km2.
+  - Ecotopes describe environments and determine asset types, distribution, colorization, weather, effects, sound and wildlife.
+- **Trade-off:** Density maps and dithering keep placement stable and parallel but constrain spacing to pattern footprints.
+- **Sources:** [1](https://www.guerrilla-games.com/media/News/Files/GDC2017_VanMuijden_GPUBasedProceduralPlacementInHorizonZeroDawn.pdf) [2](https://www.guerrilla-games.com/read/gpu-based-procedural-placement-in-horizon-zero-dawn) [3](https://media.gdcvault.com/gdc2018/presentations/gilbert_sanders_between_tech_and.pdf)
+- **Linked challenges:** `pairs_with` `ch_infinite_chunk_generation_determinism`: Local stability is the placement form of visit-order independence.; `pairs_with` `ch_vegetation_cascade_placement_rules`: Rule layers feed density.
+- **Evidence prior:** measured postmortem or peer consensus, validity 0.86, novelty 0.7.
+
+### Dense forests cost too much because every instance uses the same LOD distances (`ch_foliage_density_lod_distance_modulation`)
+- **Symptom:** Frame rate drops in dense forests even though sparse areas run fine.
+- **Fix:** Make LOD switch distances depend on local density: denser areas use more aggressive distances and switch sooner to the last LOD, an imposter. Generate imposters inside the engine so they match the 3D model, with channels for light direction, fake shadowing and translucency.
+- **Concrete settings & micro-insights:**
+  - Ghost Recon Wildlands vegetation: instead of a fixed LOD distance per asset, the team modulated those values depending on vegetation density; the same asset may have different LOD values depending on its position in the world.
+  - More density means more aggressive values and a quicker switch to the last LOD, the imposter.
+  - Imposters are dynamic billboards showing different side views depending on camera angle, generated inside the engine to avoid mismatch with the 3D model.
+- **Trade-off:** Density-based LOD saves cost in forests but can make dense areas look flatter sooner.
+- **Sources:** [1](https://80.lv/articles/vegetation-generation-in-ghost-recon-wildlands)
+- **Linked challenges:** `pairs_with` `ch_vegetation_cascade_placement_rules`: Density comes from the placement rules.; `pairs_with` `ch_mesh_lod_simplification_seams`: LOD switching artifacts on meshes.
+- **Evidence prior:** measured postmortem or peer consensus, validity 0.8, novelty 0.55.
+
+### Scatter tools place props on a flat plane or inside excluded areas instead of on terrain and rocks (`ch_scatter_modifier_stack_projection_negative_shapes`)
+- **Symptom:** Props are placed on a plane rather than the ground, or appear where they should not, such as roads and clearings.
+- **Fix:** Use ProtonScatter or a similar modifier stack: create points on a grid, randomly or along edges, define the domain with Box, Sphere and Path shapes, mark shapes negative to exclude areas, and project points onto surfaces using colliders.
+- **Concrete settings & micro-insights:**
+  - ProtonScatter README: a ProtonScatter node holds positioning rules edited like Blender's modifier stack; some modifiers create points, others change their transforms.
+  - Scatter shapes are Box, Sphere and Path and can be combined; a shape shown in red is marked negative and new items will not appear inside.
+  - Showcase: large rocks are placed randomly, then trees, grass and details are projected onto the rocks' collider surfaces; mushrooms are projected in a random direction until they hit a tree.
+  - ProtonScatter is a Godot 4 add-on.
+- **Trade-off:** Projection onto colliders follows real surfaces but needs collision on target meshes, which can conflict with simplified decorative collision.
+- **Sources:** [1](https://raw.githubusercontent.com/HungryProton/scatter/main/README.md)
+- **Linked challenges:** `pairs_with` `res_protonscatter`: Existing resource entry.; `pairs_with` `ch_vegetation_cascade_placement_rules`: Exclusion shapes implement road and path removal.; `pairs_with` `ch_decorative_collision_proxy_handoff`: Projection needs colliders on decorative meshes.
+- **Evidence prior:** primary code or spec, validity 0.9, novelty 0.45.
+
+### Godot Voxel Tools project picks the wrong edition or Godot version and loses features or export support (`ch_godot_voxel_edition_and_version_choice`)
+- **Symptom:** Exports fail to open scenes, SIMD noise is missing, or the extension crashes where the module does not.
+- **Fix:** Choose the module edition for the most tested path and FastNoise2, accepting custom editor builds and export templates. Choose the GDExtension to use official Godot 4.4.1 or later and normal templates, but expect less testing and no FastNoise2. Do not mix a module build with the extension, or classes conflict.
+- **Concrete settings & micro-insights:**
+  - Getting Voxel Tools: the GDExtension works with an official build of Godot 4.4.1 or later; it is more recent and has had less testing.
+  - Differences list: FastNoise2 is not included in the GDExtension.
+  - Module exports need custom templates containing the module; a vanilla template fails to open some scenes.
+  - GDExtension config lists Windows x86_64, Linux x86_64, macOS x86_64 and arm64, iOS arm64, Android x86_64 and Android arm64.
+  - Switching from module to GDExtension requires an official Godot without the module, otherwise classes conflict.
+  - Changelog: 1.7 (20/08/2026) fixed extension crashes in inspector previews; 1.7.1 dev fixed GDExtension metadata loading (only the first metadata loaded) and a VoxelBlockSerializer crash in the GDExtension build.
+  - C# with the module needs a self-generated SDK; extension classes are reached from C# through reflection calls.
+- **Trade-off:** The module is mature and includes FastNoise2 but needs custom builds; the extension is easier to install but less tested and lacks FastNoise2.
+- **Sources:** [1](https://voxel-tools.readthedocs.io/en/latest/getting_the_module/) [2](https://voxel-tools.readthedocs.io/en/latest/changelog/) [3](https://raw.githubusercontent.com/Zylann/godot_voxel/master/README.md)
+- **Linked challenges:** `pairs_with` `ch_godot_voxel_fastnoise2_platform_limits`: FastNoise2 availability depends on edition and CPU.; `pairs_with` `res_godot_terrain3d`: Heightmap terrain alternative in Godot.
+- **Evidence prior:** primary code or spec, validity 0.93, novelty 0.62.
+
+### Multiplayer voxel terrain is out of sync, has holes on clients, or cannot use LOD terrain (`ch_godot_voxel_multiplayer_sync_experimental`)
+- **Symptom:** Clients see holes in terrain, blocks that differ from the server, or edits missing near other players.
+- **Fix:** Make the server authoritative. On the server add VoxelTerrain with a VoxelTerrainMultiplayerSynchronizer child, create a VoxelViewer per player with network_peer_id and requires_data_block_notifications, and turn off require_visuals for remote players. On the client add the synchronizer with the same name and one local VoxelViewer with a slightly larger view distance than the server. Set up multiplayer before the terrain starts processing.
+- **Concrete settings & micro-insights:**
+  - Multiplayer docs: not all engine features are supported; support is still very experimental and might change.
+  - 2023/04/13 setup uses VoxelTerrainMultiplayerSynchronizer; the client needs a VoxelViewer to know when to unload, because the server does not send that, and a slightly larger client view distance reduces holes.
+  - Older 2022/01/31 setup: if a block was never edited (info.are_voxels_edited()), the server can tell the client to generate it locally instead of sending data; try_set_block_data cancels blocks still loading so a received edited block is not overwritten.
+  - With VoxelLodTerrain: no support for now, but planned.
+  - Protocol notes: RPCs use UDP; large voxel sends could be limited in speed; a diff map with 1 bit per voxel could send only differences when less than 30% of a block changed, if clients may know the world seed.
+  - Issue #569 (October 2023): block_loaded does not fire on clients; the maintainer suggested polling VoxelTool.is_area_editable or VoxelTerrain.is_area_meshed to hold player movement until terrain is ready.
+- **Trade-off:** Server authority keeps edits consistent but costs bandwidth and setup; letting clients generate unedited blocks saves bandwidth but requires deterministic generators.
+- **Sources:** [1](https://raw.githubusercontent.com/Zylann/godot_voxel/master/doc/source/multiplayer.md) [2](https://www.gitmemories.com/Zylann/godot_voxel/issues/569)
+- **Linked challenges:** `pairs_with` `ch_godot_voxel_generator_determinism_multipass`: Local generation on clients needs deterministic generators.; `pairs_with` `ch_groundsjs_deformation_replay_determinism`: Ordered edits versus snapshots trade-off.
+- **Evidence prior:** primary code or spec, validity 0.92, novelty 0.7.
+
+### Continuous voxel editing lags seconds behind or shows temporary holes between neighbouring meshes (`ch_godot_voxel_realtime_edit_backlog`)
+- **Symptom:** Terrain updates take up to seconds during continuous editing, and seams or holes flicker between neighbouring chunks.
+- **Fix:** Do not issue edits every frame faster than the engine can apply them. Limit edits to physics ticks or about 30 per second, or only edit when get_statistics().remaining_main_thread_blocks is 0. Use bulk functions such as do_sphere, do_box and paste instead of per-voxel set_voxel, test in release_debug or release builds, and turn off collision generation while sculpting if raycasts are not needed.
+- **Concrete settings & micro-insights:**
+  - Issue #225 (January 2021): do_sphere once per frame became very slow, taking up to a few seconds to update when requesting one update per frame; rebuilding in release_debug gave an instant increase and allowed near-realtime spheres of radius 5, and turning off visible collision shapes allowed radius 10.
+  - Waiting until remaining_main_thread_blocks == 0 before the next do_sphere allowed radius 15 with a reduced update rate.
+  - Maintainer: main-thread tasks run within an 8 ms budget per frame and are limited by mesh upload and collision shape creation; collision construction is on the main thread and among the slowest steps.
+  - Uncapped FPS can spam edits far more than 60 times per second; use _physics_process or reduce to about 30 edits per second.
+  - Temporary holes between adjacent meshes happen because updates are asynchronous.
+  - Performance docs: a single set_voxel locks the block, may allocate uniform blocks, schedules remeshing, may schedule an area-changed RPC and updates instancer contacts; bulk edits pay that overhead once.
+  - LOD terrain editing applies to LOD0.
+- **Trade-off:** Throttling edits keeps updates responsive but lowers sculpting smoothness; disabling collisions speeds edits but breaks collision-based raycasts.
+- **Sources:** [1](https://www.gitmemories.com/Zylann/godot_voxel/issues/225) [2](https://voxel-tools.readthedocs.io/en/latest/performance/)
+- **Linked challenges:** `pairs_with` `ch_godot_voxel_fast_movement_mesh_destroy_spikes`: Main-thread mesh work also spikes when moving fast.; `pairs_with` `ch_chunk_streaming_hitch_budget`: Main-thread integration budgets.
+- **Evidence prior:** measured postmortem or peer consensus, validity 0.84, novelty 0.62.
+
+### Godot 4 voxel terrain stutters when the player moves fast near many small chunks (`ch_godot_voxel_fast_movement_mesh_destroy_spikes`)
+- **Symptom:** Frame time spikes when moving fast near terrain with many chunks.
+- **Fix:** Increase mesh block size from the default 16 to 32 to reduce mesh count, limit player speed near voxels, or reduce LOD distance. Expect the built-in mitigation to spread destruction over time without removing the slowdown.
+- **Concrete settings & micro-insights:**
+  - Performance docs: Godot 4's Vulkan allocator is much slower to destroy mesh buffers than Godot 3 and does so on the main thread; creation is cheap, destruction is expensive.
+  - The problem reproduces when many small meshes (16x16 pieces of terrain) are destroyed while thousands already exist.
+  - Meshes cannot simply be pooled because new meshes need new buffers; work is deferred to the end of the frame.
+  - Workarounds: mesh block size 32 at the expense of edition cost, limit player speed near voxels, reduce LOD distance at the expense of quality.
+  - Mesh block size defaults to 16; 32 reduces draw calls but may increase voxel modification time.
+- **Trade-off:** Larger mesh blocks cut draw calls and destruction spikes but make each edit remesh more data.
+- **Sources:** [1](https://voxel-tools.readthedocs.io/en/latest/performance/)
+- **Linked challenges:** `pairs_with` `ch_chunk_streaming_hitch_budget`: Streaming hitches and budgets.; `pairs_with` `ch_godot_voxel_realtime_edit_backlog`: Mesh block size also affects edit cost.
+- **Evidence prior:** primary code or spec, validity 0.91, novelty 0.6.
+
+### Voxel worlds with multipass generators or strength-based edits differ by generation order (`ch_godot_voxel_generator_determinism_multipass`)
+- **Symptom:** The same seed yields different border structures, or edits are not exactly reproducible.
+- **Fix:** Keep generators deterministic and free of race conditions, and do not expect a generator to be called only once per chunk. For structures overlapping neighbours, decide which voxel types can be overwritten. For very large structures spanning dozens of chunks, generate a deterministic blueprint and rasterize it per column.
+- **Concrete settings & micro-insights:**
+  - Generators docs: generating the same column again must always give the same result with the same position and seed, but multipass column passes run in parallel and players can cause columns to generate from any direction, so order is unpredictable.
+  - Overlapping trees from neighbouring columns can overwrite trunks or leaves; the result might no longer be deterministic unless overwrite rules are chosen.
+  - Multipass generators only work with VoxelTerrain and cache partially generated columns beyond view distances, which can exceed visible chunks in memory.
+  - The column cache is not saved; saving generated blocks with VoxelStream.save_generator_output mitigates regeneration differences after restart.
+  - Changelog 1.7.1 dev: VoxelTool improved determinism of some operations with strength=1, which previously did not always give the exact same result depending on previous values, due to floating point errors and internal voxel quantization (#916).
+  - Smooth terrain: with LOD, 16-bit SDF keeps gradients at coarse LODs, while 8-bit gradients get clamped and look blocky.
+- **Trade-off:** Strict determinism supports saves and multiplayer but limits cross-column structure rules.
+- **Sources:** [1](https://voxel-tools.readthedocs.io/en/latest/generators/) [2](https://voxel-tools.readthedocs.io/en/latest/changelog/) [3](https://voxel-tools.readthedocs.io/en/latest/smooth_terrain/)
+- **Linked challenges:** `pairs_with` `ch_infinite_chunk_generation_determinism`: Visit-order independence for chunked worlds.; `pairs_with` `ch_procgen_seed_determinism`: Seed determinism basics.; `pairs_with` `ch_godot_voxel_multiplayer_sync_experimental`: Clients generating blocks locally rely on determinism.
+- **Evidence prior:** primary code or spec, validity 0.92, novelty 0.6.
+
+### Voxel Tools FastNoise2 noise is slow on non-x86 devices or unavailable in the GDExtension (`ch_godot_voxel_fastnoise2_platform_limits`)
+- **Symptom:** Noise generation is slower than expected on mobile ARM devices, or FastNoise2 classes are missing.
+- **Fix:** Check the edition and target CPU. Use FastNoise2 in the module edition on x86; on ARM or in the GDExtension, use ZN_FastNoiseLite or measure scalar FastNoise2. Call update_generator after changing FastNoise2 properties, and match encoded node trees to FastNoise2 0.10.0-alpha.
+- **Concrete settings & micro-insights:**
+  - Getting Voxel Tools: SIMD noise with FastNoise2 0.10 can only benefit from an x86 CPU and falls back to scalar otherwise, which is slower.
+  - The GDExtension edition does not include FastNoise2.
+  - FastNoise2 class docs: the integration uses FastNoise2 0.10.0-alpha; encoded node trees from the Noise Tool must match that version; the node graph is not editable inside Godot.
+  - After changing properties, call update_generator for the internal graph to be rebuilt.
+  - Upstream FastNoise2 README lists NEON and WASM SIMD support, so the x86-only limit is specific to the Voxel Tools integration.
+- **Trade-off:** FastNoise2 speeds x86 generation but adds platform and edition constraints.
+- **Sources:** [1](https://voxel-tools.readthedocs.io/en/latest/getting_the_module/) [2](https://voxel-tools.readthedocs.io/en/latest/api/FastNoise2/) [3](https://raw.githubusercontent.com/Auburn/FastNoise2/master/README.md)
+- **Linked challenges:** `pairs_with` `ch_fastnoise2_simd_cross_platform_determinism`: SIMD level also affects exact output.; `pairs_with` `ch_godot_voxel_edition_and_version_choice`: Edition choice decides FastNoise2 availability.
+- **Evidence prior:** primary code or spec, validity 0.92, novelty 0.6.
+
+### FastNoise2 terrain differs slightly between machines or CPU SIMD levels (`ch_fastnoise2_simd_cross_platform_determinism`)
+- **Symptom:** The same seed gives slightly different heights or biome values on different machines.
+- **Fix:** If exact reproducibility matters, enable FASTNOISE2_STRICT_FP and force one SIMD level for all nodes, for example SSE2, accepting lower performance on stronger CPUs. Otherwise tolerate rounding-level differences, and avoid deriving discrete decisions from values extremely close to thresholds.
+- **Concrete settings & micro-insights:**
+  - FastNoise2 FAQ: different SIMD levels (SSE2, AVX2, AVX512 and others) can produce slightly different floating point results due to instruction ordering and precision, within floating point rounding error.
+  - For exact reproducibility: enable the FASTNOISE2_STRICT_FP CMake option, and lock the SIMD level, for example FastNoise::New<FastNoise::Simplex>(FastSIMD::FeatureSet::SSE2).
+  - README platform support: Scalar, SSE2, SSE4.1, AVX2, AVX512, NEON and WASM SIMD, selected at runtime through FastSIMD.
+  - Compiling notes: MSVC has known SIMD compiler bugs that can cause incorrect noise generation; ClangCL is strongly recommended on Windows.
+- **Trade-off:** Locking SIMD and strict FP gives identical results but loses SIMD speedups on newer CPUs.
+- **Sources:** [1](https://raw.githubusercontent.com/wiki/Auburn/FastNoise2/FAQ.md) [2](https://raw.githubusercontent.com/Auburn/FastNoise2/master/README.md) [3](https://raw.githubusercontent.com/wiki/Auburn/FastNoise2/Compiling-FastNoise2.md)
+- **Linked challenges:** `pairs_with` `ch_procgen_seed_determinism`: Seed determinism across platforms.; `pairs_with` `ch_godot_voxel_fastnoise2_platform_limits`: Voxel Tools integration limits.
+- **Evidence prior:** primary code or spec, validity 0.94, novelty 0.66.
+
+### Noise generation is slow because samples are taken one at a time or node outputs are combined in separate passes (`ch_fastnoise2_batch_generation_and_node_fusion`)
+- **Symptom:** Chunk generation is CPU-bound in noise sampling.
+- **Fix:** Use GenUniformGrid or, fastest, GenPositionArray with precomputed positions reused across calls. Never call GenSingle in a loop. Build combinations (fractals, blends, domain warp, terrace) as node graphs so intermediate values stay in SIMD registers. For 3D grids, avoid xCount = 1 for slices; use yCount = 1 or zCount = 1.
+- **Concrete settings & micro-insights:**
+  - FAQ: GenSingle is very slow and should never be used in a loop; GenPositionArray is the fastest option, and pre-generating uniform grid positions once and reusing them helps across many calls.
+  - For 3D/4D uniform grids, avoid xCount = 1 for a 2D slice; use yCount = 1 or zCount = 1.
+  - README: node graphs keep generation and operations within the SIMD pipeline so intermediate values stay in SIMD registers rather than being written to memory.
+  - README benchmark, 3D million points per second on Intel 7820X at 4.9 GHz: FastNoise2 AVX2 Perlin 261.10 versus FastNoise Lite 47.93; Simplex 268.44 versus 36.83; cellular 52.43 versus 12.49.
+  - Generation methods are const and thread-safe; do not modify node parameters while another thread generates.
+  - Feature Scale is the size of one noise period in world units, the inverse of frequency, and is independent of sampling step size.
+- **Trade-off:** Batch generation and fused graphs are fast but require organizing generation per chunk rather than per sample.
+- **Sources:** [1](https://raw.githubusercontent.com/wiki/Auburn/FastNoise2/FAQ.md) [2](https://raw.githubusercontent.com/Auburn/FastNoise2/master/README.md)
+- **Linked challenges:** `pairs_with` `ch_fastnoise2_simd_cross_platform_determinism`: Performance choices interact with reproducibility.; `pairs_with` `ch_chunk_streaming_hitch_budget`: Chunk generation cost feeds streaming hitches.
+- **Evidence prior:** primary code or spec, validity 0.93, novelty 0.55.
+
+### Generated or edited levels can be completed from the start but trap players who take a different route (`ch_softlock_detection_all_reachable_states`)
+- **Symptom:** Some players get permanently stuck even though the level is solvable along the main route.
+- **Fix:** Express softlock freedom as AG(EF(goal)): from every reachable state, a goal state is still reachable. Build a state graph over discretized position and velocity, pose and item set, then model-check the property. Inspect counterexample traces to see which action order caused the trap.
+- **Concrete settings & micro-insights:**
+  - Mawhorter and Smith, FDG 2021: a softlock is a state where the player is stuck without winning or losing; the property P = AG(EF(goal)) says it is possible to reach the goal from every reachable state.
+  - Super Metroid abstraction keeps discretized position and velocity, player pose and item set; pose changes the hitbox from 1 x 3 standing to 1 x 2 spin-jumping and 1 x 1 ball.
+  - Counterexample: after an edit, the player can get missiles before morph ball, then enter a passageway that needs missiles to enter but morph ball to escape, and becomes stuck.
+  - Running times on a laptop with an unoptimized single-threaded Python search: 3645 states, total 6.72 s for the passing example; 4700 states, total 8.67 s for the failing example, averaged over 5 trials.
+  - A level can pass verification yet require frame-perfect or glitch moves no human can execute, so the abstraction defines the playable traces.
+  - CTL checking is O(|p| * (|S| + |R|)), but states per position can grow exponentially with velocity and item sets.
+- **Trade-off:** Full state-space checks catch order-dependent traps but cost more than flood fills and need an accurate movement model.
+- **Sources:** [1](https://adamsmith.as/papers/fdg21-softlock.pdf)
+- **Linked challenges:** `pairs_with` `ch_procgen_lock_key_solvability`: Key-order fixpoint checks are a lighter progression check.; `pairs_with` `ch_procgen_platformer_route_guarantee`: Every reachable place must still reach the goal.; `pairs_with` `ch_generated_level_bot_persona_validation`: Bot playthroughs complement formal checks.
+- **Evidence prior:** measured postmortem or peer consensus, validity 0.86, novelty 0.72.
+
+### Bot playthroughs wrongly reject playable generated levels, or accept levels only one play style can finish (`ch_generated_level_bot_persona_validation`)
+- **Symptom:** Validation reports mark good seeds as unplayable, or miss that some players never reach the exit.
+- **Fix:** Separate completability from play style. Use an agent whose objective is reaching the exit to test whether a level can be finished, run several personas to measure exploration, collection or combat coverage, give each a time budget, and record timeouts separately from proven failures. Combine bots with deterministic reachability checks.
+- **Concrete settings & micro-insights:**
+  - Holmgard et al., procedural personas (arXiv 1802.06881): Runner, Monster Killer, Treasure Collector and Completionist personas built on MCTS with evolved selection criteria act as synthetic playtesters.
+  - MiniDungeons 2 testbed: the evolved Runner reached the exit in all maps, and the evolved Completionist also completed all maps in all trials.
+  - Map 6: Runner and Completionist reached the exit in all playthroughs, while Monster Killer and Treasure Collector never did and consistently reached the 300 second timeout, so a failed persona run does not prove a level unbeatable.
+  - Treasure Collector win ratio had a significant negative correlation with shortest path length to the exit, and it handled winding corridors poorly.
+  - Evaluation survey (arXiv 2404.18657) defines simulated play by agents as any calculation of features by giving an agent control of a surrogate player avatar, such as jumps used or time to complete.
+- **Trade-off:** Goal-directed bots give quick completability signals but say little about fun; multiple personas add coverage but cost more runs and need interpretation.
+- **Sources:** [1](https://ar5iv.labs.arxiv.org/html/1802.06881) [2](https://arxiv.org/html/2404.18657)
+- **Linked challenges:** `pairs_with` `ch_softlock_detection_all_reachable_states`: Formal checks prove absence of traps that bots may miss.; `pairs_with` `ch_procgen_platformer_route_guarantee`: Player AI checks in platformer generation.
+- **Evidence prior:** measured postmortem or peer consensus, validity 0.82, novelty 0.62.
+
+### Wave 5 practitioner notes
+
+Condensed rules distilled by the researching stream from practitioner threads, code-change comments and measured reports. The matching challenge nodes carry the sources.
+
+- Lighting guidance: exit highlighting, path highlighting for each step of a route, and subtle hinting for optional sides; start near a 3:1 key-fill contrast ratio for readable spaces.
+- Art-pass collision: Roblox Default CollisionFidelity can be inaccurate for holes, doorways and cavities; Box wraps a bounding box. Godot -colonly imports a separate simplified collision mesh. Unreal convex hulls cannot have holes, so doorways need several hulls or UCX_ imports.
+- Metroidvania: keep two or three areas open past the opening, soften hard gates, add many connections to shorten backtracking, and keep the world spatially coherent.
+- GroundsJS reactive cache stores up to 2 * resolution blocks of 12 x 12 samples across an outer window of three field widths; a jump of one fine window width clears history; save contacts in the host for persistent trails.
+- GroundsJS replay is documented for the same inputs in the same order on the same 1/60 s ticks; static sites are intended for about 40 x 40 m; the WebGPU node entry is experimental and validated on one GPU.
+- Placement: cascade big to medium to small vegetation, filter by slope, spacing, sun, material and exclusion masks, and remove roads and water automatically; density-based placement with dither patterns keeps runtime placement locally stable.
+- Godot Voxel Tools GDExtension needs official Godot 4.4.1 or later, has had less testing and excludes FastNoise2; multiplayer is experimental and absent for VoxelLodTerrain.
+- FastNoise2 results can differ slightly across SIMD levels; use FASTNOISE2_STRICT_FP and a locked SIMD level for exact cross-machine results; avoid GenSingle in loops.
+- Softlock freedom is AG(EF(goal)): the goal must remain reachable from every reachable state. Bot failures caused by timeouts or off-goal personas do not prove a level unbeatable.
+
 ## Subdomain Synopses & Meta-Thoughts
 
 Category-level synthesis written by the subdomain leads and domain stewards over the Wave 3 worker findings. Each synopsis explains the recurring mechanism behind a group of challenges; each meta-thought records the design principle or process lesson that follows. Hypotheses are labelled and remain untested until a playtest or field report confirms them.
@@ -401,6 +854,46 @@ Seed bugs come from hidden shared state and from using sequence generators where
 
 **Meta-thought (steward synthesis at merge):** Random access needs hashing, not sequences, and independent subsystems need derived sub-seeds rather than one shared stream. Engine RNG defaults, weak low bits and library versions are part of the determinism contract, so version the generator and keep fixed-seed regression outputs.
 
+### D07.1 Greybox sightlines, landmarks and flow: lighting guidance, leading lines, collision handoff, metroidvania gating
+
+**Nodes:** `ch_level_lighting_path_highlighting_hints`, `ch_level_contrast_ratio_space_readability`, `ch_level_ground_composition_leading_lines`, `ch_roblox_mesh_collision_invisible_wall`, `ch_godot_decorative_mesh_collision_proxy`, `ch_unreal_simple_collision_proxy_openings`, `ch_decorative_collision_proxy_handoff`, `ch_metroidvania_ability_gating_optional_powerups`, `ch_metroidvania_backtracking_connections`, `ch_metroidvania_world_first_layout_discovery`
+
+Guidance without markers is a hierarchy of light and ground cues. Functional lighting splits into exit highlighting (raise the intensity of the exit area), path highlighting (light each step of the route in complex rooms) and hinting (light an optional side slightly, without making it obvious or competing with the main light). A pitch dark level is usually bad unless darkness is the mechanic. The Level Design Book rates lighting and color at about 40% wayfinding certainty and ground composition (planks off a ledge, train tracks, ledge markers) at about 55%, while item breadcrumbs reach about 80%. Contrast decides whether geometry can be read at all: start near a key-fill ratio of about 3:1, since much lower hides 3D contours (except strong-color cartoon styles) and very high contrast breaks the scene apart. Collision regressions in the greybox-to-art handoff come from coarse or art-derived collision on decoration. Roblox Default CollisionFidelity is a voxel-based convex-hull decomposition that may be inaccurate for holes, doorways and cavities; Box wraps a bounding box; a 2022 DevForum tree thread recommends checking for Box, trying PreciseConvexDecomposition or Hull, or disabling mesh collision and adding invisible cylinders. Godot -col builds trimesh collision from the render mesh, -convcol is convex and unsuited to level geometry, and -colonly imports a separate simplified collision mesh. Unreal convex hulls cannot have holes, so doorways need several hulls, imported as UCX_ meshes or built as Blocking Volumes. Metroidvania flow depends on ability gating and connections: keep two or three areas open at a time past the opening, soften hard gates so some power-ups are optional, add as many connections as possible to shorten backtracking, and keep the world spatially coherent (Hollow Knight kept it about 98% pure) so players can map it mentally.
+
+**Meta-thought:** Readability and collision are both handoff problems: the greybox intent is lost when lighting, dressing or collision is added later. A level steward should re-run the traversal and wayfinding playtest after the art and lighting passes, and treat decorative collision as opt-in rather than inherited from the render mesh.
+
+### D07.2 Terrain, sky and atmosphere: GroundsJS deformable procedural grounds
+
+**Nodes:** `ch_groundsjs_reactive_track_cache_retirement`, `ch_groundsjs_deformation_replay_determinism`, `ch_groundsjs_static_site_size_and_local_coords`, `ch_groundsjs_webgpu_node_entry_experimental`, `ch_groundsjs_vs_layered_snow_lab_choice`
+
+GroundsJS (Apache-2.0 code with NOTICE credit, CC BY 4.0 media, Three.js peer >=0.185.1 <0.189) offers 58 procedural surfaces and a reactive field for snow, mud, sand and wet sand. The reactive window is 12 m by default, with 512, 384 or 256 samples per side by quality. Returning over a path restores recent cuts from a fixed cache: the outer window spans three field widths and stores up to 2 * resolution blocks of 12 x 12 samples, reusing the oldest slots when full. An instantaneous move of at least one fine window width on either axis clears all history, so persistent world-wide trails must be saved as contacts by the host. Stamps write straight into the sample grid and are not logged. The docs say that for deterministic replay, inputs must be applied in the same order on the same ticks of the fixed 1/60 s clock; repository tests show equal fixed steps replay bit for bit (120 steps of 1/120 s versus 25 of 1/25 s) and that createDeformation, meant for a game server, agrees with the rendered field through weather and repeated visits. Cross-browser bit identity is not documented, and the multiplayer question from the X reply has no answer in the docs. Static sites are intended for up to about 40 x 40 m per ground, and large worlds should use local coordinates. The WebGPU node entry is experimental: 250 of 250 image comparisons passed on one RTX 3080 Laptop, Chrome 159 and Three r187, and first compilation took about 0.2 to 1.1 s per ground. Compared with the wobble-fx layered snow lab already in the repo, GroundsJS is the simulation and contact-query choice, while wobble-fx is the layered appearance choice.
+
+**Meta-thought:** Deformable ground is a cache plus an event stream. The library keeps a bounded local memory, so persistence and multiplayer agreement are host responsibilities: log ordered contacts with ticks, replay them deterministically, and keep coordinates local. Treat renderer parity claims as limited to the hardware that was tested.
+
+### D07.3 Reasoned set dressing: rule-based prop and foliage placement
+
+**Nodes:** `ch_vegetation_cascade_placement_rules`, `ch_terrain_mask_driven_material_and_scatter`, `ch_density_map_placement_local_stability`, `ch_foliage_density_lod_distance_modulation`, `ch_scatter_modifier_stack_projection_negative_shapes`
+
+Believable placement comes from masks and layered rules, not uniform scatter. Ghost Recon Wildlands used a vegetation cascade: big trees spawn medium trees, which spawn small trees and bushes. Rules start with density, scale, slope and spacing, then add sun direction, species per terrain material, and inclusion or exclusion masks such as flow maps, river beds and cliffs, combined with a delete threshold; roads, railway, water and footpaths are removed automatically. Its terrain materials used slope, height, flow, density, deposition and curvature, and rock scattering reused terrain information such as curvature, slope alignment, cliffs and roads. Horizon Zero Dawn placed all nature procedurally with density-based placement that is data driven, deterministic and locally stable: density maps are discretized with dither patterns sized to footprints, and layers with the same footprint avoid collisions through layered dithering with a two-sided threshold test. It reported 500+ asset types, 100,000+ objects and about 250 microseconds average GPU busy load, with world data about 4 MB per km2. Dense forests modulated LOD distances by density so dense areas switch to imposters sooner. In Godot, ProtonScatter stacks modifiers, projects points onto collider surfaces and marks exclusion shapes negative.
+
+**Meta-thought:** Placement rules are a shared vocabulary with terrain: the same slope, flow and curvature masks should drive materials, rocks and vegetation, otherwise forests and ground disagree. Stability across visits matters as much as looks, which links dressing to chunk determinism.
+
+### D07.5 Procedural terrain, biomes and infinite worlds: Godot Voxel Tools and FastNoise2
+
+**Nodes:** `ch_godot_voxel_edition_and_version_choice`, `ch_godot_voxel_multiplayer_sync_experimental`, `ch_godot_voxel_realtime_edit_backlog`, `ch_godot_voxel_fast_movement_mesh_destroy_spikes`, `ch_godot_voxel_generator_determinism_multipass`, `ch_godot_voxel_fastnoise2_platform_limits`, `ch_fastnoise2_simd_cross_platform_determinism`, `ch_fastnoise2_batch_generation_and_node_fusion`
+
+Godot Voxel Tools (MIT) provides blocky and smooth Transvoxel terrain with LOD, in-game editing, chunk paging and custom generators. It ships as an engine module with custom templates, or as a GDExtension for official Godot 4.4.1 or later that has had less testing and does not include FastNoise2. Multiplayer is experimental and server-authoritative: the 2023 setup uses VoxelTerrainMultiplayerSynchronizer with per-player VoxelViewers, clients get a slightly larger view distance to avoid holes, and VoxelLodTerrain has no multiplayer support. Clients have no block_loaded signal, so poll is_area_editable or is_area_meshed before letting players move. Continuous editing backs up in main-thread mesh and collision work within an 8 ms budget; issue #225 found release_debug builds, disabled collision shapes, edit throttling and waiting for remaining_main_thread_blocks == 0 restored near-realtime edits. Fast movement near many small chunks spikes on Godot 4 Vulkan mesh destruction, mitigated by mesh block size 32. Multipass generators can lose determinism because column order is unpredictable, and 1.7.1 improved determinism of strength=1 edits affected by quantization. Voxel Tools' FastNoise2 0.10 SIMD only benefits x86 and falls back to scalar otherwise. FastNoise2 (MIT) fuses node graphs inside SIMD registers; its FAQ says different SIMD levels can produce slightly different results within rounding error, fixed for exact reproducibility with FASTNOISE2_STRICT_FP and a locked SIMD level. GenSingle is very slow and should never be used in a loop; GenPositionArray with reused positions is fastest. MSVC SIMD compiler bugs can cause incorrect generation, so ClangCL is recommended on Windows.
+
+**Meta-thought:** Voxel and noise libraries expose determinism as a platform property: SIMD level, compiler, edition and generation order can all change results. For shared seeds or client-side generation in multiplayer, pin versions, SIMD level and edition, and test equality across the target devices rather than assuming it.
+
+### D07.6 Generated-level validation: softlock detection and bot playthroughs
+
+**Nodes:** `ch_softlock_detection_all_reachable_states`, `ch_generated_level_bot_persona_validation`
+
+Reachability from the start is not enough: a softlock is a reachable state from which the goal can no longer be reached. Mawhorter and Smith formalize freedom from softlocks as AG(EF(goal)), checked on a Super Metroid abstraction that keeps discretized position and velocity, pose (1 x 3 standing, 1 x 2 spin-jumping, 1 x 1 ball hitboxes) and item set. Their counterexample shows a player getting missiles before morph ball and entering a passage that needs missiles to enter but morph ball to leave. Unoptimized single-threaded Python checks took 6.72 s for 3645 states and 8.67 s for 4700 states. A passing check can still require frame-perfect moves, so the abstraction defines playable traces. Bot playthroughs complement formal checks but depend on the agent's objective: in MiniDungeons 2, evolved Runner and Completionist personas reached the exit in all maps, while on map 6 the Monster Killer and Treasure Collector never did and hit the 300 second timeout. Treat timeouts and off-objective failures as inconclusive, and combine bots with deterministic reachability and softlock checks.
+
+**Meta-thought:** Validation should ask two questions separately: can the level be finished, and can any reachable state still finish it. Bots answer the first cheaply but only for their own objective; state-space checks answer the second but need a faithful movement and item model.
+
 ### Cross-domain links
 
 Typed edges that connect this domain to other domains after the Wave 3 merge. Hypothesis links are untested.
@@ -418,6 +911,11 @@ Typed edges that connect this domain to other domains after the Wave 3 merge. Hy
 - `ch_procgen_seed_determinism` (D07) **pairs_with** `ch_cross_platform_determinism` (D05): Cross-platform determinism rules also apply to generated worlds shared by seed.
 - `ch_procgen_seed_determinism` (D07) **pairs_with** `ch_rollback_determinism` (D12): Hypothesis, untested: generation RNG must not share state with rollback simulation RNG (D12). Seeded generation must not consume shared RNG state used by rollback simulation.
 - `ch_terrain_lod_cracks_seams` (D07) **pairs_with** `res_godot_terrain3d` (router): Terrain3D region border normal artifact and workaround.
+- `ch_foliage_density_lod_distance_modulation` (D07) **pairs_with** `ch_mesh_lod_simplification_seams` (D08): LOD switching artifacts on meshes.
+- `ch_godot_navagent_corner_cutting_stuck` (D06) **pairs_with** `ch_navmesh_bake_parameters` (D07): Baked agent_radius sets path clearance.
+- `ch_godot_navagent_corner_cutting_stuck` (D06) **pairs_with** `ch_navmesh_chunk_maps_corner_cutting` (D07): Corner cutting across chunked meshes.
+- `ch_godot_navagent_desired_distance_overshoot` (D06) **pairs_with** `ch_navmesh_chunk_maps_corner_cutting` (D07): Corner cutting also comes from steering leaving the mesh.
+- `ch_godot_navagent_map_change_repath` (D06) **pairs_with** `ch_navmesh_bake_parameters` (D07): Runtime rebake cost and source geometry parsing.
 
 ## 5. PRN Triggers & Detailed Playbooks
 - **QR Nodes:** `qr_genre_stack`, `qr_visual_polish` (Triggers A & B).

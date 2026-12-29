@@ -160,6 +160,23 @@ Store each newly vetted finding as one line in the owning [`ontology/shards/<dom
 - **nonstrict.eu WWDC transcript index:** WWDC20 Metal binary archive measurements, including the Fortnite pipeline timings.
 - **raw.githubusercontent.com godot-docs:** pipeline_compilations.rst, MultiMesh and internal rendering architecture while docs.godotengine.org was a backoff host.
 
+**Wave 5 additions (December 28, 2026):** eight parallel streams added 179 collocations and 53 anti-patterns to `research_lenses` in [`scripts/search_strategy.json`](../scripts/search_strategy.json). High-signal venues discovered or confirmed in Wave 5:
+
+- **Somndus Studio AFT documentation:** Readable frame-event fighting game rules with exact frame counts and defaults.
+- **Raw repository docs for Roblox libraries (Accord, Hitbox Plus) and tool source (BloodGrip):** Readable while DevForum was blocked; includes measured trade timings, validator defaults and checker constants.
+- **voxel-tools.readthedocs.io:** Full Voxel Tools manual, changelog and API pages.
+- **guerrilla-games.com read pages and hosted GDC PDFs:** Primary slides when media.gdcvault.com returns 403.
+- **patch-diff.githubusercontent.com pull request patches:** Godot PR patches were readable when gitmemories returned 404 and github.com was a backoff host.
+- **issues.chromium.org embedded issue data:** The rendered page is a shell, but the issue text is embedded in the HTML and can be extracted.
+- **adventurecreator.org forum:** Tool support answers with exact save-state limitations.
+- **archive.org Wayback availability and CDX APIs:** Return exact snapshot timestamps for blocked support.google.com and DevForum pages, and list snapshots when a snapshot URL 404s.
+- **robloxapi.github.io API reference:** Community mirror of the Roblox engine API reference for ModerationService.
+- **Repository REFERENCE.md cost tables:** astra-hand kept per-version tokens, time and cost outside the README.
+- **Vendor measured tests (Ziva):** Classified parse vs runtime failures on a named engine version.
+- **newreleases.io GitHub release mirror:** Readable release notes with fix details when github.com is a backoff host.
+
+Venues already listed above and confirmed again in Wave 5: Godot forum Discourse .json endpoints, jsDelivr gh file listings, raw GitHub wiki pages, raw Roblox creator-docs (including globals YAML), raw class XML and repository docs, gitmemories issue mirrors, web.archive.org GitHub snapshots, and the scriptinghelpers.org archive.
+
 ---
 
 ## 3. Reply-Mining and Quote-Mining Rule

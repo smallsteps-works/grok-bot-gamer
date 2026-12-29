@@ -274,6 +274,426 @@ Condensed rules distilled by the researching stream from practitioner threads, c
 - Normal maps: split vertices at UV and mirror seams; mirrored UVs may need a 0.003921 bias correction.
 - Mobile lights: Godot Mobile 8 omni + 8 spot per mesh; prefer baked lighting.
 
+### Wave 5 challenge nodes (29)
+
+Merged from the Wave 5 parallel research streams (December 28, 2026). Each entry mirrors one shard node; linked challenges include cross-domain edges, and links marked as hypotheses are untested.
+
+### Toolbox or Creator Store model hides scripts that a decorative prop does not need (`ch_roblox_toolbox_model_script_vetting`)
+- **Symptom:** A building, vehicle or prop taken from the Toolbox behaves oddly, shows fake errors, or later runs code the creator never wrote.
+- **Fix:** Before inserting, read the asset details (triangle, vertex and script count) and note whether the Toolbox marks the model as containing scripts. After inserting, expand the model in Explorer and open every Script, LocalScript and ModuleScript. If the model is only decoration, right-click it and choose Disable Scripts. Report malicious assets from the Toolbox instead of filing a bug report.
+- **Concrete settings & micro-insights:**
+  - Roblox third-party asset security docs: backdoors often appear in otherwise legitimate-looking models, and when a model contains scripts this is indicated in the Toolbox user interface before and during insertion.
+  - Same docs: Roblox moderates Models for malicious scripts proactively and in response to reports, but this is not guaranteed to remove all such scripts. Popularity does not guarantee safety.
+  - Same docs: inspect scripts for obfuscated or unusually complex code; malicious actors use whitespace to push malicious code off-screen in the Studio editor.
+  - Creator Store docs: asset details list triangle, vertex and script count, and an asset can be used without its scripts by right-clicking it in Explorer and choosing Disable Scripts.
+  - DevForum thread 'Virus in toolbox models' (topic 4702952, snapshot 2026-08-11): a reply says scripts named LightConfig, or a script with module scripts as children that is very long and includes comments on a 3D object, should be deleted; another reply says malicious Toolbox scripts are reported from the Toolbox, not as Studio bugs. A staff reply said the reported user's violative assets had been removed.
+  - DevForum 'Angel's Studio Virus Masterlist' (topic 1492632, snapshot 2026-03-22): viruses also disguise themselves as hidden classes (Rotates, Snaps, Motors, Joints), Fire or Values; a model that makes Studio lag or freeze on insert deserves inspection; a long horizontal scrollbar can hide require or getfenv calls.
+- **Trade-off:** Disabling scripts is safe for decoration but breaks models whose scripts animate them or play sounds; inspect those scripts instead.
+- **Sources:** [1](https://cdn.jsdelivr.net/gh/Roblox/creator-docs@main/content/en-us/scripting/security/third-party-vulnerabilities.md) [2](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/production/creator-store.md) [3](https://web.archive.org/web/20260811214827/https://devforum.roblox.com/t/virus-in-toolbox-models/4702952) [4](https://web.archive.org/web/20260322151449/https://devforum.roblox.com/t/angels-studio-virus-masterlist-protect-your-games/1492632)
+- **Linked challenges:** `pairs_with` `qr_reuse_asset`: Reuse is safe only after the asset is inspected.; `pairs_with` `ch_roblox_backdoor_hidden_persistence`: Backdoors can persist in UI objects or return from plugins after suspicious scripts are deleted (D15, staged by Wave 5 stream 6; linked at merge as stream 3 asked).; `pairs_with` `ch_roblox_backdoor_scanner_false_positives`: Scanners list candidates only; read each flagged script (D15, staged by Wave 5 stream 6; linked at merge as stream 3 asked).
+- **Evidence prior:** primary code or spec, validity 0.91, novelty 0.5.
+
+### Third-party model scripts can reach data stores, network or remote assets unless sandboxed (`ch_roblox_toolbox_sandbox_capabilities`)
+- **Symptom:** A model that passed a quick look still has scripts that could read saved data, call the network, or load other assets at runtime.
+- **Fix:** Set the Workspace sandbox mode to Experimental (the third-party asset page calls the property SandboxedInstance; the capabilities page calls it SandboxedInstanceMode), set the inserted model's Sandboxed property to true, and grant only the Capabilities it needs. Keep Network, DataStore, AssetRequire, CapabilityControl and LoadString off unless the asset clearly needs them. Treat sandboxing as a beta layer on top of inspection, not a replacement.
+- **Concrete settings & micro-insights:**
+  - Roblox third-party asset docs: sandboxing is the most effective defense; set SandboxedInstance to Experimental on Workspace, set the model's Sandboxed property to true, and configure Capabilities to grant only what the asset needs.
+  - Same docs warn to be especially cautious about granting Network, DataStore, AssetRequire, CapabilityControl or LoadString to third-party assets, and say Roblox plans to sandbox Creator Store assets automatically in the future.
+  - Same docs: during the beta some features may error with '...lacking Capability Unassigned' when Sandboxed.
+  - Script capabilities docs: capabilities are experimental and a client beta. Without AccessOutsideWrite, scripts only see instances inside their container; getfenv and setfenv are unavailable inside a sandbox.
+  - Same docs: instances not covered by capabilities throw an error naming the Unassigned capability, and nested containers are limited to the capabilities they share with the outer container.
+  - DevForum thread 'Virus in toolbox models' (topic 4702952, snapshot 2026-08-11): a reply says automatic sandboxing of inserted Toolbox models is new and does not properly isolate most scripts yet.
+- **Trade-off:** Sandboxing reduces blast radius but is experimental, can break legitimate asset scripts, and does not replace reading the scripts.
+- **Sources:** [1](https://cdn.jsdelivr.net/gh/Roblox/creator-docs@main/content/en-us/scripting/security/third-party-vulnerabilities.md) [2](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/scripting/capabilities.md) [3](https://web.archive.org/web/20260811214827/https://devforum.roblox.com/t/virus-in-toolbox-models/4702952)
+- **Linked challenges:** `pairs_with` `ch_roblox_toolbox_model_script_vetting`: Sandbox after inspection.; `pairs_with` `ch_roblox_free_model_remote_require_backdoor`: Sandbox capability limits restrict the remote require and asset loading that free-model backdoors use (D15).
+- **Evidence prior:** primary code or spec, validity 0.92, novelty 0.62.
+
+### Models from different asset packs come in at different sizes or units (`ch_asset_pack_scale_reference_check`)
+- **Symptom:** A character towers over doors from one pack, or props from another pack are tiny or huge next to the player.
+- **Fix:** Build a test scene with one model from each pack and a 1.8 m capsule. Where a pack is off, change its import scale (Godot: Root Scale in the Import dock) rather than scaling every placed instance, and record the factor per pack.
+- **Concrete settings & micro-insights:**
+  - Kenney import guidance summarized by Oryn (Godot 4): Godot treats 1 unit as 1 meter; place a 1.8-meter capsule beside a character, and if the size is wrong change Root Scale in the Import dock so every instance does not need scaling.
+  - Mekai Games PSX pack devlog (9 December 2026): Fenwick Road and the video store packs use metres and Y-up; for other packs stand a 1.8 m capsule next to the models and adjust the import scale if needed.
+  - Same devlog: check scale, texel size, filtering and colour side by side in a test scene before mixing packs.
+  - Godot forum 'Asset pack usage' (topic 92215): practitioners export one object per file and center each origin, because exporting a whole Blender project as one GLB puts the origin at the project center.
+- **Trade-off:** Per-pack import scale keeps instances clean, but a pack whose models use mixed internal scales still needs per-model fixes.
+- **Sources:** [1](https://oryn.dev/blog/kenney-assets) [2](https://mekaigames.com/devlog/free-psx-low-poly-assets) [3](https://forum.godotengine.org/t/asset-pack-usage/92215.json)
+- **Linked challenges:** `pairs_with` `fm_invisible_mesh_upload`: Scale problems also show up after mesh upload.
+- **Evidence prior:** single practitioner report, validity 0.7, novelty 0.5.
+
+### Mixed packs clash in texel size, texture filtering or color (`ch_asset_pack_texel_filter_color_match`)
+- **Symptom:** Props from one pack look crisp while a wall from another looks blurry, or one pack is more saturated than the rest.
+- **Fix:** Put one piece from each pack side by side. With nearest filtering on, texture squares should be about the same size on screen. Set every material to the same filtering, and pull colors together with one shared color grade or by recoloring to a limited palette.
+- **Concrete settings & micro-insights:**
+  - Mekai Games PSX devlog: with nearest filtering on, texture squares should be about the same size on screen; a prop with a big texture next to a wall with a small one stands out.
+  - Same devlog: every material on Nearest, because one blurry texture breaks the look; similar saturation and brightness; one shared colour grade, such as the Adjustments section of a Godot Environment, pulls packs closer.
+  - Same devlog: run everything through the same shader and fog after checking scale, filtering and colour.
+  - Wayline article on Unity asset pack consistency: choose a limited palette of around 5-7 colors; recoloring and adjusting roughness or metallic are the easiest ways to unify assets; prefer fewer consistent assets over forcing a clashing one in.
+  - Oryn on Kenney: series such as Mini, Tiny, City Kit and Pixel Platformer share a style, so staying within a series keeps mixed packs consistent.
+- **Trade-off:** A shared grade unifies quickly but can flatten deliberate color accents; recoloring takes longer but keeps control.
+- **Sources:** [1](https://mekaigames.com/devlog/free-psx-low-poly-assets) [2](https://www.wayline.io/blog/unity-asset-pack-visual-consistency) [3](https://oryn.dev/blog/kenney-assets)
+- **Linked challenges:** `pairs_with` `ch_asset_pack_scale_reference_check`: Scale and texel checks happen in the same test scene.
+- **Evidence prior:** single practitioner report, validity 0.68, novelty 0.55.
+
+### Low-poly palette textures lose colors or band after engine import (`ch_lowpoly_palette_texture_import_compression`)
+- **Symptom:** Low-poly props turn brown, speckled or banded after import even though the material did not change.
+- **Fix:** For GLB palettes in Godot set Embedded Image Handling to Embed as Uncompressed, or set extracted PNGs to Lossless, disable mipmaps and disable Detect 3D compression. In Unity disable compression or use High Quality and disable mipmaps for small palettes.
+- **Concrete settings & micro-insights:**
+  - Prop Foundry (Godot 4.3): Godot extracts embedded GLB textures and, when a scene first uses one, prints that the texture was detected as used in 3D and switches it to VRAM Compressed; 4 by 4 block compression ruins palettes where every pixel is a different color.
+  - Same article: set glTF Embedded Image Handling to Embed as Uncompressed and reimport; project default is importer_defaults scene gltf/embedded_image_handling = 3. The bench palette is 2 by 1 pixels and the house palette 3 by 3.
+  - Same article: the switch happens when the editor first draws the scene, so a command-line first import can look right; check colors after opening the scene in the editor.
+  - Saved Pixel palette workflow: Unity set Max Size to the palette size and disable compression or use High Quality; disable mipmaps for small palettes or pad between strips. Godot choose Lossless and disable mipmaps.
+  - Same workflow: one shared palette and material lets the engine batch the whole environment into one texture bind.
+- **Trade-off:** Uncompressed palettes cost almost nothing because they are tiny, but the same rule does not apply to large photographic textures.
+- **Sources:** [1](https://propfoundry.app/blog/low-poly-assets-godot/) [2](https://savedpixel.com/blog/texture-low-poly-game-assets-fast)
+- **Linked challenges:** `pairs_with` `ch_godot_texture_import_pixel_art`: Same lossless-import rule for pixel art.; `pairs_with` `ch_asset_pack_texel_filter_color_match`: Palette colors must survive import before packs can be matched.
+- **Evidence prior:** single practitioner report, validity 0.72, novelty 0.45.
+
+### An asset pack's license changes after download, or its pages disagree about the license (`ch_asset_license_drift_keep_downloaded_license`)
+- **Symptom:** A pack page says CC0 but the author's license page shows a newer custom license, or a re-download brings different terms than the copy already in the project.
+- **Fix:** Keep the license file shipped inside each download next to the asset. Record title, author, source page, license and version, and download date. When pages disagree, follow the license file from the copy you downloaded and re-check before redistributing assets as assets.
+- **Concrete settings & micro-insights:**
+  - Quaternius Asset License (QAL) v1.0, last updated 8/28/2026: free for personal, educational and commercial use with no credit, but no reselling or redistributing the assets themselves as assets, even modified.
+  - QAL section 7: updated versions may apply to future releases; changes do not apply retroactively to assets already obtained under an earlier version.
+  - Futigo license survey (read 15 November 2026): Quaternius license page shows QAL v1.0 while its FAQ and the three pack pages opened still say CC0; keep the license file inside the download you used.
+  - Same survey: OpenGameArt and Sketchfab say an author may change a license later and the license received still applies; a dated record shows which one that was.
+  - itch.io devlog (29 March 2025): one creator moved Micro Character Bases, 1-Bit Icons and Micro Tileset - Overworld & Dungeon to CC0 and updated descriptions; license changes can also loosen terms.
+  - Oryn (Kenney pages read 3 November 2026): Kenney downloads include a license file; keep the ZIP with it.
+- **Trade-off:** Keeping original downloads uses disk space but preserves proof of the terms that applied.
+- **Sources:** [1](https://quaternius.com/license.html) [2](https://futigo.io/insights/free-game-asset-libraries-licences-2026) [3](https://itch.io/blog/914495/moving-some-asset-packs-into-the-public-domain) [4](https://oryn.dev/blog/kenney-assets)
+- **Linked challenges:** `pairs_with` `ch_asset_license_cc_gpl_traps`: License traps also include share-alike and DRM terms.; `requires` `qr_reuse_asset`: Reuse needs a recorded license.
+- **Evidence prior:** primary code or spec, validity 0.9, novelty 0.6.
+
+### itch.io asset license forbids AI training, generative asset services or redistribution (`ch_itch_asset_license_extra_restrictions`)
+- **Symptom:** An agent plans to feed downloaded art into a generator, share source files with collaborators outside the project, or bundle assets into a pack, and the asset license forbids it.
+- **Fix:** Read the creator's license text, not just 'free' or 'paid'. Allow normal use inside the game, but do not use assets for AI training, evaluation or datasets, or in systems that generate derivative assets for third parties, when the license forbids it. Do not redistribute source files.
+- **Concrete settings & micro-insights:**
+  - Yutami 'General Paid Asset License' on itch.io (21 April 2025): commercial use in unlimited products is allowed; assets may not be resold, redistributed or shared as standalone files, even modified.
+  - Same license: assets may not be used to train, fine-tune, evaluate or otherwise contribute to AI systems, machine learning models or datasets, including LLMs.
+  - Same license: assets may not be incorporated into software, services or systems that automatically generate or distribute derivative assets, artwork or products for third parties; blockchain, NFT and Web3 use is also excluded.
+  - Futigo survey: itch.io has no asset licence of its own; the real conditions are whatever the creator wrote on the page.
+  - itch.io support thread (2022): buyers own the project and keep access to files uploaded later, and a creator can overwrite a file by uploading another with the same name, so a later download can differ from the original.
+- **Trade-off:** Custom licenses vary widely; a strict license can still allow shipping the game while blocking reuse in tooling.
+- **Sources:** [1](https://itch.io/blog/929708/general-paid-asset-license) [2](https://futigo.io/insights/free-game-asset-libraries-licences-2026) [3](https://itch.io/t/2276107/quick-question-about-updating-an-art-asset-pack)
+- **Linked challenges:** `pairs_with` `ch_asset_license_drift_keep_downloaded_license`: Record the license text that applied at download.
+- **Evidence prior:** primary code or spec, validity 0.9, novelty 0.66.
+
+### Pixel-art character or camera jitters by one pixel when the camera follows the player (`ch_godot_pixel_camera_float_jitter`)
+- **Symptom:** With Snap 2D Transforms to Pixel on, the player or background hops back and forth by a pixel while moving straight.
+- **Fix:** If the camera is a child of the player, set the camera position to the rounded player position after movement. Alternatively render to a slightly larger SubViewport and offset it by the fractional remainder for smooth motion. Use stretch mode Viewport with integer scale.
+- **Concrete settings & micro-insights:**
+  - Godot forum 'Pixel Art Jittering' (topic 75305, Godot 4.2.2 and 4.3): the camera attached to the character keeps the float position while the sprite renders at the rounded position; setting camera.global_position = global_position.round() after movement fixed straight movement.
+  - Same thread: diagonal stepping is a separate problem caused by snapping float positions, and needs custom diagonal logic.
+  - Same thread: practitioners recommend Snap 2D Transforms to Pixel alone, stretch mode Viewport, and no camera zoom for pixel-perfect games; set scale mode to integer.
+  - Godot ProjectSettings: snap_2d_transforms_to_pixel rounds positions and can look less smooth with Camera2D smoothing; it is not recommended together with snap_2d_vertices_to_pixel.
+  - Godot PR #87297 'Stabilize snapping 2D transforms to pixel' changed sprite and CanvasItem snapping from floor to round and stopped flooring the canvas (camera) transform separately.
+  - Moonflower Games: a snapped camera jitters; render to a SubViewport 1 px larger on each side and offset the container by the fractional remainder.
+- **Trade-off:** A rounded camera is crisp but steps; a smooth sub-pixel camera needs an oversized viewport and a shader.
+- **Sources:** [1](https://forum.godotengine.org/t/pixel-art-jittering/75305.json) [2](https://raw.githubusercontent.com/godotengine/godot/master/doc/classes/ProjectSettings.xml) [3](https://patch-diff.githubusercontent.com/raw/godotengine/godot/pull/87297.patch) [4](https://apples.moonflowergames.com/articles/pixel-art-smooth-camera-anti-aliasing/)
+- **Linked challenges:** `pairs_with` `ch_pixel_perfect_subpixel_motion`: Movement remainders and camera snapping interact.
+- **Evidence prior:** measured postmortem or peer consensus, validity 0.8, novelty 0.5.
+
+### Pixel-art movement alternates one-pixel and two-pixel steps because speed and tick rate disagree (`ch_pixel_speed_physics_tick_alignment`)
+- **Symptom:** A character moving at a constant speed jitters: one frame it moves one pixel, the next two.
+- **Fix:** Move in _physics_process, set the Camera2D update mode to Physics, and pick a speed in pixels per second that divides evenly by the physics ticks per second (for example 60 px/s at 60 ticks), or change the tick rate to match the speed. Avoid normalizing diagonal speed if it breaks that alignment.
+- **Concrete settings & micro-insights:**
+  - Godot issue #93048 via gitmemories (Godot 4.2.2, scaled SubViewport with pixel snapping): a reply explains the player moves at a speed that is not a multiple or divider of the 60 Hz physics step, so one frame moves one pixel and the next two.
+  - Same reply: fix by moving in _physics_process, setting Camera2D update mode from Idle to Physics, and changing SPEED 70 to 60; or keep 70 and set Physics Ticks per Second to 70.
+  - Same reply: normalized diagonal movement multiplies speed by about 0.707, which rarely aligns to the tick rate.
+  - Same reply: enable physics interpolation when using tick rates that are not multiples of 60, because those cause visible jitter on 60 Hz displays.
+  - Godot jitter and stutter docs: physics tick values that are multiples of the monitor refresh rate, such as 120, 180 and 240, work best when physics interpolation is disabled.
+- **Trade-off:** Matching speed to ticks constrains design speeds; interpolation smooths other tick rates but adds latency.
+- **Sources:** [1](https://gitmemories.com/godotengine/godot/issues/93048) [2](https://raw.githubusercontent.com/godotengine/godot-docs/master/tutorials/rendering/jitter_stutter.rst)
+- **Linked challenges:** `pairs_with` `ch_godot_pixel_camera_float_jitter`: Camera and movement timing must agree.
+- **Evidence prior:** single practitioner report, validity 0.72, novelty 0.62.
+
+### Pixel art shows uneven pixel sizes or gaps after the window is resized (`ch_pixel_art_non_integer_window_scale`)
+- **Symptom:** Pixels look different sizes, thin lines change width, or seams appear between tiles when the window size changes.
+- **Fix:** Set stretch mode to viewport and stretch scale mode to integer so the scale rounds down to a whole number, with black bars if needed. Use a base such as 640x360, which scales evenly to 1280x720, 1920x1080, 2560x1440 and 3840x2160.
+- **Concrete settings & micro-insights:**
+  - Godot multiple resolutions docs: with a 640x360 base in a 1366x768 window, fractional scaling displays at about 2.133x and uneven pixel sizes; integer scaling displays 1280x720 at 2x with black bars.
+  - Same docs: pixel art games mostly use viewport sizes between 256x224 and 640x480; 640x360 scales to 1280x720, 1920x1080, 2560x1440 and 3840x2160 without black bars under integer scaling.
+  - Same docs: the 1-pixel height reduction in Fullscreen mode can change integer scaling.
+  - Godot forum 'Fine tuning camera zoom in pixel art' (topic 122564, Godot 4.5): zooming the camera distorted pixels; 480x270 does not scale by a whole number to 720p; shimmering environment was fixed by changing stretch mode to viewport.
+  - Godot forum 'How to prevent grid lines in tilemap after resizing window' (topic 72680, Godot 4.2.1): gaps appeared between isometric tiles after resizing with canvas_items stretch and fractional scale mode; enabling the snap settings did not fix it.
+- **Trade-off:** Integer scaling keeps pixels even but adds black bars or crops on odd window sizes.
+- **Sources:** [1](https://raw.githubusercontent.com/godotengine/godot-docs/master/tutorials/rendering/multiple_resolutions.rst) [2](https://forum.godotengine.org/t/fine-tuning-camera-zoom-in-pixel-art/122564.json) [3](https://forum.godotengine.org/t/how-to-prevent-grid-lines-in-tilemap-after-resizing-window/72680.json)
+- **Linked challenges:** `pairs_with` `ch_texture_atlas_mip_bleeding`: Tile seams and uneven scaling both show lines between tiles.
+- **Evidence prior:** primary code or spec, validity 0.9, novelty 0.4.
+
+### Rotated or diagonal pixel art changes shape as the camera moves (`ch_godot_snap_vertices_rotated_pixel_art`)
+- **Symptom:** Diagonal lines on rotated sprites shimmer or change shape whenever the camera moves, although they were steady before.
+- **Fix:** Disable Snap 2D Vertices to Pixel and keep only Snap 2D Transforms to Pixel if snapping is needed. For 45-degree tilemaps consider isometric TileSet mode or pre-rotated art.
+- **Concrete settings & micro-insights:**
+  - Godot forum topic 50577 (Godot 4.3.dev4, 640x360 pixel art): rotated graphics became unstable after updating from dev3, and diagonal lines on a sunken ship changed as the camera moved.
+  - Same thread: disabling Snap 2D Vertices to Pixel fixed it; a reply suggested isometric tileset mode for 45-degree tilemaps, or scaling such a tilemap by sqrt(2).
+  - ProjectSettings: snap_2d_vertices_to_pixel snaps final vertex positions, not transforms, and should not be combined with transform snapping.
+  - Godot forum topic 75305: one user reported using both snap settings with 2x scene scaling, but the original poster wanted 1x and did not adopt it.
+- **Trade-off:** Vertex snapping can crisp axis-aligned art but destabilizes rotated art.
+- **Sources:** [1](https://forum.godotengine.org/t/moved-from-4-3-dev3-to-4-3-dev4-rotated-pixel-art-recalculates-with-camera-move/50577.json) [2](https://raw.githubusercontent.com/godotengine/godot/master/doc/classes/ProjectSettings.xml) [3](https://forum.godotengine.org/t/pixel-art-jittering/75305.json)
+- **Linked challenges:** `pairs_with` `ch_godot_pixel_camera_float_jitter`: Choose one snapping strategy.
+- **Evidence prior:** single practitioner report, validity 0.7, novelty 0.58.
+
+### Unity pixel-art sprites jitter or change width with the Pixel Perfect Camera (`ch_unity_pixel_perfect_camera_jitter`)
+- **Symptom:** Sprites shake while moving, pixel widths change, or a follow camera makes the scene stutter even with Pixel Perfect Camera enabled.
+- **Fix:** Keep the camera still and compare a fixed Game view at an integer scale. Match the sprite importer Pixels Per Unit to Assets Pixels Per Unit, use Point filtering and no compression. Choose Upscale Render Texture or Pixel Snapping, then restore movement, Rigidbody2D interpolation and camera follow one at a time.
+- **Concrete settings & micro-insights:**
+  - Unity URP Pixel Perfect Camera reference: Grid Snapping offers None, Pixel Snapping (aligns sprites to the pixel grid without changing Transform positions) and Upscale Render Texture (renders near the Reference Resolution, then upscales, giving unaliased and unrotated pixels).
+  - Same reference: Crop Frame options include Windowbox and Stretch Fill; Reference Resolution sets the sprite pixels across the view, for example 320x180.
+  - Unity troubleshooting article (updated 2026-11-23, URP 14 / Cinemachine 2.9): uneven pixels at rest point to import or scaling; jitter only during motion points to grid alignment or physics, rendering and camera update mismatch.
+  - Same article: for PPU 16 one art pixel spans 1/16 world unit; do not quantize a physics body's position every rendered frame, because it can fight interpolation and a separately rounded camera.
+  - Same article: a pivot that moves between animation frames can look like jitter with the camera stopped; verify in a Player build, not a scaled Game view.
+  - Same article: with Cinemachine 2.9 use the Cinemachine Pixel Perfect extension; camera blends can temporarily lose pixel-perfect framing.
+- **Trade-off:** Upscale Render Texture gives unrotated pixels but renders at low resolution; Pixel Snapping keeps resolution but can step.
+- **Sources:** [1](https://docs.unity3d.com/Manual/urp/2d-pixelperfect-ref.html) [2](https://unity-trouble-atlas.7colorsgame.com/en/article/unity-2d-sprite-jitter-pixel-perfect/)
+- **Linked challenges:** `pairs_with` `ch_godot_pixel_camera_float_jitter`: Same symptom in Godot.
+- **Evidence prior:** primary code or spec, validity 0.9, novelty 0.5.
+
+### Cascaded shadows shimmer when the camera moves or turns despite texel snapping (`ch_godot_csm_radius_camera_invariant`)
+- **Symptom:** Shadow edges crawl or shimmer as the camera moves or rotates, even though cascade positions are snapped to texels.
+- **Fix:** On engines before the fix, reduce shimmer by lowering shadow Max Distance, raising shadow map size, and avoiding frequent FOV changes. Engine fix: compute cascade radius from view-space endpoints, then transform the center back to world space.
+- **Concrete settings & micro-insights:**
+  - Godot PR #126810 (22 Dec 2026): using world-space endpoints to compute a bounding sphere gives an unstable radius from floating-point precision, so moving or turning the camera shimmers shadows despite texel snapping.
+  - Same PR: computing radius from the view-space camera matrix depends only on projection parameters that do not normally change; it mostly stabilizes shadows, though snapping still does not guarantee static shadows stay identical frame to frame.
+  - Same PR: the center still uses a naive endpoint average; a tighter fit was estimated to gain about 5% more shadow resolution in the first cascade at the default FOV.
+  - Godot lights and shadows docs: PSSM splits the view frustum into 2 or 4 areas; default directional shadow mode is 4 splits; an object large enough to appear in all four splits is rendered five times in total.
+- **Trade-off:** View-space radius stabilizes cascades but does not fix all snapping edge cases.
+- **Sources:** [1](https://patch-diff.githubusercontent.com/raw/godotengine/godot/pull/126810.patch) [2](https://raw.githubusercontent.com/godotengine/godot-docs/master/tutorials/3d/lights_and_shadows.rst)
+- **Linked challenges:** `pairs_with` `ch_shadow_acne_peter_panning`: Bias artifacts are separate from cascade shimmer.
+- **Evidence prior:** primary code or spec, validity 0.93, novelty 0.7.
+
+### Two-split directional shadows jitter because the snap unit does not match the split layout (`ch_godot_two_split_shadow_stabilization`)
+- **Symptom:** Shadow edges crawl as the camera moves when DirectionalLight3D uses 2 splits.
+- **Fix:** Prefer an engine version that includes the 2-split stabilization fix. Stabilization trades some shadow resolution for edges that do not move.
+- **Concrete settings & micro-insights:**
+  - Godot PR #82974 'Directional 2 Split Shadow Stabilization Fix' (7 Oct 2023): the snap unit changed from (radius + soft_shadow_expand) * 2.0 / texture_size to * 4.0 / texture_size.
+  - Same patch comment: snapping stabilizes the shadow so potential jaggies do not move, at the cost of some wasted resolution; the quality increase is considered well worth it.
+  - Godot lights and shadows docs: split distances are relative to camera far or shadow Max Distance; tweaking the first split is common to give more detail to close objects.
+- **Trade-off:** Snapping wastes some shadow map resolution to keep edges stable.
+- **Sources:** [1](https://patch-diff.githubusercontent.com/raw/godotengine/godot/pull/82974.patch) [2](https://raw.githubusercontent.com/godotengine/godot-docs/master/tutorials/3d/lights_and_shadows.rst)
+- **Linked challenges:** `pairs_with` `ch_godot_csm_radius_camera_invariant`: Both are cascade stability fixes.
+- **Evidence prior:** primary code or spec, validity 0.91, novelty 0.6.
+
+### Soft shadows show a dithered or noisy pattern (`ch_godot_shadow_dither_taa_filter`)
+- **Symptom:** Shadows look grainy or dithered, especially with a large blur value.
+- **Fix:** Increase Soft Shadow Filter Quality, or enable TAA or set Scaling 3D Mode to FSR2. Keep the camera near-far range shallow and shadow map resolution high. For orthographic views a single orthogonal shadow map is usually enough.
+- **Concrete settings & micro-insights:**
+  - Godot forum 'Why are my shadows dithered?' (topic 142905, Godot 4.7.1): dithering is caused by a low number of samples for a relatively large blur value; the same blur looks smaller with 4 cascades.
+  - Same thread: keep camera near-far range as shallow as possible and shadow map resolution as high as possible to maximize shadow map area per scene pixel.
+  - Same thread (Calinou): enable TAA or FSR2 so the shadow dithering pattern changes every frame and temporal antialiasing smooths it out.
+  - Godot PR #61834 (26 May 2023) jitters the shadow map dithering pattern across frames when TAA is enabled, and also when FSR2 is enabled.
+  - Same thread: with an orthogonal camera, cascades give no real benefit, so the orthogonal single map is sufficient.
+- **Trade-off:** Higher filter quality costs GPU time; TAA smooths dither but can add ghosting on moving objects.
+- **Sources:** [1](https://forum.godotengine.org/t/why-are-my-shadows-dithered/142905.json) [2](https://patch-diff.githubusercontent.com/raw/godotengine/godot/pull/61834.patch)
+- **Linked challenges:** `pairs_with` `ch_shadow_acne_peter_panning`: Shadow quality tuning overlaps bias tuning.
+- **Evidence prior:** measured postmortem or peer consensus, validity 0.8, novelty 0.5.
+
+### Directional shadows flicker in a VR headset but stay stable in the editor or simulator (`ch_godot_vr_directional_shadow_tracking_flicker`)
+- **Symptom:** Shadows on static buildings flicker at the edges with the slightest head movement in VR, while the editor viewport and a headset simulator look stable.
+- **Fix:** Test with the real headset, not only the editor or simulator. Try shorter shadow Max Distance, fewer cascades, baked lighting for static scenes, or blob shadows. Record engine version because cascade stability fixes land over time.
+- **Concrete settings & micro-insights:**
+  - Godot forum topic 137013 (Godot 4.6.2, Forward+, PCVR streaming): shadows from a DirectionalLight3D on static buildings flicker at edges with slight head movement, only during VR runtime.
+  - Same post: Directional Shadow Size 8192, Soft Shadow Filter Quality Soft (Ultra), Blend Splits enabled and MSAA 3D 4x did not resolve it; Mobile and Compatibility renderers also showed it.
+  - Same post: with MetaXRSimulator the shadows were stable; flicker appeared only with real 6DOF tracking, which the author links to CSM texel snapping reacting to micro-movements.
+  - Godot PR #126810 (Dec 2026) addresses cascade radius instability from camera movement; whether it resolves VR tracking flicker is not established here.
+- **Trade-off:** Baked or blob shadows are stable but lose dynamic shadowing.
+- **Sources:** [1](https://forum.godotengine.org/t/godot-4-6-severe-directionallight3d-shadow-flickering-jittering-in-vr-forward/137013.json) [2](https://patch-diff.githubusercontent.com/raw/godotengine/godot/pull/126810.patch)
+- **Linked challenges:** `pairs_with` `ch_godot_csm_radius_camera_invariant`: Cascade radius instability is one candidate cause.
+- **Evidence prior:** single practitioner report, validity 0.64, novelty 0.66.
+
+### Unity shadows flicker far from the world origin (`ch_unity_shadow_flicker_camera_relative`)
+- **Symptom:** Shadows flicker when the camera or scene is far from the world origin.
+- **Fix:** Enable Project Settings > Graphics > Culling Settings > Camera-Relative Culling > Shadows so Unity uses the camera as the relative position for shadow calculations.
+- **Concrete settings & micro-insights:**
+  - Unity Manual 'Troubleshooting shadows' (6000.2): shadows might flicker far from the camera; if shadows are closer to the camera than the world space origin, enable camera-relative culling, which uses the camera as the relative position for shadow calculations and reduces flickering.
+  - Unity shadow cascade implementation details (6000.7): perspective aliasing makes shadow map pixels near the camera look enlarged; cascades split the frustum so the near zone uses a separate shadow map at reduced size with the same resolution.
+  - Same Unity troubleshooting page: for complex geometry, low LOD meshes or primitives can cast shadows, or blob shadows can replace real-time shadows.
+- **Trade-off:** Camera-relative culling changes precision behavior; check other culling effects when enabling it.
+- **Sources:** [1](https://docs.unity3d.com/6000.2/Documentation/Manual/ShadowPerformance.html) [2](https://docs.unity.com/en-us/engine/6000.7/manual/lighting-overview/shadows/shadow-realtime/shadow-cascades/implementation-details)
+- **Linked challenges:** `pairs_with` `ch_reversed_z_depth_precision`: Precision limits also cause distant z-fighting.
+- **Evidence prior:** primary code or spec, validity 0.9, novelty 0.5.
+
+### Directional shadows are blocky near the camera or cost too much with many cascades (`ch_directional_shadow_distance_split_budget`)
+- **Symptom:** Nearby shadows look blocky, a line shows where cascades change, or shadow rendering costs too much.
+- **Fix:** Set shadow Max Distance to what the scene needs. Adjust the first split for close objects. Turn on Blend Splits only if split transitions look bad, since it sacrifices detail and performance. Use orthogonal single-map shadows for shallow or orthographic views.
+- **Concrete settings & micro-insights:**
+  - Godot lights and shadows docs: a lower shadow Max Distance gives better-looking shadows and better performance because fewer objects are included.
+  - Same docs: Blend Splits smooths split transitions but sacrifices detail and performance.
+  - Same docs: default directional mode is PSSM 4 splits; an object in all four splits is rendered five times including the scene pass.
+  - Same docs: if Max Distance fully covers the scene, Fade Start can be raised to 1.0; otherwise shadows get cut off suddenly.
+  - Godot forum topic 142905: increasing directional shadow size helped dithered shadows; cascades near the camera cover less scene space and so give more resolution.
+- **Trade-off:** More cascades improve near detail but add shadow render passes.
+- **Sources:** [1](https://raw.githubusercontent.com/godotengine/godot-docs/master/tutorials/3d/lights_and_shadows.rst) [2](https://forum.godotengine.org/t/why-are-my-shadows-dithered/142905.json)
+- **Linked challenges:** `pairs_with` `ch_mobile_per_mesh_light_limits`: Shadow cost adds to mobile lighting limits.
+- **Evidence prior:** primary code or spec, validity 0.9, novelty 0.42.
+
+### Asking an agent to 'push the realism' or 'make it AAA' gives weak or unpredictable polish (`ch_named_rendering_terms_polish_pass`)
+- **Symptom:** A polish request makes little difference, or changes the scene in ways the creator did not ask for.
+- **Fix:** Rewrite 'make it realistic' as specific techniques that fit the art style: volumetric lighting, PBR materials with roughness variation, planar reflections, atmospheric perspective, depth of field for non-gameplay shots. Change one at a time, keep gameplay and camera fixed, and compare before and after from the same angle.
+- **Concrete settings & micro-insights:**
+  - X post by @mikewty (27 Dec 2026): five terms with prompts: volumetric lighting (rays through canopy fading into mist), PBR with roughness, metallic and normal maps plus subtle imperfections, real-time planar reflections on water with ripple distortion, atmospheric perspective (lower contrast and saturation on distant buildings plus blue haze), and cinematic depth of field focused on the character's eyes.
+  - Reply by @penpd2: 'push the realism' gives the model nothing to optimize, while 'volumetric lighting' names a technique with known parameters.
+  - AAA prompt list reposted by @simplifyinAI (27 Dec 2026) and Copybook tip page: HDRI lighting, PBR materials, shadows and reflections, atmospheric depth, color grading and tone mapping, subtle bloom and motion blur, TAA; keep gameplay unchanged; compare screenshots from the same camera angle.
+  - Copybook page notes the AAA tip conflicts with its pixel art rendering rules, which keep textures on Nearest, use whole-number scaling and avoid blur; the AAA list adds anti-aliasing and motion blur.
+  - Copybook says the AAA prompt 'worked when we ran it' with Opus 5.6 on 24 Dec 2026; that is the author's claim, not an independent measurement.
+- **Trade-off:** Named techniques are precise but must match the chosen art style and the target device budget.
+- **Sources:** [1](https://x.com/mikewty/status/2137124212347212060) [2](https://x.com/simplifyinAI/status/2137196764759470184) [3](https://copybook.page/t/make-your-ai-built-game-look-aaa)
+- **Linked challenges:** `pairs_with` `qr_visual_polish`: Quick reference for vague polish requests.
+- **Evidence prior:** single practitioner report, validity 0.66, novelty 0.35.
+
+### Asking for reflections makes dry ground look wet or rain-soaked (`ch_reflection_request_wet_street_side_effect`)
+- **Symptom:** After a request to add reflections, a dry street looks like it just rained.
+- **Fix:** Name the surface and its material: reflective only on water, glass, polished floors or puddles. Keep dry ground at its original roughness. If wetness is wanted, drive it with a wetness mask so only puddles become mirror-like.
+- **Concrete settings & micro-insights:**
+  - X post by @simplifyinAI (27 Dec 2026) and Copybook tip: asked to add reflections, the model made the entire street look like it had just rained; same street and angle, about 9 minutes apart.
+  - Three.js reflections guide (30 Nov 2026): wetness is mostly a material change; darken albedo by roughly 30-50% where wet; lower roughness to about 0.05-0.15 in puddles and 0.3-0.5 for damp asphalt, keeping the original value where dry.
+  - Same guide: flatten the normal map inside puddles and add ripple normals only inside the puddle mask.
+  - Same guide: the cheapest believable result is usually an environment map plus a good roughness map; use a Reflector or SSR only for the one surface the viewer looks at.
+- **Trade-off:** Strong reflections add realism on wet or polished surfaces but mislead on dry ones.
+- **Sources:** [1](https://x.com/simplifyinAI/status/2137196764759470184) [2](https://copybook.page/t/make-your-ai-built-game-look-aaa) [3](https://threejsresources.com/guides/reflections)
+- **Linked challenges:** `pairs_with` `ch_named_rendering_terms_polish_pass`: Scope each named technique to the right surfaces.
+- **Evidence prior:** single practitioner report, validity 0.68, novelty 0.64.
+
+### Planar reflections cost an extra scene render per mirror and can be tone mapped twice (`ch_planar_reflection_cost_resolution`)
+- **Symptom:** Frame rate drops after adding reflective floors or many puddles, or reflections look washed out.
+- **Fix:** Render reflection targets at half resolution or lower for floors and water. Put puddles in one plane under one reflector with a mask. On mobile skip SSR and use environment maps plus roughness. Check that tone mapping is applied only once.
+- **Concrete settings & micro-insights:**
+  - Three.js reflections guide: a Reflector renders the scene a second time from a mirrored camera; half resolution is plenty for floors and water, full resolution only for a wall mirror.
+  - Same guide: one render per mirror, so ten puddles at different heights are ten renders; keep puddles in one plane under one Reflector with a mask texture.
+  - Same guide: washed-out reflections mean tone mapping twice, for example a custom Reflector shader copy plus an OutputPass.
+  - Same guide: WebGPU reflector resolutionScale 0.25-0.5 for floors; bounces false stops reflectors rendering each other; SSR resolutionScale 0.5 on laptops.
+  - Same guide: SSRPass and ReflectorForSSRPass were removed in three.js r188; on mobile skip SSR, use environment map plus roughness, render bloom at half resolution and halve rain count.
+  - drei MeshReflectorMaterial: keep resolution low (512, range 256-1024) and blur above 0; use it on one floor only.
+- **Trade-off:** Lower reflection resolution saves time but blurs reflections; blur can hide the lower resolution.
+- **Sources:** [1](https://threejsresources.com/guides/reflections)
+- **Linked challenges:** `pairs_with` `res_pmndrs_postprocessing`: Post-processing stack shares tone mapping.; `pairs_with` `ch_reflection_request_wet_street_side_effect`: Reflection choice affects perceived wetness.
+- **Evidence prior:** single practitioner report, validity 0.72, novelty 0.52.
+
+### Large Gaussian splat scenes overload memory or sort cost on web and mobile (`ch_gaussian_splat_lite_streaming_budgets`)
+- **Symptom:** A splat environment loads slowly, uses too much memory, or stutters while splats are sorted.
+- **Fix:** Convert large captures to streamed RAD or SOG with LOD. Use the matching stream scheduler and set splatBudget for the device. On WebGL2 call update with waitForSort false for real-time rendering. Test on the target laptop or phone.
+- **Concrete settings & micro-insights:**
+  - Gaussian Splat Lite README (Apache-2.0, npm 2.0.0, peer three >=0.188.0): default streaming budget is 1.5 million Splats on mobile and 2.5 million on desktop; splatBudget overrides it.
+  - RadStreamScheduler docs: defaults maxResidentCpuBytes 512 MiB mobile / 2 GiB desktop, maxResidentGpuBytes 256 MiB mobile / 1 GiB desktop; lodBehindPenalty default 5 treats content behind the camera as farther away; splatBudgetTolerance default 0.1 allows up to 10% extra splats.
+  - Same docs: during a fade old and new detail overlap, so visible count can briefly exceed the selection limit; set splatBudgetTolerance 0 and fadeDurationMs 0 to stay within budget.
+  - GaussianSplatRenderer docs: on WebGL2 update waits for sorting by default; for real-time rendering use waitForSort false, and later frames use the last completed order while sorting continues.
+  - GSL 1.0 forum post by the author: WebGPU uses compute projection and culling with a 32-bit GPU radix sort; WebGL2 paths use asynchronous Worker/WASM sorting.
+  - X replies to the v2.0 post: one reply jokes about a laptop GPU sorting a million splats in a Chrome tab; another notes loading multiple scenes for transitions is a long-standing technique.
+- **Trade-off:** Higher budgets show more detail but cost memory and sorting time, especially on mobile.
+- **Sources:** [1](https://raw.githubusercontent.com/WilliamLiu-1997/Gaussian-Splat-Lite/HEAD/README.md) [2](https://raw.githubusercontent.com/WilliamLiu-1997/Gaussian-Splat-Lite/HEAD/docs/RadStreamScheduler.md) [3](https://raw.githubusercontent.com/WilliamLiu-1997/Gaussian-Splat-Lite/HEAD/docs/GaussianSplatRenderer.md) [4](https://discourse.threejs.org/t/gaussian-splat-lite-1-0-webgpu-streaming-lod-and-depth-rendering-for-three-js/94234.json) [5](https://x.com/oliviscusAI/status/2130869655363538947)
+- **Linked challenges:** `pairs_with` `res_spark_splats`: Spark is the MIT alternative already indexed.; `pairs_with` `res_playcanvas_supersplat`: SuperSplat edits and publishes splat scenes.
+- **Evidence prior:** primary code or spec, validity 0.92, novelty 0.62.
+
+### Players walk through walls in a Gaussian splat environment because splats have no surfaces (`ch_gaussian_splat_collision_proxy`)
+- **Symptom:** A character floats through walls or falls through floors in a scanned splat scene, and NPCs cannot path.
+- **Fix:** Generate collision from the splat: voxelize, seal the shell (external fill for rooms, floor fill for outdoors), carve navigable space with a capsule from a seed point, and export a collision mesh. Attach it as an invisible static mesh collider, and build the navmesh from the same mesh.
+- **Concrete settings & micro-insights:**
+  - PlayCanvas blog 'Turning a Gaussian Splat Into a Videogame' (2026): a splat has no surfaces, so physics is blind to it; splat-transform --collision-mesh voxelizes the splat, seals the shell, flood-fills the navigable interior from a seed and writes a .collision.glb used as a static mesh collider.
+  - Same post example uses --voxel-size 0.05, --voxel-opacity 0.1, --voxel-external-fill and --voxel-carve 1.6,0.2.
+  - PlayCanvas collision guide: --voxel-size default 0.05 world units; --voxel-opacity default 0.1; --voxel-external-fill dilation default 1.6 for rooms; --voxel-floor-fill for outdoor scenes; --voxel-carve defaults h 1.6, r 0.2.
+  - Same guide: --collision-mesh smooth (default) is a marching-cubes mesh with lower triangle count; faces is watertight and matches the voxel volume exactly but has more triangles.
+  - Same guide troubleshooting: if carve produces nothing, the seed is inside solid geometry or the capsule does not fit; if fill leaks through walls, increase its size or lower voxel opacity.
+  - PlayCanvas blog: the same collision GLB fed a Recast navmesh; streamed SOG lets phones pull a lighter subset of a scene with a few million Gaussians.
+- **Trade-off:** Voxel-derived colliders are quick but approximate thin details; smaller voxels raise fidelity and file size.
+- **Sources:** [1](https://blog.playcanvas.com/turning-a-gaussian-splat-into-a-videogame/) [2](https://developer.playcanvas.com/user-manual/splat-transform/collision/)
+- **Linked challenges:** `pairs_with` `ch_gaussian_splat_lite_streaming_budgets`: Streaming controls rendering cost; collision is separate.
+- **Evidence prior:** primary code or spec, validity 0.9, novelty 0.68.
+
+### Regular 3D characters and props look pasted onto a Gaussian splat environment (`ch_splat_scene_mesh_lighting_mismatch`)
+- **Symptom:** The player character, NPCs or pickups look like cutouts under flat lighting inside a photoreal splat.
+- **Fix:** Bake a grid of lightness probes by rendering the splat from each probe into a small cube map, average luminance, and at runtime sample the grid at each dynamic mesh position to set its exposure.
+- **Concrete settings & micro-insights:**
+  - PlayCanvas blog splat game write-up: splats carry their lighting baked into every Gaussian, so ordinary lit PBR meshes stand out unless they inherit the splat's lighting.
+  - Same post: probes on a 1-metre grid 1 metre above the ground; each probe renders 6 cube faces into a 16x16 target and averages luminance with Rec. 601 weights 0.299 r + 0.587 g + 0.114 b.
+  - Same post: runtime scripts bilinearly sample lightness.json at the mesh position, remap to an exposure range and set exposure per mesh instance.
+  - Same post: the demo build is 68 MB with the splat environment streamed separately.
+- **Trade-off:** A lightness grid matches brightness but not light direction or color.
+- **Sources:** [1](https://blog.playcanvas.com/turning-a-gaussian-splat-into-a-videogame/)
+- **Linked challenges:** `pairs_with` `ch_gaussian_splat_collision_proxy`: Both are needed to make a splat playable.
+- **Evidence prior:** single practitioner report, validity 0.72, novelty 0.7.
+
+### Clicking or shooting at a splat hits a surface that edits or shader modifiers moved or hid (`ch_splat_picking_raycast_edit_mismatch`)
+- **Symptom:** A click selects a part of a splat scene that was hidden or moved by an edit, or misses the visible surface.
+- **Fix:** Use GPU picking (pick or pickPoints) after edits or shader modifiers; it estimates where accumulated opacity along the ray first reaches pickOpacity. Use plain raycasting only on unedited splats.
+- **Concrete settings & micro-insights:**
+  - Gaussian Splat Lite SplatMesh docs: Three.js raycasting ignores display fades, edits and shader modifiers; wait for mesh.initialized before raycasting; minRaycastOpacity default 0.1.
+  - GaussianSplatRenderer docs: GPU picking accounts for edits and shader modifiers; pickOpacity default 0.3, greater than 0 and at most 1; returns null if opacity never reaches it.
+  - README: SDF edits recolor or hide parts of a model without moving Splats; shader modifiers move, resize or recolor Splats as they are drawn.
+  - README feature list does not mention portals or per-splat physics, which the promotional X post claimed; treat those claims as unverified marketing until shown in docs.
+- **Trade-off:** GPU picking is asynchronous and costs a GPU pass; raycasting is simpler for static splats.
+- **Sources:** [1](https://raw.githubusercontent.com/WilliamLiu-1997/Gaussian-Splat-Lite/HEAD/docs/SplatMesh.md) [2](https://raw.githubusercontent.com/WilliamLiu-1997/Gaussian-Splat-Lite/HEAD/docs/GaussianSplatRenderer.md) [3](https://raw.githubusercontent.com/WilliamLiu-1997/Gaussian-Splat-Lite/HEAD/README.md)
+- **Linked challenges:** `pairs_with` `ch_gaussian_splat_collision_proxy`: Picking is not collision.
+- **Evidence prior:** primary code or spec, validity 0.92, novelty 0.64.
+
+### A code-authored realistic human demo is hard to reuse as a game character (`ch_code_authored_realistic_human_reuse_cost`)
+- **Symptom:** A creator wants a realistic character like a viral code-only human demo, but the code is a bespoke renderer that does not export a rigged game character.
+- **Fix:** Treat such demos as rendering references. For game characters prefer rigged, license-checked models. If reusing code, check license, renderer requirements (WebGPU, discrete GPU), startup time and memory, and whether the asset can be exported to the target engine.
+- **Concrete settings & micro-insights:**
+  - nobody README (MIT, Ediz Ege Mercan): source is 17,679 lines of code in 394 files, shaders included; built file is a single HTML of about 3.3 MB (2.5 MB gzipped).
+  - Same README: the head is one control mesh subdivided three times into about 165,000 points; the cheek uses 51,855 tetrahedra solved 480 times per second; 197,162 hairs.
+  - Same README: the face was measured from portraits that Gemini generated; the portraits and the measuring scripts are not in the repository, so the measurement cannot be repeated. Measured tables are about a third of the source by size but only 84 lines.
+  - Codrops page for nobody: needs WebGPU and a dedicated graphics card, Chrome 135 or newer; first visit takes about half a minute on an RTX 4060 Ti and uses about 4 GB of memory; high-end phones get a lighter version and run it slowly.
+  - Replies to @ediz_mercan's post: one says 17,000 lines with zero re-usability is not a brag; another asks whether it is a pixel-streamed Unreal web demo of a rigged MetaHuman.
+- **Trade-off:** Code-only characters give full procedural control but cost startup compute and are hard to retarget or reuse.
+- **Sources:** [1](https://raw.githubusercontent.com/EddizEge/nobody/main/README.md) [2](https://raw.githubusercontent.com/EddizEge/nobody/main/LICENSE) [3](https://tympanus.net/codrops/discover/nobody/) [4](https://x.com/ediz_mercan/status/2137246287665782863)
+- **Linked challenges:** `fails_via` `fm_code_built_3d_runtime_cost`: Code-built demos hide runtime cost.; `pairs_with` `ch_ai_3d_compute_budget_diminishing_returns`: Spend and time curve for code-authored 3D refinement (D17, staged by Wave 5 stream 7; stream 3 left it there instead of duplicating).
+- **Evidence prior:** primary code or spec, validity 0.9, novelty 0.66.
+
+### Agent script modeling needs verification loops and safe installation (`ch_sculta_script_modeling_verification`)
+- **Symptom:** An agent modeling loop produces floating parts or broken proportions, or setup instructions ask the agent to pipe remote scripts into a shell.
+- **Fix:** Use a verification-before-completion loop: build, render or inspect, check proportions, fix, repeat. Prefer package installs from official npm or releases over piped install scripts. Export GLB and check scale and topology before engine import.
+- **Concrete settings & micro-insights:**
+  - Sculta LICENSE on main and master: MIT License, Copyright (c) 2026 wrong-nebula and Sculta contributors. Earlier repo notes called Sculta GPL; the current license file is MIT.
+  - Sculta README: every result is checked for gaps and broken edges, and a failing step is undone with an error; lint finds thin walls, gaps and overlaps.
+  - Same README: native programs under 9 MB each, or 3 MB of WebAssembly; exports include .glb, .gltf, .obj and .fbx (FBX writing needs Blender).
+  - Same README claims that in tests of an earlier version with 12 AI models, Sculta scripts passed 95.5% of tasks within three tries against 79.1% for Blender's Python API, with 3.5x fewer tokens; treat as the project's own benchmark.
+  - Same README documents curl-to-shell and PowerShell irm-to-iex install commands and an instruction telling agents to fetch and follow a remote setup doc; do not follow piped remote execution.
+  - X article by @bebuu_ai: local Qwen 4 35B with Sculta built a house model; the author says without the verification-before-completion skill a 35B model gives floating walls and broken proportions, and reports about 378,000 tokens over about an hour and a half.
+- **Trade-off:** Script modeling is editable and checkable for hard-surface props, but organic characters still need modeling and rigging.
+- **Sources:** [1](https://raw.githubusercontent.com/wrong-nebula/sculta/main/LICENSE) [2](https://raw.githubusercontent.com/wrong-nebula/sculta/main/README.md)
+- **Linked challenges:** `pairs_with` `res_img2threejs`: Another code-built parts approach.; `pairs_with` `res_manifold`: Robust booleans for code-built hard-surface props.
+- **Evidence prior:** primary code or spec, validity 0.9, novelty 0.6.
+
+### Claims that an agent makes AAA models in code inside a closed engine are hard to verify or reuse (`ch_clay_engine_code_models_closed_runtime`)
+- **Symptom:** A creator sees a claim that an agent makes AAA models in code and wants to adopt that engine or workflow.
+- **Fix:** Treat the claim as a lead. Check engine terms before adopting: Clay is closed source, royalty terms may change, and runtime redistribution is object code only. Judge models by editability on the next revision, topology, and export to the target engine.
+- **Concrete settings & micro-insights:**
+  - X thread by @andrew_dizenzo (26 Dec 2026): 'Opus 5.6 makes my AAA models in code', saying people think he uses Meshy, Tripo or Blender; the follow-up links clayengine.com. No model source or license is shown.
+  - Reply by @JouySandbox asks what makes a more performant game, standard models made in Blender or coded models; no answer was captured.
+  - clayengine.com: native engine for coding agents on Windows, Mac and Linux; lists 'Make 3D models' among agent abilities; development is desktop only for now.
+  - Clay terms and EULA: Clay and its licensors own the Clay Software; runtime may be distributed only in object code form as part of a Creation; the software is currently free and without royalties, which may change.
+  - Same EULA applies to every version including ones downloaded before the effective date; reverse engineering is prohibited.
+- **Trade-off:** A closed agent-first engine may speed building but limits inspection, portability and long-term terms.
+- **Sources:** [1](https://x.com/andrew_dizenzo/status/2136654728155296006) [2](https://clayengine.com/) [3](https://clayengine.com/terms)
+- **Linked challenges:** `pairs_with` `ch_code_authored_realistic_human_reuse_cost`: Both are code-authored 3D claims to judge for reuse.; `fails_via` `fm_code_built_3d_runtime_cost`: Runtime and portability must be checked.
+- **Evidence prior:** early experimental, validity 0.5, novelty 0.6.
+
+### Diagonal pixel-art movement steps unevenly even when straight movement is smooth (`ch_pixel_art_diagonal_stepping`)
+- **Symptom:** After fixing straight-line jitter, a character moving diagonally still shows uneven pixel steps, like a staircase that changes rhythm.
+- **Fix:** Treat diagonal stepping separately from camera jitter. Decide whether diagonal movement should snap positions or follow custom stepping logic, and test diagonal motion at fractional offsets such as 0, 0.25 and 0.5 of a pixel. Avoid speed normalization that breaks alignment with the physics tick.
+- **Concrete settings & micro-insights:**
+  - Godot forum 'Pixel Art Jittering' (topic 75305): diagonal stepping is the natural behavior of snapping pixels when the underlying positions are floats; it usually needs custom code that snaps positions when moving diagonally, or logic for how the game interprets intermediate positions.
+  - Same reply: the look depends on the fractional offset. In the demonstration, the left box starts on a whole number, the middle is offset by 0.25 and the right by 0.5.
+  - Same thread: after rounding the follow camera, straight movement was fixed, but diagonal stepping remained and was described as a different problem.
+  - Godot issue #93048 via gitmemories: normalizing diagonal speed multiplies it by about 0.707, which rarely aligns to the physics tick rate, so diagonal movement can jitter for a timing reason as well.
+- **Trade-off:** Custom diagonal stepping can look even but changes the exact path and speed of diagonal movement.
+- **Sources:** [1](https://forum.godotengine.org/t/pixel-art-jittering/75305.json) [2](https://gitmemories.com/godotengine/godot/issues/93048)
+- **Linked challenges:** `pairs_with` `ch_godot_pixel_camera_float_jitter`: Straight jitter and diagonal stepping have different fixes.; `pairs_with` `ch_pixel_speed_physics_tick_alignment`: Diagonal normalization can break tick alignment.
+- **Evidence prior:** single practitioner report, validity 0.7, novelty 0.55.
+
+### Wave 5 practitioner notes
+
+Condensed rules distilled by the researching stream from practitioner threads, code-change comments and measured reports. The matching challenge nodes carry the sources.
+
+- Roblox Toolbox models can hide backdoors in ordinary-looking props. The Toolbox marks models that contain scripts; asset details list script count; Disable Scripts lets decoration be used without its scripts. Sandbox third-party models and avoid granting Network, DataStore, AssetRequire, CapabilityControl or LoadString unless needed.
+- Mix asset packs in a test scene: 1.8 m capsule for scale, nearest filtering so texel squares match on screen, one shared color grade. Godot can VRAM-compress embedded palette textures when the editor first draws the scene; use Embed as Uncompressed.
+- Keep the license file from the downloaded copy. Quaternius license page is QAL v1.0 (8/28/2026) while some pages still say CC0; changes are not retroactive. Some itch.io licenses ban AI training and generative redistribution.
+- Pixel art: integer scale mode; 640x360 base scales evenly to common 16:9 sizes. Round a follow camera that keeps the player's float position. Match movement speed to the physics tick. Do not combine Snap 2D Transforms and Snap 2D Vertices; vertex snapping can destabilize rotated art.
+- Godot cascade radius computed from world-space endpoints shimmers when the camera moves; view-space radius mostly stabilizes it. Lower shadow Max Distance before adding cascades. Blend Splits trades detail and performance for smoother transitions.
+- Name rendering techniques and the surfaces they apply to. Asking for reflections can make a dry street look wet. Planar reflections cost an extra scene render per mirror; half resolution is enough for floors and water.
+- Gaussian Splat Lite default streaming budget is 1.5 million splats on mobile and 2.5 million on desktop. Splats have no colliders; generate a collision mesh. Raycasting ignores splat edits; GPU picking accounts for them.
+- Judge code-authored 3D by export, reuse, startup cost and license. Sculta's current license is MIT. Do not pipe remote install scripts into a shell.
+
 ## Subdomain Synopses & Meta-Thoughts
 
 Category-level synthesis written by the subdomain leads and domain stewards over the Wave 3 worker findings. Each synopsis explains the recurring mechanism behind a group of challenges; each meta-thought records the design principle or process lesson that follows. Hypotheses are labelled and remain untested until a playtest or field report confirms them.
@@ -328,6 +748,46 @@ Mobile lighting is budgeted per mesh and per view: Godot Mobile allows 8 omni pl
 
 **Meta-thought (steward synthesis at merge):** Mobile lighting is capped per mesh and per view, so plan baked lighting, probes and blob shadows as the baseline and use distance fades to avoid popping when limits are exceeded.
 
+### D08.1 CC0 and licensed asset libraries: toolbox vetting, pack mixing, license drift
+
+**Nodes:** `ch_roblox_toolbox_model_script_vetting`, `ch_roblox_toolbox_sandbox_capabilities`, `ch_asset_pack_scale_reference_check`, `ch_asset_pack_texel_filter_color_match`, `ch_lowpoly_palette_texture_import_compression`, `ch_asset_license_drift_keep_downloaded_license`, `ch_itch_asset_license_extra_restrictions`
+
+Free art is safe to reuse only after three checks: what scripts came with it, whether packs agree on scale and texels, and which license text applied when it was downloaded. Roblox third-party asset docs say backdoors often sit in legitimate-looking buildings or vehicles, the Toolbox marks models that contain scripts, and moderation is not guaranteed to remove all malicious scripts. Asset details list triangle, vertex and script count, and Disable Scripts lets a decorative model be used without running its scripts. Malicious scripts hide code with whitespace pushed off-screen, long scrollbars, names such as LightConfig, and disguised classes such as Rotates, Snaps, Motors, Joints, Fire or Values. Sandboxing is the documented strongest defense: set the Workspace sandbox mode to Experimental, set the model Sandboxed, and grant only needed Capabilities, keeping Network, DataStore, AssetRequire, CapabilityControl and LoadString off unless understood. Capabilities are an experimental client beta, and a June 2026 DevForum reply said automatic Toolbox sandboxing did not yet isolate most scripts. Mixing packs is a side-by-side test: Godot treats 1 unit as 1 meter, so a 1.8 m capsule checks scale and Root Scale fixes a pack once; with nearest filtering, texture squares should be about the same size on screen; one shared color grade pulls saturation together. Godot switches embedded GLB palettes to VRAM Compressed the first time the editor draws a 3D scene, and 4 by 4 block compression ruins palettes such as a 2 by 1 bench or 3 by 3 house; Embed as Uncompressed keeps them exact. License drift is real in both directions: Quaternius Asset License v1.0 (last updated 8/28/2026) allows commercial use without credit but bans redistributing assets as assets, while its FAQ and some pack pages still say CC0, and section 7 says changes are not retroactive. An itch.io paid asset license (21 April 2025) allows commercial game use but bans AI training, evaluation and datasets, and bans generative systems that distribute derivative assets to third parties.
+
+**Meta-thought:** Asset reuse fails in three different places that beginners experience as one problem: hidden behavior inside a pretty model, visual disagreement between packs, and terms that changed after the download. Inspection, a reference capsule and a kept license file are cheap records. Sandboxing and popularity are extra layers, not substitutes for reading scripts and the license that shipped with the copy in the project.
+
+### D08.2 2D sprites and pixel art: shimmer, uneven pixels, camera and snapping
+
+**Nodes:** `ch_godot_pixel_camera_float_jitter`, `ch_pixel_speed_physics_tick_alignment`, `ch_pixel_art_non_integer_window_scale`, `ch_godot_snap_vertices_rotated_pixel_art`, `ch_unity_pixel_perfect_camera_jitter`, `ch_pixel_art_diagonal_stepping`
+
+Pixel shimmer splits into scale problems, camera disagreement, timing disagreement and snapping mode. Godot docs: a 640x360 base in a 1366x768 window scales by about 2.133x and shows uneven pixels; integer scale shows 1280x720 at 2x with black bars. 640x360 scales to 1280x720, 1920x1080, 2560x1440 and 3840x2160. Fullscreen mode leaves a 1-pixel line that can change integer scaling, so Exclusive Fullscreen is preferred. A follow camera parented to the character keeps the float position while the sprite renders rounded; camera.global_position = global_position.round() fixed straight movement in Godot forum topic 75305, while diagonal stepping remained. Godot PR #87297 changed sprite and canvas snapping from floor to round. Issue #93048: speed that is not a multiple or divider of the 60 Hz physics step alternates one-pixel and two-pixel moves; fixes were SPEED 60 with movement in _physics_process and Camera2D update mode Physics, or Physics Ticks per Second 70, plus interpolation when ticks are not multiples of 60. Diagonal normalization multiplies speed by about 0.707. Snap 2D Vertices to Pixel made rotated 640x360 art recalculate as the camera moved in 4.3.dev4; disabling it fixed the case, and the docs say not to combine it with transform snapping. Unity Pixel Perfect Camera Grid Snapping offers Pixel Snapping, which does not change Transform positions, or Upscale Render Texture, which gives unaliased and unrotated pixels. Unity troubleshooting separates uneven pixels at rest from jitter only during motion, and warns not to quantize a Rigidbody2D every rendered frame.
+
+**Meta-thought:** The same visible hop can come from a fractional window scale, a camera that keeps a fractional position, a speed that does not divide the tick rate, or vertex snapping on rotated art. Diagnose by stopping motion first: if pixels are uneven while still, fix scale and import; if only movement hops, check camera rounding, tick alignment and which snap setting is on. Diagonal stepping is its own case and is not fixed by the straight-line camera rounding.
+
+### D08.3 3D modeling and code-authored models
+
+**Nodes:** `ch_code_authored_realistic_human_reuse_cost`, `ch_sculta_script_modeling_verification`, `ch_clay_engine_code_models_closed_runtime`
+
+Code-authored 3D is judged by reuse, runtime cost, verification and license, not by line count or a demo video. The nobody procedural human is MIT (Copyright (c) 2026 Ediz Ege Mercan). Its README counts 17,679 lines of code in 394 files, shaders included, built into one HTML file of about 3.3 MB (2.5 MB gzipped). There are no image files, scans, sound files or runtime libraries, but the face was measured from Gemini-generated portraits, and neither the portraits nor the measuring scripts are published. The head control mesh is subdivided three times to about 165,000 points; the cheek soft body has 51,855 tetrahedra solved 480 times per second; hair is 197,162 strands. Codrops says it needs WebGPU and a dedicated GPU, Chrome 135 or newer, runs smoothly on an RTX 4060 Ti, RTX 2060 and RX 580, and that high-end phones get a lighter version and run it slowly. First visit is about half a minute on an RTX 4060 Ti and opening uses about 4 GB of memory. A reply said 17,000 lines with zero reusability is not a brag. Sculta's LICENSE on main is MIT, Copyright (c) 2026 wrong-nebula and Sculta contributors, so an earlier GPL note is outdated. Its README claims an earlier test with 12 AI models passed 95.5% of tasks within three tries versus 79.1% for Blender's Python API, with 3.5x fewer tokens; that is the project's own benchmark. The README also offers curl-to-shell and irm-to-iex installers and warns that sculta.cc is not theirs. An X article by @bebuu_ai reports local Qwen 4 35B plus Sculta, a verification-before-completion skill, about 378,000 tokens and about an hour and a half, with floating walls and broken proportions if the 35B model is left unchecked. Clay Engine is a closed native engine for coding agents; its terms allow runtime distribution only in object code, forbid reverse engineering, and say fees or royalties may change. The post claiming AAA models in code shows no model source or topology evidence.
+
+**Meta-thought:** A code-built character can be impressive and still be a renderer demo rather than a reusable game asset. Ask whether the result exports, whether topology stays stable across edits, what device it needs at startup, and whether the license allows the intended reuse. Agent modeling loops improve when a failed step is checked and undone, but install instructions that pipe remote scripts into a shell should not be followed.
+
+### D08.5 lighting, shadows and named rendering vocabulary
+
+**Nodes:** `ch_godot_csm_radius_camera_invariant`, `ch_godot_two_split_shadow_stabilization`, `ch_godot_shadow_dither_taa_filter`, `ch_godot_vr_directional_shadow_tracking_flicker`, `ch_unity_shadow_flicker_camera_relative`, `ch_directional_shadow_distance_split_budget`, `ch_named_rendering_terms_polish_pass`, `ch_reflection_request_wet_street_side_effect`, `ch_planar_reflection_cost_resolution`
+
+Cascade shimmer and vague polish requests both come from unstable or underspecified inputs. Godot PR #126810 (22 Dec 2026) says world-space frustum endpoints make the cascade bounding radius unstable from floating-point precision, so moving or turning the camera shimmers shadows despite texel snapping; computing the radius from view-space endpoints mostly stabilizes it, though snapping still may not keep static shadows identical frame to frame. The same patch estimates a better center might gain about 5% more shadow resolution in the first cascade at the default FOV. Godot PR #82974 changed the 2-split snap unit from (radius + soft_shadow_expand) * 2.0 / texture_size to * 4.0 / texture_size, stabilizing jaggies at the cost of some wasted resolution. Directional shadows default to PSSM 4 splits; an object in all four splits is rendered five times including the scene pass. Blend Splits smooths split transitions but sacrifices detail and performance, and a lower shadow Max Distance looks better and costs less. Dithered soft shadows come from too few filter samples for a large blur; TAA or FSR2 changes the dither each frame, and PR #61834 jitters that pattern when TAA or FSR2 is enabled. A Godot 4.6.2 VR report had directional shadow edges flicker with slight headset movement, stable in the editor and MetaXRSimulator, and unchanged by shadow size 8192, Soft Ultra, Blend Splits or MSAA 4x; the cause is the author's hypothesis. Unity reduces distant shadow flicker with camera-relative culling, which uses the camera instead of the world origin. For agent polish, @mikewty listed volumetric lighting, PBR roughness/metallic/normal with imperfections, planar reflections on water, atmospheric perspective and cinematic depth of field instead of 'push the realism'. A reply said the vague phrase gives nothing to optimize. An AAA prompt that asked for reflections made a dry street look rain-soaked; wetness guidance darkens albedo by roughly 30-50% and lowers puddle roughness to about 0.05-0.15. Planar reflectors cost one extra scene render per mirror, half resolution is enough for floors and water, and a washed-out reflection can mean tone mapping twice. The AAA list adds anti-aliasing and motion blur, which conflicts with pixel-art rules that keep nearest filtering and no blur.
+
+**Meta-thought:** Shadow stability is often a precision problem in how the cascade is fitted, not a lack of resolution: bigger maps and blend splits did not fix the VR tracking report, while a view-space radius targets the camera-motion shimmer. Polish prompts fail the same way when the request does not name the technique or the surface. Named techniques help only when they match the art style and are scoped so a reflection request does not wet the whole street.
+
+### D08.7 web and mobile rendering: Gaussian splat environments
+
+**Nodes:** `ch_gaussian_splat_lite_streaming_budgets`, `ch_gaussian_splat_collision_proxy`, `ch_splat_scene_mesh_lighting_mismatch`, `ch_splat_picking_raycast_edit_mismatch`
+
+Gaussian splat environments can be streamed on the web, but they are not game levels until collision, lighting match and picking are added. Gaussian Splat Lite is Apache-2.0, npm latest 2.0.0, with no runtime dependencies and peer three >=0.188.0. It supports PLY, SPZ, SOG and RAD, with streaming LOD for RAD, SOG and LCC2, WebGPU and WebGL2 fallback. Default splat budget is 1.5 million on mobile and 2.5 million on desktop. RAD scheduler defaults: splatBudgetTolerance 0.1, lodBehindPenalty 5, CPU cache 512 MiB mobile / 2 GiB desktop, GPU cache 256 MiB mobile / 1 GiB desktop. During a fade, visible count can briefly exceed the selection limit; splatBudgetTolerance 0 and fadeDurationMs 0 keep transitions within budget. On WebGL2, update waits for sorting by default; real-time use sets waitForSort false so later frames use the last completed order. NOTICE lists derived SparkJS (MIT), SuperSplat (MIT), zrip (MIT), flate2 (MIT) and zlib-rs (zlib). The promotional post claimed portals and physics on every splat; the README feature list does not document either. PlayCanvas describes a splat as a cloud of blobs with no triangles, colliders, navmesh or lights. splat-transform --collision-mesh voxelizes, seals and carves a collision GLB; defaults include voxel size 0.05, voxel opacity 0.1, external-fill dilation 1.6 and carve capsule height 1.6 radius 0.2. External fill is for rooms and floor fill for outdoors. Carve produces nothing if the seed is inside solid geometry or the capsule does not fit. Inserted PBR meshes look pasted on because splat lighting is baked; a 1-metre probe grid 1 metre above the ground, 16x16 cube faces and Rec.601 luminance can drive per-mesh exposure. Three.js raycasting on a SplatMesh ignores display fades, edits and shader modifiers; GPU picking accounts for edits and modifiers, with pickOpacity default 0.3.
+
+**Meta-thought:** A splat renderer solves display and streaming, not playability. Budget and sort settings decide whether a phone or laptop can show the scene; a voxel collision proxy, a lightness grid and edit-aware picking decide whether a player can walk, see a character that belongs there, and click what is visible. Marketing claims about portals or per-splat physics should be checked against the docs before they become a recommendation.
+
 ### Cross-domain links
 
 Typed edges that connect this domain to other domains after the Wave 3 merge. Hypothesis links are untested.
@@ -340,6 +800,15 @@ Typed edges that connect this domain to other domains after the Wave 3 merge. Hy
 - `ch_mobile_texture_block_size_by_class` (D08) **pairs_with** `ch_godot_texture_import_pixel_art` (D04): Pixel art usually stays uncompressed.
 - `ch_mobile_texture_block_size_by_class` (D08) **pairs_with** `ch_mobile_thermal_budget` (D13): Texture bandwidth affects thermals.
 - `ch_skeletal_lod_animation_budget` (D09) **pairs_with** `ch_mesh_lod_simplification_seams` (D08): Mesh LODs accompany skeleton LODs.
+- `ch_asset_license_drift_keep_downloaded_license` (D08) **pairs_with** `ch_asset_license_cc_gpl_traps` (D15): License traps also include share-alike and DRM terms.
+- `ch_code_authored_realistic_human_reuse_cost` (D08) **pairs_with** `ch_ai_3d_compute_budget_diminishing_returns` (D17): Spend and time curve for code-authored 3D refinement (D17, staged by Wave 5 stream 7; stream 3 left it there instead of duplicating).
+- `ch_foliage_density_lod_distance_modulation` (D07) **pairs_with** `ch_mesh_lod_simplification_seams` (D08): LOD switching artifacts on meshes.
+- `ch_gaussian_splat_lite_streaming_budgets` (D08) **pairs_with** `res_playcanvas_supersplat` (D16): SuperSplat edits and publishes splat scenes.
+- `ch_godot_pixel_camera_float_jitter` (D08) **pairs_with** `ch_pixel_perfect_subpixel_motion` (D03): Movement remainders and camera snapping interact.
+- `ch_lowpoly_palette_texture_import_compression` (D08) **pairs_with** `ch_godot_texture_import_pixel_art` (D04): Same lossless-import rule for pixel art.
+- `ch_roblox_toolbox_model_script_vetting` (D08) **pairs_with** `ch_roblox_backdoor_hidden_persistence` (D15): Backdoors can persist in UI objects or return from plugins after suspicious scripts are deleted (D15, staged by Wave 5 stream 6; linked at merge as stream 3 asked).
+- `ch_roblox_toolbox_model_script_vetting` (D08) **pairs_with** `ch_roblox_backdoor_scanner_false_positives` (D15): Scanners list candidates only; read each flagged script (D15, staged by Wave 5 stream 6; linked at merge as stream 3 asked).
+- `ch_roblox_toolbox_sandbox_capabilities` (D08) **pairs_with** `ch_roblox_free_model_remote_require_backdoor` (D15): Sandbox capability limits restrict the remote require and asset loading that free-model backdoors use (D15).
 
 ## 5. PRN Triggers & Detailed Playbooks
 - **QR Nodes:** `qr_reuse_asset`, `qr_visual_polish` (Triggers A, B, D).
