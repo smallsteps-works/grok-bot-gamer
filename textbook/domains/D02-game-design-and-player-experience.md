@@ -1037,3 +1037,26 @@ Typed edges that connect this domain to other domains after the Wave 4 merge. Hy
 - **QR Nodes:** `qr_start_new_game`, `qr_playtest_ready` (Triggers A & B).
 - **Detailed References:** [ROBLOX_LIFECYCLE_OUTLINE.md](../../lifecycle/ROBLOX_LIFECYCLE_OUTLINE.md) · [GENERAL_GAMING_LIFECYCLE.md](../../lifecycle/GENERAL_GAMING_LIFECYCLE.md) · [DESIGN_NETCODE_MONETIZATION_LIVEOPS.md](../../engines/roblox/DESIGN_NETCODE_MONETIZATION_LIVEOPS.md) · [economy_sim.luau](../../engines/roblox/templates/tests/economy_sim.luau)
 - **Challenge Nodes:** `ch_pacing_director`, `ch_difficulty_assist` (look up with `scripts/qr.py --id` or `--neighbors`).
+
+### Wave 18 challenge nodes (3)
+
+Added by Wave 18 thin-coverage research (December 29, 2026). Each entry mirrors one shard node: symptom, fix, root-cause principle and self-check.
+
+- **Roguelike players reload saves to undo mistakes** (`ch_roguelike_autosave_prevents_save_scumming`; engine agnostic; platforms unknown; code type none; game types roguelike)
+  - Symptom: Players repeatedly save and load to get the result they want, which removes the stakes of mistakes.
+  - Fix: Make saving automatic: save progress whenever feasible, including after something goes wrong, and delete the save on game over, without letting players create manual saves. Reduce frustration by making restarts feel fair and worthwhile, for example with procedural levels, varied character options, avoiding instant unfair deaths, and progression that carries across runs.
+  - Root cause: If players cannot restore an older state, they can still quit and continue later, but cannot undo mistakes.
+  - Self-check (runtime): Try to reload an earlier state after a mistake. Pass when: No manual save can be restored; only the latest automatic save loads.
+  - Sources: https://gamedev.stackexchange.com/q/177312
+- **RPG players get lost during onboarding** (`ch_onboarding_shows_story_through_play_not_exposition`; engine agnostic; platforms unknown; code type none; game types rpg)
+  - Symptom: New players get lost at certain points, for example not knowing which hotkeys open things, and some quests are unclear.
+  - Fix: Avoid long exposition in cutscenes and introduce the world as players play, showing rather than telling. Keep NPC hints natural instead of awkwardly stating controls, and give returning players a way to refresh mechanics and keys.
+  - Root cause: Players learn and remember more from experiencing the world than from being told about it in a cutscene.
+  - Self-check (runtime): Watch new players during onboarding. Pass when: Players find the next step and the needed controls without getting lost.
+  - Sources: https://gamedev.stackexchange.com/q/118141
+- **Roblox event floods the economy with currency** (`ch_roblox_event_rewards_estimated_with_expected_value`; engine roblox; platforms roblox; code type luau; game types any)
+  - Symptom: After an event that rewards extra currency, players hold a surplus, spend freely and have little incentive to buy currency.
+  - Fix: Estimate the event's impact before launch with expected value: multiply each possible reward by its chance, add them up for the value per attempt, and scale by expected attempts. Compare with a normal day, and plan resource sinks such as limited event cosmetics, a follow-up event that spends earlier event currency, or an event shop.
+  - Root cause: An event that increases earning without matching sinks adds more currency than players spend.
+  - Self-check (measure): Compare currency earned and spent during the event with a normal period. Pass when: Currency earned and spent stay in balance through the event.
+  - Sources: https://create.roblox.com/docs/production/game-design/balance-virtual-economies

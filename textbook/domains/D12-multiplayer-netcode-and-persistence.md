@@ -2457,3 +2457,92 @@ Merged from verified local-triage drafts (December 29, 2026). Each entry mirrors
   - Root cause: Android 6 moved dangerous permissions to run-time approval, so a manifest entry alone no longer grants access.
   - Self-check (runtime): Install fresh, deny and then grant the permission, and retry the write. Pass when: The write succeeds only after the permission is granted.
   - Sources: https://gamedev.stackexchange.com/q/116628
+
+### Wave 18 challenge nodes (14)
+
+Added by Wave 18 thin-coverage research (December 29, 2026). Each entry mirrors one shard node: symptom, fix, root-cause principle and self-check.
+
+- **GDevelop object links disappear after loading a saved state** (`fm_gdevelop_object_links_lost_after_save_state_reload`; engine gdevelop; platforms pc, mobile, web; code type visual_scripting; game types any)
+  - Symptom: Logic that relies on links between objects works until the game is loaded from a saved state, after which the linked objects are no longer connected.
+  - Fix: Update to a GDevelop version that includes the fix for link persistence; the maintainers added persistence of links and confirmed a sample project kept its links after reloading the save, even after the game was closed and restarted.
+  - Root cause: The experimental save and load state feature did not save object link connections, so links created before saving were gone after loading.
+  - Self-check (runtime): Link two objects, save the state, close and restart the game, then load the state. Pass when: Logic that uses the links still works after loading.
+  - Sources: https://github.com/4ian/GDevelop/issues/8497
+- **GDevelop storage never appears to be created** (`fm_gdevelop_storage_loaded_but_never_written_is_not_saved`; engine gdevelop; platforms pc, mobile, web; code type visual_scripting; game types any)
+  - Symptom: A storage that is loaded and then changed never shows up as saved, so it looks as if loading a non-existing storage failed.
+  - Fix: Loading a storage that does not exist creates and opens it in memory, like variables. After changing values, use the action that writes the storage permanently; otherwise the changes stay in memory and the storage stays hidden until it is written.
+  - Root cause: Loading only opens the storage in memory; nothing is persisted until the write action runs.
+  - Self-check (runtime): Load a new storage, change a value, write it, restart the game and read it back. Pass when: The saved value is read back after restart.
+  - Sources: https://github.com/4ian/GDevelop/issues/4699
+- **Colyseus clients log refId not found when the server is busy** (`fm_colyseus_pending_state_patch_overwritten_by_next_patch`; engine colyseus; platforms web, mobile; code type js_ts; game types multiplayer)
+  - Symptom: When the server's CPU was starved, browsers intermittently logged the schema decoder error "refId" not found, and clients missed new state.
+  - Fix: Update to @colyseus/core 0.18.20 or later, which detaches encoded state and patch buffers. A workaround used before the fix copied each encoded patch once per encode, by wrapping the room encoder's encode to return a copy.
+  - Root cause: State patches and the full state were handed to the socket as views of a reused buffer; if the next patch was encoded before the previous one left the socket, the previous one went out with its own length but the new patch's bytes.
+  - Self-check (runtime): Delay socket writes under load and compare client state with the server. Pass when: No decoder errors and client state matches the server.
+  - Sources: https://github.com/colyseus/colyseus/issues/982
+- **Colyseus room never disposes after a reconnect with a wrong token** (`fm_colyseus_bad_reconnection_token_leaks_room_forever`; engine colyseus; platforms web, mobile; code type js_ts; game types multiplayer)
+  - Symptom: One reconnect attempt with a missing or wrong reconnection token leaves the room alive forever.
+  - Fix: Update to @colyseus/core 0.18.11 or later, which requires the issued token for a reconnect-held seat before the join mutates timers or seat state.
+  - Root cause: On join, the reconnecting client's seat-reservation grace timer and the room's auto-dispose timer were cleared and the seat marked consumed before the reconnection token was validated, and the bad-token branch threw without restoring them.
+  - Self-check (runtime): Drop a client, attempt a reconnect with a bad token, then wait for the grace period. Pass when: The grace period still expires and the room is disposed; a correct-token retry still reconnects.
+  - Sources: https://github.com/colyseus/colyseus/issues/962
+- **Colyseus page refresh mid-session never resumes behind some proxies** (`fm_colyseus_deferred_leave_kills_freshly_reconnected_client`; engine colyseus; platforms web, mobile; code type js_ts; game types multiplayer)
+  - Symptom: Behind a proxy that discards in-flight data when the client connection dies, a page refresh mid-session reconnects successfully and then dies shortly after, ending as a permanent leave. It does not reproduce on localhost.
+  - Fix: Update to @colyseus/core 0.17.48 or later, which skips the deferred leave when the client's reference has been replaced by a successful reconnection. Not awaiting allowReconnection in onDrop also avoids it.
+  - Root cause: The deferred leave from the force-close path of the old connection ran against the replaced client reference whenever onDrop awaited allowReconnection.
+  - Self-check (runtime): Refresh the page mid-match behind the deployment proxy with onDrop awaiting allowReconnection. Pass when: The session resumes and the reconnected client stays connected.
+  - Sources: https://github.com/colyseus/colyseus/issues/950
+- **Colyseus second filtered client gets a snapshot with an unknown refId** (`fm_colyseus_filtered_snapshot_missing_refid_for_second_client`; engine colyseus; platforms web, mobile; code type js_ts; game types multiplayer)
+  - Symptom: In a room with a StateView-filtered map field and a non-view schema field, the second client to join after non-view state changed receives a snapshot whose first patch references a refId the client decoder never registered.
+  - Fix: Update @colyseus/schema to a version that includes the fix emitting per-view reference introductions before the baseline in the full state.
+  - Root cause: The full state snapshot for a later filtered client did not introduce references that earlier mutations of non-view fields relied on.
+  - Self-check (runtime): Join a second filtered client after mutating non-view state. Pass when: The second client decodes its snapshot without refId errors.
+  - Sources: https://github.com/colyseus/colyseus/issues/935
+- **Bevy Replicon server rebroadcasts its own messages in a loop** (`fm_bevy_replicon_broadcast_message_loops_back_on_server`; engine bevy_replicon; platforms pc; code type rust; game types multiplayer)
+  - Symptom: A server that receives client messages and broadcasts them back fills its own received-from-client messages with the messages it sent, creating an infinite feedback loop.
+  - Fix: Send with SendMode::CLIENTS_ONLY instead of SendMode::Broadcast when the server should not receive its own message.
+  - Root cause: The server is also treated as a client with a special ID to support listen servers, so Broadcast also delivers the message locally by draining and resending the event as if received over the network.
+  - Self-check (runtime): Have a client send a message that the server broadcasts, and count server-side receives. Pass when: Each client message is handled once and no loop forms.
+  - Sources: https://github.com/simgine/bevy_replicon/issues/685
+- **Bevy Replicon client sees a replicated component change several times** (`fm_bevy_replicon_client_change_detection_fires_more_than_once`; engine bevy_replicon; platforms pc, web; code type rust; game types multiplayer)
+  - Symptom: On the client, a query filtered by Changed on a replicated component triggers multiple times for a single mutation from the server.
+  - Fix: Treat client change detection as not guaranteed to match the server. Use write_if_neq, added for this, to avoid writing unchanged values, or make the on-change processing cheap enough that extra triggers do not matter.
+  - Root cause: Replicon does not fully guarantee identical change detection on client and server; making it consistent would require sending a tick per entity in each message, which costs bandwidth.
+  - Self-check (runtime): Mutate a replicated component once on the server and count Changed triggers on the client. Pass when: Client logic gives the same result even if Changed fires more than once.
+  - Sources: https://github.com/simgine/bevy_replicon/issues/652
+- **Bevy Replicon diff replication sends full component snapshots** (`fm_bevy_replicon_replicate_diff_sends_full_snapshots`; engine bevy_replicon; platforms pc; code type rust; game types multiplayer)
+  - Symptom: Components registered with replicate_diff appear to be sent as full snapshots instead of diffs after the initial snapshot.
+  - Fix: Update to a bevy_replicon version that includes the cursor tracking fix.
+  - Root cause: While collecting changes, the diff cursors of mutations were not recorded after writing, so later updates were sent as full snapshots.
+  - Self-check (measure): Apply repeated small changes to a diff-replicated component and measure bytes sent. Pass when: Updates after the first snapshot are sent as diffs.
+  - Sources: https://github.com/simgine/bevy_replicon/issues/767
+- **Bevy Replicon delayed reference to a despawned entity skips other updates** (`fm_bevy_replicon_delayed_entity_reference_skips_other_mutations`; engine bevy_replicon; platforms pc; code type rust; game types multiplayer)
+  - Symptom: A delayed reference to a despawned entity causes later mutations for live entities to be skipped on the client.
+  - Fix: Update to a bevy_replicon version that handles mutations for despawned entity references.
+  - Root cause: The delayed reference recreated an empty placeholder entity; a later mutation targeting it failed with a missing history component error, and the remaining mutations in the message were skipped.
+  - Self-check (runtime): Despawn a referenced entity, then mutate other replicated entities. Pass when: Mutations for live entities are still applied on the client.
+  - Sources: https://github.com/simgine/bevy_replicon/issues/773
+- **Unity Netcode client sees the default NetworkVariable value right after spawn** (`fm_unity_ngo_networkvariable_changed_in_server_spawn_arrives_as_default`; engine unity_ngo; platforms pc, mobile; code type csharp; game types multiplayer)
+  - Symptom: When the server changes a NetworkVariable in OnNetworkSpawn right after spawning, the client sees the default value in its own OnNetworkSpawn and first frame.
+  - Fix: Update to Netcode for GameObjects 2.9.2 or later, which fixes NetworkVariable changes made during spawn or post-spawn.
+  - Root cause: The initial create message carried the default value, and the modified value only arrived later in a delta message, so the client briefly used the wrong value. A maintainer traced it to a regression.
+  - Self-check (runtime): Set a NetworkVariable in the server's OnNetworkSpawn and read it in the client's OnNetworkSpawn. Pass when: The client reads the server-set value.
+  - Sources: https://github.com/Unity-Technologies/com.unity.netcode.gameobjects/issues/3876
+- **Unity Netcode in-scene NetworkObjects never spawn** (`fm_unity_ngo_in_scene_objects_not_spawned_after_dontdestroyonload_in_awake`; engine unity_ngo; platforms pc, mobile; code type csharp; game types multiplayer)
+  - Symptom: In version 2.13.0, NetworkObjects present in the scene before starting the host are never spawned: OnNetworkSpawn is never called and properties such as IsSpawned are never set, while 2.12.0 worked.
+  - Fix: Update to Netcode for GameObjects 2.13.1 or later.
+  - Root cause: The reporter found that calling DontDestroyOnLoad in Awake triggered the bug.
+  - Self-check (runtime): Start a host with in-scene NetworkObjects that call DontDestroyOnLoad in Awake. Pass when: OnNetworkSpawn runs on every in-scene NetworkObject.
+  - Sources: https://github.com/Unity-Technologies/com.unity.netcode.gameobjects/issues/4072
+- **Unity Netcode owner-written NetworkList values set on spawn are missing on the host** (`fm_unity_ngo_owner_write_networklist_changes_in_spawn_not_synced`; engine unity_ngo; platforms pc, mobile; code type csharp; game types multiplayer)
+  - Symptom: A NetworkList with owner write permission that is filled in OnNetworkSpawn on the owning client does not sync to the host.
+  - Fix: Update to Netcode for GameObjects 2.8.1 or later.
+  - Root cause: NetworkList did not update correctly with owner write permissions in client-server mode when changes were made in OnNetworkSpawn or OnNetworkPostSpawn; a maintainer said this scenario was missed while fixing similar issues.
+  - Self-check (runtime): Have the owning client add list values in OnNetworkSpawn and inspect the host. Pass when: The host shows the same list values as the client.
+  - Sources: https://github.com/Unity-Technologies/com.unity.netcode.gameobjects/issues/3848
+- **Armory save data never changes on Windows** (`fm_armory_windows_storage_does_not_overwrite_existing_save`; engine armory; platforms pc; code type visual_scripting, haxe; game types any)
+  - Symptom: Writing storage appears to do nothing, and the loaded value never changes.
+  - Fix: Update to Armory SDK 2022.03 or later, which includes the Windows storage fix, and read the stored value into the variable when the game starts.
+  - Root cause: On Windows, already saved files were not overwritten, and the storage system wrote an empty save file when first initialized, so later writes did nothing. Separately, the reported logic never read the stored value into the variable at start, so it always began at 0.
+  - Self-check (runtime): Save a value, restart the game and load it on Windows. Pass when: The loaded value matches the last saved value.
+  - Sources: https://github.com/armory3d/armory_legacy/issues/2432

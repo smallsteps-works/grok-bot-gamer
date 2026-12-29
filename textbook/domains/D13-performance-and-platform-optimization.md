@@ -2156,3 +2156,20 @@ Merged from verified local-triage drafts (December 29, 2026). Each entry mirrors
   - Root cause: bundle.load goes through the load path even when the asset is cached; bundle.get returns the cached asset directly.
   - Self-check (measure): Time repeated retrievals of a preloaded asset with bundle.load and with bundle.get. Pass when: bundle.get returns without the repeated load delay.
   - Sources: https://forum.cocos.org/t/topic/160469
+
+### Wave 18 challenge nodes (2)
+
+Added by Wave 18 thin-coverage research (December 29, 2026). Each entry mirrors one shard node: symptom, fix, root-cause principle and self-check.
+
+- **GDevelop memory grows on every scene change with tile maps** (`fm_gdevelop_tilemap_children_leak_webgl_buffers_on_scene_change`; engine gdevelop; platforms pc, mobile, web; code type visual_scripting, js_ts; game types any)
+  - Symptom: Each time a scene containing Tile Map objects is unloaded, memory grows, and in a game with large Tiled maps and menu and level round trips the tab crashed after a few changes.
+  - Fix: Update to a GDevelop version that includes the fix that destroys tile map geometries and buffers when tile map objects are destroyed.
+  - Root cause: The tile map renderer destroyed its PixiJS container without its children, so each child tilemap kept its vertex geometry and buffers registered in the renderer for the whole session; the collision mask renderer also created a graphics object it never destroyed.
+  - Self-check (measure): Switch back and forth between two scenes with tile maps several times and count managed geometries and buffers. Pass when: The counts stay constant after the first round trip.
+  - Sources: https://github.com/4ian/GDevelop/issues/9261
+- **Armory native builds run too fast on a 120 Hz monitor** (`fm_armory_native_builds_run_fast_on_high_refresh_monitors`; engine armory; platforms pc; code type haxe; game types any)
+  - Symptom: Krom and Windows builds play at a higher speed on a 120 Hz monitor, and the Krom build also plays audio at a higher pitch, while the browser build is normal.
+  - Fix: Update to an Armory version that reads the monitor refresh rate in Krom Windows builds, or set an FPS limit. A temporary workaround changed Kha's scheduler to use 1.0 / 120.0 for a 120 Hz display.
+  - Root cause: The display frequency was hardcoded to 60 for all platforms except html5, so timing assumed 60 Hz on a 120 Hz monitor.
+  - Self-check (measure): Run the native build on a 120 Hz monitor and time a known animation. Pass when: The game runs at the same speed as the browser build.
+  - Sources: https://github.com/armory3d/armory_legacy/issues/3014

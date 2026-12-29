@@ -1526,3 +1526,50 @@ Typed edges that connect this domain to other domains after the Wave 3 merge. Hy
 ## 5. PRN Triggers & Detailed Playbooks
 - **QR Nodes:** `qr_genre_stack`, `qr_visual_polish` (Triggers A & B).
 - **Detailed References:** [godot/PLAYBOOK.md](../../engines/godot/PLAYBOOK.md) · [ASSETS_3D_VFX_AUDIO_UI.md](../../engines/roblox/ASSETS_3D_VFX_AUDIO_UI.md) · [CROSS_ENGINE_ASSETS_AND_PUBLISHING.md](../../engines/CROSS_ENGINE_ASSETS_AND_PUBLISHING.md)
+
+### Wave 18 challenge nodes (7)
+
+Added by Wave 18 thin-coverage research (December 29, 2026). Each entry mirrors one shard node: symptom, fix, root-cause principle and self-check.
+
+- **Unity Netcode logs an error unloading a scene loaded before the server started** (`fm_unity_ngo_unload_scene_loaded_before_server_start_errors`; engine unity_ngo; platforms pc, mobile; code type csharp; game types multiplayer)
+  - Symptom: In client-server mode, unloading through the network scene manager a scene that was additively loaded before the session started logs an error about failing to remove scene handles, although the scene is unloaded.
+  - Fix: Update to a Netcode for GameObjects version that includes the fix for the server not tracking scene handles for pre-loaded scenes.
+  - Root cause: The network scene manager recorded scenes already loaded when the server started in its loaded-scenes table but not in its server-to-client handle table, so unloading passed the first check and failed on the second, and the unloaded scene stayed in the loaded list for the rest of the session.
+  - Self-check (log): Additively load a scene before starting the host, then unload it through the network scene manager. Pass when: The scene unloads with no scene handle error.
+  - Sources: https://github.com/Unity-Technologies/com.unity.netcode.gameobjects/issues/4140
+- **Armory camera appears at the origin after changing scenes in Blender 4.2** (`fm_armory_camera_spawns_at_origin_after_scene_change_blender_4_2`; engine armory; platforms pc, web; code type haxe; game types any)
+  - Symptom: At runtime, after changing to another scene, the camera spawns at the origin instead of its placed position, so the scene content is not shown. It worked in Blender 3.6.
+  - Fix: Update to an Armory version that includes the fix for camera spawn position in Blender 4.2. The reported workaround was to click the camera and save the blend file, repeated after each time the file was opened and for every scene.
+  - Root cause: Not stated in the source beyond the Blender 4.2 export behavior.
+  - Self-check (runtime): Open the blend file fresh, change scenes at runtime. Pass when: The camera appears at its placed position.
+  - Sources: https://github.com/armory3d/armory_legacy/issues/3131
+- **Roblox players spawn on another team's spawn location** (`fm_roblox_team_spawn_left_neutral_spawns_any_team`; engine roblox; platforms roblox; code type luau; game types any)
+  - Symptom: Players of different teams appear at the wrong team's spawn location.
+  - Fix: For each team spawn, uncheck the SpawnLocation's Neutral checkbox and set its TeamColor to the TeamColor of the intended team, for example Lapis for a team whose TeamColor is Lapis.
+  - Root cause: SpawnLocations are neutral by default, so any player can spawn on them until each one is locked to a team.
+  - Self-check (runtime): Join as players on each team and respawn several times. Pass when: Each player spawns only on their own team's spawn locations.
+  - Sources: https://create.roblox.com/docs/players/teams
+- **Phaser does not turn Tiled object layer shapes into Matter collision bodies** (`fm_phaser_matter_tiled_object_layer_shapes_not_converted`; engine phaser; platforms web, mobile; code type js_ts; game types any)
+  - Symptom: A Tiled object layer holds collision shapes, but there is no direct way to use them as Matter physics bodies.
+  - Fix: Iterate over the object layer's objects and add a static Matter circle, rectangle or polygon for each, using the shape flags. For polygons, join the vertices into a string and create the body with fromVertices. If a rectangle must be rotated, set its angle in the creation config.
+  - Root cause: Tile collision helpers work from tile collision data, not from object layer shapes, so object shapes must be converted one by one.
+  - Self-check (runtime): Load the map and show Matter debug shapes. Pass when: Collision bodies match the object layer shapes, including rotated ones.
+  - Sources: https://phaser.discourse.group/t/use-object-layers-of-tilemap-for-collision-detection/14007
+- **Procedurally generated level is not fully connected** (`ch_procgen_level_connectivity_checked_as_graph`; engine agnostic; platforms unknown; code type none; game types platformer)
+  - Symptom: Noise-based terrain generation sometimes creates a level where the character cannot get from one side to the other.
+  - Fix: Represent the level as a graph of adjacent building blocks and of connected areas, derive area connectivity from block adjacency, and check that the graph is connected; repair or regenerate levels that are not.
+  - Root cause: Connectedness is a property of graphs, and any level can be represented as a graph of what connects to what.
+  - Self-check (runtime): Generate many levels and run a connectivity check from the start to the goal. Pass when: Every accepted level is connected.
+  - Sources: https://gamedev.stackexchange.com/q/16817
+- **Cellular automata caves have passages too narrow for the player** (`ch_procgen_cellular_automata_passages_fit_large_player`; engine agnostic; platforms unknown; code type none; game types roguelike)
+  - Symptom: A cave generated by cellular automata has corridors too narrow for a player that occupies 3 by 3 tiles.
+  - Fix: Widen the automaton kernel, for example to 5 by 5 so it can detect passages 3 tiles wide with walls on either side, or add more cell values that act like a simplified distance field, marking empty cells adjacent to walls and empty cells touching only empty space, so even a 3 by 3 neighborhood can tell a narrow passage from a wide one.
+  - Root cause: A binary cellular automaton cannot see features larger than its neighborhood, so it cannot tell a narrow passage from open space.
+  - Self-check (runtime): Generate many caves and test whether the player can move between rooms. Pass when: The player can pass through every passage between connected rooms.
+  - Sources: https://gamedev.stackexchange.com/q/171436
+- **Procedural cave map has small isolated caves** (`ch_procgen_isolated_cave_regions_removed_by_connected_components`; engine agnostic; platforms unknown; code type none; game types any)
+  - Symptom: A generated cave map contains small isolated caves that cannot be reached, where items could spawn.
+  - Fix: Find connected regions of open cells with flood fill, treating each region as a node, and fill regions that are too small by cell count or bounds. Dilating and then constricting the open areas by 1 to 2 cells also removes small caves but changes fine detail in larger areas.
+  - Root cause: Small unreachable regions are separate connected components, so labeling components lets only the unwanted regions be removed.
+  - Self-check (runtime): Generate maps and label connected open regions. Pass when: No small isolated open regions remain, and large areas keep their detail.
+  - Sources: https://gamedev.stackexchange.com/q/151339

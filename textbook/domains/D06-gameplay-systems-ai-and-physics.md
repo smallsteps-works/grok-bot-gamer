@@ -2768,3 +2768,26 @@ Merged from verified local-triage drafts (December 29, 2026). Each entry mirrors
   - Root cause: Pixels of rotated sprites live in different local spaces, so they must be compared in one common space.
   - Self-check (runtime): Rotate two sprites through many angles with known overlaps. Pass when: Collisions are reported only when opaque pixels overlap.
   - Sources: https://gamedev.stackexchange.com/q/23603
+
+### Wave 18 challenge nodes (3)
+
+Added by Wave 18 thin-coverage research (December 29, 2026). Each entry mirrors one shard node: symptom, fix, root-cause principle and self-check.
+
+- **GameMaker physics player never lands because the block has no collision event** (`fm_gamemaker_physics_collision_event_missing_on_other_object`; engine gamemaker; platforms pc, mobile; code type none; game types platformer)
+  - Symptom: In a room set as a physics world with gravity, the physics-enabled player falls through or never registers landing on a block, and the collision event on the player never fires.
+  - Fix: Add a collision event for the block with the player as well as the player's collision event with the block, even if the block's event only holds a comment. Both objects also need physics enabled.
+  - Root cause: In the reported setup the physics collision was only handled on one side, so the collision event never ran.
+  - Self-check (runtime): Drop the physics player onto each platform type. Pass when: The player lands and the collision event fires.
+  - Sources: https://gamedev.stackexchange.com/q/40043
+- **GameMaker platformer character stops falling a little above the ground** (`fm_gamemaker_airborne_check_looks_ahead_by_fall_speed`; engine gamemaker; platforms pc, mobile; code type none; game types platformer)
+  - Symptom: A falling character stops a little before landing on the ground.
+  - Fix: Do not test airborne state with place_free(x, y + speedAir). Check place_free(x, y) at the current position, and when the character overlaps the ground, measure the overlap from its position relative to the ground and move it out by that amount so it stops exactly on the surface.
+  - Root cause: Checking place_free one fall-speed ahead fails as soon as the projected position touches the floor, so the character is treated as grounded while still above it.
+  - Self-check (runtime): Drop the character from several heights and at several fall speeds. Pass when: The character stops exactly on the ground surface every time.
+  - Sources: https://gamedev.stackexchange.com/q/98685
+- **GDevelop external tilemap collision masks are offset from Tiled props** (`fm_gdevelop_external_tilemap_image_collection_collision_placed_from_top`; engine gdevelop; platforms pc, mobile, web; code type visual_scripting; game types any)
+  - Symptom: With an External Tilemap collision mask object linked to a Tiled TMJ file, the debug collision masks are shifted away from the visual tiles, and about half of the collisions do not register.
+  - Fix: Update to a GDevelop version that includes the fix for collision shapes of tiles from image collection tilesets.
+  - Root cause: Collision shapes of tiles from image collection tilesets, such as props, houses and trees bigger than the grid, were placed from the top of their cell instead of the bottom, and shapes going outside their cell were ignored by collision conditions.
+  - Self-check (runtime): Enable debug mode on the external tilemap collision mask and walk into each prop. Pass when: Collision shapes line up with the props and collisions register.
+  - Sources: https://github.com/4ian/GDevelop/issues/9217
