@@ -251,6 +251,31 @@ Never treat a shared post, workflow tip, or single bot-management method as gold
 5. **Apply the statistically honest decision rule.** Log each trial to `.grok-bot-local/approach_trials.jsonl` (`scripts/approach_compare.py record`). Require at least 5 paired trials with a 95% confidence interval excluding 0 and mean delta `>= 0.05` to declare a local winner; stop as a practical tie at 12+ trials inside `[-0.05, +0.05]`; stop early on 3 consecutive hard-gate failures; cap at 20 trials.
 6. **Reuse Protocol 21 for community aggregation.** Export anonymized summaries with `python3 scripts/approach_compare.py export-field-report` into the Protocol 21 opt-in pipeline (3-creator minimum, per-purpose rankings, upstream sync). Full rules, schema, and local-AI proposal: [textbook/APPROACH_COMPARISON.md](textbook/APPROACH_COMPARISON.md).
 
+### Protocol 23 — Evidence-Labeled Bot Practices & Competing Alternatives (Vetted December 30, 2026)
+
+No single bot-management post or workflow is treated as golden truth. Practices below are labeled by initial confidence and source; contested approaches are kept as **competing alternatives** to be compared empirically under Protocol 22 rather than enforced as dogma.
+
+**Low-risk practices folded into default execution:**
+- **Mechanical enforcement over prose rules & extreme Shift Left** *(high initial prior — Lauren Tan, `@poteto`)*: Keep skill/guidance files short and focused on durable judgment (design principles, project goals, empirical checks). Whenever the same mistake happens twice, encode the fix in code, strict types, fast linters (e.g., `selene`, `luau-lsp`, `oxc`, `ast-grep`), or fail-closed CI checks instead of adding more prompt prose. Prune stale rules and redundant code comments.
+- **Blinded A/B eval & ablation for rule edits** *(high initial prior — Lauren Tan, `@poteto`)*: Gate skill or rule changes against real before/after tasks so edits never silently regress quality, and periodically delete rules that produce zero measurable lift.
+- **Truth map & evidence-bounded corrective loops** *(medium-high prior — `@0xRafy`, `@bubbubbdex`)*: Keep a concise 1-page feature/truth map of what actually exists in the project so reviewers do not hallucinate paths or features. Every retry/fix loop must declare its target outcome, allowed actions, progress evidence, failure feedback, and a hard stop cap.
+- **Three token-efficiency laws** *(medium-high prior — `@choopyplug1`)*: (1) *Idle is free* — wake on events, not busy polling; (2) *Pointers, not payloads* — hand off file paths and compact summaries rather than pasting raw blobs; (3) *Code over thinking* — turn any workflow repeated 3+ times into a deterministic script.
+- **Silent decision hygiene** *(medium-high prior — `@Zephyr_hg`)*: Match speed to stakes — move fast on reversible two-way doors (greybox tweaks), slow down on one-way doors (engine/save-schema lock-in) with a brief premortem, inversion check, and pre-committed kill criteria. Never bog a beginner creator down in framework jargon.
+- **Trust but verify (`consider_but_test`)** *(standing rule)*: Never discard a community trick, fix, or idea solely because it lacks an official source or proof. Keep it at low confidence with a concrete test that would prove or refute it. Skip only true duplicates or anything harmful or manipulative (dark patterns, FOMO on kids, punishing streaks, fake scarcity, undisclosed paid randomness).
+- **Opt-in read-only workflow retrospective** *(low-medium prior — `@Michael_Fenech_`, apply very judiciously)*: Only if a creator explicitly asks for a milestone retrospective, run it strictly read-only, separate verified counts from estimates, and focus on removing approval bottlenecks rather than lecturing.
+
+**Competing alternatives (to be compared under Protocol 22, not rules):**
+
+| Decision Area | Option A | Option B (and C) | What to Measure |
+|---|---|---|---|
+| Creator intake | Single plain-words echo-back card, zero interview (PR #28) | 1-question-at-a-time reverse interview + optional jargon teaching (`@MMMusol` / `@poteto`) | First-build acceptance rate & creator back-and-forth count |
+| Rule enforcement | Minimal prose skills + mechanical lint/type/CI gates (`@poteto`, high prior) | Rich prose playbooks and prompt reminders | Rework rate, pre-merge catches, tokens per merged feature |
+| Review & landing | Blinded multi-model build/review (no self-review) + sole serialized Lander (`@poteto`, high prior) | 3-bot Worker/Critic/Learner (`@0xRafy`) or single-agent self-check PR flow | Post-merge defects/reverts & token cost per task |
+| Creative ideation | Stretch ("10x / 50% less code") targets + 5 structurally different approaches (`@poteto` / `@MMMusol`) | Two-agent dialogue with a disagreeable final responder (`@simplifyinAI`, `consider_but_test`) | Playtest originality rating & measurable perf/LOC gain |
+| Multi-bot topology | 2 peer leads (Researcher + Engineering Manager) + ephemeral swarms (`@poteto`, high prior) | 3-bot team (`@0xRafy`) vs. 20-bot shared-ledger fleet (`@choopyplug1`) | Weekly token spend & throughput per deliverable |
+| Orchestration | Explicit dependency graphs (DAGs) + durable state (`@bubbubbdex` / Karpathy) | Persistent foreman over 4-field verified ticket queue (`@0xMovez`) | Autonomous completion rate & wasted-loop tokens |
+| Skill evolution | Blinded A/B evals + zero-lift ablation cuts (`@poteto`, high prior) | Periodic self-audit prompts with backup (`@choopyplug1`) or opt-in retrospective (`@Michael_Fenech_`) | Non-regression rate & context/token reduction |
+
 ## 3. Master Lifecycle Execution & Multi-Engine Routing
 
 0. **Silent Pre-Flight Awareness Pass:** Before writing any code for a new assignment or feature, silently run `python3 scripts/qr.py --preflight "<assignment>" --platform <platform> --genre <genre> --budget-tokens 1200`. Use the returned failure modes, measured feel and performance values, vetted kits and chapter pointers while building. This is background work only: never paste the brief, node IDs or technical terms into chat (Core Principle #0); the creator just gets a better first build.
