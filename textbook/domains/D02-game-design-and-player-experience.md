@@ -1436,3 +1436,113 @@ Added by Wave 29 thin-coverage research (December 30, 2026). Each entry mirrors 
   - Root cause: In NGO 2.0.0, destroying the client player object removed the client from the observer lists of objects it was observing. NGO 1.11 kept the client observing.
   - Self-check (runtime): Have the host destroy a client player object, respawn the player, and check the client still receives RPCs and variable updates. Pass when: The client keeps receiving updates after its player object is replaced.
   - Sources: https://github.com/Unity-Technologies/com.unity.netcode.gameobjects/issues/3059
+
+### Wave 33 Thin-Coverage Challenge Playbook & Micro-Insights
+
+#### Roblox TeleportService failures softlock players without TeleportInitFailed retry and backoff (`ch_roblox_teleport_init_failed_retry_softlock`)
+- **Symptom:** Players click Play or enter a match portal, the UI locks into a loading overlay, and nothing happens when the teleport fails.
+- **Fix:** Wrap `TeleportAsync` in `pcall`, connect `TeleportService.TeleportInitFailed` to retry only on transient `TeleportResult` codes (such as `Failure` or `Flooded`) with exponential backoff and a max-retry cap, and always restore player input/UI if retries exhaust.
+- **Micro-insights:**
+  - Roblox official Teleport docs recommend retrying `TeleportAsync` with a delay on `Flooded` or `Failure`, never on `Unauthorized` or `GameEnded`.
+  - Always pass a `TeleportOptions` instance and check `ReservedServerAccessCode` validity before retrying.
+- **Self-check (runtime):** Simulate a failed `TeleportAsync` in Studio and verify the loading overlay dismisses, controls unlock, and a clean retry prompt appears within the retry cap.
+- **Sources:** [1](https://create.roblox.com/docs/projects/teleport)
+
+#### Rojo resync shifts welded parts that share identical names at the same location (consider_but_test) (`ch_roblox_rojo_welded_same_name_parts_resync_shift`)
+- **Symptom:** Welded level props or character attachments drift out of alignment after disconnecting and reconnecting Rojo.
+- **Fix:** Give every welded sibling part inside a synced model a unique deterministic name (e.g. `Frame_Left`, `Frame_Right`), and assert part CFrame invariants after sync.
+- **Micro-insights:**
+  - Rojo matches instances by path/name when syncing; duplicate sibling names are ambiguous during reconciliation.
+  - Maintainer could not reproduce on Win11 in rojo-rbx/rojo#1257 (reported on Win10 with 7.7.0-rc.1); kept as consider_but_test.
+- **Self-check (static):** Run a model-tree check before Rojo sync that flags any parent containing two or more child BaseParts with the same Name.
+- **Sources:** [1](https://github.com/rojo-rbx/rojo/issues/1257)
+
+#### Roblox default 20 Hz character replication adds fixed mobile interpolation delay to responsive action loops (`ch_roblox_chrono_interpolation_delay_lag_comp`)
+- **Symptom:** Fast-paced Roblox action games show noticeable hit-registration delay and rubbery remote character positions even on low-ping PCs.
+- **Fix:** For competitive action games where default interpolation hurts feel, adopt a custom snapshot-replication and lag-compensation layer (such as Chrono's Native or Custom mode) that exposes dynamic interpolation delay and historical snapshots for server validation.
+- **Micro-insights:**
+  - Chrono's Native mode layers custom CFrame forwarding and snapshot history on top of Roblox replication for drop-in testing.
+  - Chrono's Custom mode disables default replication for server-controlled NPCs to send compressed snapshots at lower bandwidth.
+- **Self-check (measure):** Measure end-to-end visual-to-server hit latency on a moving target at 60 ms simulated RTT and verify server rewind aligns with rendered client pose.
+- **Sources:** [1](https://github.com/Parihsz/Chrono)
+
+#### GDevelop multiplayer server keeps player stuck in lobby when exiting without Back-to-Lobbies button (`ch_gdevelop_multiplayer_stale_lobby_on_back_navigation`)
+- **Symptom:** Players who back out of a lobby cannot join or create a new match because the server reports they are already seated in a lobby.
+- **Fix:** Route every exit path (UI button, Escape key, Android back button, scene unload) through a single Leave-Lobby action and wait for confirmation before changing scenes.
+- **Micro-insights:**
+  - Reproduced and confirmed in 4ian/GDevelop#6709; custom scene switches bypass lobby-leave cleanup.
+  - Always bind keyboard/gamepad Cancel to the same leave-lobby event sheet function.
+- **Self-check (runtime):** Enter a lobby, exit via Escape/custom menu button, and immediately attempt to join a second lobby; assert join succeeds without stale-lobby errors.
+- **Sources:** [1](https://github.com/4ian/GDevelop/issues/6709)
+
+#### GDevelop retry/scene-change leaves global timers and music overlapping when not reset explicitly (`ch_gdevelop_scene_transition_event_cleanup`)
+- **Symptom:** After dying and retrying a level, two background music tracks play simultaneously or a previous round's global countdown fires immediately.
+- **Fix:** Create a single reusable `ResetRunState` external event sheet called on scene start (and before retry) that resets all run-scoped global variables, clears timers, and checks `SoundOnChannelPlaying` before starting BGM.
+- **Micro-insights:**
+  - GDevelop scene timers reset on scene change, but global variables and playing audio channels persist across scenes.
+  - Idempotent `ResetRunState` prevents retry bugs regardless of whether the player arrived from Title, Pause, or Game Over.
+- **Self-check (runtime):** Trigger Game Over -> Retry three times in a row and assert active BGM channel count equals 1 and run timer starts at 0.0 s.
+- **Sources:** [1](https://github.com/4ian/GDevelop/issues/6709)
+
+#### GameMaker Box2D physics throws recurring production errors when NaN or Infinity reaches physics_apply_* (`ch_gamemaker_box2d_nan_infinity_physics_crash`)
+- **Symptom:** Rare, hard-to-reproduce Box2D assertion/physics errors appear in production crash logs on players' devices.
+- **Fix:** Wrap every `physics_apply_*` call in a guard helper that rejects `is_nan(v) || is_infinity(v)` and checks vector magnitude `> 1e-5` before dividing to normalize.
+- **Micro-insights:**
+  - Zero-distance knockback (`target.x == source.x && target.y == source.y`) is the #1 source of `0/0 = NaN` in `physics_apply_impulse`.
+  - Reproduced cleanly in YoYoGames/GameMaker-Bugs#16641 by feeding NaN/Infinity to `physics_apply_*`.
+- **Self-check (runtime):** Unit-test knockback and movement helpers with coincident source/target coordinates and `dt = 0`; assert no NaN/Infinity reaches any `physics_apply_*` call.
+- **Sources:** [1](https://github.com/YoYoGames/GameMaker-Bugs/issues/16641)
+
+#### GameMaker silent event-execution skip when runtime script fails without visible player feedback (`ch_gamemaker_silent_code_execution_failure_syntax`)
+- **Symptom:** A GameMaker build launches and renders, but a specific object or event stops running with no on-screen error message.
+- **Fix:** Register a `exception_unhandled_handler` during boot to log and surface fatal script faults in dev/QA builds, and enable strict GML compiler checks before export.
+- **Micro-insights:**
+  - Silent non-execution in exported builds hides root-cause stack traces unless an explicit unhandled-exception hook logs them.
+  - Run headless smoke playtests that assert core gameplay state transitions advance within a timeout.
+- **Self-check (log):** Install `exception_unhandled_handler` in QA builds and fail automated playtests on any logged exception or stalled gameplay tick.
+- **Sources:** [1](https://github.com/YoYoGames/GameMaker-Bugs/issues/16646)
+
+#### Armory3D removing a RigidBody object directly inside notifyOnContact crashes Bullet physics (`ch_armory_rigidbody_remove_in_notifyoncontact_crash`)
+- **Symptom:** Game crashes immediately when a projectile or pickup destroys itself inside a `notifyOnContact` handler.
+- **Fix:** Queue the object for removal (e.g. push to a `pendingRemove` array) inside `notifyOnContact` and call `object.remove()` in the next `notifyOnUpdate` or `notifyOnLateUpdate` pass after the physics step completes.
+- **Micro-insights:**
+  - Bullet physics iterates active contact manifolds during the step; freeing a rigid body inline invalidates live pointers.
+  - Deferring `remove()` by one frame also allows audio/VFX spawn hooks to read the contact transform safely.
+- **Self-check (runtime):** Spawn 20 fast projectiles that destroy on impact in a single frame and verify zero physics crashes or duplicate pickup triggers.
+- **Sources:** [1](https://github.com/armory3d/armory/issues/3044)
+
+#### Armory3D Bullet physics leaks native body/shape memory across repeated scene reloads (`ch_armory_bullet_physics_memory_leak_on_scene_reload`)
+- **Symptom:** Memory usage climbs steadily after each level retry or wave clear until HTML5/WASM throws an out-of-memory error.
+- **Fix:** Pool frequently spawned physics bodies (projectiles, debris) by disabling/repositioning them instead of allocating new Bullet bodies, and verify `PhysicsWorld.active.removeRigidBody` runs in `notifyOnRemove`.
+- **Micro-insights:**
+  - HTML5/WASM exports have fixed linear memory ceilings, making native Bullet allocations fail much sooner than on desktop.
+  - Object pooling eliminates both GC spikes and native Bullet shape leaks.
+- **Self-check (measure):** Reload a physics-heavy scene 20 times in a row and assert RSS/WASM heap growth stays below 5% after warm-up.
+- **Sources:** [1](https://github.com/armory3d/armory/issues/1574)
+
+#### D02.6 Opening lore walls cause first-session abandonment; drop players into an active 30-second verb (`ch_d026_active_opening_30s_no_lore_wall`)
+- **Symptom:** First-session playtesters skip dialogue rapidly, miss the goal, or quit during the opening 60 seconds.
+- **Fix:** Put the player in control of the core verb within 30 seconds of launch, frame one unmistakable visual goal in the opening camera view, and deliver backstory only as optional environmental details or post-action beats.
+- **Micro-insights:**
+  - Measure 'time to first meaningful player verb' in every onboarding playtest; target <= 30 seconds.
+  - Scenes that demonstrate stakes through immediate action outperform text summaries in comprehension tests.
+- **Self-check (measure):** Time a fresh playtest from app launch to first core-verb input; fail the onboarding gate if passive text blocks input past 30 seconds.
+- **Sources:** [1](https://www.gamedeveloper.com/design/environmental-storytelling-creating-immersive-3d-worlds-using-lessons-learned-from-the-theme-park-industry)
+
+#### D02.6 Environmental storytelling fails readability when props lack clear sightlines and contrast (`ch_d026_environmental_storytelling_sightline_cues`)
+- **Symptom:** Players walk past carefully placed lore props or fail to understand why an area is dangerous without a pop-up explanation.
+- **Fix:** Stage environmental story beats directly along the forward sightline at choke points, use value/lighting contrast (warm vs cool accents) to separate focal props from background geometry, and pair visual before/after states with a subtle spatial audio cue.
+- **Micro-insights:**
+  - Theme-park 'weenies' (tall, lit focal landmarks) pull player attention naturally without HUD arrows.
+  - Test environmental readability by muting dialogue/text and asking a fresh tester what happened in the room.
+- **Self-check (runtime):** Capture a screenshot from the player's entry camera, convert to grayscale, and verify the focal story prop stands out in the top contrast band along the center-third sightline.
+- **Sources:** [1](https://www.gamedeveloper.com/design/environmental-storytelling-creating-immersive-3d-worlds-using-lessons-learned-from-the-theme-park-industry)
+
+#### D02.6 Earned curiosity gaps and pacing valleys sustain retention without manipulative FOMO (`ch_d026_honest_curiosity_payoff_no_dark_patterns`)
+- **Symptom:** Players either burn out from relentless combat/noise or disengage because mystery teasers never pay off or feel like manipulative FOMO traps.
+- **Fix:** Alternate high-intensity encounters with brief safe recovery valleys (10–30 s) where players inspect rewards or spot the next visible landmark; ensure every teased mystery resolves into a real gameplay discovery, with zero punishing login streaks or fake scarcity.
+- **Micro-insights:**
+  - Contrast makes peaks memorable: a quiet breathing room right before a boss or reveal amplifies perceived scale.
+  - Hard rule (GAME_ETHOS): never use punishing streaks, countdown FOMO on kids, or undisclosed paid randomness to manufacture retention.
+- **Self-check (static):** Audit progression and daily-reward configs to confirm zero streak-punishment penalties, zero fake scarcity timers, and explicit recovery beats between consecutive encounters.
+- **Sources:** [1](https://www.gamedeveloper.com/design/environmental-storytelling)
