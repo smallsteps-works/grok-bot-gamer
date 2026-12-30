@@ -137,6 +137,8 @@ Once confirmed, save `GAME_SPEC.md`, record preferences in native memory, and tr
 
 ---
 
+**Game ethos (silent, agent-side):** when shaping the game's feel, use the genre-mood priors in [../../textbook/GAME_ETHOS.md](../../textbook/GAME_ETHOS.md) (likelihood first, then test), always under the honest-engagement rule. Never add textbook detail to creator chat.
+
 ## Automatic Upstream GitHub Sync Setup (Right After Onboarding)
 
 Keep this Gaming Grok Bot automatically up to date with `smallsteps-works/grok-bot-gamer` without ever touching the user's game files (full rules in [../../LIVE_UPSTREAM_SYNC.md](../../LIVE_UPSTREAM_SYNC.md)):

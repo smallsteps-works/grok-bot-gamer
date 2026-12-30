@@ -98,6 +98,10 @@ REQUIRED_FILES = [
     'textbook/APPROACH_COMPARISON.md',
     'scripts/approach_comparison_schema.json',
     'scripts/approach_compare.py',
+    'textbook/GAME_ETHOS.md',
+    'textbook/OUTCOME_FEEDBACK.md',
+    'scripts/genre_mood_priors.json',
+    'scripts/genre_mood_priors.py',
     'textbook/DISCOVERY_SEARCH_STRATEGY.md',
     'scripts/search_strategy.json',
     'scripts/intent_taxonomy.json',
@@ -686,6 +690,25 @@ def check_producer_radar() -> list[str]:
     return errors
 
 
+
+def check_game_ethos() -> list[str]:
+    """Protocol 24: genre-mood ethos priors, hard gate, and chapter cross-references."""
+    sys.path.insert(0, str(REPO_ROOT / 'scripts'))
+    try:
+        import genre_mood_priors as gmp
+        errs = list(gmp.check())
+    except Exception as exc:
+        return [f'genre-mood priors check failed to run: {exc}']
+    res = subprocess.run([sys.executable, str(REPO_ROOT / 'scripts/genre_mood_priors.py'), 'self-test'], capture_output=True, text=True)
+    if res.returncode != 0:
+        errs.append(f'genre_mood_priors.py self-test failed: {(res.stdout or res.stderr).strip()[-300:]}')
+    manual = (REPO_ROOT / 'GAMING_BOT_OPERATING_MANUAL.md').read_text(encoding='utf-8')
+    for ref in ('textbook/GAME_ETHOS.md', 'textbook/OUTCOME_FEEDBACK.md'):
+        if ref not in manual:
+            errs.append(f'GAMING_BOT_OPERATING_MANUAL.md missing link to {ref}')
+    return errs
+
+
 def main() -> int:
     all_errors: list[str] = []
     all_errors.extend(check_required_files())
@@ -710,6 +733,8 @@ def main() -> int:
     intent_errs = check_intent_taxonomy()
     all_errors.extend(intent_errs)
     radar_errs = check_producer_radar()
+    ethos_errs = check_game_ethos()
+    all_errors.extend(ethos_errs)
     all_errors.extend(radar_errs)
     qr_errs: list[str] = []
     try:
@@ -761,6 +786,7 @@ def main() -> int:
     print(f'Design-intent taxonomy JSON (scripts/intent_taxonomy.json): {"PASS" if not intent_errs else "FAIL"}')
     print(f'Open-source producer radar JSON (scripts/producer_radar.json): {"PASS" if not radar_errs else "FAIL"}')
     print(f'Quick-Reference CLI (scripts/qr.py) syntax & smoke tests: {"PASS" if not qr_errs else "FAIL"}')
+    print(f'Game ethos genre-mood priors + outcome feedback (Protocol 24): {"PASS" if not ethos_errs else "FAIL"}')
 
     if all_errors:
         print('\nFAILURES:')

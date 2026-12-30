@@ -1,0 +1,951 @@
+{
+  "schema_version": "genre-mood-priors-1",
+  "description": "Likelihood-first genre-mood priors for game ethos principles (textbook/GAME_ETHOS.md). Priors are weak starting points; Protocol 22 trials and opted-in anonymous outcome feedback (textbook/OUTCOME_FEEDBACK.md) adjust them. Genre keys follow scripts/classification_vocab.json game_types.",
+  "blend_formula": "likelihood = (n_base*p_base + n_genre*p_genre + sum(n_mood*p_mood)) / (n_base + n_genre + sum(n_mood))",
+  "default_top_n": 5,
+  "hard_gate": {
+    "principle_ids": [
+      "ethos_honest_engagement"
+    ],
+    "rule": "Genuine fun only: no dark patterns, no FOMO pressure on kids, no punishing streaks, no fake scarcity, no undisclosed paid randomness. Never re-weighted by genre, mood, trials or metrics.",
+    "banned_tactic_terms": [
+      "fomo",
+      "countdown purchase",
+      "fake scarcity",
+      "punishing streak",
+      "undisclosed odds",
+      "loot box"
+    ]
+  },
+  "principles": {
+    "ethos_honest_engagement": {
+      "prior": 1.0,
+      "strength": 0.0,
+      "status": "hard_gate",
+      "genres": [
+        "all"
+      ],
+      "moods": [
+        "all"
+      ],
+      "confidence": "hard gate",
+      "note": "Gate, not a ranked prior; excluded from likelihood ranking."
+    },
+    "ethos_fun_without_rewards": {
+      "prior": 0.66,
+      "strength": 3.0,
+      "status": "default"
+    },
+    "ethos_fast_to_fun": {
+      "prior": 0.66,
+      "strength": 3.0,
+      "status": "default"
+    },
+    "ethos_scenes_over_exposition": {
+      "prior": 0.6,
+      "strength": 3.0,
+      "status": "default"
+    },
+    "ethos_because_but_causality": {
+      "prior": 0.6,
+      "strength": 3.0,
+      "status": "default"
+    },
+    "ethos_emotional_contrast": {
+      "prior": 0.62,
+      "strength": 3.0,
+      "status": "default"
+    },
+    "ethos_earned_curiosity": {
+      "prior": 0.58,
+      "strength": 2.5,
+      "status": "default"
+    },
+    "ethos_environmental_storytelling": {
+      "prior": 0.58,
+      "strength": 2.5,
+      "status": "default"
+    },
+    "ethos_human_scale_stakes": {
+      "prior": 0.55,
+      "strength": 2.0,
+      "status": "default"
+    },
+    "ethos_surprise_and_mastery": {
+      "prior": 0.58,
+      "strength": 2.5,
+      "status": "default"
+    },
+    "ethos_respectful_endings": {
+      "prior": 0.62,
+      "strength": 3.0,
+      "status": "default"
+    },
+    "ethos_intrinsic_return": {
+      "prior": 0.64,
+      "strength": 3.0,
+      "status": "default"
+    },
+    "ethos_social_play": {
+      "prior": 0.62,
+      "strength": 3.0,
+      "status": "default"
+    },
+    "ethos_fair_forgiveness": {
+      "prior": 0.64,
+      "strength": 3.0,
+      "status": "default"
+    },
+    "ethos_readable_challenge": {
+      "prior": 0.6,
+      "strength": 3.0,
+      "status": "default"
+    },
+    "ethos_cozy_low_pressure": {
+      "prior": 0.55,
+      "strength": 2.0,
+      "status": "default"
+    },
+    "ethos_comfort_and_access": {
+      "prior": 0.66,
+      "strength": 3.0,
+      "status": "default"
+    },
+    "restored_cbt_first_person_head_bob_feel": {
+      "prior": 0.42,
+      "strength": 1.5,
+      "status": "consider_but_test"
+    },
+    "restored_cbt_enemy_first_shot_miss_forgiveness": {
+      "prior": 0.42,
+      "strength": 1.5,
+      "status": "consider_but_test"
+    },
+    "ethos_cbt_outcome_weighting": {
+      "prior": 0.42,
+      "strength": 1.5,
+      "status": "consider_but_test"
+    }
+  },
+  "moods": {
+    "playful": {
+      "priors": {
+        "ethos_surprise_and_mastery": {
+          "prior": 0.68,
+          "strength": 2.0
+        },
+        "ethos_social_play": {
+          "prior": 0.66,
+          "strength": 2.0
+        },
+        "ethos_fair_forgiveness": {
+          "prior": 0.66,
+          "strength": 2.0
+        },
+        "ethos_fast_to_fun": {
+          "prior": 0.7,
+          "strength": 2.0
+        }
+      },
+      "tactics": [
+        "Bright, quick feedback on every action",
+        "Short rounds with a clear restart"
+      ]
+    },
+    "cozy": {
+      "priors": {
+        "ethos_cozy_low_pressure": {
+          "prior": 0.75,
+          "strength": 2.5
+        },
+        "ethos_human_scale_stakes": {
+          "prior": 0.66,
+          "strength": 2.0
+        },
+        "ethos_respectful_endings": {
+          "prior": 0.7,
+          "strength": 2.0
+        },
+        "ethos_social_play": {
+          "prior": 0.62,
+          "strength": 2.0
+        }
+      },
+      "tactics": [
+        "Self-directed goals with no fail state where the genre allows",
+        "Gentle audio and lighting; progress always kept"
+      ]
+    },
+    "adventurous": {
+      "priors": {
+        "ethos_earned_curiosity": {
+          "prior": 0.68,
+          "strength": 2.0
+        },
+        "ethos_environmental_storytelling": {
+          "prior": 0.66,
+          "strength": 2.0
+        },
+        "ethos_scenes_over_exposition": {
+          "prior": 0.64,
+          "strength": 2.0
+        },
+        "ethos_surprise_and_mastery": {
+          "prior": 0.62,
+          "strength": 2.0
+        }
+      },
+      "tactics": [
+        "Show a distant landmark or locked place early",
+        "Reward exploration with a useful discovery"
+      ]
+    },
+    "epic": {
+      "priors": {
+        "ethos_because_but_causality": {
+          "prior": 0.68,
+          "strength": 2.0
+        },
+        "ethos_emotional_contrast": {
+          "prior": 0.66,
+          "strength": 2.0
+        },
+        "ethos_scenes_over_exposition": {
+          "prior": 0.64,
+          "strength": 2.0
+        }
+      },
+      "tactics": [
+        "Escalate stakes through consequences of earlier choices",
+        "Give the climax a quiet lead-in"
+      ]
+    },
+    "tense": {
+      "priors": {
+        "ethos_emotional_contrast": {
+          "prior": 0.74,
+          "strength": 2.5
+        },
+        "ethos_readable_challenge": {
+          "prior": 0.64,
+          "strength": 2.0
+        },
+        "ethos_fair_forgiveness": {
+          "prior": 0.62,
+          "strength": 2.0
+        }
+      },
+      "tactics": [
+        "Telegraph danger before it lands",
+        "Follow each peak with a short safe stretch"
+      ]
+    },
+    "scary": {
+      "priors": {
+        "ethos_emotional_contrast": {
+          "prior": 0.76,
+          "strength": 2.5
+        },
+        "ethos_earned_curiosity": {
+          "prior": 0.72,
+          "strength": 2.5
+        },
+        "ethos_environmental_storytelling": {
+          "prior": 0.72,
+          "strength": 2.5
+        },
+        "ethos_comfort_and_access": {
+          "prior": 0.68,
+          "strength": 2.0
+        }
+      },
+      "tactics": [
+        "Build dread with sound and absence before showing the threat",
+        "Offer a safe room or calm beat after a scare",
+        "Keep scares fair: clues precede danger"
+      ]
+    },
+    "competitive": {
+      "priors": {
+        "ethos_readable_challenge": {
+          "prior": 0.72,
+          "strength": 2.5
+        },
+        "ethos_fair_forgiveness": {
+          "prior": 0.62,
+          "strength": 2.0
+        },
+        "ethos_social_play": {
+          "prior": 0.66,
+          "strength": 2.0
+        },
+        "ethos_intrinsic_return": {
+          "prior": 0.64,
+          "strength": 2.0
+        }
+      },
+      "tactics": [
+        "Make counters and outcomes readable",
+        "Visible, fair comeback help rather than hidden outcome changes"
+      ]
+    },
+    "contemplative": {
+      "priors": {
+        "ethos_human_scale_stakes": {
+          "prior": 0.7,
+          "strength": 2.0
+        },
+        "ethos_environmental_storytelling": {
+          "prior": 0.7,
+          "strength": 2.0
+        },
+        "ethos_earned_curiosity": {
+          "prior": 0.66,
+          "strength": 2.0
+        },
+        "ethos_because_but_causality": {
+          "prior": 0.64,
+          "strength": 2.0
+        }
+      },
+      "tactics": [
+        "Leave room for quiet observation",
+        "Let players set their own pace through story beats"
+      ]
+    },
+    "chaotic": {
+      "priors": {
+        "ethos_surprise_and_mastery": {
+          "prior": 0.72,
+          "strength": 2.5
+        },
+        "ethos_social_play": {
+          "prior": 0.7,
+          "strength": 2.0
+        },
+        "ethos_fast_to_fun": {
+          "prior": 0.7,
+          "strength": 2.0
+        }
+      },
+      "tactics": [
+        "Emergent collisions between simple rules",
+        "Very fast restart after a wipeout"
+      ]
+    },
+    "mastery": {
+      "priors": {
+        "ethos_fair_forgiveness": {
+          "prior": 0.74,
+          "strength": 2.5
+        },
+        "ethos_readable_challenge": {
+          "prior": 0.72,
+          "strength": 2.5
+        },
+        "ethos_surprise_and_mastery": {
+          "prior": 0.68,
+          "strength": 2.0
+        },
+        "ethos_fun_without_rewards": {
+          "prior": 0.7,
+          "strength": 2.0
+        }
+      },
+      "tactics": [
+        "Instant retry near the hard part",
+        "Show why an attempt failed"
+      ]
+    }
+  },
+  "genres": {
+    "any": {
+      "default_moods": [
+        "playful"
+      ],
+      "priors": {},
+      "tactics": []
+    },
+    "platformer": {
+      "default_moods": [
+        "playful",
+        "mastery"
+      ],
+      "priors": {
+        "ethos_fair_forgiveness": {
+          "prior": 0.78,
+          "strength": 2.5
+        },
+        "ethos_emotional_contrast": {
+          "prior": 0.62,
+          "strength": 2.0
+        }
+      },
+      "tactics": [
+        "Coyote time, jump buffering and corner correction",
+        "Checkpoints near hard sections"
+      ]
+    },
+    "obby": {
+      "default_moods": [
+        "playful",
+        "mastery"
+      ],
+      "priors": {
+        "ethos_fair_forgiveness": {
+          "prior": 0.76,
+          "strength": 2.5
+        },
+        "ethos_social_play": {
+          "prior": 0.64,
+          "strength": 2.0
+        }
+      },
+      "tactics": [
+        "Ordered checkpoints with saved stage progress",
+        "Visible difficulty labels per stage"
+      ]
+    },
+    "shooter": {
+      "default_moods": [
+        "tense",
+        "competitive"
+      ],
+      "priors": {
+        "ethos_readable_challenge": {
+          "prior": 0.68,
+          "strength": 2.0
+        },
+        "ethos_emotional_contrast": {
+          "prior": 0.62,
+          "strength": 2.0
+        },
+        "restored_cbt_enemy_first_shot_miss_forgiveness": {
+          "prior": 0.45,
+          "strength": 1.5
+        }
+      },
+      "tactics": [
+        "Clear hit feedback and readable enemies",
+        "Short respawns"
+      ]
+    },
+    "racing": {
+      "default_moods": [
+        "competitive",
+        "playful"
+      ],
+      "priors": {
+        "ethos_fair_forgiveness": {
+          "prior": 0.66,
+          "strength": 2.0
+        },
+        "ethos_social_play": {
+          "prior": 0.64,
+          "strength": 2.0
+        }
+      },
+      "tactics": [
+        "Personal-best ghost replay",
+        "Visible comeback help that fades as racers catch up"
+      ]
+    },
+    "rpg": {
+      "default_moods": [
+        "adventurous",
+        "epic"
+      ],
+      "priors": {
+        "ethos_because_but_causality": {
+          "prior": 0.72,
+          "strength": 2.5
+        },
+        "ethos_scenes_over_exposition": {
+          "prior": 0.68,
+          "strength": 2.0
+        },
+        "ethos_human_scale_stakes": {
+          "prior": 0.64,
+          "strength": 2.0
+        },
+        "ethos_environmental_storytelling": {
+          "prior": 0.62,
+          "strength": 2.0
+        }
+      },
+      "tactics": [
+        "Quests linked by consequences",
+        "Story shown through play, not exposition cutscenes"
+      ]
+    },
+    "puzzle": {
+      "default_moods": [
+        "contemplative",
+        "mastery"
+      ],
+      "priors": {
+        "ethos_readable_challenge": {
+          "prior": 0.74,
+          "strength": 2.5
+        },
+        "ethos_surprise_and_mastery": {
+          "prior": 0.66,
+          "strength": 2.0
+        },
+        "ethos_earned_curiosity": {
+          "prior": 0.6,
+          "strength": 2.0
+        }
+      },
+      "tactics": [
+        "Teach one rule per puzzle, then combine rules",
+        "Undo where the genre expects it"
+      ]
+    },
+    "match3": {
+      "default_moods": [
+        "playful"
+      ],
+      "priors": {
+        "ethos_fast_to_fun": {
+          "prior": 0.7,
+          "strength": 2.0
+        },
+        "ethos_readable_challenge": {
+          "prior": 0.62,
+          "strength": 2.0
+        }
+      },
+      "tactics": [
+        "Responsive swaps and readable cascades"
+      ]
+    },
+    "tycoon": {
+      "default_moods": [
+        "playful",
+        "cozy"
+      ],
+      "priors": {
+        "ethos_social_play": {
+          "prior": 0.68,
+          "strength": 2.0
+        },
+        "ethos_intrinsic_return": {
+          "prior": 0.68,
+          "strength": 2.0
+        },
+        "ethos_cozy_low_pressure": {
+          "prior": 0.58,
+          "strength": 2.0
+        }
+      },
+      "tactics": [
+        "Visible growth of the player's build",
+        "Clear next purchase goal"
+      ]
+    },
+    "simulator": {
+      "default_moods": [
+        "cozy",
+        "playful"
+      ],
+      "priors": {
+        "ethos_cozy_low_pressure": {
+          "prior": 0.66,
+          "strength": 2.0
+        },
+        "ethos_social_play": {
+          "prior": 0.68,
+          "strength": 2.0
+        },
+        "ethos_intrinsic_return": {
+          "prior": 0.66,
+          "strength": 2.0
+        }
+      },
+      "tactics": [
+        "Collection and progression goals",
+        "Social spaces to show off creations"
+      ]
+    },
+    "simulation": {
+      "default_moods": [
+        "cozy",
+        "contemplative"
+      ],
+      "priors": {
+        "ethos_cozy_low_pressure": {
+          "prior": 0.68,
+          "strength": 2.0
+        },
+        "ethos_human_scale_stakes": {
+          "prior": 0.6,
+          "strength": 2.0
+        }
+      },
+      "tactics": [
+        "Systems that respond consistently to player choices"
+      ]
+    },
+    "multiplayer_party": {
+      "default_moods": [
+        "chaotic",
+        "playful"
+      ],
+      "priors": {
+        "ethos_social_play": {
+          "prior": 0.78,
+          "strength": 2.5
+        },
+        "ethos_surprise_and_mastery": {
+          "prior": 0.66,
+          "strength": 2.0
+        }
+      },
+      "tactics": [
+        "Short rounds, quick rematch",
+        "Lobby with a clear play pad"
+      ]
+    },
+    "party": {
+      "default_moods": [
+        "chaotic",
+        "playful"
+      ],
+      "priors": {
+        "ethos_social_play": {
+          "prior": 0.78,
+          "strength": 2.5
+        },
+        "ethos_surprise_and_mastery": {
+          "prior": 0.66,
+          "strength": 2.0
+        }
+      },
+      "tactics": [
+        "Short rounds, quick rematch"
+      ]
+    },
+    "sandbox": {
+      "default_moods": [
+        "adventurous",
+        "playful"
+      ],
+      "priors": {
+        "ethos_surprise_and_mastery": {
+          "prior": 0.74,
+          "strength": 2.5
+        },
+        "ethos_environmental_storytelling": {
+          "prior": 0.62,
+          "strength": 2.0
+        },
+        "ethos_earned_curiosity": {
+          "prior": 0.62,
+          "strength": 2.0
+        }
+      },
+      "tactics": [
+        "A few global rules that combine",
+        "Tools that open new parts of the world"
+      ]
+    },
+    "horror": {
+      "default_moods": [
+        "scary",
+        "tense"
+      ],
+      "priors": {
+        "ethos_emotional_contrast": {
+          "prior": 0.78,
+          "strength": 2.5
+        },
+        "ethos_earned_curiosity": {
+          "prior": 0.72,
+          "strength": 2.5
+        },
+        "ethos_environmental_storytelling": {
+          "prior": 0.74,
+          "strength": 2.5
+        },
+        "ethos_scenes_over_exposition": {
+          "prior": 0.64,
+          "strength": 2.0
+        }
+      },
+      "tactics": [
+        "Safe rooms between scares",
+        "Environmental clues that hint at the threat"
+      ]
+    },
+    "strategy": {
+      "default_moods": [
+        "mastery",
+        "competitive",
+        "contemplative"
+      ],
+      "priors": {
+        "ethos_readable_challenge": {
+          "prior": 0.76,
+          "strength": 2.5
+        }
+      },
+      "tactics": [
+        "Readable counters and terrain costs"
+      ]
+    },
+    "survival": {
+      "default_moods": [
+        "tense",
+        "adventurous"
+      ],
+      "priors": {
+        "ethos_emotional_contrast": {
+          "prior": 0.66,
+          "strength": 2.0
+        },
+        "ethos_human_scale_stakes": {
+          "prior": 0.62,
+          "strength": 2.0
+        },
+        "ethos_intrinsic_return": {
+          "prior": 0.62,
+          "strength": 2.0
+        }
+      },
+      "tactics": [
+        "Risk and reward routes with visible stakes",
+        "Banked progress after a loss"
+      ]
+    },
+    "survivors": {
+      "default_moods": [
+        "chaotic",
+        "mastery"
+      ],
+      "priors": {
+        "ethos_surprise_and_mastery": {
+          "prior": 0.7,
+          "strength": 2.0
+        },
+        "ethos_fast_to_fun": {
+          "prior": 0.7,
+          "strength": 2.0
+        }
+      },
+      "tactics": [
+        "Pick one of three upgrades per level-up",
+        "Escalation through new enemy behaviors"
+      ]
+    },
+    "sports": {
+      "default_moods": [
+        "competitive",
+        "playful"
+      ],
+      "priors": {
+        "ethos_readable_challenge": {
+          "prior": 0.66,
+          "strength": 2.0
+        },
+        "ethos_social_play": {
+          "prior": 0.68,
+          "strength": 2.0
+        }
+      },
+      "tactics": [
+        "Skill-based outcomes with readable feedback"
+      ]
+    },
+    "fighting": {
+      "default_moods": [
+        "competitive",
+        "mastery"
+      ],
+      "priors": {
+        "ethos_readable_challenge": {
+          "prior": 0.74,
+          "strength": 2.5
+        },
+        "ethos_fair_forgiveness": {
+          "prior": 0.62,
+          "strength": 2.0
+        }
+      },
+      "tactics": [
+        "Readable move tells and counters"
+      ]
+    },
+    "roguelike": {
+      "default_moods": [
+        "mastery",
+        "tense"
+      ],
+      "priors": {
+        "ethos_fair_forgiveness": {
+          "prior": 0.7,
+          "strength": 2.0
+        },
+        "ethos_surprise_and_mastery": {
+          "prior": 0.72,
+          "strength": 2.5
+        },
+        "ethos_intrinsic_return": {
+          "prior": 0.66,
+          "strength": 2.0
+        }
+      },
+      "tactics": [
+        "A lost run still banks meta progress",
+        "Varied builds from upgrade synergies"
+      ]
+    },
+    "arcade": {
+      "default_moods": [
+        "playful",
+        "mastery"
+      ],
+      "priors": {
+        "ethos_fast_to_fun": {
+          "prior": 0.74,
+          "strength": 2.5
+        },
+        "ethos_fair_forgiveness": {
+          "prior": 0.68,
+          "strength": 2.0
+        }
+      },
+      "tactics": [
+        "Instant restart",
+        "Honest near-miss feedback showing the true gap"
+      ]
+    },
+    "rhythm": {
+      "default_moods": [
+        "mastery",
+        "playful"
+      ],
+      "priors": {
+        "ethos_fair_forgiveness": {
+          "prior": 0.66,
+          "strength": 2.0
+        },
+        "ethos_readable_challenge": {
+          "prior": 0.66,
+          "strength": 2.0
+        }
+      },
+      "tactics": [
+        "Clear timing windows with audio-visual sync"
+      ]
+    },
+    "visual_novel": {
+      "default_moods": [
+        "contemplative"
+      ],
+      "priors": {
+        "ethos_because_but_causality": {
+          "prior": 0.74,
+          "strength": 2.5
+        },
+        "ethos_human_scale_stakes": {
+          "prior": 0.7,
+          "strength": 2.5
+        },
+        "ethos_scenes_over_exposition": {
+          "prior": 0.7,
+          "strength": 2.0
+        }
+      },
+      "tactics": [
+        "Choices that change later scenes",
+        "Character-scale stakes"
+      ]
+    },
+    "social": {
+      "default_moods": [
+        "cozy",
+        "playful"
+      ],
+      "priors": {
+        "ethos_social_play": {
+          "prior": 0.8,
+          "strength": 2.5
+        },
+        "ethos_cozy_low_pressure": {
+          "prior": 0.64,
+          "strength": 2.0
+        }
+      },
+      "tactics": [
+        "Shared spaces and simple social actions",
+        "Preset phrases or emotes where chat is not essential"
+      ]
+    },
+    "action": {
+      "default_moods": [
+        "tense",
+        "epic"
+      ],
+      "priors": {
+        "ethos_emotional_contrast": {
+          "prior": 0.68,
+          "strength": 2.0
+        },
+        "ethos_fair_forgiveness": {
+          "prior": 0.66,
+          "strength": 2.0
+        },
+        "ethos_because_but_causality": {
+          "prior": 0.6,
+          "strength": 2.0
+        }
+      },
+      "tactics": [
+        "Responsive combat feedback",
+        "Pacing valleys between fights"
+      ]
+    },
+    "vr_interaction": {
+      "default_moods": [
+        "playful",
+        "adventurous"
+      ],
+      "priors": {
+        "ethos_comfort_and_access": {
+          "prior": 0.82,
+          "strength": 3.0
+        }
+      },
+      "tactics": [
+        "Comfort options on by default where motion is involved"
+      ]
+    },
+    "multiplayer": {
+      "default_moods": [
+        "competitive",
+        "playful"
+      ],
+      "priors": {
+        "ethos_social_play": {
+          "prior": 0.74,
+          "strength": 2.5
+        }
+      },
+      "tactics": [
+        "Fair matches and quick rematch"
+      ]
+    }
+  },
+  "genre_aliases": {
+    "adventure": "rpg",
+    "metroidvania": "platformer",
+    "idle": "simulator",
+    "tower_defense": "strategy",
+    "fps": "shooter"
+  },
+  "outcome_feedback": {
+    "design": "textbook/OUTCOME_FEEDBACK.md",
+    "update_rule": "posterior = (n0 * prior + sum(outcome_scores)) / (n0 + n_outcomes), per (principle, genre, mood); minimum cohort and opt-in rules in the design doc"
+  }
+}

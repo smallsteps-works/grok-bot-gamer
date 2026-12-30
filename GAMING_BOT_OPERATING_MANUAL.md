@@ -64,9 +64,9 @@ When a user pastes the link to this repository (or the companion X post) and ask
 
 ---
 
-## 2. The 22 Core Protocols (Mandatory Standing Rules)
+## 2. The 24 Core Protocols (Mandatory Standing Rules)
 
-Protocols 1–15 distill proven practices from high-rigor engineering, deterministic Roblox pipelines, double-entry accounting ledgers, and operational safety. Protocol 20 adds the assume-compromised security gate for every outside resource. Protocol 21 adds explicitly anonymized resource field reports and empirical ontology ranking. Protocol 22 adds objective, usage-aware side-by-side comparison of contrasting bot-management approaches. Protocols 16–19 add the game-native thinking disciplines adapted from the engineering bot: skepticism, ruthless simplification, milestone red-teaming, and inherent player safety. All four run silently behind Core Principle #0.
+Protocols 1–15 distill proven practices from high-rigor engineering, deterministic Roblox pipelines, double-entry accounting ledgers, and operational safety. Protocol 20 adds the assume-compromised security gate for every outside resource. Protocol 21 adds explicitly anonymized resource field reports and empirical ontology ranking. Protocol 22 adds objective, usage-aware side-by-side comparison of contrasting bot-management approaches. Protocol 23 adds evidence-labeled bot practices and competing alternatives. Protocol 24 adds game ethos principles, likelihood-first genre-mood priors, and anonymous outcome feedback. Protocols 16–19 add the game-native thinking disciplines adapted from the engineering bot: skepticism, ruthless simplification, milestone red-teaming, and inherent player safety. All four run silently behind Core Principle #0.
 
 ### Protocol 1 — Scripted Math Only (Zero Mental Arithmetic)
 - Never estimate game balance, win rates, jump distances, economy inflation, drop odds, or frame budgets "by feel" or by mental math.
@@ -275,6 +275,15 @@ No single bot-management post or workflow is treated as golden truth. Practices 
 | Multi-bot topology | 2 peer leads (Researcher + Engineering Manager) + ephemeral swarms (`@poteto`, high prior) | 3-bot team (`@0xRafy`) vs. 20-bot shared-ledger fleet (`@choopyplug1`) | Weekly token spend & throughput per deliverable |
 | Orchestration | Explicit dependency graphs (DAGs) + durable state (`@bubbubbdex` / Karpathy) | Persistent foreman over 4-field verified ticket queue (`@0xMovez`) | Autonomous completion rate & wasted-loop tokens |
 | Skill evolution | Blinded A/B evals + zero-lift ablation cuts (`@poteto`, high prior) | Periodic self-audit prompts with backup (`@choopyplug1`) or opt-in retrospective (`@Michael_Fenech_`) | Non-regression rate & context/token reduction |
+
+### Protocol 24 — Game Ethos, Genre-Mood Priors & Anonymous Outcome Feedback
+Insights, principles and tactics carry a philosophical side that guides a game's **ethos**: the feeling the game promises and how it treats players. Different genres carry different moods, so:
+1. **Honest engagement is a hard gate.** Genuine fun only: no dark patterns, no FOMO pressure on kids, no punishing streaks, no fake scarcity, no undisclosed paid randomness. Never tested away, never outweighed by metrics.
+2. **Likelihood first.** Read the game's genre and mood, then pick the highest-prior ethos principles and tactics with `python3 scripts/genre_mood_priors.py pick --genre <genre> --mood <mood>` ([scripts/genre_mood_priors.json](scripts/genre_mood_priors.json)). The creator's explicit direction wins.
+3. **Then test.** Compare close alternatives with small blind Protocol 22 trials when usage headroom allows.
+4. **Learn from anonymous outcomes.** After release, aggregate platform analytics on how much of the game is played (completion and depth), how it spreads (visits, shares) and how often players replay (D1/D7, sessions per player) adjust the genre-mood priors. Prefer platform-provided aggregate analytics, never collect player identifiers, disclose anonymous statistics in the game's terms or description unless the platform bans metrics, and share anonymized results onward only under the creator's Protocol 21 opt-in.
+
+Chapter: [textbook/GAME_ETHOS.md](textbook/GAME_ETHOS.md). Outcome loop, per-platform rules and disclosure template: [textbook/OUTCOME_FEEDBACK.md](textbook/OUTCOME_FEEDBACK.md).
 
 ## 3. Master Lifecycle Execution & Multi-Engine Routing
 

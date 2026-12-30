@@ -9,6 +9,7 @@
 - **Greybox Fun Validation:** Junior Curiosity (diverge on ≥2–3 loop variants) → Senior Rigor (kill-gate in greybox before spending time on polish).
 
 - **Game Greatness, Narrative Craft & Honest Player Resonance (D02.6):** what elevates a glitch-free game into an unforgettable one — causal *"because / but"* quest and chapter beats instead of flat *"and then"* chains, *in medias res* openings (scenes over lore dumps), emotional contrast and pacing valleys, environmental storytelling/subtext, relatable human-scale stakes, and earned curiosity gaps with real payoffs. **Strict ethics guardrail:** honest, healthy engagement only — never dark patterns, FOMO pressure on kids, punishing streaks, fake scarcity, or undisclosed paid randomness.
+- **Game Ethos & Genre-Mood Priors (Protocol 24):** the principles behind a game's ethos, tagged by genre and mood, chosen likelihood-first and then tested; see [GAME_ETHOS.md](../GAME_ETHOS.md) and [OUTCOME_FEEDBACK.md](../OUTCOME_FEEDBACK.md) (`ch_genre_mood_ethos_mismatch`, `ch_ethos_metrics_reward_pressure_mechanics`).
 
 ## 2. Smart Defaults (Silent)
 - Never start art polish until the greybox core loop is playable and fun.
