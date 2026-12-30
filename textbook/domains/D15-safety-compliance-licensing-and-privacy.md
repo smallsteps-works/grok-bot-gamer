@@ -1674,3 +1674,109 @@ Added by Wave 26 thin-coverage research (December 30, 2026). Each entry mirrors 
   - Root cause: Not stated in the source; the reported transport returned CORS headers for OPTIONS requests but not for GET or POST requests.
   - Self-check (runtime): Send cross-origin OPTIONS, GET and POST requests to the matchmaking endpoints and record the response headers. Pass when: All three responses include the intended CORS headers for the game's origin.
   - Sources: https://github.com/colyseus/colyseus/issues/662
+
+### Wave 27 challenge nodes (7)
+
+Added by Wave 27 thin-coverage research (December 30, 2026). Each entry mirrors one shard node: symptom, fix, root-cause principle and self-check.
+
+- **Roblox platform-integrated chat returns empty strings instead of message text** (`fm_roblox_platform_integrated_chat_returns_empty_message_text`; engine roblox; platforms roblox; code type luau; game types any)
+  - Symptom: After platform-integrated chat is enabled, scripts that read chat message text receive empty strings, and custom chat UI or prefixes stop working. The scripts keep running, so the failure is easy to miss.
+  - Fix: Do not read, log or export player message text under platform-integrated chat. Move custom chat display to TextChannelWindow, and use TextChatCommand for chat commands. Prefixes are not supported, so leave platform-integrated chat disabled until prefixes are no longer required. Platform-integrated chat becomes required for all games in May 2027.
+  - Root cause: When platform-integrated chat is enabled, message content is no longer accessible to game code, and APIs that returned message text return an empty string rather than nil.
+  - Self-check (runtime): Enable platform-integrated chat in a test place and scan for reads of TextChatMessage.Text, Translation or PrefixText, and for custom chat rendering. Pass when: No script depends on message text or prefixes, and chat is displayed by the default window or a TextChannelWindow.
+  - Sources: https://create.roblox.com/docs/chat/platform-integrated-chat
+
+- **Roblox Quick Words have category, length and review limits** (`fm_roblox_quick_words_limits_and_review`; engine roblox; platforms roblox; code type luau; game types any)
+  - Symptom: Custom preset phrases do not appear, or a preset system is not allowed.
+  - Fix: Configure up to four custom categories with three to twelve Quick Words each, each fewer than 25 characters, entered in English. Roblox reviews them on publish, and unapproved phrases must be revised. By May 2027, preset phrases players can use, especially in chat, must go through Quick Words and follow the preset system guidelines.
+  - Root cause: Quick Words are the built-in preset system, with fixed size limits and a safety review before phrases go live.
+  - Self-check (runtime): Count categories and phrases, check phrase lengths, and confirm published phrases are approved. Pass when: Quick Words fit the limits and are approved.
+  - Sources: https://create.roblox.com/docs/chat/quick-words, https://create.roblox.com/docs/chat/guidelines, https://create.roblox.com/docs/chat/preset-system-guidelines
+
+- **Roblox voice chat is unavailable when a place allows more than 100 players** (`fm_roblox_voice_chat_unavailable_above_100_players`; engine roblox; platforms roblox; code type luau; game types any)
+  - Symptom: Voice chat does not work in a place, including after lowering the player limit.
+  - Fix: Set the place maximum player count to 100 or fewer. If servers were already running with a higher limit, restart servers, because those servers will not support voice chat.
+  - Root cause: Voice chat is only available for places that support a maximum of 100 players, and already running servers can keep an older higher limit.
+  - Self-check (runtime): Read each place's maximum player count and check voice chat availability after publishing and restarting servers. Pass when: Voice-enabled places have a maximum of 100 players, and running servers use the updated limit.
+  - Sources: https://create.roblox.com/docs/chat/voice-chat
+
+- **Roblox DisplayBubble does nothing when called from a server script** (`fm_roblox_displaybubble_only_runs_on_client`; engine roblox; platforms roblox; code type luau; game types any)
+  - Symptom: A chat bubble over an NPC or part does not appear, with no error.
+  - Fix: Call TextChatService:DisplayBubble from a client script: a LocalScript in a client container, or a Script with RunContext set to Client.
+  - Root cause: DisplayBubble only works on the client, so a server call does not show the bubble.
+  - Self-check (runtime): Find DisplayBubble calls and check the script type and RunContext. Pass when: Every DisplayBubble call runs on the client and the bubble appears.
+  - Sources: https://create.roblox.com/docs/chat/bubble-chat, https://stackoverflow.com/questions/78492935, https://stackoverflow.com/a/78497474, Attribution: Stack Overflow question 78492935 by 24903683; answer 78497474 by 2860267; licensed CC BY-SA 4.0; https://stackoverflow.com/questions/78492935; content paraphrased
+
+- **bevy_replicon can lose a mutation from the tick a component loses visibility** (`fm_bevy_replicon_mutations_lost_on_visibility_loss_tick`; engine bevy_replicon; platforms pc; code type rust; game types any)
+  - Symptom: When a visibility filter hides a component from a client, a mutation of another component on the same entity in that tick never reaches that client.
+  - Fix: Update to the version that records the entities whose removals were written to the update message and merges those mutations into the update message.
+  - Root cause: The removal was written to the update message, but change collection only checked the removal buffer, so the mutation stayed in the mutate message. The client confirmed the update tick first and then ignored the mutation as outdated.
+  - Self-check (runtime): Hide a component with a visibility filter while mutating another component on the same entity, and compare the client value with the server. Pass when: The client receives the mutation from the visibility-loss tick.
+  - Sources: https://github.com/simgine/bevy_replicon/issues/782
+
+- **bevy_replicon loses despawns and removals that happen while a client is disabled** (`fm_bevy_replicon_despawns_lost_while_client_disabled`; engine bevy_replicon; platforms pc; code type rust; game types any)
+  - Symptom: After a disabled client is enabled again, it still has entities or components that were despawned or removed while it was disabled.
+  - Fix: Update to the version that keeps updating a disabled client's state and stores despawns and removals until the client is enabled again.
+  - Root cause: Despawn and removal collection skipped disabled clients. Mutations caught up later, but despawns and removals from the disabled period were lost, and client bookkeeping kept entries for despawned entities.
+  - Self-check (runtime): Disable a client, despawn a replicated entity and remove a component, re-enable the client, and compare its world with the server. Pass when: The re-enabled client no longer has the despawned entities or removed components.
+  - Sources: https://github.com/simgine/bevy_replicon/pull/788
+
+- **bevy_replicon drops an unreadable replication message without telling the game** (`fm_bevy_replicon_dropped_replication_message_not_reported_to_game`; engine bevy_replicon; platforms pc; code type rust; game types any)
+  - Symptom: A client's world may no longer match the server after a replication message fails to read or apply, and the game has no signal.
+  - Fix: Update to the version that emits a ReplicationError message on the client, and handle it, for example by disconnecting.
+  - Root cause: The client logged the error and dropped the message, but emitted nothing the game could observe.
+  - Self-check (runtime): Feed the client a replication message it cannot apply and check that the game observes the error. Pass when: A dropped replication message produces a ReplicationError the game can handle.
+  - Sources: https://github.com/simgine/bevy_replicon/pull/807
+
+### Wave 28 challenge nodes (7)
+
+Added by Wave 28 thin-coverage research (December 30, 2026). Each entry mirrors one shard node: symptom, fix, root-cause principle and self-check.
+
+- **Roblox platform-integrated chat returns empty strings instead of message text** (`fm_roblox_platform_integrated_chat_returns_empty_message_text`; engine roblox; platforms roblox; code type luau; game types any)
+  - Symptom: After platform-integrated chat is enabled, scripts that read chat message text receive empty strings, and custom chat UI or prefixes stop working. The scripts keep running, so the failure is easy to miss.
+  - Fix: Do not read, log or export player message text under platform-integrated chat. Move custom chat display to TextChannelWindow, and use TextChatCommand for chat commands. Prefixes are not supported, so leave platform-integrated chat disabled until prefixes are no longer required. Platform-integrated chat becomes required for all games in May 2027.
+  - Root cause: When platform-integrated chat is enabled, message content is no longer accessible to game code, and APIs that returned message text return an empty string rather than nil.
+  - Self-check (runtime): Enable platform-integrated chat in a test place and scan for reads of TextChatMessage.Text, Translation or PrefixText, and for custom chat rendering. Pass when: No script depends on message text or prefixes, and chat is displayed by the default window or a TextChannelWindow.
+  - Sources: https://create.roblox.com/docs/chat/platform-integrated-chat
+
+- **Roblox Quick Words have category, length and review limits** (`fm_roblox_quick_words_limits_and_review`; engine roblox; platforms roblox; code type luau; game types any)
+  - Symptom: Custom preset phrases do not appear, or a preset system is not allowed.
+  - Fix: Configure up to four custom categories with three to twelve Quick Words each, each fewer than 25 characters, entered in English. Roblox reviews them on publish, and unapproved phrases must be revised. By May 2027, preset phrases players can use, especially in chat, must go through Quick Words and follow the preset system guidelines.
+  - Root cause: Quick Words are the built-in preset system, with fixed size limits and a safety review before phrases go live.
+  - Self-check (runtime): Count categories and phrases, check phrase lengths, and confirm published phrases are approved. Pass when: Quick Words fit the limits and are approved.
+  - Sources: https://create.roblox.com/docs/chat/quick-words, https://create.roblox.com/docs/chat/guidelines, https://create.roblox.com/docs/chat/preset-system-guidelines
+
+- **Roblox voice chat is unavailable when a place allows more than 100 players** (`fm_roblox_voice_chat_unavailable_above_100_players`; engine roblox; platforms roblox; code type luau; game types any)
+  - Symptom: Voice chat does not work in a place, including after lowering the player limit.
+  - Fix: Set the place maximum player count to 100 or fewer. If servers were already running with a higher limit, restart servers, because those servers will not support voice chat.
+  - Root cause: Voice chat is only available for places that support a maximum of 100 players, and already running servers can keep an older higher limit.
+  - Self-check (runtime): Read each place's maximum player count and check voice chat availability after publishing and restarting servers. Pass when: Voice-enabled places have a maximum of 100 players, and running servers use the updated limit.
+  - Sources: https://create.roblox.com/docs/chat/voice-chat
+
+- **Roblox DisplayBubble does nothing when called from a server script** (`fm_roblox_displaybubble_only_runs_on_client`; engine roblox; platforms roblox; code type luau; game types any)
+  - Symptom: A chat bubble over an NPC or part does not appear, with no error.
+  - Fix: Call TextChatService:DisplayBubble from a client script: a LocalScript in a client container, or a Script with RunContext set to Client.
+  - Root cause: DisplayBubble only works on the client, so a server call does not show the bubble.
+  - Self-check (runtime): Find DisplayBubble calls and check the script type and RunContext. Pass when: Every DisplayBubble call runs on the client and the bubble appears.
+  - Sources: https://create.roblox.com/docs/chat/bubble-chat, https://stackoverflow.com/questions/78492935, https://stackoverflow.com/a/78497474, Attribution: Stack Overflow question 78492935 by 24903683; answer 78497474 by 2860267; licensed CC BY-SA 4.0; https://stackoverflow.com/questions/78492935; content paraphrased
+
+- **bevy_replicon can lose a mutation from the tick a component loses visibility** (`fm_bevy_replicon_mutations_lost_on_visibility_loss_tick`; engine bevy_replicon; platforms pc; code type rust; game types any)
+  - Symptom: When a visibility filter hides a component from a client, a mutation of another component on the same entity in that tick never reaches that client.
+  - Fix: Update to the version that records the entities whose removals were written to the update message and merges those mutations into the update message.
+  - Root cause: The removal was written to the update message, but change collection only checked the removal buffer, so the mutation stayed in the mutate message. The client confirmed the update tick first and then ignored the mutation as outdated.
+  - Self-check (runtime): Hide a component with a visibility filter while mutating another component on the same entity, and compare the client value with the server. Pass when: The client receives the mutation from the visibility-loss tick.
+  - Sources: https://github.com/simgine/bevy_replicon/issues/782
+
+- **bevy_replicon loses despawns and removals that happen while a client is disabled** (`fm_bevy_replicon_despawns_lost_while_client_disabled`; engine bevy_replicon; platforms pc; code type rust; game types any)
+  - Symptom: After a disabled client is enabled again, it still has entities or components that were despawned or removed while it was disabled.
+  - Fix: Update to the version that keeps updating a disabled client's state and stores despawns and removals until the client is enabled again.
+  - Root cause: Despawn and removal collection skipped disabled clients. Mutations caught up later, but despawns and removals from the disabled period were lost, and client bookkeeping kept entries for despawned entities.
+  - Self-check (runtime): Disable a client, despawn a replicated entity and remove a component, re-enable the client, and compare its world with the server. Pass when: The re-enabled client no longer has the despawned entities or removed components.
+  - Sources: https://github.com/simgine/bevy_replicon/pull/788
+
+- **bevy_replicon drops an unreadable replication message without telling the game** (`fm_bevy_replicon_dropped_replication_message_not_reported_to_game`; engine bevy_replicon; platforms pc; code type rust; game types any)
+  - Symptom: A client's world may no longer match the server after a replication message fails to read or apply, and the game has no signal.
+  - Fix: Update to the version that emits a ReplicationError message on the client, and handle it, for example by disconnecting.
+  - Root cause: The client logged the error and dropped the message, but emitted nothing the game could observe.
+  - Self-check (runtime): Feed the client a replication message it cannot apply and check that the game observes the error. Pass when: A dropped replication message produces a ReplicationError the game can handle.
+  - Sources: https://github.com/simgine/bevy_replicon/pull/807

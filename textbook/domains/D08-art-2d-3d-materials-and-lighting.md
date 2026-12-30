@@ -2520,3 +2520,175 @@ Added by Wave 27 thin-coverage research (December 30, 2026). Each entry mirrors 
   - Root cause: A cache keyed on the numeric color does not notice an alpha change unless the alpha setter invalidates it.
   - Self-check (runtime): Render text or other code that changes shared color alpha, then fill a shape with an opaque color. Pass when: The fill uses the requested alpha.
   - Sources: https://github.com/pixijs/pixijs/issues/11918
+
+### Wave 28 challenge nodes (24)
+
+Added by Wave 28 thin-coverage research (December 30, 2026). Each entry mirrors one shard node: symptom, fix, root-cause principle and self-check.
+
+- **Solid modeling results that are MeshParts texture faces from the other parts at UV (0, 0)** (`fm_roblox_solid_modeling_meshpart_faces_use_uv_zero`; engine roblox; platforms roblox; code type luau; game types any)
+  - Symptom: After a solid modeling operation returns a MeshPart, faces that came from the other input parts show one unexpected texture color.
+  - Fix: Make sure pixel (0, 0) of the texture is a reasonable color, because faces originating from the other parts are given UVs of (0, 0). PartOperation results are boxmapped instead.
+  - Root cause: Roblox has no multi-material support for these results, so the main part's UVs are kept and the other parts' faces collapse to the single texel at (0, 0).
+  - Self-check (runtime): Render solid-modeled MeshParts and compare the color of faces that came from secondary parts with the texture's (0, 0) pixel. Pass when: Secondary-part faces show the intended color, meaning the (0, 0) texel is acceptable.
+  - Sources: https://create.roblox.com/docs/parts/solid-modeling
+
+- **Roblox skybox orientation does not rotate mirror reflections, celestial bodies or clouds** (`fm_roblox_skybox_orientation_not_in_mirror_reflections_or_per_viewport`; engine roblox; platforms roblox; code type luau; game types any)
+  - Symptom: After rotating the skybox, the sky seen in a mirror reflection is not rotated, celestial bodies stay put, and a Sky in a ViewportFrame cannot have its own angle.
+  - Fix: Treat these as intentional limits: reflected sky views are not rotated, only skybox surfaces rotate, celestial bodies and dynamic clouds are unaffected, and a ViewportFrame uses the global SkyboxOrientation. Use modulo on animated angles to avoid precision issues over long runs.
+  - Root cause: Skybox orientation is a low-cost effect applied to the skybox surfaces only, not to reflections, celestial bodies, clouds or per-viewport copies.
+  - Self-check (runtime): Rotate the skybox and capture the sky, a mirror reflection, the celestial bodies, clouds and a ViewportFrame sky. Pass when: Only the skybox surfaces rotate, and any mismatch is a documented limitation rather than a bug.
+  - Sources: https://create.roblox.com/docs/environment/skybox
+
+- **Roblox normal maps must be OpenGL tangent-space format** (`fm_roblox_normal_maps_must_be_opengl_tangent_space`; engine roblox; platforms roblox; code type luau; game types any)
+  - Symptom: A normal map authored in DirectX convention lights bumps inverted, with dents looking raised or lighting coming from the wrong side.
+  - Fix: Export normal maps as OpenGL format tangent space. Roblox only supports OpenGL format tangent space normal maps.
+  - Root cause: DirectX and OpenGL tangent-space normal maps store the green channel in opposite directions, so a DirectX map flips the vertical normal component.
+  - Self-check (runtime): Check each normal map's convention metadata or green channel against a known OpenGL reference, and inspect a lit test sphere. Pass when: Every normal map is OpenGL tangent space and bumps light in the expected direction.
+  - Sources: https://create.roblox.com/docs/art/modeling/texture-specifications, https://create.roblox.com/docs/art/modeling/surface-appearance
+
+- **Semi-transparent Roblox alpha blending needs MeshPart Transparency of at least 0.02** (`fm_roblox_semitransparent_alpha_needs_meshpart_transparency_002`; engine roblox; platforms roblox; code type luau; game types any)
+  - Symptom: A SurfaceAppearance in Transparency alpha mode shows harsh or poor blending on semi-transparent surfaces such as dirty glass or soft-edged feathers.
+  - Fix: When alpha adds detail to semi-transparent objects or smooth transparency gradients, set MeshPart.Transparency to at least 0.02. Keep it at 0 for hard-edged cutouts such as foliage, lace and netting, which then get depth-based occlusion.
+  - Root cause: Transparency alpha mode behaves differently at Transparency 0 versus at least 0.02; small values such as 0.01 can still trigger the opaque behavior because of numerical precision.
+  - Self-check (runtime): For each MeshPart using Transparency alpha mode, classify the alpha use and read MeshPart.Transparency. Pass when: Cutout meshes have Transparency 0, and semi-transparent blended meshes have Transparency of at least 0.02.
+  - Sources: https://create.roblox.com/docs/art/modeling/surface-appearance
+
+- **three.js UnrealBloomPass spreads a NaN into a large black rectangle** (`fm_threejs_bloom_spreads_nan_into_black_rectangles`; engine threejs; platforms web; code type js_ts; game types any)
+  - Symptom: A large hard-edged black region appears in the frame when bloom is enabled, and disappears when bloom is disabled.
+  - Fix: Find and fix the shader, division by zero, normalize of zero, or uniform that produces the non-finite value. Bloom does not sanitize NaN: the high-pass passes it through, the blur chain spreads it, and the additive blend writes it back. Disabling the bloom pass restores the frame immediately because the corruption is per frame.
+  - Root cause: Blur spreads each bad sample across its kernel, and several blur levels widen that into a rectangle whose size depends on the source position and resolution.
+  - Self-check (runtime): Disable bloom and check whether the black region disappears; scan shader outputs for non-finite values. Pass when: No shader writes non-finite color, and the frame has no black bloom region.
+  - Sources: https://github.com/mrdoob/three.js/issues/35923
+
+- **three.js world-unit lines vanish when an endpoint crosses the camera plane** (`fm_threejs_world_units_line_vanishes_behind_camera`; engine threejs; platforms web; code type js_ts; game types any)
+  - Symptom: A Line2 or LineSegments2 segment with worldUnits disappears entirely when one endpoint goes behind the camera, instead of being clipped.
+  - Fix: Avoid world-unit lines wider than the near distance in scenes with a very small near plane, or update when a fix lands. A proposed clamp was rejected because it changed visible line geometry.
+  - Root cause: Expanding a line by its world width can push vertices behind the camera, where clipping behavior is driver-dependent and the segment can be dropped.
+  - Self-check (runtime): Orbit so a line endpoint crosses the camera plane and check the segment stays visible up to the near plane. Pass when: The segment is clipped at the near plane rather than disappearing.
+  - Sources: https://github.com/mrdoob/three.js/issues/35137
+
+- **three.js WebGL backend reads 3D render target pixels as all zeros** (`fm_threejs_webgl_3d_texture_readback_returns_zeros`; engine threejs; platforms web; code type js_ts; game types any)
+  - Symptom: Reading pixels from a 3D render target returns all zeros on the WebGL backend, with no warning, while WebGPU returns the correct data.
+  - Fix: Do not treat a zero readback as proof that the 3D slice was not rendered; sampling the slice in a shader is correct on WebGL. The readback binds 3D and array textures as 2D and ignores the slice index except for cube maps.
+  - Root cause: The two backends interpret the face index differently: WebGPU uses it as the slice, while the WebGL readback only uses it for cube maps.
+  - Self-check (runtime): Read back a 3D slice and compare it with a shader sample of the same slice. Pass when: Readback matches the shader sample.
+  - Sources: https://github.com/mrdoob/three.js/issues/34118
+
+- **three.js binds a Uint8Array integer attribute as float and the draw fails** (`fm_threejs_uint8_integer_attribute_bound_as_float`; engine threejs; platforms web; code type js_ts; game types any)
+  - Symptom: On the WebGL backend, a node material that reads a non-normalized Uint8Array attribute as an integer fails the draw with an invalid operation.
+  - Fix: Match the attribute pointer to the shader input: an integer input needs an integer attribute pointer, and a signed integer input needs a signed type. Setting the attribute GPU type to an integer type makes three.js use an unsigned integer input with an integer pointer.
+  - Root cause: The backend chose a float attribute pointer for byte data even though the generated shader declared an integer input.
+  - Self-check (runtime): Draw with byte attributes read as integers and check for GL errors. Pass when: The draw succeeds and integer attributes have the expected values.
+  - Sources: https://github.com/mrdoob/three.js/issues/35488
+
+- **An iOS cubemap shows a red tint because bitmap bytes are in the wrong order** (`fm_ios_cubemap_red_tint_from_premultiplied_first`; engine ios; platforms mobile; code type swift_objc; game types any)
+  - Symptom: A cubemap loaded into an iOS OpenGL app appears with a red tone.
+  - Fix: Create the bitmap context with premultiplied alpha last instead of premultiplied first, so the channel order matches what the texture upload expects.
+  - Root cause: Premultiplied first stores alpha before the color channels, which shifts red, green and blue when the data is uploaded as if color came first.
+  - Self-check (runtime): Load a cubemap with known colors and compare the rendered colors. Pass when: The cubemap shows its original colors.
+  - Sources: https://stackoverflow.com/questions/7986153, https://stackoverflow.com/a/9380820, Attribution: Stack Overflow question 7986153 by 739912; answer 9380820 by 1223783; licensed CC BY-SA 3.0; https://stackoverflow.com/questions/7986153; content paraphrased under CC BY-SA 3.0
+
+- **WebGL2 integer textures stay incomplete unless the magnification filter is also NEAREST** (`fm_webgl2_integer_texture_incomplete_without_nearest_mag_filter`; engine webgl2; platforms web; code type js_ts; game types any)
+  - Symptom: A WebGL2 texture with an integer internal format such as R8UI returns wrong values or fails to sample, while R8 works.
+  - Fix: Set both the minification and magnification filters to NEAREST. Integer formats cannot be filtered, and the default magnification filter is linear, so setting only the minification filter leaves the texture incomplete.
+  - Root cause: Integer texel values cannot be interpolated, so an integer texture is incomplete whenever either filter is not NEAREST.
+  - Self-check (runtime): Create each integer texture and check TEXTURE_MAG_FILTER and TEXTURE_MIN_FILTER, then sample a known texel. Pass when: Both filters are NEAREST and the sampled value matches the stored integer.
+  - Sources: https://stackoverflow.com/questions/73364592, https://stackoverflow.com/a/73377098, Attribution: Stack Overflow question 73364592 by 19770040; answer 73377098 by 5577765; licensed CC BY-SA 4.0; https://stackoverflow.com/questions/73364592; content paraphrased
+
+- **Switching a WebGL2 metaball framebuffer to float reveals negative alpha outside each circle** (`fm_webgl2_float_render_target_reveals_negative_metaball_alpha`; engine webgl2; platforms web; code type js_ts; game types any)
+  - Symptom: Metaballs blended into an 8-bit framebuffer look fine, but after moving to a floating-point target, artifacts appear where circles overlap.
+  - Fix: Discard fragments where the circle value is at or below 0, or clamp it so it never goes below 0. Use a float target such as RGBA32F with EXT_color_buffer_float, or RGBA16F with the half-float extensions on mobile, and check that the extensions exist.
+  - Root cause: The circle calculation produces alpha below 0 outside the circle but inside its quad. An 8-bit target clipped that to 0, while a float target stores the negative values, which then subtract from other circles.
+  - Self-check (runtime): Render overlapping metaballs into the float target and scan the stored values for negatives before the threshold pass. Pass when: No stored metaball value is negative, and overlaps blend smoothly.
+  - Sources: https://stackoverflow.com/questions/65540250, https://stackoverflow.com/a/65542104, Attribution: Stack Overflow question 65540250 by 1777688; answer 65542104 by user128511; licensed CC BY-SA 4.0; https://stackoverflow.com/questions/65540250; content paraphrased
+
+- **A WebGL2 arrayed fragment output writes to multiple render targets, not channels** (`fm_webgl2_arrayed_fragment_output_writes_multiple_targets`; engine webgl2; platforms web; code type js_ts; game types any)
+  - Symptom: A fragment shader declares an integer array output and renders into a two-channel integer texture, but the second array element is not written to the second channel.
+  - Fix: Use a vector output such as ivec2 for one render target with two channels. An arrayed output such as out int[2] sends each element to a separate render target.
+  - Root cause: Arrayed fragment outputs map to multiple render targets, one per element, so the second element goes to a second attachment rather than the second channel.
+  - Self-check (runtime): Inspect fragment output declarations and compare them with the number of bound color attachments and channels read back. Pass when: Each multi-channel target is written by a vector output, and array outputs are used only with matching multiple render targets.
+  - Sources: https://stackoverflow.com/questions/65659101, https://stackoverflow.com/a/65659263, Attribution: Stack Overflow question 65659101 by 52239; answer 65659263 by 736162; licensed CC BY-SA 4.0; https://stackoverflow.com/questions/65659101; content paraphrased
+
+- **Uploading a signed 16-bit WebGL2 texture fails unless the format is RED_INTEGER** (`fm_webgl2_signed_integer_texture_needs_red_integer_format`; engine webgl2; platforms web; code type js_ts; game types any)
+  - Symptom: Creating an R16I texture with format RED and type SHORT raises a WebGL error.
+  - Fix: For integer internal formats, pass the matching integer format, such as RED_INTEGER instead of RED, with type SHORT.
+  - Root cause: Integer textures require the _INTEGER form of the format argument; the plain format describes normalized or float data.
+  - Self-check (runtime): Static scan of texImage2D calls whose internal format is an integer format, checking the format argument ends in _INTEGER. Pass when: Every integer texture upload uses an integer format argument and raises no GL error.
+  - Sources: https://stackoverflow.com/questions/70310013, https://stackoverflow.com/a/70310032, Attribution: Stack Overflow question 70310013 by 8190847; answer 70310032 by 5577765; licensed CC BY-SA 4.0; https://stackoverflow.com/questions/70310013; content paraphrased
+
+- **An iOS OpenGL ES layer stays opaque unless the layer and clear color allow transparency** (`fm_ios_opengl_layer_not_transparent_without_rgba8_and_clear_alpha`; engine ios; platforms mobile; code type swift_objc; game types any)
+  - Symptom: The background behind an OpenGL ES view cannot be seen, even when the scene is meant to be transparent.
+  - Fix: Set the CAEAGLLayer opaque property to NO, use a color format that supports transparency such as kEAGLColorFormatRGBA8 rather than RGB565, and clear with a transparent color and alpha.
+  - Root cause: The layer is opaque by default, and a format without alpha cannot store transparency, so the content behind it is hidden.
+  - Self-check (runtime): Place a colored view behind the GL view and capture the screen. Pass when: The view behind shows through the transparent parts of the GL layer.
+  - Sources: https://stackoverflow.com/questions/3193607, https://stackoverflow.com/a/4456862, Attribution: Stack Overflow question 3193607 by 371034; answer 4456862 by 338468; licensed CC BY-SA 3.0; https://stackoverflow.com/questions/3193607; content paraphrased
+
+- **iOS OpenGL ES color picking flashes the unique selection colors on screen** (`fm_ios_color_picking_shows_selection_colors_when_presented`; engine ios; platforms mobile; code type swift_objc; game types any)
+  - Symptom: Color picking draws objects in unique colors, and those colors appear on screen instead of the normal render.
+  - Fix: Do not present the renderbuffer when rendering in selection mode. Draw the unique colors with dithering and lighting disabled, read the pixel, and present only the normal render.
+  - Root cause: Presenting the selection renderbuffer displays the offscreen picking colors; skipping the present keeps them offscreen.
+  - Self-check (runtime): Tap objects and capture frames during selection renders. Pass when: No frame shows the selection colors, and the picked object matches the tapped one.
+  - Sources: https://stackoverflow.com/questions/3652692, https://stackoverflow.com/a/3657673, Attribution: Stack Overflow question 3652692 by 268669; answer 3657673 by 268669; licensed CC BY-SA 2.5; https://stackoverflow.com/questions/3652692; content paraphrased
+
+- **SpriteKit loads atlases for every device size into memory** (`fm_ios_spritekit_loads_all_device_size_atlases`; engine ios; platforms mobile; code type swift_objc; game types any)
+  - Symptom: An animation atlas built for several screen resolutions uses far more memory than the current device needs.
+  - Fix: Create separate atlases, one per screen resolution, and load only the atlas for the current device or screen resolution during initialization.
+  - Root cause: A single atlas that contains every resolution variant loads all of those images even though only one variant is displayed.
+  - Self-check (runtime): Measure texture memory on each device class and list loaded atlases. Pass when: Only the atlas matching the device resolution is loaded.
+  - Sources: https://stackoverflow.com/questions/25206688, https://stackoverflow.com/a/38696492, Attribution: Stack Overflow question 25206688 by 271440; answer 38696492 by 6653924; licensed CC BY-SA 3.0; https://stackoverflow.com/questions/25206688; content paraphrased
+
+- **Compressed sprite sheet file size does not predict iOS texture memory** (`fm_ios_sprite_sheet_memory_depends_on_pixels_not_file_size`; engine ios; platforms mobile; code type swift_objc; game types any)
+  - Symptom: A sprite sheet PNG is small on disk, but loading it uses a large amount of memory and can trigger memory warnings.
+  - Fix: Estimate memory from pixel dimensions, typically 32 bits per pixel, not from the compressed file size. Split sheets and load them just in time, and measure on a device with the texture cache dump rather than trusting the simulator.
+  - Root cause: Textures are decompressed in memory, so every pixel costs its full pixel size regardless of PNG compression.
+  - Self-check (runtime): For each loaded sheet, compute width times height times 4 bytes and compare with the device texture memory report. Pass when: Measured texture memory stays within budget on a device build.
+  - Sources: https://stackoverflow.com/questions/20827610, https://stackoverflow.com/a/20827950, Attribution: Stack Overflow question 20827610 by 559301; answer 20827950 by 915467; licensed CC BY-SA 3.0; https://stackoverflow.com/questions/20827610; content paraphrased
+
+- **Mirroring a WebXR headset view to the page canvas fails when resolutions differ and antialiasing is on** (`fm_webxr_spectator_mirror_needs_antialias_false_for_different_resolutions`; engine vr; platforms vr; code type js_ts; game types any)
+  - Symptom: A spectator view of the immersive WebXR frame on the browser canvas is blank or fails when the canvas and headset views have different resolutions.
+  - Fix: Attach the canvas to the page, create the context with xrCompatible and antialias false, render the immersive frame, then copy that view into a spectator framebuffer and draw it to the canvas before the XR frame ends.
+  - Root cause: A multisampled default framebuffer cannot be copied directly to a canvas of a different resolution, so the spectator blit needs antialiasing disabled.
+  - Self-check (runtime): Run an immersive session with a canvas size different from the headset view and capture the page canvas. Pass when: The page canvas shows the headset view without GL errors.
+  - Sources: https://stackoverflow.com/questions/67487066, https://stackoverflow.com/a/67487067, Attribution: Stack Overflow question 67487066 by 1572632; answer 67487067 by 1572632; licensed CC BY-SA 4.0; https://stackoverflow.com/questions/67487066; content paraphrased
+
+- **three.js skinned meshes with large skeletons fail to link on the WebGL2 backend** (`fm_threejs_large_skeleton_exceeds_webgl2_uniform_block`; engine threejs; platforms web; code type js_ts; game types any)
+  - Symptom: A skinned model disappears on the WebGL2 backend of WebGPURenderer, with a program log saying the uniform block exceeds GL_MAX_UNIFORM_BLOCK_SIZE.
+  - Fix: Keep skeletons within the uniform block limit on the WebGL2 backend, which is 256 bones at the 16 KB the spec guarantees, or use the WebGPU backend, which rendered the model. There is no bone texture fallback in the reported version.
+  - Root cause: The WebGL2 backend stores bone matrices in a uniform block, so skeletons larger than the block size fail to link.
+  - Self-check (runtime): Load each skinned model on the WebGL2 backend and compare its bone count with GL_MAX_UNIFORM_BLOCK_SIZE divided by 64. Pass when: Every skinned mesh links and renders on the WebGL2 backend.
+  - Sources: https://github.com/mrdoob/three.js/issues/34196
+
+- **A moving three.js SkinnedMesh reports twice its velocity in attached bind mode** (`fm_threejs_skinned_mesh_velocity_doubled_in_attached_bind_mode`; engine threejs; platforms web; code type js_ts; game types any)
+  - Symptom: Motion blur and temporal antialiasing smear a moving skinned character twice as far as it moved.
+  - Fix: For an attached skinned mesh, use the current model world matrix for the previous position in the velocity calculation, because the previous bone matrices already include the mesh movement. Update to a version that includes the fix when available.
+  - Root cause: The previous position is skinned with the previous bone matrices but the current inverse bind matrix, which in attached mode is the inverse of the current world matrix, and the previous model world matrix is then applied again, counting the movement twice.
+  - Self-check (runtime): Move a plain Mesh and a one-bone SkinnedMesh at the same speed and compare velocity output with screen movement. Pass when: The skinned mesh velocity ratio is about 1.0, matching the plain mesh.
+  - Sources: https://github.com/mrdoob/three.js/issues/35880
+
+- **WebGL programs conflict when attribute arrays from another program stay enabled** (`fm_webgl_attribute_arrays_left_enabled_conflict_between_programs`; engine webgl; platforms web; code type js_ts; game types any)
+  - Symptom: Switching between shader programs that use different numbers of attributes draws incorrectly or fails.
+  - Fix: Before each draw, enable only the attribute arrays used by the current program and disable the others. A wrapper can store the highest attribute used by each program and enable or disable arrays when the program changes.
+  - Root cause: useProgram only selects the program for the next draw. Enabled vertex attribute arrays are global state, so arrays enabled for a previous program remain enabled.
+  - Self-check (runtime): Draw with alternating programs that use different attribute counts and check GL errors and output. Pass when: Each draw has only the current program's attribute arrays enabled.
+  - Sources: https://stackoverflow.com/questions/9705771, https://stackoverflow.com/a/9719296, Attribution: Stack Overflow question 9705771 by 72030; answer 9719296 by 1259033; licensed CC BY-SA 3.0; https://stackoverflow.com/questions/9705771; content paraphrased
+
+- **Setting a WebGL uniform fails when another program is active** (`fm_webgl_uniform_set_while_other_program_is_active`; engine webgl; platforms web; code type js_ts; game types any)
+  - Symptom: A uniform call reports INVALID_OPERATION because the location is not for the current program.
+  - Fix: Call useProgram with the program that owns the uniform location before setting the uniform. Uniform values are stored per program, so they do not need to be set again every time the program is switched.
+  - Root cause: Uniform locations belong to one program, and setting a uniform applies to the currently active program.
+  - Self-check (runtime): Trace uniform calls and check the active program matches the program the location came from. Pass when: Every uniform set happens while its owning program is active.
+  - Sources: https://stackoverflow.com/questions/14413713, https://stackoverflow.com/a/14416423, Attribution: Stack Overflow question 14413713 by 170448; answer 14416423 by 99692; licensed CC BY-SA 3.0; https://stackoverflow.com/questions/14413713; content paraphrased
+
+- **Fully transparent WebGL texels can still write depth and hide later geometry** (`fm_webgl_transparent_texels_still_write_depth`; engine webgl; platforms web; code type js_ts; game types any)
+  - Symptom: Transparent parts of a textured quad hide objects behind them.
+  - Fix: Discard fragments whose texture alpha is below a threshold, such as 0.5, so those fragments do not write color or depth.
+  - Root cause: A fragment with zero alpha is still a fragment, so it can update the depth buffer unless it is discarded.
+  - Self-check (runtime): Render a transparent cutout in front of another object and check the object behind remains visible. Pass when: Transparent texels do not occlude geometry behind them.
+  - Sources: https://stackoverflow.com/questions/12335284, https://stackoverflow.com/a/12335384, Attribution: Stack Overflow question 12335284 by 167531; answer 12335384 by 167531; licensed CC BY-SA 3.0; https://stackoverflow.com/questions/12335284; content paraphrased
+
+- **Interleaved WebGL byte colors render wrong because of stride or normalization** (`fm_webgl_interleaved_byte_colors_wrong_stride_or_not_normalized`; engine webgl; platforms web; code type js_ts; game types any)
+  - Symptom: Vertex colors stored as bytes in an interleaved buffer appear wrong.
+  - Fix: Set the stride to the full vertex size in bytes, and pass normalized unsigned bytes so values from 0 to 255 are scaled to 0 to 1 in the shader. The four color bytes can be one vec4 attribute.
+  - Root cause: The stride is the distance between consecutive vertices, and unnormalized byte attributes are not scaled into the 0 to 1 color range.
+  - Self-check (runtime): Check each attribute pointer's stride against the interleaved layout and whether byte colors are normalized. Pass when: Colors match the source bytes and vertex positions are correct.
+  - Sources: https://stackoverflow.com/questions/7201826, https://stackoverflow.com/a/7201981, Attribution: Stack Overflow question 7201826 by 913630; answer 7201981 by 734069; licensed CC BY-SA 3.0; https://stackoverflow.com/questions/7201826; content paraphrased
