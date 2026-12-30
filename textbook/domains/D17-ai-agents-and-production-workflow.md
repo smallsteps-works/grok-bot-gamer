@@ -1483,3 +1483,91 @@ Added by Wave 20 thin-coverage research (December 29, 2026). Each entry mirrors 
   - Root cause: The dependency lookup searched the official registry instead of extensions imported together or already in the project.
   - Self-check (build): Import the dependent extensions and check the project extension list. Pass when: Both extensions are installed without the registry error.
   - Sources: https://github.com/4ian/GDevelop/issues/8692
+
+### Wave 22 challenge nodes (12)
+
+Added by Wave 22 thin-coverage research (December 29, 2026). Each entry mirrors one shard node: symptom, fix, root-cause principle and self-check.
+
+- **Rojo sync resets Script RunContext to Legacy** (`fm_rojo_sync_forces_script_runcontext_legacy`; engine luau; platforms roblox; code type luau; game types any)
+  - Symptom: Syncing with Rojo forces Script.RunContext back to Legacy, undoing client or server run contexts set in Studio.
+  - Fix: Since Rojo 7.3.0 set emitLegacyScripts to false. Since 7.5.0, syncRules can emit runContextClientScript or runContextServerScript for chosen paths.
+  - Root cause: The project file mapping wrote a default RunContext for scripts unless told otherwise.
+  - Self-check (build): Sync a script with RunContext set to Client and read the property in Studio. Pass when: RunContext stays Client after sync.
+  - Sources: https://github.com/rojo-rbx/rojo/issues/1048
+
+- **Imported mesh shows in rojo build but not in rojo serve** (`fm_rojo_serve_mesh_missing_because_meshid_readonly`; engine luau; platforms roblox; code type luau; game types any)
+  - Symptom: An imported mesh renders after rojo build but not when synced live with rojo serve.
+  - Fix: Update to a Rojo version that includes the mesh sync fix from pull request 1030. MeshPart.MeshId is read-only from scripts, so the plugin could not set it during live sync the way a build file can.
+  - Root cause: Live sync applies properties through the plugin API, which cannot write read-only properties that a saved place file can contain.
+  - Self-check (runtime): Sync the mesh with serve and with build and compare. Pass when: The mesh renders the same in both.
+  - Sources: https://github.com/rojo-rbx/rojo/issues/1095
+
+- **LuauTypeCheckMode Strict syncs as Nonstrict** (`fm_rojo_strict_typecheck_mode_synced_as_nonstrict`; engine luau; platforms roblox; code type luau; game types any)
+  - Symptom: A script with LuauTypeCheckMode set to Strict arrives in Studio as Nonstrict after Rojo sync.
+  - Fix: Update to Rojo 7.7.0-rc.1 or later. Roblox added a Default enum value and shifted the other enum values, so older Rojo wrote the wrong mode.
+  - Root cause: Enum values are not stable identifiers when the platform inserts a new value.
+  - Self-check (build): Sync a Strict script and read LuauTypeCheckMode. Pass when: The mode is Strict.
+  - Sources: https://github.com/rojo-rbx/rojo/issues/1168
+
+- **Model saved by newer Studio fails with Property Tags should be SharedString** (`fm_rojo_newer_rbxm_tags_sharedstring`; engine luau; platforms roblox; code type luau; game types any)
+  - Symptom: Rojo fails to load an rbxm saved by a newer Studio version, reporting that Property Tags should be SharedString.
+  - Fix: Update to Rojo 7.7.0 or later, which reads the new Tags encoding.
+  - Root cause: The file format changed how Tags are stored, and older readers expected the previous type.
+  - Self-check (build): Load the newer rbxm through Rojo. Pass when: The model loads without the Tags error.
+  - Sources: https://github.com/rojo-rbx/rojo/issues/1284
+
+- **Optimized Luau miscompiles x = id(f(x))** (`fm_luau_o2_move_elision_miscompiles_self_assignment`; engine luau; platforms roblox; code type luau; game types any)
+  - Symptom: At optimization level 2, Luau move elision miscompiles assignments like x = id(f(x)), giving a wrong result. This is a regression from 0.736.
+  - Fix: Update to the release with pull request 3038. Until then compile the affected script at --!optimize 1.
+  - Root cause: Move elision reused a register that still held the old value of x while the call arguments were evaluated.
+  - Self-check (runtime): Run the assignment at --!optimize 2 and compare with --!optimize 1. Pass when: Both optimization levels give the same result.
+  - Sources: https://github.com/luau-lang/luau/issues/2999, https://github.com/luau-lang/luau/pull/3038
+
+- **Replication pass cost grows with total world size** (`fm_bevy_replicon_replication_cost_scales_with_world_size`; engine bevy_replicon; platforms pc, web; code type rust; game types multiplayer)
+  - Symptom: The replication pass gets expensive as the world grows, even for entities that did not change.
+  - Fix: Update to 0.45.0 or later, which skips unchanged work early. On a station of about 47k entities, stock 0.42.3 used 65% of a core, the early skip in 0.45.0 used 10%, and an experimental change scan used 4.8%, but the change scan was 1.4x to 2.6x slower when every entity changes every tick.
+  - Root cause: Scanning every entity each tick costs time proportional to world size rather than to the number of changes.
+  - Self-check (measure): Profile the replication pass on a large world with few changes. Pass when: Cost stays near the unchanged-skip level and does not grow with total entities.
+  - Sources: https://github.com/simgine/bevy_replicon/issues/780
+
+- **Losing visibility despawns replicated entities on the client** (`fm_bevy_replicon_visibility_loss_despawns_entities`; engine bevy_replicon; platforms pc, web; code type rust; game types multiplayer)
+  - Symptom: When an entity leaves a client's visibility, the client despawns it, even if it should stay.
+  - Fix: Set VisibilityFilter::LIFETIME to ScopeLifetime::AfterFirstVisibility so entities remain after they stop being visible. Fixed through pull request 735.
+  - Root cause: Visibility scope was also used as lifetime, so leaving visibility meant removal.
+  - Self-check (runtime): Move an entity out of a client's visibility and back. Pass when: The client keeps the entity.
+  - Sources: https://github.com/simgine/bevy_replicon/issues/711, https://github.com/simgine/bevy_replicon/pull/735
+
+- **last_confirmed_tick can go backwards** (`fm_bevy_replicon_last_confirmed_tick_goes_backwards`; engine bevy_replicon; platforms pc, web; code type rust; game types multiplayer)
+  - Symptom: last_confirmed_tick can move backwards because mutate messages arrive out of order.
+  - Fix: Update to the version with pull request 746, or do not assume the confirmed tick only increases.
+  - Root cause: Confirmations were recorded in arrival order rather than by tick order.
+  - Self-check (runtime): Deliver mutate confirmations out of order and log last_confirmed_tick. Pass when: The confirmed tick never decreases.
+  - Sources: https://github.com/simgine/bevy_replicon/issues/745, https://github.com/simgine/bevy_replicon/pull/746
+
+- **Exporting a custom object omits nested required extensions** (`fm_gdevelop_custom_object_export_omits_nested_extensions`; engine gdevelop; platforms pc, web; code type visual_scripting; game types any)
+  - Symptom: Exporting a custom object leaves out the requiredExtensions of custom objects nested inside it, so importing it elsewhere misses extensions.
+  - Fix: Update to the version with pull request 7821, or install the nested extensions manually in the target project.
+  - Root cause: The export collected dependencies only one level deep.
+  - Self-check (build): Export a custom object that contains another custom object from an extension, then import it into a clean project. Pass when: All nested required extensions are installed.
+  - Sources: https://github.com/4ian/GDevelop/issues/7817, https://github.com/4ian/GDevelop/pull/7821
+
+- **Blender 5.2 GLB export duplicates instanced objects** (`fm_blender_52_glb_renderable_objects_duplicates_instances`; engine blender; platforms pc; code type python; game types any)
+  - Symptom: In Blender 5.2, GLB export with Renderable Objects writes extra or duplicate instanced objects compared with 5.1.
+  - Fix: Update to a fixed 5.2 build, or export with the 5.1 behavior and compare object counts.
+  - Root cause: Instance handling in the exporter counted instances both as instances and as separate objects.
+  - Self-check (build): Export a scene with instances from 5.1 and 5.2 and compare object counts. Pass when: The counts match.
+  - Sources: https://projects.blender.org/blender/blender/issues/163936
+
+- **Copied glTF Material Output group drops ambient occlusion** (`fm_blender_gltf_material_output_group_suffix_ignored`; engine blender; platforms pc; code type python; game types any)
+  - Symptom: A glTF export ignores a copied or appended glTF Material Output node group whose name gained a .001 suffix, so ambient occlusion is dropped.
+  - Fix: Rename the node group back to the exact expected name, or update to a Blender version that matches the group regardless of the suffix.
+  - Root cause: The exporter identified the special node group by exact name, and Blender appends .001 when a name already exists.
+  - Self-check (build): Export a material using an appended glTF Material Output group and inspect the occlusion texture. Pass when: The occlusion texture is present in the glTF.
+  - Sources: https://projects.blender.org/blender/blender/issues/164260
+
+- **USD export makes a 30 fps animation play at 24 fps in Unreal** (`fm_blender_usd_export_missing_frames_per_second`; engine blender; platforms pc; code type python; game types any)
+  - Symptom: A 30 fps Blender animation exported to USD imports into Unreal as 24 fps animation.
+  - Fix: The export writes timeCodesPerSecond but omits framesPerSecond, which then defaults to 24. Add framesPerSecond to the USD file, or update to a Blender version that writes it.
+  - Root cause: USD separates time codes per second from frames per second, and a missing framesPerSecond falls back to 24.
+  - Self-check (build): Export a 30 fps scene to USD and read framesPerSecond. Pass when: framesPerSecond is 30 and the animation plays at the original speed.
+  - Sources: https://projects.blender.org/blender/blender/issues/164371
