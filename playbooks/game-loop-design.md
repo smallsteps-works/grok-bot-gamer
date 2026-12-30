@@ -245,6 +245,8 @@ Exit code 0 means no errors, 1 means at least one error (or a warning with `--st
 
 Ethos fit by genre and mood: after the loop passes, choose ethos principles likelihood-first with `python3 scripts/genre_mood_priors.py pick --genre <genre> --mood <mood>` ([Game Ethos](../textbook/GAME_ETHOS.md)); post-release anonymous outcomes are described in [Outcome Feedback](../textbook/OUTCOME_FEEDBACK.md).
 
+Platform rules (Protocol 26): at project start and before publishing or updating, read the live rules of each target platform ([platform rules précis](../textbook/platform-rules/README.md) is a guide only) and have an independent compliance-checker agent complete the [compliance report](../textbook/platform-rules/COMPLIANCE_REPORT_TEMPLATE.md).
+
 ## 8. Where it sits in the lifecycle
 
 1. **Stage 1 (Concept, Core Loop & GDD):** draft the loop spec with the GDD.

@@ -244,3 +244,5 @@ Every resource below was cloned read-only, license-verified directly from its `L
 - **Related Playbooks:** [engines/webgl/PLAYBOOK.md](../webgl/PLAYBOOK.md) · [engines/godot/PLAYBOOK.md](../godot/PLAYBOOK.md) · [engines/unity/PLAYBOOK.md](../unity/PLAYBOOK.md) · [engines/unreal/PLAYBOOK.md](../unreal/PLAYBOOK.md) · [engines/ENGINE_ARBITRATION_PANEL.md](../ENGINE_ARBITRATION_PANEL.md)
 
 **Nearby solutions (Protocol 25):** if a technical fix is missing or fails, follow [Nearby-Solution Reasoning](../../playbooks/nearby-solution-reasoning.md): look for transferable mechanisms in nearby nodes, including other engines, test the adaptation, and record its `insight_trace`.
+
+**Platform rules (Protocol 26):** at project start and before publishing or updating, read the live rules of each target platform ([platform rules précis](../../textbook/platform-rules/README.md) is a guide only; live rules win) and have an independent compliance-checker agent complete the [compliance report](../../textbook/platform-rules/COMPLIANCE_REPORT_TEMPLATE.md).

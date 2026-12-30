@@ -1,0 +1,436 @@
+{
+  "schema_version": "1.0",
+  "protocol": "Protocol 26",
+  "description": "Machine-readable index of platform rules precis. Precis are never authoritative; live rules win. Fingerprints are SHA-256 of normalized visible page text (see scripts/platform_rules_check.py). A null fingerprint means the source could not be fetched reproducibly when the precis was written.",
+  "stale_after_days": 30,
+  "fingerprint_method": {
+    "name": "sha256_normalized_visible_text_v1",
+    "steps": [
+      "Fetch the URL with an ordinary browser User-Agent",
+      "Parse HTML; drop script, style, noscript, svg, template, nav, header and footer",
+      "Use <main> content when the page has a <main> element, otherwise the body",
+      "Split into lines on block elements, collapse whitespace, drop empty lines",
+      "SHA-256 of the UTF-8 text"
+    ],
+    "caveat": "A changed fingerprint means the page text changed, which can be navigation or banners as well as rules. Re-read the page before changing a precis."
+  },
+  "weekly_refresh_platforms": [
+    "roblox",
+    "steam",
+    "google_play",
+    "apple_app_store",
+    "meta_quest",
+    "itch_io",
+    "web_hosting"
+  ],
+  "platforms": [
+    {
+      "id": "roblox",
+      "name": "Roblox",
+      "precis": "textbook/platform-rules/roblox.md",
+      "phase": 1,
+      "major": true,
+      "last_verified": "2026-12-30",
+      "confidence": "high",
+      "sources": [
+        {
+          "id": "rbx_terms",
+          "url": "https://en.help.roblox.com/hc/en-us/articles/115004647846",
+          "title": "Roblox Terms of Use",
+          "fingerprint": null,
+          "fingerprint_method": null,
+          "fetch_status": "http_403_direct_read_via_web_fetch",
+          "last_verified": "2026-12-30",
+          "note": "Direct download returned 403; read through a web fetch. No fingerprint."
+        },
+        {
+          "id": "rbx_standards",
+          "url": "https://about.roblox.com/community-standards",
+          "title": "Roblox Community Standards",
+          "fingerprint": "8e400935274a932a3281988fa8157fc2b8cc8a60622d9ac23254d727b0da6caf",
+          "fingerprint_method": "sha256_normalized_visible_text_v1",
+          "fetch_status": "ok",
+          "last_verified": "2026-12-30"
+        },
+        {
+          "id": "rbx_paid_random",
+          "url": "https://create.roblox.com/docs/production/monetization/paid-random-items",
+          "title": "Paid random items policy guidelines",
+          "fingerprint": "fc1e8115d3901f2bb84c0622cae675bbd6ac672d1bb2c4f906d655c1d7b78f3b",
+          "fingerprint_method": "sha256_normalized_visible_text_v1",
+          "fetch_status": "ok",
+          "last_verified": "2026-12-30"
+        },
+        {
+          "id": "rbx_ratings",
+          "url": "https://create.roblox.com/docs/production/promotion/content-maturity",
+          "title": "Content ratings",
+          "fingerprint": "78d3576380e5fc55a100c3d6f0a36ca63b8000dd60a2a7da042691d32a6cf253",
+          "fingerprint_method": "sha256_normalized_visible_text_v1",
+          "fetch_status": "ok",
+          "last_verified": "2026-12-30"
+        },
+        {
+          "id": "rbx_kids_select",
+          "url": "https://create.roblox.com/docs/production/publishing/kids-and-select",
+          "title": "Roblox Kids and Select",
+          "fingerprint": "ff30d105e0b9b5645e8bd16bde055f8a13bdac7830933dad844f2f5cbaceb8b8",
+          "fingerprint_method": "sha256_normalized_visible_text_v1",
+          "fetch_status": "ok",
+          "last_verified": "2026-12-30"
+        },
+        {
+          "id": "rbx_chat",
+          "url": "https://create.roblox.com/docs/chat/guidelines",
+          "title": "Chat system guidelines",
+          "fingerprint": "33bad4ed0aea51940feb4b13d4cad0fe7ec03bb0fb3c6075b336dc022fd01b31",
+          "fingerprint_method": "sha256_normalized_visible_text_v1",
+          "fetch_status": "ok",
+          "last_verified": "2026-12-30"
+        },
+        {
+          "id": "rbx_safety",
+          "url": "https://create.roblox.com/docs/safety",
+          "title": "How you can help us make Roblox safer",
+          "fingerprint": "fea465f274e1b3238bfc9bcd74a4d1f7992c8d993ada22af0d5ff9faecca2c70",
+          "fingerprint_method": "sha256_normalized_visible_text_v1",
+          "fetch_status": "ok",
+          "last_verified": "2026-12-30"
+        },
+        {
+          "id": "rbx_social",
+          "url": "https://create.roblox.com/docs/production/promotion/social-media-links",
+          "title": "Social media links",
+          "fingerprint": "fd04728b3df47e104314917d092bcafbe9f036a4fb91eff34e3ce8523327ebd6",
+          "fingerprint_method": "sha256_normalized_visible_text_v1",
+          "fetch_status": "ok",
+          "last_verified": "2026-12-30"
+        },
+        {
+          "id": "rbx_ip",
+          "url": "https://create.roblox.com/docs/production/publishing/ip-guidelines",
+          "title": "IP guidelines",
+          "fingerprint": "bb2332ef3e66dabcbef194380ef507247ab1fb589b5ad8f1389ea0866f5bdcf7",
+          "fingerprint_method": "sha256_normalized_visible_text_v1",
+          "fetch_status": "ok",
+          "last_verified": "2026-12-30"
+        },
+        {
+          "id": "rbx_devforum_privacy",
+          "url": "https://devforum.roblox.com/t/a-reminder-about-user-privacy-and-third-party-integrations/4665118",
+          "title": "DevForum: reminder about user privacy and third-party integrations",
+          "fingerprint": null,
+          "fingerprint_method": null,
+          "fetch_status": "script_rendered",
+          "last_verified": "2026-12-30",
+          "note": "Post body is rendered by scripts; fingerprint would not track the post text."
+        }
+      ],
+      "open_questions": [
+        "Creator Analytics Terms of Use page was not found when fetched for OUTCOME_FEEDBACK.md.",
+        "Publishing fee refund timing differs between earlier repo notes and the Kids and Select FAQ."
+      ]
+    },
+    {
+      "id": "steam",
+      "name": "Steam",
+      "precis": "textbook/platform-rules/steam.md",
+      "phase": 2,
+      "major": true,
+      "last_verified": "2026-12-30",
+      "confidence": "medium",
+      "sources": [
+        {
+          "id": "steam_onboarding",
+          "url": "https://partner.steamgames.com/doc/gettingstarted/onboarding",
+          "title": "Steamworks Onboarding: Rules and Guidelines",
+          "fingerprint": "310d9ab4cc0d1ee92ae065ca81a687c074167400a9e9825a1417e912ca0bef51",
+          "fingerprint_method": "sha256_normalized_visible_text_v1",
+          "fetch_status": "ok",
+          "last_verified": "2026-12-30"
+        },
+        {
+          "id": "steam_survey",
+          "url": "https://partner.steamgames.com/doc/gettingstarted/contentsurvey",
+          "title": "Steamworks Content Survey",
+          "fingerprint": "274e0cd5548a758468ca4d268b07c0a79aa745266a03c13c499eaec169f10201",
+          "fingerprint_method": "sha256_normalized_visible_text_v1",
+          "fetch_status": "ok",
+          "last_verified": "2026-12-30"
+        },
+        {
+          "id": "steam_assets",
+          "url": "https://partner.steamgames.com/doc/store/assets/rules",
+          "title": "Steamworks Graphical Asset Rules",
+          "fingerprint": "6b101f77c6a28c7b60759be82d589fb3da9b22414efbec356fb9fc8c6b232ac9",
+          "fingerprint_method": "sha256_normalized_visible_text_v1",
+          "fetch_status": "ok",
+          "last_verified": "2026-12-30"
+        },
+        {
+          "id": "steam_inventory",
+          "url": "https://partner.steamgames.com/doc/features/inventory/schema",
+          "title": "Steam Inventory Schema",
+          "fingerprint": "26ff4bc4a13a6cf07f2341fecb3daf929d5479fdbeeea8f9e491bbe944d16f3a",
+          "fingerprint_method": "sha256_normalized_visible_text_v1",
+          "fetch_status": "ok",
+          "last_verified": "2026-12-30"
+        },
+        {
+          "id": "steam_ssa",
+          "url": "https://store.steampowered.com/subscriber_agreement/",
+          "title": "Steam Subscriber Agreement",
+          "fingerprint": "697a21df8b428252eba1913950f50c89591de0bc8ff2a2ceca081cb93337b2b4",
+          "fingerprint_method": "sha256_normalized_visible_text_v1",
+          "fetch_status": "ok",
+          "last_verified": "2026-12-30"
+        }
+      ],
+      "open_questions": [
+        "Steam Distribution Agreement not read directly.",
+        "No Steamworks loot box odds disclosure rule found in pages read."
+      ]
+    },
+    {
+      "id": "google_play",
+      "name": "Google Play",
+      "precis": "textbook/platform-rules/google-play.md",
+      "phase": 2,
+      "major": true,
+      "last_verified": "2026-12-30",
+      "confidence": "medium",
+      "sources": [
+        {
+          "id": "gplay_devpolicy",
+          "url": "https://support.google.com/googleplay/android-developer/answer/17105854?hl=en",
+          "title": "Developer Program Policy",
+          "fingerprint": null,
+          "fingerprint_method": null,
+          "fetch_status": "http_429_direct_read_via_web_fetch",
+          "last_verified": "2026-12-30",
+          "note": "Direct download rate-limited (429); read through a web fetch."
+        },
+        {
+          "id": "gplay_families",
+          "url": "https://support.google.com/googleplay/android-developer/answer/9893335?hl=en",
+          "title": "Google Play Families Policies",
+          "fingerprint": null,
+          "fingerprint_method": null,
+          "fetch_status": "http_429_direct_read_via_web_fetch",
+          "last_verified": "2026-12-30",
+          "note": "Direct download rate-limited (429); read through a web fetch."
+        },
+        {
+          "id": "gplay_payments",
+          "url": "https://support.google.com/googleplay/android-developer/answer/9858738?hl=en",
+          "title": "Payments (loot box odds)",
+          "fingerprint": null,
+          "fingerprint_method": null,
+          "fetch_status": "http_429_direct_read_via_web_fetch",
+          "last_verified": "2026-12-30",
+          "note": "Direct download rate-limited (429); read through a web fetch."
+        },
+        {
+          "id": "gplay_userdata",
+          "url": "https://support.google.com/googleplay/android-developer/answer/10144311?hl=en",
+          "title": "User Data",
+          "fingerprint": null,
+          "fingerprint_method": null,
+          "fetch_status": "http_429_direct_read_via_web_fetch",
+          "last_verified": "2026-12-30",
+          "note": "Direct download rate-limited (429); read through a web fetch."
+        },
+        {
+          "id": "gplay_datasafety",
+          "url": "https://support.google.com/googleplay/android-developer/answer/10787469?hl=en",
+          "title": "Data safety section",
+          "fingerprint": null,
+          "fingerprint_method": null,
+          "fetch_status": "http_429_direct_read_via_web_fetch",
+          "last_verified": "2026-12-30",
+          "note": "Direct download rate-limited (429); read through a web fetch."
+        }
+      ],
+      "open_questions": [
+        "Target API level and closed testing requirements not re-checked."
+      ]
+    },
+    {
+      "id": "apple_app_store",
+      "name": "Apple App Store",
+      "precis": "textbook/platform-rules/apple-app-store.md",
+      "phase": 2,
+      "major": true,
+      "last_verified": "2026-12-30",
+      "confidence": "high",
+      "sources": [
+        {
+          "id": "apple_guidelines",
+          "url": "https://developer.apple.com/app-store/review/guidelines/",
+          "title": "App Review Guidelines",
+          "fingerprint": "75d8f7893083791da043063abaedcff113268691e2dac515c5042e2a2fc04c6c",
+          "fingerprint_method": "sha256_normalized_visible_text_v1",
+          "fetch_status": "ok",
+          "last_verified": "2026-12-30"
+        },
+        {
+          "id": "apple_kids",
+          "url": "https://developer.apple.com/app-store/kids-apps/",
+          "title": "Kids apps and age-appropriate design",
+          "fingerprint": "a1796bdf0055ebb0471479b64b3faaea8670a5cd120ac39b56b3e25d34a74cc2",
+          "fingerprint_method": "sha256_normalized_visible_text_v1",
+          "fetch_status": "ok",
+          "last_verified": "2026-12-30"
+        }
+      ],
+      "open_questions": [
+        "Regional age-assurance laws not reviewed in detail."
+      ]
+    },
+    {
+      "id": "meta_quest",
+      "name": "Meta Quest (Meta Horizon Store)",
+      "precis": "textbook/platform-rules/meta-quest.md",
+      "phase": 3,
+      "major": true,
+      "last_verified": "2026-12-30",
+      "confidence": "medium",
+      "sources": [
+        {
+          "id": "meta_vrc",
+          "url": "https://developers.meta.com/horizon/resources/publish-quest-req/",
+          "title": "Meta Horizon Store VRC guidelines",
+          "fingerprint": null,
+          "fingerprint_method": null,
+          "fetch_status": "http_400_direct_read_via_web_fetch",
+          "last_verified": "2026-12-30",
+          "note": "Direct download returned 400; read through a web fetch."
+        },
+        {
+          "id": "meta_content",
+          "url": "https://developers.meta.com/horizon/policy/content-guidelines/",
+          "title": "Content Guidelines",
+          "fingerprint": null,
+          "fingerprint_method": null,
+          "fetch_status": "not_downloaded_directly_read_via_web_fetch",
+          "last_verified": "2026-12-30",
+          "note": "Read through a web fetch."
+        },
+        {
+          "id": "meta_privacy",
+          "url": "https://developers.meta.com/horizon/policy/privacy-policy/",
+          "title": "Privacy Policy Requirements",
+          "fingerprint": null,
+          "fingerprint_method": null,
+          "fetch_status": "http_400_direct_read_via_web_fetch",
+          "last_verified": "2026-12-30",
+          "note": "Direct download returned 400; read through a web fetch."
+        }
+      ],
+      "open_questions": [
+        "Teen audience paths on Quest not verified.",
+        "Loot box odds rule on Horizon Store not found in pages read."
+      ]
+    },
+    {
+      "id": "itch_io",
+      "name": "itch.io",
+      "precis": "textbook/platform-rules/itch-io.md",
+      "phase": 2,
+      "major": false,
+      "last_verified": "2026-12-30",
+      "confidence": "high",
+      "sources": [
+        {
+          "id": "itch_tos",
+          "url": "https://itch.io/docs/legal/terms",
+          "title": "itch.io Terms of Service",
+          "fingerprint": "801349f269a394261ffc8c5c027cbc121d195ebc6a313a5ee54f9f5fea3290b3",
+          "fingerprint_method": "sha256_normalized_visible_text_v1",
+          "fetch_status": "ok",
+          "last_verified": "2026-12-30"
+        },
+        {
+          "id": "itch_quality",
+          "url": "https://itch.io/docs/creators/quality-guidelines",
+          "title": "Content creator quality guidelines",
+          "fingerprint": "a71570024e6b216a65a992b0f0ba1f8e4e87d80065720e78d69049cca4ae3a9e",
+          "fingerprint_method": "sha256_normalized_visible_text_v1",
+          "fetch_status": "ok",
+          "last_verified": "2026-12-30"
+        },
+        {
+          "id": "itch_rules",
+          "url": "https://itch.io/docs/general/community-rules",
+          "title": "Community rules",
+          "fingerprint": "516d1aeade3282a6881416909d09779c92cd8551a1286e2bc083286a0e674081",
+          "fingerprint_method": "sha256_normalized_visible_text_v1",
+          "fetch_status": "ok",
+          "last_verified": "2026-12-30"
+        },
+        {
+          "id": "itch_html5",
+          "url": "https://itch.io/docs/creators/html5",
+          "title": "HTML5 games",
+          "fingerprint": "70318a2727feec663a4655d3950b8f0a35f61f2e4121e45270c605e63fbeb3d8",
+          "fingerprint_method": "sha256_normalized_visible_text_v1",
+          "fetch_status": "ok",
+          "last_verified": "2026-12-30"
+        },
+        {
+          "id": "itch_privacy",
+          "url": "https://itch.io/docs/legal/privacy-policy",
+          "title": "itch.io Privacy Policy",
+          "fingerprint": "ecdc71e4eca1817cb9bb61e7817248e9ddd78bec087fd156278cc45e8771636a",
+          "fingerprint_method": "sha256_normalized_visible_text_v1",
+          "fetch_status": "ok",
+          "last_verified": "2026-12-30"
+        }
+      ],
+      "open_questions": [
+        "Creator-facing aggregate statistics not verified."
+      ]
+    },
+    {
+      "id": "web_hosting",
+      "name": "Web and WebGPU hosting",
+      "precis": "textbook/platform-rules/web-hosting.md",
+      "phase": 2,
+      "major": false,
+      "last_verified": "2026-12-30",
+      "confidence": "medium",
+      "sources": [
+        {
+          "id": "gh_pages",
+          "url": "https://docs.github.com/en/pages/getting-started-with-github-pages/github-pages-limits",
+          "title": "GitHub Pages limits",
+          "fingerprint": "733907fca30323ea03185f547ae77c85e0d8d81947f4e55cf0051500ec09bf69",
+          "fingerprint_method": "sha256_normalized_visible_text_v1",
+          "fetch_status": "ok",
+          "last_verified": "2026-12-30"
+        },
+        {
+          "id": "webgpu",
+          "url": "https://developer.mozilla.org/en-US/docs/Web/API/WebGPU_API",
+          "title": "MDN WebGPU API",
+          "fingerprint": "99c8754694a9cd7e22476ff50f22b63f6b1e29c1c61e331cc7d24e2b67543124",
+          "fingerprint_method": "sha256_normalized_visible_text_v1",
+          "fetch_status": "ok",
+          "last_verified": "2026-12-30"
+        },
+        {
+          "id": "coi",
+          "url": "https://developer.mozilla.org/en-US/docs/Web/API/Window/crossOriginIsolated",
+          "title": "MDN crossOriginIsolated",
+          "fingerprint": "0a03a267fd15b259f90ea22c169d531c03b1181cdf2b1d1a9208b04e7e1c128e",
+          "fingerprint_method": "sha256_normalized_visible_text_v1",
+          "fetch_status": "ok",
+          "last_verified": "2026-12-30"
+        }
+      ],
+      "open_questions": [
+        "Portal rules (Poki, CrazyGames, Newgrounds) not reviewed."
+      ]
+    }
+  ]
+}

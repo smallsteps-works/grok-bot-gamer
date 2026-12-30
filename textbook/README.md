@@ -49,6 +49,7 @@
 | [Nearby-Solution Reasoning](../playbooks/nearby-solution-reasoning.md) | **Protocol 25** — nearby-solution reasoning, rated insight traces and versioned core insights. |
 | [GAME_ETHOS.md](GAME_ETHOS.md) | **Game Ethos** — principles that guide a game's ethos, tagged by genre and mood with evidence and confidence, the honest-engagement hard gate, and the likelihood-first genre-mood prior system ([scripts/genre_mood_priors.json](../scripts/genre_mood_priors.json)). |
 | [OUTCOME_FEEDBACK.md](OUTCOME_FEEDBACK.md) | **Anonymous Game-Outcome Feedback** — played / spread / replay signals as real-world evidence for Protocol 22 and genre-mood priors, per-platform analytics and privacy rules, and a disclosure template. |
+| [platform-rules/](platform-rules/README.md) | **Protocol 26: Platform Rules Précis** — own-words summaries per platform with sources, fingerprints and last-verified dates, the compliance report template, and the live-rules compliance protocol. |
 | [../ontology.json](../ontology.json) | Schema 2.1 typed knowledge graph (domains, subdomains, resources, quick-reference nodes, failure modes, and X sources). |
 | [../scripts/qr.py](../scripts/qr.py) | Zero-dependency CLI lookup (`--list`, `--id`, `--domain`, `--symptom`, `--trigger`, `--failures`, `--neighbors`, `--check`). |
 

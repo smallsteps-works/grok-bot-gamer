@@ -1,0 +1,65 @@
+name: Platform rule change (anonymized)
+description: Report a difference between a platform's live rules and the repository précis (Protocol 26).
+title: "[platform-rule-change] "
+labels: ["platform-rule-change"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Share only if the creator chose the existing anonymized opt-in. The purpose is strictly to keep the platform rules précis current.
+        Do not include personal names, account names, game titles, place IDs, links to a creator's game, emails, local paths, secrets, or private project data.
+        Summarize the rule in your own words. Do not paste long passages of the platform's rules.
+        A maintainer re-reads the live source before opening a précis update pull request.
+  - type: dropdown
+    id: platform
+    attributes:
+      label: Platform
+      options:
+        - roblox
+        - steam
+        - google_play
+        - apple_app_store
+        - meta_quest
+        - itch_io
+        - web_hosting
+        - other
+    validations:
+      required: true
+  - type: input
+    id: source_url
+    attributes:
+      label: Official live source URL
+      description: "The official rules page, plus section name if known."
+    validations:
+      required: true
+  - type: input
+    id: read_date
+    attributes:
+      label: Date the live source was read (YYYY-MM-DD)
+    validations:
+      required: true
+  - type: textarea
+    id: precis_says
+    attributes:
+      label: What the précis says (own words, or "not covered")
+    validations:
+      required: true
+  - type: textarea
+    id: live_says
+    attributes:
+      label: What the live rules say (own words)
+    validations:
+      required: true
+  - type: textarea
+    id: suggested_change
+    attributes:
+      label: Suggested précis change
+    validations:
+      required: false
+  - type: checkboxes
+    id: share_confirm
+    attributes:
+      label: Sharing confirmation
+      options:
+        - label: "The creator chose the anonymized opt-in, and this report contains no personal or private project data."
+          required: true
