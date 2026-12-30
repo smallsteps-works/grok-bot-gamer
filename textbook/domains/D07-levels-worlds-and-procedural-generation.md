@@ -1890,3 +1890,49 @@ Added by Wave 27 thin-coverage research (December 30, 2026). Each entry mirrors 
   - Root cause: By default, changing render targets does not preserve what was previously drawn to the back buffer.
   - Self-check (runtime): Draw a marker, switch to a render target and back, and check the marker remains. Pass when: Earlier back buffer drawing remains after returning from a render target.
   - Sources: https://gamedev.stackexchange.com/q/83822, Attribution: Game Development Stack Exchange question 83822 and its answer; licensed CC BY-SA; content paraphrased
+
+### Wave 30 challenge nodes (6)
+
+Added by Wave 30 thin-coverage research (December 30, 2026). Each entry mirrors one shard node: symptom, fix, root-cause principle and self-check.
+
+- **A coarse Roblox terrain voxel-buffer draw adds terrain but cannot carve terrain edited at a finer resolution** (`fm_roblox_terrain_voxel_coarse_draw_cannot_carve_fine_terrain`; engine roblox; platforms roblox; code type luau; game types any)
+  - Symptom: A Difference or replace draw at a coarser resolution leaves detailed terrain in place, while adding terrain still works.
+  - Fix: Draw at a resolution at least as fine as the terrain being edited when the operation must remove or replace terrain. Resolution must be a power of two and at least 4. Voxel buffers are an early access beta, so avoid designing around exact limits.
+  - Root cause: A draw at a coarser resolution than terrain already edited at a finer resolution can add terrain in that area but cannot remove or replace it.
+  - Self-check (runtime): Edit terrain at resolution 4, then apply a Difference draw at resolution 8 over the same area and check whether the fine terrain is removed. Pass when: Terrain that must be removed is drawn at a resolution no coarser than the resolution used to create it.
+  - Sources: https://create.roblox.com/docs/parts/terrain-voxel-buffers
+
+- **Changing a Roblox terrain material color recolors every area of that material** (`fm_roblox_terrain_material_color_changes_all_terrain`; engine roblox; platforms roblox; code type luau; game types any)
+  - Symptom: Recoloring one cliff or one patch of grass changes the color of all terrain that uses the same material.
+  - Fix: Create a custom terrain material for the area that needs its own color. A material color applies to all terrain of that material in the place, and it does not change custom terrain materials.
+  - Root cause: Terrain material colors are global to the material, not per region.
+  - Self-check (runtime): Change a default material color and check other areas of that material, then assign a custom material to one area and recolor it. Pass when: Only the area with the custom material changes color.
+  - Sources: https://create.roblox.com/docs/parts/terrain, https://create.roblox.com/docs/parts/voxel-buffer-examples/island-scene
+
+- **Roblox frustum streaming increases streamed instances and does not cull objects hidden behind walls** (`fm_roblox_frustum_streaming_adds_instances_without_occlusion`; engine roblox; platforms roblox; code type luau; game types any)
+  - Symptom: After enabling frustum streaming, client memory rises and distant objects behind walls are still streamed.
+  - Fix: Treat frustum streaming as an addition for long-range visibility, not as an optimization. Keep instance and bandwidth budgets in mind, and do not expect it to reduce streaming work or to skip geometry hidden by walls or terrain.
+  - Root cause: Frustum streaming adds instances inside the camera-view frustum beyond the normal streaming radius. It does not shrink the primary streaming area, and the frustum does not account for occlusion.
+  - Self-check (runtime): Enable frustum streaming, stand where a wall blocks the view of distant objects, and compare streamed instance counts and memory with frustum streaming off. Pass when: Memory and instance counts are acceptable, and the design does not rely on frustum streaming to hide occluded objects.
+  - Sources: https://create.roblox.com/docs/workspace/streaming/frustum
+
+- **Adding a new frame to a GDevelop sprite does not update the automatic collision mask** (`fm_gdevelop_new_sprite_frame_collision_mask_not_updated`; engine gdevelop; platforms pc, web, mobile; code type js_ts; game types any)
+  - Symptom: After changing animation, a platformer character falls through a platform.
+  - Fix: Update to GDevelop 5.2.168 or later, which fixes automatic collision masks for newly added frames. On older versions, recheck the collision mask after adding frames.
+  - Root cause: A newly added sprite frame did not adapt its automatic collision mask, so the platformer collision no longer matched.
+  - Self-check (runtime): Give a sprite two animations, change animation while jumping, and check whether it lands on the platform. Pass when: The character lands on the platform after the animation change.
+  - Sources: https://github.com/4ian/GDevelop/issues/5499
+
+- **GDevelop layers that contain only 2D objects resize themselves when the layer is angled** (`fm_gdevelop_2d_layers_resize_when_angled`; engine gdevelop; platforms pc, web, mobile; code type js_ts; game types any)
+  - Symptom: After an update, a top-down game looks broken because some layers rescale when angled, while layers that contain 3D objects stay correct.
+  - Fix: Update to the GDevelop version that fixes angled 2D layers. Layers without 3D objects were resizing to fit the screen when angled.
+  - Root cause: Angled layers that had no 3D objects were automatically resized to fit the screen.
+  - Self-check (runtime): Angle a 2D-only layer and a layer with 3D objects and compare their scale. Pass when: The 2D-only layer keeps its intended scale when angled.
+  - Sources: https://github.com/4ian/GDevelop/issues/8109
+
+- **The GDevelop condition that checks whether a platformer object is on a platform stops working in 5.3.200** (`fm_gdevelop_platformer_is_on_platform_condition_broken`; engine gdevelop; platforms pc, web, mobile; code type js_ts; game types any)
+  - Symptom: Events that depend on the platformer object being on a platform no longer run, while the same project works in 5.3.199.
+  - Fix: Update past GDevelop 5.3.200 to a version that includes the fix from pull request 6538.
+  - Root cause: Version 5.3.200 broke the platformer is-on-platform condition.
+  - Self-check (runtime): Stand a platformer object on a platform and check the is-on-platform condition. Pass when: The condition is true while the object is on the platform.
+  - Sources: https://github.com/4ian/GDevelop/issues/6537

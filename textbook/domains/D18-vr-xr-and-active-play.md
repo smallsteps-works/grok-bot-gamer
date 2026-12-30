@@ -1861,3 +1861,63 @@ Added by Wave 26 thin-coverage research (December 30, 2026). Each entry mirrors 
   - Root cause: Studio needs the OpenXR runtime to be configured before it starts. With multiple headsets, only the runtime for the headset being tested should be configured.
   - Self-check (runtime): Start a Studio VR test as a preflight check and verify that the headset session begins; use Device Simulator only for separate checks without a headset. Pass when: The test session runs on the intended headset.
   - Sources: https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/studio/testing-modes.md
+
+### Wave 30 challenge nodes (8)
+
+Added by Wave 30 thin-coverage research (December 30, 2026). Each entry mirrors one shard node: symptom, fix, root-cause principle and self-check.
+
+- **A Roblox game with a custom camera does not work properly in VR** (`fm_roblox_vr_custom_camera_missing_vr_support`; engine roblox; platforms roblox, vr; code type luau; game types any)
+  - Symptom: In a VR headset the camera does not follow the headset or behaves incorrectly, while desktop play is fine.
+  - Fix: Merge the current default VR camera scripts into the custom camera, or switch back to the default camera scripts. Custom cameras opt out of future default script updates and must be merged manually. Avoid keyboard-only actions and use InputAction bindings that support multiple input sources.
+  - Root cause: Older custom PlayerScripts may not include the current camera scripts that support VR.
+  - Self-check (runtime): Enter VR with the custom camera and with the default camera scripts and compare headset tracking. Pass when: The VR camera follows the headset correctly.
+  - Sources: https://create.roblox.com/docs/production/publishing/vr-guidelines
+
+- **A Godot XR Tools player falls through a floor that is a RigidBody3D** (`fm_godot_xr_player_falls_through_rigidbody_floor`; engine vr; platforms vr; code type js_ts; game types any)
+  - Symptom: After adding direct movement, the VR player falls through the floor even when collision layers match.
+  - Fix: Make the ground a StaticBody3D, and place it so the player does not start embedded in it. A 1 meter thick ground centered at the origin puts the feet half a meter inside the ground.
+  - Root cause: A RigidBody3D floor is affected by gravity and falls away under the player, and starting inside the floor can also break the collision.
+  - Self-check (runtime): Start the VR player on the floor and check whether the player stays on it. Pass when: The player stands on the floor.
+  - Sources: https://github.com/GodotVR/godot-xr-tools/issues/413
+
+- **Godot XR Tools editor scripts change snap-zone objects before the game runs** (`fm_godot_xr_tool_scripts_change_snap_zone_in_editor`; engine vr; platforms vr; code type js_ts; game types any)
+  - Symptom: An object placed in a snap zone gets stuck at the last held position when released, and cannot be picked up again.
+  - Fix: Update to a Godot XR Tools version that stops editor execution from changing snap-zone physics. Scenes already opened in the editor may have saved the changed physics layers and freeze state, so restore those scenes.
+  - Root cause: The @tool annotation made pickup functions run in the editor, which changed physics layers and freeze state on the initial snap-zone object.
+  - Self-check (runtime): Open a scene with an initial snap-zone object, play, pick it up and release it. Pass when: The released object is not frozen and can be picked up again.
+  - Sources: https://github.com/GodotVR/godot-xr-tools/issues/434
+
+- **Godot XR Tools grab points fail when a pickable object is the parent of another pickable** (`fm_godot_xr_grab_points_fail_when_pickable_parent_is_pickable`; engine vr; platforms vr; code type js_ts; game types any)
+  - Symptom: Holding a child pickable behaves as if it has no grab points, while the same child works in its own scene.
+  - Fix: In an overridden pickup function on Godot 4, call super() so the base pickable behavior still runs.
+  - Root cause: An override that does not call the parent implementation skips grab-point handling.
+  - Self-check (runtime): Grab the child pickable while it is parented to another pickable. Pass when: The hand snaps to the grab point.
+  - Sources: https://github.com/GodotVR/godot-xr-tools/issues/617
+
+- **WebXR rejects the local-floor reference space unless it was requested as a session feature** (`fm_webxr_local_floor_must_be_requested_as_feature`; engine vr; platforms vr; code type js_ts; game types any)
+  - Symptom: requestReferenceSpace fails for local-floor, bounded-floor or unbounded, while viewer and local work.
+  - Fix: Request local-floor as a required or optional feature in requestSession. It is not enabled by default, so requestReferenceSpace rejects it unless the session asked for it.
+  - Root cause: Only viewer and local reference spaces are enabled by default.
+  - Self-check (runtime): Request a session with and without the local-floor feature, then request the local-floor reference space. Pass when: local-floor succeeds when it was requested as a feature and the device supports it.
+  - Sources: https://github.com/immersive-web/webxr/issues/955
+
+- **An A-Frame mouse cursor can fire mouseenter after entering VR** (`fm_aframe_cursor_mouseenter_fires_in_vr`; engine vr; platforms vr; code type js_ts; game types any)
+  - Symptom: Desktop hover effects appear in VR even though the player is using controllers or hands.
+  - Fix: Ignore mouse cursor intersections while in a headset VR session, but do not treat every vr-mode as headset VR, because desktop fullscreen also reports vr-mode while the mouse is still valid. One proposed approach tracks whether the mouse has moved since entering VR.
+  - Root cause: The cursor raycaster stays in the scene in VR, pointing where the mouse last was, and can still emit intersections.
+  - Self-check (runtime): Enter VR on a headset with the mouse last pointing at a hover target, and check for mouseenter. Pass when: Headset VR does not fire mouse hover events from the leftover cursor ray.
+  - Sources: https://github.com/aframevr/aframe/issues/5411
+
+- **A-Frame screenshot flipping shifts the image by one pixel and can throw an ImageData error** (`fm_aframe_screenshot_vertical_flip_off_by_one`; engine vr; platforms vr; code type js_ts; game types any)
+  - Symptom: A screenshot is flipped vertically but shifted by one row, and sometimes ImageData fails because the data length is not a multiple of 4.
+  - Fix: Flip rows with height - 1 - y instead of height - y, so row 0 maps to the last row and the last row maps to row 0.
+  - Root cause: The flip read from height - y, which is out of bounds for y = 0 and starts at row 1 for the last row.
+  - Self-check (runtime): Take a screenshot and compare the top and bottom rows with the rendered frame. Pass when: The screenshot is flipped without a one-pixel shift, and ImageData accepts the buffer.
+  - Sources: https://github.com/aframevr/aframe/issues/5789
+
+- **The WebXR emulator fails to compile Godot shaders that require multiview** (`fm_godot_webxr_emulator_fails_on_multiview`; engine vr; platforms vr; code type js_ts; game types any)
+  - Symptom: A Godot WebXR export works in a real headset, but entering VR in the browser emulator fails with a shader error about GL_OVR_multiview2.
+  - Fix: Use Godot 4.8 or later, which has a WebXR mode that renders without multiview, when testing with the emulator. Godot 4.7.2 did not have that mode.
+  - Root cause: The emulator does not support the multiview shader extension that the WebXR path used.
+  - Self-check (runtime): Enter VR in the emulator on the Godot version used for the export. Pass when: The emulator enters VR without the multiview shader compile error.
+  - Sources: https://github.com/GodotVR/godot-xr-tools/issues/904

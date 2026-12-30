@@ -130,7 +130,7 @@ Because a Grok Bot typically runs on a **Linux container/box** (where Roblox Stu
 
 #### 2.4.1 Beta Game Server API: Multi-Step Server Tests Without Studio (Open Cloud, announced Dec 17, 2026)
 
-Verified from the official announcement [*[Beta] Game Server APIs for Team Test and Team Create*](https://devforum.roblox.com/t/beta-game-server-apis-for-team-test-and-team-create/5035788) and resurfaced on X on December 28, 2026.
+Documented in the official Open Cloud reference [*[Beta] Game Server APIs for Team Test and Team Create*](https://create.roblox.com/docs/cloud) and resurfaced on X on December 28, 2026.
 
 - **What it adds:** start and stop a **Team Test** or **Team Create** server for any place the key's owner can edit, without Studio being open; list running servers; send Luau scripts to a running server and read return values plus prints, warnings, and errors; track each script's state.
 - **Difference from Luau Execution:** a Luau Execution task runs one script and ends. A game server **stays up until stopped or idle for three minutes**, so several scripts can run in sequence against the same game state (set something up → act → check what happened).
@@ -242,7 +242,7 @@ Raw `RemoteEvent`s send bloated tables and lack compile-time type safety. Modern
 ## 5. Open Cloud & Automated CI/CD
 
 ### 5.1 December 2026 Open Cloud Expansion
-On December 17–18, 2026, Roblox expanded Open Cloud with **350+ new official API endpoints** across 20+ categories (89 asset, 39 group, 34 localization, 29 analytics, 23 matchmaking, 20 Studio, 12 advertising endpoints), with API key support and direct integration into the built-in Studio MCP server (https://devforum.roblox.com/t/new-open-cloud-apis-for-automating-your-game-workflows/5035761).
+On December 17–18, 2026, Roblox expanded Open Cloud with **350+ new official API endpoints** across 20+ categories (89 asset, 39 group, 34 localization, 29 analytics, 23 matchmaking, 20 Studio, 12 advertising endpoints), with API key support and direct integration into the built-in Studio MCP server (https://create.roblox.com/docs/cloud).
 
 ### 5.2 Open-Source Asset, Infrastructure & Deployment Tools
 

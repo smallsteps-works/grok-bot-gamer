@@ -2948,3 +2948,161 @@ Added by Wave 29 thin-coverage research (December 30, 2026). Each entry mirrors 
   - Root cause: RED with UNSIGNED_BYTE is a normalized format, so integer bytes are mapped to 0..1. The default minification filter expects mipmaps, so a texture without mipmaps is incomplete if that filter is left unchanged.
   - Self-check (runtime): Upload the same bytes as R8 and as R8UI, fetch both with texelFetch, and compare the returned values with the stored bytes. Pass when: The integer texture returns the stored byte values, and the texture is complete with a non-mipmap min filter.
   - Sources: https://stackoverflow.com/questions/57574065, https://stackoverflow.com/a/57574254, Attribution: Stack Overflow question 57574065 by 3994249; answer 57574254 by 5577765; licensed CC BY-SA 4.0; https://stackoverflow.com/questions/57574065; content paraphrased
+
+### Wave 30 challenge nodes (22)
+
+Added by Wave 30 thin-coverage research (December 30, 2026). Each entry mirrors one shard node: symptom, fix, root-cause principle and self-check.
+
+- **Roblox pixel art on parts looks blurry up close because surfaces blend neighboring pixels by default** (`fm_roblox_pixel_art_blurry_resamplemode_default`; engine roblox; platforms roblox; code type luau; game types any)
+  - Symptom: Low-resolution pixel art placed on a part looks soft or smeared when the camera is close.
+  - Fix: Set ResampleMode to Enum.ResamplerMode.Pixelated on the Texture, Decal or SurfaceAppearance. It does not apply to MeshPart.TextureID, terrain or MaterialVariant, so for a mesh add a SurfaceAppearance, Decal or Texture and set ResampleMode there.
+  - Root cause: By default 3D surfaces blend neighboring pixels. Pixelated resampling draws each source pixel as a crisp square, but only on Texture, Decal and SurfaceAppearance.
+  - Self-check (runtime): Place pixel art on a part, set ResampleMode to Pixelated, and view it up close and at a distance. Pass when: Up close each source pixel is a crisp square.
+  - Sources: https://create.roblox.com/docs/parts/textures-decals
+
+- **Roblox ParticleEmitter particles ignore the global wind** (`fm_roblox_particles_ignore_global_wind`; engine roblox; platforms roblox; code type luau; game types any)
+  - Symptom: Grass and clouds move with Workspace.GlobalWind, but particles from a ParticleEmitter fall straight down or keep their own direction.
+  - Fix: Enable WindAffectsDrag on the ParticleEmitter and set Drag greater than 0. Fire and Smoke follow the wind by default.
+  - Root cause: A ParticleEmitter follows the global wind only when WindAffectsDrag is enabled and Drag is above 0.
+  - Self-check (runtime): Set a nonzero GlobalWind, enable WindAffectsDrag, set Drag above 0, and compare particle paths with Drag at 0. Pass when: Particles drift in the wind direction only when WindAffectsDrag is on and Drag is greater than 0.
+  - Sources: https://create.roblox.com/docs/environment/global-wind
+
+- **Fusion color tweens between harsh colors do not produce the expected perceptual blend** (`fm_fusion_oklab_color_tween_blends_incorrectly`; engine roblox; platforms roblox; code type luau; game types any)
+  - Symptom: Tweening a color from one strong color to another, such as red to green, passes through a muddy or unexpected gradient.
+  - Fix: Update Fusion to a version with the Oklab blending fix. Until then, check color tweens between saturated colors and avoid relying on the intermediate colors.
+  - Root cause: The reported cause was possibly an incorrect linear RGB transfer function in the Oklab conversion used for color tweens.
+  - Self-check (runtime): Tween BackgroundColor3 from red to green and sample the midpoint color. Pass when: The midpoint follows a perceptually even blend rather than the broken gradient.
+  - Sources: https://github.com/elttob/Fusion/issues/434
+
+- **PlayCanvas screen-depth effects show banding on some mobile devices** (`fm_playcanvas_mobile_screen_depth_banding_lowp_sampler`; engine playcanvas; platforms web, mobile; code type js_ts; game types any)
+  - Symptom: A shader that compares scene depth, such as water depth, shows visible bands on some phones and tablets, while desktop looks smooth.
+  - Fix: On older engine versions, override the screenDepth fragment chunk and declare the depth map as a highp sampler: uniform highp sampler2D uDepthMap. Later engine versions include this fix. Setting GL2 or precision highp float on the user shader did not fix it.
+  - Root cause: The depth texture sampler in the screen depth chunk could be sampled at low precision on mobile, which bands the depth values.
+  - Self-check (runtime): Render the depth effect on a mobile device that showed banding, before and after the highp sampler declaration. Pass when: The depth gradient is smooth on the affected mobile device.
+  - Sources: https://github.com/playcanvas/engine/issues/3197
+
+- **A PlayCanvas skybox face renders darker on Safari or iOS because the image has an embedded color profile** (`fm_playcanvas_skybox_dark_face_embedded_color_profile`; engine playcanvas; platforms web; code type js_ts; game types any)
+  - Symptom: One cubemap face looks darker than the others in Safari, and sometimes at random in Chrome on macOS, while Firefox looks correct.
+  - Fix: Convert the skybox images to sRGB and remove the embedded color profile. JPEG and PNG both showed the problem when the profile was present.
+  - Root cause: Browsers apply embedded color profiles differently when uploading images, so a profiled face can be decoded darker.
+  - Self-check (runtime): Load the skybox in Safari and compare face brightness before and after converting the images to sRGB. Pass when: All skybox faces match in brightness across browsers.
+  - Sources: https://github.com/playcanvas/engine/issues/5075
+
+- **PlayCanvas clustered lighting fails to compile shaders when the shadow type is PCSS** (`fm_playcanvas_clustered_lighting_pcss_shadow_unsupported`; engine playcanvas; platforms web; code type js_ts; game types any)
+  - Symptom: Lit materials fail to compile after setting the shadow type to SHADOW_PCSS_32F while clustered lighting is enabled.
+  - Fix: Use a supported PCF shadow type, such as SHADOW_PCF3_32F, with clustered lighting. PCSS is not supported for clustered lights, and older versions accept the value without a warning.
+  - Root cause: The clustered light shader calls a PCSS spot-shadow function that no chunk defines, and it has no PCSS branch for omni lights.
+  - Self-check (runtime): Enable clustered lighting and shadows, set each shadow type, and check shader compile errors. Pass when: Lit shaders compile and shadows render with a supported shadow type.
+  - Sources: https://github.com/playcanvas/engine/issues/10461
+
+- **GDevelop panel sprite opacity looks more transparent than sprites set to the same opacity** (`fm_gdevelop_panel_sprite_opacity_applied_twice`; engine gdevelop; platforms pc, web, mobile; code type js_ts; game types any)
+  - Symptom: A panel sprite set to 50 percent opacity looks fainter than a sprite or tiled sprite set to the same value.
+  - Fix: Update to the GDevelop release that fixes panel sprite opacity. On the affected version, the opacity factor was applied twice for panel sprites.
+  - Root cause: Panel sprite opacity was multiplied by the opacity factor a second time.
+  - Self-check (runtime): Set a sprite, a tiled sprite and a panel sprite to the same opacity and compare them. Pass when: All three object types show the same opacity.
+  - Sources: https://github.com/4ian/GDevelop/issues/8745
+
+- **GDevelop pixel art deforms when the game window is resized** (`fm_gdevelop_pixel_art_deforms_when_window_resized`; engine gdevelop; platforms pc, web; code type js_ts; game types any)
+  - Symptom: Pixel art looks fine in fullscreen but pixels stretch unevenly in a resized window.
+  - Fix: Choose the pixel size by zooming the layers, and use linear scaling rather than nearest-neighbor scaling of the frame when the window size is not an integer multiple. One reporter fixed it by changing the game resolution to 720p and zooming the camera.
+  - Root cause: A non-integer window scale samples pixel art unevenly, so some pixels become wider than others.
+  - Self-check (runtime): Resize the window and compare pixel widths on the character. Pass when: Pixels stay uniform after resizing.
+  - Sources: https://github.com/4ian/GDevelop/issues/6947
+
+- **MonoGame DesktopGL draws a faded image when multisampling is enabled** (`fm_monogame_desktopgl_multisampling_fades_image`; engine monogame; platforms pc; code type csharp; game types any)
+  - Symptom: Colors look washed out on the Windows OpenGL build after enabling multisampling, while the DirectX build looks correct.
+  - Fix: Turn PreferMultiSampling off on the affected DesktopGL build, or use the workaround linked from the issue, which a later reporter confirmed still worked at 8x to 16x multisampling.
+  - Root cause: Multisampling on the OpenGL desktop backend lightened the rendered image.
+  - Self-check (runtime): Run the same scene on DesktopGL with multisampling on and off and compare colors. Pass when: Colors match the intended image with the workaround or with multisampling off.
+  - Sources: https://github.com/MonoGame/MonoGame#7914;MonoGame/MonoGame/issues/8965
+
+- **MonoGame DesktopGL4 crashes when switching from a custom effect to SpriteBatch** (`fm_monogame_desktopgl4_links_stale_pixel_shader`; engine monogame; platforms pc; code type csharp; game types any)
+  - Symptom: After drawing with a custom effect whose pixel shader reads a varying that SpriteEffect does not write, the next SpriteBatch draw fails to link the program and the process exits.
+  - Fix: Update to a MonoGame version that includes the WebGL2 pull request 9559 fix. That fix makes SetShader only record the shader stage, and the backend activates the complete program when it is needed.
+  - Root cause: SetShader linked the new vertex shader with the previous pixel shader, so the program link failed.
+  - Self-check (runtime): Draw with the custom effect, then draw with SpriteBatch, on DesktopGL4. Pass when: Both draws succeed and the program links with matching stages.
+  - Sources: https://github.com/MonoGame/MonoGame/issues/9612
+
+- **MonoGame DirectX 12 crashes when drawing a line list with DrawUserIndexedPrimitives** (`fm_monogame_dx12_linelist_draw_crash_fixed`; engine monogame; platforms pc; code type csharp; game types any)
+  - Symptom: Drawing a line between two vertices crashes on the DirectX 12 desktop backend.
+  - Fix: Update to a MonoGame version that includes pull request 9405. A later test confirmed line rendering works on DirectX 12 after that update.
+  - Root cause: The DirectX 12 path crashed while drawing PrimitiveType.LineList through DrawUserIndexedPrimitives.
+  - Self-check (runtime): Draw a LineList with DrawUserIndexedPrimitives on DirectX 12. Pass when: The line is drawn and the game does not crash.
+  - Sources: https://github.com/MonoGame/MonoGame/issues/9396
+
+- **Armory instanced objects disappear when their material uses displacement** (`fm_armory_instanced_displacement_ignores_instance_position`; engine armory; platforms pc, web; code type haxe; game types any)
+  - Symptom: A duplicated instanced object does not render if its material has displacement in world space or object space.
+  - Fix: Avoid displacement on instanced objects on affected versions, or use an Armory build that applies instance position before displacement. The generated displacement code used positions that did not include the instance transform.
+  - Root cause: Displacement code ran before instancing was applied, so displaced instance positions were wrong and the instances did not render.
+  - Self-check (runtime): Instance an object with and without displacement and check that both render. Pass when: Instanced objects with displacement render at their instance positions.
+  - Sources: https://github.com/armory3d/armory_legacy/issues/1630
+
+- **An Armory emission material renders black when the overlay setting is enabled** (`fm_armory_overlay_emission_renders_black`; engine armory; platforms pc, web; code type haxe; game types any)
+  - Symptom: An emission material marked as overlay shows black, while other overlay shaders show their base color but are not shaded.
+  - Fix: Do not rely on emission or lighting for overlay materials. Overlay meshes are drawn at the end of the render path and are not shaded, and an emission material has no diffuse color to show.
+  - Root cause: Overlay meshes skip shading, so an emission-only material has no color output.
+  - Self-check (runtime): Enable overlay on an emission material and on a material with a base color. Pass when: Overlay materials show the color they are expected to show.
+  - Sources: https://github.com/armory3d/armory_legacy/issues/2694
+
+- **Armory warns that material node MIX_RGB is not supported after a Blender upgrade** (`fm_armory_mix_rgb_node_unsupported_after_blender_mix_node`; engine armory; platforms pc; code type haxe; game types any)
+  - Symptom: After upgrading Blender, materials that used Mix RGB log that MIX_RGB is not supported.
+  - Fix: Replace Mix RGB with the generic Mix node. Blender 3.4 replaced Mix RGB with Mix and is supposed to convert old nodes on load; if a file still contains MIX_RGB, convert it manually.
+  - Root cause: Armory supports the newer Mix node, and a material that still stores MIX_RGB is not recognized.
+  - Self-check (runtime): Open the material in the Blender version used for export and check for MIX_RGB warnings. Pass when: Materials use the Mix node and render without the unsupported-node warning.
+  - Sources: https://github.com/armory3d/armory_legacy/issues/2901
+
+- **An Armory browser build uses the wrong resolution in fullscreen** (`fm_armory_browser_fullscreen_resolution_wrong`; engine armory; platforms web; code type haxe; game types any)
+  - Symptom: Windowed browser play has the correct resolution, but fullscreen renders at a wrong, smaller resolution. The native Krom build does not have the problem.
+  - Fix: Update to an Armory version that includes pull request 3134, which fixes browser fullscreen resolution.
+  - Root cause: The browser fullscreen path did not size the render resolution to the fullscreen window.
+  - Self-check (runtime): Publish to the browser, switch to fullscreen, and compare the reported resolution with the window size. Pass when: Fullscreen resolution matches the window.
+  - Sources: https://github.com/armory3d/armory_legacy/issues/3127
+
+- **Armory texture mapping and atlases break in Blender 4.5** (`fm_armory_blender_45_texture_mapping_breaks_atlases`; engine armory; platforms pc; code type haxe; game types any)
+  - Symptom: Texture mapping that works in Blender 4.2 is wrong in Blender 4.5, so texture atlases no longer line up.
+  - Fix: Update to an Armory version that includes pull request 3250, or stay on Blender 4.2 until that fix is available.
+  - Root cause: A later Armory update handled texture mapping incorrectly with Blender 4.5.
+  - Self-check (runtime): Export the same atlas material from Blender 4.2 and 4.5 and compare UVs. Pass when: Atlas textures map the same way in the supported Blender version.
+  - Sources: https://github.com/armory3d/armory_legacy/issues/3240
+
+- **WebGL 2 cannot render to half-float textures on devices that expose only EXT_color_buffer_half_float** (`fm_webgl2_half_float_render_targets_need_half_float_extension_on_ios`; engine webgl2; platforms web, mobile; code type js_ts; game types any)
+  - Symptom: A WebGL 2 framebuffer with a half-float color attachment is incomplete on iOS, even though the device supports half-float rendering.
+  - Fix: Check which color-buffer extension the WebGL 2 context exposes. iOS can support half-float render targets without EXT_color_buffer_float, which is tied to 32-bit float render targets. Use a supported half-float path or fall back to an 8-bit render target.
+  - Root cause: EXT_color_buffer_float is exposed only when 32-bit float render targets are supported, and the half-float extension was treated as subsumed by it in WebGL 2.
+  - Self-check (runtime): Create a half-float framebuffer on an iOS WebGL 2 context and check completeness. Pass when: The half-float render target is complete, or the game falls back cleanly.
+  - Sources: https://github.com/KhronosGroup/WebGL/issues/3093
+
+- **Changing a WebGL canvas CSS size does not change the drawing buffer size** (`fm_webgl_canvas_css_size_does_not_change_drawing_buffer`; engine webgl; platforms web; code type js_ts; game types any)
+  - Symptom: The canvas looks scaled, and pixel coordinates such as a scissor rectangle do not match the displayed size.
+  - Fix: Set canvas.width and canvas.height to the drawing buffer size you want. CSS width and height only change how the canvas is displayed. For a sharp display on high-DPI screens, set the drawing buffer from the CSS size times devicePixelRatio, then set the CSS size separately.
+  - Root cause: The WebGL drawing buffer size comes from the canvas width and height attributes, not from CSS.
+  - Self-check (runtime): Set CSS size and canvas attributes differently and read the drawing buffer size. Pass when: The drawing buffer matches the intended pixel size.
+  - Sources: https://github.com/KhronosGroup/WebGL/issues/3537
+
+- **WebGL 2 invalidateFramebuffer can leave depth at 0 instead of the usual clear depth of 1** (`fm_webgl2_invalidate_framebuffer_depth_becomes_zero`; engine webgl2; platforms web; code type js_ts; game types any)
+  - Symptom: After invalidating the depth attachment, later depth tests behave as if the depth buffer was cleared to 0.
+  - Fix: Do not assume invalidated depth is 1. Clear the depth buffer explicitly if the next pass needs a known depth. Uninitialized depth is specified to start at 1, but invalidated depth was specified as 0.
+  - Root cause: The WebGL 2 text said invalidated depth becomes 0, which differs from the default clear depth of 1.
+  - Self-check (runtime): Invalidate the depth attachment, then draw a pass that depends on the previous depth. Pass when: Depth is explicitly cleared when a known value is required.
+  - Sources: https://github.com/KhronosGroup/WebGL/issues/3661
+
+- **WebGL 2 rejects a narrow R8 texture upload because rows are not aligned to 4 bytes** (`fm_webgl2_unpack_alignment_rejects_narrow_r8_rows`; engine webgl2; platforms web; code type js_ts; game types any)
+  - Symptom: Uploading a 2-pixel-wide R8 texture fails with INVALID_OPERATION, while a 4-pixel-wide texture of the same format succeeds.
+  - Fix: Set UNPACK_ALIGNMENT to 1 before uploading pixel rows whose byte length is not a multiple of 4. The default alignment is 4.
+  - Root cause: The default unpack alignment expects each pixel row to be a multiple of 4 bytes. An R8 row of width 2 is only 2 bytes.
+  - Self-check (runtime): Upload an R8 texture of width 2 with the default alignment and with UNPACK_ALIGNMENT set to 1. Pass when: The narrow R8 upload succeeds when unpack alignment is 1.
+  - Sources: https://stackoverflow.com/questions/47357141, https://stackoverflow.com/a/47362259, Attribution: Stack Overflow question 47357141 by 52239; answer 47362259 by user128511; licensed CC BY-SA 3.0; content paraphrased
+
+- **Clearing a WebGL canvas removes drawings from earlier in the frame** (`fm_webgl_clear_erases_previously_drawn_primitives`; engine webgl; platforms web; code type js_ts; game types any)
+  - Symptom: A background grid drawn once disappears after gl.clear in the animation loop.
+  - Fix: Redraw everything that should be visible every frame. WebGL does not keep primitives. For a static background, use a CSS background or a separate canvas behind the WebGL canvas.
+  - Root cause: WebGL draws pixels and has no retained list of primitives, so clearing the color buffer removes earlier drawings.
+  - Self-check (runtime): Draw a grid, clear the canvas, and check whether the grid remains unless it is redrawn. Pass when: Every visible element is redrawn each frame, or the static background is outside the WebGL canvas.
+  - Sources: https://stackoverflow.com/questions/54451695, https://stackoverflow.com/a/54452521, Attribution: Stack Overflow question 54451695 by 7624223; answer 54452521 by user128511; licensed CC BY-SA 4.0; content paraphrased
+
+- **Rendering into a WebGL 2 unsigned integer texture reads back as zeros when the shader output is not an integer vector** (`fm_webgl2_render_to_unsigned_integer_texture_needs_integer_output`; engine webgl2; platforms web; code type js_ts; game types any)
+  - Symptom: A shader renders into an RGBA16UI texture, and a later pass samples only zeros.
+  - Fix: Attach an RGBA16UI texture, write it from a fragment shader whose output is uvec4, and sample it later with a usampler2D.
+  - Root cause: An unsigned integer color attachment must be written by an unsigned integer fragment output and read with an unsigned integer sampler.
+  - Self-check (runtime): Render known unsigned values into an RGBA16UI texture and sample them in a second pass. Pass when: The second pass reads the values that were rendered.
+  - Sources: https://stackoverflow.com/questions/51101023, https://stackoverflow.com/a/51106523, Attribution: Stack Overflow question 51101023 by 5053300; answer 51106523 by user128511; licensed CC BY-SA 4.0; content paraphrased

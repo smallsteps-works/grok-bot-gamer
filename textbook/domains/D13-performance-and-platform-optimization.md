@@ -2255,3 +2255,28 @@ Added by Wave 20 thin-coverage research (December 29, 2026). Each entry mirrors 
   - Root cause: destroy() removed all listeners before calling unload(), and the unload event was the only trigger for deleting the VAO.
   - Self-check (measure): Create and destroy geometries repeatedly and count unload listener calls or GPU objects. Pass when: Each destroyed geometry fires its unload listener once.
   - Sources: https://github.com/pixijs/pixijs/issues/12212
+
+### Wave 30 challenge nodes (3)
+
+Added by Wave 30 thin-coverage research (December 30, 2026). Each entry mirrors one shard node: symptom, fix, root-cause principle and self-check.
+
+- **PlayCanvas vector and color class fields without initializers make V8 allocate on every float write** (`fm_playcanvas_math_class_fields_without_initializer_allocate`; engine playcanvas; platforms web, mobile; code type js_ts; game types any)
+  - Symptom: A game that updates transforms often shows regular garbage-collection stutters on low-end Android phones.
+  - Fix: Update to an engine version that fixes the math classes. On an affected download build, stripping the generated undefined field assignments from the Vec2, Vec3, Vec4, Quat and Color constructors removed the allocations.
+  - Root cause: Class fields declared without an initializer are set to undefined before the constructor stores a number, so V8 stores later float writes as heap numbers instead of unboxed doubles.
+  - Self-check (runtime): Profile allocations while moving many entities on a low-end Android device. Pass when: Float writes to math objects no longer allocate, and GC stutters drop.
+  - Sources: https://github.com/playcanvas/engine/issues/9986
+
+- **MonoGame Vulkan scenes with many draws overflow the 4 MiB uniform ring buffer** (`fm_monogame_vulkan_uniform_ringbuffer_overflow`; engine monogame; platforms pc; code type csharp; game types any)
+  - Symptom: A large scene shows visual artifacts in release builds, or hits an assertion and crashes in debug builds. VR makes it worse because draws are doubled.
+  - Fix: Update to a MonoGame version that includes pull request 9271, which fixes the uniform ring buffer overflow.
+  - Root cause: The native Vulkan backend used a 4 MiB uniform ring buffer, which is too small once many objects are drawn in one frame.
+  - Self-check (runtime): Render a scene with many objects on Vulkan, including a VR target, and check for artifacts or the assertion. Pass when: The scene renders without uniform buffer overflow artifacts or assertions.
+  - Sources: https://github.com/MonoGame/MonoGame/issues/9269
+
+- **A GLSL loop can cost as much as its maximum iteration count even when most pixels exit early** (`fm_webgl_shader_loop_cost_follows_slowest_thread_and_unroll_bound`; engine webgl; platforms web; code type js_ts; game types any)
+  - Symptom: A fragment shader loop, such as a BVH traversal, stays slow even when many rays finish after few iterations.
+  - Fix: Split the work into multiple passes with a lower maximum iteration count, and compare compiled shader length for different bounds. Early exit is not always free.
+  - Root cause: Threads in a wave run together, so the wave takes as long as the slowest thread, and the compiler may unroll the loop up to its upper bound.
+  - Self-check (runtime): Time the shader with a high loop bound and with the work split into smaller passes. Pass when: The split passes reduce the cost caused by the maximum iteration count.
+  - Sources: https://stackoverflow.com/questions/56840603, https://stackoverflow.com/a/56840796, Attribution: Stack Overflow question 56840603 by 7379920; answer 56840796 by 135769; licensed CC BY-SA 4.0; content paraphrased

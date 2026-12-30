@@ -1780,3 +1780,49 @@ Added by Wave 28 thin-coverage research (December 30, 2026). Each entry mirrors 
   - Root cause: The client logged the error and dropped the message, but emitted nothing the game could observe.
   - Self-check (runtime): Feed the client a replication message it cannot apply and check that the game observes the error. Pass when: A dropped replication message produces a ReplicationError the game can handle.
   - Sources: https://github.com/simgine/bevy_replicon/pull/807
+
+### Wave 30 challenge nodes (6)
+
+Added by Wave 30 thin-coverage research (December 30, 2026). Each entry mirrors one shard node: symptom, fix, root-cause principle and self-check.
+
+- **Roblox audio imports stop when the monthly import limit is reached** (`fm_roblox_audio_import_monthly_limit_by_verification`; engine roblox; platforms roblox; code type luau; game types any)
+  - Symptom: Importing audio fails after many uploads in a 30-day period.
+  - Fix: Import only audio you have permission to use. ID-verified creators can import 2,000 free audio assets per 30 days; unverified creators can import 100 per 30 days.
+  - Root cause: Audio imports have a monthly limit that depends on whether the creator is ID verified.
+  - Self-check (runtime): Check the creator verification status and count imports in the last 30 days before a bulk import. Pass when: The planned imports fit within the limit for the creator verification status.
+  - Sources: https://create.roblox.com/docs/audio/assets
+
+- **A Fusion state object that joins two branches never recalculates when one branch recomputes without changing** (`fm_fusion_deep_subgraph_never_recalculates_when_branch_unchanged`; engine roblox; platforms roblox; code type luau; game types any)
+  - Symptom: A computed value that depends on two branches stops updating, even though one of its inputs changed.
+  - Fix: Update to a Fusion version that includes the fix for this updateAll bug. The bug happens only in a specific graph: one branch has a state object that recomputes and does not change, followed by a dependent, and the other branch has a state object that recomputes and does change, and the two branches join into one state object.
+  - Root cause: The earlier update traversal could skip a deep subgraph under a recomputed state object that did not change, even when another branch that changed should have invalidated the joining object.
+  - Self-check (runtime): Build the two-branch graph, change the branch that does change, and check that the joining state object recalculates. Pass when: The joining state object updates whenever either branch changes its result.
+  - Sources: https://github.com/elttob/Fusion/issues/190
+
+- **A Luau long string ends early when it contains a NUL byte** (`fm_luau_long_string_nul_byte_ends_literal`; engine luau; platforms roblox; code type luau; game types any)
+  - Symptom: Source that embeds binary data in a long string fails with a malformed string error before the closing brackets.
+  - Fix: Do not put raw NUL bytes inside Luau source strings. Store binary data outside the source, or encode it so the source contains no zero bytes. The parser treats a 0 byte as the end of the file.
+  - Root cause: For the Luau parser, a 0 byte is the end of the file, so a long string that contains one is cut off before its closing brackets.
+  - Self-check (runtime): Compile a long string that contains a NUL byte and one that does not. Pass when: Source without NUL bytes compiles, and binary data is not embedded raw.
+  - Sources: https://github.com/luau-lang/luau/issues/2279
+
+- **Wally installs a shared dependency only under ServerPackages when only a server dependency needs it** (`fm_wally_shared_dependency_of_server_dependency_lands_in_serverpackages`; engine roblox; platforms roblox; code type luau; game types any)
+  - Symptom: A server package fails to require a shared dependency because the generated link looks in Packages, while the package was installed in ServerPackages.
+  - Fix: Update Wally to a version that fixes the link, or make the shared package a shared dependency of the main package so it is installed in Packages. The shared dependency is placed in Packages when the shared realm requires it directly or indirectly.
+  - Root cause: A shared package required only through a server dependency can be installed in ServerPackages, while the generated require path still points at Packages.
+  - Self-check (runtime): Install a project whose only user of a shared package is a server dependency, and require that server package. Pass when: The server package finds its shared dependency.
+  - Sources: https://github.com/UpliftGames/wally/issues/66
+
+- **Knit modules that require each other yield forever with no error or warning** (`fm_knit_circular_module_require_yields_without_warning`; engine roblox; platforms roblox; code type luau; game types any)
+  - Symptom: Game startup hangs while loading modules, and nothing reports a circular dependency.
+  - Fix: Redesign the modules so they do not require each other. Knit does not resolve circular dependencies by design. If startup hangs during module loading, look for two modules that require each other.
+  - Root cause: A circular require waits for the other module to finish loading, and Knit does not warn about that cycle.
+  - Self-check (runtime): Load two modules that require each other and check whether startup yields without a message. Pass when: Modules load without a cycle, or the cycle is found and removed.
+  - Sources: https://github.com/Sleitnick/Knit/issues/22
+
+- **Rojo live sync deletes Studio instances that are not in the project files** (`fm_rojo_live_sync_deletes_unknown_instances`; engine roblox; platforms roblox; code type luau; game types any)
+  - Symptom: Parts or models placed in Studio inside a Rojo-managed folder disappear after connecting live sync.
+  - Fix: Before starting live sync, move instances that exist only in Studio out of folders managed by Rojo, or set $ignoreUnknownInstances to true for those folders so unknown instances are kept.
+  - Root cause: By default Rojo treats the project files as the source of truth and removes instances in managed folders that are not represented on disk.
+  - Self-check (runtime): Put a Studio-only part in a managed folder, connect live sync with and without $ignoreUnknownInstances, and check whether the part remains. Pass when: Studio-only instances remain when they are protected.
+  - Sources: https://github.com/rojo-rbx/rojo/issues/703
