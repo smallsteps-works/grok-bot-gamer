@@ -992,3 +992,91 @@ Added by Wave 22 thin-coverage research (December 29, 2026). Each entry mirrors 
   - Root cause: The hover test mixed local and scene coordinates, so the error scaled with position.
   - Self-check (runtime): Hover custom objects placed at small and large X positions. Pass when: Hover is detected only over the object at every position.
   - Sources: https://github.com/4ian/GDevelop/issues/7702, https://github.com/4ian/GDevelop/pull/7712
+
+### Wave 23 challenge nodes (12)
+
+Added by Wave 23 thin-coverage research (December 29, 2026). Each entry mirrors one shard node: symptom, fix, root-cause principle and self-check.
+
+- **Default framebuffer is linear, so colors look wrong without sRGB conversion** (`fm_webgl2_default_framebuffer_is_linear_in_chrome`; engine webgl2; platforms web, mobile; code type glsl_hlsl_wgsl; game types any)
+  - Symptom: A gamma-correct pipeline looks wrong on the canvas because the default framebuffer is treated as linear in Chrome, and there is no FRAMEBUFFER_SRGB control.
+  - Fix: Convert linear output to sRGB in the shader when writing to the default framebuffer. FRAMEBUFFER_ATTACHMENT_COLOR_ENCODING_EXT (from EXT_sRGB, built into WebGL2) tells whether a framebuffer attachment encodes sRGB.
+  - Root cause: The browser does not apply sRGB encoding to the default framebuffer, so linear values are displayed directly.
+  - Self-check (runtime): Render a known mid-gray through the pipeline and read the canvas pixel. Pass when: The displayed value matches the sRGB-encoded expected color.
+  - Sources: https://stackoverflow.com/questions/51032480
+
+- **getAttribLocation returns -1** (`fm_webgl_getattriblocation_minus_one_when_unused`; engine webgl; platforms web, mobile; code type js_ts, glsl_hlsl_wgsl; game types any)
+  - Symptom: getAttribLocation returns -1 for an attribute that is declared in the shader.
+  - Fix: Check that the attribute actually affects the output. The compiler removes attributes that are unused, and a removed attribute has no location. Also check the name for typos.
+  - Root cause: Unused inputs are stripped at link time, so their locations do not exist.
+  - Self-check (static): Log attribute locations after linking and compare with shader usage. Pass when: Every attribute that is used has a location of 0 or higher.
+  - Sources: https://stackoverflow.com/questions/9008291
+
+- **Creating an empty texture unbinds the previous texture on unit 0** (`fm_webgl_texture_creation_leaves_new_texture_bound`; engine webgl; platforms web, mobile; code type js_ts; game types any)
+  - Symptom: A helper that creates an empty texture leaves the new texture bound on unit 0, so the previous texture is no longer bound and a later draw fails with 'Source and destination textures of the draw are the same'.
+  - Fix: Bind the texture you intend to read before drawing with the second program, or restore the previously bound texture after creating a new one. Set up buffers, textures and programs during initialization and only bind and draw in the render loop.
+  - Root cause: Texture creation binds the new texture to the active unit as a side effect.
+  - Self-check (runtime): Create a texture between two draws that expect another texture. Pass when: Both draws sample the intended texture.
+  - Sources: https://stackoverflow.com/questions/70780656
+
+- **Trait Vec4 properties are not applied on HTML5** (`fm_armory_html5_trait_vec4_properties_not_applied`; engine armory; platforms web; code type haxe; game types any)
+  - Symptom: Vec4 properties set on a trait are not applied on HTML5 and stay at zero, while the same example works on Krom.
+  - Fix: Update to the version with iron pull request 142.
+  - Root cause: The HTML5 export did not apply Vec4 trait properties the way the native target did.
+  - Self-check (runtime): Set a Vec4 trait property and print it on HTML5. Pass when: The printed value matches the editor value.
+  - Sources: https://github.com/armory3d/armory_legacy/issues/2364
+
+- **Saving a global variable fails because GlobalVarToJSON is gone** (`fm_gdevelop_globalvartojson_removed_use_tojson`; engine gdevelop; platforms pc, web, mobile; code type visual_scripting; game types any)
+  - Symptom: A save feature cannot save global variables because the GlobalVarToJSON expression used before is gone, and saving a value or text did not work.
+  - Fix: Use the ToJSON expression instead of GlobalVarToJSON.
+  - Root cause: The expression was renamed or replaced, so older instructions refer to a name that no longer exists.
+  - Self-check (static): Search the project's events for GlobalVarToJSON. Pass when: No event uses GlobalVarToJSON and saved globals load back.
+  - Sources: https://forum.gdevelop.io/t/solved-cant-save-a-global-variable-s/76778
+
+- **tilemap_get outside the map returns undefined on HTML5** (`fm_gamemaker_html5_tilemap_get_outside_returns_undefined`; engine gamemaker; platforms web; code type none; game types any)
+  - Symptom: On HTML5, tilemap_get outside the tilemap returns undefined instead of -1, while the macOS runner returns -1. Passing it on, for example to tile_get_empty, stops the game with 'unable to convert undefined to a number'.
+  - Fix: Update to 2026.2, which fixes it, or bounds-check the cell with tilemap_get_width and tilemap_get_height before calling tilemap_get.
+  - Root cause: The HTML5 runner did not apply the same outside-map result as the native runner.
+  - Self-check (runtime): Call tilemap_get with a cell outside the map on HTML5, for example tilemap_get(map, -1, 0). Pass when: The result is -1, or the code handles the result without errors.
+  - Sources: https://github.com/YoYoGames/GameMaker-Bugs/issues/16374
+
+- **Canvas renderer reads image_blend with red and blue swapped** (`fm_gamemaker_html5_canvas_image_blend_red_blue_swapped`; engine gamemaker; platforms web; code type none; game types any)
+  - Symptom: On the HTML5 canvas renderer (WebGL disabled or unavailable), reading image_blend back gives red and blue swapped, and default-drawn instances with a non-white image_blend are tinted the wrong color. WebGL is not affected. layer_particle_get_blend has the same swap.
+  - Fix: Update to the release with GameMaker-HTML5 pull requests 798 and 799, or use the WebGL renderer.
+  - Root cause: The canvas path stored colors in a different channel order than the value exposed to scripts.
+  - Self-check (runtime): Set image_blend to c_red and read it back on the canvas renderer. Pass when: The read value equals c_red.
+  - Sources: https://github.com/YoYoGames/GameMaker-Bugs/issues/16421, https://github.com/YoYoGames/GameMaker-Bugs/issues/16422
+
+- **OBJ import in Blender 5.1 disables UV maps** (`fm_blender_obj_import_disables_uv_maps`; engine blender; platforms pc; code type python; game types any)
+  - Symptom: Importing an OBJ file in Blender 5.1 brings in meshes whose UV maps are disabled, so a textured object shows a single color. It worked in 5.0.
+  - Fix: Update to a fixed Blender build (fix submitted as pull request 154735), or re-enable the UV map in Object Data Properties, UV Maps, where the camera icon is off.
+  - Root cause: The way the UV map status is stored changed in 5.1, and a side effect of an earlier commit left imported OBJ UV maps disabled. The FBX importer had a similar fix.
+  - Self-check (runtime): Import a UV-mapped OBJ and inspect the UV maps list. Pass when: The UV map is present and enabled.
+  - Sources: https://projects.blender.org/blender/blender/issues/154706
+
+- **Shaders using ddx, ddy or fwidth crash on the MonoGame WebGL target** (`fm_monogame_webgl2_shader_derivatives_crash`; engine webgl2; platforms web, mobile; code type csharp; game types any)
+  - Symptom: On the MonoGame 3.8.6.1 WebGL platform, an effect that calls fwidth, ddx or ddy fails at runtime with 'GL_OES_standard_derivatives: extension is not supported' and 'dFdx: no matching overloaded function found'.
+  - Fix: Update to the version with pull request 9655, which fixes shader derivatives for WebGL2. WebGL2 shaders must use #version 300 es, where dFdx, dFdy and fwidth are built in, instead of enabling GL_OES_standard_derivatives.
+  - Root cause: The generated GLSL still requested the WebGL1 derivative extension, which WebGL2 does not support.
+  - Self-check (runtime): Run a WebGL build whose effect uses fwidth in the browser. Pass when: The shader compiles and the effect draws.
+  - Sources: https://github.com/MonoGame/MonoGame/issues/9653, https://github.com/MonoGame/MonoGame/pull/9655
+
+- **Degree-based math functions lose precision on HTML5** (`fm_gamemaker_html5_degree_functions_truncated_pi`; engine gamemaker; platforms web; code type none; game types any)
+  - Symptom: On HTML5, degtorad, radtodeg, dcos, dsin, dtan, darcsin, darccos, darctan, darctan2 and lengthdir_x/y are off by about 1e-9 relative, and point_direction rounds to 6 decimals, so the same code gives different numbers on web and desktop.
+  - Fix: Until updated, compute degrees by hand with the built-in pi, for example cos(a * pi / 180), which is correct on HTML5, and do not rely on exact equality of degree-function results across platforms.
+  - Root cause: The HTML5 runner converts between degrees and radians with truncated constants such as Pi = 3.14159265, 0.0174532925 and 57.2957795.
+  - Self-check (runtime): Compare dcos(30.1) with cos(30.1 * pi / 180) on HTML5. Pass when: The two results agree to full double precision.
+  - Sources: https://github.com/YoYoGames/GameMaker-Bugs/issues/16403
+
+- **Tilemap hitboxes are wrong when the tilemap is at x = 0, y = 0** (`fm_gdevelop_tilemap_hitboxes_wrong_at_origin`; engine gdevelop; platforms pc, web, mobile; code type visual_scripting; game types platformer)
+  - Symptom: When a Tilemap object is positioned exactly at x = 0, y = 0, its hitboxes are not generated correctly and collisions misbehave, for example in level 3 of the Duck Game sample.
+  - Fix: Update to the version with pull request 8196, which fixes simple tile map collision at position (0, 0). The reporter's workaround was moving the tilemap slightly away from the origin.
+  - Root cause: not stated
+  - Self-check (runtime): Place a tilemap at (0, 0), preview, and test platformer collisions. Pass when: Collisions match the tiles.
+  - Sources: https://github.com/4ian/GDevelop/issues/8191, https://github.com/4ian/GDevelop/pull/8196
+
+- **Legacy Chat service appears in places built by rojo build** (`fm_rojo_legacy_chat_in_built_place_needs_textchatservice`; engine luau; platforms roblox; code type luau; game types any)
+  - Symptom: A place built with rojo build in Rojo 7.7.0-rc.1 contains the legacy Chat service, and pressing Play raises 'The current thread cannot call GetEngineFeature (lacking capability LocalUser)' in BubbleChat and ChatScript.
+  - Fix: Set Chat.ChatVersion to TextChatService.
+  - Root cause: The built place keeps the legacy chat version, whose scripts fail with a capability error.
+  - Self-check (runtime): Build the place with rojo build, open it in Studio and press Play. Pass when: No legacy Chat errors appear.
+  - Sources: https://github.com/rojo-rbx/rojo/issues/1241

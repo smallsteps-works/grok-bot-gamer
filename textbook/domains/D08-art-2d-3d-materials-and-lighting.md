@@ -2218,3 +2218,91 @@ Merged from verified local-triage drafts (December 29, 2026). Each entry mirrors
   - Root cause: not stated
   - Self-check (runtime): Change the matrix uniform and draw. Pass when: The sprite scales as expected.
   - Sources: https://gamedev.stackexchange.com/q/59295
+
+### Wave 23 challenge nodes (12)
+
+Added by Wave 23 thin-coverage research (December 29, 2026). Each entry mirrors one shard node: symptom, fix, root-cause principle and self-check.
+
+- **Browser water simulation shows nothing on devices without WebGPU** (`ch_waterworks_webgpu_only_simulation_needs_webgl2_fallback`; engine web; platforms web, mobile, pc; code type js_ts; game types any)
+  - Symptom: A three.js water scene built on compute solvers fails to start where WebGPU is missing, disabled or compatibility-only.
+  - Fix: Probe capabilities with detectWaterCapabilities, which returns webgpu, webgl2 or static. Use startOcean from three-waterworks/start, which tries WebGL 2 if WebGPU initialization fails. On WebGL 2 use the separate three-waterworks/webgl entry, a simplified ocean with analytic swell, sky, depth tint, shore foam and CPU surface queries. Setting forceWebGL: true on WebGPURenderer does not run the compute solvers. For device loss, assign renderer.onDeviceLost, stop the loop, dispose, and start the WebGL 2 path on a fresh canvas, keeping a still or message if that fails too. WebGPU needs HTTPS or localhost.
+  - Root cause: The compute solvers need native WGSL, storage buffers and compute operations that the WebGL fallback cannot supply, so a separate simplified path is required.
+  - Self-check (runtime): Open the scene in a browser with WebGPU disabled. Pass when: The simplified WebGL 2 ocean renders, or a still is shown.
+  - Sources: https://github.com/voyager-so/three-waterworks/blob/main/docs/COMPATIBILITY.md
+
+- **River or flood simulation runs differently at different frame rates or jumps after a stall** (`ch_waterworks_river_fixed_substeps_and_50ms_cap`; engine web; platforms web, mobile, pc; code type js_ts; game types any)
+  - Symptom: A shallow-water river or flood looks different on 30 Hz and 144 Hz displays, or blows up after a long frame or tab switch.
+  - Fix: Step the solver on a fixed tick: two 1/120 s passes per 1/60 s tick. Each step call accepts at most 50 ms of elapsed time, so clamp long frames. The GPU checks initial conditions but does not adapt the time step or track the current maximum speed, so keep a safety margin for acceleration, taps and converging flows, and account for the time step limit when closing a gate, when reflected flow can raise the wave speed. For repeatable playback, create the surface before stepping and replay the same inputs from the start.
+  - Root cause: Explicit shallow-water steps are stable only below a wave-speed time limit, so the simulation must advance in fixed substeps independent of render rate.
+  - Self-check (runtime): Run the same river inputs at 30, 60 and 144 fps and after a simulated stall. Pass when: The water state matches across frame rates and stays stable after the stall.
+  - Sources: https://github.com/voyager-so/three-waterworks/blob/main/docs/RIVER.md
+
+- **Gameplay that reads water height stalls or uses stale results** (`ch_waterworks_gpu_water_queries_arrive_late`; engine web; platforms web, mobile, pc; code type js_ts; game types any)
+  - Symptom: Boats or floating objects need the water height under them, and reading it back from the GPU stalls the frame or returns results from several frames earlier.
+  - Fix: Use asynchronous queries: the call records the state, copies the point coordinates and reads 32 bytes per point later, possibly several frames later. Keep the submission tick and discard stale results. Never wait for the GPU inside a fixed-step loop. Default capacity is 64 points, maximum 65,536.
+  - Root cause: GPU readback is asynchronous, so blocking on it serializes the frame, and results describe an earlier tick.
+  - Self-check (runtime): Query water heights every fixed step and log frame time and result tick. Pass when: No frame stalls on readback and stale results are discarded.
+  - Sources: https://github.com/voyager-so/three-waterworks/blob/main/docs/RIVER.md
+
+- **Water rendering is too expensive on weaker GPUs** (`ch_waterworks_quality_tiers_and_reflection_scale`; engine web; platforms web, mobile, pc; code type js_ts; game types any)
+  - Symptom: A water scene that runs at high quality on a strong laptop misses the frame budget on weaker devices.
+  - Fix: Start from a quality tier: presets default to high, and the docs suggest medium in water-only scenes or low while budgeting for the rest of the game. If reflected scenery dominates, lower reflectionScale; halving it cuts the mirror pixel count to a quarter. If geometry dominates, lower meshDensity. Measure median and 95th percentile frame times over the same camera path. On an Apple M5 Max at 1080p high, the 28 demo scenes measured GPU p50 from 2.39 ms (bath) to 11.70 ms (coast), with p95 up to 14.87 ms (surf).
+  - Root cause: Water cost is split between simulation, geometry and reflection passes, so the expensive part must be measured before lowering quality.
+  - Self-check (measure): Record GPU p50 and p95 on each target device at the intended drawing-buffer size. Pass when: p95 stays within the 16.7 ms frame budget at 60 Hz.
+  - Sources: https://github.com/voyager-so/three-waterworks/blob/main/docs/PROFILE.md, https://github.com/voyager-so/three-waterworks/blob/main/docs/GETTING-STARTED.md
+
+- **Specular artifacts on faces turned away from the sun** (`fm_armory_specular_artifacts_unclamped_dotnl`; engine armory; platforms pc, web; code type haxe; game types any)
+  - Symptom: Faces whose normals point away from a sun lamp (dotNL < 0) show specular artifacts depending on roughness, visible around a roughness of about 0.8.
+  - Fix: Clamp the dot products passed to specularBRDF to [0, 1]; max(0, nl) is sufficient. The maintainer confirmed the dot products should be clamped.
+  - Root cause: The dot products were assumed to be clamped before specularBRDF, but were not, so negative values entered the BRDF approximation.
+  - Self-check (runtime): Light a material with a roughness ramp from behind and inspect the shaded side. Pass when: No specular artifacts appear where dotNL < 0.
+  - Sources: https://github.com/armory3d/armory_legacy/issues/2792
+
+- **Two-sided materials light their back faces wrongly** (`fm_armory_two_sided_normals_flipped_too_late`; engine armory; platforms pc, web; code type haxe; game types any)
+  - Symptom: With two-sided enabled, back faces are lit as if they faced the same way as the front, and gl_FrontFacing behaved differently on Krom and in the browser.
+  - Fix: Invert the normal before shading: write 'if (!gl_FrontFacing) n *= -1;' in the fragment shader. A later Kha update fixed the platform difference in gl_FrontFacing.
+  - Root cause: The normal inversion happened after the shading calculations, so it never affected lighting.
+  - Self-check (runtime): View both sides of a two-sided plane lit from one side, on Krom and in the browser. Pass when: Each side is lit according to its own facing on both targets.
+  - Sources: https://github.com/armory3d/armory_legacy/issues/2371
+
+- **Skinned mesh with a normal map turns black when animated** (`fm_armory_skinned_mesh_normal_map_turns_black`; engine armory; platforms pc, web; code type haxe; game types any)
+  - Symptom: Applying an action to a mesh with bones turns a material with a normal map black. Bump maps are not affected. It worked in Armory SDK 2011 and broke from 2012.
+  - Fix: Update to the version with pull request 2101, which fixes the statement order in the generated skinning vertex shader.
+  - Root cause: In the generated vertex shader, wnormal was used to build the TBN matrix before it was set, so it was still zero and the cross product produced NaN.
+  - Self-check (runtime): Play a bone animation on a mesh with a normal map. Pass when: The material is lit normally.
+  - Sources: https://github.com/armory3d/armory_legacy/issues/2100
+
+- **Spotlight stops rendering when scaled up with shadow map atlasing** (`fm_armory_shadow_atlas_spotlight_disappears_when_scaled`; engine armory; platforms pc, web; code type haxe; game types any)
+  - Symptom: With Shadow Map Atlasing enabled, a spotlight scaled to about 1.3 on the z axis is no longer rendered, while 1.2 works. Point lights render fine. It happens on DirectX and WebGL.
+  - Fix: Update to the version with pull request 2442, which adds full support for arbitrary spotlight scales, or keep spotlight scale at or below 1.2 until then.
+  - Root cause: not stated
+  - Self-check (runtime): Enable shadow map atlasing and scale a spotlight to 1.3 on z. Pass when: The spotlight still lights the scene.
+  - Sources: https://github.com/armory3d/armory_legacy/issues/2145, https://github.com/armory3d/armory_legacy/pull/2442
+
+- **Skybox faces appear rotated or with a broken horizon** (`fm_gdevelop_skybox_faces_wrong_orientation`; engine gdevelop; platforms pc, web, mobile; code type visual_scripting; game types any)
+  - Symptom: Standard skybox face layouts from conversion tools show faces in the wrong orientation in the GDevelop skybox, so the horizon does not line up.
+  - Fix: Update to the version with pull request 9184. GDevelop is Z-up with forward X+, so use the Z-up layout of the conversion tool; the bottom layout of HDRI-to-CubeMap fits the Y-up order used by three.js.
+  - Root cause: Cube map face order and orientation depend on which axis is up, so a Y-up layout is wrong in a Z-up engine.
+  - Self-check (runtime): Apply a standard skybox and check that the horizon is level and continuous. Pass when: All faces meet without rotation errors.
+  - Sources: https://github.com/4ian/GDevelop/issues/7929, https://github.com/4ian/GDevelop/pull/9184
+
+- **glTF export loses vertex colors on meshes with several materials** (`fm_blender_gltf_vertex_colors_lost_on_extra_materials`; engine blender; platforms pc; code type python; game types any)
+  - Symptom: In Blender 5.2.0, exporting a GLB or glTF with vertex colors on a mesh that has two or more materials loses the vertex color data on every material after the first, for example when imported into Godot.
+  - Fix: Update to Blender 5.2.1 or later, which contains the fix.
+  - Root cause: A regression in primitive extraction skipped vertex colors for additional material primitives.
+  - Self-check (runtime): Export a multi-material mesh with vertex colors and re-import it. Pass when: Every material primitive keeps its vertex colors.
+  - Sources: https://projects.blender.org/blender/blender/issues/161530
+
+- **glTF export writes the wrong sun light strength** (`fm_blender_gltf_sun_light_strength_ignores_light_data`; engine blender; platforms pc; code type python; game types any)
+  - Symptom: In Blender 5.1.2 a sun light has two Strength values, one in the light data and one in Nodes, and the real brightness is their product. The glTF exporter writes only the Nodes strength, so exported suns are too bright or too dim.
+  - Fix: Update the exporter to the version with glTF-Blender-IO pull request 2721, or set the light-data strength so the product matches the intended brightness.
+  - Root cause: The exporter read the intensity from the nodes only instead of combining the light data and the nodes.
+  - Self-check (runtime): Export a sun with both strengths set and read the intensity in the glTF. Pass when: The exported intensity equals the product of both strengths.
+  - Sources: https://projects.blender.org/blender/blender/issues/161081
+
+- **Lightmap seams appear only in the standalone build** (`fm_unity_lightmap_bleeding_vertex_compression_uv1`; engine unity; platforms pc, vr; code type csharp; game types any)
+  - Symptom: Black seam lines appear in lightmaps only in the standalone build, not in the editor, in a VR project.
+  - Fix: In Build Settings, Vertex Compression, uncheck the UV1 channel, the second UV channel used for lightmap UVs.
+  - Root cause: Compressing the lightmap UV channel moved lightmap coordinates enough to sample across chart borders.
+  - Self-check (runtime): Build the scene with vertex compression set to everything, then with UV1 unchecked. Pass when: The build shows no lightmap seams.
+  - Sources: https://gamedev.stackexchange.com/q/141121

@@ -1661,3 +1661,91 @@ Added by Wave 21 thin-coverage research (December 29, 2026). Each entry mirrors 
   - Root cause: The particle shader was the only one without the world color and alpha uniform, so only the container's own group alpha was applied.
   - Self-check (runtime): Put a ParticleContainer under a render group with alpha 0.5 and compare with a sprite. Pass when: Particles and sprites fade by the same amount.
   - Sources: https://github.com/pixijs/pixijs/issues/12127, https://github.com/pixijs/pixijs/pull/12132
+
+### Wave 23 challenge nodes (12)
+
+Added by Wave 23 thin-coverage research (December 29, 2026). Each entry mirrors one shard node: symptom, fix, root-cause principle and self-check.
+
+- **Grass over a whole field costs too much, or swims when the camera moves** (`ch_anime_meadow_sliding_grass_patches_keep_world_positions`; engine web; platforms web, pc; code type js_ts; game types any)
+  - Symptom: Covering a large field with grass geometry is expensive, and moving grass with the camera makes tufts appear to slide or swim.
+  - Fix: Draw grass from two small instanced patches that slide along with the view. In the vertex shader each tuft is wrapped back into the patch around a middle point ahead of the camera, so a tuft that leaves one side comes back on the other, always at the same spots in the world. The near patch holds 11,000 tufts of 7 blades over a 34 m span drawn from 0 to 19 m; the far patch holds 9,000 tufts of 6 simpler blades over 96 m drawn from 13 to 54 m. The patch middle sits 11 m ahead of the camera.
+  - Root cause: Grass only needs detail near the viewer, and wrapping positions modulo the patch size keeps each tuft tied to a fixed world position.
+  - Self-check (runtime): Walk and turn the camera across the field and watch tufts near the patch edges. Pass when: Tufts stay fixed in the world and the grass cost stays constant.
+  - Sources: https://github.com/andrewtdiz/anime-meadow
+
+- **A code-built landscape is too slow on weaker computers** (`ch_anime_meadow_rich_setting_halves_grass_and_leaves`; engine web; platforms web, pc; code type js_ts; game types any)
+  - Symptom: A fully procedural landscape runs well on a strong GPU but is too slow on a slower computer.
+  - Fix: Provide one quality switch. In anime-meadow, setting rich to false draws half the grass and leaves, smaller shadows and a coarser picture; the far leaves that remain are drawn bigger (a 1.32 size factor) to keep coverage. The full scene takes about 9 ms a frame at 1920 x 1080 on a Radeon RX 9060 XT.
+  - Root cause: Instance counts dominate foliage cost, so halving instances is the cheapest quality step, and enlarging the remaining leaves hides the loss.
+  - Self-check (measure): Measure frame time on the target low-end device with the quality switch off. Pass when: Frame time fits the budget and the field still looks covered.
+  - Sources: https://github.com/andrewtdiz/anime-meadow
+
+- **Procedurally scattered foliage looks different each time the scene loads** (`ch_procedural_scatter_seeded_generator_for_repeatable_checks`; engine web; platforms web, pc; code type js_ts; game types any)
+  - Symptom: Trees and foliage built by scripts change between runs, so a visual check or screenshot comparison cannot tell a real change from random variation.
+  - Fix: Drive scattering from a seeded generator so results are the same every run. anime-meadow uses a small seeded generator (seed * 16807 + 11, modulo 2147483647) and notes that the remainder operator on such large numbers is slow when called some hundred thousand times, so it computes the remainder by hand.
+  - Root cause: Unseeded randomness makes procedural art non-deterministic, and slow modulo operations add up when scattering hundreds of thousands of items.
+  - Self-check (runtime): Load the scene twice with the same seed and compare object transforms. Pass when: Both runs place every item identically.
+  - Sources: https://github.com/andrewtdiz/anime-meadow
+
+- **Leaf cards on procedural trees look flat or noisy instead of like painted volumes** (`ch_anime_meadow_leaf_cards_lit_by_crown_mass`; engine web; platforms web, pc; code type glsl_hlsl_wgsl; game types any)
+  - Symptom: Tree crowns made of flat leaf cards look flat, or each card is lit on its own so the crown looks noisy.
+  - Fix: Build each crown as a heap of rounded masses and cover them with sprays: flat cards that turn to face the view and carry a painted cluster of small leaves. Light each spray by the mass it sits on, not by its own card, so light falls over the crown in soft painted volumes while the outline stays ragged.
+  - Root cause: Lighting per card follows the card's own orientation, while lighting by the underlying mass gives the crown one coherent shading.
+  - Self-check (runtime): Render a tree under the scene sun and inspect the crown shading. Pass when: The crown shades as soft volumes and keeps a leafy outline.
+  - Sources: https://github.com/andrewtdiz/anime-meadow
+
+- **Grass blades or leaf cards right in front of the camera fill the screen** (`ch_anime_meadow_near_camera_blades_sink`; engine web; platforms web, pc; code type glsl_hlsl_wgsl; game types any)
+  - Symptom: When the camera passes close to grass or leaves, single blades or cards grow huge and cover the view.
+  - Fix: Shrink items that come very close to the camera. anime-meadow scales grass blades by smoothstep(0.35, 1.5, distance to camera) so blades against the lens sink instead of filling the screen, and shrinks leaf sprays with smoothstep(0.55, 1.7, distance - size * 0.3).
+  - Root cause: Perspective makes very near geometry cover many pixels, so near items must fade out by size.
+  - Self-check (runtime): Move the camera through grass and foliage. Pass when: No blade or card fills the screen.
+  - Sources: https://github.com/andrewtdiz/anime-meadow
+
+- **Terrain chunks generated from noise show seams at chunk borders** (`ch_chunk_noise_sampled_in_world_coordinates`; engine core; platforms pc, web, mobile; code type unknown; game types any)
+  - Symptom: Chunks of procedurally generated terrain do not line up: the height jumps at the border between neighbouring chunks.
+  - Fix: Sample the noise at world coordinates, not chunk-local coordinates, so neighbouring chunks evaluate the same point at their shared edge. A 2D noise has no seam as long as sampling stays away from the noise function's own borders, which are set by floating-point range.
+  - Root cause: If each chunk samples noise from its own origin, the shared edge is evaluated at different coordinates in each chunk.
+  - Self-check (runtime): Generate two neighbouring chunks and compare heights along the shared edge. Pass when: Heights on the shared edge are identical.
+  - Sources: https://gamedev.stackexchange.com/q/104342
+
+- **3D noise with marching cubes leaves floating pieces of terrain** (`ch_voxel_floating_terrain_connectivity_check`; engine core; platforms pc, web, mobile; code type unknown; game types any)
+  - Symptom: Terrain generated from 3D Perlin noise and marching cubes contains floating bits of terrain separated from the ground.
+  - Fix: To remove floating terrain completely, test connectivity: start from a known connected point such as the bottom of the world and breadth-first traverse connected solid voxels, flagging them as you go; this can be done per chunk. Cheaper partial options: bias solid voxels with a gradient that falls off above ground level, use height-map noise plus a subtractive noise layer for caves and overhangs, or use fewer octaves.
+  - Root cause: 3D noise has no notion of ground, so solid regions can form anywhere, including in the air.
+  - Self-check (runtime): After generation, run the connectivity pass and count solid voxels not connected to the base. Pass when: No solid voxel is disconnected from the base.
+  - Sources: https://gamedev.stackexchange.com/q/33110
+
+- **Terrain types chosen by height meet at hard, rigid lines** (`ch_terrain_type_transitions_gradient_lookup`; engine core; platforms pc, web, mobile; code type unknown; game types any)
+  - Symptom: Colors or textures picked by clamping and mixing height-map values meet at hard lines that look unnatural.
+  - Fix: Use a gradient lookup that predefines the color at each distance between two terrain colors, for example grass to sand, which gives in-between states and full control over the transition. The gradient can also change with height.
+  - Root cause: A hard threshold on height maps a continuous value to a sudden change of terrain type.
+  - Self-check (runtime): Render the terrain across a height boundary. Pass when: The boundary blends through in-between colors without a hard line.
+  - Sources: https://gamedev.stackexchange.com/q/13819
+
+- **Overlapping regions such as biomes or systems blend abruptly or in the wrong order** (`ch_overlapping_region_blend_by_radial_weights`; engine core; platforms pc, web, mobile; code type unknown; game types any)
+  - Symptom: When a player moves between overlapping regions, each with its own look such as a background color, the look jumps or blends wrongly where regions overlap or nest.
+  - Fix: Treat it like blending sprites: find all regions overlapping the point, compute each region's color and alpha from a radial gradient, sort by size so smaller regions draw on top of larger ones, start from a fixed base color and alpha-blend in that order. Order-independent blend modes such as multiplication or addition make the sorting unnecessary.
+  - Root cause: Without weights and a defined order, overlapping regions compete and the result depends on which one is checked first.
+  - Self-check (runtime): Move the camera through overlapping regions and record the blended value. Pass when: The value changes smoothly and nested small regions stay visible.
+  - Sources: https://gamedev.stackexchange.com/q/75909
+
+- **Roads or rivers in an infinite world need precomputed start and end points** (`ch_infinite_paths_from_hashed_voronoi_cells`; engine core; platforms pc, web, mobile; code type unknown; game types any)
+  - Symptom: Procedural roads or rivers that need a start and end point, or terrain generated in advance, cannot be queried at arbitrary coordinates in an infinite world.
+  - Fix: Divide the world into grid cells, hash each cell's address (xgrid, ygrid) into a cell seed, and use it to place Voronoi points. Use the Voronoi edges and nodes as a path network. Generate the Voronoi points of all neighbouring cells too, so paths do not break at cell borders. For smooth curves, use the midpoint of each connection and its direction as tangents for a Bezier interpolation.
+  - Root cause: Hashing cell coordinates makes the layout a pure function of position, and neighbour cells are needed because Voronoi edges depend on points across the border.
+  - Self-check (runtime): Query paths in cells generated in different orders, including across cell borders. Pass when: Paths are identical regardless of order and continuous across borders.
+  - Sources: https://gamedev.stackexchange.com/q/59314
+
+- **External tilemap shows hidden layers in preview** (`fm_gdevelop_external_tilemap_hidden_layers_shown`; engine gdevelop; platforms pc, web, mobile; code type visual_scripting; game types any)
+  - Symptom: An external tilemap (TMJ) set to display only visible layers shows all layers in preview, including hidden collision layers, although the editor shows it correctly. It worked in 5.5.242 and broke in 5.5.243.
+  - Fix: Update to the release that fixes it (pull request 7919).
+  - Root cause: A tilemap change in 5.5.243 stopped respecting hidden layers of external tilemaps at runtime.
+  - Self-check (runtime): Preview a scene with an external tilemap that has hidden layers. Pass when: Hidden layers stay hidden in preview.
+  - Sources: https://github.com/4ian/GDevelop/issues/7913, https://github.com/4ian/GDevelop/pull/7919
+
+- **Child objects do not load when Stream Scene is enabled** (`fm_armory_stream_scene_skips_child_objects`; engine armory; platforms pc, web; code type haxe; game types any)
+  - Symptom: With Stream Scene enabled, objects parented to other objects do not load or render. LOD objects break because LOD meshes are child objects, and cameras parented to players or vehicles do not load.
+  - Fix: Update to the version with iron pull request 104, which fixes scene streaming.
+  - Root cause: Streamed scenes did not instantiate child objects.
+  - Self-check (runtime): Parent a cube to another object, enable Stream Scene and run. Pass when: The child object appears.
+  - Sources: https://github.com/armory3d/armory_legacy/issues/1571
