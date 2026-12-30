@@ -1719,3 +1719,91 @@ Added by Wave 23 thin-coverage research (December 29, 2026). Each entry mirrors 
   - Root cause: Symmetrize skipped mirroring shape transforms when there was no shape object, as an optimization.
   - Self-check (runtime): Set custom shape transforms on Bone.L, symmetrize, then assign shapes to both bones. Pass when: The shapes are symmetrical.
   - Sources: https://projects.blender.org/blender/blender/issues/163803
+
+### Wave 25 challenge nodes (12)
+
+Added by Wave 25 thin-coverage research (December 30, 2026). Each entry mirrors one shard node: symptom, fix, root-cause principle and self-check.
+
+- **Roblox Curve Editor converts quaternion rotations to Euler by default** (`fm_roblox_curve_editor_converts_quaternions_to_euler`; engine roblox; platforms roblox; code type none; game types any)
+  - Symptom: Opening the Curve Editor with the default Euler rotation type converts pre-existing quaternion rotations to Euler angles, and the animation can look slightly different between keyframes, especially near gimbal lock. The conversion cannot be undone.
+  - Fix: Check the rotation type before switching to the Curve Editor. Set it to quaternion to preserve the original rotations.
+  - Root cause: KeyframeSequences store rotations as quaternions, while curve animations use Euler angles by default, so opening the editor converts them.
+  - Self-check (static): Before editing curves, confirm the rotation type, and compare poses between keyframes with the original animation. Pass when: The rotation type is quaternion when the original rotations must be preserved, and poses match.
+  - Sources: https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/animation/curve-editor.md
+
+- **Roblox IKControl hinge bends wrong when constraint attachments are misoriented** (`fm_roblox_ikcontrol_hinge_attachments_misoriented`; engine roblox; platforms roblox; code type none; game types any)
+  - Symptom: An IKControl elbow or knee bends unnaturally, and the constraint visualization shows a red arrow.
+  - Fix: Put the constraint attachments on the same parts as the Motor6D Part0 and Part1, match their relative positions to the Motor6D C0 and C1, and give Attachment1 the same orientation as Attachment0, for example copy LeftElbowConstraintAttachment0.CFrameOrientation to Attachment1.
+  - Root cause: A red arrow means the attachment orientations violate the hinge constraint, so the joint is not limited to its hinge axis.
+  - Self-check (runtime): Drag the IK target and watch the elbow, and check the constraint visualization for a red arrow. Pass when: The elbow rotates only about its hinge axis and no red arrow appears.
+  - Sources: https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/animation/inverse-kinematics.md
+
+- **Scripts using R6 joint paths break after converting to R15** (`fm_roblox_r6_joint_paths_break_after_r15_conversion`; engine roblox; platforms roblox; code type luau; game types any)
+  - Symptom: After converting an experience from R6 to R15, scripts that read Torso.Neck, Torso["Right Shoulder"] or HumanoidRootPart.RootJoint break.
+  - Fix: Update joint lookups: Neck moves from Torso to Head; Right Shoulder, Left Shoulder, Right Hip and Left Hip move from Torso to the upper arm and leg parts and lose the space in their names; RootJoint on HumanoidRootPart becomes Root on LowerTorso. Head and HumanoidRootPart keep their names.
+  - Root cause: R15 splits the torso and limbs and parents joints to different parts, so R6 paths no longer find them.
+  - Self-check (static): Search scripts for R6 joint paths such as Torso.Neck, Right Shoulder and RootJoint. Pass when: No script depends on an R6 joint path on an R15 rig.
+  - Sources: https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/characters/r6-only-to-r15-only.md
+
+- **Hit detection that follows avatar meshes changes with avatar proportions** (`ch_roblox_hit_detection_follows_avatar_mesh_after_rig_change`; engine roblox; platforms roblox; code type none; game types any)
+  - Symptom: When avatars have different proportions, hit detection based on the visible mesh gives different reach and collision, which matters for competitive movement and cover.
+  - Fix: Use gameplay colliders designed for the mechanic so hit detection does not follow the visible mesh. The Consistent Gameplay preset in Avatar Settings sets every avatar to the same height and the same box collider. Do not assume R15 dimensions match R6.
+  - Root cause: Visible avatar meshes vary by body and accessories, so gameplay results tied to them vary between players.
+  - Self-check (runtime): Run the same hit or overlap test with small and large avatars. Pass when: Reach and collision results are the same across avatar sizes.
+  - Sources: https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/characters/r6-only-to-r15-only.md
+
+- **Fusion Spring scales velocity when its speed changes** (`fm_fusion_spring_scales_velocity_across_speed_changes`; engine luau; platforms roblox; code type luau; game types any)
+  - Symptom: A Fusion Spring changes its velocity incorrectly when its speed is changed mid-motion, so the motion is not physically correct.
+  - Fix: Update Fusion to a version with the reformulated springCoefficients.
+  - Root cause: The spring coefficient calculation scaled velocity across speed changes.
+  - Self-check (runtime): Animate a Spring, change its speed mid-motion, and compare the velocity before and after the change. Pass when: Velocity continues smoothly and matches physically correct behavior.
+  - Sources: https://github.com/elttob/Fusion/issues/339
+
+- **Fusion Hydrate inside a click event binds a new Spring every click** (`fm_fusion_hydrate_inside_event_rebinds_spring_each_click`; engine luau; platforms roblox; code type luau; game types any)
+  - Symptom: A button whose Spring animation is set up with Hydrate inside MouseButton1Down flickers or ends instantly.
+  - Fix: Hydrate an instance only once, outside the event handler, and let the event only change the state value.
+  - Root cause: Calling Hydrate on every click binds a new Spring object to the button each time.
+  - Self-check (runtime): Click the button several times and watch the size animation. Pass when: The animation plays smoothly on every click.
+  - Sources: https://github.com/elttob/Fusion/issues/281
+
+- **PlayCanvas animation exit time ignores node speed above 1** (`fm_playcanvas_anim_exit_time_ignores_node_speed`; engine playcanvas; platforms web; code type js_ts; game types any)
+  - Symptom: When an animation state graph node plays at a speed above 1, a transition with exit time 1 does not wait for the animation to finish; a double-speed sword swing is cut off halfway.
+  - Fix: Account for the node speed when setting exit time, and test the transition at the intended speed. In the report, setting the exit time to match the speed scale made the animations play once.
+  - Root cause: The exit time condition did not factor in the node's speed scale.
+  - Self-check (runtime): Play a node at speed 2 with exit time 1 and check whether the clip completes before transitioning. Pass when: The transition happens at the intended point in the clip.
+  - Sources: https://github.com/playcanvas/engine/issues/5939
+
+- **Armory tilesheet animation speed changes with lights and shadows** (`fm_armory_tilesheet_speed_depends_on_lights_and_shadows`; engine armory; platforms web, pc; code type haxe; game types any)
+  - Symptom: A looping 4x4 tilesheet set to a framerate of 16.7 plays at different speeds depending on lighting: one cycle takes 367 ms with a light in the scene and shadows on, and 500 ms with no lights or shadows off, while the game frame time stays at 16.7 ms.
+  - Fix: Update Armory to a version that includes iron PR #163, which fixes the tilesheet timing.
+  - Root cause: The tilesheet-only timing problem made animation advance depend on the lighting and shadow setup instead of elapsed time.
+  - Self-check (measure): Play a looping tilesheet with lights and shadows on, then off, and measure the time for one full cycle. Pass when: One cycle takes the same time in both setups and matches the configured framerate.
+  - Sources: https://github.com/armory3d/armory_legacy/issues/1437
+
+- **three.js AnimationMixer.setTime keeps the previous loop count** (`fm_threejs_mixer_settime_keeps_previous_loop_count`; engine threejs; platforms web; code type js_ts; game types any)
+  - Symptom: AnimationMixer.setTime() keeps the loop count from earlier playback, so a restarted action can finish early and LoopPingPong can restart from the wrong end.
+  - Fix: Reset the action's loop count the way reset() does before relying on setTime, or update to a three.js release that resets it in setTime. Check smooth interpolation tracks, because the one-line reset had side effects on InterpolateSmooth.
+  - Root cause: When setTime() was added, it did not reset the loop counter, but the global time depends on time plus loop.
+  - Self-check (runtime): Play an action past its first loop, call setTime to an earlier time, and compare the pose with a fresh action at that time. Pass when: The pose matches a fresh action at the requested time.
+  - Sources: https://github.com/mrdoob/three.js/issues/35855
+
+- **three.js BezierInterpolant silently falls back to linear interpolation** (`fm_threejs_bezier_interpolant_falls_back_to_linear`; engine threejs; platforms web; code type js_ts; game types any)
+  - Symptom: Animation tracks using InterpolateBezier play with linear interpolation, with no error.
+  - Fix: Update to a three.js release that preserves tangent settings, or re-apply the tangent settings after creating the action until then.
+  - Root cause: The AnimationAction constructor overwrites interpolant.settings with a shared ending-behavior object, wiping out inTangents and outTangents.
+  - Self-check (runtime): Sample a Bezier track between keyframes and compare with the expected eased value and with linear interpolation. Pass when: Sampled values follow the Bezier tangents, not a straight line.
+  - Sources: https://github.com/mrdoob/three.js/issues/33032
+
+- **three.js SkeletonUtils retargetClip output is one frame short** (`fm_threejs_retargetclip_drops_last_frame_from_fps`; engine threejs; platforms web; code type js_ts; game types any)
+  - Symptom: AnimationClips produced by SkeletonUtils retargetClip have a shorter duration and are missing exactly one frame.
+  - Fix: Compute fps as the track's key count divided by duration, options.fps = result.clip.tracks[0].times.length / result.clip.duration, instead of 1 / times[1], and use a three.js release with the retarget fix.
+  - Root cause: Estimating fps from the gap between the first two key times gave 120.000047 instead of 120.20309, and the small difference dropped the last frame.
+  - Self-check (runtime): Retarget a clip and compare the output duration and frame count with the source. Pass when: The retargeted clip keeps the source duration and final frame.
+  - Sources: https://github.com/mrdoob/three.js/issues/25288
+
+- **Babylon.js glTF morph animation stutters when an influence crosses zero** (`fm_babylon_gltf_morph_animation_stutters_crossing_zero`; engine babylon; platforms web; code type js_ts; game types any)
+  - Symptom: A glTF morph-target animation visibly stutters, for example a mouth snapping closed for a frame, every time an animated influence passes through exactly 0.
+  - Fix: Pin the morph influencer count as the FBX loader does, by setting optimizeInfluencers to false and numMaxInfluencers to the number of targets, so the shader is compiled once.
+  - Root cause: The glTF loader creates the MorphTargetManager with numMaxInfluencers 0 and optimizeInfluencers true, so when an influence reaches 0 the NUM_MORPH_INFLUENCERS define changes and the shader recompiles; while isReady() is false the submesh is skipped for that frame.
+  - Self-check (runtime): Play a glTF morph animation whose weights cross zero and watch for dropped frames. Pass when: The morph animation plays without one-frame stutters.
+  - Sources: https://github.com/BabylonJS/Babylon.js/issues/18594

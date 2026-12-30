@@ -1497,3 +1497,84 @@ Typed edges that connect this domain to other domains after the Wave 4 merge. Hy
 - **QR Nodes:** `qr_genre_defaults`, `qr_genre_stack` (Trigger A; verified at Trigger B).
 - **Detailed References:** [GENRE_UX_CONVENTIONS.md](../../engines/roblox/GENRE_UX_CONVENTIONS.md) · [GENRE_KITS_AND_CHARACTERS.md](../../engines/roblox/GENRE_KITS_AND_CHARACTERS.md) · [godot/PLAYBOOK.md](../../engines/godot/PLAYBOOK.md)
 - **Challenge Nodes:** `ch_platformer_forgiveness`, `ch_match3_board_feel`, `ch_survivors_loop_pacing`, `ch_turn_based_combat` (look up with `scripts/qr.py --id` or `--neighbors`).
+
+### Wave 25 challenge nodes (11)
+
+Added by Wave 25 thin-coverage research (December 30, 2026). Each entry mirrors one shard node: symptom, fix, root-cause principle and self-check.
+
+- **GDevelop platformer jumps again beside a wall when its width or animation changes** (`fm_gdevelop_platformer_resizing_beside_wall_allows_extra_jump`; engine gdevelop; platforms web, pc, mobile; code type visual_scripting; game types platformer)
+  - Symptom: A platformer character beside a wall can jump again in mid-air while holding the direction into the wall and jump, when its width or angle changes, for example because an animation changes the collision mask.
+  - Fix: Use a hidden object with a stable shape as the hitbox so animation changes do not alter the collision mask, and avoid resizing the character while it touches walls.
+  - Root cause: Changing the character's width or angle, or an animation changing the collision mask, can push it into the wall, and the engine then treats it as standing on a floor and allows another jump.
+  - Self-check (runtime): Stand beside a wall, change animation or width while holding toward the wall, press jump repeatedly in the air. Pass when: The character cannot jump again until it lands on a floor.
+  - Sources: https://github.com/4ian/GDevelop/issues/5448
+
+- **GDevelop platformer low fall speed raises jump height** (`ch_gdevelop_platformer_low_fall_speed_raises_jump_height`; engine gdevelop; platforms web, pc, mobile; code type visual_scripting; game types platformer)
+  - Symptom: Setting a very low maximum fall speed for a gliding effect noticeably increases the platformer jump height.
+  - Fix: Use the abort jump action to cut a jump short, and tune jump and fall settings with the platformer jump evaluator example rather than lowering fall speed alone.
+  - Root cause: A low fall speed acts as a brake during the upward part of the jump, so the character rises higher.
+  - Self-check (measure): Measure jump height with the normal fall speed and with the low gliding fall speed. Pass when: Jump height stays within the designed range when fall speed is lowered.
+  - Sources: https://github.com/4ian/GDevelop/issues/3575
+
+- **GDevelop pixel art distorts while a lerp camera slows down** (`fm_gdevelop_pixel_art_lerp_camera_rounding_distortion`; engine gdevelop; platforms web, pc, mobile; code type visual_scripting; game types platformer)
+  - Symptom: An enlarged low-resolution pixel-perfect game with lerp camera motion shows distortions: pixel thickness, such as a character's eye, varies until the camera stops.
+  - Fix: Use the pixel-perfect behavior for platformer and top-down games, the camera follow behavior, and the rounding option in game preferences. One report also fixed it by doubling the game's resolution, for example from 96x64.
+  - Root cause: Fractional camera positions during lerp make nearest-neighbor scaling sample pixels unevenly from frame to frame.
+  - Self-check (runtime): Move the character with the lerp camera and watch thin pixel features as the camera slows. Pass when: Pixel thickness stays constant while the camera moves and stops.
+  - Sources: https://github.com/4ian/GDevelop/issues/2155
+
+- **Colyseus maxClients exceeded while async onAuth runs** (`fm_colyseus_maxclients_exceeded_during_async_join`; engine colyseus; platforms web; code type js_ts; game types multiplayer)
+  - Symptom: A room with maxClients 1000 reached 1500 players while clients constantly left and entered, because maxClients was not strictly enforced.
+  - Fix: Update @colyseus/core to 0.15.22 or later, which fixes it.
+  - Root cause: The reserved seat was cleared before the awaited onAuth call, and the client was added to clients only after it finished, leaving a window where extra clients could be accepted.
+  - Self-check (runtime): Fill a room to maxClients with slow async onAuth and many simultaneous join attempts. Pass when: The room never holds more clients than maxClients.
+  - Sources: https://github.com/colyseus/colyseus/issues/678
+
+- **Colyseus MapSchema delete during player join makes a client delete the wrong id** (`fm_colyseus_mapschema_delete_during_join_removes_wrong_id`; engine colyseus; platforms web; code type js_ts; game types multiplayer)
+  - Symptom: When the server deleted a value from a MapSchema while a client was joining, the joining client sometimes deleted the wrong id. Adding at the same time was fine. A workaround delayed bot management with setTimeout.
+  - Fix: Update to Colyseus 0.14.0 or later, which fixed the race. Avoid relying on a fixed delay such as 500 ms.
+  - Root cause: A delete from the map during the player-add lifecycle raced with the joining client's initial state.
+  - Self-check (runtime): Open several clients while the server deletes map entries in onJoin, and compare each client's map with the server. Pass when: Every client map matches the server after joining.
+  - Sources: https://github.com/colyseus/colyseus/issues/337
+
+- **Colyseus state set after the first client joins breaks the handshake** (`fm_colyseus_state_set_after_first_client_breaks_handshake`; engine colyseus; platforms web; code type js_ts; game types multiplayer)
+  - Symptom: When a room had no state when the first client connected, that client received no state and hit an error such as Cannot read property 'length' of undefined in fossilDelta.
+  - Fix: Call this.setState() before the first client joins, for example in onCreate, so the client receives the correct handshake information.
+  - Root cause: setState switches the serializer to match the state structure, and the schema structure is sent during the handshake, so a client that joins before setState gets the wrong serializer setup.
+  - Self-check (runtime): Connect the first client to a room and check that it receives the initial state without decode errors. Pass when: The first client receives the full initial state.
+  - Sources: https://github.com/colyseus/colyseus/issues/350
+
+- **Colyseus client callbacks can fire out of server mutation order** (`ch_colyseus_client_callbacks_fire_out_of_server_mutation_order`; engine colyseus; platforms web; code type js_ts; game types multiplayer)
+  - Symptom: When the server pushes to an ArraySchema and then changes a number, the client can receive the number change callback before the array onAdd callback.
+  - Fix: Use onStateChange, which runs after all schema callbacks, or send a message after mutating, when logic depends on the order of changes. The maintainer noted the current schema version continues to behave this way.
+  - Root cause: Schema callbacks are delivered grouped by field rather than in the order the server mutated them.
+  - Self-check (runtime): Mutate an array and a scalar in one server step and log the order of client callbacks. Pass when: Dependent client logic runs only after all related changes are applied.
+  - Sources: https://github.com/colyseus/colyseus/issues/702
+
+- **Bevy Replicon dependent event carries an outdated init tick** (`fm_bevy_replicon_dependent_event_carries_outdated_init_tick`; engine bevy_replicon; platforms pc; code type rust; game types multiplayer)
+  - Symptom: If the server spawns an entity and immediately sends a dependent event, and replication runs a few frames later because of the tick rate, the client receives the event with the previous init tick. Tests missed it because replication ran every frame in them.
+  - Fix: Update to a Replicon release that fixes the init tick. Mark events that do not depend on replicated entities as independent so they are not buffered.
+  - Root cause: The tracked init tick was updated when the replication system ran, so an event sent before the next replication run carried the older tick.
+  - Self-check (runtime): Configure a low replication tick rate, spawn an entity and send a dependent event in the same frame, and log the event's init tick on the client. Pass when: The event carries the init tick of the spawn and is applied after the entity exists.
+  - Sources: https://github.com/simgine/bevy_replicon/issues/333, https://github.com/simgine/bevy_replicon/issues/313
+
+- **Bevy Replicon drains mapped client events before sending** (`fm_bevy_replicon_mapped_client_events_drained_before_send`; engine bevy_replicon; platforms pc; code type rust; game types multiplayer)
+  - Symptom: A client system that read events added with add_mapped_client_event never found any, because the sending system drained them first. Non-mapped client events and server events were only read.
+  - Fix: Update to a Replicon version where mapped client events are not drained, or read the events before the sending system runs.
+  - Root cause: Mapped client events were drained to avoid requiring Clone, unlike the other default network event sending systems.
+  - Self-check (runtime): Send a mapped client event and read it from a separate client system in the same frame. Pass when: The client system sees the mapped event.
+  - Sources: https://github.com/simgine/bevy_replicon/issues/195
+
+- **NGO NetworkAnimator loses a parameter that changes too fast** (`fm_unity_ngo_networkanimator_loses_fast_parameter_change`; engine unity_ngo; platforms pc; code type csharp; game types multiplayer)
+  - Symptom: NetworkAnimator loses a parameter value if it changes too fast, for example when a logical state sets and unsets the same bool in the same frame or a few frames later.
+  - Fix: Wait for the next fixed update, for example yield return new WaitForFixedUpdate(), before changing the parameter again, or use animation events or triggers to avoid timing-dependent changes.
+  - Root cause: NetworkAnimator checks the Animator at a point in the update order that can miss changes that happen and revert within one full frame.
+  - Self-check (runtime): Toggle an animator bool twice within one frame on the owner and compare the value on other clients. Pass when: Clients end with the same parameter value as the owner.
+  - Sources: https://github.com/Unity-Technologies/com.unity.netcode.gameobjects/issues/2354
+
+- **NGO NetworkAnimator fails to sync when the Animator has more than 58 parameters** (`fm_unity_ngo_networkanimator_fails_with_more_than_58_parameters`; engine unity_ngo; platforms pc; code type csharp; game types multiplayer)
+  - Symptom: With more than 58 Animator parameters, NetworkAnimator throws during synchronization serialization when the second player connects, and that NetworkBehaviour is skipped and not synchronized. With 58 or fewer there is no error.
+  - Fix: Update to an NGO version that removes the limit, or reduce the Animator to 58 or fewer parameters.
+  - Root cause: A legacy NetworkAnimator limit provided only up to 32 float values, or 256 bytes, for serialized parameters.
+  - Self-check (runtime): Connect a second client to a host whose player Animator has more than 58 parameters and read the console. Pass when: No synchronization serialization exception appears and animations sync.
+  - Sources: https://github.com/Unity-Technologies/com.unity.netcode.gameobjects/issues/3095
