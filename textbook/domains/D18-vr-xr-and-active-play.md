@@ -425,6 +425,7 @@ Merged from the Wave 3 parallel research streams (December 28, 2026). Each entry
 - **Sources:** [1](https://create.roblox.com/docs/reference/engine/classes/VRService.md) [2](https://devforum.roblox.com/t/vrserviceavatargestures-to-allow-for-vr-crouching/3266565.json) [3](https://create.roblox.com/docs/production/publishing/vr-guidelines)
 - **Linked challenges:** `solves` `res_roblox_vr` (incoming): Roblox VRService provides tracking and comfort options.; `pairs_with` `ch_roblox_streaming_waitforchild`: Roblox VR guidelines recommend streaming for Quest performance.
 - **Evidence prior:** primary code or spec, validity 0.9, novelty 0.7.
+- **Evidence status:** consider_but_test (low confidence) for the detail drawn only from the DevForum report; the provenance link is kept as a reference. Test: In Roblox VR, physically crouch with AvatarGestures on and check whether the avatar and camera follow the crouch, then repeat with a custom tracking setup.
 
 ### Networked VR grabs and physics objects jitter, fight over ownership, or lag in the hand (`ch_vr_network_grab_authority`)
 - **Symptom:** Grabbed objects lag behind the hand for remote players, two players fight over one object, stacks jitter only in the remote view, or avatars jitter.
@@ -1921,3 +1922,42 @@ Added by Wave 30 thin-coverage research (December 30, 2026). Each entry mirrors 
   - Root cause: The emulator does not support the multiview shader extension that the WebXR path used.
   - Self-check (runtime): Enter VR in the emulator on the Godot version used for the export. Pass when: The emulator enters VR without the multiview shader compile error.
   - Sources: https://github.com/GodotVR/godot-xr-tools/issues/904
+
+### Wave 32 challenge nodes (5)
+
+Added by Wave 32 thin-coverage research (December 30, 2026). Each entry mirrors one shard node: symptom, fix, root-cause principle and self-check.
+
+- **PlayCanvas AR sessions render at a higher resolution than expected** (`fm_playcanvas_ar_session_resolution_follows_framebuffer_scale`; engine playcanvas; platforms web, mobile; code type js_ts; game types any)
+  - Symptom: When an AR session starts, the rendered resolution is higher than the resolution used outside XR, which costs performance.
+  - Fix: Tune graphicsDevice.maxPixelRatio, which the XR manager uses when it sets the device resolution from the XR framebuffer size. The maintainers also discussed a scale option on xrManager.start, or using the default scale WebXR provides.
+  - Root cause: On session start, the XR manager changes the graphics device resolution to the XR layer's framebuffer width and height, and the WebXR layer can use a framebuffer scale factor.
+  - Self-check (runtime): Start an AR session on a phone and compare the drawing buffer size with the size before the session. Pass when: The AR drawing buffer size matches the intended resolution scale.
+  - Sources: https://github.com/playcanvas/engine/issues/4775
+
+- **three.js TSL cameraPosition fails on the first render with an ArrayCamera, as used by WebXR** (`fm_threejs_tsl_camera_position_fails_first_arraycamera_render`; engine threejs; platforms vr; code type js_ts; game types any)
+  - Symptom: With WebGPURenderer r185, a material whose node graph uses the TSL cameraPosition node fails on the first render with an ArrayCamera. The console shows "THREE.TSL: TypeError: Cannot destructure property 'camera' of 'undefined' as it is undefined", and the material does not render correctly. In VR this happens when materials are first compiled during an XR session.
+  - Fix: Update to a three.js version that fixes the frameless update call. Until then, compile the materials once with a normal camera before entering XR, or avoid the TSL cameraPosition node in materials first built during an XR session. The suggested fix initializes the uniform array buffer through the class implementation instead of the possibly replaced instance update method.
+  - Root cause: For an ArrayCamera, cameraPosition registers a render-update callback that destructures the frame. Node.onUpdate replaces the node's update method with that callback. UniformArrayNode.setup then initializes its buffer by calling update without a NodeFrame, so the callback receives frame undefined and throws during the shader build.
+  - Self-check (runtime): Create a WebGPURenderer, use a material that references TSL cameraPosition, and render with an ArrayCamera of two sub-cameras. Check the console on the first render. No XR device is needed. Pass when: The first render with an ArrayCamera builds the shader without the destructuring error, and the material renders.
+  - Sources: https://github.com/mrdoob/three.js/issues/33957
+
+- **three.js Line2 and LineSegments2 fail to compile their shader when rendered with an ArrayCamera** (`fm_threejs_line2_shader_fails_with_arraycamera_in_webxr`; engine threejs; platforms vr; code type js_ts; game types any)
+  - Symptom: A WebXR controller line drawn with Line2 or LineSegments2 works with a normal perspective camera, but fails with a shader compile error when the XR session starts.
+  - Fix: Test Line2 materials with an ArrayCamera, not only with a perspective camera, and update to a three.js version that fixes the ArrayCamera shader path.
+  - Root cause: The generated shader referenced cameraProjectionMatrix before it was set in trimSegment. The WebXR manager renders with an ArrayCamera, so the bug appeared only when XR started, although it is a general ArrayCamera bug.
+  - Self-check (runtime): Render a Line2 with an ArrayCamera outside XR and check the shader compile log. Pass when: The Line2 shader compiles and the line renders with an ArrayCamera.
+  - Sources: https://github.com/mrdoob/three.js/issues/31084
+
+- **Babylon.js multipoint 6DoF scaling and moving behave wrongly in XR** (`fm_babylon_multipoint_6dof_wrong_in_xr`; engine babylon; platforms vr; code type js_ts; game types any)
+  - Symptom: In XR, scaling an object with two hands using the multipoint 6DoF behavior scales it incorrectly, or the mesh jumps to a different position when one hand releases.
+  - Fix: Use Babylon.js 7.0 or later, where multipoint behavior is disabled in XR, and use single-pointer manipulation in XR. Do not rely on two-hand scaling in XR unless it has been tested on the target version.
+  - Root cause: In XR, the transform nodes used during drag, scale and move are parented to the origin mesh, usually the controllers. The reset function does not account for that parenting, and pointer down changes state that the reset does not restore.
+  - Self-check (runtime): In an XR session, grab an object with two hands, scale it, release one hand, and check the scale and position. Pass when: The object keeps the expected scale and position after one hand releases.
+  - Sources: https://github.com/BabylonJS/Babylon.js/issues/14914
+
+- **A-Frame 1.4.0 changes the controller forward direction, so teleport rays no longer match** (`fm_aframe_controller_forward_direction_changed_in_1_4`; engine vr; platforms vr; code type js_ts; game types any)
+  - Symptom: After upgrading to A-Frame 1.4.0, the controller or teleport ray points in a different direction than before, and custom teleport controls no longer line up with the laser.
+  - Fix: Adjust the teleport controls to the orientation reported by WebXR, which A-Frame 1.4.0 uses instead of a hardcoded orientation. The laser controls ray should already be correct. One reporter hid the blue ray while teleporting instead of reconfiguring it.
+  - Root cause: A-Frame 1.4.0 switched from a hardcoded controller orientation to the orientation reported by the WebXR API, so setups tuned to the old direction point differently.
+  - Self-check (runtime): In A-Frame 1.4.0, enter VR and compare the teleport ray direction with the controller model and the laser controls ray. Pass when: The teleport ray points along the controller's forward direction as shown by the native UI.
+  - Sources: https://github.com/aframevr/aframe/issues/5296

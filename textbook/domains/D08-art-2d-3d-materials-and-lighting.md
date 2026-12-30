@@ -3229,3 +3229,154 @@ Added by Wave 31 thin-coverage research (December 30, 2026). Each entry mirrors 
   - Root cause: R32F is not color-renderable by default in WebGL 2. Rendering to it requires the float color buffer extension.
   - Self-check (runtime): Create an R32F texture, attach it to a framebuffer before and after enabling EXT_color_buffer_float, and check framebuffer completeness. Pass when: The framebuffer is complete only after the extension is enabled.
   - Sources: https://stackoverflow.com/questions/47761831, https://stackoverflow.com/a/49586883, Attribution: Stack Overflow question 47761831 by 7725546; answer 49586883 by 7725546; licensed CC BY-SA 3.0; content paraphrased
+
+### Wave 32 challenge nodes (21)
+
+Added by Wave 32 thin-coverage research (December 30, 2026). Each entry mirrors one shard node: symptom, fix, root-cause principle and self-check.
+
+- **PlayCanvas picking returns the farthest mesh when reverse Z is on with WebGPU** (`fm_playcanvas_picker_reverse_z_webgpu_returns_farthest_mesh`; engine playcanvas; platforms web; code type js_ts; game types any)
+  - Symptom: With camera.reverseZ enabled on the WebGPU backend, Picker returns the mesh farthest from the camera instead of the nearest one. WebGL2 picking is unaffected.
+  - Fix: Turn off reverse Z when using picking on WebGPU, or pick with a raycast against the scene instead. Update to an engine version that fixes reverse-Z picking.
+  - Root cause: The picker's prepare step clears depth to 1, which is the far value for normal depth but the near value for reversed depth, and the depth test direction is not reversed, so the farthest fragment wins.
+  - Self-check (runtime): On WebGPU, enable reverseZ, place two overlapping meshes, pick a pixel where both are visible, and check which mesh is returned. Pass when: The picker returns the nearest mesh, the same result as with reverse Z off.
+  - Sources: https://github.com/playcanvas/engine/issues/10391
+
+- **PlayCanvas directional light cascade splits can come from a different camera** (`fm_playcanvas_directional_cascade_splits_shared_between_cameras`; engine playcanvas; platforms web; code type js_ts; game types any)
+  - Symptom: When two or more cameras render the same shadow-casting directional light and differ in near clip or in the shadow distance, shadows near cascade boundaries can be wrong, and shadows can end too early or too late.
+  - Fix: Avoid rendering the same shadow-casting directional light from cameras with different near clips or shadow distances in the same frame, or update to an engine version that stores cascade split distances per camera.
+  - Root cause: The cascade split distances are stored on the light and uploaded in the forward pass, so the last camera that was culled writes the distances used by another camera. The cascade matrices are written per camera during each shadow pass, so the splits and matrices can disagree.
+  - Self-check (runtime): Render a directional light with 4 cascades and shadowDistance 40 from a main camera with near 0.1 and far 1000, and a second camera with near 1 or far 15 that renders after it. Compare the main camera's shadows with and without the second camera. Pass when: The main camera's shadows look the same whether or not the second camera renders.
+  - Sources: https://github.com/playcanvas/engine/issues/9790
+
+- **PlayCanvas Gaussian splat shadows stay white after context loss and restoration** (`fm_playcanvas_gsplat_shadows_stay_white_after_context_loss`; engine playcanvas; platforms web; code type js_ts; game types any)
+  - Symptom: On engine 2.24.0, Gaussian splats render again after the WebGL2 or WebGPU context is restored, but their static shadow map stays white. Requesting another shadow update does not reliably recover it.
+  - Fix: Update to an engine version that invalidates splat shadows after restoration. Until then, recreate the splat entity or force a shadow update after the sorter has restored its indices.
+  - Root cause: On WebGL2, the shadow update is consumed before the CPU sorter restores the splat indices, and the shadow is not invalidated when sorting finishes. On WebGPU, the shadow interval buffer is recreated empty, but the uploaded version still matches, so the upload is skipped.
+  - Self-check (runtime): Render splats with SHADOWUPDATE_THISFRAME, lose and restore the graphics context, and check whether the splat shadows return. Pass when: Splat shadows render again after restoration without recreating the entity.
+  - Sources: https://github.com/playcanvas/engine/issues/10016
+
+- **PlayCanvas environment reflections look wrong when rendering to a texture with flipY** (`fm_playcanvas_render_to_texture_flipy_breaks_environment_reflections`; engine playcanvas; platforms web; code type js_ts; game types any)
+  - Symptom: When a camera renders to a texture with flipY, environment reflections and fresnel look mirrored or inverted compared with rendering to the screen.
+  - Fix: Update to PlayCanvas 2.17.0 or later, where flipY and negative scale flip the front-face state so gl_FrontFacing stays correct. On older versions, avoid flipY for cameras that show environment reflections, or flip the result afterwards.
+  - Root cause: Rendering to a texture with flipY mirrors the projection, which reverses triangle winding. Front-facing checks used for reflections then see the wrong face.
+  - Self-check (runtime): Render a reflective object to a texture with flipY and compare its reflections with the same object rendered to the screen. Pass when: Reflections match between the render texture and the screen.
+  - Sources: https://github.com/playcanvas/engine/issues/7183
+
+- **GameMaker still renders a text asset whose export option is unchecked** (`fm_gamemaker_text_asset_rendered_when_export_unchecked`; engine gamemaker; platforms pc, mobile; code type unknown; game types any)
+  - Symptom: A text asset that is unchecked for export is still drawn in the GMS2 runtime.
+  - Fix: Update to a GameMaker nightly or release that includes the fix. Until then, do not rely on the export checkbox to hide a text asset, and hide it in code or remove it.
+  - Root cause: The GMS2 runtime ignored the export setting for text assets. The GMRT runtime did not show the problem.
+  - Self-check (runtime): Uncheck export on a text asset, run the game, and check whether the text is drawn. Pass when: The unchecked text asset is not rendered.
+  - Sources: https://github.com/YoYoGames/GameMaker-Bugs/issues/16580
+
+- **Blender glTF export writes texCoord -1 when the mesh has no render-active UV map** (`fm_blender_gltf_texcoord_minus_one_when_no_render_active_uv`; engine blender; platforms pc; code type python; game types any)
+  - Symptom: A mesh exported to glTF has a texture coordinate index of -1, and the texture does not show in viewers or engines, when no UV map is marked as active for rendering.
+  - Fix: Mark the UV map used by the material as active for rendering before export, or update to a Blender version that includes the export fix. The problem was still present in Blender 5.3.1 and fixed in 5.4 alpha.
+  - Root cause: The exporter used the render-active UV map to choose the texture coordinate set. When no UV map was active for rendering, it wrote -1 instead of the UV map the material uses.
+  - Self-check (runtime): Export a mesh whose material uses a UV map that is not marked active for rendering, and inspect the material's texCoord in the glTF. Pass when: texCoord is a valid UV set index, and the texture appears.
+  - Sources: https://github.com/KhronosGroup/glTF-Blender-IO/issues/2816
+
+- **Blender glTF export gives EXR normal maps the wrong color space** (`fm_blender_gltf_exr_normal_map_wrong_color_space`; engine blender; platforms pc; code type python; game types any)
+  - Symptom: A normal map stored as EXR looks wrong after glTF export, with lighting that does not match Blender.
+  - Fix: Use a Blender version with the fix, released in 3.3.1, or convert the EXR normal map to PNG before export.
+  - Root cause: The exporter treated the EXR normal map with the wrong color space, so the normal values were transformed incorrectly.
+  - Self-check (runtime): Export a model with an EXR normal map and compare the lit result in a glTF viewer with Blender. Pass when: The exported normal map lights the same way as in Blender.
+  - Sources: https://github.com/KhronosGroup/glTF-Blender-IO/issues/1473
+
+- **Roblox ShadowSoftness has no effect unless LightingStyle is Realistic** (`fm_roblox_shadow_softness_ignored_unless_lighting_realistic`; engine roblox; platforms roblox; code type luau; game types any)
+  - Symptom: Changing Lighting.ShadowSoftness does not change how blurry shadows are.
+  - Fix: Set Lighting.LightingStyle to Realistic before tuning ShadowSoftness, which ranges from 0 for hard edges to 1 for soft edges.
+  - Root cause: ShadowSoftness is only valid when LightingStyle is set to Realistic.
+  - Self-check (runtime): Set ShadowSoftness to 0 and then 1 with LightingStyle Realistic, and again with Soft, and compare the shadows. Pass when: Shadow edges change with ShadowSoftness when LightingStyle is Realistic.
+  - Sources: https://create.roblox.com/docs/environment/lighting
+
+- **Roblox dynamic clouds do not render when the Clouds object is not under Terrain** (`fm_roblox_clouds_do_not_render_unless_parented_to_terrain`; engine roblox; platforms roblox; code type luau; game types any)
+  - Symptom: A Clouds object exists in the place, but no clouds appear in the sky.
+  - Fix: Parent the Clouds object under Terrain. It can be placed anywhere for organization or replication, but it only renders under Terrain.
+  - Root cause: Clouds only render if the Clouds object is parented under the Terrain class.
+  - Self-check (runtime): Move the Clouds object out of Terrain and back, and check whether clouds render. Pass when: Clouds render when the Clouds object is under Terrain.
+  - Sources: https://create.roblox.com/docs/environment/clouds
+
+- **Roblox Texture Generator fails when the asset is edited while generation runs** (`fm_roblox_texture_generator_fails_if_asset_edited_during_generation`; engine roblox; platforms roblox; code type luau; game types any)
+  - Symptom: Texture generation fails partway through when the asset being textured is modified.
+  - Fix: Do not modify the asset in place while texture generation is running. Work on other parts of the experience instead, and back up assets before using the tool, because undoing can be complicated if other edits happened meanwhile.
+  - Root cause: Editing the asset before generation completes can cause the process to fail.
+  - Self-check (runtime): Start texture generation, edit the asset before it finishes, and check whether generation fails; then repeat without editing. Pass when: Generation completes when the asset is left unchanged.
+  - Sources: https://create.roblox.com/docs/studio/texture-generator
+
+- **A Metal compute kernel that reads neighbors and writes the same texture gives order-dependent results** (`fm_ios_metal_compute_reads_and_writes_same_texture`; engine ios; platforms mobile; code type swift_objc; game types any)
+  - Symptom: A compute kernel updates each pixel from nearby pixels, but reads and writes one texture. Results depend on which pixels the GPU happens to process first, and copying the texture with a blit encoder each pass is slow.
+  - Fix: Use two textures, one old and one new. Read the old texture and write the new one, then swap their roles between passes. Do not try to do it with a single texture.
+  - Root cause: The GPU runs the kernel in parallel on all pixels, so there is no guaranteed order between a read of a neighbor and that neighbor being written.
+  - Self-check (runtime): Run the kernel for many passes with one texture and with ping-pong textures, and compare the results across runs. Pass when: Ping-pong results are stable across runs and match a reference computed from a separate read-only copy.
+  - Sources: https://stackoverflow.com/q/38079201, https://stackoverflow.com/a/38689625, Attribution: Stack Overflow question 38079201 by 5666810; answer 38689625 by 6605742; licensed CC BY-SA 3.0; https://stackoverflow.com/q/38079201; content paraphrased
+
+- **Custom per-vertex data passed to an SCNProgram from SCNVector3 values is read at the wrong offsets** (`fm_ios_scnprogram_scnvector3_buffer_layout_mismatch`; engine ios; platforms mobile; code type swift_objc; game types any)
+  - Symptom: A SceneKit custom program receives per-vertex data built from SCNVector3 values, and the shader reads wrong or shifted values.
+  - Fix: Do not use SCNVector3 for data passed into a Metal shader. Use simd types such as float3 or float4. float3 occupies 16 bytes because of alignment padding; to pack exactly 3 floats per vertex, declare the buffer as packed_float3 and write 3 contiguous floats per vertex. Pass the data with material.setValue(_:forKey:) and index it by vertex_id.
+  - Root cause: SCNVector3 components are CGFloat, whose size depends on the platform, and float3 is padded to 16 bytes, so the buffer layout does not match what the shader expects.
+  - Self-check (runtime): Pass a known per-vertex buffer to the SCNProgram and read back or display the values the shader sees for several vertices. Pass when: Each vertex reads its own three floats.
+  - Sources: https://stackoverflow.com/q/53601472, https://stackoverflow.com/a/53604858, Attribution: Stack Overflow question 53601472 by 2464355; answer 53604858 by 155187; licensed CC BY-SA 4.0; https://stackoverflow.com/q/53601472; content paraphrased
+
+- **RealityKit text generated with MeshResource.generateText does not appear** (`fm_ios_realitykit_generate_text_default_font_too_large`; engine ios; platforms mobile; code type swift_objc; game types any)
+  - Symptom: A RealityKit scene starts, but generated text is not visible, while a box mesh in the same setup shows.
+  - Fix: Scale the text entity down, for example to 0.01, 0.01, 0.1, or generate the mesh with a small font such as systemFont(ofSize: 0.1).
+  - Root cause: By default, MeshResource.generateText uses a system font that is very large, so the text can be outside the view or too big to see.
+  - Self-check (runtime): Generate text with the default font, then with a small font or a scaled entity, and check whether the text is visible. Pass when: The text is visible at the intended size.
+  - Sources: https://stackoverflow.com/q/58196819, https://stackoverflow.com/a/58199447, Attribution: Stack Overflow question 58196819 by 12152312; answer 58199447 by 8870196; licensed CC BY-SA 4.0; https://stackoverflow.com/q/58196819; content paraphrased
+
+- **A shader ported from GLSL to Metal is misaligned or flipped** (`fm_ios_glsl_mod_differs_from_metal_fmod_and_y_flips`; engine ios; platforms mobile; code type swift_objc; game types any)
+  - Symptom: A Shadertoy-style shader ported to Metal on iOS looks misaligned, especially for the first seconds, or appears flipped vertically.
+  - Fix: Replace Metal fmod with a GLSL-style mod: x - y * floor(x / y). If the image is flipped, flip the texture coordinate from (u, v) to (u, 1 - v).
+  - Root cause: GLSL mod uses floor, rounding toward negative infinity, while Metal fmod uses trunc, rounding toward zero, so negative inputs give different results. Texture coordinate origins can also differ.
+  - Self-check (runtime): Evaluate both mod versions for negative inputs and compare the Metal output with the GLSL original. Pass when: The Metal shader matches the GLSL original, including for negative values.
+  - Sources: https://stackoverflow.com/q/41169747, https://stackoverflow.com/a/41174230, Attribution: Stack Overflow question 41169747 by 5890118; answer 41174230 by 155187; licensed CC BY-SA 3.0; https://stackoverflow.com/q/41169747; content paraphrased
+
+- **A camera frame used as a SceneKit background looks washed out** (`fm_ios_scenekit_background_camera_texture_washed_out`; engine ios; platforms mobile; code type swift_objc; game types any)
+  - Symptom: A camera frame converted to an MTLTexture looks correct when inspected, but appears too bright when set as scene.background.contents.
+  - Fix: Create the texture with pixel format bgra8Unorm_srgb instead of bgra8Unorm.
+  - Root cause: The texture was created with a non-sRGB pixel format, so the background was displayed without the expected sRGB decoding and looked washed out.
+  - Self-check (runtime): Set the camera texture as the SceneKit background with both pixel formats and compare brightness with the camera preview. Pass when: The background brightness matches the camera image.
+  - Sources: https://stackoverflow.com/q/48653778, https://stackoverflow.com/a/48676878, Attribution: Stack Overflow question 48653778 by 9259291; answer 48676878 by 9259291; licensed CC BY-SA 3.0; https://stackoverflow.com/q/48653778; content paraphrased
+
+- **WebGL cannot read from a texture that is also attached to the framebuffer being written** (`fm_webgl_read_texture_attached_to_bound_framebuffer`; engine webgl2; platforms web; code type js_ts; game types any)
+  - Symptom: A pass tries to read texture A and write texture B while both are attached to the same framebuffer, and the result is wrong or undefined.
+  - Fix: Use separate framebuffers. Attach only the destination texture to the framebuffer being drawn to, and bind the source texture to a texture unit for sampling. If a pass must write both textures, attach both to a framebuffer used only for writing, and do not sample them in that pass.
+  - Root cause: A texture cannot be sampled while it is attached to the currently bound framebuffer, because that is a feedback loop.
+  - Self-check (runtime): Draw a pass that samples one texture while writing another, with both attached to one framebuffer and then with separate framebuffers. Pass when: The pass reads the source texture correctly and writes only the destination.
+  - Sources: https://stackoverflow.com/q/62071931, https://stackoverflow.com/a/62098498, Attribution: Stack Overflow question 62071931 by 2099522; answer 62098498 by user128511; licensed CC BY-SA 4.0; https://stackoverflow.com/q/62071931; content paraphrased
+
+- **MonoGame DesktopGL Clear leaves the scissor test enabled, so the next draw is clipped away** (`fm_monogame_desktopgl_clear_reenables_pending_disabled_scissor`; engine monogame; platforms pc; code type csharp; game types any)
+  - Symptom: After drawing with the scissor test on, the game disables the scissor test and calls GraphicsDevice.Clear before drawing again. On DesktopGL 3.8.6 the clear can leave the scissor test enabled, and the next draw is clipped by the old scissor rectangle and does not render.
+  - Fix: Update to a MonoGame version that fixes the regression from the earlier scissor fix. Until then, apply the disabled rasterizer state with a draw before calling Clear, or avoid changing scissor state immediately before Clear.
+  - Root cause: PlatformClear captured _lastRasterizeState.ScissorTestEnable before ApplyState(false). ApplyState could apply the pending disable, but PlatformClear then restored the cached true value and enabled the scissor test again.
+  - Self-check (runtime): Render with ScissorTestEnable true, set an empty scissor rectangle, disable the scissor test without drawing, call Clear, then draw with the disabled state. Pass when: Clear clears the whole target, and the following draw is not clipped.
+  - Sources: https://github.com/MonoGame/MonoGame/issues/9586
+
+- **Disposed MonoGame DesktopGL render targets are never collected and the render target count keeps rising** (`fm_monogame_desktopgl_disposed_rendertarget_retained_by_framebuffer_cache`; engine monogame; platforms pc; code type csharp; game types any)
+  - Symptom: A profiler shows the RenderTarget2D count increasing and never going down after the render targets are disposed, even after a forced GC.Collect.
+  - Fix: Update past MonoGame 3.8.5 to a version that removes disposed non-MSAA render targets from the OpenGL framebuffer cache. Until then, avoid repeatedly creating and disposing render targets on DesktopGL.
+  - Root cause: A change for MSAA render targets made PlatformCreateRenderTarget always store the color value in GLColorBuffer, which is 0 for non-MSAA targets. PlatformDeleteRenderTarget only removed cache entries when that value was not 0, so the cache kept strong references to disposed non-MSAA render targets.
+  - Self-check (runtime): Create several RenderTarget2D instances, draw to each for one frame, dispose them, force GC.Collect, and compare memory snapshots. Pass when: Disposed render targets are collected and the render target count returns to its baseline.
+  - Sources: https://github.com/MonoGame/MonoGame/issues/9485
+
+- **On MonoGame DesktopGL a single-output shader also writes into the other bound render targets** (`fm_monogame_desktopgl_single_output_shader_writes_extra_render_targets`; engine monogame; platforms pc; code type csharp; game types any)
+  - Symptom: With two RenderTarget2D instances bound through SetRenderTargets, drawing with SpriteBatch puts the sprite into both targets on DesktopGL. On WindowsDX, WindowsDX12, DesktopVK and XNA only the first target receives it.
+  - Fix: On DesktopGL, do not rely on extra bound targets staying untouched when the shader writes one output. Clear or redraw the extra targets afterwards, or bind only the targets the shader writes. A fix proposed in the issue limits the draw buffers to the first target and sets GL_NONE for the rest.
+  - Root cause: glDrawBuffers maps each active draw buffer to a color attachment, and GLSL leaves a fragment output undefined if it is not written. DesktopGL left the extra draw buffers active, so undefined values were written there, unlike the other backends.
+  - Self-check (runtime): Bind two render targets, clear both to transparent, draw a sprite with SpriteBatch, then draw both targets to the backbuffer and compare them. Pass when: Only the first render target contains the sprite, matching the DirectX and Vulkan backends.
+  - Sources: https://github.com/MonoGame/MonoGame/issues/9507
+
+- **MonoGame DX12 draws nothing after GetBackBufferData is called mid-frame** (`fm_monogame_dx12_backbuffer_read_mid_frame_drops_bound_render_targets`; engine monogame; platforms pc; code type csharp; game types any)
+  - Symptom: A frame draws with DrawUserPrimitives, calls GraphicsDevice.GetBackBufferData, then draws again. On DX12 the second draw renders nothing.
+  - Fix: Update to a MonoGame version that restores bound render targets after a mid-frame command buffer reset. Until then, avoid reading back buffer or texture data in the middle of a frame, or rebind the render target before drawing again.
+  - Root cause: Reading the back buffer resets the command buffer mid-frame, which unbinds render targets, and they are not rebound before the next draw.
+  - Self-check (runtime): On DX12, draw, call GetBackBufferData, then draw again in the same frame, and check that the second draw appears. Pass when: The second draw renders to the same render target or backbuffer as the first.
+  - Sources: https://github.com/MonoGame/MonoGame/issues/9609
+
+- **A MonoGame DesktopGL backbuffer set to ColorSRgb displays darker than it should** (`fm_monogame_desktopgl_colorsrgb_backbuffer_not_encoded`; engine monogame; platforms pc; code type csharp; game types any)
+  - Symptom: With PreferredBackBufferFormat set to SurfaceFormat.ColorSRgb on DesktopGL, rendered colors look noticeably darker than on WindowsDX.
+  - Fix: Update to a MonoGame version that enables GL_FRAMEBUFFER_SRGB for sRGB targets on DesktopGL. Until then, use a non-sRGB backbuffer and do gamma conversion in a shader, or accept the difference.
+  - Root cause: The framebuffer format was set correctly, so textures were decoded from sRGB when sampled, but GL_FRAMEBUFFER_SRGB was never enabled, so writes were not encoded to sRGB. The display then interprets the linear bytes as sRGB.
+  - Self-check (runtime): On DesktopGL, set the backbuffer to ColorSRgb, clear to linear 0.5 gray, and read the displayed pixel. Pass when: The displayed pixel is about (187, 187, 187), not about (127, 127, 127).
+  - Sources: https://github.com/MonoGame/MonoGame/issues/9337

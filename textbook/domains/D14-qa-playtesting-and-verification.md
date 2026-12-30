@@ -645,11 +645,11 @@ Merged from the Wave 5 parallel research streams (December 28, 2026). Each entry
 - **Symptom:** A player leaves before a trade finishes saving, or one side of the transfer fails, and items end up duplicated or lost.
 - **Fix:** Treat a trade as one transaction: lock inventories during the trade, cancel and return items if a participant disconnects, record the transaction, and repair incomplete transactions on join or kick the player if repair fails.
 - **Concrete settings & micro-insights:**
-  - DevForum topic 2688896 (archived, Nov 2023): if giving the item succeeds but removing it fails, or the reverse, the transaction is incomplete; save transactions and use them to fix data on join, and kick the player if the fix fails so the invalid item is not traded again. It also recommends session locking.
-  - DevForum topic 3174956 (archived, Sep 2024): the asker noted most dupes rely on rejoining before the trade saves.
-  - Replies there suggested detecting a leave before the trade finishes and reverting or completing it, suspending items in a trade, cancelling and returning items on disconnect, and locking inventories so no other trade, item use or leave happens during the trade.
+  - Roblox player data and purchasing docs: player data lives in server memory and is saved when needed. If a player leaves server A and joins server B before A finishes saving, for example after a failed save, throttling, a yielding PlayerRemoving handler or a slow server, server B can load out-of-date data. The docs say this is particularly impactful in games that allow players to trade and is a common source of item duplication exploits.
+  - Same docs: session locking writes a lock into the key metadata in the same UpdateAsync call that first reads the key, and another server does not proceed while that lock is present, unless the lock expired.
+  - Consider but test, from practitioner reports: treat the trade as one transaction, lock inventories during the trade, cancel and return items if a participant disconnects, record each transaction, and repair incomplete transactions on join or kick the player if the repair fails.
 - **Trade-off:** Inventory locks and transaction logs add complexity and can trap items if a lock is never released.
-- **Sources:** [1](https://web.archive.org/web/2025/https://devforum.roblox.com/t/preventing-duping-methods-in-trading/2688896) [2](https://web.archive.org/web/2025/https://devforum.roblox.com/t/how-do-i-prevent-duping-in-trading-system/3174956)
+- **Sources:** [1](https://create.roblox.com/docs/cloud-services/data-stores/player-data-purchasing)
 - **Linked challenges:** `requires` `ch_reconnect_session_lock_stale_load`: Trades across servers need session locks.; `pairs_with` `ch_remote_undelivered_on_disconnect`: Disconnects drop pending messages.
 - **Evidence prior:** measured postmortem or peer consensus, validity 0.76, novelty 0.62.
 

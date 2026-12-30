@@ -295,10 +295,11 @@ Merged from the Wave 4 parallel research streams (December 28, 2026). Each entry
 - **Concrete settings & micro-insights:**
   - DevForum (Nov 2025): a Frame with Active true sinks input and prevents its parent GuiButton's activation when input is Touch, but not when input is Mouse; setting the child differently made both fire.
   - Reply: on mobile (Android and iOS) a CanvasGroup with Active false sank touch input over a large part of the right side of the screen, leaving less room to move the camera, even though child frames and buttons behaved as expected.
+  - Evidence status: consider_but_test, low confidence, because no official source confirms this report. Test: Put an Active Frame inside a GuiButton, activate it with a mouse and with touch in the Device Emulator and on a phone, and compare whether the parent button fires; repeat with a CanvasGroup whose Active is false over the camera drag area.
 - **Trade-off:** Mouse testing is fast but misses touch-only sinking; device testing costs time.
 - **Sources:** [1](https://web.archive.org/web/20260904141746/https://devforum.roblox.com/t/inconsistent-guiobject-input-mouse-vs-touch/4044311)
 - **Linked challenges:** `pairs_with` `ch_roblox_gui_active_sink`: Active/InputSink behaviour is platform dependent.; `pairs_with` `ch_mobile_agent_emulator_feedback_loop`: Device emulator checks catch touch-only UI bugs (D17).
-- **Evidence prior:** single practitioner report, validity 0.68, novelty 0.74.
+- **Evidence prior:** single practitioner report, validity 0.56, novelty 0.74. Evidence status: consider_but_test (low confidence); the DevForum provenance link is kept as a reference.
 
 ### Roblox gameplay input fires even when the player tapped a GUI (`ch_roblox_inputbegan_vs_processed`)
 - **Symptom:** Tapping a button also swings a weapon or moves the camera.
@@ -2063,3 +2064,28 @@ Added by Wave 30 thin-coverage research (December 30, 2026). Each entry mirrors 
   - Root cause: Mutate messages for one tick can arrive separately, so the latest tick can be partial.
   - Self-check (runtime): Receive only part of a tick and check last_tick against the messages that actually arrived. Pass when: Completion checks do not assume last_tick means the tick is complete.
   - Sources: https://github.com/simgine/bevy_replicon/issues/693
+
+### Wave 32 challenge nodes (3)
+
+Added by Wave 32 thin-coverage research (December 30, 2026). Each entry mirrors one shard node: symptom, fix, root-cause principle and self-check.
+
+- **libGDX Actor.removeListener stops working after a listener throws an exception** (`fm_libgdx_actor_removelistener_stops_after_listener_throws`; engine libgdx; platforms pc, mobile; code type java_kotlin; game types any)
+  - Symptom: After an event listener on an Actor throws, later calls to removeListener have no effect, and the listener keeps receiving events.
+  - Fix: Update to a libGDX version that ends listener notification in a finally block, the way InputMultiplexer does. Until then, catch exceptions inside listeners so they do not escape.
+  - Root cause: When a listener threw, the notification loop exited without calling listeners.end(), so the listener array stayed in its notifying state and later removals were deferred or ignored.
+  - Self-check (runtime): Add a listener that throws on one event, fire that event, then remove the listener and fire the event again. Pass when: The removed listener no longer receives events after the exception.
+  - Sources: https://github.com/libgdx/libgdx/issues/7903
+
+- **GameMaker nine-slice sprites are drawn away from their origin depending on stretch** (`fm_gamemaker_nine_slice_drawn_away_from_origin`; engine gamemaker; platforms pc, mobile; code type unknown; game types any)
+  - Symptom: A nine-slice sprite is drawn offset from its origin, and the offset depends on how much the sprite is stretched.
+  - Fix: Update to a GameMaker build with the fix, then turn off the Deprecated Behaviours option "Legacy nine-slice origin behaviour" for the project. Existing projects have that option on by default, and new projects have it off.
+  - Root cause: The nine-slice drawing code positioned slices relative to the origin in a way that shifted with stretch.
+  - Self-check (runtime): Draw a nine-slice sprite at a known position with several stretch sizes and compare the drawn position with the origin. Pass when: The nine-slice stays aligned to its origin at every stretch size.
+  - Sources: https://github.com/YoYoGames/GameMaker-Bugs/issues/16465
+
+- **GameMaker UI layer text is positioned differently at runtime than in the IDE** (`fm_gamemaker_ui_layer_text_position_differs_runtime_vs_ide`; engine gamemaker; platforms pc, mobile; code type unknown; game types any)
+  - Symptom: Text objects on a UI layer with flexpanel layout appear in a different position when the game runs than in the IDE preview.
+  - Fix: Update to GameMaker 2024.14 or later, which calculates an instance's size in a UI layer from the full size of the current sprite, or 0 by 0 if no sprite is assigned.
+  - Root cause: The runtime calculated the size of an object for flexpanel layout from its bounding box, while the IDE used the object's default assigned sprite.
+  - Self-check (runtime): Place a text object on a UI layer, compare its position in the IDE with the running game, on a version before and after 2024.14. Pass when: The runtime position matches the IDE.
+  - Sources: https://github.com/YoYoGames/GameMaker-Bugs/issues/11253

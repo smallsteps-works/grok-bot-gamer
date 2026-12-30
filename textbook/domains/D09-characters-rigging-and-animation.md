@@ -2221,3 +2221,14 @@ Added by Wave 31 thin-coverage research (December 30, 2026). Each entry mirrors 
   - Root cause: Graph expressions support a subset of Luau. Some math library functions are not available, and multi-line if bodies do not allow nested if statements or local declarations.
   - Self-check (runtime): Evaluate expressions that use the unsupported math functions, math.modf, and a nested if. Pass when: Expressions use only supported functions and statement forms.
   - Sources: https://create.roblox.com/docs/animation/expressions
+
+### Wave 32 challenge nodes (1)
+
+Added by Wave 32 thin-coverage research (December 30, 2026). Each entry mirrors one shard node: symptom, fix, root-cause principle and self-check.
+
+- **A Roblox character model without an outer cage cannot properly equip layered accessories** (`fm_roblox_character_without_outer_cage_cannot_equip_layered_accessories`; engine roblox; platforms roblox; code type luau; game types any)
+  - Symptom: Layered accessories do not fit or deform correctly on a custom character.
+  - Fix: Include an outer cage in the character model. Name the inner and outer cages after the primary mesh with _InnerCage and _OuterCage appended.
+  - Root cause: Character models must include an outer cage in order to properly equip layered accessories. The cages are non-rendered meshes that define the inner and outer surfaces for WrapLayer or WrapTarget.
+  - Self-check (runtime): Equip a layered accessory on the character and check that it follows the body without clipping. Pass when: Layered accessories fit the character.
+  - Sources: https://create.roblox.com/docs/art/modeling/specifications

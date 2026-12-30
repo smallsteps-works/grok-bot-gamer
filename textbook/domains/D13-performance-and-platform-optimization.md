@@ -421,10 +421,11 @@ Merged from the Wave 4 parallel research streams (December 28, 2026). Each entry
   - Updates were sent every tenth of a second. The client lerps to the target over 100 ms, so NPCs are a baseline 100 ms behind the server.
   - Positions were stored at 0.1 stud accuracy by multiplying by 10. Orientation used 8 bits and stayed within 0.7 degrees.
   - Each NPC state used two 32-bit chunks, 8 bytes.
+  - Evidence status: consider_but_test, low confidence, because no official source confirms this report. Test: Measure server frame time with 30 default Humanoid NPCs, then run the split server hitbox and client visual design at 500 and 1,000 NPCs and record client receive bandwidth and client frame rate on a low-end device.
 - **Trade-off:** Lower-rate packed replication saves bandwidth and server cost, but adds interpolation delay and moves the bottleneck to client animation.
-- **Sources:** [1](https://web.archive.org/web/2025/https://devforum.roblox.com/t/simulating-thousands-of-moving-npcs-with-humanoidsphysics-performantly/4603494)
+- **Sources:** [1](https://web.archive.org/web/2025/https://devforum.roblox.com/t/simulating-thousands-of-moving-npcs-with-humanoidsphysics-performantly/4603494) [2](https://create.roblox.com/docs/performance-optimization/improve)
 - **Linked challenges:** `pairs_with` `ch_roblox_skinned_mesh_lod_fastcluster`: Client-side skinned LOD swaps can themselves hitch.; `pairs_with` `ch_roblox_mobile_memory_oom`: Client device limits show up as memory and draw cost, not only bandwidth.
-- **Evidence prior:** single practitioner report, validity 0.68, novelty 0.74.
+- **Evidence prior:** single practitioner report, validity 0.56, novelty 0.74. Evidence status: consider_but_test (low confidence); the DevForum provenance link is kept as a reference.
 
 ### Custom skinned-mesh LOD that repositions meshes spikes UpdateInvalidatedFastClusters (`ch_roblox_skinned_mesh_lod_fastcluster`)
 - **Symptom:** NPC crowds hitch when a custom LOD swaps skinned meshes, while leaving them in place is fine.
@@ -464,6 +465,7 @@ Merged from the Wave 4 parallel research streams (December 28, 2026). Each entry
 - **Sources:** [1](https://create.roblox.com/docs/en-us/performance-optimization/microprofiler) [2](https://web.archive.org/web/2026/https://devforum.roblox.com/t/gpu-wait-time-horribly-long-on-mobile-devices-microprofiler/4312677)
 - **Linked challenges:** `pairs_with` `ch_roblox_mobile_scene_draw_budget`: Draw counts are one input, not the whole diagnosis.; `pairs_with` `ch_particle_alpha_overdraw`: Fill rate can raise GPU time without a high draw-call count.
 - **Evidence prior:** single practitioner report, validity 0.66, novelty 0.62.
+- **Evidence status:** consider_but_test (low confidence) for the detail drawn only from the DevForum report; the provenance link is kept as a reference. Test: On a low-end phone, capture a MicroProfiler dump during the slowdown and check whether the scopes beside the GPU wait are script scopes before changing rendering.
 
 ### Player reset can spike ProcessPackets and CoreScripts for several frames (`ch_roblox_processpackets_reset_spike`)
 - **Symptom:** Respawn or reset causes a short hitch, and MicroProfiler highlights ProcessPackets and CoreScripts.
@@ -477,6 +479,7 @@ Merged from the Wave 4 parallel research streams (December 28, 2026). Each entry
 - **Sources:** [1](https://web.archive.org/web/2025/https://devforum.roblox.com/t/replicator-processpackets-and-several-corescripts-taking-large-amounts-of-time-upon-players-resetting/2938509) [2](https://create.roblox.com/docs/en-us/performance-optimization/microprofiler)
 - **Linked challenges:** `pairs_with` `ch_roblox_average_fps_hides_hitch`: A few bad frames can leave average FPS looking acceptable.; `pairs_with` `ch_roblox_streaming_waitforchild`: Respawn and replication timing also affect client scripts.
 - **Evidence prior:** single practitioner report, validity 0.6, novelty 0.64.
+- **Evidence status:** consider_but_test (low confidence) for the detail drawn only from the DevForum report; the provenance link is kept as a reference. Test: Reset a player on a low-end device several times and check whether ProcessPackets and CoreScripts spike for several frames, then retest after an engine update.
 
 ### SRP Batcher compatibility depends on constant-buffer layout, not on materials being identical (`ch_unity_srp_batcher_shader_layout`)
 - **Symptom:** Many materials cause high CPU render time, or the Frame Debugger shows many small SRP batches.
@@ -584,6 +587,7 @@ Merged from the Wave 4 parallel research streams (December 28, 2026). Each entry
 - **Sources:** [1](https://create.roblox.com/docs/en-us/performance-optimization/design) [2](https://web.archive.org/web/2025/https://devforum.roblox.com/t/real-world-building-and-scripting-optimization-for-roblox/3127146)
 - **Linked challenges:** `pairs_with` `ch_roblox_mobile_memory_oom`: Mobile failure can be memory as well as draw calls.; `constrains` `fm_draw_call_explosion`: Scene draw calls are the budget that unmerged content exceeds.
 - **Evidence prior:** measured postmortem or peer consensus, validity 0.84, novelty 0.52.
+- **Evidence status:** consider_but_test (low confidence) for the detail drawn only from the DevForum report; the provenance link is kept as a reference. Test: Pick a baseline phone, record Draw (scene) at the point where quality or FPS drops, and check whether culling detail objects more than 300 studs away keeps the scene within that budget.
 
 ### Roblox mesh instancing breaks when SurfaceAppearance, TextureContent or material differs (`ch_roblox_mesh_instancing_batch_keys`)
 - **Symptom:** Repeated props still cost one draw each, even though they look like the same mesh.
@@ -2280,3 +2284,14 @@ Added by Wave 30 thin-coverage research (December 30, 2026). Each entry mirrors 
   - Root cause: Threads in a wave run together, so the wave takes as long as the slowest thread, and the compiler may unroll the loop up to its upper bound.
   - Self-check (runtime): Time the shader with a high loop bound and with the work split into smaller passes. Pass when: The split passes reduce the cost caused by the maximum iteration count.
   - Sources: https://stackoverflow.com/questions/56840603, https://stackoverflow.com/a/56840796, Attribution: Stack Overflow question 56840603 by 7379920; answer 56840796 by 135769; licensed CC BY-SA 4.0; content paraphrased
+
+### Wave 32 challenge nodes (1)
+
+Added by Wave 32 thin-coverage research (December 30, 2026). Each entry mirrors one shard node: symptom, fix, root-cause principle and self-check.
+
+- **PlayCanvas omni and spot lights with intensity 0 still cost GPU time** (`fm_playcanvas_zero_intensity_lights_still_fully_evaluated`; engine playcanvas; platforms web; code type js_ts; game types any)
+  - Symptom: Omni or spot lights whose intensity is set to 0 still add GPU cost, even though they contribute no light.
+  - Fix: Set enabled to false on lights that should not contribute, instead of setting intensity to 0. Expect a one-time shader variant switch when a light is disabled, which cost about 90 ms on the first debug frame in the report. Update to an engine version that skips zero-intensity lights.
+  - Root cause: Lights with intensity 0 were still included in lighting evaluation, so the shader did the full light calculation for lights that add nothing.
+  - Self-check (runtime): Measure GPU frame time with two omni lights at intensity 0, then with those lights disabled. Pass when: Disabling the lights reduces GPU time; in the report the median fell from about 5.5 ms to about 4.5 ms.
+  - Sources: https://github.com/playcanvas/engine/issues/10293
