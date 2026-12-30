@@ -377,7 +377,7 @@ Merged from the Wave 5 parallel research streams (December 28, 2026). Each entry
   - DevForum thread 'Mesh has invisible wall' (March 2022): a tree had an invisible wall around it; the reply suggested checking CollisionFidelity, trying PreciseConvexDecomposition or Hull if it was Box, and otherwise disabling the tree collision and adding an invisible cylinder or two where the hitbox should be.
   - CanCollide false stops physical collision but Touched events still fire, so decorative triggers keep working.
 - **Trade-off:** Precise collision matches art but costs physics time on many decorative meshes; simple invisible proxies are cheap and predictable but must be placed and updated by hand.
-- **Sources:** [1](https://create.roblox.com/docs/workspace/collisions) [2](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/reference/engine/enums/CollisionFidelity.yaml) [3](https://web.archive.org/web/2026/https://devforum.roblox.com/t/mesh-has-invisible-wall-solved/1719956)
+- **Sources:** [1](https://create.roblox.com/docs/workspace/collisions) [2](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/reference/engine/enums/CollisionFidelity.yaml) 
 - **Linked challenges:** `pairs_with` `ch_level_metrics_greybox_scale`: Collision margins set in greybox must survive the art pass.; `pairs_with` `ch_decorative_collision_proxy_handoff`: Same handoff problem across engines.
 - **Evidence prior:** primary code or spec, validity 0.91, novelty 0.6.
 
@@ -935,7 +935,7 @@ Merged from the Wave 10 failure-class research streams (December 29, 2026). Each
   - Streaming techniques guide: keep the spatial extent of each model under about 64 cubic studs to increase the likelihood that the entire actual model streams in together; break very large models into smaller modular models.
   - SLIM docs: for nested models, the root SLIM-enabled model groups all descendants together and ignores their LevelOfDetail settings; models modified at runtime are excluded from SLIM.
 - **Trade-off:** Smaller SLIM models align better and stream together, but many tiny SLIM models reduce the draw-call savings SLIM provides.
-- **Sources:** [1](https://devforum.roblox.com/t/repost-for-pm-streamingenabled-causing-parts-to-become-visually-offset-from-their-bounding-boxactual-position/4844577) [2](https://create.roblox.com/docs/workspace/streaming/techniques.md) [3](https://create.roblox.com/docs/workspace/streaming/slim.md)
+- **Sources:**  [2](https://create.roblox.com/docs/workspace/streaming/techniques.md) [3](https://create.roblox.com/docs/workspace/streaming/slim.md)
 - **Linked challenges:** `same_root_cause` `ch_roblox_slim_distant_composites`: Same SLIM stand-in system; that node covers what SLIM supports and excludes, this one covers misalignment when a large SLIM model is partly streamed.
 - **Evidence prior:** measured postmortem or peer consensus, validity 0.78, novelty 0.72.
 

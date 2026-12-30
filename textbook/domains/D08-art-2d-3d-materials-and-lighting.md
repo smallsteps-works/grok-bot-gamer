@@ -3106,3 +3106,126 @@ Added by Wave 30 thin-coverage research (December 30, 2026). Each entry mirrors 
   - Root cause: An unsigned integer color attachment must be written by an unsigned integer fragment output and read with an unsigned integer sampler.
   - Self-check (runtime): Render known unsigned values into an RGBA16UI texture and sample them in a second pass. Pass when: The second pass reads the values that were rendered.
   - Sources: https://stackoverflow.com/questions/51101023, https://stackoverflow.com/a/51106523, Attribution: Stack Overflow question 51101023 by 5053300; answer 51106523 by user128511; licensed CC BY-SA 4.0; content paraphrased
+
+### Wave 31 challenge nodes (17)
+
+Added by Wave 31 thin-coverage research (December 30, 2026). Each entry mirrors one shard node: symptom, fix, root-cause principle and self-check.
+
+- **PixiJS BlurFilter shows stripes of an earlier filter at the right and bottom edges of a smaller filtered container** (`fm_pixijs_blurfilter_bleeds_texturepool_leftovers_without_input_clamp`; engine pixijs; platforms web; code type js_ts; game types any)
+  - Symptom: Two containers with BlurFilter render in one frame. The smaller one shows a bright vertical stripe on its right edge and a horizontal stripe on its bottom edge, left over from the larger filtered container.
+  - Fix: Clamp the blur samples to uInputClamp, as GlowFilter in pixi-filters does, or update to a PixiJS version that fixes the bleed. Increasing padding does not help, because the stripes move with the frame edge.
+  - Root cause: Filter input textures come from TexturePool buckets rounded up to a power of two, so a 476 px frame and a 420 px frame share the 512 px bucket. The input is cleared only over its own frame, so a smaller filter can sample leftovers outside its frame.
+  - Self-check (runtime): Render a large blurred container and then a smaller blurred container whose padded sizes fall in the same power-of-two bucket, on the WebGL renderer. Pass when: The smaller container shows only its own blurred content, with no stripes from the earlier filter.
+  - Sources: https://github.com/pixijs/pixijs/issues/12171
+
+- **PixiJS advanced blend modes such as overlay cover only part of a sprite when the renderer resolution is not 1** (`fm_pixijs_advanced_blend_modes_ignore_renderer_resolution`; engine pixijs; platforms web; code type js_ts; game types any)
+  - Symptom: On a phone with a device pixel ratio such as 2.625, or when resolution is set manually, overlay or color-dodge applies to only a smaller part of the sprite, while add and multiply cover the whole sprite.
+  - Fix: Update PixiJS to a version that fixes advanced blend modes. Until then, create the blend object, for example new OverlayBlend(), set its resolution to app.renderer.resolution, and add it to the sprite filters instead of setting blendMode. The docs also describe opting in with Filter.defaultOptions.resolution = "inherit".
+  - Root cause: Advanced blend modes are filters whose resolution did not follow the renderer resolution, so their back buffer covered only part of the target when the resolution was not 1 or a power of two.
+  - Self-check (runtime): Set the renderer resolution to 2.625 with useBackBuffer enabled, apply an overlay blend to a sprite, and compare it with the same sprite at resolution 1. Pass when: The advanced blend covers the whole sprite at every renderer resolution.
+  - Sources: https://github.com/pixijs/pixijs/issues/11311
+
+- **PixiJS Graphics edges look jagged on the page when the renderer resolution is higher than the display, even though an exported image is smooth** (`fm_pixijs_antialias_jagged_when_canvas_resolution_differs_from_display`; engine pixijs; platforms web; code type js_ts; game types any)
+  - Symptom: With resolution 5 and antialias true, lines on the canvas look jagged, but saving the canvas as an image and opening it in an image editor shows smooth lines.
+  - Fix: Set resolution to window.devicePixelRatio with autoDensity so each canvas pixel maps to one display pixel. To show a high-resolution drawing in a smaller canvas, render the Graphics to a RenderTexture with mipmaps enabled, then draw that RenderTexture to the canvas.
+  - Root cause: Antialiasing is computed for the canvas pixel grid. If the browser then scales the canvas to the display, the smoothed edge pixels are resampled and the edges look jagged again.
+  - Self-check (runtime): Draw a thin polygon with antialias enabled at resolution 5 and at resolution equal to devicePixelRatio, and compare the on-page canvas with an exported image. Pass when: The on-page canvas edges are as smooth as the exported image.
+  - Sources: https://github.com/pixijs/pixijs/issues/9651
+
+- **A PixiJS sprite mask made from a trimmed or rotated spritesheet frame renders stretched** (`fm_pixijs_sprite_mask_stretches_trimmed_or_rotated_atlas_texture`; engine pixijs; platforms web; code type js_ts; game types any)
+  - Symptom: Using a trimmed texture, or a texture rotated in the spritesheet, as a sprite mask draws the mask at the wrong size or stretched.
+  - Fix: Create a standalone copy of the mask texture with generateTexture and use that copy as the sprite mask, or update to a PixiJS version that calculates trimmed and rotated mask sizes correctly.
+  - Root cause: The mask path used the atlas frame directly, so trim offsets and spritesheet rotation were not applied the way they are for a normal sprite.
+  - Self-check (runtime): Use a trimmed frame and a frame rotated in the spritesheet as sprite masks, and compare the masked result with the same shapes drawn from standalone textures. Pass when: The mask matches the intended shape for trimmed and rotated atlas frames.
+  - Sources: https://github.com/pixijs/pixijs/issues/11131
+
+- **PixiJS children stay visible when their masked container is outside the view** (`fm_pixijs_masked_children_visible_when_container_out_of_bounds`; engine pixijs; platforms web; code type js_ts; game types any)
+  - Symptom: A container with a mask moves completely out of bounds, but its children are still drawn as if no mask were applied.
+  - Fix: Update to PixiJS 8.12.0 or later, which fixed this. On older versions, hide the container yourself when its mask bounds are outside the view.
+  - Root cause: When the filter bounds were flagged as negative the filter was skipped, and the masked container was still rendered even though the mask should have hidden it.
+  - Self-check (runtime): Apply a mask to a container, move the container fully outside the view, and render. Pass when: Nothing from the masked container is visible while it is outside the view.
+  - Sources: https://github.com/pixijs/pixijs/issues/10919
+
+- **PixiJS children render in the wrong place when two nested containers both have filters** (`fm_pixijs_nested_filtered_containers_misplace_children`; engine pixijs; platforms web; code type js_ts; game types any)
+  - Symptom: A tree such as Container with a filter, containing another Container with a filter, containing a Sprite, draws the Sprite in unexpected places after the containers are moved or rotated.
+  - Fix: Update past the PixiJS 8.10.1 regression that misplaced children under nested filters. If updating is not possible, avoid nesting filtered containers and apply the filters at one level.
+  - Root cause: A regression in nested filter rendering applied the wrong transform when a filtered container was inside another filtered container.
+  - Self-check (runtime): Build two nested containers that each have a filter, rotate the outer container, and compare child positions with the same tree without filters. Pass when: Children of nested filtered containers stay in the same place as they do without filters.
+  - Sources: https://github.com/pixijs/pixijs/issues/11480
+
+- **PixiJS text with a drop shadow shows a dark copy of the glyphs when the text resolution is below 1** (`fm_pixijs_text_dropshadow_leaks_hidden_copy_below_resolution_1`; engine pixijs; platforms web; code type js_ts; game types any)
+  - Symptom: At text resolution 0.25 or 0.35, a dark copy of the glyphs appears on the text texture. With an italic font and a thick stroke, a short dash can appear above a comma at resolutions up to about 0.8.
+  - Fix: Update to a PixiJS version that includes the drop-shadow fix, or keep text resolution at 1 or higher when a drop shadow is enabled.
+  - Root cause: The drop-shadow pass draws a hidden copy of the text offset below the visible text. Below resolution 1 that offset is smaller than the text height, so the hidden copy overlaps the canvas, and ink below the measured box can show at the top of the texture.
+  - Self-check (runtime): Render the same shadowed text at resolutions 0.25, 0.35 and 2. Pass when: All three look the same apart from sharpness, with no extra dark copy or stray dash.
+  - Sources: https://github.com/pixijs/pixijs/issues/12300
+
+- **PixiJS BitmapText draws a trailing glyph at x = 0 when the string contains a word-break character missing from the font** (`fm_pixijs_bitmaptext_missing_word_break_glyph_draws_at_x_zero`; engine pixijs; platforms web; code type js_ts; game types any)
+  - Symptom: A BitmapText string that contains a character such as U+00A0, which the bitmap font has no glyph for, draws a later glyph at the left edge.
+  - Fix: Update past the 8.17.0 regression, or remove non-breaking spaces and other word-break characters that the bitmap font does not contain. The proposed guards were to size a missing word-break character as a regular space, or to record its position only when the glyph exists.
+  - Root cause: The layout pushed a character position of 0 for a word-break character even when that character had no glyph, so a following glyph was placed at x = 0.
+  - Self-check (runtime): Render BitmapText with a font that lacks U+00A0, using a string that contains a non-breaking space. Pass when: No glyph is drawn at x = 0, and the missing character takes the width of a space or zero width.
+  - Sources: https://github.com/pixijs/pixijs/issues/12031
+
+- **PixiJS blendMode add writes a different alpha on WebGPU than on WebGL** (`fm_pixijs_add_blend_writes_different_alpha_on_webgpu`; engine pixijs; platforms web; code type js_ts; game types any)
+  - Symptom: The same scene rendered into a transparent RenderTexture gives different alpha values for blendMode add on WebGPU and WebGL, so later compositing of the texture differs between renderers.
+  - Fix: Update to a PixiJS version that includes the blend-mode fix. Until then, compare transparent render targets on both renderers and avoid depending on the alpha written by add.
+  - Root cause: The WebGL and WebGPU blend-mode tables did not use the same alpha factors for add, so the destination alpha differed even when the colors matched.
+  - Self-check (runtime): Draw a red rectangle at alpha 0.5, then a white rectangle at alpha 0.5 with blendMode add, into a RenderTexture with backgroundAlpha 0, on both renderers, and read the center pixel. Pass when: The premultiplied RGBA of the center pixel matches on WebGL and WebGPU.
+  - Sources: https://github.com/pixijs/pixijs/issues/12289
+
+- **Blender 5.2 glTF export writes white vertex colors on every material slot after the first** (`fm_blender_gltf_vertex_colors_white_after_first_material_slot`; engine blender; platforms pc; code type python; game types any)
+  - Symptom: A mesh with several material slots and an active color attribute exports real COLOR_0 data only for the first material slot. Later slots export COLOR_0 as white (1, 1, 1, 1).
+  - Fix: Update to a Blender glTF exporter that includes pull request 2729. Until then, check COLOR_0 on every material slot after export, especially if a pipeline stores data such as tangents in vertex colors.
+  - Root cause: For later material slots, the exporter stored the color attribute name instead of the COLOR_n accessor name. The later lookup then referenced an attribute that did not exist and fell back to white.
+  - Self-check (runtime): Export a mesh with at least two material slots and an active color attribute, with materials that do not reference the color attribute, and read COLOR_0 of each primitive. Pass when: Every material slot primitive contains the real vertex colors.
+  - Sources: https://github.com/KhronosGroup/glTF-Blender-IO/issues/2735
+
+- **three.js XRButton starts the session in local-floor, so content placed at the origin sits on the floor** (`fm_threejs_xrbutton_defaults_to_local_floor_so_origin_is_on_floor`; engine threejs; platforms vr; code type js_ts; game types vr_interaction)
+  - Symptom: After switching from ARButton to XRButton, objects at 0, 0, 0 appear on the floor even when local was listed as a required feature.
+  - Fix: Call renderer.xr.setReferenceSpaceType to choose the reference space. XRButton requests local-floor by default on purpose, and listing local in the button options does not override that default.
+  - Root cause: XRButton requests local-floor, whose origin is on the floor. The local space origin is usually near the headset at session start, so the same coordinates land at different heights.
+  - Self-check (runtime): Enter VR with XRButton, place an object at the origin, and compare local-floor with a session set to local. Pass when: The object appears at the height expected for the chosen reference space.
+  - Sources: https://github.com/mrdoob/three.js/issues/27727
+
+- **three.js WebXR culling uses one combined frustum, and objects can disappear in one view** (`fm_threejs_webxr_combined_frustum_culls_objects_visible_in_one_eye`; engine threejs; platforms vr; code type js_ts; game types vr_interaction)
+  - Symptom: In a stereo XR session, some objects are missing even though they should be visible. On Android WebXR, a camera-controls setup can leave three.js treating the camera as still at the origin.
+  - Fix: Opt in to per-camera culling with renderer.xr.getCamera().perCameraCulling = true where that option exists, or disable frustum culling on the affected objects. If objects vanish only on phone AR, check that the camera position is updated and that camera controls are not fighting WebXR.
+  - Root cause: For two XR views, the XR manager builds one frustum from the union of the views. That combined frustum can disagree with per-eye visibility, and a camera left at the origin culls against the wrong position.
+  - Self-check (runtime): In an XR session, move so an object is visible to one eye near the edge, and compare culling with the combined frustum and with per-camera culling. Pass when: Objects visible in either eye are drawn.
+  - Sources: https://github.com/mrdoob/three.js/issues/31672
+
+- **On Adreno 5xx and 6xx, a uint cast before an unsigned shift is ignored** (`fm_webgl_adreno_ignores_uint_cast_before_unsigned_shift`; engine webgl; platforms web, mobile; code type glsl_hlsl_wgsl; game types any)
+  - Symptom: A shader that converts a signed integer to uint and shifts it right gives the signed-shift result on some Adreno GPUs, so packed bits decode incorrectly.
+  - Fix: Cast to uint twice before the unsigned shift, for example int(uint(uint(d.x & 0xFE000000)) >> 25U).
+  - Root cause: On the affected Adreno GPUs the first uint cast is ignored, so the shift stays signed. Casting twice makes the shift unsigned.
+  - Self-check (runtime): Run the signed and unsigned shift forms on an Adreno 5xx or 6xx device and compare the decoded bits. Pass when: The unsigned shift result matches the value computed with a double uint cast.
+  - Sources: https://github.com/KhronosGroup/WebGL/issues/2989
+
+- **A transparent Roblox color map shows the MeshPart color instead of becoming see-through** (`fm_roblox_surfaceappearance_overlay_alpha_shows_meshpart_color`; engine roblox; platforms roblox; code type luau; game types any)
+  - Symptom: Transparent areas of a SurfaceAppearance color map reveal the part color, for example on leaves or lace, instead of making the mesh see-through.
+  - Fix: Set SurfaceAppearance.AlphaMode to Transparency to remove the visible mesh where the color map is transparent. Overlay is the default and draws the color map over the MeshPart color.
+  - Root cause: Overlay treats color-map transparency as a window onto the underlying MeshPart color. Transparency uses the alpha to hide the mesh.
+  - Self-check (runtime): Apply a color map with transparent areas, compare AlphaMode Overlay and Transparency, and look at the transparent areas. Pass when: Transparent areas are see-through in Transparency mode and show the part color only when Overlay is intended.
+  - Sources: https://create.roblox.com/docs/art/modeling/surface-appearance
+
+- **A WebGL 2 texture rendered into a mip level still samples level 0** (`fm_webgl2_sampling_rendered_mip_level_requires_mipmap_min_filter`; engine webgl; platforms web; code type js_ts; game types any)
+  - Symptom: A pass renders into a mipmap level, but later sampling shows only level 0.
+  - Fix: Set TEXTURE_MIN_FILTER to a mipmap filter such as NEAREST_MIPMAP_NEAREST. NEAREST and LINEAR sample only level 0.
+  - Root cause: The minification filter decides whether mip levels other than 0 can be sampled. Without a mipmap filter, the rendered level is ignored.
+  - Self-check (runtime): Render a known color into mip level 1, sample the texture with NEAREST and with NEAREST_MIPMAP_NEAREST. Pass when: The mipmap min filter returns the color rendered into the requested level.
+  - Sources: https://stackoverflow.com/questions/43961116, https://stackoverflow.com/a/43963990, Attribution: Stack Overflow question 43961116 by 3190758; answer 43963990 by user128511; licensed CC BY-SA 3.0; content paraphrased
+
+- **WebGL 2 cannot interpolate integer varyings, so texel coordinates must be flat or converted in the fragment shader** (`fm_webgl2_integer_texel_coordinates_need_flat_or_texelfetch`; engine webgl; platforms web; code type js_ts; game types any)
+  - Symptom: Passing ivec2 texel coordinates from the vertex shader to the fragment shader fails, or the coordinates are interpolated when they should stay as texel indices.
+  - Fix: Pass integer varyings as flat, or pass the texel coordinates as floats and convert them to ivec2 in the fragment shader. Sample with texelFetch, which reads one texel and does not filter.
+  - Root cause: Integer varyings are allowed but are not interpolated, so they must be flat. texelFetch takes integer texel coordinates rather than normalized coordinates.
+  - Self-check (runtime): Draw a textured triangle with integer texel coordinates, once as flat integers and once as floats converted in the fragment shader. Pass when: Each fragment reads the intended texel.
+  - Sources: https://stackoverflow.com/questions/52263076, https://stackoverflow.com/a/52285922, Attribution: Stack Overflow question 52263076 by 5669031; answer 52285922 by user128511; licensed CC BY-SA 4.0; content paraphrased
+
+- **A WebGL 2 R32F texture cannot be a color attachment until EXT_color_buffer_float is enabled** (`fm_webgl2_r32f_framebuffer_needs_ext_color_buffer_float`; engine webgl; platforms web; code type js_ts; game types any)
+  - Symptom: Binding an R32F texture to a framebuffer fails because that format is not color-renderable by default.
+  - Fix: Call getExtension("EXT_color_buffer_float") before creating the float render target.
+  - Root cause: R32F is not color-renderable by default in WebGL 2. Rendering to it requires the float color buffer extension.
+  - Self-check (runtime): Create an R32F texture, attach it to a framebuffer before and after enabling EXT_color_buffer_float, and check framebuffer completeness. Pass when: The framebuffer is complete only after the extension is enabled.
+  - Sources: https://stackoverflow.com/questions/47761831, https://stackoverflow.com/a/49586883, Attribution: Stack Overflow question 47761831 by 7725546; answer 49586883 by 7725546; licensed CC BY-SA 3.0; content paraphrased

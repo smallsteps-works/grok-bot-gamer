@@ -73,7 +73,7 @@ Merged from the Wave 3 parallel research streams (December 28, 2026). Each entry
   - Roblox beta users reported console floods of false rig errors on correctly built custom armatures, so treat those warnings as suspect until reproduced visually.
   - Acceptance test: source, retarget preview, exported sequence, flat level at slow and normal speed, then starts, stops, turns and loop boundaries.
 - **Trade-off:** Foot planting hides proportion-driven drift but can lock feet that should move; scaling and pose fixes keep the authored motion but need per-rig setup.
-- **Sources:** [1](https://www.animationshopee.com/post/fix-foot-sliding-after-retargeting-unreal-engine) [2](https://forums.unrealengine.com/t/foot-sliding-after-retargeting-animation-to-metahuman-skeleton/632375) [3](https://devforum.roblox.com/t/full-release-adaptive-animation-use-one-animation-across-any-rig/4605672)
+- **Sources:** [1](https://www.animationshopee.com/post/fix-foot-sliding-after-retargeting-unreal-engine) [2](https://forums.unrealengine.com/t/foot-sliding-after-retargeting-animation-to-metahuman-skeleton/632375) [3](https://create.roblox.com/docs/characters/adaptive-animation)
 - **Linked challenges:** `pairs_with` `ch_locomotion_speed_vs_stride`: Separate retarget errors from speed mismatch.; `fails_via` `fm_foot_sliding`: Proportion mismatch shows as skating.
 - **Evidence prior:** measured postmortem or peer consensus, validity 0.78, novelty 0.55.
 
@@ -2152,3 +2152,70 @@ Added by Wave 30 thin-coverage research (December 30, 2026). Each entry mirrors 
   - Root cause: Set Object Rotation applied the rotation to all animated rigid bodies instead of the target object.
   - Self-check (runtime): Enable Animated on several rigid bodies, call Set Object Rotation on one, and check the others. Pass when: Only the targeted object rotates.
   - Sources: https://github.com/armory3d/armory_legacy/issues/2413
+
+### Wave 31 challenge nodes (9)
+
+Added by Wave 31 thin-coverage research (December 30, 2026). Each entry mirrors one shard node: symptom, fix, root-cause principle and self-check.
+
+- **Blender 4.4 glTF export in NLA Tracks mode skips the first NLA action and repeats the last one** (`fm_blender_gltf_nla_tracks_skip_first_action_and_duplicate_last`; engine blender; platforms pc; code type python; game types any)
+  - Symptom: A file with two NLA tracks, arms up and arms down, exports a glTF in which both animations have arms down. FBX export of the same file is correct.
+  - Fix: Update Blender past the 4.4 NLA export bug. Until then, export with Actions mode and use the actions filter to leave out actions that should not be exported.
+  - Root cause: In Blender 4.4.0 the NLA Tracks export indexed tracks incorrectly, skipping the first track action and writing the last animation data twice. Blender 4.3 did not have the problem, and the report linked it to the 4.4 NLA slot change.
+  - Self-check (runtime): Export a rig with two distinct NLA tracks using Animation Mode NLA Tracks, then import the glTF and play each animation. Pass when: Each exported animation matches its own NLA track.
+  - Sources: https://github.com/KhronosGroup/glTF-Blender-IO/issues/2519
+
+- **Starting with Blender 4.4, exported glTF animation names come from the Action instead of the NLA track** (`fm_blender_44_gltf_animation_names_come_from_actions_not_nla`; engine blender; platforms pc; code type python; game types any)
+  - Symptom: A pipeline that finds animations by the NLA track name, such as an MSFS export, breaks after upgrading from Blender 4.2 because the glTF animation name is now the Action name.
+  - Fix: Name the Actions to the names the pipeline expects, or choose the earlier naming behavior at export with the merge animation mode. Starting in Blender 4.4 the NLA Tracks animation mode names each animation from the Action.
+  - Root cause: Blender 4.4 changed the source of the exported animation name from the NLA track to the Action. The exporter maintainers confirmed this as intended behavior.
+  - Self-check (runtime): Export the same file from Blender 4.2 and from Blender 4.4 or later, and compare the animation names in the glTF with the NLA track names and the Action names. Pass when: The exported animation names are the names the game or pipeline looks up.
+  - Sources: https://github.com/KhronosGroup/glTF-Blender-IO/issues/2586
+
+- **Switching Blender actions leaves bones that are not keyed in the new action at the previous action pose** (`fm_blender_switching_actions_keeps_unkeyed_bone_offsets`; engine blender; platforms pc; code type python; game types any)
+  - Symptom: After exporting with Reset pose bones unchecked, some animation clips in the .blend file look wrong, for example the hands are no longer on the bar.
+  - Fix: Leave Reset pose bones after each action enabled when exporting glTF. The change is Blender action switching, not the exporter: a bone that is not keyed in the new action keeps the value from the previous action.
+  - Root cause: When Blender switches actions, bones that have no keys in the new action keep the pose left by the previous action. The export option resets pose bones between actions to avoid that.
+  - Self-check (runtime): With two actions where one does not key every bone, switch from the first action to the second and back, and compare the unkeyed bones with the original clip. Pass when: Unkeyed bones return to their intended pose when actions change.
+  - Sources: https://github.com/KhronosGroup/glTF-Blender-IO/issues/2461
+
+- **A Rigify animation exports to glTF with wrong bone transforms in part of the rig** (`fm_blender_rigify_gltf_animation_wrong_from_non_uniform_scale`; engine blender; platforms pc; code type python; game types any)
+  - Symptom: Part of an exported animation, such as a dress chain made with skin.basic_chain, does not match the animation in Blender.
+  - Fix: Enable export_hierarchy_flatten_bones when non-uniform scaling produces matrices that glTF cannot store. Also keep bone influences within the target engine limit; the report said Godot supports at most 8.
+  - Root cause: Some non-uniform scaling produces matrices that cannot be decomposed into the translation, rotation and scale that glTF stores. Flattening the bone hierarchy avoids that case.
+  - Self-check (runtime): Export the Rigify animation with and without flattened bone hierarchy, reimport both, and compare the affected bones with the Blender animation. Pass when: The reimported animation matches Blender on the affected bones.
+  - Sources: https://github.com/KhronosGroup/glTF-Blender-IO/issues/2223
+
+- **A Blender alpha fade does not export to glTF, or exports with alpha mode mask** (`fm_blender_gltf_alpha_fade_needs_animation_pointer_and_blend_mode`; engine blender; platforms pc; code type python; game types any)
+  - Symptom: Animating alpha from 1 to 0 does not export the animation, and a fade that starts at 0 exports with alpha mode mask, so the object does not blend.
+  - Fix: Enable KHR_animation_pointer at export, available from Blender 4.2 beta in Scene and NLA Track animation modes, and update past the known bug where a fade that starts or ends at alpha 1 or 0 is dropped or exported as mask.
+  - Root cause: Material alpha animation is exported through KHR_animation_pointer. A known exporter bug mishandled alpha moving between 0 and 1, including animations that start at alpha 1.
+  - Self-check (runtime): Export NLA tracks that fade alpha from 1 to 0 and from 0 to 1, both directly and through a texture factor, and play them in a glTF viewer. Pass when: Each fade plays, and partial alpha uses blend rather than mask.
+  - Sources: https://github.com/KhronosGroup/glTF-Blender-IO#2565;KhronosGroup/glTF-Blender-IO/issues/2268
+
+- **PlayCanvas XR teleport lands short of the pointed spot because the head offset is not removed** (`fm_webxr_teleport_lands_short_by_camera_local_offset`; engine agnostic; platforms vr; code type none; game types vr_interaction)
+  - Symptom: In VR, pointing at a spot on the ground and teleporting leaves the camera offset from that spot.
+  - Fix: Subtract the camera local X and Z offset from the hit point before setting the navigation entity position, so the camera ends up above the target.
+  - Root cause: In WebXR the camera local position is the physical head position in the play space. Moving the navigation entity to the hit point puts the camera at the hit point plus that local offset.
+  - Self-check (runtime): Stand away from the center of the play space, teleport to a marked spot, and compare the head position with the spot. Pass when: The head ends directly above the pointed spot.
+  - Sources: https://github.com/playcanvas/engine/issues/8408
+
+- **Two Roblox animations at the same priority blend instead of one overriding the other** (`fm_roblox_same_animation_priority_blends_by_track_weight`; engine roblox; platforms roblox; code type luau; game types any)
+  - Symptom: A custom animation plays together with another animation, such as idle or walk, and the limbs show a mix of both.
+  - Fix: Give the animation that should win a higher priority. Priority runs from Action4 down through Action3, Action2, Action, Movement, Idle and Core. If two tracks share a priority, they blend by weight, and the weights are normalized if they sum to more than 1.
+  - Root cause: A higher priority overrides a lower one per joint. Once the higher-priority weight on a joint exceeds 1, lower-priority tracks are not evaluated for that joint. Equal priorities blend in proportion to track weight.
+  - Self-check (runtime): Play two animations on the same joints at the same priority, then raise the priority of one, and watch the joints. Pass when: The higher-priority animation controls the shared joints, and equal priorities blend only when that is intended.
+  - Sources: https://create.roblox.com/docs/reference/engine/enums/AnimationPriority, https://create.roblox.com/docs/reference/engine/classes/AnimationTrack
+
+- **A Roblox animation state machine picks randomly when two transitions are true with the same priority** (`fm_roblox_state_machine_equal_transition_priority_picks_at_random`; engine roblox; platforms roblox; code type luau; game types any)
+  - Symptom: When two transition expressions are both true, the state machine sometimes takes one transition and sometimes the other.
+  - Fix: Give competing transitions different Priority values. The state machine evaluates the true transition with the highest Priority first, and chooses at random only when priorities are equal.
+  - Root cause: Equal transition priorities do not define an order, so the chosen transition is random.
+  - Self-check (runtime): Make two transitions from the same state true at once, first with equal priority and then with different priorities. Pass when: The higher-priority transition is always chosen when priorities differ.
+  - Sources: https://create.roblox.com/docs/animation/graph-editor-state-machine
+
+- **Roblox animation graph expressions do not support every math function or nested if** (`fm_roblox_animation_graph_expression_missing_math_and_nested_if`; engine roblox; platforms roblox; code type luau; game types any)
+  - Symptom: A graph expression that calls math.frexp, math.noise or math.randomseed fails, math.modf returns only the integer part, and a nested if inside an if body is rejected.
+  - Fix: Avoid those math functions in graph expressions. Use only the integer part of math.modf, or compute the rest elsewhere. Inside an if or else body, use only return or a standalone expression.
+  - Root cause: Graph expressions support a subset of Luau. Some math library functions are not available, and multi-line if bodies do not allow nested if statements or local declarations.
+  - Self-check (runtime): Evaluate expressions that use the unsupported math functions, math.modf, and a nested if. Pass when: Expressions use only supported functions and statement forms.
+  - Sources: https://create.roblox.com/docs/animation/expressions

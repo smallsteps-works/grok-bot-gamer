@@ -605,7 +605,7 @@ Merged from the Wave 4 parallel research streams (December 28, 2026). Each entry
   - Thread 4639422, LOD causes Texture instances to not batch: moving a cube farther added +6 draw calls. Later counts were 36, 42 and 133, with the same texture, size, rotation and properties.
   - That reporter tries to keep scene draws under 500 and said textures made that impossible.
 - **Trade-off:** Texture instances are convenient for part surfaces, but they can defeat batching and multiply draws with distance.
-- **Sources:** [1](https://web.archive.org/web/2025/https://devforum.roblox.com/t/too-much-draw-calls-for-actually-no-reason/4271244) [2](https://web.archive.org/web/2025/https://devforum.roblox.com/t/lod-causes-texture-instances-to-not-batch-correctly-rapidly-increasing-draw-counts/4639422)
+- **Sources:** [1](https://create.roblox.com/docs/performance-optimization/improve) 
 - **Linked challenges:** `fails_via` `fm_draw_call_explosion`: Unbatched textured parts multiply scene draws.; `pairs_with` `ch_roblox_mobile_scene_draw_budget`: The extra draws consume the mobile scene budget.
 - **Evidence prior:** single practitioner report, validity 0.66, novelty 0.74.
 

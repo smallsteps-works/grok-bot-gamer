@@ -1766,3 +1766,28 @@ Added by Wave 29 thin-coverage research (December 30, 2026). Each entry mirrors 
   - Root cause: ProcessReceipt is the callback that reads and acknowledges purchases, including purchases made outside the game, and Roblox checks it on an ongoing basis for listed products.
   - Self-check (runtime): Buy a developer product inside the game and from the game details page Store tab, and check each is granted once. Pass when: Every purchase is granted through ProcessReceipt and acknowledged after granting.
   - Sources: https://create.roblox.com/docs/production/monetization/developer-products
+
+### Wave 31 challenge nodes (3)
+
+Added by Wave 31 thin-coverage research (December 30, 2026). Each entry mirrors one shard node: symptom, fix, root-cause principle and self-check.
+
+- **A Roblox badge image is cropped to a circle, so edge details and text are cut off** (`fm_roblox_badge_image_cropped_to_circle`; engine roblox; platforms roblox; code type luau; game types any)
+  - Symptom: Important details or text near the edges of a badge image disappear after upload.
+  - Fix: Use a 512 x 512 template and keep important details inside the circular area. Also enable the badge: a disabled badge is not shown on the game page and cannot be earned.
+  - Root cause: The upload trims and crops the badge image into a circular icon.
+  - Self-check (runtime): Upload a badge image with markers near the corners and view the badge icon. Pass when: All important details remain visible inside the circle.
+  - Sources: https://create.roblox.com/docs/production/publishing/badges
+
+- **Repeating words in a Roblox game name or description can demote the game** (`fm_roblox_repeated_keywords_can_demote_game`; engine roblox; platforms roblox; code type luau; game types any)
+  - Symptom: A name or description repeats keywords to attract search, and the game is demoted.
+  - Fix: Keep the name consistent and do not repeat keywords or add irrelevant keywords. Frequent renaming also makes the game harder to find by a previous name.
+  - Root cause: Repeated words or phrases in the name or description may result in demotion.
+  - Self-check (runtime): Review the name and description for repeated keywords before publishing. Pass when: The name and description describe the game without repeated keyword stuffing.
+  - Sources: https://create.roblox.com/docs/production/publishing/publish-games-and-places
+
+- **Younger Roblox early testers cannot preview a game above their allowed maturity rating** (`fm_roblox_early_testers_blocked_by_maturity_rating`; engine roblox; platforms roblox; code type luau; game types any)
+  - Symptom: An invited early tester cannot open the preview. Testers under 16 cannot preview a game rated above the maturity rating their parent allows, and testers under 18 cannot preview a Restricted game.
+  - Fix: Check the game maturity rating and the tester age before inviting early testers, and tell testers if the rating blocks the preview.
+  - Root cause: Early tester previews still apply content maturity limits by age.
+  - Self-check (runtime): Invite testers under 16 and under 18 to a preview with a higher or Restricted rating, and record who can enter. Pass when: Only testers allowed by the maturity rating can open the preview.
+  - Sources: https://create.roblox.com/docs/production/publishing/publish-games-and-places

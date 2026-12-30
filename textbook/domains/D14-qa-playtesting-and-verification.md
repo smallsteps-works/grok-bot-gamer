@@ -1732,3 +1732,140 @@ Added by Wave 26 thin-coverage research (December 30, 2026). Each entry mirrors 
   - Root cause: The HTML5 asset compiler contained a regression; the source does not describe the underlying code defect.
   - Self-check (build): Export a small HTML5 project that contains a global script and a Game End event whenever the GameMaker runtime changes. Pass when: The export completes and produces a runnable HTML5 build.
   - Sources: https://github.com/YoYoGames/GameMaker-Bugs/issues/10258
+
+### Wave 31 challenge nodes (19)
+
+Added by Wave 31 thin-coverage research (December 30, 2026). Each entry mirrors one shard node: symptom, fix, root-cause principle and self-check.
+
+- **PixiJS starts a new batch for every sprite when only one texture can be batched** (`fm_pixijs_batcher_rebinds_texture_opening_new_batch`; engine pixijs; platforms web; code type js_ts; game types any)
+  - Symptom: Five sprites share one texture, but a blend-mode change after the first sprite starts a new batch, and on a device where maxBatchableTextures is 1 each following sprite becomes its own draw call.
+  - Fix: Update to a PixiJS version that includes the batcher fix. The fix sets the texture source batch tick after the flush, not before it.
+  - Root cause: In Batcher.break, a source not yet in the batch was marked with the current batch tick before the check that may flush the batch. The flush increments the tick, so the source that opens the new batch kept the old tick, and the next element with the same source failed the tick check and broke the batch again.
+  - Self-check (runtime): Draw five sprites with the same texture and blend modes normal, add, add, add, add, then count batch texture slots and draw calls for one frame. Pass when: Sprites after the blend-mode change share one batch when they use the same texture.
+  - Sources: https://github.com/pixijs/pixijs/issues/12378
+
+- **PixiJS compressed ASTC textures turn into black rectangles after a WebGL context loss** (`fm_pixijs_astc_textures_black_after_webgl_context_restore`; engine pixijs; platforms web; code type js_ts; game types any)
+  - Symptom: After the WebGL context is lost and restored, sprites that use ASTC 4x4 textures in a KTX container become black, and the console shows INVALID_ENUM for compressedTexImage2D.
+  - Fix: Update to PixiJS 8.9.0 or later, which fixed restoration of compressed textures. Also re-render any RenderTexture content after a context restore.
+  - Root cause: On context restoration the compressed texture was uploaded again with a format the restored context rejected, so the texture was replaced by black.
+  - Self-check (runtime): Show a sprite with an ASTC texture, force context loss with renderer.context.forceContextLoss(), and wait for restoration. Pass when: The compressed sprite looks the same as before the context loss, with no INVALID_ENUM warning.
+  - Sources: https://github.com/pixijs/pixijs/issues/11247
+
+- **A bevy_replicon client acknowledges a mutation before applying it, and a later message can omit that diff** (`fm_bevy_replicon_acked_buffered_diffs_dropped_before_apply`; engine bevy_replicon; platforms pc; code type rust; game types any)
+  - Symptom: A mutation arrives before the update that inserts its entity. The client buffers it and acknowledges it while it waits. After the server sees the acknowledgement it advances the client diff cursor and leaves those diffs out of later messages.
+  - Fix: Update to a bevy_replicon version that includes the intermediate diff buffering fix. The client then keeps older diffs, tagged with the tick of the message they arrived in, and applies them in order once the state they depend on arrives.
+  - Root cause: Acknowledgement meant the mutation was received, not applied. Dropping acknowledged data was safe only if the client kept it until it was applied, which it did not.
+  - Self-check (runtime): Deliver a mutation before the update that creates its entity, let the client acknowledge it, and check that the mutation is applied after the entity exists. Pass when: Buffered mutations are applied in order and are not lost after acknowledgement.
+  - Sources: https://github.com/simgine/bevy_replicon/pull/771
+
+- **bevy_replicon visibility goes stale for disabled entities and disabled clients** (`fm_bevy_replicon_visibility_stale_for_disabled_entities_and_clients`; engine bevy_replicon; platforms pc; code type rust; game types any)
+  - Symptom: After an entity or client is disabled, visibility filters stop updating, so a client can keep seeing an entity it should no longer see, or miss one it should see.
+  - Fix: Update to a bevy_replicon version that evaluates visibility filters for disabled entities and clients. The fix uses AllowDisabling so observer queries include components in DefaultQueryFilters.
+  - Root cause: Only the insert observer allowed Disabled, and only for entities. Other observers skipped disabled entities, and all of them skipped disabled clients, so visibility was not recomputed.
+  - Self-check (runtime): Disable an entity and a client, change a visibility filter, and compare what the client receives with the filter result. Pass when: Visibility matches the filters for disabled entities and disabled clients.
+  - Sources: https://github.com/simgine/bevy_replicon/pull/787
+
+- **bevy_replicon panics while receiving when an observer despawns another unmatched entity that has a Signature** (`fm_bevy_replicon_signature_cleanup_panics_when_observer_despawns_during_mapping`; engine bevy_replicon; platforms pc; code type rust; game types any)
+  - Symptom: On the client, two unmatched entities carry signatures. An observer on adding Remote despawns the other one. When the server sends both entities in one tick, receiving panics.
+  - Fix: Update to a bevy_replicon version that skips a mapped client entity when it no longer has Signature, and removes its signature map entry.
+  - Root cause: SignatureMap is removed from the world while replication is received, so the Signature removal hook cannot clear the hash. Cleanup ran before a mappings array but not between mappings in it, so a later mapping could point at an entity that an observer had already despawned.
+  - Self-check (runtime): On the client, create two unmatched entities with different signatures and an observer on Remote that despawns the other entity. Spawn both on the server in one tick and receive. Pass when: Receiving completes without a panic, and signature hashes of despawned unmatched entities are removed.
+  - Sources: https://github.com/simgine/bevy_replicon/issues/804
+
+- **bevy_replicon applies a server mutation to an entity the client already despawned** (`fm_bevy_replicon_mutation_after_client_predicted_despawn`; engine bevy_replicon; platforms pc; code type rust; game types any)
+  - Symptom: A client predicts a despawn. A mutation from the server for that entity can still arrive and be applied to an entity that no longer exists.
+  - Fix: Update to a bevy_replicon version that ignores mutations for entities the client has despawned. Entries are removed when the server later sends the despawn.
+  - Root cause: The client can despawn an entity before the server despawn arrives, so a mutation already in flight refers to an entity that is gone.
+  - Self-check (runtime): Have the client despawn a replicated entity, then deliver a server mutation for it before the server despawn. Pass when: The late mutation is ignored and the client does not error.
+  - Sources: https://github.com/simgine/bevy_replicon/pull/623
+
+- **PlayCanvas camera FOV does not match the FOV used to render in XR, so worldToScreen is wrong** (`fm_webxr_camera_fov_not_updated_during_xr_session`; engine agnostic; platforms vr; code type none; game types vr_interaction)
+  - Symptom: During an XR session, CameraComponent.fov stays at the non-XR value, and worldToScreen returns incorrect screen positions.
+  - Fix: Update to a PlayCanvas version that includes the XR FOV fix. Do not use the camera FOV property for XR projection math; the XR system controls the rendered FOV.
+  - Root cause: The XR system uses its own projection for rendering and does not write that FOV back to the camera, so code that reads the camera FOV uses the wrong value.
+  - Self-check (runtime): Enter XR, log CameraComponent.fov and the FOV extracted from the XR projection matrix, and compare worldToScreen with a known point. Pass when: Screen positions computed during XR match the rendered view.
+  - Sources: https://github.com/playcanvas/engine/issues/3635
+
+- **A WebXR frame can have no viewer pose when tracking is not ready** (`fm_webxr_getpose_can_be_null_before_tracking_starts`; engine agnostic; platforms vr; code type none; game types vr_interaction)
+  - Symptom: Early in a session, especially phone AR, getViewerPose or getPose can return null for several seconds until tracking starts. Using the pose without checking throws or places content wrongly.
+  - Fix: Treat a null pose as a normal state: skip drawing or updating from that pose until a pose is returned. Do not assume requestReferenceSpace means tracking has started.
+  - Root cause: A reference space can exist before the device has a tracked pose, and a pose can also become null later, for example when tracking is lost or the document is hidden.
+  - Self-check (runtime): Start a phone AR session and log the viewer pose on each XR frame from the first frame. Pass when: The app keeps running while the pose is null and starts using the pose only after it is returned.
+  - Sources: https://github.com/immersive-web/webxr/issues/674
+
+- **An estimated floor height does not mark WebXR poses as emulatedPosition** (`fm_webxr_emulated_floor_does_not_set_emulated_position`; engine agnostic; platforms vr; code type none; game types vr_interaction)
+  - Symptom: A local-floor or bounded-floor space can use a guessed floor height, but emulatedPosition stays false, so code that treats that flag as floor confidence misses the guess.
+  - Fix: Do not use emulatedPosition to decide whether the floor height is real. If floor height matters, confirm it with a hit test or another floor check.
+  - Root cause: emulatedPosition reports emulated positional tracking. Estimating only the floor height was clarified as not setting that flag, because the flag is also used to recover from tracking loss.
+  - Self-check (runtime): Start a floor reference space on a device that estimates floor height, and read emulatedPosition. Pass when: Floor placement is checked separately from emulatedPosition.
+  - Sources: https://github.com/immersive-web/webxr/issues/844
+
+- **A-Frame laser-controls keeps showing controller models while the player uses hand tracking** (`fm_aframe_laser_controls_shows_controllers_during_hand_tracking`; engine agnostic; platforms vr; code type none; game types vr_interaction)
+  - Symptom: On Quest, laser-controls shows controller models, or white spheres on Quest 3, even when the player is using hand tracking.
+  - Fix: Add both laser-controls and hand-tracking-controls to the entity so it switches to whichever input is available. Quest 3 controller models need a newer A-Frame build.
+  - Root cause: laser-controls only displays controllers. Hand models come from hand-tracking-controls.
+  - Self-check (runtime): Enter VR on a Quest with hand tracking, then pick up the controllers, and watch which model is shown. Pass when: The visible model matches the active input.
+  - Sources: https://github.com/aframevr/aframe/issues/5373
+
+- **A-Frame scenes on Quest show stale frames and uneven frame rate in the headset browser** (`fm_aframe_quest_browser_stale_frames_from_os_change`; engine agnostic; platforms vr; code type none; game types vr_interaction)
+  - Symptom: In immersive mode on Quest 2 or Quest 3, the scene stutters, especially when turning the head, while the same scene was smooth on A-Frame 1.4.2. Playing audio worked around it.
+  - Fix: Update the Meta Quest Browser to version 36.0 or later. The headset browser team identified an OS change and fixed it there; no A-Frame change was required.
+  - Root cause: The stutter came from the Quest browser and OS, not from A-Frame. It also reproduced outside A-Frame.
+  - Self-check (runtime): Run a simple scene in the Quest browser, turn the head sideways, and note the browser version. Pass when: Head motion stays smooth on Quest Browser 36.0 or later.
+  - Sources: https://github.com/aframevr/aframe/issues/5598
+
+- **WebGL context restoration does not reliably bring a lost context back** (`fm_webgl_context_restored_unreliable_prefer_new_context`; engine webgl; platforms web; code type js_ts; game types any)
+  - Symptom: After a context loss, webglcontextrestored may not restore a usable context, especially when the browser has hit a context limit. Chrome limits contexts per domain; Firefox and Safari limit them per page.
+  - Fix: On context loss, ask the player to reload, or create a new context instead of depending on webglcontextrestored. Call preventDefault on the context lost event only if you handle restoration, and avoid a loop of repeated losses.
+  - Root cause: Restoration depends on browser behavior and on context limits, and those limits differ by browser, so a restored event is not a reliable recovery path.
+  - Self-check (runtime): Lose the context, including after creating several contexts, and check whether the scene recovers from webglcontextrestored. Pass when: The game either restores rendering or offers a reload, and does not stay on a blank canvas.
+  - Sources: https://github.com/KhronosGroup/WebGL/issues/3057
+
+- **WebGL disables extensions on context loss, and the app must enable them again after restore** (`fm_webgl_extensions_must_be_enabled_again_after_context_restore`; engine webgl; platforms web; code type js_ts; game types any)
+  - Symptom: After a context restore, calls that depend on an extension fail because the extension is no longer enabled.
+  - Fix: On webglcontextrestored, call getExtension again for every extension the game uses, then recreate buffers, textures and programs.
+  - Root cause: On context loss the browser disables all extensions except WEBGL_lose_context. The restored context does not turn them back on by itself.
+  - Self-check (runtime): Enable an extension, lose and restore the context, and use the extension before and after enabling it again. Pass when: Extension calls succeed after the extension is enabled again.
+  - Sources: https://github.com/KhronosGroup/WebGL/issues/570
+
+- **WebGL 2 has no buffer mapping, so uniform buffer updates go through a typed array and bufferSubData** (`fm_webgl2_uniform_buffer_update_uses_typed_array_and_buffersubdata`; engine webgl; platforms web; code type js_ts; game types any)
+  - Symptom: Code ported from OpenGL ES 3 looks for mapBufferRange to update a uniform buffer, and WebGL 2 does not provide it.
+  - Fix: Keep a typed array beside the buffer, write the new values into the typed array, upload it with bufferSubData, and bind the range with bindBufferRange.
+  - Root cause: WebGL 2 cannot map buffers. Updates are copies from a JavaScript typed array.
+  - Self-check (runtime): Update several fields of a uniform block through the typed array and one bufferSubData call, then draw. Pass when: The shader reads the updated uniform block values.
+  - Sources: https://stackoverflow.com/questions/38841124, https://stackoverflow.com/a/38841252, Attribution: Stack Overflow question 38841124 by 2701808; answer 38841252 by user128511; licensed CC BY-SA 3.0; content paraphrased
+
+- **A large uniform array in WebGL is limited by the vertex or fragment uniform vector count** (`fm_webgl_uniform_array_limited_by_uniform_vector_counts`; engine webgl; platforms web; code type js_ts; game types any)
+  - Symptom: Uploading a large array with uniform1fv fails or is truncated because the shader stage has a uniform limit.
+  - Fix: Query MAX_VERTEX_UNIFORM_VECTORS or MAX_FRAGMENT_UNIFORM_VECTORS. The guaranteed minimums are 128 and 16 in WebGL 1, and 256 and 224 in WebGL 2. Count other uniforms too: a mat4 uses 4 vectors. Use a texture or buffer for larger data.
+  - Root cause: Uniform storage is a fixed number of vectors per stage, shared by all uniforms in that stage.
+  - Self-check (runtime): Query the uniform vector limits, upload an array near the limit, and draw. Pass when: The upload stays within the queried limit, including other uniforms.
+  - Sources: https://stackoverflow.com/questions/51624865, https://stackoverflow.com/a/51628844, Attribution: Stack Overflow question 51624865 by 5669031; answer 51628844 by 2639576; licensed CC BY-SA 4.0; content paraphrased
+
+- **Knit client GetService can hang when the requested service does not exist** (`fm_knit_getservice_yields_when_service_name_does_not_exist`; engine roblox; platforms roblox; code type luau; game types any)
+  - Symptom: A client calls GetService with a name that does not exist, for example after a service was renamed, and KnitStart appears not to run. There may be no clear error.
+  - Fix: Check that the service name matches a service the server exposes. Waiting for the Services folder uses WaitForChild without a timeout. The later wait for the service folder has a 60 second timeout and then errors if the folder is missing.
+  - Root cause: The client waits for the Services folder, then waits for the named service. A missing name leaves the client waiting instead of failing immediately.
+  - Self-check (runtime): From a client controller, call GetService with a name that no server service uses, and watch whether startup continues. Pass when: A missing service is noticed, and startup does not hang without an explanation.
+  - Sources: https://github.com/Sleitnick/Knit/issues/202
+
+- **ReplicaService client setters fail unless they run inside a write function** (`fm_replicaservice_client_setters_only_inside_write_functions`; engine roblox; platforms roblox; code type luau; game types any)
+  - Symptom: A client calls a replica setter and gets an error saying replica setters can only be called inside write functions.
+  - Fix: Change replica data on the server. On the client, call setters only from write functions, and those write functions are invoked by the server.
+  - Root cause: ReplicaService keeps replica state under server control. Client setters are allowed only inside server-invoked write functions.
+  - Self-check (runtime): Call a replica setter on the client outside a write function, then apply the same change through a server-invoked write function. Pass when: The client change outside a write function is rejected, and the server-driven write updates the replica.
+  - Sources: https://github.com/MadStudioRoblox/ReplicaService/issues/7
+
+- **Rust web-sys get_extension returns an object that must be cast before instanced drawing** (`fm_webgl_angle_instanced_arrays_needs_cast_in_web_sys`; engine webgl; platforms web; code type js_ts; game types any)
+  - Symptom: Calling ANGLE_instanced_arrays from web-sys fails because get_extension returns a JsObject, and there is no constructor for AngleInstancedArrays.
+  - Fix: Cast the returned object with dyn_into to web_sys::AngleInstancedArrays, then call draw_arrays_instanced_angle. On WebGL 2, use WebGL2RenderingContext.draw_arrays_instanced instead.
+  - Root cause: The extension object is returned as a generic JavaScript object. The instanced draw method is on the typed extension.
+  - Self-check (runtime): Request ANGLE_instanced_arrays through web-sys, cast the result, and draw instanced geometry. Pass when: The instanced draw runs without a type error.
+  - Sources: https://stackoverflow.com/questions/72834638, https://stackoverflow.com/a/72844643, Attribution: Stack Overflow question 72834638 by 12347963; answer 72844643 by 5396835; licensed CC BY-SA 4.0; content paraphrased
+
+- **A WebGL 2 occlusion query is a poor tool for culling a large scene** (`fm_webgl2_occlusion_query_is_not_general_occlusion_culling`; engine webgl; platforms web; code type js_ts; game types any)
+  - Symptom: A city scene uses ANY_SAMPLES_PASSED queries for occlusion culling, and the query result stays 1 or arrives too late to cull within the frame.
+  - Fix: Cull on the CPU with frustum checks, portals or octrees. On the GPU, draw opaque objects front to back and let the depth test reject hidden fragments. Keep occlusion queries for a few effects such as lens flare.
+  - Root cause: An occlusion query reports whether samples passed, and the result is not ready immediately. It does not replace scene-level visibility tests.
+  - Self-check (runtime): Compare CPU frustum culling plus front-to-back depth testing with per-object occlusion queries on a large scene. Pass when: Hidden objects are skipped without waiting on query results each frame.
+  - Sources: https://stackoverflow.com/questions/40082085, https://stackoverflow.com/a/40089746, Attribution: Stack Overflow question 40082085 by 6703381; answer 40089746 by 533037; licensed CC BY-SA 3.0; content paraphrased

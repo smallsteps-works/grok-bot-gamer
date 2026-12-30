@@ -2143,3 +2143,77 @@ Merged from verified local-triage drafts (December 29, 2026). Each entry mirrors
   - Root cause: The Dashboard tried to read an icon file referenced in the project profile that no longer exists.
   - Self-check (runtime): Start the Dashboard after removing the entry. Pass when: The Dashboard opens.
   - Sources: https://forum.cocos.org/t/topic/139062
+
+### Wave 31 challenge nodes (10)
+
+Added by Wave 31 thin-coverage research (December 30, 2026). Each entry mirrors one shard node: symptom, fix, root-cause principle and self-check.
+
+- **A manifold Blender mesh becomes non-manifold after glTF export because vertices are split** (`fm_blender_gltf_export_splits_vertices_for_corner_normals_and_uvs`; engine blender; platforms pc; code type python; game types any)
+  - Symptom: A mesh that Blender reports as manifold exports to GLB, and importing that GLB shows disconnected islands, so a non-manifold check fails.
+  - Fix: Treat the split as expected glTF storage, not as damaged geometry. glTF stores normals and UVs per vertex, so a vertex is duplicated for each distinct corner normal or UV island. Disable normal export only if the target does not need normals and the split matters.
+  - Root cause: Blender stores normals per face corner, while glTF stores every attribute per vertex. Export duplicates vertices so each stored normal or UV can differ.
+  - Self-check (runtime): Export the default cube as GLB, import it, and compare the vertex count with normals enabled and with normals disabled. Pass when: The imported mesh is accepted when the check accounts for vertices split by normals or UV islands.
+  - Sources: https://github.com/KhronosGroup/glTF-Blender-IO/issues/2749
+
+- **bevy_replicon sends replication only when the server tick changes, so a slow FixedUpdate can send different values for one tick** (`fm_bevy_replicon_send_runs_only_when_server_tick_changes`; engine bevy_replicon; platforms pc; code type rust; game types any)
+  - Symptom: If FixedUpdate runs infrequently, for example 10 times per second, PostUpdate can run more than once per fixed tick. A replicated component changed in PostUpdate or Last can then differ between those sends.
+  - Fix: Let replication send when the server tick is incremented. The send systems already run only if ServerTick changed, and the tick can be incremented on the schedule you choose, including after RunFixedMainLoop.
+  - Root cause: Replication send is gated on ServerTick changing. If the tick advances once per fixed step, send happens at most once per fixed tick, so one tick does not carry two different values.
+  - Self-check (runtime): Run FixedUpdate at 10 Hz, change a replicated component in PostUpdate, and record the values sent during one fixed tick. Pass when: At most one replication send happens per fixed tick, and it carries one value for that tick.
+  - Sources: https://github.com/simgine/bevy_replicon/issues/694
+
+- **Turning Roblox Drafts mode on or off does not take effect until every collaborator leaves** (`fm_roblox_drafts_mode_setting_needs_collaborators_to_leave`; engine roblox; platforms roblox; code type luau; game types any)
+  - Symptom: Drafts mode is enabled in Experience Settings, but the session keeps the previous scripting mode.
+  - Fix: After changing Enable Drafts Mode, have all collaborators exit the session, or disable collaboration and enable it again to restart the session. Drafts mode is disabled by default.
+  - Root cause: The Drafts mode setting is applied when the collaborative session restarts, not while collaborators stay connected.
+  - Self-check (runtime): Change the Drafts mode setting while collaborators are in the session, then restart the session and check the mode. Pass when: The new Drafts mode setting is active after the session restarts.
+  - Sources: https://create.roblox.com/docs/projects/collaboration
+
+- **Saving Roblox assets that use Texture or TextureContent as RBXMX breaks a Rojo build** (`fm_rojo_rbxmx_texturecontent_breaks_build_before_7_6`; engine roblox; platforms roblox; code type luau; game types any)
+  - Symptom: A Decal or Texture saved as RBXMX makes the built place fail to open.
+  - Fix: Update to Rojo 7.6 or later. On older Rojo, save the asset as RBXM if that works for the project.
+  - Root cause: Rojo builds before 7.6 did not handle Texture and TextureContent saved in RBXMX.
+  - Self-check (runtime): Save a Decal with TextureContent as RBXMX, build with Rojo, and open the place. Pass when: The built place opens and the texture asset is present.
+  - Sources: https://github.com/rojo-rbx/rojo/issues/1102
+
+- **Rojo cannot update a very large script and labels it as an unknown instance** (`fm_rojo_large_script_source_fails_and_is_labeled_unknown_instance`; engine roblox; platforms roblox; code type luau; game types any)
+  - Symptom: Sync reports that a script is an unknown instance and does not update its Source.
+  - Fix: Split very large scripts into modules. A later Rojo fix corrected the unknown-instance diagnostic.
+  - Root cause: Roblox Studio limits how large a script source a plugin can write. Rojo also mislabeled that failure as an unknown instance.
+  - Self-check (runtime): Sync a project that contains a very large script and read the sync error. Pass when: Script sources update, and a failure reports the real reason.
+  - Sources: https://github.com/rojo-rbx/rojo/issues/512
+
+- **Rojo plugin sync fails with unexpected Content value on a Tool TextureId** (`fm_rojo_tool_textureid_unexpected_content_value`; engine roblox; platforms roblox; code type luau; game types any)
+  - Symptom: Connecting the Rojo plugin fails during the initial sync. The error says unexpected Content value for an rbxassetid stored in Tool.TextureId from an .rbxm file.
+  - Fix: Update both the Rojo plugin and the Rojo command-line tool to 7.6 or later. A reporter said the error no longer happened on 7.6.
+  - Root cause: The plugin decoded the TextureId content value and rejected a value that earlier versions accepted. The plugin and the command-line tool both need to be new enough.
+  - Self-check (runtime): Sync an .rbxm that contains a Tool with a TextureId, using the plugin and the command-line tool on the same version. Pass when: The initial sync finishes and the Tool keeps its TextureId.
+  - Sources: https://github.com/rojo-rbx/rojo/issues/1083
+
+- **Enabling the Rojo plugin shows a Studio warning that an asset type does not match the requested type** (`fm_rojo_plugin_contentid_asset_type_mismatch_warning`; engine roblox; platforms roblox; code type luau; game types any)
+  - Symptom: Studio warns that ContentId rbxassetid://203785492 failed because the asset type does not match the requested type. Disabling the Rojo plugin removes the warning.
+  - Fix: Update the Rojo plugin to 7.8.0 or later.
+  - Root cause: The plugin requested an asset with a type that did not match the stored asset, and Studio reported the mismatch.
+  - Self-check (runtime): Enable the Rojo plugin in Studio and watch the output for the asset type mismatch warning. Pass when: The warning does not appear while the plugin is enabled.
+  - Sources: https://github.com/rojo-rbx/rojo/issues/1342
+
+- **An exported Luau class is nil inside its own class block** (`fm_luau_exported_class_nil_inside_own_class_block`; engine roblox; platforms roblox; code type luau; game types any)
+  - Symptom: A method inside export class calls the class name and fails with attempt to call a nil value. The same class works from another file that requires it, and a class without export works in the same file.
+  - Fix: Update Luau past the versions that had this bug. The issue was later closed as fixed, and the repro worked with the newer class constructor form.
+  - Root cause: The exported class name was not bound inside its own class block, so the constructor call saw nil. Other modules could still use the exported class.
+  - Self-check (runtime): In one module, define an exported class whose constructor refers to the class name, and call that constructor from the same module. Pass when: The constructor runs and returns an instance.
+  - Sources: https://github.com/luau-lang/luau/issues/2570
+
+- **A yielding callback after Promise.delay errors in an older roblox-lua-promise** (`fm_roblox_promise_yielding_callback_after_delay_errors`; engine roblox; platforms roblox; code type luau; game types any)
+  - Symptom: Promise.delay(5):andThen(...) yields inside the callback, for example with wait(2), and throws attempt to index nil with next.
+  - Fix: Update roblox-lua-promise to a version that starts queued callbacks correctly. The maintainer found and fixed the bug after this report.
+  - Root cause: Queued callbacks did not begin on new threads, so a yield inside a callback after a delay broke the promise chain.
+  - Self-check (runtime): Run Promise.delay with an andThen callback that yields, and check for the nil next error. Pass when: The yielding callback finishes and the promise chain continues.
+  - Sources: https://github.com/evaera/roblox-lua-promise/issues/31
+
+- **A WebGL 2 shader cannot choose #version 300 es with a preprocessor test** (`fm_webgl_shader_version_directive_must_be_first_line`; engine webgl; platforms web; code type js_ts; game types any)
+  - Symptom: A shader tries to detect WebGL 2 inside the source and switch to #version 300 es, but the version directive is not accepted unless it is the first line.
+  - Fix: Keep separate shader sources for WebGL 1 and WebGL 2, or generate the header, including #version 300 es, in JavaScript before compiling. __VERSION__ can be tested only after the version line is already correct.
+  - Root cause: For GLSL ES 3.00, #version 300 es must be the first line, so a condition before it cannot select the version.
+  - Self-check (runtime): Compile a WebGL 2 shader whose #version 300 es line is preceded by a preprocessor condition, and one where it is the first line. Pass when: The shader with #version 300 es on the first line compiles.
+  - Sources: https://stackoverflow.com/questions/43666688, https://stackoverflow.com/a/43671147, Attribution: Stack Overflow question 43666688 by 5061163; answer 43671147 by user128511; licensed CC BY-SA 3.0; content paraphrased

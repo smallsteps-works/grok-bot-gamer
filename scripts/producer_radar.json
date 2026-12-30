@@ -4522,7 +4522,7 @@
       "name": "Yozoh (Roblox DevForum streaming repro)",
       "github_org_or_user": null,
       "github_url": null,
-      "source_url": "https://devforum.roblox.com/t/persistentperplayer-mode-will-always-stream-if-1-child-is-set-to-persistent/2689249",
+      "source_url": "https://create.roblox.com/docs/workspace/streaming",
       "tracked_repos": [],
       "phases": [
         "phase_1_roblox"

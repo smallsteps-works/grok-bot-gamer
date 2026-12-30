@@ -262,7 +262,7 @@ Merged from the Wave 4 parallel research streams (December 28, 2026). Each entry
   - Same thread: exploiters can read the logic inside replicated modules even though they cannot change the server's copy.
   - DevForum 1152907: ModuleScripts are not a bridge between client and server; client modules should call remotes, with handlers in ServerScriptService.
 - **Trade-off:** Explicit remotes add code but make the authority boundary visible.
-- **Sources:** [1](https://web.archive.org/web/2025/https://devforum.roblox.com/t/question-about-replicatedstorage-security-and-server-side-behavior/3627849) [2](https://web.archive.org/web/2025/https://devforum.roblox.com/t/how-to-securely-use-modulescript-in-client-and-server/1152907)
+- **Sources:** [1](https://create.roblox.com/docs/scripting/modules) 
 - **Linked challenges:** `pairs_with` `ch_roblox_replicated_script_decompile`: Separate copies do not make replicated code private.
 - **Evidence prior:** measured postmortem or peer consensus, validity 0.82, novelty 0.5.
 
@@ -516,19 +516,19 @@ Merged from the Wave 4 parallel research streams (December 28, 2026). Each entry
   - Luau type docs: casts with :: are themselves checked; one operand must be a subtype of the other, or one must be any.
   - Roblox type-checking docs show casting through any when types are unrelated.
 - **Trade-off:** Casts assert a class the checker cannot prove; a wrong cast fails at runtime.
-- **Sources:** [1](https://web.archive.org/web/2025/https://devforum.roblox.com/t/wait-for-child-returning-wrong-type/2765072) [2](https://luau.org/types/) [3](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/luau/type-checking.md)
+- **Sources:** [1](https://github.com/JohnnyMorganz/luau-lsp/blob/main/scripts/globalTypes.d.luau) [2](https://luau.org/types/) [3](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/luau/type-checking.md)
 - **Linked challenges:** `pairs_with` `ch_roblox_waitforchild_no_timeout`: A cast does not protect against a timed-out nil result.
 - **Evidence prior:** measured postmortem or peer consensus, validity 0.82, novelty 0.5.
 
-### FindFirstChild typed as Instance instead of optional (`ch_luau_findfirstchild_non_optional`)
-- **Symptom:** Strict mode does not warn that FindFirstChild can return nil, and downcasting its result to an optional subclass fails.
-- **Fix:** Know this is a deliberate checker choice; check for nil explicitly, and if a cast is needed, cast through any to the optional subclass.
+### FindFirstChild result used without a nil check (`ch_luau_findfirstchild_non_optional`)
+- **Symptom:** Code uses the result of FindFirstChild without checking whether the child exists.
+- **Fix:** Check the FindFirstChild result for nil before using it. The API reference says FindFirstChild returns nil if no child with that name exists, and current Luau type definitions declare it as Instance?.
 - **Concrete settings & micro-insights:**
   - DevForum 2599989: reporter expected Instance? and could not downcast to Folder?; workaround was (player:FindFirstChild("leaderstats") :: any) :: Folder?.
   - Roblox staff reply: the non-optional return was chosen to balance false positive errors, and might change after type inference improvements; making Base to Derived? casts work was suggested as a short-term fix.
   - A workaround reply used a cast to the specific class.
 - **Trade-off:** Explicit nil checks are safer than casts but more verbose.
-- **Sources:** [1](https://web.archive.org/web/2025/https://devforum.roblox.com/t/the-return-type-of-findfirstchild-is-incorrect/2599989)
+- **Sources:** [1](https://create.roblox.com/docs/reference/engine/classes/Instance/FindFirstChild) [2](https://github.com/JohnnyMorganz/luau-lsp/blob/main/scripts/globalTypes.d.luau)
 - **Linked challenges:** `pairs_with` `ch_luau_strict_waitforchild_cast`: Both are Instance lookup typing gaps.
 - **Evidence prior:** measured postmortem or peer consensus, validity 0.8, novelty 0.55.
 
