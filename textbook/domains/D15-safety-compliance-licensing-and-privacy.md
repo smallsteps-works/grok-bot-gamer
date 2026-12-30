@@ -1352,3 +1352,68 @@ Added by Wave 20 thin-coverage research (December 29, 2026). Each entry mirrors 
   - Root cause: Anything delivered to the player's device can be extracted or observed in use.
   - Self-check (static): Search the shipped client for private keys and secrets. Pass when: No private key is present in the client.
   - Sources: https://gamedev.stackexchange.com/q/139469
+
+### Wave 21 challenge nodes (10)
+
+Added by Wave 21 thin-coverage research (December 29, 2026). Each entry mirrors one shard node: symptom, fix, root-cause principle and self-check.
+
+- **Roblox game uses a popular IP without permission** (`fm_roblox_popular_ip_without_permission_or_license`; engine roblox; platforms roblox; code type none; game types any)
+  - Symptom: A game includes characters, names, music or art from a popular franchise that is not covered by a license.
+  - Fix: Using an IP requires explicit permission from the rights holder. Remove content that uses IP not covered by a license, unless the creator already has a separate licensing agreement, which stays valid. Licenses can be requested through the Roblox Licenses catalog when the IP is listed.
+  - Root cause: Copyright and trademark belong to the rights holder, so use without permission is not allowed.
+  - Self-check (static): List every asset, name and sound in the game and check each against owned or licensed IP. Pass when: Every third-party IP is covered by permission or a license.
+  - Sources: https://create.roblox.com/docs/ip-licensing/faq
+- **Roblox IP license requested for only one level or part of a game** (`fm_roblox_ip_license_requested_for_only_part_of_game`; engine roblox; platforms roblox; code type none; game types any)
+  - Symptom: A creator wants to license an IP for one level or a portion of the game.
+  - Fix: A license can only be requested or offered for a full game, where the IP is central to and present throughout the game. Plan the whole game around the IP before requesting.
+  - Root cause: Roblox licenses apply to a whole game built around the IP.
+  - Self-check (static): Check the license request covers the full game. Pass when: The IP is central throughout the game being licensed.
+  - Sources: https://create.roblox.com/docs/ip-licensing/faq
+- **Bevy Replicon client panics on a truncated replication message** (`fm_bevy_replicon_truncated_replication_message_panics_client`; engine bevy_replicon; platforms pc, web; code type rust; game types multiplayer)
+  - Symptom: A replication message that ends earlier than its own size field says takes down the client instead of reporting an error. Reported on bevy_replicon 0.44.1.
+  - Fix: Update to a version that includes pull request 764, which checks sizes against the remaining length before advancing, as read_userdata already did.
+  - Root cause: Seven places in the receive path advanced the buffer by a size read from the message without checking that many bytes were left.
+  - Self-check (runtime): Send clients replication messages cut short in normal situations, such as after a despawn, in a test. Pass when: The client reports an error or skips the message and keeps running.
+  - Sources: https://github.com/simgine/bevy_replicon/issues/763, https://github.com/simgine/bevy_replicon/pull/764
+- **Bevy Replicon stale signature after recursive despawn panics the client later** (`fm_bevy_replicon_stale_signature_after_recursive_despawn_panics`; engine bevy_replicon; platforms pc, web; code type rust; game types multiplayer)
+  - Symptom: A client entity with a Signature that is not matched yet is despawned during replication receive, for example as a child of a despawned parent. When the server later spawns an entity with the same signature, the client panics on an invalid entity. Reported on bevy_replicon 0.45.8 with Bevy 0.20.1.
+  - Fix: The same entity despawned outside receive is cleaned up correctly. Until fixed, avoid despawning unmatched signature entities during receive, and follow the issue for a fix.
+  - Root cause: During receive, SignatureMap is out of the world, so the removal hook cannot unregister the hash, and the cleanup after despawns only covers entities with Remote.
+  - Self-check (runtime): Despawn a parent with an unmatched signature child through replication, then respawn the same signature. Pass when: The client keeps running and maps the new entity correctly.
+  - Sources: https://github.com/simgine/bevy_replicon/issues/800
+- **Bevy Replicon loses acknowledged buffered mutations when newer data is applied first** (`fm_bevy_replicon_acknowledged_buffered_mutation_lost`; engine bevy_replicon; platforms pc, web; code type rust; game types multiplayer)
+  - Symptom: A component on a client keeps an old value until it changes again, after a mutation waited for its update message.
+  - Fix: Update to a version that includes pull request 798. An earlier fix, pull request 771, covered diffs only.
+  - Root cause: A buffered mutation is acknowledged on arrival, so the server stops resending it. If newer data for the same entity is applied first, the history moves past the buffered message and it is skipped as outdated.
+  - Self-check (runtime): Delay the client's update tick, mutate one component, then mutate another on the same entity, and release the update. Pass when: The client ends with both new values.
+  - Sources: https://github.com/simgine/bevy_replicon/issues/797, https://github.com/simgine/bevy_replicon/pull/798
+- **Bevy Replicon loses a priority-delayed mutation when the entity changes structure on the same tick** (`fm_bevy_replicon_priority_delayed_mutation_lost_with_same_tick_insert`; engine bevy_replicon; platforms pc, web; code type rust; game types multiplayer)
+  - Symptom: When priority delays an entity's mutation for a client, and the same tick adds or removes a component on that entity for that client, the mutation is never sent.
+  - Fix: Update to a version that includes pull request 794.
+  - Root cause: A mutation is written only when base priority times tick difference reaches 1.0. A same-tick insertion or removal moved the entity's recorded tick past the delayed change, so later ticks treated it as sent.
+  - Self-check (runtime): Set a client's priority for an entity to 0.5, change a component and insert another in one tick, then run more ticks. Pass when: The client receives the delayed mutation.
+  - Sources: https://github.com/simgine/bevy_replicon/issues/791, https://github.com/simgine/bevy_replicon/pull/794
+- **Bevy Replicon replacement with the same signature despawns the reused predicted entity** (`fm_bevy_replicon_signature_replacement_despawns_reused_predicted_entity`; engine bevy_replicon; platforms pc, web; code type rust; game types multiplayer)
+  - Symptom: A server entity is despawned and replaced before the next server update by one with the same Signature. The client maps the replacement to its existing predicted entity, then processing the old despawn deletes it. Reported on bevy_replicon 0.44.0 with Bevy 0.19.
+  - Fix: Update to a version that includes pull request 758.
+  - Root cause: The old entity's despawn was applied after the replacement had reused the same client entity.
+  - Self-check (runtime): Replace a predicted server entity with one that has the same signature within one update. Pass when: The client's predicted entity stays alive and is mapped to the replacement.
+  - Sources: https://github.com/simgine/bevy_replicon/issues/757, https://github.com/simgine/bevy_replicon/pull/758
+- **Bevy Replicon leaves a stale mapping for a paused child after its parent is despawned** (`fm_bevy_replicon_paused_child_stale_mapping_after_parent_despawn`; engine bevy_replicon; platforms pc, web; code type rust; game types multiplayer)
+  - Symptom: Replication is paused for a child by removing Replicated. When the server later despawns the parent, the client child is despawned recursively, but its entry stays in both directions of ServerEntityMap. Reported on bevy_replicon 0.44.0.
+  - Fix: Update to a version that includes pull request 760.
+  - Root cause: The paused child gets no despawn of its own, and removals during receive were not handled because the entity map is taken out of the world.
+  - Self-check (runtime): Pause replication on a child, despawn its parent, and inspect ServerEntityMap. Pass when: No mapping points to the despawned child.
+  - Sources: https://github.com/simgine/bevy_replicon/issues/756, https://github.com/simgine/bevy_replicon/pull/760
+- **Bevy Replicon drops server events when the frame rate is above MaxTickRate** (`fm_bevy_replicon_server_events_dropped_above_max_tick_rate`; engine bevy_replicon; platforms pc, web; code type rust; game types multiplayer)
+  - Symptom: Running at 60 FPS with the default MaxTickRate of 30 drops server events.
+  - Fix: Update to a version that includes pull request 31, which switched to manual event cleanup. Raising MaxTickRate to 60 also avoided it but uses more bandwidth.
+  - Root cause: Events lived for one Update cycle, while the server sending system ran only on replication ticks.
+  - Self-check (runtime): Run the server at twice MaxTickRate and send server events. Pass when: Clients receive every event.
+  - Sources: https://github.com/simgine/bevy_replicon/issues/30, https://github.com/simgine/bevy_replicon/pull/31
+- **Unity Netcode applies recent NetworkList changes twice on a newly synchronized client** (`fm_unity_ngo_networklist_changes_applied_twice_on_new_client`; engine unity_ngo; platforms pc, mobile, console, vr; code type csharp; game types multiplayer)
+  - Symptom: A client that joins while a NetworkList on a spawned object has unsent changes applies those changes twice, once from the snapshot and again from the next delta. The list gets duplicate entries and later index events hit the wrong element. Reported on Netcode 2.13.3.
+  - Fix: Update to a version that includes pull request 4216. The reporting team's workaround flushed pending changes before the ConnectionApprovedMessage, which only works with scene management on and needed internal APIs.
+  - Root cause: Changes already included in the synchronization snapshot were not marked as sent, so the next tick sent them again.
+  - Self-check (runtime): Change a NetworkList and connect a new client before the next tick. Pass when: The new client's list matches the server.
+  - Sources: https://github.com/Unity-Technologies/com.unity.netcode.gameobjects/issues/4179, https://github.com/Unity-Technologies/com.unity.netcode.gameobjects/pull/4216

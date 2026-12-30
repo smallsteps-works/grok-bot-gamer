@@ -815,3 +815,92 @@ Added by Wave 20 thin-coverage research (December 29, 2026). Each entry mirrors 
   - Root cause: The renderer referenced the WebGL2RenderingContext global even when it did not exist.
   - Self-check (runtime): Start the game on the oldest target browsers and TV browsers. Pass when: The game starts or shows a clear unsupported message.
   - Sources: https://github.com/pixijs/pixijs/issues/10391, https://github.com/pixijs/pixijs/pull/10410
+
+### Wave 21 challenge nodes (14)
+
+Added by Wave 21 thin-coverage research (December 29, 2026). Each entry mirrors one shard node: symptom, fix, root-cause principle and self-check.
+
+- **Cocos Creator 3.8 Android APK build fails with a newer or older JDK** (`fm_cocos_creator_38_android_build_needs_jdk_17`; engine cocos; platforms mobile; code type js_ts; game types any)
+  - Symptom: Building an Android APK from Cocos Creator 3.8 fails during the Gradle step.
+  - Fix: Starting with Cocos Creator 3.8.0, Gradle and the Android Gradle Plugin moved to 8.0.2, which needs JDK 17. Set the JDK used for Android builds to 17 and use Android Studio 2022.2.1 or later. A follow-up reply confirmed that switching from JDK 20 to JDK 17 fixed the build.
+  - Root cause: Cocos Creator 3.8 raised its Android toolchain versions, so a JDK other than 17 no longer matches what Gradle 8.0.2 expects.
+  - Self-check (build): Build the Android project with the configured JDK and print java -version from that JDK. Pass when: The build completes and the JDK reports version 17.
+  - Sources: https://forum.cocos.org/t/how-to-build-an-apk-from-cocos-creator-3-8/59417
+- **Cocos Creator 3.6.2 Android release build crashes on loadBundle when the bundle name is all Chinese** (`fm_cocos_android_bundle_name_all_chinese_crashes_loadbundle`; engine cocos; platforms mobile; code type js_ts; game types any)
+  - Symptom: On a 3.6.2 Android build, calling assetManager.loadBundle crashes the app in release mode, while the debug build runs normally.
+  - Fix: The reporter found that the bundle name must not be entirely Chinese characters. Rename the bundle so it includes non-Chinese characters.
+  - Root cause: A bundle whose name is all Chinese characters breaks loading in the release Android build.
+  - Self-check (runtime): Build a release Android package and load each bundle by name. Pass when: Every bundle loads without a crash in the release build.
+  - Sources: https://forum.cocos.org/t/topic/144384
+- **Cocos Android release build breaks code that looks up classes by name** (`fm_cocos_android_release_obfuscation_breaks_class_name_lookup`; engine cocos; platforms mobile, web; code type js_ts; game types any)
+  - Symptom: The game works on the web and in an Android build with debug mode on, but fails in a normal Android build.
+  - Fix: Release Android builds obfuscate code, so a class name such as Fighting becomes something like a, and a.name no longer returns Fighting. Use cc.js.getClassName(a) to get the original class name, and avoid looking up classes or methods by string names that obfuscation renames.
+  - Root cause: Obfuscation renames classes, so code that depends on the runtime name of a class stops matching.
+  - Self-check (build): Run the release Android build through every feature that looks up a class or method by name. Pass when: Lookups find the same classes as the debug build.
+  - Sources: https://forum.cocos.org/t/topic/126584
+- **Cocos Creator 3.8.4 command-line build from a symlinked project path loses scene scripts** (`fm_cocos_symlink_project_path_drops_scene_scripts`; engine cocos; platforms mobile; code type js_ts; game types any)
+  - Symptom: A 3.8.4 build made from the command line on macOS starts to a black screen, and scripts attached to scenes are missing.
+  - Fix: The project path was a symlink used by the build server. Resolving it to the real path, for example with fs.realpathSync, before building fixed the package. The same symlink had built correctly in 3.6.
+  - Root cause: The 3.8.4 build compares paths, and a symlinked path does not match the real location of scene scripts, so they are left out.
+  - Self-check (build): Build once from the symlinked path and once from the resolved real path, then compare the packaged scripts. Pass when: Both builds contain the same scene scripts and start normally.
+  - Sources: https://forum.cocos.org/t/topic/163149
+- **Cocos 3.x hot update check returns code 5 when the remote version is not higher** (`fm_cocos_hot_update_check_returns_code_5_when_remote_version_not_higher`; engine cocos; platforms mobile; code type js_ts; game types any)
+  - Symptom: In Cocos Creator 3.8.0 on Android, checkUpdate finishes with event code 5 and no update is offered.
+  - Fix: The version field in project.manifest and version.manifest on the server must be greater than the local version. Raise the remote version.
+  - Root cause: The hot update only downloads when the remote manifest version compares as newer than the installed one.
+  - Self-check (runtime): Publish a manifest whose version is higher than the installed version and run checkUpdate. Pass when: checkUpdate reports that a new version is available.
+  - Sources: https://forum.cocos.org/t/topic/156652
+- **Cocos Creator 3.8.5 concurrent AssetsManager instances stop sub-bundle hot updates** (`fm_cocos_385_concurrent_assetsmanager_instances_overwrite_each_other`; engine cocos; platforms mobile; code type js_ts; game types any)
+  - Symptom: After upgrading from 3.8.3 to 3.8.5, checkUpdate for sub-bundles built by other projects gives no callback and no error, while the main bundle still updates.
+  - Fix: The project created several native AssetsManager instances that ran hot updates at the same time. In 3.8.5 the AssetsManager source added a static variable that each init overwrote, so earlier instances lost their later update steps. The reporter removed the highlighted code and updates worked again. Another reply noted that a cached CDN manifest can also hide updates, and adding a timestamp to the manifest download avoids that cache.
+  - Root cause: A static variable shared by all AssetsManager instances makes concurrent instances overwrite each other's state.
+  - Self-check (runtime): Start hot update checks for the main bundle and every sub-bundle at the same time. Pass when: Every bundle reports its check result.
+  - Sources: https://forum.cocos.org/t/topic/164970
+- **Cocos Creator 3.8.6 hot update rolls back after sys.localStorage.clear** (`fm_cocos_localstorage_clear_rolls_back_hot_update`; engine cocos; platforms mobile; code type js_ts; game types any)
+  - Symptom: On Cocos Creator 3.8.6 on Android and iOS, a hot update is applied and later the game falls back to older files.
+  - Fix: The reporter traced the rollback to sys.localStorage.clear(), which removed data the hot update relies on. Avoid clearing all local storage in a game that uses hot updates. Another reply warned that version files must be generated after building the version, and because the hot update depends on the version file, the build and generate steps may need to run twice before upload.
+  - Root cause: Clearing all local storage also deletes the stored hot update state.
+  - Self-check (runtime): Apply a hot update, call the storage-clearing code, then restart the game. Pass when: The game still runs the updated files after restart.
+  - Sources: https://forum.cocos.org/t/topic/170624
+- **Rojo syncback keeps a stale property when the Studio value is the engine default** (`fm_rojo_syncback_keeps_stale_property_when_studio_value_is_default`; engine roblox; platforms roblox; code type luau; game types any)
+  - Symptom: A property in the project file's $properties has a non-default value. After Studio changes it back to the engine default, rojo syncback leaves the old value in the project file.
+  - Fix: Update Rojo to a version that includes the syncback fix (pull request 1244). Until then, check $properties after syncback when a value was reset to its default in Studio.
+  - Root cause: The binary place format leaves out properties that are at their engine default, so syncback saw no value and did not update the entry.
+  - Self-check (build): Set a property to a non-default value in the project, reset it to the default in Studio, run rojo syncback. Pass when: The project file no longer holds the old non-default value.
+  - Sources: https://github.com/rojo-rbx/rojo/issues/1243, https://github.com/rojo-rbx/rojo/pull/1244
+- **Rojo reconnect sync creates MeshParts and UnionOperations without mesh data** (`fm_rojo_meshpart_loses_mesh_on_reconnect_sync`; engine roblox; platforms roblox; code type luau; game types any)
+  - Symptom: When reconnecting Rojo for the initial sync, MeshPart and UnionOperation instances arrive with an empty MeshId.
+  - Fix: Two causes were reported: Instance.new("MeshPart") now succeeds and creates an empty MeshPart instead of failing, and the fallback serialization fails with a URL too long error when many instances are serialized. Check mesh data after a reconnect sync, and follow the linked continuation issue 1191 for the fix status.
+  - Root cause: Rojo relied on MeshPart creation failing to trigger its fallback, and the fallback itself hit a URL length limit.
+  - Self-check (runtime): Reconnect Rojo to a place with MeshParts and compare MeshId values with the source files. Pass when: Every MeshPart keeps its mesh data.
+  - Sources: https://github.com/rojo-rbx/rojo/issues/1182, https://github.com/rojo-rbx/rojo/issues/1191
+- **Rojo live sync loses a model's PrimaryPart when fallback serialization is used** (`fm_rojo_live_sync_loses_primarypart_with_fallback_serialization`; engine roblox; platforms roblox; code type luau; game types any)
+  - Symptom: Adding an .rbxm file during live sync gives a Model whose PrimaryPart is nil, when the model contains a MeshPart or UnionOperation. A fresh sync after disconnect and reconnect is correct.
+  - Fix: Until fixed, reconnect Rojo after adding such models, or set PrimaryPart again after the live sync. The reporter confirmed the bug in the current repo for deeply nested paths and linked issue 1191.
+  - Root cause: Instances that cannot be made with Instance.new go through the serialize endpoint, and the live-sync replace path does not restore the PrimaryPart reference.
+  - Self-check (runtime): Live sync an .rbxm model with a MeshPart and a PrimaryPart, then read Model.PrimaryPart. Pass when: PrimaryPart points to the intended part.
+  - Sources: https://github.com/rojo-rbx/rojo/issues/1181
+- **Rojo does not sync changes to files referenced with ../ in the project file** (`fm_rojo_parent_directory_paths_do_not_sync_changes`; engine roblox; platforms roblox; code type luau; game types any)
+  - Symptom: Files in a folder referenced with ../ from the project file build correctly, but later edits to them are not synced.
+  - Fix: Update to a Rojo version that includes pull request 1201, which fixes change detection for parent paths. The same fix also addressed missed changes outside the project folder on macOS, a longstanding bug first reported in issue 518.
+  - Root cause: The file watcher matched changed paths against the project folder, so paths that go up a directory were not linked to their instances.
+  - Self-check (runtime): Edit a file referenced through ../ while rojo serve is connected. Pass when: The change appears in Studio without reconnecting.
+  - Sources: https://github.com/rojo-rbx/rojo/issues/1200, https://github.com/rojo-rbx/rojo/pull/1201, https://github.com/rojo-rbx/rojo/issues/1213
+- **Luau --!optimize 2 changes results when an argument changes a captured local** (`fm_luau_optimize_2_side_effect_in_fastcall_argument_changes_result`; engine luau; platforms roblox; code type luau; game types any)
+  - Symptom: print(math.max(a, rebind())) prints 100 with --!optimize 2 but 2 with --!optimize 1, because rebind sets a to 100. The difference was reproduced on Roblox and other Luau hosts.
+  - Fix: The maintainers described this as known behavior of fast calls, similar to binary operators. Avoid side effects on captured locals inside a single expression, or lower the optimization level for affected code.
+  - Root cause: At optimization level 2, fast calls can read an argument before a later argument runs its side effect.
+  - Self-check (static): Run the same expression at optimize levels 1 and 2 and compare results. Pass when: Both levels print the same value.
+  - Sources: https://github.com/luau-lang/luau/issues/3079
+- **Luau -O2 loop unrolling turns a -0 loop start into +0** (`fm_luau_o2_unrolled_loop_turns_negative_zero_into_positive_zero`; engine luau; platforms roblox; code type luau; game types any)
+  - Symptom: At -O2, a numeric for loop whose start folds to -0, such as for dx = -RADIUS, RADIUS when RADIUS is 0, uses +0 in the first iteration. Keys built by joining the loop variable, like dx .. "," .. dy, then read "0,0" differently and a lookup returns nil instead of true. Reproduced on Luau 0.744.
+  - Fix: Update to a Luau version with pull request 3128. Until then, avoid relying on the sign of zero in string keys, or compile the affected code below -O2.
+  - Root cause: The unroller computed the first value as from + 0 * step, and -0 + 0 gives +0, while the VM copies the start value unchanged.
+  - Self-check (runtime): Run a loop from -RADIUS to RADIUS with RADIUS 0 at -O0 and -O2 and compare string keys. Pass when: Both optimization levels produce the same keys.
+  - Sources: https://github.com/luau-lang/luau/issues/3082, https://github.com/luau-lang/luau/pull/3128
+- **Luau -O2 constant folding rounds vector floor division up** (`fm_luau_o2_vector_floor_division_rounds_up`; engine luau; platforms roblox; code type luau; game types any)
+  - Symptom: At -O2, vector.create(3, 3, 3) // 0.30000001192092896 prints 10 10 10 instead of the documented 9 9 9. -O0 and -O1 give 9. Reported on Luau 0.742.
+  - Fix: If constant vector floor division gives an off-by-one result only at -O2, compute the value at runtime or compile that code at a lower optimization level until the fix is released.
+  - Root cause: Constant folding divided the float operands before applying floor, and the division rounded the quotient up to 10.
+  - Self-check (runtime): Evaluate the same constant vector floor division at -O1 and -O2. Pass when: Both levels give the same result.
+  - Sources: https://github.com/luau-lang/luau/issues/3047

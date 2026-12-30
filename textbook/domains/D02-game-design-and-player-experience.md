@@ -1060,3 +1060,80 @@ Added by Wave 18 thin-coverage research (December 29, 2026). Each entry mirrors 
   - Root cause: An event that increases earning without matching sinks adds more currency than players spend.
   - Self-check (measure): Compare currency earned and spent during the event with a normal period. Pass when: Currency earned and spent stay in balance through the event.
   - Sources: https://create.roblox.com/docs/production/game-design/balance-virtual-economies
+
+### Wave 21 challenge nodes (12)
+
+Added by Wave 21 thin-coverage research (December 29, 2026). Each entry mirrors one shard node: symptom, fix, root-cause principle and self-check.
+
+- **VR smooth turning and speed ramps cause motion sickness** (`fm_vr_smooth_turning_and_acceleration_cause_motion_sickness`; engine core; platforms vr; code type unknown; game types vr_interaction)
+  - Symptom: Players feel sick when moving or turning with the thumbstick in VR.
+  - Fix: Use snap turning in steps of 30 to 45 degrees with a brief blackout instead of continuous turning. Smooth every ramp up and ramp down in speed, because acceleration causes more sickness than steady speed. Never smooth or delay head-tracking rotation. Offer a comfort vignette that players can adjust. Test with VR newcomers, because their comfort tolerance differs a lot from veterans. Teleportation is often requested but still causes problems for most newcomers.
+  - Root cause: Motion seen without matching body motion is strongest during rotation and acceleration, and lag in head tracking breaks the link between head and view.
+  - Self-check (measure): Have first-time VR players play a session with each turning and movement option and record comfort ratings. Pass when: New players can finish the session without discomfort, and head tracking shows no added lag.
+  - Sources: https://exoa.dev/blog/vr-locomotion-without-motion-sickness
+- **Babylon.js clicks, virtual joystick and GUI stop working after exiting WebXR** (`fm_babylon_input_stops_working_after_exiting_webxr`; engine babylon; platforms web, vr; code type js_ts; game types vr_interaction)
+  - Symptom: After leaving a WebXR session started with createDefaultXRExperienceAsync, the camera returns, but objects using ActionManager, the virtual joystick and GUI elements are visible and no longer respond.
+  - Fix: Update Babylon.js to a version that includes pull request 17423, which fixes input after exiting WebXR.
+  - Root cause: Leaving the XR session left the scene's input handling in the XR state, so normal pointer input no longer reached the old handlers.
+  - Self-check (runtime): Enter and exit WebXR, then click an ActionManager object, use the joystick and press a GUI button. Pass when: All three respond as they did before entering XR.
+  - Sources: https://forum.babylonjs.com/t/issues-after-exiting-webxr-actionmanager-virtual-joystick-and-gui-stop-working/61337
+- **Unity Netcode for GameObjects reliable time sync resets the client clock backwards and freezes movement** (`fm_unity_ngo_reliable_time_sync_resets_client_clock_backwards`; engine unity_ngo; platforms pc, mobile, console, vr; code type csharp; game types multiplayer)
+  - Symptom: Under packet loss, other players see one player's NetworkTransforms freeze for up to about 0.5 seconds and then jump. Reported on Netcode 2.13.3 and also present in 3.x development branches.
+  - Fix: TimeSyncMessage is sent reliably even though it is meant to be unreliable. A late sync makes the client treat an old host tick as current, the offset passes HardResetThresholdSec (0.2 seconds by default), and the clock resets backwards; owned NetworkTransforms then send nothing until the clock catches up. The reporting team raised HardResetThresholdSec to 1 second on each client at start, and backward resets went from about two a minute to none in three minutes. The fix is in pull request 4262.
+  - Root cause: A reliable, possibly retransmitted time sync can arrive stale, and a stale sync pushes the client clock backwards.
+  - Self-check (runtime): Run two clients with simulated packet loss and watch owned objects on the other client. Pass when: No owned object freezes and jumps, and no backward clock reset is logged.
+  - Sources: https://github.com/Unity-Technologies/com.unity.netcode.gameobjects/issues/4249, https://github.com/Unity-Technologies/com.unity.netcode.gameobjects/pull/4262
+- **Colyseus 0.18 SeatReservationError says the room is full when it is not** (`fm_colyseus_seat_reservation_error_falsely_says_room_full`; engine colyseus; platforms web, mobile; code type js_ts; game types multiplayer)
+  - Symptom: Joining fails with a SeatReservationError saying the room is already full, even though the room has space.
+  - Fix: Update @colyseus/core to 0.18.28 or later, which includes pull request 1001. The fix reports the real reason, such as the room id and why the seat could not be reserved.
+  - Root cause: The matchmaker's reserveSeatFor used room full as the default error for any failed reservation, including ipc_timeout after a passed health check and errors thrown by _reserveSeat.
+  - Self-check (runtime): Force a reservation failure that is not caused by a full room, such as a room handler error. Pass when: The error message names the real reason instead of room full.
+  - Sources: https://github.com/colyseus/colyseus/issues/1000, https://github.com/colyseus/colyseus/pull/1001
+- **Colyseus createRoom timeout fallback creates a duplicate room** (`fm_colyseus_ipc_timeout_fallback_creates_duplicate_room`; engine colyseus; platforms web, mobile; code type js_ts; game types multiplayer)
+  - Symptom: One create request produces two rooms on two processes. In a game with autoDispose off, the orphan room held 8 players who were playing in the other room, ran the match and wrote rating results even though nobody connected.
+  - Fix: Update both @colyseus/core to 0.18.17 or later and @colyseus/redis-driver to 0.18.4 or later. A process that answers late now ends up with the same room. Mixing either package with an older version keeps the old behavior.
+  - Root cause: createRoom waited a short IPC timeout and then created the room locally, but never cancelled the request it had sent, so a stalled process created the room too when it recovered.
+  - Self-check (runtime): Stall one process briefly while creating rooms, then list rooms. Pass when: Each create request results in exactly one room.
+  - Sources: https://github.com/colyseus/colyseus/issues/978
+- **Colyseus 0.18 devMode makes existing rooms show as not defined** (`fm_colyseus_018_devmode_rooms_not_defined`; engine colyseus; platforms web, mobile; code type js_ts; game types multiplayer)
+  - Symptom: After upgrading from 0.17 to 0.18, clients cannot find rooms that worked before, and the playground shows no room types defined.
+  - Fix: Turn off devMode as a workaround, or update @colyseus/core to 0.18.12 or later, which fixes it.
+  - Root cause: devMode in early 0.18 builds did not register room definitions correctly.
+  - Self-check (runtime): Start the server with devMode on and list room types in the playground. Pass when: All defined room types are listed and clients can join.
+  - Sources: https://github.com/colyseus/colyseus/issues/964
+- **GDevelop multiplayer PlayerPing never updates on non-host clients** (`fm_gdevelop_multiplayer_ping_never_updates_on_non_host`; engine gdevelop; platforms web, pc, mobile; code type visual_scripting; game types multiplayer)
+  - Symptom: Multiplayer::PlayerPing() shows correct values on the host, but non-host clients keep the ping from the first heartbeat forever.
+  - Fix: Update GDevelop to a release that includes pull request 8536.
+  - Root cause: The host sends updated player info in heartbeats, but the non-host heartbeat handler read that info only to detect joins and leaves, not to update ping.
+  - Self-check (runtime): Play a multiplayer session as a non-host and watch the ping value over time. Pass when: The ping changes as network conditions change.
+  - Sources: https://github.com/4ian/GDevelop/issues/8530, https://github.com/4ian/GDevelop/pull/8536
+- **GDevelop lobby join can hang forever and block later join attempts** (`fm_gdevelop_lobby_join_hangs_and_blocks_later_joins`; engine gdevelop; platforms web, pc, mobile; code type visual_scripting; game types multiplayer)
+  - Symptom: A player joins a lobby, the fullscreen loader never goes away, and every later join attempt is silently ignored until the page is reloaded.
+  - Fix: Update GDevelop to a release that includes pull request 9524.
+  - Root cause: After sending joinGame, the client waited for a peerId message with no timeout, so a missing reply left the join unfinished and blocked new attempts.
+  - Self-check (runtime): Join a lobby that never replies with peerId, then try to join again. Pass when: The join times out with an error and a later join attempt works.
+  - Sources: https://github.com/4ian/GDevelop/issues/8968, https://github.com/4ian/GDevelop/pull/9524
+- **Procedural endless runner sections can be impossible or exhausting** (`ch_endless_runner_sections_need_path_and_breather_checks`; engine core; platforms unknown; code type unknown; game types arcade)
+  - Symptom: Randomly placed obstacles and coins in an endless runner sometimes block every path or put rewards where they cannot be reached.
+  - Fix: Build sections ahead of time that transition smoothly, and pick them at random during play. Fill spawn points with obstacles and coins, then test that there is a path through and that coins or power-ups are not stuck in front of an obstacle. Add a stretch of free space now and then so the player can rest, and show a lead-in before each hard section so the obstacle is announced. Varying the look of obstacles that play the same keeps variety without new rules.
+  - Root cause: Pure randomness does not check whether the player can pass, so impossible layouts appear.
+  - Self-check (runtime): Generate many sections and run a path check on each. Pass when: Every section has a passable path, and reachable rewards.
+  - Sources: https://gamedev.stackexchange.com/q/158124
+- **PixiJS WebGPU sibling sprite masks use each other's mask matrix** (`fm_pixijs_webgpu_sibling_sprite_masks_share_matrix`; engine pixijs; platforms web, mobile; code type js_ts; game types any)
+  - Symptom: When several sprite-masked containers render in the same frame on WebGPU, some are clipped with another mask's matrix, cropping content at a straight edge. In one measured case a panel was cropped at 68.4 percent of its width. WebGL renders the same scene correctly.
+  - Fix: Update PixiJS to a version that includes pull request 12149.
+  - Root cause: A pooled mask effect was reused by sibling masks in one frame, so a later mask's matrix overwrote an earlier one.
+  - Self-check (runtime): Render several sprite-masked panels in one frame on WebGPU and on WebGL. Pass when: Both renderers clip each panel with its own mask.
+  - Sources: https://github.com/pixijs/pixijs/issues/12145, https://github.com/pixijs/pixijs/pull/12149
+- **GDevelop 3D renderer lost its stencil buffer after the Three.js 0.185.1 upgrade** (`fm_gdevelop_3d_renderer_without_stencil_breaks_stencil_effects`; engine gdevelop; platforms web, pc, mobile; code type js_ts; game types any)
+  - Symptom: After the upgrade to Three.js 0.185.1, 3D extensions that use the stencil buffer, such as cross-section caps, portals and masks, silently stop working.
+  - Fix: Update GDevelop to a release that includes pull request 9253, which passes stencil: true when creating the WebGL renderer.
+  - Root cause: GDevelop did not set the stencil option, and the Three.js default changed from true in r160 to false in r163 and later.
+  - Self-check (runtime): Run a 3D scene with a stencil-based effect. Pass when: The stencil effect renders as before.
+  - Sources: https://github.com/4ian/GDevelop/issues/9252, https://github.com/4ian/GDevelop/pull/9253
+- **GDevelop 3D point light shadows show acne since version 5.6.282** (`fm_gdevelop_point_light_shadow_acne_since_282`; engine gdevelop; platforms web, pc, mobile; code type js_ts; game types any)
+  - Symptom: Since GDevelop 5.6.282, shadows from 3D point lights show streaks and shadow acne, especially on walls and floors near the light and on surfaces lit at grazing angles.
+  - Fix: Upgrade the Light3D extension to 3.0.0, which adds a shadow normal bias for point and spot lights with a default of 1.
+  - Root cause: Version 282 ships three.js r185, where point light shadows use a cube depth texture, but the point light still set a bias tuned for the old linear distance shadows and had no normal bias.
+  - Self-check (runtime): Light a scene with point lights near walls and floors. Pass when: Shadows show no streaks or acne.
+  - Sources: https://github.com/4ian/GDevelop/issues/9413

@@ -1554,3 +1554,80 @@ Merged from verified local-triage drafts (December 29, 2026). Each entry mirrors
   - Root cause: Unapplied object transforms made the mesh twice as large as the armature expected.
   - Self-check (runtime): Draw the bone wireframe over the mesh, then animate. Pass when: Bones match the mesh size and deformation looks correct.
   - Sources: https://gamedev.stackexchange.com/q/74415
+
+### Wave 21 challenge nodes (12)
+
+Added by Wave 21 thin-coverage research (December 29, 2026). Each entry mirrors one shard node: symptom, fix, root-cause principle and self-check.
+
+- **Roblox Studio drops bone influences beyond four per vertex** (`fm_roblox_skinning_more_than_four_bone_influences_per_vertex`; engine roblox; platforms roblox; code type none; game types any)
+  - Symptom: A rigged character deforms wrongly in Roblox Studio because some vertices were weighted to more than four bones.
+  - Fix: Studio supports at most 4 bones influencing any single vertex. Limit weights to four per vertex before export, and keep Auto Normalize on if weights are edited by hand.
+  - Root cause: The Studio skinning limit is four influences per vertex, so extra influences are not kept.
+  - Self-check (build): Check the maximum number of bone influences per vertex in the exported rig. Pass when: No vertex has more than 4 influences.
+  - Sources: https://create.roblox.com/docs/art/modeling/skin-a-humanoid-model
+- **Roblox drops skin weights on Root or HumanoidRootNode when importing** (`fm_roblox_weights_on_root_or_humanoidrootnode_dropped_on_import`; engine roblox; platforms roblox; code type none; game types any)
+  - Symptom: Parts of a humanoid mesh lose their weighting after import into Studio.
+  - Fix: Do not apply influences on the Root or HumanoidRootNode parent bones in a humanoid rig. Any influences added there are dropped when importing into Studio. Weight those vertices to deforming bones instead.
+  - Root cause: Studio ignores skin influences on the Root and HumanoidRootNode bones during import.
+  - Self-check (build): Import the rig and compare vertex weights with the source file. Pass when: No vertex depends on Root or HumanoidRootNode weights.
+  - Sources: https://create.roblox.com/docs/art/modeling/skin-a-humanoid-model
+- **Roblox procedural animation offsets stack on throttled frames or rebuild the rig** (`fm_roblox_procedural_animation_offset_stacks_on_throttled_frames`; engine roblox; platforms roblox; code type luau; game types any)
+  - Symptom: A procedural offset added to a character's joints drifts over time, or the rig rebuilds every frame.
+  - Fix: These techniques need Workspace.UseFixedSimulation enabled, because BindToSimulation is only available then. Write offsets only to AnimationConstraint.Transform, or Motor6D.Transform on legacy rigs, and never change Attachment.CFrame every frame, because attachments define the skeleton used for retargeting and moving them forces a rig rebuild. Apply the offset inside BindToSimulation, after the Animator writes the pose. Skip applying it when Animator.EvaluationThrottled is true, because the Animator does not rewrite Transform on those frames and the offset would stack. Multiply the offset onto the pose, and keep the offset in a script variable rather than reading it back from Transform.
+  - Root cause: On throttled frames Transform keeps the previous offset, so adding another offset accumulates it.
+  - Self-check (runtime): Run the procedural animation while the character is far away so evaluation is throttled. Pass when: The pose does not drift over time.
+  - Sources: https://create.roblox.com/docs/animation/procedural-animation
+- **Roblox animation saved in ServerStorage is not available to clients** (`fm_roblox_animation_saved_in_serverstorage_not_visible_to_clients`; engine roblox; platforms roblox; code type luau; game types any)
+  - Symptom: A locally saved animation works on the server but clients cannot load it.
+  - Fix: Animation Editor saves store the KeyframeSequence locally in ServerStorage, which does not replicate. Normally the game should reference a published animation. If local data is needed, read it through the ObjectValue in the rig's AnimSaves folder, and if clients need it, move the KeyframeSequence or CurveAnimation and its descendants to ReplicatedStorage.
+  - Root cause: ServerStorage is server-only, so local animation saves are not sent to clients.
+  - Self-check (runtime): Try to load the saved animation from a client. Pass when: The client can load the animation.
+  - Sources: https://create.roblox.com/docs/animation/editor
+- **Armory loses all animations after hiding a collection or using local view in Blender** (`fm_armory_hiding_collections_or_local_view_loses_animations`; engine armory; platforms pc; code type haxe; game types any)
+  - Symptom: Hiding a collection, or isolating an object with Toggle Local View, and then playing the Armory game makes animations disappear, and they do not return after visibility is restored.
+  - Fix: Update Armory to a version that includes pull request 2750. Until then, make all animated objects and collections visible before playing.
+  - Root cause: Export skipped hidden objects, and the exported animation data was overwritten without them.
+  - Self-check (runtime): Hide a collection, play, unhide it, and play again. Pass when: Animations play after visibility is restored.
+  - Sources: https://github.com/armory3d/armory_legacy/issues/2659, https://github.com/armory3d/armory_legacy/pull/2750
+- **Armory HTML5 bone animations crash when a canvas trait changes the canvas in notifyOnInit** (`fm_armory_html5_bone_animation_crash_canvas_trait_in_notifyoninit`; engine armory; platforms web; code type haxe; game types any)
+  - Symptom: HTML5 projects with bone animations crash with a JavaScript error and all animations stop.
+  - Fix: The reporter fixed it by moving the canvas manipulation code from notifyOnInit to canvas notifyOnReady. A change in trait initialization order made the problem visible. Turning off Armory Exporter minify gives a more readable error.
+  - Root cause: The canvas trait changed the canvas before it was ready, which broke later bone animation setup.
+  - Self-check (runtime): Run the HTML5 build with bone animations and the canvas trait. Pass when: Animations play without errors.
+  - Sources: https://github.com/armory3d/armory_legacy/issues/2554
+- **Unity Netcode NetworkAnimator trigger on a non-base layer skips transition duration on remote clients** (`fm_unity_ngo_networkanimator_trigger_on_other_layer_ignores_transition`; engine unity_ngo; platforms pc, mobile, console, vr; code type csharp; game types multiplayer)
+  - Symptom: With an owner-authoritative NetworkAnimator, a trigger animation on a second Animator layer plays instantly on remote clients, ignoring the transition duration, such as 0.1 seconds.
+  - Fix: Unity support found two problems in the project: it used the server-authoritative NetworkAnimator while the game used owner authority, and it called Animator.SetTrigger instead of NetworkAnimator.SetTrigger. Use the NetworkAnimator version that matches the authority model, and trigger through NetworkAnimator.
+  - Root cause: The trigger was not sent through the NetworkAnimator, so remote clients did not replay the transition.
+  - Self-check (runtime): Trigger the animation on the owner and watch a remote client. Pass when: Remote clients show the same transition duration.
+  - Sources: https://github.com/Unity-Technologies/com.unity.netcode.gameobjects/issues/3492
+- **Unity Netcode NetworkAnimator resets Float parameters** (`fm_unity_ngo_networkanimator_overwrites_float_parameters`; engine unity_ngo; platforms pc, mobile, console, vr; code type csharp; game types multiplayer)
+  - Symptom: NetworkAnimator changes Float parameter values in the Animator, so a value set to 0 does not stay 0.
+  - Fix: Update Netcode to a version that includes pull request 3586. A reporter's workaround was to set the value again on the next frame, which kept it.
+  - Root cause: NetworkAnimator reapplied stored parameter values over the current ones.
+  - Self-check (runtime): Set a Float parameter and watch it over several frames on all peers. Pass when: The value stays as set.
+  - Sources: https://github.com/Unity-Technologies/com.unity.netcode.gameobjects/issues/3530, https://github.com/Unity-Technologies/com.unity.netcode.gameobjects/pull/3586
+- **Unity Netcode NetworkTransform Teleport can fail because the teleport flag is reset** (`fm_unity_ngo_networktransform_teleport_cancelled_next_frame`; engine unity_ngo; platforms pc, mobile, console, vr; code type csharp; game types multiplayer)
+  - Symptom: Calling Teleport on an owner-authoritative NetworkTransform in local space, or re-parenting right after spawn, leaves the object at the wrong world position on other peers.
+  - Fix: Update Netcode to a version that includes pull request 3664, which fixed this and the related re-parent issues 3645 and 3653.
+  - Root cause: On the spawn frame, a local-space state check set IsTeleportingNextFrame back to false, so a Teleport on the same frame was sent as normal interpolated movement.
+  - Self-check (runtime): Spawn an owner-authoritative object and teleport it on the same frame, then compare positions on other peers. Pass when: Other peers show the teleported position without sliding.
+  - Sources: https://github.com/Unity-Technologies/com.unity.netcode.gameobjects/issues/3646, https://github.com/Unity-Technologies/com.unity.netcode.gameobjects/pull/3664
+- **glTF file with accessor bufferView of -1 fails to import** (`fm_gltf_accessor_bufferview_minus_one_fails_import`; engine blender; platforms pc; code type none; game types any)
+  - Symptom: Importing a glTF file exported from a Unity glTF exporter fails.
+  - Fix: Accessors 9 to 12 had bufferView set to -1. The glTF 2.0 specification requires bufferView to be a non-negative number or left out. As a temporary fix, delete those -1 properties, or remove any negative bufferView from accessors with a script. The same model also had a submesh with 0 vertices, which caused an error when dragged into the scene; that was fixed in Cocos Creator 1.2.
+  - Root cause: An exporter wrote -1 instead of leaving out bufferView, which breaks the glTF specification.
+  - Self-check (build): Validate the glTF file and import it. Pass when: The validator reports no negative bufferView and the import succeeds.
+  - Sources: https://forum.cocos.org/t/gltf/95628
+- **Root motion from a Blender FBX loops in place or moves the wrong way in Unity** (`ch_blender_fbx_root_motion_based_upon_original`; engine blender; platforms pc; code type none; game types any)
+  - Symptom: An animation exported from Blender as FBX loops in place or moves opposite to the root bone when root motion is used in Unity.
+  - Fix: In the FBX import settings, open the Rig tab and choose the root bone as Root node. Then on the Animations tab, for each clip, check Loop Time, uncheck Loop Pose, uncheck all Bake options, and set every Root Transform Based Upon dropdown to Original. Some were set to Root Node Rotation, which caused the problem.
+  - Root cause: A Root Transform setting based on the root node rotation changed how the root movement was applied.
+  - Self-check (runtime): Play the clip with root motion enabled. Pass when: The object moves in the root bone's direction and keeps its new position.
+  - Sources: https://gamedev.stackexchange.com/q/96412
+- **Three.js skinned mesh bone data read before rendering lags one frame** (`fm_threejs_skinned_mesh_bone_texture_read_before_render_lags_one_frame`; engine threejs; platforms web; code type js_ts; game types any)
+  - Symptom: Particles driven by a render target of skinned vertex positions follow the skinned mesh one frame late.
+  - Fix: The bone texture is updated when the scene renders, not when the animation mixer updates. Upload the skinning attributes to the custom shader inside the source skinned mesh's onBeforeRender callback instead of right after animationMixer.update.
+  - Root cause: Bone matrices are refreshed during rendering, so reading them earlier gives the previous frame.
+  - Self-check (runtime): Compare particle positions with the skinned vertices each frame. Pass when: Particles stay on the vertices with no frame delay.
+  - Sources: https://discourse.threejs.org/t/skinned-mesh-related-bone-bind-matrices-update-timing/34
