@@ -1294,3 +1294,14 @@ Added by Wave 18 thin-coverage research (December 29, 2026). Each entry mirrors 
   - Root cause: If future content lives on the same branch that builds are made from, it is packaged into the build.
   - Self-check (build): Inspect a release build's packaged assets and code. Pass when: No unreleased content is present in the release build.
   - Sources: https://gamedev.stackexchange.com/q/200434
+
+### Wave 19 challenge nodes (1)
+
+Merged from verified local-triage drafts (December 29, 2026). Each entry mirrors one shard node: symptom, fix, root-cause principle and self-check.
+
+- **Unity AdMob plugin does not expose the EEA consent check on Android** (`ch_unity_admob_eea_consent_via_android_consent_sdk`; engine unity; platforms mobile; code type csharp; game types any)
+  - Symptom: The AdMob Unity plugin for Android does not provide the EEA consent check that the native Android SDK has.
+  - Fix: Add Google's Consent SDK through the Jar Resolver or the gradle template, then call ConsentInformation.getInstance and requestConsentInfoUpdate from C# with AndroidJavaClass and AndroidJavaProxy.
+  - Root cause: The AdMob Unity plugin did not expose the native Android Consent SDK to C#.
+  - Self-check (build): Build for Android and request consent info. Pass when: The consent status is returned to C#.
+  - Sources: https://gamedev.stackexchange.com/q/162164

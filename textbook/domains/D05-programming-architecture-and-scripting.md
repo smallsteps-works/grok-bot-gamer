@@ -2733,3 +2733,104 @@ Added by Wave 18 thin-coverage research (December 29, 2026). Each entry mirrors 
   - Root cause: Table field constant propagation could fold a read to a stale value when the table was handed to a metamethod on a different value, which could change the field.
   - Self-check (runtime): Run the same script at optimization level 0 and at levels 1 and 2. Pass when: All optimization levels print the same result.
   - Sources: https://github.com/luau-lang/luau/issues/2978
+
+### Wave 19 challenge nodes (16)
+
+Merged from verified local-triage drafts (December 29, 2026). Each entry mirrors one shard node: symptom, fix, root-cause principle and self-check.
+
+- **Cocos2d-iPhone coin sprites should reappear after a delay once they leave the screen** (`ch_cocos2d_iphone_respawn_sprites_after_delay_with_nstimer`; engine ios; platforms mobile; code type swift_objc; game types any)
+  - Symptom: Coin CCSprites should show up again a few seconds after they move off the screen.
+  - Fix: In updateRunning, move each coin with a CCSequence of CCMoveTo and CCCallBlockN, and call updateRunning on a repeating NSTimer with the wanted interval.
+  - Root cause: not stated
+  - Self-check (runtime): Let coins leave the screen and wait for the timer interval. Pass when: Coins reappear after the configured delay.
+  - Sources: https://gamedev.stackexchange.com/q/59403
+- **Unity iOS native plugin calls fail in the Editor** (`ch_unity_ios_native_plugin_only_runs_on_device`; engine unity; platforms mobile; code type csharp; game types any)
+  - Symptom: Native functions imported from an iOS plugin do not work when tested in the Unity Editor.
+  - Fix: Put the plugin header and implementation under Assets/Plugins/iOS, and build and run on a physical iOS device rather than the Editor or Simulator.
+  - Root cause: Native extern calls to an iOS plugin do not run inside the Unity Editor.
+  - Self-check (build): Build to an iOS device and call the plugin function. Pass when: The native function runs on the device.
+  - Sources: https://gamedev.stackexchange.com/q/44087
+- **Cocos2d-iPhone objects need their own class instead of loose sprites and labels** (`ch_cocos2d_iphone_sprite_subclass_owns_its_label`; engine ios; platforms mobile; code type swift_objc; game types any)
+  - Symptom: A beginner wants to structure game objects in an object-oriented way, for example a sprite that carries a label.
+  - Fix: Create an Objective-C class that inherits from CCSprite and override init to add the label as a child.
+  - Root cause: not stated
+  - Self-check (static): Create the subclass and add it to the scene. Pass when: The label appears as a child of the sprite.
+  - Sources: https://gamedev.stackexchange.com/q/37749
+- **Unity game needs to know the Android version to enable features** (`ch_unity_read_android_sdk_level_with_androidjni`; engine unity; platforms mobile; code type csharp; game types any)
+  - Symptom: Code should run only on Android 4.4 or higher.
+  - Fix: Use AndroidJNI to read the static field SDK_INT of android/os/Build$VERSION, which gives the integer SDK level, and compare it. Use slashes in the class name, because dots crash in debuggable builds.
+  - Root cause: not stated
+  - Self-check (runtime): Run on devices below and above the target SDK level. Pass when: The SDK level is read correctly and the feature is gated.
+  - Sources: https://gamedev.stackexchange.com/q/95342
+- **Spawning different enemy subclasses needs a cleaner factory** (`ch_java_create_enemy_subclass_by_class_name`; engine android; platforms mobile; code type java_kotlin; game types any)
+  - Symptom: A Java Android game wants a better way to create enemies of different subclasses.
+  - Fix: Create the instance from the class name with Class.forName(className).getConstructor().newInstance().
+  - Root cause: not stated
+  - Self-check (runtime): Spawn each enemy type by class name. Pass when: The correct subclass is created.
+  - Sources: https://gamedev.stackexchange.com/q/37344
+- **Native Android code cannot open files in the assets folder by path** (`ch_android_ndk_read_assets_with_assetmanager`; engine android; platforms mobile; code type cpp; game types any)
+  - Symptom: Native activity C code needs to read files from the Android assets folder.
+  - Fix: Get the AssetManager in Java, pass it to the C code, and use the AssetManager APIs, or a library such as android_fopen that maps fopen-style calls to assets.
+  - Root cause: Android assets are packed inside the APK and have no normal filesystem path.
+  - Self-check (runtime): Open an asset from native code. Pass when: The asset contents are read.
+  - Sources: https://gamedev.stackexchange.com/q/165071
+- **LibGDX game needs a start screen and a way to switch screens** (`ch_libgdx_switch_screens_with_game_setscreen`; engine libgdx; platforms pc, mobile, web; code type java_kotlin; game types any)
+  - Symptom: A LibGDX Android game needs to choose a starting screen and move between menu and game.
+  - Fix: Extend com.badlogic.gdx.Game instead of implementing ApplicationListener, and use setScreen to switch between screens such as the main menu and the game screen.
+  - Root cause: LibGDX uses one Activity, and screens are managed inside the game with the Game class.
+  - Self-check (runtime): Start at the menu and switch to the game screen. Pass when: The correct screen shows after each switch.
+  - Sources: https://gamedev.stackexchange.com/q/75324
+- **Game thread runs faster on faster Android processors** (`fm_android_fixed_sleep_gives_hardware_dependent_frame_rate`; engine android; platforms mobile; code type java_kotlin; game types any)
+  - Symptom: A game loop that sleeps a fixed time each frame runs at different speeds on different devices.
+  - Fix: Measure the average time between sleeps over the last several frames and sleep only for the target frame time minus that average, so the loop targets a fixed FPS.
+  - Root cause: A fixed sleep does not account for the time the frame itself took, so faster hardware runs more frames per second.
+  - Self-check (measure): Run on a slow and a fast device and count frames per second. Pass when: The frame rate is close to the target on both.
+  - Sources: https://gamedev.stackexchange.com/q/4494
+- **Background timer keeps running after the Android game closes** (`ch_android_background_timer_checks_app_pid_still_running`; engine android; platforms mobile; code type java_kotlin; game types any)
+  - Symptom: A timer started by the game keeps running after the game is closed.
+  - Fix: Pass the app's process ID to the background task, and have the task check with ActivityManager whether that process is still running before it acts.
+  - Root cause: The app cannot reliably tell the background task that it has closed.
+  - Self-check (runtime): Close the game and wait for the timer. Pass when: The timer stops acting after the game closes.
+  - Sources: https://gamedev.stackexchange.com/q/111900
+- **Phaser beginner cannot give a scene a key or add a new scene** (`ch_phaser_scene_class_with_key_and_scene_start`; engine phaser; platforms web, mobile; code type js_ts; game types any)
+  - Symptom: A scene written as a plain object with preload, create and update, as in the tutorial, has no obvious key, and it is unclear how to add another scene.
+  - Fix: Define each scene as a class and pass its key in the constructor, then start another scene with this.scene.start('scene2').
+  - Root cause: not stated
+  - Self-check (runtime): Start the second scene from the first. Pass when: The second scene loads.
+  - Sources: https://phaser.discourse.group/t/how-does-this-scene-work-and-how-to-create-a-new-scene/14384
+- **AndEngine game throws IllegalStateException when calling Scoreloop** (`fm_andengine_scoreloop_called_off_ui_thread`; engine android; platforms mobile; code type java_kotlin; game types any)
+  - Symptom: Scoreloop calls from an AndEngine game fail with 'you are not calling from the main thread context'.
+  - Fix: Put the Scoreloop call in a Runnable and run it on the UI thread with Activity.runOnUiThread, or a Handler on the main looper.
+  - Root cause: Scoreloop requires calls from the main UI thread, but the game logic runs on another thread.
+  - Self-check (runtime): Trigger the Scoreloop update from the game loop. Pass when: No IllegalStateException and the update succeeds.
+  - Sources: https://gamedev.stackexchange.com/q/62484
+- **Phaser scenes cannot reach a shared Settings object declared as a top-level var** (`fm_phaser_es_module_top_level_var_not_global`; engine phaser; platforms web, mobile; code type js_ts; game types any)
+  - Symptom: A Settings object meant to be shared across scenes, such as the level select scene, is not visible from other scenes.
+  - Fix: Attach the instance to the global object, for example window.mysettings = new Settings(), or put it in a module that exports the instance and import that module in each scene.
+  - Root cause: In ES modules, a top-level var does not become a property of the global object.
+  - Self-check (runtime): Read the settings from the level select scene. Pass when: The scene sees the shared settings.
+  - Sources: https://phaser.discourse.group/t/how-to-access-a-custom-class-settings-global-variable-from-phaser-scene-game-instance/14445
+- **Unity Android permission request has no result callback** (`ch_unity_android_permission_result_via_onapplicationfocus`; engine unity; platforms mobile; code type csharp; game types any)
+  - Symptom: After requesting an Android permission at runtime, the game has no callback that says whether it was granted.
+  - Fix: Use OnApplicationFocus(bool) to detect when the app regains focus after the native permission dialog closes, then call Permission.HasUserAuthorizedPermission to read the result.
+  - Root cause: Unity's permission API does not provide a callback for the permission result.
+  - Self-check (runtime): Request a permission, answer the dialog, and log the result on focus. Pass when: The logged result matches the choice.
+  - Sources: https://gamedev.stackexchange.com/q/175751
+- **Android missile speed changes with frame rate** (`fm_android_missile_moves_fixed_pixels_per_frame`; engine android; platforms mobile; code type java_kotlin; game types any)
+  - Symptom: Missiles move at different speeds depending on how fast the device runs.
+  - Fix: Multiply velocity by the elapsed time since the last frame instead of subtracting a fixed number of pixels per frame.
+  - Root cause: Movement subtracted a fixed pixel amount per frame instead of using speed times elapsed time.
+  - Self-check (measure): Run at different frame rates and measure missile travel over one second. Pass when: Travel distance is the same.
+  - Sources: https://gamedev.stackexchange.com/q/7518
+- **Scrolling terrain moves faster when the frame rate is higher** (`fm_android_terrain_scroll_tied_to_draw_rate`; engine android; platforms mobile; code type java_kotlin; game types any)
+  - Symptom: Procedural 2D terrain scrolls at a speed that depends on the frame rate.
+  - Fix: Separate updating from drawing: accumulate elapsed time and run updates at a fixed rate, and scroll smoothly by advancing a pixel offset each update, shifting tiles when it passes one tile.
+  - Root cause: Drawing and updating were tied together, so a high frame rate ran updates, and scrolling, too often.
+  - Self-check (measure): Run at different frame rates and measure scroll speed. Pass when: Scroll speed is the same.
+  - Sources: https://gamedev.stackexchange.com/q/38861
+- **Java interface fields do not act as protected instance state** (`fm_java_interface_fields_are_public_static_final`; engine android; platforms mobile; code type java_kotlin; game types any)
+  - Symptom: An engine abstraction puts protected fields in an interface, and it does not work as intended.
+  - Fix: Declare getter methods in the interface instead of fields, and keep the data in private fields of the implementing class, with setters that can stay hidden.
+  - Root cause: Fields declared in a Java interface are implicitly public static final.
+  - Self-check (static): Compile and inspect the interface members. Pass when: State lives in the class, and the interface exposes getters.
+  - Sources: https://gamedev.stackexchange.com/q/46189

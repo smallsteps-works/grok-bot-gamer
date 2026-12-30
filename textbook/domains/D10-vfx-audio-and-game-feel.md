@@ -2174,3 +2174,38 @@ Merged from verified local-triage drafts (December 29, 2026). Each entry mirrors
   - Root cause: Repeatedly adding a small offset in a low-precision shader loop accumulates rounding error.
   - Self-check (runtime): Run the shader on a mobile device and compare the output with the desktop result. Pass when: No blocky artifacts appear on the device.
   - Sources: https://gamedev.stackexchange.com/q/104537
+
+### Wave 19 challenge nodes (5)
+
+Merged from verified local-triage drafts (December 29, 2026). Each entry mirrors one shard node: symptom, fix, root-cause principle and self-check.
+
+- **Unity game cannot play music files stored on the phone** (`ch_unity_play_user_music_from_phone_storage`; engine unity; platforms mobile; code type csharp; game types any)
+  - Symptom: The game should play music that the user has stored on the phone.
+  - Fix: Load the local audio file with the WWW class and a file:// URL, then assign the resulting clip to an AudioSource.
+  - Root cause: not stated
+  - Self-check (runtime): Load a local music file with a file:// URL and play it. Pass when: The music plays in the game.
+  - Sources: https://gamedev.stackexchange.com/q/117559
+- **3D particle emitter needs a random angle variance around its emission vector** (`ch_particle_3d_emission_direction_random_spherical_cap`; engine ios; platforms mobile; code type unknown; game types any)
+  - Symptom: A particle emitter converted from 2D to 3D needs each particle direction spread randomly within an angle around the emission vector.
+  - Fix: Pick a random point on a spherical cap around +Z by choosing z uniformly in [cos(angleVariance), 1] and a random azimuth, then rotate it so +Z lines up with the emission vector, rotating around the normalized cross product of +Z and the emission vector.
+  - Root cause: not stated
+  - Self-check (runtime): Emit many particles and plot their directions. Pass when: Directions stay within the variance angle and spread evenly.
+  - Sources: https://gamedev.stackexchange.com/q/70462
+- **Puzzle piece moves between locations with a stiff linear motion** (`ch_libgdx_easing_for_smooth_piece_movement`; engine libgdx; platforms pc, mobile, web; code type java_kotlin; game types puzzle)
+  - Symptom: A puzzle piece moves from one place to another at a constant speed and looks mechanical.
+  - Fix: Replace the linear interpolation with an easing function, such as expo out, expo in-out or elastic in-out, to compute the position at each step.
+  - Root cause: Linear interpolation changes the position by a constant amount per step.
+  - Self-check (runtime): Move a piece with the easing function. Pass when: The piece speeds up and slows down smoothly.
+  - Sources: https://gamedev.stackexchange.com/q/74498
+- **Collision sound plays repeatedly in AndEngine** (`fm_andengine_collision_sound_repeats_when_single_flag_reset_by_other_instances`; engine android; platforms mobile; code type java_kotlin; game types any)
+  - Symptom: A sound meant to play once per collision keeps playing while objects stay in contact.
+  - Fix: Track active contacts in a list or map keyed by the sorted pair of object IDs, record start, maintained and end states, and play the sound only when a contact starts.
+  - Root cause: A single boolean flag is reset by other, non-colliding instances in the loop, so the sound triggers again.
+  - Self-check (runtime): Hold two objects in contact for several frames. Pass when: The sound plays once at the start of contact.
+  - Sources: https://gamedev.stackexchange.com/q/48212
+- **OGG sound plays in the emulator but only crackles on the phone** (`ch_android_sound_file_basic_ogg_vorbis_44khz`; engine android; platforms mobile; code type java_kotlin; game types any)
+  - Symptom: An OGG sound plays correctly in the emulator but is only a faint crackle on the phone speaker.
+  - Fix: Start from a file encoded as a basic stereo or mono 44.1 kHz Ogg Vorbis file, and check which audio API, such as SoundPool, plays it.
+  - Root cause: not stated
+  - Self-check (runtime): Play the re-encoded file on the phone. Pass when: The sound plays clearly.
+  - Sources: https://gamedev.stackexchange.com/q/22071

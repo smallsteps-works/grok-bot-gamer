@@ -1543,3 +1543,14 @@ Merged from verified local-triage drafts (December 29, 2026). Each entry mirrors
   - Root cause: The array passed to CCAnimation animationWithFrames held NSString file names instead of CCSpriteFrame objects.
   - Self-check (runtime): Start the animation and watch the console. Pass when: The animation plays with no unrecognized selector error.
   - Sources: https://gamedev.stackexchange.com/q/23245
+
+### Wave 19 challenge nodes (1)
+
+Merged from verified local-triage drafts (December 29, 2026). Each entry mirrors one shard node: symptom, fix, root-cause principle and self-check.
+
+- **WebGL GPU skinning distorts the mesh** (`fm_webgl_gpu_skinning_distorted_unapplied_blender_transforms`; engine webgl; platforms web, mobile; code type js_ts, glsl_hlsl_wgsl; game types any)
+  - Symptom: Matrix palette skinning on the GPU deforms the mesh incorrectly although the algorithm looks right.
+  - Fix: In Blender, apply rotation, location and scale to the mesh and the armature before export so both are in the same scale.
+  - Root cause: Unapplied object transforms made the mesh twice as large as the armature expected.
+  - Self-check (runtime): Draw the bone wireframe over the mesh, then animate. Pass when: Bones match the mesh size and deformation looks correct.
+  - Sources: https://gamedev.stackexchange.com/q/74415
