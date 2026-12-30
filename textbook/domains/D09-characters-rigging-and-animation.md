@@ -10,6 +10,8 @@
 - **Modular Procedural Hair (VHBM — Virtual Hairdressing-Based Modeling):** instead of sculpting brittle hair meshes from 2D reference art, start with a reusable 3D straight-hair base on the character head and let the agent cut, part, tie, and braid it procedurally in 3D for easy edits across characters.
 - **Layered Cloth Simulation (Offline / Hero Only):** neural solvers like **NeDO** (Neural Deformable Optimizer, arXiv:2612.31513v1) interleave penetration truncation for multi-layer garments (base layer + denim + open outer shirt); use for offline/baked caches or hero desktop scenes, and bake or use bone-driven secondary motion for mobile/Roblox/WebGL.
 
+- **Cutscenes & Cinematics (D09.7):** in-engine camera sequencers/timelines (Godot `AnimationPlayer`, Unity Timeline, Unreal Sequencer, Roblox `Camera` scripts) with deterministic skip-safe state cleanup (never leave input locked, HUD hidden, or quest flags skipped), pre-rendered video playback/codec fallbacks across web/mobile/desktop, and optional two-stage proxy motion-transfer workflows (`consider_but_test`, see `ch_cutscene_mannequin_motion_transfer`).
+
 ## 2. Smart Defaults (Silent)
 - Reject any third-party character gallery with unclear image rights or adult content (e.g., `anhao/ai-pose-gallery-zh` is explicitly rejected for kid-safety and non-MIT third-party images).
 - Always run extreme-pose deformation and foot-slide checks before shipping a new rig or walk cycle.

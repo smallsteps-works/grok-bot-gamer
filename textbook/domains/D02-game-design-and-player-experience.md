@@ -8,6 +8,8 @@
 - **Difficulty Curve, Pacing & Rewards:** scripted progression tables and retention hooks.
 - **Greybox Fun Validation:** Junior Curiosity (diverge on ≥2–3 loop variants) → Senior Rigor (kill-gate in greybox before spending time on polish).
 
+- **Game Greatness, Narrative Craft & Honest Player Resonance (D02.6):** what elevates a glitch-free game into an unforgettable one — causal *"because / but"* quest and chapter beats instead of flat *"and then"* chains, *in medias res* openings (scenes over lore dumps), emotional contrast and pacing valleys, environmental storytelling/subtext, relatable human-scale stakes, and earned curiosity gaps with real payoffs. **Strict ethics guardrail:** honest, healthy engagement only — never dark patterns, FOMO pressure on kids, punishing streaks, fake scarcity, or undisclosed paid randomness.
+
 ## 2. Smart Defaults (Silent)
 - Never start art polish until the greybox core loop is playable and fun.
 - Run all progression, drop-rate, and economy math through scripts (Protocol 1 — no mental arithmetic).
