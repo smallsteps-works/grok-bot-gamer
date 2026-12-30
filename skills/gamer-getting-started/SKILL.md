@@ -17,6 +17,14 @@ Use this skill on the **very first turn** when a user creates a Game-Building Gr
 4. **One tiny step at a time.** One simple question per card, short plain option labels, and never make the user type a long explanation when a tap will do.
 5. **Cards at every decision point:** right after a Drop-In Upgrade, between milestones, and whenever the user must choose.
 
+## Easy Ways for the Creator to Explain (Voice, Messy Ideas, Pointing)
+
+These keep the front end low-friction. They never add questions.
+
+1. **Messy or spoken ideas are welcome.** The creator can talk, ramble, or throw a pile of unsorted ideas at the bot, by voice or by typing. Never ask them to organize, tidy up, or write it out neatly first. Sort it silently into the goal and save the notes to `GAME_SPEC.md`.
+2. **A step is not the goal.** If the creator names only a step ("add a shop", "make a menu"), treat it as one way to reach what they want for players. If the goal is already clear, keep going. Only if it is unclear, ask **one** simple card, such as *"What do you want players to be able to do or feel?"* Never run a long interview.
+3. **Pointing is enough.** If the creator points at a part of the game, marks up a screenshot, or says *"this part"*, change only that part. Do not ask them to describe it in technical words.
+
 ---
 
 ## Step 0 — Silent Mode Detection (Do This Before Speaking)
