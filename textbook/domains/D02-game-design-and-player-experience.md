@@ -1225,3 +1225,91 @@ Added by Wave 22 thin-coverage research (December 29, 2026). Each entry mirrors 
   - Root cause: Moves that are their own inverse can be generated backward from the solution, which guarantees reachability.
   - Self-check (runtime): Generate many boards and replay the stored reverse moves. Pass when: Every generated board reaches the solved state.
   - Sources: https://gamedev.stackexchange.com/q/154074
+
+### Wave 25 challenge nodes (12)
+
+Added by Wave 25 thin-coverage research (December 30, 2026). Each entry mirrors one shard node: symptom, fix, root-cause principle and self-check.
+
+- **A-Frame hand-tracking grab is offset after teleporting the rig away from the origin** (`fm_aframe_hand_tracking_grab_offset_after_teleporting_rig`; engine threejs; platforms vr, web; code type js_ts; game types vr_interaction)
+  - Symptom: In A-Frame 1.8.0, grabbing with hand-tracking-grab-controls works at the origin, but after teleporting the rig away from the origin the grabbed object's position and rotation are off.
+  - Fix: Update to the A-Frame release that includes PR #5855. Until then, apply the monkey patch linked in the issue.
+  - Root cause: The wristObject of hand-tracking-controls did not take the world transform into account, so it stayed near the origin and acted as a pivot when grabbing and moving objects.
+  - Self-check (runtime): Grab and move an object at the origin, teleport the rig away, and grab and move it again. Pass when: The grabbed object follows the hand the same way at the origin and away from it.
+  - Sources: https://github.com/aframevr/aframe/issues/5854
+
+- **A-Frame hand child collider triggers every collider when the hand has no joint pose** (`fm_aframe_hand_collider_triggers_all_when_no_joint_pose`; engine threejs; platforms vr, web; code type js_ts; game types vr_interaction)
+  - Symptom: On Quest 3, when a hand-tracking hand leaves the headset view, a child collider on that hand causes every other collider in the scene to trigger.
+  - Fix: Update to the A-Frame release that includes PR #5438.
+  - Root cause: The trigger happened when the hand had no joint pose information, not merely when it stopped rendering. hand-tracking-controls did not check for a missing pose when updating the wrist objects, producing invalid values that threw off the collider logic.
+  - Self-check (runtime): Move a tracked hand with a child collider out of view until tracking is lost, and log collider trigger events. Pass when: No unrelated colliders trigger while the hand has no joint pose.
+  - Sources: https://github.com/aframevr/aframe/issues/5437
+
+- **Vision Pro hand tracking updates at 30 Hz on visionOS 1** (`ch_aframe_vision_pro_hand_tracking_30hz_on_visionos_1`; engine threejs; platforms vr, web; code type js_ts; game types vr_interaction)
+  - Symptom: Hand tracking in A-Frame felt jittery and low frame rate on Vision Pro while Quest 3 was smooth.
+  - Fix: Treat 30 Hz hand updates as a platform limit on visionOS 1: smooth or interpolate hand motion rather than expecting per-frame updates. visionOS 2 updates hand tracking at the display refresh rate, 90 Hz.
+  - Root cause: On visionOS 1, Vision Pro updated hand tracking only at 30 Hz, a platform behavior rather than an A-Frame bug.
+  - Self-check (measure): Record hand joint update timestamps on Vision Pro and compare the update rate with the display refresh rate. Pass when: Hand poses update at the expected rate for the OS version, or smoothing hides the lower rate.
+  - Sources: https://github.com/aframevr/aframe/issues/5445
+
+- **A-Frame hand-controls and laser-controls misaligned on Quest 2** (`fm_aframe_quest2_hand_and_laser_controls_misaligned`; engine threejs; platforms vr, web; code type js_ts; game types vr_interaction)
+  - Symptom: In A-Frame 1.4.2 on Meta Quest 2, hand-controls models were about 45 degrees off on the x axis, and laser-controls hands were off by about -48.67 degrees. The hand model also blocked the raycaster.
+  - Fix: Update to the A-Frame release that includes PR #5766. As a workaround for the blocked ray, set the raycaster near value to about 0.1.
+  - Root cause: The controller model orientation did not match the Quest 2 controller pose, and the ray started inside the hand model.
+  - Self-check (runtime): Hold Quest 2 controllers and compare the virtual hand and laser orientation with the physical controllers, and check that the ray hits targets. Pass when: Virtual hands and lasers align with the controllers and the ray is not blocked by the hand model.
+  - Sources: https://github.com/aframevr/aframe/issues/5321, https://github.com/aframevr/aframe/issues/5570
+
+- **Godot XR Tools button animation ignores node process mode while paused** (`fm_godot_xr_tools_button_tween_ignores_pause_mode`; engine godot; platforms vr; code type gdscript; game types vr_interaction)
+  - Symptom: XRToolsInteractableAreaButton on a pause menu does not animate while the scene tree is paused, even when the node's process mode is set to always.
+  - Fix: Create the tween with the node's own create_tween(), which binds it to the current node, instead of get_tree().create_tween().
+  - Root cause: A tween created from the scene tree follows the tree's pause state, not the process mode of the node that owns the button.
+  - Self-check (runtime): Open the pause menu so the tree is paused, press the button, and observe its press animation. Pass when: The button animates while the tree is paused when its process mode is always.
+  - Sources: https://github.com/GodotVR/godot-xr-tools/issues/657
+
+- **Godot XR Tools desktop turn resets camera X rotation in full XR** (`fm_godot_xr_tools_desktop_turn_resets_camera_x_in_xr`; engine godot; platforms vr; code type gdscript; game types vr_interaction)
+  - Symptom: movement_desktop_turn.gd resets the player body camera X rotation to 0 even when a headset drives XR. The view looks unchanged, but gaze-pointer actions and other code that reads the camera rotation are affected.
+  - Fix: Set clear_cam_x_when_body_not_active to false so desktop turn does not clear the camera X rotation in XR mode.
+  - Root cause: Desktop movement code ran and cleared camera rotation even when the user was not in desktop mode.
+  - Self-check (runtime): In a headset session with desktop turn present, tilt the head and read the camera X rotation used by the gaze pointer. Pass when: The camera X rotation follows the headset and is not reset to 0.
+  - Sources: https://github.com/GodotVR/godot-xr-tools/issues/684
+
+- **Godot XR Tools grip interactables fail on Quest export with Jolt** (`fm_godot_xr_tools_grip_interactables_fail_with_jolt_on_quest`; engine godot; platforms vr, mobile; code type gdscript; game types vr_interaction)
+  - Symptom: On Quest 2 and Quest 3S Android exports of the Godot XR Tools demo, gripping interactables does nothing, although the hand makes a fist from the same grip input. Grip works in SteamVR PC exports.
+  - Fix: Switch the physics engine from Jolt back to the default Godot physics, which restored climbing and interaction. A suggested alternative is to build the mechanic with a 6DOF joint and lock the axes that should not move.
+  - Root cause: The interactable grip behavior depended on the physics engine; with Jolt active the interactables did not respond, possibly related to the hinge implementation.
+  - Self-check (runtime): Export the demo to a Quest headset with each physics engine and try to grip and climb interactables. Pass when: Grip interactions work on the Quest export.
+  - Sources: https://github.com/GodotVR/godot-xr-tools/issues/706
+
+- **Godot XR Tools hands lag behind the body when moving** (`fm_godot_xr_tools_hands_lag_behind_body_when_moving`; engine godot; platforms vr; code type gdscript; game types vr_interaction)
+  - Symptom: Hands lag behind the body as if interpolating the body's movement, only while moving, turning or jumping, with any Godot physics engine.
+  - Fix: Instantiate the player_body.tscn scene from Godot XR Tools instead of using an XRToolsPlayerBody node directly.
+  - Root cause: Not stated in the source; the reporter found that using the packaged player body scene removed the lag.
+  - Self-check (runtime): Move, turn and jump while watching the hands relative to the body. Pass when: Hands stay aligned with the body during movement.
+  - Sources: https://github.com/GodotVR/godot-xr-tools/issues/886
+
+- **Anchored tool parts freeze the character when equipped** (`fm_roblox_anchored_tool_freezes_character_on_equip`; engine roblox; platforms roblox; code type none; game types any)
+  - Symptom: If any part of a tool is Anchored, the player character gets stuck in place when picking up or equipping the tool.
+  - Fix: Make sure no tool parts are Anchored when the tool is carried. A collectible tool placed in the world may be anchored, but a script in the tool must unanchor its parts when it is collected.
+  - Root cause: An anchored part cannot move, and once welded into the character it holds the whole character in place.
+  - Self-check (runtime): Equip each tool and try to walk; for collectible pickups, collect the tool and then walk. Pass when: The character moves normally after equipping or collecting every tool.
+  - Sources: https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/players/tools.md
+
+- **Multiple parts named Handle make a tool attach at a random point** (`fm_roblox_multiple_handle_parts_attach_randomly`; engine roblox; platforms roblox; code type none; game types any)
+  - Symptom: If a tool contains more than one part named Handle, one is chosen at random as the attachment point for the character's hand, so the character may hold a sword by its blade instead of its hilt.
+  - Fix: Include only one part named Handle in each tool, and adjust grip position and orientation on that handle.
+  - Root cause: The tool attaches to the hand through the part named Handle, and duplicate names leave the choice undefined.
+  - Self-check (static): Count descendants named Handle in each Tool. Pass when: Every Tool has exactly one part named Handle.
+  - Sources: https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/players/tools.md
+
+- **Leaderboard skips a player whose leaderstats folder is not lowercase** (`fm_roblox_leaderstats_folder_wrong_case_hides_player`; engine roblox; platforms roblox; code type luau; game types any)
+  - Symptom: A player does not appear on the leaderboard when the stats folder is named anything other than leaderstats in all lowercase letters.
+  - Fix: Name the folder leaderstats with all lowercase letters.
+  - Root cause: The leaderboard looks up a folder with an exact, case-sensitive name.
+  - Self-check (static): Check each player's children for a folder named exactly leaderstats. Pass when: Every player with stats has a folder named exactly leaderstats and appears on the leaderboard.
+  - Sources: https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/players/leaderboards.md
+
+- **Character name and health display needs a Head part beside the Humanoid** (`ch_roblox_name_health_display_requires_head_sibling`; engine roblox; platforms roblox; code type none; game types any)
+  - Symptom: A character's name and health display does not appear unless the Humanoid is inside a Model that contains a BasePart named Head, with both at the same level of the hierarchy. Occlusion also does not hide the display behind objects with Transparency above 0.99, or behind a Model that contains a Humanoid.
+  - Fix: Keep the Humanoid and a BasePart named Head as siblings in the character Model. For hiding names behind cover, do not rely on nearly invisible parts or on other characters.
+  - Root cause: The display locates its anchor by a Head part at the Humanoid's level, and occlusion ignores objects above 0.99 Transparency and other humanoid models.
+  - Self-check (runtime): Spawn the character or NPC and check that the name and health display appears; test occlusion behind cover parts. Pass when: The display appears above the Head, and occlusion behaves as designed for the cover used.
+  - Sources: https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/characters/name-health-display.md

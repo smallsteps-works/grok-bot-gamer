@@ -1168,3 +1168,91 @@ Added by Wave 24 thin-coverage research (December 30, 2026). Each entry mirrors 
   - Root cause: Rojo did not fully support model pivots, so a pivot stored without a PrimaryPart was not restored during build.
   - Self-check (build): Build a project containing a model with an offset pivot and no PrimaryPart, and compare its pivot with the source .rbxm. Pass when: The pivot matches the source model.
   - Sources: https://github.com/rojo-rbx/rojo/issues/628
+
+### Wave 25 challenge nodes (12)
+
+Added by Wave 25 thin-coverage research (December 30, 2026). Each entry mirrors one shard node: symptom, fix, root-cause principle and self-check.
+
+- **Rojo 7.4.2 live serve corrupts refs, meshes and part positions** (`fm_rojo_742_serve_corrupts_refs_meshes_and_positions`; engine luau; platforms roblox; code type luau; game types any)
+  - Symptom: With Rojo v7.4.2, connecting the Studio plugin to rojo serve corrupts some models: parts get mispositioned, refs such as HingeConstraint.Attachment0 are set to nil with warnings, and meshes sometimes revert to the standard cube. rojo build of the same project is fine.
+  - Fix: Update to Rojo v7.4.3, which contains the fix. If a project must stay on 7.4.2, build the place with rojo build instead of live serve, and compare the served result against the built place.
+  - Root cause: The bug was in the CLI serve path, not the plugin: downgrading only the plugin to 7.4.1 with Rojo 7.4.2 still corrupted the model, and rojo build did not.
+  - Self-check (build): Serve the project, connect the plugin, and compare refs, MeshIds and part positions of affected models with the same project produced by rojo build. Pass when: The served place matches the built place: no nil refs, no cube fallback meshes and no moved parts.
+  - Sources: https://github.com/rojo-rbx/rojo/issues/953
+
+- **Rojo sets the new SurfaceAppearance.Color default to black** (`fm_rojo_surfaceappearance_color_defaults_black`; engine luau; platforms roblox; code type luau; game types any)
+  - Symptom: SurfaceAppearance instances synced by Rojo rendered entirely black, because Rojo's out-of-date reflection database gave the new SurfaceAppearance.Color property a default of (0,0,0) instead of (1,1,1), multiplying the appearance by black.
+  - Fix: Update to Rojo v7.4.2 or later, which ships an updated reflection database. Until then, set SurfaceAppearance.Color explicitly to white (1,1,1) on synced instances.
+  - Root cause: When a tool's reflection database predates a new engine property, it can write that property's zero value as the default instead of the engine default.
+  - Self-check (runtime): Sync a model that has a SurfaceAppearance without an explicit Color and read SurfaceAppearance.Color in Studio. Pass when: SurfaceAppearance.Color is (1,1,1) and the textured appearance is visible.
+  - Sources: https://github.com/rojo-rbx/rojo/issues/942
+
+- **Rojo FontFace from a marketplace font does not apply** (`fm_rojo_marketplace_fontface_needs_asset_id`; engine luau; platforms roblox; code type luau; game types any)
+  - Symptom: A TextLabel whose FontFace family was set in a Rojo model file to a built-in family path such as rbxasset://fonts/families/Poppins.json did not show the intended marketplace font and produced errors.
+  - Fix: For a marketplace font, set the FontFace family to that font's own asset id, for example rbxassetid://11702779409 for Poppins, instead of the rbxasset:// family path.
+  - Root cause: Marketplace fonts are addressed by their own asset id; a built-in family path does not resolve to the marketplace font.
+  - Self-check (runtime): Sync the TextLabel and check in Studio that its FontFace family is the marketplace asset id and the text renders in that font. Pass when: The label renders with the intended marketplace font and no font errors appear.
+  - Sources: https://github.com/rojo-rbx/rojo/issues/1161
+
+- **Rojo 7.6 sync fallback halts on TouchTransmitter inside Accessories** (`fm_rojo_sync_fallback_touchtransmitter_in_accessories`; engine luau; platforms roblox; code type luau; game types any)
+  - Symptom: When syncing .rbxm files, the Sync Fallback feature added in Rojo 7.6.0 crashed with 'Cannot change Parent of type TouchTransmitter', completely halting sync and leaving the models malformed.
+  - Fix: Update to the Rojo release that includes fix #1135. Until then, remove TouchTransmitter instances from accessories in synced model files, or avoid the fallback path for those models.
+  - Root cause: TouchTransmitter instances inside accessories lock their Parent property, so a sync step that tries to reparent them errors and stops the whole sync.
+  - Self-check (build): Sync a project containing an accessory with a TouchTransmitter through the fallback path and read the plugin output. Pass when: Sync completes with no 'Cannot change Parent of type TouchTransmitter' error and models are not malformed.
+  - Sources: https://github.com/rojo-rbx/rojo/issues/1143
+
+- **Studio-saved rbxmx renamed MeshId to MeshContent and broke Rojo sync** (`fm_rojo_rbxmx_meshcontent_rename_breaks_sync`; engine luau; platforms roblox; code type luau; game types any)
+  - Symptom: After a Studio change, newly saved .rbxmx and .rbxm files stored MeshContent and TextureContent instead of MeshId and TextureID, so Rojo could not sync them, and ImageButton or ImageLabel images were stripped with an 'Unknown value type ID 0x22' warning.
+  - Fix: Use model files saved before the format change or re-save them after Roblox reverted it, and update Rojo to a release that reads and writes the Content format. Check mesh and image ids after syncing.
+  - Root cause: A file format change on the engine side renamed serialized Content properties before the sync tool could read the new encoding.
+  - Self-check (build): Sync the saved model files and inspect MeshPart.MeshId, TextureID and ImageLabel.Image in Studio, and check the output for unknown value type warnings. Pass when: Mesh, texture and image ids are present and no unknown value type warning is logged.
+  - Sources: https://github.com/rojo-rbx/rojo/issues/1015
+
+- **Luau O1 fastcall fallback overwrites unpack results when string is a local upvalue** (`fm_luau_fastcall_fallback_upvalue_overwrites_registers`; engine luau; platforms roblox; code type luau; game types any)
+  - Symptom: In Luau 0.708 at optimization level 1, string.char(unpack(tbl)) with more than 7 items takes the fastcall fallback, and when the string library is stored in a local upvalue the fallback overwrites registers holding the unpack results, causing runtime errors.
+  - Fix: Update Luau past the fix. As a temporary workaround from the maintainer, disable CompileFastcallsSurvivePolyfills or run without flags enabled.
+  - Root cause: The fallback path of a fastcall reused registers that still held results from the preceding multi-return call.
+  - Self-check (runtime): Run the reproduction: local string = string; string.char(unpack(tbl)) with an 8-item table at --!optimize 1. Pass when: The call returns the expected string with no runtime error.
+  - Sources: https://github.com/luau-lang/luau/issues/2248
+
+- **Luau interpolated strings containing NUL become empty since 0.710** (`fm_luau_interpolation_strips_nul_bytes`; engine luau; platforms roblox; code type luau; game types any)
+  - Symptom: Since Luau 0.710, an interpolated string that contains a NUL byte (\0), for example from a numeric constant, becomes an empty string with no length or bytes. The same text built with a string constant, concatenation or string.format did not lose the bytes.
+  - Fix: Apply the maintainer's compiler patch or update to a release that includes it. Until then, build strings that may contain NUL with concatenation or string.format instead of interpolation.
+  - Root cause: The compiler stored the interpolated format string through a path that stopped at the first NUL byte when the format string was not empty.
+  - Self-check (runtime): Compare the length of an interpolated string containing \0 with the same string built by concatenation. Pass when: Both strings have the same length and bytes.
+  - Sources: https://github.com/luau-lang/luau/issues/2293
+
+- **Luau -O2 changes == between vector constants in 3-wide builds** (`fm_luau_o2_vector_constant_equality_differs_in_3_wide_builds`; engine luau; platforms roblox; code type luau; game types any)
+  - Symptom: In a LUA_VECTOR_SIZE 3 build, vector.create(1, 2, 3) == vector.create(1, 2, 3, 9) is true at -O0 and -O1 but false at -O2, although both values print 1, 2, 3 and their x, y and z compare equal. At -O2, == and rawequal disagree on the same pair.
+  - Fix: Do not rely on == between vector constants that carry a surplus fourth argument; compare components, or avoid passing a fourth argument to vector.create in 3-wide builds. The issue does not affect operands that are not constant-folded.
+  - Root cause: Constant folding at -O2 kept information from the surplus fourth argument that runtime vector construction in a 3-wide build ignores.
+  - Self-check (runtime): Run the comparison at -O0, -O1 and -O2 in a 3-wide build and compare with rawequal. Pass when: == gives the same result at every optimization level and agrees with rawequal.
+  - Sources: https://github.com/luau-lang/luau/issues/2967
+
+- **Luau require leaks memory in LUA_USE_LONGJMP builds when it errors** (`fm_luau_require_leaks_memory_in_longjmp_builds`; engine luau; platforms roblox; code type luau; game types any)
+  - Symptom: The new require implementation uses C++ objects whose destructors release memory. When Luau is built with LUA_USE_LONGJMP, an error such as requiring a nonexistent module jumps past those destructors, so the memory is not freed.
+  - Fix: Update to a Luau release where require is usable in no-exception mode. The maintainer also planned to error if that require implementation is used with LUA_USE_LONGJMP, and to disable HugeFunctionLoadFailure under that define.
+  - Root cause: longjmp unwinds the stack without running C++ destructors, so resource cleanup tied to destructors is skipped on errors.
+  - Self-check (measure): Build with the address sanitizer and nativelj=1, then require a nonexistent module from the REPL and check for leaks. Pass when: No leak is reported after the failed require.
+  - Sources: https://github.com/luau-lang/luau/issues/1827
+
+- **MonoGame project content builder lets .ttf output override .spritefont** (`fm_monogame_project_content_builder_ttf_overrides_spritefont`; engine monogame; platforms pc; code type csharp; game types any)
+  - Symptom: After upgrading to MonoGame 3.8.5 and switching from MGCB to the project-based content builder, fonts rendered incorrectly. Both the .ttf files and the .spritefont files were processed, and the .ttf output overrode the .spritefont output.
+  - Fix: Exclude the .ttf files from the project content builder so only the .spritefont files produce the font output.
+  - Root cause: MonoGame 3.8.5 added a default processor for .ttf files, so source fonts were built as content and replaced the spritefont built from the same name.
+  - Self-check (build): Build content with the project-based builder and compare the produced spritefont .xnb with one built by MGCB in 3.8.4. Pass when: The spritefont output matches the MGCB build and text renders correctly.
+  - Sources: https://github.com/MonoGame/MonoGame/issues/9493
+
+- **Knit Timer fires its first two Tick events at the same time** (`fm_knit_timer_first_two_ticks_fire_together`; engine luau; platforms roblox; code type luau; game types any)
+  - Symptom: A Knit Timer with a 1 second interval fires its first two Tick events at the same moment, so code that counts ticks or starts a round on the first tick runs twice at once.
+  - Fix: Update Knit to the release that includes the maintainer's fix. Until then, ignore or merge Tick events that arrive in the same instant.
+  - Root cause: Not stated in the source beyond the observed double first tick.
+  - Self-check (runtime): Create timer.new(1), connect Tick to a counter, start it, and record timestamps of the first ticks. Pass when: The first two Tick events are about one interval apart.
+  - Sources: https://github.com/Sleitnick/Knit/issues/133
+
+- **Roact setState with nil does not remove a state value** (`fm_roact_setstate_nil_does_not_remove_state`; engine luau; platforms roblox; code type luau; game types any)
+  - Symptom: Calling setState({ foo = nil }) in Roact does nothing, so a state value cannot be removed the way React removes one with null.
+  - Fix: Set the key to Roact.None to remove it from state.
+  - Root cause: Lua tables cannot distinguish a key set to nil from an absent key, so Roact cannot tell that the caller wants the value removed.
+  - Self-check (runtime): Set a state key, then remove it with setState and read the state. Pass when: The key is absent after removal with Roact.None.
+  - Sources: https://github.com/Roblox/roact/issues/30
