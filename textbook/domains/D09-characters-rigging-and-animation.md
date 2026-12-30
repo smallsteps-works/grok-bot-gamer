@@ -1997,3 +1997,98 @@ Added by Wave 28 thin-coverage research (December 30, 2026). Each entry mirrors 
   - Root cause: The loaded level node was paused, so its actions and animations did not advance even though the editor preview played them.
   - Self-check (runtime): Load the level in the app and check the paused state of the level node and its animated children. Pass when: The level node is not paused and the animation plays.
   - Sources: https://stackoverflow.com/questions/57131065, https://stackoverflow.com/a/57159032, Attribution: Stack Overflow question 57131065 by 10973989; answer 57159032 by 10973989; licensed CC BY-SA 4.0; https://stackoverflow.com/questions/57131065; content paraphrased
+
+### Wave 29 challenge nodes (13)
+
+Added by Wave 29 thin-coverage research (December 30, 2026). Each entry mirrors one shard node: symptom, fix, root-cause principle and self-check.
+
+- **Vertex shader noise looks flat when grid vertices land on integer noise coordinates** (`fm_webgl_vertex_noise_flat_when_samples_land_on_integer_lattice`; engine webgl2; platforms web; code type js_ts; game types any)
+  - Symptom: A Perlin noise displacement works in the fragment shader but leaves a vertex-displaced plane flat.
+  - Fix: Change the noise input scale so vertex positions are not all integer coordinates. The reported fix divided the coordinates by 100 instead of 10.
+  - Root cause: Perlin noise repeats with period 1, so sampling only at integer coordinates returns the same value at every vertex.
+  - Self-check (runtime): Evaluate the noise input at each displaced vertex and check that the fractional parts are not all zero. Pass when: Vertex noise inputs include non-integer coordinates and the surface shows varying heights.
+  - Sources: https://stackoverflow.com/questions/59508288, https://stackoverflow.com/a/59510064, Attribution: Stack Overflow question 59508288 by 3508956; answer 59510064 by 5577765; licensed CC BY-SA 4.0; https://stackoverflow.com/questions/59508288; content paraphrased
+
+- **Calling a Roblox animation load method with a dot passes the wrong argument** (`fm_roblox_loadanimation_called_with_dot_passes_wrong_argument`; engine roblox; platforms roblox; code type luau; game types any)
+  - Symptom: Loading an animation fails with a confusing error even though the character and humanoid are loaded.
+  - Fix: Call methods on instances with a colon, such as humanoid:LoadAnimation(animation). A dot call does not pass the object as the first argument.
+  - Root cause: Colon syntax passes the instance as the first argument. Dot syntax does not, so the method receives the animation where it expected the humanoid.
+  - Self-check (runtime): Static scan for instance method calls written with a dot where the method expects self. Pass when: Animation load calls use colon syntax and succeed.
+  - Sources: https://stackoverflow.com/questions/59994230, https://stackoverflow.com/a/60012136, Attribution: Stack Overflow question 59994230 by 5684416; answer 60012136 by 2860267; licensed CC BY-SA 4.0; https://stackoverflow.com/questions/59994230; content paraphrased
+
+- **A-Frame hand or controller models disappear when switching between hands and controllers** (`fm_aframe_controller_models_disappear_when_switching_hands_and_controllers`; engine vr; platforms vr; code type js_ts; game types any)
+  - Symptom: When the player puts down or picks up controllers, the hand or controller models often vanish, while the laser and tracking still work. Opening and closing the Quest menu can bring them back.
+  - Fix: Update to the A-Frame release that includes the visibility fix from pull request 5777. The earlier visibility toggle always hid the controller object before checking whether a controller was present, so a timing race left the model hidden.
+  - Root cause: A change to how model visibility is toggled always set the controller object invisible and then relied on a presence check; when events arrived in the wrong order, the model stayed hidden even though tracking continued.
+  - Self-check (runtime): On a headset, switch repeatedly between hand tracking and controllers and check that the matching model is visible each time. Pass when: The hand or controller model is visible whenever that input is active.
+  - Sources: https://github.com/aframevr/aframe/issues/5757
+
+- **Controllers do not appear at the start when A-Frame controller and hand-tracking components are combined** (`fm_aframe_controller_missing_at_start_with_hand_tracking_combo`; engine vr; platforms vr; code type js_ts; game types any)
+  - Symptom: With oculus-touch-controls and hand-tracking-controls on the same entity in A-Frame 1.6, the controller is missing at the start and only appears after switching between hands and controllers.
+  - Fix: Update to an A-Frame build that improves controller switching and reads tracked sources as well as input sources. Until then, A-Frame 1.5 showed the controller correctly in the reported setup.
+  - Root cause: A-Frame 1.6 looked only at the session input sources and hid the whole entity until hands were detected. Secondary inputs moved to tracked sources, so a controller that was not an active input source was not shown.
+  - Self-check (runtime): Start a session holding controllers with both controller and hand-tracking components on the entity, and check the controller model is visible without switching. Pass when: The controller model is visible at session start and after switching between hands and controllers.
+  - Sources: https://github.com/aframevr/aframe/issues/5584
+
+- **A model loaded on a child of an A-Frame controller is treated as the controller model** (`fm_aframe_child_model_loaded_event_reconfigures_controller_model`; engine vr; platforms vr; code type js_ts; game types any)
+  - Symptom: Loading a model on a child entity of a controller, such as a brush tip in A-Painter, makes the controller controls reconfigure themselves as if the controller model had loaded.
+  - Fix: Update A-Frame to a version that includes the guard in the controls model-loaded handler, which ignores model-loaded events that come from child elements.
+  - Root cause: The controller components listened for model-loaded without checking which entity fired it, and the event bubbles up from child entities.
+  - Self-check (runtime): Load a model on a child of a controller entity and check the controller model setup is unchanged. Pass when: Child model loads do not trigger the controller model setup.
+  - Sources: https://github.com/aframevr/aframe/issues/5415
+
+- **Skinned meshes that share a material get velocity from the wrong skeleton in three.js WebGPURenderer** (`fm_threejs_skinned_meshes_sharing_material_wrong_previous_pose`; engine webgl2; platforms web; code type js_ts; game types any)
+  - Symptom: A skinned mesh that does not move reports motion, causing smearing or ghosting with TAA, motion blur or temporal upscaling.
+  - Fix: Update three.js to a version that binds previous bone matrices per rendered object, or give each skinned mesh its own material.
+  - Root cause: Since a skinning change, previous-frame bone matrices were bound from the skeleton of the mesh that built the node. Meshes sharing a material share the node, so all of them used the first mesh previous pose.
+  - Self-check (runtime): Create two skinned meshes with separate skeletons and one shared material, animate only the first, and display the velocity output. Pass when: The static mesh shows zero velocity.
+  - Sources: https://github.com/mrdoob/three.js/issues/34974
+
+- **Blender glTF collection export drops skin weights when the armature is in another collection** (`fm_blender_gltf_collection_export_drops_weights_when_armature_elsewhere`; engine blender; platforms pc; code type python; game types any)
+  - Symptom: When a mesh and its armature are in different collections that each have a collection exporter, the exported mesh has no joint or weight attributes.
+  - Fix: Link the armature into the mesh collection as well, so the collection exporter sees both, or export the mesh and armature together.
+  - Root cause: A collection exporter exports only what is inside its collection, so an armature outside it is not considered for the mesh skin.
+  - Self-check (runtime): Export all collections for a skinned mesh whose armature is in another collection, and check the glTF primitive has JOINTS_0 and WEIGHTS_0. Pass when: The exported mesh includes joint and weight attributes.
+  - Sources: https://github.com/KhronosGroup/glTF-Blender-IO/issues/2738
+
+- **Blender glTF export applies the Y-up rotation correction to animated cameras and lights even when Y Up is off** (`fm_blender_gltf_camera_light_rotation_animation_ignores_y_up_off`; engine blender; platforms pc; code type python; game types any)
+  - Symptom: With Y Up disabled, a camera or light without rotation keyframes exports with the right orientation, but adding rotation keyframes changes its orientation.
+  - Fix: Update Blender to a version that includes the fix, which applies the rotation correction only when Y Up is enabled, or avoid rotation animation on cameras and lights when exporting with Y Up off.
+  - Root cause: The keyframe converters decided on rotation correction only from whether the object was a camera or light, and ignored the Y Up export setting.
+  - Self-check (runtime): Export a camera with Y Up disabled, once without and once with rotation keyframes that do not change its rotation, and compare orientations. Pass when: The animated and static camera orientations match when Y Up is disabled.
+  - Sources: https://github.com/KhronosGroup/glTF-Blender-IO/issues/2770, https://github.com/KhronosGroup/glTF-Blender-IO/pull/2801
+
+- **Renaming an Armory armature at runtime stops Play Action from finding its actions** (`fm_armory_renaming_armature_breaks_play_action`; engine armory; platforms pc; code type haxe; game types any)
+  - Symptom: After the Set Name node renames an armature, animation nodes such as Play Action From stop working.
+  - Fix: Update Armory to a version where Set Name also updates the animation armature action references, or avoid renaming armatures at runtime.
+  - Root cause: Animation actions were stored under the armature name, and renaming the armature left the actions referenced by the old name.
+  - Self-check (runtime): Rename an armature with Set Name, then play an action on it. Pass when: The action plays after the rename.
+  - Sources: https://github.com/armory3d/armory_legacy/issues/2977
+
+- **Armory crashes when playing a delta transform animation because export did not mark it as delta** (`fm_armory_delta_transform_animation_missing_has_delta_crashes`; engine armory; platforms pc; code type haxe; game types any)
+  - Symptom: Playing an animation that uses delta transforms throws a runtime error while setting a transform component on null.
+  - Fix: Update Armory to a version that sets has_delta during export for delta transform animations.
+  - Root cause: The runtime expects the exported animation to carry has_delta so it initializes transform attributes, but the exporter did not set it.
+  - Self-check (runtime): Export and play a delta transform animation and check for runtime errors. Pass when: Delta transform animations play without errors.
+  - Sources: https://github.com/armory3d/armory_legacy/issues/2822
+
+- **A looping Roblox animation snaps at the loop point because it does not blend back to the start** (`fm_roblox_looping_animation_snaps_without_repeated_first_keyframe`; engine roblox; platforms roblox; code type luau; game types any)
+  - Symptom: A looping animation jumps or pops when it returns from its last keyframe to its first.
+  - Fix: Duplicate the first keyframes and use them as the final keyframes, so the end pose matches the start pose.
+  - Root cause: A looping animation does not interpolate between its final keyframes and its first keyframes, so any difference between the end pose and the start pose appears as a snap.
+  - Self-check (runtime): Play the looping animation and compare the pose on the last frame with the pose on the first frame. Pass when: The loop restarts without a visible jump.
+  - Sources: https://create.roblox.com/docs/animation/editor
+
+- **A custom Roblox rig animates around the wrong stationary part** (`fm_roblox_custom_rig_wrong_assembly_root_moves_wrong_part`; engine roblox; platforms roblox; code type luau; game types any)
+  - Symptom: In a custom rig with Motor6D joints, the part that should stay still moves, or the rig animates around an unexpected part.
+  - Fix: Check that AssemblyRootPart is the part meant to stay stationary when the joints animate, and change assembly root selection if another part was chosen. Setting PrimaryPart does not set the assembly root.
+  - Root cause: The assembly root is the stationary reference for the assembly, and PrimaryPart is a separate setting that does not control it.
+  - Self-check (runtime): Play an animation on the custom rig and check which part stays stationary. Pass when: The intended root part stays stationary while the joints animate.
+  - Sources: https://create.roblox.com/docs/animation/editor
+
+- **A Roblox layered accessory with identical inner and outer cages deforms wrongly** (`fm_roblox_layered_accessory_identical_inner_outer_cage`; engine roblox; platforms roblox; code type luau; game types any)
+  - Symptom: A layered accessory does not deform, or deforms unexpectedly, when equipped.
+  - Fix: Make the outer cage enclose the accessory and differ from the inner cage: duplicate the inner cage and edit the areas where the accessory sits, offsetting vertices along their normals.
+  - Root cause: The layered accessory system uses the difference between the inner and outer cages to determine the accessory. If the cages are exactly the same, it cannot determine the accessory properly.
+  - Self-check (runtime): Compare the inner and outer cage meshes of each layered accessory and equip it on several body shapes. Pass when: The accessory deforms and layers as intended on the tested bodies.
+  - Sources: https://create.roblox.com/docs/avatar/layered-accessories/caging-best-practices

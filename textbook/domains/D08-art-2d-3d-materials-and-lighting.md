@@ -2692,3 +2692,259 @@ Added by Wave 28 thin-coverage research (December 30, 2026). Each entry mirrors 
   - Root cause: The stride is the distance between consecutive vertices, and unnormalized byte attributes are not scaled into the 0 to 1 color range.
   - Self-check (runtime): Check each attribute pointer's stride against the interleaved layout and whether byte colors are normalized. Pass when: Colors match the source bytes and vertex positions are correct.
   - Sources: https://stackoverflow.com/questions/7201826, https://stackoverflow.com/a/7201981, Attribution: Stack Overflow question 7201826 by 913630; answer 7201981 by 734069; licensed CC BY-SA 3.0; https://stackoverflow.com/questions/7201826; content paraphrased
+
+### Wave 29 challenge nodes (36)
+
+Added by Wave 29 thin-coverage research (December 30, 2026). Each entry mirrors one shard node: symptom, fix, root-cause principle and self-check.
+
+- **Roblox SurfaceAppearance properties generally cannot be changed by scripts during play** (`fm_roblox_surfaceappearance_properties_not_scriptable_at_runtime`; engine roblox; platforms roblox; code type luau; game types any)
+  - Symptom: A script that tries to swap or edit SurfaceAppearance maps at runtime does not change the rendered material as expected.
+  - Fix: Do not rely on changing SurfaceAppearance properties from scripts during a game. The engine pre-processes these graphics, so plan material variants ahead of time, for example by preparing separate meshes or appearances before play.
+  - Root cause: SurfaceAppearance needs pre-processing before display, so its properties are generally not modifiable by scripts while the game runs.
+  - Self-check (runtime): Static scan for scripts that assign SurfaceAppearance properties, and a play test that checks the intended material is visible without a runtime edit. Pass when: No gameplay path depends on a runtime SurfaceAppearance property change.
+  - Sources: https://create.roblox.com/docs/art/modeling/surface-appearance
+
+- **three.js copyFramebufferToTexture can copy into a texture on another unit** (`fm_threejs_copy_framebuffer_uses_wrong_texture_unit`; engine threejs; platforms web; code type js_ts; game types any)
+  - Symptom: A framebuffer copy writes into the wrong texture, and WebGL reports an invalid copy operation, depending on texture state left by earlier draws.
+  - Fix: Activate texture unit 0 before the copy, because the copy targets the active unit directly. An isolated first-copy test can pass because no earlier draw changed the active unit.
+  - Root cause: If the destination is already cached on unit zero, the renderer may skip activating that unit, while another unit is still active.
+  - Self-check (runtime): Copy a framebuffer after drawing materials that leave a different texture unit active, and check the destination and other bound textures. Pass when: The copy lands in the intended texture and other textures are unchanged.
+  - Sources: https://github.com/mrdoob/three.js/issues/35426
+
+- **three.js WebGL framebuffer cache can skip a required read binding** (`fm_threejs_framebuffer_cache_skips_read_binding`; engine threejs; platforms web; code type js_ts; game types any)
+  - Symptom: A later read from a framebuffer reads the wrong framebuffer because the state cache thinks the read binding is already correct.
+  - Fix: Update the state cache so a FRAMEBUFFER bind also records the read binding, and so a FRAMEBUFFER request is not skipped when the cached read binding differs. Binding FRAMEBUFFER changes both the read and draw bindings.
+  - Root cause: A cache that tracks only the binding it was asked for misses side effects: binding the combined FRAMEBUFFER target changes the read binding too.
+  - Self-check (runtime): Replay bind sequences that mix FRAMEBUFFER, READ_FRAMEBUFFER and DRAW_FRAMEBUFFER and compare cached bindings with actual GL bindings. Pass when: The actual read and draw bindings always match what was requested.
+  - Sources: https://github.com/mrdoob/three.js/issues/35427
+
+- **three.js WebGL backend attaches a single-layer array render target as a 2D texture** (`fm_threejs_single_layer_array_target_wrong_attachment`; engine threejs; platforms web; code type js_ts; game types any)
+  - Symptom: Rendering into layer 0 of a one-layer array render target fails on the WebGL backend of WebGPURenderer.
+  - Fix: Classify array render targets by texture type, not by depth greater than 1, so a single-layer array uses a layered framebuffer attachment. As a workaround, allocate two layers, which wastes one layer.
+  - Root cause: The texture is allocated as a 2D array even with one layer, but framebuffer setup treated depth of 1 as a regular 2D target.
+  - Self-check (runtime): Render into layer 0 of a one-layer array target and sample it. Pass when: Layer 0 contains the rendered result.
+  - Sources: https://github.com/mrdoob/three.js/issues/34509
+
+- **three.js reports float32 filtering as unsupported on the WebGL backend** (`fm_threejs_float32_filterable_always_false_on_webgl`; engine threejs; platforms web; code type js_ts; game types any)
+  - Symptom: hasFeature for float32-filterable always returns false on the WebGL backend, even when the float linear filtering extension is available, so code takes a slower path.
+  - Fix: Update to the version that includes the fix commit b4e73d46, which maps the feature to the extension. Until then, check the extension directly on the WebGL backend.
+  - Root cause: The feature query only returns true for mapped features whose extension is present; a missing mapping always returns false.
+  - Self-check (runtime): Compare hasFeature for float32-filterable with whether the float linear extension is available. Pass when: The feature query matches extension availability.
+  - Sources: https://github.com/mrdoob/three.js/issues/35364
+
+- **Recoloring a cross-origin image fails because reading its pixels taints the canvas** (`fm_web_cross_origin_image_recolor_with_canvas_blend_modes`; engine web; platforms web; code type js_ts; game types any)
+  - Symptom: Code that reads image pixels to replace colors fails with a cross-origin error, and WebGL cannot sample the cross-origin image either.
+  - Fix: Recolor with 2D canvas blend modes instead of reading pixels. For example, use difference with the source color to turn matching pixels black, then further blend operations to select and replace them.
+  - Root cause: Drawing a cross-origin image is allowed, but reading its pixels is not; blend modes transform pixels without reading them back.
+  - Self-check (runtime): Run the recolor on a cross-origin image and check that no security error is thrown and the output colors are correct. Pass when: The image is recolored without a cross-origin error.
+  - Sources: https://stackoverflow.com/questions/51636849, https://stackoverflow.com/a/51638249, Attribution: Stack Overflow question 51636849 by 2460352; answer 51638249 by 1537403; licensed CC BY-SA 4.0; https://stackoverflow.com/questions/51636849; content paraphrased under CC BY-SA 4.0
+
+- **The second PixiJS alpha mask rendered to a texture is distorted** (`fm_pixijs_second_alpha_mask_distorted`; engine pixijs; platforms web; code type js_ts; game types any)
+  - Symptom: When two alpha masks of different sizes use renderMaskToTexture, the second mask appears distorted.
+  - Fix: Update the mask filter so its texture matrix is updated before it is applied. The reporter patched MaskFilter.apply to call the texture matrix update first, and noted that patch might not be a complete fix.
+  - Root cause: The second mask reused the texture matrix computed for the first mask's size, so it sampled the wrong UV range.
+  - Self-check (runtime): Render two differently sized alpha masks in one frame and compare each mask with its shape. Pass when: Both masks match their shapes.
+  - Sources: https://github.com/pixijs/pixijs/issues/11995
+
+- **Babylon.js reports a 1 by 1 size for uncompressed mipmapped KTX2 textures** (`fm_babylon_uncompressed_ktx2_reports_last_mip_size`; engine babylon; platforms web; code type js_ts; game types any)
+  - Symptom: An uncompressed KTX2 texture with mipmaps renders correctly, but its width and height are the last mip level, usually 1 by 1.
+  - Fix: Do not trust getSize or internal texture dimensions for uncompressed mipmapped KTX2 until the loader restores the level 0 size. The uncompressed upload path overwrote width and height with each mip level.
+  - Root cause: Uploading mip levels one by one left the stored size equal to the last uploaded level.
+  - Self-check (runtime): Load a mipmapped KTX2 as uncompressed and compare getSize with the source image size. Pass when: The reported size equals the level 0 size.
+  - Sources: https://github.com/BabylonJS/Babylon.js/issues/19124
+
+- **PlayCanvas SOG splats render as streaks on Safari and iOS with WebGPU** (`fm_playcanvas_safari_webgpu_premultiplies_sog_data_textures`; engine playcanvas; platforms web, mobile; code type js_ts; game types any)
+  - Symptom: SOG scenes render as streaks, needles and smears on Safari and iOS when using WebGPU, but correctly with WebGL2 or on Chrome.
+  - Fix: Update to the engine version that splits rotations out of the alpha channel, from pull request 10007, or use the WebGL2 device on those browsers.
+  - Root cause: WebKit's createImageBitmap premultiplied the image even when asked not to, which changed alpha channels that stored rotation and opacity data.
+  - Self-check (runtime): Render a SOG scene on Safari with WebGPU and compare with WebGL2. Pass when: The WebGPU render matches the WebGL2 render.
+  - Sources: https://github.com/playcanvas/engine/issues/10002
+
+- **Reading a WebGL2 integer renderbuffer with a byte type is not portable** (`fm_webgl2_integer_readpixels_byte_type_not_portable`; engine webgl2; platforms web; code type js_ts; game types any)
+  - Symptom: readPixels from an integer renderbuffer returns zeros and warns about the format and type on some browsers.
+  - Fix: Support the implementation-defined default read format and type for integer targets, RGBA_INTEGER with INT, as a fallback instead of assuming RGBA_INTEGER with BYTE works.
+  - Root cause: The WebGL 2 spec does not guarantee that an integer renderbuffer such as RGBA8I can be read with a byte type; implementations may require the INT type.
+  - Self-check (runtime): Read an integer renderbuffer with both the byte type and INT, and confirm the code path handles the INT result. Pass when: The readback succeeds on implementations that only accept INT.
+  - Sources: https://stackoverflow.com/questions/71247789, https://stackoverflow.com/a/79510638, Attribution: Stack Overflow question 71247789 by 318666; answer 79510638 by 4794248; licensed CC BY-SA 4.0; https://stackoverflow.com/questions/71247789; content paraphrased
+
+- **Reading one attachment of a WebGL multiple render target framebuffer** (`fm_webgl2_readpixels_specific_mrt_attachment_needs_readbuffer`; engine webgl2; platforms web; code type js_ts; game types any)
+  - Symptom: A framebuffer has several color attachments, and readPixels returns only the first attachment.
+  - Fix: In WebGL2, select the attachment with readBuffer before readPixels. In WebGL1 or WebGL2, an alternative is one framebuffer per texture.
+  - Root cause: readPixels reads from the framebuffer's current read buffer, which defaults to the first color attachment.
+  - Self-check (runtime): Write distinct values to each attachment, read each one back after selecting it, and compare. Pass when: Each attachment readback returns that attachment's own values.
+  - Sources: https://stackoverflow.com/questions/62478052, https://stackoverflow.com/a/62485031, Attribution: Stack Overflow question 62478052 by 4556597; answer 62485031 by user128511; licensed CC BY-SA 4.0; https://stackoverflow.com/questions/62478052; content paraphrased
+
+- **A-Frame mobile VR showed a white gap when the floor was many separate tile objects** (`fm_aframe_mobile_vr_white_gap_from_many_separate_floor_tiles`; engine vr; platforms vr; code type js_ts; game types any)
+  - Symptom: After upgrading A-Frame from 0.8 to 0.9, mobile VR mode showed an unrendered white space in the middle of both eyes.
+  - Fix: Combine the many separate floor tile objects into one floor object. The reporters found the gap went away once all tiles were a single object.
+  - Root cause: The scene modeled every floor tile as its own object, and that split geometry rendered incorrectly in mobile VR mode.
+  - Self-check (runtime): Enter mobile VR and capture both eye views, counting separate objects that make up large surfaces. Pass when: Both eye views render fully with no white gap.
+  - Sources: https://stackoverflow.com/questions/55140742, https://stackoverflow.com/a/55162801, Attribution: Stack Overflow question 55140742 by 10974553; answer 55162801 by 10974553; licensed CC BY-SA 4.0; https://stackoverflow.com/questions/55140742; content paraphrased
+
+- **three.js WebGPURenderer applies XR foveation before the XR layer exists, so the setting is lost** (`fm_threejs_webgpu_xr_foveation_applied_before_layer_creation`; engine vr; platforms vr; code type js_ts; game types any)
+  - Symptom: Setting XR foveation before starting a session has no effect in WebGPURenderer, and the default foveation is not applied either, so VR renders at full cost.
+  - Fix: Update to a three.js version that applies foveation after the XR layer is created and before the animation loop starts, on both the WebGL and WebGPU paths.
+  - Root cause: A regression made setSession call setFoveation before the XR layer existed on the WebGL paths and skip it on the WebGPU path, so the layer kept fixedFoveation 0.
+  - Self-check (runtime): Call renderer.xr.setFoveation(0.5) before setSession and read layer.fixedFoveation after the session starts. Pass when: The layer reports the requested foveation, and the default of 1 reaches the layer without a second call.
+  - Sources: https://github.com/mrdoob/three.js/issues/36113
+
+- **Shadows render wrong in XR with the three.js WebGPURenderer because shadow passes get the XR camera** (`fm_threejs_webgpu_xr_shadow_pass_uses_xr_camera`; engine vr; platforms vr; code type js_ts; game types any)
+  - Symptom: Shadow maps in an XR session rendered with WebGPURenderer are wrong or missing.
+  - Fix: Update to a three.js version that limits XR camera substitution to the output target, so offscreen shadow passes keep their own cameras, and that tolerates a missing postprocessing target during XR setup.
+  - Root cause: The XR camera replaced the camera for every pass, including offscreen shadow passes that need their own light camera.
+  - Self-check (runtime): Render a shadowed scene in XR with WebGPU and with the WebGL fallback and compare shadows with the non-XR view. Pass when: Shadows appear correctly in XR on both backends.
+  - Sources: https://github.com/mrdoob/three.js/issues/34088
+
+- **three.js WebGPURenderer shows a black view when the first render happens inside XR** (`fm_threejs_webgpu_black_when_first_render_is_in_xr`; engine vr; platforms vr; code type js_ts; game types any)
+  - Symptom: Starting a WebXR session before any normal frame has rendered gives a black view, while rendering a few frames before entering XR works.
+  - Fix: Update to a three.js version that initializes the output camera correctly when rendering starts in XR.
+  - Root cause: The output camera was only initialized by a normal render, so a first render inside XR had no valid output camera.
+  - Self-check (runtime): Start the XR session before any frame renders and check the view is not black. Pass when: The XR view renders even when the session starts before any normal frame.
+  - Sources: https://github.com/mrdoob/three.js/issues/35126
+
+- **Babylon.js post-processes break in stereo or WebXR because both eyes share them** (`fm_babylon_stereo_post_processes_shared_between_eyes`; engine vr; platforms vr; code type js_ts; game types any)
+  - Symptom: In WebXR, a post-process pipeline attached before the session throws on the first XR frame, the right eye has no post-processes, or effects such as SSR, SSAO2 and TAA look wrong in one or both eyes.
+  - Fix: Update to a Babylon.js version with the per-eye stereo fixes: post-processes also reach rig cameras created later, the prepass updates when the active camera changes, SSR uses the eye being rendered, SSAO2 unprojects view rays with the inverse projection, and each camera keeps its own TAA history.
+  - Root cause: Without multiview the eyes render one after the other and share post-processes. Shared state such as one TAA history, the head camera matrices, or a symmetric field-of-view assumption does not fit two eyes with their own views and asymmetric projections.
+  - Self-check (runtime): Attach the pipeline before entering XR, enter XR, and check both eyes run the full chain without GL errors and without blending the other eye. Pass when: Both eyes run every post-process with their own view and history.
+  - Sources: https://github.com/BabylonJS/Babylon.js/issues/19263
+
+- **Babylon.js WebXR multiview on Quest shows only the clear color when the scene uses render targets** (`fm_babylon_multiview_target_loses_depth_when_bound_again`; engine vr; platforms vr; code type js_ts; game types any)
+  - Symptom: On Quest with multiview, a scene with any shadow map or refraction background shows only the clear color, because no mesh passes the depth test.
+  - Fix: Update to a Babylon.js version that keeps multiview attachments: binding a framebuffer leaves a multiview target attachments to the multiview binding, which reattaches the arrays only when they change.
+  - Root cause: Each time the multiview target was bound again, the normal binding attached a placeholder depth texture with no WebGL texture and detached the depth, then the multiview binding attached the arrays again. Reattaching discarded the implicit multisample buffers, and depth was not loaded back.
+  - Self-check (runtime): On a Quest with multiview layers, render a scene with cascaded shadows and a refraction background and capture both eyes. Pass when: The scene draws in both eyes with render targets in use and no GL errors.
+  - Sources: https://github.com/BabylonJS/Babylon.js/issues/19247
+
+- **Babylon.js WebXR playback stops or both eyes go black after a WebGL context loss** (`fm_babylon_webxr_black_after_context_loss_with_rebuilt_target`; engine vr; platforms vr; code type js_ts; game types any)
+  - Symptom: During two-pass WebXR playback, losing the WebGL context can stop XR callbacks or leave both eyes black after the context is restored.
+  - Fix: Update to a Babylon.js version that keeps requesting frames, skips XR rendering only while the active WebGL layer has no drawing buffer, and rebinds when the rebuilt render target no longer points at the layer framebuffer.
+  - Root cause: A zero-sized drawing buffer can come before the loss event, and on restore a rebuilt render target can point at its own framebuffer even though the layer and its size are unchanged.
+  - Self-check (runtime): Force context loss twice during stereo WebXR playback and check playback continues and both eyes render after restore. Pass when: XR callbacks continue and both eyes render after each restore.
+  - Sources: https://github.com/BabylonJS/Babylon.js/issues/19609
+
+- **Babylon.js treats a single-view WebXR projection layer as multiview** (`fm_babylon_mono_webxr_layer_treated_as_multiview`; engine vr; platforms vr; code type js_ts; game types any)
+  - Symptom: A handheld or mono WebXR session renders wrong or fails when multiview was preferred at initialization, because the layer has only one array layer.
+  - Fix: Update to a Babylon.js version that falls back to single-view when the projection layer has fewer than two array layers, the eye is none, or the frame has fewer than two views, and binds that array slice with framebufferTextureLayer.
+  - Root cause: Mono sessions such as ARKit or ARCore can provide one-layer texture array subimages or single-view frames even when preferMultiviewOnInit is true.
+  - Self-check (runtime): Run a mono session and a stereo session with preferMultiviewOnInit true, and switch between them. Pass when: Mono frames render as a single view and stereo frames as multiview, including after transitions.
+  - Sources: https://github.com/BabylonJS/Babylon.js/issues/19391
+
+- **A WebGL texture samples black because it is not mipmap complete** (`fm_webgl_texture_black_when_not_mipmap_complete`; engine webgl; platforms web; code type js_ts; game types any)
+  - Symptom: A texture shows black regardless of the data uploaded to it.
+  - Fix: Either set the minification filter to a non-mipmap filter such as LINEAR or NEAREST, or generate mipmaps. In WebGL 1, mipmap generation requires power-of-two width and height.
+  - Root cause: The default minification filter is NEAREST_MIPMAP_LINEAR, which needs a complete mipmap chain. When the texture is not mipmap complete, a texel fetch returns (0, 0, 0, 1), which appears black.
+  - Self-check (runtime): For each texture, check the minification filter and whether mipmaps exist or the size is power of two, then sample a known texel. Pass when: Sampled colors match the uploaded data.
+  - Sources: https://stackoverflow.com/questions/57743667, https://stackoverflow.com/a/57743700, Attribution: Stack Overflow question 57743667 by 11593347; answer 57743700 by 5577765; licensed CC BY-SA 4.0; https://stackoverflow.com/questions/57743667; content paraphrased
+
+- **three.js compileAsync destroys the canvas depth buffer when compiling a pass that reads viewport depth** (`fm_threejs_compile_async_destroys_canvas_depth_buffer`; engine webgl2; platforms web; code type js_ts; game types any)
+  - Symptom: After compileAsync is used to warm pipelines, for example when post-processing settings change with soft particles on screen, the page draws blank and WebGPU logs that a destroyed depth texture was used in a submit. On the WebGL2 fallback it throws a TypeError about an invalid weak map key.
+  - Fix: Update three.js to a version that fixes the compile path, or avoid calling compileAsync at the top call depth for a pass target that renders only inside a RenderPipeline when materials read viewport depth.
+  - Root cause: compileAsync runs each node updateBefore, and viewport depth nodes copy the framebuffer. When the compile render context has never rendered, its render target is null, so the copy takes the canvas path and recreates the canvas depth buffer with the target sample count, destroying the buffer the cached canvas pass still holds.
+  - Self-check (runtime): Draw a scene with a transparent material that reads viewportDepthTexture through a multisampled pass, call compileAsync with the pass render target set, render again, and check the canvas. Pass when: The canvas keeps drawing after compileAsync.
+  - Sources: https://github.com/mrdoob/three.js/issues/35524
+
+- **three.js WebGL backend canvas clears ignore the depth clear value, breaking reversed depth** (`fm_threejs_webgl_backend_canvas_clear_ignores_clear_depth`; engine webgl2; platforms web; code type js_ts; game types any)
+  - Symptom: With WebGPURenderer forced to WebGL and reversed depth enabled, ordinary depth-tested geometry disappears when rendering directly to the canvas.
+  - Fix: Update three.js to a version that applies the renderer depth clear value when clearing the default framebuffer, or render through an output render target.
+  - Root cause: The canvas branch of WebGLBackend.clear set only the clear color. With reversed depth the effective clear depth is 0 and the depth function is GEQUAL, but the GL depth clear value stayed at 1, so fragments failed the depth test.
+  - Self-check (runtime): Render a box directly to the canvas with forceWebGL and reversedDepthBuffer, and read the GL depth clear value. Pass when: The GL depth clear value matches the renderer clear depth and geometry is visible.
+  - Sources: https://github.com/mrdoob/three.js/issues/34501
+
+- **Post-processing and other effects show artifacts on Safari around version 15.4 because of antialiasing** (`fm_ios_safari_antialiasing_breaks_post_processing`; engine ios; platforms mobile; code type swift_objc; game types any)
+  - Symptom: On Safari 15.3 or 15.4 on iOS or macOS, post-processing effects and several other render paths show rendering artifacts.
+  - Fix: Disable antialiasing in the engine rendering settings on affected Safari versions, or update to an engine version that works around the browser bug.
+  - Root cause: A WebKit bug around Safari 15.4 interacted with antialiased rendering, and turning antialiasing off removed the artifacts in the affected examples.
+  - Self-check (runtime): Open the game on Safari 15.3 and 15.4 on iOS and macOS with post-processing on, with antialiasing on and off. Pass when: Post-processed frames show no artifacts on those Safari versions.
+  - Sources: https://github.com/playcanvas/engine/issues/4136
+
+- **A Babylon.js iOS WebGL2 antialiasing workaround misses Chrome and other iOS browsers** (`fm_babylon_ios_webgl2_antialias_workaround_misses_chrome_user_agent`; engine ios; platforms mobile; code type swift_objc; game types any)
+  - Symptom: A fix for WebGL2 antialiasing problems on iOS Safari still fails in Chrome on iOS.
+  - Fix: Detect iOS by the shared start of the user agent and check that the engine is AppleWebKit, instead of matching only the Safari version string.
+  - Root cause: Every iOS browser uses WebKit, but Chrome on iOS reports CriOS in its user agent, so a Safari-only pattern does not match it.
+  - Self-check (runtime): Open the scene in Safari and Chrome on iOS with WebGL2 and antialiasing, and check the workaround applies in both. Pass when: The workaround applies on every iOS browser.
+  - Sources: https://github.com/BabylonJS/Babylon.js/issues/12507
+
+- **Blender glTF export keeps only the last vertex color channel and turns earlier channels white** (`fm_blender_gltf_earlier_vertex_color_channels_export_white`; engine blender; platforms pc; code type python; game types any)
+  - Symptom: A mesh with several vertex color channels exports to glTF with only the last channel intact; the others come through pure white.
+  - Fix: Until the exporter is fixed, export one vertex color channel, for example by disabling export of all vertex colors, or check each exported color attribute after export.
+  - Root cause: In Blender 5.2.2 the exporter wrote complete color data only for the last vertex color channel, regardless of export settings.
+  - Self-check (runtime): Export a mesh with two or more vertex color channels and compare each COLOR attribute in the glTF with Blender. Pass when: Every exported vertex color channel matches its Blender data.
+  - Sources: https://github.com/KhronosGroup/glTF-Blender-IO/issues/2758
+
+- **Blender 5.1 and 5.2 glTF export drops material variant mappings when Apply Modifiers is on** (`fm_blender_gltf_material_variants_empty_with_apply_modifiers`; engine blender; platforms pc; code type python; game types any)
+  - Symptom: Material variants are listed in the exported GLB, but selecting one changes no material on meshes that have modifiers. If every mesh has modifiers, the variant list can be missing.
+  - Fix: Export with Apply Modifiers off, or update Blender to a version that includes the fix for this regression.
+  - Root cause: A regression of an earlier bug returned in Blender 5.1.2 and 5.2.2: applying modifiers lost the variant material mappings for those meshes. Blender 4.5 LTS exported them correctly.
+  - Self-check (runtime): Export a file with material variants and modifiers with Apply Modifiers on and off, and switch variants in a viewer that supports KHR_materials_variants. Pass when: Variant selections change materials in both exports.
+  - Sources: https://github.com/KhronosGroup/glTF-Blender-IO/issues/2757
+
+- **Blender 5.1 Curve to Tube curves export to glTF without texture coordinates** (`fm_blender_51_curve_to_tube_export_missing_texture_coordinates`; engine blender; platforms pc; code type python; game types any)
+  - Symptom: Curve objects with the Curve to Tube modifier export without texture coordinates, so textures do not show and the validator reports too few texture coordinates.
+  - Fix: Enter Edit Mode once before exporting, which made the UVs export in the report, or use a Blender version without the regression. The same file exported correctly from Blender 5.0.1.
+  - Root cause: A Blender change between 5.0.1 and 5.1 left the generated tube UVs unavailable to the exporter until the mesh was evaluated through Edit Mode.
+  - Self-check (runtime): Export a Curve to Tube object to GLB and run the glTF validator, checking for MESH_PRIMITIVE_TOO_FEW_TEXCOORDS. Pass when: The exported curve has texture coordinates and shows its texture.
+  - Sources: https://github.com/KhronosGroup/glTF-Blender-IO/issues/2668
+
+- **Changing Roblox ParticleEmitter Speed does not slow or speed up particles already on screen** (`fm_roblox_particleemitter_speed_change_does_not_affect_active_particles`; engine roblox; platforms roblox; code type luau; game types any)
+  - Symptom: A script changes ParticleEmitter.Speed to change an effect, but particles already emitted keep moving as before.
+  - Fix: Use Acceleration, Drag or VelocityInheritance to change the motion of active particles over their lifetime, and use Speed to set the velocity of newly emitted particles.
+  - Root cause: Each particle picks its velocity from Speed when it is emitted, so later Speed changes apply only to new particles.
+  - Self-check (runtime): Change Speed while particles are alive and observe existing and new particles. Pass when: Existing particles change motion only through Acceleration, Drag or VelocityInheritance, and new particles use the new Speed.
+  - Sources: https://create.roblox.com/docs/effects/particle-emitters
+
+- **Raising Roblox light Brightness does not light a larger area** (`fm_roblox_light_brightness_does_not_extend_range`; engine roblox; platforms roblox; code type luau; game types any)
+  - Symptom: A light is made brighter to reach farther, but the lit region stays the same size.
+  - Fix: Increase the light Range to light a larger region, and use Brightness to change intensity within that range.
+  - Root cause: Brightness is limited to the light defined range, so a higher Brightness does not extend the lit region.
+  - Self-check (runtime): Raise Brightness and then Range separately and compare the lit area. Pass when: The lit region grows only when Range increases.
+  - Sources: https://create.roblox.com/docs/effects/light-sources
+
+- **A WebGL2 sync object never becomes signaled while JavaScript keeps polling it** (`fm_webgl2_sync_stays_unsignaled_until_event_loop`; engine webgl2; platforms web; code type js_ts; game types any)
+  - Symptom: gl.getSyncParameter reports UNSIGNALED forever when the status is checked in a loop right after fenceSync, even after flush or finish.
+  - Fix: Return control to the browser between checks, for example by awaiting a timer or scheduling the next check, and then read SYNC_STATUS again.
+  - Root cause: For consistent behavior, a WebGL sync object may become signaled only when the user agent event loop is not executing a task. Polling without returning to the event loop keeps returning the same status.
+  - Self-check (runtime): Create a fence sync, poll SYNC_STATUS in a tight loop, then poll again after yielding to the event loop. Pass when: The sync becomes signaled only after control returns to the event loop.
+  - Sources: https://stackoverflow.com/questions/53647031, https://stackoverflow.com/a/53647609, Attribution: Stack Overflow question 53647031 by 2946480; answer 53647609 by 1689088; licensed CC BY-SA 4.0; https://stackoverflow.com/questions/53647031; content paraphrased
+
+- **WebGL2 generateMipmap fails on an R16F half-float texture** (`fm_webgl2_half_float_generatemipmap_needs_color_buffer_float`; engine webgl2; platforms web; code type js_ts; game types any)
+  - Symptom: A half-float texture renders with a LINEAR min filter, but generateMipmap fails with INVALID_OPERATION when a mipmap min filter is used.
+  - Fix: Check for and enable EXT_color_buffer_float before generating mipmaps for half-float formats.
+  - Root cause: generateMipmap requires the base level to be color-renderable and texture-filterable. R16F is texture-filterable but not color-renderable unless EXT_color_buffer_float is enabled.
+  - Self-check (runtime): Upload an R16F texture, call generateMipmap with and without EXT_color_buffer_float, and read gl.getError. Pass when: Mipmap generation succeeds only when EXT_color_buffer_float is enabled.
+  - Sources: https://stackoverflow.com/questions/56829454, https://stackoverflow.com/a/56829887, Attribution: Stack Overflow question 56829454 by 3333448; answer 56829887 by user128511; licensed CC BY-SA 4.0; https://stackoverflow.com/questions/56829454; content paraphrased
+
+- **WebGL stencil masking does nothing because the context was created without a stencil buffer** (`fm_webgl_stencil_mask_fails_without_stencil_context_attribute`; engine webgl; platforms web; code type js_ts; game types any)
+  - Symptom: Stencil operations look correct in code, but drawing is not clipped to the stencil area.
+  - Fix: Request a stencil buffer when creating the context: getContext("webgl", {stencil: true}).
+  - Root cause: The default WebGL context attributes do not include a stencil buffer. If stencil is false, no stencil buffer is available, so stencil tests have no effect.
+  - Self-check (runtime): Draw a stencil mask with the default context and again with stencil:true, and compare the clipped result. Pass when: Masking clips the drawn objects only when the context was created with stencil:true.
+  - Sources: https://stackoverflow.com/questions/46806063, https://stackoverflow.com/a/46806403, Attribution: Stack Overflow question 46806063 by 624184; answer 46806403 by 5577765; licensed CC BY-SA 3.0; https://stackoverflow.com/questions/46806063; content paraphrased
+
+- **An iOS OpenGL view looks pixelated because CAEAGLLayer defaults to one pixel per point** (`fm_ios_caeagllayer_default_scale_renders_below_native_resolution`; engine ios; platforms mobile; code type swift_objc; game types any)
+  - Symptom: OpenGL output looks more aliased than the same image drawn with Core Graphics, even when the texture itself is fine.
+  - Fix: Set the view contentScaleFactor to UIScreen.nativeScale before creating renderbuffers. Prefer nativeScale over scale, because on Plus-size iPhones scale is the UI scale and can be higher than the device pixels.
+  - Root cause: The default scale factor of a CAEAGLLayer is 1.0, so the renderbuffer has one pixel per point and is scaled up to the screen.
+  - Self-check (runtime): Render a high-resolution texture on a Retina device before and after setting contentScaleFactor to nativeScale, and compare sharpness and renderbuffer size. Pass when: The renderbuffer matches native device pixels and the output is no longer upscaled from points.
+  - Sources: https://stackoverflow.com/questions/34340780, https://stackoverflow.com/a/34442730, Attribution: Stack Overflow question 34340780 by 2976878; answer 34442730 by 957768; licensed CC BY-SA 3.0; https://stackoverflow.com/questions/34340780; content paraphrased
+
+- **An iOS OpenGL game draws in one quarter of a Retina screen because the viewport uses points** (`fm_ios_retina_viewport_set_in_points_draws_quarter_screen`; engine ios; platforms mobile; code type swift_objc; game types any)
+  - Symptom: A scene is fullscreen in the simulator but occupies about a quarter of the screen on a Retina device.
+  - Fix: Set glViewport from the backing renderbuffer width and height in pixels, not from the view or layer size in points.
+  - Root cause: UIKit sizes views in points, which matched pixels on older devices but are half the pixels on Retina displays. OpenGL ES measures in pixels, so a viewport set in points covers one quarter of the backing store.
+  - Self-check (runtime): On a Retina device, log the view size in points and the backing width and height, and check the viewport uses the backing size. Pass when: The viewport equals the backing pixel size and the scene fills the screen.
+  - Sources: https://stackoverflow.com/questions/6960458, https://stackoverflow.com/a/6960579, Attribution: Stack Overflow question 6960458 by 881020; answer 6960579 by 19679; licensed CC BY-SA 3.0; https://stackoverflow.com/questions/6960458; content paraphrased
+
+- **An iOS particle shader cannot do Photoshop overlay blending without reading the framebuffer** (`fm_ios_framebuffer_fetch_needed_for_overlay_blend_in_shader`; engine ios; platforms mobile; code type swift_objc; game types any)
+  - Symptom: glBlendFunc combinations cannot reproduce overlay blending, and the fragment shader has no access to the color already in the framebuffer.
+  - Fix: On iOS 6 and later, enable GL_EXT_shader_framebuffer_fetch in the fragment shader and read the current pixel from gl_LastFragData[0], then compute the blend in the shader. Without framebuffer fetch, render to textures and blend them in a later pass.
+  - Root cause: Fixed-function blending cannot express overlay. Programmable blending needs the destination color, which framebuffer fetch exposes in the fragment shader.
+  - Self-check (runtime): Draw overlapping translucent particles with an overlay shader using framebuffer fetch, and compare with a multi-pass texture blend. Pass when: Overlapping particles use the overlay result, and the framebuffer-fetch path avoids the extra blend pass.
+  - Sources: https://stackoverflow.com/questions/19459255, https://stackoverflow.com/a/19501303, Attribution: Stack Overflow question 19459255 by 246234; answer 19501303 by 957768; licensed CC BY-SA 3.0; https://stackoverflow.com/questions/19459255; content paraphrased
+
+- **texelFetch returns values from 0 to 1 because the texture was uploaded as normalized bytes** (`fm_webgl2_texelfetch_normalized_bytes_return_zero_to_one`; engine webgl2; platforms web; code type js_ts; game types any)
+  - Symptom: A lookup texture uploaded as unsigned bytes returns 1 for a stored 255, and removing the filter parameters stops the data from being read.
+  - Fix: Upload integer lookup data with an integer format such as R8UI, RED_INTEGER and UNSIGNED_BYTE, and sample it with an integer sampler. Keep an explicit min filter that does not require mipmaps, because the default min filter is NEAREST_MIPMAP_LINEAR.
+  - Root cause: RED with UNSIGNED_BYTE is a normalized format, so integer bytes are mapped to 0..1. The default minification filter expects mipmaps, so a texture without mipmaps is incomplete if that filter is left unchanged.
+  - Self-check (runtime): Upload the same bytes as R8 and as R8UI, fetch both with texelFetch, and compare the returned values with the stored bytes. Pass when: The integer texture returns the stored byte values, and the texture is complete with a non-mipmap min filter.
+  - Sources: https://stackoverflow.com/questions/57574065, https://stackoverflow.com/a/57574254, Attribution: Stack Overflow question 57574065 by 3994249; answer 57574254 by 5577765; licensed CC BY-SA 4.0; https://stackoverflow.com/questions/57574065; content paraphrased

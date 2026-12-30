@@ -1359,3 +1359,77 @@ Added by Wave 27 thin-coverage research (December 30, 2026). Each entry mirrors 
   - Root cause: A raycast only hits bodies on the layers in its collision mask; UI on layers outside the mask is invisible to it.
   - Self-check (runtime): Point the grapple at a UI panel and try to grapple. Pass when: The grapple does not pass through UI.
   - Sources: https://github.com/GodotVR/godot-xr-tools/issues/760
+
+### Wave 29 challenge nodes (10)
+
+Added by Wave 29 thin-coverage research (December 30, 2026). Each entry mirrors one shard node: symptom, fix, root-cause principle and self-check.
+
+- **A-Frame hand controllers parented to the camera do not follow rig movement** (`fm_aframe_hands_parented_to_camera_do_not_follow_rig_movement`; engine vr; platforms vr; code type js_ts; game types any)
+  - Symptom: The player moves through the VR world, but the hands stay behind.
+  - Fix: Parent the hand-controls entities to the movement rig, alongside the camera, rather than to the camera.
+  - Root cause: Movement controls move the rig. Hands parented to the camera do not share that rig transform in the reported setup, while hands placed in the rig move with it.
+  - Self-check (runtime): Move with the controllers and compare hand positions with the rig. Pass when: Hands move with the player rig.
+  - Sources: https://stackoverflow.com/questions/70401740, https://stackoverflow.com/a/70409750, Attribution: Stack Overflow question 70401740 by 17642402; answer 70409750 by 17642402; licensed CC BY-SA 4.0; https://stackoverflow.com/questions/70401740; content paraphrased
+
+- **A Roblox death check on HealthChanged stops working after respawn** (`fm_roblox_healthchanged_death_check_stops_after_respawn`; engine roblox; platforms roblox; code type luau; game types any)
+  - Symptom: A script that detects death through HealthChanged works once, then stops after the character respawns.
+  - Fix: Use the Humanoid Died event, and connect it again for each new character through CharacterAdded.
+  - Root cause: Respawning replaces the character, so a connection to the old Humanoid no longer receives events.
+  - Self-check (runtime): Kill and respawn the character, then trigger death again and check the handler runs. Pass when: Death is detected for every respawned character.
+  - Sources: https://stackoverflow.com/questions/51041889, https://stackoverflow.com/a/51124848, Attribution: Stack Overflow question 51041889 by 8916091; answer 51124848 by 10018042; licensed CC BY-SA 4.0; https://stackoverflow.com/questions/51041889; content paraphrased
+
+- **Objects get clipped after re-entering WebXR because the session resets the far plane** (`fm_webxr_depthfar_resets_on_reentering_vr`; engine vr; platforms vr; code type js_ts; game types any)
+  - Symptom: A three.js WebXR scene looks correct the first time the player enters VR, but on the second and later entries objects are cut off.
+  - Fix: When the session starts again, set the XR render state far depth to the scene camera far value, for example with session.updateRenderState({ depthFar: 10000 }). Do not assume the session keeps the scene camera settings between entries.
+  - Root cause: The WebXR session copies the scene camera parameters only on the first entry. Later sessions start with default camera settings, and the default far plane of 1000 clipped geometry that the scene camera far plane of 10000 kept.
+  - Self-check (runtime): Enter and exit VR several times and compare the XR camera far plane and visible geometry with the first entry. Pass when: Every VR entry uses the intended far plane and no object is clipped.
+  - Sources: https://stackoverflow.com/questions/61846229, https://stackoverflow.com/a/61853849, Attribution: Stack Overflow question 61846229 by 6482496; answer 61853849 by 6482496; licensed CC BY-SA 4.0; https://stackoverflow.com/questions/61846229; content paraphrased
+
+- **A WebXR session never calls its animation frame callback until a base layer is set** (`fm_webxr_animation_callback_never_runs_without_base_layer`; engine vr; platforms vr; code type js_ts; game types any)
+  - Symptom: After requesting an immersive VR session, the callback passed to XRSession.requestAnimationFrame is never called, so the VR loop never starts.
+  - Fix: Create a WebGL context with xrCompatible true, create an XRWebGLLayer from the session and that context, and set it as the session base layer with session.updateRenderState({ baseLayer }). The callback then runs even before anything is drawn.
+  - Root cause: A WebXR session does not deliver animation frames until it is configured to render, which means it needs a base layer.
+  - Self-check (runtime): Start an immersive session and check that the frame callback runs after the base layer is set. Pass when: The session frame callback runs repeatedly once the base layer is configured.
+  - Sources: https://stackoverflow.com/questions/78998624, https://stackoverflow.com/a/78998667, Attribution: Stack Overflow question 78998624 by 19642323; answer 78998667 by 19642323; licensed CC BY-SA 4.0; https://stackoverflow.com/questions/78998624; content paraphrased
+
+- **Moving the A-Frame camera works on desktop but stops in VR mode** (`fm_aframe_camera_position_move_stops_in_vr_mode`; engine vr; platforms vr; code type js_ts; game types any)
+  - Symptom: A component moves the camera continuously toward the view direction on desktop, but the movement stops after switching to VR mode.
+  - Fix: Move the rig or set the entity position through setAttribute instead of mutating the camera position directly. In the reported case, writing the new position with setAttribute on the entity made VR movement work.
+  - Root cause: In VR mode the headset pose drives the camera, so directly changing the camera position is overwritten or ignored; moving the parent rig through the entity attribute updates the player position.
+  - Self-check (runtime): Run the movement on desktop and in VR mode and compare the rig position over several seconds. Pass when: The player moves in the view direction in both desktop and VR mode.
+  - Sources: https://stackoverflow.com/questions/48815937, https://stackoverflow.com/a/48819278, Attribution: Stack Overflow question 48815937 by 9046625; answer 48819278 by 8005106; licensed CC BY-SA 3.0; https://stackoverflow.com/questions/48815937; content paraphrased
+
+- **Armory crashes when a rigid body is removed inside its contact callback** (`fm_armory_removing_rigidbody_in_contact_callback_crashes`; engine armory; platforms pc; code type haxe; game types any)
+  - Symptom: Calling object.remove() inside notifyOnContact crashes the game.
+  - Fix: Do not remove the rigid body directly inside the contact callback; defer removal until after physics updates, or update Armory to a version that skips removed bodies in the physics late update.
+  - Root cause: The physics world still runs lateUpdate over rigid bodies after the contact callback removed one, and then uses the removed body.
+  - Self-check (runtime): Remove a rigid body from its contact callback during play and check for crashes. Pass when: The object is removed after contact without a crash.
+  - Sources: https://github.com/armory3d/armory_legacy/issues/3044
+
+- **A respawning NGO player appears at the death position for a frame on other clients when interpolation is on** (`fm_unity_ngo_respawn_by_reactivating_shows_old_position_one_frame`; engine unity_ngo; platforms pc; code type csharp; game types any)
+  - Symptom: A player is disabled on death, moved to a spawn point and reactivated. With NetworkTransform interpolation on, other clients briefly see the player where they died before it moves to the spawn.
+  - Fix: Teleport the player to the spawn with NetworkTransform.SetState and teleport enabled before making it visible again, or despawn with NetworkObject.Despawn(false) and respawn after repositioning.
+  - Root cause: Reactivating an interpolated NetworkTransform lets remote clients interpolate from the last received position, so the old position shows for a tick.
+  - Self-check (runtime): Kill and respawn a client-owned player with interpolation on, and watch remote clients frame by frame. Pass when: Remote clients see the player at the spawn point from the first visible frame.
+  - Sources: https://github.com/Unity-Technologies/com.unity.netcode.gameobjects/issues/3204
+
+- **An in-scene NGO NetworkObject disabled when despawned does not respawn on clients** (`fm_unity_ngo_in_scene_object_disabled_when_despawned_never_respawns_on_clients`; engine unity_ngo; platforms pc; code type csharp; game types any)
+  - Symptom: If an in-scene placed NetworkObject was disabled when it was despawned, clients never run OnNetworkSpawn when the server respawns it.
+  - Fix: Update Netcode for GameObjects to a version with the fix, and re-enable anything disabled on the server before respawning the same in-scene object.
+  - Root cause: The client-side respawn of an in-scene object did not handle the object being disabled at despawn time.
+  - Self-check (runtime): Despawn an in-scene NetworkObject while disabled, respawn it from the server, and check OnNetworkSpawn on clients. Pass when: Clients invoke OnNetworkSpawn when the in-scene object respawns.
+  - Sources: https://github.com/Unity-Technologies/com.unity.netcode.gameobjects/issues/2239
+
+- **Pooled NGO NetworkObjects keep disconnected clients as observers and throw on respawn** (`fm_unity_ngo_pooled_object_keeps_disconnected_observers`; engine unity_ngo; platforms pc; code type csharp; game types any)
+  - Symptom: With NetworkObject pooling, a client disconnect causes a KeyNotFoundException when a pooled object respawns.
+  - Fix: Update to a Netcode for GameObjects version that clears observers before a pooled object respawns. As a workaround, hide the object from each connected client before despawning it into the pool.
+  - Root cause: Observers were added on spawn or connect but not removed on despawn, so a pooled object kept client ids of clients that later disconnected.
+  - Self-check (runtime): Pool objects, disconnect a client, respawn a pooled object, and check for errors. Pass when: Pooled objects respawn without errors after clients disconnect.
+  - Sources: https://github.com/Unity-Technologies/com.unity.netcode.gameobjects/issues/2007
+
+- **Destroying an NGO client player object instead of despawning it removes the client as an observer** (`fm_unity_ngo_destroying_player_object_removes_client_observer`; engine unity_ngo; platforms pc; code type csharp; game types any)
+  - Symptom: After the host destroys a client player object, that client stops receiving RPCs and NetworkVariable updates from other network objects.
+  - Fix: Despawn player objects instead of destroying them, and update to a version that handles destroyed player objects.
+  - Root cause: In NGO 2.0.0, destroying the client player object removed the client from the observer lists of objects it was observing. NGO 1.11 kept the client observing.
+  - Self-check (runtime): Have the host destroy a client player object, respawn the player, and check the client still receives RPCs and variable updates. Pass when: The client keeps receiving updates after its player object is replaced.
+  - Sources: https://github.com/Unity-Technologies/com.unity.netcode.gameobjects/issues/3059

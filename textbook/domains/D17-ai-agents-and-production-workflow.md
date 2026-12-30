@@ -1754,3 +1754,63 @@ Added by Wave 26 thin-coverage research (December 30, 2026). Each entry mirrors 
   - Root cause: Not stated in the source.
   - Self-check (build): Run the command-line HTML5 build with a custom runtime and check the build log for the HTMLRunner path it selected. Pass when: The log shows the configured runtime path.
   - Sources: https://github.com/YoYoGames/GameMaker-Bugs/issues/8292
+
+### Wave 29 challenge nodes (8)
+
+Added by Wave 29 thin-coverage research (December 30, 2026). Each entry mirrors one shard node: symptom, fix, root-cause principle and self-check.
+
+- **Knit RemoteEvents can drop events for clients that are not ready yet** (`fm_knit_remote_event_queue_exhausted_for_unready_clients`; engine luau; platforms roblox; code type luau; game types any)
+  - Symptom: A client misses RemoteEvent calls, and the output shows that the remote event invocation queue was exhausted and events were dropped.
+  - Fix: Do not fire client events before that client has connected its handler, or update the communication library to a version that addresses the queue. Events fired before the client connects are queued, and the queue has a size limit.
+  - Root cause: Events for a client that has not connected yet are queued until it connects. When the queue limit is reached, later events for that client are dropped.
+  - Self-check (runtime): Fire events during client startup and watch for queue exhausted warnings and missing events. Pass when: No events are dropped during client startup.
+  - Sources: https://github.com/Sleitnick/Knit/issues/205
+
+- **Luau string.format with %c and 0 returns an empty string** (`fm_luau_string_format_c_zero_returns_empty_string`; engine luau; platforms roblox; code type luau; game types any)
+  - Symptom: Formatting a zero byte with %c produces an empty string instead of a one-character string, which can shorten binary strings.
+  - Fix: Do not expect string.format("%c", 0) to produce a null character. It returns an empty string, matching Lua 5.1. Build binary data with a method that preserves zero bytes, such as the buffer library, when a zero byte must be kept.
+  - Root cause: Luau follows Lua 5.1 format behavior, where %c with 0 yields a zero-length string.
+  - Self-check (runtime): Format zero bytes and check the resulting string length. Pass when: Binary output keeps zero bytes and has the expected length.
+  - Sources: https://github.com/luau-lang/luau/issues/1650
+
+- **The three.js WebGPURenderer WebGL2 fallback never deletes GL programs, shaders or vertex arrays** (`fm_threejs_webgl2_fallback_never_deletes_programs_or_vaos`; engine webgl2; platforms web; code type js_ts; game types any)
+  - Symptom: An app using WebGPURenderer on a device without WebGPU, such as older iOS, keeps accumulating GL programs, shaders and vertex arrays as materials and geometries come and go.
+  - Fix: Update to a three.js version that calls program destruction on the fallback backend, and until then avoid frequent creation and disposal of materials on the fallback path, or reuse materials.
+  - Root cause: WebGPURenderer uses its WebGL2 fallback backend when WebGPU is unavailable. destroyProgram was implemented but never called, and the legacy WebGLRenderer reference-counted release path does not run on the fallback.
+  - Self-check (runtime): Patch the public WebGL2RenderingContext prototype to count created and deleted programs, shaders and vertex arrays, create and dispose materials repeatedly on the fallback, and compare counts. Pass when: Deleted program, shader and vertex array counts rise with disposals.
+  - Sources: https://github.com/mrdoob/three.js/issues/34597
+
+- **A three.js WebGPURenderer geometry frees its buffers only on its first dispose** (`fm_threejs_geometry_buffers_freed_only_on_first_dispose`; engine webgl2; platforms web; code type js_ts; game types any)
+  - Symptom: A geometry that is disposed, rendered again and disposed again keeps its GPU buffers, and memory grows when tiles are unloaded and shown repeatedly.
+  - Fix: Update three.js to a version that resets geometry initialization on dispose, or avoid relying on reusing a disposed geometry until then.
+  - Root cause: initGeometry adds a dispose listener that removes itself, and nothing resets the initialized flag, so the second dispose has no listener. Rendering again re-uploads attributes, and the strong memory map keeps them alive.
+  - Self-check (runtime): Dispose a geometry, render it, dispose it again, and compare GPU buffer counts and renderer memory. Pass when: Each dispose frees the geometry buffers, including after reuse.
+  - Sources: https://github.com/mrdoob/three.js/issues/34646
+
+- **Rojo 7.7.0 sourcemap --absolute writes Windows UNC paths that break luau-lsp require types** (`fm_rojo_sourcemap_absolute_unc_paths_break_luau_lsp_requires`; engine roblox; platforms roblox; code type luau; game types any)
+  - Symptom: After generating a sourcemap with --absolute on Windows using Rojo 7.7.0, luau-lsp shows broken types for requires.
+  - Fix: Update Rojo to a release that writes normal drive paths again, or generate the sourcemap without --absolute if absolute paths are not needed.
+  - Root cause: Rojo 7.7.0 changed absolute paths to the UNC form //?/C:/ instead of C:/, which luau-lsp did not match. The release candidate 7.7.0-rc.1 was not affected.
+  - Self-check (runtime): Generate the sourcemap with --absolute on Windows and check require types in luau-lsp. Pass when: Require types resolve in luau-lsp.
+  - Sources: https://github.com/rojo-rbx/rojo/issues/1291
+
+- **Luau -O2 can read an upvalue after a call that writes it when the function is inlined** (`fm_luau_o2_inlined_upvalue_read_sees_later_write`; engine luau; platforms roblox; code type luau; game types any)
+  - Symptom: An expression such as n + h(), where h writes n, gives a different result at optimization level 2 than at levels 0 and 1.
+  - Fix: Avoid depending on evaluation order between an upvalue read and a call that writes that upvalue, or check results at the optimization level used in production. The difference appeared only when the calling function was inlined into the scope that owns the upvalue.
+  - Root cause: At -O2, inlining the caller into the scope that owns the upvalue changed when the left operand was read relative to the call on the right.
+  - Self-check (runtime): Run the same code at -O0, -O1 and -O2 and compare results for expressions that read an upvalue and call a function that writes it. Pass when: Results match across optimization levels.
+  - Sources: https://github.com/luau-lang/luau/issues/3253
+
+- **An error inside a Promise finally handler can hide a timeout rejection from later catch handlers** (`fm_promise_error_in_finally_swallows_timeout_rejection`; engine luau; platforms roblox; code type luau; game types any)
+  - Symptom: A promise with :timeout() appears to yield forever: the catch handler never runs when the finally handler throws.
+  - Fix: Update the Promise library to a version that fixes finally error propagation, and keep finally handlers from throwing.
+  - Root cause: An error thrown in the finally handler propagated into the Promise library internals and stopped execution, so the timeout rejection never reached later catch handlers.
+  - Self-check (runtime): Time out a promise whose finally handler throws an error, and check the catch handler runs. Pass when: The timeout rejection reaches the catch handler even when finally throws.
+  - Sources: https://github.com/evaera/roblox-lua-promise/issues/96
+
+- **OpenGL ES draws nothing when a malloc vertex array is uploaded with sizeof the pointer** (`fm_ios_sizeof_malloc_pointer_uploads_wrong_vertex_buffer_size`; engine ios; platforms mobile; code type swift_objc; game types any)
+  - Symptom: Geometry renders when vertices are a static array, but not when the same vertices are allocated with malloc.
+  - Fix: Pass the byte size of the vertex data, such as sizeof(Vertex) times the vertex count, to glBufferData instead of sizeof the pointer.
+  - Root cause: sizeof on a static array is the size of the array, but sizeof on a pointer is only the size of the pointer, so glBufferData uploads too few bytes.
+  - Self-check (runtime): Upload the same vertices once from a static array and once from a malloc pointer, and compare the size passed to glBufferData with the data size. Pass when: Both uploads pass the full vertex data size and both draw the object.
+  - Sources: https://stackoverflow.com/questions/13112452, https://stackoverflow.com/a/13112812, Attribution: Stack Overflow question 13112452 by 1781344; answer 13112812 by 1738119; licensed CC BY-SA 3.0; https://stackoverflow.com/questions/13112452; content paraphrased
