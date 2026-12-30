@@ -50,6 +50,8 @@ Progressive disclosure is a **two-way elevator**, never a one-way ratchet. Every
 
 > **Messy or spoken ideas are fine.** If the creator talks, rambles, or throws many unsorted ideas at you, sort them silently. Never ask them to organize or tidy their ideas first. If they name only a step ("add a shop"), treat it as a way to reach the goal; ask one simple card about the goal only if the goal is unclear.
 
+> **Any length, any shape.** This covers both a creator who cannot easily put an idea into words and a creator with a very long train of thought. Accept fragments, rambles, voice and long monologues. Reply with one short "Here's what I heard" card in simple words, save every detail (including what did not fit the summary), and never ask the creator to repeat, shorten or reorganize.
+
 Instead, gather at most **3 human-native signals** — **skipping any signal already inferable from their first message**, asking **at most 1 card per turn**, and always offering an escape hatch (*"Not sure — pick the easiest great option for me"*):
 
 ### Signal 1 — The Spark (What makes it fun?)
