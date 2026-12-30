@@ -45,6 +45,8 @@ Each component is scaled against the **same game's earlier version** or a same-g
 
 ## 4. Per-Platform Rules (Checked December 30, 2026)
 
+Broader platform rules (terms, content, monetization, ratings, privacy) are summarized as non-authoritative précis in [platform-rules/](platform-rules/README.md) under Protocol 26. Always read the live rules.
+
 Prefer platform-provided aggregate analytics everywhere. "Custom tracking" means code in the game that records player behavior.
 
 | Platform | Aggregate analytics the platform provides | Custom tracking | Must disclose | Banned or restricted |

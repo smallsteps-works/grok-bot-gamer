@@ -141,6 +141,8 @@ Once confirmed, save `GAME_SPEC.md`, record preferences in native memory, and tr
 
 **Game ethos (silent, agent-side):** when shaping the game's feel, use the genre-mood priors in [../../textbook/GAME_ETHOS.md](../../textbook/GAME_ETHOS.md) (likelihood first, then test), always under the honest-engagement rule. Never add textbook detail to creator chat.
 
+**Platform rules (Protocol 26, silent, agent-side):** at project start, and again before publishing or updating, read the live rules of each target platform, using the précis in [../../textbook/platform-rules/](../../textbook/platform-rules/README.md) only as a guide (live rules win). Assign an independent compliance-checker agent to fill in [the compliance report](../../textbook/platform-rules/COMPLIANCE_REPORT_TEMPLATE.md), cross-check the précis, and use built-in platform systems where they exist. Report rule changes back only under the creator's opt-in, anonymized. Never add rules detail to creator chat.
+
 ## Automatic Upstream GitHub Sync Setup (Right After Onboarding)
 
 Keep this Gaming Grok Bot automatically up to date with `smallsteps-works/grok-bot-gamer` without ever touching the user's game files (full rules in [../../LIVE_UPSTREAM_SYNC.md](../../LIVE_UPSTREAM_SYNC.md)):

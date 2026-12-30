@@ -730,6 +730,29 @@ def check_nearby_reasoning() -> list[str]:
     return errs
 
 
+
+def check_platform_rules() -> list[str]:
+    """Protocol 26: precis index format and precis-file presence (offline only; staleness is informational)."""
+    errs: list[str] = []
+    res = subprocess.run([sys.executable, str(REPO_ROOT / 'scripts/platform_rules_check.py'), '--self-test'],
+                         capture_output=True, text=True)
+    if res.returncode != 0:
+        errs.append(f'platform_rules_check.py self-test failed: {(res.stdout + res.stderr).strip()[-1200:]}')
+    res = subprocess.run([sys.executable, str(REPO_ROOT / 'scripts/platform_rules_check.py')],
+                         capture_output=True, text=True)
+    if res.returncode != 0:
+        errs.append(f'platform_rules_check.py failed: {(res.stdout + res.stderr).strip()[-1200:]}')
+    docs = ['GAMING_BOT_OPERATING_MANUAL.md', 'skills/gamer-getting-started/SKILL.md', 'playbooks/game-loop-design.md']
+    docs += [str(p.relative_to(REPO_ROOT)) for p in sorted((REPO_ROOT / 'engines').glob('*/PLAYBOOK.md'))]
+    for doc in docs:
+        if 'platform-rules/README.md' not in (REPO_ROOT / doc).read_text(encoding='utf-8'):
+            errs.append(f'{doc} missing the Protocol 26 platform rules precis link')
+    manual = (REPO_ROOT / 'GAMING_BOT_OPERATING_MANUAL.md').read_text(encoding='utf-8')
+    if '### Protocol 26 ' not in manual:
+        errs.append('GAMING_BOT_OPERATING_MANUAL.md missing Protocol 26')
+    return errs
+
+
 def main() -> int:
     all_errors: list[str] = []
     all_errors.extend(check_required_files())
@@ -757,6 +780,8 @@ def main() -> int:
     nearby_errs = check_nearby_reasoning()
     all_errors.extend(nearby_errs)
     ethos_errs = check_game_ethos()
+    rules_errs = check_platform_rules()
+    all_errors.extend(rules_errs)
     all_errors.extend(ethos_errs)
     all_errors.extend(radar_errs)
     qr_errs: list[str] = []
@@ -811,6 +836,7 @@ def main() -> int:
     print(f'Quick-Reference CLI (scripts/qr.py) syntax & smoke tests: {"PASS" if not qr_errs else "FAIL"}')
     print(f'Game ethos genre-mood priors + outcome feedback (Protocol 24): {"PASS" if not ethos_errs else "FAIL"}')
     print(f'Nearby-solution reasoning and insight traces (Protocol 25): {"PASS" if not nearby_errs else "FAIL"}')
+    print(f'Platform rules precis and compliance protocol (Protocol 26): {"PASS" if not rules_errs else "FAIL"}')
 
     if all_errors:
         print('\nFAILURES:')
