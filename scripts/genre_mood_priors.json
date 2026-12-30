@@ -252,6 +252,100 @@
       ],
       "confidence": "low",
       "note": "Adaptation to games is untested; In a resource-based game, compare an optional, freely reversible savings option with the existing single inventory. Measure whether players reach self-chosen goals and how often they report confusion; refute if few players use it or it adds interface clutter."
+    },
+    "ethos_cbt_consistent_color_roles": {
+      "prior": 0.42,
+      "strength": 1.5,
+      "status": "consider_but_test",
+      "genres": [
+        "arcade",
+        "platformer",
+        "action",
+        "survivors",
+        "puzzle",
+        "match3",
+        "shooter",
+        "obby",
+        "racing"
+      ],
+      "moods": [
+        "playful",
+        "chaotic",
+        "competitive",
+        "tense",
+        "mastery"
+      ],
+      "confidence": "low",
+      "note": "Compare two versions of one small game: a limited palette in which each key color has one gameplay role, versus the same colors used freely for decoration. Show new players a small or distant screenshot and measure how quickly they find the player, hazards and rewards. Refute if recognition does not improve or the scene feels restrictive."
+    },
+    "ethos_cbt_informative_quiet_sound": {
+      "prior": 0.42,
+      "strength": 1.5,
+      "status": "consider_but_test",
+      "genres": [
+        "arcade",
+        "platformer",
+        "action",
+        "puzzle",
+        "rhythm",
+        "survivors",
+        "vr_interaction",
+        "simulation"
+      ],
+      "moods": [
+        "playful",
+        "cozy",
+        "competitive",
+        "mastery",
+        "tense"
+      ],
+      "confidence": "low",
+      "note": "Compare a five-sound prototype whose most frequent sound is the quietest with the same sounds at equal volume. Ask a separate listener, with the screen hidden, to identify each event from a short recording, and record fatigue after several minutes. Refute if events are not identified more accurately and fatigue does not decrease."
+    },
+    "ethos_cbt_safe_decision_space": {
+      "prior": 0.42,
+      "strength": 1.5,
+      "status": "consider_but_test",
+      "genres": [
+        "arcade",
+        "platformer",
+        "obby",
+        "action",
+        "racing",
+        "survivors"
+      ],
+      "moods": [
+        "playful",
+        "cozy",
+        "tense",
+        "mastery"
+      ],
+      "confidence": "low",
+      "note": "Compare two obstacle sections with the same speed: one separates obstacle groups with safe spaces where the player can wait, the other spaces obstacles uniformly. Run precise and novice agents, then a voluntary playtest. Measure unavoidable collisions, novice losses and whether the section feels dull; refute if fairness does not improve or the section loses its challenge."
+    },
+    "ethos_cbt_action_must_matter": {
+      "prior": 0.42,
+      "strength": 1.5,
+      "status": "consider_but_test",
+      "genres": [
+        "arcade",
+        "platformer",
+        "obby",
+        "action",
+        "puzzle",
+        "racing",
+        "fighting",
+        "shooter",
+        "survivors"
+      ],
+      "moods": [
+        "playful",
+        "competitive",
+        "mastery",
+        "tense"
+      ],
+      "confidence": "low",
+      "note": "Run precise, novice and trivial-input agents over the same seeded trials at several speeds, as described in D14.2-010. Compare the repaired result with a version checked only by a normal scripted playthrough. Refute if no extra impossible or trivially won cases are found, or if intended cozy and assist modes are wrongly changed."
     }
   },
   "moods": {
