@@ -125,6 +125,133 @@
       "prior": 0.42,
       "strength": 1.5,
       "status": "consider_but_test"
+    },
+    "ethos_familiar_frame_distinct_twist": {
+      "prior": 0.5,
+      "strength": 1.5,
+      "status": "default",
+      "genres": [
+        "all"
+      ],
+      "moods": [
+        "playful",
+        "adventurous",
+        "competitive",
+        "chaotic",
+        "mastery"
+      ],
+      "confidence": "low",
+      "note": "Adaptation to games is untested; Show two versions of one small game to new players: a conventional version and one with a single twist. Ask what kind of game it is and what they remember; refute if they cannot recognize the genre or recall the twist, or if they do not prefer playing it."
+    },
+    "ethos_player_decides_companions_guide": {
+      "prior": 0.48,
+      "strength": 1.5,
+      "status": "default",
+      "genres": [
+        "rpg",
+        "visual_novel",
+        "action",
+        "horror",
+        "social",
+        "simulation"
+      ],
+      "moods": [
+        "adventurous",
+        "epic",
+        "contemplative",
+        "cozy",
+        "scary"
+      ],
+      "confidence": "low",
+      "note": "Adaptation to games is untested; Compare two quest versions: the player makes the decisive choice and completes the key action, versus a companion mostly solving it. Measure how much agency players report feeling and whether they remember their choice; check that the player still understands what to do."
+    },
+    "ethos_visible_system_bottleneck": {
+      "prior": 0.46,
+      "strength": 1.5,
+      "status": "default",
+      "genres": [
+        "tycoon",
+        "simulation",
+        "simulator",
+        "strategy",
+        "survival",
+        "roguelike"
+      ],
+      "moods": [
+        "mastery",
+        "contemplative",
+        "tense",
+        "competitive"
+      ],
+      "confidence": "low",
+      "note": "Adaptation to games is untested; Compare a tycoon or strategy level with a visible production queue at its limiting step against the same upgrades presented as a flat list. Measure whether players identify the limit, choose useful upgrades and still enjoy the level; refute if the extra information only confuses them."
+    },
+    "ethos_complete_for_every_player": {
+      "prior": 0.5,
+      "strength": 1.5,
+      "status": "default",
+      "genres": [
+        "multiplayer",
+        "multiplayer_party",
+        "party",
+        "social",
+        "sports",
+        "racing",
+        "simulator",
+        "match3",
+        "obby"
+      ],
+      "moods": [
+        "playful",
+        "cozy",
+        "competitive",
+        "chaotic"
+      ],
+      "confidence": "low",
+      "note": "Adaptation to games is untested; Have players unfamiliar with the genre start a session, and join a multiplayer session late, using each supported device. Compare a fully supported single mode with several modes that have fewer supports; count sessions completed without outside help."
+    },
+    "ethos_protect_focused_play": {
+      "prior": 0.5,
+      "strength": 1.5,
+      "status": "default",
+      "genres": [
+        "puzzle",
+        "horror",
+        "rhythm",
+        "survival",
+        "strategy",
+        "visual_novel",
+        "match3",
+        "vr_interaction"
+      ],
+      "moods": [
+        "tense",
+        "scary",
+        "contemplative",
+        "mastery"
+      ],
+      "confidence": "low",
+      "note": "Adaptation to games is untested; Compare immediate versus deferred nonessential notifications in the same puzzle, horror or rhythm segment. Measure errors, completion, comfort and whether players miss any important warning; refute if deferral hides needed information or makes no difference."
+    },
+    "ethos_cbt_voluntary_resource_reserves": {
+      "prior": 0.42,
+      "strength": 1.5,
+      "status": "consider_but_test",
+      "genres": [
+        "tycoon",
+        "simulation",
+        "simulator",
+        "strategy",
+        "survival",
+        "rpg"
+      ],
+      "moods": [
+        "cozy",
+        "contemplative",
+        "mastery"
+      ],
+      "confidence": "low",
+      "note": "Adaptation to games is untested; In a resource-based game, compare an optional, freely reversible savings option with the existing single inventory. Measure whether players reach self-chosen goals and how often they report confusion; refute if few players use it or it adds interface clutter."
     }
   },
   "moods": {
@@ -145,6 +272,14 @@
         "ethos_fast_to_fun": {
           "prior": 0.7,
           "strength": 2.0
+        },
+        "ethos_familiar_frame_distinct_twist": {
+          "prior": 0.66,
+          "strength": 1.5
+        },
+        "ethos_complete_for_every_player": {
+          "prior": 0.62,
+          "strength": 1.5
         }
       },
       "tactics": [
@@ -169,6 +304,18 @@
         "ethos_social_play": {
           "prior": 0.62,
           "strength": 2.0
+        },
+        "ethos_player_decides_companions_guide": {
+          "prior": 0.6,
+          "strength": 1.5
+        },
+        "ethos_complete_for_every_player": {
+          "prior": 0.64,
+          "strength": 1.5
+        },
+        "ethos_cbt_voluntary_resource_reserves": {
+          "prior": 0.54,
+          "strength": 1.5
         }
       },
       "tactics": [
@@ -193,6 +340,14 @@
         "ethos_surprise_and_mastery": {
           "prior": 0.62,
           "strength": 2.0
+        },
+        "ethos_familiar_frame_distinct_twist": {
+          "prior": 0.66,
+          "strength": 1.5
+        },
+        "ethos_player_decides_companions_guide": {
+          "prior": 0.7,
+          "strength": 1.5
         }
       },
       "tactics": [
@@ -213,6 +368,10 @@
         "ethos_scenes_over_exposition": {
           "prior": 0.64,
           "strength": 2.0
+        },
+        "ethos_player_decides_companions_guide": {
+          "prior": 0.7,
+          "strength": 1.5
         }
       },
       "tactics": [
@@ -233,6 +392,14 @@
         "ethos_fair_forgiveness": {
           "prior": 0.62,
           "strength": 2.0
+        },
+        "ethos_visible_system_bottleneck": {
+          "prior": 0.58,
+          "strength": 1.5
+        },
+        "ethos_protect_focused_play": {
+          "prior": 0.7,
+          "strength": 1.5
         }
       },
       "tactics": [
@@ -257,12 +424,17 @@
         "ethos_comfort_and_access": {
           "prior": 0.68,
           "strength": 2.0
+        },
+        "ethos_protect_focused_play": {
+          "prior": 0.74,
+          "strength": 1.5
         }
       },
       "tactics": [
         "Build dread with sound and absence before showing the threat",
         "Offer a safe room or calm beat after a scare",
-        "Keep scares fair: clues precede danger"
+        "Keep scares fair: clues precede danger",
+        "Hold nonessential notifications until the tense scene ends"
       ]
     },
     "competitive": {
@@ -282,6 +454,10 @@
         "ethos_intrinsic_return": {
           "prior": 0.64,
           "strength": 2.0
+        },
+        "ethos_complete_for_every_player": {
+          "prior": 0.6,
+          "strength": 1.5
         }
       },
       "tactics": [
@@ -306,6 +482,22 @@
         "ethos_because_but_causality": {
           "prior": 0.64,
           "strength": 2.0
+        },
+        "ethos_player_decides_companions_guide": {
+          "prior": 0.66,
+          "strength": 1.5
+        },
+        "ethos_visible_system_bottleneck": {
+          "prior": 0.66,
+          "strength": 1.5
+        },
+        "ethos_protect_focused_play": {
+          "prior": 0.72,
+          "strength": 1.5
+        },
+        "ethos_cbt_voluntary_resource_reserves": {
+          "prior": 0.56,
+          "strength": 1.5
         }
       },
       "tactics": [
@@ -326,6 +518,14 @@
         "ethos_fast_to_fun": {
           "prior": 0.7,
           "strength": 2.0
+        },
+        "ethos_familiar_frame_distinct_twist": {
+          "prior": 0.64,
+          "strength": 1.5
+        },
+        "ethos_complete_for_every_player": {
+          "prior": 0.62,
+          "strength": 1.5
         }
       },
       "tactics": [
@@ -350,6 +550,18 @@
         "ethos_fun_without_rewards": {
           "prior": 0.7,
           "strength": 2.0
+        },
+        "ethos_familiar_frame_distinct_twist": {
+          "prior": 0.64,
+          "strength": 1.5
+        },
+        "ethos_visible_system_bottleneck": {
+          "prior": 0.66,
+          "strength": 1.5
+        },
+        "ethos_protect_focused_play": {
+          "prior": 0.64,
+          "strength": 1.5
         }
       },
       "tactics": [
@@ -379,6 +591,10 @@
         "ethos_emotional_contrast": {
           "prior": 0.62,
           "strength": 2.0
+        },
+        "ethos_familiar_frame_distinct_twist": {
+          "prior": 0.66,
+          "strength": 2.0
         }
       },
       "tactics": [
@@ -397,6 +613,10 @@
           "strength": 2.5
         },
         "ethos_social_play": {
+          "prior": 0.64,
+          "strength": 2.0
+        },
+        "ethos_complete_for_every_player": {
           "prior": 0.64,
           "strength": 2.0
         }
@@ -443,6 +663,10 @@
         "ethos_social_play": {
           "prior": 0.64,
           "strength": 2.0
+        },
+        "ethos_complete_for_every_player": {
+          "prior": 0.64,
+          "strength": 2.0
         }
       },
       "tactics": [
@@ -471,11 +695,16 @@
         "ethos_environmental_storytelling": {
           "prior": 0.62,
           "strength": 2.0
+        },
+        "ethos_player_decides_companions_guide": {
+          "prior": 0.74,
+          "strength": 2.0
         }
       },
       "tactics": [
         "Quests linked by consequences",
-        "Story shown through play, not exposition cutscenes"
+        "Story shown through play, not exposition cutscenes",
+        "Companions offer advice; the player takes the decisive action"
       ]
     },
     "puzzle": {
@@ -495,6 +724,14 @@
         "ethos_earned_curiosity": {
           "prior": 0.6,
           "strength": 2.0
+        },
+        "ethos_familiar_frame_distinct_twist": {
+          "prior": 0.68,
+          "strength": 2.0
+        },
+        "ethos_protect_focused_play": {
+          "prior": 0.72,
+          "strength": 2.0
         }
       },
       "tactics": [
@@ -512,6 +749,14 @@
           "strength": 2.0
         },
         "ethos_readable_challenge": {
+          "prior": 0.62,
+          "strength": 2.0
+        },
+        "ethos_complete_for_every_player": {
+          "prior": 0.66,
+          "strength": 2.0
+        },
+        "ethos_protect_focused_play": {
           "prior": 0.62,
           "strength": 2.0
         }
@@ -537,11 +782,20 @@
         "ethos_cozy_low_pressure": {
           "prior": 0.58,
           "strength": 2.0
+        },
+        "ethos_visible_system_bottleneck": {
+          "prior": 0.78,
+          "strength": 2.0
+        },
+        "ethos_cbt_voluntary_resource_reserves": {
+          "prior": 0.58,
+          "strength": 2.0
         }
       },
       "tactics": [
         "Visible growth of the player's build",
-        "Clear next purchase goal"
+        "Clear next purchase goal",
+        "Show where resources pile up before the slowest production step"
       ]
     },
     "simulator": {
@@ -560,6 +814,14 @@
         },
         "ethos_intrinsic_return": {
           "prior": 0.66,
+          "strength": 2.0
+        },
+        "ethos_visible_system_bottleneck": {
+          "prior": 0.64,
+          "strength": 2.0
+        },
+        "ethos_complete_for_every_player": {
+          "prior": 0.64,
           "strength": 2.0
         }
       },
@@ -581,6 +843,18 @@
         "ethos_human_scale_stakes": {
           "prior": 0.6,
           "strength": 2.0
+        },
+        "ethos_player_decides_companions_guide": {
+          "prior": 0.62,
+          "strength": 2.0
+        },
+        "ethos_visible_system_bottleneck": {
+          "prior": 0.74,
+          "strength": 2.0
+        },
+        "ethos_cbt_voluntary_resource_reserves": {
+          "prior": 0.56,
+          "strength": 2.0
         }
       },
       "tactics": [
@@ -600,11 +874,20 @@
         "ethos_surprise_and_mastery": {
           "prior": 0.66,
           "strength": 2.0
+        },
+        "ethos_familiar_frame_distinct_twist": {
+          "prior": 0.7,
+          "strength": 2.0
+        },
+        "ethos_complete_for_every_player": {
+          "prior": 0.74,
+          "strength": 2.0
         }
       },
       "tactics": [
         "Short rounds, quick rematch",
-        "Lobby with a clear play pad"
+        "Lobby with a clear play pad",
+        "Players joining late get a playable role and a one-line explanation"
       ]
     },
     "party": {
@@ -619,6 +902,14 @@
         },
         "ethos_surprise_and_mastery": {
           "prior": 0.66,
+          "strength": 2.0
+        },
+        "ethos_familiar_frame_distinct_twist": {
+          "prior": 0.68,
+          "strength": 2.0
+        },
+        "ethos_complete_for_every_player": {
+          "prior": 0.72,
           "strength": 2.0
         }
       },
@@ -642,6 +933,10 @@
         },
         "ethos_earned_curiosity": {
           "prior": 0.62,
+          "strength": 2.0
+        },
+        "ethos_familiar_frame_distinct_twist": {
+          "prior": 0.64,
           "strength": 2.0
         }
       },
@@ -671,6 +966,14 @@
         "ethos_scenes_over_exposition": {
           "prior": 0.64,
           "strength": 2.0
+        },
+        "ethos_player_decides_companions_guide": {
+          "prior": 0.66,
+          "strength": 2.0
+        },
+        "ethos_protect_focused_play": {
+          "prior": 0.76,
+          "strength": 2.0
         }
       },
       "tactics": [
@@ -688,6 +991,18 @@
         "ethos_readable_challenge": {
           "prior": 0.76,
           "strength": 2.5
+        },
+        "ethos_visible_system_bottleneck": {
+          "prior": 0.72,
+          "strength": 2.0
+        },
+        "ethos_protect_focused_play": {
+          "prior": 0.66,
+          "strength": 2.0
+        },
+        "ethos_cbt_voluntary_resource_reserves": {
+          "prior": 0.54,
+          "strength": 2.0
         }
       },
       "tactics": [
@@ -711,6 +1026,18 @@
         "ethos_intrinsic_return": {
           "prior": 0.62,
           "strength": 2.0
+        },
+        "ethos_visible_system_bottleneck": {
+          "prior": 0.66,
+          "strength": 2.0
+        },
+        "ethos_protect_focused_play": {
+          "prior": 0.64,
+          "strength": 2.0
+        },
+        "ethos_cbt_voluntary_resource_reserves": {
+          "prior": 0.54,
+          "strength": 2.0
         }
       },
       "tactics": [
@@ -729,6 +1056,10 @@
           "strength": 2.0
         },
         "ethos_fast_to_fun": {
+          "prior": 0.7,
+          "strength": 2.0
+        },
+        "ethos_familiar_frame_distinct_twist": {
           "prior": 0.7,
           "strength": 2.0
         }
@@ -750,6 +1081,10 @@
         },
         "ethos_social_play": {
           "prior": 0.68,
+          "strength": 2.0
+        },
+        "ethos_complete_for_every_player": {
+          "prior": 0.66,
           "strength": 2.0
         }
       },
@@ -793,6 +1128,10 @@
         "ethos_intrinsic_return": {
           "prior": 0.66,
           "strength": 2.0
+        },
+        "ethos_familiar_frame_distinct_twist": {
+          "prior": 0.72,
+          "strength": 2.0
         }
       },
       "tactics": [
@@ -811,6 +1150,10 @@
           "strength": 2.5
         },
         "ethos_fair_forgiveness": {
+          "prior": 0.68,
+          "strength": 2.0
+        },
+        "ethos_familiar_frame_distinct_twist": {
           "prior": 0.68,
           "strength": 2.0
         }
@@ -832,6 +1175,10 @@
         },
         "ethos_readable_challenge": {
           "prior": 0.66,
+          "strength": 2.0
+        },
+        "ethos_protect_focused_play": {
+          "prior": 0.74,
           "strength": 2.0
         }
       },
@@ -855,6 +1202,14 @@
         "ethos_scenes_over_exposition": {
           "prior": 0.7,
           "strength": 2.0
+        },
+        "ethos_player_decides_companions_guide": {
+          "prior": 0.72,
+          "strength": 2.0
+        },
+        "ethos_protect_focused_play": {
+          "prior": 0.64,
+          "strength": 2.0
         }
       },
       "tactics": [
@@ -874,6 +1229,14 @@
         },
         "ethos_cozy_low_pressure": {
           "prior": 0.64,
+          "strength": 2.0
+        },
+        "ethos_player_decides_companions_guide": {
+          "prior": 0.62,
+          "strength": 2.0
+        },
+        "ethos_complete_for_every_player": {
+          "prior": 0.68,
           "strength": 2.0
         }
       },
@@ -899,6 +1262,10 @@
         "ethos_because_but_causality": {
           "prior": 0.6,
           "strength": 2.0
+        },
+        "ethos_player_decides_companions_guide": {
+          "prior": 0.64,
+          "strength": 2.0
         }
       },
       "tactics": [
@@ -915,6 +1282,10 @@
         "ethos_comfort_and_access": {
           "prior": 0.82,
           "strength": 3.0
+        },
+        "ethos_protect_focused_play": {
+          "prior": 0.68,
+          "strength": 2.0
         }
       },
       "tactics": [
@@ -930,6 +1301,10 @@
         "ethos_social_play": {
           "prior": 0.74,
           "strength": 2.5
+        },
+        "ethos_complete_for_every_player": {
+          "prior": 0.7,
+          "strength": 2.0
         }
       },
       "tactics": [
