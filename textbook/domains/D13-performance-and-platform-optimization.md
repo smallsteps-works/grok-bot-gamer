@@ -2173,3 +2173,74 @@ Added by Wave 18 thin-coverage research (December 29, 2026). Each entry mirrors 
   - Root cause: The display frequency was hardcoded to 60 for all platforms except html5, so timing assumed 60 Hz on a 120 Hz monitor.
   - Self-check (measure): Run the native build on a 120 Hz monitor and time a known animation. Pass when: The game runs at the same speed as the browser build.
   - Sources: https://github.com/armory3d/armory_legacy/issues/3014
+
+### Wave 19 challenge nodes (11)
+
+Merged from verified local-triage drafts (December 29, 2026). Each entry mirrors one shard node: symptom, fix, root-cause principle and self-check.
+
+- **OpenGL ES loading blocks the animation on an iOS loading screen** (`ch_ios_gl_load_resources_on_background_thread_sharegroup`; engine ios; platforms mobile; code type swift_objc; game types any)
+  - Symptom: Textures, models and other GL assets must load while the game still shows animation, but loading on the rendering context stalls the display.
+  - Fix: Create a second EAGLContext on a background thread with the same sharegroup as the main context, and load resources on that context. The main context can then bind and use the loaded objects.
+  - Root cause: A single GL context has to do both rendering and resource creation, so loading blocks rendering.
+  - Self-check (runtime): Load assets on the sharegroup context while an animation plays on the main context. Pass when: The animation keeps running during loading and the assets render afterwards.
+  - Sources: https://gamedev.stackexchange.com/q/53382
+- **Texture2D.GetData fails on MonoGame for iOS** (`fm_monogame_ios_texture2d_getdata_not_implemented`; engine monogame; platforms mobile; code type csharp; game types any)
+  - Symptom: A game ported from XNA to iOS with MonoGame calls Texture2D.GetData to read pixel data, and the call does not work on iOS.
+  - Fix: Save the needed pixel data ahead of time to a binary file, then load that file on iOS instead of calling GetData. The reported port used WinRT StorageFile and DataWriter on Windows to write the file and DataReader to read it.
+  - Root cause: GetData is not implemented in the iOS backend of MonoGame.
+  - Self-check (runtime): Run the port on iOS and read the pre-saved pixel data file. Pass when: The pixel data loads without calling GetData.
+  - Sources: https://gamedev.stackexchange.com/q/66517
+- **Updating an OpenGL ES texture keeps copying pixels from an existing memory block** (`ch_ios_gl_update_texture_through_mapped_pixel_buffer`; engine ios; platforms mobile; code type unknown; game types any)
+  - Symptom: Pixel data already lives in a memory block, but each texture update goes through glTexImage2D or glTexSubImage2D, which uploads the data again.
+  - Fix: glTexImage2D only uploads image data, so instead bind the texture to a pixel buffer and map that buffer with glMapBuffer(GL_PIXEL_UNPACK_BUFFER_ARB, ...) to get a pointer to the pixel data.
+  - Root cause: not stated
+  - Self-check (runtime): Map the pixel buffer, write pixels through the pointer, and draw the texture. Pass when: The texture shows the written pixels.
+  - Sources: https://gamedev.stackexchange.com/q/29353
+- **Android game reloads all textures after every pause because surfaceDestroyed is treated as context loss** (`fm_android_surfacedestroyed_mistaken_for_gl_context_loss`; engine android; platforms mobile; code type java_kotlin, cpp; game types any)
+  - Symptom: After the app is minimized and restored, the game reloads its GL resources, or sometimes shows a black screen, even though the GL context was kept.
+  - Fix: Call GLSurfaceView.setPreserveEGLContextOnPause(true) after creating the view, and do not use GLSurfaceView.surfaceDestroyed as the signal that the context was lost. Reload only when onSurfaceCreated is called again; if it is not called, the old GL resources are still valid.
+  - Root cause: surfaceDestroyed runs around onPause and onStop even when the context is not destroyed, so treating it as context loss triggers needless reloads.
+  - Self-check (runtime): Minimize and restore the app several times and log onSurfaceCreated. Pass when: Textures are reloaded only when onSurfaceCreated runs, and no black screen appears.
+  - Sources: https://gamedev.stackexchange.com/q/171908
+- **Large 2048x2048 textures may exceed an Android device's texture size limit** (`ch_android_query_max_texture_size_before_loading_large_textures`; engine android; platforms mobile; code type unknown; game types any)
+  - Symptom: A game wants to use 2048x2048 textures, but not every Android device supports that size.
+  - Fix: Query GL_MAX_TEXTURE_SIZE at startup; if it is below 2048, warn the user or load lower-resolution assets.
+  - Root cause: not stated
+  - Self-check (runtime): Run on a device with a lower texture size limit. Pass when: The game detects the limit and uses smaller assets or warns.
+  - Sources: https://gamedev.stackexchange.com/q/49963
+- **Android device dims and sleeps during play** (`ch_android_keep_screen_awake_with_wake_lock`; engine android; platforms mobile; code type java_kotlin; game types any)
+  - Symptom: The device dims the screen and suspends while the game is idle between inputs.
+  - Fix: Acquire a PowerManager wake lock such as SCREEN_DIM_WAKE_LOCK to keep the screen and CPU awake, and release it when it is no longer needed.
+  - Root cause: The OS dims the screen and suspends the CPU after inactivity.
+  - Self-check (runtime): Leave the game without input past the screen timeout. Pass when: The screen stays on.
+  - Sources: https://gamedev.stackexchange.com/q/105201
+- **Android texture compression strategy for textures with alpha** (`ch_android_texture_compression_with_alpha_etc1`; engine android; platforms mobile; code type unknown; game types any)
+  - Symptom: Uncompressed textures use too much GPU memory, and ETC1 compression has no alpha channel.
+  - Fix: Use ETC1 for textures without alpha. For textures with alpha, reduce PNG size with pngquant on older GL versions, or on OpenGL ES 2.0 and later combine separate ETC1 color and alpha textures in a shader.
+  - Root cause: Uncompressed textures use excessive GPU memory, and ETC1 does not store alpha.
+  - Self-check (measure): Compare GPU memory before and after compression. Pass when: Memory drops and alpha textures still render correctly.
+  - Sources: https://gamedev.stackexchange.com/q/75122
+- **Unity URP game drops frames on low-end Android devices** (`fm_unity_urp_android_low_end_fps_drop`; engine unity; platforms mobile; code type csharp; game types any)
+  - Symptom: A Unity 2019.4 URP game runs with low FPS on low-end Android phones.
+  - Fix: Enable OpenGL ES 2 support, texture streaming and incremental GC, set the C++ compiler configuration to Master, turn off the URP Depth Texture if unused, and disable post-processing and anti-aliasing on cameras that do not need them.
+  - Root cause: not stated
+  - Self-check (measure): Measure FPS on a low-end Android device before and after. Pass when: FPS improves.
+  - Sources: https://gamedev.stackexchange.com/q/186931
+- **Android game slows down after bullets are added** (`fm_android_bullets_never_removed_cause_lag`; engine android; platforms mobile; code type java_kotlin; game types platformer)
+  - Symptom: The game ran fine until bullets were added, then lagged.
+  - Fix: Give each bullet an age or lifetime and remove it from the entity list when it expires or leaves the world; a fade-out can hide the removal.
+  - Root cause: Bullets were never removed, so they kept using processor time and memory.
+  - Self-check (measure): Fire many bullets and watch frame time and entity count. Pass when: Expired bullets are removed and frame time stays stable.
+  - Sources: https://gamedev.stackexchange.com/q/40749
+- **Cocos Creator 3.x blur shader is much slower than in 2.x** (`fm_cocos_creator_blur_shader_repeated_division_in_inner_loop`; engine cocos; platforms pc, mobile, web; code type glsl_hlsl_wgsl; game types any)
+  - Symptom: A shader in Cocos Creator 3.x runs much slower than the 2.x version.
+  - Fix: Move the division by the size and the x-coordinate and x-weight calculations out of the inner loop so they run once, and build sample coordinates directly from x and y to reduce temporary variables. Lowering the downsample render target also raised the frame rate.
+  - Root cause: The inner loop repeated the division and coordinate and weight calculations.
+  - Self-check (measure): Profile the shader before and after. Pass when: Frame rate improves.
+  - Sources: https://forum.cocos.org/t/topic/164829
+- **Cocos Creator memory stays high because dependent resources are not released** (`fm_cocos_creator_loader_release_leaves_dependent_resources`; engine cocos; platforms mobile; code type js_ts; game types any)
+  - Symptom: On lower-end phones, memory stays high after switching maps and characters, even after releasing unused loaded resources.
+  - Fix: Track each loaded resource and its dependencies by reference in a loader owned by each module, screen or scene, and on release free only the resources that no other loader still uses.
+  - Root cause: Releasing a resource does not release its dependencies, and releasing dependencies directly can free resources still in use.
+  - Self-check (measure): Switch scenes repeatedly and watch memory. Pass when: Memory returns to baseline after release.
+  - Sources: https://forum.cocos.org/t/topic/62521

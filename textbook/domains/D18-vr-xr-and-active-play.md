@@ -1586,3 +1586,14 @@ Added by Wave 18 thin-coverage research (December 29, 2026). Each entry mirrors 
   - Root cause: Camera motion that the body does not feel can cause discomfort, and standalone headsets render two images on a low-power chipset.
   - Self-check (measure): Play on a standalone headset with comfort settings on and profile frame rate. Pass when: Frame rate stays near the headset target and comfort options work.
   - Sources: https://create.roblox.com/docs/production/publishing/vr-guidelines
+
+### Wave 19 challenge nodes (1)
+
+Merged from verified local-triage drafts (December 29, 2026). Each entry mirrors one shard node: symptom, fix, root-cause principle and self-check.
+
+- **ARKit camera up vector is not exposed as its own property** (`ch_arkit_camera_up_vector_from_transform_second_row`; engine ios; platforms mobile; code type swift_objc; game types any)
+  - Symptom: An ARKit app needs the camera's up vector.
+  - Fix: Read the second row of the camera's 4x4 transform: SCNVector3(cameraTransform.m21, cameraTransform.m22, cameraTransform.m23).
+  - Root cause: The up vector is stored in the second row of the camera transform matrix.
+  - Self-check (runtime): Tilt the device and log the extracted vector. Pass when: The vector points up relative to the camera.
+  - Sources: https://gamedev.stackexchange.com/q/151928

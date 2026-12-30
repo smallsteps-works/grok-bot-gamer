@@ -2546,3 +2546,26 @@ Added by Wave 18 thin-coverage research (December 29, 2026). Each entry mirrors 
   - Root cause: On Windows, already saved files were not overwritten, and the storage system wrote an empty save file when first initialized, so later writes did nothing. Separately, the reported logic never read the stored value into the variable at start, so it always began at 0.
   - Self-check (runtime): Save a value, restart the game and load it on Windows. Pass when: The loaded value matches the last saved value.
   - Sources: https://github.com/armory3d/armory_legacy/issues/2432
+
+### Wave 19 challenge nodes (3)
+
+Merged from verified local-triage drafts (December 29, 2026). Each entry mirrors one shard node: symptom, fix, root-cause principle and self-check.
+
+- **Cocos2d-x C++ code cannot call the Game Center APIs directly** (`ch_cocos2dx_game_center_from_cpp_via_objective_cpp_wrapper`; engine cocos; platforms mobile; code type cpp; game types any)
+  - Symptom: A Cocos2d-x game wants to query Game Center from C++ without writing Objective-C.
+  - Fix: Declare the needed functions in a C++ header and implement them in an Objective-C++ (.mm) file that wraps the Game Center APIs such as GKScore and GKLeaderboard.
+  - Root cause: The Game Center API is Objective-C, so pure C++ cannot call it directly.
+  - Self-check (build): Build the iOS target with the .mm wrapper and call the C++ functions. Pass when: Scores and leaderboards work from C++ code.
+  - Sources: https://gamedev.stackexchange.com/q/88434
+- **Unity game progress saved in PlayerPrefs is not robust** (`ch_unity_save_progress_to_persistent_data_path_file`; engine unity; platforms pc, mobile, web; code type csharp; game types any)
+  - Symptom: A Unity game needs to save the player's progress reliably.
+  - Fix: Write gameplay progress to a file under Application.persistentDataPath with normal C# file IO instead of keeping it in PlayerPrefs.
+  - Root cause: PlayerPrefs is plain-text storage meant for preferences, not for gameplay save data.
+  - Self-check (runtime): Save progress, restart the game, and load it. Pass when: Progress is restored from the file.
+  - Sources: https://gamedev.stackexchange.com/q/113829
+- **Unity mobile game does not pause reliably when sent to the background** (`fm_unity_mobile_onapplicationpause_unreliable_use_focus`; engine unity; platforms mobile; code type csharp; game types any)
+  - Symptom: On mobile, the game does not always react when it goes to the background, depending on the Run in background setting.
+  - Fix: Handle both OnApplicationPause and OnApplicationFocus, set Time.timeScale to 0 when the app loses pause or focus, and back to 1 when it returns. Save progress in these callbacks.
+  - Root cause: OnApplicationPause is not reliable for background transitions on mobile, while OnApplicationFocus reports them consistently.
+  - Self-check (runtime): Send the app to the background and bring it back. Pass when: The game pauses and resumes correctly.
+  - Sources: https://gamedev.stackexchange.com/q/95982

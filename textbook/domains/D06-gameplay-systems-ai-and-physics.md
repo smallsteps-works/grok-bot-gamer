@@ -2791,3 +2791,92 @@ Added by Wave 18 thin-coverage research (December 29, 2026). Each entry mirrors 
   - Root cause: Collision shapes of tiles from image collection tilesets, such as props, houses and trees bigger than the grid, were placed from the top of their cell instead of the bottom, and shapes going outside their cell were ignored by collision conditions.
   - Self-check (runtime): Enable debug mode on the external tilemap collision mask and walk into each prop. Pass when: Collision shapes line up with the props and collisions register.
   - Sources: https://github.com/4ian/GDevelop/issues/9217
+
+### Wave 19 challenge nodes (14)
+
+Merged from verified local-triage drafts (December 29, 2026). Each entry mirrors one shard node: symptom, fix, root-cause principle and self-check.
+
+- **Cocos character controller with a rigid body rotates and loses stability** (`fm_cocos_character_controller_rigidbody_rotates_from_angular_forces`; engine cocos; platforms pc, mobile, web; code type js_ts; game types any)
+  - Symptom: A third-person character that combines a CharacterController with a rigid body in the native physics world does not behave correctly in collisions.
+  - Fix: Set the angular forces on the rigid body to 0, and follow the CapsuleCharacterController setup shown in the example project linked in the thread.
+  - Root cause: Angular forces on the rigid body make the character rotate.
+  - Self-check (runtime): Push the character into obstacles with angular forces set to 0. Pass when: The character stays upright and does not spin.
+  - Sources: https://forum.cocosengine.org/t/how-to-properly-use-charactercontroller-in-a-3d-physics-world/59935
+- **Cocos3D Bullet physics body does not line up with its mesh node** (`fm_cocos3d_bullet_body_created_at_zero_translation`; engine ios; platforms mobile; code type swift_objc; game types any)
+  - Symptom: A physics body, including one with a hole, ends up away from the visible mesh node position.
+  - Fix: Copy the mesh node to a new instance, set its location, and initialize the btDefaultMotionState transform with the node's location for both the rotation and the translation.
+  - Root cause: The physics body was initialized with a transform whose translation was zero, so it did not match the node position.
+  - Self-check (runtime): Create the body and compare its position with the mesh node. Pass when: The physics body and the mesh overlap.
+  - Sources: https://gamedev.stackexchange.com/q/58797
+- **AndEngine Box2D structure of connected bodies should rotate around its center on impact** (`ch_box2d_rotate_group_of_bodies_welded_to_circle_with_revolute_joint`; engine android; platforms mobile; code type java_kotlin; game types any)
+  - Symptom: A hexagon structure of ball bodies should rotate as a whole around its center when another ball hits it.
+  - Fix: Weld the ball bodies to a large circle body with weld joints, then attach that circle body to the center with a revolute joint.
+  - Root cause: not stated
+  - Self-check (runtime): Hit the structure with a ball. Pass when: The whole structure rotates around the center.
+  - Sources: https://gamedev.stackexchange.com/q/92148
+- **Board game match search is too slow on Android browsers** (`ch_match_board_linear_scan_for_straight_line_runs`; engine web; platforms mobile, web; code type js_ts; game types match3, puzzle)
+  - Symptom: An HTML5 board game on Android places tiles and must find 4 or more tiles of the same color or shape.
+  - Fix: Scan the board once per direction, keeping runs of consecutive cells with the same shape or color, and mark a run when it reaches the required length. This is O(n) per direction and only finds straight-line matches, not groups of touching tiles.
+  - Root cause: not stated
+  - Self-check (runtime): Place tiles that form straight runs and bent groups. Pass when: Straight runs of the required length are marked, and the scan stays linear.
+  - Sources: https://gamedev.stackexchange.com/q/51837
+- **Platformer character collides from the wrong side** (`fm_platformer_side_collision_without_minimum_penetration_axis`; engine android; platforms mobile; code type cpp; game types platformer)
+  - Symptom: In a 2D platformer, the player is pushed out of platforms on the wrong side.
+  - Fix: Use a collision check that compares overlap on each side and resolves along the side with the smallest penetration, moving the player out on the left, right, top or bottom as appropriate.
+  - Root cause: Simple intersection checks did not determine which side was hit, so the position correction went the wrong way.
+  - Self-check (runtime): Hit platforms from each side. Pass when: The player is pushed out on the side it came from.
+  - Sources: https://gamedev.stackexchange.com/q/109812
+- **Detecting whether a sprite has left the camera view in LibGDX** (`ch_libgdx_detect_sprite_left_camera_with_frustum`; engine libgdx; platforms pc, mobile, web; code type java_kotlin; game types any)
+  - Symptom: The game needs to know when a sprite is outside the camera view.
+  - Fix: Use camera.frustum.pointInFrustum on the sprite's position, or test its corners, to see whether it is inside the view.
+  - Root cause: not stated
+  - Self-check (runtime): Move a sprite out of view. Pass when: The check reports it outside once it leaves.
+  - Sources: https://gamedev.stackexchange.com/q/23544
+- **AndEngine enemies from off-screen spawn zones only come from one side** (`fm_andengine_enemies_all_move_left_hardcoded_vector`; engine android; platforms mobile; code type java_kotlin; game types any)
+  - Symptom: Enemies spawn off screen on four sides and should move toward a sprite in the center, but only the ones on the right appear.
+  - Fix: Change the mover method to take target coordinates and step toward the target on each axis, then call it with the center sprite's position.
+  - Root cause: The update loop moved every enemy by a hardcoded (-10, 0), so all enemies moved left.
+  - Self-check (runtime): Spawn enemies on all four sides. Pass when: Enemies from every side move toward the center.
+  - Sources: https://gamedev.stackexchange.com/q/110273
+- **LibGDX jump does not reach a consistent height** (`fm_libgdx_gravity_treated_as_distance_not_acceleration`; engine libgdx; platforms mobile; code type java_kotlin; game types platformer)
+  - Symptom: A platformer character does not reach the intended jump height at a set point in time.
+  - Fix: Treat gravity as acceleration: apply it to velocity over delta time and velocity to position over delta time, keeping units consistent.
+  - Root cause: The gravity value was used as a distance and applied directly, without accounting for time.
+  - Self-check (measure): Jump at different frame rates and record the peak height. Pass when: The peak height is consistent.
+  - Sources: https://gamedev.stackexchange.com/q/20791
+- **AndEngine Box2D body bounciness cannot be changed during play** (`ch_box2d_change_restitution_on_body_fixtures_at_runtime`; engine android; platforms mobile; code type java_kotlin; game types any)
+  - Symptom: The character's elasticity is set in its fixture definition, and the game needs to change it while running.
+  - Fix: Walk the body's fixture list with getFixtureList and call setRestitution on each fixture.
+  - Root cause: Restitution is a property of each fixture, and there is no setElasticity on the body.
+  - Self-check (runtime): Change restitution during play and drop the body. Pass when: The bounce changes.
+  - Sources: https://gamedev.stackexchange.com/q/57047
+- **LibGDX collision checks between randomly generated actors** (`ch_libgdx_collision_between_random_actors_by_bounds`; engine libgdx; platforms pc, mobile, web; code type java_kotlin; game types any)
+  - Symptom: Bullets and enemies are generated at random, and the game needs to detect overlaps and remove them.
+  - Fix: Give each actor a Rectangle bounds updated with its position, keep enemies and bullets in lists, and use nested loops to test overlaps and remove the actors that hit.
+  - Root cause: Actors did not expose bounds and there was no loop over pairs.
+  - Self-check (runtime): Fire bullets at enemies. Pass when: Overlapping bullets and enemies are detected and removed.
+  - Sources: https://gamedev.stackexchange.com/q/87889
+- **Restricting object rotation to some axes with quaternions goes wrong** (`fm_webgl_incremental_quaternion_axis_rotation_adds_unwanted_rotation`; engine webgl; platforms web, mobile; code type js_ts; game types any)
+  - Symptom: Rotating an object only around chosen axes with quaternions produces unwanted rotation.
+  - Fix: Keep yaw and pitch as Euler angles, update them separately, and convert them to a quaternion with a yaw-pitch-roll conversion before building the matrix.
+  - Root cause: Combining incremental axis rotations as quaternions introduced rotation on the unwanted axis.
+  - Self-check (runtime): Rotate repeatedly around the allowed axes. Pass when: No rotation appears on the excluded axis.
+  - Sources: https://gamedev.stackexchange.com/q/72950
+- **Character jump should follow a parabolic arc** (`ch_android_parabolic_jump_with_gravity_on_vertical_velocity`; engine android; platforms mobile; code type java_kotlin; game types platformer)
+  - Symptom: The main character should move in a parabola when jumping.
+  - Fix: No physics engine is needed: give the jump an upward vertical velocity and add gravity to that velocity each frame, updating position from velocity.
+  - Root cause: not stated
+  - Self-check (runtime): Make the character jump. Pass when: The path is a smooth arc.
+  - Sources: https://gamedev.stackexchange.com/q/30682
+- **Setting the mass of a dynamic Box2D body in AndEngine** (`ch_box2d_set_dynamic_body_mass_with_massdata`; engine android; platforms mobile; code type java_kotlin; game types any)
+  - Symptom: A dynamic body's mass needs to be set directly.
+  - Fix: Get the body's MassData, change its mass value, and apply it back with setMassData.
+  - Root cause: not stated
+  - Self-check (runtime): Set the mass and read it back. Pass when: The body reports the new mass.
+  - Sources: https://gamedev.stackexchange.com/q/35225
+- **Bullets fired from a ship orbiting a sphere should fly off along the tangent** (`ch_unity_bullet_orbits_then_flies_off_tangent`; engine unity; platforms pc, mobile; code type csharp; game types shooter)
+  - Symptom: A ship orbits a sphere, and its bullets should leave along the tangent instead of continuing to orbit.
+  - Fix: Keep a timer for each bullet, count it down in FixedUpdate, and when it reaches zero switch from RotateAround to moving straight along the tangent direction, such as transform.forward, times speed.
+  - Root cause: not stated
+  - Self-check (runtime): Fire bullets while orbiting. Pass when: Bullets leave along the tangent after the timer.
+  - Sources: https://gamedev.stackexchange.com/q/50115

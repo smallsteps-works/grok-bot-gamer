@@ -1400,3 +1400,116 @@ Merged from verified local-triage drafts (December 29, 2026). Each entry mirrors
   - Root cause: The LuaJIT library or bytecode in use was not compatible with 64-bit builds.
   - Self-check (build): Build with arm64-v8a and target SDK 30 and launch on an Android 11 device. Pass when: The game starts and renders normally.
   - Sources: https://forum.cocos.org/t/topic/116060
+
+### Wave 19 challenge nodes (18)
+
+Merged from verified local-triage drafts (December 29, 2026). Each entry mirrors one shard node: symptom, fix, root-cause principle and self-check.
+
+- **Cocos2d-x game updated for iOS 6 does not attach its view controller correctly** (`fm_cocos2dx_ios6_root_view_controller_not_set`; engine cocos; platforms mobile; code type cpp, swift_objc; game types any)
+  - Symptom: Updating a full-screen Cocos2d-x game for iOS 6 and the taller iPhone screen needs the window setup changed.
+  - Fix: In didFinishLaunching, compare the system version with 6.0. On iOS 6 or later call [window setRootViewController:viewController]; on iOS 5 or earlier use [window addSubview:viewController.view].
+  - Root cause: iOS 6 changed how the root view controller is attached to the window.
+  - Self-check (build): Launch on iOS 6 and on an older iOS version. Pass when: The game view appears correctly on both.
+  - Sources: https://gamedev.stackexchange.com/q/37600
+- **Unity iOS builds cannot be started directly from the command line** (`ch_unity_ios_command_line_build_with_executemethod`; engine unity; platforms mobile; code type csharp; game types any)
+  - Symptom: An automated build on a Mac needs to produce the Unity iOS project without using the editor UI.
+  - Fix: Write an editor C# script with a static method that switches the build target to iPhone and calls BuildPipeline.BuildPlayer, and run it from the command line with -executeMethod.
+  - Root cause: The Unity command line does not build iOS directly, so a script method must be executed.
+  - Self-check (build): Run Unity in batch mode with -executeMethod pointing at the build method. Pass when: The iOS Xcode project is produced.
+  - Sources: https://gamedev.stackexchange.com/q/62623
+- **Unity Android build fails with a Gradle error** (`fm_unity_android_gradle_build_error_stale_cache`; engine unity; platforms mobile; code type csharp; game types any)
+  - Symptom: Building for Android in Unity 2019.1.6 fails with a Gradle build error.
+  - Fix: Check and update the JDK and SDK paths in Unity, install the SDK build tools, and delete the local Gradle cache folder so it is downloaded again.
+  - Root cause: A corrupted or incompatible local Gradle cache or SDK/JDK configuration.
+  - Self-check (build): Rebuild for Android after clearing the cache. Pass when: The Gradle build succeeds.
+  - Sources: https://gamedev.stackexchange.com/q/173524
+- **SDL2 native code never starts on Android** (`fm_android_sdl2_native_main_never_called_without_sdlactivity`; engine android; platforms mobile; code type java_kotlin, cpp; game types any)
+  - Symptom: Native code that calls SDL_CreateWindow and SDL_Init works on Windows but is never entered from the Android Java app.
+  - Fix: Make the Java activity extend SDLActivity, and compile SDL_android_main.c with the native library so nativeInit runs SDL_main.
+  - Root cause: The Java activity did not extend SDLActivity, so SDL's native entry point was never called.
+  - Self-check (build): Launch the Android app. Pass when: SDL_main runs and the SDL window is created.
+  - Sources: https://gamedev.stackexchange.com/q/110352
+- **LibGDX texture fails to load because the file path is wrong** (`fm_libgdx_texture_file_path_relative_to_working_directory`; engine libgdx; platforms pc, mobile, web; code type java_kotlin; game types any)
+  - Symptom: Drawing sprites in LibGDX throws a file loading exception for the texture.
+  - Fix: Make the path relative to the working directory, including the subfolder the file is in, and print the absolute path at runtime to check where the game is looking.
+  - Root cause: The path given to the Texture constructor does not match where the file is relative to the working directory.
+  - Self-check (runtime): Load the texture and log the resolved absolute path. Pass when: The texture loads without an exception.
+  - Sources: https://gamedev.stackexchange.com/q/26211
+- **LibGDX Android APK export duplicates the assets folder** (`fm_libgdx_android_project_linked_to_desktop_duplicates_assets`; engine libgdx; platforms mobile; code type java_kotlin; game types any)
+  - Symptom: Exporting the Android APK includes a second copy of the assets folder.
+  - Fix: Split the project into a shared module for code and base libraries, a desktop module with its linked assets and desktop libraries, and an Android module with the Android activity and the original assets.
+  - Root cause: The Android project linked against the desktop project, so the export copied the desktop project's linked assets folder too.
+  - Self-check (build): Export the APK and list its contents. Pass when: The assets folder appears only once.
+  - Sources: https://gamedev.stackexchange.com/q/27598
+- **LibGDX main class does not initialize on the Android launcher** (`fm_libgdx_android_gdx_jar_not_in_libs_folder`; engine libgdx; platforms mobile; code type java_kotlin; game types any)
+  - Symptom: The LibGDX game fails to start on an Android device.
+  - Fix: Put gdx.jar in a folder named exactly libs in the Android project.
+  - Root cause: gdx.jar was not in the Android project's libs folder, so it was missing at runtime.
+  - Self-check (build): Install and launch on the device. Pass when: The game starts.
+  - Sources: https://gamedev.stackexchange.com/q/25945
+- **Cocos2d-x Windows project fails to build when imported to Android** (`fm_cocos2dx_android_library_names_case_mismatch`; engine cocos; platforms mobile; code type cpp; game types any)
+  - Symptom: A Cocos2d-x project from Windows fails to link on Android.
+  - Fix: Rename the libraries to the names the Android build expects, for example cocos2dx to cocos2d and CocosDenshion to cocosdenshion.
+  - Root cause: Library names did not match the Android build, which is case-sensitive.
+  - Self-check (build): Build the Android project. Pass when: The libraries link.
+  - Sources: https://gamedev.stackexchange.com/q/25814
+- **Android ndk-build fails on a standard header used by glm** (`fm_android_ndk_glm_fails_missing_limits_default_stl`; engine android; platforms mobile; code type cpp; game types any)
+  - Symptom: An NDK build that includes glm fails because <limits> is not found, even though glm.hpp itself is found.
+  - Fix: Add APP_STL := gnustl_static to Application.mk, or another full C++ runtime listed in the NDK C++ support document.
+  - Root cause: The default NDK C++ runtime is stripped down and lacks standard library headers such as <limits>.
+  - Self-check (build): Rebuild with the full C++ runtime selected. Pass when: The standard headers are found and the build succeeds.
+  - Sources: https://gamedev.stackexchange.com/q/47128
+- **Unity FAT Android APK is twice the size of an ARMv7 APK** (`ch_unity_android_split_armv7_x86_apks_by_version_code`; engine unity; platforms mobile; code type csharp; game types any)
+  - Symptom: Selecting FAT (ARMv7 + x86) instead of ARMv7 doubles the APK size.
+  - Fix: Publish separate ARMv7 and x86 APKs with the same package name, give the x86 APK a higher versionCode than the ARM APK, and upload both in the Google Play Console.
+  - Root cause: not stated
+  - Self-check (build): Upload both APKs and check the delivered APK per device type. Pass when: Each device gets its matching APK.
+  - Sources: https://gamedev.stackexchange.com/q/116027
+- **Unity Android Gradle build fails with Invalid command android** (`fm_unity_android_invalid_command_android_old_sdk_tools`; engine unity; platforms mobile; code type csharp; game types any)
+  - Symptom: Building for Android with Gradle fails with 'Invalid command android' and 'Unable to list target platforms'.
+  - Fix: Update Unity to a patched release: 5.4.5p2, 5.5.3p3, 5.6.0p3 or 2017.1 beta 5 or later, which fixes building with the newer Android SDK.
+  - Root cause: A known bug in older Unity versions that broke with the newer Android SDK tools.
+  - Self-check (build): Build for Android after updating Unity. Pass when: The build succeeds without downgrading the SDK.
+  - Sources: https://gamedev.stackexchange.com/q/142688
+- **Unity Remote for Android does not connect** (`fm_unity_remote_android_sdk_path_not_detected`; engine unity; platforms mobile; code type csharp; game types any)
+  - Symptom: Unity Remote 5 on an Android phone does not work with the editor.
+  - Fix: In Edit > Preferences > External Tools, manually set the Android SDK path to the SDK installed with Unity, close the editor, open Unity Remote on the connected phone, then reopen the project.
+  - Root cause: The editor did not pick up the Android SDK path automatically.
+  - Self-check (runtime): Reconnect Unity Remote after setting the path. Pass when: The phone shows the game view.
+  - Sources: https://gamedev.stackexchange.com/q/174728
+- **Cocos Creator 2.3.1 Mac build reports a missing prefab** (`fm_cocos_creator_mac_build_prefab_missing_resave`; engine cocos; platforms pc; code type js_ts; game types any)
+  - Symptom: On the Mac version of Cocos Creator 2.3.1, building fails saying a prefab is missing, although it is still in the resources folder. Version 2.3.0 built fine.
+  - Fix: Open and re-save the prefab file, then build again.
+  - Root cause: not stated
+  - Self-check (build): Rebuild after re-saving the prefab. Pass when: The build succeeds.
+  - Sources: https://forum.cocos.org/t/2-3-1-mac-2-3-0-bug/89772
+- **Cocos Creator 3.6.1 build shows a black screen on Android and iOS** (`fm_cocos_creator_mobile_black_screen_auto_atlas`; engine cocos; platforms mobile; code type js_ts; game types any)
+  - Symptom: A Cocos Creator 3.6.1 project builds but shows a black screen on Android and iOS, with an error reading 'packs' of undefined. Enabling all modules and clearing caches did not help.
+  - Fix: Delete the auto-atlas that was added recently and rebuild.
+  - Root cause: A recently added auto-atlas caused the failure; the reporter suspected its sibling folder of DragonBones animation files but did not confirm this.
+  - Self-check (build): Rebuild and run on a phone after removing the auto-atlas. Pass when: The game renders.
+  - Sources: https://forum.cocos.org/t/topic/140907
+- **Unity cannot find the Android SDK installed by Android Studio** (`ch_unity_find_android_studio_sdk_folder`; engine unity; platforms mobile; code type none; game types any)
+  - Symptom: A Unity Android build needs the Android SDK folder, which is hard to find.
+  - Fix: Look in the hidden AppData folder on Windows, which can be opened by typing %appdata% in Explorer, or the default SDK folder on other systems, then enter the SDK path in Unity under Edit > Preferences > External Tools.
+  - Root cause: The SDK installed by Android Studio is in a hidden folder that Unity does not always detect.
+  - Self-check (build): Build for Android after setting the SDK path. Pass when: Unity finds the SDK and builds.
+  - Sources: https://gamedev.stackexchange.com/q/93209
+- **Cocos Creator 2D WeChat mini game build packages 3D resources** (`fm_cocos_creator_2d_wechat_build_includes_3d_resources`; engine cocos; platforms mobile, web; code type js_ts; game types any)
+  - Symptom: A 2D project built for WeChat mini games includes 3D resources.
+  - Fix: In the build settings, check the 3D module option and then uncheck it again, which refreshes the setting. A later version was planned to fix it.
+  - Root cause: not stated
+  - Self-check (build): Rebuild after toggling the 3D module. Pass when: The package no longer contains 3D resources.
+  - Sources: https://forum.cocos.org/t/topic/158443
+- **Cocos Creator 3.8.6 Android build fails after Gradle upgrade** (`fm_cocos_creator_android_build_gradle_plugin_version_mismatch`; engine cocos; platforms mobile; code type js_ts; game types any)
+  - Symptom: Packaging for Android fails; Gradle had been upgraded to 8.2.1 because compileSdk was 34, and the gradle properties did not set the NDK version.
+  - Fix: For the working setup reported (Cocos Creator 3.8.5, API 33, NDK 23), set the Android Gradle plugin version to 8.0.2 in the project settings and in build.gradle, then build again.
+  - Root cause: The Gradle plugin version did not match the project's Android configuration.
+  - Self-check (build): Build the Android project after setting the plugin version. Pass when: The build succeeds.
+  - Sources: https://forum.cocos.org/t/topic/165956
+- **Cocos Creator 3.8.1 project build fails to resolve engine files** (`fm_cocos_creator_build_fails_when_started_from_dashboard`; engine cocos; platforms pc; code type none; game types any)
+  - Symptom: Building a Cocos Creator 3.8.1 project fails with an error that it could not resolve an engine module.
+  - Fix: Do not start the editor from Cocos Dashboard; start Cocos Creator directly as administrator.
+  - Root cause: When launched from Cocos Dashboard, the subprocess could not inherit the needed permission token.
+  - Self-check (build): Build after starting the editor directly. Pass when: The build succeeds.
+  - Sources: https://forum.cocos.org/t/topic/167688

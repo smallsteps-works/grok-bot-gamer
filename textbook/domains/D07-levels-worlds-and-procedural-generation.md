@@ -1573,3 +1573,14 @@ Added by Wave 18 thin-coverage research (December 29, 2026). Each entry mirrors 
   - Root cause: Small unreachable regions are separate connected components, so labeling components lets only the unwanted regions be removed.
   - Self-check (runtime): Generate maps and label connected open regions. Pass when: No small isolated open regions remain, and large areas keep their detail.
   - Sources: https://gamedev.stackexchange.com/q/151339
+
+### Wave 19 challenge nodes (1)
+
+Merged from verified local-triage drafts (December 29, 2026). Each entry mirrors one shard node: symptom, fix, root-cause principle and self-check.
+
+- **Biome borders on hexagonal terrain look straight and grid-like** (`ch_threejs_noisy_biome_borders_on_dual_mesh_shader`; engine threejs; platforms web, mobile; code type js_ts, glsl_hlsl_wgsl; game types any)
+  - Symptom: Generated biomes on a hexagonal terrain have straight borders that show the hex grid.
+  - Fix: Draw the dual of the tiles, triangles, instead of the hexagons, pick the biome in the fragment shader with barycentric coordinates, and add noise to those coordinates seeded per hex so borders become irregular and continuous.
+  - Root cause: Biome boundaries followed the hexagon edges, so the grid was visible.
+  - Self-check (runtime): Render the terrain with biomes. Pass when: Borders are irregular and continuous, without visible hex edges.
+  - Sources: https://gamedev.stackexchange.com/q/139326

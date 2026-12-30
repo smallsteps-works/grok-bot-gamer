@@ -1886,3 +1886,134 @@ Added by Wave 18 thin-coverage research (December 29, 2026). Each entry mirrors 
   - Root cause: Rojo 7.7.0 dropped the serialized property transitions data, so transitions did not reach Studio.
   - Self-check (runtime): Sync a style rule with a transition and inspect it in the Style Editor. Pass when: The transitions appear on the synced rule.
   - Sources: https://github.com/rojo-rbx/rojo/issues/1328
+
+### Wave 19 challenge nodes (21)
+
+Merged from verified local-triage drafts (December 29, 2026). Each entry mirrors one shard node: symptom, fix, root-cause principle and self-check.
+
+- **Phaser status images or health bars cannot be attached to units placed as tilemap tiles** (`ch_phaser_tilemap_status_images_need_sprites_not_tiles`; engine phaser; platforms web, mobile; code type js_ts; game types any)
+  - Symptom: A tilemap keeps terrain, buildings and units on separate layers, and there is no clear way to add a status image such as a health bar or text on top of a unit or building tile.
+  - Fix: Spawn armies and towers as sprites with this.add.sprite, or this.physics.add.sprite when they need physics, instead of putTileAt on a tile layer. Keep them in arrays, and place the status bar image or text at an offset from each sprite.
+  - Root cause: not stated
+  - Self-check (runtime): Spawn units as sprites, attach a status image at an offset, and move a unit. Pass when: The status image follows its unit and stays aligned.
+  - Sources: https://phaser.discourse.group/t/add-additional-status-images-to-tiles-in-a-tilemap-with-multiple-layers/15523
+- **LibGDX Table does not lay out its children at the intended size** (`ch_libgdx_table_layout_constrain_with_container`; engine libgdx; platforms pc, mobile, web; code type java_kotlin; game types any)
+  - Symptom: A Table ends up smaller than expected or its children are misaligned.
+  - Fix: Wrap the Table in a Container and set the Container's size and position to constrain the layout, and use fillX, expandX and colspan on cells to control how space is shared.
+  - Root cause: The Table was not constrained in size and its cells lacked expansion and fill settings.
+  - Self-check (runtime): Lay out the Table inside the Container at several screen sizes. Pass when: Children fill and align as intended.
+  - Sources: https://gamedev.stackexchange.com/q/151188
+- **Mouse look in a browser game stops at the window edge** (`ch_webgl_mouselook_with_pointer_lock`; engine webgl; platforms web, mobile; code type js_ts; game types any)
+  - Symptom: A browser game needs mouse look that keeps turning when the pointer reaches the edge of the window.
+  - Fix: Use the Pointer Lock API: call requestPointerLock on the canvas and read movementX and movementY from mousemove events.
+  - Root cause: not stated
+  - Self-check (runtime): Lock the pointer and move the mouse past the window edge. Pass when: The view keeps rotating from movementX and movementY.
+  - Sources: https://gamedev.stackexchange.com/q/9105
+- **LibGDX viewport does not fit a wide background to the screen height** (`ch_libgdx_scaling_viewport_fill_height_wide_background`; engine libgdx; platforms pc, mobile, web; code type java_kotlin; game types any)
+  - Symptom: A 2560x720 background on a 1280x720 screen is not shown with its full height while keeping the aspect behavior wanted.
+  - Fix: Use a ScalingViewport with Scaling.fillY and pass the camera to its constructor, set the sprite height to the game screen height, and in resize call viewport.setWorldSize and viewport.update with the new size.
+  - Root cause: The previous viewport setup did not scale the world to fit the screen height.
+  - Self-check (runtime): Run at several screen sizes. Pass when: The background fills the screen height.
+  - Sources: https://gamedev.stackexchange.com/q/105624
+- **Creating a SurfaceView makes the Android screen blink** (`fm_android_surfaceview_creation_causes_screen_blink`; engine android; platforms mobile; code type java_kotlin; game types any)
+  - Symptom: The screen blinks briefly when a SurfaceView is created.
+  - Fix: At app startup, create a hidden dummy SurfaceView inside a RelativeLayout of width and height 0dp, and hide it in surfaceCreated. The one-time blink happens at launch where it is not noticed, and later SurfaceViews do not blink.
+  - Root cause: not stated
+  - Self-check (runtime): Start the app and then create the real SurfaceView. Pass when: No visible blink when the real SurfaceView appears.
+  - Sources: https://gamedev.stackexchange.com/q/124634
+- **On-screen joystick input does not reach the game SurfaceView** (`ch_android_joystick_view_to_surfaceview_through_listener_interface`; engine android; platforms mobile; code type java_kotlin; game types any)
+  - Symptom: A custom joystick view needs to pass its input to the game's SurfaceView.
+  - Fix: Define a JoystickListener interface, have the joystick view keep a listener and call it from onTouchEvent, and have the game view implement the interface and register itself with setListener in the Activity.
+  - Root cause: not stated
+  - Self-check (runtime): Move the joystick. Pass when: The game view receives the joystick movement.
+  - Sources: https://gamedev.stackexchange.com/q/115297
+- **Sprite width should shrink over time as a life bar** (`ch_andengine_shrink_sprite_width_over_time_for_life_bar`; engine android; platforms mobile; code type java_kotlin; game types any)
+  - Symptom: A life bar sprite should get narrower as life goes down.
+  - Fix: Compute a step as the sprite width divided by the life value, and use a Timer that subtracts the step each second and calls setWidth while the width is above zero.
+  - Root cause: not stated
+  - Self-check (runtime): Let the timer run. Pass when: The bar shrinks in even steps until empty.
+  - Sources: https://gamedev.stackexchange.com/q/53222
+- **Cocos2d-x game needs to support many screen resolutions** (`ch_cocos2dx_multi_resolution_design_resolution_policy`; engine cocos; platforms pc, mobile; code type cpp; game types any)
+  - Symptom: A Cocos2d-x game should look right on devices with different resolutions and densities.
+  - Fix: Set a design resolution and choose a resolution policy such as Exact Fit, Show All or No Border. Use one asset size for consistency, or pick asset folders by device frame size to save memory.
+  - Root cause: Cocos2d-x uses a design resolution and scaling policies rather than native density-independent pixels.
+  - Self-check (runtime): Run on devices with different aspect ratios. Pass when: The layout fits as the chosen policy intends.
+  - Sources: https://gamedev.stackexchange.com/q/90405
+- **Android game only sees the first finger** (`fm_android_multitouch_only_single_touch_actions_handled`; engine android; platforms mobile; code type java_kotlin; game types any)
+  - Symptom: With several fingers on the screen, the game only gets the first finger, and lifting it makes the input jump to another finger.
+  - Fix: Mask the action with MotionEvent.ACTION_MASK so ACTION_POINTER_DOWN and ACTION_POINTER_UP are handled, and track fingers by event.getPointerId(pointerIndex) instead of assuming index 0.
+  - Root cause: The code only handled the single-touch actions ACTION_DOWN and ACTION_UP.
+  - Self-check (runtime): Touch with two fingers and lift the first. Pass when: The second finger keeps control without jumping.
+  - Sources: https://gamedev.stackexchange.com/q/35586
+- **AndEngine font looks poor when scaled** (`fm_andengine_font_blurry_without_bilinear_filtering`; engine android; platforms mobile; code type java_kotlin; game types any)
+  - Symptom: Text drawn with an AndEngine font looks low quality.
+  - Fix: Scale the font size by the display density and create the font on a BitmapTextureAtlas with TextureOptions.BILINEAR.
+  - Root cause: The font texture was created without bilinear filtering.
+  - Self-check (runtime): Draw the text on a high-density device. Pass when: The text looks smooth.
+  - Sources: https://gamedev.stackexchange.com/q/68179
+- **AndEngine shows black bars above the background on some devices** (`fm_andengine_letterbox_black_bars_fixed_aspect_ratio`; engine android; platforms mobile; code type java_kotlin; game types any)
+  - Symptom: On devices with a different aspect ratio, AndEngine letterboxes the background.
+  - Fix: Compute the camera width from the device aspect ratio times a fixed camera height, and create the camera with those dimensions, or choose another scaling approach that fits the design.
+  - Root cause: AndEngine assumes a fixed aspect ratio and letterboxes other ratios.
+  - Self-check (runtime): Run on devices with different aspect ratios. Pass when: No black bars and the background fills the screen.
+  - Sources: https://gamedev.stackexchange.com/q/50165
+- **LibGDX text appears at different relative sizes on different screens** (`ch_libgdx_scale_font_size_by_screen_width_ratio`; engine libgdx; platforms pc, mobile, web; code type java_kotlin; game types any)
+  - Symptom: Text should keep the same size relative to the screen on different resolutions.
+  - Fix: Design at one resolution as scale 1.0, then set the font size to the design font size times the current screen width divided by the design width, using floating-point division.
+  - Root cause: The font size was not scaled by the ratio of screen width to design width.
+  - Self-check (runtime): Render the text at several resolutions. Pass when: The text keeps the same proportion of the screen.
+  - Sources: https://gamedev.stackexchange.com/q/79487
+- **Android game cannot detect movement of a non-primary finger** (`ch_android_read_all_pointers_in_action_move`; engine android; platforms mobile; code type java_kotlin; game types any)
+  - Symptom: Movement of a second finger is not detected.
+  - Fix: In ACTION_MOVE, call event.getPointerCount() and loop over pointer indices, reading each finger with event.getX(i) and event.getY(i).
+  - Root cause: ACTION_MOVE carries data for all active pointers, not only the primary one.
+  - Self-check (runtime): Move a second finger while the first stays down. Pass when: Both fingers' positions are reported.
+  - Sources: https://gamedev.stackexchange.com/q/56271
+- **Mapping a touch position to the near plane in OpenGL ES** (`ch_opengl_es_touch_to_world_with_unproject`; engine android; platforms mobile; code type unknown; game types any)
+  - Symptom: Touch locations need to be converted to positions on the near plane of an ortho or frustum projection.
+  - Fix: Use gluUnProject to map window coordinates to object coordinates with the model, projection and view matrices.
+  - Root cause: not stated
+  - Self-check (runtime): Touch known points and compare unprojected positions. Pass when: The positions match the touched spots.
+  - Sources: https://gamedev.stackexchange.com/q/33834
+- **LibGDX BitmapFont text runs off the screen on one line** (`ch_libgdx_wrap_long_text_with_bitmapfont_drawwrapped`; engine libgdx; platforms pc, mobile, web; code type java_kotlin; game types any)
+  - Symptom: Long text drawn with BitmapFont stays on one line and only the start is visible.
+  - Fix: Use BitmapFont.drawWrapped and set wrapWidth to the maximum line width. Unlike drawMultiLine, it wraps automatically instead of only at newline characters.
+  - Root cause: The default draw does not wrap text to the available width.
+  - Self-check (runtime): Draw a long string with drawWrapped. Pass when: The text wraps within the given width.
+  - Sources: https://gamedev.stackexchange.com/q/82303
+- **EditText cannot be placed over a GLSurfaceView** (`ch_android_overlay_edittext_on_glsurfaceview_addcontentview`; engine android; platforms mobile; code type java_kotlin; game types any)
+  - Symptom: A player name text box should appear over an OpenGL menu background, but layouts tried did not show it on top.
+  - Fix: Add the EditText on top of the GLSurfaceView with the Activity's addContentView.
+  - Root cause: not stated
+  - Self-check (runtime): Open the menu. Pass when: The text box appears over the GL view and accepts input.
+  - Sources: https://gamedev.stackexchange.com/q/11143
+- **OpenGL ES objects change relative size or stretch across Android resolutions** (`ch_android_opengl_scale_objects_by_viewport_ratio`; engine android; platforms mobile; code type java_kotlin; game types any)
+  - Symptom: Objects should keep the same relative size and not stretch on devices with different resolutions.
+  - Fix: Choose the object's size on the development device, express it as a ratio of that device's width and height, and multiply those ratios by the current viewport size to set vertex positions.
+  - Root cause: not stated
+  - Self-check (runtime): Render on devices with different resolutions. Pass when: Objects keep the same relative size without stretching.
+  - Sources: https://gamedev.stackexchange.com/q/59985
+- **LibGDX does not render Hindi text correctly** (`ch_libgdx_render_hindi_text_with_chanakya_font_encoding`; engine libgdx; platforms pc, mobile, web; code type java_kotlin; game types any)
+  - Symptom: Hindi text such as a Devanagari word renders incorrectly.
+  - Fix: Use the Chanakya font and convert the Hindi text to the Chanakya encoding with a converter before rendering. A font and shaping path that supports Unicode Devanagari avoids the conversion.
+  - Root cause: The font and rendering path did not shape or encode the Hindi script correctly.
+  - Self-check (runtime): Render the Hindi word. Pass when: The glyphs appear correctly.
+  - Sources: https://gamedev.stackexchange.com/q/139810
+- **LibGDX game needs pinch zoom and scrolling** (`ch_libgdx_pinch_zoom_and_pan_camera_with_gestures`; engine libgdx; platforms pc, mobile, web; code type java_kotlin; game types strategy)
+  - Symptom: The game scene should zoom with a pinch and move by scrolling.
+  - Fix: Size the camera from the screen aspect ratio, and handle pinch and pan gestures, for example with a GestureDetector, by changing the camera zoom and position.
+  - Root cause: not stated
+  - Self-check (runtime): Pinch and drag on the scene. Pass when: The view zooms and pans smoothly.
+  - Sources: https://gamedev.stackexchange.com/q/100781
+- **LibGDX beginner cannot drag an image with touchDragged** (`ch_libgdx_touchdragged_with_inputprocessor_or_actor_listener`; engine libgdx; platforms pc, mobile, web; code type java_kotlin; game types any)
+  - Symptom: Dragging an image with touch does not work.
+  - Fix: Implement InputProcessor, including touchDragged(int x, int y, int pointer), and register it with Gdx.input.setInputProcessor in create; or add an EventListener to the actor on a Stage.
+  - Root cause: not stated
+  - Self-check (runtime): Drag the image. Pass when: The image follows the finger.
+  - Sources: https://gamedev.stackexchange.com/q/55821
+- **LibGDX background does not fill the screen** (`fm_libgdx_background_wrong_size_image_viewport_mismatch`; engine libgdx; platforms pc, mobile, web; code type java_kotlin; game types any)
+  - Symptom: The background image does not fill the whole screen.
+  - Fix: Make the image the same size as the viewport, here 800x480 instead of 800x420, and set the sprite size to match.
+  - Root cause: The viewport was 800x480 but the image was 800x420.
+  - Self-check (runtime): Run the game. Pass when: The background fills the screen.
+  - Sources: https://gamedev.stackexchange.com/q/71198

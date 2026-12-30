@@ -2123,3 +2123,98 @@ Added by Wave 18 thin-coverage research (December 29, 2026). Each entry mirrors 
   - Root cause: The inverse mask did not combine correctly across multiple children of a container in PixiJS 8.9.2.
   - Self-check (runtime): Apply the inverse mask to a container with several children. Pass when: A hole is cut through all children and the rest stays visible.
   - Sources: https://github.com/pixijs/pixijs/issues/11418
+
+### Wave 19 challenge nodes (15)
+
+Merged from verified local-triage drafts (December 29, 2026). Each entry mirrors one shard node: symptom, fix, root-cause principle and self-check.
+
+- **Cocos Creator 3.8.7 crashes on iOS the second time a scene is entered** (`fm_cocos_creator_ios_crash_undefined_blendstate_second_scene_entry`; engine cocos; platforms mobile; code type js_ts; game types any)
+  - Symptom: On an iOS device, Cocos Creator 3.8.7 crashes when the same scene is entered a second time, with a sampler binding error for cc_spriteTexture and 'Cannot read properties of undefined (reading blendState)'. The scene uses a render texture and a camera that renders shadows into it.
+  - Fix: The reporter worked around it by patching the engine with an if-check that guards the undefined blendState access.
+  - Root cause: not stated
+  - Self-check (runtime): Enter and leave the scene several times on an iOS device with the patched engine. Pass when: No crash on the second or later entry.
+  - Sources: https://forum.cocosengine.org/t/sampler-binding-cc-spritetexture-at-set-2-binding-12-is-not-bounded-crash-ios-cc-3-8-7/62240
+- **SpriteKit background color change should spread out from the center** (`ch_spritekit_radial_color_spread_fragment_shader`; engine ios; platforms mobile; code type swift_objc; game types any)
+  - Symptom: A background of one color should change to a new color with an animated radial effect that starts at the center and spreads with a soft blend.
+  - Fix: Use a fragment shader that reads UVs, world coordinates or gl_FragCoord, remaps them to (-1, -1) to (1, 1), computes the squared distance from the center, and animates the radius while mixing the old and new colors.
+  - Root cause: not stated
+  - Self-check (runtime): Run the effect from start to end. Pass when: The new color spreads from the center with a soft edge until it covers the background.
+  - Sources: https://gamedev.stackexchange.com/q/83853
+- **Pixelating a SceneKit scene rendered with Metal** (`ch_scenekit_metal_pixelate_with_scntechnique_two_passes`; engine ios; platforms mobile; code type swift_objc; game types any)
+  - Symptom: A SceneKit scene using Metal should be drawn with a pixelated look.
+  - Fix: Use an SCNTechnique with two passes: DRAW_SCENE renders the scene into a small target such as 75x75, then DRAW_QUAD resamples that target to the screen with Metal shaders using nearest filtering.
+  - Root cause: not stated
+  - Self-check (runtime): Apply the technique and look at the output. Pass when: The scene appears pixelated with crisp block edges.
+  - Sources: https://gamedev.stackexchange.com/q/125489
+- **Flash PNG sequence export misses animation nested inside MovieClips** (`ch_flash_png_sequence_export_nested_movieclip_animation`; engine core; platforms mobile; code type unknown; game types any)
+  - Symptom: Exporting a PNG sequence from Flash CS5 for an iOS game only captures part of the animation.
+  - Fix: Put the animation on the active timeline, because the export only processes that timeline. For animation nested inside MovieClips, export to QuickTime with a lossless codec and alpha, then convert that to a PNG sequence. Double the asset size for retina displays.
+  - Root cause: The export command only processes the active timeline, so nested MovieClip animations are not exported.
+  - Self-check (static): Step through the exported PNG sequence. Pass when: Every frame of the nested animation is present with alpha.
+  - Sources: https://gamedev.stackexchange.com/q/47883
+- **Triangle mesh needs to be drawn as line segments** (`ch_opengl_es_draw_triangle_mesh_as_line_segments`; engine android; platforms mobile; code type cpp; game types any)
+  - Symptom: A loaded triangle mesh should be shown as its edges.
+  - Fix: Loop over the mesh faces, read the vertex indices of each face, look up the vertices, and draw lines between the vertices of each face with GL_LINES.
+  - Root cause: not stated
+  - Self-check (runtime): Render the mesh in line mode. Pass when: The triangle edges appear as lines.
+  - Sources: https://gamedev.stackexchange.com/q/84656
+- **Drawing a circle in WebGL** (`ch_webgl_draw_circle_from_points_on_circumference`; engine webgl; platforms web, mobile; code type js_ts; game types any)
+  - Symptom: A circle needs to be drawn with WebGL points.
+  - Fix: Compute points around the circumference from the center, radius and point count using sine and cosine, then render those points.
+  - Root cause: not stated
+  - Self-check (runtime): Render the generated points. Pass when: The points form a circle of the given radius.
+  - Sources: https://gamedev.stackexchange.com/q/55615
+- **Box2DLights light gradients show banding on Android** (`fm_libgdx_box2dlights_gradient_banding_on_android`; engine libgdx; platforms mobile; code type java_kotlin; game types any)
+  - Symptom: Light gradients from Box2DLights in a LibGDX game look poor and banded on Android.
+  - Fix: Enable dithering with glEnable(GL_DITHER), or add texture to the background so the bands are less visible.
+  - Root cause: Low bit depth or compression on Android render targets causes banding in smooth gradients.
+  - Self-check (runtime): Render the lights on an Android device with dithering on and off. Pass when: Banding is reduced with dithering.
+  - Sources: https://gamedev.stackexchange.com/q/118899
+- **Loading PNG textures in OpenGL ES 1 on Android** (`ch_android_upload_bitmap_texture_with_glutils_teximage2d`; engine android; platforms mobile; code type java_kotlin; game types any)
+  - Symptom: PNG textures need to be loaded for OpenGL ES on Android.
+  - Fix: Load the PNG into a Bitmap and upload it with GLUtils.texImage2D after binding the texture, then recycle the Bitmap.
+  - Root cause: not stated
+  - Self-check (runtime): Load a PNG and draw it. Pass when: The texture appears with correct colors.
+  - Sources: https://gamedev.stackexchange.com/q/10829
+- **Desaturating only part of a large background texture** (`ch_opengl_es_desaturate_part_of_texture_with_mask_shader`; engine android; platforms mobile; code type glsl_hlsl_wgsl; game types any)
+  - Symptom: A filter should desaturate only the part of a large background defined by the alpha of a mask texture.
+  - Fix: Use a shader that samples the main texture and the mask texture, compute a weighted grayscale of the main color, and mix it with the original color using the mask alpha.
+  - Root cause: not stated
+  - Self-check (runtime): Render with the mask. Pass when: Only the masked area is desaturated.
+  - Sources: https://gamedev.stackexchange.com/q/82933
+- **LibGDX sphere shows its texture mapped incorrectly** (`fm_libgdx_sphere_texture_wrong_from_g3dt_export`; engine libgdx; platforms pc, mobile, web; code type java_kotlin; game types any)
+  - Symptom: A textured sphere exported from Blender with the G3DT exporter and converted to G3D binary shows wrong texture mapping in LibGDX.
+  - Fix: Export the model from Blender as .obj instead and rebuild the model, which fixed the mapping.
+  - Root cause: The Blender G3DT export produced incorrect mapping.
+  - Self-check (runtime): Load the OBJ model and render it. Pass when: The texture maps correctly on the sphere.
+  - Sources: https://gamedev.stackexchange.com/q/44817
+- **Reveal a different background in a radius around the character** (`ch_canvas_reveal_area_around_character_with_clip_path`; engine web; platforms web, mobile; code type js_ts; game types any)
+  - Symptom: A dark background should change to a bright one inside a growing radius around the character.
+  - Fix: Call canvas save, set a circular clip path, draw the bright background, then restore. Other 2D renderers support similar clip regions.
+  - Root cause: not stated
+  - Self-check (runtime): Move the character and grow the radius. Pass when: The bright background shows only inside the circle.
+  - Sources: https://gamedev.stackexchange.com/q/69561
+- **WebGL texture coordinates outside [0,1] show seams when wrapped by hand** (`fm_webgl_manual_uv_wrapping_seams_filtering`; engine webgl; platforms web, mobile; code type js_ts; game types any)
+  - Symptom: Texture coordinates outside [0,1] are wrapped manually, and seams appear.
+  - Fix: Resize the texture to the nearest power-of-two size so the GPU can wrap it; UVs are relative to texture size, though v may need 1 - v for the origin.
+  - Root cause: Wrapping texture coordinates by hand breaks filtering at the seam where the value jumps from 1 to 0.
+  - Self-check (runtime): Tile the texture across a surface. Pass when: No seams at tile borders.
+  - Sources: https://gamedev.stackexchange.com/q/71985
+- **Tinting a white shape on a transparent bitmap with a color** (`ch_android_canvas_tint_bitmap_with_color_filter`; engine android; platforms mobile; code type java_kotlin; game types any)
+  - Symptom: A PNG with a white shape on transparency should be drawn in a chosen color on a Canvas.
+  - Fix: Create a Paint, set a color filter such as a LightingColorFilter with the wanted color, and draw the bitmap with that Paint.
+  - Root cause: Canvas draws the bitmap unchanged unless the Paint has a color filter.
+  - Self-check (runtime): Draw the bitmap with the tinted Paint. Pass when: The shape appears in the chosen color.
+  - Sources: https://gamedev.stackexchange.com/q/5393
+- **Animated GIF does not play in LibGDX** (`ch_libgdx_play_animated_gif_with_gifdecoder`; engine libgdx; platforms pc, mobile, web; code type java_kotlin; game types any)
+  - Symptom: An animated GIF used for animated buttons does not animate.
+  - Fix: Use the GifDecoder class, which reads all frames into an array of TextureRegions as an Animation, and draw the frame for the elapsed time with SpriteBatch.
+  - Root cause: LibGDX has no built-in animated GIF support.
+  - Self-check (runtime): Load the GIF and draw it over time. Pass when: The frames play in order.
+  - Sources: https://gamedev.stackexchange.com/q/136659
+- **Changing sprite size dynamically while drawing in OpenGL ES** (`ch_opengl_es_scale_sprites_with_vertex_shader_matrix`; engine android; platforms mobile; code type glsl_hlsl_wgsl; game types any)
+  - Symptom: A sprite sheet creature should change size or zoom while it is drawn.
+  - Fix: Use a vertex shader with a transformation matrix uniform to scale the vertices on the GPU.
+  - Root cause: not stated
+  - Self-check (runtime): Change the matrix uniform and draw. Pass when: The sprite scales as expected.
+  - Sources: https://gamedev.stackexchange.com/q/59295

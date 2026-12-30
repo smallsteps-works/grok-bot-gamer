@@ -2132,3 +2132,14 @@ Added by Wave 18 thin-coverage research (December 29, 2026). Each entry mirrors 
   - Root cause: When a scene is stopped, all of its cameras are discarded, so a camera reference saved earlier becomes undefined.
   - Self-check (runtime): Transition to a scene, stop it, go back and transition again. Pass when: The transition animates the target camera every time.
   - Sources: https://phaser.discourse.group/t/scene-transitions/13982
+
+### Wave 19 challenge nodes (1)
+
+Merged from verified local-triage drafts (December 29, 2026). Each entry mirrors one shard node: symptom, fix, root-cause principle and self-check.
+
+- **Cocos Dashboard crashes on startup** (`fm_cocos_dashboard_crash_missing_icon_in_project_profile`; engine cocos; platforms pc; code type none; game types any)
+  - Symptom: Cocos Dashboard closes immediately when opened, and its log shows a missing icon file from the Cocos Store icon folder.
+  - Fix: Open the Cocos profiles project.json file in the user's .Cocos folder and delete the entry that points to the missing icon file, then start the Dashboard again.
+  - Root cause: The Dashboard tried to read an icon file referenced in the project profile that no longer exists.
+  - Self-check (runtime): Start the Dashboard after removing the entry. Pass when: The Dashboard opens.
+  - Sources: https://forum.cocos.org/t/topic/139062
