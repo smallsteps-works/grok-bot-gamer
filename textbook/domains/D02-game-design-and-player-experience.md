@@ -1313,3 +1313,49 @@ Added by Wave 25 thin-coverage research (December 30, 2026). Each entry mirrors 
   - Root cause: The display locates its anchor by a Head part at the Humanoid's level, and occlusion ignores objects above 0.99 Transparency and other humanoid models.
   - Self-check (runtime): Spawn the character or NPC and check that the name and health display appears; test occlusion behind cover parts. Pass when: The display appears above the Head, and occlusion behaves as designed for the cover used.
   - Sources: https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/characters/name-health-display.md
+
+### Wave 27 challenge nodes (6)
+
+Added by Wave 27 thin-coverage research (December 30, 2026). Each entry mirrors one shard node: symptom, fix, root-cause principle and self-check.
+
+- **A negative Roblox RopeConstraint WinchSpeed stops the winch instead of reversing it** (`fm_roblox_rope_negative_winch_speed_becomes_zero`; engine roblox; platforms roblox; code type luau; game types any)
+  - Symptom: A winch rope stops moving when code sets a negative WinchSpeed to reverse direction.
+  - Fix: Keep WinchSpeed positive and change WinchTarget to reel in or pay out. A negative WinchSpeed is reset to 0 rather than reversing the servo.
+  - Root cause: WinchSpeed is a speed magnitude; direction comes from whether WinchTarget is shorter or longer than the current length.
+  - Self-check (static): Scan scripts that write WinchSpeed and flag any assignment that can be negative. Pass when: WinchSpeed is always positive, and direction changes are made through WinchTarget.
+  - Sources: https://create.roblox.com/docs/physics/constraints/rope
+
+- **A Roblox PlaneConstraint keeps position in a plane but still lets the assembly tip out of it** (`fm_roblox_plane_constraint_does_not_restrict_rotation`; engine roblox; platforms roblox; code type luau; game types platformer)
+  - Symptom: In a side-view game, a crate or character constrained to a plane still rotates out of that plane.
+  - Fix: Add an AlignOrientation constraint, with RigidityEnabled turned on so the assembly never tilts out of the plane. PlaneConstraint only keeps one attachment on the plane and does not restrict rotation. Do not add AlignOrientation to avatars, whose controller already keeps them upright and needs to turn them left or right.
+  - Root cause: PlaneConstraint is a positional constraint on one attachment; orientation is a separate degree of freedom handled by AlignOrientation.
+  - Self-check (runtime): Push plane-constrained assemblies diagonally and measure rotation away from the plane normal. Pass when: Assemblies stay in the plane and do not tilt out of it, while avatars can still turn to face left or right.
+  - Sources: https://create.roblox.com/docs/physics/2d-physics
+
+- **Godot XR Tools snap zone never reacts because its body-entered signal is hooked up wrong** (`fm_godot_xr_snap_zone_body_entered_signal_typo`; engine godot; platforms vr, pc; code type gdscript; game types any)
+  - Symptom: A snap zone does not snap objects that enter it.
+  - Fix: Update Godot XR Tools to a version that includes the fix from pull request 727, which corrected the signal connection in the snap zone's body-entered handler. The bug was a simple typo in the connection.
+  - Root cause: A misspelled signal handler name means the signal is never connected, so the snap logic never runs and no error is obvious.
+  - Self-check (runtime): Move a pickable object into the snap zone and check that it snaps. Pass when: Objects entering the snap zone are snapped.
+  - Sources: https://github.com/GodotVR/godot-xr-tools/issues/728
+
+- **A nearby Godot XR snap zone steals an item as the player grabs it** (`fm_godot_xr_nearby_snap_zone_steals_grabbed_item`; engine godot; platforms vr, pc; code type gdscript; game types any)
+  - Symptom: When the player grabs an object out of one snap zone, a second nearby snap zone immediately grabs it.
+  - Fix: Update to the XR Tools version that defers a snap zone's pickup attempt by one frame, so a direct grab can finish before another snap zone claims the object.
+  - Root cause: When a snap zone drops an object for the player, other snap zones see the drop in the same frame and can claim it before the hand grab completes.
+  - Self-check (runtime): Place two snap zones close together, snap an object in one, grab it, and check which hand or zone holds it. Pass when: The grabbed object ends up in the player's hand, not in the neighboring snap zone.
+  - Sources: https://github.com/GodotVR/godot-xr-tools/issues/359
+
+- **Godot XR snap zones catch objects that fall or are thrown into them** (`fm_godot_xr_snap_zone_catches_thrown_or_falling_objects`; engine godot; platforms vr, pc; code type gdscript; game types any)
+  - Symptom: Pickable objects fall or are thrown into a snap zone and snap there, and objects placed in snap zones at load can fall out on a standalone headset.
+  - Fix: Update to the XR Tools version that resolved this with pull request 319, which added snap modes so a zone can require the object to be dropped in it, plus a way to snap objects on load.
+  - Root cause: A snap zone that snaps on enter treats any object entering its area as placed, including ones that fell in, and proximity snapping on load is not reliable on every device.
+  - Self-check (runtime): Drop and throw objects near snap zones, and load the scene on a standalone headset. Pass when: Only objects placed or dropped deliberately snap, and objects meant to start snapped stay snapped on load.
+  - Sources: https://github.com/GodotVR/godot-xr-tools/issues/311
+
+- **Godot XR Tools grapple raycast passes through UI** (`fm_godot_xr_grapple_raycast_passes_through_ui`; engine godot; platforms vr, pc; code type gdscript; game types any)
+  - Symptom: In the grappling demo, the grapple can attach through UI panels, so pointing at UI still moves the player.
+  - Fix: Add the UI collision layers, reported as layers 21 and 23, to the grapple's collision mask so the grapple raycast is blocked by UI.
+  - Root cause: A raycast only hits bodies on the layers in its collision mask; UI on layers outside the mask is invisible to it.
+  - Self-check (runtime): Point the grapple at a UI panel and try to grapple. Pass when: The grapple does not pass through UI.
+  - Sources: https://github.com/GodotVR/godot-xr-tools/issues/760

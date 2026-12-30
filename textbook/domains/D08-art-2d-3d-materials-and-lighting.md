@@ -2306,3 +2306,217 @@ Added by Wave 23 thin-coverage research (December 29, 2026). Each entry mirrors 
   - Root cause: Compressing the lightmap UV channel moved lightmap coordinates enough to sample across chart borders.
   - Self-check (runtime): Build the scene with vertex compression set to everything, then with UV1 unchecked. Pass when: The build shows no lightmap seams.
   - Sources: https://gamedev.stackexchange.com/q/141121
+
+### Wave 27 challenge nodes (30)
+
+Added by Wave 27 thin-coverage research (December 30, 2026). Each entry mirrors one shard node: symptom, fix, root-cause principle and self-check.
+
+- **Renaming a Roblox custom material leaves parts on the old name** (`fm_roblox_renamed_materialvariant_not_followed_by_parts`; engine roblox; platforms roblox; code type luau; game types any)
+  - Symptom: After a custom material (MaterialVariant) is renamed, parts that used it stop showing it, even though the material still exists under the new name.
+  - Fix: Re-apply the custom material to the affected parts after renaming it. The parts keep the old name on purpose so Adaptive Materials can work.
+  - Root cause: Parts store the custom material by name, and a rename does not rewrite those stored names, so the link breaks until the material is applied again.
+  - Self-check (static): After any MaterialVariant rename, list parts whose MaterialVariant equals the old name. Pass when: No part still references the old material name, or each such part has been intentionally left for adaptive behavior.
+  - Sources: https://create.roblox.com/docs/parts/materials
+
+- **Setting TextureID does not override a Roblox mesh's PBR textures** (`fm_roblox_textureid_cannot_override_mesh_pbr`; engine roblox; platforms roblox; code type luau; game types any)
+  - Symptom: A MeshPart keeps its imported PBR look after a new TextureID is set, so the texture change appears to be ignored.
+  - Fix: If the mesh has PBR textures, change them through a SurfaceAppearance instead of TextureID. Also note that when both a SurfaceAppearance child and a MaterialVariant are set, only the SurfaceAppearance texture maps are applied, while other MaterialVariant settings such as physical properties still apply.
+  - Root cause: TextureID is a single-texture path; imported PBR maps take precedence over it, and SurfaceAppearance maps take precedence over MaterialVariant maps.
+  - Self-check (static): For each MeshPart with a SurfaceAppearance or PBR maps, check whether a script or property change relies on TextureID or MaterialVariant maps to change its look. Pass when: Texture changes on PBR meshes go through SurfaceAppearance, and no mesh expects MaterialVariant maps to win over a SurfaceAppearance child.
+  - Sources: https://create.roblox.com/docs/parts/meshes
+
+- **Roblox solid modeling fails on meshes that are not watertight** (`fm_roblox_solid_modeling_fails_on_open_mesh`; engine roblox; platforms roblox; code type luau; game types any)
+  - Symptom: Union, subtract or other solid modeling calls fail, or produce broken results, when an input mesh has holes or is only a shell.
+  - Fix: Make input meshes watertight (manifold) before the operation. Each edge must be shared by exactly two triangles. Toggle DoubleSided to see if the mesh is a shell; if it is and exact size does not matter, thicken it, for example with a Solidify modifier.
+  - Root cause: Solid modeling needs a closed volume. An edge used by only one triangle is a hole, and a shell has no inside, so repair tools cannot decide what is inside.
+  - Self-check (runtime): Before a solid modeling call, check that every input mesh is closed, and log failures together with the mesh name. Pass when: Every solid modeling input is watertight, and operations complete without errors.
+  - Sources: https://create.roblox.com/docs/parts/solid-modeling
+
+- **Roblox Atmosphere StartDistance does not affect legacy Lighting fog** (`fm_roblox_atmosphere_startdistance_ignored_by_legacy_fog`; engine roblox; platforms roblox; code type luau; game types any)
+  - Symptom: Changing Atmosphere.StartDistance does nothing visible when the place still uses the legacy FogStart and FogEnd fog on Lighting.
+  - Fix: Use an Atmosphere object under Lighting for StartDistance, or set the legacy FogStart and FogEnd instead. StartDistance only applies to an Atmosphere under Lighting.
+  - Root cause: Atmosphere and legacy fog are separate systems, so a property of one does not drive the other.
+  - Self-check (static): Check whether the place uses Atmosphere or legacy fog, and confirm the property being changed belongs to the active system. Pass when: The fog start distance that changes is the one belonging to the fog system in use.
+  - Sources: https://create.roblox.com/docs/environment/atmosphere
+
+- **Rojo builds drop Sound RollOffMinDistance and RollOffMaxDistance** (`fm_rojo_sound_rolloff_distances_never_serialize`; engine roblox; platforms roblox; code type luau; game types any)
+  - Symptom: Sound roll-off distances set in a Rojo model file are missing from the built place, so sounds are heard at the wrong distances.
+  - Fix: Do not rely on RollOffMinDistance and RollOffMaxDistance surviving a Rojo build or an XML model save; these properties do not serialize or deserialize. Set them from a script at runtime, and use TimeOfDay instead of ClockTime where ClockTime is lost the same way.
+  - Root cause: Some Roblox properties are not part of the serialized model format, so any file-based round trip silently drops them regardless of the tool version.
+  - Self-check (runtime): Build the place, open it, and compare Sound roll-off distances with the values in the model files. Pass when: Every sound has the intended roll-off distances at runtime.
+  - Sources: https://github.com/rojo-rbx/rojo/issues/742
+
+- **A-Frame probe light adds no light when envMap references a cubemap of image elements** (`fm_aframe_probe_light_fails_with_cubemap_element_reference`; engine vr; platforms vr; code type js_ts; game types any)
+  - Symptom: A probe light silently fails to load its cubemap and contributes nothing to the scene, on A-Frame 1.6.0 and later.
+  - Fix: Update to a version with the fix from pull request 5735. Until then, list the six face URLs directly in envMap instead of referencing an a-cubemap, or give the a-cubemap child elements that each have a src attribute.
+  - Root cause: Since an earlier change, cubemap faces can be HTML image elements, and the probe light did not use the path that handles those elements.
+  - Self-check (runtime): Load a scene with a probe light whose envMap references an a-cubemap and check the console and the lighting. Pass when: The probe light loads its cubemap and lights the scene.
+  - Sources: https://github.com/aframevr/aframe/issues/5734
+
+- **A-Frame shadows do not render when castShadow is set as a bare attribute** (`fm_aframe_light_castshadow_attribute_written_outside_light`; engine vr; platforms vr; code type js_ts; game types any)
+  - Symptom: A scene set up for shadows shows none, even though castShadow is set to true on the light.
+  - Fix: Set the property inside the light component, as light="castShadow: true", and also enable shadows on the objects with shadow="cast: true" or receive, and on the renderer with shadowMap enabled.
+  - Root cause: Component properties must be written inside their component attribute; a bare HTML attribute is not read by the light component.
+  - Self-check (static): Render the scene and check that shadow-casting objects produce shadows on receivers. Pass when: Shadows appear when the light, the objects and the renderer all enable them.
+  - Sources: https://github.com/aframevr/aframe/issues/5617
+
+- **Changing an A-Frame sky or image src leaves parts of the old texture** (`fm_aframe_changing_sky_src_mixes_old_and_new_texture`; engine vr; platforms vr; code type js_ts; game types any)
+  - Symptom: After changing the src of an a-sky or a-image on A-Frame 1.6, the new image does not fully replace the old one, and parts of both show.
+  - Fix: Upgrade past A-Frame 1.6, where texture disposal fixes including pull request 5529 resolved it. If upgrading is not possible, clear the src before setting the new value so the old texture is disposed immediately.
+  - Root cause: The old texture was not disposed correctly when the source changed, and the console can report that the texture is immutable.
+  - Self-check (runtime): Change the sky src several times and capture the result. Pass when: Each change shows only the new image.
+  - Sources: https://github.com/aframevr/aframe/issues/5557
+
+- **A-Frame shares one video texture across materials so offsets cannot differ** (`fm_aframe_shared_video_texture_couples_material_offsets`; engine vr; platforms vr; code type js_ts; game types any)
+  - Symptom: Several entities use the same video as their material map, and changing a texture offset on one changes or fails to change the others independently.
+  - Fix: Update to the A-Frame version fixed by pull request 5455, where textures can share the same source, including video sources, while keeping their own texture settings.
+  - Root cause: A-Frame cached textures rather than sources, so materials whose initial properties matched shared one texture object, and later property changes were coupled.
+  - Self-check (runtime): Show the same video on two entities with different offsets and change one offset. Pass when: Each entity keeps its own offset.
+  - Sources: https://github.com/aframevr/aframe/issues/5441
+
+- **A-Frame animation cannot switch a material src, and changing an img asset src is unsupported** (`fm_aframe_animation_cannot_change_material_src`; engine vr; platforms vr; code type js_ts; game types any)
+  - Symptom: Setting animation__src to change a sky texture does nothing, while setting src directly works.
+  - Fix: Change textures by setting the src attribute to a new URL or a new image element. Do not change the src of img elements declared in a-assets. The animation component uses anime.js, which is meant for numeric properties, so use a timeout or a small component for a delayed switch.
+  - Root cause: Textures are cached by their image element, and changing that element's src on the fly is not supported; animation only interpolates numeric values.
+  - Self-check (runtime): Trigger the texture change and check the displayed texture. Pass when: The texture changes to the intended image.
+  - Sources: https://github.com/aframevr/aframe/issues/5850
+
+- **three.js cascaded shadows light receivers beyond the last cascade with a zero normal** (`fm_threejs_csm_zero_normal_beyond_last_cascade`; engine threejs; platforms web, vr; code type js_ts; game types any)
+  - Symptom: With WebGPURenderer and CSMShadowNode, a large ground plane shows a straight band at maxFar, and the ground past it is darker on WebGPU or lighter on WebGL2.
+  - Fix: Update to a three.js dev build that includes the fix from pull request 34643, which assigns the world normal outside the cascade branches. On older versions, a custom shadow setup can assign the normal before the cascade loop.
+  - Root cause: A shader variable is assigned where it is first used; if that first use is inside a per-cascade branch, receivers outside every cascade never get the assignment and read zero.
+  - Self-check (runtime): Render a ground plane that extends past maxFar and compare lighting on both sides of the boundary. Pass when: Lighting is continuous across maxFar on both backends.
+  - Sources: https://github.com/mrdoob/three.js/issues/35805
+
+- **three.js WebGL backend ignores a color clear after a draw with color writes off** (`fm_threejs_webgl_clear_ignored_after_colorwrite_false`; engine threejs; platforms web; code type js_ts; game types any)
+  - Symptom: After a depth-only pass with colorWrite false, the next color clear does nothing, and blended content can accumulate frame after frame.
+  - Fix: Re-enable the color write mask before clearing, as the clear already does for depth and stencil. The WebGPU backend is not affected because its clear ignores write masks.
+  - Root cause: A GL clear honors the color write mask, so a mask left disabled by the previous material masks out the clear.
+  - Self-check (runtime): Draw with color writes disabled, clear to a known color, and read a pixel. Pass when: The pixel equals the clear color.
+  - Sources: https://github.com/mrdoob/three.js/issues/34728
+
+- **three.js sets a viewport one pixel larger than the drawing buffer** (`fm_threejs_viewport_one_pixel_larger_than_drawing_buffer`; engine threejs; platforms web; code type js_ts; game types any)
+  - Symptom: After resizing, the whole image is squashed by one row or column until something resets the render target.
+  - Fix: Use sizes where size times pixel ratio does not round differently, or reset the render target to the canvas after resizing. setSize floors the drawing buffer size, while setViewport rounds the viewport, so a fractional part of .5 or more makes the viewport one pixel larger.
+  - Root cause: Two code paths convert the same CSS size to pixels with different rounding.
+  - Self-check (runtime): Resize with pixel ratios such as 0.5 and compare the GL viewport with the drawing buffer size. Pass when: The viewport matches the drawing buffer.
+  - Sources: https://github.com/mrdoob/three.js/issues/36071
+
+- **three.js WebGL backend never draws again after the context is restored** (`fm_threejs_webgl_backend_never_recovers_after_context_restore`; engine threejs; platforms web; code type js_ts; game types any)
+  - Symptom: After a WebGL context is lost and restored, WebGPURenderer on its WebGL backend stays blank.
+  - Fix: Recreate the renderer on a new canvas after context loss. The backend listens for context loss but not restore, so the lost flag stays set and render returns early. Calling init again does nothing, and disposing the renderer loses the context on the same canvas again.
+  - Root cause: Recovery needs a restore handler that clears the lost state; without it, every later render exits early.
+  - Self-check (runtime): Force a context loss and restore, then check that frames are drawn. Pass when: Rendering resumes after the context is restored, or the app recreates the renderer.
+  - Sources: https://github.com/mrdoob/three.js/issues/34682
+
+- **WebGL texImage2D fails because the pixel buffer is smaller than the texture** (`fm_webgl_teximage2d_buffer_smaller_than_texture`; engine webgl; platforms web; code type js_ts; game types any)
+  - Symptom: Allocating a texture with texImage2D reports that the array buffer view is not big enough, and the texture is not created.
+  - Fix: Pass null as the pixel data to allocate a zero-filled texture of the requested size, or pass a buffer that holds every pixel. A few bytes cannot fill a large texture.
+  - Root cause: When pixel data is provided, texImage2D requires enough bytes for the width, height, format and type; null means allocate and zero the storage.
+  - Self-check (runtime): Call gl.getError after texture allocation and check that supplied buffers have width times height times bytes per pixel. Pass when: No INVALID_OPERATION is raised and the texture has the requested size.
+  - Sources: https://stackoverflow.com/questions/54276566, https://stackoverflow.com/a/54276828, Attribution: Stack Overflow question 54276566 by user8826104; answer 54276828 by 978057; licensed CC BY-SA 4.0; https://stackoverflow.com/questions/54276566; content paraphrased under CC BY-SA 4.0
+
+- **A second WebGL data texture is uploaded with the first texture's width** (`fm_webgl_second_data_texture_reuses_first_width`; engine webgl; platforms web; code type js_ts; game types any)
+  - Symptom: Uploading a second texture that stores mesh data warns that the upload needs more data than is available, and nothing is drawn.
+  - Fix: Compute the width of each data texture from its own array length. Reusing the first texture's length variable asks for more or fewer texels than the second array holds.
+  - Root cause: The width passed to texImage2D must match the number of elements in that texture's data.
+  - Self-check (runtime): For each data texture upload, compare the width argument with the array length divided by components per texel. Pass when: Each upload width matches its own data length.
+  - Sources: https://stackoverflow.com/questions/54667929, https://stackoverflow.com/a/54668970, Attribution: Stack Overflow question 54667929 by 10466167; answer 54668970 by 10466167; licensed CC BY-SA 4.0; https://stackoverflow.com/questions/54667929; content paraphrased under CC BY-SA 4.0
+
+- **WebGL2 texelFetch on an R8 texture returns 0 to 1 instead of 0 to 255** (`fm_webgl2_r8_texelfetch_returns_normalized_values`; engine webgl2; platforms web; code type js_ts; game types any)
+  - Symptom: Data stored in an R8 texture comes back as small fractions, so lookups used as table values are wrong.
+  - Fix: Multiply the fetched value by 255 to recover the stored byte. R8, RGB8 and RGBA8 are unsigned normalized formats, so the shader sees 0.0 to 1.0.
+  - Root cause: Normalized formats map the smallest stored value to 0.0 and the largest to 1.0 when sampled.
+  - Self-check (runtime): Fetch known stored bytes and compare the shader result after scaling. Pass when: Recovered values equal the stored bytes.
+  - Sources: https://stackoverflow.com/questions/55713667, https://stackoverflow.com/a/55713868, Attribution: Stack Overflow question 55713667 by 881481; answer 55713868 by 5577765; licensed CC BY-SA 4.0; https://stackoverflow.com/questions/55713667; content paraphrased under CC BY-SA 4.0
+
+- **WebGL geometry shows artifacts on Android because of mediump precision** (`fm_webgl_android_mediump_precision_artifacts`; engine webgl; platforms web, mobile; code type js_ts; game types any)
+  - Symptom: The same WebGL scene renders correctly on desktop Chrome but shows artifacts on Chrome for Android.
+  - Fix: Use highp float precision in the shader. Precision qualifiers only differ on OpenGL ES platforms, which mobile WebGL typically uses; on desktop they map to the same precision. For performance, query getShaderPrecisionFormat and use the lowest precision that is enough.
+  - Root cause: mediump has less precision on many mobile GPUs, so calculations that are fine on desktop lose accuracy on phones.
+  - Self-check (runtime): Render the scene on an Android device or emulator and compare with desktop. Pass when: The mobile render matches the desktop render.
+  - Sources: https://stackoverflow.com/questions/57619576, https://stackoverflow.com/a/57642253, Attribution: Stack Overflow question 57619576 by 2839397; answer 57642253 by 2839397; licensed CC BY-SA 4.0; https://stackoverflow.com/questions/57619576; content paraphrased under CC BY-SA 4.0
+
+- **Creating a WebGL2 RG8UI texture fails when the format is RG** (`fm_webgl2_rg8ui_texture_needs_rg_integer_format`; engine webgl2; platforms web; code type js_ts; game types any)
+  - Symptom: Creating a texture with internal format RG8UI fails, and Firefox warns about a mismatched internal format and format.
+  - Fix: Use RG_INTEGER as the format for an integer internal format such as RG8UI, with UNSIGNED_BYTE. An integer internal format requires an integer format.
+  - Root cause: The format argument describes the client data and must agree with whether the internal format is integer or normalized.
+  - Self-check (runtime): Create the texture and check gl.getError. Pass when: Texture creation succeeds with no error.
+  - Sources: https://stackoverflow.com/questions/61992173, https://stackoverflow.com/a/61992289, Attribution: Stack Overflow question 61992173 by 52239; answer 61992289 by 5577765; licensed CC BY-SA 4.0; https://stackoverflow.com/questions/61992173; content paraphrased under CC BY-SA 4.0
+
+- **A WebGL2 std140 uniform block with one float is rejected when the buffer is 4 bytes** (`fm_webgl2_std140_uniform_block_smaller_than_16_bytes`; engine webgl2; platforms web; code type js_ts; game types any)
+  - Symptom: Adding a std140 uniform block makes drawing fail because the uniform buffer range is not large enough.
+  - Fix: Allocate the uniform buffer as 16 bytes for a block that holds a single float, because std140 rounds the block size up. Also respect the uniform buffer offset alignment when binding a range.
+  - Root cause: std140 layout pads members and blocks to alignment boundaries, so the GPU-side size is larger than the sum of the member sizes.
+  - Self-check (runtime): Compare each bound uniform buffer range with the std140 size of its block. Pass when: Every bound range is at least the std140 block size, and draws raise no uniform buffer error.
+  - Sources: https://stackoverflow.com/questions/64625090, https://stackoverflow.com/a/64628008, Attribution: Stack Overflow question 64625090 by 11914177; answer 64628008 by user128511; licensed CC BY-SA 4.0; https://stackoverflow.com/questions/64625090; content paraphrased under CC BY-SA 4.0
+
+- **Default premultiplied alpha changes 16-bit image data drawn to a WebGL canvas** (`fm_webgl2_premultiplied_alpha_corrupts_16bit_png_data`; engine webgl2; platforms web; code type js_ts; game types any)
+  - Symptom: High-precision image data displayed through WebGL2 comes out altered because the canvas alpha is premultiplied by default.
+  - Fix: Create the WebGL2 context with premultipliedAlpha set to false when the canvas stores data rather than display colors.
+  - Root cause: A premultiplied canvas composites color with alpha, which changes stored values that use alpha as data.
+  - Self-check (runtime): Write known 16-bit values and read the displayed canvas pixels back. Pass when: Displayed values match the written data.
+  - Sources: https://stackoverflow.com/questions/63681886, https://stackoverflow.com/a/63685226, Attribution: Stack Overflow question 63681886 by 1469613; answer 63685226 by 978057; licensed CC BY-SA 4.0; https://stackoverflow.com/questions/63681886; content paraphrased under CC BY-SA 4.0
+
+- **iOS glReadPixels returns zeros when asked for BGRA** (`fm_ios_glreadpixels_bgra_returns_zeros`; engine ios; platforms mobile; code type swift_objc; game types any)
+  - Symptom: Reading pixels from an off-screen framebuffer on iOS always returns zeros when the format is BGRA.
+  - Fix: Read with GL_RGBA instead of GL_BGRA_EXT. iOS does not support converting RGBA to BGRA in glReadPixels. Check glGetError after the read.
+  - Root cause: The requested read format must be one the implementation supports; an unsupported conversion can leave the destination unchanged.
+  - Self-check (runtime): Read a framebuffer with known colors using RGBA and check the values are not all zero. Pass when: Read pixels match the rendered colors.
+  - Sources: https://stackoverflow.com/questions/6880487, https://stackoverflow.com/a/6886159, Attribution: Stack Overflow question 6880487 by 575423; answer 6886159 by 575423; licensed CC BY-SA 3.0; https://stackoverflow.com/questions/6880487; content paraphrased under CC BY-SA 3.0
+
+- **iOS camera frames upload skewed because rows are padded** (`fm_ios_camera_pixel_buffer_row_padding_skews_texture`; engine ios; platforms mobile; code type swift_objc; game types any)
+  - Symptom: Camera frames look wrong on one iPhone model but not another, because the pixel buffer has extra bytes at the end of each row.
+  - Fix: Compare bytes per row with width times 4. If there is padding, allocate the texture with null data and upload each row with glTexSubImage2D, advancing the source pointer by the padded row stride. Desktop OpenGL can account for row padding, but OpenGL ES cannot.
+  - Root cause: A single upload assumes tightly packed rows, so padding bytes shift every following row.
+  - Self-check (runtime): Log bytes per row for each capture preset and compare with width times bytes per pixel. Pass when: Textures are uploaded with the correct row stride and show no skew.
+  - Sources: https://stackoverflow.com/questions/6540710, https://stackoverflow.com/a/7953253, Attribution: Stack Overflow question 6540710 by 85271; answer 7953253 by 148390; licensed CC BY-SA 3.0; https://stackoverflow.com/questions/6540710; content paraphrased under CC BY-SA 3.0
+
+- **iPad vertex shader texture lookup returns zero unless the fragment shader references the texture** (`fm_ios_vertex_texture_lookup_returns_zero_without_fragment_reference`; engine ios; platforms mobile; code type swift_objc; game types any)
+  - Symptom: A vertex shader texture lookup works in the simulator but returns zero on the iPad.
+  - Fix: Reference the same sampler in the fragment shader, even if the result is unused, so the device keeps the texture available to the vertex stage.
+  - Root cause: On that device, a texture sampled only in the vertex shader was not bound for that stage unless the fragment shader also referenced it.
+  - Self-check (runtime): Run the vertex texture lookup on the device and compare with the simulator. Pass when: The device lookup returns the texture values.
+  - Sources: https://stackoverflow.com/questions/4187784, https://stackoverflow.com/a/6754705, Attribution: Stack Overflow question 4187784 by 348459; answer 6754705 by 722249; licensed CC BY-SA 2.5; https://stackoverflow.com/questions/4187784; content paraphrased under CC BY-SA 2.5
+
+- **MonoGame spritesheet animation jitters on iOS** (`fm_monogame_ios_spritesheet_jitter_non_power_of_two`; engine monogame; platforms mobile; code type csharp; game types any)
+  - Symptom: Spritesheet animation is steady on Windows and Android but shakes on iOS.
+  - Fix: Use power-of-two texture sizes for the spritesheet. If sprites are not scaled, nearest-neighbor sampling can also reduce small jitter, but keep at least one transparent pixel of padding between sprites so edges do not sample a neighbor.
+  - Root cause: Non-power-of-two textures can be sampled with less predictable precision, and iOS may not resize them the way other drivers do.
+  - Self-check (runtime): Play the animation on iOS and compare sprite positions frame to frame with the desktop build. Pass when: The animation is steady on iOS.
+  - Sources: https://github.com/MonoGame/MonoGame/issues/7516
+
+- **MonoGame Color.ToHSV and ToHSL return the wrong hue for some colors** (`fm_monogame_color_tohsv_wrong_hue_for_mid_range`; engine monogame; platforms pc; code type csharp; game types any)
+  - Symptom: Converting a color to HSV or HSL and back gives a different hue for hues in the middle of the range.
+  - Fix: Update to a MonoGame version that includes the fix from pull request 9638. On affected versions, hues from 181 to 235 came back 123 too high, and hues from 236 to 299 came back 236 too low.
+  - Root cause: The hue conversion used the wrong sector offset for part of the hue range.
+  - Self-check (runtime): Round-trip hues from 0 to 360 through FromHSV and ToHSV. Pass when: Each hue returns within about 1 degree.
+  - Sources: https://github.com/MonoGame/MonoGame/issues/9633
+
+- **MonoGame Vulkan reads normalized short vertex data as raw integers** (`fm_monogame_vulkan_normalized_short_read_as_integer`; engine monogame; platforms pc; code type csharp; game types any)
+  - Symptom: On DesktopVK, vertex colors packed as NormalizedShort2 or NormalizedShort4 arrive as raw values such as 32767 instead of 0 to 1, so the mesh renders white or black.
+  - Fix: Update to a version that includes pull request 9464, which maps these formats to SNORM instead of SSCALED. Until then, divide by 32767 in the shader.
+  - Root cause: SSCALED converts the integer to a float without normalizing it, while SNORM maps the integer range to -1 to 1 or 0 to 1.
+  - Self-check (runtime): Draw a quad with known normalized short colors on Vulkan and compare with DesktopGL or DirectX. Pass when: The Vulkan result matches the other backends.
+  - Sources: https://github.com/MonoGame/MonoGame/issues/9457
+
+- **MonoGame WindowsDX 3.8.6 throws E_NOINTERFACE when loading a song** (`fm_monogame_windowsdx_386_song_load_enointerface`; engine monogame; platforms pc; code type csharp; game types any)
+  - Symptom: After updating WindowsDX to 3.8.6, Content.Load<Song> throws E_NOINTERFACE before playback.
+  - Fix: Pin both MonoGame.Framework.WindowsDX and MonoGame.Content.Builder.Task to 3.8.5.1 until a fixed release is available. A floating 3.8.* reference can pick up 3.8.6.
+  - Root cause: The 3.8.6 path queried the COM interface through the managed wrapper instead of the native pointer, so the media source interface was not found.
+  - Self-check (runtime): Load each song in the WindowsDX build and check for exceptions. Pass when: Every song loads and plays.
+  - Sources: https://github.com/MonoGame/MonoGame/issues/9577
+
+- **A MonoGame lighting mask stretches into an ellipse because render targets differ in size** (`fm_monogame_light_mask_stretched_by_mismatched_render_targets`; engine monogame; platforms pc; code type csharp; game types any)
+  - Symptom: A circular lighting mask is stretched when combined with the scene in a pixel shader.
+  - Fix: Make the scene render target and the light render target the same size. In the reported case the main target was twice as tall as the lights target, so the shader stretched the light texture.
+  - Root cause: Sampling two targets with the same texture coordinates stretches the smaller one to the larger one's shape.
+  - Self-check (runtime): Compare the width and height of every render target sampled together. Pass when: Render targets sampled together have matching sizes, and circles stay circular.
+  - Sources: https://gamedev.stackexchange.com/q/136316, Attribution: Game Development Stack Exchange question 136316, answer 136477; licensed CC BY-SA; content paraphrased
+
+- **PixiJS Graphics fills inherit a stale alpha after Color.setAlpha** (`fm_pixijs_color_setalpha_leaves_stale_alpha`; engine pixijs; platforms web; code type js_ts; game types any)
+  - Symptom: A Graphics fill that should be opaque white is drawn with the wrong alpha.
+  - Fix: Update to a PixiJS version that includes the fix from pull request 11924. setAlpha changed the alpha component without clearing the cached color value, so a later setValue with the same numeric color skipped normalization and kept the old alpha.
+  - Root cause: A cache keyed on the numeric color does not notice an alpha change unless the alpha setter invalidates it.
+  - Self-check (runtime): Render text or other code that changes shared color alpha, then fill a shape with an opaque color. Pass when: The fill uses the requested alpha.
+  - Sources: https://github.com/pixijs/pixijs/issues/11918

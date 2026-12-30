@@ -1256,3 +1256,63 @@ Added by Wave 25 thin-coverage research (December 30, 2026). Each entry mirrors 
   - Root cause: Lua tables cannot distinguish a key set to nil from an absent key, so Roact cannot tell that the caller wants the value removed.
   - Self-check (runtime): Set a state key, then remove it with setState and read the state. Pass when: The key is absent after removal with Roact.None.
   - Sources: https://github.com/Roblox/roact/issues/30
+
+### Wave 27 challenge nodes (8)
+
+Added by Wave 27 thin-coverage research (December 30, 2026). Each entry mirrors one shard node: symptom, fix, root-cause principle and self-check.
+
+- **Collision groups registered in several Roblox scripts race at startup** (`fm_roblox_collision_groups_split_across_scripts_race`; engine roblox; platforms roblox; code type luau; game types any)
+  - Symptom: Sometimes a collision group assignment or a collision rule fails at startup because the group has not been registered yet, and the failure depends on script order.
+  - Fix: Register every collision group in one script, then configure group collisions and assign objects to groups, so registration always happens before use.
+  - Root cause: Scripts are not guaranteed to run in any particular order, so splitting group registration across scripts creates a race between registration and configuration.
+  - Self-check (static): Static scan: find every collision-group registration call and confirm they all live in one script that runs before assignments. Pass when: All group registrations are in a single script, and no assignment or rule references a group registered elsewhere.
+  - Sources: https://create.roblox.com/docs/workspace/collisions
+
+- **A weak Luau table cannot tell whether a Roblox instance still exists** (`fm_luau_weak_table_cannot_track_live_instance`; engine luau; platforms roblox; code type luau; game types any)
+  - Symptom: Code that uses a weak table to track instances decides an instance is gone while it is still alive in the data model.
+  - Fix: Do not use weak tables to track instance lifetime. Connect to AncestryChanged to observe hierarchy changes, and use CollectionService:GetInstanceRemovedSignal() to observe a tagged instance losing its tag or leaving the data model.
+  - Root cause: Garbage collection applies to the Luau reference, not the instance. The engine stores instance data outside the Luau VM, so a reference can be collected while the instance is alive, and an instance in the data model does not keep its Luau reference alive.
+  - Self-check (static): Static scan for weak-keyed or weak-valued tables used as instance registries, and check that removal is driven by signals. Pass when: Instance lifetime tracking uses AncestryChanged or GetInstanceRemovedSignal, not weak tables.
+  - Sources: https://create.roblox.com/docs/luau/metatables
+
+- **Roblox BindableFunction copies tables and keeps only the last OnInvoke** (`fm_roblox_bindable_tables_are_copied_and_last_oninvoke_wins`; engine luau; platforms roblox; code type luau; game types any)
+  - Symptom: A table passed through a BindableFunction is not the same table on the other side, identity comparisons fail, and an earlier OnInvoke callback never runs.
+  - Fix: Do not compare table identity across bindable calls; compare contents. Define OnInvoke only once, because only the last assigned callback runs, and return a value, because a callback without a return gives nil. Avoid nil values inside passed tables.
+  - Root cause: Bindable communication copies table arguments and results, and a BindableFunction holds a single OnInvoke callback.
+  - Self-check (static): Test a bindable call with a table argument and check identity versus contents; count OnInvoke assignments per BindableFunction. Pass when: Code compares table contents rather than identity, each BindableFunction has one OnInvoke, and that callback returns a value.
+  - Sources: https://create.roblox.com/docs/scripting/events/bindable
+
+- **Knit.GetController called before controllers start fails intermittently** (`fm_knit_getcontroller_before_knitstart`; engine roblox; platforms roblox; code type luau; game types any)
+  - Symptom: Calling Knit.GetController from another controller sometimes raises a Promise error while the game loads.
+  - Fix: Call GetController only from controller methods or KnitStart, not from KnitInit or at module load time, because the other controller may not exist yet.
+  - Root cause: Controllers are registered during startup; a lookup made before KnitStart can run before the target controller exists.
+  - Self-check (static): Static scan for GetController calls at module scope or inside KnitInit. Pass when: Every GetController call is inside KnitStart or a later method.
+  - Sources: https://github.com/Sleitnick/Knit/issues/175
+
+- **Knit client GetService fails for a service with no Client table** (`fm_knit_client_getservice_requires_client_table`; engine roblox; platforms roblox; code type luau; game types any)
+  - Symptom: The client reports that it could not find a Knit service even though the service exists on the server.
+  - Fix: Expose client-facing members in the service's Client table. A service with nothing exposed to clients is intentionally hidden from them, so keep it server-only or add the Client table.
+  - Root cause: Knit only replicates services that expose client members, so a missing Client table makes the service invisible to client GetService.
+  - Self-check (static): For each service requested by client code, check that the service defines a Client table. Pass when: Every service fetched on the client has a Client table.
+  - Sources: https://github.com/Sleitnick/Knit/issues/155
+
+- **The old Rojo toolbox plugin silently ignores RunContext** (`fm_rojo_toolbox_plugin_silently_ignores_runcontext`; engine luau; platforms roblox; code type luau; game types any)
+  - Symptom: A Script with RunContext set in its .meta.json file stays on the legacy context after syncing, with no error.
+  - Fix: Write the enum as a string, for example "RunContext": "Client", and install the Studio plugin from the Rojo GitHub releases or let the VS Code extension manage it. The older plugin listed on Roblox as "Rojo 7" did not apply RunContext.
+  - Root cause: The plugin that applies synced properties was out of date in the toolbox listing, so the property was dropped silently while the CLI was current.
+  - Self-check (static): After syncing, read RunContext on each script that sets it in a meta file. Pass when: Each synced script has the RunContext written in its meta file.
+  - Sources: https://github.com/rojo-rbx/rojo/issues/667
+
+- **Rojo sync fails on an existing PackageLink when the Studio plugin is older than the CLI** (`fm_rojo_packagelink_sync_fails_with_old_studio_plugin`; engine luau; platforms roblox; code type luau; game types any)
+  - Symptom: Connecting Rojo fails with an error that it could not compute a diff, naming SerializedDefaultAttributes on a PackageLink.
+  - Fix: Update to Rojo 7.4.1 or later, and update the Roblox Studio plugin as well, either with rojo plugin install or through Studio's plugin management. A plugin left at 7.4.0 still fails even if the CLI is newer.
+  - Root cause: The CLI and the Studio plugin are separate installs; sync runs in the plugin, so updating only the CLI leaves the old plugin behavior in place.
+  - Self-check (static): Record the plugin version shown in the sync error path and compare it with the CLI version. Pass when: The Studio plugin version matches the installed Rojo version and is 7.4.1 or later when PackageLinks are synced.
+  - Sources: https://github.com/rojo-rbx/rojo/issues/841
+
+- **MonoGame NativeAOT fails to load effects because the effect reader is registered under the wrong name** (`fm_monogame_nativeaot_effect_reader_registered_wrong_name`; engine monogame; platforms pc; code type csharp; game types any)
+  - Symptom: A NativeAOT build throws when loading an effect, because the content manager falls back to reflection and cannot find the reader.
+  - Fix: Register the effect reader under the simplified reader name that content files store, using the ContentReader namespace. The reporter's registration under that name fixed loading.
+  - Root cause: NativeAOT cannot use reflection to find readers, so readers must be registered manually under the exact name stored in the content.
+  - Self-check (runtime): Load every effect in a NativeAOT build. Pass when: Effects load without a type initializer exception.
+  - Sources: https://github.com/MonoGame/MonoGame/issues/8784

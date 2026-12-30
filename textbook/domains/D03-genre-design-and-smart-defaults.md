@@ -1578,3 +1578,49 @@ Added by Wave 25 thin-coverage research (December 30, 2026). Each entry mirrors 
   - Root cause: A legacy NetworkAnimator limit provided only up to 32 float values, or 256 bytes, for serialized parameters.
   - Self-check (runtime): Connect a second client to a host whose player Animator has more than 58 parameters and read the console. Pass when: No synchronization serialization exception appears and animations sync.
   - Sources: https://github.com/Unity-Technologies/com.unity.netcode.gameobjects/issues/3095
+
+### Wave 27 challenge nodes (6)
+
+Added by Wave 27 thin-coverage research (December 30, 2026). Each entry mirrors one shard node: symptom, fix, root-cause principle and self-check.
+
+- **Coloring a Roblox SpawnLocation does not assign it to a team** (`fm_roblox_spawnlocation_color_does_not_assign_team`; engine roblox; platforms roblox; code type luau; game types multiplayer)
+  - Symptom: Players spawn at a SpawnLocation meant for another team, or team spawning does not follow the spawn pad's visible color.
+  - Fix: Set SpawnLocation.TeamColor to the team's BrickColor and enable AllowTeamChangeOnTouch if touching should switch teams. BrickColor and Color only change how the spawn looks.
+  - Root cause: Team assignment uses the TeamColor property, which is separate from the visual BrickColor and Color properties.
+  - Self-check (static): For each team SpawnLocation, compare TeamColor with the intended team and check Neutral and AllowTeamChangeOnTouch. Pass when: Each team spawn has TeamColor equal to its team, regardless of its visual color.
+  - Sources: https://create.roblox.com/docs/players/teams
+
+- **Bevy Replicon panics when a client triggers a mapped event with an unmapped entity** (`fm_bevy_replicon_unmapped_client_trigger_panics`; engine bevy_replicon; platforms pc; code type rust; game types multiplayer)
+  - Symptom: Triggering a mapped event from the client with an entity that has no mapping crashes the game.
+  - Fix: Update to the version that includes pull request 430, which stops treating an unmapped entity as a crash. Until then, only trigger mapped events with entities that are mapped.
+  - Root cause: The mapping lookup assumed the entity was mapped and panicked instead of skipping an event that cannot be constructed.
+  - Self-check (runtime): Trigger a mapped client event with an unmapped entity. Pass when: The event is skipped or logged, and the game does not crash.
+  - Sources: https://github.com/simgine/bevy_replicon/issues/424
+
+- **Bevy Replicon visibility filters ignore updates or removal of the client component** (`fm_bevy_replicon_visibility_filter_misses_client_component_changes`; engine bevy_replicon; platforms pc; code type rust; game types multiplayer)
+  - Symptom: Changing or removing a client component used by a visibility filter does not recompute visibility, so entities stay hidden or visible incorrectly.
+  - Fix: Update to the version that includes pull request 678, which watches client component changes and removals. Previously only insertion was observed.
+  - Root cause: Visibility is recomputed only when watched components change; missing change and removal hooks leave stale visibility.
+  - Self-check (runtime): Insert, change and remove the client component and check which replicated entities the client sees. Pass when: Visibility updates after every insert, change and removal.
+  - Sources: https://github.com/simgine/bevy_replicon/issues/677
+
+- **NGO 2.13 no longer treats NetworkObjects created before StartHost as in-scene placed** (`fm_unity_ngo_prestart_network_objects_lose_parent_since_2_13`; engine unity_ngo; platforms pc; code type csharp; game types multiplayer)
+  - Symptom: With scene management disabled, NetworkObjects instantiated before StartHost are not spawned automatically, and objects parented before the server starts lose their parent.
+  - Fix: Spawn those NetworkObjects manually after the server starts, and reparent them on server start. Before 2.13 they counted as in-scene placed and kept their parents.
+  - Root cause: The rule for which objects count as in-scene placed changed, so objects created before the network session starts are no longer spawned or parented by that path.
+  - Self-check (runtime): Instantiate and parent NetworkObjects before StartHost with scene management off, start the host, and check spawn state and parents. Pass when: Objects are spawned and keep their intended parents.
+  - Sources: https://github.com/Unity-Technologies/com.unity.netcode.gameobjects/issues/4063
+
+- **On an NGO dedicated server, a mixed-authority NetworkTransform never updates** (`fm_unity_ngo_dedicated_server_mixed_authority_networktransform_frozen`; engine unity_ngo; platforms pc; code type csharp; game types multiplayer)
+  - Symptom: On a dedicated server, an owner-authoritative NetworkTransform stays at its spawn position when the same NetworkObject has server-authoritative NetworkTransforms on children. A host is unaffected.
+  - Fix: Update to an NGO version that includes the registration fix, or move the differently authoritative transforms onto their own NetworkObject. The update list is keyed per NetworkObject without a reference count, so an authority-side transform removes the whole object, including non-authority siblings.
+  - Root cause: Registration adds per instance but removal is per object, so mixed authority on one object evicts transforms that still need interpolation.
+  - Self-check (runtime): Run a dedicated server with a mixed-authority prefab and compare the server transform with the owner's position. Pass when: The server copy follows the owner.
+  - Sources: https://github.com/Unity-Technologies/com.unity.netcode.gameobjects/issues/4159
+
+- **An NGO NetworkVariable of a custom struct hangs when it is on the player object** (`fm_unity_ngo_custom_struct_networkvariable_needs_memcpy_interface`; engine unity_ngo; platforms pc; code type csharp; game types multiplayer)
+  - Symptom: A NetworkVariable holding a custom struct freezes the editor when it is on the spawned player object, while built-in types work.
+  - Fix: Make the custom struct implement INetworkSerializeByMemcpy, and implement equality. Generating serialization for the type did not work for the reporter.
+  - Root cause: NGO needs to know how to serialize a custom type; without a serialization contract, the variable cannot be handled correctly.
+  - Self-check (runtime): Spawn the player object with the custom NetworkVariable and check that the session starts and the value replicates. Pass when: The session starts and the custom value replicates.
+  - Sources: https://github.com/Unity-Technologies/com.unity.netcode.gameobjects/issues/4008
