@@ -14,7 +14,8 @@
     "pairs_with": "A pairs_with B: A and B combine well; using them together covers gaps either leaves alone.",
     "same_root_cause": "A same_root_cause B: A and B are distinct failure modes driven by the same root-cause principle.",
     "supersedes": "A supersedes B: A replaces B as the current fix or finding; B should carry superseded_by A once retired.",
-    "fix_conflicts_with": "A fix_conflicts_with B: applying A's fix and B's fix together cancels out or breaks one of them."
+    "fix_conflicts_with": "A fix_conflicts_with B: applying A's fix and B's fix together cancels out or breaks one of them.",
+    "insight_transfer": "A insight_transfer B: a verified insight from A contributed to understanding or solving B; learned from accepted insight traces."
   },
   "stages": [
     {
@@ -196,6 +197,8 @@
       ],
       "optional": [
         "challenge",
+        "core_insight",
+        "insight_trace",
         "empirical_benchmarks",
         "engine",
         "failure",
@@ -268,6 +271,63 @@
           "pass_when": "observable pass condition"
         },
         "lookup": "scripts/qr.py --diagnose"
+      }
+    },
+    "insight_schema": {
+      "doc": "playbooks/nearby-solution-reasoning.md",
+      "expected_when": "The node was derived by transferring insights from neighboring nodes (tag nearby_derived).",
+      "insight_trace": {
+        "required": [
+          "problem",
+          "hops",
+          "dead_ends",
+          "final"
+        ],
+        "hop": [
+          "node_id",
+          "insight",
+          "why_relevant"
+        ],
+        "dead_end": [
+          "node_id",
+          "reason"
+        ],
+        "final": [
+          "answer",
+          "verification"
+        ],
+        "verification": [
+          "method",
+          "recipe",
+          "pass_when",
+          "result",
+          "evidence"
+        ],
+        "learned_optional": [
+          "rating",
+          "promotion",
+          "feedback",
+          "core_insight"
+        ]
+      },
+      "core_insight": {
+        "required": [
+          "current",
+          "versions"
+        ],
+        "version_required": [
+          "version",
+          "statement",
+          "date",
+          "reason",
+          "kind"
+        ],
+        "version_optional": [
+          "restored_from",
+          "rating",
+          "promotion",
+          "feedback"
+        ]
       }
     },
     "phases": {

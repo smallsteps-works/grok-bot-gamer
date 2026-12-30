@@ -1,0 +1,33 @@
+name: Proposed knowledge node
+description: Propose an anonymized problem-solution node, including the insights that led to it.
+title: "[proposed-node] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Share only if you choose to make this contribution public. The purpose is strictly to optimize game development.
+        Do not include personal names, game titles, handles, emails, local paths, secrets, or private project data.
+        A maintainer reviews the proposal before adding it to the ontology.
+  - type: textarea
+    id: proposed_node
+    attributes:
+      label: Proposed node (JSON)
+      description: "One complete node for scripts/shard_store.py append, without private project data. See playbooks/nearby-solution-reasoning.md."
+      render: json
+    validations:
+      required: true
+  - type: textarea
+    id: insight_trace
+    attributes:
+      label: Insight trace (optional unless derived from nearby nodes)
+      description: "The insight_trace JSON object: problem, ordered hops (node_id, insight, why_relevant), dead_ends (node_id, reason), and final answer with verification. May be omitted here if already inside the proposed node, or if the node was not derived this way. Maintainers copy this object into the proposed node."
+      render: json
+    validations:
+      required: false
+  - type: checkboxes
+    id: share_confirm
+    attributes:
+      label: Sharing confirmation
+      options:
+        - label: "I choose to share this anonymized contribution publicly; it contains no personal or private project data."
+          required: true

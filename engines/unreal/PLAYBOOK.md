@@ -66,3 +66,5 @@ UnrealEditor-Cmd.exe MyGame.uproject -ExecCmds="Automation RunTests MyGame; Quit
 ```
 
 *(Remember Protocol 5: `-NullRHI` verifies logic only — always capture a real Editor viewport screenshot via Unreal MCP to verify Lumen lighting, shaders, and HUD legibility!)*
+
+**Nearby solutions (Protocol 25):** if a technical fix is missing or fails, follow [Nearby-Solution Reasoning](../../playbooks/nearby-solution-reasoning.md): look for transferable mechanisms in nearby nodes, including other engines, test the adaptation, and record its `insight_trace`.

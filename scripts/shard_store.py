@@ -33,7 +33,7 @@ CHALLENGE_KEYS = ("symptom", "fix", "micro_insights", "tradeoff", "sources")
 REQUIRED_KEYS = ("id", "kind", "domain", "name", "stage", "summary", "chapters", "edges", "synapse")
 ALLOWED_KEYS = set(REQUIRED_KEYS) | {"engine", "challenge", "platforms", "genres", "tags", "intents",
                                      "superseded_by", "sources", "url", "playbooks", "empirical_benchmarks", "failure",
-                                     "language", "game_types"}
+                                     "language", "game_types", "insight_trace", "core_insight"}
 SYNAPSE_KEYS = ("utility_weight", "helpful_count", "unhelpful_count", "last_validated",
                 "decay_half_life_days", "status", "signal_tags")
 # Discovery-time prior (set once when a node is discovered; never changed by field reports).
@@ -419,6 +419,14 @@ def validate_node(node, domain: str, cfg: dict, stage_ids: set, rels: set, inten
                 errs.append(f"missing chapter {ch}")
     if "failure" in node:
         errs += validate_failure(node["failure"])
+    if "insight_trace" in node or "core_insight" in node:
+        import insight_trace
+        import insight_feedback
+        if "insight_trace" in node:
+            errs += insight_trace.validate_trace(node["insight_trace"], nid if isinstance(nid, str) else None)
+        errs += insight_feedback.validate_extensions(node, cfg)
+    if isinstance(node.get("tags"), list) and "nearby_derived" in node["tags"] and "insight_trace" not in node:
+        errs.append("a node tagged nearby_derived needs insight_trace")
     if kind in ("challenge", "micro_insight") or "failure" in node:
         c = node.get("challenge")
         if not isinstance(c, dict):
@@ -455,6 +463,9 @@ def validate_node(node, domain: str, cfg: dict, stage_ids: set, rels: set, inten
                 errs.append("edge must touch its owning node")
             if e["from"] == e["to"]:
                 errs.append("self edge")
+            if e["rel"] == "insight_transfer":
+                import insight_trace
+                errs += insight_trace.validate_transfer_edge(e)
         if kind != "failure_mode" and not any(isinstance(e, dict) and e.get("rel") != "hands_off_to" for e in edges):
             errs.append("needs at least one non-hands_off_to edge on the node itself")
     errs += validate_synapse(node["synapse"], cfg)
@@ -539,6 +550,10 @@ def validate_shards(router: dict, cfg: dict, root: Path = REPO_ROOT) -> tuple[li
                 by_status[node["synapse"].get("status")] += 1
             if node.get("superseded_by"):
                 endpoints.append((nid, node["superseded_by"]))
+            if "insight_trace" in node:
+                import insight_trace
+                for ref in insight_trace.trace_ids(node["insight_trace"]):
+                    endpoints.append((nid, ref))
             for e in node.get("edges") or []:
                 if not isinstance(e, dict):
                     continue
@@ -551,6 +566,12 @@ def validate_shards(router: dict, cfg: dict, root: Path = REPO_ROOT) -> tuple[li
     for owner, target in endpoints:
         if target not in ids and target not in router_nodes:
             errs.append(f"{owner} references unknown node {target}")
+    if not errs:
+        import insight_trace
+        drift = insight_trace.transfer_updates(router, load_shard_nodes(root))
+        if drift:
+            errs.append(f"insight_transfer edges out of sync on {len(drift)} node(s), e.g. {sorted(drift)[0]}; "
+                        "run python3 scripts/insight_trace.py sync --apply")
     for e in router.get("edges", []):
         if e.get("from") in ids or e.get("to") in ids:
             errs.append("ontology.json edge points into a shard; store it on the shard node")
@@ -598,6 +619,9 @@ def append_nodes(new_nodes: list[dict], root: Path = REPO_ROOT) -> list[str]:
     prepared = []
     for raw in new_nodes:
         node = dict(raw)
+        if "insight_trace" in node or "core_insight" in node:
+            import insight_feedback
+            node = insight_feedback.reset_learned(node)
         dom = node.get("domain")
         if dom not in man:
             errs.append(f"{node.get('id')}: invalid domain {dom!r}")
@@ -634,15 +658,29 @@ def append_nodes(new_nodes: list[dict], root: Path = REPO_ROOT) -> list[str]:
         targets = [e["to"] if e.get("from") == node["id"] else e.get("from") for e in node["edges"]]
         if node.get("superseded_by"):
             targets.append(node["superseded_by"])
+        if "insight_trace" in node:
+            import insight_trace
+            targets += insight_trace.trace_ids(node["insight_trace"])
+        if any(isinstance(e, dict) and e.get("rel") == "insight_transfer" for e in node["edges"]):
+            errs.append(f"{node['id']}: insight_transfer edges are generated from accepted insight_trace records; do not submit them")
         errs += [f"{node['id']}: unknown target {t}" for t in targets if t not in known and t not in batch]
     if errs:
         return errs
+    learned = {}
+    if any("insight_trace" in node for node in prepared):
+        import insight_trace
+        combined = load_shard_nodes(root)
+        combined.update({node["id"]: node for node in prepared})
+        learned = insight_trace.transfer_updates(router, combined)
+        prepared = [learned.pop(node["id"], node) for node in prepared]
     groups: dict[str, list[str]] = {}
     for node in prepared:
         groups.setdefault(node["domain"], []).append(dumps_node(node))
     for dom, lines in groups.items():
         with (root / man[dom]["path"]).open("a", encoding="utf-8") as fh:
             fh.write("\n".join(lines) + "\n")
+    if learned:
+        replace_synapse_lines(root, learned)
     return []
 
 

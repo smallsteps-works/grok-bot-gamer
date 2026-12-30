@@ -234,3 +234,5 @@ Apply these silently under Core Principle #0. Surface a detail only when the cre
   - Check both orientations: a cutout on the top edge in portrait moves to a side edge in landscape.
 - **Trade-off:** Edge-to-edge looks immersive but requires correct inset handling; letterboxing is safe but wastes screen and can look dated.
 - **Sources:** [1](https://developer.android.com/guide/topics/display-cutout)
+
+**Nearby solutions (Protocol 25):** if a technical fix is missing or fails, follow [Nearby-Solution Reasoning](../../playbooks/nearby-solution-reasoning.md): look for transferable mechanisms in nearby nodes, including other engines, test the adaptation, and record its `insight_trace`.

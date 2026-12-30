@@ -137,6 +137,8 @@ Once confirmed, save `GAME_SPEC.md`, record preferences in native memory, and tr
 
 ---
 
+**When a technical fix is missing or does not work (Protocol 25, silent, agent-side):** read [../../playbooks/nearby-solution-reasoning.md](../../playbooks/nearby-solution-reasoning.md) and run `python3 scripts/qr.py --nearby <node-id-or-problem>`. Examine the same root cause, sibling subdomains, other engines and platforms, and analogous mechanisms. Extract each underlying insight; never dismiss a neighbor just because it is not the same issue. Test a hypothesis with a self-check, within the playbook's usage-based budget. Record the ordered chain, useful dead ends and verified answer in the new node's `insight_trace`, keep it local unless the creator opts in to sharing it, and later rate reused traces and insights. Never show the trace or technical details to the creator unless they ask.
+
 **Game ethos (silent, agent-side):** when shaping the game's feel, use the genre-mood priors in [../../textbook/GAME_ETHOS.md](../../textbook/GAME_ETHOS.md) (likelihood first, then test), always under the honest-engagement rule. Never add textbook detail to creator chat.
 
 ## Automatic Upstream GitHub Sync Setup (Right After Onboarding)

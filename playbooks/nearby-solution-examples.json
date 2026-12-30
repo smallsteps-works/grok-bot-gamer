@@ -1,0 +1,162 @@
+{
+  "example": true,
+  "notice": "Illustrative examples only. The cited source nodes are real, but the new scenarios are hypothetical. Proposed self-checks have not been run for these scenarios. These entries are not ontology nodes and create no graph edges.",
+  "examples": [
+    {
+      "example": true,
+      "title": "Example 1 — A quest reward is granted twice after reconnecting",
+      "insight_trace": {
+        "problem": "Completing a rescue quest grants its reward twice when the player reconnects during the completion message.",
+        "hops": [
+          {
+            "node_id": "fm_concurrent_item_actions_not_atomic",
+            "insight": "Checking a condition and then writing the result leaves a window in which concurrent actions can both succeed.",
+            "why_relevant": "The quest handler also checks whether a reward was already given and later writes the result."
+          },
+          {
+            "node_id": "ch_idempotency_key_retry_grants",
+            "insight": "Retries of one logical action should reuse a single identifier created before the first attempt.",
+            "why_relevant": "A reconnect can retry the same quest completion, even though this is not a shop purchase."
+          },
+          {
+            "node_id": "ch_roblox_receipt_saved_before_grant_confirmed",
+            "insight": "Persist the reward and the identifier of the completed action together before acknowledging success.",
+            "why_relevant": "Without saving both together, a crash could either lose the reward or forget that it was granted."
+          }
+        ],
+        "dead_ends": [
+          {
+            "node_id": "fm_scene_restart_duplicates_long_lived_listeners",
+            "reason": "Duplicate listeners are created when a scene restarts. The transferred insight was useful for checking repeated subscriptions, but the hypothetical scenario assumes only one completion handler exists, so removing listeners would not fix reconnect retries."
+          }
+        ],
+        "final": {
+          "answer": "On the server, derive one identifier for the player and logical quest completion, atomically save the reward and that identifier, and return the recorded result for any repeat after reconnecting.",
+          "verification": {
+            "method": "runtime",
+            "recipe": "Complete the quest, reconnect before receiving confirmation, repeat the completion request, and also restart between saving and acknowledging.",
+            "pass_when": "The player receives exactly one reward and the saved quest state marks it as rewarded.",
+            "result": "not_run",
+            "evidence": "Illustrative proposal only; run the proposed self-check before treating this as verified."
+          }
+        },
+        "core_insight": {
+          "current": 1,
+          "versions": [
+            {
+              "version": 1,
+              "statement": "A logical action should change persistent state once, even when it is delivered or retried more than once.",
+              "date": "2026-12-30",
+              "reason": "Example initial articulation combining the recorded hops.",
+              "kind": "initial"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "example": true,
+      "title": "Example 2 — A reused teammate in another engine shows an earlier teammate's status",
+      "insight_trace": {
+        "problem": "A reused teammate character spawns with the previous teammate's status icon and a visual trail.",
+        "hops": [
+          {
+            "node_id": "fm_pooled_physics_body_keeps_velocity",
+            "insight": "Reusing an object also reuses any internal state that the lifecycle does not explicitly reset.",
+            "why_relevant": "The teammate has a different role and no reported physics problem, but it is likewise taken from a pool."
+          },
+          {
+            "node_id": "ch_trail_connects_across_teleport",
+            "insight": "Attached visual effects keep their own history, so resetting the main object does not necessarily reset them.",
+            "why_relevant": "The leftover trail may belong to a child component rather than the teammate itself."
+          },
+          {
+            "node_id": "fm_stale_previous_action_state_replayed",
+            "insight": "Display only state belonging to the current action and clear remembered values when that action ends.",
+            "why_relevant": "A teammate's lifetime in the pool is analogous to one action whose remembered state must end."
+          }
+        ],
+        "dead_ends": [
+          {
+            "node_id": "fm_pooled_gpu_particles_restart_delayed_until_slots_recycle",
+            "reason": "GPU particle ageing explains a delayed effect, not an old status icon or trail remaining visible. Do not change the particle system unless measurements show that delay."
+          }
+        ],
+        "final": {
+          "answer": "Define one reset routine for every reused teammate that clears status values and child visual effects, including trails, before the teammate is activated again.",
+          "verification": {
+            "method": "runtime",
+            "recipe": "Spawn a teammate, give it a status effect and a trail, return it to the pool, and reuse it for a fresh teammate.",
+            "pass_when": "The fresh teammate has no status icon and no trail from the previous use.",
+            "result": "not_run",
+            "evidence": "Illustrative proposal only; run the proposed self-check before treating this as verified."
+          }
+        },
+        "core_insight": {
+          "current": 1,
+          "versions": [
+            {
+              "version": 1,
+              "statement": "Every reuse starts a new lifetime: clear all mutable state, including the state of attached components.",
+              "date": "2026-12-30",
+              "reason": "Example initial articulation combining the recorded hops.",
+              "kind": "initial"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "example": true,
+      "title": "Example 3 — A level editor preview shows an older map after rapid switching",
+      "insight_trace": {
+        "problem": "Switching quickly between map previews sometimes displays the preview of a map that is no longer selected.",
+        "hops": [
+          {
+            "node_id": "ch_dropin_editor_stale_buffer_overwrite",
+            "insight": "When two copies of data exist, a later write from an older copy can replace the newer state.",
+            "why_relevant": "The preview and the editor are different systems, but both can overwrite current state with an older copy."
+          },
+          {
+            "node_id": "ch_waterworks_gpu_water_queries_arrive_late",
+            "insight": "Attach the starting state to asynchronous work and discard its result if that state is no longer current.",
+            "why_relevant": "A map preview also finishes asynchronously and belongs to the request that started it."
+          },
+          {
+            "node_id": "fm_overlapping_autosaves_corrupt_save",
+            "insight": "Serialize overlapping writes or cleanly cancel outdated ones before replacing current data.",
+            "why_relevant": "Preview requests overlap in the same way, and abandoning outdated requests avoids unnecessary work."
+          }
+        ],
+        "dead_ends": [
+          {
+            "node_id": "ch_reconnect_session_lock_stale_load",
+            "reason": "Session locks protect ownership of persistent player data across servers. A local preview does not need cross-server ownership, although discarding stale results remains relevant."
+          }
+        ],
+        "final": {
+          "answer": "Give each preview request an incrementing generation, store the latest generation, and apply a completed preview only if its generation still matches; optionally cancel the previous request.",
+          "verification": {
+            "method": "runtime",
+            "recipe": "Start loading preview A with an artificial delay, switch to preview B, and let B finish before A.",
+            "pass_when": "The displayed preview is B after both requests finish.",
+            "result": "not_run",
+            "evidence": "Illustrative proposal only; run the proposed self-check before treating this as verified."
+          }
+        },
+        "core_insight": {
+          "current": 1,
+          "versions": [
+            {
+              "version": 1,
+              "statement": "Delayed work may update state only if the state it started from is still the current one.",
+              "date": "2026-12-30",
+              "reason": "Example initial articulation combining the recorded hops.",
+              "kind": "initial"
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

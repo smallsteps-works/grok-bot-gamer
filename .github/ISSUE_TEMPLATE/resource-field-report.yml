@@ -193,6 +193,14 @@ body:
       description: "One line per micro-node: node_id | helpful or unhelpful | signal | concrete reason. Example: ch_hit_impact | helpful | better_feel | Hitstop made hits readable. Up to 10 lines. Explicitly anonymized: strictly to optimize game development."
     validations:
       required: false
+  - type: textarea
+    id: insight_outcomes
+    attributes:
+      label: Insight outcomes (optional)
+      description: "Rate a recorded reasoning trace, one transferred insight, or a specific version of a core insight. One line each: node_id | trace, hop:<source_node_id>, core:<version> or trace_core:<version> | helpful or unhelpful | signal | concrete reason. Use shipping_verified or prevented_bug only when your self-check passed. Up to 10 lines. Explicitly anonymized: strictly to optimize game development."
+      placeholder: "ch_example | hop:ch_source_node | helpful | shipping_verified | The transferred fix passed the runtime self-check."
+    validations:
+      required: false
   - type: checkboxes
     id: anonymized_confirm
     attributes:

@@ -185,6 +185,16 @@ def normalize(issue: dict, nodes: dict[str, dict], taxonomy: dict) -> tuple[dict
         outcomes, oerrs, _ = validate_node_outcomes(raw["node_outcomes"], sctx["ids"], sctx["signals"], sctx["limit"])
         if oerrs:
             return None, "invalid node_outcomes: " + oerrs[0].split("'")[0].strip()[:120]
+    insight_outcomes: list[dict] = []
+    if raw.get("insight_outcomes"):
+        import insight_feedback
+        sctx_i = nodes.get("__synapse__")
+        if not sctx_i:
+            return None, "insight_outcomes reported but no sharded nodes are available"
+        insight_outcomes, ierrs, _ = insight_feedback.validate_outcomes(
+            raw["insight_outcomes"], sctx_i["ids"], sctx_i["signals"], sctx_i["limit"])
+        if ierrs:
+            return None, "invalid insight_outcomes: " + ierrs[0][:160]
     classified = classify_design_intent(
         texts["design_intent"],
         domain_id=domain,
@@ -217,6 +227,7 @@ def normalize(issue: dict, nodes: dict[str, dict], taxonomy: dict) -> tuple[dict
         "intent_unmapped": classified["unmapped"],
         "intent_match_kind": classified["match_kind"],
         "node_outcomes": outcomes,
+        "insight_outcomes": insight_outcomes,
         **texts,
     }, None
 
@@ -428,8 +439,21 @@ def aggregate(issues: list[dict], ontology: dict, taxonomy: dict | None = None,
     ]
 
     synapses = aggregate_synapses(kept, shard_nodes, syn_cfg, now) if shard_nodes else None
+    insights = None
+    if shard_nodes:
+        import insight_feedback
+        insights = insight_feedback.aggregate(kept, shard_nodes, syn_cfg, now)
+        # Merge into the existing node updates without losing either set of changes.
+        for nid, updated in insights["_updates"].items():
+            if nid in synapses["_updates"]:
+                merged = dict(updated)
+                merged["synapse"] = synapses["_updates"][nid]["synapse"]
+                synapses["_updates"][nid] = merged
+            else:
+                synapses["_updates"][nid] = updated
 
     return {
+        "insights": {k: v for k, v in insights.items() if not k.startswith("_")} if insights else None,
         "synapses": synapses,
         "issues_seen": len(issues),
         "accepted_reports": len(deduped),
@@ -960,6 +984,9 @@ def main() -> int:
     sy = agg.get("synapses")
     if sy:
         print(f"Node outcomes counted: {sy['votes']} (quarantined: {sy['quarantined']}); synapses changed: {len(sy['_updates'])}")
+    ins = agg.get("insights")
+    if ins and (ins["votes"] or ins["rollbacks"]):
+        print(f"Insight outcomes counted: {ins['votes']}; core insights rolled back: {len(ins['rollbacks'])}")
     if args.json:
         safe = json.loads(json.dumps({**agg, "synapses": {k: v for k, v in (sy or {}).items() if not k.startswith("_")}}))
         print(json.dumps(safe, indent=2))

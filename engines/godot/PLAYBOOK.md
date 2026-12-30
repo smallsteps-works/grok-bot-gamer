@@ -135,3 +135,5 @@ When assembling a multi-repo Godot game (e.g., an FPS or action adventure), pick
 7. **Tester (the MVP):** `bitwes/Gut` or `GdUnit4`
 
 **Integration Gate (before calling a multi-repo build "done"):** repos lower the floor, but quality is won in integration — verify **(a) frame budget** on target devices (especially alpha-blended rain, particles, and ground telegraphs), **(b) game feel** (recoil, hit-stop, braking), and **(c) one unified lighting mood** across assets from different sources.
+
+**Nearby solutions (Protocol 25):** if a technical fix is missing or fails, follow [Nearby-Solution Reasoning](../../playbooks/nearby-solution-reasoning.md): look for transferable mechanisms in nearby nodes, including other engines, test the adaptation, and record its `insight_trace`.

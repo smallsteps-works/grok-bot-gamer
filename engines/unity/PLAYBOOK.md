@@ -94,3 +94,5 @@ Unity -batchmode -nographics -quit \
 
 - **Continual-Learning AI Playtester (Optional):** [`ramenvr/autopilot`](https://github.com/ramenvr/autopilot) (**Apache-2.0**) provides a real-time playtesting agent with MCP support for Unity 6 (plus Unreal 5, Godot 4, and Roblox Studio) to explore levels and catch soft-locks across runs.
 - **Standalone VR Geometry vs. SDF Shader Trade-Off:** For dense outdoor VR scenes on standalone Meta Quest 3 (URP), hybrid sparse distance-field baking (e.g., Reef Strata v0.7 baking repeated static geometry into shared SDFs, ray-marching distant shapes, and restoring near meshes to cut desktop test tris from 5.5M → 300K) can control mesh budgets — **but shifts cost to GPU fragment/compute work**. Always profile on the actual Quest 3 mobile tile GPU before adopting.
+
+**Nearby solutions (Protocol 25):** if a technical fix is missing or fails, follow [Nearby-Solution Reasoning](../../playbooks/nearby-solution-reasoning.md): look for transferable mechanisms in nearby nodes, including other engines, test the adaptation, and record its `insight_trace`.
