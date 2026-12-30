@@ -1406,3 +1406,80 @@ Added by Wave 18 thin-coverage research (December 29, 2026). Each entry mirrors 
   - Root cause: A case mismatch between a path in default.project.json and the actual filesystem path broke live sync on a case-insensitive file system, and it failed silently.
   - Self-check (runtime): Edit a synced file and check that Studio updates. Pass when: Every file change appears in Studio during live sync.
   - Sources: https://github.com/rojo-rbx/rojo/issues/1188
+
+### Wave 20 challenge nodes (12)
+
+Added by Wave 20 thin-coverage research (December 29, 2026). Each entry mirrors one shard node: symptom, fix, root-cause principle and self-check.
+
+- **Blender glTF export turns vertex colors white on later material slots** (`ch_blender_gltf_vertex_colors_white_on_later_material_slots`; engine blender; platforms pc; code type python; game types any)
+  - Symptom: A mesh with two or more material slots exports correct COLOR_0 for the first material's primitive, but primitives for later material slots export constant white vertex colors. Regression in Blender 5.2; 5.1 exported correctly.
+  - Fix: Update to Blender 5.2.1 LTS or 5.3, which contain the fix for the related report. Check exported vertex colors after upgrading Blender.
+  - Root cause: A 5.2 change to vertex color export for materials mishandled primitives of non-first material slots.
+  - Self-check (build): Export a multi-material mesh with painted vertex colors and inspect the COLOR_0 accessors of each primitive. Pass when: Every primitive has its painted vertex colors, not constant white.
+  - Sources: https://projects.blender.org/blender/blender/issues/162665
+- **Exporting a subdivided mesh renames its mesh data to Mesh** (`ch_blender_subdivision_export_renames_mesh_data`; engine blender; platforms pc; code type python; game types any)
+  - Symptom: Exporting an object whose only modifier is Subdivision, with Apply Modifiers on, renames the mesh data to Mesh. This breaks tools that match meshes by name, such as texture baking by mesh name. Affects glTF and FBX export.
+  - Fix: Update to Blender 5.2, where the reporter confirmed it was fixed. On older versions, adding another modifier such as Smooth By Angle or Weighted Normal kept the given name.
+  - Root cause: The export path for a lone subdivision modifier replaced the mesh data name.
+  - Self-check (build): Export subdivided objects and check mesh names after importing into the target tool. Pass when: Mesh data names match the names given in Blender.
+  - Sources: https://projects.blender.org/blender/blender/issues/161064
+- **Blender glTF export raises an error when an object name contains a superscript character** (`ch_blender_gltf_export_fails_on_superscript_in_object_name`; engine blender; platforms pc; code type python; game types any)
+  - Symptom: Exporting a scene as glTF fails with ValueError: invalid literal for int() with base 10: '²' when an object name contains a superscript character.
+  - Fix: Update to a Blender build that includes the fix (pull request 165719), or rename objects to avoid superscript characters.
+  - Root cause: Object names were sorted during export, and the superscript character could not be parsed as a number.
+  - Self-check (build): Export a scene containing an object named with a superscript character. Pass when: The export finishes without the ValueError.
+  - Sources: https://projects.blender.org/blender/blender/issues/165682
+- **Blender crashes on exit after a glTF export when a material links Thickness** (`ch_blender_headless_gltf_export_crash_on_exit_thickness`; engine blender; platforms pc; code type python; game types any)
+  - Symptom: After a successful glTF export of a material with any node linked to the Material Output Thickness input, Blender crashes with an access violation while quitting. In headless mode the exported file is complete, but the process exits with 0xC0000005. Regression from 5.1 to 5.2.
+  - Fix: Update to Blender 5.3, or to 5.2.5 LTS where the fix was backported. For automation on affected versions, ending the script with os._exit(0) gave a clean exit in the reporter's tests; timers do not fire under background mode.
+  - Root cause: The crash happened during shutdown after export when the Thickness input was linked; an unlinked default value did not crash.
+  - Self-check (build): Run the headless export in CI and check the process exit code. Pass when: The export writes the file and the process exits with code 0.
+  - Sources: https://projects.blender.org/blender/blender/issues/166158, https://projects.blender.org/blender/blender/issues/165595
+- **The new Blender FBX importer drops animation for one of several objects sharing a take** (`ch_blender_new_fbx_importer_drops_sibling_object_animation`; engine blender; platforms pc; code type python; game types any)
+  - Symptom: Importing an FBX with the new importer leaves one of several animated top-level objects with no animation, while the legacy importer animates it correctly. Present in 5.1.2.
+  - Fix: Update to a Blender 5.2 release build that includes the fix, which the reporter confirmed. Until then, use the legacy FBX importer for affected files.
+  - Root cause: The new importer created one slotted action for the shared take but omitted a slot for one sibling object.
+  - Self-check (build): Import the FBX with both importers and compare which objects have animation data. Pass when: Every animated object has animation after import.
+  - Sources: https://projects.blender.org/blender/blender/issues/160660
+- **Rojo can sync into a production place by accident** (`ch_rojo_place_id_blacklist_protects_production`; engine roblox; platforms roblox; code type luau; game types any)
+  - Symptom: A team keeps a production place and several development places, and wants to prevent Rojo from syncing into production.
+  - Fix: Use servePlaceIds to whitelist places a project can sync to, or use the place ID blacklist added in pull request 1021 (merged 2025-04-03) to block specific places such as production while leaving new development places open.
+  - Root cause: Without a restriction, a sync can target any open place, including production.
+  - Self-check (static): Open the production place and try to connect Rojo. Pass when: Rojo refuses to sync to the production place.
+  - Sources: https://github.com/rojo-rbx/rojo/issues/961, https://github.com/rojo-rbx/rojo/pull/1021
+- **Rojo removes a trailing newline when syncing scripts to Studio** (`ch_rojo_trailing_newline_trimmed_on_sync`; engine roblox; platforms roblox; code type luau; game types any)
+  - Symptom: A script ending with a blank line in the editor loses that trailing newline after syncing to Studio, which breaks comparisons of script sources. Regression in Rojo 7.4.1.
+  - Fix: Update to a Rojo release with the fix that uses string replacement when normalizing line endings (pull request 903, merged 2024-04-17). The earlier workaround was to add a second trailing empty line.
+  - Root cause: The line iterator returned an empty string for a lone trailing newline, and the normalization dropped it.
+  - Self-check (static): Sync a script with a trailing newline and compare the source in Studio with the file. Pass when: The trailing newline is preserved.
+  - Sources: https://github.com/rojo-rbx/rojo/issues/899, https://github.com/rojo-rbx/rojo/pull/903
+- **rojo build changes Lighting.Brightness to an unexpected value** (`ch_rojo_build_changes_lighting_brightness_without_technology`; engine roblox; platforms roblox; code type luau; game types any)
+  - Symptom: Building a place file with rojo build changes Lighting.Brightness to a different float, while rojo serve notices the difference. Rojo 7.5.1.
+  - Fix: Specify Lighting.Technology explicitly in the Lighting properties, for example Voxel. A maintainer explained the lighting migration runs when no Technology is specified, and the reporter confirmed that was the issue.
+  - Root cause: A lighting migration ran during build when Technology was unspecified and changed brightness.
+  - Self-check (build): Build the place and compare Lighting.Brightness with the project value. Pass when: The built brightness matches the project value.
+  - Sources: https://github.com/rojo-rbx/rojo/issues/1064
+- **A new libGDX project fails to resolve desktop native libraries** (`ch_libgdx_mavenlocal_hides_remote_native_artifacts`; engine libgdx; platforms pc; code type java_kotlin; game types any)
+  - Symptom: A new libGDX 1.11.0 project fails because Gradle cannot find natives-linux-arm64 jars for LWJGL modules, and the log shows it only searched the local Maven repository.
+  - Fix: Check the repositories order. A maintainer noted the dependency exists on Maven Central, and another said removing mavenLocal() from repositories usually fixes it after syncing again.
+  - Root cause: mavenLocal() was listed first and a partial local copy hid the remote artifacts.
+  - Self-check (build): Run a Gradle build or sync after changing repository order. Pass when: All native classifier artifacts resolve.
+  - Sources: https://github.com/libgdx/libgdx/issues/6878
+- **GameMaker command-line iOS builds require a remote Mac** (`ch_gamemaker_cli_ios_project_without_remote_mac`; engine gamemaker; platforms mobile, pc; code type none; game types any)
+  - Symptom: From 2023.8.2, building iOS from the command line on Ubuntu fails without a macOS remote, although earlier it could create the Xcode project without one.
+  - Fix: Use runtime 2024.1100.0.650 or later, which can create the Xcode project on Ubuntu without a remote host. Staff said that if no remote host is set up, it should not attempt to run commands remotely.
+  - Root cause: The build tool tried to contact a remote Mac even when only project generation was needed.
+  - Self-check (build): Run the command-line iOS build on a machine without a Mac remote. Pass when: The Xcode project is generated.
+  - Sources: https://github.com/YoYoGames/GameMaker-Bugs/issues/2235
+- **Unused assets make GameMaker builds larger** (`ch_gamemaker_unused_asset_stripping_only_affects_build`; engine gamemaker; platforms pc, mobile, web; code type none; game types any)
+  - Symptom: Assets that are not used in the game are still packaged into builds.
+  - Fix: Enable the Game Option added in 2024.11 that excludes unused assets. It strips them only from the final compiled game, not from the project, and the build still loads all assets to decide what is used.
+  - Root cause: Unused assets are included unless the compile step strips them.
+  - Self-check (build): Build with the option enabled and compare the packaged assets. Pass when: Unused assets are absent from the built game but still present in the project.
+  - Sources: https://github.com/YoYoGames/GameMaker-Bugs/issues/3597
+- **GDevelop cannot import a local extension that depends on another local extension** (`ch_gdevelop_import_local_extensions_with_dependencies`; engine gdevelop; platforms pc, web, mobile; code type visual_scripting; game types any)
+  - Symptom: Importing a custom extension that depends on another custom extension fails because GDevelop looks for the dependency in the official extension list.
+  - Fix: Select both extension files and import them in one go. A collaborator also suggested removing an origin block that marks an extension as coming from the extension store, if present. Import fixes were merged in pull request 9007 (2026-08-25).
+  - Root cause: The dependency lookup searched the official registry instead of extensions imported together or already in the project.
+  - Self-check (build): Import the dependent extensions and check the project extension list. Pass when: Both extensions are installed without the registry error.
+  - Sources: https://github.com/4ian/GDevelop/issues/8692

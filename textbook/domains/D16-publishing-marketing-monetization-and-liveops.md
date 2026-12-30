@@ -1513,3 +1513,62 @@ Merged from verified local-triage drafts (December 29, 2026). Each entry mirrors
   - Root cause: When launched from Cocos Dashboard, the subprocess could not inherit the needed permission token.
   - Self-check (build): Build after starting the editor directly. Pass when: The build succeeds.
   - Sources: https://forum.cocos.org/t/topic/167688
+
+### Wave 20 challenge nodes (9)
+
+Added by Wave 20 thin-coverage research (December 29, 2026). Each entry mirrors one shard node: symptom, fix, root-cause principle and self-check.
+
+- **GDevelop one-click iOS packaging fails with an archive error** (`ch_gdevelop_ios_packaging_certificate_setup_and_opaque_icon`; engine gdevelop; platforms mobile; code type visual_scripting; game types any)
+  - Symptom: One-click packaging for the iOS App Store fails with ARCHIVE FAILED and Command failed with exit code 65: xcodebuild, and the log also mentions CocoaPods.
+  - Fix: Check the certificate and provisioning profile setup first; the project owner said the failure was the certificate setup, not CocoaPods. Follow the documented process, including the certificate signing request downloaded from GDevelop rather than one made with OpenSSL, and choose the correct iOS distribution option. Also make sure app icon images are fully opaque, because the build fails if icons are transparent.
+  - Root cause: The visible CocoaPods messages hid the real signing problem, and a later failure came from a transparent icon.
+  - Self-check (build): Run the iOS one-click packaging and read the full log for signing and icon errors. Pass when: The iOS archive completes.
+  - Sources: https://github.com/4ian/GDevelop/issues/7784, https://github.com/4ian/GDevelop/issues/7786
+- **A GameMaker GX.games YYC zip build stays on Downloading when hosted on itch.io** (`ch_gamemaker_gx_yyc_zip_stuck_downloading_on_itch`; engine gamemaker; platforms web; code type none; game types any)
+  - Symptom: A GX.games YYC build packaged as a zip and uploaded to itch.io as a browser game stays on the Downloading screen forever. The VM export works.
+  - Fix: Update to LTS 2026.1, where this was fixed. The zip used the wrong names for the main html and js files: the packaged index.html was missing parts that runner.html contained. A community workaround renamed runner.html to index.html and rebuilt runner-sw.js as runner.js.
+  - Root cause: The YYC zip package referenced html and js files that did not match the files it shipped.
+  - Self-check (build): Upload the YYC zip to the target host and start the game. Pass when: The game loads past the Downloading screen.
+  - Sources: https://github.com/YoYoGames/GameMaker-Bugs/issues/15683, https://github.com/YoYoGames/GameMaker-Bugs/issues/11422
+- **GameMaker browser exports play no audio at the start** (`ch_gamemaker_browser_audio_silent_until_interaction`; engine gamemaker; platforms web; code type none; game types any)
+  - Symptom: In browser exports, audio groups play no music or sound effects; sometimes changing rooms starts some audio.
+  - Fix: Browsers do not allow audio until the player interacts, such as clicking the game area. Start or restart audio after that interaction. The manual mentioned only HTML5, and staff agreed it should also mention GX.games and anything running in a web browser.
+  - Root cause: Browser autoplay rules block audio before a user gesture.
+  - Self-check (runtime): Load the browser build and listen before and after clicking the game. Pass when: Audio plays after the first interaction.
+  - Sources: https://github.com/YoYoGames/GameMaker-Bugs/issues/12498
+- **GameMaker iOS archive uses a different version than Game Options** (`ch_gamemaker_ios_archive_version_overrides_build_number`; engine gamemaker; platforms mobile; code type none; game types any)
+  - Symptom: When distributing an iOS app with the Archive feature, the version number does not match the build number set in Game Options.
+  - Fix: Update to a release with the fix, verified in the 2024.800 beta and later picked to LTS 2022.0.3.78. The short version number in the plist used the wrong entry from the IDE, and Xcode favored that plist value over the value shown in the Xcode IDE.
+  - Root cause: The generated plist carried a wrong short version entry that overrode the intended build number.
+  - Self-check (build): Archive the iOS build and compare the version in the archive with Game Options. Pass when: The archived version matches the intended build number.
+  - Sources: https://github.com/YoYoGames/GameMaker-Bugs/issues/5676
+- **Google Play rejects a GameMaker Android bundle for a conflicting content provider authority** (`ch_gamemaker_android_fileprovider_authority_conflict`; engine gamemaker; platforms mobile; code type none; game types any)
+  - Symptom: Uploading the Android App Bundle fails with: Please remove conflicting items from the manifest and try again. Another developer is using the following content provider authority: .fileprovider. GameMaker 2024.6.
+  - Fix: In 2024.6, update the extension's manifest to use the GameMaker package macro for the Android package name instead of the Gradle applicationId macro. From the 2024.800 betas, external Gradle and Android Studio macros are expanded as expected.
+  - Root cause: The extension used a Gradle macro that the build did not expand, leaving a generic authority that collided.
+  - Self-check (build): Upload the built bundle to the store console. Pass when: The upload is accepted without the fileprovider conflict.
+  - Sources: https://github.com/YoYoGames/GameMaker-Bugs/issues/6534
+- **A sideloaded libGDX Android app crashes at launch when native libraries are missing** (`ch_libgdx_android_missing_natives_crash_on_launch`; engine libgdx; platforms mobile; code type java_kotlin; game types any)
+  - Symptom: An Android install that lacks the native libraries, for example an APK extracted for one architecture and sideloaded, crashes with ExceptionInInitializerError before app code can show a message.
+  - Fix: Publish as an Android App Bundle or offer a universal APK for sideloading. A library change moved native loading out of the static initializer (pull request 6590, merged 2021-07-07). A reported workaround used a plain launcher Activity that loads natives and starts the game Activity, showing an error message if loading fails.
+  - Root cause: Natives were loaded in a static initializer, so a failure happened before any app code could catch it.
+  - Self-check (runtime): Install a package missing natives on a test device and launch it. Pass when: The app shows an error instead of crashing immediately, or the distributed package always contains natives.
+  - Sources: https://github.com/libgdx/libgdx/issues/5795, https://github.com/libgdx/libgdx/pull/6590
+- **A libGDX Android release build crashes at startup only with R8** (`ch_libgdx_r8_release_crash_poolmanager`; engine libgdx; platforms mobile; code type java_kotlin; game types any)
+  - Symptom: After upgrading to libGDX 1.14.0, Android release builds crash at startup with ExceptionInInitializerError caused by Attempt to add pool with already existing class in PoolManager.addPool. Debug builds work, and 1.13.1 was stable.
+  - Fix: Update to libGDX 1.14.1, where this was fixed. A maintainer noted 1.14.0 did not support R8 full mode out of the box and needed custom rules.
+  - Root cause: R8 optimization changed classes in a way that made the pool manager see a duplicate pool class.
+  - Self-check (build): Build and launch the minified release build on a device. Pass when: The release build starts without the PoolManager error.
+  - Sources: https://github.com/libgdx/libgdx/issues/7738
+- **A headset browser says WebXR is not supported when loading from a local network server** (`ch_webxr_requires_https_except_localhost`; engine web; platforms web, vr; code type js_ts; game types vr_interaction)
+  - Symptom: A WebXR sample served from a laptop with a plain HTTP server and opened on a Quest 3 over the local network shows that the browser does not support WebXR.
+  - Fix: Serve WebXR over HTTPS. WebXR requires HTTPS unless the page comes from a localhost origin.
+  - Root cause: WebXR is limited to secure contexts.
+  - Self-check (runtime): Open the page on the headset over HTTPS and check WebXR support. Pass when: The page reports WebXR support and can start a session.
+  - Sources: https://github.com/immersive-web/webxr-samples/issues/186
+- **An iOS game adds an explicit quit button** (`ch_ios_apps_should_not_add_quit_button`; engine ios; platforms mobile; code type unknown; game types any)
+  - Symptom: A developer wants to add a quit button to an iOS game.
+  - Fix: Do not add an explicit quit button. The iOS guidelines encourage never quitting programmatically and always being ready to stop when the user leaves the app; a quit button may risk rejection and wastes limited screen space.
+  - Root cause: iOS expects apps to handle being suspended or stopped by the system rather than quitting themselves.
+  - Self-check (static): Review the UI for a quit or exit button on iOS. Pass when: No quit button is shown on iOS.
+  - Sources: https://gamedev.stackexchange.com/q/17709
