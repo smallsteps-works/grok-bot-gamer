@@ -1961,3 +1961,133 @@ Added by Wave 32 thin-coverage research (December 30, 2026). Each entry mirrors 
   - Root cause: A-Frame 1.4.0 switched from a hardcoded controller orientation to the orientation reported by the WebXR API, so setups tuned to the old direction point differently.
   - Self-check (runtime): In A-Frame 1.4.0, enter VR and compare the teleport ray direction with the controller model and the laser controls ray. Pass when: The teleport ray points along the controller's forward direction as shown by the native UI.
   - Sources: https://github.com/aframevr/aframe/issues/5296
+
+### Wave 35 Thin-Coverage Challenge Playbook & Micro-Insights
+
+#### Babylon.js WebXR snap turning stops working after teleport when floorMeshes is an empty array (`fm_babylon_snap_turn_breaks_after_teleport_with_empty_floormeshes`)
+- **Symptom:** In WebXR, after trying to teleport with no floor mesh (an empty floorMeshes array), snap turning no longer works.
+- **Fix:** Update Babylon.js to a version where floorMeshes is optional: if it is not provided, or is an empty array, rotation still works but teleportation does not. Do not pass an empty array on older versions.
+- **Core insight:** An empty floorMeshes array broke Babylon snap turning after a teleport attempt; later versions treat floorMeshes as optional.
+- **Micro-insights:**
+  - Supplying an empty array was carried over from the WebVR implementation.
+  - An error thrown when no floor mesh was provided broke snap turning.
+- **Self-check (runtime):** Enter VR, attempt teleport with no floor meshes, then snap turn and assert rotation still happens. Pass when: Snap turning keeps working after a teleport attempt with no floor meshes.
+- **Sources:** [1](https://github.com/BabylonJS/Babylon.js/issues/7443)
+
+#### Babylon.js HighlightLayer leaves only the highlight visible in WebXR (`fm_babylon_highlight_layer_only_thing_rendered_in_webxr`)
+- **Symptom:** When entering XR (not emulated), only the highlight layer is rendered and the rest of the scene disappears.
+- **Fix:** Update Babylon.js to a version that takes the stencil setting from the engine instead of defaulting stencil to false on the XR context.
+- **Core insight:** HighlightLayer rendered alone in WebXR because the XR context defaulted stencil to false.
+- **Micro-insights:**
+  - The issue was that stencil was set to false per default on the xr context.
+  - The fix takes the value from the engine instead of setting defaults.
+- **Self-check (runtime):** Enter XR with a HighlightLayer active and assert the scene geometry is still rendered. Pass when: The scene renders normally in XR with highlight layers.
+- **Sources:** [1](https://github.com/BabylonJS/Babylon.js/issues/8720)
+
+#### Babylon.js WebXR hand joints use different axes than Oculus hand joints (`fm_babylon_webxr_hand_joint_axes_differ_from_oculus`)
+- **Symptom:** Hand mesh deformation or actions that depend on joint orientation work on one hand-tracking source but not the other.
+- **Fix:** Account for the axis difference: Oculus used X toward the base of the hand, while WebXR uses Z toward the hand's base. Orient rig joints to the tracked joints, keep the skeleton root aligned to the DCC tool's default orientation, and re-orient joints after mirroring, because mirroring does not preserve joint orientation.
+- **Core insight:** WebXR hand joints point Z toward the hand base while older Oculus joints pointed X, so joint-based hand rigs need per-source orientation.
+- **Micro-insights:**
+  - Actions dependent on joint orientations only worked in one scenario or the other.
+  - The root joint remains at the world origin so does not follow the same orientation.
+  - Mirroring the skeleton in a DCC tool will not retain the same joint orientation; reorient each joint to keep +Z toward the expected direction.
+  - Oculus later changed their mapping in a Quest browser update.
+- **Self-check (runtime):** Drive the hand mesh from WebXR and from the other hand source and compare joint orientations and deformation. Pass when: Hand deformation matches for each supported hand-tracking source.
+- **Sources:** [1](https://github.com/BabylonJS/Babylon.js/issues/10139)
+
+#### three.js WebXR AR models render inside out because of the depth buffer (`fm_threejs_webxr_ar_depth_inside_out`)
+- **Symptom:** In a WebXR AR app, 3D models randomly render inside out, the same as when depthWrite or depthTest is disabled.
+- **Fix:** Use the known workaround from the linked Chromium issue: clear the depth buffer each frame (with depth writes enabled) so stale depth does not invert visibility. The underlying browser bug needed a browser-level fix.
+- **Core insight:** Inside-out WebXR AR models came from a depth buffer problem; clearing depth each frame was the workaround.
+- **Micro-insights:**
+  - The rendering matched depthWrite or depthTest set to false.
+  - Maintainers considered it a browser-level bug.
+- **Self-check (runtime):** Run the AR session and compare rendered frames with a reference; assert front faces are visible. Pass when: AR models render with correct face visibility.
+- **Sources:** [1](https://github.com/mrdoob/three.js/issues/21298)
+
+#### three.js textures show the camera feed when WebXR camera-access is enabled (`fm_threejs_webxr_camera_access_replaces_textures`)
+- **Symptom:** With WebXR camera-access enabled, a VideoTexture or even a plain texture shows the live camera feed instead of its own image.
+- **Fix:** Update three.js to a version that includes PR #31487. The cause was cached gl.bindTexture calls in WebGLState that skipped binding the intended texture.
+- **Core insight:** WebXR camera access bound the camera texture behind three.js, and the bindTexture cache then reused it for other textures.
+- **Micro-insights:**
+  - Simply requesting camera-access was enough to break the renderer.
+  - Forcing the bindTexture path to always bind made the bug disappear.
+- **Self-check (runtime):** Enable camera-access in an XR session and assert each mesh texture shows its own image, not the camera feed. Pass when: Textures display their own content with camera-access enabled.
+- **Sources:** [1](https://github.com/mrdoob/three.js/issues/26452)
+
+#### three.js positional audio stutters near the source in WebXR (`fm_threejs_positional_audio_stutters_near_origin_in_webxr`)
+- **Symptom:** In VR mode, positional audio stutters when the user is very close to the audio source's origin.
+- **Fix:** Update three.js to a release containing the positional audio fix (#19085). Keep in mind the stutter appears only when really close to the audio origin.
+- **Core insight:** WebXR positional audio stuttered only very close to the source, where listener position changes are largest relative to distance.
+- **Micro-insights:**
+  - The reporter suspected the listener switching between left and right eye positions.
+  - The stutter only appears if you are really close to the positional audio's origin.
+- **Self-check (runtime):** Move the VR camera close to a positional audio source and record audio output; assert no stutter. Pass when: Positional audio plays smoothly near its origin in VR.
+- **Sources:** [1](https://github.com/mrdoob/three.js/issues/20920)
+
+#### three.js positional audio crackles in WebXR when the user container moves (`fm_threejs_positional_audio_crackles_when_xr_container_moves`)
+- **Symptom:** Positional audio works until the group holding the WebXR user and the audio is moved, then it crackles.
+- **Fix:** Use three.js r129 or a version containing fix #22362. The regression was introduced in r130 by WebXRManager changes (#21964).
+- **Core insight:** An r130 WebXRManager change made positional audio crackle when the XR user container moved; #22362 fixed it.
+- **Micro-insights:**
+  - Everything is fine on r129; crackling appeared from r130.
+  - Applying #22362 to r135 fixed it for the reporter.
+- **Self-check (runtime):** Move the XR user container while positional audio plays and assert no crackle. Pass when: Audio stays clean while the container moves.
+- **Sources:** [1](https://github.com/mrdoob/three.js/issues/22884)
+
+#### A-Frame transparent cursor draws in the wrong order because sortObjects is false (`fm_aframe_transparent_cursor_wrong_draw_order_sortobjects_false`)
+- **Symptom:** A transparent cursor image attached to the camera appears behind other transparent images, and renderOrder changes do not help.
+- **Fix:** Set the scene renderer's sortObjects to true: document.querySelector('a-scene').renderer.sortObjects = true.
+- **Core insight:** A-Frame turns off three.js object sorting, which breaks transparent draw order until sortObjects is re-enabled.
+- **Micro-insights:**
+  - sortObjects is explicitly changed to false by A-Frame, even though in three.js it's true by default.
+  - material depthTest false made the cursor appear behind other transparent images.
+- **Attribution:** paraphrased from the cited Stack Overflow question and answer, licensed CC BY-SA.
+- **Self-check (runtime):** Render the transparent cursor over other transparent objects and assert it draws on top. Pass when: The cursor renders above other transparent objects.
+- **Sources:** [1](https://stackoverflow.com/questions/41983908)
+
+#### A-Frame render target pass makes the VR view flicker (`fm_aframe_rendertarget_flicker_in_vr_disable_xr_during_offscreen_pass`)
+- **Symptom:** A shader that renders to render targets works on desktop and in the Quest browser window, but in VR mode the screen flickers between the scene and black.
+- **Fix:** Disable XR (and shadow map auto-update) before the offscreen render target passes, then re-enable them afterwards.
+- **Core insight:** Offscreen render target passes in VR should run with XR disabled, then re-enable XR.
+- **Micro-insights:**
+  - Set renderer.xr.enabled = false and renderer.shadowMap.autoUpdate = false before the computation.
+  - Reactivate with xr.enabled = true and shadowMap.autoUpdate = true if in VR.
+- **Attribution:** paraphrased from the cited Stack Overflow question and answer, licensed CC BY-SA.
+- **Self-check (runtime):** Enter VR with the render target pass active and assert no black frames. Pass when: VR frames show the scene without flicker.
+- **Sources:** [1](https://stackoverflow.com/questions/71491372)
+
+#### WebXR polyfill output flickers unless preserveDrawingBuffer is true (`fm_webxr_polyfill_flicker_without_preserve_drawing_buffer`)
+- **Symptom:** On Android Chrome with the WebXR polyfill, VR content flickers and objects cannot be hit, while native WebXR works.
+- **Fix:** Create the renderer with preserveDrawingBuffer set to true when using the polyfill.
+- **Core insight:** The WebXR polyfill needs preserveDrawingBuffer so it can read the frame after rendering.
+- **Micro-insights:**
+  - The flicker happened with the WebXR device API flag disabled, where the polyfill provides VR output.
+  - Setting preserveDrawingBuffer true while creating the renderer fixed it.
+- **Attribution:** paraphrased from the cited Stack Overflow question and answer, licensed CC BY-SA.
+- **Self-check (runtime):** Run with the polyfill and assert consecutive presented frames contain the scene. Pass when: Polyfill VR output shows stable frames.
+- **Sources:** [1](https://stackoverflow.com/questions/61129794)
+
+#### A-Frame double-sided materials show striped shadow artifacts (`fm_aframe_double_sided_materials_striped_shadow_artifacts`)
+- **Symptom:** Spot or directional lights show striped artifacts that change with distance; raising shadow map size to 4096 removes them but costs too much.
+- **Fix:** For double-sided materials, set material.shadowSide = THREE.BackSide so the back side casts shadow onto the front side. Check normals, because inverted normals bring the artifact back.
+- **Core insight:** Striped shadows on double-sided materials come from both sides casting onto each other; set shadowSide to BackSide.
+- **Micro-insights:**
+  - Double-sided models cast shadow from the front face onto the back face and from the back face onto the front face.
+  - If a model has wrong or inverted normals, that face will have the glitch again.
+- **Nearby-solution trace:** ch_shadow_acne_peter_panning
+- **Attribution:** paraphrased from the cited Stack Overflow question and answer, licensed CC BY-SA.
+- **Self-check (runtime):** Render shadowed double-sided models and assert no stripe artifacts on lit faces. Pass when: Lit double-sided surfaces show no shadow stripes.
+- **Sources:** [1](https://stackoverflow.com/questions/62048075)
+
+#### VR view looks blurry and shaky when the app misses its frame rate (`fm_vr_blurry_shaky_view_from_timewarp_low_fps`)
+- **Symptom:** A VR game looks blurrier than the headset menu, and UI raycasts and tooltips look blurry and shaky.
+- **Fix:** Treat it as a performance problem: the headset interpolates frames (timewarp) when the app does not deliver enough frames. Profile and reduce frame time until the app meets the target frame rate.
+- **Core insight:** Blurry, shaky VR is often timewarp covering missed frames, so fix frame time rather than display settings.
+- **Micro-insights:**
+  - Timewarp interpolates intermediate frames to achieve target frame rate when the application is not pushing out enough frames.
+  - The comparison with the headset menu shows the blur is not inherent to the headset.
+- **Attribution:** paraphrased from the cited Stack Overflow question and answer, licensed CC BY-SA.
+- **Self-check (measure):** Measure frame time in the headset and count dropped frames; assert the app meets the target frame rate. Pass when: The app sustains the headset frame rate with no reprojection judder.
+- **Sources:** [1](https://stackoverflow.com/questions/74182686)

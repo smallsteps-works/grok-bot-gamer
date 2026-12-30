@@ -2003,3 +2003,100 @@ Added by Wave 32 thin-coverage research (December 30, 2026). Each entry mirrors 
   - Root cause: In 2.13 the in-scene marker changed from a nullable boolean to a plain boolean, and scene processing can mark runtime instances created before the session as in-scene placed. The flag is corrected only when the object is spawned.
   - Self-check (runtime): In 2.13.1, instantiate a network prefab after the scene loads and before StartHost, disable it, then start the host and spawn it. Read InScenePlaced before and after the spawn, and repeat on 2.13.2 or later. Pass when: After spawning, runtime-created instances are not in-scene placed, and connecting clients log no unexpected despawn warnings.
   - Sources: https://github.com/Unity-Technologies/com.unity.netcode.gameobjects/issues/4118
+
+### Wave 35 Thin-Coverage Challenge Playbook & Micro-Insights
+
+#### Roblox loose parts riding on a vehicle stutter when another client owns them (`fm_roblox_loose_parts_on_vehicle_owned_by_other_client`)
+- **Symptom:** Cargo or loose parts sitting on a moving vehicle jitter or lag behind because a different client simulates them.
+- **Fix:** Assign network ownership of loose BaseParts on top of a vehicle to the same client that controls the vehicle.
+- **Core insight:** Give loose parts riding a vehicle the same network owner as the vehicle.
+- **Micro-insights:**
+  - The network ownership doc recommends giving loose parts on a vehicle the same owner as the vehicle for smooth, responsive behavior.
+  - Anchored parts are always owned by the server.
+- **Self-check (runtime):** While a vehicle moves with cargo, assert every loose part on it reports the same network owner as the vehicle. Pass when: All loose parts on the vehicle share the vehicle controller's network owner.
+- **Sources:** [1](https://create.roblox.com/docs/physics/network-ownership)
+
+#### Roblox ball socket limits rotate around the wrong axis when attachment axes differ (`fm_roblox_ball_socket_limit_axes_misaligned`)
+- **Symptom:** A limited BallSocketConstraint bends or twists in an unexpected direction.
+- **Fix:** Orient both attachments so their Axis (yellow arrow) points in the same direction.
+- **Core insight:** Align both attachment axes of a limited ball socket, or its tilt and twist limits act around the wrong axis.
+- **Micro-insights:**
+  - When LimitsEnabled is on, the orientation of the attachments affects how the socket rotates.
+  - UpperAngle limits tilt within a cone; TwistLimitsEnabled adds twist limits.
+- **Self-check (static):** For each BallSocketConstraint with LimitsEnabled, compare Attachment0.Axis and Attachment1.Axis in world space and assert they point the same way. Pass when: Both attachment axes of every limited ball socket are aligned.
+- **Sources:** [1](https://create.roblox.com/docs/physics/constraints/ball-socket)
+
+#### Roblox Torque or VectorForce accelerates parts to very high speeds (`fm_roblox_torque_and_vectorforce_runaway_speed`)
+- **Symptom:** A part driven by Torque or VectorForce keeps speeding up without bound.
+- **Fix:** Use AngularVelocity or LinearVelocity when a steady speed is wanted; set AssemblyAngularVelocity or AssemblyLinearVelocity if only an initial speed is needed.
+- **Core insight:** Torque and VectorForce apply constant acceleration; use velocity constraints when you need a steady speed.
+- **Micro-insights:**
+  - Torque applies constant torque and angular acceleration, so very high speeds may result if no other forces act.
+  - VectorForce applies constant force and acceleration with the same runaway risk.
+- **Self-check (runtime):** Simulate parts driven by Torque or VectorForce for several seconds and assert speed stays within the design limit. Pass when: Driven parts stay within their intended speed.
+- **Sources:** [1](https://create.roblox.com/docs/physics/constraints/torque) [2](https://create.roblox.com/docs/physics/constraints/vector-force)
+
+#### Roblox orthographic camera works in Studio but cannot ship in a published game (`fm_roblox_orthographic_camera_is_studio_beta_only`)
+- **Symptom:** A 2D, isometric or top-down Roblox view built with Camera.ProjectionType Orthographic looks right in Studio but is not available to published games.
+- **Fix:** Treat orthographic projection as a Studio beta. For a published game, approximate the look with a perspective camera that has a narrow FieldOfView placed far away, and re-check the camera doc before relying on Orthographic in production.
+- **Core insight:** Roblox orthographic projection is a Studio beta that published games cannot use yet.
+- **Micro-insights:**
+  - Orthographic projection keeps objects the same size at any distance and is useful for 2D, isometric and top-down views.
+  - The camera doc states orthographic projection is a Studio beta, so published games can't use it yet.
+  - Zoom an orthographic camera with OrthographicSize, not FieldOfView.
+- **Self-check (static):** Search project scripts and saved places for ProjectionType set to Orthographic and flag them for published builds. Pass when: No published build depends on orthographic projection while it remains a Studio beta.
+- **Sources:** [1](https://create.roblox.com/docs/workspace/camera/index)
+
+#### Phaser shows gaps or lines between adjacent images when the camera moves (`fm_phaser_gaps_between_tiles_when_camera_moves`)
+- **Symptom:** Images placed edge to edge show thin lines between them at some camera positions.
+- **Fix:** In Phaser v4, check vertex rounding: with roundPixels on, the default vertexRoundMode safeAuto rounds objects that are only moved, not scaled or rotated, so a scaled image and an unscaled neighbor round differently. Also check the source images: crops made by some tools (reported with JIMP and ImageMagick) produced seams, while Photoshop and IrfanView crops did not.
+- **Core insight:** Tile seams appear when neighboring images are rounded differently or the crop tool altered edge pixels.
+- **Micro-insights:**
+  - safeAuto only rounds objects which are just moved, not scaled or rotated.
+  - An image scaled with setDisplaySize is not rounded, but one next to it which isn't scaled is.
+  - Images cropped with Photoshop and IrfanView worked; those processed with JIMP and Magick did not.
+- **Self-check (runtime):** Pan and zoom the camera across tiled images and scan for background-colored pixels between tiles. Pass when: No seam pixels appear between adjacent tiles at any camera position.
+- **Sources:** [1](https://github.com/phaserjs/phaser/issues/6927)
+
+#### GameMaker drawn tiles flicker because random values are regenerated every draw (`fm_gamemaker_random_values_regenerated_in_draw_event`)
+- **Symptom:** Squares colored from random values constantly flicker between colors.
+- **Fix:** Generate the random values once, for example in the Create event, store them (such as in a ds_grid), and only draw the stored values in the Draw event.
+- **Core insight:** Random values computed in the Draw event change every frame; generate once and store them.
+- **Micro-insights:**
+  - The Draw event runs every frame, so random values computed there change every frame.
+  - randomize() only changes the seed and is not the cause.
+- **Attribution:** paraphrased from the cited Stack Overflow question and answer, licensed CC BY-SA.
+- **Self-check (runtime):** Capture consecutive frames of the generated map and assert colors are identical. Pass when: Generated colors stay constant across frames.
+- **Sources:** [1](https://stackoverflow.com/questions/50849503)
+
+#### Unreal instanced static mesh ignores rotation when instance scale is zero (`fm_unreal_instanced_mesh_zero_scale_zeroes_rotation`)
+- **Symptom:** Instances added with a random rotation all end up with zero rotation, while scale and location are set.
+- **Fix:** Do not add instances with zero scale; use a tiny non-zero scale if the instance should start hidden, then grow it.
+- **Core insight:** A zero-scale instance loses its rotation; start hidden instances at a tiny non-zero scale.
+- **Micro-insights:**
+  - If the scale is set to zero, it also set the rotation to zero.
+  - The symptom looks like rotation being ignored.
+- **Attribution:** paraphrased from the cited Stack Overflow question and answer, licensed CC BY-SA.
+- **Self-check (runtime):** Add instances with the intended rotations and assert stored instance rotations match, and no instance has zero scale. Pass when: Instance rotations are preserved.
+- **Sources:** [1](https://stackoverflow.com/questions/44044430)
+
+#### Armory modifiers are not applied on objects in scenes loaded later (`fm_armory_modifiers_not_applied_when_loading_scenes`)
+- **Symptom:** When a scene is loaded with set or spawn, modifiers on its objects are not applied in the exported game.
+- **Fix:** Update Armory to a version that includes the export fix, which loops over the collections of each scene instead of all collections in the blend file.
+- **Core insight:** Armory skipped modifiers in loaded scenes because export scanned the wrong collections.
+- **Micro-insights:**
+  - It works sometimes, if each scene is run separately and then the main scene.
+  - The modifiers problem always occurs in the exported game.
+- **Self-check (build):** Export the game, load each secondary scene, and assert modified meshes match their modified shape. Pass when: Modifiers are applied in every loaded scene.
+- **Sources:** [1](https://github.com/armory3d/armory_legacy/issues/1466)
+
+#### WebGL tilemap shows bleeding grid lines between tiles when zooming (`fm_webgl_tilemap_grid_bleeding_between_atlas_tiles`)
+- **Symptom:** Thin lines appear between tiles of a smoothly scrolling and zooming tilemap.
+- **Fix:** Draw the tilemap in the fragment shader: store tile ids in a tilemap texture, look up the tile for each pixel, and sample the tile texture with NEAREST filtering.
+- **Core insight:** Tile bleeding comes from filtering across atlas borders; shader lookup with NEAREST avoids it.
+- **Micro-insights:**
+  - With gl.NEAREST sampling set on the tile texture you'll never get any bleeding.
+  - Tile ids can be stored as the x,y coordinate of the tile in the tile texture.
+- **Attribution:** paraphrased from the cited Stack Overflow question and answer, licensed CC BY-SA.
+- **Self-check (runtime):** Zoom and pan the tilemap and scan for lines between tiles. Pass when: No grid lines appear between tiles.
+- **Sources:** [1](https://stackoverflow.com/questions/53462726)
