@@ -2092,3 +2092,63 @@ Added by Wave 29 thin-coverage research (December 30, 2026). Each entry mirrors 
   - Root cause: The layered accessory system uses the difference between the inner and outer cages to determine the accessory. If the cages are exactly the same, it cannot determine the accessory properly.
   - Self-check (runtime): Compare the inner and outer cage meshes of each layered accessory and equip it on several body shapes. Pass when: The accessory deforms and layers as intended on the tested bodies.
   - Sources: https://create.roblox.com/docs/avatar/layered-accessories/caging-best-practices
+
+### Wave 30 challenge nodes (8)
+
+Added by Wave 30 thin-coverage research (December 30, 2026). Each entry mirrors one shard node: symptom, fix, root-cause principle and self-check.
+
+- **Disabling the Roblox emotes menu still lets players perform emotes with chat commands** (`fm_roblox_emotes_menu_disabled_chat_command_still_plays`; engine roblox; platforms roblox; code type luau; game types any)
+  - Symptom: The emotes menu is hidden, but players can still play emotes by typing commands such as /e dance.
+  - Fix: Disabling the menu with StarterGui:SetCoreGuiEnabled does not block chat-command emotes. To stop user-owned emotes from loading, set StarterPlayer.UserEmotesEnabled to false in Studio; scripts cannot set that property.
+  - Root cause: The emotes menu and chat-command emotes are separate paths, and loading of user-owned emotes is controlled by a Studio-only property.
+  - Self-check (runtime): Disable the emotes menu, try a chat emote command, then set UserEmotesEnabled to false in Studio and check whether user-owned emotes load. Pass when: Emotes behave as intended for both the menu and chat commands.
+  - Sources: https://create.roblox.com/docs/characters/emotes
+
+- **Roblox layered clothing does not follow a target that is not R15 or has no Humanoid** (`fm_roblox_layered_clothing_missing_weld_on_non_r15_target`; engine roblox; platforms roblox; code type luau; game types any)
+  - Symptom: A layered MeshPart stays in place or falls away when applied to a custom model that is not an R15 character.
+  - Fix: If the target model is not R15, or has no Humanoid, add a Weld to the layering MeshPart and set Part0 and Part1 to link it to the model part hierarchy. On an R15 model with a Humanoid, the weld is created automatically.
+  - Root cause: Automatic welding of layered clothing happens only for R15 models that include a Humanoid.
+  - Self-check (runtime): Apply layered clothing to a non-R15 model with and without the Weld, and move the model. Pass when: The layered MeshPart follows the model when the Weld is set.
+  - Sources: https://create.roblox.com/docs/characters/appearance
+
+- **A procedural offset added to a Roblox joint driven by IKControl has no effect** (`fm_roblox_procedural_offset_on_ik_driven_joint_ignored`; engine roblox; platforms roblox; code type luau; game types any)
+  - Symptom: A script multiplies a joint AnimationConstraint.Transform by a procedural offset, but a joint controlled by IKControl does not show the offset.
+  - Fix: Use IKControl for looking at or reaching a target instead of computing joint angles, and do not add procedural offsets to joints that an IKControl drives. If joint limits stop IK from reaching its goal, set LimitsEnabled to false on the joint BallSocketConstraint.
+  - Root cause: There is no way to apply an offset after the IK solve, so offsets on IK-driven joints are lost.
+  - Self-check (runtime): Drive a joint with IKControl, apply a procedural offset to its Transform, and compare the pose with the same offset on a joint without IK. Pass when: Procedural offsets are applied only to joints that IKControl does not drive, and IK reaches its goal.
+  - Sources: https://create.roblox.com/docs/animation/procedural-animation
+
+- **Converting a Roblox game from R6 to R15 breaks tool grips or makes hit detection follow avatar proportions** (`fm_roblox_r6_to_r15_grip_attachment_and_hit_colliders`; engine roblox; platforms roblox; code type luau; game types any)
+  - Symptom: After switching player avatars to R15, tools attach in the wrong place, or melee reach changes with avatar size.
+  - Fix: Move GripAttachment to the dedicated hand part, which does not exist on R6. Use gameplay colliders designed for the mechanic so hit detection does not follow the visible mesh; the Consistent Gameplay preset in Avatar Settings sets every avatar to the same height and box collider. Branch on Humanoid.RigType if both rigs must be supported.
+  - Root cause: R15 has a separate hand part for GripAttachment, and visible avatar meshes vary in proportion, so hit detection tied to the mesh changes with the avatar.
+  - Self-check (runtime): Equip tools and run hit tests with small and large avatars after conversion. Pass when: Tools attach to the hand, and hit reach stays the same across avatar proportions.
+  - Sources: https://create.roblox.com/docs/characters/r6-only-to-r15-only
+
+- **Child colliders of a PlayCanvas compound collider do not follow an animation** (`fm_playcanvas_compound_child_colliders_not_updated_by_animation`; engine playcanvas; platforms web; code type js_ts; game types any)
+  - Symptom: An animated object with a compound collider collides as if its child colliders stayed in their old positions.
+  - Fix: Disable and then enable the compound collider and all of its child collision components so the physics shapes are rebuilt at the animated positions.
+  - Root cause: Animating the entity moves the child entities, but the compound collider does not update the child collider positions.
+  - Self-check (runtime): Animate a child collider, then test collisions before and after toggling the colliders off and on. Pass when: Collisions match the animated child positions after the toggle.
+  - Sources: https://github.com/playcanvas/engine/issues/4623
+
+- **A PlayCanvas animated entity in a batch group loses its animations after a scene graph edit** (`fm_playcanvas_batched_animated_entity_loses_animation_after_scene_edit`; engine playcanvas; platforms web; code type js_ts; game types any)
+  - Symptom: The entity animates until something is added, removed or disabled in the scene graph, then it becomes a static mesh.
+  - Fix: Remove the animated entity from the batch group. Entities with animations should not be batched this way.
+  - Root cause: Batching an animated entity can drop its animation state when the batch is rebuilt after a scene graph change.
+  - Self-check (runtime): Batch an animated entity, edit the scene graph, and check whether animation continues. Pass when: The entity keeps animating after scene graph edits when it is not in a batch group.
+  - Sources: https://github.com/playcanvas/engine/issues/8474
+
+- **GDevelop 3D model animations disappear after an editor update** (`fm_gdevelop_3d_model_animations_missing_after_update`; engine gdevelop; platforms pc, web, mobile; code type js_ts; game types any)
+  - Symptom: 3D models no longer show their animations. Objects added before the update hide the animation list, though an animation can still be chosen by number.
+  - Fix: Update to the GDevelop version that includes the fix from pull request 6080.
+  - Root cause: An editor update broke how 3D model animations were listed and played.
+  - Self-check (runtime): Open a 3D model added before and after the update and play an animation. Pass when: 3D animations are listed and play.
+  - Sources: https://github.com/4ian/GDevelop/issues/6081
+
+- **Armory Set Object Rotation rotates every rigid body that has Animated enabled** (`fm_armory_set_object_rotation_rotates_all_animated_rigidbodies`; engine armory; platforms pc; code type haxe; game types any)
+  - Symptom: Clicking one object rotates every clicked object that has a rigid body with Animated enabled. Rotate Object affects only one object.
+  - Fix: Use Rotate Object, or update to an Armory version that includes pull request 2414, which fixes Set Object Rotation for animated rigid bodies.
+  - Root cause: Set Object Rotation applied the rotation to all animated rigid bodies instead of the target object.
+  - Self-check (runtime): Enable Animated on several rigid bodies, call Set Object Rotation on one, and check the others. Pass when: Only the targeted object rotates.
+  - Sources: https://github.com/armory3d/armory_legacy/issues/2413

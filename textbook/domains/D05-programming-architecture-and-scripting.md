@@ -2834,3 +2834,14 @@ Merged from verified local-triage drafts (December 29, 2026). Each entry mirrors
   - Root cause: Fields declared in a Java interface are implicitly public static final.
   - Self-check (static): Compile and inspect the interface members. Pass when: State lives in the class, and the interface exposes getters.
   - Sources: https://gamedev.stackexchange.com/q/46189
+
+### Wave 30 challenge nodes (1)
+
+Added by Wave 30 thin-coverage research (December 30, 2026). Each entry mirrors one shard node: symptom, fix, root-cause principle and self-check.
+
+- **WebGL 2 uniform blocks fail when the block binding and the buffer binding are confused** (`fm_webgl2_uniform_block_binding_is_separate_from_buffer_upload`; engine webgl2; platforms web; code type js_ts; game types any)
+  - Symptom: A uniform block does not receive the uploaded buffer data, and there is no single required call order.
+  - Fix: At initialization, call uniformBlockBinding to map each program uniform block to a bind point. At render time, bind the buffer to that bind point with bindBufferBase or bindBufferRange, then update the buffer data if needed. WebGL 2 does not support layout(binding = x).
+  - Root cause: uniformBlockBinding chooses which bind point a program block reads, and bindBufferBase or bindBufferRange chooses which buffer is attached to that bind point.
+  - Self-check (runtime): Draw with a uniform block after setting the block binding and the buffer binding separately. Pass when: The shader reads the intended uniform buffer.
+  - Sources: https://stackoverflow.com/questions/56760912, https://stackoverflow.com/a/56784610, Attribution: Stack Overflow question 56760912 by 784519; answer 56784610 by user128511; licensed CC BY-SA 4.0; content paraphrased

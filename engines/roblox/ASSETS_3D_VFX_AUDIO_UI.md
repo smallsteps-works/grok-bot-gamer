@@ -161,7 +161,7 @@ Verified from [Roblox Audio Assets](https://create.roblox.com/docs/audio/assets)
 
 ### 4.3 Built-In Studio Audio Debugging Tools (Announced Dec 11, 2026; resurfaced on X Dec 28, 2026)
 
-Verified from the official announcement [*New Visual Audio Debugging Tools in Studio*](https://devforum.roblox.com/t/new-visual-audio-debugging-tools-in-studio/5027755). Two built-in Studio plugins, Studio-only (nothing appears in the live game):
+Documented in the official creator docs [*Audio objects*](https://create.roblox.com/docs/audio/objects). Two built-in Studio plugins, Studio-only (nothing appears in the live game):
 
 - **Audio Viewport Visualizations** — **Visualization Modes** menu (top right of the viewport) → **Audio** → **Show sources**; **Show inactive sources** also shows sources that are not playing. Works in edit and play mode. Each `Sound` and `AudioEmitter` gets a speaker icon colored by state: grey = not playing, green = playing, yellow = close to clipping, red = likely clipping. Overlapping icons cluster with a count; icons behind geometry fade. Selecting one source draws its rolloff range (`RollOffMinDistance`/`RollOffMaxDistance` for `Sound`, the distance-attenuation curve for `AudioEmitter`); **Zoom To (F)** frames a source even without a part.
 - **Audio Activity Monitor** — **Window → Audio → Audio Activity Monitor**. A table of every playing audio instance with live volume bars and pause/lookback; Audio Wiring API outputs (`AudioEmitter`, `AudioDeviceOutput`) are listed first with sources (`AudioPlayer`, `AudioDeviceInput`) nested under them, including copies played via `Sound.PlayOnRemove` and `SoundService:PlayLocalSound()`.

@@ -2017,3 +2017,49 @@ Merged from verified local-triage drafts (December 29, 2026). Each entry mirrors
   - Root cause: The viewport was 800x480 but the image was 800x420.
   - Self-check (runtime): Run the game. Pass when: The background fills the screen.
   - Sources: https://gamedev.stackexchange.com/q/71198
+
+### Wave 30 challenge nodes (6)
+
+Added by Wave 30 thin-coverage research (December 30, 2026). Each entry mirrors one shard node: symptom, fix, root-cause principle and self-check.
+
+- **Unity Netcode for GameObjects drops ClientRPCs sent while a slow client is still synchronizing** (`fm_unity_ngo_client_rpc_dropped_during_slow_startup`; engine unity_ngo; platforms pc, mobile, console; code type csharp; game types any)
+  - Symptom: A ClientRPC sent from spawn callbacks on an in-scene object never arrives on a remote client. It happens on slower console loads and not on PC.
+  - Fix: Raise SpawnTimeout so deferred messages are kept until the client finishes synchronizing. Older 1.x projects can still have SpawnTimeout serialized as 1 second. In NGO 2.x the value is clamped between 10 and 3600 seconds. Sending after LoadEventCompleted also worked.
+  - Root cause: RPCs are deferred until the NetworkObject exists on the client, and deferred messages are dropped if synchronization takes longer than SpawnTimeout.
+  - Self-check (runtime): Send a ClientRPC from OnNetworkSpawn on a slow-loading client and check that it arrives. Pass when: The ClientRPC is received after the client finishes synchronizing.
+  - Sources: https://github.com/Unity-Technologies/com.unity.netcode.gameobjects/issues/3334
+
+- **ClientNetworkTransform in local space syncs the wrong position until the player first moves** (`fm_unity_ngo_client_network_transform_local_space_before_first_move`; engine unity_ngo; platforms pc, mobile, vr; code type csharp; game types any)
+  - Symptom: A newly joined player parented under another NetworkObject, with local space enabled, is kept at world origin on the server until that player moves.
+  - Fix: Update to NGO 2.0.0 or later, or a version that includes pull request 3361. The bug was present from 1.8.1 through 1.12.2 and not in 1.7.1 or earlier.
+  - Root cause: Before the first move, the server treated the local position as if it were a world position and canceled the parent motion.
+  - Self-check (runtime): Join as a client, parent the player, enable local space, and compare positions before any movement. Pass when: The player stays at the local origin of the parent before moving.
+  - Sources: https://github.com/Unity-Technologies/com.unity.netcode.gameobjects/issues/3349
+
+- **Bevy replicon server events can be missed by client systems that run in FixedUpdate** (`fm_bevy_replicon_server_events_missed_in_fixed_update`; engine bevy_replicon; platforms pc; code type rust; game types any)
+  - Symptom: A client system in FixedUpdate does not see every server event, even though replicon received them.
+  - Fix: Update to Bevy 0.12.1 or later. On older versions, clear the event queues manually at the end of FixedUpdate instead of relying on the default two-tick event lifetime.
+  - Root cause: Bevy keeps events for two ticks, and FixedUpdate may not run before those events are cleared.
+  - Self-check (runtime): Send server events while the client reads them only in FixedUpdate, and count received events. Pass when: The FixedUpdate reader receives every server event.
+  - Sources: https://github.com/simgine/bevy_replicon/issues/86
+
+- **Bevy replicon can skip client OnInsert when a component is removed and inserted again** (`fm_bevy_replicon_component_reinsert_skips_client_lifecycle`; engine bevy_replicon; platforms pc; code type rust; game types any)
+  - Symptom: The server sees OnInsert when a component is removed and added again, but the client does not, and the component looks mutated in place.
+  - Fix: Update to a replicon patch release that includes pull request 462. Do not assume client lifecycle observers match the server on older versions.
+  - Root cause: An optimization from before observers existed replaced the component in place, so the remove-and-insert semantics were lost on the client.
+  - Self-check (runtime): Remove and reinsert a replicated component, and compare OnInsert observers on the server and the client. Pass when: The client fires the same insert lifecycle as the server.
+  - Sources: https://github.com/simgine/bevy_replicon/issues/458
+
+- **Bevy replicon can lose a priority-delayed mutation when the same entity also has an insertion or removal** (`fm_bevy_replicon_priority_delayed_mutation_lost_on_insert_or_remove`; engine bevy_replicon; platforms pc; code type rust; game types any)
+  - Symptom: A component change delayed by priority never reaches a client if that entity also inserts or removes a component on the same tick.
+  - Fix: Update to a replicon version that includes the fix for delayed mutations. The fix keeps the previous system tick when a mutation was delayed, so the delayed change stays pending.
+  - Root cause: Updating entity ticks moved the system tick past the delayed change when an insertion or removal was also present.
+  - Self-check (runtime): Delay a mutation with priority, insert or remove another component on the same tick, and check that the delayed mutation arrives. Pass when: The delayed mutation is eventually sent.
+  - Sources: https://github.com/simgine/bevy_replicon/issues/792
+
+- **Bevy replicon last_tick does not mean every mutate message for that tick arrived** (`fm_bevy_replicon_last_tick_is_not_all_mutate_messages`; engine bevy_replicon; platforms pc; code type rust; game types any)
+  - Symptom: Client logic treats the latest mutate tick as complete, but some messages for that tick are still missing.
+  - Fix: Do not treat ServerMutateTicks.last_tick as proof that all mutate messages for that tick were received. It means at least one mutate message for that tick arrived. Use MutateTickReceived if you need to compute the latest fully received tick. A last_tick of 0 means no replication messages have been received.
+  - Root cause: Mutate messages for one tick can arrive separately, so the latest tick can be partial.
+  - Self-check (runtime): Receive only part of a tick and check last_tick against the messages that actually arrived. Pass when: Completion checks do not assume last_tick means the tick is complete.
+  - Sources: https://github.com/simgine/bevy_replicon/issues/693

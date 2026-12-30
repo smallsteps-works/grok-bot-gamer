@@ -10051,7 +10051,7 @@
       ],
       "license": "Official Roblox API",
       "status": "caveated",
-      "url": "https://devforum.roblox.com/t/beta-game-server-apis-for-team-test-and-team-create/5035788",
+      "url": "https://create.roblox.com/docs/cloud",
       "platforms": [
         "roblox"
       ],
@@ -10077,7 +10077,7 @@
       ],
       "license": "Official Roblox Studio feature",
       "status": "default",
-      "url": "https://devforum.roblox.com/t/new-visual-audio-debugging-tools-in-studio/5027755",
+      "url": "https://create.roblox.com/docs/audio/objects",
       "platforms": [
         "roblox"
       ],

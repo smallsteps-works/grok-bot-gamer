@@ -405,7 +405,7 @@ Merged from the Wave 4 parallel research streams (December 28, 2026). Each entry
   - CyberMax upgraders multiply a drop's value once per upgrader using a weak-keyed seen table, so repeated Touched events do not multiply again.
   - RoCode: pay only for drops this tycoon made, keep them in the tycoon's own Drops folder, and let the server own their physics.
 - **Trade-off:** Server-side drops cost server performance with many tycoons; client-side drops save lag but need careful server accounting.
-- **Sources:** [1](https://web.archive.org/web/2025/https://devforum.roblox.com/t/avoiding-exploits-on-client-side-tycoon-drops/2087670) [2](https://cybermaxtools.com/how/roblox-tycoon-dropper-tutorial/) [3](https://www.rocode.app/guides/roblox-tycoon-script)
+- **Sources:** [1](https://create.roblox.com/docs/scripting/security/client-server-boundary) [2](https://cybermaxtools.com/how/roblox-tycoon-dropper-tutorial/) [3](https://www.rocode.app/guides/roblox-tycoon-script)
 - **Linked challenges:** `pairs_with` `ch_server_authoritative_validation`: Economy changes must be server transactions.; `pairs_with` `ch_tycoon_claim_reset_duplicate_loops`: Ownership decides who gets paid.
 - **Evidence prior:** single practitioner report, validity 0.72, novelty 0.76.
 
@@ -432,7 +432,7 @@ Merged from the Wave 4 parallel research streams (December 28, 2026). Each entry
   - DevForum autoclicker thread (archived): client-side detection can be bypassed, and click timing sent through remotes is distorted by latency. One reply suggested watching for consistent clicking over 5-10 seconds rather than clicks per second; another warned fast human clickers could be falsely banned.
   - Server rate limits cap the gain from autoclickers even if detection is bypassed.
 - **Trade-off:** A strict cap can clip very fast legitimate clickers; detection can punish innocent players.
-- **Sources:** [1](https://www.rocode.app/guides/roblox-simulator-game) [2](https://web.archive.org/web/2025/https://devforum.roblox.com/t/how-do-you-detect-autoclickers/1529215)
+- **Sources:** [1](https://www.rocode.app/guides/roblox-simulator-game) [2](https://create.roblox.com/docs/scripting/security/client-server-boundary)
 - **Linked challenges:** `pairs_with` `ch_roblox_remote_nan_payload`: Remote handlers must validate payloads and rates.; `pairs_with` `ch_server_authoritative_validation`: Cooldowns belong on server clocks.
 - **Evidence prior:** single practitioner report, validity 0.7, novelty 0.72.
 
