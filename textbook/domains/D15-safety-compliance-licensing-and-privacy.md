@@ -1417,3 +1417,91 @@ Added by Wave 21 thin-coverage research (December 29, 2026). Each entry mirrors 
   - Root cause: Changes already included in the synchronization snapshot were not marked as sent, so the next tick sent them again.
   - Self-check (runtime): Change a NetworkList and connect a new client before the next tick. Pass when: The new client's list matches the server.
   - Sources: https://github.com/Unity-Technologies/com.unity.netcode.gameobjects/issues/4179, https://github.com/Unity-Technologies/com.unity.netcode.gameobjects/pull/4216
+
+### Wave 22 challenge nodes (12)
+
+Added by Wave 22 thin-coverage research (December 29, 2026). Each entry mirrors one shard node: symptom, fix, root-cause principle and self-check.
+
+- **Rojo keeps writing after Publish to Roblox As** (`fm_rojo_stays_connected_after_publish_as`; engine luau; platforms roblox; code type luau; game types any)
+  - Symptom: After using Publish to Roblox As, the place id changes but Rojo stays connected and keeps writing into the newly published place.
+  - Fix: Update to the version with pull request 1389, or disconnect Rojo before publishing as a different place.
+  - Root cause: The live sync session was tied to the Studio session, not to the place id, so a new place inherited the connection.
+  - Self-check (runtime): Connect Rojo, publish as a new place, and change a file. Pass when: The new place is not modified by Rojo.
+  - Sources: https://github.com/rojo-rbx/rojo/issues/1308, https://github.com/rojo-rbx/rojo/pull/1389
+
+- **table.move crashes the VM and pcall cannot catch it** (`fm_luau_table_move_overflow_crash_not_catchable`; engine luau; platforms roblox; code type luau; game types any)
+  - Symptom: Calling table.move with extreme indices crashes instead of raising an error, and pcall does not catch it.
+  - Fix: Update to the release with pull request 2974. Until then validate indices before calling table.move, especially indices that come from players or data.
+  - Root cause: An integer overflow in index arithmetic produced an invalid range that crashed the VM below the error-handling layer.
+  - Self-check (runtime): Call table.move with extreme indices inside pcall. Pass when: The call returns an error or succeeds without crashing.
+  - Sources: https://github.com/luau-lang/luau/issues/2970, https://github.com/luau-lang/luau/pull/2974
+
+- **Optimized Luau passes nil from an inlined if-expression** (`fm_luau_o2_inlining_if_expression_constant_table_nil`; engine luau; platforms roblox; code type luau; game types any)
+  - Symptom: From Luau 0.723, optimization level 2 inlining makes an if-expression whose branch is a constant table literal pass nil in a later inlined copy. Roblox Studio 0.747 reproduces it on server and client at default optimization.
+  - Fix: Mark the affected script with --!optimize 1 until the fix ships, and compare results between optimization levels in tests.
+  - Root cause: Inlining duplicated an expression whose constant table branch was not preserved for the later copy.
+  - Self-check (runtime): Run the function at default optimization and at --!optimize 1. Pass when: Both return the table, never nil.
+  - Sources: https://github.com/luau-lang/luau/issues/3132
+
+- **Exploit checks added after the fact keep getting bypassed** (`ch_roblox_defensive_design_against_exploits`; engine roblox; platforms roblox; code type luau; game types any)
+  - Symptom: Exploiters teleport through an obby, report impossible damage, duplicate items with rapid requests, or farm points from bots, and detection code keeps being bypassed.
+  - Fix: Design so cheating is impossible or worthless: require mandatory sequential checkpoints that the server validates in order, compute damage on the server from server-side weapon stats with server raycasts, enforce server-side cooldowns and validate transactions against current inventory, and reduce or remove points for kills on newly spawned players.
+  - Root cause: Detection reacts to abuse after it happens, while rules that make abuse impossible or unrewarding remove the incentive.
+  - Self-check (static): For each reward path, try to claim it without meeting the server-checked conditions. Pass when: The server refuses every reward that skipped its conditions.
+  - Sources: https://create.roblox.com/docs/scripting/security/defensive-design
+
+- **Asset privacy changes cannot be undone** (`ch_roblox_asset_privacy_grants_are_irreversible`; engine roblox; platforms roblox; code type none; game types any)
+  - Symptom: A creator sets an image, decal or mesh to Open Use or grants a game access, then cannot take it back. Restricted assets fail to load for creators or games without permission.
+  - Fix: Treat Open Use as irreversible and game grants as permanent. Asset Privacy only sets the default for newly created Images, Decals and Meshes; audio, video, models, MeshParts, animations and packages are not affected, and earlier assets are unchanged. Removing a collaborator does not remove access from games that already used the asset.
+  - Root cause: Permission grants that others may have built on are permanent, so sharing decisions must be made deliberately.
+  - Self-check (static): Before sharing, list which assets will become Open Use or be granted to a game. Pass when: Every irreversible share is intentional.
+  - Sources: https://create.roblox.com/docs/projects/assets/privacy
+
+- **Player data deletion requests are not handled by the creator** (`ch_roblox_right_to_erasure_requests_need_creator_deletion`; engine roblox; platforms roblox; code type luau; game types any)
+  - Symptom: When a user asks Roblox to delete their account, personal data stored by a game in data stores or elsewhere can remain.
+  - Fix: Watch the daily Roblox message listing deletion requests, configure RTBF deletion templates so matching data store keys are deleted automatically, and use a webhook with the Right to Erasure Request trigger for custom schemas or data stored outside data stores.
+  - Root cause: Creators control the data they store, so they must delete it when the platform reports an erasure request.
+  - Self-check (static): Store a test user id, trigger the deletion path, and look up the keys. Pass when: No stored personal data for that user remains.
+  - Sources: https://create.roblox.com/docs/production/publishing/RTBF-and-creators
+
+- **API keys stored in scripts can leak** (`ch_roblox_secrets_store_keeps_api_keys_out_of_scripts`; engine roblox; platforms roblox; code type luau; game types any)
+  - Symptom: A game keeps third-party API keys in scripts or sends them from the client, where they can be exposed.
+  - Fix: Store keys in the secrets store, up to 500 secrets per game, and read them on the server with HttpService:GetSecret. A secret prints only as its name, can be placed in a URL or header with AddPrefix and AddSuffix, and cannot be put in the HTTP request body. HTTP requests must be enabled, and domains can be limited, with a specific domain preferred over a wildcard.
+  - Root cause: Secrets that code cannot read as plain text cannot be printed or copied out by accident.
+  - Self-check (static): Search scripts for literal keys and print each secret. Pass when: No literal keys remain and printing shows only the secret name.
+  - Sources: https://create.roblox.com/docs/cloud-services/secrets
+
+- **Publishing an empty string through Redis crashes the Colyseus server** (`fm_colyseus_empty_redis_publish_crashes_server`; engine colyseus; platforms web, mobile; code type js_ts; game types multiplayer)
+  - Symptom: An ioredis publish of an empty string crashes the server because it expects JSON.
+  - Fix: Publish a valid JSON payload such as {} instead of an empty string, and validate messages before parsing.
+  - Root cause: The subscriber parses every message as JSON, and an empty string is not valid JSON, so the parse throws.
+  - Self-check (runtime): Publish an empty string on the presence channel. Pass when: The server stays up.
+  - Sources: https://github.com/colyseus/colyseus/issues/730
+
+- **NetworkAnimator leaks memory on clients** (`fm_unity_ngo_networkanimator_rpc_target_leak_on_clients`; engine unity_ngo; platforms pc, mobile, console, vr; code type csharp; game types multiplayer)
+  - Symptom: NetworkAnimator leaks memory on clients through RpcTarget over a session.
+  - Fix: Update to Netcode for GameObjects 2.9.0 or later, which includes pull request 3866.
+  - Root cause: RPC targets allocated for animator updates were not released on clients.
+  - Self-check (measure): Run clients for a long session with animated network objects and track memory. Pass when: Client memory stays flat.
+  - Sources: https://github.com/Unity-Technologies/com.unity.netcode.gameobjects/issues/3852, https://github.com/Unity-Technologies/com.unity.netcode.gameobjects/pull/3866
+
+- **Buffer reader can read past the current segment** (`fm_bevy_replicon_buf_try_take_reads_past_segment`; engine bevy_replicon; platforms pc, web; code type rust; game types multiplayer)
+  - Symptom: BufFlavor::try_take_n reads past the current segment when the buffer has multiple segments.
+  - Fix: Update to the version with pull request 786. The shipped path uses single-segment Bytes, but custom multi-segment buffers hit the bug.
+  - Root cause: A bounds check handled the current segment incorrectly when data continued in the next segment.
+  - Self-check (runtime): Feed a multi-segment buffer to try_take_n across a segment boundary. Pass when: The read returns the right bytes or an error, never out-of-bounds data.
+  - Sources: https://github.com/simgine/bevy_replicon/issues/765, https://github.com/simgine/bevy_replicon/pull/786
+
+- **json_parse creates an empty key that cannot be read or removed** (`fm_gamemaker_json_parse_empty_key_unreadable`; engine gamemaker; platforms pc, web; code type none; game types any)
+  - Symptom: json_parse creates an empty string key that cannot be read, checked or removed, and copying the struct key by key crashes.
+  - Fix: Update to the runtime with the fix GMS2-Runner-Main#1226. Until then avoid copying parsed structs key by key when the JSON may contain an empty key, and sanitize incoming JSON.
+  - Root cause: The parser accepted a key the struct API could not address.
+  - Self-check (runtime): Parse JSON containing an empty key and iterate the struct. Pass when: Every key can be read and copied without a crash.
+  - Sources: https://github.com/YoYoGames/GameMaker-Bugs/issues/16400
+
+- **glTF export writes texCoord -1 when a mesh has no UV map** (`fm_blender_gltf_texcoord_minus_one_without_uv`; engine blender; platforms pc; code type python; game types any)
+  - Symptom: Exporting a mesh without a UV map writes texCoord as -1, but the glTF specification requires texCoord to be 0 or greater, so strict loaders can reject the file.
+  - Fix: Add a UV map, remove texture references that need one, or update to a Blender version that omits or clamps the invalid index.
+  - Root cause: The exporter used -1 as a missing-UV marker, which the format does not allow.
+  - Self-check (build): Export a mesh with a texture but no UV map and validate the glTF. Pass when: The validator reports no negative texCoord.
+  - Sources: https://projects.blender.org/blender/blender/issues/166213

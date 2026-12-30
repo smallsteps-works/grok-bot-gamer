@@ -1137,3 +1137,91 @@ Added by Wave 21 thin-coverage research (December 29, 2026). Each entry mirrors 
   - Root cause: Version 282 ships three.js r185, where point light shadows use a cube depth texture, but the point light still set a bias tuned for the old linear distance shadows and had no normal bias.
   - Self-check (runtime): Light a scene with point lights near walls and floors. Pass when: Shadows show no streaks or acne.
   - Sources: https://github.com/4ian/GDevelop/issues/9413
+
+### Wave 22 challenge nodes (12)
+
+Added by Wave 22 thin-coverage research (December 29, 2026). Each entry mirrors one shard node: symptom, fix, root-cause principle and self-check.
+
+- **Trap damages a player many times on one touch** (`ch_roblox_touched_fires_repeatedly_without_debounce`; engine roblox; platforms roblox; code type luau; game types obby)
+  - Symptom: A trap meant to deal 10 damage on touch deals far more because Touched fires multiple times in quick succession from subtle physical collisions.
+  - Fix: Add a debounce, for example an attribute cooldown with RESET_TIME = 1 second, so damage applies once per cooldown. For sounds, check Sound.IsPlaying before playing again.
+  - Root cause: Physics contact events fire per contact change, not once per logical touch.
+  - Self-check (runtime): Walk a character across the trap once and log health. Pass when: Health drops by exactly 10.
+  - Sources: https://create.roblox.com/docs/scripting/debounce
+
+- **Simultaneous joins fail with room is already full** (`fm_colyseus_simultaneous_joins_room_already_full`; engine colyseus; platforms web, mobile; code type js_ts; game types multiplayer)
+  - Symptom: Players joining at the same time get room is already full even when seats remain, because of a halfway zombie seat reservation. This was a regression.
+  - Fix: Update to @colyseus/core 0.15.37 or later.
+  - Root cause: A reservation left half-finished still counted as an occupied seat.
+  - Self-check (runtime): Join several clients at the same moment into a room with free seats. Pass when: Every client joins until the room is truly full.
+  - Sources: https://github.com/colyseus/colyseus/issues/726
+
+- **Constant arrays shared across rooms leak state** (`fm_colyseus_shared_constant_arrays_leak_state_between_rooms`; engine colyseus; platforms web, mobile; code type js_ts; game types multiplayer)
+  - Symptom: Rooms see state left by other rooms because a module-level constant array is mutated by room logic.
+  - Fix: Clone shared constants per room, for example with Array.from or spread, before mutating them.
+  - Root cause: Module-level objects are shared by every room in the process, so a mutation in one room changes all of them.
+  - Self-check (runtime): Run two rooms that mutate the shared list and compare. Pass when: Each room keeps its own copy.
+  - Sources: https://github.com/colyseus/colyseus/issues/689
+
+- **Half-float updates with unreliable deltas jump by meters** (`fm_unity_ngo_half_float_unreliable_deltas_decode_offset`; engine unity_ngo; platforms pc, mobile, console, vr; code type csharp; game types multiplayer)
+  - Symptom: With half-float precision and UseUnreliableDeltas on, a base update can be dropped as out of order, and later deltas decode about 2 m off. In a test with about 75 ms delay, plus or minus 20 ms jitter and 2% loss, the host copy normally trails by about 0.6 m but jumped 2.5 to 4.6 m.
+  - Fix: Do not combine half floats with unreliable deltas, or update to the version with pull request 4252.
+  - Root cause: Deltas are relative to a base state; if the base is discarded, later deltas are applied to the wrong reference.
+  - Self-check (runtime): Run with about 75 ms delay, 20 ms jitter and 2% loss using half floats and unreliable deltas. Pass when: No position jumps of several meters occur.
+  - Sources: https://github.com/Unity-Technologies/com.unity.netcode.gameobjects/issues/4248, https://github.com/Unity-Technologies/com.unity.netcode.gameobjects/pull/4252
+
+- **Distributed authority ownership requests fail after matches** (`fm_unity_ngo_distributed_authority_ownership_request_stuck`; engine unity_ngo; platforms pc, mobile, console, vr; code type csharp; game types multiplayer)
+  - Symptom: In distributed authority, ownership requests intermittently fail after matches because an already requested flag is left over.
+  - Fix: Call SetOwnershipStatus with Distributable and RequestRequired, passing true, in OnNetworkSpawn to reset the status.
+  - Root cause: State from a previous request survived into the next session.
+  - Self-check (runtime): Request ownership across several matches. Pass when: Every request succeeds.
+  - Sources: https://github.com/Unity-Technologies/com.unity.netcode.gameobjects/issues/3803
+
+- **Timer node Out and Done look the same with one repetition** (`ch_armory_timer_out_vs_done_with_one_repetition`; engine armory; platforms pc, web; code type haxe; game types any)
+  - Symptom: Logic wired to a timer's Done output behaves like the Out output when the timer repeats once, so the difference is missed until repetitions increase.
+  - Fix: Use Out for an action on every repetition and Done for an action after all repetitions finish. With repetition 1 the two fire together, so test with more than one repetition.
+  - Root cause: Per-step and completion signals coincide when there is only one step.
+  - Self-check (runtime): Run the timer with 3 repetitions and count triggers on each output. Pass when: Out fires 3 times and Done fires once at the end.
+  - Sources: https://github.com/armory3d/armory_legacy/issues/2516
+
+- **Platformer can double jump on a slope** (`fm_gdevelop_platformer_double_jump_on_slope`; engine gdevelop; platforms pc, web, mobile; code type visual_scripting; game types platformer)
+  - Symptom: With repeated jumping while holding jump disabled, the platformer character can still double jump on a slope.
+  - Fix: Update to the version with pull request 7687.
+  - Root cause: Slope contact briefly counted as leaving and regaining the ground, which reset the jump while the button stayed held.
+  - Self-check (runtime): Hold jump while standing on a slope with repeated jumping disabled. Pass when: The character jumps only once.
+  - Sources: https://github.com/4ian/GDevelop/issues/7676, https://github.com/4ian/GDevelop/pull/7687
+
+- **Shake object ignores layer time scale** (`fm_gdevelop_shake_extension_ignores_layer_time_scale`; engine gdevelop; platforms pc, web, mobile; code type visual_scripting; game types any)
+  - Symptom: Setting a layer time scale does not slow or stop the Shake object extension, while tweens keep moving too.
+  - Fix: Pause or stop shake effects explicitly when the layer time scale changes, and do not rely on layer time scale for slow motion of shakes.
+  - Root cause: The extension advanced its timer with real time instead of the layer's scaled time.
+  - Self-check (runtime): Set the layer time scale to 0 while an object shakes. Pass when: The shake stops with the layer.
+  - Sources: https://github.com/4ian/GDevelop/issues/7762
+
+- **Tilemap collisions use wrong masks when tile separation is above 0** (`fm_gamemaker_tilemap_collision_wrong_masks_with_tile_separation`; engine gamemaker; platforms pc, web, mobile; code type none; game types platformer)
+  - Symptom: Tilemap collisions use the wrong collision masks when Tile Separation is greater than 0. A separation of 0 is correct.
+  - Fix: Set tile separation to 0, or update to a fixed runtime. The regression is similar to issue 12219.
+  - Root cause: Collision lookup computed tile indices with the separation included, shifting which mask was read.
+  - Self-check (runtime): Collide with tiles on a tileset whose separation is above 0. Pass when: Collisions match the tile masks.
+  - Sources: https://github.com/YoYoGames/GameMaker-Bugs/issues/16420
+
+- **collision_point against a tilemap rounds to the nearest pixel** (`fm_gamemaker_collision_point_tilemap_rounds_to_nearest`; engine gamemaker; platforms pc, web, mobile; code type none; game types platformer)
+  - Symptom: collision_point against a tile map rounds coordinates to the nearest pixel, with halves rounded to even, so testing pixel centers gives wrong results. collision_rectangle is correct.
+  - Fix: Use collision_rectangle for tilemap checks, or avoid coordinates exactly on half pixels.
+  - Root cause: Rounding to nearest with ties to even moves a point on a pixel boundary into a neighboring tile.
+  - Self-check (runtime): Test collision_point at pixel centers along tile edges. Pass when: Results match collision_rectangle.
+  - Sources: https://github.com/YoYoGames/GameMaker-Bugs/issues/16423
+
+- **Test players struggle with simple controls** (`ch_players_struggle_with_simple_controls`; engine agnostic; platforms pc, mobile, web, console; code type none; game types any)
+  - Symptom: Test players cannot find or cannot use controls that the designer considers simple.
+  - Fix: First tell apart discovery from use. If players do not discover a control, show a prompt, which can appear only after the player stays idle so it does not bother players who do not need it. If they struggle to use it, offer a practice or free mode with no pressure, consider sensitivity options and remapping, and consider an optional simpler control scheme that still leaves depth for high scores.
+  - Root cause: Not knowing a control exists and not being able to perform it are different problems with different fixes.
+  - Self-check (runtime): Watch new players and note whether failures come from not finding a control or from failing to use it. Pass when: Players find and use the controls, with help offered only when they stall.
+  - Sources: https://gamedev.stackexchange.com/q/172819
+
+- **Randomly generated toggle puzzles may be unsolvable** (`ch_generate_solvable_puzzles_by_playing_in_reverse`; engine agnostic; platforms pc, mobile, web; code type none; game types puzzle)
+  - Symptom: A lights-out style puzzle built from random boards can be unsolvable.
+  - Fix: Start from the solved board and apply random moves in reverse. Because doing the same move twice undoes it, replaying those moves in reverse order solves the board, so at least one solution is guaranteed. Avoid clicking the same square more than once, or give each square a chance to be toggled.
+  - Root cause: Moves that are their own inverse can be generated backward from the solution, which guarantees reachability.
+  - Self-check (runtime): Generate many boards and replay the stored reverse moves. Pass when: Every generated board reaches the solved state.
+  - Sources: https://gamedev.stackexchange.com/q/154074

@@ -1597,3 +1597,91 @@ Merged from verified local-triage drafts (December 29, 2026). Each entry mirrors
   - Root cause: The up vector is stored in the second row of the camera transform matrix.
   - Self-check (runtime): Tilt the device and log the extracted vector. Pass when: The vector points up relative to the camera.
   - Sources: https://gamedev.stackexchange.com/q/151928
+
+### Wave 22 challenge nodes (12)
+
+Added by Wave 22 thin-coverage research (December 29, 2026). Each entry mirrors one shard node: symptom, fix, root-cause principle and self-check.
+
+- **Rendering to a WebGLRenderTarget of a different size breaks in WebXR** (`fm_threejs_webxr_render_target_camera_overridden`; engine threejs; platforms web, vr; code type js_ts; game types vr_interaction)
+  - Symptom: In a WebXR session (reported in AR on a Pixel phone), rendering the scene into a WebGLRenderTarget whose size differs from the screen shows wrong UVs or viewport. The camera passed to render is replaced by the XR camera on every render call.
+  - Fix: Turn XR off for the offscreen pass and restore it afterwards: save renderer.xr.enabled and the current render target, set renderer.xr.enabled = false, render to the target, then restore the target and the saved xr.enabled. Reflector uses this pattern.
+  - Root cause: While XR is enabled the renderer substitutes the XR camera and its layer viewport, so passes that need another camera or a differently sized target must opt out of XR.
+  - Self-check (runtime): In an XR session, render to a target smaller than the screen and read it back. Pass when: The offscreen image matches the non-XR result and the headset view is unchanged.
+  - Sources: https://github.com/mrdoob/three.js/issues/25662
+
+- **Global clipping planes are projected with the wrong camera in XR** (`fm_threejs_xr_global_clipping_planes_use_parent_camera`; engine threejs; platforms web, vr; code type js_ts; game types vr_interaction)
+  - Symptom: Renderer-level clipping planes cut the scene incorrectly during an XR session or when the camera is an ArrayCamera, because the planes are projected with the main camera instead of each sub camera.
+  - Fix: Update to the release with pull request 25272, which projects the planes per sub camera. Until then, use local material clipping planes, which are evaluated later and already use the sub cameras.
+  - Root cause: Global clipping planes are projected once early in render, before the per-eye cameras are known, while local planes are projected per camera.
+  - Self-check (runtime): Enter XR with one global clipping plane and compare each eye with the desktop view. Pass when: Both eyes clip along the same world plane as the desktop view.
+  - Sources: https://github.com/mrdoob/three.js/issues/25267, https://github.com/mrdoob/three.js/pull/25272
+
+- **lookAt on the camera does not aim the view in WebXR** (`ch_threejs_webxr_lookat_moves_reference_space`; engine threejs; platforms web, vr; code type js_ts; game types vr_interaction)
+  - Symptom: Calling lookAt on the camera in WebXR does not turn the player toward a target, and after the headset moves the result changes. Rotating a camera rig around its origin also shifts the player sideways.
+  - Fix: Treat the camera rig, the parent of the XR camera, as the reference space. To face a target, both rotate and translate the rig so the camera, which sits wherever the user stands inside the reference space, ends up at the desired position and orientation. Do not set the XR camera transform directly.
+  - Root cause: In WebXR the headset pose sets the camera; code can only move the reference space, and rotating a reference space moves any user who is not standing at its origin.
+  - Self-check (runtime): Stand away from the rig origin in XR and run the aim routine toward a marker. Pass when: The view faces the marker without the player being displaced.
+  - Sources: https://github.com/mrdoob/three.js/issues/30029
+
+- **camera.getWorldPosition returns the wrong result in XR** (`fm_threejs_xr_camera_world_position_counted_twice`; engine threejs; platforms web, vr; code type js_ts; game types vr_interaction)
+  - Symptom: After a three.js upgrade, camera.getWorldPosition and similar world getters return wrong values in XR when the camera has a parent, which also breaks features that rely on camera world coordinates such as PositionalAudio.
+  - Fix: Update to the release containing pull request 22362. As a check, compare the camera world position with the XR camera world matrix rather than trusting a parented camera local transform.
+  - Root cause: A change copied the XR camera global matrix into the camera local position, rotation and scale, so a parent transform was applied a second time.
+  - Self-check (runtime): Parent the XR camera to a moved rig and log getWorldPosition. Pass when: The logged position matches the headset position in world space.
+  - Sources: https://github.com/mrdoob/three.js/issues/23597, https://github.com/mrdoob/three.js/pull/22362
+
+- **Controller ray alternates valid and invalid values after re-entering XR** (`fm_babylon_webxr_observers_survive_session_reentry`; engine babylon; platforms web, vr; code type js_ts; game types vr_interaction)
+  - Symptom: In Babylon.js WebXR, controller.getWorldPointerRayToRef returns correct grip ray values at first, but after exiting and re-entering immersive mode it alternates between valid and invalid values each frame.
+  - Fix: This is by design: observers stay registered across sessions. Remove frame observers when the session or controller goes away, for example clear the onXRFrame observer from onControllerRemoved, or track observers so they are removed on detach as WebXRAbstractFeature does.
+  - Root cause: Observables fire every time their event fires and are not cleared when a session ends, so re-entering adds duplicate observers that write stale data.
+  - Self-check (runtime): Enter XR, exit, re-enter, and log the grip ray origin every frame. Pass when: Every frame reports a valid, smoothly changing origin.
+  - Sources: https://github.com/BabylonJS/Babylon.js/issues/9210
+
+- **2D rendering is broken after exiting XR with multiview on Quest 2** (`fm_babylon_multiview_2d_broken_after_exit_xr`; engine babylon; platforms web, vr; code type js_ts; game types vr_interaction)
+  - Symptom: On the Quest 2 browser, after leaving a WebXR session with multiview enabled, the normal scene renders with textures and lighting stretched toward a single point.
+  - Fix: Update to the Babylon.js version that includes pull request 12126, which restores the non-XR render state after a multiview session.
+  - Root cause: Multiview binds array render targets and shader variants for the XR layer; if that state is not undone on exit, the 2D pass keeps sampling as if it were multiview.
+  - Self-check (runtime): On Quest 2, enter and exit a multiview XR session and screenshot the 2D scene. Pass when: The 2D scene looks the same as before entering XR.
+  - Sources: https://github.com/BabylonJS/Babylon.js/issues/12067, https://github.com/BabylonJS/Babylon.js/pull/12126
+
+- **Scene clearColor is not used in WebXR with multiview on Quest** (`fm_babylon_multiview_ignores_scene_clear_color`; engine babylon; platforms web, vr; code type js_ts; game types vr_interaction)
+  - Symptom: With multiview enabled in a Quest WebXR session, the background is not cleared to the scene clearColor.
+  - Fix: Update to the version with pull request 13554. Until then, draw a background mesh or skybox instead of relying on the clear color in multiview XR.
+  - Root cause: The multiview path renders into an array framebuffer and skipped the scene clear, so the configured clear color never reached the XR layer.
+  - Self-check (runtime): Set a distinctive clearColor, enter multiview XR on Quest, and sample empty background pixels. Pass when: Background pixels match the clearColor.
+  - Sources: https://github.com/BabylonJS/Babylon.js/issues/13546, https://github.com/BabylonJS/Babylon.js/pull/13554
+
+- **Node parented to the XR camera is positioned incorrectly** (`fm_babylon_child_of_xr_camera_shakes`; engine babylon; platforms web, vr; code type js_ts; game types vr_interaction)
+  - Symptom: An object parented to the Babylon.js XR camera shakes or sits in the wrong place in some cases, for example a HUD or held item attached to the head.
+  - Fix: Update to the version with pull request 14037. If stuck on an older version, attach the object to the scene and copy the XR camera world transform each frame instead of parenting.
+  - Root cause: The XR camera transform is driven by the headset pose each frame, and children computed from a stale or differently composed camera matrix drift relative to the head.
+  - Self-check (runtime): Parent a marker to the XR camera and move the head while recording its screen position. Pass when: The marker stays fixed relative to the view with no shaking.
+  - Sources: https://github.com/BabylonJS/Babylon.js/issues/14016, https://github.com/BabylonJS/Babylon.js/pull/14037
+
+- **PBR reflections are broken when rendering multiview in WebXR** (`fm_babylon_multiview_pbr_reflections_broken`; engine babylon; platforms web, vr; code type js_ts; game types vr_interaction)
+  - Symptom: On Quest 2 with the WebXR layers feature and multiview, reflections on PBR materials render incorrectly, along with skybox and environment problems.
+  - Fix: Update to the version with pull request 11948. Test PBR reflections in the headset with multiview on and off before shipping.
+  - Root cause: Reflection lookups depend on the view direction and eye, and the multiview shader path did not compute them per eye.
+  - Self-check (runtime): View a reflective PBR sphere in multiview XR and compare with multiview off. Pass when: Reflections match between the two modes for each eye.
+  - Sources: https://github.com/BabylonJS/Babylon.js/issues/11947, https://github.com/BabylonJS/Babylon.js/pull/11948
+
+- **Model disappears when WebXR starts in the new Babylon Viewer** (`fm_babylon_viewer_suspends_render_loop_in_webxr`; engine babylon; platforms web, vr; code type js_ts; game types vr_interaction)
+  - Symptom: Starting WebXR from custom code in the new Babylon Viewer switches the device into XR, but the 3D model is no longer shown. Seen on Android Chrome.
+  - Fix: Add the render-when-idle attribute to the babylon-viewer element so the Viewer does not suspend its render loop. The Viewer pauses rendering when nothing it watches, such as the main camera pose, changes, and it does not know about an XR camera added by custom code.
+  - Root cause: A power-saving idle detector only watches state it owns, so externally driven rendering such as XR looks idle and gets suspended.
+  - Self-check (runtime): Start XR in the Viewer and move the headset. Pass when: The model stays visible and updates with head motion.
+  - Sources: https://forum.babylonjs.com/t/initialising-webxr-in-new-babylonjs-viewer/60464
+
+- **WebXR cannot render to a second canvas for a spectator view** (`fm_babylon_webxr_second_canvas_not_supported`; engine babylon; platforms web, vr; code type js_ts; game types vr_interaction)
+  - Symptom: Trying to show a desktop spectator view of a Babylon.js WebXR session on a second canvas does not work.
+  - Fix: Render XR and the spectator camera on the same canvas using the scene activeCameras array with an arc-rotate camera and the XR camera. The engine cannot switch rendering context, so a custom second canvas will not work.
+  - Root cause: The engine is tied to one WebGL context, so a second canvas means a second context that the XR session cannot share.
+  - Self-check (runtime): Run XR with a spectator camera in activeCameras on one canvas. Pass when: Both the headset view and the spectator view render correctly.
+  - Sources: https://github.com/BabylonJS/Babylon.js/issues/10560
+
+- **Quest 3 Air Link shifts the passthrough alpha mask vertically** (`fm_quest_air_link_passthrough_alpha_mask_offset`; engine vr; platforms vr, pc; code type python; game types vr_interaction)
+  - Symptom: In Blender VR on a Quest 3 over Meta Air Link, the passthrough alpha mask is offset vertically, and the view can flicker or wobble.
+  - Fix: Use a USB-C Link cable instead of Air Link, which avoids the offset, and turn off Asynchronous Spacewarp to reduce flicker and wobble. The tracker closed this as an external Meta Air Link bug.
+  - Root cause: The streamed video path can composite the alpha mask with a different vertical alignment than the rendered frame, so the passthrough cutout no longer lines up.
+  - Self-check (runtime): View passthrough in VR over Air Link and over USB-C Link. Pass when: The passthrough mask lines up with the rendered content.
+  - Sources: https://projects.blender.org/blender/blender/issues/168561

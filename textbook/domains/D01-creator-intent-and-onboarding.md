@@ -904,3 +904,91 @@ Added by Wave 21 thin-coverage research (December 29, 2026). Each entry mirrors 
   - Root cause: Constant folding divided the float operands before applying floor, and the division rounded the quotient up to 10.
   - Self-check (runtime): Evaluate the same constant vector floor division at -O1 and -O2. Pass when: Both levels give the same result.
   - Sources: https://github.com/luau-lang/luau/issues/3047
+
+### Wave 22 challenge nodes (12)
+
+Added by Wave 22 thin-coverage research (December 29, 2026). Each entry mirrors one shard node: symptom, fix, root-cause principle and self-check.
+
+- **Indexed drawing breaks when an index equals 255 in WebGL2** (`fm_webgl2_index_255_is_primitive_restart`; engine webgl2; platforms web, mobile; code type js_ts, glsl_hlsl_wgsl; game types any)
+  - Symptom: An indexed draw in WebGL2 drops or joins triangles when a vertex index is 255, 65535 or 4294967295.
+  - Fix: Do not use the maximum value of the index type as a vertex index. In WebGL2 primitive restart is always enabled, so 0xFF for UNSIGNED_BYTE, 0xFFFF for UNSIGNED_SHORT and 0xFFFFFFFF for UNSIGNED_INT end the current strip or fan instead of naming a vertex.
+  - Root cause: WebGL2 turns primitive restart on permanently, reserving the all-ones index value of each index type.
+  - Self-check (static): Scan index buffers for the maximum value of their index type. Pass when: No index equals 255, 65535 or 4294967295 unless a restart is intended.
+  - Sources: https://stackoverflow.com/questions/76914554
+
+- **Integer vertex attribute arrives wrong in WebGL2** (`fm_webgl2_integer_attribute_read_with_float_pointer`; engine webgl2; platforms web, mobile; code type js_ts, glsl_hlsl_wgsl; game types any)
+  - Symptom: An integer shader input such as a uint attribute gets wrong values because the attribute was set up with vertexAttribPointer.
+  - Fix: Use vertexAttribIPointer for integer attributes. vertexAttribPointer converts the data to float, which integer inputs do not expect.
+  - Root cause: vertexAttribPointer describes float conversion, while integer attributes must be passed through unconverted.
+  - Self-check (static): For every attribute declared as int or uint in the shader, check the setup call. Pass when: Each integer attribute is bound with vertexAttribIPointer.
+  - Sources: https://stackoverflow.com/questions/78203199
+
+- **flat is an illegal reserved word in a WebGL shader** (`fm_webgl2_flat_qualifier_requires_glsl_300_es`; engine webgl2; platforms web, mobile; code type glsl_hlsl_wgsl; game types any)
+  - Symptom: Using the flat interpolation qualifier to stop UV interpolation fails to compile with an illegal use of reserved word error.
+  - Fix: Compile the shader as GLSL ES 3.00 by putting #version 300 es first, and use a WebGL2 context. In three.js ShaderMaterial set glslVersion to THREE.GLSL3.
+  - Root cause: flat exists only in GLSL ES 3.00; in ES 1.00 it is reserved, so the compiler rejects it.
+  - Self-check (build): Compile shaders that use flat and confirm the version directive. Pass when: Shaders compile and the value is constant across each primitive.
+  - Sources: https://stackoverflow.com/questions/78009489
+
+- **sampler3D causes a syntax error in WebGL2** (`fm_webgl2_sampler3d_needs_version_300_es`; engine webgl2; platforms web, mobile; code type glsl_hlsl_wgsl; game types any)
+  - Symptom: A WebGL2 fragment shader using sampler3D fails with a syntax error.
+  - Fix: Put #version 300 es as the very first line of the shader source, with no blank line or spaces before it, and declare the sampler after it.
+  - Root cause: Without the version directive the shader is compiled as GLSL ES 1.00, which has no 3D samplers.
+  - Self-check (build): Check that shaders using sampler3D start with #version 300 es at the first character. Pass when: The shader compiles.
+  - Sources: https://stackoverflow.com/questions/37540707
+
+- **Rendering to a float texture fails in WebGL2** (`fm_webgl2_float_render_target_needs_color_buffer_float`; engine webgl2; platforms web, mobile; code type js_ts; game types any)
+  - Symptom: A framebuffer with a float or R32F color attachment is incomplete in WebGL2, or readPixels on it fails.
+  - Fix: Enable the EXT_color_buffer_float extension before creating float render targets; R32F is not color-renderable by default. For multiple render targets call readBuffer to choose which attachment readPixels reads.
+  - Root cause: Float color rendering is an optional capability exposed through an extension, and readPixels reads only the buffer selected by readBuffer.
+  - Self-check (runtime): Create the float framebuffer and call checkFramebufferStatus. Pass when: Status is FRAMEBUFFER_COMPLETE and readPixels returns the written floats.
+  - Sources: https://stackoverflow.com/questions/50032813, https://stackoverflow.com/questions/45571488
+
+- **drawBuffers entry must be NONE or its own color attachment** (`fm_webgl2_drawbuffers_entry_must_match_attachment_index`; engine webgl2; platforms web, mobile; code type js_ts; game types any)
+  - Symptom: Setting drawBuffers so that output i goes to a different attachment than COLOR_ATTACHMENTi fails.
+  - Fix: Each drawBuffers entry i must be NONE or COLOR_ATTACHMENTi. Also note that discard drops the fragment for all draw buffers, so one output cannot be discarded alone.
+  - Root cause: WebGL2 requires draw buffer indices to match their position, unlike desktop GL.
+  - Self-check (runtime): Configure multiple render target outputs and draw, then check getError. Pass when: No error occurs, and discarded fragments write no attachment.
+  - Sources: https://stackoverflow.com/questions/65604904, https://stackoverflow.com/questions/65591942
+
+- **readPixels always returns 0,0,0,0** (`fm_webgl_readpixels_zero_after_present`; engine webgl; platforms web, mobile; code type js_ts; game types any)
+  - Symptom: Reading the canvas with readPixels returns all zeros even though the scene is visible.
+  - Fix: Read before the browser presents the frame, or create the context with preserveDrawingBuffer true. After presenting, the default drawing buffer may be cleared.
+  - Root cause: The default framebuffer contents are not guaranteed to survive compositing unless preservation is requested.
+  - Self-check (runtime): Call readPixels inside the render callback right after drawing. Pass when: The pixel matches the drawn color.
+  - Sources: https://stackoverflow.com/questions/7156971
+
+- **Insufficient buffer size after a variable number of render calls** (`fm_webgl_element_array_buffer_is_global_without_vao`; engine webgl; platforms web, mobile; code type js_ts; game types any)
+  - Symptom: Drawing fails with INVALID_OPERATION: Insufficient buffer size after some number of draw calls, depending on what else rendered.
+  - Fix: Bind the index buffer while the matching vertex array object is bound, or rebind ELEMENT_ARRAY_BUFFER before each draw. Without VAOs the element array binding is global state that other rendering code can change.
+  - Root cause: The index buffer binding belongs to the VAO only when a VAO is bound; otherwise it is context-wide state shared with other code.
+  - Self-check (runtime): Draw the object after another library renders, with and without VAOs. Pass when: No insufficient buffer size error occurs.
+  - Sources: https://stackoverflow.com/questions/63850805
+
+- **Choosing shadow atlas size 512 fails to compile Armory** (`fm_armory_shadow_atlas_512_missing_return`; engine armory; platforms pc, web; code type haxe; game types any)
+  - Symptom: Setting the shadow atlas size to 512 in the Armory UI makes the Haxe build fail with Missing return: Int.
+  - Fix: Update to the version with pull request 2254, which handles 512 in GetMaxAtlasSize. Until then pick 1024 or larger.
+  - Root cause: The UI offered a size that the lookup function did not handle, so a code path returned no value.
+  - Self-check (build): Export with shadow atlas size 512. Pass when: The build compiles and shadows render.
+  - Sources: https://github.com/armory3d/armory_legacy/issues/2252, https://github.com/armory3d/armory_legacy/pull/2254
+
+- **Second UV map fails to compile on mobile** (`fm_armory_second_uv_map_undeclared_on_mobile`; engine armory; platforms mobile; code type haxe; game types any)
+  - Symptom: A material using multiple UV maps works on desktop but the mobile shader fails with texCoord1 undeclared identifier.
+  - Fix: Update to the version with pull request 2280, which declares the extra UV coordinate for mobile targets.
+  - Root cause: Shader generation declared extra UV inputs only for some targets, so mobile shaders referenced a coordinate that was never declared.
+  - Self-check (build): Export a material with two UV maps for mobile. Pass when: The shader compiles and both UV maps are sampled.
+  - Sources: https://github.com/armory3d/armory_legacy/issues/2279, https://github.com/armory3d/armory_legacy/pull/2280
+
+- **Lamps from the previous scene stay active in the next scene on HTML5** (`fm_armory_lights_leak_into_next_scene_on_html5`; engine armory; platforms web; code type haxe; game types any)
+  - Symptom: On OpenGL and HTML5, lights from scene A remain on scene B when the second scene has no light of that type.
+  - Fix: Update to the version with the iron pull request 138. Enabling the shadow map atlas hid the problem visually but did not fix the uniforms.
+  - Root cause: Light uniforms were not reset when the next scene lacked a light of that type, so old values stayed bound.
+  - Self-check (runtime): Load a lit scene, then a scene without that light type, on HTML5. Pass when: The second scene shows no lighting from the first.
+  - Sources: https://github.com/armory3d/armory_legacy/issues/2292
+
+- **Hover check on a custom object is offset by its X position** (`fm_gdevelop_custom_object_hover_offset_grows_with_x`; engine gdevelop; platforms pc, web, mobile; code type visual_scripting; game types any)
+  - Symptom: The cursor hover check on a custom object is offset in X, and the offset grows with the object's X position. The same check in the main scene is correct.
+  - Fix: Update to the version with pull request 7712. Until then test a point inside the object or check a child object.
+  - Root cause: The hover test mixed local and scene coordinates, so the error scaled with position.
+  - Self-check (runtime): Hover custom objects placed at small and large X positions. Pass when: Hover is detected only over the object at every position.
+  - Sources: https://github.com/4ian/GDevelop/issues/7702, https://github.com/4ian/GDevelop/pull/7712
