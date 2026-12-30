@@ -1734,3 +1734,35 @@ Added by Wave 26 thin-coverage research (December 30, 2026). Each entry mirrors 
   - Root cause: The always-loaded texture path moved to a new native library, libmgpipeline.so, which had been built with a dependency on glibc 2.38.
   - Self-check (build): Inspect native libraries in the build with objdump -T for GLIBC symbol versions, and build content inside the oldest supported Linux environment. Pass when: No required glibc version exceeds the oldest supported system, and content builds successfully there.
   - Sources: https://github.com/MonoGame/MonoGame/issues/9412
+
+### Wave 29 challenge nodes (4)
+
+Added by Wave 29 thin-coverage research (December 30, 2026). Each entry mirrors one shard node: symptom, fix, root-cause principle and self-check.
+
+- **An Armory Linux HashLink build shows a black screen because the binary runs away from its data folder** (`fm_armory_linux_hashlink_black_screen_binary_away_from_data`; engine armory; platforms pc; code type haxe; game types any)
+  - Symptom: A published Linux HashLink build opens a black screen, and the log says the scene data could not be loaded.
+  - Fix: Move the built binary into the linux-hl folder that contains the data folder, and run it from there.
+  - Root cause: The build output is placed in a Release or Debug subfolder, but the runtime loads assets relative to the working folder, so it cannot find ./data/Scene.arm.
+  - Self-check (runtime): Run the published Linux build and check the log for missing blob errors and that the scene renders. Pass when: The scene loads and renders from the published build.
+  - Sources: https://github.com/armory3d/armory_legacy/issues/2949
+
+- **A disabled Roblox badge cannot be earned** (`fm_roblox_disabled_badge_cannot_be_awarded`; engine roblox; platforms roblox; code type luau; game types any)
+  - Symptom: Players never receive a badge even though the award code runs.
+  - Fix: Enable the badge. A disabled badge is not shown on the game page and cannot be earned. Check IsEnabled from GetBadgeInfoAsync before awarding.
+  - Root cause: The badge enabled setting controls whether players can earn it, independent of the award call.
+  - Self-check (runtime): Read badge info for each awarded badge and check IsEnabled, then award it to a test player. Pass when: Enabled badges are awarded, and disabled badges are flagged before release.
+  - Sources: https://create.roblox.com/docs/production/publishing/badges
+
+- **Roblox deep link launch data is too large, not encoded, or trusted as authentic** (`fm_roblox_deeplink_launch_data_over_200_bytes_or_untrusted`; engine roblox; platforms roblox; code type luau; game types any)
+  - Symptom: A deep link fails to carry its data, or the game trusts launch data that a user can edit.
+  - Fix: URL-encode special characters, keep the decoded launch data at or below 200 bytes, store complex data as JSON and decode it on the server, and never put confidential data in launch data or trust it without validation.
+  - Root cause: Launch data is fully visible in the URL and users can modify it, and decoded launch data cannot exceed 200 bytes.
+  - Self-check (runtime): Open deep links with encoded data, data over 200 bytes, and modified data, and check how the server handles each. Pass when: Valid launch data arrives intact, oversized data is rejected or shortened, and modified data is validated.
+  - Sources: https://create.roblox.com/docs/production/promotion/deeplinks
+
+- **Roblox developer product purchases are handled with PromptProductPurchaseFinished instead of ProcessReceipt** (`fm_roblox_promptproductpurchasefinished_used_to_grant_products`; engine roblox; platforms roblox; code type luau; game types any)
+  - Symptom: Developer products bought outside the game, or purchases whose prompt event is missed, are not granted reliably, and listed products can stop showing outside the game.
+  - Fix: Grant developer products only in the MarketplaceService.ProcessReceipt callback: validate the user id, product id and status, grant the item when the receipt is open, and acknowledge only after granting. Do not use PromptProductPurchaseFinished to process purchases.
+  - Root cause: ProcessReceipt is the callback that reads and acknowledges purchases, including purchases made outside the game, and Roblox checks it on an ongoing basis for listed products.
+  - Self-check (runtime): Buy a developer product inside the game and from the game details page Store tab, and check each is granted once. Pass when: Every purchase is granted through ProcessReceipt and acknowledged after granting.
+  - Sources: https://create.roblox.com/docs/production/monetization/developer-products
