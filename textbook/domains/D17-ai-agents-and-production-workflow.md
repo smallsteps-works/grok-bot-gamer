@@ -180,6 +180,7 @@ Merged from the Wave 3 parallel research streams (December 28, 2026). Each entry
 - **Sources:** [1](https://devforum.roblox.com/t/roblox-assistant-playtest-subagent-is-too-unreliable-for-practical-playtesting-%E2%80%94-includes-suggested-fix/4655005) [2](https://aws.amazon.com/blogs/gametech/building-an-ai-game-testing-agent-with-amazon-bedrock/) [3](https://arxiv.org/html/2611.31570) [4](https://create.roblox.com/docs/studio/mcp)
 - **Linked challenges:** `pairs_with` `proto_05_playtest_legibility`: Playtest checks for legibility and stuck states.; `pairs_with` `fm_single_frame_animation_review`: Motion issues need video or traces, not one still.
 - **Evidence prior:** measured postmortem or peer consensus, validity 0.83, novelty 0.66.
+- **Evidence status:** consider_but_test (low confidence) for the detail drawn only from the DevForum report; the provenance link is kept as a reference. Test: Give the playtest agent the same task with screenshot-only input and with structured state and stable IDs, and compare false passes, platform-UI clicks and repeated actions.
 
 ### Agent cannot tell a Godot gameplay bug from a passing script check (`ch_godot_agent_scripted_playtest`)
 - **Symptom:** The agent checks the script, sees no errors, and reports the bug fixed, but holding contact still drains health every frame.
@@ -1816,3 +1817,56 @@ Added by Wave 29 thin-coverage research (December 30, 2026). Each entry mirrors 
   - Root cause: sizeof on a static array is the size of the array, but sizeof on a pointer is only the size of the pointer, so glBufferData uploads too few bytes.
   - Self-check (runtime): Upload the same vertices once from a static array and once from a malloc pointer, and compare the size passed to glBufferData with the data size. Pass when: Both uploads pass the full vertex data size and both draw the object.
   - Sources: https://stackoverflow.com/questions/13112452, https://stackoverflow.com/a/13112812, Attribution: Stack Overflow question 13112452 by 1781344; answer 13112812 by 1738119; licensed CC BY-SA 3.0; https://stackoverflow.com/questions/13112452; content paraphrased
+
+### Wave 32 challenge nodes (7)
+
+Added by Wave 32 thin-coverage research (December 30, 2026). Each entry mirrors one shard node: symptom, fix, root-cause principle and self-check.
+
+- **Rojo duplicates an rbxm file in Studio on the first sync when its folder ignores unknown instances** (`fm_rojo_rbxm_duplicates_on_first_sync_with_ignore_unknown_instances`; engine roblox; platforms roblox; code type luau; game types any)
+  - Symptom: An rbxm file appears twice in Studio after syncing, when the folder linked in default.project.json contains an init.meta.json with ignoreUnknownInstances set to true. It happens only on the first sync of the file.
+  - Fix: Update to a Rojo version that fixes the duplicate. Until then, check the folder after the first sync and delete the duplicate, or avoid ignoreUnknownInstances on folders that contain rbxm files.
+  - Root cause: On the first sync, the rbxm content was added even though an instance from that file was already present, because unknown instances were ignored.
+  - Self-check (runtime): Sync a project whose linked folder has an rbxm and an init.meta.json with ignoreUnknownInstances true, into a fresh place, and count the instances. Pass when: The rbxm content appears once after the first sync.
+  - Sources: https://github.com/rojo-rbx/rojo/issues/1114
+
+- **Roblox Assistant makes a requested change at edit time instead of during play** (`fm_roblox_assistant_acts_at_edit_time_instead_of_run_time`; engine roblox; platforms roblox; code type luau; game types any)
+  - Symptom: Asking Assistant to change something, such as the time of day, changes the place in the editor, but the change does not happen when the game runs.
+  - Fix: Ask Assistant to insert a script that takes the action at run time, for example "add a script to make the time of day 8:00 AM" instead of "make the time of day 8:00 AM".
+  - Root cause: Assistant sometimes confuses edit time and run time, and when asked to take an action it likely biases towards doing it at edit time.
+  - Self-check (runtime): Ask Assistant for a gameplay change, then playtest and check whether the change happens during play. Pass when: The change happens at run time through a script.
+  - Sources: https://create.roblox.com/docs/assistant/prompt-engineering
+
+- **Roblox Assistant procedural model generation hits a rolling limit or rejects a combined prompt** (`fm_roblox_assistant_procedural_model_limit_and_image_input`; engine roblox; platforms roblox; code type luau; game types any)
+  - Symptom: Procedural model generation stops working after many requests, or a request that includes both text and an image is not accepted as intended.
+  - Fix: Plan for up to 50 procedural models within a 24-hour rolling window; the limit updates continuously based on the past 24 hours. Send /generate_mesh either a text prompt or an image, not both. For image input, use PNG images with good lighting, a clear focus, a simple background, and isometric or 3/4 angles.
+  - Root cause: Generation is limited per rolling 24-hour window, and /generate_mesh accepts a text prompt or an image but not both in the same request.
+  - Self-check (runtime): Send a generate request with both text and an image, and track the number of generations in the past 24 hours. Pass when: Requests use one input type, and generation stays within the rolling limit.
+  - Sources: https://create.roblox.com/docs/assistant/guide, https://create.roblox.com/docs/assistant/prompt-engineering
+
+- **Roblox Assistant chat history conflicts when Studio is open on multiple devices** (`fm_roblox_assistant_chats_conflict_across_devices`; engine roblox; platforms roblox; code type luau; game types any)
+  - Symptom: Assistant conversations change unexpectedly or conflict when the same place is open in Studio on more than one device.
+  - Fix: Work in one chat at a time when Studio is open on multiple devices, because chat history syncs through the cloud. Remember that chats are scoped to the place, and deleted chats cannot be recovered.
+  - Root cause: Chat history syncs through the cloud, so edits from multiple devices can conflict.
+  - Self-check (runtime): Open the same place on two devices, use Assistant chats on both, and check whether the history stays consistent. Pass when: Chat history stays consistent when only one chat is used at a time.
+  - Sources: https://create.roblox.com/docs/assistant/guide
+
+- **Clients fail to spawn network objects locally when NetworkObject components were added to objects at runtime** (`fm_unity_ngo_networkobject_added_at_runtime_breaks_client_spawn_hash`; engine unity_ngo; platforms pc; code type csharp; game types multiplayer)
+  - Symptom: A host spawns many objects during play, and a joining client logs errors about a suspicious hash id and does not spawn those objects locally. Regenerating the network prefab list does not help, and turning scene management on does not help.
+  - Fix: Create network prefabs in the editor, with the NetworkObject component already on the prefab, and register them in the network prefab list. Do not build objects in code and add the NetworkObject component at runtime, which is not supported. Warnings about destroying spawned objects during shutdown can be ignored, and current versions no longer log them.
+  - Root cause: A NetworkObject added at runtime has no prefab hash that clients know, so the client cannot match the spawn message to a registered prefab.
+  - Self-check (runtime): Join a client after the host has spawned objects that were created in code with a runtime-added NetworkObject, then repeat with editor-made prefabs registered in the prefab list. Pass when: The client spawns every host object locally and logs no missing-hash errors.
+  - Sources: https://github.com/Unity-Technologies/com.unity.netcode.gameobjects/issues/3911
+
+- **An RPC sent from OnNetworkSpawn fails with "The given key was not present in the dictionary" after upgrading Netcode for GameObjects** (`fm_unity_ngo_rpc_in_onnetworkspawn_key_not_found_without_scene_management`; engine unity_ngo; platforms pc; code type csharp; game types multiplayer)
+  - Symptom: After upgrading to 2.6.0 or 2.7, sending an RPC from a spawned NetworkBehaviour, in the same frame as OnNetworkSpawn, throws a KeyNotFoundException naming that behaviour. Downgrading to 2.5.1 makes it work again.
+  - Fix: Move RPCs that target other NetworkBehaviours on the same NetworkObject into OnNetworkPostSpawn, so every NetworkBehaviour is initialized first. The maintainers also found that turning scene management on avoided the error, and offered a temporary branch build for projects that keep scene management disabled.
+  - Root cause: The RPC is sent before all NetworkBehaviours on the object are registered, so the lookup by behaviour key fails. The timing changed after 2.5.1.
+  - Self-check (runtime): Spawn a prefab whose child NetworkBehaviour sends an RPC during OnNetworkSpawn, with scene management disabled, on Netcode 2.6 or later. Pass when: The RPC is delivered and no KeyNotFoundException is logged.
+  - Sources: https://github.com/Unity-Technologies/com.unity.netcode.gameobjects/issues/3742
+
+- **Colyseus RoomPlugin lifecycle hooks never run in the first room when the room defines onUncaughtException** (`fm_colyseus_plugin_hooks_skipped_in_first_room_with_exception_handler`; engine colyseus; platforms web; code type js_ts; game types multiplayer)
+  - Symptom: A plugin's onJoin hook is skipped, with no error, in the first room created for a room class that defines onUncaughtException. Later rooms of the same class run the hook. Without onUncaughtException, every room runs it.
+  - Fix: Update Colyseus past 0.18.9 so plugin hooks are installed before the exception handler wraps the room. Until then, check that plugin hooks actually ran in the first room, or avoid relying on plugin hooks in a room class that defines onUncaughtException.
+  - Root cause: The constructor wraps onUncaughtException before __init() calls setupRoomPlugins, so the first room keeps lifecycle hooks that do not include the plugin hooks.
+  - Self-check (runtime): Define a plugin with onJoin and a room with onUncaughtException, create two rooms, and record which rooms ran the plugin hook. Pass when: The plugin hook runs in both the first and the second room.
+  - Sources: https://github.com/colyseus/colyseus/issues/988

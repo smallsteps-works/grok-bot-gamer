@@ -2209,3 +2209,14 @@ Merged from verified local-triage drafts (December 29, 2026). Each entry mirrors
   - Root cause: not stated
   - Self-check (runtime): Play the re-encoded file on the phone. Pass when: The sound plays clearly.
   - Sources: https://gamedev.stackexchange.com/q/22071
+
+### Wave 32 challenge nodes (1)
+
+Added by Wave 32 thin-coverage research (December 30, 2026). Each entry mirrors one shard node: symptom, fix, root-cause principle and self-check.
+
+- **GameMaker crashes on Windows ARM64 when Scribble dynamic tags run after particle_add** (`fm_gamemaker_particle_add_then_scribble_dynamic_tags_crash_windows_arm64`; engine gamemaker; platforms pc; code type unknown; game types any)
+  - Symptom: On Windows ARM64, a project that calls particle_add and then uses Scribble dynamic tags crashes, in both the VM and YYC builds. GX.games is not affected.
+  - Fix: Update to a GameMaker nightly or release that includes the fix. Until then, avoid combining particle_add with Scribble dynamic tags on Windows ARM64.
+  - Root cause: A platform-specific fault on Windows ARM64 was triggered by the combination of particle_add and Scribble dynamic tags.
+  - Self-check (runtime): On Windows ARM64, call particle_add, then draw text with Scribble dynamic tags, in VM and YYC builds. Pass when: The game runs without crashing.
+  - Sources: https://github.com/YoYoGames/GameMaker-Bugs/issues/16596

@@ -1936,3 +1936,70 @@ Added by Wave 30 thin-coverage research (December 30, 2026). Each entry mirrors 
   - Root cause: Version 5.3.200 broke the platformer is-on-platform condition.
   - Self-check (runtime): Stand a platformer object on a platform and check the is-on-platform condition. Pass when: The condition is true while the object is on the platform.
   - Sources: https://github.com/4ian/GDevelop/issues/6537
+
+### Wave 32 challenge nodes (9)
+
+Added by Wave 32 thin-coverage research (December 30, 2026). Each entry mirrors one shard node: symptom, fix, root-cause principle and self-check.
+
+- **libGDX fails to load a Tiled map whose tileset is a collection of images** (`fm_libgdx_tiled_image_collection_tile_paths_resolved_from_tmx`; engine libgdx; platforms pc, mobile; code type java_kotlin; game types any)
+  - Symptom: Loading a .tmx map that uses a tileset made of a collection of images fails with "Texture cannot be null" and a path that does not exist. The same map loaded in older libGDX versions.
+  - Fix: Update to a libGDX version that resolves collection-of-images tile paths relative to the .tsx tileset file. Until then, keep image tilesets in the same folder as the .tmx, or use a single tileset image.
+  - Root cause: addStaticTiles resolved the image paths of collection-of-images tiles relative to the .tmx map instead of relative to the .tsx tileset that stores them, a regression introduced around commit 284898b before 1.14.1.
+  - Self-check (runtime): Load a map whose external .tsx tileset is a collection of images stored in a different folder from the .tmx. Pass when: Every image tile loads and no texture-cannot-be-null error is thrown.
+  - Sources: https://github.com/libgdx/libgdx/issues/7818
+
+- **libGDX gives Tiled objects created from templates the wrong tile GID** (`fm_libgdx_tiled_template_object_instances_get_wrong_gids`; engine libgdx; platforms pc, mobile; code type java_kotlin; game types any)
+  - Symptom: Objects placed from a Tiled template that uses a tile show the wrong tile, or no tile, when the map is loaded in libGDX.
+  - Fix: Update to a libGDX version that merges template object data and rebinds the template GID to the map's tilesets. Until then, avoid tile-based template objects, or set the GID directly on each object.
+  - Root cause: The GID stored in a template is relative to the template's tileset, but the loader treated it as if it were already rebound to the map's tilesets, so the tile index pointed at the wrong tile.
+  - Self-check (runtime): Create a template with a tile object, place instances in a map that uses several tilesets, load it in libGDX, and compare each instance's tile with Tiled. Pass when: Template instances show the same tile in libGDX as in Tiled.
+  - Sources: https://github.com/libgdx/libgdx/issues/7726
+
+- **libGDX 1.14 fails to load a Tiled tileset whose class property has an empty default value** (`fm_libgdx_tsx_default_class_property_empty_object_fails_loading`; engine libgdx; platforms pc, mobile; code type java_kotlin; game types any)
+  - Symptom: A map that loaded in libGDX 1.13.x fails in 1.14 when a tileset property of class type has no value set, because the default is an empty JSON object.
+  - Fix: Set an explicit value for the class property in Tiled, or update to a libGDX version that handles missing class defaults. A try/catch around reading the property is a temporary workaround.
+  - Root cause: libGDX 1.14 added loadMapPropertiesClassDefaults, which reads the default values of class properties. When a class property is not set, the default is an empty object, and converting it with asString fails.
+  - Self-check (runtime): Load a map whose tileset defines a class-type property with no value, on libGDX 1.14. Pass when: The map loads, and the class property gets its default values.
+  - Sources: https://github.com/libgdx/libgdx/issues/7717
+
+- **A Roblox procedural model generator is terminated with a Script Timeout error** (`fm_roblox_procedural_generator_script_timeout_without_pause`; engine roblox; platforms roblox; code type luau; game types any)
+  - Symptom: Generating a procedural model fails with a "Script Timeout" error when the generator does a lot of work.
+  - Fix: Add calls to parameters:Pause() in the generator, for example at the start of loops, so the engine can defer the remaining work to a later frame. Pause is very inexpensive and usually returns immediately, so it can be called liberally.
+  - Root cause: As a failsafe, a generator module that does too much work without yielding is terminated.
+  - Self-check (runtime): Generate the most complex configuration of the procedural model and watch the output for a Script Timeout error. Pass when: Generation completes without a Script Timeout error.
+  - Sources: https://create.roblox.com/docs/parts/procedural-models
+
+- **Roblox custom terrain materials appear as grass when Expanded Terrain is not enabled** (`fm_roblox_custom_terrain_materials_appear_as_grass_without_expanded_terrain`; engine roblox; platforms roblox; code type luau; game types any)
+  - Symptom: Custom terrain materials show as grass, or the Expanded Terrain change does not take effect after the restart prompt.
+  - Fix: Set Expanded Terrain to Enabled on Workspace, then save, close and reopen the place, because enabling it swaps the terrain backend. Places edited with custom terrain materials during Early Access still need Expanded Terrain enabled. In Team Create, the restart prompt is not enough: exit the place and wait about 15 seconds before reopening it.
+  - Root cause: Expanded Terrain is off by default and enabled per place. Without it, custom materials might appear as grass, and the backend swap only applies after the place reopens.
+  - Self-check (runtime): Open a place that uses custom terrain materials, check the Expanded Terrain setting, and look at the terrain after reopening. Pass when: Custom terrain materials show their own appearance, not grass.
+  - Sources: https://create.roblox.com/docs/parts/custom-terrain-materials
+
+- **Roblox Terrain:ReplaceMaterial does not replace custom terrain materials** (`fm_roblox_replace_material_leaves_custom_terrain_materials`; engine roblox; platforms roblox; code type luau; game types any)
+  - Symptom: A script calls Terrain:ReplaceMaterial to swap a terrain material, but custom materials stay in place.
+  - Fix: Replace custom terrain materials with the terrain tools or with methods that address material slots, and do not expect ReplaceMaterial to change them.
+  - Root cause: ReplaceMaterial replaces only default materials. It leaves custom materials alone, even ones with the same base material. Methods that take an Enum.Material write slots 2 to 22, which hold the default materials.
+  - Self-check (runtime): Paint custom terrain material, call ReplaceMaterial for its base material, and check whether the custom material changed. Pass when: The script accounts for custom materials, and the terrain ends up with the intended materials.
+  - Sources: https://create.roblox.com/docs/parts/custom-terrain-materials
+
+- **Thin Roblox terrain disappears on the client when streaming uses a small radius** (`fm_roblox_thin_terrain_disappears_with_small_streaming_radius`; engine roblox; platforms roblox; code type luau; game types any)
+  - Symptom: Thin terrain features are missing on the client or in playtesting when streaming is enabled with a small streaming radius.
+  - Fix: Add thickness to the terrain. With Expanded Terrain, making terrain thinner than 16 voxels saves little or no memory, so thinning is not recommended as a memory optimization.
+  - Root cause: When streaming is enabled with a small streaming radius, terrain features less than 16 voxels thick might disappear on the client or in playtesting.
+  - Self-check (runtime): Enable streaming with a small radius, playtest on the client, and look for missing thin terrain. Pass when: Thin terrain features remain visible on the client.
+  - Sources: https://create.roblox.com/docs/parts/custom-terrain-materials
+
+- **Rotating a Roblox terrain region with the rotate rings snaps instead of rotating freely** (`fm_roblox_terrain_region_rotation_snaps_unexpectedly`; engine roblox; platforms roblox; code type luau; game types any)
+  - Symptom: A terrain region jumps in fixed angle steps when rotated with the visual rotate rings, so it cannot be set to an arbitrary angle.
+  - Fix: Before rotating a region with the visual rotate rings, check the rotation snapping setting in the Studio toolbar, and disable rotation snapping for free-form rotation. Holding Shift while dragging a rotate ring toggles between snapping and free-form rotation.
+  - Root cause: Rotation snapping constrains the rotate rings to fixed angle steps.
+  - Self-check (runtime): Rotate a terrain region with snapping enabled and disabled, and check whether arbitrary angles are possible. Pass when: The region can be rotated to the intended angle.
+  - Sources: https://create.roblox.com/docs/studio/terrain-editor, https://create.roblox.com/docs/parts/terrain
+
+- **A NetworkObject instantiated at runtime before the session starts reports InScenePlaced true in Netcode for GameObjects 2.13.1** (`fm_unity_ngo_runtime_prefab_instance_marked_in_scene_placed_before_session`; engine unity_ngo; platforms pc; code type csharp; game types multiplayer)
+  - Symptom: A pooling setup pre-warms network prefab instances after a scene loads but before the session starts. The instances print InScenePlaced as False right after instantiation, then True later, and pooled instances that are never spawned can be treated as in-scene placed. Clients connecting to the host can receive a series of despawn ids and warnings.
+  - Fix: Update to Netcode for GameObjects 2.13.2 or later, whose changelog says network prefab instances created at runtime before a session starts are spawned as dynamic objects and not as in-scene placed. Until then, delay creating pooled instances until the session has started, or keep inactive instances in a separate scene. Do not trust InScenePlaced on an instance that is disabled and not yet spawned; the value is only reliable after the object is active and spawned.
+  - Root cause: In 2.13 the in-scene marker changed from a nullable boolean to a plain boolean, and scene processing can mark runtime instances created before the session as in-scene placed. The flag is corrected only when the object is spawned.
+  - Self-check (runtime): In 2.13.1, instantiate a network prefab after the scene loads and before StartHost, disable it, then start the host and spawn it. Read InScenePlaced before and after the spawn, and repeat on 2.13.2 or later. Pass when: After spawning, runtime-created instances are not in-scene placed, and connecting clients log no unexpected despawn warnings.
+  - Sources: https://github.com/Unity-Technologies/com.unity.netcode.gameobjects/issues/4118

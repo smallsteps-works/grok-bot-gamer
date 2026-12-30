@@ -7388,7 +7388,7 @@
         "Practitioner source; no code adopted"
       ],
       "provenance_tier": "emerging_watch",
-      "cadence_notes": "Wave 4 (December 28, 2026): Server hitbox and client visual split with bitpacked updates.",
+      "cadence_notes": "Wave 4 (December 28, 2026): Server hitbox and client visual split with bitpacked updates. Wave 32: consider_but_test, low confidence; the DevForum provenance link is kept as a reference. Test: measure server frame time with 30 default Humanoid NPCs, then the split design at 500 NPCs, and record client receive bandwidth.",
       "notable_vetted_nodes": [
         "ch_roblox_npc_client_render_split"
       ],

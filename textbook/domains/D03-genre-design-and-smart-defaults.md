@@ -189,10 +189,11 @@ Merged from the Wave 4 parallel research streams (December 28, 2026). Each entry
   - DevForum thread (archived): the character sometimes appeared at the original spawn for a few seconds, sometimes faster; the script waited for HumanoidRootPart and then set its CFrame from ServerStorage.CheckpointData.
   - A reply suspected the delay came from character loading plus waits, and asked whether other CharacterAdded handlers existed. Removing wait() made the character load at spawn every time, so the timing is setup-dependent.
   - RoCode's approach avoids the race by having the checkpoint script spawn every character itself and pivot it onto its checkpoint, with a 2 s respawn delay.
+  - Evidence status: consider_but_test, low confidence, because no official source confirms this report. Test: Spawn a character with a saved checkpoint, with and without extra waits and with one versus several CharacterAdded handlers, and record whether the character is visible at the default SpawnLocation before it reaches the checkpoint.
 - **Trade-off:** Taking over spawning gives control but conflicts with other scripts that also respawn characters.
 - **Sources:** [1](https://web.archive.org/web/2025/https://devforum.roblox.com/t/character-appears-for-a-few-seconds-on-initial-spawn-before-checkpoint/1646238) [2](https://www.rocode.app/guides/roblox-obby-checkpoints)
 - **Linked challenges:** `pairs_with` `ch_obby_checkpoint_stage_order`: Respawn placement depends on the stored stage.; `pairs_with` `fm_stray_spawn_location`: Default spawn placement can override intended spawn points.
-- **Evidence prior:** single practitioner report, validity 0.62, novelty 0.6.
+- **Evidence prior:** single practitioner report, validity 0.56, novelty 0.6. Evidence status: consider_but_test (low confidence); the DevForum provenance link is kept as a reference.
 
 ### Kill bricks: delayed kills, R15 hitboxes, ForceField and moving hazards (`ch_roblox_kill_brick_touch`)
 - **Symptom:** Players jump on lava and survive briefly, die without visibly touching, or survive because of a ForceField.
@@ -203,10 +204,11 @@ Merged from the Wave 4 parallel research streams (December 28, 2026). Each entry
   - RoCode kill brick guide: setting Humanoid.Health = 0 kills even through a ForceField, while Humanoid:TakeDamage does nothing while a ForceField is on, so spawn protection blocks damage bricks but not Health = 0 kills.
   - RoCode: a part that moves into a standing player may not fire Touched, so rising lava should check positions instead of relying on Touched. Use a server Script, not a LocalScript, so the death counts for everyone.
   - Damage bricks example: 20 damage per hit against default 100 health, with a half-second cooldown per player.
+  - Evidence status: consider_but_test, low confidence, because no official source confirms this report. Test: Have an R15 character stand and jump on the kill brick, with and without a welded invisible detector under HumanoidRootPart, and measure the delay before death; repeat with a ForceField active using both TakeDamage and Health = 0.
 - **Trade-off:** Bigger detectors or non-collidable bricks kill more reliably but can kill players who only brushed the hazard.
-- **Sources:** [1](https://web.archive.org/web/2024/https://devforum.roblox.com/t/kill-brick-sensitivity/284173) [2](https://www.rocode.app/guides/roblox-kill-brick)
+- **Sources:** [1](https://web.archive.org/web/2024/https://devforum.roblox.com/t/kill-brick-sensitivity/284173) [2](https://www.rocode.app/guides/roblox-kill-brick) [3](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/reference/engine/classes/ForceField.yaml) [4](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/reference/engine/classes/BasePart.yaml)
 - **Linked challenges:** `pairs_with` `ch_obby_checkpoint_stage_order`: Death sends the player back to the stored checkpoint.; `pairs_with` `ch_hitbox_hurtbox_separation`: Hazard volumes, like hitboxes, should match what the player sees.
-- **Evidence prior:** single practitioner report, validity 0.68, novelty 0.7.
+- **Evidence prior:** single practitioner report, validity 0.56, novelty 0.7. Evidence status: consider_but_test (low confidence); the DevForum provenance link is kept as a reference.
 
 ### Match-3 cascade timing, input lock and hardcoded delays (`ch_match3_cascade_timing`)
 - **Symptom:** Tiles swap while gems are still falling, ghost tiles appear, or the grid stops responding after a cascade.
@@ -257,10 +259,13 @@ Merged from the Wave 4 parallel research streams (December 28, 2026). Each entry
   - Same thread: a separation force flung a few zombies into the void while the rest were unaffected; raycasting ahead and slowing down created evenly spaced chains that looked unnatural; PathfindingModifier costs did not separate them.
   - Same thread boids attempt: separation weight 2.5, cohesion 3.5, alignment 10, with separation 1000 / (distance + 1)^1.5. Cohesion stronger than separation pulls the crowd back together. The author reported jitter and server cost from the math and from replicating enemy CFrames, at about 150 enemies.
   - Neighbor queries should use a spatial grid rather than scanning all tagged enemies.
+  - Roblox forum thread (December 2026, MacBook harvester capture): a separation script that steered NPCs through MoveTo fought the pathfinding module's own movement, so only one of the two took effect.
+  - Solution reply: restore the pathfinding module's original movement and add a VectorForce on each NPC's HumanoidRootPart that pushes nearby NPCs apart, so waypoint following and separation act independently; the example used a radius of 5 and a strength of 18 to tune.
+  - Evidence status: consider_but_test, low confidence, because no official source confirms this report. Test: Spawn about 150 horde NPCs toward one target, with collision groups that disable NPC-to-NPC collision and with separation applied as a VectorForce, and check whether they overlap, get flung away, or jitter.
 - **Trade-off:** Strong separation spreads crowds but can push enemies away from the target or cause jitter; physics colliders separate naturally but cost more.
 - **Sources:** [1](https://web.archive.org/web/2025/https://devforum.roblox.com/t/enemy-horde-ai-is-clumping-together/3244146) [2](https://forum.godotengine.org/t/thousands-of-2d-enemies-in-plain-gdscript-flat-arrays-a-counting-sort-grid-and-multimesh/146378)
 - **Linked challenges:** `pairs_with` `ch_local_avoidance_rvo_orca_deadlocks`: Dense groups break reciprocal avoidance and need simpler pushing.; `pairs_with` `ch_horde_spatial_grid_data_layout`: Neighbor lookups for separation need a spatial grid.
-- **Evidence prior:** single practitioner report, validity 0.68, novelty 0.72.
+- **Evidence prior:** single practitioner report, validity 0.56, novelty 0.72. Evidence status: consider_but_test (low confidence); the DevForum provenance link is kept as a reference.
 
 ### Thousands of enemies: node overhead, neighbor queries and stable ids (`ch_horde_spatial_grid_data_layout`)
 - **Symptom:** Frame time grows steeply as enemy counts reach thousands.
@@ -418,10 +423,11 @@ Merged from the Wave 4 parallel research streams (December 28, 2026). Each entry
   - RoCode buttons: a touch only asks to buy; the server checks the player owns the plot, the button is showing and they have enough Cash, and reads the price from the button's own attribute.
   - Coddy Factory Tycoon lesson: after reset the first dropper never left Workspace, so its old loop kept running and the next claim started it again, giving two loops and two ore a second. Fix: an attribute on the dropper marking that a loop is running.
   - DevForum reset thread: store the default unowned tycoon in ServerStorage or ReplicatedStorage and replace the built tycoon with it when the owner leaves; save purchases as booleans plus cash.
+  - Evidence status: consider_but_test, low confidence, because no official source confirms this report. Test: Have two players touch one claim pad in the same moment, then have the owner leave and another player claim the plot, and check that only one owner is stored and the dropper produces ore at the single-loop rate.
 - **Trade-off:** Resetting by recloning is simple and reliable but costs instantiation; partial resets risk leftover state like running loops.
 - **Sources:** [1](https://cybermaxtools.com/how/roblox-tycoon-dropper-tutorial/) [2](https://www.rocode.app/guides/roblox-tycoon-script) [3](https://coddy.tech/learn/courses/roblox_game_factory_tycoon/free_the_factory) [4](https://web.archive.org/web/2025/https://devforum.roblox.com/t/reset-tycoon-when-a-player-leaves-the-game/2178846)
 - **Linked challenges:** `pairs_with` `ch_tycoon_client_drop_cash_exploit`: Ownership and payout security go together.; `pairs_with` `ch_server_authoritative_validation`: Purchases are server-validated transactions.
-- **Evidence prior:** single practitioner report, validity 0.7, novelty 0.74.
+- **Evidence prior:** single practitioner report, validity 0.56, novelty 0.74. Evidence status: consider_but_test (low confidence); the DevForum provenance link is kept as a reference.
 
 ### Simulator click loops: autoclickers and server-side click limits (`ch_simulator_click_rate_limit`)
 - **Symptom:** Players earn currency far faster than a human can click, including while AFK.
@@ -470,10 +476,11 @@ Merged from the Wave 4 parallel research streams (December 28, 2026). Each entry
   - Same reference: after intermission, recheck player count and go back to waiting if below MIN_PLAYERS; PlayerRemoving removes the player from participants so leaving mid-round does not break win checks.
   - DevForum (archived): an intermission script broke for all players when a new player joined right as the intermission timer hit zero, and did not continue until the server closed; the thread ended without a confirmed cause.
   - Keep phase transitions in one loop rather than scattered timers so a join at a boundary cannot start a second loop.
+  - Evidence status: consider_but_test, low confidence, because no official source confirms this report. Test: Join a new player in the same moment the intermission timer reaches zero, repeatedly, and check that the round loop continues and does not stall for everyone.
 - **Trade-off:** A single authoritative loop is robust but less flexible than event-driven phases.
 - **Sources:** [1](https://cdn.jsdelivr.net/npm/roblox-skills@1.2.0/skills/roblox-game-systems/references/round-system.md) [2](https://web.archive.org/web/2025/https://devforum.roblox.com/t/intermission-script-breaks-when-player-joins-at-the-end-of-intermission/1611447)
 - **Linked challenges:** `pairs_with` `ch_queue_pad_teleport_flush`: Rounds often start from lobby queues.; `pairs_with` `ch_roblox_session_lock_shutdown`: Server lifecycle affects round state.
-- **Evidence prior:** single practitioner report, validity 0.66, novelty 0.68.
+- **Evidence prior:** single practitioner report, validity 0.56, novelty 0.68. Evidence status: consider_but_test (low confidence); the DevForum provenance link is kept as a reference.
 
 ### Lobby queue and teleport: players left in queue, leaks after destroy (`ch_queue_pad_teleport_flush`)
 - **Symptom:** Players who failed to teleport remain in a queue, or memory grows as queues are created and abandoned.
@@ -1684,3 +1691,56 @@ Added by Wave 28 thin-coverage research (December 30, 2026). Each entry mirrors 
   - Root cause: The navmesh movement logic still used the old navigation location, so it pulled the player back toward the previous position.
   - Self-check (runtime): Teleport to each shortcut destination, move immediately, and check the player stays there. Pass when: The player remains at the teleport destination after moving.
   - Sources: https://stackoverflow.com/questions/57058442, https://stackoverflow.com/a/57073770, Attribution: Stack Overflow question 57058442 by 7936424; answer 57073770 by 2425787; licensed CC BY-SA 4.0; https://stackoverflow.com/questions/57058442; content paraphrased
+
+### Wave 32 challenge nodes (7)
+
+Added by Wave 32 thin-coverage research (December 30, 2026). Each entry mirrors one shard node: symptom, fix, root-cause principle and self-check.
+
+- **SpriteKit contact delegate methods never fire for static physics bodies** (`fm_ios_spritekit_static_bodies_do_not_generate_contacts`; engine ios; platforms mobile; code type swift_objc; game types any)
+  - Symptom: SKPhysicsContactDelegate is set, but didBeginContact is never called when bodies touch.
+  - Fix: Make the bodies involved dynamic. Static, non-dynamic bodies do not generate contact events. Also avoid strong references from a child node back to the scene, which can create a retain cycle; use self.scene instead.
+  - Root cause: A physics body with dynamic set to NO does not generate contact events.
+  - Self-check (runtime): Set the contacting bodies to dynamic and check whether the contact delegate is called. Pass when: Contact callbacks fire when the bodies touch.
+  - Sources: https://stackoverflow.com/q/21195151, https://stackoverflow.com/a/21195448, Attribution: Stack Overflow question 21195151 by 1219868; answer 21195448 by 201863; licensed CC BY-SA 3.0; https://stackoverflow.com/q/21195151; content paraphrased
+
+- **Netcode for GameObjects 2.13.0 reports an in-scene placed soft synchronization failure for the default player prefab** (`fm_unity_ngo_spawned_player_marked_in_scene_placed_by_second_scene_pass`; engine unity_ngo; platforms pc; code type csharp; game types multiplayer)
+  - Symptom: After upgrading to 2.13.0, a client joining through Multiplayer Play Mode logs "NetworkPrefab hash was not found! In-Scene placed NetworkObject soft synchronization failure" for the hash of the default player prefab. Removing the default player prefab makes it go away, and 2.12.0 works without changes.
+  - Fix: Keep the spawned player out of the scene that gets processed again. The reporter stopped the failure by calling DontDestroyOnLoad on the player in Awake, so it leaves the common scene. With scene management enabled, the maintainers suggested ActiveSceneSynchronization so spawned players move into the active scene, and SceneMigrationSynchronization so that move is synced to clients.
+  - Root cause: A common scene holding the NetworkManager is loaded additively, and both it and the active scene are processed for in-scene placement. SetInScenePlaced.OnProcessScene then runs again for the common scene after Host() has spawned the player there, so the spawned player is flagged as in-scene placed.
+  - Self-check (runtime): Use a common scene that loads additively with the active scene, start a host, and join a client. Watch for the soft synchronization failure naming the player prefab hash. Pass when: Clients join without an in-scene placed synchronization failure for the player prefab.
+  - Sources: https://github.com/Unity-Technologies/com.unity.netcode.gameobjects/issues/4049
+
+- **Colyseus WebTransport sessions stay open but datagrams silently stop arriving** (`fm_colyseus_h3_read_loop_stops_silently_on_transient_read_error`; engine colyseus; platforms web; code type js_ts; game types multiplayer)
+  - Symptom: With the H3/WebTransport transport and game positions on the unreliable datagram channel, a session under lossy traffic keeps working on the reliable channel, but datagrams stop arriving. No error is logged.
+  - Fix: Update @colyseus/h3-transport and @colyseus/sdk to 0.18.3 or later. Before that, both the server and client read loops ended permanently on the first rejected reader.read(), without restarting, while readyState stayed open.
+  - Root cause: The read loops treated any read rejection as the end of the stream: the server returned silently and the client logged and broke out. A transient failure under loss or backpressure therefore killed the loop while the session still reported itself open.
+  - Self-check (runtime): Run a WebTransport room with about 50% outgoing datagram loss injected, and watch whether datagrams keep arriving while the reliable channel still works. Pass when: Datagrams continue to arrive after transient read errors, or the failure is logged and the session closes.
+  - Sources: https://github.com/colyseus/colyseus/issues/975
+
+- **Colyseus WebTransport clients fail the handshake or fail to decode patches when a frame is split across reads** (`fm_colyseus_h3_frame_split_across_reads_breaks_decode`; engine colyseus; platforms web; code type js_ts; game types multiplayer)
+  - Symptom: On WebTransport over HTTP/3, clients sporadically fail the handshake with "no welcome data", or ROOM_STATE_PATCH decoding fails with stale refId or missing fields, especially on rooms with a larger initial state.
+  - Fix: Update the SDK and transport to versions that reassemble frames, such as @colyseus/sdk 0.17.42 and @colyseus/h3-transport 0.17.11. The fix buffers a pending byte tail across reads and emits only complete length-prefixed frames.
+  - Root cause: The reader assumed every stream read contained one or more whole length-prefixed frames. A read can end mid-payload, which truncates the message, or inside the varint length prefix, which throws and aborts the read loop.
+  - Self-check (runtime): Connect a WebTransport client to a room with a large initial state under local latency, and repeat joins while checking for handshake and patch decode errors. Pass when: Every frame is decoded whole, and joins and patches succeed.
+  - Sources: https://github.com/colyseus/colyseus/issues/934, https://github.com/colyseus/colyseus/issues/946
+
+- **Colyseus clients fail schema decoding with "refId" not found or drift out of sync when a queued frame is overwritten** (`fm_colyseus_encoded_patch_view_mutated_by_next_tick`; engine colyseus; platforms web; code type js_ts; game types multiplayer)
+  - Symptom: Clients intermittently fail to decode state with "refId" not found, or their state falls out of sync, when an earlier frame is still waiting in the socket queue or compression buffer as the next tick encodes.
+  - Fix: Update to a Colyseus core version that detaches encoded state and patch buffers from the reused internal buffers. The fix copies each patch, full state and unreliable patch so every recipient gets an independent snapshot.
+  - Root cause: SchemaSerializer patches and full states were views (subarray) of reused buffers, Encoder.sharedBuffer and fullEncodeBuffer. When timing is not configured, the default for rooms not using defineInput, those views were passed straight to client.raw(), so the next encode mutated a frame that had not been sent yet. The socket then sent a frame with the first patch length but the second patch bytes.
+  - Self-check (runtime): Send patches to a slow client so frames queue, and decode every received frame on the client across many ticks. Pass when: Every received frame decodes, with no "refId" not found errors and no divergence from server state.
+  - Sources: https://github.com/colyseus/colyseus/issues/987
+
+- **Colyseus calls the onAdd callback twice per object for the first client after a second client joins** (`fm_colyseus_onadd_called_twice_for_first_client_after_second_joins`; engine colyseus; platforms web; code type js_ts; game types multiplayer)
+  - Symptom: In the state handler example, the first player in a room sees onAdd fire twice for each object added to a collection once a second player joins, so the UI shows duplicate entries.
+  - Fix: Update @colyseus/schema to 4.0.13 or later. The fix was also applied to the JavaScript, Defold and Haxe SDKs. Until then, make onAdd handlers idempotent, for example by keying created views by object id.
+  - Root cause: The client callback fired again for objects the first client had already been told about when another client joined.
+  - Self-check (runtime): Open the state handler example in two tabs, join from both, and count onAdd calls and created views on the first client. Pass when: onAdd runs once per added object on every client.
+  - Sources: https://github.com/colyseus/colyseus/issues/915
+
+- **MonoGame reports gamepad triggers as never pressed on the DX12 and Vulkan backends** (`fm_monogame_dx12_vulkan_trigger_buttons_never_down`; engine monogame; platforms pc; code type csharp; game types any)
+  - Symptom: GamePadState.IsButtonDown(Buttons.LeftTrigger) and RightTrigger always return false on MonoGame 3.8.5.1 Windows DX12, and the same happens on Desktop Vulkan with an Xbox controller. The OpenGL backend still reports the triggers.
+  - Fix: Update to a MonoGame version that maps trigger buttons on DX12 and Vulkan. Until then, read the analog Triggers values and compare them with a threshold yourself, or use the OpenGL backend.
+  - Root cause: In the DX12 backend, the analog trigger readings were not compared against the trigger threshold when the button mask of GamePadState was built, so the LeftTrigger and RightTrigger bits stayed unset.
+  - Self-check (runtime): On DX12 and Vulkan, press each trigger fully and check IsButtonDown for LeftTrigger and RightTrigger. Pass when: Both trigger buttons report down when pressed past the threshold.
+  - Sources: https://github.com/MonoGame/MonoGame/issues/9543

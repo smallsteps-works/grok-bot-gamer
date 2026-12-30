@@ -642,10 +642,11 @@ Merged from the Wave 3 parallel research streams (December 28, 2026). Each entry
   - Bug report (2021): a character jumping straight up from a platform with horizontal velocity vx leaves with (0, vy, 0) instead of (vx, vy, 0); angular velocity likewise. A constraint-driven rope bridge could not be stayed on.
   - Community workaround stores horizontal momentum while in Freefall and rescales velocity when it drops, but warns characters bounce off walls with too much momentum.
   - AssemblyLinearVelocity report (2022): if the platform is server-owned and the character client-owned, a platform moving at 32 gives character velocity 0 when standing still; a staff reply in 2024 called it expected for Humanoid and said the new character controller solves it.
+  - Evidence status: consider_but_test, low confidence, because no official source confirms this report. Test: Stand a character on a platform moving horizontally, jump straight up, and compare the horizontal velocity after the jump with the platform velocity; also read AssemblyLinearVelocity while standing still on a server-owned platform.
 - **Trade-off:** Scripted momentum fixes jumps but can add wall bounce and must be reconciled with server authority.
 - **Sources:** [1](https://web.archive.org/web/2025/https://devforum.roblox.com/t/characters-do-not-inherit-velocity-from-moving-platforms-they-are-standing-on/1484232) [2](https://web.archive.org/web/2025/https://devforum.roblox.com/t/assemblylinearvelocity-property-of-humanoid-assembly-does-not-inherit-velocity-of-humanoid-platform/1839144)
 - **Linked challenges:** `pairs_with` `ch_character_moving_platform_carry`: General platform carry rules.
-- **Evidence prior:** single practitioner report, validity 0.7, novelty 0.68.
+- **Evidence prior:** single practitioner report, validity 0.56, novelty 0.68. Evidence status: consider_but_test (low confidence); the DevForum provenance link is kept as a reference.
 
 ### Character jitters sideways on a platform moving down and sideways, or bounces and sinks into a vertical platform (`ch_character_on_descending_platform_jitter`)
 - **Symptom:** Sideways jitter relative to a diagonally descending platform; bouncing or dipping into a vertical platform, sometimes falling through.
@@ -912,9 +913,9 @@ Merged from the Wave 5 parallel research streams (December 28, 2026). Each entry
   - Same guide: the server must ensure only the first commit succeeds when both confirm nearly simultaneously, using a conditional update on committedAt or a unique constraint; use tradeId plus an action requestId so duplicate commit calls return the previously computed outcome.
   - Disconnect guidance there: if a client drops after confirming, the server can still commit if the other side is confirmed and locks remain valid; or switch confirmed states to a grace period and expire after N seconds, with 30-120 seconds given as a common choice.
   - If inventory changes outside the trade (item used, listed, crafted), re-validate at confirm or commit and cancel with an error such as OFFER_INVALIDATED; audit logs should persist trade attempts with before/after inventory deltas.
-  - DevForum thread 3174956 (archived copy): if a player leaves before the trade finishes, detect this and revert or complete the trade.
+  - Roblox player data and purchasing docs: a player can disconnect from one server and connect to another before the first server finishes saving, which can load out-of-date data; this is a common source of item duplication exploits in games that allow trading, and session locking addresses it. If a player leaves before a trade finishes, detect this and revert or complete the trade.
 - **Trade-off:** Committing after a disconnect avoids stuck trades but can surprise a player who dropped intending to cancel; a grace period is safer but slower.
-- **Sources:** [1](https://geekchamp.com/trade-system-guide-2/) [2](https://web.archive.org/web/2025/https://devforum.roblox.com/t/how-do-i-prevent-duping-in-trading-system/3174956)
+- **Sources:** [1](https://geekchamp.com/trade-system-guide-2/) [2](https://create.roblox.com/docs/cloud-services/data-stores/player-data-purchasing)
 - **Linked challenges:** `pairs_with` `ch_trade_offer_change_resets_confirmation`: Commit checks confirmations against the current snapshot.; `pairs_with` `ch_roblox_cross_server_trade_transaction`: Idempotent ids also protect durable cross-server commits.
 - **Evidence prior:** single practitioner report, validity 0.72, novelty 0.62.
 
@@ -2880,3 +2881,14 @@ Merged from verified local-triage drafts (December 29, 2026). Each entry mirrors
   - Root cause: not stated
   - Self-check (runtime): Fire bullets while orbiting. Pass when: Bullets leave along the tangent after the timer.
   - Sources: https://gamedev.stackexchange.com/q/50115
+
+### Wave 32 challenge nodes (1)
+
+Added by Wave 32 thin-coverage research (December 30, 2026). Each entry mirrors one shard node: symptom, fix, root-cause principle and self-check.
+
+- **GDevelop Physics 3D world gravity set on Y changes X, and Z gravity 0 becomes the default gravity** (`fm_gdevelop_physics3d_world_gravity_y_changes_x_and_zero_z_becomes_default`; engine gdevelop; platforms web, pc, mobile; code type js_ts; game types any)
+  - Symptom: Changing the Physics 3D world gravity on the Y axis also changes the X gravity. Setting the Z gravity to 0 does not remove gravity; it falls back to the default.
+  - Fix: Update to a GDevelop release that fixes the gravity setters. Until then, set all three gravity components explicitly after changing one, and use a tiny nonzero value such as 0.00000001 to imitate no gravity.
+  - Root cause: The gravity setters mixed up internal axis values, and a Z gravity of exactly 0 was treated as unset, so the default gravity was used.
+  - Self-check (runtime): Set the Physics 3D world gravity Y to a new value and read X, then set Z to 0 and check whether objects still fall. Pass when: Changing Y leaves X unchanged, and Z set to 0 produces no gravity.
+  - Sources: https://github.com/4ian/GDevelop/issues/8605

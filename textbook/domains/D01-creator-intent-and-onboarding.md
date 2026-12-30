@@ -603,6 +603,7 @@ Merged from the Wave 14 failure-class research streams (December 29, 2026). Each
 - **Sources:** [1](https://gamedev.stackexchange.com/q/56741) [2](https://devforum.roblox.com/t/passion-project-that-got-players-but-then-died-off/5046351)
 - **Linked challenges:** `pairs_with` `ch_creator_cannot_judge_own_game_fun_objectively`: Both rely on having other people play the game.
 - **Evidence prior:** single practitioner report, validity 0.68, novelty 0.66.
+- **Evidence status:** consider_but_test (low confidence) for the detail drawn only from the DevForum report; the provenance link is kept as a reference. Test: Compare player retention for a project that ships bug fixes separately from long feature updates against one that holds fixes for a big update.
 
 ### A prototype keeps gaining features that are easy to add, and without a basic design the game loses direction and coherence (`ch_feature_creep_without_basic_design_wastes_prototypes`)
 - **Symptom:** Every time I prototype, new features get added, and the game never settles into what it is supposed to be.
@@ -1376,3 +1377,21 @@ Added by Wave 28 thin-coverage research (December 30, 2026). Each entry mirrors 
   - Root cause: The specific controller component handled controllersupdated before tracked-controls, and A-Frame skipped the tracked-controls update because its data had not changed, so the event fired before the controller reference was set.
   - Self-check (runtime): Disconnect and reconnect controllers and read tracked-controls.controller inside controllerconnected. Pass when: The controller reference is defined when controllerconnected fires after reconnect.
   - Sources: https://github.com/aframevr/aframe/pull/5804
+
+### Wave 32 challenge nodes (2)
+
+Added by Wave 32 thin-coverage research (December 30, 2026). Each entry mirrors one shard node: symptom, fix, root-cause principle and self-check.
+
+- **A scaled SpriteKit pixel-art sprite looks blurry** (`fm_ios_spritekit_scaled_pixel_art_is_blurry`; engine ios; platforms mobile; code type swift_objc; game types any)
+  - Symptom: An SKSpriteNode scaled up, for example by 6, is the right size but smoothed instead of crisp.
+  - Fix: Set the texture's filteringMode to SKTextureFilteringNearest, or .nearest in Swift, before or after creating the sprite.
+  - Root cause: The default texture filtering interpolates between pixels when the sprite is scaled, which blurs pixel art.
+  - Self-check (runtime): Scale a pixel-art sprite with default filtering and with nearest filtering, and compare the edges. Pass when: Scaled pixels have sharp edges with nearest filtering.
+  - Sources: https://stackoverflow.com/q/19193005, https://stackoverflow.com/a/19193034, Attribution: Stack Overflow question 19193005 by 1041878; answer 19193034 by 1173037; licensed CC BY-SA 3.0; https://stackoverflow.com/q/19193005; content paraphrased
+
+- **A Colyseus Unity client receives leave code 1004 when the server calls leave(4000)** (`fm_colyseus_unity_server_leave_code_arrives_as_1004`; engine colyseus; platforms web, mobile; code type js_ts; game types multiplayer)
+  - Symptom: The server calls client.leave(4000) to kick an idle client as a consented leave, so reconnection is not allowed. The Unity client's onLeave callback receives code 1004 instead of 4000, and an onDrop event arrives too.
+  - Fix: Update the Colyseus Unity SDK to 0.17.18 or later, which fixes the NativeWebSocket dependency that changed the close code.
+  - Root cause: The NativeWebSocket dependency in the Unity SDK did not pass the server's custom close code through, so the client saw a generic 1004 close.
+  - Self-check (runtime): From the server, call client.leave(4000) on a Unity client and log the code delivered to onLeave. Pass when: onLeave receives 4000, and the leave is treated as consented.
+  - Sources: https://github.com/colyseus/colyseus/issues/948
