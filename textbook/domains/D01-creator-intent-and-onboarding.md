@@ -1080,3 +1080,91 @@ Added by Wave 23 thin-coverage research (December 29, 2026). Each entry mirrors 
   - Root cause: The built place keeps the legacy chat version, whose scripts fail with a capability error.
   - Self-check (runtime): Build the place with rojo build, open it in Studio and press Play. Pass when: No legacy Chat errors appear.
   - Sources: https://github.com/rojo-rbx/rojo/issues/1241
+
+### Wave 24 challenge nodes (12)
+
+Added by Wave 24 thin-coverage research (December 30, 2026). Each entry mirrors one shard node: symptom, fix, root-cause principle and self-check.
+
+- **layer_sequence_create plays the wrong sequence for a runtime sequence struct on HTML5** (`fm_gamemaker_html5_layer_sequence_create_struct_plays_wrong_sequence`; engine gamemaker; platforms web; code type none; game types any)
+  - Symptom: On HTML5, passing the sequence struct returned by sequence_create to layer_sequence_create plays a sequence asset from the project instead, so none of the tracks built at runtime are evaluated.
+  - Fix: Do not pass a sequence_create struct to layer_sequence_create on HTML5 until the runner handles structs there; the C++ runner accepts the struct and plays the right sequence.
+  - Root cause: layer_sequence_create starts with sequence_id = yyGetInt32(sequence_id), which does not turn a sequence struct into its index in the sequence manager.
+  - Self-check (runtime): Create a sequence with sequence_create, add it with layer_sequence_create, and compare layer_sequence_get_instance(elm).sequence with the struct. Pass when: The instance's sequence is the struct that was passed.
+  - Sources: https://github.com/YoYoGames/GameMaker-Bugs/issues/16381
+
+- **room_get_info returns 0 for instance rotation on HTML5** (`fm_gamemaker_html5_room_get_info_missing_rotation`; engine gamemaker; platforms web; code type none; game types any)
+  - Symptom: On HTML5, room_get_info does not return an instance's rotation: a value of -39.92 on the C++ runner comes back as 0.
+  - Fix: Update to runtime 2026.100.0.1076 or later (IDE 2026.100.0.1112), where the fix from GameMaker-HTML5 pull request 578 is verified.
+  - Root cause: The HTML5 room_get_info implementation did not fill in the instance angle.
+  - Self-check (runtime): Place a rotated instance and read its angle from room_get_info on HTML5. Pass when: The angle matches the instance rotation.
+  - Sources: https://github.com/YoYoGames/GameMaker-Bugs/issues/15685
+
+- **array_unique returns only the first element on GX.games** (`fm_gamemaker_gx_games_array_unique_returns_first_only`; engine gamemaker; platforms web; code type none; game types any)
+  - Symptom: On GX.games exports, array_unique([1, 2, 3, 4, 5]) prints [1] instead of the full array.
+  - Fix: Update to a runtime that includes the nightly fix.
+  - Root cause: not stated
+  - Self-check (runtime): Call array_unique on an array of distinct values in a GX.games build. Pass when: All distinct values are returned.
+  - Sources: https://github.com/YoYoGames/GameMaker-Bugs/issues/16633
+
+- **Rojo live sync turns infinite property values into 0** (`fm_rojo_inf_properties_synced_as_zero`; engine luau; platforms roblox; code type luau; game types any)
+  - Symptom: In Rojo 7.5.1, a property set to math.huge on disk arrives in Studio as 0 after live sync. A fix had landed in Rojo 7.4 and was lost when 7.5 was prepared.
+  - Fix: Update to Rojo 7.7.0 or later, whose live sync protocol uses msgpack and can represent INF and NaN. On older versions, avoid infinite values in synced properties or set them in Studio.
+  - Root cause: The JSON-based live sync protocol could not represent infinity, and the 7.4 fix was not carried forward into 7.5.
+  - Self-check (build): Sync a NumberRange or number property set to inf through the plugin and read it in Studio. Pass when: The property is still infinite after sync.
+  - Sources: https://github.com/rojo-rbx/rojo/issues/1041
+
+- **Building an instance with an EnumItem attribute produces a malformed rbxm** (`fm_rojo_enumitem_attribute_malformed_rbxm`; engine luau; platforms roblox; code type luau; game types any)
+  - Symptom: A rojo build of an instance that stores an EnumItem in an attribute writes a malformed rbxm file, reported as invalid value type 21.
+  - Fix: Update to Rojo 7.5.0 or later, where EnumItem attributes are supported.
+  - Root cause: The attribute serializer did not know the EnumItem attribute type, so it wrote an unsupported type id.
+  - Self-check (build): Build a project containing an instance with an EnumItem attribute and open the output in Studio. Pass when: The file opens and the attribute keeps its enum value.
+  - Sources: https://github.com/rojo-rbx/rojo/issues/1024
+
+- **rojo serve fails on places containing CollisionGroupData in 7.6.1** (`fm_rojo_serve_fails_on_collisiongroupdata`; engine luau; platforms roblox; code type luau; game types any)
+  - Symptom: After upgrading to Rojo 7.6.1, rojo serve fails when the project contains CollisionGroupData.
+  - Fix: Update to Rojo 7.7.0-rc.1 or later, where the underlying types library bug is fixed.
+  - Root cause: JSONC support added in 7.6.1 exposed a bug in the underlying types library when decoding this data.
+  - Self-check (build): Run rojo serve on a project whose place has collision groups and connect the plugin. Pass when: The server starts and the plugin connects.
+  - Sources: https://github.com/rojo-rbx/rojo/issues/1152
+
+- **Casting the result of unpack makes it return only the first value** (`fm_luau_cast_on_unpack_returns_first_value`; engine luau; platforms roblox; code type luau; game types any)
+  - Symptom: A function that returns unpack(t) returns every element, but adding a type cast such as unpack(t) :: any makes it return only the first element at runtime.
+  - Fix: Do not cast a multi-value expression. Assign the results to variables first, or cast each value separately.
+  - Root cause: A type cast turns a value pack into a single value, so the extra return values are dropped. This is by design.
+  - Self-check (static): Search for casts applied directly to unpack or other multi-return calls, then run the function and count returned values. Pass when: Every multi-return call keeps all of its values.
+  - Sources: https://github.com/luau-lang/luau/issues/2221
+
+- **GX.games command-line builds put external texture files where the runtime cannot find them** (`fm_gamemaker_gx_cli_external_yytex_at_zip_root`; engine gamemaker; platforms web; code type none; game types any)
+  - Symptom: When a GX.games VM build is made with gm-cli, external .yytex texture group files are placed at the root of the exported package, but the runtime requests them from the assets/ folder, so textures fail to load.
+  - Fix: Update to LTS 2026.1 (verified with runtime 2026.100.0.1098), or move the .yytex files into assets/ after export.
+  - Root cause: The command-line export wrote texture group files to the package root while the runtime looked in assets/.
+  - Self-check (build): Build with gm-cli for GX.games and list where the .yytex files are in the package, then load the game. Pass when: Every .yytex file is under assets/ and textures load.
+  - Sources: https://github.com/YoYoGames/GameMaker-Bugs/issues/15930
+
+- **GX.games cannot find included files because they land one folder above the runner** (`fm_gamemaker_gx_included_files_one_folder_higher`; engine gamemaker; platforms web; code type none; game types any)
+  - Symptom: An included file such as an .ogg in datafiles plays on Windows and HTML5, but on GX.games the game reports that it cannot find the file. The files are placed one folder above the runner.
+  - Fix: Update to LTS 2026.1 (verified on runtime 2026.100.0.1087 for both GX.games VM and YYC).
+  - Root cause: The GX.games export placed included files a level above the runner, outside the folder the runner reads.
+  - Self-check (build): Run the GX.games build and load each included file by name. Pass when: Every included file loads.
+  - Sources: https://github.com/YoYoGames/GameMaker-Bugs/issues/15760
+
+- **Audio groups never load on GX.games in 2026.100 betas** (`fm_gamemaker_gx_audiogroups_never_load`; engine gamemaker; platforms web; code type none; game types any)
+  - Symptom: A sound in an audio group plays on GX.games in 2026.0, but in the 2026.1 beta the audio group never loads and the sound does not play.
+  - Fix: Update to LTS 2026.1 (verified on runtime 2026.100.0.1133), and check audio group loading on GX.games after any runtime upgrade.
+  - Root cause: A regression in the 2026.100 beta GX.games runtime stopped audio groups from finishing loading.
+  - Self-check (runtime): Load an audio group on GX.games and play one of its sounds from the async load event. Pass when: The group reports loaded and the sound plays.
+  - Sources: https://github.com/YoYoGames/GameMaker-Bugs/issues/16330
+
+- **Rojo-built place lacks defaults that a new Studio place has** (`ch_rojo_build_does_not_apply_studio_defaults`; engine luau; platforms roblox; code type luau; game types any)
+  - Symptom: A place built by Rojo from a minimal project has SoundService.RespectFilteringEnabled disabled, even though it is enabled by default in Studio.
+  - Fix: Rojo does not prescribe any defaults for a project file, partly because changing defaults would break existing projects. Set required service properties explicitly in the project file.
+  - Root cause: A Rojo build creates only what the project file declares, so Studio's defaults are not applied.
+  - Self-check (static): Compare service properties in the built place with a new Studio place. Pass when: Every property the game relies on is set explicitly.
+  - Sources: https://github.com/rojo-rbx/rojo/issues/608
+
+- **rojo build places a model's pivot wrongly when no PrimaryPart is set** (`fm_rojo_build_model_pivot_wrong_without_primarypart`; engine luau; platforms roblox; code type luau; game types any)
+  - Symptom: A model saved as .rbxm with a pivot offset from its center and no PrimaryPart looks right when inserted in Studio, but rojo build puts its pivot in the wrong place in the built place. A copy of the same model with a PrimaryPart builds correctly.
+  - Fix: Update to Rojo 7.4.1 or later on the 7.4 line (fixed by pull request 865), or set a PrimaryPart on models with custom pivots.
+  - Root cause: Rojo did not fully support model pivots, so a pivot stored without a PrimaryPart was not restored during build.
+  - Self-check (build): Build a project containing a model with an offset pivot and no PrimaryPart, and compare its pivot with the source .rbxm. Pass when: The pivot matches the source model.
+  - Sources: https://github.com/rojo-rbx/rojo/issues/628
