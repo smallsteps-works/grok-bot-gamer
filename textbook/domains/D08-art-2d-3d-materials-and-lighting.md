@@ -3380,3 +3380,116 @@ Added by Wave 32 thin-coverage research (December 30, 2026). Each entry mirrors 
   - Root cause: The framebuffer format was set correctly, so textures were decoded from sRGB when sampled, but GL_FRAMEBUFFER_SRGB was never enabled, so writes were not encoded to sRGB. The display then interprets the linear bytes as sRGB.
   - Self-check (runtime): On DesktopGL, set the backbuffer to ColorSRgb, clear to linear 0.5 gray, and read the displayed pixel. Pass when: The displayed pixel is about (187, 187, 187), not about (127, 127, 127).
   - Sources: https://github.com/MonoGame/MonoGame/issues/9337
+
+### Wave 33 Thin-Coverage Challenge Playbook & Micro-Insights
+
+#### Roblox modular AudioPlayer/AudioEmitter produces silence when AudioWire links or AudioListener are missing (`ch_roblox_audio_api_missing_wire_silent_emitter`)
+- **Symptom:** `AudioPlayer:Play()` runs and `IsPlaying` is true, yet no sound is audible in Studio or live clients.
+- **Fix:** Verify the full signal graph exists: `AudioPlayer` -> `Wire` -> `AudioEmitter` (spatial) -> `AudioListener` (on Camera or character) -> `Wire` -> `AudioDeviceOutput` (or `AudioPlayer` -> `Wire` -> `AudioDeviceOutput` for 2D UI audio), and check `Wire.Connected` is true.
+- **Micro-insights:**
+  - Legacy `Sound` auto-routes to the default output; modular `AudioPlayer` does not emit anything until wired.
+  - Setting `SoundService.DefaultListenerLocation` controls where Roblox creates the default `AudioListener`.
+- **Self-check (runtime):** On boot, traverse all `AudioPlayer` instances and assert each has an outgoing `Wire` with `Connected == true` reaching an `AudioDeviceOutput` or active `AudioEmitter`.
+- **Sources:** [1](https://create.roblox.com/docs/audio/objects)
+
+#### Roblox AudioEmitter spatial sound cuts off abruptly or stays too loud with misconfigured DistanceAttenuation (`ch_roblox_audio_emitter_distance_attenuation_dropoff`)
+- **Symptom:** Spatialized Roblox audio either remains audible across the whole map or drops to silence abruptly a few studs away.
+- **Fix:** Configure `AudioEmitter:SetDistanceAttenuation()` with an explicit distance-to-gain table ending at `0` at the intended max stud radius, and assign distinct `AudioInteractionGroup` tags so unrelated zones do not bleed.
+- **Micro-insights:**
+  - `SetDistanceAttenuation` maps distance in studs to linear gain `[0, 1]`; always terminate the curve at `0` so distant emitters stop consuming mix headroom.
+  - Pair `AudioEmitter` with `AudioFader` on category buses for clean volume sliders.
+- **Self-check (runtime):** Move the listener to `maxDistance + 5` studs from each `AudioEmitter` category and verify `GetDistanceAttenuation()` evaluates to 0.
+- **Sources:** [1](https://create.roblox.com/docs/audio/objects)
+
+#### MonoGame DX12 GetData on an active RenderTarget leaves resource state invalid and crashes Xbox (`ch_monogame_dx12_getdata_active_rendertarget_invalid_state`)
+- **Symptom:** DX12 debug layer warns of invalid resource state on Windows and the game crashes on Xbox during screenshot or CPU texture readback.
+- **Fix:** Unbind the render target (`GraphicsDevice.SetRenderTarget(null)`) before calling `GetData()`, or copy to a separate staging/non-active target prior to readback.
+- **Micro-insights:**
+  - DX12 requires explicit resource barrier transitions from `RENDER_TARGET` to `COPY_SOURCE`; reading while bound breaks the transition.
+  - Run with the DX12 debug layer enabled on Windows to catch Xbox-fatal barrier bugs early.
+- **Self-check (runtime):** Run with DX12 debug validation enabled and assert `GraphicsDevice.GetRenderTargets()` does not contain the target before any `GetData()` call.
+- **Sources:** [1](https://github.com/MonoGame/MonoGame/issues/9368)
+
+#### MonoGame DX12 mid-frame command buffer reset silently drops bound RenderTargets (`ch_monogame_dx12_midframe_command_buffer_reset_drops_rt`)
+- **Symptom:** Post-processing or offscreen UI passes suddenly render blank or overwrite the backbuffer on DX12 after a mid-frame texture upload.
+- **Fix:** Batch all dynamic texture uploads before starting render-target passes, and re-bind `GraphicsDevice.SetRenderTarget(...)` explicitly whenever a mid-frame flush or sync cannot be avoided.
+- **Micro-insights:**
+  - Tracked in MonoGame/MonoGame#9609; DX12 command list resets clear OMSetRenderTargets state.
+  - Structuring frames as Upload Phase -> Offscreen Passes -> Backbuffer Composite avoids mid-pass flushes.
+- **Self-check (runtime):** Trigger a dynamic `Texture2D.SetData` mid-frame while rendering to an offscreen target and verify the offscreen target receives all post-upload draw calls.
+- **Sources:** [1](https://github.com/MonoGame/MonoGame/issues/9609)
+
+#### MonoGame DesktopGL disposing RenderTarget2D from a worker thread causes exception or deadlock (`ch_monogame_desktopgl_dispose_rendertarget_worker_thread_deadlock`)
+- **Symptom:** Rare hangs or OpenGL exceptions occur during scene transitions or garbage collection in MonoGame DesktopGL.
+- **Fix:** Always call `Dispose()` on all GPU resources (`RenderTarget2D`, `Texture2D`, `Effect`) deterministically on the main graphics thread during unload/scene-switch, never from background threads or finalizers.
+- **Micro-insights:**
+  - OpenGL contexts are thread-affine; MonoGame's `Threading.BlockOnUIThread` inside off-thread `Dispose` can deadlock if the main thread is waiting on the worker.
+  - Documented in MonoGame/MonoGame#7991.
+- **Self-check (runtime):** Assert `Thread.CurrentThread.ManagedThreadId == mainThreadId` in a debug wrapper around every `RenderTarget2D.Dispose()` call during stress scene reloads.
+- **Sources:** [1](https://github.com/MonoGame/MonoGame/issues/7991)
+
+#### MonoGame DesktopGL OpenAL fails to follow OS audio output device changes (`ch_monogame_openal_audio_device_switch_silent`)
+- **Symptom:** Players plug in a USB/Bluetooth headset mid-session and game audio stays on speakers or goes silent until restart.
+- **Fix:** Use OpenAL Soft's `ALC_SOFT_system_events` / device-reopen extension (or upgrade to MonoGame's updated OpenAL Soft runtime / FAudio backend) and provide an in-game Audio Output Device refresh option.
+- **Micro-insights:**
+  - Legacy OpenAL has no built-in OS default-device-change notification; OpenAL Soft's `alcReopenDeviceSOFT` or FAudio is required.
+  - Tracked in MonoGame/MonoGame#8695.
+- **Self-check (runtime):** During QA on PC, switch the OS default playback device while BGM is playing and verify audio migrates to the new output within 2 seconds.
+- **Sources:** [1](https://github.com/MonoGame/MonoGame/issues/8695)
+
+#### libGDX macOS HDPIMode.Logical produces wrong glViewport size after window resize (`ch_libgdx_macos_hdpi_logical_viewport_resize_mismatch`)
+- **Symptom:** After resizing a libGDX window on macOS Retina, the game renders in the bottom-left quadrant with black borders.
+- **Fix:** Use `HdpiUtils.glViewport(x, y, width, height)` (or `Gdx.graphics.getBackBufferWidth()` / `getBackBufferHeight()`) inside `resize(int width, int height)` and ensure `Viewport.update(width, height, true)` uses consistent coordinate mode.
+- **Micro-insights:**
+  - On Retina macOS, logical window dimensions are half the physical framebuffer pixel dimensions.
+  - Documented in libgdx/libgdx#6888.
+- **Self-check (runtime):** Resize the game window on a 2x Retina display and assert rendered pixels fill 100% of the backbuffer bounds.
+- **Sources:** [1](https://github.com/libgdx/libgdx/issues/6888)
+
+#### libGDX 1.13.0 GWT builds break Scene2D TextField rendering due to SpriteBatch vertex handling (`ch_libgdx_gwt_textfield_spritebatch_regression`)
+- **Symptom:** TextField text or cursor fails to render or garbles in GWT HTML5 exports after upgrading to libGDX 1.13.0.
+- **Fix:** Upgrade past the fixed libGDX 1.13.x patch release (or apply the GWT `SpriteBatch` patch) and run an automated HTML5 UI smoke test covering `TextField` input before promoting any libGDX version bump.
+- **Micro-insights:**
+  - GWT compiles Java to JS with different `Float32Array`/buffer semantics than JVM LWJGL3, so UI batch regressions can be web-only.
+  - Tracked and resolved in libgdx/libgdx#7480.
+- **Self-check (runtime):** Launch the GWT build in headless Chromium, type into a Scene2D `TextField`, and verify non-blank glyph pixels render inside the field bounds.
+- **Sources:** [1](https://github.com/libgdx/libgdx/issues/7480)
+
+#### WebGL2 signed integer 3D textures return undefined values with sampler3D; use isampler3D (`ch_webgl2_integer_3d_texture_requires_isampler3d`)
+- **Symptom:** A WebGL2 3D texture with `Int16Array` / `R16I` data uploads without GL errors, but shader lookups always return zeros or garbage.
+- **Fix:** Declare the shader uniform as `highp isampler3D` (or `usampler3D` for unsigned integer formats), capture `texture()` into an `ivec4` (or `uvec4`), and use `NEAREST` filtering since integer textures are not linearly filterable.
+- **Micro-insights:**
+  - GLSL ES 3.00 Section 8.8 specifies strict sampler-to-internal-format matching: float -> `sampler3D`, signed int -> `isampler3D`, unsigned int -> `usampler3D`.
+  - Integer textures in WebGL2 also require `GL_NEAREST` min/mag filters or the texture is considered incomplete.
+  - Attribution: paraphrased from verified Stack Overflow Q&A 37586193 (CC BY-SA 4.0).
+- **Self-check (runtime):** Upload a known constant `Int16Array` (e.g. 400) to an `R16I` `TEXTURE_3D`, sample via `isampler3D` into a test render target, and assert the decoded value equals 400.
+- **Sources:** [1](https://stackoverflow.com/q/37586193)
+
+#### Three.js GPU shader geometry analysis encodes positions in RGBA render target for readRenderTargetPixels (`ch_threejs_shader_readback_rgba_render_target_pixels`)
+- **Symptom:** Per-vertex CPU geometry analysis stalls the browser main thread on large meshes.
+- **Fix:** Render the mesh into a `WebGLRenderTarget`, pack `0.5 * (ndcPos + 1.0)` into `gl_FragColor.rgb` and the binary/scalar tag into `gl_FragColor.a`, then read back via `renderer.readRenderTargetPixels` on demand (not every frame).
+- **Micro-insights:**
+  - NDC positions in `[-1, 1]` must be remapped to `[0, 1]` (`0.5 * (pos + 1.0)`) before writing to an unsigned-byte render target.
+  - Use a float/half-float render target (`THREE.HalfFloatType`) if 8-bit quantization precision is insufficient.
+  - Attribution: paraphrased from verified Stack Overflow Q&A 44096746 (CC BY-SA 4.0).
+- **Self-check (runtime):** Render a known unit cube to the analysis target, call `readRenderTargetPixels`, and verify decoded RGB positions match expected NDC bounds within tolerance.
+- **Sources:** [1](https://stackoverflow.com/q/44096746)
+
+#### PlayCanvas WebGL MRT render targets with MSAA allocate color renderbuffers twice (consider_but_test) (`ch_playcanvas_webgl_mrt_msaa_double_renderbuffer_alloc`)
+- **Symptom:** WebGL2 context loss or mobile browser tab crashes occur when enabling MSAA on deferred/MRT render targets in PlayCanvas.
+- **Fix:** Update to a PlayCanvas engine build with the MRT MSAA allocation fix (playcanvas/engine#10430), or disable MSAA on G-buffer MRTs and apply post-process FXAA/TAA instead.
+- **Micro-insights:**
+  - Deferred G-buffer MRTs with MSAA already multiply bandwidth and VRAM by sample count (4x); double allocation turns 4x into 8x.
+  - Memory impact was not benchmarked in the issue; measure GPU memory on target mobile Safari/Chrome before enabling MSAA+MRT.
+- **Self-check (measure):** Profile WebGL renderbuffer allocations via Spector.js and verify each MRT color attachment allocates exactly one multisampled storage buffer.
+- **Sources:** [1](https://github.com/playcanvas/engine/issues/10430)
+
+#### Unbinding GL_ELEMENT_ARRAY_BUFFER to 0 while VAO is bound stores null index buffer and crashes draw (`ch_gles_vao_unbind_element_array_buffer_null_crash`)
+- **Symptom:** `glDrawElements` crashes with `EXC_BAD_ACCESS` / `memmove` or draws nothing after VAO initialization cleans up buffers.
+- **Fix:** Unbind the VAO first (`glBindVertexArray(0)`) BEFORE unbinding `GL_ELEMENT_ARRAY_BUFFER` (or leave the element array buffer bound inside the VAO permanently).
+- **Micro-insights:**
+  - Unlike `GL_ARRAY_BUFFER` (which is latched per-attribute by `glVertexAttribPointer`), `GL_ELEMENT_ARRAY_BUFFER` binding is stored directly in the active VAO.
+  - This exact rule applies identically to OpenGL ES 2.0/3.0 on iOS, desktop OpenGL, and WebGL2 `createVertexArray()`.
+  - Attribution: paraphrased from verified Stack Overflow Q&A 10545479 (CC BY-SA 4.0).
+- **Self-check (static):** Inspect VAO setup helpers and assert `glBindVertexArray(0)` always precedes any `glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, 0)` call.
+- **Sources:** [1](https://stackoverflow.com/q/10545479)

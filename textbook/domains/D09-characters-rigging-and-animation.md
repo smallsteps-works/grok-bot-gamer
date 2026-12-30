@@ -2232,3 +2232,140 @@ Added by Wave 32 thin-coverage research (December 30, 2026). Each entry mirrors 
   - Root cause: Character models must include an outer cage in order to properly equip layered accessories. The cages are non-rendered meshes that define the inner and outer surfaces for WrapLayer or WrapTarget.
   - Self-check (runtime): Equip a layered accessory on the character and check that it follows the body without clipping. Pass when: Layered accessories fit the character.
   - Sources: https://create.roblox.com/docs/art/modeling/specifications
+
+### Wave 33 Thin-Coverage Challenge Playbook & Micro-Insights
+
+#### Roblox CameraType.Scriptable cutscene leaves camera stuck or snapping on exit if CameraSubject and mode are not restored (`ch_roblox_cutscene_scriptable_camera_restore`)
+- **Symptom:** After a Roblox cutscene finishes or is skipped, the player cannot orbit the camera, the view stays stuck on the cutscene anchor, or the camera teleports abruptly.
+- **Fix:** Disconnect the cutscene `RenderStepped` connection first, blend the camera CFrame toward the player's live character camera over 0.25–0.4 s, then restore `CameraSubject = humanoid`, `FieldOfView = savedFov`, and `CameraType = Enum.CameraType.Custom` inside a `finally`-style cleanup function invoked on both normal end and skip.
+- **Micro-insights:**
+  - Default PlayerScripts immediately override `CurrentCamera.CFrame` unless `CameraType == Enum.CameraType.Scriptable`, so set `Scriptable` before tweening and restore `Custom` only after disconnecting the cutscene driver.
+  - Always re-fetch the player's current `Humanoid` on restore in case the character respawned mid-cutscene.
+- **Self-check (runtime):** Run the cutscene to completion AND skip it at 10%, 50%, and 90% progress; assert `CurrentCamera.CameraType == Enum.CameraType.Custom` and mouse/touch orbit works within 0.5 s.
+- **Sources:** [1](https://create.roblox.com/docs/reference/engine/enums/CameraType)
+
+#### Unity Timeline PlayableDirector Hold WrapMode or Post-Extrapolate locks player transform and camera after cutscene (`ch_unity_timeline_cutscene_extrapolation_lock`)
+- **Symptom:** When a Unity Timeline cutscene reaches its end, the player character cannot move or the camera stays pinned to the final cutscene keyframe.
+- **Fix:** Set `PlayableDirector.extrapolationMode = DirectorWrapMode.None`, call `director.Stop()` explicitly on completion or skip, disable cutscene-only virtual cameras so Cinemachine blends back to the gameplay camera, and re-enable player input only after `Stop()`.
+- **Micro-insights:**
+  - Timeline `Hold` mode keeps the playable graph active indefinitely, overriding physics/character-controller writes every LateUpdate.
+  - For gap extrapolation between clips on the same track, set explicit `None` post-extrapolation on the final clip.
+- **Self-check (runtime):** Play and skip a Timeline cutscene in Play Mode, then assert `director.state != PlayState.Playing` and player WASD input moves the character within 1 frame.
+- **Sources:** [1](https://docs.unity3d.com/ScriptReference/Playables.PlayableDirector.html) [2](https://docs.unity3d.com/Packages/com.unity.timeline%401.6/manual/clp_gap_extrap.html)
+
+#### Unreal Sequencer Keep State vs Restore State leaves camera cuts or actor transforms broken after cutscene (`ch_unreal_sequencer_restore_state_camera_cut`)
+- **Symptom:** Exiting an Unreal Sequencer cutscene either traps the player inside the CineCamera or snaps a newly opened door/NPC back to its pre-cutscene pose.
+- **Fix:** Set Camera Cut tracks to `Restore State` (with `bUnlockIfCameraCuts` enabled) so control returns cleanly to the PlayerController camera, and apply permanent gameplay changes (doors opened, teleports, quest flags) via deterministic gameplay events rather than `Keep State`.
+- **Micro-insights:**
+  - Mixing `Keep State` on gameplay actors with `Restore State` on cameras causes inconsistent results when players skip a sequence via `Stop()` vs `GoToEndAndStop()`.
+  - Always bind `OnFinished` AND `OnStop` on `UMovieSceneSequencePlayer` to the same cleanup handler.
+- **Self-check (runtime):** Run an Unreal PIE test that plays a Level Sequence to end and another that calls `Stop()` at 30%; assert both return ViewTarget to the PlayerPawn and leave doors/quest flags identical.
+- **Sources:** [1](https://dev.epicgames.com/documentation/en-us/unreal-engine/sequencer-editor-reference) [2](https://dev.epicgames.com/documentation/en-us/unreal-engine/API/Runtime/MovieScene/UMovieSceneSequencePlayer)
+
+#### Godot 4.3+ Web export AnimationPlayer audio clip track leaks across scenes and ignores player volume (`ch_godot_web_cutscene_animationplayer_audio_leak`)
+- **Symptom:** Skipping a cutscene or changing scenes in a Godot HTML5 build leaves cutscene dialogue/SFX playing over the next level, or plays it at full volume regardless of `volume_db`.
+- **Fix:** Explicitly call `animation_player.stop()` and `audio_player.stop()` before scene changes or cutscene skips, and control cutscene audio volume via the `AudioServer` bus (e.g. a dedicated `Cutscene` bus) instead of per-node `volume_db` on Web exports.
+- **Micro-insights:**
+  - Tracked in godotengine/godot#101653 (duplicate of #100816) and godotengine/godot#95811.
+  - Master/Bus volume in `AudioServer` still attenuates web sample audio even when `AudioStreamPlayer.volume_db` is ignored.
+- **Self-check (runtime):** In a Godot Web export, trigger a cutscene AnimationPlayer audio track, skip/change scenes mid-line, and assert zero active cutscene voices remain and bus volume sliders attenuate playback.
+- **Sources:** [1](https://github.com/godotengine/godot/issues/101653) [2](https://github.com/godotengine/godot/issues/95811)
+
+#### Skipping an in-engine cutscene skips quest flags, teleports, or leaves HUD/audio stuck without an idempotent ApplyEndState (`ch_cutscene_skip_idempotent_end_state`)
+- **Symptom:** Players who skip a cutscene arrive in the wrong room, miss a required quest flag, lose their HUD, or hear overlapping dialogue during gameplay.
+- **Fix:** Represent every cutscene's gameplay side effects as a single idempotent `ApplyCutsceneEndState()` function (set quest flags, place actors at final transforms, stop cutscene audio, restore HUD/camera/input) that runs unconditionally on BOTH natural completion and skip.
+- **Micro-insights:**
+  - Never put progression-critical state mutations exclusively inside mid-clip animation callbacks.
+  - Making `ApplyCutsceneEndState()` idempotent guarantees double-triggers (e.g. pressing Skip on the final frame) never spawn duplicate bosses or double-grant items.
+- **Self-check (runtime):** Run an automated skip-matrix test that skips each cutscene at 0%, 25%, 50%, 99%, and 100%, asserting identical quest flags, player position, HUD visibility, active audio count, and unlocked input.
+- **Sources:** [1](https://docs.unity3d.com/ScriptReference/Playables.PlayableDirector.html) [2](https://dev.epicgames.com/documentation/en-us/unreal-engine/API/Runtime/MovieScene/UMovieSceneSequencePlayer) [3](https://create.roblox.com/docs/reference/engine/enums/CameraType)
+
+#### Pre-rendered video cutscenes fail silently on WebGL and iOS Safari due to codec, autoplay, and inline restrictions (`ch_webgl_ios_video_cutscene_codec_autoplay`)
+- **Symptom:** Video cutscenes play fine on desktop Chrome but show a black box, freeze, or hijack fullscreen on iOS Safari and WebGL builds.
+- **Fix:** Encode H.264 (MP4, Baseline/Main profile, AAC audio, `faststart` moov atom) as the universal baseline (with optional WebM fallback), set `playsinline` on the `<video>` element, trigger playback directly from a user-gesture callback (or start muted with a clear Unmute tap), and always provide a Skip button and static fallback frame.
+- **Micro-insights:**
+  - Unity WebGL `VideoPlayer` requires URL source mode (`VideoSource.Url` from `StreamingAssets`) rather than embedded `VideoClip` assets.
+  - Move the MP4 `moov` atom to the start of the file (`ffmpeg -movflags +faststart`) so streaming starts immediately without downloading the full video.
+- **Self-check (runtime):** Test video cutscene playback on iOS Safari, Android Chrome, and Desktop Firefox/Chrome; verify playback starts within 1.5 s after tap, stays inline, preserves aspect ratio via letterbox/pillarbox, and skips cleanly.
+- **Sources:** [1](https://docs.unity3d.com/2023.1/Documentation/Manual/class-VideoPlayer.html) [2](https://docs.unity3d.com/2023.2/Documentation/ScriptReference/Video.VideoPlayer.html)
+
+#### GameMaker Sequences delay audio on HTML5 and produce spatial audio clicks on pre-draw updates (`ch_gamemaker_sequence_html5_audio_delay_artifacts`)
+- **Symptom:** Cutscene sound effects inside a GameMaker Sequence fire late or silently on HTML5, or pop/click when spatialized.
+- **Fix:** Upgrade to GameMaker Runtime >= 2024.1300.0.727 (which fixes both HTML5 Sequence audio head calculation and pre-draw spatial track restarts), unlock WebAudio on the first pointer/key gesture, and verify Sequence audio timing on HTML5 exports.
+- **Micro-insights:**
+  - HTML5 Sequence sound delay was fixed in IDE v2024.600.0.557 / Runtime v2024.600.0.572 (YoYoGames/GameMaker-Bugs#4966).
+  - Spatial audio artifacts inside Sequences were fixed in IDE v2024.1300.0.714 / Runtime v2024.1300.0.727 (YoYoGames/GameMaker-Bugs#2362).
+- **Self-check (runtime):** Export an HTML5 build containing a 2-second Sequence with a frame-0 audio cue and spatial emitter; verify audible sync on first playthrough with zero click artifacts.
+- **Sources:** [1](https://github.com/YoYoGames/GameMaker-Bugs/issues/4966) [2](https://github.com/YoYoGames/GameMaker-Bugs/issues/2362)
+
+#### GDevelop video cutscenes stutter on Android exports; keep resolution/bitrate conservative or use in-engine scenes (`ch_gdevelop_android_video_cutscene_stutter`)
+- **Symptom:** A video cutscene runs smoothly in desktop preview but drops frames and stutters heavily on Android devices.
+- **Fix:** Prefer lightweight in-engine tween/camera cutscenes on mobile; when pre-rendered video is required, downscale to <= 720p H.264 at 24–30 FPS and <= 2 Mbps bitrate, and test on a mid-range Android phone.
+- **Micro-insights:**
+  - Tracked in 4ian/GDevelop#7193; WebGL video-to-texture uploads every frame bottleneck mobile WebView GPUs.
+  - Preloading the video before entering the cutscene scene avoids initial decode stalls.
+- **Self-check (measure):** Profile the exported Android APK during the video cutscene and verify frame time stays under 33 ms with zero audio-video desync.
+- **Sources:** [1](https://github.com/4ian/GDevelop/issues/7193)
+
+#### Roblox AnimationTrack fails to play or blends weakly when AnimationPriority ties with default locomotion (`ch_roblox_animation_priority_weight_blending`)
+- **Symptom:** A custom swing or interaction animation barely moves the character's arms while walking, or gets overridden by idle/run.
+- **Fix:** Assign explicit `Enum.AnimationPriority` tiers (`Idle` < `Movement` < `Action` < `Action2`–`Action4`), call `track:Play(fadeTime, weight, speed)` with explicit weight, and stop conflicting same-priority tracks before playing a new one.
+- **Micro-insights:**
+  - Roblox evaluates higher-priority `AnimationTrack`s strictly above lower-priority ones; equal-priority tracks blend proportionally by weight.
+  - Load tracks on the `Animator` child of `Humanoid` (`Humanoid:WaitForChild("Animator")`), not the deprecated `Humanoid:LoadAnimation`.
+- **Self-check (runtime):** Trigger each action animation while running at full walk speed and assert `track.Priority.Value >= Enum.AnimationPriority.Action.Value` and expected upper-body pose.
+- **Sources:** [1](https://create.roblox.com/docs/animation/using)
+
+#### Roblox Humanoid:ApplyDescription yields and can fail or reset accessories if called client-side or without pcall (`ch_roblox_humanoid_applydescription_rig_reset_stall`)
+- **Symptom:** Character customization fails silently, throws an HTTP/asset-load error, or leaves a player with missing limbs/accessories.
+- **Fix:** Invoke `Humanoid:ApplyDescription` (or `ApplyDescriptionReset`) strictly on the server inside `pcall`, serialize concurrent requests per player with a per-user lock, and re-bind any custom character attachments/welds after `ApplyDescription` completes.
+- **Micro-insights:**
+  - `ApplyDescription` yields while fetching catalog assets and rebuilds joints/accessories, which can break cached Weld/Motor6D references.
+  - Use `Players:GetHumanoidDescriptionFromUserId` inside `pcall` with a fallback default description when Roblox web APIs are transiently unavailable.
+- **Self-check (runtime):** Trigger two rapid outfit swaps on a live character in Studio server test and verify final limbs, accessories, and custom tool welds are intact with zero errors.
+- **Sources:** [1](https://create.roblox.com/docs/animation/using)
+
+#### Blender glTF export produces faceted normals when Apply Modifiers is left unchecked (`ch_blender_gltf_export_unapplied_modifiers_normals`)
+- **Symptom:** A character or hard-surface mesh looks smooth in Blender's viewport but imports with faceted/flat shading in the game engine.
+- **Fix:** Enable `Apply Modifiers` in the Blender glTF exporter preset (and disable/exclude Armature modifier during bake if skinned, or keep Armature last so skinning stays intact), and verify exported custom normals in a glTF viewer before importing.
+- **Micro-insights:**
+  - Confirmed in KhronosGroup/glTF-Blender-IO#2498: unapplied normal-affecting modifiers are the most common cause of 'broken normals' on glTF export.
+  - Save a team-shared Blender glTF export preset JSON so every artist exports with identical flags.
+- **Self-check (build):** Inspect exported `.glb` files in CI using a glTF validator/script and check vertex normal smoothness & triangle budget against target thresholds.
+- **Sources:** [1](https://github.com/KhronosGroup/glTF-Blender-IO/issues/2498)
+
+#### WebXR controllers stay visible and frozen when headset enters system UI (visible-blurred) or unmounts (`ch_vr_webxr_system_ui_frozen_controllers`)
+- **Symptom:** When a VR player opens the headset system overlay or takes off the headset, in-game hands/controllers freeze in space and gameplay/audio continues.
+- **Fix:** Listen to `XRSession`'s `visibilitychange` event: hide controller/hand meshes and suspend gameplay input on `visible-blurred`, and pause gameplay, audio, and video immediately on `hidden`.
+- **Micro-insights:**
+  - Tracked in mrdoob/three.js#20729 and immersive-web/webxr#1396.
+  - Do not assume `visible-blurred` stops `requestAnimationFrame`—the scene still renders behind the OS dialog, so hide frozen controller models explicitly.
+- **Self-check (runtime):** In a VR headset, press the system menu button mid-scene and verify in-game controller meshes hide and gameplay/timers pause until `visible` returns.
+- **Sources:** [1](https://github.com/mrdoob/three.js/issues/20729) [2](https://github.com/immersive-web/webxr/issues/1396)
+
+#### Godot OpenXR exiting VR mode into 2D/flat camera produces black 3D render image with UI still visible (`ch_vr_godot_openxr_exit_black_render_region`)
+- **Symptom:** Switching out of OpenXR into a regular camera view turns the 3D viewport completely black while HUD elements remain visible.
+- **Fix:** Reset the viewport size/render region and re-activate the flat camera on the next frame after setting `use_xr = false` (or upgrade to the fixed Godot 4.8 build resolving #125983), and test hybrid XR-to-flat transitions on both Vulkan and D3D12.
+- **Micro-insights:**
+  - Exact engine error logged in godotengine/godot#125983: `draw_list_begin: When supplying a custom region, it must be contained within the framebuffer`.
+  - Always verify hybrid VR/flat camera switches on real OpenXR hardware, not just desktop stubs.
+- **Self-check (runtime):** Enter OpenXR, exit back to a flat camera, and assert zero `draw_list_begin` errors and non-black 3D pixels in the center of the viewport.
+- **Sources:** [1](https://github.com/godotengine/godot/issues/125983)
+
+#### BabylonJS WebXR lens flares compute from rig camera instead of per-eye XR camera causing stereo desync (consider_but_test) (`ch_vr_babylon_xr_lens_flare_rig_camera_desync`)
+- **Symptom:** Lens flares or screen-space glows appear offset between left and right eyes in VR, causing immediate eye strain.
+- **Fix:** Avoid 2D screen-space lens flare systems in stereo VR; replace them with world-space billboarded glow meshes or per-eye stereo-aware bloom shaders, and verify comfort in-headset.
+- **Micro-insights:**
+  - BabylonJS/Babylon.js#9826 was closed for inactivity after confirming rig-camera flare attachment differs from stereo eye projection; kept as consider_but_test.
+  - Any 2D screen-space post effect that projects from a single center camera breaks stereo disparity in VR.
+- **Self-check (runtime):** Inspect bright light sources in a VR headset with left and right eyes alternately closed; assert glow positions align with the 3D light source in both eyes.
+- **Sources:** [1](https://github.com/BabylonJS/Babylon.js/issues/9826)
+
+#### Unreal OpenXR HUD text looks blurry or clips into world geometry without Stereo Layers (`ch_vr_unreal_openxr_stereo_layer_instanced_stereo`)
+- **Symptom:** VR HUD text is hard to read due to distortion blur or gets occluded by props when the player stands near a wall.
+- **Fix:** Use Unreal's `UStereoLayerComponent` (Face-Locked or World-Locked Quad/Cylinder) for critical readable UI/subtitles, keep active stereo layer count within the headset compositor limit (typically <= 4–8 layers on standalone Quest), and enable `bLiveTexture` only on layers that actually update every frame.
+- **Micro-insights:**
+  - OpenXR compositor stereo layers bypass the eye-buffer double-resampling step, dramatically improving small-text legibility.
+  - Exceeding the standalone headset's max compositor layer count silently drops extra layers.
+- **Self-check (runtime):** Verify critical VR menu text renders via `UStereoLayerComponent`, stays legible at 1.5 m virtual distance, and total active stereo layers never exceed 4.
+- **Sources:** [1](https://dev.epicgames.com/documentation/en-us/unreal-engine/openxr-stereo-layers-quick-start-in-unreal-engine)

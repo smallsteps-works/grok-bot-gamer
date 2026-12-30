@@ -1791,3 +1791,113 @@ Added by Wave 31 thin-coverage research (December 30, 2026). Each entry mirrors 
   - Root cause: Early tester previews still apply content maturity limits by age.
   - Self-check (runtime): Invite testers under 16 and under 18 to a preview with a higher or Restricted rating, and record who can enter. Pass when: Only testers allowed by the maturity rating can open the preview.
   - Sources: https://create.roblox.com/docs/production/publishing/publish-games-and-places
+
+### Wave 33 Thin-Coverage Challenge Playbook & Micro-Insights
+
+#### Roblox paid random items violate policy without PolicyService gating, 100% odds disclosure, and ad-reward ban (`ch_roblox_paid_random_items_policy_odds_ad_ban`)
+- **Symptom:** A Roblox experience gets moderated or blocked in restricted regions (e.g. Belgium/Netherlands/UK) due to undisclosed odds, un-gated paid randomness, or ad-gated random rewards.
+- **Fix:** Call `PolicyService:GetPolicyInfoForPlayerAsync(player)` on join and disable all paid random generators (including paid shop refreshes and paid-chain random bonuses) when `ArePaidRandomItemsRestricted` is true (and paid trading when `IsPaidItemTradingAllowed` is false). Before purchase, display every outcome with percentages summing to exactly 100%, update odds dynamically for pity/non-duplicate pools, ensure every outcome is usable, and NEVER grant random rewards for watching video ads.
+- **Micro-insights:**
+  - Per Roblox Paid Random Items Policy (and Protocol 26 `textbook/platform-rules/roblox.md`), paid shop refreshes and purchase chains ending in a 'free' random item count as paid random items.
+  - Random rewards for watching video ads are prohibited by Roblox Advertising Standards even though no Robux is spent.
+  - A bare `(i)` icon is not sufficient disclosure—use a visible pre-purchase 'Info' or 'Details' popup showing all outcomes and exact odds.
+- **Self-check (static):** Audit every Robux and ad-reward flow: assert `PolicyService:GetPolicyInfoForPlayerAsync` gates all random paid items, verify displayed odds sum to 100.00%, and fail if any ad-reward grants a random outcome.
+- **Sources:** [1](https://create.roblox.com/docs/production/monetization/paid-random-items)
+
+#### Roblox MarketplaceService.ProcessReceipt double-grants or drops Developer Product purchases without idempotent receipt persistence (`ch_roblox_processreceipt_idempotent_grant`)
+- **Symptom:** Players either pay Robux and lose their item after a server crash, or receive the same currency pack multiple times across rejoins.
+- **Fix:** Assign `MarketplaceService.ProcessReceipt` once in a single server script, check a persisted `PurchaseId` ledger inside `DataStore:UpdateAsync` before granting, return `NotProcessedYet` if the `UpdateAsync` fails, and return `PurchaseGranted` ONLY after the grant + `PurchaseId` are durably committed.
+- **Micro-insights:**
+  - Only ONE `ProcessReceipt` callback can exist per Roblox server; assigning it in a second script silently overwrites the first.
+  - Roblox retries unprocessed receipts for up to 3 days before refunding the buyer if `PurchaseGranted` is never returned.
+- **Self-check (runtime):** Invoke the `ProcessReceipt` handler twice with the identical `PurchaseId` in a Studio test and assert the player's balance increments exactly once and both calls return `PurchaseGranted`.
+- **Sources:** [1](https://create.roblox.com/docs/production/monetization/developer-products)
+
+#### Roblox custom UI text boxes or unfiltered player strings violate chat moderation guidelines (`ch_roblox_textchatservice_filtering_age_compliance`)
+- **Symptom:** User-created signs, pet names, or custom chat messages bypass Roblox's safety filter or display raw unfiltered strings to minors.
+- **Fix:** Use `TextChatService` for all in-experience chat, filter every persisted or broadcast user-editable string on the server via `TextService:FilterStringAsync` (calling `GetNonChatStringForBroadcastAsync` or per-recipient `GetNonChatStringForUserAsync`), and never filter on the client or display unfiltered fallback text if filtering errors.
+- **Micro-insights:**
+  - Per Roblox Chat System Guidelines (`create.roblox.com/docs/chat/guidelines`), even 'Quick Words' or preset phrases must not allow players to assemble bypass profanity or PII.
+  - Developer-authored static strings do not require runtime filtering, but ANY string concatenated with user input does.
+- **Self-check (static):** Scan all RemoteEvents accepting string arguments from clients and assert every string shown to other players passes through `TextChatService` or `TextService:FilterStringAsync` on the server.
+- **Sources:** [1](https://create.roblox.com/docs/chat/guidelines)
+
+#### Unity NGO despawning a client-owned NetworkObject triggers null NetworkVariableDeltaMessage send (`ch_unity_ngo_client_owned_despawn_delta_null`)
+- **Symptom:** Console floods with null-reference exceptions on `NetworkVariableDeltaMessage` right after a client-owned projectile or pickup is destroyed by the server.
+- **Fix:** Guard client-side `NetworkVariable` writes with `if (!IsSpawned || !IsOwner) return;`, stop local mutation coroutines inside `OnNetworkDespawn()`, and stay on an NGO release containing the fix for #2136.
+- **Micro-insights:**
+  - Tracked in Unity-Technologies/com.unity.netcode.gameobjects#2136.
+  - Always pair `OnNetworkSpawn` subscriptions with teardown in `OnNetworkDespawn`, not only `OnDestroy`.
+- **Self-check (runtime):** In a 2-peer NGO test, mutate a client-owned `NetworkVariable` every tick while the server despawns the object; assert zero null-reference exceptions on either peer.
+- **Sources:** [1](https://github.com/Unity-Technologies/com.unity.netcode.gameobjects/issues/2136)
+
+#### Unity NGO ownership transfer fires spurious NetworkVariable OnValueChanged callbacks (`ch_unity_ngo_ownership_change_spurious_onvaluechanged`)
+- **Symptom:** Handing off a shared object (ball, vehicle, weapon) triggers duplicate sound effects, VFX, or state transitions from `OnValueChanged`.
+- **Fix:** Make every `OnValueChanged(prev, next)` callback idempotent and early-return when `prev.Equals(next)`, and test ownership handoff with mixed `NetworkVariableWritePermission` settings.
+- **Micro-insights:**
+  - Documented in Unity-Technologies/com.unity.netcode.gameobjects#3054.
+  - Idempotent `OnValueChanged` handlers also protect against late-join initial-state sync bursts.
+- **Self-check (runtime):** Transfer ownership of a multi-variable `NetworkObject` back and forth 10 times without changing values and assert zero duplicate VFX/SFX triggers.
+- **Sources:** [1](https://github.com/Unity-Technologies/com.unity.netcode.gameobjects/issues/3054)
+
+#### Unity NGO NetworkAnimator logs false errors on conditional triggered transitions to sub-state Exit (consider_but_test) (`ch_unity_ngo_networkanimator_exit_transition_false_error`)
+- **Symptom:** Spawning networked characters spams `Debug.LogError` from `NetworkAnimator.ParseStateMachineStates` even though transitions work visually.
+- **Fix:** Upgrade Unity Netcode for GameObjects to v2.11.0 or newer (where sub-state Exit transition parsing was addressed), or route conditional sub-state exits through an explicit transition state instead of directly to `Exit`.
+- **Micro-insights:**
+  - Tracked in Unity-Technologies/com.unity.netcode.gameobjects#3912; maintainer pointed to NGO v2.11.0 (kept as consider_but_test until verified on target project version).
+- **Self-check (log):** Spawn a `NetworkAnimator` prefab using sub-state conditional Exit transitions and assert zero `ParseStateMachineStates` error logs.
+- **Sources:** [1](https://github.com/Unity-Technologies/com.unity.netcode.gameobjects/issues/3912)
+
+#### bevy_replicon receives client messages before AuthorizedClient despite docs claiming they are ignored (`ch_bevy_replicon_authorized_client_unfiltered_messages`)
+- **Symptom:** Server gameplay systems process `FromClient<M>` commands sent by newly connected clients before login/handshake authorization completes.
+- **Fix:** Explicitly query `Query<(), With<AuthorizedClient>>` (and reject/ignore messages whose `from_client.client_id` lacks `AuthorizedClient`) in every server gameplay message handler, and upgrade to a `bevy_replicon` release fixing #806.
+- **Micro-insights:**
+  - Audited directly from source in simgine/bevy_replicon#806 (`server/message.rs` `receive` & `shared/message/client_message.rs` `receive_typed`).
+  - Never rely on transport-layer docs alone for auth boundaries—enforce `AuthorizedClient` explicitly in gameplay systems.
+- **Self-check (runtime):** Write an integration test that connects a client without inserting `AuthorizedClient`, sends a gameplay `FromClient<M>` message, and asserts the server rejects it.
+- **Sources:** [1](https://github.com/simgine/bevy_replicon/issues/806)
+
+#### bevy_replicon silently drops acknowledged buffered mutations when a newer update advances ConfirmHistory (`ch_bevy_replicon_buffered_mutation_confirm_history_loss`)
+- **Symptom:** Under packet reordering or jitter, an infrequent component change (such as health or equipment) is silently lost on the client while the server believes it was acknowledged.
+- **Fix:** Upgrade to a `bevy_replicon` version containing the fix for #797 (which preserves per-component mutation ordering against `ConfirmHistory`), and run packet-reordering fuzz tests on replicated gameplay components.
+- **Micro-insights:**
+  - Documented in simgine/bevy_replicon#797: acknowledging buffered mutations before they apply makes any subsequent `ConfirmHistory` skip permanent.
+  - Simulated 5–10% packet reordering in local tests exposes this bug quickly, whereas clean localhost tests never trigger it.
+- **Self-check (runtime):** Run a client-server test injecting out-of-order update + mutate packets for two distinct components on one entity and assert both components converge to server state.
+- **Sources:** [1](https://github.com/simgine/bevy_replicon/issues/797)
+
+#### bevy_replicon recursive despawn leaves stale Signatures and FixedUpdate misses ServerEvents on older Bevy (`ch_bevy_replicon_recursive_despawn_and_fixedupdate_events`)
+- **Symptom:** Client logs `Entity despawned` errors on replicated resource removal, leaks stale `Signature` entries on parent despawn, or misses server events in `FixedUpdate`.
+- **Fix:** Upgrade past `bevy_replicon` #800/#801 (and Bevy >= 0.12.1 for #86), avoid attaching unmatched `Signature` children beneath server-despawned parents without cleanup, and drain replicated events in `Update` into a fixed-step buffer when gameplay consumes them in `FixedUpdate`.
+- **Micro-insights:**
+  - Tracked across simgine/bevy_replicon#800, #801, and #86.
+  - Buffering network events from `Update` into a `FixedUpdate` queue is a clean engine-agnostic pattern that prevents variable-vs-fixed timestep event drops.
+- **Self-check (runtime):** Despawn a parent with an unmatched child and a replicated resource entity, and fire 20 server events while client FPS varies; assert zero despawn errors and 20/20 events processed.
+- **Sources:** [1](https://github.com/simgine/bevy_replicon/issues/800) [2](https://github.com/simgine/bevy_replicon/issues/801) [3](https://github.com/simgine/bevy_replicon/issues/86)
+
+#### Colyseus client.reconnect() fails with 'session expired' unless server enters allowReconnection() on unconsented drop (`ch_colyseus_reconnect_allowreconnection_session_expired`)
+- **Symptom:** Players refreshing a browser tab or briefly switching Wi-Fi/cellular cannot rejoin their match and see `session expired`.
+- **Fix:** In `onLeave(client, consented)` (or `onDrop` in Colyseus 0.17+), when `!consented`, `await this.allowReconnection(client, 20)` inside a `try/catch` to reserve the seat, persist `room.reconnectionToken` in `sessionStorage`, and explicitly close stale sockets on SPA navigation.
+- **Micro-insights:**
+  - Confirmed by maintainer in colyseus/colyseus#424: `client.reconnect()` only succeeds while the server is actively awaiting `allowReconnection`.
+  - Colyseus 0.17+ (#893) adds `onDrop()` and automatic client-side reconnection on abnormal WebSocket closure.
+- **Self-check (runtime):** Drop the client WebSocket unconsented (disable network for 3 s or reload tab), call `reconnect(token)`, and assert the player resumes their exact room entity and state.
+- **Sources:** [1](https://github.com/colyseus/colyseus/issues/424) [2](https://github.com/colyseus/colyseus/issues/893)
+
+#### Colyseus @colyseus/schema crashes getFullState on player join when a Schema field holds undefined (`ch_colyseus_schema_undefined_field_crashes_full_state_join`)
+- **Symptom:** A Colyseus room runs fine with initial players, then crashes immediately when a late-joiner or reconnecting player requests full state.
+- **Fix:** Initialize every nested `Schema` field to a valid instance (never `undefined`), use `map.delete(key)` / `array.splice(i, 1)` instead of assigning `undefined`, and validate full-state serialization in unit tests.
+- **Micro-insights:**
+  - Confirmed in colyseus/colyseus#561: `SchemaSerializer.getFullState` walks every schema slot on new client join and calls `assertInstanceType`.
+  - Always include a late-joiner test after gameplay mutations in CI to catch schema-slot corruption.
+- **Self-check (runtime):** Mutate room state (spawn/remove players and items), then connect a fresh late-joining client and assert `getFullState` succeeds with zero exceptions.
+- **Sources:** [1](https://github.com/colyseus/colyseus/issues/561)
+
+#### Colyseus MatchMaker RoomListingData client count can drift after rapid client reconnections (`ch_colyseus_matchmaker_roomlisting_client_count_drift`)
+- **Symptom:** Server browser shows wrong player counts or blocks new players from joining a room that actually has open seats after reconnects.
+- **Fix:** Keep `maxClients` headroom or compute authoritative player seats from `room.state.players.size` in custom metadata (`setMetadata`), unlock rooms explicitly when `clients.length < maxClients`, and upgrade to current Colyseus 0.16+/0.17+ releases.
+- **Micro-insights:**
+  - Reported in colyseus/colyseus#423; reconciling lobby UI counts with room metadata prevents ghost-full rooms.
+  - Always pair `allowReconnection` timeouts with `this.unlock()` if a reserved seat expires.
+- **Self-check (runtime):** Disconnect and reconnect 3 clients rapidly, then query `matchMaker.query()` and assert reported client count matches `room.clients.length`.
+- **Sources:** [1](https://github.com/colyseus/colyseus/issues/423)

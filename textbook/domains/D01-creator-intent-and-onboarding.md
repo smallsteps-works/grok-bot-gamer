@@ -1395,3 +1395,97 @@ Added by Wave 32 thin-coverage research (December 30, 2026). Each entry mirrors 
   - Root cause: The NativeWebSocket dependency in the Unity SDK did not pass the server's custom close code through, so the client saw a generic 1004 close.
   - Self-check (runtime): From the server, call client.leave(4000) on a Unity client and log the code delivered to onLeave. Pass when: onLeave receives 4000, and the leave is treated as consented.
   - Sources: https://github.com/colyseus/colyseus/issues/948
+
+### Wave 33 Thin-Coverage Challenge Playbook & Micro-Insights
+
+#### Roblox creator onboarding defaults to built-in Analytics Dashboard instead of custom telemetry (`ch_roblox_analytics_dashboard_first_privacy_onboarding`)
+- **Symptom:** Creators request custom analytics scripts at project kickoff that log UserId or session events to third-party servers.
+- **Fix:** Configure Roblox's built-in AnalyticsService custom/funnel/economy events and read aggregate metrics in Creator Hub Analytics Dashboard; keep zero player identifiers in any external system and include a short aggregate-metrics disclosure in the experience description.
+- **Micro-insights:**
+  - Roblox Creator Hub provides built-in aggregate retention, engagement, acquisition, and monetization funnels without external HTTP calls.
+  - Per Roblox platform rules (Protocol 26), never export player identifiers or track users across experiences.
+  - Use built-in AnalyticsService:LogOnboardingFunnelStepEvent to measure first-session drop-off without custom PII storage.
+- **Self-check (static):** Scan Luau source for HttpService calls sending player.UserId or session logs to external endpoints; fail if any non-exempt telemetry sink exists when AnalyticsService covers the metric.
+- **Sources:** [1](https://create.roblox.com/docs/production/analytics/analytics-dashboard)
+
+#### Luau -O2 inlining mutating upvalue changes n + h() evaluation result (`ch_luau_o2_upvalue_inline_evaluation_order`)
+- **Symptom:** Gameplay math produces different results in Studio (-O1) versus live servers or native -O2 builds when a helper mutates a captured local.
+- **Fix:** Avoid reading and mutating the same upvalue within a single binary expression; copy the local to a temporary before invoking a mutating closure, or pass and return state explicitly.
+- **Micro-insights:**
+  - Reproduced on Luau 0.740, 0.747, and 0.751: -O0 and -O1 print 1 for `return n + h()` while `-O2` and `-O2 --codegen` print 2.
+  - Side-effecting closures inside compound arithmetic expressions are a silent debug-vs-release divergence hazard.
+- **Self-check (static):** Run a Luau lint or test suite under both -O1 and -O2 --codegen asserting identical outputs for functions that capture and mutate upvalues.
+- **Sources:** [1](https://github.com/luau-lang/luau/issues/3253)
+
+#### Luau --!native code generation fails or deoptimizes on untyped buffer operations (`ch_luau_native_codegen_buffer_type_annotations`)
+- **Symptom:** Enabling `--!native` on buffer-heavy Luau modules throws a codegen error on specific architectures or yields no speedup.
+- **Fix:** Annotate `buffer` parameters and numeric indices explicitly (`b: buffer, offset: number`), keep hot loops monomorphic, and benchmark `--!native` on both x64 and ARM64 targets before shipping.
+- **Micro-insights:**
+  - Luau native codegen requires explicit type annotations on parameters to emit fast register-level buffer loads/stores without dynamic type guards.
+  - Native codegen bugs can be architecture-specific (x64 vs ARM64 Mac); test on target hardware before keeping `--!native`.
+- **Self-check (runtime):** Run automated unit tests for every `--!native` module with `--codegen` enabled and verify both result parity against interpreted mode and positive throughput gain.
+- **Sources:** [1](https://create.roblox.com/docs/luau/native-code-gen) [2](https://github.com/luau-lang/luau/issues/1468)
+
+#### GDevelop renaming the Base layer crashes scene preview (`ch_gdevelop_base_layer_rename_crashes_preview`)
+- **Symptom:** Preview crashes immediately or fails to render scene objects after a creator renames the default Base layer.
+- **Fix:** Leave the default Base layer name untouched and create named layers above or below it for UI, parallax, and lighting; audit existing events if upgrading a project that renamed it.
+- **Micro-insights:**
+  - GDevelop's Base layer is referenced internally as `""`; renaming it desynchronizes built-in layer references.
+  - Issue 4ian/GDevelop#8217 was closed completed without a public fix-commit note; treat as consider_but_test on newer builds.
+- **Self-check (static):** Parse `game.json` and assert every scene retains a layer with `name == ""` (Base layer) before launching preview or export.
+- **Sources:** [1](https://github.com/4ian/GDevelop/issues/8217)
+
+#### GDevelop Tilemap Painter horizontal scrollbar accidentally changes selected tile (`ch_gdevelop_tilemap_painter_scrollbar_changes_tile`)
+- **Symptom:** Wrong tiles appear in a level after scrolling wide tilesets in the Tilemap Painter.
+- **Fix:** Keep tileset sheets compact (avoid ultra-wide single-row atlases), verify the highlighted tile preview after scrolling, and run a post-edit tile ID validation pass on exported tilemaps.
+- **Micro-insights:**
+  - Square-ish tilesets (e.g. 16x16 grid instead of 256x1 strip) eliminate horizontal scrolling in the Tilemap Painter.
+  - Issue 4ian/GDevelop#8316 was closed completed without a public fix-commit note; test on current GDevelop release.
+- **Self-check (static):** Validate exported tilemap layers against the allowed tile-ID allowlist for each zone so stray tiles from mis-clicks are flagged immediately.
+- **Sources:** [1](https://github.com/4ian/GDevelop/issues/8316)
+
+#### GameMaker GMRT fails to compile when assigning variables directly to method references (`ch_gamemaker_gmrt_method_variable_assignment_compile_fail`)
+- **Symptom:** A project that ran under the legacy GameMaker VM fails to compile or launch under GMRT with an assignment-to-method error.
+- **Fix:** Declare callable fields as struct variables initialized to functions (`fn = function() {}`) rather than overwriting named method declarations, and run a GMRT CI build check early.
+- **Micro-insights:**
+  - GMRT enforces stricter static typing on method declarations than the legacy GML VM.
+  - Test GMRT compilation during project kickoff rather than right before release.
+- **Self-check (build):** Run an automated GMRT build target in CI on every PR and fail on any method-reassignment compiler diagnostic.
+- **Sources:** [1](https://github.com/YoYoGames/GameMaker-Bugs/issues/16656)
+
+#### Armory3D trait notifyOnInit accesses uninitialized sibling traits or scene objects (`ch_armory_trait_lifecycle_init_order`)
+- **Symptom:** Null pointer exceptions occur at startup when a Haxe trait reads `object.getTrait(...)` or `Scene.active.getChild(...)` inside `new()`.
+- **Fix:** Register initialization logic inside `notifyOnInit(function() { ... })` (and frame updates via `notifyOnUpdate`), never in the trait constructor.
+- **Micro-insights:**
+  - In Armory3D's Iron runtime, `this.object` and sibling traits are only guaranteed populated when `notifyOnInit` fires.
+  - Always pair `notifyOnUpdate` / `notifyOnRemove` registrations with cleanup in `notifyOnRemove` to prevent dangling callbacks across scene reloads.
+- **Self-check (static):** Grep Haxe trait files for `getTrait(` or `Scene.active` inside `public function new(` outside a `notifyOnInit` callback; fail if any match.
+- **Sources:** [1](https://github.com/armory3d/armory/wiki/traits)
+
+#### libGDX Pixmap.createFromFrameBuffer fails to compile on GWT web builds (`ch_libgdx_gwt_pixmap_framebuffer_unsupported`)
+- **Symptom:** Desktop and Android builds succeed, but the GWT web build fails to compile or throws an unsupported error when capturing screenshots or reading framebuffer pixels.
+- **Fix:** Isolate framebuffer readbacks behind a platform-specific interface: use `Pixmap.createFromFrameBuffer` on Desktop/Mobile and a JS/WebGL `gl.readPixels` or `canvas.toDataURL()` bridge on GWT.
+- **Micro-insights:**
+  - libGDX's GWT backend backs `Pixmap` with HTML5 Canvas2D rather than native `ByteBuffer` memory.
+  - Always include a GWT compile check in CI when targeting web so non-GWT APIs are caught immediately.
+- **Self-check (build):** Run `./gradlew html:dist` in CI and ban direct `createFromFrameBuffer` calls inside the `core` module via static check.
+- **Sources:** [1](https://github.com/libgdx/libgdx/issues/6904)
+
+#### Godot iOS plugin SCons build fails with CocoaPods source integration; link prebuilt XCFrameworks (`ch_godot_ios_scons_prebuilt_xcframework_instead_of_cocoapods`)
+- **Symptom:** SCons fails to compile or link an iOS Godot plugin when pointing at CocoaPods workspace/podspec files.
+- **Fix:** Remove CocoaPods from the SCons plugin build, download the vendor's precompiled `.xcframework` bundles, append architecture-specific `LIBPATH` and `CPPPATH` (simulator vs device) in `SConstruct`, and use quoted header includes.
+- **Micro-insights:**
+  - CocoaPods assumes Xcode project generation and `.xcworkspace` build phases that SCons does not replicate.
+  - Separate `env['simulator']` (`ios-arm64_x86_64-simulator`) and device (`ios-arm64`) paths in `SConstruct`.
+  - Attribution: paraphrased from verified Stack Overflow Q&A 78553805 (CC BY-SA 4.0).
+- **Self-check (build):** Run `scons platform=ios target=template_release` for both `simulator=yes` and `simulator=no` and verify both static archives link cleanly.
+- **Sources:** [1](https://stackoverflow.com/q/78553805)
+
+#### Unreal multiplayer actors vanish or saturate bandwidth when NetCullDistance and bOnlyRelevantToOwner are misconfigured (`ch_unreal_actor_relevance_net_cull_distance_setup`)
+- **Symptom:** Players either cannot see distant landmarks/projectiles in multiplayer or suffer severe replication lag as actor count grows.
+- **Fix:** Set `bOnlyRelevantToOwner = true` for private inventory/HUD actors, tune `NetCullDistanceSquared` per actor class to match gameplay sightlines, and reserve `bAlwaysRelevant` strictly for global match-state managers.
+- **Micro-insights:**
+  - `bOnlyRelevantToOwner` prevents private player-state actors from leaking data or wasting bandwidth on other clients.
+  - Large maps with high actor counts should adopt Unreal's Replication Graph / Iris instead of raising `bAlwaysRelevant`.
+- **Self-check (runtime):** Run a 2-client PIE test at maximum sightline distance and assert objectives replicate while private owner-only actors do not appear on remote clients.
+- **Sources:** [1](https://dev.epicgames.com/documentation/en-us/unreal-engine/API/Runtime/Engine/GameFramework/AActor/bOnlyRelevantToOwner)
