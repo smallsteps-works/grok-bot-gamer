@@ -46,6 +46,7 @@
 | [QUICK_REFERENCE.md](QUICK_REFERENCE.md) | **32 Quick-Reference Nodes** (`qr_*`) with lookup commands, chapters, resources, PRN triggers, and done-when checks. |
 | [PRN_REVIEW_ROUTING.md](PRN_REVIEW_ROUTING.md) | **Trigger-Gated Required Review** (Triggers A–E), file-based subagent handoff contract, and periodic retroactive ontology + weekly sweep cadence. |
 | [APPROACH_COMPARISON.md](APPROACH_COMPARISON.md) | **Protocol 22: Competing-Approach Comparison** — objective metrics, blind parallel trials, usage-aware budget governor, priors, and Protocol 21 aggregation. |
+| [Nearby-Solution Reasoning](../playbooks/nearby-solution-reasoning.md) | **Protocol 25** — nearby-solution reasoning, rated insight traces and versioned core insights. |
 | [GAME_ETHOS.md](GAME_ETHOS.md) | **Game Ethos** — principles that guide a game's ethos, tagged by genre and mood with evidence and confidence, the honest-engagement hard gate, and the likelihood-first genre-mood prior system ([scripts/genre_mood_priors.json](../scripts/genre_mood_priors.json)). |
 | [OUTCOME_FEEDBACK.md](OUTCOME_FEEDBACK.md) | **Anonymous Game-Outcome Feedback** — played / spread / replay signals as real-world evidence for Protocol 22 and genre-mood priors, per-platform analytics and privacy rules, and a disclosure template. |
 | [../ontology.json](../ontology.json) | Schema 2.1 typed knowledge graph (domains, subdomains, resources, quick-reference nodes, failure modes, and X sources). |

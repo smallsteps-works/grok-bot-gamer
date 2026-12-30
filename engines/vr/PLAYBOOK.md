@@ -242,3 +242,5 @@ Every resource below was cloned read-only, license-verified directly from its `L
 - **Domain Textbook Chapter:** [textbook/domains/D18-vr-xr-and-active-play.md](../../textbook/domains/D18-vr-xr-and-active-play.md)
 - **Phase 3 Community Index:** [engines/vr/X_COMMUNITY_INDEX_PHASE3.md](X_COMMUNITY_INDEX_PHASE3.md)
 - **Related Playbooks:** [engines/webgl/PLAYBOOK.md](../webgl/PLAYBOOK.md) · [engines/godot/PLAYBOOK.md](../godot/PLAYBOOK.md) · [engines/unity/PLAYBOOK.md](../unity/PLAYBOOK.md) · [engines/unreal/PLAYBOOK.md](../unreal/PLAYBOOK.md) · [engines/ENGINE_ARBITRATION_PANEL.md](../ENGINE_ARBITRATION_PANEL.md)
+
+**Nearby solutions (Protocol 25):** if a technical fix is missing or fails, follow [Nearby-Solution Reasoning](../../playbooks/nearby-solution-reasoning.md): look for transferable mechanisms in nearby nodes, including other engines, test the adaptation, and record its `insight_trace`.

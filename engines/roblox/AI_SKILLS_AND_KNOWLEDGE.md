@@ -116,3 +116,5 @@ Rules for Grok Bot:
 | `@CY160909` | 2026-12-14 | 19 / 1 / 17 | https://x.com/CY160909/status/2132599764441039117 | Reviews **virality-skills**: thumbnail research across ~7,900 Roblox games, and editable shop/inventory/HUD UI built in Figma. |
 | `@iamthebest_ts` | 2026-12-09 | 1 / 0 / 1 | https://x.com/iamthebest_ts/status/2130755124796465498 | **RoDocs** MCP gives coding agents the real Creator Hub API reference, guides, and changelog; free, open source, no API key. |
 | `@yunaNULL` | 2026-12-17 | 6 / 1 / 0 | https://x.com/yunaNULL/status/2133414785954058408 | Releases **ink-luau**, a free open-source Luau port of ink narrative scripting with a Roblox Studio dialogue editor (MIT repo: https://github.com/yuna0x0/ink-luau; see [GENRE_KITS_AND_CHARACTERS.md](GENRE_KITS_AND_CHARACTERS.md) §4). |
+
+**Nearby solutions (Protocol 25):** if a technical fix is missing or fails, follow [Nearby-Solution Reasoning](../../playbooks/nearby-solution-reasoning.md): transfer underlying mechanisms from nearby nodes, verify any Roblox API against create.roblox.com/docs, test the adaptation, and record its `insight_trace`.

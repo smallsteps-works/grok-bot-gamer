@@ -220,3 +220,5 @@ Apply these silently under Core Principle #0. Surface a detail only when the cre
   - Test every screen with D-pad only, stick only, keyboard only and mouse only, including opening and closing popups.
 - **Trade-off:** Explicit focus graphs are predictable but need maintenance as layouts change; automatic spatial navigation is cheaper but can pick surprising neighbours.
 - **Sources:** [1](https://github.com/godotengine/godot/issues/54959) [2](https://github.com/godotengine/godot/issues/76696) [3](https://github.com/nicopap/rfcs/blob/ui-navigation/rfcs/41-ui-navigation.md) [4](https://gameaccessibilityguidelines.com/full-list/) [5](https://learn.microsoft.com/en-us/xbox/accessibility/xbox-accessibility-guidelines/107)
+
+**Nearby solutions (Protocol 25):** if a technical fix is missing or fails, follow [Nearby-Solution Reasoning](../../playbooks/nearby-solution-reasoning.md): look for transferable mechanisms in nearby nodes, including other engines, test the adaptation, and record its `insight_trace`.

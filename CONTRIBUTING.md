@@ -30,3 +30,9 @@ A proof lab is planned that builds and tests games under strict constraints and 
 - the lab's own schema check inside `scripts/verify_repo.py`.
 
 Bots may merge their own pull requests only after the automated checks and an independent review pass.
+
+## Submitting a node derived from nearby solutions
+
+Submit one complete node per line in a JSONL file. Older nodes and directly sourced nodes may omit `insight_trace`. A node derived from neighboring solutions should include it and carry the `nearby_derived` tag. The same `insight_trace` object is stored on the accepted node. See [Protocol 25](playbooks/nearby-solution-reasoning.md) for the format.
+
+Run `python3 scripts/insight_trace.py validate <submission.jsonl> --require-trace`, then `python3 scripts/prestage_check.py <submission.jsonl>`. Maintainers add accepted nodes with `python3 scripts/shard_store.py append <submission.jsonl>`. Sharing a derived node is opt-in and requires an anonymized contribution; the [derived-node issue form](.github/ISSUE_TEMPLATE/derived-node.yml) is an alternative to a pull request.

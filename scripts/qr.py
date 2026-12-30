@@ -12,6 +12,7 @@ Examples:
   python3 scripts/qr.py --trigger B
   python3 scripts/qr.py --failures domain_d05
   python3 scripts/qr.py --neighbors domain_d08
+  python3 scripts/qr.py --nearby ch_atomic_save_write_recovery --headroom moderate
   python3 scripts/qr.py --check
   python3 scripts/qr.py --preflight "iOS mobile platformer" --budget-tokens 1200
 """
@@ -1578,12 +1579,24 @@ def main() -> int:
     parser.add_argument("--preflight", help="Compact, token-budgeted Pre-Flight Awareness Brief for an assignment")
     parser.add_argument("--platform", help="Platform hint for --preflight (e.g. vr, ios, android, pc, steam_deck, web, roblox)")
     parser.add_argument("--genre", help="Genre hint for --preflight (e.g. platformer, rpg, shooter)")
+    parser.add_argument("--nearby", help="Protocol 25: rank nearby problem-solutions for a node id or problem description")
+    parser.add_argument("--headroom", choices=["plentiful", "moderate", "tight", "opt_out"], help="Usage headroom for --nearby")
+    parser.add_argument("--snapshot", help="Protocol 22 usage snapshot JSON for --nearby")
+    parser.add_argument("--hops", type=int, default=None, help="With --nearby: lower the maximum number of hops")
+    parser.add_argument("--limit", type=int, default=None, help="With --nearby: lower the per-problem node budget")
+    parser.add_argument("--exclude", action="append", default=[], help="With --nearby: already-read node ids, comma-separated or repeated")
     parser.add_argument("--budget-tokens", type=int, default=None, help="Token budget for --preflight (default 1200)")
     parser.add_argument("--min-validity", type=float, default=None,
                         help="With --preflight: drop micro-nodes whose discovery source_validity is below this (0.0-1.0)")
     parser.add_argument("--prefer-novel", action="store_true",
                         help="With --preflight: raise the novelty_score weight in the discovery prior (creative brainstorming)")
     args = parser.parse_args()
+
+    if args.nearby is not None:
+        import insight_trace
+        return insight_trace.run_nearby(args.nearby, headroom=args.headroom, snapshot=args.snapshot,
+                                        hops=args.hops, limit=args.limit, exclude=args.exclude,
+                                        engine=args.engine, as_json=args.json, root=REPO_ROOT)
 
     if args.diagnose is not None:
         import failure_index

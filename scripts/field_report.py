@@ -54,6 +54,7 @@ FIELDS = [
     "model_family", "outcome", "wall_clock_minutes", "retry_count", "effort_tier",
     "tokens_used", "quality_score", "would_pick_again", "gotcha_note", "evaluation_feedback",
     "node_outcomes",
+    "insight_outcomes",
 ]
 NODE_RESULTS = ("helpful", "unhelpful")
 NODE_LABEL = "Node outcomes (optional)"
@@ -368,6 +369,7 @@ def load_ontology_ids(path: Path = ONTOLOGY_PATH) -> set[str] | None:
     data = json.loads(path.read_text(encoding="utf-8"))
     ids = OntologyIds(n["id"] for n in data.get("nodes", []) if n.get("id"))
     root = path.resolve().parent
+    ids.root = root
     ids.shard_ids, ids.signals, ids.max_outcomes = set(), {}, 10
     if "shard_manifest" in data and shard_store.config_path(root).is_file():
         ids.shard_ids = shard_store.shard_ids(root)
@@ -536,6 +538,21 @@ def validate_entry(raw: dict, ontology_ids: set[str] | None, taxonomy: dict | No
             if outs:
                 e["node_outcomes"] = outs
 
+    if raw.get("insight_outcomes"):
+        import insight_feedback
+        if not isinstance(ontology_ids, OntologyIds):
+            errors.append("insight_outcomes requires the sharded ontology")
+        else:
+            shards = getattr(ontology_ids, "shards", None)
+            if shards is None:
+                shards = shard_store.load_shard_nodes(getattr(ontology_ids, "root", REPO_ROOT))
+            outs, oerrs, onotes = insight_feedback.validate_outcomes(
+                raw["insight_outcomes"], shards, ontology_ids.signals, ontology_ids.max_outcomes)
+            errors += oerrs
+            notes += onotes
+            if outs:
+                e["insight_outcomes"] = outs
+
     classified = classify_design_intent(
         e["design_intent"],
         domain_id=e.get("domain_id") or "",
@@ -591,6 +608,13 @@ def rescrub_entry(entry: dict) -> dict:
         clean[key] = scrub_text(clean.get(key) or "")["text"]
     if clean.get("node_outcomes"):
         clean["node_outcomes"] = [{**o, "reason": scrub_text(o.get("reason") or "")["text"]} for o in parse_node_outcomes(clean["node_outcomes"])]
+    if clean.get("insight_outcomes"):
+        import insight_feedback
+        items = clean["insight_outcomes"]
+        if isinstance(items, list):
+            clean["insight_outcomes"] = [
+                {**o, "reason": scrub_text(o.get("reason") or "")["text"]} if isinstance(o, dict) else o
+                for o in items]
     if not clean.get("canonical_intent"):
         classified = classify_design_intent(
             clean.get("design_intent", ""),
@@ -622,6 +646,7 @@ LABELS = {
     "gotcha_note": "Gotcha note (optional, 1-2 sentences, scrubbed)",
     "evaluation_feedback": "Evaluation / rubric suggestion (optional)",
     "node_outcomes": NODE_LABEL,
+    "insight_outcomes": "Insight outcomes (optional)",
 }
 
 
@@ -636,6 +661,11 @@ def issue_body(entry: dict) -> str:
             if not val:
                 continue
             val = format_node_outcomes(val)
+        if key == "insight_outcomes":
+            if not val:
+                continue
+            import insight_feedback
+            val = insight_feedback.format_outcomes(val)
         if key == "design_intent" and entry.get("canonical_intent") and entry.get("intent_match_kind") in ("exact_id", "alias", "keyword"):
             val = entry["canonical_intent"]
         if val in (None, ""):
@@ -656,6 +686,9 @@ def build_issue_url(entry: dict) -> str:
         val = entry.get(key, "")
         if key == "node_outcomes":
             val = format_node_outcomes(val)
+        if key == "insight_outcomes":
+            import insight_feedback
+            val = insight_feedback.format_outcomes(val)
         if key == "design_intent" and entry.get("canonical_intent") and entry.get("intent_match_kind") in ("exact_id", "alias", "keyword"):
             val = entry["canonical_intent"]
         if val not in (None, ""):
@@ -723,6 +756,11 @@ def cmd_submit(args) -> int:
             leftovers.append("injection-like text")
     for o in entry.get("node_outcomes") or []:
         blob = " ".join(o.values())
+        leftovers += residual_private_data(blob)
+        if find_injection(blob):
+            leftovers.append("injection-like text")
+    for o in entry.get("insight_outcomes") or []:
+        blob = " ".join(str(v) for v in o.values()) if isinstance(o, dict) else str(o)
         leftovers += residual_private_data(blob)
         if find_injection(blob):
             leftovers.append("injection-like text")
@@ -829,6 +867,8 @@ def build_parser() -> argparse.ArgumentParser:
                     help="Optional suggestion for better ways to measure or compare resources")
     lg.add_argument("--node-outcome", dest="node_outcomes", action="append", default=[],
                     help="Repeatable micro-node result: 'node_id | helpful|unhelpful | signal | concrete reason'")
+    lg.add_argument("--insight-outcome", dest="insight_outcomes", action="append", default=[],
+                    help="Repeatable Protocol 25 result: 'node_id | trace, hop:<id>, core:<version> or trace_core:<version> | helpful or unhelpful | signal | concrete reason'")
     lg.set_defaults(func=cmd_log)
 
     sc = sub.add_parser("scrub", help="Scrub private data from text")

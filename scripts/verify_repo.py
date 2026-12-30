@@ -108,6 +108,10 @@ REQUIRED_FILES = [
     'textbook/OPEN_SOURCE_PRODUCER_RADAR.md',
     'scripts/producer_radar.json',
     'scripts/shard_store.py',
+    'scripts/insight_trace.py',
+    'scripts/insight_feedback.py',
+    'playbooks/nearby-solution-reasoning.md',
+    'playbooks/nearby-solution-examples.json',
     'scripts/failure_index.py',  # [failure-harvest]
     'scripts/shard_benchmark.py',
     'scripts/synapse_scoring_config.json',
@@ -709,6 +713,23 @@ def check_game_ethos() -> list[str]:
     return errs
 
 
+def check_nearby_reasoning() -> list[str]:
+    """Protocol 25: traces are validated with shards; also check examples, tooling and bot guidance."""
+    errs: list[str] = []
+    res = subprocess.run([sys.executable, str(REPO_ROOT / 'scripts/insight_trace.py'), 'self-test'],
+                         capture_output=True, text=True)
+    if res.returncode != 0:
+        errs.append(f'insight_trace.py self-test failed: {(res.stdout + res.stderr).strip()[-1200:]}')
+    docs = ['GAMING_BOT_OPERATING_MANUAL.md', 'skills/gamer-getting-started/SKILL.md',
+            'engines/roblox/AI_SKILLS_AND_KNOWLEDGE.md']
+    docs += [str(p.relative_to(REPO_ROOT)) for p in sorted((REPO_ROOT / 'engines').glob('*/PLAYBOOK.md'))]
+    for doc in docs:
+        text = (REPO_ROOT / doc).read_text(encoding='utf-8')
+        if 'nearby-solution-reasoning.md' not in text:
+            errs.append(f'{doc} missing the Protocol 25 nearby-solution reasoning link')
+    return errs
+
+
 def main() -> int:
     all_errors: list[str] = []
     all_errors.extend(check_required_files())
@@ -733,6 +754,8 @@ def main() -> int:
     intent_errs = check_intent_taxonomy()
     all_errors.extend(intent_errs)
     radar_errs = check_producer_radar()
+    nearby_errs = check_nearby_reasoning()
+    all_errors.extend(nearby_errs)
     ethos_errs = check_game_ethos()
     all_errors.extend(ethos_errs)
     all_errors.extend(radar_errs)
@@ -787,6 +810,7 @@ def main() -> int:
     print(f'Open-source producer radar JSON (scripts/producer_radar.json): {"PASS" if not radar_errs else "FAIL"}')
     print(f'Quick-Reference CLI (scripts/qr.py) syntax & smoke tests: {"PASS" if not qr_errs else "FAIL"}')
     print(f'Game ethos genre-mood priors + outcome feedback (Protocol 24): {"PASS" if not ethos_errs else "FAIL"}')
+    print(f'Nearby-solution reasoning and insight traces (Protocol 25): {"PASS" if not nearby_errs else "FAIL"}')
 
     if all_errors:
         print('\nFAILURES:')
