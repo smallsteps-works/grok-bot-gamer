@@ -194,3 +194,13 @@ python3 scripts/approach_compare.py self-test
 ```
 
 See Protocol 22 in [GAMING_BOT_OPERATING_MANUAL.md](../GAMING_BOT_OPERATING_MANUAL.md) and [D17: AI Agents & Production Workflow](domains/D17-ai-agents-and-production-workflow.md).
+
+## 10. Iteration and Playtesting Comparisons Added December 30, 2026
+
+These are competing candidates, not default rules. All start as `consider_but_test` (0.42 / 1.5) and run only within the headroom limits above. Lauren Tan's (`@poteto`) approaches keep their favorable initial priors. Judge every pair blindly under Protocol 27, using an alternate route where possible, and combine both routes' findings when fixing a failure.
+
+| Candidate | Contrasting approach | Small paired test |
+|---|---|---|
+| `isaacadams_numeric_first_incremental_iteration` ([Isaac Adams](https://x.com/_isaacadams/status/2138094158631813461)) | Image after every build, as in `layered_visual_polish_6_27`; final multi-agent review in `poteto_blinded_multi_model_review_and_merge_queue` | Pair on 3 small hard-surface props with seeded reversed braces, gaps and fit errors. Arm A: warm incremental build, numeric change report, images only for appearance. Arm B: rebuild and render every edit. A blind judge measures geometry and inspects images separately. Refute if defect detection drops or total time and tokens do not improve. |
+| `isaacadams_filtered_parameter_variant_shortlist` ([Isaac Adams](https://x.com/_isaacadams/status/2138094158631813461); unbuilt proposal) | Structurally different alternatives, `poteto_delusional_targets_and_fresh_5_alternatives`; one refinement at a time, `layered_visual_polish_6_27` | Pair on 2 small assets: generate 50 parameter variants, discard invalid ones and show 3 diverse valid variants, versus 2 successive hand-refined versions. A blind judge rates variety and fit; record build count, tokens and creator choices. Refute if variety or fit is no better or the extra choices increase creator effort. |
+| `alexprompter_three_policy_fairness_sweep` ([Alex Prompter](https://x.com/alex_prompter/status/2138224887424802987)) | Diagnosis by a fresh agent, `infoolmation_fresh_agent_stuck_diagnosis`; real-device testing, `wr4nygov_isolated_parallel_plus_real_device` | Pair on 3 small arcade games: run precise, novice and trivial-input agents and fix detected issues silently, versus the existing scripted playthrough only. A blind judge runs held-out seeds and checks winnability, trivial wins, tokens and time. Refute if no additional defects are found or valid cozy and assist modes are flagged. |
