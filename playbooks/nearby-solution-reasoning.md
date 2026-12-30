@@ -108,6 +108,12 @@ python3 scripts/prestage_check.py submission.jsonl
 python3 scripts/shard_store.py append submission.jsonl
 ~~~
 
+### Independent review of a derived node
+
+Before accepting a derived node for wider use, and when sampling accepted traces under the budget in [Blinded Independent Verification (Protocol 27)](blind-independent-verification.md), a separate reviewer follows that playbook. First give it only the problem, the proposed answer (the claim to verify), the target engine and a neutral success condition. Withhold the hops, dead ends, the producer's verification result, evidence and confidence. The reviewer checks the answer by a route different from `final.verification.method`, for example a runtime test when the producer used static inspection. Only then does it read the trace to check that each hop really supports the answer.
+
+If the two views disagree, record both in the local verification record and use both to correct the node or trace. Turn each confirmed failure into a regression test. Add confirmed insights to `challenge.micro_insights`, to the relevant trace hop, or as a new `core_insight` version, preserving earlier versions. A trace edge is still created only from a `passed` verification.
+
 ## Learned insight-transfer edges
 
 When \`scripts/shard_store.py append\` accepts a node whose trace verification is \`passed\`, it creates \`insight_transfer\` edges between consecutive hops and from each hop to the new node. An edge starts at weight 1.0 and gains 0.5 for each additional accepted derived node supporting the same pair, up to 5.0. Each supporting derived node counts once. Dead ends, failed checks and checks that have not run do not strengthen the graph. Submissions cannot supply or inflate these edges themselves.

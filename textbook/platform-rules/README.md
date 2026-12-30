@@ -30,6 +30,8 @@ Analytics, privacy and disclosure rules for measuring how a game is played are a
 
 ## Compliance report
 
+The compliance checker follows [Blinded Independent Verification (Protocol 27)](../../playbooks/blind-independent-verification.md). It receives the game, target platforms, audience and the standard Protocol 26 checklist, without the builder's compliance conclusions, reasoning, self-assessment or confidence. It opens the live official rules itself and uses an alternate route, such as playing the game and observing purchases, chat and data behavior in a private test. It records those findings first, then compares them with the précis and reconciles any difference with the builder's view. Both views inform each fix, and every confirmed failure gets a regression check.
+
 The compliance-checker agent writes its findings with [COMPLIANCE_REPORT_TEMPLATE.md](COMPLIANCE_REPORT_TEMPLATE.md).
 
 ## Reporting a rule change

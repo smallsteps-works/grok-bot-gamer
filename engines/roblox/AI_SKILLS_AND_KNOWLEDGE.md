@@ -118,3 +118,5 @@ Rules for Grok Bot:
 | `@yunaNULL` | 2026-12-17 | 6 / 1 / 0 | https://x.com/yunaNULL/status/2133414785954058408 | Releases **ink-luau**, a free open-source Luau port of ink narrative scripting with a Roblox Studio dialogue editor (MIT repo: https://github.com/yuna0x0/ink-luau; see [GENRE_KITS_AND_CHARACTERS.md](GENRE_KITS_AND_CHARACTERS.md) §4). |
 
 **Nearby solutions (Protocol 25):** if a technical fix is missing or fails, follow [Nearby-Solution Reasoning](../../playbooks/nearby-solution-reasoning.md): transfer underlying mechanisms from nearby nodes, verify any Roblox API against create.roblox.com/docs, test the adaptation, and record its `insight_trace`.
+
+**Independent verification (Protocol 27):** when a separate agent reviews a Roblox build, fix, API claim or resource, follow [Blinded Independent Verification (Protocol 27)](../../playbooks/blind-independent-verification.md). Blind the reviewer to the builder's reasoning and self-assessment, and verify by another route, such as a private Studio playtest against a code review or the official Roblox docs against a community tutorial. Combine both views in any fix.

@@ -243,9 +243,10 @@ python3 scripts/check_game_loop.py --self-test
 
 Exit code 0 means no errors, 1 means at least one error (or a warning with `--strict`), and 2 means the input could not be read. `--self-test` checks that the good example is clean, the bad example trips GL01 to GL07, and each single planted fault trips only its own rule, each ethical engagement fault trips only GL15, GL16 or GL17, and a healthy engagement spec stays clean; `scripts/verify_repo.py` runs it. A passing check proves the loop is *specified*; the greybox playtest still proves it is *fun*.
 
+When a separate agent verifies the game loop, have it follow [Blinded Independent Verification (Protocol 27)](blind-independent-verification.md): for example, play a full session and recompute the currency changes without seeing the builder's result, then compare both views.
 Ethos fit by genre and mood: after the loop passes, choose ethos principles likelihood-first with `python3 scripts/genre_mood_priors.py pick --genre <genre> --mood <mood>` ([Game Ethos](../textbook/GAME_ETHOS.md)); post-release anonymous outcomes are described in [Outcome Feedback](../textbook/OUTCOME_FEEDBACK.md).
 
-Platform rules (Protocol 26): at project start and before publishing or updating, read the live rules of each target platform ([platform rules précis](../textbook/platform-rules/README.md) is a guide only) and have an independent compliance-checker agent complete the [compliance report](../textbook/platform-rules/COMPLIANCE_REPORT_TEMPLATE.md).
+Platform rules (Protocol 26): at project start and before publishing or updating, read the live rules of each target platform ([platform rules précis](../textbook/platform-rules/README.md) is a guide only) and have an independent compliance-checker agent complete the [compliance report](../textbook/platform-rules/COMPLIANCE_REPORT_TEMPLATE.md). That checker is blinded and uses an alternate route ([Blinded Independent Verification (Protocol 27)](blind-independent-verification.md)).
 
 ## 8. Where it sits in the lifecycle
 

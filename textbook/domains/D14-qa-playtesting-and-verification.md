@@ -11,6 +11,8 @@
 - **Independent Veracity Review (Trigger E):** a fresh-context reviewer inspects the build/screenshots *before* reading builder notes, calibrated against known defects, and records a **three-way split** (machine-verified / needs human playtest / open risks).
 
 ## 2. Smart Defaults (Silent)
+
+- **Independent verification:** whenever a separate agent rechecks another agent's work, follow [Blinded Independent Verification (Protocol 27)](../../playbooks/blind-independent-verification.md).
 - The **tester** is the MVP of any studio stack — wire automated tests from Stage 2/3, never as an afterthought.
 - Every bug found in human playtesting becomes one permanent deterministic check (Protocol 9).
 - **Question Your Own Checks (Protocol 16):** when a test fails loudly or passes too easily, inspect the test setup first — the bug may be in the check.

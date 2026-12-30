@@ -12,7 +12,7 @@ Research waves no longer go straight to `main`. Each wave lands through one pull
    `python3 scripts/prestage_check.py <staged files>`, and `python3 scripts/verify_repo.py`.
 3. Commit, push `wave-N`, and open one pull request for the wave. Fill in the pull request checklist.
 4. Wait for the `verify` CI check to pass. Fix anything that fails on the same branch.
-5. The director reviews and merges the pull request. `main` is protected: changes arrive through pull requests, and force-pushes and deletion are blocked.
+5. Independent reviews of submitted nodes follow [Blinded Independent Verification (Protocol 27)](playbooks/blind-independent-verification.md). The director reviews and merges the pull request. `main` is protected: changes arrive through pull requests, and force-pushes and deletion are blocked.
 6. Tag the merge commit `wave-N` and publish a short GitHub release with notes from the wave.
 
 ## Checks
@@ -29,7 +29,7 @@ A proof lab is planned that builds and tests games under strict constraints and 
 - each finding labelled proven or measured, never guessed;
 - the lab's own schema check inside `scripts/verify_repo.py`.
 
-Bots may merge their own pull requests only after the automated checks and an independent review pass.
+Bots may merge their own pull requests only after the automated checks and an independent review pass; that review follows [Blinded Independent Verification (Protocol 27)](playbooks/blind-independent-verification.md) within its budget.
 
 ## Submitting a node derived from nearby solutions
 
