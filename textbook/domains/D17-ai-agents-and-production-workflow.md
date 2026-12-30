@@ -1659,3 +1659,98 @@ Added by Wave 24 thin-coverage research (December 30, 2026). Each entry mirrors 
   - Root cause: Live Scripting only supported Unix-style line endings, so sources containing Windows carriage returns were rejected.
   - Self-check (log): Sync a project whose scripts use CRLF line endings with Team Create on and watch the output. Pass when: No illegal atomic operation errors appear and sources update.
   - Sources: https://github.com/rojo-rbx/rojo/issues/817
+
+### Wave 26 challenge nodes (13)
+
+Added by Wave 26 thin-coverage research (December 30, 2026). Each entry mirrors one shard node: symptom, fix, root-cause principle and self-check.
+
+- **Rojo server and Studio plugin refuse to connect because their protocol versions differ** (`fm_rojo_switching_versions_marketplace_plugin_protocol`; engine luau; platforms roblox; code type luau; game types any)
+  - Symptom: Rojo reports that the dev server uses a different protocol version and is incompatible with the Studio plugin.
+  - Fix: Pin the Rojo CLI in the project's tool manifest to the same version as the installed plugin, or install the matching rojo.rbxm plugin from the official Rojo release.
+  - Root cause: The CLI server and the Studio plugin communicate over a versioned protocol. A release-candidate CLI can be newer than the plugin distributed through the Roblox store.
+  - Self-check (build): In a preflight script, compare the Rojo version in the tool manifest with the version expected by the team, then open a test connection. Pass when: The plugin connects without a protocol mismatch.
+  - Sources: https://github.com/rojo-rbx/rojo/issues/1254
+
+- **Wally installs a different package version than the developer intended** (`fm_wally_caret_version_installs_newer_package`; engine luau; platforms roblox; code type luau; game types any)
+  - Symptom: A Wally install brings in a different version of a Roblox package, and the developer cannot return to the expected older version.
+  - Fix: Use an exact version requirement, such as sleitnick/knit@=1.4.7, for packages that must stay fixed.
+  - Root cause: A caret requirement such as ^1.4.3 allows compatible newer versions rather than naming one exact release.
+  - Self-check (build): After installing, compare the versions recorded in wally.lock and the installed package manifests with the versions expected by the project. Pass when: Every pinned package is installed at exactly the requested version.
+  - Sources: https://github.com/UpliftGames/wally/issues/182
+
+- **Renaming a Rojo-synced script deletes Studio objects stored with it** (`fm_rojo_script_children_deleted_on_rename`; engine luau; platforms roblox; code type luau; game types any)
+  - Symptom: When a developer renamed a script in an external editor, Rojo deleted a related Studio object that was not defined in the Rojo project.
+  - Fix: Keep assets separate from script files, or group a script and its children by creating a folder with the script's name and renaming the script to init.client.luau or init.server.luau inside it.
+  - Root cause: Rojo treats the file system as the source of truth for the trees it manages and removes instances that are not represented there unless they are explicitly ignored.
+  - Self-check (runtime): In a disposable test place, sync the project, rename a script, and compare the Studio hierarchy before and after. Pass when: No unmanaged assets disappear after the rename.
+  - Sources: https://github.com/rojo-rbx/rojo/issues/506, https://github.com/rojo-rbx/rojo/issues/375
+
+- **Modified Roblox package copies stop receiving automatic updates** (`fm_roblox_packages_modified_copy_stops_autoupdate`; engine roblox; platforms roblox; code type luau; game types any)
+  - Symptom: A Roblox package is updated, but some copies in the game keep the old content, including old bugs.
+  - Fix: Find modified package copies and either publish or undo their local changes, then restore automatic updating. Keep each copy's PackageLink object in place.
+  - Root cause: Modifying a package instance disables its AutoUpdate property. Deleting or moving PackageLink turns the copy into a normal object.
+  - Self-check (static): Scan the place for package copies and report those whose PackageLink is missing or whose AutoUpdate is disabled. Pass when: Every copy that should track the source package has a PackageLink and the expected package version.
+  - Sources: https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/projects/assets/packages.md
+
+- **PixiJS fails to load in the Vite development server because of a CommonJS dependency** (`fm_pixi_vite_dev_commonjs_parse_svg_path`; engine pixijs; platforms web; code type js_ts; game types any)
+  - Symptom: PixiJS 8.18.1 failed at runtime under the Vite development server because parse-svg-path could not be imported as a default module.
+  - Fix: Update to a PixiJS version containing PR #12071, or add parse-svg-path to Vite's optimizeDeps.include.
+  - Root cause: PixiJS imported parse-svg-path as an ES module default import, but parse-svg-path 0.1.2 was a CommonJS package. Vite's prebundling step creates the needed interop wrapper.
+  - Self-check (build): Start the Vite development server in a clean browser test and wait for the game to render. Pass when: The game renders with no module import errors.
+  - Sources: https://github.com/pixijs/pixijs/issues/12068
+
+- **MonoGame build cannot find the content builder tool across multiple projects** (`fm_monogame_mgcb_tool_manifest_per_project`; engine monogame; platforms pc; code type csharp; game types any)
+  - Symptom: A MonoGame solution failed with a message to run dotnet tool restore when building content, even though the MGCB tool was restored, while calling mgcb directly worked.
+  - Fix: Add the MGCB tool configuration to the .config/dotnet-tools.json file of every project that participates in the build.
+  - Root cause: The build target appeared to choose its working directory from the project being built, not from the project containing the .mgcb content file.
+  - Self-check (build): Run a clean dotnet build of the whole solution from the solution root. Pass when: Every project builds and its content is generated without tool-restore errors.
+  - Sources: https://github.com/MonoGame/MonoGame/issues/9353
+
+- **libGDX project fails to build with Java 21 because its Gradle version is too old** (`fm_libgdx_java21_gradle_version`; engine libgdx; platforms pc, web, mobile; code type java_kotlin; game types any)
+  - Symptom: A newly generated libGDX project used Gradle 7.5.1, which does not support Java 21, so the build failed.
+  - Fix: Upgrade the project's Gradle version. One developer confirmed that Gradle 8.5, libGDX 1.12.1 and Java 21 work together.
+  - Root cause: Gradle versions support only certain Java versions, and the generated project was tied to an older Gradle release.
+  - Self-check (build): Run the desktop and HTML builds in CI with the project's declared Java and Gradle versions. Pass when: All build targets complete successfully.
+  - Sources: https://github.com/libgdx/libgdx/issues/7300
+
+- **Blink network colors decode incorrectly because writer and reader use different ranges** (`fm_blink_color3_written_0_255_read_with_color3_new`; engine luau; platforms roblox; code type luau; game types any)
+  - Symptom: Blink wrote Color3 channels to buffers as 0-255 values, but its reader reconstructed them with Color3.new, which expects values from 0 to 1.
+  - Fix: Update Blink to v0.14.15 or later, which reads the serialized color with Color3.fromRGB, and regenerate the networking code.
+  - Root cause: The encoder and decoder used incompatible numeric ranges for the same color data.
+  - Self-check (runtime): Round-trip several colors with unequal red, green and blue channels through the generated serializer and compare each channel. Pass when: Every decoded channel matches the original within the precision of one byte.
+  - Sources: https://github.com/1Axen/blink/issues/22
+
+- **ByteNet sends CFrames to the server with the wrong orientation** (`fm_bytenet_client_to_server_cframe_orientation_malformed`; engine luau; platforms roblox; code type luau; game types multiplayer)
+  - Symptom: A CFrame sent with ByteNet from the client arrived on the server with a different orientation, including when the CFrame was nested in a struct.
+  - Fix: In ByteNet's CFrame writer, multiply the axis by the angle before copying the axis components into rx, ry and rz.
+  - Root cause: The writer copied the axis components before scaling the axis by the rotation angle, so the angle was omitted from the transmitted data.
+  - Self-check (runtime): Serialize and deserialize several CFrames with different positions and rotations, both directly and inside a struct. Pass when: Decoded positions and rotations match the originals within floating-point tolerance.
+  - Sources: https://github.com/ffrostfall/ByteNet/issues/15
+
+- **Roact leaves old children in place when an update changes children to nil** (`fm_roact_nil_children_do_not_remove_children`; engine luau; platforms roblox; code type luau; game types any)
+  - Symptom: While upgrading Rojo to Roact 1.0, updating an element from having children to nil children left the previous children mounted.
+  - Fix: Use a Roact version containing the fix from PR #210. On the affected version, initialize the conditional children variable to an empty table instead of nil.
+  - Root cause: A performance change had introduced the regression. Passing an empty table removed the old children, but nil did not.
+  - Self-check (runtime): Mount a Roact element with a child, update it with nil children, and in a separate case update it with an empty table. Pass when: The old child is removed in both cases.
+  - Sources: https://github.com/Roblox/roact/issues/209
+
+- **Roblox Studio cannot open places serialized by older Lune versions because of UniqueID collisions** (`fm_lune_place_serialization_uniqueid_collision`; engine luau; platforms roblox; code type luau; game types any)
+  - Symptom: Places serialized with older Lune versions crashed Roblox Studio with RBXCRASH: UniqueID collision detected.
+  - Fix: Upgrade Lune to 0.7.6 or later and regenerate the affected place.
+  - Root cause: Lune 0.7.2 removed UniqueIDs and similar data when serializing models, but place serialization still retained them. Transferring objects between files could also cause conflicts.
+  - Self-check (build): Generate a place with Lune, transfer objects from another file into it, serialize it and inspect the resulting UniqueIDs. Pass when: No two instances share a UniqueID, including instances copied between files.
+  - Sources: https://github.com/lune-org/lune/issues/69
+
+- **libGDX HTML build fails when the generator and libGDX version expect different GWT releases** (`fm_libgdx_gwt_version_mismatch_html_build`; engine libgdx; platforms web; code type java_kotlin; game types any)
+  - Symptom: A libGDX project created by gdx-setup failed to compile for HTML with an error that setProperty(Object, String, double) was undefined for JsUtils.
+  - Fix: Generate new projects with gdx-liftoff, which replaced gdx-setup, and pin a stable libGDX release compatible with the selected GWT version.
+  - Root cause: gdx-setup had moved to GWT 2.10.0 before an official libGDX release supported that GWT version.
+  - Self-check (build): Run the HTML build in a clean environment using the pinned dependency versions. Pass when: The HTML build compiles without missing-method errors.
+  - Sources: https://github.com/libgdx/libgdx/issues/7283
+
+- **GameMaker command-line builds ignore the configured HTML5 runtime** (`fm_gamemaker_cli_html5_custom_runtime_ignored`; engine gamemaker; platforms web; code type unknown; game types any)
+  - Symptom: A command-line GameMaker build used the standard HTML5 runtime even though local_settings.json specified a custom runtime path.
+  - Fix: Update to GameMaker IDE v2024.1300.0.784 and runtime v2024.1300.0.789, or a later version.
+  - Root cause: Not stated in the source.
+  - Self-check (build): Run the command-line HTML5 build with a custom runtime and check the build log for the HTMLRunner path it selected. Pass when: The log shows the configured runtime path.
+  - Sources: https://github.com/YoYoGames/GameMaker-Bugs/issues/8292

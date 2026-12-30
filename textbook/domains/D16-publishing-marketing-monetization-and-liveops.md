@@ -1660,3 +1660,77 @@ Added by Wave 24 thin-coverage research (December 30, 2026). Each entry mirrors 
   - Root cause: The room clock was driven by the patch interval, so a zero patch rate stopped it.
   - Self-check (runtime): Set patchRate to 0 and schedule a clock timeout and interval. Pass when: The timers fire.
   - Sources: https://github.com/colyseus/colyseus/issues/869
+
+### Wave 26 challenge nodes (10)
+
+Added by Wave 26 thin-coverage research (December 30, 2026). Each entry mirrors one shard node: symptom, fix, root-cause principle and self-check.
+
+- **Roblox pass free trial leaves players with permanent items or currency** (`fm_roblox_pass_free_trial_grants_permanent_benefits`; engine roblox; platforms roblox; code type luau; game types any)
+  - Symptom: A player starts a free trial of a Roblox pass and keeps the pass's items, currency or unlocks after the trial ends or the pass is refunded.
+  - Fix: Apply pass benefits from a live UserOwnsGamePassAsync() check whenever access matters, and do not save trial benefits. Before granting one-time permanent rewards, confirm permanent ownership with GetPassOwnershipAsync() and its Owned field.
+  - Root cause: PromptGamePassPurchaseFinished reports purchaseSuccess true when a free trial starts, and UserOwnsGamePassAsync also returns true during a trial.
+  - Self-check (runtime): In a Studio playtest, start a pass trial, end or expire it, and respawn the player while inspecting inventory, currency and saved data. Pass when: Temporary benefits disappear when access ends, and no permanent reward was granted for the trial.
+  - Sources: https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/production/monetization/passes.md
+
+- **Roblox asset copied to another game is missing or shows a different asset** (`fm_roblox_asset_rbxgameasset_breaks_in_other_game`; engine roblox; platforms roblox; code type luau; game types any)
+  - Symptom: An object moved from one Roblox game to another loads no image, or loads a different image with the same name.
+  - Fix: Use rbxassetid references for assets that must work across multiple games, and reserve rbxgameasset for assets used only within the current game.
+  - Root cause: rbxgameasset resolves a friendly asset name only within the current game.
+  - Self-check (static): Scan the project for rbxgameasset:// strings before moving or publishing content to another game, and load each such asset in the destination. Pass when: Cross-game content contains only rbxassetid references, and every asset resolves to the intended file.
+  - Sources: https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/projects/assets/index.md
+
+- **Roblox players still join an old server during a delayed restart** (`fm_roblox_restart_old_servers_still_accept_invites`; engine roblox; platforms roblox; code type luau; game types multiplayer)
+  - Symptom: After a Roblox update starts a delayed server restart, some players still reach servers running the old version, or a player is interrupted mid-activity.
+  - Fix: Restart only servers with outdated versions, listen for DataModel.ServerRestartScheduled, and use it to warn players, save progress or move them to updated servers at a suitable moment.
+  - Root cause: A restart stops matchmaking from the Play button, but players can still enter the old server through invites, teleports or another user's profile.
+  - Self-check (runtime): Simulate ServerRestartScheduled in a test and check that players receive the warning and that their data is saved before the restart time. Pass when: Saved progress is complete, and clients are directed to the updated version.
+  - Sources: https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/projects/update-games.md
+
+- **Publishing or restoring Roblox configs overwrites other configuration changes** (`fm_roblox_publish_configs_overwrites_target_game`; engine roblox; platforms roblox; code type luau; game types any)
+  - Symptom: Copying Roblox configs from a development game to another game removes configs that existed only in the target, or restoring one config discards changes that were staged.
+  - Fix: Compare the source and target config lists before using Publish As. Before restoring, record any staged changes, and test staged values in Studio before publishing.
+  - Root cause: Publishing configs to another experience completely overwrites that experience's configs, and restoring a config discards existing staged changes.
+  - Self-check (static): In the release check, diff the current target configs against the configs about to be published and list every key that would be removed or changed. Pass when: Every removed or changed key is an intended change, and no unintended staged change is lost.
+  - Sources: https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/production/configs.md
+
+- **Roblox live-event updates sent with MessagingService never reach some servers** (`fm_roblox_messaging_service_lost_live_event_updates`; engine roblox; platforms roblox; code type luau; game types multiplayer)
+  - Symptom: Some Roblox servers miss a global announcement or live-event change broadcast through MessagingService.
+  - Fix: Keep critical state in persistent or shared storage and use messages only as notifications. Send small identifiers and have servers read the current state on startup and periodically.
+  - Root cause: MessagingService delivery is best effort and not guaranteed, and messages and topics have size and rate limits.
+  - Self-check (runtime): Drop a message in a test and check that every server still reaches the correct state; measure the serialized size of each message type. Pass when: All servers converge on the stored state, and every message is within the size limit.
+  - Sources: https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/reference/engine/classes/MessagingService.yaml
+
+- **Roblox localized interface fails when loading a player's translator** (`fm_roblox_translator_load_failure_breaks_localized_ui`; engine roblox; platforms roblox; code type luau; game types any)
+  - Symptom: On a poor connection, a Roblox game cannot load the player's translator, and dynamic interface text errors or disappears.
+  - Fix: Load translators through a helper module that wraps GetTranslatorForPlayerAsync() and GetTranslatorForLocaleAsync() in pcall and falls back to the source language. Replace the current translator only when a language switch succeeds.
+  - Root cause: Translator loading is an asynchronous network call that can occasionally fail because of connectivity problems.
+  - Self-check (runtime): Mock a failed player translator and a failed fallback translator separately, then render the localized interface. Pass when: The interface shows source-language text or a defined fallback and raises no errors.
+  - Sources: https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/production/localization/localize-with-scripting.md
+
+- **GameMaker HTML5 game shows a white screen after switching to a broken runtime** (`fm_gamemaker_html5_runtime_obfuscation_white_screen`; engine gamemaker; platforms web; code type unknown; game types any)
+  - Symptom: After updating GameMaker, HTML5 games, including a brand-new project with a sprite, showed a white screen and reference errors at startup because of obfuscation.
+  - Fix: Update to GameMaker IDE v2024.14.2.213 with runtime v2024.14.2.256, where the fix was verified, or rebuild with a previously working runtime.
+  - Root cause: The failure came from the GameMaker HTML5 runtime version itself rather than from the game's code.
+  - Self-check (build): In CI, export a minimal HTML5 project containing a sprite and run it in a browser, collecting console errors. Pass when: The game starts with no uncaught reference errors.
+  - Sources: https://github.com/YoYoGames/GameMaker-Bugs/issues/13261
+
+- **Armory HTML5 export fails on sounds when the ffmpeg path is not set** (`fm_armory_html5_sound_export_missing_ffmpeg`; engine armory; platforms web; code type haxe; game types any)
+  - Symptom: Exporting an Armory game to HTML5 converted only the first WAV sound to OGG and then failed because an expected MP3 file did not exist.
+  - Fix: Set the path to the ffmpeg binary in Armory's preferences and export again.
+  - Root cause: The HTML5 exporter could not perform the expected audio conversion because the ffmpeg path in preferences was unset, and the error did not name that cause.
+  - Self-check (build): Export a scene with at least two WAV sounds to HTML5 and check that every sound file referenced by the exported data exists. Pass when: The export finishes without errors and every referenced audio file is present.
+  - Sources: https://github.com/armory3d/armory_legacy/issues/2435
+
+- **Colyseus game embedded in Discord cannot connect to a scaled server** (`fm_colyseus_discord_embedded_scaled_server_connection`; engine colyseus; platforms web; code type js_ts; game types multiplayer)
+  - Symptom: A Colyseus client running inside a Discord Activity failed to connect when the server was scaled across processes using publicAddress.
+  - Fix: Use colyseus.js 0.15.25 or later and pass a custom URL builder, or apply the same endpoint rewrite described in the issue, together with Discord's URL mappings.
+  - Root cause: The embedded platform required proxied URLs. Mapping fixed the matchmaking HTTP requests, but the connection endpoints generated for scaled servers still needed rewriting.
+  - Self-check (runtime): Launch the game inside the embedded host against a multi-process server and record matchmaking and WebSocket connection results. Pass when: Both matchmaking requests and the game connection succeed.
+  - Sources: https://github.com/colyseus/colyseus/issues/707
+
+- **MonoGame content build fails on older Linux systems because of a newer glibc requirement** (`fm_monogame_linux_content_build_glibc_requirement`; engine monogame; platforms pc; code type csharp; game types any)
+  - Symptom: MonoGame 3.8.5-preview.6 could not build content on Steam Linux Runtime 3.0, which provides glibc 2.31.
+  - Fix: Update to MonoGame 3.8.6 or later, where the content pipeline was built for the sniper runtime. Downgrading to 3.8.4.1 was a temporary workaround.
+  - Root cause: The always-loaded texture path moved to a new native library, libmgpipeline.so, which had been built with a dependency on glibc 2.38.
+  - Self-check (build): Inspect native libraries in the build with objdump -T for GLIBC symbol versions, and build content inside the oldest supported Linux environment. Pass when: No required glibc version exceeds the oldest supported system, and content builds successfully there.
+  - Sources: https://github.com/MonoGame/MonoGame/issues/9412

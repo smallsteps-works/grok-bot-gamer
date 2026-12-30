@@ -1773,3 +1773,91 @@ Added by Wave 24 thin-coverage research (December 30, 2026). Each entry mirrors 
   - Root cause: Descendants of a BillboardGui receive input only if Active is true on both the BillboardGui and the button, and interactive elements must be under PlayerGui.
   - Self-check (runtime): Click each button inside every script-created BillboardGui in a play test. Pass when: Every button receives the click.
   - Sources: https://github.com/elttob/Fusion/issues/213, https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/reference/engine/classes/BillboardGui.yaml
+
+### Wave 26 challenge nodes (12)
+
+Added by Wave 26 thin-coverage research (December 30, 2026). Each entry mirrors one shard node: symptom, fix, root-cause principle and self-check.
+
+- **Godot VR view flashes black over Meta Link or has wrong perspective on SteamVR** (`fm_godot_xr_meta_link_black_flashes_steamvr_projection`; engine godot; platforms vr, pc; code type gdscript; game types any)
+  - Symptom: In Godot 4.6.1 with a wired Quest 2, the headset intermittently flashed black, although the desktop preview looked normal. Another setup had wrong perspective under SteamVR.
+  - Fix: For Meta Link, select an earlier OpenXR version in Godot's OpenXR settings; the maintainer suggested 1.0.47 as a workaround. For the SteamVR perspective bug, update SteamVR, or turn off dynamic resolution in the OpenXR project settings, or switch from the Compatibility renderer to the Mobile renderer.
+  - Root cause: The Meta Link flashing was attributed to Meta's behavior with OpenXR 1.1.54 or later; the separate perspective error was a SteamVR bug.
+  - Self-check (runtime): Run the VR scene on each supported runtime, capture stereo frames through the headset rather than relying on the desktop mirror, and check frame validity and projection. Pass when: No black frames appear between rendered frames, and both eyes show a correctly projected scene under Meta Link and SteamVR.
+  - Sources: https://github.com/GodotVR/godot-xr-tools/issues/790
+
+- **Godot VR comfort vignette flickers across the whole view after upgrading to 4.3** (`fm_godot_xr_comfort_vignette_reverse_z`; engine godot; platforms vr; code type gdscript, glsl_hlsl_wgsl; game types any)
+  - Symptom: After moving from Godot 4.2.2 to 4.3, the comfort vignette flickered over the entire viewport even when the player stood still.
+  - Fix: Change the vignette shader so the offset divides by the w component, v.xy += eye.xy / eye.w, and set POSITION = vec4(v.xy, 1.0, 1.0). Both shader edits are required.
+  - Root cause: The vignette shader's depth and coordinate calculation did not match the newer Godot rendering; the maintainer changed it for reverse-Z with Godot 4.3 as the minimum version.
+  - Self-check (runtime): Render the vignette while the player is stationary and while moving, and compare the center and edge pixels in each eye. Pass when: The center stays clear in both states, and the darkened area covers the edges only as configured.
+  - Sources: https://github.com/GodotVR/godot-xr-tools/issues/668
+
+- **Godot VR climbing stops working on static walls after switching to Jolt** (`fm_godot_xr_jolt_static_climbing_walls`; engine godot; platforms vr, pc; code type gdscript; game types vr_interaction)
+  - Symptom: With Jolt physics enabled, other VR movement still worked, but the player could not climb. Climbing worked with the default physics.
+  - Fix: Enable advanced settings in Project Settings and turn on the Jolt collision option that lets areas detect static bodies, then retest climbing.
+  - Root cause: XRToolsFunctionPickup looks for a pick_up method on colliding bodies. With Jolt, areas did not detect StaticBody3D by default, although they still detected rigid bodies and character bodies.
+  - Self-check (runtime): In a test scene with a static climbable wall, a rigid climbable body and other movement zones, simulate a grab on each climbable object. Pass when: The player grabs and climbs both the static wall and the rigid body.
+  - Sources: https://github.com/GodotVR/godot-xr-tools/issues/632
+
+- **Godot VR pointer motion events reach 2D panels without pressure** (`fm_godot_xr_viewport_pointer_missing_pressure`; engine godot; platforms vr; code type gdscript; game types vr_interaction)
+  - Symptom: A 2D drawing tool placed on a VR panel uses pointer pressure to set line darkness, but the viewport's emulated mouse motion did not set that value.
+  - Fix: In the viewport pointer's _on_pointer_moved() function, set the emulated event pressure with event.set_pressure(mouse_mask), or update to a toolkit version containing the change.
+  - Root cause: The viewport synthesized mouse motion events but copied only part of a normal mouse event, leaving out pressure.
+  - Self-check (runtime): Send pointer-moved events through the VR panel with the select button held and released, and record event.pressure in the 2D control. Pass when: Pressure is 1 while the button is held and 0 when it is released.
+  - Sources: https://github.com/GodotVR/godot-xr-tools/issues/199
+
+- **Godot VR poke finger trails the tracked controller by a physics frame** (`fm_godot_xr_poke_lags_controller_update_order`; engine godot; platforms vr; code type gdscript; game types vr_interaction)
+  - Symptom: In Godot 3, the VR poke object visibly lagged behind the fingertip. Joining it to the hand with a PinJoint behaved like a loose rubber band.
+  - Fix: Update to Godot 4, where the maintainer reported the behavior fixed. Avoid driving the visual poke through a PinJoint.
+  - Root cause: The order of updates read stale controller data: _physics_process ran before _process, and the controller itself was repositioned during its own _process.
+  - Self-check (runtime): Move the tracked controller in a test and record the controller position and the poke position at the end of each rendered frame. Pass when: When nothing blocks the finger, the poke position matches the current controller position in the same frame.
+  - Sources: https://github.com/GodotVR/godot-xr-tools/issues/328
+
+- **VR player cannot reach the menu used to calibrate height** (`fm_godot_xr_height_calibration_unreachable_menu`; engine godot; platforms vr; code type gdscript; game types any)
+  - Symptom: Players often could not adjust their height because the height-setting menu itself was out of reach.
+  - Fix: Use Godot XR Tools with automatic height calibration from PR #475, which captures height when the main scene loads.
+  - Root cause: Calibration depended on the player already being at a height where the calibration controls were reachable.
+  - Self-check (runtime): Start the game at several simulated headset heights and record the calibrated height and the reachability of the first menu. Pass when: Every tested height is calibrated without requiring the player to reach a fixed menu first.
+  - Sources: https://github.com/GodotVR/godot-xr-tools/issues/375
+
+- **A-Frame scene is empty after leaving VR on Quest 2** (`fm_aframe_exit_vr_empty_scene_render_target`; engine web; platforms vr, web; code type js_ts; game types any)
+  - Symptom: In A-Frame 1.7.0, exiting VR on the Quest 2 browser left an empty scene showing only the VR button, with no console errors. Entering VR again showed the scene.
+  - Fix: Update to an A-Frame build containing the fix, which sets isPresent = false before calling setRenderTarget when leaving VR.
+  - Root cause: A change in A-Frame's super three.js fork, introduced when moving to THREE r173, restored rendering incorrectly on session exit. Testing only in the emulator missed it.
+  - Self-check (runtime): On a real headset, enter and exit VR several times and capture the page after each exit. Pass when: The non-VR scene is visible after every exit without re-entering VR.
+  - Sources: https://github.com/aframevr/aframe/issues/5678
+
+- **A-Frame spatial anchor resets the anchored object's scale to one** (`fm_aframe_spatial_anchor_resets_object_scale`; engine web; platforms vr, web; code type js_ts; game types vr_interaction)
+  - Symptom: In A-Frame 1.6.0, attaching the anchored component to a scaled object and creating an anchor reset that object's scale to 1.
+  - Fix: Put the scaled object inside a parent a-entity and attach anchored to the parent, or set the object's dimensions instead of scale. Later builds include the fix proposed in PR #5633.
+  - Root cause: Each tick, the anchored component copied the anchor pose matrix onto the whole object and decomposed it into position, rotation and scale, and the anchor pose has unit scale.
+  - Self-check (runtime): Anchor an entity with a non-unit scale, advance several XR frames, and read its resulting world scale. Pass when: The visible object keeps its original scale while following the anchor's position and rotation.
+  - Sources: https://github.com/aframevr/aframe/issues/5630
+
+- **A-Frame objects draw in the wrong order in Vision Pro VR** (`fm_aframe_vision_pro_depth_order_antialias`; engine web; platforms vr, web; code type js_ts; game types any)
+  - Symptom: A-Frame 1.6.0 on Apple Vision Pro rendered immersive scenes with broken occlusion, and objects disappeared when looking up. The same scene worked in the flat browser view.
+  - Fix: Explicitly enable antialiasing with renderer="antialias: true" on a-scene, and retest on the current visionOS release.
+  - Root cause: A change made A-Frame classify Vision Pro as a mobile device, and A-Frame disables antialiasing by default on mobile devices. Enabling antialiasing removed the depth problem; the deeper reason was not stated.
+  - Self-check (runtime): Enter an immersive VR session on Vision Pro, render overlapping objects, then look up and back down while comparing captured frames. Pass when: Nearer objects occlude farther ones, and the scene remains visible when the view tilts up.
+  - Sources: https://github.com/aframevr/aframe/issues/5530
+
+- **Web audio goes silent in immersive VR on Apple Vision Pro** (`fm_webxr_vision_pro_audio_context_suspended`; engine babylon; platforms vr, web; code type js_ts; game types any)
+  - Symptom: In a Babylon.js WebXR scene on Vision Pro, sounds played in the normal view but not in immersive mode, and sounds triggered in VR all played together after exiting.
+  - Fix: Resume the audio context when entering immersive VR, and check that the audio engine resumes it.
+  - Root cause: Safari on Vision Pro suspended the Web Audio context when entering immersive mode; this affected Web Audio generally, not only Babylon.js.
+  - Self-check (runtime): Play and interact with sounds before, during and after an immersive session, logging AudioContext state each time. Pass when: The context is running during the immersive session and sounds play immediately instead of piling up until exit.
+  - Sources: https://github.com/BabylonJS/Babylon.js/issues/14927
+
+- **Roblox VR head and hand gestures fail with server authority or client-only settings** (`fm_roblox_vr_avatar_gestures_server_authority`; engine roblox; platforms roblox, vr; code type luau; game types vr_interaction)
+  - Symptom: VR players' head and hand gestures do not replicate, or custom VR rigs and weapons conflict with the default tracked animation.
+  - Fix: Set VRService.AvatarGestures on the server. Set it to false for custom rigs or weapon systems incompatible with IK-driven gestures, and also when Workspace.AuthorityMode is Server; in that case send head and hand tracking to the server yourself if needed.
+  - Root cause: AvatarGestures relies on the VR player's client owning the physics of the parts that track the head and hands, which conflicts with server authority.
+  - Self-check (runtime): Run a server and a VR client, inspect AvatarGestures on the server, and record replicated head and hand transforms. Pass when: AvatarGestures has the intended server value, and head and hand motion matches the chosen authority mode.
+  - Sources: https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/reference/engine/classes/VRService.yaml
+
+- **Roblox Studio does not start a VR test on a connected headset** (`fm_roblox_studio_vr_openxr_runtime_after_launch`; engine roblox; platforms roblox, vr, pc; code type luau; game types any)
+  - Symptom: Roblox Studio fails to use a VR headset for testing when the headset or OpenXR runtime was configured after Studio launched, or when several headsets are installed.
+  - Fix: Connect the headset and set exactly one active OpenXR runtime before launching Studio. If Studio is already open, quit and repeat the setup in that order.
+  - Root cause: Studio needs the OpenXR runtime to be configured before it starts. With multiple headsets, only the runtime for the headset being tested should be configured.
+  - Self-check (runtime): Start a Studio VR test as a preflight check and verify that the headset session begins; use Device Simulator only for separate checks without a headset. Pass when: The test session runs on the intended headset.
+  - Sources: https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/studio/testing-modes.md
