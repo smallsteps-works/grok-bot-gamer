@@ -1571,3 +1571,91 @@ Added by Wave 22 thin-coverage research (December 29, 2026). Each entry mirrors 
   - Root cause: USD separates time codes per second from frames per second, and a missing framesPerSecond falls back to 24.
   - Self-check (build): Export a 30 fps scene to USD and read framesPerSecond. Pass when: framesPerSecond is 30 and the animation plays at the original speed.
   - Sources: https://projects.blender.org/blender/blender/issues/164371
+
+### Wave 24 challenge nodes (12)
+
+Added by Wave 24 thin-coverage research (December 30, 2026). Each entry mirrors one shard node: symptom, fix, root-cause principle and self-check.
+
+- **Rojo plugin turns very large integers into tables** (`fm_rojo_large_integers_decoded_as_tables`; engine luau; platforms roblox; code type luau; game types any)
+  - Symptom: Values of 4294967296 or more arrive in Studio as tables instead of numbers after syncing through the Rojo plugin.
+  - Fix: Update to the version with pull request 1255. Until then keep synced numeric properties below 4294967296 or set them in Studio.
+  - Root cause: The plugin decoded integers at or above the 32-bit unsigned maximum with the table path.
+  - Self-check (build): Sync a property with value 4294967296. Pass when: The property is a number equal to 4294967296.
+  - Sources: https://github.com/rojo-rbx/rojo/issues/1250, https://github.com/rojo-rbx/rojo/pull/1255
+
+- **syncRules stop matching files outside the project folder** (`fm_rojo_syncrules_ignore_paths_outside_project`; engine luau; platforms roblox; code type luau; game types any)
+  - Symptom: In Rojo 7.7.0, syncRules no longer match path files that live outside the project folder, a regression from pull request 1201 that the maintainer said was not deliberate.
+  - Fix: Update to a release that restores outside-path matching, or move the files inside the project folder.
+  - Root cause: Path matching was changed to be relative to the project root, which dropped paths that resolve outside it.
+  - Self-check (build): Sync a project whose syncRules target a path outside the project folder. Pass when: The rule applies to that path.
+  - Sources: https://github.com/rojo-rbx/rojo/issues/1289
+
+- **Error thrown in onJoin loses its message on the client** (`fm_colyseus_onjoin_error_message_not_sent_to_client`; engine colyseus; platforms web, mobile; code type js_ts; game types multiplayer)
+  - Symptom: An error thrown in onJoin does not pass its message to the client.
+  - Fix: Update to Colyseus 0.16.0 or later.
+  - Root cause: The join rejection path dropped the error message before sending it.
+  - Self-check (runtime): Throw an error with a message in onJoin and read the client rejection. Pass when: The client receives the message.
+  - Sources: https://github.com/colyseus/colyseus/issues/732
+
+- **Reloading a scene with a manually spawned NetworkObject hangs** (`fm_unity_ngo_scene_reload_hangs_with_manual_network_object`; engine unity_ngo; platforms pc, mobile, console, vr; code type csharp; game types multiplayer)
+  - Symptom: Reloading a scene that contains a manually spawned NetworkObject hangs.
+  - Fix: Check destroyWithScene combined with LoadSceneMode.Single, and wait for NetworkSceneManager completion events instead of Unity SceneManager events.
+  - Root cause: Scene unload destroys network objects tied to the scene while code waits on the wrong completion signal.
+  - Self-check (runtime): Reload the scene with the manually spawned object. Pass when: The reload completes and objects respawn.
+  - Sources: https://github.com/Unity-Technologies/com.unity.netcode.gameobjects/issues/4095
+
+- **Disabled traits marked fake user still run at start** (`fm_armory_disabled_traits_with_fake_user_still_run`; engine armory; platforms pc, web; code type haxe; game types any)
+  - Symptom: Traits that are disabled but marked with fake user are still active when the game starts.
+  - Fix: Update to the version with pull request 2335, or remove fake user from disabled traits.
+  - Root cause: Fake user kept the trait referenced, and the startup path skipped the disabled check for it.
+  - Self-check (runtime): Disable a trait with fake user and start the game. Pass when: The trait does not run.
+  - Sources: https://github.com/armory3d/armory_legacy/issues/2327, https://github.com/armory3d/armory_legacy/pull/2335
+
+- **Disabling stop music at scene start does not persist** (`fm_gdevelop_stop_music_scene_option_not_saved`; engine gdevelop; platforms pc, web, mobile; code type visual_scripting; game types any)
+  - Symptom: Turning off Stop music and sounds at the beginning of this scene does not persist after saving and reopening.
+  - Fix: Update to the next version that saves the option, and recheck the setting after reopening the project.
+  - Root cause: The scene option was not written to the project file.
+  - Self-check (build): Disable the option, save, reopen, and inspect it. Pass when: The option stays disabled.
+  - Sources: https://github.com/4ian/GDevelop/issues/7717
+
+- **Caught out-of-range read makes later array_get calls throw** (`fm_gamemaker_yyc_stale_array_error_after_caught_out_of_range`; engine gamemaker; platforms pc; code type none; game types any)
+  - Symptom: In YYC, after an out-of-range read of a struct member array is caught, every later array_get throws the stale error.
+  - Fix: Update to the runtime with fix GMS2-Runner-Main#1251, or read a[i] directly instead of array_get.
+  - Root cause: The error state from the caught read was not cleared, so later calls reported it again.
+  - Self-check (runtime): Catch an out-of-range read, then call array_get on a valid index. Pass when: The later call succeeds.
+  - Sources: https://github.com/YoYoGames/GameMaker-Bugs/issues/16504
+
+- **Blink client listener throws when a reliable packet arrived before it connected** (`fm_blink_client_listener_misses_packet_queued_before_connect`; engine luau; platforms roblox; code type luau; game types multiplayer)
+  - Symptom: On the Blink client (v1.0.0-pre.12), if a reliable server packet arrives before On() is connected, calling On() later throws "attempt to index nil with number" instead of delivering the queued packet. The server side was not affected.
+  - Fix: Update to a Blink build that includes the fix to the generated client drain, and connect listeners as early as possible during client startup.
+  - Root cause: The generated client drain read columns[1] and columns[2], but the client queue stores one column for a one-field event and none for a zero-field event; the column count must come from the event's data parameters.
+  - Self-check (runtime): In a test, have the server fire a one-field and a zero-field reliable event, wait several seconds before connecting On() on the client, and check that both queued values are delivered. Pass when: Both listeners receive the queued packets without error.
+  - Sources: https://github.com/1Axen/blink/issues/114
+
+- **Blink cannot fire to players who were already in the server when its module loaded** (`fm_blink_players_present_before_server_module_loads_break_fires`; engine luau; platforms roblox; code type luau; game types multiplayer)
+  - Symptom: If players are in the server before the Blink server module is required, fire and fire_list to them error with "attempt to index nil with 'unknown'", and fire_all and fire_except silently skip them.
+  - Fix: Update to Blink pre.8 or later, which seeds its player map from Players:GetPlayers() when the module is required. Firing to a player who has left still errors, which the maintainer kept on purpose.
+  - Root cause: The player map was filled only by PlayerAdded, so players who joined earlier had no entry.
+  - Self-check (runtime): Start a server with a player already present, require the Blink server module afterwards, and fire a reliable event to that player and to all players. Pass when: Every present player receives the event.
+  - Sources: https://github.com/1Axen/blink/issues/92
+
+- **A validation error inside a Blink fire leaves partial bytes that corrupt the next batch** (`fm_blink_validation_error_in_fire_corrupts_batch`; engine luau; platforms roblox; code type luau; game types multiplayer)
+  - Symptom: If a value fails validation inside a client fire, the bytes written before the error stay in the outgoing buffer, so the next reliable flush sends a corrupted batch. On the unreliable path the temporary 296-byte buffer was not restored after an error.
+  - Fix: Update to a Blink build containing commit 788c83e, which catches the error internally, rolls the buffer back, and then rethrows it. Wrap fires of untrusted values in pcall on older versions.
+  - Root cause: Writes went straight into the shared outgoing buffer with no snapshot, so an error mid-write left a partial packet behind.
+  - Self-check (runtime): Fire an event with a value that fails validation inside pcall, then fire a valid event and decode it on the server. Pass when: The valid event decodes correctly.
+  - Sources: https://github.com/1Axen/blink/issues/91
+
+- **With drafts mode on, new scripts sync empty and CPU usage stays high** (`fm_rojo_drafts_mode_new_scripts_empty_high_cpu`; engine luau; platforms roblox; code type luau; game types any)
+  - Symptom: With Team Create drafts mode enabled, a newly created script (for example compiled by roblox-ts) syncs as an empty script and CPU usage stays high, with a trace message spammed in the console.
+  - Fix: Update Roblox Studio so it includes the drafts-mode fix, or turn drafts mode off while syncing. Parenting instances before setting other properties was also reported as a workaround.
+  - Root cause: Setting a new script's source and then parenting it failed under drafts mode, and the sync kept retrying.
+  - Self-check (build): With drafts mode enabled, add a new script file and sync it. Pass when: The script in Studio has the file's source and CPU usage returns to idle.
+  - Sources: https://github.com/rojo-rbx/rojo/issues/897
+
+- **Rojo sync floods the console with Live Scripting kick errors on Windows line endings** (`fm_rojo_live_scripting_crlf_illegal_atomic_operation`; engine luau; platforms roblox; code type luau; game types any)
+  - Symptom: Syncing with Rojo while the Live Scripting beta is on floods the console with "Kicked from Live Scripting Session: Server received illegal atomic operation", and script source changes fail to apply. Only script sources show differences.
+  - Fix: Set Workspace.EditorLiveScripting to Disabled and start a new Team Create session, or use a version where UpdateSourceAsync converts line endings to LF.
+  - Root cause: Live Scripting only supported Unix-style line endings, so sources containing Windows carriage returns were rejected.
+  - Self-check (log): Sync a project whose scripts use CRLF line endings with Team Create on and watch the output. Pass when: No illegal atomic operation errors appear and sources update.
+  - Sources: https://github.com/rojo-rbx/rojo/issues/817

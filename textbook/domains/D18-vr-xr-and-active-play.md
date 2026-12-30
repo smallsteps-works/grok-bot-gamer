@@ -1685,3 +1685,91 @@ Added by Wave 22 thin-coverage research (December 29, 2026). Each entry mirrors 
   - Root cause: The streamed video path can composite the alpha mask with a different vertical alignment than the rendered frame, so the passthrough cutout no longer lines up.
   - Self-check (runtime): View passthrough in VR over Air Link and over USB-C Link. Pass when: The passthrough mask lines up with the rendered content.
   - Sources: https://projects.blender.org/blender/blender/issues/168561
+
+### Wave 24 challenge nodes (12)
+
+Added by Wave 24 thin-coverage research (December 30, 2026). Each entry mirrors one shard node: symptom, fix, root-cause principle and self-check.
+
+- **XRWebGLLayer reports a 1x1 framebuffer at session start on Vision Pro** (`fm_webxr_vision_pro_initial_framebuffer_size_1x1`; engine web; platforms vr; code type js_ts; game types vr_interaction)
+  - Symptom: On Apple Vision Pro, framebufferWidth and framebufferHeight of a new XRWebGLLayer read 1x1 right after the layer is created, while Quest Browser reports the real size. Code that sizes render targets from that first reading allocates tiny buffers.
+  - Fix: Read the framebuffer size again inside the XR frame loop, or update to a WebKit version with the fix (WebKit bug 297108, not yet in the visionOS 26 RC at the time of the report).
+  - Root cause: The layer's framebuffer size is not known until the session has produced frames on that browser.
+  - Self-check (runtime): Start an immersive session on Vision Pro and log the framebuffer size at creation and on the first frames. Pass when: Render targets match the size reported during frames.
+  - Sources: https://github.com/immersive-web/webxr/issues/1410
+
+- **Controllers connected before the session starts may not raise the first inputsourceschange** (`ch_webxr_initial_inputsourceschange_can_be_missed`; engine web; platforms vr; code type js_ts; game types vr_interaction)
+  - Symptom: If controllers are already connected when an XR session starts, the initial inputsourceschange event can fire before user code has attached its listener, so controllers never get set up.
+  - Fix: After the session starts, read session.inputSources to pick up already connected inputs, and also listen for inputsourceschange for later changes.
+  - Root cause: The session exists and can update its input source list before the promise resolves and user code can subscribe.
+  - Self-check (runtime): Start a session with controllers already on and check that controller models appear without moving or reconnecting them. Pass when: Controllers are set up from the start.
+  - Sources: https://github.com/immersive-web/webxr/issues/961
+
+- **Requesting a frame on an ended XR session silently returns 0** (`ch_webxr_request_animation_frame_on_ended_session_returns_zero`; engine web; platforms vr; code type js_ts; game types vr_interaction)
+  - Symptom: After an XR session ends, calling session.requestAnimationFrame does not throw; Chrome returns a null handle of 0 and the callback never runs, so cleanup code that waits for the next frame hangs.
+  - Fix: Check that the session has not ended before requesting frames, and cancel or clean up on the session end event instead of waiting for another frame.
+  - Root cause: The spec left the ended-session behavior undefined, and returning a null handle was kept for compatibility.
+  - Self-check (runtime): End the session and request a frame, then check the returned handle and whether the callback runs. Pass when: No code waits on a frame from an ended session.
+  - Sources: https://github.com/immersive-web/webxr/issues/1168
+
+- **VR controllers move in a staircase pattern in large world coordinates** (`fm_webxr_large_world_coordinates_staircase_controllers`; engine web; platforms vr; code type js_ts; game types vr_interaction)
+  - Symptom: When a reference space offset is built from global coordinates in the millions, controllers move in steps instead of smoothly.
+  - Fix: Work in a local coordinate system with an origin near the player, and convert to global coordinates only when needed.
+  - Root cause: XRRigidTransform and offset reference spaces use 32-bit floats, which cannot represent millimeter detail at global scale.
+  - Self-check (runtime): Move a controller slowly in the headset and record its position each frame. Pass when: Positions change smoothly without repeated identical steps.
+  - Sources: https://github.com/immersive-web/webxr/issues/1399
+
+- **Mouse raycasts are offset after entering VR mode** (`fm_webxr_mouse_raycast_offset_in_immersive_mode`; engine web; platforms vr, web; code type js_ts; game types vr_interaction)
+  - Symptom: A raycast from the mouse cursor works in the browser, but after entering VR mode the ray is offset from the cursor, and the offset is different and bigger on mobile WebXR.
+  - Fix: In an immersive session, build the ray from XR input events and the input source pose instead of setFromCamera with the mouse position.
+  - Root cause: setFromCamera uses the 2D canvas camera, which does not match the XR view or input pose.
+  - Self-check (runtime): Enter VR and point at known targets with the interaction ray. Pass when: The ray hits the target being pointed at.
+  - Sources: https://github.com/immersive-web/webxr/issues/1300
+
+- **Submitting empty XR frames can make the headset show an error or exit** (`ch_webxr_empty_frames_treated_as_unresponsive`; engine web; platforms vr; code type js_ts; game types vr_interaction)
+  - Symptom: A page that requests XR animation frames but draws nothing can make Chrome show its immersive error page, and on Quest the OS may forcibly exit the experience.
+  - Fix: Draw something on every XR frame callback, such as a simple loading graphic during expensive startup or transitions.
+  - Root cause: Platforms treat frames with no drawn content as an unresponsive experience.
+  - Self-check (runtime): Record whether each XR frame callback draws to the base layer during loading and transitions. Pass when: Every XR frame draws content.
+  - Sources: https://github.com/immersive-web/webxr/issues/1401
+
+- **Objects meant for one eye render in both eyes in three.js after r169** (`fm_threejs_eye_layers_inherited_by_both_eyes`; engine threejs; platforms vr, web; code type js_ts; game types vr_interaction)
+  - Symptom: Stereo setups that put left-eye objects on layer 1 and right-eye objects on layer 2 worked in three.js r169, but from r170 each eye renders layers 0, 1 and 2, so both eyes see both objects.
+  - Fix: Put each object on layer 1 or 2, but do not enable those layers on the main camera; WebXRManager enables the right layer on each eye camera.
+  - Root cause: Since r170, layers explicitly enabled on the main camera are inherited by the XR sub cameras, so both eye cameras get mask layers 1 and 2.
+  - Self-check (runtime): Render a scene with per-eye layers in a headset or emulator and capture each eye. Pass when: Each eye shows only its own layer plus layer 0.
+  - Sources: https://github.com/mrdoob/three.js/issues/31434
+
+- **Node materials render with the same camera for both eyes in WebXR** (`fm_threejs_node_materials_same_camera_both_eyes`; engine threejs; platforms vr, web; code type js_ts; game types vr_interaction)
+  - Symptom: With WebGLRenderer and WebGLNodesHandler, node materials have no stereo disparity in immersive VR: both eyes draw them from the same camera, while classic materials in the same scene are correct. Since r187 the right eye shows the left eye's view.
+  - Fix: Update to a version with a fix, or use the reported workaround that sets the node frame camera per eye in the handler's before-render callback.
+  - Root cause: render() calls the nodes handler's renderStart before it replaces the camera with the XR camera, so node materials use a non-stereo camera.
+  - Self-check (runtime): View a node-material object and a classic-material object in a headset and compare the two eyes. Pass when: Node materials show stereo disparity like classic materials.
+  - Sources: https://github.com/mrdoob/three.js/issues/35403
+
+- **Repeated controller profile swaps crash the three.js XR render loop** (`fm_threejs_controller_profile_hot_swap_crashes_render_loop`; engine threejs; platforms vr, web; code type js_ts; game types vr_interaction)
+  - Symptom: When an XR input source's interaction profile swaps repeatedly in one session (A to B to A to B), XRControllerModelFactory throws "Cannot read properties of undefined (reading 'quaternion')" and the XR animation loop stops. The second re-add of an already loaded profile crashes.
+  - Fix: Update three.js if a fix is released; until then, guard model updates so a stale visual-response node does not stop rendering, and test controller disconnect and reconnect.
+  - Root cause: On the second re-add, the motion controller's visual-response node references point at scene nodes that were disposed.
+  - Self-check (runtime): In a runtime that can hot-swap profiles, swap profiles four times and keep rendering. Pass when: Rendering continues after repeated swaps.
+  - Sources: https://github.com/mrdoob/three.js/issues/34264
+
+- **Controller haptics do not work if the XR session started with hand tracking** (`fm_threejs_haptics_missing_when_session_starts_with_hands`; engine threejs; platforms vr, web; code type js_ts; game types vr_interaction)
+  - Symptom: In three.js r170, if an immersive session starts with hand tracking and the player later picks up controllers, the controllers' hapticActuators do not work.
+  - Fix: Update to a three.js version that includes the fix referenced from issue 29860.
+  - Root cause: Controller input state created for hand tracking was not refreshed when controllers were picked up later.
+  - Self-check (runtime): Start a session with hands only, pick up controllers, and trigger a haptic pulse. Pass when: The controller vibrates.
+  - Sources: https://github.com/mrdoob/three.js/issues/29861, https://github.com/mrdoob/three.js/issues/29860
+
+- **Custom controller models duplicate when system UI is shown** (`ch_webxr_duplicate_controllers_behind_system_ui`; engine web; platforms vr; code type js_ts; game types vr_interaction)
+  - Symptom: When a system or trusted UI appears over a WebXR experience, the system's controllers are drawn on top of the experience's custom controller models, so players see two pairs of controllers.
+  - Fix: Hide custom controller models when the session reports that visibility changed to hidden or visible-blurred, and show them again when it returns to visible.
+  - Root cause: Many experiences do not react to visibility changes when system UI takes over input.
+  - Self-check (runtime): Open the system menu during a session and capture the view. Pass when: Only one pair of controllers is visible.
+  - Sources: https://github.com/immersive-web/webxr/issues/1311
+
+- **Buttons inside a BillboardGui do not respond to clicks** (`fm_roblox_billboardgui_buttons_not_clickable`; engine roblox; platforms roblox; code type luau; game types any)
+  - Symptom: A TextButton or ImageButton inside a BillboardGui created by script cannot be clicked. BillboardGuis made in Studio work because they default Active to true, while script-created ones default to false.
+  - Fix: Set BillboardGui.Active to true, and keep Active true on the button. Parent the BillboardGui to PlayerGui (for example through StarterGui) and use Adornee to attach it to a part in the world.
+  - Root cause: Descendants of a BillboardGui receive input only if Active is true on both the BillboardGui and the button, and interactive elements must be under PlayerGui.
+  - Self-check (runtime): Click each button inside every script-created BillboardGui in a play test. Pass when: Every button receives the click.
+  - Sources: https://github.com/elttob/Fusion/issues/213, https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/reference/engine/classes/BillboardGui.yaml

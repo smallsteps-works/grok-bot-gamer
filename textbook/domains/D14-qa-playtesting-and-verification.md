@@ -1542,3 +1542,91 @@ Added by Wave 20 thin-coverage research (December 29, 2026). Each entry mirrors 
   - Root cause: A WebKit bug in iOS 17.0 caused repeated context loss.
   - Self-check (runtime): Run the game on iOS 17.0 and 17.1 Safari and watch the console. Pass when: No repeated context loss occurs.
   - Sources: https://github.com/playcanvas/engine/issues/5742, https://github.com/mrdoob/three.js/issues/26829
+
+### Wave 24 challenge nodes (12)
+
+Added by Wave 24 thin-coverage research (December 30, 2026). Each entry mirrors one shard node: symptom, fix, root-cause principle and self-check.
+
+- **PixiJS CanvasObserver leaves a ticker listener behind after destroy** (`fm_pixijs_canvas_observer_ticker_listener_survives_destroy`; engine pixijs; platforms web, mobile; code type js_ts; game types any)
+  - Symptom: When ResizeObserver is unavailable and PixiJS falls back to CanvasObserver, destroying the renderer leaves a listener on Ticker.shared, so destroyed renderers keep running update code.
+  - Fix: Remove the ticker listener with the same context it was added with, or update to a version that fixes CanvasObserver.destroy.
+  - Root cause: The listener is added with context this but removed without a context, and TickerListener.match compares both the function and the context, which defaults to null, so the removal never matches. A second cause in the same destroy also remains.
+  - Self-check (runtime): Delete ResizeObserver, create and destroy a WebGLRenderer, and count listeners on Ticker.shared. Pass when: The listener count returns to its value before the renderer was created.
+  - Sources: https://github.com/pixijs/pixijs/issues/12239
+
+- **PixiJS garbage collection never deletes textures from the GPU** (`fm_pixijs_gc_nulls_hash_before_unload_textures_stay_on_gpu`; engine pixijs; platforms web, mobile; code type js_ts; game types any)
+  - Symptom: From PixiJS 8.15.0, textures collected by the GCSystem stay in GPU memory, so GPU memory grows over a session.
+  - Fix: Update to a version that fixes GCSystem.runOnHash, or call the texture's unload path directly when releasing large textures.
+  - Root cause: GCSystem.runOnHash nulls the hash entry before calling resource.unload(), so the unload cannot find the resource and gl.deleteTexture never runs.
+  - Self-check (measure): Load many textures, let them go unused past the GC time, run the GC, and read GPU memory or texture counts. Pass when: GPU texture memory falls after collection.
+  - Sources: https://github.com/pixijs/pixijs/issues/12022
+
+- **Loading KTX2 textures leaks transcoder memory in PixiJS** (`fm_pixijs_ktx2_transcoder_memory_leak`; engine pixijs; platforms web, mobile; code type js_ts; game types any)
+  - Symptom: Repeatedly loading KTX2 textures in PixiJS 8.18.1 makes memory grow, because the transcoder object is not released.
+  - Fix: Update to a version with the fix, or apply a patch that deletes the ktxTexture in a finally block after transcoding.
+  - Root cause: The KTX2 transcoder instance was not freed after the texture was created.
+  - Self-check (measure): Load and release a KTX2 texture many times and record memory. Pass when: Memory returns to a stable level.
+  - Sources: https://github.com/pixijs/pixijs/issues/12073
+
+- **PixiJS Graphics objects stay registered with their GraphicsContext** (`fm_pixijs_graphics_never_unregisters_from_graphics_context`; engine pixijs; platforms web, mobile; code type js_ts; game types any)
+  - Symptom: In PixiJS 8.19.0, Graphics objects that share a GraphicsContext are never unregistered, so destroyed Graphics stay alive and memory grows.
+  - Fix: Update to a version that unregisters Graphics on destroy, and avoid keeping a shared GraphicsContext alive longer than needed.
+  - Root cause: Graphics registers itself with its GraphicsContext but has no matching unregister when destroyed.
+  - Self-check (measure): Create and destroy many Graphics that share one context and count the context's registered graphics. Pass when: The count returns to zero.
+  - Sources: https://github.com/pixijs/pixijs/issues/12125
+
+- **PixiJS WebGPU bind group cache grows by one entry per filter** (`fm_pixijs_webgpu_bindgroup_hash_never_evicted`; engine webgl2; platforms web; code type js_ts; game types any)
+  - Symptom: On the PixiJS WebGPU renderer (8.20.1), BindGroupSystem._hash gains one entry for every filter created and never shrinks; an explicit renderer.gc.run() reclaims none of it.
+  - Fix: Update to PixiJS 8.21.0 or later, where unused entries are reclaimed, and reuse filters instead of creating new ones.
+  - Root cause: The cache is written and read but has no removal path; it is only nulled when the renderer is destroyed, and filter keys do not recur.
+  - Self-check (measure): On WebGPU, create and destroy filters repeatedly and count entries in the bind group cache. Pass when: The entry count returns to the number of bind groups still in use.
+  - Sources: https://github.com/pixijs/pixijs/issues/12214
+
+- **WebGPU canvas goes black after GC unloads a uniform buffer still used by cached bind groups** (`fm_pixijs_webgpu_gc_unloads_uniform_buffer_black_screen`; engine webgl2; platforms web; code type js_ts; game types any)
+  - Symptom: On PixiJS 8.19.0 WebGPU, the canvas turns black and "used in submit while destroyed" is logged every frame. With default GC settings this appears about a minute into a session. It happens when a mesh or filter with a custom uniform group is hidden for gcMaxUnusedTime and shown again, or while a mesh with a static UniformGroup is drawn every frame.
+  - Fix: Update to a version that invalidates cached bind groups when buffers unload. Until then, avoid isStatic uniform groups that can be collected, or keep affected objects rendered.
+  - Root cause: Bind group cache keys use each resource's _resourceId, which never changes for a UniformGroup. Buffer.unload() destroys the GPUBuffer without bumping the id, and removes the buffer's update listeners, so the buffer is never recreated. Static groups skip the per-draw sync, so their last-used time never refreshes.
+  - Self-check (runtime): Hide a mesh with a custom uniform group longer than gcMaxUnusedTime, show it again, and watch for validation errors. Pass when: The mesh renders and no destroyed-buffer errors are logged.
+  - Sources: https://github.com/pixijs/pixijs/issues/12080
+
+- **ByteNet errors when firing an event from PlayerAdded** (`fm_bytenet_fire_on_playeradded_nil_player_buffer`; engine luau; platforms roblox; code type luau; game types multiplayer)
+  - Symptom: Firing a ByteNet event inside PlayerAdded often errors because the per-player reliable or unreliable buffer for that player is nil. A user reported it still happens in 0.4.2.
+  - Fix: Create the player's buffers lazily before sending, or seed them for players already present, and defer the first send until the player's buffers exist.
+  - Root cause: The per-player buffers were created by a separate path that had not run yet when PlayerAdded handlers fired.
+  - Self-check (runtime): Join a server and fire an event to the joining player from PlayerAdded, repeatedly. Pass when: No nil buffer error occurs and the player receives the event.
+  - Sources: https://github.com/ffrostfall/ByteNet/issues/6
+
+- **Blink drops messages received before on() and the queue grows forever** (`fm_blink_messages_before_listener_dropped_queue_grows`; engine luau; platforms roblox; code type luau; game types multiplayer)
+  - Symptom: In Blink pre.7, messages that arrive before on() is connected are silently dropped for events that are not Polling, and the internal queue for that event keeps growing.
+  - Fix: Connect listeners before replication starts, or use Polling events and read queued messages explicitly.
+  - Root cause: Non-Polling events queued incoming rows without a listener and never drained or cleared them.
+  - Self-check (measure): Fire an event before connecting on(), connect it, fire again, and measure the queue size over time. Pass when: The earlier message is delivered or explicitly discarded, and the queue does not grow without bound.
+  - Sources: https://github.com/1Axen/blink/issues/93
+
+- **Knit Component breaks when instances stream in and out** (`fm_knit_component_unstable_with_streaming_enabled`; engine luau; platforms roblox; code type luau; game types any)
+  - Symptom: With StreamingEnabled, Knit Component objects become unstable because tagged instances can stream out and back in, so components are lost or reference missing instances.
+  - Fix: Use Streamable (or the rewritten Component) so component setup waits for the instance and cleans up when it streams out.
+  - Root cause: Component assumed tagged instances stay in the DataModel, which streaming violates.
+  - Self-check (runtime): Move the player away from and back to a tagged instance with streaming on and check the component lifecycle. Pass when: The component is removed on stream-out and set up again on stream-in without errors.
+  - Sources: https://github.com/Sleitnick/Knit/issues/56
+
+- **Children added to an atomic model after it streamed in arrive separately** (`ch_roblox_atomic_model_children_added_later_not_atomic`; engine roblox; platforms roblox; code type luau; game types any)
+  - Symptom: A client script that relies on an atomic model always having all of its descendants fails when new instances are added under that model after it has streamed in.
+  - Fix: Treat instances added later like normal streamed content: wait for them or nil-check them, and add children on the server before the model first replicates when possible.
+  - Root cause: Atomic guarantees apply only during initial replication; later additions stream according to normal streaming behavior.
+  - Self-check (runtime): On the server, add a child to an atomic model that a client already has, and have the client index it immediately. Pass when: The client handles the child not being present yet without errors.
+  - Sources: https://create.roblox.com/docs/workspace/streaming/techniques
+
+- **A persistent model nested inside an atomic model keeps the whole model loaded** (`ch_roblox_nested_persistent_model_forces_atomic_persistent`; engine roblox; platforms roblox; code type luau; game types any)
+  - Symptom: Client memory stays high even though few models are marked persistent, because persistent models are nested inside atomic models.
+  - Fix: Flatten model hierarchies and keep persistent models out of atomic models; mark a model persistent only if scripts must always be able to reach it.
+  - Root cause: Nesting a persistent model inside an atomic model forces the atomic model to behave as persistent, so it never streams out.
+  - Self-check (measure): List persistent models and check their ancestors for atomic models, then compare client memory before and after flattening. Pass when: No persistent model is nested inside an atomic model.
+  - Sources: https://create.roblox.com/docs/workspace/streaming/techniques
+
+- **Code that expects an event handler to run immediately breaks with deferred events** (`ch_roblox_deferred_events_change_handler_order`; engine roblox; platforms roblox; code type luau; game types any)
+  - Symptom: With deferred signal behavior, a flag set inside an event handler is still false right after the event is triggered, a first-occurrence listener can be queued more than once, and Destroying handlers run after the instance is already destroyed.
+  - Fix: Yield until the handler has run, use Once() for first-occurrence listeners, and read needed data before destroying. Set SignalBehavior explicitly instead of relying on Default.
+  - Root cause: Deferred handlers are queued and resumed at the next resumption point, so ordering differs even though total time does not. Default currently means Immediate but will switch to Deferred.
+  - Self-check (runtime): Run the game with SignalBehavior set to Deferred and exercise event-driven logic, including destroy handlers. Pass when: Results match the intended behavior under Deferred.
+  - Sources: https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/scripting/events/deferred.md
