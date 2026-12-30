@@ -1844,3 +1844,49 @@ Added by Wave 25 thin-coverage research (December 30, 2026). Each entry mirrors 
   - Root cause: Browser validation treats any overlap of the same texture as a feedback loop unless texture parameters restrict which levels or layers can be sampled.
   - Self-check (runtime): Render to one mip level while sampling another from the same texture and check for feedback-loop errors. Pass when: The draw succeeds without a feedback-loop error and the target level is written.
   - Sources: https://github.com/KhronosGroup/WebGL/issues/3577
+
+### Wave 27 challenge nodes (6)
+
+Added by Wave 27 thin-coverage research (December 30, 2026). Each entry mirrors one shard node: symptom, fix, root-cause principle and self-check.
+
+- **Anchoring a second part splits a welded Roblox assembly** (`fm_roblox_anchoring_second_part_splits_assembly`; engine roblox; platforms roblox; code type luau; game types any)
+  - Symptom: A model built from parts welded into one assembly falls apart or behaves as separate bodies after more than one of its parts is anchored.
+  - Fix: Anchor only one part of an assembly, normally the root part. If more than one part is anchored, the assembly splits and the WeldConstraint between the anchored groups deactivates, because a weld cannot stay active between two anchored assemblies.
+  - Root cause: An assembly is one rigid body only while its joints are active; anchoring two parts of it pins two points, so the engine separates them into two assemblies and turns off the weld between them.
+  - Self-check (runtime): In a play test, anchor one part of a welded model, then anchor a second part, and read AssemblyRootPart for each part before and after. Pass when: With one anchored part every welded part reports the same assembly root; the check flags any model where two or more parts are anchored and the weld between them is inactive.
+  - Sources: https://create.roblox.com/docs/physics/assemblies
+
+- **Roblox welds do nothing while the parts are stored outside Workspace** (`fm_roblox_welds_inactive_outside_workspace`; engine roblox; platforms roblox; code type luau; game types any)
+  - Symptom: Parts welded together in storage such as ServerStorage or ReplicatedStorage do not act as one assembly, and assembly properties read there do not match what happens after the model is placed.
+  - Fix: Parent the welded parts into Workspace or a WorldModel before relying on assembly behavior, and compute assembly data only after the model is in one of those containers.
+  - Root cause: The joints that combine parts into assemblies are only active in Workspace or a WorldModel, so welds stored elsewhere are non-functional even though the constraint instances exist.
+  - Self-check (runtime): For each welded model, check its ancestry before reading assembly properties or moving it as a unit. Pass when: Every model whose assembly properties are read is a descendant of Workspace or a WorldModel.
+  - Sources: https://create.roblox.com/docs/physics/assemblies
+
+- **Roblox ProceduralModel regeneration drops joints made with Joint Surfaces** (`fm_roblox_procedural_model_regeneration_drops_surface_joints`; engine roblox; platforms roblox; code type luau; game types any)
+  - Symptom: Joints created by dragging parts together with Joint Surfaces enabled disappear when a ProceduralModel regenerates.
+  - Fix: Do not rely on dragger-created surface joints inside generated content. Create required joints in the generator's OnGenerate output, and keep OnGenerate from modifying the main DataModel directly.
+  - Root cause: Regeneration replaces generated content, and joints added afterwards by draggers are not part of the generator output, so they are not preserved.
+  - Self-check (runtime): Regenerate each ProceduralModel and compare joints before and after. Pass when: Every required joint is still present after regeneration.
+  - Sources: https://create.roblox.com/docs/parts/procedural-models
+
+- **Deleting a MaterialVariant makes a Roblox terrain slot lose its variant** (`fm_roblox_terrain_slot_loses_deleted_materialvariant`; engine roblox; platforms roblox; code type luau; game types any)
+  - Symptom: Terrain in a custom material slot keeps its base material and tint but loses the variant look after that MaterialVariant is deleted, and recreating a variant with the same name does not bring it back.
+  - Fix: Call SetMaterialSlot() again after recreating the variant. Also avoid writing the index of a slot that was never set, which throws, and repaint terrain that turns bright purple after ResetMaterialSlot().
+  - Root cause: A slot stores a reference to its variant; deleting the variant clears that reference, and a new instance with the same name is a different object.
+  - Self-check (runtime): After material edits, check each used terrain slot still resolves to its intended MaterialVariant. Pass when: Every used slot shows its intended variant, and no script writes an unset slot index.
+  - Sources: https://create.roblox.com/docs/parts/custom-terrain-materials
+
+- **three.js getViewPosition reconstructs the wrong position with reversed depth on the WebGL backend** (`fm_threejs_get_view_position_wrong_with_webgl_reversed_depth`; engine threejs; platforms web; code type js_ts; game types any)
+  - Symptom: With WebGPURenderer forced to WebGL and reversed depth enabled, view-space positions rebuilt from depth are wrong, and temporal antialiasing rejects too much history when zooming out.
+  - Fix: Use a three.js version that maps reversed-depth values with the [0, 1] range on the WebGL branch. The WebGL branch mapped depth to [-1, 1], which is wrong for reversed-depth projections.
+  - Root cause: Reversed depth changes the clip-space depth range, so reconstruction code that assumes the standard range produces wrong view positions.
+  - Self-check (runtime): Reconstruct a known plane's view-space depth with standard and reversed depth and compare. Pass when: The reconstructed position is the same with standard and reversed depth.
+  - Sources: https://github.com/mrdoob/three.js/issues/34723
+
+- **MonoGame clears earlier back buffer drawing after switching render targets** (`fm_monogame_setrendertarget_discards_backbuffer`; engine monogame; platforms pc; code type csharp; game types any)
+  - Symptom: Drawing to the back buffer, then to a render target, then back to the back buffer loses the earlier drawing.
+  - Fix: Set RenderTargetUsage.PreserveContents in the presentation parameters so the back buffer keeps its contents when render targets change. The default discards contents.
+  - Root cause: By default, changing render targets does not preserve what was previously drawn to the back buffer.
+  - Self-check (runtime): Draw a marker, switch to a render target and back, and check the marker remains. Pass when: Earlier back buffer drawing remains after returning from a render target.
+  - Sources: https://gamedev.stackexchange.com/q/83822, Attribution: Game Development Stack Exchange question 83822 and its answer; licensed CC BY-SA; content paraphrased
