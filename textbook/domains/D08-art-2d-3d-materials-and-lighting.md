@@ -3493,3 +3493,113 @@ Added by Wave 32 thin-coverage research (December 30, 2026). Each entry mirrors 
   - Attribution: paraphrased from verified Stack Overflow Q&A 10545479 (CC BY-SA 4.0).
 - **Self-check (static):** Inspect VAO setup helpers and assert `glBindVertexArray(0)` always precedes any `glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, 0)` call.
 - **Sources:** [1](https://stackoverflow.com/q/10545479)
+
+### Wave 34 Thin-Coverage Challenge Playbook & Micro-Insights
+
+#### Armory / ArmorPaint Lit mode still shows glossy HDRI reflections at 100% roughness (`ch_armory_hdri_reflections_at_full_roughness`)
+- **Symptom:** Matte surfaces authored at 100% roughness render with visible environment-map reflections in the Lit viewport (reported on macOS Metal and Windows Direct3D12 builds).
+- **Fix:** Update to the fixed Armory/ArmorPaint Lit-mode IBL shader or clamp specular IBL contribution using the full prefiltered mip chain and roughness-squared energy attenuation; validate roughness channel export in linear space.
+- **Micro-insights:**
+  - Roughness regression reappeared on D3D12 v1.1 builds even after an earlier Metal fix, so test matte calibration spheres (roughness = 1.0, metallic = 0.0) per backend.
+  - Always inspect the exported roughness map directly in single-channel view to distinguish viewport IBL bugs from sRGB-encoded roughness textures.
+- **Self-check (runtime):** Render a calibration sphere with metallic=0.0 and roughness=1.0 under a high-contrast HDRI and assert peak specular highlight variance stays below matte Lambertian bounds.
+- **Sources:** [1](https://github.com/armory3d/armory/issues/1241)
+
+#### Armory throws framebuffer pipeline bound to render target error on first 2D View open (`ch_armory_framebuffer_pipeline_bound_on_first_2d_view`)
+- **Symptom:** An error popup appears the first time the 2D View is opened in a session, interrupting texture painting or corrupting the 2D preview pass.
+- **Fix:** Apply Armory commit 395a4147 (or newer build) that matches the 2D View pipeline attachment descriptor to the active render target, and ensure offscreen 2D render targets are initialized before pipeline binding.
+- **Micro-insights:**
+  - Render-target format mismatches often surface only on the first lazy initialization of a secondary viewport panel.
+  - Graphics validation layers catch pipeline-vs-framebuffer attachment mismatches immediately in CI smoke tests.
+- **Self-check (runtime):** Launch headless/UI smoke test opening the 2D View panel on a fresh project with GPU validation enabled and assert zero framebuffer-pipeline errors.
+- **Sources:** [1](https://github.com/armory3d/armory/issues/2232)
+
+#### Armory UDIM tiles overlap in path-traced mode even when Lit mode displays cleanly (`ch_armory_udim_uv_overlap_pathtraced_mode`)
+- **Symptom:** UDIM textures overlap across shells in path-traced mode and strokes fail to paint seamlessly across UDIM tile boundaries.
+- **Fix:** Use an updated Armory build with UDIM tile-offset support in the path-tracer shader, or bake/verify per-tile UV bounds (`floor(u)`, `floor(v)`) before exporting multi-tile character assets.
+- **Micro-insights:**
+  - Raster Lit mode and hardware/software path-tracing often run separate UV-wrapping shaders; never assume Lit-mode UDIM parity guarantees path-traced parity.
+  - Keep UV shells strictly inside their `[n, n+1)` tile with >= 4 px padding so bilinear filtering does not bleed across UDIM seams.
+- **Self-check (runtime):** Load a 2-tile UDIM test mesh with distinct solid colors on tiles 1001 and 1002 and assert both Lit and path-traced renders display separate colors without overlap.
+- **Sources:** [1](https://github.com/armory3d/armory/issues/1168)
+
+#### Armory merge-layer-down with masks produces corrupt output before first stroke initializes buffer (`ch_armory_merge_layers_down_mask_first_stroke`)
+- **Symptom:** Flattening masked paint layers yields corrupted alpha or unexpected color shifts compared to the live layer stack preview.
+- **Fix:** Update to the patched Armory layer-merge pipeline and clear/initialize every new layer and mask render target explicitly before compositing; compare flattened export against live viewport render.
+- **Micro-insights:**
+  - Live layer-stack compositing and offline merge-down passes can diverge whenever blend-mode alpha premultiplication or uninitialized mask textures differ.
+  - Export a flattened test texture and diff its RGBA histogram against the viewport preview in automated asset checks.
+- **Self-check (runtime):** Create two masked mix-mode layers, merge down, and assert max per-channel pixel delta against the pre-merge live composite is within 2/255.
+- **Sources:** [1](https://github.com/armory3d/armory/issues/2181)
+
+#### libGDX ANGLE backend fails to render large non-square textures with mipmap filters (`ch_libgdx_angle_non_cubic_mipmap_texture_missing`)
+- **Symptom:** Large non-square atlases or UI sheets vanish or render blank on ANGLE/GLEmulation when `TextureFilter.MipMapLinearLinear` (or other mipmap filter) is enabled.
+- **Fix:** Verify full mipmap chain generation (`useMipMaps = true`) or pack atlases into square power-of-two pages (e.g., 2048x2048), or disable mipmap minification filters for 2D UI sheets on ANGLE.
+- **Micro-insights:**
+  - Square 2048x2048 pages pass while non-square 2048x1024 mipmapped textures fail on incomplete mipmap chain emulation.
+  - For pixel-crisp 2D HUD atlases, `Linear`/`Nearest` without mipmaps avoids both the ANGLE bug and 33% mipmap VRAM overhead.
+- **Self-check (runtime):** Render a non-square mipmapped test texture (2048x1024) on ANGLE/GLEmulation and assert non-black sampled center pixels and zero `GL_INVALID_OPERATION` errors.
+- **Sources:** [1](https://github.com/libgdx/libgdx/issues/6909)
+
+#### libGDX IsometricTiledMapRenderer clips visible edge tiles due to screen-space culling bounds (`ch_libgdx_isometric_tiled_map_renderer_tile_clipping`)
+- **Symptom:** Isometric tiles pop in and out abruptly along the top, bottom, or side screen edges instead of scrolling smoothly.
+- **Fix:** Pad the camera view bounds passed to `setView(camera)` (or subclass `IsometricTiledMapRenderer` to expand `row1`/`row2`/`col1`/`col2` by at least 1–2 tiles plus max tall-tile height margin).
+- **Micro-insights:**
+  - Tall isometric props (walls, trees) extend above their base diamond footprint; padding culling bounds by `tileHeight * maxPropHeightInTiles` prevents pop-in.
+  - Isometric diamond projection maps axis-aligned viewport corners to rotated grid extremes, so off-by-one integer truncation clips border diamonds.
+- **Self-check (runtime):** Pan an orthographic camera across an isometric TMX map and assert zero blank background gaps along all four viewport borders.
+- **Sources:** [1](https://github.com/libgdx/libgdx/issues/5157)
+
+#### SceneKit custom Metal depth integration breaks occlusion unless usesReverseZ and projection match (`ch_ios_scenekit_metal_depth_buffer_reverse_z`)
+- **Symptom:** Custom Metal geometry draws completely behind or in front of SceneKit meshes despite sharing the depth attachment.
+- **Fix:** Query SceneKit's active camera projection matrix and `usesReverseZ` flag, match the Metal depth stencil compare function (`greaterEqual` for reverse-Z, `lessEqual` for standard Z), and clear depth to `0.0` (reverse-Z) or `1.0` accordingly.
+- **Micro-insights:**
+  - SceneKit enables reverse-Z on modern Metal devices for far-plane precision, mapping near=1.0 and far=0.0.
+  - Attribution: paraphrased from verified Stack Overflow Q&A 75356379 (CC BY-SA 4.0).
+- **Self-check (runtime):** Render a Metal quad intersecting a SceneKit cube and verify correct front/back depth intersection with both `usesReverseZ = true` and `false`.
+- **Sources:** [1](https://stackoverflow.com/q/75356379)
+
+#### SceneKit dissolve VFX via fragment shader modifier using noise-threshold discard (`ch_ios_scenekit_dissolve_fragment_modifier_noise_threshold`)
+- **Symptom:** Attempting to animate dissolve via material `transparency` fades the entire mesh uniformly or triggers alpha-sorting artifacts instead of crisp edge burn.
+- **Fix:** Attach an `SCNShaderModifierEntryPoint.fragment` modifier that samples a grayscale noise texture at `_surface.diffuseTexcoord`, discards fragments where `noise < u_dissolve`, and adds an emissive edge band where `noise < u_dissolve + edgeWidth`.
+- **Micro-insights:**
+  - Keep the material opaque (`transparencyMode = .aOne`, no alpha blend) when using `discard_fragment()` so depth sorting stays rock solid.
+  - Attribution: paraphrased from verified Stack Overflow Q&A 54562128 (CC BY-SA 4.0).
+- **Self-check (runtime):** Sweep `u_dissolve` from 0.0 to 1.0 in a SceneKit test harness and verify full visibility at 0.0, glowing edge band at 0.5, and zero rendered pixels at 1.0.
+- **Sources:** [1](https://stackoverflow.com/q/54562128)
+
+#### OpenGL ES 2.0 NPOT textures render black unless min/mag linear and clamp-to-edge with no mipmaps (`ch_ios_gles2_npot_texture_requires_linear_clamp`)
+- **Symptom:** NPOT images (e.g., 300x200 UI banners or camera frames) upload without GL errors yet draw completely black on iOS OpenGL ES 2.0.
+- **Fix:** Set `GL_TEXTURE_MIN_FILTER` and `GL_TEXTURE_MAG_FILTER` to `GL_LINEAR` (or `GL_NEAREST`), set `GL_TEXTURE_WRAP_S` and `GL_TEXTURE_WRAP_T` to `GL_CLAMP_TO_EDGE`, and never call `glGenerateMipmap` on NPOT textures under ES 2.0.
+- **Micro-insights:**
+  - Default OpenGL ES texture state uses `GL_NEAREST_MIPMAP_LINEAR` and `GL_REPEAT`, which immediately invalidates any NPOT texture.
+  - Attribution: paraphrased from verified Stack Overflow Q&A 11069441 (CC BY-SA 4.0).
+- **Self-check (static):** Assert texture loader checks `(w & (w-1)) != 0 || (h & (h-1)) != 0` and forces `GL_CLAMP_TO_EDGE` + non-mipmap `GL_LINEAR`/`GL_NEAREST`.
+- **Sources:** [1](https://stackoverflow.com/q/11069441)
+
+#### GLSL GL_HALF_FLOAT flushes values below 2^-14 (~0.000061) to zero on Apple GPUs (`ch_ios_glsl_half_float_denormal_truncation_threshold`)
+- **Symptom:** Small HDR weights, depth deltas, or physics/shader accumulation values like `0.000013` silently truncate to `0.0` on iPad Air and newer Apple GPUs while working on older hardware or desktop.
+- **Fix:** Promote textures and shader variables storing values below `6.1e-5` (or above `65504`) to 32-bit `GL_FLOAT` / `highp`, or rescale stored values by a known constant factor before writing to half-float targets.
+- **Micro-insights:**
+  - Exact micro-threshold: `2^-14 = 0.00006103515625`; any positive half-float smaller than `6.1e-5` risks flush-to-zero on mobile tile GPUs.
+  - Attribution: paraphrased from verified Stack Overflow Q&A 28763410 (CC BY-SA 4.0).
+- **Self-check (static):** Audit shader targets and uniforms for `GL_HALF_FLOAT`/`mediump` storing sub-`1e-4` values and require `GL_FLOAT`/`highp` or explicit scaling.
+- **Sources:** [1](https://stackoverflow.com/q/28763410)
+
+#### Emscripten / WebGL2 rejects desktop `#version 300 core` shaders; must use `#version 300 es` (`ch_webgl2_emscripten_version_300_es_not_core`)
+- **Symptom:** Shader compilation fails in browser consoles with GLSL version errors when running an Emscripten WebGL2 build that compiled cleanly on desktop OpenGL.
+- **Fix:** Emit `#version 300 es` as the first line of every WebGL2 vertex and fragment shader (plus an explicit `precision highp float;` in fragment shaders) using build-time `#ifdef __EMSCRIPTEN__` or shader cross-compilation.
+- **Micro-insights:**
+  - `#version 300 es` must be on line 1 with zero leading whitespace or comments before it.
+  - Attribution: paraphrased from verified Stack Overflow Q&A 45002119 (CC BY-SA 4.0).
+- **Self-check (static):** Lint all WebGL2/Emscripten shader sources in CI to assert line 1 equals `#version 300 es` and reject `#version .* core`.
+- **Sources:** [1](https://stackoverflow.com/q/45002119)
+
+#### WebGL2 multiple Uniform Buffer Objects fail unless block indices are queried and bound explicitly (`ch_webgl2_multiple_ubo_requires_block_index_and_binding`)
+- **Symptom:** A second UBO reads zeros or receives data from the first UBO in WebGL2 shaders.
+- **Fix:** For every uniform block in a linked program, call `const idx = gl.getUniformBlockIndex(program, blockName)`, assign a distinct binding slot with `gl.uniformBlockBinding(program, idx, slot)`, and bind the GPU buffer with `gl.bindBufferBase(gl.UNIFORM_BUFFER, slot, buffer)`.
+- **Micro-insights:**
+  - GLSL ES 3.00 (WebGL2) does not support `layout(binding = N)` qualifiers inside shaders, so JS-side `gl.uniformBlockBinding` is mandatory.
+  - Attribution: paraphrased from verified Stack Overflow Q&A 44629165 (CC BY-SA 4.0).
+- **Self-check (runtime):** Assert `gl.getUniformBlockIndex(prog, name) !== gl.INVALID_INDEX` and verify distinct non-colliding binding slots for every UBO at shader link time.
+- **Sources:** [1](https://stackoverflow.com/q/44629165)
