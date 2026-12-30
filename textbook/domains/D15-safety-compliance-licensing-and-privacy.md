@@ -1828,3 +1828,113 @@ Added by Wave 30 thin-coverage research (December 30, 2026). Each entry mirrors 
   - Root cause: By default Rojo treats the project files as the source of truth and removes instances in managed folders that are not represented on disk.
   - Self-check (runtime): Put a Studio-only part in a managed folder, connect live sync with and without $ignoreUnknownInstances, and check whether the part remains. Pass when: Studio-only instances remain when they are protected.
   - Sources: https://github.com/rojo-rbx/rojo/issues/703
+
+### Wave 34 Thin-Coverage Challenge Playbook & Micro-Insights
+
+#### Roblox Creator Terms 5.4 forbid cross-site/device user profiling or unauthorized PII sharing (`ch_roblox_creator_terms_no_cross_site_user_profiling`)
+- **Symptom:** Sending player `UserId`, device fingerprints, or behavioral events to external analytics/CRM endpoints violates Creator Terms 5.4 and kids' privacy law, risking moderation takedown.
+- **Fix:** Use Roblox's built-in anonymous Creator Analytics for play, retention, and replay metrics; never transmit `UserId`-linked telemetry or device fingerprints to third-party trackers, and include a plain-language anonymous-metrics disclosure line in the game description.
+- **Micro-insights:**
+  - Built-in Roblox Creator Analytics provides aggregate play, retention, and replay numbers with zero player identifiers—safer for under-13/under-16 audiences.
+  - Always re-read the live Roblox Terms of Use at project start and pre-publish per Protocol 26.
+- **Self-check (static):** Audit all `HttpService:PostAsync`/`RequestAsync` calls in Luau scripts and fail CI if any payload includes `UserId`, `Name`, `DisplayName`, or external analytics SDK URLs.
+- **Sources:** [1](https://en.help.roblox.com/hc/en-us/articles/115004647846) [2](https://create.roblox.com/docs/safety)
+
+#### Roblox Creator Analytics benchmark numbers are confidential under Creator Terms 3.3 (`ch_roblox_creator_analytics_benchmark_confidentiality`)
+- **Symptom:** Automated postmortems, public devlogs, or bot-generated field reports accidentally quote Roblox Creator Analytics benchmark percentiles.
+- **Fix:** Keep Creator Analytics benchmark figures strictly in private creator-only notes; scrub any benchmark comparisons before writing public field reports, GitHub PRs, or community posts.
+- **Micro-insights:**
+  - Your own game's aggregate play counts are distinct from Roblox's cross-experience benchmark percentiles, which are confidential.
+  - Add a pre-publish checklist item in compliance reports verifying zero Roblox benchmark figures appear in public docs.
+- **Self-check (static):** Scan outgoing public field reports and repo commits for 'Creator Analytics benchmark' or raw percentile tables before publishing.
+- **Sources:** [1](https://en.help.roblox.com/hc/en-us/articles/115004647846)
+
+#### Roblox player-facing AI features require explicit non-human disclosure and age-group safeguards (`ch_roblox_ai_npc_disclosure_and_age_restrictions`)
+- **Symptom:** Games shipping AI-driven NPC chat or dynamic generated text without clear non-human disclosure and output filtering risk moderation action.
+- **Fix:** Label every AI NPC or generated-text interface visibly as AI (not human, generated, may be inaccurate), route all player-visible AI output through Roblox text filtering (`TextService`/`TextChatService`), and gate AI features by age/policy where required.
+- **Micro-insights:**
+  - Disclose AI status both in the game description and directly on the in-game NPC/chat UI so kids never mistake an AI for a real person.
+  - Roblox may restrict AI tools for specific age groups—always provide a clean scripted-dialogue fallback when AI is unavailable.
+- **Self-check (static):** Verify every player-facing AI UI contains a non-human disclosure label, runs output through Roblox text filtering, and supports a scripted fallback.
+- **Sources:** [1](https://en.help.roblox.com/hc/en-us/articles/115004647846) [2](https://create.roblox.com/docs/safety)
+
+#### Roblox forbids external URLs in-game; Social Links allow up to 3 links visible only to verified 16+ users (`ch_roblox_social_links_age_16_plus_and_no_in_game_urls`)
+- **Symptom:** Games displaying Discord invites, website URLs, or social handles on in-game billboards or GUIs get moderated or taken down.
+- **Fix:** Remove all external URLs, QR codes, and off-platform handles from in-game GUIs and textures; configure up to 3 approved Social Links on the game details page and only reference 'our game page' if mentioning community updates.
+- **Micro-insights:**
+  - Both the creator adding Social Links and players viewing them must be age-verified 16+ via facial age estimation or government ID.
+  - Never hardcode `http://`, `https://`, `discord.gg`, or `@handle` strings in GUI TextLabels.
+- **Self-check (static):** Grep all Luau UI strings and localization tables for `http://`, `https://`, `discord.gg`, `twitter.com`, `x.com`, or `youtube.com` and fail CI if present.
+- **Sources:** [1](https://create.roblox.com/docs/production/promotion/social-media-links) [2](https://about.roblox.com/community-standards)
+
+#### Roblox custom chat or player UGC without TextChatService and PolicyService violates Community Standards (`ch_roblox_ugc_safety_textchatservice_and_policyservice_gate`)
+- **Symptom:** Custom chat GUIs, player-editable signs, or custom ban scripts trigger moderation warnings or experience suspension.
+- **Fix:** Route all player chat through `TextChatService`, filter every player-entered text field before display/storage, gate region/age-restricted features with `PolicyService:GetPolicyInfoForPlayerAsync`, add pre-moderation/reporting for any UGC canvas, and use Roblox's official Ban API.
+- **Micro-insights:**
+  - Even non-chat editable text (pet names, shop signs, team names) must be filtered per recipient and never saved raw to DataStores for unfiltered display.
+  - Pre-made 'Quick Words' or preset emotes are a safer, zero-abuse alternative for kid-focused games.
+- **Self-check (static):** Verify `TextChatService` is enabled (no legacy unfiltered custom chat RemoteEvents) and `PolicyService:GetPolicyInfoForPlayerAsync` gates all policy-covered features.
+- **Sources:** [1](https://create.roblox.com/docs/safety) [2](https://about.roblox.com/community-standards)
+
+#### Roblox IP policy enforces takedowns and repeat-infringer termination for unlicensed assets (`ch_roblox_ip_guidelines_original_assets_and_takedown_audit`)
+- **Symptom:** Using fan-art characters, ripped audio, or unlicensed Creator Store re-uploads results in asset removal, game shutdown, or account strikes.
+- **Fix:** Use strictly original art/audio or verified CC0/MIT/licensed assets, maintain a per-project `ASSET_PROVENANCE.md` listing source URL and license for every imported mesh/sound/font, and audit game titles/thumbnails for trademark collisions before publish.
+- **Micro-insights:**
+  - Even 'free' models in the Creator Store can contain re-uploaded infringing IP—verify provenance rather than assuming Creator Store listing equals clean rights.
+  - Keep all game titles, icons, and character silhouettes original to avoid both trademark takedowns and misleading-metadata violations.
+- **Self-check (static):** Verify every non-generated asset in the repo/project has a matching entry with verified license (Original/CC0/MIT/Purchased) in `ASSET_PROVENANCE.md`.
+- **Sources:** [1](https://create.roblox.com/docs/production/publishing/ip-guidelines)
+
+#### Roblox paid random-item rules now cover paid shop refreshes, chain rewards, and ban random rewards for watching ads (`ch_roblox_paid_random_items_extended_ban_ad_and_chain_rewards`)
+- **Symptom:** Games adding paid gacha rerolls, 'buy 3 get 1 mystery box' chains, or rewarded-ad mystery spins fail compliance or get moderated in restricted regions.
+- **Fix:** Prefer direct, transparent item purchases (honest engagement, no undisclosed paid randomness). If any random mechanic exists, disclose exact odds up front, gate via `PolicyService:GetPolicyInfoForPlayerAsync(player).ArePaidRandomItemsRestricted`, and never tie random rewards to ads or paid reroll chains.
+- **Micro-insights:**
+  - Paid shop refreshes and purchase chains ending in a 'free' random item count as paid random items under current Roblox rules.
+  - Random rewards for watching ads are explicitly prohibited—use deterministic, disclosed rewards only.
+- **Self-check (static):** Audit all monetization/shop/ad scripts to confirm zero ad-gated random rewards and `ArePaidRandomItemsRestricted` checks plus odds UI on any random roll.
+- **Sources:** [1](https://create.roblox.com/docs/production/monetization/paid-random-items) [2](https://about.roblox.com/community-standards)
+
+#### Roblox non-Roblox ad integrations must be registered (since May 4, 2026) with no third-party programmatic calls or under-18 targeting (`ch_roblox_non_roblox_ads_registration_and_under_18_ban`)
+- **Symptom:** Integrating custom billboard ad networks or external impression-tracking HTTP pings violates Roblox's May 2026 advertising policy.
+- **Fix:** Use only official Roblox AdGui/advertising tools (or omit ads entirely for kid-friendly games), never send programmatic ad/measurement HTTP calls to third parties, and verify `PolicyService.AreAdsAllowed` before displaying any ad unit.
+- **Micro-insights:**
+  - Personalized advertising is prohibited for all users under 18 on Roblox, and kids' games are cleanest with zero external ad integrations.
+  - Always check `PolicyService:GetPolicyInfoForPlayerAsync(player).AreAdsAllowed` before showing even official Roblox ad units.
+- **Self-check (static):** Verify zero third-party ad/measurement URLs in `HttpService` calls and confirm every `AdGui` checks `PolicyService.AreAdsAllowed`.
+- **Sources:** [1](https://about.roblox.com/community-standards)
+
+#### GDevelop `requireSteam` project flag can stay stuck enabled after toggling off, blocking non-Steam builds (`ch_gdevelop_require_steam_flag_sticky_export_lock`)
+- **Symptom:** Non-Steam desktop exports refuse to launch outside Steam even after unchecking 'Require Steam' in the GDevelop editor.
+- **Fix:** Inspect `game.json` directly before packaging non-Steam builds and assert `requireSteam` is `false` (or strip it per target build flavor in CI), and test launching the exported binary with Steam closed.
+- **Micro-insights:**
+  - Always maintain separate export-flavor checks (Steam vs itch.io/direct PC) because Steamworks `RestartAppIfNecessary` silently kills non-Steam launches.
+  - Automated launch tests on a clean VM without Steam catch sticky Steam-DRM flags immediately.
+- **Self-check (static):** Parse `game.json` in the non-Steam CI job and fail if `requireSteam` is truthy; smoke-launch the exported executable without Steam running.
+- **Sources:** [1](https://github.com/4ian/GDevelop/issues/9545)
+
+#### libGDX AndroidGraphics.destroy() infinite wait() causes Google Play ANR crashes on app pause (`ch_libgdx_android_graphics_destroy_infinite_wait_anr`)
+- **Symptom:** Android users experience a 5-second freeze and ANR crash dialog when backgrounding or rotating the game, pushing Google Play Android Vitals above the 0.47% bad-behavior ANR threshold.
+- **Fix:** Upgrade to a libGDX version containing the bounded-wait `AndroidGraphics.destroy()` fix (tracking PR for #7626) and ensure pause/resume teardown never blocks the UI thread indefinitely waiting on a stopped GL thread.
+- **Micro-insights:**
+  - Google Play Android Vitals penalizes discovery when user-perceived ANR rate exceeds 0.47% across sessions.
+  - Always run a 20-cycle background/foreground + screen-lock stress test on a physical Android device before Play Store submission.
+- **Self-check (runtime):** Run an Android instrumentation test toggling Activity pause/resume 20 times in a row and assert zero ANR timeouts (>5 s main-thread stalls).
+- **Sources:** [1](https://github.com/libgdx/libgdx/issues/7626)
+
+#### Godot WebXR hangs ('Page unresponsive') on desktop Chrome + SteamVR when WebXR Layers extension is absent (`ch_vr_godot_webxr_chrome_steamvr_unresponsive_without_layers`)
+- **Symptom:** Entering VR in a WebXR build freezes the browser tab on desktop Chrome + SteamVR while working on Quest Browser.
+- **Fix:** Feature-detect `XRWebGLBinding` / WebXR Layers support before requesting `layers` as a required feature, keep `layers` in `optionalFeatures` with a clean `XRWebGLLayer` fallback, and test WebXR builds across both Quest Browser and desktop Chrome + SteamVR.
+- **Micro-insights:**
+  - Putting `layers` in `requiredFeatures` instead of `optionalFeatures` breaks WebXR entry on browsers/runtimes that only ship base WebGL layers.
+  - WebXR publishing checklists should verify entry/exit on at least one standalone headset browser and one desktop PCVR browser.
+- **Self-check (runtime):** Launch the WebXR build with WebXR Layers disabled/absent and assert VR session entry completes within 3 seconds with zero unresponsive-page hangs.
+- **Sources:** [1](https://github.com/godotengine/godot/issues/125293)
+
+#### Platform rules summaries go stale silently; require live-rules re-check and blinded compliance gate before publish (`ch_platform_compliance_live_rules_recheck_and_disclosure_gate`)
+- **Symptom:** A build passes an outdated internal checklist yet gets rejected by App Review, Google Play Families, or Roblox moderation due to a newly added rule.
+- **Fix:** Follow Protocol 26 & 27: read the live official platform rules at project start and again pre-publish, run a blinded compliance checker agent item-by-item against the live rules, include a plain-language anonymous-metrics disclosure line in the store description, and block publishing on any failure until creator approval.
+- **Micro-insights:**
+  - None of the five major platforms (Roblox, Steam, Google Play, Apple, Meta Quest) bans anonymous aggregate built-in play/retention metrics—what they restrict is PII, cross-app tracking, and undisclosed collection.
+  - Flag any cached platform-rules précis older than 30 days as stale and feed live-rule diffs back into the shared précis.
+- **Self-check (static):** Verify a signed `COMPLIANCE_REPORT.md` exists with live-rules check dates <= 7 days old, zero failed blockers, and the store-description disclosure line.
+- **Sources:** [1](https://github.com/smallsteps-works/grok-bot-gamer/pull/47) [2](https://github.com/smallsteps-works/grok-bot-gamer/pull/50)

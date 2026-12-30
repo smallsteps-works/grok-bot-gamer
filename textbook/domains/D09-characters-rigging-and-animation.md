@@ -2369,3 +2369,113 @@ Added by Wave 32 thin-coverage research (December 30, 2026). Each entry mirrors 
   - Exceeding the standalone headset's max compositor layer count silently drops extra layers.
 - **Self-check (runtime):** Verify critical VR menu text renders via `UStereoLayerComponent`, stays legible at 1.5 m virtual distance, and total active stereo layers never exceed 4.
 - **Sources:** [1](https://dev.epicgames.com/documentation/en-us/unreal-engine/openxr-stereo-layers-quick-start-in-unreal-engine)
+
+### Wave 34 Thin-Coverage Challenge Playbook & Micro-Insights
+
+#### Roblox Dynamic Heads fail facial animation or accessory deformation if any of the 4 rig layers is missing (`ch_roblox_dynamic_head_four_layer_rig_validation`)
+- **Symptom:** Imported custom heads either fail Marketplace/Studio validation, ignore facial emotes, or detach facial accessories during speech/expressions.
+- **Fix:** Author and validate all four layers (Head mesh + PBR textures, FACS `FaceControls` rig poses, inner/outer cage meshes for deforming facial accessories, and named attachment points for hair/hats) before exporting from Blender/Maya to Studio.
+- **Micro-insights:**
+  - Cage meshes specifically drive facial-accessory deformation (such as beards moving with jaw open), separate from rigid hat/hair `Attachment` points.
+  - Validate `FaceControls` directly in Roblox Studio's Avatar Setup / Animation Editor before publishing.
+- **Self-check (static):** Run a Studio script check on imported head models asserting `FaceControls`, inner/outer `WrapTarget` cage meshes, and required `Attachment` instances all exist.
+- **Sources:** [1](https://create.roblox.com/docs/art/characters/facial-animation)
+
+#### Roblox AnimationTrack layers fight or vanish unless explicit Enum.AnimationPriority tiers and weights are set (`ch_roblox_animation_track_priority_weight_override`)
+- **Symptom:** Character attack, jump, or cutscene animations partially blend with walk/idle cycles or fail to show on limbs.
+- **Fix:** Assign explicit `Enum.AnimationPriority` tiers per animation category (`Idle`, `Movement`, `Action`, `Action2`–`Action4` for layered overrides), and control transitions with `track:Play(fadeTime, weight, speed)` and `track:AdjustWeight()`.
+- **Micro-insights:**
+  - Roblox provides `Action`, `Action2`, `Action3`, and `Action4` specifically so layered upper-body or cutscene tracks can override base actions without fighting at equal priority.
+  - Always stop or fade out old looping tracks on state exit so stale equal-priority weights do not dilute new animations.
+- **Self-check (runtime):** In a Roblox playtest, print `Animator:GetPlayingAnimationTracks()` during combat/movement transitions and assert no two conflicting full-body tracks share the same priority.
+- **Sources:** [1](https://create.roblox.com/docs/animation/using)
+
+#### Roblox animations fail to replicate when loaded on deprecated Humanoid or client-created Animator (`ch_roblox_animator_server_vs_client_replication_split`)
+- **Symptom:** Player or NPC animations play locally on one screen but appear frozen in T-pose or idle to other connected clients.
+- **Fix:** Ensure the `Animator` instance is created on the server inside `Humanoid` (or `AnimationController` for non-humanoid rigs). Load and play player-character tracks on the owning client's `Animator` (which replicates automatically) and NPC tracks on the server `Animator`.
+- **Micro-insights:**
+  - Client-created `Animator` instances never replicate played tracks to the server or other clients.
+  - Do not mix server-played and client-played tracks on the same character `Animator` without explicit ownership handoff.
+- **Self-check (static):** Grep Luau scripts for `:LoadAnimation(` on `Humanoid` or `Instance.new("Animator")` inside LocalScripts and fail CI if found.
+- **Sources:** [1](https://create.roblox.com/docs/animation/using)
+
+#### Phaser 3 Spine 3.8 plugin leaks GPU memory when combined with preFX in the same scene (`ch_phaser_spine_prefx_scene_memory_leak`)
+- **Symptom:** Browser GPU memory climbs steadily every second in scenes containing both `preFX` effects and Spine 3.8 characters.
+- **Fix:** Migrate to the official Esoteric Software `spine-phaser-v4` runtime (Phaser 4 / maintained Spine runtime) or remove `preFX` from scenes using legacy Phaser 3 Spine 3.8 objects (using `postFX` or separate render layers instead).
+- **Micro-insights:**
+  - Legacy Phaser 3 Spine plugin is unmaintained; Esoteric Software maintains the official `spine-phaser-v4` runtime.
+  - Monitor `renderer.pipelines` and browser Task Manager GPU memory across a 5-minute idle scene test to catch FBO leaks early.
+- **Self-check (measure):** Run a 3-minute headless Chromium scene test with Spine characters and FX enabled and assert WebGL texture/FBO count stays flat after warmup.
+- **Sources:** [1](https://github.com/phaserjs/phaser/issues/6856)
+
+#### Phaser Canvas Spine objects inside scaled Containers ignore camera zoom (`ch_phaser_spine_canvas_scaled_container_camera_zoom`)
+- **Symptom:** Spine characters render at the wrong size or drift off their container position whenever camera zoom changes in Canvas mode.
+- **Fix:** Use the WebGL renderer (`Phaser.WEBGL`) or migrate to the official `spine-phaser-v4` runtime; if Canvas mode is mandatory, keep Spine objects outside scaled Containers and apply scale directly on the Spine GameObject.
+- **Micro-insights:**
+  - Canvas 2D context transform stacks in legacy Spine plugins overwrite rather than concatenate parent Container + Camera zoom matrices.
+  - Test every cutscene camera zoom in both WebGL and Canvas fallback modes if supporting low-end WebViews.
+- **Self-check (runtime):** Zoom camera to 1.5x on a Spine character inside a 0.5x Container and assert rendered bounding box matches world-to-screen projection within 2 px.
+- **Sources:** [1](https://github.com/phaserjs/phaser/issues/5596)
+
+#### Phaser 3.60+ WebGL video playback drops frames in Android WebView cutscenes (`ch_phaser_android_webview_video_frame_drops_webgl`)
+- **Symptom:** Cutscene or background videos stutter heavily in Android WebView apps under Phaser 3.60+ while playing smoothly on desktop browsers.
+- **Fix:** Render cutscene videos through an overlaid Phaser DOM Element (`<video>`) so Android hardware video composition bypasses per-frame WebGL `texImage2D` uploads, or use `type: Phaser.CANVAS` for video-heavy WebView builds.
+- **Micro-insights:**
+  - Android WebView WebGL video-to-texture copies often fall back to slow CPU readbacks on mid-tier mobile GPUs.
+  - DOM `<video>` overlays leverage native hardware media decoders directly with zero WebGL texture upload stalls.
+- **Self-check (measure):** Measure `video.getVideoPlaybackQuality().droppedVideoFrames` over a 15-second cutscene inside Android WebView and assert dropped frames stay under 2%.
+- **Sources:** [1](https://github.com/phaserjs/phaser/issues/7075)
+
+#### GDevelop Video objects fail to resize cleanly until metadata loads (`ch_gdevelop_video_object_resize_aspect_lock`)
+- **Symptom:** Cutscene or tutorial Video objects render at their raw intrinsic pixel size or refuse to resize to fit the scene layout.
+- **Fix:** Use a current GDevelop build with Video object width/height resize support and apply target dimensions (preserving aspect ratio) after the video is loaded/playing, verifying across 16:9 and ultrawide viewports.
+- **Micro-insights:**
+  - HTML5 `<video>` reports `videoWidth === 0` until `loadedmetadata` fires; sizing calculations run at scene start before metadata can lock to fallback dimensions.
+  - Letterbox cutscene video layers explicitly so different aspect ratios never stretch character art.
+- **Self-check (runtime):** Resize viewport to 1280x720 and 1920x1080 during cutscene playback and assert Video object bounding box matches target aspect-locked rect.
+- **Sources:** [1](https://github.com/4ian/GDevelop/issues/6027)
+
+#### GDevelop Piskel sprite edits duplicate image files and bloat project JSON manifests (`ch_gdevelop_piskel_sprite_edit_file_duplication_bloat`)
+- **Symptom:** Project folder accumulates dozens of unused `-1.png`/`-2.png` sprite copies and `game.json` grows unexpectedly large after animation polish passes.
+- **Fix:** Run GDevelop's Resource Manager 'Remove unused resources' cleanup (and remove orphaned image files from the project folder) before every release export, or edit source PNGs in-place with an external sprite editor.
+- **Micro-insights:**
+  - Orphaned sprite frames still referenced in `game.json` get bundled into HTML5/mobile exports and slow down initial preload.
+  - Add a CI check comparing files in the asset directory against actively referenced resource names in `game.json`.
+- **Self-check (static):** Parse `game.json` resources and fail CI if unreferenced PNGs exist in the project directory or duplicate sprite hashes exceed threshold.
+- **Sources:** [1](https://github.com/4ian/GDevelop/issues/2887)
+
+#### SceneKit character outline via cloned front-culled mesh pushed along vertex normals (`ch_ios_scenekit_outline_cloned_backface_normal_push`)
+- **Symptom:** Attempting to scale a cloned outline mesh uniformly fails on concave characters (limbs/ears detach from the silhouette).
+- **Fix:** Clone the `SCNNode`, copy its geometry, assign a constant-lighting outline material with `cullMode = .front`, and attach a `.geometry` shader modifier that offsets `_geometry.position.xyz += normalize(_geometry.normal) * outlineWidth`.
+- **Micro-insights:**
+  - Hard-edged cubes with split normals will gap at corners unless smoothed/averaged normals are baked or stored in a vertex color channel.
+  - Attribution: paraphrased from verified Stack Overflow Q&A 53394751 (CC BY-SA 4.0).
+- **Self-check (runtime):** Render an outlined character mesh from 4 orbit angles and verify continuous silhouette border with no interior face z-fighting.
+- **Sources:** [1](https://stackoverflow.com/q/53394751)
+
+#### SceneKit geometry shader modifiers require Metal-compatible syntax when running on Apple Metal backend (`ch_ios_scenekit_geometry_shader_modifier_metal_fallback`)
+- **Symptom:** A SceneKit `.geometry` shader modifier works on OpenGL/Simulator or compiles silently with console warnings while rendering broken or un-deformed geometry on Metal devices.
+- **Fix:** Use SceneKit's documented Metal-compatible `#pragma arguments` and `_geometry` / `scn_node` semantics (or explicit Metal Shading Language with `SCNProgram` when complex vertex deformation is needed), and test on physical Metal hardware.
+- **Micro-insights:**
+  - Always inspect Xcode console for `SceneKit: error, C3DProgramHashCodeStore` shader translation failures, which SceneKit logs without throwing a Swift exception.
+  - Attribution: paraphrased from verified Stack Overflow Q&A 37762535 (CC BY-SA 4.0).
+- **Self-check (runtime):** Boot the SceneKit test scene on Metal and assert zero `SceneKit: error` shader-compilation log lines.
+- **Sources:** [1](https://stackoverflow.com/q/37762535)
+
+#### Godot visionOS immersive XR freezes when any material reads depth or screen texture (`ch_vr_godot_visionos_depth_screen_texture_freeze`)
+- **Symptom:** Immersive XR headset rendering freezes as soon as an object with a refraction, soft-particle, or depth-fade shader enters the camera frustum on visionOS.
+- **Fix:** Disable or swap out `hint_depth_texture` and `hint_screen_texture` materials on visionOS/mobile XR targets (using alpha-faded or precomputed vertex/rim shaders instead) until the patched Forward Mobile multiview resolve lands.
+- **Micro-insights:**
+  - Even a single off-hero particle or glass prop reading `hint_screen_texture` triggers a full-frame resolve stall in Forward Mobile XR.
+  - Audit every `.gdshader` in CI for `hint_depth_texture` and `hint_screen_texture` on mobile/standalone XR builds.
+- **Self-check (static):** Grep all `.gdshader` files bundled for XR builds for `hint_depth_texture` or `hint_screen_texture` and fail unless explicitly gated off for visionOS.
+- **Sources:** [1](https://github.com/godotengine/godot/issues/125166)
+
+#### Godot VoxelGI spams uniform_set_create errors in stereo XR rendering (`ch_vr_godot_voxelgi_uniform_set_create_error_spam`)
+- **Symptom:** Console floods with `uniform_set_create` errors every frame in VR mode, degrading frame pacing and hiding real errors.
+- **Fix:** Disable `VoxelGI` for XR viewports and use baked `LightmapGI` plus `ReflectionProbe` (which also meet standalone VR frame budgets far more reliably).
+- **Micro-insights:**
+  - Dynamic VoxelGI is already too heavy for 72–90 Hz standalone VR budgets; baked `LightmapGI` eliminates both the uniform-set error spam and GPU spikes.
+  - Fail VR smoke tests on any per-frame renderer error log repetition.
+- **Self-check (runtime):** Run a 10-second OpenXR scene test and assert zero `uniform_set_create` errors in engine stderr.
+- **Sources:** [1](https://github.com/godotengine/godot/issues/124803)

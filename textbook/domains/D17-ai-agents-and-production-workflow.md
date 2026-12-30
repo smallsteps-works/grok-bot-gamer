@@ -1871,3 +1871,113 @@ Added by Wave 32 thin-coverage research (December 30, 2026). Each entry mirrors 
   - Root cause: The constructor wraps onUncaughtException before __init() calls setupRoomPlugins, so the first room keeps lifecycle hooks that do not include the plugin hooks.
   - Self-check (runtime): Define a plugin with onJoin and a room with onUncaughtException, create two rooms, and record which rooms ran the plugin hook. Pass when: The plugin hook runs in both the first and the second room.
   - Sources: https://github.com/colyseus/colyseus/issues/988
+
+### Wave 34 Thin-Coverage Challenge Playbook & Micro-Insights
+
+#### Agent-written saves, tables, and data files can silently drop entries unless deterministic integrity checks run (consider_but_test) (`ch_agent_deterministic_integrity_check_for_written_saves_and_data`)
+- **Symptom:** A migration or content-edit PR passes JSON/compile validation yet silently deletes dozens of existing items, quests, or save fields.
+- **Fix:** Run a deterministic pre/post integrity script on every agent-edited data file asserting: (1) valid schema parse, (2) row/key count did not drop unexpectedly without an explicit deletion allowlist, (3) every existing ID/key is conserved or explicitly migrated, and (4) round-trip save load/save preserves checksum.
+- **Micro-insights:**
+  - Tagged `consider_but_test` (D17.5-014): benchmark false-positive rate and caught-truncation rate across 20 agent data-edit tasks before making hard-blocking on every file type.
+  - Syntax validity (`json.loads`) never catches silent row truncation—conservation of existing IDs does.
+- **Self-check (static):** Run a pre/post diff validator on agent-modified JSON/JSONL/CSV game data asserting `len(new_ids) >= len(old_ids)` and `old_ids - new_ids == explicit_deletions`.
+- **Sources:** [1](https://github.com/smallsteps-works/grok-bot-gamer/pull/50)
+
+#### Reset to a fresh-context diagnosis-first agent after 2–3 failed fix attempts to break stuck loops (consider_but_test) (`ch_agent_fresh_context_diagnosis_after_repeated_failed_fixes`)
+- **Symptom:** An agent repeatedly edits the same function or flips back and forth between two broken patches while test failures remain unchanged.
+- **Fix:** Enforce a hard retry cap (2–3 failed attempts on the same error signature): stop patching, spawn a fresh-context agent given ONLY the minimal failing reproduction, error log, and relevant source files (no prior failed reasoning), require a root-cause hypothesis + falsifiable check before any new edit.
+- **Micro-insights:**
+  - Tagged `consider_but_test` (D17.5-015 / D17.5-005): compare stuck-loop escape rate and token cost of fresh-context reset at 2 vs 3 failures against continued in-thread debugging.
+  - Passing the failed agent's chat history re-anchors the second agent on the same wrong mental model—pass only artifacts (repro + stderr + code).
+- **Self-check (runtime):** Track consecutive identical test-failure signatures in the agent harness and assert automatic escalation to a fresh-context diagnosis turn after N=2 failed patches.
+- **Sources:** [1](https://github.com/smallsteps-works/grok-bot-gamer/pull/50)
+
+#### Blinded alternate-route independent verification catches shared blind spots missed by self-checks (`ch_agent_blinded_alternate_route_verification_gate`)
+- **Symptom:** Review passes green on paper yet the shipped game still fails on device, violates a live platform rule, or cites details invented from a question instead of an answer.
+- **Fix:** Per Protocol 27, blind the rechecking agent to the first agent's answer and rationale (give it only the task, goal, and finished artifact) and verify by an alternate objective route: running the game instead of reading code, reading live official docs instead of summaries, or checking raw source answers before seeing drafts. Turn every confirmed failure into a permanent regression test.
+- **Micro-insights:**
+  - In Wave 34 blind verification of 60 grounding-flagged local-AI drafts, reading the raw source answer first caught 11 real hallucinations/API typos that looked plausible in the draft alone.
+  - Every confirmed failure should append to an append-only regression suite so the same class of mistake never recurs silently.
+- **Self-check (static):** Verify the verification harness strips author rationale from reviewer prompts and logs an alternate-route check plus regression-test append on any confirmed failure.
+- **Sources:** [1](https://github.com/smallsteps-works/grok-bot-gamer/pull/50)
+
+#### Agents hallucinate deprecated engine APIs from training priors unless pinned version + compile-lint gate runs (`ch_agent_outdated_engine_api_version_drift_guard`)
+- **Symptom:** Generated scripts look idiomatic but fail to compile, trigger deprecation warnings, or silently misbehave on the project's actual engine version.
+- **Fix:** Pin the exact target engine/SDK version in a one-page project manifest loaded before codegen, maintain a short banned-deprecated-API lint list per engine, and run a headless compile/typecheck (e.g., `luau-analyze`, `tsc`, `cargo check`, `godot --headless --check-only`) on every generated file.
+- **Micro-insights:**
+  - Deterministic compiler/linter checks catch version drift far more reliably than adding long 'do not use X' prose to agent prompts.
+  - Whenever an agent invents a deprecated API in a real project, add a 1-line regex/linter rule for that API so it can never slip in again.
+- **Self-check (static):** Run engine-specific headless compile/analyze (`luau-analyze`, `tsc --noEmit`, `cargo check`) plus deprecated-API grep in CI and fail on any deprecation error.
+- **Sources:** [1](https://create.roblox.com/docs/animation/using) [2](https://github.com/phaserjs/phaser/issues/6856)
+
+#### Agents mix Y-up/Z-up, degrees/radians, and top-left/bottom-left origins without a single coordinate contract (`ch_agent_coordinate_system_and_unit_convention_manifest`)
+- **Symptom:** Imported meshes face backwards, hex/isometric tile clicks land on the wrong row, or procedural Box2D/Matter polygons invert winding.
+- **Fix:** Declare a 5-line coordinate and unit contract at the top of the project architecture doc (up axis, forward axis, handedness, angle unit, 2D origin, meters-per-unit) and ship round-trip unit tests for every world<->screen and import<->engine conversion helper.
+- **Micro-insights:**
+  - Name angle variables explicitly with `_rad` or `_deg` suffixes (e.g., `yaw_rad`, `fov_deg`) so agents never pass degrees into `math.sin`.
+  - One shared `Coords` utility module with round-trip tests prevents scattered ad-hoc Y-flips across rendering, input, and physics.
+- **Self-check (runtime):** Run round-trip unit tests (`screenToWorld(worldToScreen(p)) == p`, positive CCW polygon area, known forward-vector rotation) in CI.
+- **Sources:** [1](https://github.com/libgdx/libgdx/issues/4891) [2](https://stackoverflow.com/q/7546117)
+
+#### Automated agent playtests report false passes when assertions only check 'process exited 0' (`ch_agent_playtest_false_pass_assertion_hardening`)
+- **Symptom:** CI playtest says 'PASSED' while a human opening the build sees a blank canvas, stuck input, or broken score loop.
+- **Fix:** Require every automated playtest to assert at least four objective invariants: (1) zero uncaught errors/console error spam, (2) non-blank rendered frame (pixel variance > threshold), (3) measurable gameplay state delta after simulated input (player moved, score/timer advanced), and (4) clean teardown.
+- **Micro-insights:**
+  - A single black-screen frame has pixel variance = 0; checking `stdDev(framebuffer) > 5` catches black-screen XR/WebGL bugs automatically.
+  - Always verify the playtest FAILS when you intentionally break the tested mechanic (mutation/negative check) before trusting a green pass.
+- **Self-check (runtime):** Run the automated playtest and assert: zero stderr/console errors, non-uniform rendered screenshot variance > 5, and positive player-position/state delta after input.
+- **Sources:** [1](https://github.com/smallsteps-works/grok-bot-gamer/pull/50)
+
+#### Unity NGO spawning prefabs from in-scene NetworkObject inside OnClientConnectedCallback races and throws duplicate NetworkObjectId (`ch_unity_ngo_in_scene_networkobject_spawn_duplicate_id_race`)
+- **Symptom:** Joining a multiplayer session or additively loading a level throws duplicate `NetworkObjectId` errors or fails to spawn player/scene objects on clients.
+- **Fix:** Do not trigger gameplay prefab spawns from raw `OnClientConnectedCallback` RPCs before scene sync finishes; gate server-authoritative spawning on `NetworkManager.SceneManager.OnLoadEventCompleted` and keep spawn authority strictly on the server/host.
+- **Micro-insights:**
+  - Agents frequently place spawn RPCs in `OnClientConnectedCallback` because it works in single-host editor playtests, then breaks under ParrelSync or NetworkSimulator latency.
+  - Always test additive scene loading with artificial 100–200 ms latency in Unity's `NetworkSimulator`.
+- **Self-check (runtime):** Run a 2-client ParrelSync/headless test with 150 ms simulated latency loading an additive scene and assert zero duplicate `NetworkObjectId` errors.
+- **Sources:** [1](https://github.com/Unity-Technologies/com.unity.netcode.gameobjects/issues/4087)
+
+#### Unity NGO calling TrySetParent() and NetworkTransform.Teleport() multiple times in one frame corrupts InLocalSpace transforms (`ch_unity_ngo_multiple_reparent_teleport_local_space_corruption`)
+- **Symptom:** Equipped weapons, carried objects, or boarded vehicles snap to wrong offsets or drift wildly on remote clients after rapid parent swaps.
+- **Fix:** Coalesce reparent and teleport state changes so each `NetworkObject` executes at most one authoritative `TrySetParent()` + `Teleport()` pair per network tick (deferring intermediate state swaps inside a single server tick handler).
+- **Micro-insights:**
+  - Derived classes calling base `TrySetParent()` and then overriding parent again in the same frame silently trigger this multi-reparent corruption.
+  - Log a debug warning if `TrySetParent` or `Teleport` is called twice on the same `NetworkObjectId` within one `NetworkTimeSystem.Tick`.
+- **Self-check (runtime):** Run a multiplayer test rapidly swapping an item between two players and assert client vs server world position delta stays < 0.01 m after settle.
+- **Sources:** [1](https://github.com/Unity-Technologies/com.unity.netcode.gameobjects/issues/3653)
+
+#### Unity NGO Distributed Authority sessions created by WebGL hosts fail peer joins without WebSocket transport parity (`ch_unity_ngo_webgl_distributed_authority_session_join_failure`)
+- **Symptom:** WebGL host shows 'Connected' and 'Listening', yet no other browser or desktop client can join the session.
+- **Fix:** Configure `UnityTransport` with `UseWebSockets = true` (and Relay/WebSocket protocol) consistently on BOTH host and joining builds for any WebGL-accessible session, and run a 2-browser headless join smoke test before shipping.
+- **Micro-insights:**
+  - Browsers cannot open raw UDP sockets; a WebGL peer requires WebSockets/WSS over TLS on every participating endpoint.
+  - Do not treat host `IsListening == true` as proof that a session is joinable—always verify a second peer completes handshake.
+- **Self-check (runtime):** Host a session from a WebGL build and connect a second browser client; assert both reach `OnClientConnectedCallback` and exchange one synced variable.
+- **Sources:** [1](https://github.com/Unity-Technologies/com.unity.netcode.gameobjects/issues/4111)
+
+#### Unity Multiplayer Tools package introduces per-frame GC string allocations if left active in release builds (`ch_unity_ngo_multiplayer_tools_gc_string_allocation_spike`)
+- **Symptom:** Periodic GC frame-time spikes appear as soon as Multiplayer Tools is added to a Unity NGO project, hurting mobile and VR smoothness.
+- **Fix:** Update to the resolved NGO/Multiplayer Tools release, disable runtime network-profiler/metric hooks in non-development release builds (`#if DEVELOPMENT_BUILD`), and gate releases with a Profiler GC-allocation budget check.
+- **Micro-insights:**
+  - Even small per-frame string allocations (e.g., metric labels) accumulate rapidly at 60–90 FPS and trigger Gen0/Gen1 GC pauses on mobile.
+  - Always profile release builds—not just Editor Play Mode—when measuring multiplayer GC allocations.
+- **Self-check (measure):** Profile a 60-second release-build multiplayer session and assert per-frame managed GC allocations from networking stay at 0 B/frame steady-state.
+- **Sources:** [1](https://github.com/Unity-Technologies/com.unity.netcode.gameobjects/issues/2896)
+
+#### Bevy Replicon custom write functions must see prior confirmed tick before `confirm_mutate_tick` advances (`ch_bevy_replicon_confirm_mutate_tick_ordering_in_write_fn`)
+- **Symptom:** Client-side prediction or custom component interpolation computes zero tick delta or drops out-of-order updates inside custom `write` handlers.
+- **Fix:** Use a `bevy_replicon` version containing the #748 ordering fix (updating `confirm_mutate_tick` *after* applying mutations in `apply_mutate_messages`), and read the incoming message tick separately from the prior confirmed `ServerMutateTick`.
+- **Micro-insights:**
+  - Distinguishing `prior_confirmed_tick` from `incoming_message_tick` is essential for deterministic client rollback and snapshot interpolation.
+  - Write a unit test feeding two sequential mutate messages into a custom `write` fn and asserting `ServerMutateTick` equals `t0` while applying `t1`.
+- **Self-check (runtime):** Run a `cargo test` feeding ticks `t0` then `t1` into a custom `bevy_replicon` write function and assert `ServerMutateTick` reports `t0` during `t1` application and `t1` afterward.
+- **Sources:** [1](https://github.com/simgine/bevy_replicon/issues/748)
+
+#### Bevy Replicon interest management and receive metadata should use ClientVisibility getters and DeferredEntity (`ch_bevy_replicon_client_visibility_getter_and_deferred_userdata`)
+- **Symptom:** Custom visibility crates or replication-metadata systems fail to compile or duplicate entity-tracking tables unnecessarily.
+- **Fix:** Query per-client entity visibility through `ClientVisibility`'s public getter API (added in PR #752) and queue post-receive metadata/userdata handling via `DeferredEntity` inside custom receive/removal hooks.
+- **Micro-insights:**
+  - `DeferredEntity` lets custom receive hooks enqueue structural ECS changes safely without needing raw `World` access during packet decoding.
+  - Always test interest-management enter/leave visibility transitions so hidden entities despawn cleanly on remote clients without leaking state.
+- **Self-check (runtime):** Run a `cargo test` toggling `ClientVisibility` for a client entity and asserting `ClientVisibility` getter reflects enter/leave state and deferred commands execute cleanly.
+- **Sources:** [1](https://github.com/simgine/bevy_replicon/issues/732) [2](https://github.com/simgine/bevy_replicon/issues/776)

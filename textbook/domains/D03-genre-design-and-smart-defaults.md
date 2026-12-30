@@ -1744,3 +1744,113 @@ Added by Wave 32 thin-coverage research (December 30, 2026). Each entry mirrors 
   - Root cause: In the DX12 backend, the analog trigger readings were not compared against the trigger threshold when the button mask of GamePadState was built, so the LeftTrigger and RightTrigger bits stayed unset.
   - Self-check (runtime): On DX12 and Vulkan, press each trigger fully and check IsButtonDown for LeftTrigger and RightTrigger. Pass when: Both trigger buttons report down when pressed past the threshold.
   - Sources: https://github.com/MonoGame/MonoGame/issues/9543
+
+### Wave 34 Thin-Coverage Challenge Playbook & Micro-Insights
+
+#### Phaser Matter.js bodies produce inverted collisions when scaled negatively or to zero (`ch_phaser_matterjs_negative_scale_collision_inversion`)
+- **Symptom:** Character or enemy hitboxes pass through floors, stick to walls, or bounce in the wrong direction after flipping horizontally via negative scale.
+- **Fix:** Keep physics body scale strictly positive (`> 0`) and flip visuals with `sprite.setFlipX(true)` instead of `setScale(-1, 1)`; if asymmetric physics hulls must flip, upgrade to Phaser 4.3+ (Matter PR #713 fix) and never pass `0` scale.
+- **Micro-insights:**
+  - Passing `scaleX === 0` or `scaleY === 0` can still trigger vertex-flip logic in Matter.js; guard scale inputs with `Math.max(minScale, Math.abs(s))`.
+  - Separating visual `flipX` from physics body transforms is a universal 2D platformer/action best practice.
+- **Self-check (runtime):** Flip a Matter.js character left and right across a sloped floor in a headless physics test and assert positive signed polygon area and zero floor penetration.
+- **Sources:** [1](https://github.com/phaserjs/phaser/issues/7247)
+
+#### libGDX hexagonal Tiled maps misalign staggered rows when top-left TMX origin is not Y-flipped (`ch_libgdx_hexagonal_tiled_map_y_axis_flip_offset`)
+- **Symptom:** Strategy/tactics hex tiles render shifted relative to click/touch picking coordinates or leave zigzag gaps at map edges.
+- **Fix:** Use a current libGDX `HexagonalTiledMapRenderer` (includes PR #6607 fix) and ensure world-to-hex picking converts screen Y into the same bottom-left space and parity (`staggerindex` odd/even) as the renderer.
+- **Micro-insights:**
+  - Flipping Y on an even-height hex map flips odd/even stagger parity (`(mapHeight - 1 - row) % 2 != row % 2`), shifting every row by half a tile if overlooked.
+  - Write a round-trip unit test: `hexToWorld(worldToHex(p))` must land inside the exact same cell for both even and odd map heights.
+- **Self-check (runtime):** Run a unit test picking the center of every cell in both 5x5 and 6x6 staggered hex maps and assert 100% exact `(col, row)` round-trip matches.
+- **Sources:** [1](https://github.com/libgdx/libgdx/issues/4891)
+
+#### GDevelop Shift modifier key stays stuck pressed after focus loss or key combo (`ch_gdevelop_shift_key_stuck_released_in_game`)
+- **Symptom:** Player stays permanently sprinting or crouching even after releasing Shift until they press and release Shift again.
+- **Fix:** Reset held-key input state on window `blur` / `visibilitychange` events, and where possible sync modifier state from `KeyboardEvent.shiftKey` on subsequent events rather than trusting `keyup` alone.
+- **Micro-insights:**
+  - Holding Shift + Alt-Tab (or Cmd+Shift+4 screenshot on macOS) delivers `keydown` to the game but swallows `keyup` at the OS level.
+  - Every web/desktop game needs a global `blur` handler that clears all held movement and modifier flags.
+- **Self-check (runtime):** Simulate `keydown('Shift')` followed by `window.dispatchEvent(new Event('blur'))` and assert `isKeyPressed('Shift')` returns `false`.
+- **Sources:** [1](https://github.com/4ian/GDevelop/issues/5273)
+
+#### GDevelop HUD logic drifts when trying to branch on rendered Text/BBText color instead of state variables (`ch_gdevelop_text_color_getter_missing_state_drift`)
+- **Symptom:** Event sheets break or fail to toggle UI states cleanly when attempting to read back text color to decide whether a button/status is active or locked.
+- **Fix:** Store semantic UI state in an object variable (e.g., `status = "ready" | "cooldown" | "disabled"`) and drive both gameplay conditions and text color actions purely from that variable.
+- **Micro-insights:**
+  - Color formats (`"255;0;0"`, `#FF0000`, alpha variations) make visual-property readbacks brittle across engine updates.
+  - One-way data flow (variable -> visual styling) prevents UI/gameplay desync in visual-scripting engines.
+- **Self-check (static):** Review event sheets to confirm all HUD/button branches read semantic object/scene variables rather than visual text properties.
+- **Sources:** [1](https://github.com/4ian/GDevelop/issues/3283)
+
+#### MonoGame iOS `while (TouchPanel.IsGestureAvailable)` deadlocks because gesture flag stays constant during Update (`ch_ios_monogame_isgestureavailable_while_loop_lockup`)
+- **Symptom:** Game freezes completely on the first swipe/tap gesture on iOS MonoGame.
+- **Fix:** Replace unbounded `while (TouchPanel.IsGestureAvailable)` loops with an `if (TouchPanel.IsGestureAvailable)` check (or a strictly bounded `for` loop consuming at most N gestures per tick via `TouchPanel.ReadGesture()`).
+- **Micro-insights:**
+  - Bounding per-frame input-queue drains (`maxGestures = 8`) protects against both MonoGame iOS gesture lockups and touch-flood stalls.
+  - Attribution: paraphrased from verified Stack Overflow Q&A 16268246 (CC BY-SA 4.0).
+- **Self-check (static):** Lint C# input handlers for `while (TouchPanel.IsGestureAvailable)` and require `if` or a bounded iteration cap.
+- **Sources:** [1](https://stackoverflow.com/q/16268246)
+
+#### Box2D custom polygon shapes crash with area assertion if vertices are wound clockwise (`ch_ios_box2d_clockwise_polygon_winding_assert_crash`)
+- **Symptom:** Game crashes immediately inside `b2PolygonShape::Set()` with an area/epsilon assertion when spawning custom-shaped terrain or hitboxes.
+- **Fix:** Compute the signed shoelace area of every procedural or imported polygon before calling `shape.Set(vertices, count)` and reverse the vertex array automatically if `signedArea < 0` (also asserting `abs(signedArea) > b2_epsilon` and `3 <= count <= b2_maxPolygonVertices`).
+- **Micro-insights:**
+  - Flipping Y coordinates between top-left UI editors and bottom-left Box2D world space silently reverses CCW polygons into CW polygons.
+  - Attribution: paraphrased from verified Stack Overflow Q&A 7546117 (CC BY-SA 4.0).
+- **Self-check (runtime):** Run unit tests on all exported/procedural polygon hitboxes asserting CCW positive signed area `> 1e-5` and convexity before `b2PolygonShape::Set`.
+- **Sources:** [1](https://stackoverflow.com/q/7546117)
+
+#### Roblox StreamingEnabled causes client nil-index errors when scripts assume full world replication at join (`ch_roblox_client_server_streaming_missing_instance_nil`)
+- **Symptom:** LocalScripts work in small Studio test maps or near spawn, then throw nil-index errors in full multiplayer worlds or after teleporting.
+- **Fix:** Never assume distant world instances exist on the client at join: use `CollectionService:GetInstanceAddedSignal()` for reactive binding, `:WaitForChild(name, timeout)` with nil guards, or `ModelStreamingMode.Persistent` sparingly for critical global landmarks.
+- **Micro-insights:**
+  - Instances can also stream *out* when the player walks away, so pair `GetInstanceAddedSignal` with `GetInstanceRemovedSignal` to disconnect listeners and prevent memory leaks.
+  - Test every genre loop in Studio with StreamingEnabled on and a low `StreamingTargetRadius` (e.g., 64 studs) to expose hidden startup assumptions.
+- **Self-check (runtime):** Run a Studio playtest with `StreamingEnabled = true` and `StreamingMinRadius = 64` while teleporting across map extremes and assert zero nil-index errors.
+- **Sources:** [1](https://create.roblox.com/docs/projects/client-server)
+
+#### Roblox MemoryStoreService data vanishes on TTL expiry and must never hold durable progression (`ch_roblox_memorystore_sorted_map_ephemeral_matchmaking_ttl`)
+- **Symptom:** Matchmaking queues stall on stale entries or player progression disappears when stored in MemoryStore instead of DataStore.
+- **Fix:** Use `MemoryStoreService` exclusively for short-lived cross-server coordination (matchmaking queues, active trade locks, live session rosters) with tight TTLs and `pcall` exponential-backoff retries; persist all durable player progress in `DataStoreService`.
+- **Micro-insights:**
+  - Choose the right primitive: `Queue` for FIFO matchmaking, `SortedMap` for skill-bracketed matching or live top-N boards, and `HashMap` for fast key-value session state.
+  - Keep TTLs short (e.g., 60–300 s with heartbeat refresh) so crashed servers do not leave ghost players in matchmaking queues.
+- **Self-check (static):** Audit all `MemoryStoreService` calls to confirm every write specifies a bounded TTL, wraps calls in `pcall` backoff, and never stores permanent inventory/currency.
+- **Sources:** [1](https://create.roblox.com/docs/cloud-services/memory-stores)
+
+#### Roblox genre loops miss 16.67 ms (60 FPS) budget unless hot Luau/physics scopes are profiled in MicroProfiler (`ch_roblox_microprofiler_frame_budget_target_16_6ms`)
+- **Symptom:** Game feels smooth on a developer desktop PC but stutters below 30 FPS on phones or during wave/enemy spikes.
+- **Fix:** Wrap every major gameplay subsystem (`Heartbeat` AI, projectile step, UI update) in `debug.profilebegin(label)` / `debug.profileend()`, capture a MicroProfiler HTML dump under peak enemy count, and optimize any bar exceeding its frame-budget slice.
+- **Micro-insights:**
+  - Exact budget math: `1000 ms / 60 FPS = 16.67 ms` total frame time; leave at least 30% headroom on desktop (~10–11 ms) to stay smooth on mobile devices.
+  - Always pair `debug.profilebegin` with `debug.profileend` on every return path so MicroProfiler labels do not leak across frames.
+- **Self-check (measure):** Capture a 300-frame MicroProfiler dump during peak gameplay load and assert 95th-percentile frame time stays <= 16.67 ms.
+- **Sources:** [1](https://create.roblox.com/docs/studio/microprofiler)
+
+#### Godot toggling Viewport.use_xr on then off leaves the main viewport rendering black (`ch_vr_godot_use_xr_toggle_black_screen`)
+- **Symptom:** Switching from VR mode back to flat-screen mode (e.g., for menus or hybrid desktop play) produces a permanent black screen.
+- **Fix:** Avoid toggling `use_xr` repeatedly on the root viewport; host XR rendering inside a dedicated `SubViewport` or cleanly shut down and reinitialize the XRInterface/window render target when switching modes (and update past the #125983 fix).
+- **Micro-insights:**
+  - Hybrid flat+VR games should treat XR session teardown as an explicit scene/viewport transition, not a boolean flip mid-frame.
+  - Always test VR -> flat -> VR round-trip transitions in automated smoke runs.
+- **Self-check (runtime):** Enable `use_xr`, render 10 frames, disable `use_xr`, render 10 frames, and assert non-black desktop framebuffer output.
+- **Sources:** [1](https://github.com/godotengine/godot/issues/126164)
+
+#### Godot non-1.0 scaling_3d_scale breaks stereo XR rendering (`ch_vr_godot_scaling_3d_breaks_xr_viewport`)
+- **Symptom:** XR headset view renders corrupted, cropped, or completely broken after enabling 3D resolution scaling or FSR in project settings.
+- **Fix:** Lock `viewport.scaling_3d_scale = 1.0` on XR viewports and control headset render resolution through the OpenXR interface (`XRInterface.render_target_size_multiplier`) instead.
+- **Micro-insights:**
+  - Desktop FSR/3D scaling presets copied into a VR project are a frequent hidden culprit behind broken headset output.
+  - Use `XRInterface.render_target_size_multiplier` (e.g., 0.8–1.0) so the OpenXR compositor handles stereo upscaling and foveation cleanly.
+- **Self-check (static):** Assert `rendering/scaling_3d/scale == 1.0` in `project.godot` (or on the XR viewport at runtime) for all XR export presets.
+- **Sources:** [1](https://github.com/godotengine/godot/issues/124808)
+
+#### WebXR `updateTargetFrameRate()` resolves asynchronously; do not assume immediate refresh switch (`ch_vr_webxr_update_target_frame_rate_promise_timing`)
+- **Symptom:** Comfort vignette, motion prediction, or fixed-timestep accumulators hitch during 72 Hz <-> 90 Hz / 120 Hz WebXR refresh-rate transitions.
+- **Fix:** Await `session.updateTargetFrameRate(target)` only for supported values in `session.supportedFrameRates`, handle promise rejection gracefully, and update frame-budget heuristics inside the `frameratechange` event using `session.frameRate`.
+- **Micro-insights:**
+  - Always check `session.supportedFrameRates` first; requesting an unsupported rate rejects the promise with `InvalidStateError`.
+  - Keep simulation physics on a fixed timestep decoupled from `session.frameRate` so refresh changes never alter jump height or speed.
+- **Self-check (runtime):** Mock `XRSession.updateTargetFrameRate` with a delayed promise and assert physics step size stays constant and UI budget updates only on `frameratechange`.
+- **Sources:** [1](https://github.com/immersive-web/webxr/issues/1449)
