@@ -1,0 +1,417 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/smallsteps-works/grok-bot-gamer/blob/main/scripts/approach_comparison_schema.json",
+  "title": "Protocol 22 — Competing-Approach Comparison Schema",
+  "description": "Schema for approach annotations (consumed from approach-annotations.jsonl), local paired comparison trials (.grok-bot-local/approach_trials.jsonl), and usage-aware budget governor snapshots.",
+  "schema_version": "approach-compare-1",
+  "$defs": {
+    "evidence_tier": {
+      "type": "string",
+      "enum": [
+        "unverified_claim",
+        "anecdote",
+        "practitioner_case",
+        "working_code_or_benchmark",
+        "adopted_pending_comparison",
+        "empirical_verified"
+      ]
+    },
+    "approach_status": {
+      "type": "string",
+      "enum": [
+        "consider_but_test",
+        "candidate",
+        "adopted_pending_comparison",
+        "preferred",
+        "standard",
+        "caution",
+        "retired"
+      ]
+    },
+    "target_system": {
+      "type": "string",
+      "enum": [
+        "gaming_bot",
+        "local_ai",
+        "both"
+      ]
+    },
+    "prior_spec": {
+      "type": "object",
+      "required": [
+        "score",
+        "strength"
+      ],
+      "properties": {
+        "score": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "Initial prior mean win/quality score in [0, 1]."
+        },
+        "strength": {
+          "type": "number",
+          "minimum": 0.5,
+          "maximum": 20,
+          "description": "Pseudo-trial count controlling how quickly real trials outweigh the prior."
+        },
+        "author_weight_tag": {
+          "type": "string",
+          "enum": [
+            "default",
+            "lauren_tan_poteto",
+            "verified_maintainer",
+            "community"
+          ],
+          "default": "default"
+        },
+        "rationale": {
+          "type": "string",
+          "maxLength": 400
+        }
+      },
+      "additionalProperties": true
+    },
+    "approach_annotation": {
+      "type": "object",
+      "description": "One JSONL line in approach-annotations.jsonl describing a bot-management or output-optimization approach, its evidence, trade-offs, and contrasting alternatives.",
+      "required": [
+        "approach_id",
+        "title",
+        "purpose",
+        "evidence_tier",
+        "status"
+      ],
+      "properties": {
+        "schema_version": {
+          "type": "string",
+          "default": "approach-compare-1"
+        },
+        "approach_id": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9_-]{1,79}$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 160
+        },
+        "purpose": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80,
+          "description": "Canonical purpose bucket (e.g. creator_intake, visual_polish, visual_briefing, parallel_subagents, verification_review, context_management, local_triage_lessons)."
+        },
+        "summary": {
+          "type": "string",
+          "maxLength": 600
+        },
+        "target_system": {
+          "$ref": "#/$defs/target_system",
+          "default": "gaming_bot"
+        },
+        "source_author": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "source_handle": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "source_url": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "source_ref": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "evidence_tier": {
+          "$ref": "#/$defs/evidence_tier"
+        },
+        "status": {
+          "$ref": "#/$defs/approach_status"
+        },
+        "prior": {
+          "$ref": "#/$defs/prior_spec"
+        },
+        "pros": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "maxLength": 240
+          }
+        },
+        "cons": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "maxLength": 240
+          }
+        },
+        "tradeoffs": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "contrasting_with": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9_-]{1,79}$"
+          },
+          "description": "approach_id values of conflicting or alternate approaches for the same purpose."
+        },
+        "ontology_resource_id": {
+          "type": "string",
+          "pattern": "^[a-z0-9_-]{2,80}$",
+          "description": "Optional ontology.json node ID for Protocol 21 field-report mapping."
+        },
+        "added_date": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "verification_test": {
+          "type": "string",
+          "maxLength": 400,
+          "description": "Concrete test that would prove or refute an unproven (consider_but_test) claim or approach."
+        }
+      },
+      "additionalProperties": true
+    },
+    "variant_metrics": {
+      "type": "object",
+      "description": "Measured metrics for one variant in a paired comparison trial.",
+      "required": [
+        "approach_id",
+        "outcome",
+        "checks_passed",
+        "checks_total",
+        "quality_creativity_score",
+        "wall_clock_minutes",
+        "retry_count",
+        "creator_messages_needed"
+      ],
+      "properties": {
+        "approach_id": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9_-]{1,79}$"
+        },
+        "outcome": {
+          "type": "string",
+          "enum": [
+            "success",
+            "partial",
+            "failed"
+          ]
+        },
+        "checks_passed": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "checks_total": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "hard_gate_passed": {
+          "type": "boolean",
+          "default": true,
+          "description": "True when stability, safety, and automated self-checks all passed."
+        },
+        "quality_creativity_score": {
+          "type": "number",
+          "minimum": 1,
+          "maximum": 5,
+          "description": "Blind-judged 1-5 rubric or playtest quality & creativity score."
+        },
+        "tokens_used": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0,
+          "description": "Optional total tokens or usage units consumed on the slice."
+        },
+        "wall_clock_minutes": {
+          "type": "number",
+          "minimum": 0
+        },
+        "retry_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "creator_messages_needed": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Extra messages or clarifications required from the creator (0 is ideal)."
+        }
+      },
+      "additionalProperties": false
+    },
+    "trial_record": {
+      "type": "object",
+      "description": "One anonymized local paired comparison trial logged in .grok-bot-local/approach_trials.jsonl.",
+      "required": [
+        "schema_version",
+        "trial_id",
+        "timestamp",
+        "purpose",
+        "domain_id",
+        "engine",
+        "game_type",
+        "model_family",
+        "slice_scope",
+        "blind_judged",
+        "variant_a",
+        "variant_b",
+        "score_a",
+        "score_b",
+        "delta_a_minus_b",
+        "winner"
+      ],
+      "properties": {
+        "schema_version": {
+          "const": "approach-compare-1"
+        },
+        "trial_id": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 80
+        },
+        "timestamp": {
+          "type": "string"
+        },
+        "purpose": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "domain_id": {
+          "type": "string",
+          "pattern": "^D(0[1-9]|1[0-8])$"
+        },
+        "engine": {
+          "type": "string",
+          "enum": [
+            "roblox",
+            "godot",
+            "webgl_threejs",
+            "unity",
+            "unreal",
+            "cross_engine",
+            "other"
+          ]
+        },
+        "game_type": {
+          "type": "string"
+        },
+        "model_family": {
+          "type": "string",
+          "enum": [
+            "grok-4.x",
+            "opus-5.x",
+            "other/unknown"
+          ]
+        },
+        "slice_scope": {
+          "type": "string",
+          "maxLength": 140,
+          "description": "Scrubbed generic description of the small scoped slice (no game titles or private paths)."
+        },
+        "blind_judged": {
+          "type": "boolean"
+        },
+        "blind_order": {
+          "type": "string",
+          "enum": [
+            "AB",
+            "BA"
+          ]
+        },
+        "variant_a": {
+          "$ref": "#/$defs/variant_metrics"
+        },
+        "variant_b": {
+          "$ref": "#/$defs/variant_metrics"
+        },
+        "score_a": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "score_b": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "delta_a_minus_b": {
+          "type": "number",
+          "minimum": -1,
+          "maximum": 1
+        },
+        "winner": {
+          "type": "string",
+          "description": "Winning approach_id, or 'tie'."
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 400
+        }
+      },
+      "additionalProperties": false
+    },
+    "usage_snapshot": {
+      "type": "object",
+      "description": "Generic usage-headroom input for the Protocol 22 budget governor.",
+      "required": [
+        "weekly_used_pct",
+        "hours_until_reset"
+      ],
+      "properties": {
+        "weekly_used_pct": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 200,
+          "description": "Current weekly subscription utilization percentage (0-100+)."
+        },
+        "hours_until_reset": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 168,
+          "description": "Hours remaining until the weekly usage quota resets."
+        },
+        "historical_weekly_used_pct": {
+          "type": "array",
+          "items": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 200
+          },
+          "description": "Recent past weeks' end-of-week utilization percentages."
+        },
+        "recent_overage_weeks": {
+          "type": "integer",
+          "minimum": 0,
+          "default": 0,
+          "description": "Number of weeks in the last 4 weeks that hit or exceeded limit/overage."
+        },
+        "estimated_slice_cost_pct": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 50,
+          "default": 1,
+          "description": "Estimated extra weekly-budget percentage needed to run one parallel variant."
+        },
+        "opt_out": {
+          "type": "boolean",
+          "default": false,
+          "description": "When true, parallel tests are disabled and the bot uses prior-only selection."
+        }
+      },
+      "additionalProperties": true
+    }
+  }
+}

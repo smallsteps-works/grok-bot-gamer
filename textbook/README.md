@@ -45,6 +45,7 @@
 | [CREATOR_FACILITATION_FRAMEWORK.md](CREATOR_FACILITATION_FRAMEWORK.md) | **Creator Facilitation & Silent Background-Inference Framework** — silent creator modes, bidirectional L0–L3 depth dial, 3 human-native goal signals, platform/engine inference matrix, full creator lifecycle loop, and drop-in/multi-session continuity. |
 | [QUICK_REFERENCE.md](QUICK_REFERENCE.md) | **32 Quick-Reference Nodes** (`qr_*`) with lookup commands, chapters, resources, PRN triggers, and done-when checks. |
 | [PRN_REVIEW_ROUTING.md](PRN_REVIEW_ROUTING.md) | **Trigger-Gated Required Review** (Triggers A–E), file-based subagent handoff contract, and periodic retroactive ontology + weekly sweep cadence. |
+| [APPROACH_COMPARISON.md](APPROACH_COMPARISON.md) | **Protocol 22: Competing-Approach Comparison** — objective metrics, blind parallel trials, usage-aware budget governor, priors, and Protocol 21 aggregation. |
 | [../ontology.json](../ontology.json) | Schema 2.1 typed knowledge graph (domains, subdomains, resources, quick-reference nodes, failure modes, and X sources). |
 | [../scripts/qr.py](../scripts/qr.py) | Zero-dependency CLI lookup (`--list`, `--id`, `--domain`, `--symptom`, `--trigger`, `--failures`, `--neighbors`, `--check`). |
 

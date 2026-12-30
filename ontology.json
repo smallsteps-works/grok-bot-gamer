@@ -94,7 +94,7 @@
     }
   ],
   "counts": {
-    "nodes": 535,
+    "nodes": 536,
     "edges": 876,
     "by_relation": {
       "hands_off_to": 443,
@@ -124,7 +124,7 @@
     },
     "by_kind": {
       "lifecycle": 16,
-      "protocol": 19,
+      "protocol": 20,
       "gate": 6,
       "compliance": 3,
       "tool": 8,
@@ -163,7 +163,7 @@
       "D14": 32,
       "D15": 16,
       "D16": 46,
-      "D17": 15,
+      "D17": 16,
       "D18": 34
     }
   },
@@ -11214,6 +11214,33 @@
       "playbooks": [
         "scripts/field_report.py",
         "scripts/aggregate_field_reports.py"
+      ],
+      "platforms": [
+        "unknown"
+      ],
+      "language": [
+        "unknown"
+      ],
+      "game_types": [
+        "any"
+      ]
+    },
+    {
+      "id": "proto_22_approach_comparison",
+      "name": "Protocol 22: Objective Competing-Approach Comparison & Usage-Aware Parallel Trials",
+      "stage": 14,
+      "kind": "protocol",
+      "engine": "core",
+      "domain": "D17",
+      "summary": "Objective system for comparing contrasting bot-management and output-optimization approaches per purpose without treating any single post as golden truth. Uses evidence-based priors (with a strongly favorable initial prior for Lauren Tan / @poteto that real results can overturn), a usage-aware budget governor (plentiful/moderate/tight/opt-out with weekly caps and cooldowns), silent scoped parallel competing agents with blind fresh-context judging on five metrics (efficacy, quality/creativity, efficiency, creator effort, speed plus hard self-check gate), statistically honest winner/tie/stop rules, and anonymized export through Protocol 21.",
+      "chapters": [
+        "GAMING_BOT_OPERATING_MANUAL.md",
+        "textbook/APPROACH_COMPARISON.md",
+        "textbook/domains/D17-ai-agents-and-production-workflow.md"
+      ],
+      "playbooks": [
+        "scripts/approach_compare.py",
+        "scripts/approach_comparison_schema.json"
       ],
       "platforms": [
         "unknown"

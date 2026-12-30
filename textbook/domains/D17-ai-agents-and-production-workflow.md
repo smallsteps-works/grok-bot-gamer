@@ -24,6 +24,8 @@
 - **Approval Before Expensive Renders (§6.17):** ask before scaling past a sample scene, starting multi-hour renders, or using paid cloud render farms; never delete source assets or approved versions automatically ([CROSS_ENGINE §6.17](../../engines/CROSS_ENGINE_ASSETS_AND_PUBLISHING.md#617-physika-offline-cloth-and-soft-body-bakes-and-the-3dworldbuilding-staged-blender-world-workflow-vetted-december-28-2026)).
 - **Security-checked 3D agent resources (§6.18):** ten linked 3D repos were cloned read-only and checked before adoption; remote pipe installers and missing license files are recorded as caveats or skip reasons. [CROSS_ENGINE §6.18](../../engines/CROSS_ENGINE_ASSETS_AND_PUBLISHING.md##618-threejs-version-accurate-agent-skills-paper-shaders-spark-splat-rendering-and-model-viewer-previews-vetted-december-28-2026).
 
+- **Competing-Approach Comparison & Usage-Aware Parallel Trials (Protocol 22):** when contrasting bot-management approaches compete for the same purpose, check usage headroom with `python3 scripts/approach_compare.py budget`, run isolated parallel agents on a small slice when headroom allows, judge outputs blindly on efficacy, quality/creativity, efficiency, creator effort, and speed, deliver only the winner, and export anonymized outcomes through Protocol 21. See [textbook/APPROACH_COMPARISON.md](../APPROACH_COMPARISON.md).
+
 ## 4. Failure Modes & Trade-Offs
 - **Context bloat vs. Depth (`fm_tool_overload_context_bloat`):** solved by layered routing (`README` → `GRAPH` → `qr.py` → 2–4 chapters) and the "Start with 3, not 20" minimal-stack rule.
 - **Single-agent blind spots:** solved by separating Builder and fresh-context Independent Reviewer.
