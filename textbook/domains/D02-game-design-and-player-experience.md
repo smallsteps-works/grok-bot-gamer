@@ -1546,3 +1546,176 @@ Added by Wave 29 thin-coverage research (December 30, 2026). Each entry mirrors 
   - Hard rule (GAME_ETHOS): never use punishing streaks, countdown FOMO on kids, or undisclosed paid randomness to manufacture retention.
 - **Self-check (static):** Audit progression and daily-reward configs to confirm zero streak-punishment penalties, zero fake scarcity timers, and explicit recovery beats between consecutive encounters.
 - **Sources:** [1](https://www.gamedeveloper.com/design/environmental-storytelling)
+
+### Wave 35 Thin-Coverage Challenge Playbook & Micro-Insights
+
+#### Roblox SurfaceGui buttons ignore clicks when the SurfaceGui is parented to the part (`fm_roblox_surfacegui_buttons_need_playergui_and_canquery`)
+- **Symptom:** TextButtons or ImageButtons drawn on a part through a SurfaceGui never fire Activated or MouseButton1Click, even though they render correctly.
+- **Fix:** Parent the SurfaceGui to the player's PlayerGui (normally by placing it in StarterGui) and set its Adornee to the part, and make sure the part's CanQuery is true.
+- **Core insight:** SurfaceGui buttons only receive input when the SurfaceGui lives under PlayerGui and the adornee part keeps CanQuery true.
+- **Micro-insights:**
+  - A SurfaceGui parented directly to the part still renders, so the failure looks like a broken button script rather than a parenting problem.
+  - CanQuery=false on the adornee part blocks input to the SurfaceGui even when the parenting is correct.
+  - BillboardGui buttons follow the same PlayerGui parenting rule.
+- **Self-check (runtime):** In a play test, click each SurfaceGui button and assert Activated fires; assert the SurfaceGui is a descendant of PlayerGui and the adornee part has CanQuery true. Pass when: Every interactive SurfaceGui button fires its click event and passes both parenting and CanQuery checks.
+- **Sources:** [1](https://create.roblox.com/docs/ui/in-experience-containers)
+
+#### Roblox BillboardGui buttons ignore input when the BillboardGui is not under PlayerGui (`fm_roblox_billboardgui_buttons_need_playergui`)
+- **Symptom:** Buttons inside a BillboardGui floating above a part render but never respond to clicks or taps.
+- **Fix:** Parent the BillboardGui to the player's PlayerGui (via StarterGui) and set its Adornee to the part or attachment it should float over.
+- **Core insight:** BillboardGui buttons receive input only when the BillboardGui is parented under PlayerGui.
+- **Micro-insights:**
+  - Rendering does not prove interactivity: a BillboardGui parented to the part displays normally but receives no input.
+  - This is separate from the Active default: script-created BillboardGuis also default Active to false.
+- **Self-check (runtime):** Click each BillboardGui button in play mode and assert the click event fires; assert the BillboardGui is a descendant of PlayerGui. Pass when: All BillboardGui buttons respond and are parented under PlayerGui.
+- **Sources:** [1](https://create.roblox.com/docs/ui/in-experience-containers)
+
+#### Roblox DragDetector movement limits drift because each drag resets them (`fm_roblox_dragdetector_limits_reset_without_reference_instance`)
+- **Symptom:** A draggable part with MinDragTranslation/MaxDragTranslation can be dragged farther and farther, because the allowed range moves with the object after every drag.
+- **Fix:** Set the DragDetector's ReferenceInstance to a fixed part that defines the reference frame, so limits stay relative to that frame instead of the object's current position.
+- **Core insight:** Give a limited DragDetector a fixed ReferenceInstance, or its limits reset to the object's current pose on every drag.
+- **Micro-insights:**
+  - Without a ReferenceInstance, each drag resets the limits to the object's own current world position and orientation.
+  - For draggable children of a model, use a part inside the model (for example a desk top) as ReferenceInstance so dragging stays consistent when the model is rotated.
+  - DragDetectors do not respond in Studio while the Select, Move, Scale or Rotate tools are active, which can look like the same bug.
+- **Self-check (runtime):** Drag the object to its limit, release, and drag again in the same direction; assert its position does not pass MaxDragTranslation relative to ReferenceInstance. Pass when: Repeated drags never move the object beyond the configured limits.
+- **Sources:** [1](https://create.roblox.com/docs/ui/3D-drag-detectors)
+
+#### Roblox UIListLayout silently overrides scripted Position, Rotation and Size of siblings (`fm_roblox_uilistlayout_overrides_sibling_position`)
+- **Symptom:** Setting Position or Size on a UI element inside a list does nothing or is reverted, so menus ignore scripted placement.
+- **Fix:** Control placement through the layout (LayoutOrder, padding, alignment) instead of Position, or remove the layout from that container.
+- **Core insight:** Inside a UI layout, place children with LayoutOrder and layout settings, because the layout overrides their Position and Size.
+- **Micro-insights:**
+  - Once inserted, a UIListLayout overrides or influences Position, Rotation and/or Size of all sibling GuiObjects.
+  - UIGridLayout and UITableLayout override Position and/or Size of siblings the same way.
+- **Self-check (runtime):** After the layout runs, set Position on a child and assert the child's AbsolutePosition follows the layout, then assert placement changes are made through LayoutOrder. Pass when: No script relies on Position or Size writes for children controlled by a layout.
+- **Sources:** [1](https://create.roblox.com/docs/ui/list-flex-layouts) [2](https://create.roblox.com/docs/ui/grid-table-layouts)
+
+#### Roblox UISizeConstraint or UIAspectRatioConstraint overrides the layout's size (`fm_roblox_ui_size_constraint_overrides_layout`)
+- **Symptom:** A list or grid item ends up a different size than the layout assigns, and changing the layout settings has no effect.
+- **Fix:** Remove or adjust the UISizeConstraint/UIAspectRatioConstraint on the item, or accept that the constraint controls its size.
+- **Core insight:** A UISizeConstraint or UIAspectRatioConstraint on a layout item wins over the layout's size.
+- **Micro-insights:**
+  - When an item is controlled by both a layout such as UIListLayout and a UISizeConstraint, the constraint overrides the layout.
+  - UIAspectRatioConstraint overrides the layout the same way.
+  - Constraints must be children of the GuiObject they constrain.
+- **Self-check (static):** Scan GuiObjects that are siblings of a UIListLayout/UIGridLayout and flag any that also contain a UISizeConstraint or UIAspectRatioConstraint not documented as intended. Pass when: No unintended size or aspect constraint sits on a layout-controlled item.
+- **Sources:** [1](https://create.roblox.com/docs/ui/size-modifiers)
+
+#### Roblox localization removes rich text formatting tags (`fm_roblox_localization_strips_rich_text_tags`)
+- **Symptom:** Colored or bold rich text displays correctly in the source language but loses its formatting in translated languages.
+- **Fix:** Re-apply the rich text tags manually to each localized string in the localization table.
+- **Core insight:** Localization strips rich text tags, so re-add them to every translated string.
+- **Micro-insights:**
+  - Localizing a game removes rich text formatting tags from the translated strings.
+  - Rich text must also be enabled per object through its RichText property, and every tag needs an opening and closing tag.
+- **Self-check (static):** For each localized entry whose source contains rich text tags, assert the translated value contains the same tags. Pass when: Every translated rich text string keeps its formatting tags.
+- **Sources:** [1](https://create.roblox.com/docs/ui/rich-text)
+
+#### Roblox TV remote players are treated as full gamepad players (`fm_roblox_tv_remote_misdetected_as_gamepad`)
+- **Symptom:** A game shows thumbstick prompts or expects thumbstick input for a player using a TV remote, because the remote arrives as a gamepad.
+- **Fix:** Detect a micro gamepad by checking that the preferred gamepad (Gamepad1) supports neither Thumbstick1 nor Thumbstick2. To identify a TV remote specifically, also check that it supports ButtonCenter. Do not rely on PreferredInput MicroGamepad yet, because it is not currently set for these devices.
+- **Core insight:** Identify a TV remote by missing thumbsticks on the preferred gamepad, plus ButtonCenter, not by input type or PreferredInput.
+- **Micro-insights:**
+  - TV remote button events currently map to legacy gamepad keycodes before reaching experience code.
+  - Gamepad1 is always the most preferred connected gamepad; if another gamepad is connected, it occupies Gamepad1 instead of the remote.
+  - Bind actions to the legacy events through the Input Action System or ContextActionService.
+- **Self-check (runtime):** With the TV remote emulated, assert the game detects a micro gamepad; with a full gamepad connected, assert it does not. Pass when: TV remote and full gamepad players are classified correctly.
+- **Sources:** [1](https://create.roblox.com/docs/input/micro-gamepad)
+
+#### Bevy Replicon client events are queued on wasm but never delivered (`fm_bevy_replicon_wasm_client_events_stuck_waiting_for_tick`)
+- **Symptom:** On a wasm32 browser client, logs show a server event queued with its replication tick, but no EventReader or observer ever receives it, while a native client against the same server works.
+- **Fix:** Treat a queued-but-undelivered event as a sign that replication for that tick never arrived. Check the browser transport for lost or failed fragments (the reported case was a WebSocket transport failing to reassemble a message with InvalidPayloadLength) and report it to the transport. Events that must arrive before replication starts should be marked independent.
+- **Core insight:** A Replicon event that is queued but never read means its tick's replication update never arrived, often because the transport lost it.
+- **Micro-insights:**
+  - A queued event means the client did not receive replication for that tick; events wait for the replication data of their tick.
+  - Replication updates travel on a reliable channel, so a lost update leaves the event stuck in the queue.
+  - The failure was specific to the wasm WebSocket transport, not to the event API.
+- **Self-check (log):** On the wasm client, enable trace logging for the replication crate and transport; assert no event stays queued across ticks and no fragment reassembly errors appear. Pass when: Every queued client event is delivered, and the transport logs no fragment failures.
+- **Sources:** [1](https://github.com/simgine/bevy_replicon/issues/470)
+
+#### Colyseus client room.state is undefined because the ESM schema build ignored class-field settings (`fm_colyseus_esm_schema_build_leaves_client_state_undefined`)
+- **Symptom:** The room returned by Client.create has state undefined on the client, while the server room.state is fine.
+- **Fix:** Update @colyseus/schema to a version that includes the ESM build fix. If state is still missing, check that legacy decorators are preserved by the build, because without them the server does not identify @type() properties.
+- **Core insight:** An undefined Colyseus client state can come from the schema package's ESM build mishandling class fields, not from room code.
+- **Micro-insights:**
+  - The ESM build of @colyseus/schema was not using the useDefineForClassFields config; fixed in a later schema release.
+  - Lost legacy decorators are a second way the server fails to recognize schema properties.
+- **Self-check (build):** Build the client and server with the production bundler, join a room, and assert room.state is defined and contains the schema fields. Pass when: Client room.state is defined and matches the server schema after a production build.
+- **Sources:** [1](https://github.com/colyseus/colyseus/issues/739)
+
+#### Colyseus state stops syncing when TypeScript compiles class fields for ES2022 or ESNext (`fm_colyseus_ts_class_fields_clobber_schema_setters`)
+- **Symptom:** A TypeScript Colyseus server compiles, but clients stop receiving state updates.
+- **Fix:** Set "useDefineForClassFields": false in tsconfig.json, or avoid declaring schema fields as class fields that overwrite the accessors installed by @type().
+- **Core insight:** ES2022 class fields overwrite Colyseus schema accessors, so state changes stop syncing unless useDefineForClassFields is false.
+- **Micro-insights:**
+  - The problem only appears for TypeScript compiled to ES2022/ESNext.
+  - Public instance fields are added with Object.defineProperty right after super() returns, which replaces the schema accessors.
+  - The documented workaround is useDefineForClassFields false in tsconfig.json.
+- **Self-check (build):** Compile with the project tsconfig, connect a client, change a server state field, and assert the client receives the change. Pass when: Client state updates after server changes under the project's TypeScript target.
+- **Sources:** [1](https://github.com/colyseus/colyseus/issues/510)
+
+#### Colyseus static onAuth does not run when a client joins with joinById (`fm_colyseus_static_onauth_skipped_by_joinbyid`)
+- **Symptom:** Authentication logic in a static onAuth is skipped when players join a specific room by id, so unauthorized clients can enter.
+- **Fix:** Do not rely on static onAuth for joins made with joinById; put authorization in the instance onAuth, and test every join path.
+- **Core insight:** Static onAuth did not run for joinById, so authorization must be checked on every join path.
+- **Micro-insights:**
+  - The maintainer confirmed static onAuth not firing for joinById was an oversight in the static onAuth design.
+  - joinById still performs a room lookup, so the room exists but the static auth hook is bypassed.
+- **Self-check (runtime):** Attempt joinById with invalid credentials and assert the join is rejected. Pass when: Every join method, including joinById, rejects unauthorized clients.
+- **Sources:** [1](https://github.com/colyseus/colyseus/issues/677)
+
+#### MonoGame WindowsGL sprites stutter even at 60 fps (`fm_monogame_windowsgl_sprite_stutter_timer_resolution`)
+- **Symptom:** On the WindowsGL platform, a sprite moving at constant speed stutters, although the game runs at 60 fps. DirectX builds did not show it.
+- **Fix:** Check the Windows timer resolution. The stutter was tied to the default ~15.6 ms timer resolution; it disappeared when another application had raised the resolution to 1 ms. On DirectX, disabling SynchronizeWithVerticalRetrace was separately found to cause choppiness.
+- **Core insight:** WindowsGL sprite stutter tracked the coarse 15.6 ms Windows timer resolution used for frame pacing.
+- **Micro-insights:**
+  - ClockRes read 1 ms while other applications were open and 15.625 ms after they were closed, and the stutter returned.
+  - The OpenGL test kept the 15.625 ms resolution while running.
+  - For DirectX builds, graphics.SynchronizeWithVerticalRetrace = false caused choppiness.
+- **Nearby-solution trace:** ch_fixed_timestep_spiral_guard
+- **Self-check (measure):** Log frame intervals while a sprite moves at constant speed and read the timer resolution; assert frame intervals are even. Pass when: Frame intervals stay even and sprite motion shows no stutter.
+- **Sources:** [1](https://github.com/MonoGame/MonoGame/issues/4202)
+
+#### GameMaker Windows delta_time still fluctuates and causes visible stutter (`fm_gamemaker_windows_delta_time_fluctuation_stutter`)
+- **Symptom:** On Windows, delta_time fluctuates and movement visibly stutters, even on runtime 2024.13.1.242 which included an earlier pacing fix.
+- **Fix:** Update to runtime 2024.1400.1.909 or later, where the remaining fluctuation was verified fixed. Do not enable the legacy DXGI_SWAP_EFFECT_DISCARD option as a workaround, because it can crash the game.
+- **Core insight:** Remaining Windows delta_time stutter was fixed in GameMaker runtime 2024.1400.1.909; the legacy swap-effect flag crashes instead.
+- **Micro-insights:**
+  - The earlier fix in #9376 reduced but did not remove the fluctuation.
+  - The pacing changes were in beta runtime 907 even though the release notes did not mention them.
+  - Enabling DXGI_SWAP_EFFECT_DISCARD makes the game crash.
+- **Self-check (measure):** Log delta_time each frame on Windows and assert the variation stays within a small tolerance. Pass when: delta_time stays stable and motion shows no stutter.
+- **Sources:** [1](https://github.com/YoYoGames/GameMaker-Bugs/issues/11343)
+
+#### GameMaker pong ball gets stuck inside the paddle (`fm_gamemaker_pong_ball_stuck_inside_paddle`)
+- **Symptom:** When the ball hits the top or bottom of a paddle, it stays inside, reversing x speed every step but never leaving.
+- **Fix:** On collision, move the ball to the correct distance outside the paddle, and force its horizontal speed away from the paddle, for example with abs() or by setting direction from paddle to ball.
+- **Core insight:** Separate the ball from the paddle and force it away, or repeated reversals trap it inside.
+- **Micro-insights:**
+  - Reversing speed while still overlapping makes the next step reverse it again.
+  - Separating the ball from the paddle stops repeated collisions.
+- **Attribution:** paraphrased from the cited Stack Overflow question and answer, licensed CC BY-SA.
+- **Self-check (runtime):** Drive the ball into paddle edges repeatedly and assert it leaves the paddle within one step after each hit. Pass when: The ball never remains overlapping a paddle.
+- **Sources:** [1](https://stackoverflow.com/questions/52789219)
+
+#### Netcode for GameObjects sends a stale NetworkList event when a hidden object is shown again (`fm_unity_ngo_stale_networklist_event_when_object_reshown`)
+- **Symptom:** When a client re-observes an object whose NetworkList changed while hidden, the client receives a stale list event.
+- **Fix:** Update to an NGO version that includes the fix merged to develop for stale NetworkList events on re-shown objects.
+- **Core insight:** A re-shown network object must deliver current NetworkList state, not stale queued events.
+- **Micro-insights:**
+  - The server kept removing list entries while the object was hidden from the client.
+  - The reporter confirmed the fix in the main project after it was merged to develop.
+- **Self-check (runtime):** Hide an object from a client, change its NetworkList, show it again, and assert the client's list events match the current list. Pass when: Clients see only current NetworkList state after an object is shown again.
+- **Sources:** [1](https://github.com/Unity-Technologies/com.unity.netcode.gameobjects/issues/2306)
+
+#### Unreal AddDynamic in a constructor does not bind the overlap event (`fm_unreal_adddynamic_in_constructor_not_bound`)
+- **Symptom:** An overlap handler bound with AddDynamic in the actor constructor is never called, but works when bound in BeginPlay.
+- **Fix:** Move AddDynamic bindings out of the constructor into PostInitializeComponents() or BeginPlay().
+- **Core insight:** Bind dynamic delegates in PostInitializeComponents or BeginPlay, not in the constructor.
+- **Micro-insights:**
+  - AddDynamic in the constructor can also cause Blueprint corruption.
+  - Binding in BeginPlay made the overlap fire.
+- **Attribution:** paraphrased from the cited Stack Overflow question and answer, licensed CC BY-SA.
+- **Self-check (static):** Scan constructors for AddDynamic calls and flag them. Pass when: No constructor binds dynamic delegates.
+- **Sources:** [1](https://stackoverflow.com/questions/64839138)

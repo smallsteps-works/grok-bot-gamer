@@ -2479,3 +2479,101 @@ Added by Wave 32 thin-coverage research (December 30, 2026). Each entry mirrors 
   - Fail VR smoke tests on any per-frame renderer error log repetition.
 - **Self-check (runtime):** Run a 10-second OpenXR scene test and assert zero `uniform_set_create` errors in engine stderr.
 - **Sources:** [1](https://github.com/godotengine/godot/issues/124803)
+
+### Wave 35 Thin-Coverage Challenge Playbook & Micro-Insights
+
+#### Roblox character controller simulation callbacks break the frame when they yield (`fm_roblox_character_controller_callback_yields_break_frame`)
+- **Symptom:** Custom character abilities misbehave or stall because a simulation callback yields.
+- **Fix:** Never yield inside character controller callbacks; do not call task.wait() or WaitForChild() there. Set an attribute in the callback and respond from a regular script for lifecycle work such as Destroy().
+- **Core insight:** Character controller callbacks run synchronously, so they must never yield; defer lifecycle work through attributes.
+- **Micro-insights:**
+  - Callbacks run inside the engine's synchronous step, so yielding breaks the frame.
+  - Simulation callbacks restrict some DataModel operations, including Destroy().
+  - Attributes and physics updates are allowed inside a callback.
+- **Self-check (static):** Scan functions bound as character controller callbacks for yielding calls (task.wait, wait, WaitForChild) and restricted calls such as Destroy. Pass when: No simulation callback contains a yielding or restricted call.
+- **Sources:** [1](https://create.roblox.com/docs/characters/character-controller-library/index)
+
+#### Roblox audio exported as MP3 gains a few milliseconds of silence at the start (`fm_roblox_mp3_export_adds_leading_silence`)
+- **Symptom:** Looped or tightly timed sounds exported as MP3 start slightly late or leave a gap at the loop point.
+- **Fix:** Do not use the .mp3 output format for timing-critical audio; export a format that does not add leading silence.
+- **Core insight:** MP3 export adds a few milliseconds of silence at the start, which breaks tight loops and timing.
+- **Micro-insights:**
+  - Roblox's Reaper audio guide warns that MP3 output adds a few milliseconds of silence to the beginning of the audio.
+  - The gap is most noticeable on loops and rhythm cues.
+- **Self-check (static):** For looping or beat-synced sounds, assert the asset is not MP3, or measure leading silence and assert it is near zero. Pass when: Timing-critical sounds have no leading silence.
+- **Sources:** [1](https://create.roblox.com/docs/art/reaper)
+
+#### PixiJS spritesheet animations wobble on iOS in WebGL mode (`fm_pixijs_ios_spritesheet_animation_wobbles`)
+- **Symptom:** Spritesheet animations shimmer or wobble only on iOS devices using WebGL.
+- **Fix:** Set the fragment precision to highp on the affected iOS devices only, for example PIXI.settings.PRECISION_FRAGMENT = 'highp' in older PixiJS, because some devices do not support highp.
+- **Core insight:** iOS WebGL spritesheet wobble comes from low fragment precision; raise it to highp only on affected devices.
+- **Micro-insights:**
+  - The wobble was seen only on iOS devices in WebGL mode, not in other browsers.
+  - Some devices do not support highp, so enable it only where the wobble happens.
+- **Self-check (runtime):** Play the spritesheet on an iOS WebGL device and compare frame positions across frames; assert no sub-pixel wobble. Pass when: Spritesheet frames stay stable on iOS.
+- **Sources:** [1](https://github.com/pixijs/pixijs/issues/3742)
+
+#### GameMaker skeletal sprite vanishes because skeleton_get_minmax bounds are in a different space (`fm_gamemaker_skeleton_bounds_wrong_space_in_isometric_view`)
+- **Symptom:** In an isometric game, a skeletal character disappears when moved, because the game treats it as outside the camera view; skeleton_get_minmax returns changed coordinates although the character's x and y did not change.
+- **Fix:** Keep bounds and positions in the same space. Transform the character coordinates into the space used for drawing, but do not transform the skeleton bounds the same way if they are already in that space.
+- **Core insight:** Compare skeletal bounds and view in the same coordinate space, or isometric characters get culled while on screen.
+- **Micro-insights:**
+  - Positions were transformed into iso space for drawing but the sprite is then drawn back in room space.
+  - The reporter concluded: translate the character coordinates but not the bbox.
+- **Self-check (runtime):** Move the skeletal character across the isometric view and assert it stays visible while its bounds overlap the camera. Pass when: The character remains visible whenever its true bounds overlap the view.
+- **Sources:** [1](https://github.com/YoYoGames/GameMaker-Bugs/issues/8442)
+
+#### Netcode for GameObjects NetworkRigidbody forces non-kinematic on ownership change (`fm_unity_ngo_networkrigidbody_forces_non_kinematic_on_ownership_change`)
+- **Symptom:** A rigidbody deliberately made kinematic for gameplay becomes non-kinematic when ownership changes.
+- **Fix:** Expect NetworkRigidbody to manage the kinematic state on ownership changes, and re-apply the intended kinematic state after ownership changes, or avoid NetworkRigidbody on objects whose kinematic state is controlled by gameplay or XR interaction systems.
+- **Core insight:** NetworkRigidbody can reset a kinematic rigidbody to non-kinematic when ownership changes.
+- **Micro-insights:**
+  - The reporter spent hours debugging before finding ownership changes reset kinematic.
+  - Commenters noted conflicts with VR packages such as TiliaVR and XR Interaction Toolkit, which manage kinematic state of grabbed objects.
+- **Self-check (runtime):** Make a networked rigidbody kinematic, change ownership, and assert it is still kinematic. Pass when: Kinematic state set by gameplay survives ownership changes.
+- **Sources:** [1](https://github.com/Unity-Technologies/com.unity.netcode.gameobjects/issues/2494)
+
+#### Blender glTF export distorts animations that were not selected at export (`fm_blender_gltf_unselected_animations_distorted_hidden_override`)
+- **Symptom:** Exported glTF animations produce warped poses, but only for actions that were not selected in the Action Editor at export; the selected action exports correctly.
+- **Fix:** Update the Blender glTF exporter past fix 69746b2. If stuck on an older exporter, make sure the armature is visible and evaluated, and compare each exported action against Blender playback.
+- **Core insight:** Older Blender glTF exporters distorted actions that were not selected at export.
+- **Micro-insights:**
+  - Whichever action is currently selected exports correctly, but actions which are not selected are incorrect.
+  - The bug was fixed by commit 69746b2b31eeee080d5dfd3c74f1e02742795ed2.
+- **Self-check (runtime):** Export all actions, play each in a glTF viewer, and compare bone poses with Blender at matching frames. Pass when: Every exported action matches its Blender playback.
+- **Sources:** [1](https://github.com/KhronosGroup/glTF-Blender-IO/issues/1539)
+
+#### Blender rigged animation is distorted in glTF because of IK bones and Apply Modifiers (`fm_blender_gltf_ik_and_apply_modifiers_distort_rigged_animation`)
+- **Symptom:** A rigged animation plays correctly in Blender but exports to glTF with disconnected or strangely moving limbs.
+- **Fix:** Bake IK into the animation before export. If a mirror modifier must be applied, apply it manually in Blender and export without the Apply Modifiers option, because that option also applies the Armature modifier and distorts the mesh.
+- **Core insight:** Bake IK and apply mirror modifiers manually, because glTF export does not keep IK and Apply Modifiers also applies the armature.
+- **Micro-insights:**
+  - IK bones that partially drive the animation won't translate correctly and must be baked.
+  - Apply Modifiers also applies the Armature modifier, which distorts the mesh.
+  - Applying location/rotation/scale or deleting the Armature modifier did not fix it.
+- **Nearby-solution trace:** fm_blender_auto_ik_moves_bones_up_to_root
+- **Attribution:** paraphrased from the cited Stack Overflow question and answer, licensed CC BY-SA.
+- **Self-check (runtime):** Export the rig and compare limb positions in a glTF viewer with Blender playback. Pass when: Exported animation matches Blender playback.
+- **Sources:** [1](https://stackoverflow.com/questions/51491653)
+
+#### Unreal spring arm collision test pulls the camera to the player's feet (`fm_unreal_spring_arm_collision_pulls_camera_to_feet`)
+- **Symptom:** The third-person camera sits at the player's feet instead of behind the character.
+- **Fix:** Check spring arm collision: if the probe hits nearby geometry or the character, the arm shortens. Adjust collision settings or disable the collision test (bDoCollisionTest = false) when it is not wanted.
+- **Core insight:** A spring arm collision probe that hits something pulls the camera in, sometimes to the feet.
+- **Micro-insights:**
+  - Disabling the spring arm collision test fixed the reported case.
+  - The camera details panel not showing can be a separate editor selection issue.
+- **Nearby-solution trace:** ch_spring_arm_camera_wall_clipping
+- **Attribution:** paraphrased from the cited Stack Overflow question and answer, licensed CC BY-SA.
+- **Self-check (runtime):** Stand in the spawn area and assert the camera stays near the end of the spring arm. Pass when: The camera remains at the intended distance behind the character.
+- **Sources:** [1](https://stackoverflow.com/questions/77184756)
+
+#### Armory copy-location constraint lags one step behind physics (`fm_armory_copy_location_runs_before_physics_update`)
+- **Symptom:** An object copying the location of a physics-driven object trails it by a frame.
+- **Fix:** Update Armory so lateUpdate is guaranteed to run after the physics update. As a workaround, register the late update after initialization so the physics update is queued first.
+- **Core insight:** Copy-location lagged because it ran before physics; late updates must run after physics.
+- **Micro-insights:**
+  - lateUpdate is guaranteed to be called after physics update now.
+  - Moving notifyOnLateUpdate from new() into the init callback let physics be queued first.
+- **Self-check (runtime):** Move the physics source and compare the follower position each frame; assert no one-frame lag. Pass when: The follower matches the source in the same frame.
+- **Sources:** [1](https://github.com/armory3d/armory_legacy/issues/872)

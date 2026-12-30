@@ -3603,3 +3603,157 @@ Added by Wave 32 thin-coverage research (December 30, 2026). Each entry mirrors 
   - Attribution: paraphrased from verified Stack Overflow Q&A 44629165 (CC BY-SA 4.0).
 - **Self-check (runtime):** Assert `gl.getUniformBlockIndex(prog, name) !== gl.INVALID_INDEX` and verify distinct non-colliding binding slots for every UBO at shader link time.
 - **Sources:** [1](https://stackoverflow.com/q/44629165)
+
+### Wave 35 Thin-Coverage Challenge Playbook & Micro-Insights
+
+#### PlayCanvas layers created after a camera render pass are not drawn (`fm_playcanvas_layers_added_after_renderpass_not_drawn`)
+- **Symptom:** Enabling a render pass on a camera makes gizmos or other layers added later disappear.
+- **Fix:** Update to an engine version that includes the render-pass fix, which passes the flipY value through to the internal SceneColor render target. If stuck on an older version, check whether the internal SceneColor target has the wrong flipY.
+- **Core insight:** Layers added after a PlayCanvas render pass vanished because the internal SceneColor target had the wrong flipY.
+- **Micro-insights:**
+  - The cause was an internal render target called SceneColor; changing its flipY in devtools restored the drawing.
+  - The fix passes flipY on to the render target inside RenderPassCameraFrame when a render target is passed.
+- **Self-check (runtime):** Enable a camera render pass, add a layer afterwards, render, and assert pixels from that layer are present. Pass when: Layers added after the render pass are visible.
+- **Sources:** [1](https://github.com/playcanvas/engine/issues/6949)
+
+#### PlayCanvas unified Gaussian splatting loses quality with more than one splat entity (`fm_playcanvas_unified_gaussian_splats_lose_quality`)
+- **Symptom:** With unified rendering enabled on more than one Gaussian splat entity, image quality degrades noticeably, while a single splat looks correct.
+- **Fix:** Upgrade to PlayCanvas engine v2.13.5 or later, where the multi-entity unified splatting quality loss was fixed and confirmed.
+- **Core insight:** Unified Gaussian splatting degraded with multiple entities until engine v2.13.5.
+- **Micro-insights:**
+  - A single splat rendered correctly without ordering; the loss appeared only with unified mode and multiple entities.
+  - The reporter confirmed the fix in commit 81bb3b1, released as v2.13.5.
+- **Self-check (runtime):** Render two splat entities with unified enabled and compare against separate rendering; assert no visible quality loss. Pass when: Unified multi-entity splats match the quality of separate rendering.
+- **Sources:** [1](https://github.com/playcanvas/engine/issues/7993)
+
+#### PixiJS creates too many WebGL contexts when views are destroyed and recreated (`fm_pixijs_too_many_webgl_contexts_on_navigation`)
+- **Symptom:** Navigating between several PixiJS or three.js views eventually warns about too many active WebGL contexts.
+- **Fix:** Keep one renderer and its canvas, detach the canvas from the DOM when leaving, and reattach the same canvas when returning, instead of destroying and recreating the renderer.
+- **Core insight:** Reuse and reattach one PixiJS canvas instead of recreating renderers, or the browser runs out of WebGL contexts.
+- **Micro-insights:**
+  - Saving the PIXI.Application or renderer instance also saves its canvas (the view property).
+  - Detaching and reappending the view instead of destroying it solved the reported case.
+- **Self-check (runtime):** Navigate between views repeatedly and count created canvases/contexts; assert the count stays constant. Pass when: Repeated navigation reuses one context and never hits the context limit.
+- **Sources:** [1](https://github.com/pixijs/pixijs/issues/2233)
+
+#### Phaser runtime texture atlas is flipped vertically after WebGL context loss (`fm_phaser_runtime_atlas_flipped_after_context_loss`)
+- **Symptom:** A texture atlas built at runtime from an offscreen canvas comes back flipped on the Y axis after context loss and recovery.
+- **Fix:** Update Phaser past the fix in commit 9a5b51dd. To diagnose, list textures whose flipY is set; in the reported case the flipped texture was only 1x1 and did not need flipping, yet it left flip state behind.
+- **Core insight:** A tiny texture that did not need flipping left flip state behind, so a runtime atlas came back upside down after context loss.
+- **Micro-insights:**
+  - The flipped texture was only 1x1 in size, so it doesn't even need flipping.
+  - Runtime atlases created from a blob URL of an offscreen canvas were affected on context recovery.
+- **Nearby-solution trace:** ch_webgl_context_lost_restore
+- **Self-check (runtime):** Force a context loss and restore, then compare the runtime atlas orientation with the original. Pass when: Runtime atlases keep their orientation after context restore.
+- **Sources:** [1](https://github.com/phaserjs/phaser/issues/6745)
+
+#### GameMaker leaves a ghost of the sprite when the room background is not cleared (`fm_gamemaker_ghost_sprite_when_background_draw_disabled`)
+- **Symptom:** A moving sprite leaves copies of itself behind, like a trail stuck in the background.
+- **Fix:** Re-enable the room option that draws the background, or clear the screen yourself each frame.
+- **Core insight:** Sprite ghosts are uncleared previous frames; draw or clear the background every frame.
+- **Micro-insights:**
+  - The ghost appeared after the background drawing checkbox in the room was disabled.
+  - The trail is previous frames that were never cleared.
+- **Attribution:** paraphrased from the cited Stack Overflow question and answer, licensed CC BY-SA.
+- **Self-check (runtime):** Move the sprite and capture frames; assert pixels at previous positions match the background. Pass when: No ghost copies remain after the sprite moves.
+- **Sources:** [1](https://stackoverflow.com/questions/44550737)
+
+#### Blender glTF material with roughness 0 shows no reflection in three.js (`fm_blender_gltf_zero_roughness_needs_environment_map`)
+- **Symptom:** A Principled BSDF material with roughness 0 looks reflective in Blender but dull in three.js.
+- **Fix:** Add an HDR environment map: load it with RGBELoader, process it with PMREMGenerator, and assign it to Scene.environment. Use sRGB output and tone mapping like the official glTF example.
+- **Core insight:** A roughness 0 glTF material needs an environment map to show reflections in three.js.
+- **Micro-insights:**
+  - A mirror-like surface reflects its surroundings; without an environment there is nothing to reflect.
+  - Ensure to work in sRGB color space and use tone mapping.
+- **Attribution:** paraphrased from the cited Stack Overflow question and answer, licensed CC BY-SA.
+- **Self-check (runtime):** Render the model with and without Scene.environment and assert reflective materials show reflections. Pass when: Roughness 0 materials show reflections.
+- **Sources:** [1](https://stackoverflow.com/questions/68051024)
+
+#### Blender glTF export with spec/gloss materials renders partly black (`fm_blender_gltf_spec_gloss_material_renders_partly_black`)
+- **Symptom:** Some materials on an exported character render partly black in three.js or react-three-fiber, and adding lights does not help.
+- **Fix:** Convert the materials from specular/glossiness to metal/rough before export, because glTF core uses the metal/rough model.
+- **Core insight:** Spec/gloss materials can render partly black after glTF export; convert them to metal/rough.
+- **Micro-insights:**
+  - Changing ambient, directional and environment lights did not fix it.
+  - Converting from spec/gloss to metal/rough solved it.
+- **Attribution:** paraphrased from the cited Stack Overflow question and answer, licensed CC BY-SA.
+- **Self-check (runtime):** Load the exported model and assert no material renders black where Blender shows color. Pass when: All materials render with their intended colors.
+- **Sources:** [1](https://stackoverflow.com/questions/76974496)
+
+#### Armory instanced models pop or show broken materials when instancing is set up inconsistently (`fm_armory_instancing_setup_causes_material_popping`)
+- **Symptom:** Meshes pop visually, or custom shaders break, when some objects meant to be instanced do not use instancing.
+- **Fix:** Set up instancing the same way for every object that should share it, following Armory's instancing guide; objects without instancing have no instance position value.
+- **Core insight:** Mixed instancing setup leaves some objects without instance data, causing popping.
+- **Micro-insights:**
+  - Some objects (grass 4) do not use instancing, so there simply is no value for ipos.
+  - Adding a particle emitter was reported to break custom GLSL shaders.
+- **Self-check (runtime):** Render the instanced scene and assert no popping and correct materials on all instances. Pass when: All instanced objects render consistently.
+- **Sources:** [1](https://github.com/armory3d/armory_legacy/issues/2072)
+
+#### Armory concave side of a half sphere looks convex because normals are inverted (`fm_armory_inverted_normals_make_concave_look_convex`)
+- **Symptom:** The inside of a half sphere or cylinder renders as if seen from outside, so a panorama viewer cannot show the inside.
+- **Fix:** Check normal direction: invert the normals so they face the camera inside the shape, and set culling to match.
+- **Core insight:** A concave interior that looks convex usually has normals facing the wrong way.
+- **Micro-insights:**
+  - In the working file the normals are inverted compared to the original file.
+  - The problem reproduced on both AMD and Nvidia cards.
+- **Self-check (runtime):** View the inside of the shape and assert the concave surface is visible and lit correctly. Pass when: The concave interior renders correctly.
+- **Sources:** [1](https://github.com/armory3d/armory_legacy/issues/2551)
+
+#### WebGL mipmap seams appear where texture blending branches (`fm_webgl_mipmap_seams_from_derivatives_in_branching`)
+- **Symptom:** Terrain texture blending shows seams at blend boundaries when mipmaps are on; disabling mipmaps removes seams but makes distance grainy.
+- **Fix:** Sample every texture unconditionally, then blend the results, or supply explicit gradients with textureGrad, instead of sampling inside branches.
+- **Core insight:** Texture samples inside branches get undefined mipmap derivatives; sample outside the branch.
+- **Micro-insights:**
+  - Automatically computed gradients use local differencing between neighboring pixels.
+  - Derivatives are undefined when a function evaluates for one pixel but not for nearby pixels.
+  - The working shader always samples the textures, no matter if their result is used or not.
+- **Attribution:** paraphrased from the cited Stack Overflow question and answer, licensed CC BY-SA.
+- **Self-check (runtime):** Render the blended terrain and compare seam pixels against a reference rendered with explicit gradients. Pass when: No mipmap seams appear at blend boundaries.
+- **Sources:** [1](https://stackoverflow.com/questions/14765517)
+
+#### WebGL repeated textures distort or shake when texture coordinates are large (`fm_webgl_large_texture_coordinates_exceed_interpolator_precision`)
+- **Symptom:** A large surface covered with many texture repeats shows distorted or shaking textures when the camera rotates.
+- **Fix:** Subdivide the geometry so each piece uses smaller texture coordinates, shifting coordinates by integer steps so they stay close to 0.
+- **Core insight:** Large repeated texture coordinates exceed interpolator precision; subdivide and keep coordinates near zero.
+- **Micro-insights:**
+  - Texture interpolator units have considerably lower precision than floats, historically as low as 16 bits on older GeForce cards.
+  - Large texture coordinates on large geometry exceed interpolator precision.
+- **Attribution:** paraphrased from the cited Stack Overflow question and answer, licensed CC BY-SA.
+- **Self-check (runtime):** Rotate the camera over the tiled surface and compare texels with a subdivided reference. Pass when: Repeated textures stay stable during camera rotation.
+- **Sources:** [1](https://stackoverflow.com/questions/8787483)
+
+#### WebGL shader looks different on some Intel GPUs because sin and cos get large arguments (`fm_webgl_intel_sin_cos_large_arguments_wrong`)
+- **Symptom:** A procedural shader renders differently on some Intel integrated GPUs than on other devices.
+- **Fix:** Reduce the angle with mod before calling sin or cos, for example mod(angle, 2*PI).
+- **Core insight:** Wrap large sin/cos arguments with mod, because some Intel GPUs mishandle large angles.
+- **Micro-insights:**
+  - The argument seems to exceed the defined value range.
+  - The allowed range of values depends on the vendor.
+  - 4.0*acos(0.0) equals 2*PI.
+- **Attribution:** paraphrased from the cited Stack Overflow question and answer, licensed CC BY-SA.
+- **Self-check (runtime):** Render the shader on Intel integrated GPUs and compare with a reference image. Pass when: Shader output matches across GPU vendors.
+- **Sources:** [1](https://stackoverflow.com/questions/73080302)
+
+#### three.js mesh moved in the vertex shader disappears because frustum culling uses the original bounds (`fm_threejs_vertex_shader_displacement_frustum_culled`)
+- **Symptom:** A plane positioned by a vertex shader to follow the camera suddenly disappears after moving far enough.
+- **Fix:** Set mesh.frustumCulled = false, or better, parent the plane to the camera and remove the vertex displacement. Add the camera to the scene when using the parent approach.
+- **Core insight:** Frustum culling ignores vertex shader movement, so shader-moved meshes can be culled while visible.
+- **Micro-insights:**
+  - The camera's frustum calculation knows nothing about the vertex displacements in the vertex shader.
+  - The larger the plane, the farther the camera can move before the plane disappears.
+- **Attribution:** paraphrased from the cited Stack Overflow question and answer, licensed CC BY-SA.
+- **Self-check (runtime):** Move the camera across the full range and assert the shader-positioned mesh stays visible. Pass when: The mesh remains visible throughout camera movement.
+- **Sources:** [1](https://stackoverflow.com/questions/21184061)
+
+#### three.js large objects show broken intersections because of depth precision (`fm_threejs_large_scale_intersection_z_fighting_near_plane`)
+- **Symptom:** Very large intersecting spheres look broken where they overlap, while smaller spheres render fine.
+- **Fix:** Move the camera near plane farther away, for example from 0.1 to 1000 or more, to improve depth precision.
+- **Core insight:** Raising the near plane restores depth precision for large scenes.
+- **Micro-insights:**
+  - Depth buffer precision is distributed non-linearly, with most precision near the near plane.
+  - A very small near plane with a very large far plane leaves little precision far away.
+- **Nearby-solution trace:** ch_reversed_z_depth_precision
+- **Attribution:** paraphrased from the cited Stack Overflow question and answer, licensed CC BY-SA.
+- **Self-check (runtime):** Render the large intersecting objects and assert no depth fighting at the intersection. Pass when: Intersections render cleanly.
+- **Sources:** [1](https://stackoverflow.com/questions/21080619)
