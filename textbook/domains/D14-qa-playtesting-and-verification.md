@@ -1399,3 +1399,146 @@ Merged from verified local-triage drafts (December 29, 2026). Each entry mirrors
   - Root cause: Drivers defer state changes and GPU work, so CPU time on a draw call can include waiting for earlier work.
   - Self-check (measure): Profile the draw call with and without glFinish after the swap. Pass when: The timing no longer spikes on the first draw call.
   - Sources: https://gamedev.stackexchange.com/q/51329
+
+### Wave 20 challenge nodes (23)
+
+Added by Wave 20 thin-coverage research (December 29, 2026). Each entry mirrors one shard node: symptom, fix, root-cause principle and self-check.
+
+- **PixiJS text stays invisible after the WebGL context is lost and restored** (`ch_pixijs_text_invisible_after_webgl_context_restore`; engine pixijs; platforms web; code type js_ts; game types any)
+  - Symptom: After the WebGL context is lost and restored (for example by opening chrome://gpucrash), the scene comes back but every Text object stays invisible. PixiJS 8.13.2.
+  - Fix: Upgrade to a PixiJS release that includes the fix that regenerates Text and HTMLText textures after WebGL context loss (pull request 12170, merged 2026-09-07). Earlier community attempts at the same fix were not merged.
+  - Root cause: Text is drawn from a generated texture; after a context restore that texture was not regenerated, so the rest of the scene recovered while text did not.
+  - Self-check (runtime): Force a context loss and restore in Chrome with chrome://gpucrash, then look at every Text and HTMLText object. Pass when: All text is visible again after the context is restored.
+  - Sources: https://github.com/pixijs/pixijs/issues/11685, https://github.com/pixijs/pixijs/pull/12170
+- **Turning on default mipmap generation makes PixiJS filters sample corrupt data** (`ch_pixijs_auto_mipmaps_break_filter_sampling`; engine pixijs; platforms web; code type js_ts; game types any)
+  - Symptom: Setting TextureSource.defaultOptions.autoGenerateMipmaps to true makes a filtered sprite fade away or look corrupted when a filter does scaled UV sampling. PixiJS 8.14.0.
+  - Fix: Upgrade to a release with the TexturePool mipmap separation (pull request 11865, merged 2026-03-05). On 8.14, turning off TexturePool.textureOptions.autoGenerateMipmaps fixes filters but also disables mipmaps for Text, because text rendering uses the same pool.
+  - Root cause: The default mipmap option made TexturePool create filter render textures with mipmap levels that were never filled, and filters that sample scaled UVs read that empty data.
+  - Self-check (runtime): Render a filtered sprite with autoGenerateMipmaps on and off and compare the output. Pass when: The filtered sprite looks the same with the option on and off, and text mipmaps still work.
+  - Sources: https://github.com/pixijs/pixijs/issues/11717, https://github.com/pixijs/pixijs/pull/11865
+- **PixiJS elements flicker briefly after the application is destroyed and recreated** (`ch_pixijs_flicker_after_app_recreation_batches_pooled_twice`; engine pixijs; platforms web; code type js_ts; game types any)
+  - Symptom: After minutes of use, destroying and recreating the application makes newly rendered elements flicker for a short while before returning to normal. PixiJS 8.13.0 to 8.14.3; traced to commit 6aeb34a7d.
+  - Fix: Upgrade to a release that includes the fix preventing batches from being returned to the pool twice (pull request 11780, merged 2025-12-08). Reporters confirmed the pull request build fixed their apps.
+  - Root cause: Batches were returned to the pool twice on destroy, so a later application instance could reuse a batch that was still in use.
+  - Self-check (runtime): Repeatedly destroy and recreate the application over several minutes and watch for flicker. Pass when: No flicker appears after recreation.
+  - Sources: https://github.com/pixijs/pixijs/issues/11765, https://github.com/pixijs/pixijs/pull/11780
+- **Pausing a Roblox Studio playtest does not pause scripts** (`ch_roblox_studio_pause_does_not_stop_scripts`; engine roblox; platforms roblox; code type luau; game types any)
+  - Symptom: A tester pauses a solo playtest to inspect a short-lived moment, but script-driven behaviour keeps changing.
+  - Fix: Use Pause/Resume to freeze physics and animations, and Step Forward to advance 1/60th of a second (60 Hz). Remember that pausing has no effect on running scripts, and only the RunService callbacks PreAnimation, PreSimulation, PostSimulation and Stepped pause; PreRender, Heartbeat and RenderStepped do not. By default pause acts on both client and server; the arrow on the button can pause only the client or only the server.
+  - Root cause: The pause controls stop physics, animations and selected RunService callbacks, but scripts and other callbacks keep running.
+  - Self-check (runtime): Pause the playtest and watch a value that a script updates every frame. Pass when: The tester knows which systems stop and which keep running, and inspects accordingly.
+  - Sources: https://create.roblox.com/docs/studio/testing-modes
+- **Network problems in a Roblox game only show up for players on slow connections** (`ch_roblox_network_simulator_repeatable_bad_connection_tests`; engine roblox; platforms roblox; code type luau; game types multiplayer)
+  - Symptom: A game feels responsive on the developer's fast connection, but some players see delayed, confusing or unreliable server-confirmed actions.
+  - Fix: Enable the beta Network Simulator and apply a preset, listed as latency / jitter / packet loss: Home Wi-Fi 30 ms / 12 ms / 0.20% inbound and 30 ms / 15 ms / 0.30% outbound; Standard Mobile (4G/LTE) 45 / 20 / 0.40% and 55 / 30 / 0.50%; Bad Connection (3G) 150 / 70 / 0.50% and 180 / 90 / 0.50%. Run the same client-server journey under Ideal Fiber as a baseline, then under the impaired presets, and repeat after a fix.
+  - Root cause: A fast development connection hides latency, jitter and packet loss that real players have.
+  - Self-check (runtime): Run the same journey under the baseline and impaired presets and compare response time, duplicate requests, corrections and recovery. Pass when: The journey stays understandable under the impaired presets.
+  - Sources: https://create.roblox.com/docs/studio/network-simulator
+- **Roblox UI looks fine in Studio but is too small on a real phone** (`ch_roblox_device_simulator_physical_size_for_tap_targets`; engine roblox; platforms roblox; code type luau; game types any)
+  - Symptom: A layout looks readable on the developer's monitor, but text and tap targets are too small when played on a phone.
+  - Fix: Use Device Simulator (beta) to simulate phone, tablet, console or headset devices, and switch Display scaling to Physical size so on-screen elements are as large as they would be in a player's hand. Actual resolution maps one simulated pixel to one monitor pixel, and Fit to window scales to the viewport. Simulate an Entry level phone rather than a Flagship to check the low end.
+  - Root cause: A simulated phone screen and a monitor can have the same pixel count but very different physical sizes.
+  - Self-check (runtime): Calibrate physical scaling, then compare phone and tablet in Physical size mode. Pass when: Tap targets and text are large enough on the smaller simulated screen.
+  - Sources: https://create.roblox.com/docs/studio/device-simulator
+- **GameMaker debug runs on the GX.games target show only a black screen** (`ch_gamemaker_gx_debug_run_black_screen`; engine gamemaker; platforms web, pc; code type none; game types any)
+  - Symptom: Debug runs targeting GX.games show only a black screen and the IDE eventually reports an error connecting; normal runs and debugging on other platforms work, and changing debugger or game port preferences does not help.
+  - Fix: Update to a runtime that contains the debugger connection fix. The cause found was that the IDE's listening WebSocket for debug runs could not handle multiple inbound connections, so extra browser connections could break the debugger handshake; the fix adds an intermediate proxy that both the game and the IDE connect to and waits for a handshake from both sides.
+  - Root cause: The debug connection could be disrupted by extra inbound WebSocket connections before the real handshake completed.
+  - Self-check (runtime): Start a GX.games debug run and check that the game renders and the debugger connects. Pass when: The debug run shows the game and the debugger connects.
+  - Sources: https://github.com/YoYoGames/GameMaker-Bugs/issues/13842
+- **The desktop WebXR emulator cannot enter a session with newer Three.js releases** (`ch_threejs_webxr_emulator_cannot_enter_session`; engine threejs; platforms web, vr; code type js_ts; game types vr_interaction)
+  - Symptom: With the Meta Immersive Web Emulator extension in desktop Chrome, a Three.js WebXR example cannot enter XR from r173 onward, failing with TypeError: Failed to construct 'XRWebGLBinding': parameter 1 is not of type 'XRSession'.
+  - Fix: Update to a Three.js release that includes the WebXRManager fixes: setting glBinding separately from layer creation (pull request 31443) and lazily initialising XRWebGLBinding (pull request 31648, merged 2025-08-15). A later report of the same error was closed without a confirmed new fix, so retest on the target release.
+  - Root cause: The emulator's session object did not pass the binding construction that newer releases performed eagerly.
+  - Self-check (runtime): Open a WebXR example in desktop Chrome with the emulator enabled and enter XR. Pass when: The emulated session starts without the XRWebGLBinding error.
+  - Sources: https://github.com/mrdoob/three.js/issues/31432, https://github.com/mrdoob/three.js/pull/31648
+- **PlayCanvas WebXR UI disappears too early on a real headset but not in the simulator** (`ch_playcanvas_webxr_ui_culled_early_only_on_headset`; engine playcanvas; platforms web, mobile; code type js_ts; game types vr_interaction)
+  - Symptom: UI elements are culled incorrectly in each eye on a Quest 3, both over Quest Link and in the Quest Browser, while the simulator culls correctly.
+  - Fix: Update to an engine release that includes the XR over-culling fix for the combined frustum and per-eye visibility (pull request 8889, merged 2026-06-12).
+  - Root cause: The combined XR frustum used for culling did not match the real per-eye views on hardware.
+  - Self-check (runtime): Look toward the edges of the view on a real headset and watch UI elements near the edges. Pass when: UI elements stay visible until they leave the eye's view.
+  - Sources: https://github.com/playcanvas/engine/issues/8449, https://github.com/playcanvas/engine/pull/8889
+- **Bevy Replicon client diagnostics panic after a reconnect** (`ch_bevy_replicon_diagnostics_overflow_on_reconnect`; engine bevy_replicon; platforms pc; code type rust; game types multiplayer)
+  - Symptom: With the client_diagnostics feature on, reconnecting a client panics with attempt to subtract with overflow in a debug build; in release it silently reports a delta near u32::MAX. bevy_replicon 0.37.2, Bevy 0.17.3.
+  - Fix: Update to a release that contains the earlier fix (pull request 645). The reported options were to move the cached totals into a resource that reset clears, or to compute deltas with saturating_sub.
+  - Root cause: On disconnect, reset zeroes ClientReplicationStats, but the diagnostics system's Local cache keeps the pre-disconnect totals, and the first measurement after reconnect subtracts the old total from zero.
+  - Self-check (runtime): In a debug build, connect a client, exchange updates, disconnect and reconnect. Pass when: No overflow panic occurs and diagnostics deltas stay sensible after reconnect.
+  - Sources: https://github.com/simgine/bevy_replicon/issues/753
+- **A Three.js WebXR haptics example crashes when VR is entered from the browser's own button** (`ch_threejs_webxr_haptics_crash_when_entering_from_browser_button`; engine threejs; platforms web, vr; code type js_ts; game types vr_interaction)
+  - Symptom: Entering VR with the native Enter VR button in the headset browser skips the page's start path, so audio is never initialized and the haptics example crashes with Cannot read properties of undefined (reading 'frequency').
+  - Fix: Initialize audio when the XR session starts, for example on the sessionstart event, instead of only from the page's own button. The example was fixed this way in pull request 30859 (merged 2025-04-07).
+  - Root cause: Audio setup was tied to the in-page button, but the session can also start from the browser UI.
+  - Self-check (runtime): Enter VR from the browser's native button and trigger the haptics. Pass when: No error occurs and haptics run.
+  - Sources: https://github.com/mrdoob/three.js/issues/30857, https://github.com/mrdoob/three.js/pull/30859
+- **Three.js r179 WebXR depth sensing renders nothing on Quest 3** (`ch_threejs_r179_webxr_depth_sensing_renders_nothing`; engine threejs; platforms web, vr; code type js_ts; game types vr_interaction)
+  - Symptom: With depth sensing enabled, a WebXR scene on Meta Quest 3 renders nothing in Three.js v0.179.0, with no errors; v0.178.0 worked.
+  - Fix: Update to r181 or later, which includes the fix (pull request 31831). If depth sensing makes pre-baked shadow planes flicker from z-fighting with the coarse depth buffer, that is a separate content issue.
+  - Root cause: A change to reversed depth buffer support broke depth sensing in WebXR.
+  - Self-check (runtime): Enter a WebXR session with depth sensing enabled on the headset. Pass when: The scene renders with depth sensing on.
+  - Sources: https://github.com/mrdoob/three.js/issues/32155
+- **Babylon.js GPU particles appear only in the left eye in WebXR** (`ch_babylon_webxr_gpu_particles_only_left_eye`; engine babylon; platforms web, vr; code type js_ts; game types vr_interaction)
+  - Symptom: In a WebXR session, a GPU particle system is visible only in the left eye.
+  - Fix: Update to a Babylon.js version that includes the fix to render GPU particle systems in both eyes (pull request 10037, merged 2021-03-10).
+  - Root cause: The GPU particle rendering did not run for the second eye view.
+  - Self-check (runtime): Enter WebXR and look at GPU particles in both eyes. Pass when: Particles appear in both eyes.
+  - Sources: https://github.com/BabylonJS/Babylon.js/issues/10035, https://github.com/BabylonJS/Babylon.js/pull/10037
+- **PlayCanvas WebXR VR renders badly on Apple Vision Pro unless anti-aliasing is disabled** (`ch_playcanvas_vision_pro_webxr_requires_antialiasing_off`; engine playcanvas; platforms web, mobile; code type js_ts; game types vr_interaction)
+  - Symptom: WebXR VR on Apple Vision Pro does not render well, and the only way to run a VR session there was to disable anti-aliasing.
+  - Fix: Update to an engine release with the visionOS MSAA resolve into the XR framebuffer (pull request 8730, merged 2026-05-15). On older versions, disable anti-aliasing for Vision Pro VR sessions.
+  - Root cause: The multisample resolve into the XR framebuffer did not work with the Vision Pro WebXR implementation.
+  - Self-check (runtime): Start a VR session on Vision Pro with anti-aliasing enabled. Pass when: The VR view renders correctly.
+  - Sources: https://github.com/playcanvas/engine/issues/7410, https://github.com/playcanvas/engine/pull/8730
+- **Netcode for GameObjects throws when no PlayerPrefab is assigned** (`ch_unity_ngo_missing_player_prefab_null_reference`; engine unity_ngo; platforms pc, mobile; code type csharp; game types multiplayer)
+  - Symptom: In NGO 2.11.1, StartHost throws NullReferenceException in NetworkConnectionManager when PlayerPrefab is not assigned, seen with SinglePlayerTransport.
+  - Fix: Update to NGO 2.11.2, which patched the regression (pull request 3965). The fix checks that PlayerPrefab exists before reading its NetworkObject.
+  - Root cause: A null-conditional chain still evaluated a member access on a missing PlayerPrefab.
+  - Self-check (runtime): Start a host in a project without a PlayerPrefab. Pass when: The host starts without the exception.
+  - Sources: https://github.com/Unity-Technologies/com.unity.netcode.gameobjects/issues/3964
+- **A Netcode for GameObjects RPC sometimes never runs and logs nothing** (`ch_unity_ngo_rpc_deserialize_failures_are_silent`; engine unity_ngo; platforms pc, mobile; code type csharp; game types multiplayer)
+  - Symptom: A ServerRpc invoked on a client occasionally never runs on the server, and no error is logged. Through NGO 2.11.2, RPC deserialization returned false silently when the NetworkBehaviour or RPC method could not be found.
+  - Fix: Update to a release with more detailed RPC logging (pull request 3994, merged 2026-05-29) and enable detailed logs. If NetworkBehaviour components are added or removed at runtime, the behaviour order index can be invalid when the RPC is processed, which a maintainer described as an order-of-operations issue.
+  - Root cause: Deserialize failures returned early without logging, hiding the cause.
+  - Self-check (log): Reproduce the missing RPC with detailed logging enabled. Pass when: Failed RPC deliveries produce a log message explaining why.
+  - Sources: https://github.com/Unity-Technologies/com.unity.netcode.gameobjects/issues/3989, https://github.com/Unity-Technologies/com.unity.netcode.gameobjects/pull/3994
+- **NetworkRigidbody2D throws on spawn when Rigidbody2D interpolation is Extrapolate** (`ch_unity_ngo_networkrigidbody2d_extrapolate_null_reference`; engine unity_ngo; platforms pc, mobile; code type csharp; game types multiplayer)
+  - Symptom: Spawning a networked prefab with NetworkRigidbody2D throws NullReferenceException on the non-owner side when the Rigidbody2D interpolation mode is Extrapolate. NGO 2.11.0.
+  - Fix: Set Rigidbody2D interpolation to Interpolate as a workaround, or update to NGO 2.13.0, which includes the NetworkRigidbodyBase 2D fix (pull request 4012, merged 2026-06-21).
+  - Root cause: The ownership initialization path did not handle Extrapolate interpolation.
+  - Self-check (runtime): Spawn the prefab with Extrapolate set and watch the client console. Pass when: The object spawns without the exception.
+  - Sources: https://github.com/Unity-Technologies/com.unity.netcode.gameobjects/issues/3924
+- **Despawning a replicated resource on a Bevy Replicon client logs an error** (`ch_bevy_replicon_resource_entity_despawn_logs_error`; engine bevy_replicon; platforms pc; code type rust; game types multiplayer)
+  - Symptom: When the server despawns an entity registered with replicate_resource, the client logs a warning that resource entities are not supposed to be despawned and an Entity despawned error from a failed remove_by_id command. Nothing breaks, but error reporting picks it up. bevy_replicon 0.45.8, Bevy 0.20.1.
+  - Fix: Update to a release with the fix that unregisters resource entities before despawning them (pull request 802, merged 2026-12-01). The earlier workaround overrode the client despawn function to remove IsResource and flush before despawning.
+  - Root cause: The default despawn called plain despawn, and the resource component's discard hook queued a removal that ran after the entity was gone.
+  - Self-check (log): Despawn a replicated resource on the server and check client logs. Pass when: No resource despawn warning or error is logged on the client.
+  - Sources: https://github.com/simgine/bevy_replicon/issues/801, https://github.com/simgine/bevy_replicon/pull/802
+- **PixiJS container width changes depending on an earlier getLocalBounds call** (`ch_pixijs_mask_bounds_depend_on_extra_bounds_call`; engine pixijs; platforms web; code type js_ts; game types any)
+  - Symptom: container.width reads 288 when an extra background.getLocalBounds() call is present and 0 when it is removed. Started in 8.13.0.
+  - Fix: Update to a release with the fix that recalculates GraphicsContext boundaries regardless of rendering dirty state (pull request 11671, merged 2025-09-10).
+  - Root cause: Bounds were not marked dirty when a mask was updated, so cached bounds depended on whether something else recalculated them.
+  - Self-check (runtime): Read container.width with and without the extra getLocalBounds call. Pass when: Both reads return the same width.
+  - Sources: https://github.com/pixijs/pixijs/issues/11668, https://github.com/pixijs/pixijs/pull/11671
+- **Large texture atlases render glitched on mobile browsers but fine on desktop** (`ch_webgl_mobile_texture_larger_than_max_texture_size`; engine webgl2; platforms web, mobile; code type js_ts; game types any)
+  - Symptom: An atlas looks correct on desktop, but on a mobile browser only the 4096 atlas resolution text is visible and larger atlases glitch.
+  - Fix: Query gl.getParameter(gl.MAX_TEXTURE_SIZE) on the device and choose texture sizes within it. A Khronos member noted mobile GPUs commonly report MAX_TEXTURE_SIZE of 4096, and that code must check the limit and decide based on it.
+  - Root cause: Texture size limits are GPU-specific, and mobile GPUs often allow smaller maximum textures than desktop GPUs.
+  - Self-check (runtime): Run the game on target mobile browsers and log MAX_TEXTURE_SIZE. Pass when: No texture or atlas exceeds the device's MAX_TEXTURE_SIZE.
+  - Sources: https://github.com/KhronosGroup/WebGL/issues/3700
+- **PlayCanvas placeholder textures cause extra shader compiles during loading, worst on iOS Safari** (`ch_playcanvas_placeholder_textures_force_shader_recompiles`; engine playcanvas; platforms web, mobile; code type js_ts, glsl_hlsl_wgsl; game types any)
+  - Symptom: Materials compile interim shader variants while textures load, adding several seconds of startup on iOS. Engine 2.22.2 and 2.22.3 with WebGL2.
+  - Fix: Update to an engine release that stops placeholder textures from forcing shader recompiles (pull request 9592, merged 2026-09-29). The report's workaround used one placeholder per texture slot, matched to the slot's color space, which reduced one material from 2 or 3 compiled programs to 1.
+  - Root cause: Placeholders were shared across slots and always RGBA8, while real color maps were sRGB, so the shader key changed when the real texture arrived.
+  - Self-check (measure): Count compiled shader programs by the first playable frame and after all textures load. Pass when: No interim shader variants remain after loading.
+  - Sources: https://github.com/playcanvas/engine/issues/9578, https://github.com/playcanvas/engine/pull/9592
+- **PixiJS filters freeze on iOS 18.0 and 18.1** (`ch_pixijs_filters_freeze_on_ios_18_0_to_18_1`; engine pixijs; platforms web, mobile; code type js_ts; game types any)
+  - Symptom: On iOS 18.0.x or 18.1.x in Safari or WKWebView, the PixiJS filters example is completely frozen and does not animate. PixiJS 8.16.0 to 8.17.1.
+  - Fix: Update to a PixiJS release that skips applying the mip range for single-mip textures (pull request 11985, merged 2026-03-31).
+  - Root cause: Setting TEXTURE_MAX_LEVEL to 0 for single-mip textures triggered a graphics backend bug on those iOS versions; it reproduced on simulator and real hardware.
+  - Self-check (runtime): Open a filtered scene on iOS 18.0 or 18.1 and check that it animates. Pass when: Filters render and animate.
+  - Sources: https://github.com/pixijs/pixijs/issues/11984, https://github.com/pixijs/pixijs/pull/11985
+- **iOS 17.0 Safari repeatedly loses the WebGL context and renders nothing** (`ch_ios_safari_17_repeated_webgl_context_lost`; engine webgl2; platforms web, mobile; code type js_ts; game types any)
+  - Symptom: On iOS 17.0 Safari, WebGL games sometimes show endless WebGL: context lost messages and render nothing, and the browser must be restarted before a context can be created again. Seen across several engines.
+  - Fix: This was a browser bug fixed in iOS 17.1. Ask affected testers to update iOS, and include the OS version in bug reports. There was no engine-side fix.
+  - Root cause: A WebKit bug in iOS 17.0 caused repeated context loss.
+  - Self-check (runtime): Run the game on iOS 17.0 and 17.1 Safari and watch the console. Pass when: No repeated context loss occurs.
+  - Sources: https://github.com/playcanvas/engine/issues/5742, https://github.com/mrdoob/three.js/issues/26829

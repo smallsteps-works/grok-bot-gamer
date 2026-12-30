@@ -2244,3 +2244,14 @@ Merged from verified local-triage drafts (December 29, 2026). Each entry mirrors
   - Root cause: Releasing a resource does not release its dependencies, and releasing dependencies directly can free resources still in use.
   - Self-check (measure): Switch scenes repeatedly and watch memory. Pass when: Memory returns to baseline after release.
   - Sources: https://forum.cocos.org/t/topic/62521
+
+### Wave 20 challenge nodes (1)
+
+Added by Wave 20 thin-coverage research (December 29, 2026). Each entry mirrors one shard node: symptom, fix, root-cause principle and self-check.
+
+- **Destroying PixiJS geometry leaks WebGL vertex array objects** (`ch_pixijs_geometry_destroy_leaks_webgl_vaos`; engine pixijs; platforms web, mobile; code type js_ts; game types any)
+  - Symptom: Geometry.destroy() never deletes the geometry's WebGL vertex array object, so VAOs leak for the lifetime of the page. Present in 8.19.0 and 8.20.1.
+  - Fix: Update to PixiJS 8.21.0, where the fix is included. The earlier workaround was to call unload() before destroy().
+  - Root cause: destroy() removed all listeners before calling unload(), and the unload event was the only trigger for deleting the VAO.
+  - Self-check (measure): Create and destroy geometries repeatedly and count unload listener calls or GPU objects. Pass when: Each destroyed geometry fires its unload listener once.
+  - Sources: https://github.com/pixijs/pixijs/issues/12212

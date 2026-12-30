@@ -762,3 +762,56 @@ Added by Wave 18 thin-coverage research (December 29, 2026). Each entry mirrors 
   - Root cause: Games on Roblox are easy to join and leave, so lengthy, detailed tutorials bore users who can quickly move to another game.
   - Self-check (measure): Watch new players' first session and track where they leave. Pass when: New players reach the core gameplay quickly and few leave during the tutorial.
   - Sources: https://create.roblox.com/docs/production/game-design/design-for-roblox
+
+### Wave 20 challenge nodes (8)
+
+Added by Wave 20 thin-coverage research (December 29, 2026). Each entry mirrors one shard node: symptom, fix, root-cause principle and self-check.
+
+- **luau-analyze rejects type functions as unsupported syntax** (`ch_luau_analyze_type_functions_need_new_solver`; engine luau; platforms roblox; code type luau; game types any)
+  - Symptom: luau-analyze reports This syntax is not supported for a user type function, or unknown type keyof when using keyof.
+  - Fix: Type functions only work in the New Type Solver. Enable it with the fast flag, for example luau-analyze --fflags=LuauSolverV2=true. The report was closed as by design.
+  - Root cause: The default solver in the command-line analyzer did not support type functions.
+  - Self-check (build): Run luau-analyze with the New Type Solver flag on a file using type functions. Pass when: No unsupported-syntax error is reported for type functions.
+  - Sources: https://github.com/luau-lang/luau/issues/2051
+- **Loading a very large Lua file crashes Luau** (`ch_luau_large_script_crashes_on_load`; engine luau; platforms roblox; code type luau; game types any)
+  - Symptom: Some large Lua files crash inside luau_load when loaded. Luau 0.685.
+  - Fix: Update to a Luau release with the fix, which maintainers said was releasing that week. For a local build, a maintainer gave a one-line change in Compiler.cpp that assigns the shape key entry.
+  - Root cause: The crash happened while loading bytecode for large files, a known issue at the time.
+  - Self-check (build): Load the largest project scripts with the Luau version in use. Pass when: Large scripts load without crashing.
+  - Sources: https://github.com/luau-lang/luau/issues/1944
+- **Building Luau for the web fails with an LLVM clear_cache error** (`ch_luau_web_build_should_not_include_codegen`; engine luau; platforms roblox; code type luau; game types any)
+  - Symptom: Compiling the Luau web module with Emscripten fails with fatal error: error in backend: llvm.clear_cache is not supported on wasm, in the CodeGen module.
+  - Fix: Do not build the CodeGen library for Emscripten. A maintainer closed the report as a duplicate and said CodeGen should not be built for Emscripten.
+  - Root cause: Native code generation uses cache flushing that WebAssembly does not support.
+  - Self-check (build): Configure the web build without CodeGen and compile. Pass when: The web build compiles.
+  - Sources: https://github.com/luau-lang/luau/issues/1869
+- **A Rojo project cannot seem to place a LocalScript in ReplicatedFirst for a loading screen** (`ch_rojo_localscript_in_replicatedfirst_loading_screen`; engine roblox; platforms roblox; code type luau; game types any)
+  - Symptom: A creator wants a custom loading screen driven by a LocalScript in ReplicatedFirst, but defining the script in the project file as a LocalScript class did not work as expected.
+  - Fix: Put the client script in a folder as init.client.luau and map that folder under ReplicatedFirst with a path in the project file; the reporter confirmed this worked. Changing all init.client files into Scripts with RunContext Client was rejected by a maintainer because it would break existing Rojo projects.
+  - Root cause: The project file definition used for the script did not produce the intended LocalScript, while the init.client file convention did.
+  - Self-check (build): Build the project and check the class of the script under ReplicatedFirst. Pass when: The loading screen script is a LocalScript under ReplicatedFirst and runs.
+  - Sources: https://github.com/rojo-rbx/rojo/issues/1361
+- **PixiJS v8 world transform is not updated right after changing scale** (`ch_pixijs_v8_world_transform_not_updated_immediately`; engine pixijs; platforms web; code type js_ts; game types any)
+  - Symptom: After migrating from PixiJS 7 to 8.9, changing a container's scale and calling updateTransform no longer updates worldTransform immediately, so code that centers the view reads old values.
+  - Fix: Read the current transform with container.getGlobalTransform(new Matrix(), false), which a maintainer suggested and the reporter confirmed fixed it.
+  - Root cause: In v8, transforms are updated during rendering rather than immediately on updateTransform.
+  - Self-check (runtime): Change the scale and immediately read the transform used for positioning. Pass when: The read transform reflects the new scale.
+  - Sources: https://github.com/pixijs/pixijs/issues/11412
+- **A beginner fears hitting bugs they cannot solve and abandoning the game** (`ch_minimal_working_examples_for_risky_features`; engine agnostic; platforms unknown; code type none; game types any)
+  - Symptom: Adding pieces into an existing game makes it hard to know what comes next or how to fix bugs, especially when the base code is not fully understood.
+  - Fix: Build small experiments or minimal working examples, separate from the game codebase, that prove one part of the game can work; they should take 1-3 days and no more than 10 days, otherwise split them. Integrate them later if they work. For bugs, reduce the code to a minimal reproducible example.
+  - Root cause: Combining unproven features with the full game increases complexity and makes bugs harder to isolate.
+  - Self-check (static): Check that risky features were proven in a separate small project before integration. Pass when: Each risky feature has a working minimal example.
+  - Sources: https://gamedev.stackexchange.com/q/210979
+- **GDevelop preview takes 30 seconds or more to start on an unstable connection** (`ch_gdevelop_preview_slow_on_unstable_connection`; engine gdevelop; platforms pc, web; code type visual_scripting; game types any)
+  - Symptom: With an unstable internet connection, starting a preview can take 30 seconds or more; disconnecting Wi-Fi makes it start instantly. GDevelop 5.6.269.
+  - Fix: Update to a release that includes the fix for previews slow to start with a slow or unstable connection (pull request 9594, merged 2026-12-22). Before that, reporters found that disabling a screenshot-related preference stopped a blocking POST request and made previews start instantly.
+  - Root cause: A network request made when starting the preview blocked preview loading until it finished or timed out.
+  - Self-check (runtime): Start a preview with a slow or unstable connection. Pass when: The preview starts promptly.
+  - Sources: https://github.com/4ian/GDevelop/issues/8639, https://github.com/4ian/GDevelop/pull/9594
+- **PixiJS 8 crashes on browsers without the WebGL2 context type** (`ch_pixijs_crash_when_webgl2_context_type_missing`; engine pixijs; platforms web, mobile; code type js_ts; game types any)
+  - Symptom: PixiJS 8 fails to start on older browsers without WebGL 2 support with ReferenceError: WebGL2RenderingContext is not defined. Reported for older connected TVs, and for iOS 13.3 Safari, which supports WebGL2 but has no global WebGL2RenderingContext.
+  - Fix: Update to PixiJS 8.1.0 or later, which restored WebGL 1 support.
+  - Root cause: The renderer referenced the WebGL2RenderingContext global even when it did not exist.
+  - Self-check (runtime): Start the game on the oldest target browsers and TV browsers. Pass when: The game starts or shows a clear unsupported message.
+  - Sources: https://github.com/pixijs/pixijs/issues/10391, https://github.com/pixijs/pixijs/pull/10410

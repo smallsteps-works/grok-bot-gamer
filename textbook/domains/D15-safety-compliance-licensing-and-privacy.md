@@ -1305,3 +1305,50 @@ Merged from verified local-triage drafts (December 29, 2026). Each entry mirrors
   - Root cause: The AdMob Unity plugin did not expose the native Android Consent SDK to C#.
   - Self-check (build): Build for Android and request consent info. Pass when: The consent status is returned to C#.
   - Sources: https://gamedev.stackexchange.com/q/162164
+
+### Wave 20 challenge nodes (7)
+
+Added by Wave 20 thin-coverage research (December 29, 2026). Each entry mirrors one shard node: symptom, fix, root-cause principle and self-check.
+
+- **Bevy Replicon docs suggest unauthorized client messages are ignored, but they are delivered** (`ch_bevy_replicon_unauthorized_client_messages_not_filtered`; engine bevy_replicon; platforms pc; code type rust; game types multiplayer)
+  - Symptom: The AuthorizedClient docs say that until authorization, all events not marked independent will be ignored, so a game may assume messages from clients that only completed the transport handshake are dropped. bevy_replicon 0.44.3 and 0.45.x.
+  - Fix: Do not rely on the library to drop them: in handlers for messages received from clients, check AuthorizedClient yourself before acting. The docs were clarified after this report (commit a1d2572).
+  - Root cause: The server receive path writes FromClient messages for any connected client without an AuthorizedClient check, and the backend does not filter either.
+  - Self-check (runtime): Before authorizing a test client, send a registered non-independent message and see whether the server handler receives it. Pass when: Handlers ignore messages from clients that are not authorized.
+  - Sources: https://github.com/simgine/bevy_replicon/issues/806
+- **Unity Asset Store files would be exposed in a public repository** (`ch_unity_asset_store_assets_in_public_repository`; engine unity; platforms pc, mobile, web; code type csharp; game types any)
+  - Symptom: A developer wants to host a project publicly, including assets downloaded from the Unity Asset Store.
+  - Fix: Do not put Asset Store assets in a public repository. The store terms do not allow reproducing, copying, selling or reselling acquired assets except as permitted, and modifying a file does not make redistribution allowed. Keep such assets out of version control that is public, or replace them with assets you may redistribute. This is not legal advice.
+  - Root cause: Buying or downloading an asset grants use in games, not the right to redistribute the asset files.
+  - Self-check (static): Scan the public repository for Asset Store packages and files. Pass when: No Asset Store asset files are publicly hosted.
+  - Sources: https://gamedev.stackexchange.com/q/132169
+- **A free-to-play game with a cash shop is treated as non-commercial** (`ch_free_to_play_with_cash_shop_is_commercial`; engine agnostic; platforms unknown; code type none; game types any)
+  - Symptom: A developer assumes a free-to-play game with a cash shop counts as non-commercial for asset or engine licenses.
+  - Fix: Treat revenue from a cash shop as commercial use. The license FAQ quoted in the thread lists microtransactions and in-game item or service sales among revenue, along with sales, advertisements, sponsorships and subscription fees. Check each license's own definition. This is not legal advice.
+  - Root cause: Non-commercial clauses usually depend on whether money is earned, not on whether the download is free.
+  - Self-check (static): List every way the game earns money and compare with each license's commercial definition. Pass when: No asset or tool limited to non-commercial use is in a game that earns money.
+  - Sources: https://gamedev.stackexchange.com/q/54647
+- **A game uses real players' names or team emblems without permission** (`ch_real_person_names_and_team_emblems_need_permission`; engine agnostic; platforms unknown; code type none; game types sports)
+  - Symptom: An open source sports game wants to include real players' names and team emblems.
+  - Fix: Do not use a real person's name or likeness, or a team's emblem, without permission. A person's name and likeness are protected by rights of publicity and misappropriation rules, and team emblems are protected separately. Use fictional names and emblems, or get permission. This is not legal advice.
+  - Root cause: Names, likenesses and emblems belong to the people or organizations they identify, and open source licensing of the game does not grant rights to them.
+  - Self-check (static): List real names, likenesses and logos in the game and check for permission. Pass when: Every real identity or emblem has permission, or has been replaced.
+  - Sources: https://gamedev.stackexchange.com/q/25873
+- **A license scanner reports GPL in libGDX and raises commercial-use doubts** (`ch_libgdx_license_scan_reports_gpl_for_lgpl_files`; engine libgdx; platforms pc, mobile; code type java_kotlin; game types any)
+  - Symptom: A license scan of libGDX 1.14.0 reports GPL-v3 for a keyboard height provider file, and the developer worries libGDX cannot be used commercially.
+  - Fix: Check the license text in the flagged files: maintainers replied that the files identify as LGPL 3.0, not GPL 3.0, and that LGPL is intended for libraries and usable in commercial projects. A later comment noted that LGPL v3 has more restrictions than v2 and that embedding in an Android APK can be considered static linkage, and maintainers said this was discussed internally without a conclusion. Get legal advice for your distribution. This is not legal advice.
+  - Root cause: Scanner labels can misidentify a license, and LGPL obligations differ from GPL obligations.
+  - Self-check (static): Open the license headers of flagged files and compare with the scanner output. Pass when: The recorded license matches the file headers, and obligations are reviewed.
+  - Sources: https://github.com/libgdx/libgdx/issues/7769
+- **A browser game trusts values sent by the client** (`ch_browser_game_client_data_cannot_be_trusted`; engine web; platforms web; code type js_ts; game types any)
+  - Symptom: A JavaScript or HTML5 game sends scores or game data to a server, and players can change the client code.
+  - Fix: Do not trust the client. Treat any information sent to the client as compromised and any information received from the client as a potential attack; ideally the client only draws what the server sends and collects input. Where possible, validate results on the server, for example by sending the full move list and replaying it on the server.
+  - Root cause: Client-side code and data are fully under the player's control.
+  - Self-check (runtime): Send modified client data to the server and check that it is rejected. Pass when: Invalid client submissions are rejected by the server.
+  - Sources: https://gamedev.stackexchange.com/q/5942, https://gamedev.stackexchange.com/q/4851
+- **A game ships a service private key inside the client** (`ch_client_embedded_api_private_key_cannot_be_secret`; engine agnostic; platforms unknown; code type none; game types any)
+  - Symptom: A game calls an online service API and includes the private key in the game, and the developer wants to hide it.
+  - Fix: A key shipped in the client cannot be kept secret. Obfuscating or hashing it only increases the time needed to find it, because an attacker can run the code that uses the key. Keep secrets on a server you control and have the game call that server. This is not legal advice.
+  - Root cause: Anything delivered to the player's device can be extracted or observed in use.
+  - Self-check (static): Search the shipped client for private keys and secrets. Pass when: No private key is present in the client.
+  - Sources: https://gamedev.stackexchange.com/q/139469
