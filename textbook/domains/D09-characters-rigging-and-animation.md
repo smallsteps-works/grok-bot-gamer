@@ -1807,3 +1807,193 @@ Added by Wave 25 thin-coverage research (December 30, 2026). Each entry mirrors 
   - Root cause: The glTF loader creates the MorphTargetManager with numMaxInfluencers 0 and optimizeInfluencers true, so when an influence reaches 0 the NUM_MORPH_INFLUENCERS define changes and the shader recompiles; while isReady() is false the submesh is skipped for that frame.
   - Self-check (runtime): Play a glTF morph animation whose weights cross zero and watch for dropped frames. Pass when: The morph animation plays without one-frame stutters.
   - Sources: https://github.com/BabylonJS/Babylon.js/issues/18594
+
+### Wave 27 challenge nodes (13)
+
+Added by Wave 27 thin-coverage research (December 30, 2026). Each entry mirrors one shard node: symptom, fix, root-cause principle and self-check.
+
+- **Fusion springs do not scale with speed in the underdamped case** (`fm_fusion_underdamped_spring_ignores_speed`; engine luau; platforms roblox; code type luau; game types any)
+  - Symptom: A Fusion spring with high speed and low damping behaves as if damping were close to 1, so it does not oscillate as expected.
+  - Fix: Update Fusion to a version that includes the fix for the underdamped spring coefficients. The bug only affected the underdamped case; the overdamped path did not need the same change.
+  - Root cause: Spring coefficients must scale with speed; missing the speed factor in the underdamped formula changes the effective damping.
+  - Self-check (runtime): Run a spring at speed 1 and at a much higher speed with low damping and compare the oscillation. Pass when: Higher speed makes the spring faster without changing its damping character.
+  - Sources: https://github.com/elttob/Fusion/issues/158
+
+- **Roblox animation graphs that exceed hard limits fail to load** (`fm_roblox_animation_graph_hard_limits_prevent_loading`; engine roblox; platforms roblox; code type luau; game types any)
+  - Symptom: An animation graph does not load, or loads but some features work poorly, after the graph grows.
+  - Fix: Stay within the hard limits: 256 nodes per graph, nested evaluation depth 16, 32 inputs per Blend 2D node, parameter names and string parameter values of 50 characters, 64 states per state machine, and 8 outgoing transitions per state. Keep parameters per graph at or below the soft limit of 16.
+  - Root cause: The graph editor enforces hard limits that prevent loading, and a soft parameter limit that can raise misprediction or exceed the server authority budget.
+  - Self-check (runtime): Count nodes, nesting depth, Blend 2D inputs, states, outgoing transitions, parameter counts and name lengths for each graph. Pass when: No hard limit is exceeded, and parameter count is at most 16 or the excess is accepted knowingly.
+  - Sources: https://create.roblox.com/docs/animation/graph-editor
+
+- **Roblox automatic skinning transfer joints must be weighted fully and use EnabledOverride** (`fm_roblox_layered_accessory_transfer_joints_need_full_weight`; engine roblox; platforms roblox; code type luau; game types any)
+  - Symptom: Eyelashes or eyebrows deform badly, or an accessory using the special transfer joints fails validation.
+  - Fix: Skin each vertex assigned to RBX_Leader or RBX_Follower with a weight of 1.0, set the accessory to WrapLayerAutoSkin EnabledOverride when those joints are present, and do not put those joints on body part meshes. Eyebrow and eyelash accessories are required to have the special joints and EnabledOverride.
+  - Root cause: Transfer joints are a special case of automatic skinning transfer: partial weights are not allowed, and the override mode is required for the joints to take effect.
+  - Self-check (runtime): Inspect accessory skin weights on RBX_Leader and RBX_Follower and the AutoSkin setting before upload. Pass when: Transfer-joint vertices have weight 1.0, the accessory uses EnabledOverride, and body meshes contain no transfer joints.
+  - Sources: https://create.roblox.com/docs/avatar/automatic-skinning-transfer
+
+- **Reversing three.js animation time scale during the first loop jumps the animation** (`fm_threejs_animation_timescale_reversal_jumps_on_first_loop`; engine threejs; platforms web; code type js_ts; game types any)
+  - Symptom: Reversing the mixer time scale while a looped animation is still in its first run makes the animation jump, especially in ping-pong mode.
+  - Fix: Update three.js to a release that includes the AnimationAction time scale reversal fix. The bug was that the loop count stayed at -1 until the first wrap-around.
+  - Root cause: The just-started block set a local loop count from -1 to 0, but the non-wrapping branch never stored it, so later frames treated the action as just started again and ping-pong reversal used the wrong direction.
+  - Self-check (runtime): Play a looped or ping-pong action, reverse the time scale before the first loop ends, and compare the pose with continuous playback. Pass when: Reversing during the first run continues from the current pose without a jump.
+  - Sources: https://github.com/mrdoob/three.js/pull/33035
+
+- **Babylon.js FBX animation refinement grows across bones and can run out of memory** (`fm_babylon_fbx_animation_refinement_compounds_across_bones`; engine babylon; platforms web; code type js_ts; game types any)
+  - Symptom: Importing an animated FBX, such as a Mixamo animation, runs out of memory or creates huge numbers of animation keys.
+  - Fix: Update the FBX loader to the version that refines each bone from the same original sample intervals and merges them into one shared sampling grid. Also normalize quaternions before comparing angular error.
+  - Root cause: Each bone's refined sample times were fed into the next bone's refinement, so the two-level subdivision limit restarted per bone and compounded across the rig.
+  - Self-check (runtime): Import a multi-bone animated FBX and count keys per rotation track and peak sample times. Pass when: Key counts stay bounded independently of bone count, and the clip keeps its authored times.
+  - Sources: https://github.com/BabylonJS/Babylon.js/pull/19050
+
+- **Babylon.js animation retargeting resets the avatar, which snaps to rest when the current animation stops** (`fm_babylon_retarget_animation_group_resets_avatar_to_rest_pose`; engine babylon; platforms web; code type js_ts; game types any)
+  - Symptom: After retargeting an animation onto an avatar, stopping the animation that was playing makes the avatar snap to its rest pose.
+  - Fix: Update to the version that captures the avatar bone state at the start of retargetAnimationGroup and restores it before returning.
+  - Root cause: Retargeting returned every avatar skeleton to its rest pose internally. A playing animation overwrote that every frame, so the reset only became visible after that animation stopped.
+  - Self-check (runtime): Play an animation, retarget another animation group onto the same avatar, stop the playing animation, and compare the pose. Pass when: The avatar holds its current pose instead of snapping to rest.
+  - Sources: https://github.com/BabylonJS/Babylon.js/pull/18450
+
+- **A-Frame hand-controls restart gesture animations and flicker when reversing** (`fm_aframe_hand_controls_crossfade_and_reverse_flicker`; engine vr; platforms vr; code type js_ts; game types any)
+  - Symptom: Changing hand gestures replays the full animation from the start instead of cross-fading, and returning to no gesture shows a flicker frame.
+  - Fix: Update to the A-Frame version that includes the hand-controls fix: reverse by flipping the time scale and unpausing the action, and do not stop all actions when moving from one gesture to another.
+  - Root cause: Stopping all actions reset the previous action, so the cross-fade had nothing to blend from, and reversing always restarted from the end pose even if the animation had not finished.
+  - Self-check (runtime): Switch between gestures and back to no gesture, recording frames around each transition. Pass when: Gesture changes blend from the current pose, and reversing shows no flicker frame.
+  - Sources: https://github.com/aframevr/aframe/pull/5300
+
+- **A-Frame hand-controls gesture animations broke on three.js r154** (`fm_aframe_hand_gesture_animations_broken_on_three_r154`; engine vr; platforms vr; code type js_ts; game types any)
+  - Symptom: Hand gesture animations stop working and the hand model disappears or flickers.
+  - Fix: Use three.js r155 or later. The r154 animation change was reverted in r155, and A-Frame master was bumped to r155.
+  - Root cause: A three.js r154 change broke most glTF-based animations, including the hand-controls gesture animations.
+  - Self-check (runtime): Check the three.js revision bundled with A-Frame and play each hand gesture. Pass when: The bundled three.js is not r154, and gesture animations play.
+  - Sources: https://github.com/aframevr/aframe/issues/5346
+
+- **Removing an A-Frame entity during tick processing skips animation ticks** (`fm_aframe_removing_entity_during_tick_skips_animation_tick`; engine vr; platforms vr; code type js_ts; game types any)
+  - Symptom: Animations hiccup or jump to a mismatched position whenever an entity is removed from the DOM, more noticeably on mobile VR headsets.
+  - Fix: Avoid removing entities in the middle of tick processing. A crude workaround is to delay the removal with setTimeout of 0 so it happens outside the tick loop. Prefer reusing entities instead of destroying them. Update to a version that includes the tick-list fix.
+  - Root cause: Removal during tick processing also removes the element's tick handlers, so the scene can skip later tick handlers and an animation does not advance for that frame.
+  - Self-check (runtime): Remove entities while animations run and measure animation progress per frame. Pass when: Animations advance every frame, with no skipped tick when an entity is removed.
+  - Sources: https://github.com/aframevr/aframe/issues/5400
+
+- **A-Frame 1.6.0 camera rotation animations are overwritten by look-controls** (`fm_aframe_camera_animation_overwritten_by_look_controls_since_160`; engine vr; platforms vr; code type js_ts; game types any)
+  - Symptom: A camera animation that moved smoothly in A-Frame 1.5.0 jumps instantly to the target in 1.6.0.
+  - Fix: Do not let animation and look-controls both set the camera rotation. Disable look-controls for the duration of the animation, or animate a camera rig, or use a custom controls component that does not conflict with the animation.
+  - Root cause: Since 1.6.0 component update order is fixed and animation runs before look-controls, so look-controls writes the rotation afterward. In 1.5.0 an animation added on click ran last.
+  - Self-check (runtime): Play a camera rotation animation in 1.6.0 or later and sample the camera rotation each frame. Pass when: The camera rotation changes gradually over the animation duration.
+  - Sources: https://github.com/aframevr/aframe/issues/5558
+
+- **Resetting a sprite animation timer to zero makes the animation slower** (`fm_sprite_animation_timer_reset_to_zero_loses_overflow_time`; engine agnostic; platforms pc, web; code type none; game types any)
+  - Symptom: A sprite animation runs noticeably slower than its intended frame time.
+  - Fix: When advancing a frame, subtract the frame duration from the elapsed timer instead of setting the timer to zero, so leftover time carries into the next frame.
+  - Root cause: Updates rarely land exactly on the frame duration. Zeroing the timer discards the overflow, and the discarded time accumulates into slower playback.
+  - Self-check (runtime): Run the animation for a fixed time and count frames advanced against the expected count. Pass when: The number of advanced frames matches elapsed time divided by frame duration, within one frame.
+  - Sources: https://gamedev.stackexchange.com/questions/22368, https://gamedev.stackexchange.com/a/22372, Attribution: Game Development Stack Exchange question 22368, answer 22372; licensed CC BY-SA 3.0; content paraphrased
+
+- **A SpriteKit atlas animation does not appear until its textures are preloaded** (`fm_spritekit_atlas_animation_missing_until_textures_preloaded`; engine ios; platforms mobile; code type swift_objc; game types any)
+  - Symptom: An animation loaded from a texture atlas does not show on screen.
+  - Fix: Preload the animation textures before playing them.
+  - Root cause: The textures were not ready when the animation started, so nothing was drawn.
+  - Self-check (runtime): Start the animation immediately after loading the atlas, with and without preloading, and capture frames. Pass when: The animation is visible from its first play after preloading.
+  - Sources: https://stackoverflow.com/questions/19159537, https://stackoverflow.com/a/19249264, Attribution: Stack Overflow question 19159537 by 928870; answer 19249264 by 928870; licensed CC BY-SA 3.0; https://stackoverflow.com/questions/19159537; content paraphrased
+
+- **A SpriteKit animation authored in an SKS scene does not play when the level loads** (`fm_spritekit_scene_animation_paused_when_loaded_from_sks`; engine ios; platforms mobile; code type swift_objc; game types any)
+  - Symptom: An animation works in the SKS editor preview but does not run in the app.
+  - Fix: Unpause the loaded level node, for example by setting its paused property to false in the level loading method.
+  - Root cause: The loaded level node was paused, so its actions and animations did not advance even though the editor preview played them.
+  - Self-check (runtime): Load the level in the app and check the paused state of the level node and its animated children. Pass when: The level node is not paused and the animation plays.
+  - Sources: https://stackoverflow.com/questions/57131065, https://stackoverflow.com/a/57159032, Attribution: Stack Overflow question 57131065 by 10973989; answer 57159032 by 10973989; licensed CC BY-SA 4.0; https://stackoverflow.com/questions/57131065; content paraphrased
+
+### Wave 28 challenge nodes (13)
+
+Added by Wave 28 thin-coverage research (December 30, 2026). Each entry mirrors one shard node: symptom, fix, root-cause principle and self-check.
+
+- **Fusion springs do not scale with speed in the underdamped case** (`fm_fusion_underdamped_spring_ignores_speed`; engine luau; platforms roblox; code type luau; game types any)
+  - Symptom: A Fusion spring with high speed and low damping behaves as if damping were close to 1, so it does not oscillate as expected.
+  - Fix: Update Fusion to a version that includes the fix for the underdamped spring coefficients. The bug only affected the underdamped case; the overdamped path did not need the same change.
+  - Root cause: Spring coefficients must scale with speed; missing the speed factor in the underdamped formula changes the effective damping.
+  - Self-check (runtime): Run a spring at speed 1 and at a much higher speed with low damping and compare the oscillation. Pass when: Higher speed makes the spring faster without changing its damping character.
+  - Sources: https://github.com/elttob/Fusion/issues/158
+
+- **Roblox animation graphs that exceed hard limits fail to load** (`fm_roblox_animation_graph_hard_limits_prevent_loading`; engine roblox; platforms roblox; code type luau; game types any)
+  - Symptom: An animation graph does not load, or loads but some features work poorly, after the graph grows.
+  - Fix: Stay within the hard limits: 256 nodes per graph, nested evaluation depth 16, 32 inputs per Blend 2D node, parameter names and string parameter values of 50 characters, 64 states per state machine, and 8 outgoing transitions per state. Keep parameters per graph at or below the soft limit of 16.
+  - Root cause: The graph editor enforces hard limits that prevent loading, and a soft parameter limit that can raise misprediction or exceed the server authority budget.
+  - Self-check (runtime): Count nodes, nesting depth, Blend 2D inputs, states, outgoing transitions, parameter counts and name lengths for each graph. Pass when: No hard limit is exceeded, and parameter count is at most 16 or the excess is accepted knowingly.
+  - Sources: https://create.roblox.com/docs/animation/graph-editor
+
+- **Roblox automatic skinning transfer joints must be weighted fully and use EnabledOverride** (`fm_roblox_layered_accessory_transfer_joints_need_full_weight`; engine roblox; platforms roblox; code type luau; game types any)
+  - Symptom: Eyelashes or eyebrows deform badly, or an accessory using the special transfer joints fails validation.
+  - Fix: Skin each vertex assigned to RBX_Leader or RBX_Follower with a weight of 1.0, set the accessory to WrapLayerAutoSkin EnabledOverride when those joints are present, and do not put those joints on body part meshes. Eyebrow and eyelash accessories are required to have the special joints and EnabledOverride.
+  - Root cause: Transfer joints are a special case of automatic skinning transfer: partial weights are not allowed, and the override mode is required for the joints to take effect.
+  - Self-check (runtime): Inspect accessory skin weights on RBX_Leader and RBX_Follower and the AutoSkin setting before upload. Pass when: Transfer-joint vertices have weight 1.0, the accessory uses EnabledOverride, and body meshes contain no transfer joints.
+  - Sources: https://create.roblox.com/docs/avatar/automatic-skinning-transfer
+
+- **Reversing three.js animation time scale during the first loop jumps the animation** (`fm_threejs_animation_timescale_reversal_jumps_on_first_loop`; engine threejs; platforms web; code type js_ts; game types any)
+  - Symptom: Reversing the mixer time scale while a looped animation is still in its first run makes the animation jump, especially in ping-pong mode.
+  - Fix: Update three.js to a release that includes the AnimationAction time scale reversal fix. The bug was that the loop count stayed at -1 until the first wrap-around.
+  - Root cause: The just-started block set a local loop count from -1 to 0, but the non-wrapping branch never stored it, so later frames treated the action as just started again and ping-pong reversal used the wrong direction.
+  - Self-check (runtime): Play a looped or ping-pong action, reverse the time scale before the first loop ends, and compare the pose with continuous playback. Pass when: Reversing during the first run continues from the current pose without a jump.
+  - Sources: https://github.com/mrdoob/three.js/pull/33035
+
+- **Babylon.js FBX animation refinement grows across bones and can run out of memory** (`fm_babylon_fbx_animation_refinement_compounds_across_bones`; engine babylon; platforms web; code type js_ts; game types any)
+  - Symptom: Importing an animated FBX, such as a Mixamo animation, runs out of memory or creates huge numbers of animation keys.
+  - Fix: Update the FBX loader to the version that refines each bone from the same original sample intervals and merges them into one shared sampling grid. Also normalize quaternions before comparing angular error.
+  - Root cause: Each bone's refined sample times were fed into the next bone's refinement, so the two-level subdivision limit restarted per bone and compounded across the rig.
+  - Self-check (runtime): Import a multi-bone animated FBX and count keys per rotation track and peak sample times. Pass when: Key counts stay bounded independently of bone count, and the clip keeps its authored times.
+  - Sources: https://github.com/BabylonJS/Babylon.js/pull/19050
+
+- **Babylon.js animation retargeting resets the avatar, which snaps to rest when the current animation stops** (`fm_babylon_retarget_animation_group_resets_avatar_to_rest_pose`; engine babylon; platforms web; code type js_ts; game types any)
+  - Symptom: After retargeting an animation onto an avatar, stopping the animation that was playing makes the avatar snap to its rest pose.
+  - Fix: Update to the version that captures the avatar bone state at the start of retargetAnimationGroup and restores it before returning.
+  - Root cause: Retargeting returned every avatar skeleton to its rest pose internally. A playing animation overwrote that every frame, so the reset only became visible after that animation stopped.
+  - Self-check (runtime): Play an animation, retarget another animation group onto the same avatar, stop the playing animation, and compare the pose. Pass when: The avatar holds its current pose instead of snapping to rest.
+  - Sources: https://github.com/BabylonJS/Babylon.js/pull/18450
+
+- **A-Frame hand-controls restart gesture animations and flicker when reversing** (`fm_aframe_hand_controls_crossfade_and_reverse_flicker`; engine vr; platforms vr; code type js_ts; game types any)
+  - Symptom: Changing hand gestures replays the full animation from the start instead of cross-fading, and returning to no gesture shows a flicker frame.
+  - Fix: Update to the A-Frame version that includes the hand-controls fix: reverse by flipping the time scale and unpausing the action, and do not stop all actions when moving from one gesture to another.
+  - Root cause: Stopping all actions reset the previous action, so the cross-fade had nothing to blend from, and reversing always restarted from the end pose even if the animation had not finished.
+  - Self-check (runtime): Switch between gestures and back to no gesture, recording frames around each transition. Pass when: Gesture changes blend from the current pose, and reversing shows no flicker frame.
+  - Sources: https://github.com/aframevr/aframe/pull/5300
+
+- **A-Frame hand-controls gesture animations broke on three.js r154** (`fm_aframe_hand_gesture_animations_broken_on_three_r154`; engine vr; platforms vr; code type js_ts; game types any)
+  - Symptom: Hand gesture animations stop working and the hand model disappears or flickers.
+  - Fix: Use three.js r155 or later. The r154 animation change was reverted in r155, and A-Frame master was bumped to r155.
+  - Root cause: A three.js r154 change broke most glTF-based animations, including the hand-controls gesture animations.
+  - Self-check (runtime): Check the three.js revision bundled with A-Frame and play each hand gesture. Pass when: The bundled three.js is not r154, and gesture animations play.
+  - Sources: https://github.com/aframevr/aframe/issues/5346
+
+- **Removing an A-Frame entity during tick processing skips animation ticks** (`fm_aframe_removing_entity_during_tick_skips_animation_tick`; engine vr; platforms vr; code type js_ts; game types any)
+  - Symptom: Animations hiccup or jump to a mismatched position whenever an entity is removed from the DOM, more noticeably on mobile VR headsets.
+  - Fix: Avoid removing entities in the middle of tick processing. A crude workaround is to delay the removal with setTimeout of 0 so it happens outside the tick loop. Prefer reusing entities instead of destroying them. Update to a version that includes the tick-list fix.
+  - Root cause: Removal during tick processing also removes the element's tick handlers, so the scene can skip later tick handlers and an animation does not advance for that frame.
+  - Self-check (runtime): Remove entities while animations run and measure animation progress per frame. Pass when: Animations advance every frame, with no skipped tick when an entity is removed.
+  - Sources: https://github.com/aframevr/aframe/issues/5400
+
+- **A-Frame 1.6.0 camera rotation animations are overwritten by look-controls** (`fm_aframe_camera_animation_overwritten_by_look_controls_since_160`; engine vr; platforms vr; code type js_ts; game types any)
+  - Symptom: A camera animation that moved smoothly in A-Frame 1.5.0 jumps instantly to the target in 1.6.0.
+  - Fix: Do not let animation and look-controls both set the camera rotation. Disable look-controls for the duration of the animation, or animate a camera rig, or use a custom controls component that does not conflict with the animation.
+  - Root cause: Since 1.6.0 component update order is fixed and animation runs before look-controls, so look-controls writes the rotation afterward. In 1.5.0 an animation added on click ran last.
+  - Self-check (runtime): Play a camera rotation animation in 1.6.0 or later and sample the camera rotation each frame. Pass when: The camera rotation changes gradually over the animation duration.
+  - Sources: https://github.com/aframevr/aframe/issues/5558
+
+- **Resetting a sprite animation timer to zero makes the animation slower** (`fm_sprite_animation_timer_reset_to_zero_loses_overflow_time`; engine agnostic; platforms pc, web; code type none; game types any)
+  - Symptom: A sprite animation runs noticeably slower than its intended frame time.
+  - Fix: When advancing a frame, subtract the frame duration from the elapsed timer instead of setting the timer to zero, so leftover time carries into the next frame.
+  - Root cause: Updates rarely land exactly on the frame duration. Zeroing the timer discards the overflow, and the discarded time accumulates into slower playback.
+  - Self-check (runtime): Run the animation for a fixed time and count frames advanced against the expected count. Pass when: The number of advanced frames matches elapsed time divided by frame duration, within one frame.
+  - Sources: https://gamedev.stackexchange.com/questions/22368, https://gamedev.stackexchange.com/a/22372, Attribution: Game Development Stack Exchange question 22368, answer 22372; licensed CC BY-SA 3.0; content paraphrased
+
+- **A SpriteKit atlas animation does not appear until its textures are preloaded** (`fm_spritekit_atlas_animation_missing_until_textures_preloaded`; engine ios; platforms mobile; code type swift_objc; game types any)
+  - Symptom: An animation loaded from a texture atlas does not show on screen.
+  - Fix: Preload the animation textures before playing them.
+  - Root cause: The textures were not ready when the animation started, so nothing was drawn.
+  - Self-check (runtime): Start the animation immediately after loading the atlas, with and without preloading, and capture frames. Pass when: The animation is visible from its first play after preloading.
+  - Sources: https://stackoverflow.com/questions/19159537, https://stackoverflow.com/a/19249264, Attribution: Stack Overflow question 19159537 by 928870; answer 19249264 by 928870; licensed CC BY-SA 3.0; https://stackoverflow.com/questions/19159537; content paraphrased
+
+- **A SpriteKit animation authored in an SKS scene does not play when the level loads** (`fm_spritekit_scene_animation_paused_when_loaded_from_sks`; engine ios; platforms mobile; code type swift_objc; game types any)
+  - Symptom: An animation works in the SKS editor preview but does not run in the app.
+  - Fix: Unpause the loaded level node, for example by setting its paused property to false in the level loading method.
+  - Root cause: The loaded level node was paused, so its actions and animations did not advance even though the editor preview played them.
+  - Self-check (runtime): Load the level in the app and check the paused state of the level node and its animated children. Pass when: The level node is not paused and the animation plays.
+  - Sources: https://stackoverflow.com/questions/57131065, https://stackoverflow.com/a/57159032, Attribution: Stack Overflow question 57131065 by 10973989; answer 57159032 by 10973989; licensed CC BY-SA 4.0; https://stackoverflow.com/questions/57131065; content paraphrased

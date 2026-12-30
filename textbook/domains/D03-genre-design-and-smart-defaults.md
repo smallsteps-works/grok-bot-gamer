@@ -1624,3 +1624,63 @@ Added by Wave 27 thin-coverage research (December 30, 2026). Each entry mirrors 
   - Root cause: NGO needs to know how to serialize a custom type; without a serialization contract, the variable cannot be handled correctly.
   - Self-check (runtime): Spawn the player object with the custom NetworkVariable and check that the session starts and the value replicates. Pass when: The session starts and the custom value replicates.
   - Sources: https://github.com/Unity-Technologies/com.unity.netcode.gameobjects/issues/4008
+
+### Wave 28 challenge nodes (8)
+
+Added by Wave 28 thin-coverage research (December 30, 2026). Each entry mirrors one shard node: symptom, fix, root-cause principle and self-check.
+
+- **A-Frame camera FOV changes are ignored once immersive VR starts** (`fm_aframe_camera_fov_ignored_in_immersive_vr`; engine vr; platforms vr; code type js_ts; game types any)
+  - Symptom: The FOV set on a-camera is visible before entering VR, but in VR on a headset the view returns to the original FOV.
+  - Fix: This is intended. In immersive mode the WebXR API dictates the projection matrix, including the FOV. To show more of the scene, change the scene layout rather than the FOV.
+  - Root cause: The headset runtime supplies the projection that matches its lenses, so an app-chosen FOV would show an incorrect view.
+  - Self-check (runtime): Enter VR and compare the rendered projection with the headset's projection. Pass when: The app does not depend on overriding FOV in immersive VR.
+  - Sources: https://github.com/aframevr/aframe/issues/5621
+
+- **A Roblox tool with several parts named Handle grips a random one** (`fm_roblox_multiple_parts_named_handle_pick_random_grip`; engine roblox; platforms roblox; code type luau; game types any)
+  - Symptom: A character holds a tool by the wrong part, such as a sword blade instead of the hilt.
+  - Fix: Include only one part named Handle, as a direct child of the Tool, and weld the other parts to it.
+  - Root cause: If multiple parts are named Handle, one is chosen at random as the attachment point for the character's hand.
+  - Self-check (runtime): Count descendants named Handle under each Tool. Pass when: Each physical tool has exactly one part named Handle.
+  - Sources: https://create.roblox.com/docs/players/tools
+
+- **Roblox pathfinding fails for long distances, exhausted node budgets or extreme heights** (`fm_roblox_pathfinding_limits_fail_long_or_complex_paths`; engine roblox; platforms roblox; code type luau; game types any)
+  - Symptom: An NPC path computation fails or returns no path even though a route seems to exist.
+  - Fix: Keep the direct distance from start to finish at or below 3,000 studs, split longer trips into shorter requests, simplify large open areas or mazes that exhaust the 20,000 node budget, check agent parameters such as AgentCanJump and AgentHeight, and keep waypoints within vertical Y of -65,536 to 65,536.
+  - Root cause: The pathfinding engine caps direct distance, limits the nodes a computation may explore, fails when agent parameters cannot be satisfied, and ignores waypoints outside the vertical boundary.
+  - Self-check (runtime): Log path status, direct distance, and waypoint heights for failed NPC paths. Pass when: Path requests stay within the distance, node and height limits, and agent parameters allow the route.
+  - Sources: https://create.roblox.com/docs/characters/pathfinding
+
+- **A Roblox NPC keeps following an old position because path recomputation waits for the whole path** (`fm_roblox_npc_path_not_recomputed_while_waiting_for_move_finished`; engine roblox; platforms roblox; code type luau; game types any)
+  - Symptom: A chasing NPC goes to the player's previous position, then starts chasing, instead of updating as the player moves.
+  - Fix: Do not block the next path computation on MoveToFinished for the whole route. Recalculate the path frequently and asynchronously so the NPC retargets while moving.
+  - Root cause: Waiting for MoveToFinished made the NPC walk every point of the current path before computing the path again.
+  - Self-check (runtime): Move the target while the NPC chases and measure how long until the NPC's path aims at the new position. Pass when: The NPC updates its path soon after the target moves.
+  - Sources: https://stackoverflow.com/questions/67350103, https://stackoverflow.com/a/67396513, Attribution: Stack Overflow question 67350103 by 10560251; answer 67396513 by 2860267; licensed CC BY-SA 4.0; https://stackoverflow.com/questions/67350103; content paraphrased
+
+- **Godot character movement on iOS feels delayed because of the default touch delay** (`fm_godot_ios_touch_delay_makes_movement_feel_late`; engine godot; platforms mobile; code type gdscript; game types any)
+  - Symptom: Touch controls respond late on iOS but not on Android.
+  - Fix: Lower the iOS touch delay project setting, input_devices/pointing/ios/touch_delay, and export to iOS again. The default delay is 150 ms.
+  - Root cause: iOS imposes a default 150 ms delay on touches, which Godot exposes as a project setting.
+  - Self-check (runtime): Measure time from touch to movement response on an iOS device. Pass when: Touch response delay is within the intended threshold.
+  - Sources: https://stackoverflow.com/questions/68079417, https://stackoverflow.com/a/68106348, Attribution: Stack Overflow question 68079417 by 14137110; answer 68106348 by 5090885; licensed CC BY-SA 4.0; https://stackoverflow.com/questions/68079417; content paraphrased
+
+- **A-Frame cursor clicks can fire on the other controller's hovered entity** (`fm_aframe_cursor_click_uses_other_controllers_hovered_entity`; engine vr; platforms vr; code type js_ts; game types any)
+  - Symptom: With two VR controllers, pressing the trigger on one controller clicks the entity hovered by the other controller.
+  - Fix: Update to the A-Frame version that filters cursor select events by handedness, and set the cursor hand to match the controller. laser-controls passes its hand to the cursor.
+  - Root cause: The cursor listened to WebXR select events that fire for any input source, without checking which controller produced them.
+  - Self-check (runtime): Hover different entities with each controller, press each trigger, and record which entity receives the click. Pass when: A trigger click goes only to the entity hovered by the same controller.
+  - Sources: https://github.com/aframevr/aframe/pull/5782
+
+- **Moving the A-Frame camera directly is overridden by the headset pose in VR** (`fm_aframe_camera_moved_directly_is_overridden_in_vr`; engine vr; platforms vr; code type js_ts; game types any)
+  - Symptom: Camera movement or teleport works on desktop but not in VR mode, or animation driven by a timer looks choppy.
+  - Fix: Put the camera inside a rig and move or teleport the rig. Drive continuous motion from a component tick instead of a slow interval.
+  - Root cause: In VR the headset pose overrides the camera position, so direct camera changes do not stick. A 100 ms interval animates at 10 fps.
+  - Self-check (runtime): Enter VR, move or teleport, and check the rig position and the resulting view. Pass when: Movement and teleports change the view in VR, and motion updates every frame.
+  - Sources: https://stackoverflow.com/questions/53957443, https://stackoverflow.com/a/53958511, Attribution: Stack Overflow question 53957443 by 527541; answer 53958511 by 717508; licensed CC BY-SA 4.0; https://stackoverflow.com/questions/53957443; content paraphrased, https://stackoverflow.com/questions/54390197, https://stackoverflow.com/a/54393639, Attribution: Stack Overflow question 54390197 by 10847244; answer 54393639 by 717508; licensed CC BY-SA 4.0; https://stackoverflow.com/questions/54390197; content paraphrased
+
+- **A-Frame teleport on a navmesh snaps back unless the navigation location is updated** (`fm_aframe_teleport_without_nav_location_update_snaps_back`; engine vr; platforms vr; code type js_ts; game types any)
+  - Symptom: After jumping to another floor or position, moving soon afterward teleports the player back.
+  - Fix: After teleporting, update the navigation location on movement-controls, for example by calling updateNavLocation.
+  - Root cause: The navmesh movement logic still used the old navigation location, so it pulled the player back toward the previous position.
+  - Self-check (runtime): Teleport to each shortcut destination, move immediately, and check the player stays there. Pass when: The player remains at the teleport destination after moving.
+  - Sources: https://stackoverflow.com/questions/57058442, https://stackoverflow.com/a/57073770, Attribution: Stack Overflow question 57058442 by 7936424; answer 57073770 by 2425787; licensed CC BY-SA 4.0; https://stackoverflow.com/questions/57058442; content paraphrased

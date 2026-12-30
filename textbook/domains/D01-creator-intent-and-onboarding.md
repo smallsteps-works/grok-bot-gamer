@@ -1316,3 +1316,63 @@ Added by Wave 27 thin-coverage research (December 30, 2026). Each entry mirrors 
   - Root cause: NativeAOT cannot use reflection to find readers, so readers must be registered manually under the exact name stored in the content.
   - Self-check (runtime): Load every effect in a NativeAOT build. Pass when: Effects load without a type initializer exception.
   - Sources: https://github.com/MonoGame/MonoGame/issues/8784
+
+### Wave 28 challenge nodes (8)
+
+Added by Wave 28 thin-coverage research (December 30, 2026). Each entry mirrors one shard node: symptom, fix, root-cause principle and self-check.
+
+- **Rojo 7.6 sync fails with Cannot change Parent of type Lighting** (`fm_rojo_sync_cannot_change_parent_of_lighting`; engine luau; platforms roblox; code type luau; game types any)
+  - Symptom: After updating Rojo from 7.5.1 to 7.6.0, syncing fails with a Promise error saying it cannot change the Parent of Lighting, or of another instance that cannot be reparented such as a TouchTransmitter.
+  - Fix: As a short-term workaround, disable the sync fallback in the plugin settings. A later commit fixed the underlying replacement path, so update to a release that includes it.
+  - Root cause: The sync fallback replaces instances by reparenting them, which fails for instances whose Parent cannot be changed.
+  - Self-check (runtime): Sync a project that sets Lighting properties and check the session connects without a Promise error. Pass when: Sync completes and Lighting properties are applied.
+  - Sources: https://github.com/rojo-rbx/rojo/issues/1127
+
+- **Knit.AddServices fails when a service ModuleScript returns nothing** (`fm_knit_addservices_module_missing_return`; engine luau; platforms roblox; code type luau; game types any)
+  - Symptom: Loading services with Knit.AddServices throws an error even though the service module looks correct.
+  - Fix: Make sure every service module returns the service. If a ModuleScript does not return anything, Roblox throws this error; it is a Roblox behavior, not something Knit manages.
+  - Root cause: require returns whatever the module returns, so a missing return statement gives nil and later code fails.
+  - Self-check (runtime): Static scan that every ModuleScript loaded as a Knit service ends by returning the service. Pass when: Every service module returns its service.
+  - Sources: https://github.com/Sleitnick/Knit/issues/212
+
+- **Knit client GetService yields forever when the server never calls Knit.Start** (`fm_knit_client_getservice_yields_forever_if_server_never_starts`; engine luau; platforms roblox; code type luau; game types any)
+  - Symptom: The client logs an infinite yield warning while waiting for Knit services.
+  - Fix: Call Knit.Start() on the server as well as the client. If the warning remains, check whether a service takes a long time to initialize.
+  - Root cause: The client GetService call yields until services are available, and services are not available until the server starts Knit.
+  - Self-check (runtime): Start a play test and check that the server calls Knit.Start and that client GetService returns. Pass when: The server starts Knit, and client GetService returns without an infinite yield.
+  - Sources: https://github.com/Sleitnick/Knit/issues/231
+
+- **Rojo on Windows wrote CRLF line endings, so every script looked changed** (`fm_rojo_windows_crlf_marks_every_script_changed`; engine luau; platforms roblox; code type luau; game types any)
+  - Symptom: Syncing or comparing packages shows changes on every line of scripts even when the code is identical.
+  - Fix: Update Rojo to 7.4.1 or later, which normalizes Windows CRLF line endings to LF.
+  - Root cause: Windows tooling often saves CRLF, while Roblox script sources use LF, so identical scripts differed on every line.
+  - Self-check (runtime): Build or sync on Windows and compare scripts with the published versions. Pass when: Unchanged scripts show no line-ending differences.
+  - Sources: https://github.com/rojo-rbx/rojo#776;rojo-rbx/rojo/issues/878
+
+- **Roblox LocalPlayer.Character is nil when a PlayerScripts LocalScript runs too early** (`fm_roblox_localplayer_character_nil_before_character_loads`; engine roblox; platforms roblox; code type luau; game types any)
+  - Symptom: A LocalScript errors with attempt to index field Character, a nil value.
+  - Fix: Wait for the character, or place the LocalScript in CharacterScripts so it runs after the character has loaded. PlayerScripts can run when the player joins, before the character exists.
+  - Root cause: The character is created after the player joins, so reading LocalPlayer.Character immediately can see nil.
+  - Self-check (runtime): Run the game and check scripts that read LocalPlayer.Character at startup. Pass when: Character access happens only after the character exists.
+  - Sources: https://stackoverflow.com/questions/60696242, https://stackoverflow.com/a/60699728, Attribution: Stack Overflow question 60696242 by 11521654; answer 60699728 by 2860267; licensed CC BY-SA 4.0; https://stackoverflow.com/questions/60696242; content paraphrased
+
+- **A Roblox client cannot require a ModuleScript in ServerScriptService** (`fm_roblox_client_require_serverscriptservice_module_fails`; engine luau; platforms roblox; code type luau; game types any)
+  - Symptom: A LocalScript fails with attempted to call require with invalid arguments.
+  - Fix: Move modules the client needs to ReplicatedStorage. ServerScriptService is not available to the client, so looking up the module there returns nil.
+  - Root cause: Server-only containers are not replicated to clients, so the client lookup returns nil and require receives an invalid argument.
+  - Self-check (runtime): Find client requires and check the module's container. Pass when: Client-required modules are in a container replicated to the client.
+  - Sources: https://stackoverflow.com/questions/73755684, https://stackoverflow.com/a/73765133, Attribution: Stack Overflow question 73755684 by 19976592; answer 73765133 by 19226936; licensed CC BY-SA 4.0; https://stackoverflow.com/questions/73755684; content paraphrased
+
+- **RemoteEvents stored in ReplicatedFirst do not fire client handlers** (`fm_roblox_replicatedfirst_remoteevent_handlers_never_fire`; engine roblox; platforms roblox; code type luau; game types any)
+  - Symptom: A loading screen never hides because the client event handler on a RemoteEvent in ReplicatedFirst does not run, and no error is shown.
+  - Fix: Do not host RemoteEvents in ReplicatedFirst. Put them in a replicated container such as ReplicatedStorage.
+  - Root cause: ReplicatedFirst contents are copied to each joining player rather than kept as the same replicated instance, so connecting to a RemoteEvent there does not succeed.
+  - Self-check (runtime): Find RemoteEvents under ReplicatedFirst and test that client handlers fire. Pass when: No RemoteEvent used for client communication is stored in ReplicatedFirst.
+  - Sources: https://stackoverflow.com/questions/60965627, https://stackoverflow.com/a/61035416, Attribution: Stack Overflow question 60965627 by 2860267; answer 61035416 by 2860267; licensed CC BY-SA 4.0; https://stackoverflow.com/questions/60965627; content paraphrased
+
+- **A-Frame tracked-controls controller is undefined when a controller reconnects** (`fm_aframe_tracked_controls_controller_undefined_after_reconnect`; engine vr; platforms vr; code type js_ts; game types any)
+  - Symptom: After controllers disconnect and reconnect, controllerconnected handlers fail because tracked-controls.controller is undefined, and haptics stop working.
+  - Fix: Update to the A-Frame version that updates the tracked-controls controller before emitting controllerconnected on reconnect.
+  - Root cause: The specific controller component handled controllersupdated before tracked-controls, and A-Frame skipped the tracked-controls update because its data had not changed, so the event fired before the controller reference was set.
+  - Self-check (runtime): Disconnect and reconnect controllers and read tracked-controls.controller inside controllerconnected. Pass when: The controller reference is defined when controllerconnected fires after reconnect.
+  - Sources: https://github.com/aframevr/aframe/pull/5804
