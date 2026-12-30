@@ -1630,3 +1630,105 @@ Added by Wave 24 thin-coverage research (December 30, 2026). Each entry mirrors 
   - Root cause: Deferred handlers are queued and resumed at the next resumption point, so ordering differs even though total time does not. Default currently means Immediate but will switch to Deferred.
   - Self-check (runtime): Run the game with SignalBehavior set to Deferred and exercise event-driven logic, including destroy handlers. Pass when: Results match the intended behavior under Deferred.
   - Sources: https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/scripting/events/deferred.md
+
+### Wave 26 challenge nodes (14)
+
+Added by Wave 26 thin-coverage research (December 30, 2026). Each entry mirrors one shard node: symptom, fix, root-cause principle and self-check.
+
+- **Godot VR renders the same image to both eyes when screen-space reflections are enabled** (`fm_godot_xr_ssr_same_image_both_eyes`; engine godot; platforms vr; code type gdscript; game types any)
+  - Symptom: A simple scene inheriting SceneBase showed the same image in both eyes of a Quest 2, causing dizziness, while the Godot XR Tools demo rendered correctly.
+  - Fix: Disable screen-space reflections (ssr_enabled) in the WorldEnvironment used by the VR scene.
+  - Root cause: Not fully explained in the source; the reporter isolated the failure to enabling SSR in the environment.
+  - Self-check (runtime): Render the scene in stereo and compare the left and right eye images for horizontal disparity on nearby objects. Pass when: The two eye images differ by the expected stereo offset.
+  - Sources: https://github.com/GodotVR/godot-xr-tools/issues/610
+
+- **Roblox teleport tests in Studio behave differently from live servers** (`fm_roblox_studio_teleport_tests_differ_from_production`; engine roblox; platforms roblox; code type luau; game types multiplayer)
+  - Symptom: A Roblox teleport test passes in Studio Test mode but fails in Team Test, or private-server logic behaves differently after publishing.
+  - Fix: Use TeleportAsync() for testable teleports, reuse the original ReservedServerId to send more players to a reserved server, and verify private-server and VIP behavior on a separate published test game.
+  - Root cause: Studio test modes fill server identifiers differently from production and do not support every teleport method.
+  - Self-check (runtime): Run teleport checks in Test mode and Team Test mode, logging PrivateServerId and JobId, and scan scripts for deprecated teleport methods. Pass when: Only TeleportAsync() is used, and logic that depends on server identifiers is covered by a published test run.
+  - Sources: https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/projects/teleport.md
+
+- **Automated Roblox multiplayer tests hang or never start** (`fm_roblox_studio_multiplayer_test_limits`; engine roblox; platforms roblox; code type luau; game types multiplayer)
+  - Symptom: An automated Roblox multiplayer test does not start, freezes the plugin that launched it, or leaves a client without the test arguments.
+  - Fix: Call ExecuteMultiplayerTestAsync only from a plugin script, wrap it in a coroutine if the plugin must stay responsive, and run one test at a time with no more than 8 simulated clients. Read test arguments on the server and forward needed values to clients.
+  - Root cause: StudioTestService restricts which script context can call each method, and the launching call yields until the test ends.
+  - Self-check (runtime): Run the automated lobby test with 1 client and with 8 clients, and apply a timeout to the whole run. Pass when: The test server ends every run with EndTest, and each client receives the expected test data before the timeout.
+  - Sources: https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/reference/engine/classes/StudioTestService.yaml
+
+- **PlayCanvas animations fail only in minified production builds** (`fm_playcanvas_minified_build_constructor_name_animation`; engine playcanvas; platforms web; code type js_ts; game types any)
+  - Symptom: PlayCanvas AnimComponent animations worked in development builds but not in minified builds.
+  - Fix: Update to a PlayCanvas version containing the fix from PR #2154, and avoid identifying value types by constructor.name in code that will be minified.
+  - Root cause: AnimComponentBinder used constructor.name to decide how to animate a property, and minification changed those constructor names.
+  - Self-check (build): Build the game in minified production mode, run a scene with Vector and other animated properties, and sample the animated values. Pass when: Animated values in the minified build match the unminified build.
+  - Sources: https://github.com/playcanvas/engine/issues/2153
+
+- **Babylon.js WebGPU effect reports ready even though its WGSL failed to compile** (`fm_babylon_webgpu_wgsl_error_reports_ready`; engine babylon; platforms web; code type js_ts, glsl_hlsl_wgsl; game types any)
+  - Symptom: In Babylon.js 9.37.2 and 9.38.0 on WebGPU, a render effect with an invalid WGSL shader reported isReady() true, never called onError, and failed every draw.
+  - Fix: After executeWhenCompiled, read the vertex and fragment shader modules from effect.getPipelineContext().stages and await getCompilationInfo() on each. Treat the effect as failed if any message has type error.
+  - Root cause: Only compute effects read WebGPU compilation diagnostics; render effects did not wait for them. GLSL errors on WebGL2 already reached Effect.onError.
+  - Self-check (runtime): Load one valid effect and one deliberately invalid WGSL effect in an automated WebGPU test, and record readiness, error callbacks and uncaptured GPU errors. Pass when: The valid effect draws, and the invalid effect is never marked ready and submits no draws.
+  - Sources: https://github.com/BabylonJS/Babylon.js/issues/19224
+
+- **PixiJS resize destroys pooled filter textures that are still bound** (`fm_pixi_fractional_resolution_filter_resize_warnings`; engine pixijs; platforms web, mobile; code type js_ts; game types any)
+  - Symptom: PixiJS 8.21.0 logged warnings on every resize that pooled texture sources and samplers were destroyed while still bound to a shader.
+  - Fix: Update to a version containing PR #12259, which the reporting team backported to remove the warnings. A temporary workaround is to set filter.resolution to 1.
+  - Root cause: With a fractional filter resolution, the texture pool capped a dimension to the screen size instead of a power of two, so the pooled bucket was discarded on the next resize.
+  - Self-check (runtime): Render a filtered scene at renderer resolution 1.25, repeatedly change both width and height, then destroy the scene and clear the texture pool. Pass when: No BindGroup warnings appear during resizing or scene cleanup.
+  - Sources: https://github.com/pixijs/pixijs/issues/12247
+
+- **PixiJS crashes when destroying a child of an already destroyed render group** (`fm_pixi_layout_destroyed_render_group_child_crash`; engine pixijs; platforms web; code type js_ts; game types any)
+  - Symptom: In a PixiJS 8.15 or 8.16 project using pixi-layout, generating a texture from a container and then destroying the container and its children could crash.
+  - Fix: Upgrade pixi-layout from 3.2.0 to 3.2.1.
+  - Root cause: A PixiJS maintainer attributed the bug to the pixi-layout library; the link to the destroyed render group remained active.
+  - Self-check (runtime): Create a container with layout children, generate a texture from it, destroy the container and each child, and render another frame. Pass when: Destruction and the following frame complete without errors.
+  - Sources: https://github.com/pixijs/pixijs/issues/11944
+
+- **Destroying one PixiJS WebGPU application breaks other applications on the page** (`fm_pixi_webgpu_shared_program_destroyed_with_one_app`; engine pixijs; platforms web; code type js_ts; game types any)
+  - Symptom: With PixiJS 8.20.1 on WebGPU, destroying one Application caused another Application on the same page to throw and stop rendering.
+  - Fix: Use a PixiJS version or patch in which destroying an application does not destroy shared cached shader programs. The reporter's working patch changed shader.destroy(true) to shader.destroy(false) in the WebGPU graphics and mesh adaptors.
+  - Root cause: All WebGPU renderers on a page shared cached GpuProgram instances for the built-in graphics and mesh shaders, and destroying one renderer destroyed those shared programs.
+  - Self-check (runtime): Create two WebGPU applications, destroy the first, then add a non-batchable Graphics object or Mesh to the second and render it. Pass when: The remaining application continues to render without errors.
+  - Sources: https://github.com/pixijs/pixijs/issues/12201
+
+- **libGDX HTML build cannot serialize shared classes that work on desktop** (`fm_libgdx_html_shared_classes_missing_reflection`; engine libgdx; platforms web; code type java_kotlin; game types any)
+  - Symptom: A libGDX shared module serialized to JSON on the server, desktop and Android, but the HTML build did not recognize the shared classes.
+  - Fix: Register the shared classes for reflection in the HTML module's .gwt.xml file, or give the shared module its own .gwt.xml file.
+  - Root cause: The HTML/GWT backend only supports reflection for classes included in its reflection configuration, so shared classes need explicit registration.
+  - Self-check (build): Run a JSON serialize and deserialize round trip for every saved shared class inside the HTML build. Pass when: Every class round-trips with the same data as on desktop.
+  - Sources: https://github.com/libgdx/libgdx/issues/6478
+
+- **Luau strict type checking misses missing fields in dictionary initializers** (`fm_luau_dictionary_construction_missing_fields`; engine luau; platforms roblox; code type luau; game types any)
+  - Symptom: A strict-mode Luau script constructed a dictionary of typed records, and one record omitted a required field without any type error.
+  - Fix: Update Luau to a version containing the fix, which Roblox enabled in production, and run the analyzer against a sample containing a deliberately incomplete record.
+  - Root cause: The type checker did not report missing fields for nested tables written during construction of a dictionary typed as { [string]: SomeTableType }.
+  - Self-check (static): Run the type checker on a fixture dictionary with one complete record and one record missing a required field. Pass when: The incomplete record produces a type error and the complete record does not.
+  - Sources: https://github.com/luau-lang/luau/issues/894
+
+- **Armory HTML5 builds return null for scene objects during initialization** (`fm_armory_html5_objects_missing_during_init`; engine armory; platforms web; code type haxe; game types any)
+  - Symptom: In older Armory HTML5 builds, looking up empty objects during trait notifyOnInit() sometimes returned null, while meshes were found and desktop playback worked.
+  - Fix: Use iron.Scene.active.notifyOnInit() on affected versions, or update to an Armory version that calls trait initialization after all objects are available.
+  - Root cause: In HTML5 builds other objects were still loading when the trait's initialization callback ran.
+  - Self-check (runtime): Run the HTML5 build under throttled loading and record every object lookup made during initialization. Pass when: Every required scene object is found on every run.
+  - Sources: https://github.com/armory3d/armory_legacy/issues/246
+
+- **Colyseus players who disconnect during asynchronous joining remain as ghost players** (`fm_colyseus_disconnect_during_async_join_ghost_players`; engine colyseus; platforms web; code type js_ts; game types multiplayer)
+  - Symptom: In Colyseus 0.15, a client that disconnected while onAuth or onJoin was awaiting work could leave player records behind and make concurrent-player counts negative.
+  - Fix: Record disconnections in per-client state, check that state after every await in connection handlers, and immediately undo database and room changes if the client has already left.
+  - Root cause: Asynchronous connection handlers could continue after onLeave had run, and onLeave was not called again afterward.
+  - Self-check (runtime): Disconnect test clients separately during asynchronous onAuth and during asynchronous onJoin, then inspect room state, stored login state and player counts. Pass when: No disconnected client remains in the room or database, and player counts return to zero.
+  - Sources: https://github.com/colyseus/colyseus/issues/633
+
+- **Fusion 0.2 Computed stops updating when its value is created inside the callback** (`fm_fusion_computed_misses_dependency_created_inside_callback`; engine luau; platforms roblox; code type luau; game types any)
+  - Symptom: In Fusion 0.2, if a Computed callback was the first place to create a lazily stored Value, later changes to that Value did not recompute the result.
+  - Fix: Upgrade to Fusion 0.3, or create these Value objects before the Computed callback reads them.
+  - Root cause: Fusion 0.2's automatic dependency manager intentionally ignored dependencies created inside the Computed itself to avoid cycles. Fusion 0.3 removed that automatic dependency manager.
+  - Self-check (runtime): Create a Computed that first accesses a lazily created Value, then change the Value and read the Computed again. Pass when: The Computed returns the updated value.
+  - Sources: https://github.com/elttob/Fusion/issues/287
+
+- **GameMaker HTML5 builds fail without a useful compiler message when global scripts or Game End events exist** (`fm_gamemaker_html5_global_scripts_game_end_build_failure`; engine gamemaker; platforms web; code type unknown; game types any)
+  - Symptom: GameMaker could not produce HTML5 builds for projects containing global scripts or Game End events on 2024.13.0 runtimes, and reinstalling did not help.
+  - Fix: Switch to a fixed version: the fix was verified in IDE v2024.13.1.193 with runtime v2024.13.1.242, and was also included in 2024.14.
+  - Root cause: The HTML5 asset compiler contained a regression; the source does not describe the underlying code defect.
+  - Self-check (build): Export a small HTML5 project that contains a global script and a Game End event whenever the GameMaker runtime changes. Pass when: The export completes and produces a runnable HTML5 build.
+  - Sources: https://github.com/YoYoGames/GameMaker-Bugs/issues/10258

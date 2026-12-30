@@ -1593,3 +1593,84 @@ Added by Wave 23 thin-coverage research (December 29, 2026). Each entry mirrors 
   - Root cause: The build did not apply the ClockTime property.
   - Self-check (runtime): Build the place and read Lighting.ClockTime. Pass when: ClockTime matches the project file.
   - Sources: https://github.com/rojo-rbx/rojo/issues/655
+
+### Wave 26 challenge nodes (11)
+
+Added by Wave 26 thin-coverage research (December 30, 2026). Each entry mirrors one shard node: symptom, fix, root-cause principle and self-check.
+
+- **Roblox server accepts NaN or invalid text from a client and corrupts saved data** (`fm_roblox_remote_nan_bypasses_numeric_checks`; engine roblox; platforms roblox; code type luau; game types multiplayer)
+  - Symptom: A Roblox server checks that a remote argument is a number within a range and still accepts NaN, or later fails to save because a client sent invalid UTF-8 text.
+  - Fix: On the server, reject numeric arguments with math.isfinite() before applying range checks. Iterate over client tables to validate every index, and check all strings, including table keys, with utf8.len().
+  - Root cause: NaN is a number, but every comparison with it is false, so checks written as rejections for values below or above a limit never trigger. DataStores accept only valid UTF-8.
+  - Self-check (runtime): Send NaN, positive and negative infinity, an invalid UTF-8 string and a normal value to each server remote in an automated test. Pass when: All invalid inputs are rejected, saved data stays unchanged, and the normal value is accepted.
+  - Sources: https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/scripting/security/client-server-boundary.md
+
+- **Roblox prompts and click detectors trigger server actions for players who are too far away** (`fm_roblox_prompt_clickdetector_server_validation`; engine roblox; platforms roblox; code type luau; game types multiplayer)
+  - Symptom: A Roblox game grants items or opens doors through ProximityPrompt, ClickDetector or DragDetector events, but players receive those actions from any distance or while the interaction is disabled.
+  - Fix: Validate on the server each time the event fires: check the server's enabled state, the player's state and distance, and a rate limit. Anchor critical interactive parts or control their network ownership.
+  - Root cause: Client-side interaction properties are not reliable server checks. The server performs no checks of its own for ClickDetector events, and only ProximityPrompt.Triggered has a server-side distance check.
+  - Self-check (runtime): In a multiplayer test, fire each interaction event from a valid position, from far away, while dead and while the object is disabled. Pass when: Only the valid interaction changes server state.
+  - Sources: https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/scripting/security/client-server-boundary.md
+
+- **Roblox server treats a client-supplied table or arbitrary instance as a trusted shop item** (`fm_roblox_remote_table_imitates_instance`; engine roblox; platforms roblox; code type luau; game types multiplayer)
+  - Symptom: A Roblox shop or editing remote reads properties from an argument sent by the client, assuming that only a real item from the game can be sent.
+  - Fix: Require typeof(item) == "Instance" and verify the expected class and location, for example item:IsDescendantOf(itemDataFolder). Do not let clients name arbitrary instances for the server to modify, delete or require.
+  - Root cause: A client can send a complex table that imitates an object, and Roblox remote events deliver whatever value the client chooses unless the server validates it.
+  - Self-check (runtime): Call the remote in a test with a valid item, a look-alike table, an instance from another container and an oversized string. Pass when: Only the valid item is processed, using the price stored on the server.
+  - Sources: https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/scripting/security/client-server-boundary.md
+
+- **Roblox sharing or trading features open for players whose policy settings disallow them** (`fm_roblox_user_generated_content_policy_per_player`; engine roblox; platforms roblox; code type luau; game types social)
+  - Symptom: A Roblox game shows the same user-content sharing, paid-item trading or infinite feed to every player, or calls Photo-to-Avatar APIs for a player who is not allowed to use them.
+  - Fix: Read PolicyService:GetPolicyInfoForPlayerAsync() for each player and gate each feature on its own field, such as IsContentSharingAllowed, IsPaidItemTradingAllowed, IsEndlessContentLoadAllowed and IsPhotoToAvatarAllowed.
+  - Root cause: Policy results depend on the player's geolocation, age group and platform, so one global setting or one policy field does not cover every feature.
+  - Self-check (runtime): Run the feature-gating code against mocked policy results in which each relevant field is false in turn, and test a failed policy request. Pass when: Each disabled feature stays closed while the other permitted features remain available, and a failed lookup does not open restricted features.
+  - Sources: https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/reference/engine/classes/PolicyService.yaml
+
+- **Roblox Open Cloud requests from a game server stall or fail at rate limits** (`fm_roblox_open_cloud_http_stalls_at_rate_limit`; engine roblox; platforms roblox; code type luau; game types any)
+  - Symptom: A live Roblox server calling Open Cloud through HttpService pauses for long periods or raises Number of Open Cloud requests exceeded limit.
+  - Fix: Batch per-player data into bulk requests, wrap calls in pcall, and retry recoverable failures with exponential backoff starting at 2 seconds, then 4, then 8.
+  - Root cause: Open Cloud calls have their own per-server limit, separate from other HTTP requests, and each endpoint also has a limit per API key owner across servers and external callers.
+  - Self-check (runtime): Send a burst of requests through the game's request queue in a simulated test and record call counts, delays and dropped requests. Pass when: The queue stays within limits, retries back off, and no request stalls the caller indefinitely.
+  - Sources: https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/cloud-services/http-service.md
+
+- **WebGL worker tests hang under a Content Security Policy that blocks workers** (`fm_khronos_webgl_csp_worker_src_replaces_defaults`; engine webgl2; platforms web; code type js_ts; game types any)
+  - Symptom: Browser tests that use WebGL in workers failed or hung because the page's Content Security Policy refused to create workers.
+  - Fix: Set worker-src to list every worker source the page needs. Khronos settled on worker-src 'self' blob:; for its test suite.
+  - Root cause: Adding a new worker-src directive does not automatically preserve other sources. When Khronos first allowed only blob:, its local workers were blocked.
+  - Self-check (runtime): Serve the production build with its real Content Security Policy in Chrome and Firefox, run the game and its worker tests, and record securitypolicyviolation events. Pass when: No violation events occur, and all worker-based tests finish before their timeout.
+  - Sources: https://github.com/KhronosGroup/WebGL/issues/3663, https://github.com/KhronosGroup/WebGL/issues/3513
+
+- **Colyseus room keeps counting clients rejected by instance authentication** (`fm_colyseus_rejected_auth_client_keeps_room_alive`; engine colyseus; platforms web; code type js_ts; game types multiplayer)
+  - Symptom: After upgrading Colyseus, a client rejected by an instance onAuth handler could not join, but the room still counted it and never disposed itself.
+  - Fix: Upgrade @colyseus/core to 0.15.57 or a later fixed release.
+  - Root cause: Not stated beyond the regression: starting with @colyseus/core 0.15.51, a falsy return or an error from instance onAuth blocked the join without removing the client from the room.
+  - Self-check (runtime): Attempt to join an empty room once with an onAuth that returns a falsy value and once with one that throws, then inspect the client count and room disposal. Pass when: Both joins are rejected, the room has zero clients, and the empty room auto-disposes.
+  - Sources: https://github.com/colyseus/colyseus/issues/803
+
+- **Colyseus room creation trusts client options as privileged server options** (`fm_colyseus_client_options_override_server_room_options`; engine colyseus; platforms web; code type js_ts; game types multiplayer)
+  - Symptom: A Colyseus room received privileged properties in onCreate from client-supplied matchmaking options, even though its authentication check rejected those properties.
+  - Fix: Upgrade to @colyseus/core 0.18.22 or later, and have onCreate read privileged settings only from values the server itself set and validated.
+  - Root cause: The option-merging function copied every key from client options into the merged object, which could attach untrusted properties that ordinary ownership checks did not see.
+  - Self-check (runtime): Create a room in a test with client options containing an unexpected privileged field, including inherited-style fields, and assert what onCreate receives. Pass when: onCreate sees only server-assigned privileged values and rejects unexpected client fields.
+  - Sources: https://github.com/colyseus/colyseus/issues/992
+
+- **Colyseus messages contain leftover bytes from a previous packet** (`fm_colyseus_send_buffer_leaks_previous_packet`; engine colyseus; platforms web; code type js_ts; game types multiplayer)
+  - Symptom: After upgrading to Colyseus 0.16.0 or later, messages between server and clients were corrupted.
+  - Fix: Install the patched Colyseus 0.16 packages and reinstall dependencies, then run a packet-encoding regression test.
+  - Root cause: A view into a shared send buffer carried bytes left over from the previous packet.
+  - Self-check (runtime): Encode and send a large message followed by a smaller distinct message, and compare the decoded and raw received data with the expected bytes. Pass when: Each received packet contains only the data of its own message.
+  - Sources: https://github.com/colyseus/colyseus/issues/845
+
+- **GameMaker HTML5 export ships debug data and leaves stale files from earlier exports** (`fm_gamemaker_html5_export_debug_symbols_stale_cache`; engine gamemaker; platforms web; code type unknown; game types any)
+  - Symptom: A GameMaker HTML5 export was much larger than needed because debug symbols were packed into the runtime data, and old files remained in the output folder between exports.
+  - Fix: Export into an emptied output folder and use a GameMaker version that excludes this debug data. For older exports, the developer stripped the debug entry and updated the package table, the embedded size, the data checksum and the service-worker cache version together.
+  - Root cause: The export included developer-only .yydebug data in runner.data. GameMaker did not delete existing files from the output folder before writing a new export.
+  - Self-check (build): Build twice into the same output directory with a changed asset between builds, then inspect the output files and their total size. Pass when: The output contains no debug data or obsolete files, and the manifest checksums match the files.
+  - Sources: https://github.com/YoYoGames/GameMaker-Bugs/issues/15830
+
+- **Colyseus Bun transport omits CORS headers from matchmaking responses** (`fm_colyseus_bun_transport_missing_cors_headers`; engine colyseus; platforms web; code type js_ts; game types multiplayer)
+  - Symptom: A browser game on another port failed its Colyseus matchmaking requests with CORS errors when the server used the Bun WebSocket transport.
+  - Fix: Add middleware to transport.expressApp that sets the matchmaker's default and request-specific CORS headers on responses, limiting allowed origins to those the game serves.
+  - Root cause: Not stated in the source; the reported transport returned CORS headers for OPTIONS requests but not for GET or POST requests.
+  - Self-check (runtime): Send cross-origin OPTIONS, GET and POST requests to the matchmaking endpoints and record the response headers. Pass when: All three responses include the intended CORS headers for the game's origin.
+  - Sources: https://github.com/colyseus/colyseus/issues/662
