@@ -64,6 +64,7 @@ Anti-gaming and anti-poisoning guardrails (Protocol 20):
 - At most one (latest) report per GitHub author per `(resource_id, canonical_intent, engine, model_family)` bucket counts, which prevents ballot stuffing. Author identities are used only for this deduplication and are never published.
 - Reports with prompt-injection or command patterns in `design_intent`, `gotcha_note`, or `evaluation_feedback` are rejected, and an author filing more than 5 reports in one day is quarantined.
 - Free text is scrubbed again for emails, non-documentation URLs, local paths, handles, and secret-looking tokens before anything is published.
+- When a reviewer checks quarantined, conflicting or sampled field reports, it follows [Blinded Independent Verification (Protocol 27)](../playbooks/blind-independent-verification.md): start from the resource, engine and intent without the reported outcome, score or gotcha note, test or consult another source, then compare both views.
 
 ## How to Opt In
 

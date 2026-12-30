@@ -14,14 +14,15 @@ This protocol governs when the main gaming bot and its worker subagents **must**
 | **B — Pre-Freeze / Pre-Ship** | Before moving greybox → art, before telling the creator *"ready to test"*, or before publishing/monetizing | Run `python3 scripts/qr.py --neighbors <node_id>` to verify every `constrains` and `trades_off_against` neighbor (e.g., visual polish ↔ mobile FPS, split parts ↔ draw calls, reuse ↔ license), plus the genre pre-ship checklist and integration gate. | Pass/fail gate record in the project work log; any failed gate blocks the freeze. |
 | **C — Post-Failure Autopsy** | Any failed build, Tier 0 boot hang, rejected upload, broken test, or human playtest bug | Re-read the failed tool's playbook, run `python3 scripts/qr.py --failures <node_id>` to inspect `fails_via` edges, write a **5-line autopsy**, patch any wrong assumption, and add **one permanent deterministic check** (Protocol 9). | Autopsy + new guardrail committed before retrying. |
 | **D — New Resource Adoption** | Before adopting any new GitHub repo, asset pack, shader, audio library, or AI skill | Run `qr_license_check` and (for skills/MCPs) `qr_skill_install_safety`. Deduplicate against existing `resource` nodes in `ontology.json`. Reject NC, unlicensed, GPL-dependency, or non-kid-safe sources. Also check third-party notices: an MIT repo can still mark bundled art `redistributable: false` (e.g., OpenGameKit reference sheets) or ship assets under a separate license. For Roblox beta APIs (e.g., Game Server API), confirm scopes and whether scripts can edit or publish the place. | Decision recorded: `default`, `optional`, `caveat`, or `rejected` (with reason). |
-| **E — Pre-Report Independent Review** | Before reporting any substantive build, visual polish pass, or milestone as "done" | Hand the brief, build/screenshots, and test criteria to a **fresh-context reviewer** who inspects the output *before* reading the builder's own notes ([CROSS_ENGINE_ASSETS_AND_PUBLISHING.md §6.6](../engines/CROSS_ENGINE_ASSETS_AND_PUBLISHING.md#66-independent-review)). | Three-way internal verdict: **(1) Machine-verified facts**, **(2) Playtest checks still needed**, **(3) Open risks**. |
+| **E — Pre-Report Independent Review** | Before reporting any substantive build, visual polish pass, or milestone as "done" | Hand the brief, the build or artifact, and test criteria to a **fresh-context reviewer** under [Blinded Independent Verification (Protocol 27)](../playbooks/blind-independent-verification.md), who checks by an alternate route and records findings *before* reading the builder's own notes ([CROSS_ENGINE_ASSETS_AND_PUBLISHING.md §6.6](../engines/CROSS_ENGINE_ASSETS_AND_PUBLISHING.md#66-independent-review)). | Three-way internal verdict: **(1) Machine-verified facts**, **(2) Playtest checks still needed**, **(3) Open risks**. |
 
 **Protocol hooks on the same triggers (silent, agent-side):**
 - **Trigger A:** run the 5-Step Simplification pass (Protocol 17) on the planned scope, and question any borrowed claim or AI-tool demo before relying on it (Protocol 16).
 - **Trigger B:** run the Cross-Discipline Red-Team Pass (Protocol 18) and the Inherent Player & Child Safety check (Protocol 19) alongside the neighbor check.
 - **Trigger C:** question the check itself before blaming the game (Protocol 16), then add scar tissue (Protocol 9).
 - **Trigger D:** judge a new resource by what it delivers into the real game on the target device, not by stars or demo videos (Protocol 16).
-- **Trigger E:** the independent reviewer also asks "what could still be deleted?" (Protocol 17).
+- **Trigger B:** before publishing or monetizing, always run [Blinded Independent Verification (Protocol 27)](../playbooks/blind-independent-verification.md).
+- **Trigger E:** follow [Blinded Independent Verification (Protocol 27)](../playbooks/blind-independent-verification.md) within its budget, combine both views in any fix, and add a regression test for each confirmed failure. The independent reviewer also asks "what could still be deleted?" (Protocol 17).
 
 **Anti-Bloat Rules:**
 - Never run scheduled full-corpus re-reads.
@@ -50,6 +51,8 @@ Write to a project scratch file (e.g., `docs/handoff_<task>.md`):
 - `game_spec_path`: pointer to `GAME_SPEC.md`
 - `constraints`: target device, frame budget, art style, license allowlist, scope ("what must stay unchanged")
 - `done_when`: exact deterministic checks required before returning
+
+If the worker is a verifier, its inbound brief uses the shared items in [Blinded Independent Verification (Protocol 27)](../playbooks/blind-independent-verification.md) and omits the producer's outbound report.
 
 ### Outbound Report (Worker Subagent → Parent)
 Return concise structured evidence:

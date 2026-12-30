@@ -2,6 +2,8 @@
 
 Saved silently in the project folder as `PLATFORM_COMPLIANCE_REPORT.md`. Never paste it into creator chat; summarize in one or two plain sentences (Core Principle #0). Do not include creator names, game titles, place IDs or private links in any copy shared with the repository.
 
+Give the checker a blank copy of this report. Fill in the first sections without seeing the builder's assessment; fill in reconciliation afterward. See [Blinded Independent Verification (Protocol 27)](../../playbooks/blind-independent-verification.md).
+
 ```markdown
 # Platform Compliance Report
 
@@ -9,6 +11,8 @@ Saved silently in the project folder as `PLATFORM_COMPLIANCE_REPORT.md`. Never p
 - Check point: <project_start | pre_publish | pre_update>
 - Checked on: <YYYY-MM-DD>
 - Checker: independent compliance-checker agent (not the building agent)
+- Blinding: <blind | partially_blind | not_independent>; anything disclosed: <none | details>
+- Checker route(s): <live official rules | runtime playtest | test purchase | platform built-in check | other>; if no alternate route was available, why
 - Target audience: <kids | under_16 | mixed | 16_plus | adults>
 - Précis last_verified: <YYYY-MM-DD>  Précis stale (>30 days): <yes|no>
 - Live sources read: <list of URLs with read date; list any that could not be fetched>
@@ -18,6 +22,12 @@ Saved silently in the project folder as `PLATFORM_COMPLIANCE_REPORT.md`. Never p
 | # | Rule (short, own words) | Live source (URL + section) | Status (pass / fail / not_applicable / unverified) | Précis match (yes / no / précis_missing) | Evidence in the game | Fix or note |
 |---|---|---|---|---|---|---|
 | 1 | | | | | | |
+
+## Reconciliation (fill in after the blinded findings)
+
+| # | Builder's route and view | Checker's route and view | Combined fix or explanation | Regression check |
+|---|---|---|---|---|
+| 1 | | | | |
 
 ## Live rules vs précis differences
 

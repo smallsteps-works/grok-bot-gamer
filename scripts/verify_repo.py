@@ -111,6 +111,7 @@ REQUIRED_FILES = [
     'scripts/insight_trace.py',
     'scripts/insight_feedback.py',
     'playbooks/nearby-solution-reasoning.md',
+    'playbooks/blind-independent-verification.md',
     'playbooks/nearby-solution-examples.json',
     'scripts/failure_index.py',  # [failure-harvest]
     'scripts/shard_benchmark.py',
@@ -753,6 +754,61 @@ def check_platform_rules() -> list[str]:
     return errs
 
 
+def check_blind_verification() -> list[str]:
+    """Protocol 27: the blinded verification playbook is linked from every verification point."""
+    errs: list[str] = []
+    target = (REPO_ROOT / 'playbooks/blind-independent-verification.md').resolve()
+    if not target.is_file():
+        return ['Missing playbooks/blind-independent-verification.md']
+
+    def linked(doc: str, text: str) -> bool:
+        for m in LINK_RE.finditer(text):
+            href = m.group(1).strip().split('#', 1)[0]
+            if href and '://' not in href and ((REPO_ROOT / doc).parent / href).resolve() == target:
+                return True
+        return False
+
+    docs = [
+        "CONTRIBUTING.md",
+        "engines/CROSS_ENGINE_ASSETS_AND_PUBLISHING.md",
+        "engines/godot/PLAYBOOK.md",
+        "engines/mobile/PLAYBOOK.md",
+        "engines/pc/PLAYBOOK.md",
+        "engines/pygame/PLAYBOOK.md",
+        "engines/roblox/AI_SKILLS_AND_KNOWLEDGE.md",
+        "engines/roblox/ASSETS_3D_VFX_AUDIO_UI.md",
+        "engines/unity/PLAYBOOK.md",
+        "engines/unreal/PLAYBOOK.md",
+        "engines/vr/PLAYBOOK.md",
+        "engines/webgl/PLAYBOOK.md",
+        "lifecycle/GENERAL_GAMING_LIFECYCLE.md",
+        "lifecycle/ROBLOX_LIFECYCLE_OUTLINE.md",
+        "playbooks/game-loop-design.md",
+        "playbooks/nearby-solution-reasoning.md",
+        "skills/gamer-getting-started/SKILL.md",
+        "textbook/APPROACH_COMPARISON.md",
+        "textbook/PRN_REVIEW_ROUTING.md",
+        "textbook/RESOURCE_BENCHMARKS.md",
+        "textbook/domains/D14-qa-playtesting-and-verification.md",
+        "textbook/platform-rules/COMPLIANCE_REPORT_TEMPLATE.md",
+        "textbook/platform-rules/README.md"
+]
+    docs += [p.relative_to(REPO_ROOT).as_posix() for p in sorted((REPO_ROOT / 'engines').glob('*/PLAYBOOK.md'))]
+    for doc in dict.fromkeys(docs):
+        path = REPO_ROOT / doc
+        if not path.is_file() or not linked(doc, path.read_text(encoding='utf-8')):
+            errs.append(f'{doc} missing the Protocol 27 blinded independent verification link')
+
+    manual_name = 'GAMING_BOT_OPERATING_MANUAL.md'
+    manual = (REPO_ROOT / manual_name).read_text(encoding='utf-8')
+    for number in (5, 7, 21, 22, 25, 26, 27):
+        pattern = rf'^### Protocol {number} [—-].*?(?=^### Protocol \d+ |^## |\Z)'
+        m = re.search(pattern, manual, re.M | re.S)
+        if not m or not linked(manual_name, m.group(0)):
+            errs.append(f'{manual_name} Protocol {number} missing the Protocol 27 blinded independent verification link')
+    return errs
+
+
 def main() -> int:
     all_errors: list[str] = []
     all_errors.extend(check_required_files())
@@ -781,6 +837,8 @@ def main() -> int:
     all_errors.extend(nearby_errs)
     ethos_errs = check_game_ethos()
     rules_errs = check_platform_rules()
+    blind_errs = check_blind_verification()
+    all_errors.extend(blind_errs)
     all_errors.extend(rules_errs)
     all_errors.extend(ethos_errs)
     all_errors.extend(radar_errs)
@@ -837,6 +895,7 @@ def main() -> int:
     print(f'Game ethos genre-mood priors + outcome feedback (Protocol 24): {"PASS" if not ethos_errs else "FAIL"}')
     print(f'Nearby-solution reasoning and insight traces (Protocol 25): {"PASS" if not nearby_errs else "FAIL"}')
     print(f'Platform rules precis and compliance protocol (Protocol 26): {"PASS" if not rules_errs else "FAIL"}')
+    print(f'Blinded independent verification links (Protocol 27): {"PASS" if not blind_errs else "FAIL"}')
 
     if all_errors:
         print('\nFAILURES:')

@@ -42,11 +42,11 @@ Every paired trial evaluates Variant A and Variant B on the **exact same scoped 
 | **Speed** | **0.10** | Retry count and relative wall-clock time on the slice. | `0.60 * (1 / (1 + retry_count)) + 0.40 * relative_time_score`. |
 
 ### Hard Correctness Gate
-If one variant passes its hard checks (stability gate, safety checks, automated self-checks) and the other fails, **the failing variant cannot win**—even if it was faster or used fewer tokens. Its composite score is capped at `0.35` and the passing variant is awarded the slice.
+If one variant passes its hard checks (stability gate, safety checks, automated self-checks) and the other fails, **the failing variant cannot win**—even if it was faster or used fewer tokens. Its composite score is capped at `0.35` and the passing variant is awarded the slice. Under [Blinded Independent Verification (Protocol 27)](../playbooks/blind-independent-verification.md), a separate, blinded judge evaluates this gate. It gets the acceptance criteria and the anonymized artifacts, and runs its own checks by a different route where possible, instead of trusting the variants' self-reported results. Existing automated deterministic checks still run and must also pass.
 
 ### Blind-Judging Method (Quality & Creativity)
 To stop the bot from favoring a familiar author or its own first draft:
-1. Strip all approach names, author names, and prompts from both outputs.
+1. Strip all approach names, author names, prompts, reasoning, self-assessments and confidence from both outputs ([Blinded Independent Verification (Protocol 27)](../playbooks/blind-independent-verification.md)).
 2. Randomly assign the two outputs to **Candidate X** and **Candidate Y** (record `blind_order: "AB"` or `"BA"`).
 3. Score Candidate X and Candidate Y in a **fresh-context review pass** (no builder history) against a short purpose-specific rubric (or playtest check):
    - **1** — broken, off-brief, or ugly
@@ -54,7 +54,8 @@ To stop the bot from favoring a familiar author or its own first draft:
    - **3** — solid, clean, meets the brief
    - **4** — polished, thoughtful, clearly above baseline
    - **5** — standout craft or creative insight that elevates the game without extra complexity
-4. Unblind only after both scores are written.
+4. Check each candidate by an alternate objective route when one exists, such as playing both builds or recomputing the measured result, and record the evidence.
+5. Unblind only after both scores are written. If the judge and a candidate's own checks disagree, record both views; any fix draws on both, and a confirmed failure becomes a permanent regression test.
 
 ---
 
@@ -102,7 +103,7 @@ When the bot encounters a purpose with two or more active contrasting approaches
 2. **Scope the slice tightly.** Run competing agents only on a small, self-contained, reversible slice (one visual brief, one polish layer, one UI card, one helper module, one enemy state machine). **Never** duplicate a whole game build or any irreversible external action.
 3. **Isolate files.** Give each parallel agent its own temporary directory or branch so edits never collide (see D17 `ch_agent_parallel_subagents_file_ownership`).
 4. **Enforce a wall-time cap.** If one variant passes all checks and the other lags more than **40% longer** (or past a 3-minute slice cap), accept the passing variant and log the slow variant's timeout—the creator must never notice extra wait.
-5. **Judge blindly, keep the winner, discard the loser quietly.** Deliver only the winning output to the creator in plain words. Log the anonymized trial to `.grok-bot-local/approach_trials.jsonl`.
+5. **Judge blindly, keep the winner, discard the loser quietly.** Deliver only the winning output to the creator in plain words. Log the anonymized trial to `.grok-bot-local/approach_trials.jsonl`. The judge and the correctness gate follow [Blinded Independent Verification (Protocol 27)](../playbooks/blind-independent-verification.md).
 
 ---
 

@@ -4,6 +4,8 @@
 
 > **STABILITY-BEFORE-POLISH GATE:** Start no finesse or visual polish work until every glitch self-check passes (no script errors in the logs, no multiplayer desync, no save loss or corruption, input that works on every target device, and a frame-time and memory budget that is met). Only after that gate passes, apply the visual target: Roblox-compatible quality comparable to classic top-down action-adventure games, made with original art only and no third-party IP. Rerun the self-checks after each polish pass. Full rule: [Stability-Before-Polish Gate](../GAMING_BOT_OPERATING_MANUAL.md#stability-before-polish-gate).
 
+> **INDEPENDENT REVIEW (Protocol 27):** Keep the builder's self-checks. When a separate agent reviews or verifies the build, follow [Blinded Independent Verification (Protocol 27)](../playbooks/blind-independent-verification.md): blind it to the builder's reasoning and self-assessment, use a different verification route where possible, and base any fix on both views. Always apply before publishing, for compliance and for monetization; sample routine changes.
+
 ---
 
 ## 1. 2D Pixel Art, Sprites, Vector UI & Tilemaps
@@ -200,7 +202,7 @@ Before a playtest handoff, run and record these checks from a known reset state:
 - **Judge HUDs in motion, not only in stills.** Record about 5 seconds of play and see whether a label crosses the player or the goal while turning.
 
 ### 6.6 Independent Review
-- Give the reviewer the brief, the output, and the test criteria. Have it **inspect the result before reading the builder's own notes**.
+- Give the reviewer the brief, the output, and the test criteria, without the builder's reasoning, conclusion, self-assessment or confidence. Have it **record its findings before reading the builder's own notes**, and check by an alternate route such as its own playtest instead of reusing the builder's screenshots. Use both views in any fix. See [Blinded Independent Verification (Protocol 27)](../playbooks/blind-independent-verification.md).
 - Each issue should name the exact angle, frame, input sequence, or dimension where it can be seen. Separate broken requirements from taste preferences, and rank the few most useful changes.
 - Say which good details the next edit must preserve, and list anything that could not be checked.
 - **Calibrate the reviewer** with a deliberately bad candidate (for example a floating foot or a moved light). If it still says "looks polished," do not trust its praise.
