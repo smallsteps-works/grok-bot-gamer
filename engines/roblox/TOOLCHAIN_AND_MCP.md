@@ -83,7 +83,7 @@ Modern Roblox development keeps source code as plain `.luau` files on disk (vers
 > 3. **Scope awareness**: Connected MCP clients can open and modify *any* place the Studio user can open, not just the currently open place.
 
 ### 2.2 Headless Roblox Studio MCP (Early Access, Dec 2026)
-- **Announcement**: https://devforum.roblox.com/t/early-access-program-headless-roblox-studio-mcp/5038555
+- **Announcement**: https://create.roblox.com/docs/studio/mcp
 - Allows AI agents to spin up Roblox Studio without a desktop GUI to edit and playtest places with dramatically lower RAM/CPU overhead, pairing with the 350+ new Open Cloud endpoints.
 
 ### 2.2.1 Official Roblox Studio Plugin for AI Assistants (MIT, vetted December 28, 2026)

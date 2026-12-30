@@ -421,7 +421,7 @@ Merged from the Wave 4 parallel research streams (December 28, 2026). Each entry
   - A Sound not parented to a BasePart or Attachment is global and plays at the same volume everywhere, so RollOff settings appear to do nothing.
   - AudioEmitter (new audio API): SetDistanceAttenuation takes up to 400 distance-to-volume points (volume 0-1), linearly interpolated, holding end values beyond the endpoints; empty or nil defaults to an inverse-square curve; the curve is used only when DistanceAttenuationMode is Custom.
 - **Trade-off:** InverseTapered is slightly less physically realistic than Inverse but removes the pop.
-- **Sources:** [1](https://web.archive.org/web/2026/https://devforum.roblox.com/t/sound-objects-should-be-inversetapered-by-default/2443115) [2](https://create.roblox.com/docs/sound/objects) [3](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/reference/engine/classes/Sound.yaml) [4](https://web.archive.org/web/2026/https://devforum.roblox.com/t/soundrolloffmode-is-kinda-iffy/3132005) [5](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/reference/engine/classes/AudioEmitter.yaml)
+- **Sources:**  [2](https://create.roblox.com/docs/sound/objects) [3](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/reference/engine/classes/Sound.yaml)  [5](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/reference/engine/classes/AudioEmitter.yaml)
 - **Linked challenges:** `pairs_with` `ch_sfx_mix_control`: Distance attenuation is part of the mix.; `fails_via` `fm_audio_clipping_misplaced_sources`: Wrong rolloff or parenting misplaces perceived sound.
 - **Evidence prior:** measured postmortem or peer consensus, validity 0.82, novelty 0.58.
 

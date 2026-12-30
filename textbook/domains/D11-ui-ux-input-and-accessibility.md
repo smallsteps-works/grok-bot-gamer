@@ -285,7 +285,7 @@ Merged from the Wave 4 parallel research streams (December 28, 2026). Each entry
   - GuiObject.InputSink (newer): None, Activate (sinks mouse-button and touch press/release used to activate, lets other input such as mouse movement pass) and All; defaults to None except on GuiButtons, where it defaults to Activate. Docs call it a more granular successor to Active.
   - InputSink rollout (Apr 2026) was rolled back after it broke mobile controls, e.g. a fire button with Active false that previously let players move the camera while shooting.
 - **Trade-off:** Transparent button blockers work today but depend on button sinking rules; InputSink is clearer but its rollout showed compatibility risk.
-- **Sources:** [1](https://web.archive.org/web/20260501085728/https://devforum.roblox.com/t/active-property-does-not-sink-input-on-some-devices/3384140/) [2](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/reference/engine/classes/GuiObject.yaml)
+- **Sources:** [1](https://create.roblox.com/docs/reference/engine/classes/GuiObject) [2](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/reference/engine/classes/GuiObject.yaml)
 - **Linked challenges:** `fails_via` `fm_swallowed_taps_overlay`: Overlay hit-testing mistakes either leak clicks through or swallow them.; `pairs_with` `ch_roblox_touch_mouse_sink_difference`: Sinking differs between mouse and touch.
 - **Evidence prior:** measured postmortem or peer consensus, validity 0.86, novelty 0.78.
 

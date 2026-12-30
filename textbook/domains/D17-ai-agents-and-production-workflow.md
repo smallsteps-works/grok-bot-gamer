@@ -129,7 +129,7 @@ Merged from the Wave 3 parallel research streams (December 28, 2026). Each entry
   - If the game opens on a menu or spawns no character, a Client call hangs; screenshot, then click through with user_mouse_input. Purchase prompts cannot be clicked; call the receipt handler directly.
   - Studio staff noted on Dec 25, 2026 that publishing a Team Create place through MCP is possible via execute_luau calling AssetService:SavePlaceAsync({SaveWithoutPublish = false}); treat publishing as a human-approved step.
 - **Trade-off:** Headless mode saves memory and CPU for parallel agents but removes undo and device emulation, so it suits scripted edits and fixed-size checks more than device-specific QA.
-- **Sources:** [1](https://devforum.roblox.com/t/early-access-program-headless-roblox-studio-mcp/5038555) [2](https://create.roblox.com/docs/studio/mcp)
+- **Sources:** [1](https://create.roblox.com/docs/studio/mcp)
 - **Linked challenges:** `pairs_with` `tool_studio_mcp`: Built-in Studio MCP tool surface.; `pairs_with` `ch_roblox_headless_smoke_test`: Headless Roblox testing limits.; `pairs_with` `ch_roblox_playtest_edit_sync_loss`: Play-mode edits and sync mirrors.
 - **Evidence prior:** primary code or spec, validity 0.93, novelty 0.68.
 

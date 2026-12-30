@@ -409,14 +409,14 @@ Merged from the Wave 5 parallel research streams (December 28, 2026). Each entry
 
 ### Backdoor scripts hide in UI objects or come from plugins and return after deletion (`ch_roblox_backdoor_hidden_persistence`)
 - **Symptom:** A creator deletes suspicious scripts from a free model, but copies hidden inside UI objects such as UIStroke remain, or a plugin adds them again.
-- **Fix:** After removing suspicious scripts, search the whole place with Find in Place (Ctrl+Shift+F) for known suspicious names and for remote-loading calls, check UI containers, and review installed plugins. Install plugins only from trusted sources and re-check after plugin updates.
+- **Fix:** Before using a third-party model, inspect its scripts, including obfuscated code and code hidden with whitespace. Sandbox inserted models and grant only the capabilities they need. Search the place for suspicious scripts rather than trusting that deleting the visible script removed every copy.
 - **Concrete settings & micro-insights:**
   - DevForum thread (23 July 2026): even after deletion, these scripts can clone themselves and hide inside UI objects such as 'UIStroke'; the post suggests Ctrl+Shift+F to open Find in Place and search the names.
   - Same thread: backdoors can also come from random plugins, and popular plugins are not 100 percent safe because plugins can get compromised too.
   - Same thread: new variants of these models and scripts are released often, so checking every script inside free models is the reliable habit.
   - Same thread offers a command-bar loop that destroys instances named LightConfig, EZConfig or qPerfectionWeld; name-based deletion can remove legitimate weld scripts with the same name, so inspect before deleting.
 - **Trade-off:** Name-based cleanup is fast but can delete legitimate scripts or miss renamed variants; content-based review is slower but safer.
-- **Sources:** [1](https://web.archive.org/web/2026/https://devforum.roblox.com/t/backdoors-in-free-models-how-to-remove-them/4752768)
+- **Sources:** [1](https://create.roblox.com/docs/scripting/security/third-party-vulnerabilities)
 - **Linked challenges:** `pairs_with` `ch_roblox_free_model_remote_require_backdoor`: Remote require is the usual payload loader.; `pairs_with` `ch_roblox_backdoor_scanner_false_positives`: Scanners help but need review.
 - **Evidence prior:** single practitioner report, validity 0.66, novelty 0.64.
 
@@ -1101,11 +1101,11 @@ Merged from the Wave 14 failure-class research streams (December 29, 2026). Each
 - **Linked challenges:** `pairs_with` `fm_vcs_ignore_rules_miss_generated_or_secret_files`: Both concern what version control should exclude.
 - **Evidence prior:** single practitioner report, validity 0.68, novelty 0.66.
 
-### A Roblox developer payout request is declined because the payment provider registration email never arrived (`ch_roblox_payout_declined_when_payment_registration_email_missing`)
-- **Symptom:** My payout request was declined for incomplete payment registration, but I never received the registration email.
+### A Roblox DevEx request is declined if payment registration is not finished within one week (`ch_roblox_payout_declined_when_payment_registration_email_missing`)
+- **Symptom:** A DevEx payout request is declined because payment provider registration was not completed.
 - **Failure class:** build_publish_toolchain
 - **Root cause:** A payout depends on an external registration step; if its invitation email is lost, the request expires and is declined even though the developer did nothing wrong.
-- **Fix:** If a payout request is declined because payment provider registration was not completed and the registration email never arrived, contact platform support and ask for a new registration email. In the reported case this worked, and a new payout request could be submitted in the same month when the earlier one was cancelled for this reason. Check spam folders and the email address on the account first.
+- **Fix:** If this is the first cash-out and Roblox approves the request, Roblox emails a link to create a DevEx Portal account. If payment method and tax form registration is not completed within one week of that link, Roblox automatically declines the DevEx request and refunds the Earned Robux. Check the account email and spam folder for the registration email.
 - **Signals:** registration email; payout declined; payment registration
 - **Versions:** Reported November 2026.
 - **Self-check (static):** Before submitting a payout request, confirm the payment provider registration is complete. Pass when: Payment registration is complete before the payout request is submitted.
@@ -1114,7 +1114,7 @@ Merged from the Wave 14 failure-class research streams (December 29, 2026). Each
   - Another developer reported waiting 14 days without the email and then being rejected.
   - Solution: contacting support and asking for a new registration email worked, and a new request could be resubmitted in the same month after cancellation for this issue.
 - **Trade-off:** Support replies can take days, so start registration well before a payout is needed.
-- **Sources:** [1](https://devforum.roblox.com/t/devex-request-declined-due-to-missing-tipalti-registration-email/4996365)
+- **Sources:** [1](https://create.roblox.com/docs/production/monetization/developer-exchange)
 - **Linked challenges:** `pairs_with` `ch_roblox_maturity_audience_access`: Both are Roblox account and publishing processes.
 - **Evidence prior:** single practitioner report, validity 0.68, novelty 0.66.
 

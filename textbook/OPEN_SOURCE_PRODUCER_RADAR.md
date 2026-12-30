@@ -260,7 +260,7 @@ Watch queue: Geode 0.8.0 + Loupe Roblox data framework (@quivery_dev).
 | SDL (libsdl-org) | [libsdl-org](https://github.com/libsdl-org) | Phase 2 General (PC, web, mobile) | D04, D11, D13 | Zlib | Established org | `res_sdl3` | SDL3 releases; Gamepad, haptics, and GPU backend changes |
 | Android open-source game libraries | [android](https://github.com/android) | Phase 2 General (PC, web, mobile) | D13 | Apache-2.0 | Emerging watch | `res_vkquality` | Recommendation-list updates; ANGLE and Unity integration changes |
 | Godot Mobile Template | [AlparslanSemiz](https://github.com/AlparslanSemiz) | Phase 2 General (PC, web, mobile) | D11, D13 | MIT (bundled add-ons MIT) | Emerging watch | `res_godot_mobile_template` | Bundled ad and billing binary changes; FEEL.md measurements; Store export automation |
-| Yozoh (Roblox DevForum streaming repro) | [devforum.roblox.com](https://devforum.roblox.com/t/persistentperplayer-mode-will-always-stream-if-1-child-is-set-to-persistent/2689249) | Phase 1 Roblox | D13 | Forum report; no code adopted | Emerging watch | `ch_roblox_streaming_waitforchild` | Further streaming behaviour reports |
+| Yozoh (Roblox DevForum streaming repro) | [create.roblox.com](https://create.roblox.com/docs/workspace/streaming) | Phase 1 Roblox | D13 | Forum report; no code adopted | Emerging watch | `ch_roblox_streaming_waitforchild` | Further streaming behaviour reports |
 
 ### D14: QA, Playtesting & Verification
 
@@ -616,7 +616,7 @@ Wave 14 added no new producers. 3 already-tracked producers were extended with t
 | Rigging and motion tools (UniRig, rigby2d, handcraft, gait-motion, Physika) | [VAST-AI-Research/UniRig](https://github.com/VAST-AI-Research/UniRig), [jaisurya-dev-art/rigby2d](https://github.com/jaisurya-dev-art/rigby2d), [kevintngo/handcraft](https://github.com/kevintngo/handcraft), [na-bey/gait-motion](https://github.com/na-bey/gait-motion), [voyager-so/physika](https://github.com/voyager-so/physika) | D09 | Verified indie builder |
 | Neko Legends (Neko Animator) | [neko-legends](https://github.com/neko-legends) | D09 | Emerging watch |
 | super3 (Photohuman) | [super3](https://github.com/super3) | D09 | Emerging watch |
-| Yozoh (Roblox DevForum streaming repro) | [devforum.roblox.com](https://devforum.roblox.com/t/persistentperplayer-mode-will-always-stream-if-1-child-is-set-to-persistent/2689249) | D13 | Emerging watch |
+| Yozoh (Roblox DevForum streaming repro) | [create.roblox.com](https://create.roblox.com/docs/workspace/streaming) | D13 | Emerging watch |
 
 ### Phase 2 General (PC, web, mobile) (88 producers)
 
