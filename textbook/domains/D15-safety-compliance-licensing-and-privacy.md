@@ -1505,3 +1505,91 @@ Added by Wave 22 thin-coverage research (December 29, 2026). Each entry mirrors 
   - Root cause: The exporter used -1 as a missing-UV marker, which the format does not allow.
   - Self-check (build): Export a mesh with a texture but no UV map and validate the glTF. Pass when: The validator reports no negative texCoord.
   - Sources: https://projects.blender.org/blender/blender/issues/166213
+
+### Wave 23 challenge nodes (12)
+
+Added by Wave 23 thin-coverage research (December 29, 2026). Each entry mirrors one shard node: symptom, fix, root-cause principle and self-check.
+
+- **Image-to-3D pipeline pulls in non-commercial demo dependencies** (`ch_triposg_demo_background_removal_is_non_commercial`; engine core; platforms pc; code type python; game types any)
+  - Symptom: A project adopts TripoSG, whose code and weights are MIT, for commercial game assets, but the demo pipeline also uses components under non-commercial or restricted licenses.
+  - Fix: TripoSG code and model weights are MIT, and some adapted model files and the bundled DINOv2 image encoder are Apache-2.0. The automatic background removal in the demo uses briaai/RMBG-1.4, which is non-commercial; for commercial use replace it with a commercially licensed background remover or supply pre-segmented RGBA images with an alpha mask. The optional FlashVDM decoder (use_flash_decoder=True, needs diso) is under the Tencent Hunyuan community license, which excludes the EU, UK and South Korea and has a 1M monthly active user commercial threshold, and diso is CC BY-NC 4.0. Default inference does not load FlashVDM or diso. TripoSG needs a CUDA GPU with at least 8 GB of memory and outputs shape only; --faces limits the face count, for example --faces 5000.
+  - Root cause: A repository's own license does not cover bundled third-party models and optional modules, so each dependency's license must be checked before commercial use.
+  - Self-check (static): List every model and module the generation pipeline loads and record each license. Pass when: Every loaded component allows commercial use.
+  - Sources: https://github.com/VAST-AI-Research/TripoSG
+
+- **Library license is stated differently in the README and the repository license files** (`ch_waterworks_license_files_disagree_with_readme`; engine web; platforms web, mobile, pc; code type js_ts; game types any)
+  - Symptom: Three Waterworks README says to choose MIT or Apache 2.0, and the repository contains both LICENSE-MIT and LICENSE-APACHE, while the license detected for the repository is Apache-2.0.
+  - Fix: Record the mismatch and treat the library as Apache-2.0 unless the maintainers clarify. Keep both license files and the NOTICE when redistributing, and re-check the license before shipping.
+  - Root cause: When license statements disagree, the conservative choice is the license that the repository metadata reports, until the authors resolve the conflict.
+  - Self-check (static): Compare the README license statement, the license files and the detected repository license. Pass when: The license recorded for the dependency matches the most restrictive stated license.
+  - Sources: https://github.com/voyager-so/three-waterworks
+
+- **Error code lost when throwing ServerError in onCreate** (`fm_colyseus_server_error_code_lost_in_oncreate`; engine colyseus; platforms web, mobile; code type js_ts; game types multiplayer)
+  - Symptom: Throwing ServerError in onCreate loses the error code by the time it reaches the client.
+  - Fix: Update to @colyseus/core 0.15.25 or later.
+  - Root cause: The room creation failure path replaced the error with a generic one.
+  - Self-check (runtime): Throw ServerError with a code in onCreate and read the client error. Pass when: The client receives the original code.
+  - Sources: https://github.com/colyseus/colyseus/issues/697
+
+- **Colyseus client throws an unhandled IndexedDB SecurityError in a sandboxed page** (`fm_colyseus_sdk_indexeddb_securityerror_in_sandboxed_document`; engine colyseus; platforms web, mobile; code type js_ts; game types multiplayer)
+  - Symptom: Creating a Colyseus client in a browser document with an opaque origin, such as one served with a Content-Security-Policy sandbox, produces an unhandled promise rejection: SecurityError, access to the Indexed Database API is denied. This happens even when no auth methods are used. Observed with @colyseus/sdk 0.18.5.
+  - Fix: Update to @colyseus/sdk 0.18.10 or later, which fixes it.
+  - Root cause: The SDK's storage fallback opens IndexedDB, which sandboxed documents without allow-same-origin cannot access, and the failure was not caught.
+  - Self-check (runtime): Serve the page with a CSP sandbox header and create a client. Pass when: No unhandled SecurityError appears.
+  - Sources: https://github.com/colyseus/colyseus/issues/1002
+
+- **OnChange on the room state never fires for nested player changes** (`fm_colyseus_onchange_on_parent_does_not_see_child_changes`; engine colyseus; platforms web, mobile; code type csharp; game types multiplayer)
+  - Symptom: In the Colyseus Unity sample, the server updates player.x and player.y, but state.OnChange and players.OnChange are not called on the client.
+  - Fix: Register callbacks on the structure that changes: in the players OnAdd callback, call player.position.OnChange. Schema callbacks are only triggered within their own structures.
+  - Root cause: Change callbacks are scoped to the schema instance they are registered on and do not bubble up from nested instances.
+  - Self-check (runtime): Move a player and log each registered OnChange callback. Pass when: The callback on the changed nested structure fires.
+  - Sources: https://github.com/colyseus/colyseus/issues/680
+
+- **IsOwner is false on NetworkBehaviours spawned during connection approval** (`fm_unity_ngo_spawn_with_ownership_during_approval_isowner_false`; engine unity_ngo; platforms pc, mobile, console, vr; code type csharp; game types multiplayer)
+  - Symptom: When a player object and a player-owned object are spawned during connection approval, the NetworkBehaviours on the owning client report IsOwner false, while the NetworkObject reports IsOwner true. The client receives the create messages before its connection approved message, so it has no client id yet.
+  - Fix: Spawn the player through the connection approval response: set response.CreatePlayerObject = true and response.PlayerPrefabHash to the player prefab's GlobalObjectIdHash. That spawn happens after the client is fully connected, so IsOwner is set correctly. The client id is not calculated until the incoming connection request has been fully approved.
+  - Root cause: Ownership checks on behaviours compare against a client id that is assigned only after approval finishes.
+  - Self-check (runtime): Connect a client and read IsOwner on its player object's behaviours. Pass when: IsOwner is true on the owning client.
+  - Sources: https://github.com/Unity-Technologies/com.unity.netcode.gameobjects/issues/3802
+
+- **NetworkRigidbody2D with rigid body motion does not sync rotation** (`fm_unity_ngo_networkrigidbody2d_rotation_not_synced`; engine unity_ngo; platforms pc, mobile, console, vr; code type csharp; game types multiplayer)
+  - Symptom: With NetworkRigidbody2D and Use Rigid Body for motion enabled, clients see the object's updated position but its rotation stays at the initial value. Reported on Netcode 2.12.0.
+  - Fix: Update to Netcode for GameObjects v2.13.0 or later.
+  - Root cause: InternalMoveRotation2D ignored its rotation argument and read the rigid body's current rotation instead.
+  - Self-check (runtime): Rotate a synced 2D rigid body on the server and watch a client. Pass when: The client shows the rotation.
+  - Sources: https://github.com/Unity-Technologies/com.unity.netcode.gameobjects/issues/4009
+
+- **OwnerNetworkAnimator trigger is not applied immediately when the owner is the server** (`fm_unity_ngo_owner_networkanimator_trigger_delayed_when_owner_is_server`; engine unity_ngo; platforms pc, mobile, console, vr; code type csharp; game types multiplayer)
+  - Symptom: Using OwnerNetworkAnimator in client-server mode, SetTrigger is not applied immediately when the server (host) is the owner, while client owners trigger immediately.
+  - Fix: Update to Netcode for GameObjects v2.8.1 or later, which lets an owner immediately apply a trigger in owner authoritative mode. The reporter verified the fix.
+  - Root cause: The owner authoritative path applied the trigger immediately only for non-server owners.
+  - Self-check (runtime): As host owner, call SetTrigger and observe the animation. Pass when: The trigger applies immediately.
+  - Sources: https://github.com/Unity-Technologies/com.unity.netcode.gameobjects/issues/3576
+
+- **collect_changes is slower with many clients** (`fm_bevy_replicon_collect_changes_slower_with_many_clients`; engine bevy_replicon; platforms pc, web; code type rust; game types multiplayer)
+  - Symptom: In 0.45, collect_changes is about 18% slower than 0.40 with 300 clients and about 390 visible entities each, adding about 6.4 ms.
+  - Fix: Update to the version with pull request 795, which caches client lookups.
+  - Root cause: Repeated client lookups per visible entity multiplied cost by client count.
+  - Self-check (measure): Profile collect_changes with 300 clients. Pass when: The added time is removed compared with 0.40.
+  - Sources: https://github.com/simgine/bevy_replicon/issues/793, https://github.com/simgine/bevy_replicon/pull/795
+
+- **Replication priority stops reducing send rate on high-latency clients** (`ch_bevy_replicon_priority_stops_throttling_at_high_rtt`; engine bevy_replicon; platforms pc, web; code type rust; game types multiplayer)
+  - Symptom: Entities set to a lower priority, such as far players meant to update every 4th tick, are still sent every tick once the round trip times the priority is at least 1, and the effective rate depends on each client's ping.
+  - Fix: Priority is compared against the ticks since the entity's last acknowledged tick, which for an entity that changes every tick is about one round trip old. A proposed fix compares against the last send tick, or derives the schedule from the tick: with period = round(1 / priority), an entity is due when (server_tick + entity index) mod period == 0, which needs no per-entity state and spreads entities across ticks. The issue is open, so treat this as a proposed approach. Simulated at 64 Hz with 6 ticks (about 94 ms) RTT, priority 0.125 sent about 18 times per second, but with 11 ticks (about 172 ms) it sent 64.
+  - Root cause: Measuring priority against acknowledgements ties the throttle to latency, so slow clients defeat the throttle.
+  - Self-check (measure): Simulate clients at several RTTs and count sends per second per priority. Pass when: Send rate equals tick rate times priority regardless of RTT.
+  - Sources: https://github.com/simgine/bevy_replicon/issues/805
+
+- **Rojo sync removes MeshId and TextureId from imported models** (`fm_rojo_meshid_textureid_lost_when_syncing_models`; engine luau; platforms roblox; code type luau; game types any)
+  - Symptom: Models added to a Rojo project as .rbxm or .rbxmx arrive in Roblox Studio with empty MeshId and TextureId, for example on Rojo 7.5.1.
+  - Fix: Update to a Rojo release that includes commit 80a381d. The maintainer noted the sync fallback still has some issues and might not work every time, so check mesh and texture ids after syncing.
+  - Root cause: The sync path did not carry these content properties over.
+  - Self-check (runtime): Sync a model with meshes and textures and inspect MeshId and TextureId in Studio. Pass when: The ids match the source model.
+  - Sources: https://github.com/rojo-rbx/rojo/issues/1054, https://github.com/rojo-rbx/rojo/issues/1039
+
+- **Lighting.ClockTime set in the Rojo project is ignored** (`fm_rojo_lighting_clocktime_ignored_in_build`; engine luau; platforms roblox; code type luau; game types any)
+  - Symptom: Setting Lighting.ClockTime to 6 in the project file produces a built place where it is 14.
+  - Fix: Update to Rojo 7.4.0 or later, or set Lighting.TimeOfDay instead to get the same time of day.
+  - Root cause: The build did not apply the ClockTime property.
+  - Self-check (runtime): Build the place and read Lighting.ClockTime. Pass when: ClockTime matches the project file.
+  - Sources: https://github.com/rojo-rbx/rojo/issues/655

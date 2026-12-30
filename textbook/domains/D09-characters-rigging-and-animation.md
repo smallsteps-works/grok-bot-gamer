@@ -1631,3 +1631,91 @@ Added by Wave 21 thin-coverage research (December 29, 2026). Each entry mirrors 
   - Root cause: Bone matrices are refreshed during rendering, so reading them earlier gives the previous frame.
   - Self-check (runtime): Compare particle positions with the skinned vertices each frame. Pass when: Particles stay on the vertices with no frame delay.
   - Sources: https://discourse.threejs.org/t/skinned-mesh-related-bone-bind-matrices-update-timing/34
+
+### Wave 23 challenge nodes (12)
+
+Added by Wave 23 thin-coverage research (December 29, 2026). Each entry mirrors one shard node: symptom, fix, root-cause principle and self-check.
+
+- **VR arm pops or locks straight when the hand reaches far** (`ch_xr_arm_ik_shoulder_follows_reach_before_full_extension`; engine godot; platforms vr, pc; code type gdscript; game types vr_interaction)
+  - Symptom: In a VR arm IK rig the elbow pops or the arm snaps straight as the hand approaches full reach, because the shoulder stays fixed until the hand is past the arm's length.
+  - Fix: Let the shoulder (the clavicle, if the model has one) start following the reach before full extension. In the measured fix the shoulder started following at 0.84 of the arm length instead of 1.01, and lifted 0.051 m with the hand overhead. Exposed amounts were shoulder_raise 0.04 m and shoulder_reach 0.03 m. Add reach softness (reach_softness 0.05): from 1 - softness of full reach the solved distance approaches full extension exponentially and the bones stretch by what is missing, so the elbow never snaps straight. The additions are vector math with no allocations; arm-only cost for two arms was 288 us versus 307 us before, within noise.
+  - Root cause: A two-bone chain with a fixed shoulder has no freedom left at full extension, so small hand moves near the limit swing the elbow or force a snap.
+  - Self-check (runtime): Move the hands along reach paths and record elbow sideways motion per 5 mm of reach near full extension. Pass when: Elbow sideways motion per 5 mm near full extension stays near 0.0074 m instead of 0.018 m.
+  - Sources: https://github.com/lone101/godot-xr-development-kit-advance/issues/76
+
+- **Forearm flips suddenly when the VR hand rolls** (`fm_xr_arm_ik_forearm_twist_jumps_when_hand_rolls`; engine godot; platforms vr, pc; code type gdscript; game types vr_interaction)
+  - Symptom: When the tracked hand rolls through a wide range, the forearm mesh suddenly jumps to a different twist.
+  - Fix: Limit forearm twist (forearm_twist_limit 110 degrees) and follow the forearm twist from the previous frame instead of recomputing it from scratch. In the measured test, rolling the hand from -210 to +210 degrees in 2 degree steps, the forearm jumped 144.8 degrees in one step at -192 degrees before; afterwards it moved at most 1.5 degrees per step, staying between -125 and 107 degrees.
+  - Root cause: Twist computed independently each frame can wrap to the opposite side when the hand roll crosses a boundary, so the twist must be continuous with the previous frame and clamped.
+  - Self-check (runtime): Roll the hand from -210 to +210 degrees in 2 degree steps and record the forearm twist each step. Pass when: No step changes the forearm twist by more than about 1.5 degrees.
+  - Sources: https://github.com/lone101/godot-xr-development-kit-advance/issues/76
+
+- **Elbow flips or swings into the torso as the VR hand moves** (`ch_xr_arm_ik_elbow_direction_field_avoids_flips`; engine godot; platforms vr, pc; code type gdscript; game types vr_interaction)
+  - Symptom: The elbow flips or passes inside the torso when the hand moves across the chest or behind the back.
+  - Fix: Choose the elbow direction from a field around the shoulder whose only undefined direction is straight behind the shoulder, where an arm does not reach, plus a hand-tuned bend. Any continuous elbow direction across the shoulder-to-hand line has to vanish somewhere, so put that point where the hand cannot be. Measured results: elbow inside the torso went from 0.031 m to 0 with the hand across, and from 0.081 m to 0.007 m along an arc in front of the chest; elbow swivel per 1 cm of hand fell from 6.9 to 2.5 degrees circling the hanging pose, and from 15.1 to 3.9 degrees going behind the back.
+  - Root cause: An elbow pole defined relative to the hand flips when the hand crosses the line where that definition is undefined.
+  - Self-check (runtime): Move the hand across the chest and behind the back and measure elbow depth inside the torso and swivel per 1 cm. Pass when: The elbow stays out of the torso and swivel stays smooth.
+  - Sources: https://github.com/lone101/godot-xr-development-kit-advance/issues/76
+
+- **VR full-body avatar feet float or slide while walking** (`ch_xr_full_body_hips_drop_keeps_feet_planted`; engine godot; platforms vr, pc; code type gdscript; game types vr_interaction)
+  - Symptom: A full-body VR avatar driven by the headset walks with both feet in the air, slides planted feet, or pushes feet through the floor when crouching.
+  - Fix: Lower the hips up to max_hip_drop (0.06 m, eased at hip_drop_speed 0.6 m/s) so planted feet stay within leg_reach (0.97) of the legs' length, with leg_softness 0.04. Point the knee over its own foot, turn the foot along its step, and land a step step_lead (0.3 s) of the body's velocity ahead. Measured on a walk at 0.8 m/s: both feet in the air for 178 frames with no step landing became 12 steps; sideways planted-foot slide fell from 0.028 m/frame to 0.0001 m/frame; crouch feet went from 0.016 m under the floor to 0.001 m.
+  - Root cause: If the legs are too short for feet placed away from under the hips, the feet cannot reach the floor, so the hips must drop to bring the feet within reach.
+  - Self-check (runtime): Walk the camera forward, sideways, turn, crouch and lean, and record foot slide and airborne frames. Pass when: Planted feet do not slide and steps land.
+  - Sources: https://github.com/lone101/godot-xr-development-kit-advance/issues/76
+
+- **VR avatar arms are shorter than the player's real arms** (`ch_vr_ik_rig_calibrate_arm_length_to_player`; engine unity; platforms vr; code type csharp; game types vr_interaction)
+  - Symptom: The IK hands follow the controllers until the player stretches out fully, then the model's arms are visibly shorter than the player's real arms.
+  - Fix: Calibrate per player, implicitly if possible: early in a session, use a task that makes the player fully extend the arms, and measure the controller offsets. Form a ratio: designed reach divided by measured player reach. Either scale the character rig by the reciprocal of the ratio so its maximum reach matches the player, or scale the controller offsets from the headset by the ratio before feeding the IK targets. Before calibration the ratio is 1.0.
+  - Root cause: Human proportions vary widely, so a fixed-size rig cannot match every player's reach without a per-user scale.
+  - Self-check (runtime): Have players of different sizes fully extend their arms and compare model hand and controller positions. Pass when: The model hand stays on the controller at full extension.
+  - Sources: https://gamedev.stackexchange.com/q/200605
+
+- **Rigged character looks right in Blender but deforms in the Armory game** (`fm_armory_rig_deformed_in_game_unapplied_scale`; engine armory; platforms pc, web; code type haxe; game types any)
+  - Symptom: A rigged, animated model looks correct in the editor but is deformed or messed up when the game runs.
+  - Fix: Check bone weights first. If the rig was made in Blender, apply the scale of both the mesh and the rig before parenting the mesh to the rig. The reporter confirmed that applying the scale made it much better. If the rig was imported from other software, check the import and export settings.
+  - Root cause: Unapplied object scale on the mesh or armature changes the bind relationship, so the exported skin deforms differently from the editor view.
+  - Self-check (runtime): Run the game and compare the animated rig with the editor pose. Pass when: The rig deforms the same way in game as in the editor.
+  - Sources: https://github.com/armory3d/armory_legacy/issues/1634
+
+- **Bone with a targetless IK constraint cannot be moved** (`fm_blender_targetless_ik_constraint_does_not_transform`; engine blender; platforms pc; code type python; game types any)
+  - Symptom: In Blender 5.3.0 Alpha, transforming a bone that has an IK constraint without a target does nothing. It worked in 5.2.1.
+  - Fix: Update to a build that includes pull request 163611.
+  - Root cause: A regression (caused by commit af9ba6af76) broke the transform of targetless IK constraints.
+  - Self-check (runtime): Add an IK constraint with no target to a bone and try to move the bone. Pass when: The bone moves.
+  - Sources: https://projects.blender.org/blender/blender/issues/163609
+
+- **Auto IK moves the whole chain up to the root** (`fm_blender_auto_ik_moves_bones_up_to_root`; engine blender; platforms pc; code type python; game types any)
+  - Symptom: In Blender 5.2, the Auto IK tool affects all bones up to the root of the armature, while in 5.1 it only affected connected parent bones, making it hard to pose arms.
+  - Fix: While using Auto IK, scroll the mouse wheel to limit how far up the chain the IK reaches.
+  - Root cause: The reach of Auto IK is adjustable interactively, but the control is easy to miss.
+  - Self-check (runtime): Pose an arm with Auto IK and scroll to limit the reach. Pass when: Only the intended bones move.
+  - Sources: https://projects.blender.org/blender/blender/issues/161197
+
+- **Clearing rotation on a child bone inserts wrong keys with visual keying** (`fm_blender_visual_keying_clear_rotation_keys_wrong_on_child_bone`; engine blender; platforms pc; code type python; game types any)
+  - Symptom: With Visual Keying and Auto Keying both on, a bone that has a parent does not receive correct zero keys from clearing rotation or resetting to defaults.
+  - Fix: Update to a build with pull request 166523, or turn off Visual Keying when clearing transforms on child bones.
+  - Root cause: When visual key values were read, the bone's Euler rotation was up to date but its pose matrix was not, because the pose was recalculated only after keyframing.
+  - Self-check (runtime): With visual and auto keying on, clear the rotation of a child bone and inspect the inserted keys. Pass when: The inserted rotation keys are zero.
+  - Sources: https://projects.blender.org/blender/blender/issues/166503
+
+- **Imported glb character renders but stays in T-pose** (`fm_gamemaker_glb_character_stuck_in_t_pose`; engine gamemaker; platforms pc; code type unknown; game types any)
+  - Symptom: A character imported as glb renders in the GameMaker 3D samples but stays in T-pose, although the glb contains its animation.
+  - Fix: Update to GMRT 0.23.88 or later (IDE v2026.100.0.1162), where the fix was verified.
+  - Root cause: not stated
+  - Self-check (runtime): Load the glb character with its idle animation and run. Pass when: The animation plays.
+  - Sources: https://github.com/YoYoGames/GameMaker-Bugs/issues/15813
+
+- **Automatic weights are influenced by bones that were not selected** (`fm_blender_automatic_weights_include_unselected_bones`; engine blender; platforms pc; code type python; game types any)
+  - Symptom: In Weight Paint, selecting only some bones and using Assign Automatic From Bones still lets unselected bones affect the weights.
+  - Fix: This is expected. Select the bones that should not deform the mesh and uncheck Deform in the bone tab, then assign automatic weights again.
+  - Root cause: Automatic weights consider every bone marked as deforming, not only the selected bones.
+  - Self-check (runtime): Uncheck Deform on helper bones and assign automatic weights. Pass when: Only deform bones receive weights.
+  - Sources: https://projects.blender.org/blender/blender/issues/162068
+
+- **Symmetrize does not mirror custom shape transforms when a bone has no shape** (`fm_blender_symmetrize_skips_shape_transforms_without_shape`; engine blender; platforms pc; code type python; game types any)
+  - Symptom: In Blender 5.2, Armature Symmetrize mirrors custom shape transform properties only when the bone has a shape object, so rig generators that copy shape transforms from a reference bone without a shape get asymmetric shapes later.
+  - Fix: Update to a build with pull request 163896, or assign the shape objects before symmetrizing and symmetrize again.
+  - Root cause: Symmetrize skipped mirroring shape transforms when there was no shape object, as an optimization.
+  - Self-check (runtime): Set custom shape transforms on Bone.L, symmetrize, then assign shapes to both bones. Pass when: The shapes are symmetrical.
+  - Sources: https://projects.blender.org/blender/blender/issues/163803
