@@ -1803,3 +1803,25 @@ Added by Wave 29 thin-coverage research (December 30, 2026). Each entry mirrors 
 - **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-38-troubleshooting), [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-38-troubleshooting)
 - **Sources:** [1](https://gamedev.stackexchange.com/q/204311), [2](https://gamedev.stackexchange.com/a/204349)
 - **Attribution:** Game Development Stack Exchange question 204311 and answer 204349, licensed CC BY-SA; content paraphrased
+
+## Wave 39: Challenge Playbook & Micro-Insights
+
+### After a Phaser scene restarts, only the last held key still counts as pressed (`ch_phaser_held_keys_lost_after_scene_restart`)
+- **Platforms / Engine / Language:** web, mobile | `phaser` | js_ts
+- **Symptom:** A local two-player game restarts the scene when a player falls. If both players keep holding their move keys, only the key pressed last is registered after the restart.
+- **Root cause:** Held-key state lives in the Key objects. Destroying them on shutdown loses that state, and the OS key repeat only refreshes the most recently pressed key, so other held keys stay unregistered.
+- **Fix:** Reuse the same Key objects across scene restarts instead of creating new ones. Remove them without destroying them before shutdown, and add them back with addKey, which accepts an existing Key object. The operating system repeats keydown only for the last key pressed, and Phaser destroys Key objects when the keyboard plugin shuts down, so newly created Key objects do not know about keys that are still held.
+- **Self-check (runtime):** In an automated test, hold two movement keys, restart the scene, and read both Key objects' isDown without releasing. Pass when: Both held keys report isDown after the restart.
+- **Micro-insights:** Phaser forum 'Issue when holding keyboard input as the scene restart': the solution says the OS sends a repeating keydown event for only the last key pressed and Key objects are destroyed when a scene is shutdown; the fix is to reuse the same Key objects across scene cycles by removing and readding them. Phaser 4.3 source: KeyboardPlugin.shutdown calls removeAllKeys(true); addKey accepts a Key object, a string or a key code.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-38-troubleshooting)
+- **Sources:** [1](https://phaser.discourse.group/t/issue-when-holding-keyboard-input-as-the-scene-restart/12540)
+
+### Running two Phaser scenes together logs 'Texture key already in use' and loads the same image twice (`ch_phaser_parallel_scenes_load_same_texture_key`)
+- **Platforms / Engine / Language:** web, mobile | `phaser` | js_ts
+- **Symptom:** A main scene and a minimap scene both preload the same image under the same key. The console warns that the texture key is already in use, and the file is requested twice.
+- **Root cause:** The texture manager stores textures globally by key. A second load with the same key conflicts, and loading the same file again wastes a request.
+- **Fix:** Load shared assets once. If one scene starts the other, load everything in the first scene. Otherwise use a preload scene that loads all assets and then starts the other scenes, which can be launched in parallel, for example with this.scene.launch.
+- **Self-check (runtime):** Start the scenes together in an automated browser and collect console warnings and network requests for image files. Pass when: No 'Texture key already in use' warning appears, and each shared image is requested once.
+- **Micro-insights:** Phaser forum 'Multi-scene texture key already in use': the solution says if one scene starts the other, load everything in the first scene, otherwise use a preload scene to load everything and start the others. The asker followed up by listing scenes in the config, marking the minimap inactive, and launching it from the main scene's create.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-38-troubleshooting)
+- **Sources:** [1](https://phaser.discourse.group/t/multi-scene-texture-key-already-in-use/14344)

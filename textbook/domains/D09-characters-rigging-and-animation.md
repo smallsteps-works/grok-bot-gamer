@@ -2770,3 +2770,45 @@ Added by Wave 32 thin-coverage research (December 30, 2026). Each entry mirrors 
 - **Micro-insights:** Evidence status: consider_but_test, low confidence. Test: before and after captures plus a short playtest asking which version looks grounded. Cheap blob shadows cost less than real-time shadows on low-end devices.
 - **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-38-troubleshooting), [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-38-troubleshooting)
 - **Sources:** [1](https://x.com/leolee_log/status/2138579163963633759)
+
+## Wave 39: Challenge Playbook & Micro-Insights
+
+### three.js WebXR hand models stay at the origin after a custom ShaderMaterial is applied (`ch_threejs_xr_hand_shadermaterial_breaks_tracking`)
+- **Platforms / Engine / Language:** vr, web | `threejs` | js_ts
+- **Symptom:** On a Quest headset, changing the WebXR hand material to a built-in material works, but a custom ShaderMaterial makes the hands appear at (0, 0, 0) and stop following the tracked hands.
+- **Root cause:** Skinned meshes deform vertices with bone matrices in the vertex shader. A custom shader without the skinning chunks ignores the bones, so the hand mesh does not follow the tracked joints.
+- **Fix:** Make the custom material support skeletal animation, because the hand model is a SkinnedMesh. In the vertex shader include the skinning chunks: skinbase_vertex, begin_vertex, skinning_vertex and project_vertex. The reporter confirmed tracking worked after adding these chunks.
+- **Self-check (runtime):** Enter a WebXR session with hand tracking in an automated or headset test, move the hands, and compare each hand mesh world position with the tracked wrist joint. Pass when: Hand meshes follow the tracked hands and are not stuck at the origin.
+- **Micro-insights:** three.js issue #28538 'ShaderMaterial for Hand breaks their motion tracking in WebXR': collaborator Mugen87 asked whether the custom shader material fully supports skeletal animation and said the material must be compatible with SkinnedMesh. The reporter nosy-b confirmed it worked after adding the shader chunks skinbase_vertex, begin_vertex, skinning_vertex and project_vertex. three.js 0.188 source includes the shader chunks skinbase_vertex, begin_vertex, skinning_vertex and project_vertex.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-38-troubleshooting), [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-38-troubleshooting)
+- **Sources:** [1](https://github.com/mrdoob/three.js/issues/28538)
+
+### A three.js animation moves the wrong object, or only one of two objects, when child names repeat (`ch_threejs_animation_target_names_not_unique`)
+- **Platforms / Engine / Language:** web, vr | `threejs` | js_ts
+- **Symptom:** A scene has two children with the same name under different parents, and animation tracks target them by path. Only one object animates, or the wrong mesh animates. Loaded glTF files can also contain duplicate names.
+- **Root cause:** Animation tracks find their target by searching for a node name or UUID, and the search returns the first match. Duplicate names make several tracks bind to the same object.
+- **Fix:** Give every object that animation tracks target by name a unique name, or target objects by UUID. A three.js collaborator described this as a known limitation: Object3D.name must be unique if used as a key for animation targeting. GLTFLoader tries to make names unique with createUniqueName, but issue #30090, about meshes with multiple primitives and multiple instances having non-unique names, is still open, so check names after loading.
+- **Self-check (runtime):** After loading or building the scene, collect names of all objects and fail if any name used by an animation track appears more than once; play the clip and check that each targeted object moves. Pass when: Every animation target name is unique, and each animated object moves as authored.
+- **Micro-insights:** three.js issue #31371 'Animation doesn't play correctly if child name if not unique': collaborator Mugen87 wrote that it is a known limitation of the animation system and that Object3D.name must be unique if used as a key for animation targeting, and suggested using the UUID instead. three.js issue #27051: donmccurdy confirmed that GLTFLoader fails to create unique names for each object in the sample file; the issue was merged into #30090. three.js issue #30090 'GLTFLoader: meshes with multiple primitives and multiple instances have non-unique name' is open as of 2027-01-01. three.js 0.188 GLTFLoader createUniqueName appends a counter suffix when a sanitized name was already used.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-38-troubleshooting), [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-38-troubleshooting)
+- **Sources:** [1](https://github.com/mrdoob/three.js/issues/31371), [2](https://github.com/mrdoob/three.js/issues/27051), [3](https://github.com/mrdoob/three.js/issues/30090)
+
+### Scrubbing a three.js animation to its end shows the first frame instead of the last (`ch_threejs_looping_action_settime_at_duration_wraps_to_start`)
+- **Platforms / Engine / Language:** web | `threejs` | js_ts
+- **Symptom:** A paused animation is set to its clip duration with mixer.setTime or action.time to show the final pose, for example full morph target deformation, but the object jumps back to the start pose.
+- **Root cause:** A looping action maps time onto the clip with a modulo, and time >= duration counts as the next loop, so the exact end time becomes time zero.
+- **Fix:** For a looping action, time equal to the duration wraps to the start. To hold the final pose, use LoopOnce with clampWhenFinished, or set the time slightly before the duration. The modulo wrapping is intended for looping playback, where the end of one loop is the start of the next.
+- **Self-check (runtime):** Pause the action, set its time to the clip duration, update the mixer with delta 0, and read the animated property. Pass when: The final pose is shown when the animation is set to its end.
+- **Micro-insights:** three.js issue #24609 'AnimationAction wrapping on time === duration': a participant, cjones1313, described setting time to the duration showing the start state, and later resolved it by wrapping setTime with a small subtraction. Another participant, AlaricBaraou, explained that for a loop the first and last frames happen at the same time, which is why setting time to duration loops around. three.js 0.188 AnimationAction source: for repeating or ping-pong loops, if time >= duration or time < 0, time wraps around with Math.floor(time / duration).
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-38-troubleshooting)
+- **Sources:** [1](https://github.com/mrdoob/three.js/issues/24609)
+
+### A Phaser sprite created with new Phaser.GameObjects.Sprite is visible but its animation does not play (`ch_phaser_sprite_created_with_new_not_updated`)
+- **Platforms / Engine / Language:** web, mobile | `phaser` | js_ts
+- **Symptom:** Two sprites are placed in a container. The one created with scene.add.sprite plays its animation, but the one created with new Phaser.GameObjects.Sprite and then added to the container stays on its first frame.
+- **Root cause:** Display and update are separate lists in Phaser. A container renders its children, but animations advance in preUpdate, which runs only for objects on the scene update list.
+- **Fix:** Add the directly constructed sprite to the scene with scene.add.existing(sprite). Without it, the sprite is not on the scene's update list, so its animation is not advanced, even though a container can still display it.
+- **Self-check (runtime):** Play the animation, wait several frames, and check that the sprite's current animation frame changes. Pass when: The sprite's animation advances through its frames.
+- **Micro-insights:** Phaser forum 'Difference: scene.add.sprite() and new Sprite() - Animation not playing': the solution says to add the existing game object with add.existing(), which adds it to the scene's update list; a reply says without scene.add the sprite is not on the scene's update list. Phaser 4.3 GameObject docs: preUpdate is called by the scene's Update List on every game frame if the Game Object is on that list.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-38-troubleshooting)
+- **Sources:** [1](https://phaser.discourse.group/t/difference-scene-add-sprite-and-new-sprite-animation-not-playing/3978)
