@@ -4010,3 +4010,110 @@ Added by Wave 32 thin-coverage research (December 30, 2026). Each entry mirrors 
 - **Micro-insights:** The report concerns one version difference between headsets; it does not establish that every black VideoDome is caused by outdated headset software.
 - **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-37-troubleshooting), [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-37-troubleshooting)
 - **Sources:** [1](https://forum.babylonjs.com/t/videodome-doesnt-render-video-in-vr-mode-webxr/45188)
+
+## Wave 38: Challenge Playbook & Micro-Insights
+
+### A Roblox blur or color effect meant for everyone shows only for one player, or a personal effect shows for everyone (`ch_roblox_camera_post_processing_shows_only_to_local_player`)
+- **Platforms / Engine / Language:** roblox | `roblox` | luau
+- **Symptom:** A post-processing effect such as BlurEffect or ColorCorrectionEffect was added to change the look for all players, but only the player whose client created it sees it. The reverse also happens: an effect meant only for one player, such as a blur behind a menu, appears for everyone.
+- **Root cause:** Post-processing effects parented to the Camera display only to that specific player, while effects under Lighting apply to the shared view. A client-created effect under Lighting is also local to that client because client changes do not replicate to the server.
+- **Fix:** Choose the parent by who should see the effect. Parent effects that every player should see to the Lighting service, created on the server or on each client. Parent effects that only one player should see to that player's CurrentCamera from a LocalScript.
+- **Self-check (runtime):** In a two-client Studio playtest, enable the effect and capture both clients' views. Check the effect's parent with a script that logs effect.Parent. Pass when: Effects meant for everyone are visible on both clients, and personal effects are visible only on the intended client.
+- **Micro-insights:** The docs give blurring the 3D view while a UI menu is open as the example of a camera-parented effect. A server script cannot reach a player's CurrentCamera, so personal effects are created by LocalScripts.
+- **Playbooks:** [roblox/ASSETS_3D_VFX_AUDIO_UI.md](../../engines/roblox/ASSETS_3D_VFX_AUDIO_UI.md#wave-38-troubleshooting)
+- **Sources:** [1](https://create.roblox.com/docs/environment/post-processing-effects)
+- **Attribution:** Roblox Creator Documentation, licensed CC BY 4.0 (code samples MIT); content paraphrased
+
+### A Roblox ParticleEmitter set to Sphere or Cylinder emits in the wrong shape when it sits on an Attachment (`ch_roblox_particle_sphere_cylinder_shape_wrong_on_attachment`)
+- **Platforms / Engine / Language:** roblox | `roblox` | luau
+- **Symptom:** A ParticleEmitter with Shape set to Sphere or Cylinder is parented to an Attachment on a part. The particles do not spread in the expected sphere or cylinder volume.
+- **Root cause:** The creator docs warn that Sphere and Cylinder emitter shapes do not display correctly when the emitter is parented to an Attachment, and say these shapes should only be used when the emitter is parented to a BasePart.
+- **Fix:** Parent the Sphere or Cylinder emitter to a BasePart instead of an Attachment. If the effect must follow a point on the part, move the part or use an emitter shape that works on attachments.
+- **Self-check (static):** Scan the place for ParticleEmitter instances whose Parent is an Attachment and whose Shape is Enum.ParticleEmitterShape.Sphere or Cylinder, and list their paths. Pass when: No ParticleEmitter with a Sphere or Cylinder shape is parented to an Attachment.
+- **Micro-insights:** Other emitter shapes are not named in this warning. An Attachment is still useful for placing effects; the warning is specific to these two shapes.
+- **Playbooks:** [roblox/ASSETS_3D_VFX_AUDIO_UI.md](../../engines/roblox/ASSETS_3D_VFX_AUDIO_UI.md#wave-38-troubleshooting)
+- **Sources:** [1](https://create.roblox.com/docs/effects/particle-emitters)
+- **Attribution:** Roblox Creator Documentation, licensed CC BY 4.0 (code samples MIT); content paraphrased
+
+### Roblox flipbook particle effects disappear on older phones (`ch_roblox_flipbook_particles_deactivated_on_low_memory_clients`)
+- **Platforms / Engine / Language:** roblox, mobile | `roblox` | luau
+- **Symptom:** Animated flipbook particles look right in Studio and on strong devices, but on older mobile phones some or all flipbook effects stop showing.
+- **Root cause:** Flipbooks and other custom-texture features cost memory to render. When a client is low on memory, which is likely on older mobile phones, the client automatically deactivates flipbooks.
+- **Fix:** Reduce flipbook memory use: use fewer unique animated particle effects, reuse flipbook textures instead of unique ones, and choose smaller texture resolutions. Make sure gameplay does not depend on seeing a flipbook.
+- **Self-check (static):** Count unique flipbook textures in the place and record their resolutions. Run the game in the Studio device emulator on a low-end phone preset and check that important effects still appear or have a fallback. Pass when: Unique flipbook textures stay within the budget chosen for low-end devices, and no gameplay cue depends only on a flipbook.
+- **Micro-insights:** Reusing textures costs less memory than using unique textures. FlipbookLayout only matters after a valid flipbook texture is set.
+- **Playbooks:** [roblox/ASSETS_3D_VFX_AUDIO_UI.md](../../engines/roblox/ASSETS_3D_VFX_AUDIO_UI.md#wave-38-troubleshooting)
+- **Sources:** [1](https://create.roblox.com/docs/effects/particle-emitters)
+- **Attribution:** Roblox Creator Documentation, licensed CC BY 4.0 (code samples MIT); content paraphrased
+
+### KTX2 compressed textures look darker than the originals in three.js (`ch_threejs_ktx2_texture_darker_when_not_power_of_two`)
+- **Platforms / Engine / Language:** web | `threejs` | js_ts
+- **Symptom:** A glTF model compressed with KTX2 (for example ETC1S through glTF Transform) loads, but its textures look much darker than the uncompressed version, and the darkness changes with distance or viewing angle.
+- **Root cause:** The darkness was traced to mipmaps. Devices without WebGL 2 need power-of-two texture dimensions, and even on WebGL 2 devices resizing to powers of two fixed the darker result in the reported case. Mipmap choice changes with distance and angle, which is why the artifact shifts as the view moves.
+- **Fix:** Resize textures to power-of-two dimensions when compressing, for example with the glTF Transform --power-of-two option, then compare the compressed and original models side by side.
+- **Self-check (runtime):** Load the original and KTX2 versions of the same model in one scene, capture both at near and far distances, and compare average brightness of the textured area. Pass when: The compressed model matches the original brightness within a small tolerance at both distances.
+- **Micro-insights:** A change with distance or viewing angle points to mipmaps rather than color space. The helper who answered said they did not fully understand the mechanism, so treat the cause as likely but not proven.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-38-troubleshooting)
+- **Sources:** [1](https://discourse.threejs.org/t/ktx2-compressed-textures-come-out-darker-than-the-originals/51618)
+
+### Light colors on an imported glTF model look brighter than authored in three.js (`ch_threejs_gltf_light_colors_brighter_from_srgb_emissive`)
+- **Platforms / Engine / Language:** web | `threejs` | js_ts
+- **Symptom:** Vivid colors such as pure red, green and blue display as expected, but lighter colors such as pink come out brighter than in the authoring tool.
+- **Root cause:** In the reported file the emissive color was stored in sRGB although glTF expects linear values, and the metallic PBR material was not what the author intended. Lighting and tone mapping then shift light colors more visibly than saturated primaries.
+- **Fix:** If the model is meant to show flat colors, export it as unlit, or convert it: read the emissive color, convert it from sRGB to linear, use it as the base color, and mark the material unlit (for example with the glTF Transform unlit function). Expect small differences from tone mapping.
+- **Self-check (runtime):** Render the model and compare sampled pixel colors of light-colored areas with the authored hex colors. Pass when: Light colors match the authored colors within a small tolerance after the conversion or unlit export.
+- **Micro-insights:** Saturated primaries can look correct even when light colors are wrong, so test pastel colors too. Tone mapping can still shift the result slightly.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-38-troubleshooting)
+- **Sources:** [1](https://discourse.threejs.org/t/imported-gltf-color-looks-lighter/65308)
+
+### Switching a three.js material between an image texture and a VideoTexture makes one of them too bright or too dark (`ch_threejs_videotexture_swap_needs_material_needs_update`)
+- **Platforms / Engine / Language:** web | `threejs` | js_ts
+- **Symptom:** After material.map is switched from an image texture to a VideoTexture, the video looks too bright. After setting material.needsUpdate to fix the video and switching back, the image looks too dark.
+- **Root cause:** Color space conversion is implemented differently for video textures than for normal textures, so a shader compiled for one texture type applies the wrong conversion to the other until it is recompiled.
+- **Fix:** Set material.needsUpdate = true whenever material.map switches between a normal texture and a VideoTexture that uses sRGB color space, so the shader recompiles for the new texture type.
+- **Self-check (runtime):** Switch the map in both directions in a test scene and sample the brightness of a known color patch after each switch. Pass when: Both the image and the video show the expected brightness after every switch.
+- **Micro-insights:** The maintainer noted that the docs did not mention this requirement at the time of the report.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-38-troubleshooting)
+- **Sources:** [1](https://github.com/mrdoob/three.js/issues/32532)
+
+### A three.js WebGLRenderTarget used as a dynamic texture stops updating after switching to VR (`ch_threejs_webgl_render_target_stops_updating_in_vr`)
+- **Platforms / Engine / Language:** web, vr | `threejs` | js_ts
+- **Symptom:** A scene draws dynamic content into a WebGLRenderTarget and uses it as a texture. It updates in the normal browser view, but after entering an immersive VR session the dynamic texture no longer updates.
+- **Root cause:** While XR is enabled, the renderer directs rendering to the XR framebuffer and eye views, so an offscreen render target pass can be skipped or sent to the wrong target. Temporarily disabling XR lets the offscreen pass use the render target.
+- **Fix:** Before rendering into the render target during an XR session, set renderer.xr.enabled to false, render into the target, then restore renderer.xr.enabled to true before the XR frame continues.
+- **Self-check (runtime):** In an XR emulator and on a headset, draw a changing pattern into the render target and sample the displayed texture over several frames. Pass when: The sampled texture changes over time in both the desktop view and the VR session.
+- **Micro-insights:** The reporter confirmed the workaround in an emulator and on a real device. A related A-Frame node uses the same idea of disabling XR during offscreen passes.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-38-troubleshooting), [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-38-troubleshooting)
+- **Sources:** [1](https://discourse.threejs.org/t/dynamic-textures-webglrendertarget-stops-updating-when-switching-to-vr/79264)
+
+### Changing scene.environment works the first time in WebXR but not afterwards in older three.js (`ch_threejs_scene_environment_not_updated_after_first_time_in_xr`)
+- **Platforms / Engine / Language:** web, vr | `threejs` | js_ts
+- **Symptom:** In an immersive VR session, setting scene.environment to an HDR texture works the first time, but later changes to scene.environment do not appear. Outside VR the same code works.
+- **Root cause:** Before r163, the environment map handling did not refresh correctly when the environment changed during an XR session.
+- **Fix:** Upgrade three.js to r163 or later, which includes the environment map and XR fix. If upgrading is not possible, set the environment once before entering VR and avoid switching it during the session.
+- **Self-check (runtime):** In VR, switch scene.environment between two clearly different HDR maps several times and capture each eye view. Pass when: Every switch changes the reflections and lighting to the new environment.
+- **Micro-insights:** The maintainer linked the fix to a similar GitHub report and said it would ship with r163.
+- **Currency:** outdated. Use three.js r163 or later; the environment map then updates during XR sessions.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-38-troubleshooting), [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-38-troubleshooting)
+- **Sources:** [1](https://discourse.threejs.org/t/scene-environment-hdr-lost-during-web-xr/42157)
+
+### WebGPU WebXR on desktop PCVR shows the world crawling or warping with head motion (`ch_threejs_webgpu_xr_world_crawl_before_chromium_154`)
+- **Platforms / Engine / Language:** web, vr | `threejs` | js_ts
+- **Symptom:** With WebGPURenderer and an immersive VR session using the webgpu feature on desktop PCVR, stereo renders correctly, but the whole world crawls or warps in proportion to head velocity, with slight shimmer at rest. The same scene with the WebGL path is stable.
+- **Root cause:** The artifact reproduced in plain WebXR samples and another engine's WebGPU fork, while a WebGL layer sample was clean on the same headset, so it sat below the engine. A Chromium fix merged on 2026-08-25 and first shipped in Chromium 154.
+- **Fix:** Treat this as a browser issue, not a three.js bug. Use a Chromium-based browser at version 154 or later, or use the WebGL path (for example forceWebGL) on older browsers.
+- **Self-check (runtime):** Record the browser version, run the same VR scene on the WebGPU and WebGL paths, and compare head-motion stability. Pass when: On Chromium 154 or later, or on the WebGL path, the view stays stable during head turns.
+- **Micro-insights:** The issue was closed as not planned in three.js because the cause was in the browser. Until the fix reached stable Chrome, release Chrome with WebGPU XR enabled still showed the crawl.
+- **Currency:** current. The issue thread reports the Chromium fix first shipped in Chromium 154.0.8025.0.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-38-troubleshooting), [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-38-troubleshooting)
+- **Sources:** [1](https://github.com/mrdoob/three.js/issues/34343)
+
+### An indie 3D scene looks flat or hard to read even though the models are fine (`ch_indie_3d_shader_readability_polish_cards`)
+- **Platforms / Engine / Language:** roblox, web, vr | `core` | none
+- **Symptom:** Models and lighting are technically correct, but the scene looks flat, shadows look muddy, and characters or pickups do not stand out from the background.
+- **Root cause:** Readability and depth come from value contrast, color separation and grounding cues, not only from model detail. A scene with similar values everywhere makes important objects blend in.
+- **Fix:** Consider, but test: try one change at a time from the indie 3D cards, such as a cooler hue in shadows, a rim light on characters, a gradient that grounds objects, tinted outlines, value contrast between gameplay objects and background, and sparse ambient particles. Keep each change only if before and after captures look better.
+- **Self-check (measure):** Capture the scene before and after each change, convert both captures to grayscale, and ask a tester to point out the player, enemies and pickups within two seconds. Pass when: Testers find the gameplay objects faster or equally fast after the change, and the grayscale capture shows clear value separation.
+- **Micro-insights:** Evidence status: consider_but_test, low confidence. Test: apply one card at a time and compare grayscale captures and tester identification time. Keep the look consistent with the project's style guide.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-38-troubleshooting), [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-38-troubleshooting)
+- **Sources:** [1](https://x.com/Kong_Hank/status/2138581990542868943)

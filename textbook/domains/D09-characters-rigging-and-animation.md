@@ -2686,3 +2686,87 @@ Added by Wave 32 thin-coverage research (December 30, 2026). Each entry mirrors 
 - **Micro-insights:** The reporter noted that the bug had a low probability of appearing and could require many page refreshes, so a single run is not enough to rule it out.
 - **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-37-troubleshooting)
 - **Sources:** [1](https://github.com/pixijs/pixijs/pull/6487)
+
+## Wave 38: Challenge Playbook & Micro-Insights
+
+### A bone animation loaded from a separate GLB plays, but bones that should hold a different static pose stay in the base pose (`ch_threejs_animation_from_separate_file_skips_static_bone_poses`)
+- **Platforms / Engine / Language:** web | `threejs` | js_ts
+- **Symptom:** A base model is in a standard pose. An animation from another file includes bones that are not animated but are posed differently. When the animation is applied, those static bones keep the base model's pose.
+- **Root cause:** Animation clips only carry tracks for properties that change. Bones that hold a different pose but never move have no tracks, so playing the clip never sets their pose.
+- **Fix:** Load the animation file's scene, find its bones or nodes, and for each one find the matching node by name in the target model. Copy the source transform (matrix, decomposed into position, quaternion and scale) onto the target node before or while playing the clip.
+- **Self-check (runtime):** Apply the separate animation and compare each bone's local transform with the same bone in the animation file at the first frame. Pass when: Every bone, including unanimated ones, matches the pose stored in the animation file.
+- **Micro-insights:** In the report the model file did not expose bones in its scene, so the matching was done over nodes by name.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-38-troubleshooting)
+- **Sources:** [1](https://discourse.threejs.org/t/initial-positions-of-joints-not-applied-when-glb-bone-animation-is-played-on-model-from-separate-file/58725)
+
+### A three.js model with skeletal animation can no longer be picked by raycast after the animation plays (`ch_threejs_skinned_mesh_picking_fails_after_animation_stale_bounds`)
+- **Platforms / Engine / Language:** web | `threejs` | js_ts
+- **Symptom:** Clicking or raycasting a skinned character works in its rest pose, but after the animation moves the character, picks miss it or hit where it used to be.
+- **Root cause:** Raycasting first tests the object's bounding volume. A skinned mesh deforms with its bones, so bounds computed from the rest pose no longer contain the animated shape, and the ray is rejected before triangle tests.
+- **Fix:** Recompute the bounding volumes on the SkinnedMesh itself, for example by calling its computeBoundingBox and computeBoundingSphere in the render loop or after pose changes. Recomputing the bounds on the geometry has no effect for skinned meshes.
+- **Self-check (runtime):** Play the animation, raycast at the character's current visible position from several angles, and record hits. Pass when: Rays aimed at the visible animated character hit it.
+- **Micro-insights:** SkinnedMesh has its own computeBoundingBox and computeBoundingSphere methods.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-38-troubleshooting)
+- **Sources:** [1](https://github.com/mrdoob/three.js/issues/30805)
+
+### Resetting bones with Skeleton.pose() has no visible effect while a three.js AnimationMixer is active (`ch_threejs_mixer_ignores_external_bone_reset_while_active`)
+- **Platforms / Engine / Language:** web | `threejs` | js_ts
+- **Symptom:** Code calls Skeleton.pose() or otherwise changes bones while an animation is playing or paused, but the next AnimationMixer.update does not apply the reset. Tracks that did not change since the last update keep their previous values.
+- **Root cause:** The mixer compares newly accumulated values with its own cached values and skips writing tracks that did not change. It does not notice outside changes, and the maintainers chose not to bypass the cache for performance reasons.
+- **Fix:** Do not change properties that an active mixer owns. Stop or uncache the action or mixer before resetting the skeleton, or drive the reset through the animation system, for example by playing a pose clip.
+- **Self-check (runtime):** While a clip is active, reset the skeleton and step the mixer once, then compare bone transforms with the rest pose. Pass when: After using the chosen approach, the bones match the intended reset pose.
+- **Micro-insights:** The maintainers stated it is not allowed to externally mutate properties an active mixer owns. The issue was closed as not planned, so this is a known limitation.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-38-troubleshooting)
+- **Sources:** [1](https://github.com/mrdoob/three.js/issues/25518)
+
+### Rotating a Babylon.js bone in Space.WORLD gives an abnormal result (`ch_babylon_bone_space_world_needs_absolute_matrices`)
+- **Platforms / Engine / Language:** web | `babylon` | js_ts
+- **Symptom:** Code sets a bone's rotation in world space, for example for look-at or IK adjustments, and the bone turns to the wrong orientation.
+- **Root cause:** World-space bone transforms are derived from the skeleton's absolute matrices. If those matrices are stale, the conversion between local and world space uses old values.
+- **Fix:** Call skeleton.computeAbsoluteMatrices() before reading or setting bone transforms in Space.WORLD, because world-space bone operations rely on the absolute matrices being up to date.
+- **Self-check (runtime):** Set a bone to a known world rotation after the skeleton updates, then read it back in world space. Pass when: The bone's world rotation matches the requested rotation.
+- **Micro-insights:** A maintainer gave this answer on the issue.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-38-troubleshooting)
+- **Sources:** [1](https://github.com/BabylonJS/Babylon.js/issues/14619)
+
+### A Roblox layered accessory lets the body clip through it or float inside it (`ch_roblox_wraplayer_target_shaping_lets_body_clip_or_float`)
+- **Platforms / Engine / Language:** roblox | `roblox` | luau
+- **Symptom:** A layered clothing item or accessory uses fitting maps, and on some body shapes the body pokes through the accessory or appears to float inside it.
+- **Root cause:** TargetShaping ranges from 0 to 1 and affects only layers that use fitting maps. At 0 the inner cage is held firmly to the body or the layer underneath; above 0 that hold loosens, so the inner cage can move independently while the body still uses the standard fit.
+- **Fix:** Keep WrapLayer.TargetShaping at 0 unless the looser fit is intended, and check the accessory on several body shapes. If a value above 0 is needed for style, test each supported body shape for clipping.
+- **Self-check (static):** Find WrapLayer instances with TargetShaping above 0, then capture each accessory on the smallest and largest supported body shapes from several angles. Pass when: No body part pokes through the accessory and no visible gap shows the body floating inside it on the tested shapes.
+- **Micro-insights:** Values between 0 and 1 blend the firm hold and the original shape.
+- **Playbooks:** [roblox/GENRE_KITS_AND_CHARACTERS.md](../../engines/roblox/GENRE_KITS_AND_CHARACTERS.md#wave-38-troubleshooting)
+- **Sources:** [1](https://create.roblox.com/docs/avatar/layered-accessories/fitting-maps)
+- **Attribution:** Roblox Creator Documentation, licensed CC BY 4.0 (code samples MIT); content paraphrased
+
+### A custom Roblox animation that replaces a default animation such as running does not loop or end correctly (`ch_roblox_default_animation_replacement_needs_end_keyframe`)
+- **Platforms / Engine / Language:** roblox | `roblox` | luau
+- **Symptom:** An animation exported to replace a default character animation such as run or jump plays, but it does not transition or loop as the default animation did.
+- **Root cause:** The default animation system looks for a final keyframe named End to know where the replacement animation ends, so a differently named last keyframe breaks the replacement behavior.
+- **Fix:** Before exporting an animation that will replace a default character animation, rename its final keyframe to End. The name is case-sensitive. In the Animation Editor, right-click the final keyframe marker, choose Rename Keyframe, type End and save.
+- **Self-check (static):** Load the exported animation's keyframe sequence and check that its last keyframe is named exactly End. Pass when: The last keyframe of every default-replacement animation is named End.
+- **Micro-insights:** Animations saved locally go to ServerStorage, which does not replicate; clients need them in ReplicatedStorage.
+- **Playbooks:** [roblox/GENRE_KITS_AND_CHARACTERS.md](../../engines/roblox/GENRE_KITS_AND_CHARACTERS.md#wave-38-troubleshooting)
+- **Sources:** [1](https://create.roblox.com/docs/animation/editor)
+- **Attribution:** Roblox Creator Documentation, licensed CC BY 4.0 (code samples MIT); content paraphrased
+
+### Characters, menus and icons look like they came from different games (`ch_style_bible_consistency_against_generated_look`)
+- **Platforms / Engine / Language:** roblox, web, vr | `core` | none
+- **Symptom:** Art made at different times or by different tools mixes outline weights, palettes, shading and proportions, so the game looks assembled rather than designed.
+- **Root cause:** Visual consistency comes from shared rules applied to every asset. Without written rules, each asset follows its own source's defaults.
+- **Fix:** Consider, but test: write a short style bible before producing art, covering palette, outline weight, shading style, proportions and lighting direction, and check every new asset against it. Keep one style across menus, characters and icons.
+- **Self-check (static):** Put screenshots of menus, characters and icons side by side and score each asset against the style bible checklist. Pass when: Every asset passes the checklist, or deviations are listed and fixed.
+- **Micro-insights:** Evidence status: consider_but_test, low confidence. Test: compare tester ratings of screenshots before and after aligning assets to the style bible. Use original art only.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-38-troubleshooting), [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-38-troubleshooting)
+- **Sources:** [1](https://x.com/leolee_log/status/2138579163963633759)
+
+### Characters and props look pasted onto the scene instead of standing in it (`ch_contact_shadows_ground_actors_in_scene`)
+- **Platforms / Engine / Language:** roblox, web, vr | `core` | none
+- **Symptom:** Actors seem to float or look cut out, especially in top-down or stylized views where real-time shadows are weak or disabled.
+- **Root cause:** Viewers judge contact with the ground from the darkening right under an object. Without it, the brain reads the object as separate from the surface.
+- **Fix:** Consider, but test: put a soft contact shadow under each actor, make it widen and fade as the actor rises, and keep one consistent light direction across the scene.
+- **Self-check (measure):** Capture actors standing, jumping and landing, and compare with and without contact shadows. Pass when: In captures, actors read as touching the ground, and the shadow grows and fades as they rise.
+- **Micro-insights:** Evidence status: consider_but_test, low confidence. Test: before and after captures plus a short playtest asking which version looks grounded. Cheap blob shadows cost less than real-time shadows on low-end devices.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-38-troubleshooting), [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-38-troubleshooting)
+- **Sources:** [1](https://x.com/leolee_log/status/2138579163963633759)

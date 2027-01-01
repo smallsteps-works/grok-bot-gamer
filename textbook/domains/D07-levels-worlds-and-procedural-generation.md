@@ -2100,3 +2100,71 @@ Added by Wave 32 thin-coverage research (December 30, 2026). Each entry mirrors 
 - **Attribution:** paraphrased from the cited Stack Overflow question and answer, licensed CC BY-SA.
 - **Self-check (runtime):** Zoom and pan the tilemap and scan for lines between tiles. Pass when: No grid lines appear between tiles.
 - **Sources:** [1](https://stackoverflow.com/questions/53462726)
+
+## Wave 38: Challenge Playbook & Micro-Insights
+
+### A drunkard walk generator carves big open blobs instead of corridors (`ch_drunkard_walk_makes_blobs_without_direction_bias`)
+- **Platforms / Engine / Language:** roblox, web, vr | `core` | none
+- **Symptom:** A random walker starts at a point and moves to random neighboring tiles, but the result is large clumps of open space rather than winding paths.
+- **Root cause:** Choosing each step independently makes the walker turn often and revisit nearby tiles, which fills areas. Favoring the previous direction makes longer straight runs and more corridor-like paths.
+- **Fix:** Remember the direction of the last step and bias the next random choice toward continuing in that direction. One approach is to draw a random number up to the number of directions plus a bias amount, and reuse the last direction when the number falls in the bias range.
+- **Self-check (measure):** Generate many maps with and without the bias and measure the share of open tiles and the average straight run length. Pass when: Generated maps show corridors with the intended width and fewer large open blobs.
+- **Micro-insights:** Paraphrased from Game Development Stack Exchange, CC BY-SA.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-38-troubleshooting), [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-38-troubleshooting)
+- **Sources:** [1](https://gamedev.stackexchange.com/q/109902), [2](https://gamedev.stackexchange.com/a/109919)
+- **Attribution:** Game Development Stack Exchange question 109902 and answer 109919, licensed CC BY-SA; content paraphrased
+
+### Cellular automata smoothing leaves a noisy map with small holes (`ch_cellular_automata_smoothing_skips_empty_cells`)
+- **Platforms / Engine / Language:** roblox, web, vr | `core` | none
+- **Symptom:** A map is randomly filled, then smoothed by counting neighbors, but the result stays messy and full of tiny gaps.
+- **Root cause:** If smoothing only evaluates cells that are already land, empty cells can never be filled, so small holes and noise remain.
+- **Fix:** Apply the neighbor rule to every cell, including empty ones. For example, turn an empty cell into land when enough neighbors are land, which fills tiny ponds. For more control, use expansion and contraction steps or structural checks instead of only counting neighbors.
+- **Self-check (measure):** Run the smoothing passes and count isolated single-cell holes and one-cell specks in the result. Pass when: The smoothed map has few isolated holes or specks and keeps the intended large shapes.
+- **Micro-insights:** Neighbor counting is simpler; structural analysis gives more control. Paraphrased from Game Development Stack Exchange, CC BY-SA.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-38-troubleshooting), [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-38-troubleshooting)
+- **Sources:** [1](https://gamedev.stackexchange.com/q/154540), [2](https://gamedev.stackexchange.com/a/154542)
+- **Attribution:** Game Development Stack Exchange question 154540 and answer 154542, licensed CC BY-SA; content paraphrased
+
+### Laying out pre-made rooms with walkable hallways is hard to generate without breaking the path (`ch_premade_room_layout_by_replacing_hallways_with_detours`)
+- **Platforms / Engine / Language:** roblox, web, vr | `core` | none
+- **Symptom:** A level uses pre-made rooms on a grid, joined by real hallways. Random placement often leaves rooms disconnected or overlapping.
+- **Root cause:** Replacing a hallway with a longer path through new rooms keeps the start and end connected, because the new path joins the same two rooms the hallway joined.
+- **Fix:** Start with a straight chain of rooms and hallways from start to end. Repeatedly pick a hallway, replace it with a detour through two new rooms placed to one side where space is free, and renumber. Skip hallways where neither side has room.
+- **Self-check (runtime):** After generation, run a flood fill from the start room through hallways and check that the end room and every placed room are reached, and that no rooms overlap. Pass when: All rooms are reachable from the start and no two rooms occupy the same grid cell.
+- **Micro-insights:** Adding rooms sideways can create backtracking paths. Paraphrased from Game Development Stack Exchange, CC BY-SA.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-38-troubleshooting), [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-38-troubleshooting)
+- **Sources:** [1](https://gamedev.stackexchange.com/q/146660), [2](https://gamedev.stackexchange.com/a/147269)
+- **Attribution:** Game Development Stack Exchange question 146660 and answer 147269, licensed CC BY-SA; content paraphrased
+
+### Local changes to Roblox parts disappear after the player walks away and comes back (`ch_roblox_streamed_out_instance_loses_local_property_changes`)
+- **Platforms / Engine / Language:** roblox | `roblox` | luau
+- **Symptom:** A client script changes a property locally, such as a door color or a part's transparency. After the area streams out and streams back in, the change is gone.
+- **Root cause:** When an instance streams out it is parented to nil, and local-only property changes that were not replicated to the server can be lost when it streams back in.
+- **Fix:** Keep client-only state in script data, and reapply it when the instance streams back in, for example by listening for the instance or using a persistent tag lookup. Put changes that everyone should see on the server.
+- **Self-check (runtime):** In a streaming-enabled playtest, make a local change, move far enough for the area to stream out, return, and compare the property with the intended value. Pass when: The local change is still visible after the instance streams back in.
+- **Micro-insights:** Removal signals such as ChildRemoved fire on the parent when an instance streams out, but the instance is not destroyed like with Destroy.
+- **Playbooks:** [roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md](../../engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md#wave-38-troubleshooting)
+- **Sources:** [1](https://create.roblox.com/docs/workspace/streaming/index)
+- **Attribution:** Roblox Creator Documentation, licensed CC BY 4.0 (code samples MIT); content paraphrased
+
+### A Roblox NPC path computed while the character is falling starts in the wrong place (`ch_roblox_pathfinding_computed_while_character_falling`)
+- **Platforms / Engine / Language:** roblox | `roblox` | luau
+- **Symptom:** An NPC asks for a path while jumping or falling, and the path starts from an unexpected position or fails.
+- **Root cause:** If the path is computed while the character is falling through the air, the pathfinder has to guess an appropriate start position for the path.
+- **Fix:** Wait until the humanoid is touching the ground before computing the path, as the official pathfinding example does.
+- **Self-check (log):** Make an NPC jump and request paths during the jump and after landing, and log the first waypoint position. Pass when: Paths are only computed while grounded, and the first waypoint is near the NPC.
+- **Micro-insights:** Recompute a path only when a blocked waypoint is ahead of the NPC, not behind it.
+- **Playbooks:** [roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md](../../engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md#wave-38-troubleshooting)
+- **Sources:** [1](https://create.roblox.com/docs/characters/pathfinding)
+- **Attribution:** Roblox Creator Documentation, licensed CC BY 4.0 (code samples MIT); content paraphrased
+
+### Roblox procedural terrain cannot be filled with custom terrain materials using the fill methods (`ch_roblox_terrain_fill_methods_write_only_default_materials`)
+- **Platforms / Engine / Language:** roblox | `roblox` | luau
+- **Symptom:** A generator uses Terrain fill methods to paint custom terrain materials, but the result shows default materials, or reads report Grass.
+- **Root cause:** The terrain fill methods only write default materials. The SolidMaterial channel and ReadVoxels report every custom material as Grass, so custom slots must be written and read through the voxel channels.
+- **Fix:** Write custom material slot indices with Terrain:WriteVoxelChannels on the SolidMaterialIndex channel, and read them back with ReadVoxelChannels. Enable custom terrain materials as required.
+- **Self-check (runtime):** Generate a region with a custom material, read SolidMaterialIndex with ReadVoxelChannels, and compare with the intended slot. Pass when: The read slot indices match the intended custom materials.
+- **Micro-insights:** Related nodes cover custom materials appearing as grass when Expanded Terrain is off, and ReplaceMaterial not replacing custom materials.
+- **Playbooks:** [roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md](../../engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md#wave-38-troubleshooting)
+- **Sources:** [1](https://create.roblox.com/docs/parts/terrain), [2](https://create.roblox.com/docs/parts/custom-terrain-materials)
+- **Attribution:** Roblox Creator Documentation, licensed CC BY 4.0 (code samples MIT); content paraphrased
