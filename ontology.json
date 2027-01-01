@@ -1970,7 +1970,8 @@
       ],
       "playbooks": [
         "skills/gamer-getting-started/SKILL.md",
-        "UPGRADE_PATCH_DROP_IN.md"
+        "UPGRADE_PATCH_DROP_IN.md",
+        "engines/webgl/PLAYBOOK.md"
       ],
       "platforms": [
         "unknown"
@@ -2422,7 +2423,8 @@
         "engines/webgl/PLAYBOOK.md",
         "engines/unreal/PLAYBOOK.md",
         "engines/pc/PLAYBOOK.md",
-        "engines/vr/PLAYBOOK.md"
+        "engines/vr/PLAYBOOK.md",
+        "engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md"
       ],
       "platforms": [
         "unknown"
