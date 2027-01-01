@@ -102,6 +102,9 @@ def print_challenge(node: dict, data: dict) -> None:
         print(f"  Root cause: {f.get('root_cause_principle', '')}")
         sc = f.get("self_check") or {}
         print(f"  Self-check: {sc.get('recipe', '')} (pass when: {sc.get('pass_when', '')})")
+    import node_currency
+    for line in node_currency.display_lines(node):
+        print(line)
     for edge in data["edges"]:
         if edge["rel"] == "hands_off_to":
             continue
@@ -542,7 +545,7 @@ def _facets_in(text: str, table: dict) -> list[str]:
 # version, or the FTS5 mode changes, or when the cache is missing or unreadable.
 # ---------------------------------------------------------------------------
 GLOBAL_SOURCES = ("ontology.json", "scripts/intent_taxonomy.json", "scripts/synapse_scoring_config.json")
-INDEX_SCHEMA = "7-failure-block"  # adds source_tier, source_validity, novelty_score, discovery_prior
+INDEX_SCHEMA = "8-currency"  # currency marks and failed-attempt notes  # adds source_tier, source_validity, novelty_score, discovery_prior
 
 
 def _rel(root: Path, f: Path) -> str:
@@ -628,7 +631,8 @@ def _infer_genres(n: dict) -> list[str]:
 
 def _payload(n: dict) -> dict:
     keep = ("id", "name", "kind", "domain", "summary", "chapters", "playbooks", "challenge", "license", "status",
-            "engine", "intents", "platforms", "genres", "tags", "synapse", "superseded_by", "stage", "failure")
+            "engine", "intents", "platforms", "genres", "tags", "synapse", "superseded_by", "stage", "failure",
+            "currency", "attempt_notes")
     p = {k: n[k] for k in keep if k in n}
     eb = n.get("empirical_benchmarks")
     if eb:
@@ -701,6 +705,9 @@ class _IndexWriter:
         lv = syn.get("last_validated", "")
         hl = int(syn.get("decay_half_life_days", 0) or 0)
         prio = -shard_store.effective_rank_weight(syn, self.cfg, self.now, self.floor) if syn else -1.0
+        if syn and "currency" in n:
+            import node_currency
+            prio *= node_currency.rank_factor(n)
         if syn and "source_validity" in syn:
             tier, sv, nv = syn.get("source_tier"), float(syn["source_validity"]), float(syn["novelty_score"])
             dp = round(shard_store.discovery_prior(syn, self.cfg), 4)
@@ -991,8 +998,13 @@ class PreflightIndex:
             eff = shard_store.blended_weight(syn, self.cfg) * dec
         else:
             eff = w * dec
+        cf = 1.0
+        if '"currency"' in data:
+            import node_currency
+            cf = node_currency.rank_factor(json.loads(data))
+            eff *= cf
         return {"rid": rid, "id": nid, "kind": kind, "domain": dom, "hot": hot, "eff": eff, "decay": dec,
-                "tier": tier, "sv": sv, "nv": nv, "dp": dp, "_syn": syn,
+                "tier": tier, "sv": sv, "nv": nv, "dp": dp, "_syn": syn, "cf": cf,
                 "plats": plats.split(), "gens": gens.split(), "_data": data}
 
     _COLS = "rid,id,kind,domain,hot,w,lv,hl,source_tier,source_validity,novelty_score,discovery_prior,plats,gens,data"
@@ -1282,7 +1294,7 @@ def preflight(idx: PreflightIndex, assignment: str, platform: str | None = None,
             continue
         ew = n["eff"]
         if prefer_novel and n["_syn"] is not None:
-            ew = shard_store.blended_weight(n["_syn"], idx.cfg, prefer_novel=True) * n["decay"]
+            ew = shard_store.blended_weight(n["_syn"], idx.cfg, prefer_novel=True) * n["decay"] * n.get("cf", 1.0)
         n["rank_w"] = ew
         s = r * ew
         if n["kind"] in KIT_KINDS:

@@ -501,6 +501,12 @@ class NearbyIndex:
                     value *= factor
                     if abs(factor - 1.0) >= 0.01:
                         reasons = reasons + ["community feedback on insights x%.2f" % factor]
+                    if "currency" in self.nodes.get(nid, {}):
+                        import node_currency
+                        cf = node_currency.rank_factor(self.nodes[nid])
+                        if cf != 1.0:
+                            value *= cf
+                            reasons = reasons + ["outdated fix x%.2f" % cf]
                     old = layer.get(nid)
                     if old is None or value > old["score"]:
                         layer[nid] = {"score": value, "hop": depth, "path": path + [nid], "reasons": reasons}
