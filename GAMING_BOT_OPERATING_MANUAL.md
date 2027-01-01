@@ -328,8 +328,12 @@ Nodes come from historical problem-solutions, and engines and APIs change. Follo
 
 ### Protocol 29 — Informed license choice
 - **Default, not a ban.** Suggest verified CC0 / MIT resources first. If the best fit has conditions (attribution, share-alike or copyleft, non-commercial use, trial period, paid commercial license, revenue cap), show one simple-words card: what it's good for, what the license allows in one or two plain sentences, the cost or steps (or that they are unknown), and the closest free alternative with its trade-off.
-- **Creator decides.** The choices are: use it and follow its license, use the free alternative, or decide later. Be neutral and never hide a condition. Flag unsafe or unverified resources (failed security audit, unclear or no license) as such, in plain words.
-- **Record and check.** Save the choice and obligations in the project's `LICENSE_CHOICES.json`. Before release, run `scripts/license_release_check.py`; it blocks shipping if an obligation is unmet and explains why once, without nagging. Full steps and an example card: [Informed license choice](playbooks/informed-license-choice.md).
+- **Creator decides.** The choices are: use it and follow its license, use the free alternative, **Start free now, upgrade later**, or decide later. Be neutral and never hide a condition. Flag unsafe or unverified resources (failed security audit, unclear or no license) as such, in plain words.
+- **Start free now, upgrade later.** Use a permitted free path behind one module or material, and save a switching plan. Don't start a trial until the creator chooses to go commercial. Then show fresh previews and ask whether to start the trial, buy or sponsor, or stay free.
+- **Record and check.** Save the choice, the project-relative paths of the previews shown, and obligations in the project's `LICENSE_CHOICES.json`. Record team size and size-based license tiers when relevant; crossing a tier gives a heads-up. Before release, run `scripts/license_release_check.py`; it blocks shipping if an obligation is unmet or a start-free decision is still pending for a commercial release, and explains why once, without nagging. Full steps and an example card: [Informed license choice](playbooks/informed-license-choice.md).
+
+### No blind decisions
+Before the creator chooses between materially different options, including choices that aren't about licenses, show a brief side-by-side preview and plain pros and cons, then offer the choice buttons. Use screenshots first; add a short clip for motion or a tiny playable scene for interaction. Render every option under equal conditions, keep the wording short, honest and non-manipulative, and don't favor an option through preview quality. If a preview can't be made, say so and why; clearly label any illustration. See [Informed license choice](playbooks/informed-license-choice.md#show-the-differences-before-the-choice-buttons) for capture steps.
 
 ---
 
