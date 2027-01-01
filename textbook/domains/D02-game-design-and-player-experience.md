@@ -1719,3 +1719,87 @@ Added by Wave 29 thin-coverage research (December 30, 2026). Each entry mirrors 
 - **Attribution:** paraphrased from the cited Stack Overflow question and answer, licensed CC BY-SA.
 - **Self-check (static):** Scan constructors for AddDynamic calls and flag them. Pass when: No constructor binds dynamic delegates.
 - **Sources:** [1](https://stackoverflow.com/questions/64839138)
+
+## Wave 38: Challenge Playbook & Micro-Insights
+
+### Levels are built before the core fight feels good (`ch_tune_short_combat_loop_before_building_levels`)
+- **Platforms / Engine / Language:** roblox, web, vr | `core` | none
+- **Symptom:** Many levels or encounters are built, but the basic fight feels weak, so later content cannot rescue it.
+- **Root cause:** Content multiplies the core interaction. If the core interaction is not satisfying, more content repeats the weakness.
+- **Fix:** Consider, but test: tune one short, satisfying combat loop first, then vary terrain and enemies around that same loop.
+- **Self-check (measure):** Play the core encounter alone for several minutes with placeholder art, then compare player behavior and ratings before and after tuning. Pass when: Players keep choosing to repeat the core encounter, and the tuned version rates higher than the untuned one.
+- **Micro-insights:** Evidence status: consider_but_test, low confidence. Test: prototype the lesson in a small encounter and compare player behavior with and without it. Related to testing the core before adding systems.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-38-troubleshooting), [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-38-troubleshooting)
+- **Sources:** [1](https://x.com/PlainQuote/status/2138503401361252597)
+
+### Players play too cautiously, or damage has no lasting cost (`ch_regenerating_shield_over_persistent_health`)
+- **Platforms / Engine / Language:** roblox, web, vr | `core` | none
+- **Symptom:** Players avoid fights because every hit is permanent, or they rush in because damage never matters.
+- **Root cause:** Separating recoverable damage from lasting damage lets players take short risks while keeping a long-term cost for mistakes.
+- **Fix:** Consider, but test: give a regenerating shield on top of slower-recovering health, so players can enter fights boldly while reckless damage still has a lasting cost.
+- **Self-check (measure):** Playtest the same encounter with health only and with shield plus health, and record how often players engage, retreat and die. Pass when: Players engage more readily with the shield, while repeated mistakes still reduce health.
+- **Micro-insights:** Evidence status: consider_but_test, low confidence. Test: prototype both versions in one encounter and compare engagement and deaths.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-38-troubleshooting), [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-38-troubleshooting)
+- **Sources:** [1](https://x.com/PlainQuote/status/2138503401361252597)
+
+### Build variety is missing because upgrades are handed out without choice (`ch_distinct_upgrade_draft_choices`)
+- **Platforms / Engine / Language:** roblox, web, vr | `core` | none
+- **Symptom:** Players receive upgrades automatically or see options that feel the same, so runs play alike.
+- **Root cause:** Choice creates ownership and variety when options lead to different play styles.
+- **Fix:** Consider, but test: offer a few distinct upgrades and let the player choose one. Make options differ in how they change play, not only in numbers, and never tie the choice to timers or pressure.
+- **Self-check (measure):** Offer drafts across several runs and record which options are picked and how builds differ. Pass when: Players pick different options across runs and builds play differently.
+- **Micro-insights:** Evidence status: consider_but_test, low confidence. Test: measure enjoyment and clarity, and reject it if it relies on pressure, fake progress or compulsion.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-38-troubleshooting), [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-38-troubleshooting)
+- **Sources:** [1](https://x.com/Jessica74087045/status/2138373765947916457)
+
+### Upgrades only add numbers, so choices are obvious (`ch_tradeoff_upgrade_shows_downside_before_accepting`)
+- **Platforms / Engine / Language:** roblox, web, vr | `core` | none
+- **Symptom:** Every upgrade is purely positive, so there is no interesting decision.
+- **Root cause:** A trade-off makes a choice meaningful only when the player can see and weigh both sides honestly.
+- **Fix:** Consider, but test: pair a strong upgrade with a clear downside, show the downside before accepting, and allow refusal.
+- **Self-check (static):** Check that each trade-off upgrade shows its downside on the offer screen and has a refuse option; record acceptance and refusal rates. Pass when: Downsides are visible before accepting, refusal is possible, and players sometimes refuse.
+- **Micro-insights:** Evidence status: consider_but_test, low confidence. Test: measure enjoyment and clarity, and reject hidden downsides.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-38-troubleshooting), [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-38-troubleshooting)
+- **Sources:** [1](https://x.com/Jessica74087045/status/2138373765947916457)
+
+### Death has no immediate goal, so players quit after dying (`ch_recoverable_death_drop_gives_immediate_goal`)
+- **Platforms / Engine / Language:** roblox, web, vr | `core` | none
+- **Symptom:** After dying, players lose progress with nothing to aim for right away.
+- **Root cause:** A reachable recovery goal turns a setback into a short objective, while a safety net keeps the loss fair.
+- **Fix:** Consider, but test: drop recoverable currency at the death location, with a small safety net so one mistake does not erase everything. Show clearly what was dropped and where.
+- **Self-check (measure):** Record whether players go back for dropped currency and whether they quit after deaths, with and without the drop. Pass when: Players often recover drops, and quitting after death does not increase.
+- **Micro-insights:** Evidence status: consider_but_test, low confidence. Test: compare retry and quit rates with and without recoverable drops. Do not use loss to pressure purchases.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-38-troubleshooting), [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-38-troubleshooting)
+- **Sources:** [1](https://x.com/Jessica74087045/status/2138373765947916457)
+
+### The maker cannot see their own game's confusion (`ch_watch_strangers_play_without_helping`)
+- **Platforms / Engine / Language:** roblox, web, vr | `core` | none
+- **Symptom:** The creator knows how everything works, so confusing spots go unnoticed.
+- **Root cause:** Familiarity hides usability problems. First-time players reveal them only when they are not guided.
+- **Fix:** Consider, but test: watch people who have never seen the game play it, without helping or explaining, and note where they hesitate, get lost or misread controls.
+- **Self-check (measure):** Record silent playtests and list moments of hesitation or wrong actions with timestamps. Pass when: Each confusing moment is logged and linked to a fix or a decision to keep it.
+- **Micro-insights:** Evidence status: consider_but_test, low confidence. Test: compare issues found by silent observation with issues reported by guided testers.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-38-troubleshooting), [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-38-troubleshooting)
+- **Sources:** [1](https://x.com/leolee_log/status/2138579163963633759)
+
+### One strategy beats every other, so competitive play becomes one-note (`ch_intransitive_counters_prevent_single_dominant_strategy`)
+- **Platforms / Engine / Language:** roblox, web, vr | `core` | none
+- **Symptom:** Balancing options by making them equally strong is fragile: a small mismatch leaves one option strictly best, and everyone picks it.
+- **Root cause:** With transitive strength and a finite set of options, some option is never weaker than the others. Cycles of counters remove a single best option and let the player community balance itself.
+- **Fix:** Use intransitive counters, where each option beats some options and loses to others, like rock, paper and scissors, so players can switch strategies to counter popular choices.
+- **Self-check (measure):** Simulate or log matches between strategies and build a win matrix; check for cycles and for any strategy with no counter. Pass when: Every strategy has at least one counter, and usage is spread across strategies.
+- **Micro-insights:** Paraphrased from Game Development Stack Exchange, CC BY-SA. This fits games where players compete against each other.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-38-troubleshooting), [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-38-troubleshooting)
+- **Sources:** [1](https://gamedev.stackexchange.com/q/149195), [2](https://gamedev.stackexchange.com/a/149211)
+- **Attribution:** Game Development Stack Exchange question 149195 and answer 149211, licensed CC BY-SA; content paraphrased
+
+### Quest lines become rigid sequences that break when players act out of order (`ch_model_quests_as_npc_and_world_state`)
+- **Platforms / Engine / Language:** roblox, web, vr | `core` | none
+- **Symptom:** Quests are scripted as ordered steps, so players who discover things differently get stuck or see contradictions.
+- **Root cause:** Ordered quest steps couple interactions together. State-based interactions are decoupled, so order and discovery path matter less.
+- **Fix:** Model the state of NPCs and the world instead of a quest line. Let interactions change those states independently, so a goal can be approached in several ways and new alternatives can be added without rewriting existing NPCs.
+- **Self-check (runtime):** Run scripted playthroughs that complete quest goals in different orders and check that each reaches a consistent end state. Pass when: Every valid order reaches a consistent state with no stuck quest.
+- **Micro-insights:** Wide quests are lists of interactions that can happen independently. Paraphrased from Game Development Stack Exchange, CC BY-SA.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-38-troubleshooting), [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-38-troubleshooting)
+- **Sources:** [1](https://gamedev.stackexchange.com/q/204311), [2](https://gamedev.stackexchange.com/a/204349)
+- **Attribution:** Game Development Stack Exchange question 204311 and answer 204349, licensed CC BY-SA; content paraphrased

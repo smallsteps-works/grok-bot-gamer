@@ -2059,7 +2059,9 @@
       ],
       "playbooks": [
         "lifecycle/ROBLOX_LIFECYCLE_OUTLINE.md",
-        "lifecycle/GENERAL_GAMING_LIFECYCLE.md"
+        "lifecycle/GENERAL_GAMING_LIFECYCLE.md",
+        "engines/webgl/PLAYBOOK.md",
+        "engines/vr/PLAYBOOK.md"
       ],
       "platforms": [
         "unknown"
@@ -2509,7 +2511,10 @@
       ],
       "playbooks": [
         "engines/godot/PLAYBOOK.md",
-        "engines/roblox/ASSETS_3D_VFX_AUDIO_UI.md"
+        "engines/roblox/ASSETS_3D_VFX_AUDIO_UI.md",
+        "engines/webgl/PLAYBOOK.md",
+        "engines/vr/PLAYBOOK.md",
+        "engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md"
       ],
       "platforms": [
         "unknown"
@@ -2693,7 +2698,8 @@
         "engines/CROSS_ENGINE_ASSETS_AND_PUBLISHING.md",
         "engines/roblox/GENRE_KITS_AND_CHARACTERS.md",
         "engines/webgl/PLAYBOOK.md",
-        "engines/unreal/PLAYBOOK.md"
+        "engines/unreal/PLAYBOOK.md",
+        "engines/vr/PLAYBOOK.md"
       ],
       "platforms": [
         "unknown"

@@ -2956,3 +2956,106 @@ Added by Wave 32 thin-coverage research (December 30, 2026). Each entry mirrors 
 - **Micro-insights:** Test both directions separately, because a one-direction test would not reveal the mix-up.
 - **Playbooks:** [pc/PLAYBOOK.md](../../engines/pc/PLAYBOOK.md#wave-37-troubleshooting)
 - **Sources:** [1](https://github.com/simgine/bevy_replicon/pull/496)
+
+## Wave 38: Challenge Playbook & Micro-Insights
+
+### A Phaser Arcade player gets stuck in a wall of stacked blocks when jumping while moving (`ch_phaser_arcade_stuck_between_stacked_blocks_interior_edges`)
+- **Platforms / Engine / Language:** web | `phaser` | js_ts
+- **Symptom:** The player collides correctly with blocks or tiles, but when jumping and moving left or right into a stack of blocks, the player catches or sticks partway up the wall.
+- **Root cause:** Each block has its own body, and the edges where two blocks meet act as collision edges. A jumping body that overlaps those interior edges can be caught by them.
+- **Fix:** Build the wall so the touching faces between stacked blocks are not treated as collision edges, for example by adjusting the tile or block checkCollision faces to remove interior edges. If the player still slides into the wall, the reporter also stopped horizontal velocity and let the player fall naturally after hitting the wall.
+- **Self-check (runtime):** Run a bot that jumps while moving into each stacked wall and record whether the body stops mid-wall or passes along it. Pass when: The player slides along or falls from the wall without getting stuck.
+- **Micro-insights:** The original reporter said removing interior edges solved part of the problem and added the velocity change for the rest.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-38-troubleshooting)
+- **Sources:** [1](https://phaser.discourse.group/t/arcade-physics-stuck-in-wall-if-jumping-while-moving/7406)
+
+### A Phaser Arcade body pops to the top of a jump-through platform or teleports back at a tile corner (`ch_phaser_arcade_tile_bias_pops_or_teleports_body`)
+- **Platforms / Engine / Language:** web | `phaser` | js_ts
+- **Symptom:** With one-way platforms, a body that overlaps the top of a tile is pushed up to the top of the tile. In another case, a body pushed diagonally into a tilemap wall corner is teleported back.
+- **Root cause:** TILE_BIAS controls how far a body may overlap a tile before Arcade decides which side to separate it from. A bias that is too large lets overlaps resolve to the wrong side.
+- **Fix:** Tune this.physics.world.TILE_BIAS for the tile size and speeds in the game. Reported values include 12 for jump-through platforms and the tile size (8) for the corner teleport. Lowering the body's maximum downward velocity can also help with fast falls.
+- **Self-check (runtime):** Drop the body from several heights onto one-way platforms and push it diagonally into corners, recording positions each frame. Pass when: The body passes through one-way platforms from below and never jumps to an unexpected position at corners.
+- **Micro-insights:** Setting TILE_BIAS very low (8 or less in one report) let the player fall through platforms after long drops, so there is a trade-off.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-38-troubleshooting)
+- **Sources:** [1](https://phaser.discourse.group/t/arcade-physics-jump-through-platforms-glitch/7284), [2](https://phaser.discourse.group/t/arcade-body-teleports-back-when-pushing-against-a-corner/2184)
+
+### Changing a Phaser sprite's origin does not move its static physics body (`ch_phaser_arcade_static_body_not_updated_after_origin_change`)
+- **Platforms / Engine / Language:** web | `phaser` | js_ts
+- **Symptom:** After setOrigin changes a sprite's origin, the static physics body stays where it was, so collisions happen at the wrong place.
+- **Root cause:** Static bodies do not update themselves when their sprite changes, unlike dynamic bodies.
+- **Fix:** After changing the origin, size or position of a sprite with a static body, call refreshBody() on it so the static body is recalculated.
+- **Self-check (runtime):** Enable Arcade debug drawing, change the origin, and compare the debug body outline with the sprite bounds. Pass when: The static body outline matches the sprite after the change.
+- **Micro-insights:** Dynamic bodies update automatically, so this mainly affects static bodies.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-38-troubleshooting)
+- **Sources:** [1](https://phaser.discourse.group/t/setorigin-doesnt-affect-on-physics-center/1804)
+
+### Phaser Arcade body.touching.down stays false on a tilemap even when the player stands on it (`ch_phaser_arcade_body_touching_down_false_on_tilemap`)
+- **Platforms / Engine / Language:** web | `phaser` | js_ts
+- **Symptom:** The player stands on tilemap ground and the collision callback runs, but body.touching.down is false, so jump code thinks the player is airborne.
+- **Root cause:** The touching flags describe contact during separation, while blocked flags record that the body was stopped by something in that direction. On tilemaps the touching flag may not stay set.
+- **Fix:** Check body.blocked.down instead of body.touching.down when testing whether the player is standing on tilemap ground.
+- **Self-check (runtime):** Stand the player on tilemap ground and log body.touching.down and body.blocked.down each frame. Pass when: The grounded check used by jump code is true whenever the player stands on the ground.
+- **Micro-insights:** Spawned objects can also report unreliable flags right after creation, so check grounded state after the first physics step.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-38-troubleshooting)
+- **Sources:** [1](https://phaser.discourse.group/t/arcade-physics-body-touching-down-not-true-when-using-tilemaps-and-colliders/12022)
+
+### A Babylon.js Havok mesh grows, but its physics shape stays the same size (`ch_babylon_physics_shape_does_not_follow_mesh_scaling`)
+- **Platforms / Engine / Language:** web | `babylon` | js_ts
+- **Symptom:** A mesh is scaled up by animation or code, but collisions still happen at the original size.
+- **Root cause:** A physics shape is created with fixed dimensions and does not automatically follow later changes to the mesh's scaling.
+- **Fix:** When the mesh scale changes, recreate the physics shape from the mesh's current scaling and assign it to the body, for example a sphere whose radius is the initial radius times the scaling.
+- **Self-check (runtime):** Scale the mesh through its growth range and drop a test object onto it at several scales, recording contact distance. Pass when: Contacts happen at the visible surface at every tested scale.
+- **Micro-insights:** Recreating shapes often can cost performance; update only when the scale changes noticeably.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-38-troubleshooting)
+- **Sources:** [1](https://forum.babylonjs.com/t/synchronizing-the-scaling-of-physicsshapes-with-a-mesh/53520)
+
+### A fast Babylon.js bullet moved as a kinematic body passes through a static wall (`ch_babylon_kinematic_bullet_passes_through_static_wall`)
+- **Platforms / Engine / Language:** web | `babylon` | js_ts
+- **Symptom:** A bullet is moved along a path as a kinematic physics body. At high speed it passes through a static wall piece without a collision.
+- **Root cause:** Kinematic and static bodies are not moved by the solver, so collisions between them are not reliably resolved. A fast body can also cross a thin wall within one step, and a kinematic bullet can hit objects behind the wall before it is disposed.
+- **Fix:** Detect fast projectile hits with a raycast (or shape cast) from the previous position to the new position each frame, instead of relying on kinematic-versus-static collisions.
+- **Self-check (runtime):** Fire projectiles at a thin wall across a range of speeds and record whether each shot registers a hit on the wall. Pass when: Every shot that crosses the wall registers a hit on the wall and not on objects behind it.
+- **Micro-insights:** A commenter noted that kinematic bodies should not collide with static ones at all, suggesting the partial workaround relied on unintended behavior.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-38-troubleshooting)
+- **Sources:** [1](https://forum.babylonjs.com/t/animated-mesh-wont-collide-with-static-mesh-if-speed-too-high/45434)
+
+### A Rapier kinematic character controller is not pushed by moving bodies while it stands still (`ch_rapier_character_controller_not_pushed_when_idle`)
+- **Platforms / Engine / Language:** web, pc | `web` | rust
+- **Symptom:** A moving platform or kinematic cube pushes into a character that is not trying to move. The character is not pushed and the moving body passes into or through it.
+- **Root cause:** The controller skipped work when the desired translation was zero, an early exit meant to save time. Maintainers agreed the resulting behavior was not what users expect and treated it as a bug.
+- **Fix:** Update to Rapier 0.35.0 or later, which includes the fix from pull request 979. On older versions, give the controller a tiny desired movement or handle pushing separately, and test the result.
+- **Self-check (runtime):** Stand the character still in the path of a moving kinematic body and record overlaps each step. Pass when: The character is pushed or blocked without overlapping the moving body.
+- **Micro-insights:** Fixed in pull request 979, merged 2026-08-07, and included in v0.35.0 and later tags.
+- **Currency:** current. Pull request 979 lists Fix #485, merged 2026-08-07, and is contained in tag v0.35.0.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-38-troubleshooting)
+- **Sources:** [1](https://github.com/dimforge/rapier/issues/485), [2](https://github.com/dimforge/rapier/pull/979)
+
+### A character in an AI-built browser 3D game walks through walls even though a physics library is included (`ch_ai_built_web_3d_character_clips_through_walls_seams`)
+- **Platforms / Engine / Language:** web | `threejs` | js_ts
+- **Symptom:** A coding agent adds a physics library such as Rapier, reports the collision fixed, but in play the character still passes through walls.
+- **Root cause:** Replies under a reuse-first component list say wall clipping often comes from integration mistakes rather than a missing library: mismatched units or origins, missing colliders, direct position writes that skip collision resolution, and mixed library versions that lead agents to invent APIs.
+- **Fix:** Consider, but test: check the seams between systems. Make sure the render mesh and collider use the same units, origin and scale; give the character a collider such as a capsule; move it through the character controller with velocities instead of writing positions; pin library versions in package.json; and add one component at a time in a small scene with a collision check.
+- **Self-check (runtime):** Run a bot along paths that press into every wall and doorway, and record any frame where the character capsule overlaps wall colliders or ends up on the far side. Pass when: The character never overlaps or passes through walls on the tested paths.
+- **Micro-insights:** Evidence status: consider_but_test, low confidence. Test: reproduce each suspected cause in a minimal scene, fix only that cause, and rerun the overlap audit. Pinning versions also relates to the existing node on agent instructions that do not pin engine versions.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-38-troubleshooting)
+- **Sources:** [1](https://x.com/Jackmudr/status/2138771683096080665)
+
+### Grabbing a group of objects with a three.js WebXR controller moves it to the wrong place (`ch_threejs_webxr_group_grab_needs_attach_not_add`)
+- **Platforms / Engine / Language:** web, vr | `threejs` | js_ts
+- **Symptom:** Following the WebXR dragging example, code parents a group to the controller with add when grabbed. The group jumps or appears at the wrong position.
+- **Root cause:** add keeps the local transform, so the object is reinterpreted in the new parent's space. attach converts the local transform so the world position and rotation stay the same.
+- **Fix:** Reparent with attach instead of add, for example controller.attach(group) when grabbing and scene.attach(group) when releasing, so the group's world transform is preserved.
+- **Self-check (runtime):** Grab and release the group several times at different controller positions and record its world position before and after each reparent. Pass when: The group's world position and rotation do not jump when it is grabbed or released.
+- **Micro-insights:** The reporter found the fix after noticing the wrong method was used.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-38-troubleshooting), [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-38-troubleshooting)
+- **Sources:** [1](https://discourse.threejs.org/t/moving-a-group-of-objects-with-three-webglrenderer-webxr/72185)
+
+### A Babylon.js effect that depends on camera position looks wrong in WebXR stereo (`ch_babylon_webxr_stereo_uses_rig_camera_instead_of_current_eye`)
+- **Platforms / Engine / Language:** web, vr | `babylon` | js_ts
+- **Symptom:** Code that renders a view-dependent texture, such as a transmissive cube texture, uses camera.position. It works on desktop, but in WebXR the result looks as if it were seen from the wrong viewpoint.
+- **Root cause:** In stereo rendering the scene is drawn once per eye from separate eye cameras, so the main or rig camera position is not the viewpoint of the current draw.
+- **Fix:** Use the camera currently being rendered. Store it from scene.onBeforeCameraRenderObservable, which fires for each eye camera, and use that camera for view-dependent rendering. The rig cameras array of the WebXR camera is another way to reach both eyes.
+- **Self-check (runtime):** In an XR emulator, capture both eyes and compare the view-dependent effect with the expected viewpoint for each eye. Pass when: Each eye shows the effect from its own viewpoint, without a visible offset between eyes.
+- **Micro-insights:** A related node covers Babylon lens flares computed from the rig camera.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-38-troubleshooting), [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-38-troubleshooting)
+- **Sources:** [1](https://forum.babylonjs.com/t/webxr-stereo-camera-current-origin/44229)
