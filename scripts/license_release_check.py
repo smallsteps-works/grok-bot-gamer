@@ -26,6 +26,7 @@ OBLIGATION_TYPES = (
 )
 APPLIES = ("always", "commercial", "noncommercial")
 PERMISSIONS = ("purchased", "patron", "written_permission")
+NO_OBLIGATION_LICENSES = ("CC0", "CC0-1.0", "UNLICENSE", "THE UNLICENSE", "0BSD", "PUBLIC DOMAIN")
 
 
 def nonempty(value) -> bool:
@@ -44,7 +45,7 @@ def valid_date(value) -> bool:
 def check(data, release: str, base: Path) -> list[str]:
     if release not in ("commercial", "noncommercial"):
         return ["Choose whether this release is commercial or non-commercial."]
-    if not isinstance(data, dict) or data.get("schema_version") != 1 or not isinstance(data.get("resources"), list):
+    if not isinstance(data, dict) or isinstance(data.get("schema_version"), bool) or data.get("schema_version") != 1 or not isinstance(data.get("resources"), list):
         return ["The license record is missing its list of resources, so the game can't be checked yet."]
 
     errors: list[str] = []
@@ -87,7 +88,7 @@ def check(data, release: str, base: Path) -> list[str]:
             fail("the date of the creator's choice is missing.")
         lic = r.get("license")
         if r.get("license_status") != "verified" or not nonempty(lic) or lic.strip().upper() in (
-                "UNKNOWN", "NONE", "NOASSERTION"):
+                "UNKNOWN", "NONE", "NOASSERTION", "UNSPECIFIED", "UNCLEAR"):
             fail("I couldn't confirm what permission its maker gives, so the license needs to be checked.")
         if r.get("security_status") == "failed":
             fail("it didn't pass the safety check.")
@@ -95,7 +96,8 @@ def check(data, release: str, base: Path) -> list[str]:
             fail("its safety check hasn't been completed.")
 
         obligations = r.get("obligations")
-        if not isinstance(obligations, list) or not obligations:
+        no_ob_ok = nonempty(lic) and lic.strip().upper() in NO_OBLIGATION_LICENSES
+        if not isinstance(obligations, list) or (not obligations and not no_ob_ok):
             fail("its license conditions haven't been written down.")
             continue
         for ob in obligations:
@@ -106,14 +108,14 @@ def check(data, release: str, base: Path) -> list[str]:
             desc = ob["description"]
             kind = ob["type"]
 
-            if kind == "commercial_license" and "trial_days" in ob:
+            if ob["applies_to"] not in ("always", release):
+                continue
+
+            if kind == "commercial_license" and (ob.get("trial_days") is not None or ob.get("trial_start") is not None):
                 days = ob.get("trial_days")
                 if not isinstance(days, int) or isinstance(days, bool) or days <= 0 or not valid_date(ob.get("trial_start")):
                     fail("the trial start date or length is missing.")
                     continue
-
-            if ob["applies_to"] not in ("always", release):
-                continue
 
             if kind == "commercial_license":
                 perm = ob.get("permission")
@@ -146,7 +148,7 @@ def check(data, release: str, base: Path) -> list[str]:
             if kind == "attribution" and not nonempty(ob.get("text")):
                 fail(f"{desc} The required credit text is missing.")
                 continue
-            if "file" in ob:
+            if ob.get("file") is not None:
                 if not nonempty(ob.get("file")) or not nonempty(ob.get("text")):
                     fail(f"{desc} The file or the text it should contain is missing.")
                     continue
@@ -220,10 +222,20 @@ def self_test() -> int:
         run("within revenue cap", lambda r: r["obligations"].append(dict(cap)), False)
         run("over revenue cap", lambda r: r["obligations"].append(dict(cap, current=101)), True)
         run("unknown revenue", lambda r: r["obligations"].append(dict(cap, current=None)), True)
+        run("permissive CC0 with empty obligations", lambda r: r.update(license="CC0-1.0", obligations=[]), False)
+        run("permissive MIT with met notice", lambda r: r.update(license="MIT", obligations=[{"type": "notice", "applies_to": "always", "description": "Keep MIT license notice.", "met": True, "evidence": "Included in THIRD_PARTY_LICENSES.md"}]), False)
+        run("permissive MIT with empty obligations", lambda r: r.update(license="MIT", obligations=[]), True)
+        run("noncommercial release without commercial trial start", lambda r: (r["obligations"][0].pop("trial_start"), r["obligations"][0].update(permission=None)), False, "noncommercial")
+        run("commercial release with null trial_days and permission", lambda r: r["obligations"][0].update(trial_days=None, trial_start=None), False)
+        run("met notice with null file", lambda r: r["obligations"][1].update(file=None), False)
         count += 1
         if not check({}, "commercial", root):
             failures += 1
             print("FAIL: malformed record")
+        count += 1
+        if not check({"schema_version": True, "resources": []}, "commercial", root):
+            failures += 1
+            print("FAIL: boolean schema_version")
     if failures:
         print(f"license_release_check self-test: {failures} of {count} failed")
         return 1

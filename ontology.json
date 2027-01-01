@@ -4405,12 +4405,12 @@
       "kind": "resource",
       "engine": "core",
       "domain": "D15",
-      "summary": "Offer with informed choice: Remotion Company License (source-available); check its current terms. The deterministic render(t) + Playwright + ffmpeg pipeline is an alternative.",
+      "summary": "Offer with informed choice: source-available Remotion License (Free License for individuals, for-profit orgs with up to 3 employees, and non-profits; paid Company License for larger for-profit teams; no derivative resale). The deterministic render(t) + Playwright + ffmpeg pipeline is an alternative.",
       "chapters": [
         "engines/CROSS_ENGINE_ASSETS_AND_PUBLISHING.md",
         "textbook/domains/D15-safety-compliance-licensing-and-privacy.md"
       ],
-      "license": "Remotion Company License (source-available)",
+      "license": "Remotion License (source-available: Free tier <=3 employees / Company License)",
       "status": "caveated",
       "url": "https://github.com/remotion-dev/remotion",
       "platforms": [
@@ -4425,17 +4425,17 @@
     },
     {
       "id": "res_rejected_sculta",
-      "name": "wrong-nebula/sculta (offer with informed choice)",
+      "name": "wrong-nebula/sculta (MIT; install from official releases)",
       "stage": 10,
       "kind": "resource",
       "engine": "core",
       "domain": "D15",
-      "summary": "Offer with informed choice: GPL-3.0 copyleft; including it as a dependency requires following GPL-3.0. Blender and MIT Bob cover scripted modeling.",
+      "summary": "Current LICENSE on main is MIT (correcting an earlier GPL-3.0 note); install from official npm/releases, not curl-to-shell scripts. Blender and MIT Bob also cover scripted modeling.",
       "chapters": [
         "engines/CROSS_ENGINE_ASSETS_AND_PUBLISHING.md",
         "textbook/domains/D15-safety-compliance-licensing-and-privacy.md"
       ],
-      "license": "GPL-3.0",
+      "license": "MIT",
       "status": "caveated",
       "url": "https://github.com/wrong-nebula/sculta",
       "platforms": [
@@ -14662,7 +14662,7 @@
       "from": "domain_d15",
       "rel": "constrains",
       "to": "res_rejected_sculta",
-      "note": "Offers wrong-nebula/sculta with informed choice under its GPL-3.0 license."
+      "note": "Records wrong-nebula/sculta (re-verified MIT on main; earlier GPL-3.0 note superseded; install from official releases, not curl-to-shell)."
     },
     {
       "from": "qr_start_new_game",
@@ -15778,7 +15778,7 @@
       "from": "src_x_2137254463631155366",
       "rel": "hands_off_to",
       "to": "res_rejected_sculta",
-      "note": "@heynexushq sculta can be offered with informed choice as a GPL-3.0 dependency."
+      "note": "@heynexushq sculta (re-verified MIT on main; install from official releases, not curl-to-shell)."
     },
     {
       "from": "proto_16_question_everything",
@@ -15928,7 +15928,7 @@
       "from": "src_x_2137170889233907760",
       "rel": "hands_off_to",
       "to": "res_rejected_sculta",
-      "note": "@kenonews lists sculta, GPL-3.0, offered with informed choice."
+      "note": "@kenonews lists sculta (re-verified MIT on main; install from official releases, not curl-to-shell)."
     },
     {
       "from": "src_x_2137170889233907760",
@@ -18136,7 +18136,7 @@
       "from": "res_three_vrm",
       "rel": "trades_off_against",
       "to": "res_godot_vrm",
-      "note": "WebXR/Three.js VRM multiplayer avatars vs. native Godot 4 XR VRM avatars (remember to exclude non-MIT AliciaSolid sample)."
+      "note": "WebXR/Three.js VRM multiplayer avatars vs. native Godot 4 XR VRM avatars (check separate non-MIT DWANGO terms on AliciaSolid sample and offer with informed choice)."
     },
     {
       "from": "res_webxr_samples",

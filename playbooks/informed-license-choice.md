@@ -14,7 +14,7 @@ Read the actual license for the version you would use, including separate terms 
 Example:
 
 > **LYGIA gives your game ready-made visual effects.**
-> You can use it for free in a non-commercial game, or try it for 30 days for a commercial game. To keep using it commercially, you need its commercial license by sponsoring or contributing to the maker, or by buying a permanent license for one version.
+> You can use it for free in a non-commercial game, or try it for 30 days for a commercial game. To keep using it commercially, you need its commercial license by keeping an active sponsorship or contributing to the project (Patron License), or by buying a permanent license for one version.
 > **Cost:** I don't know the current price. Nothing will be bought without your approval.
 > **Free alternative:** I can make these effects with Three.js, which is free to use in games you sell if I keep its license notice. Some effects would need extra work and might look a little different.
 > Which would you like?
@@ -54,7 +54,7 @@ Example record:
       "security_status": "unverified",
       "choice": "use",
       "chosen_on": "2027-01-01",
-      "cost": "Current price unknown; sponsor or contribute, or buy a permanent license for one version",
+      "cost": "Current price unknown; keep an active sponsorship or contribute for the Patron License, or buy a permanent license for one version",
       "present_in_release": true,
       "reminder": "Get a commercial license before a commercial release",
       "obligations": [
@@ -69,7 +69,7 @@ Example record:
         {
           "type": "notice",
           "applies_to": "always",
-          "description": "Include the license text and the contributor and source lines with every copy.",
+          "description": "Include the Prosperity Public License text (and the Patron License text too if using the Patron License) plus the contributor and source lines with every copy.",
           "met": false,
           "evidence": ""
         }
@@ -91,7 +91,7 @@ python3 gaming-reference/grok-bot-gamer/scripts/license_release_check.py LICENSE
 
 Use `--release noncommercial` only when the release is non-commercial under each recorded license. Sales, ads and in-game purchases usually make a game commercial; check the license's own definition. Recheck revenue caps against the current amount.
 
-Obligation types are `commercial_license`, `attribution`, `notice`, `share_alike`, `copyleft`, `revenue_cap`, `territory`, `redistribution` and `other`. Each `applies_to` is `always`, `commercial` or `noncommercial`.
+Obligation types are `commercial_license`, `attribution`, `notice`, `share_alike`, `copyleft`, `revenue_cap`, `territory`, `redistribution` and `other`. Each `applies_to` is `always`, `commercial` or `noncommercial`. No-obligation public-domain dedications (`CC0`, `CC0-1.0`, `Unlicense`, `0BSD`) may use an empty `"obligations": []` list.
 
 - A `commercial_license` obligation needs a `permission` object for the releases it covers: `{"type": "purchased", "date": "2027-01-10", "version": "<same version as the resource>", "evidence": "Creator confirmed the purchase"}`. The type can also be `patron` or `written_permission`. A trial resource in a commercial build blocks shipping without this record, even while the trial is still running. Use the same type for non-commercial licenses: the resource can ship in a commercial game only after separate permission is recorded.
 - Other obligations need `"met": true` and `"evidence"`. An attribution obligation also needs the exact credit in `"text"`. Optionally set `"file"` to a path relative to the project folder; the check then confirms that file contains `"text"`. For a copyleft or share-alike obligation, record how the required source or shared license was provided.

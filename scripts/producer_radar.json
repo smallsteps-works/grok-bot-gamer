@@ -237,7 +237,7 @@
       ],
       "typical_licenses": [
         "Mixed per asset: CC0 by default",
-        "Liberated Pixel Cup assets are GPL-3.0 / CC-BY-SA 3.0 (copyleft trap)"
+        "Liberated Pixel Cup assets are GPL-3.0 / CC-BY-SA 3.0 (copyleft — offer with informed choice)"
       ],
       "provenance_tier": "established_org",
       "cadence_notes": "Release cadence not measured in the corpus; compare releases, tags, and the default-branch head on each weekly check.",
