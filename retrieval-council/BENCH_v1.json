@@ -1,0 +1,2692 @@
+{
+ "version": "v1",
+ "frozen_at": "2027-01-01",
+ "task": "RGBH-186",
+ "description": "Real creator problems (forum and Stack Exchange question titles, in the asker's own words and language) mapped to the ontology nodes whose sources cite that exact thread. Labels come from provenance, not from any retrieval strategy, so no strategy is favoured by pooling.",
+ "label_method": "expected = live shard nodes whose record cites the thread URL (threads cited by more than 4 nodes excluded)",
+ "label_check": "blinded alternate-route check: a separate judge saw 40 random query/expected-node pairs with no strategy output and confirmed 36 (90%); the 4 misses were reviewed as judge misses or loose matches, not wrong labels",
+ "known_bias": "Nodes were written from these threads, so node names often paraphrase the title; absolute scores are optimistic and favour lexical overlap. Compare strategies relative to each other and add a creator-language track (v2) before trusting absolute numbers.",
+ "corpus_at_freeze": {
+  "commit": "dc49a18",
+  "nodes": 3465
+ },
+ "queries": [
+  {
+   "qid": "a001",
+   "query": "playcanvas: Tiled floor collision issue",
+   "engine": "playcanvas",
+   "source_url": "https://forum.playcanvas.com/t/tiled-floor-collision-issue/42178",
+   "expected": [
+    "fm_playcanvas_static_tiles_lose_collision_after_move_or_lookat"
+   ]
+  },
+  {
+   "qid": "a002",
+   "query": "phaser: Add additional status images to tiles in a tilemap with multiple layers",
+   "engine": "phaser",
+   "source_url": "https://phaser.discourse.group/t/add-additional-status-images-to-tiles-in-a-tilemap-with-multiple-layers/15523",
+   "expected": [
+    "ch_phaser_tilemap_status_images_need_sprites_not_tiles"
+   ]
+  },
+  {
+   "qid": "a003",
+   "query": "phaser: Issues making a Life HUD between scenes",
+   "engine": "phaser",
+   "source_url": "https://phaser.discourse.group/t/issues-making-a-life-hud-between-scenes/15594",
+   "expected": [
+    "fm_event_name_differs_for_first_assignment"
+   ]
+  },
+  {
+   "qid": "a004",
+   "query": "phaser: Losing cameras.main between scenes",
+   "engine": "phaser",
+   "source_url": "https://phaser.discourse.group/t/losing-cameras-main-between-scenes/15255",
+   "expected": [
+    "fm_cleanup_handler_removed_by_broad_off_call",
+    "fm_scene_restart_duplicates_long_lived_listeners"
+   ]
+  },
+  {
+   "qid": "a005",
+   "query": "phaser: Matter Physics in Phaser v3.60 to v3.80",
+   "engine": "phaser",
+   "source_url": "https://phaser.discourse.group/t/matter-physics-in-phaser-v3-60-to-v3-80/13398",
+   "expected": [
+    "fm_phaser_matter_runs_fast_on_high_refresh_displays"
+   ]
+  },
+  {
+   "qid": "a006",
+   "query": "phaser: Matter Physics Polygon Body Has Weird Offset",
+   "engine": "phaser",
+   "source_url": "https://phaser.discourse.group/t/matter-physics-polygon-body-has-weird-offset/14762",
+   "expected": [
+    "fm_phaser_physics_body_offset_from_sprite"
+   ]
+  },
+  {
+   "qid": "a007",
+   "query": "phaser: Odd behavior with tile maps and moving the camera",
+   "engine": "phaser",
+   "source_url": "https://phaser.discourse.group/t/odd-behavior-with-tile-maps-and-moving-the-camera/14999",
+   "expected": [
+    "fm_phaser_isometric_tiles_clipped_when_camera_moves"
+   ]
+  },
+  {
+   "qid": "a008",
+   "query": "core: iOS Sprite Kit - Blend Mode Effect",
+   "engine": "core",
+   "source_url": "https://gamedev.stackexchange.com/q/79727",
+   "expected": [
+    "fm_spritekit_additive_particles_take_scene_background_color"
+   ]
+  },
+  {
+   "qid": "a009",
+   "query": "phaser: Phaser Physics GameObject Disappearing When Applying Physics",
+   "engine": "phaser",
+   "source_url": "https://phaser.discourse.group/t/phaser-physics-gameobject-disappearing-when-applying-physics/14703",
+   "expected": [
+    "fm_phaser_custom_object_needs_both_scene_and_physics_add_existing"
+   ]
+  },
+  {
+   "qid": "a010",
+   "query": "phaser: Removing blur effect from another scene",
+   "engine": "phaser",
+   "source_url": "https://phaser.discourse.group/t/removing-blur-effect-from-another-scene/15434",
+   "expected": [
+    "fm_phaser_camera_postfx_stays_after_overlay_scene_closes"
+   ]
+  },
+  {
+   "qid": "a011",
+   "query": "core: How to achieve uniform speed of movement on a bezier curve?",
+   "engine": "core",
+   "source_url": "https://gamedev.stackexchange.com/q/27056",
+   "expected": [
+    "fm_bezier_motion_speed_varies_with_parameter"
+   ]
+  },
+  {
+   "qid": "a012",
+   "query": "phaser: Scene Start/Stop Memory Leak",
+   "engine": "phaser",
+   "source_url": "https://phaser.discourse.group/t/scene-start-stop-memory-leak/15496",
+   "expected": [
+    "fm_phaser_stopped_scene_stays_in_memory"
+   ]
+  },
+  {
+   "qid": "a013",
+   "query": "core: Displaying animations during loading screens",
+   "engine": "core",
+   "source_url": "https://gamedev.stackexchange.com/q/53382",
+   "expected": [
+    "ch_ios_gl_load_resources_on_background_thread_sharegroup"
+   ]
+  },
+  {
+   "qid": "a014",
+   "query": "phaser: SceneTransitionConfig moveLeft and moveRight",
+   "engine": "phaser",
+   "source_url": "https://phaser.discourse.group/t/scenetransitionconfig-moveleft-and-moveright/14772",
+   "expected": [
+    "fm_phaser_scene_transition_pans_only_one_camera"
+   ]
+  },
+  {
+   "qid": "a015",
+   "query": "phaser: The interaction of two dynamic bodies in arcade physics",
+   "engine": "phaser",
+   "source_url": "https://phaser.discourse.group/t/the-interaction-of-two-dynamic-bodies-in-arcade-physics/15264",
+   "expected": [
+    "fm_phaser_stacked_dynamic_bodies_micro_bounce"
+   ]
+  },
+  {
+   "qid": "a016",
+   "query": "phaser: Tilemap appears visually shifted down (by ~80px), but debugging shows correct position",
+   "engine": "phaser",
+   "source_url": "https://phaser.discourse.group/t/tilemap-appears-visually-shifted-down-by-80px-but-debugging-shows-correct-position/15245",
+   "expected": [
+    "fm_phaser_tilemap_offset_when_tileset_tile_size_differs"
+   ]
+  },
+  {
+   "qid": "a017",
+   "query": "phaser: Tilemap with varying height tiles aligned to bottom",
+   "engine": "phaser",
+   "source_url": "https://phaser.discourse.group/t/tilemap-with-varying-height-tiles-aligned-to-bottom/15196",
+   "expected": [
+    "fm_phaser_tall_tiles_align_top_instead_of_bottom"
+   ]
+  },
+  {
+   "qid": "a018",
+   "query": "xna: Workaround for Texture2D.GetData",
+   "engine": "xna",
+   "source_url": "https://gamedev.stackexchange.com/q/66517",
+   "expected": [
+    "fm_monogame_ios_texture2d_getdata_not_implemented"
+   ]
+  },
+  {
+   "qid": "a019",
+   "query": "phaser: Unintuitive Matter Physics \"nextCategory\" Behavior",
+   "engine": "phaser",
+   "source_url": "https://phaser.discourse.group/t/unintuitive-matter-physics-nextcategory-behavior/14962",
+   "expected": [
+    "fm_phaser_matter_nextcategory_exhausts_bits_after_restarts"
+   ]
+  },
+  {
+   "qid": "a020",
+   "query": "cocos: Android build fails when targeting API level 35 (Android 15)",
+   "engine": "cocos",
+   "source_url": "https://forum.cocosengine.org/t/android-build-fails-when-targeting-api-level-35-android-15/62235",
+   "expected": [
+    "fm_cocos_android_target_api_gradle_plugin_too_old"
+   ]
+  },
+  {
+   "qid": "a021",
+   "query": "cocos: Clampf doesn't work in iOS native? (Simulator)",
+   "engine": "cocos",
+   "source_url": "https://forum.cocosengine.org/t/clampf-doesnt-work-in-ios-native-simulator/61061",
+   "expected": [
+    "fm_cocos_native_node_position_mutation_ignored"
+   ]
+  },
+  {
+   "qid": "a022",
+   "query": "core: How to get the complete width of SKSpriteNode which has many child nodes",
+   "engine": "core",
+   "source_url": "https://gamedev.stackexchange.com/q/77782",
+   "expected": [
+    "ch_spritekit_node_size_excludes_children_use_accumulated_frame"
+   ]
+  },
+  {
+   "qid": "a023",
+   "query": "core: A ball hits the corner slightly, where will it deflect?",
+   "engine": "core",
+   "source_url": "https://gamedev.stackexchange.com/q/183742",
+   "expected": [
+    "fm_ball_corner_hit_reflects_on_wrong_axis"
+   ]
+  },
+  {
+   "qid": "a024",
+   "query": "cocos: Command Line Build with CocosCreator 3.8.6",
+   "engine": "cocos",
+   "source_url": "https://forum.cocosengine.org/t/command-line-build-with-cocoscreator-3-8-6/62463",
+   "expected": [
+    "fm_cocos_cli_build_uses_wrong_project_flag"
+   ]
+  },
+  {
+   "qid": "a025",
+   "query": "cocos: Error C2491: \"definition of dllimport function not allowed\" when building on Windows (CMake / MSVC)",
+   "engine": "cocos",
+   "source_url": "https://forum.cocosengine.org/t/error-c2491-definition-of-dllimport-function-not-allowed-when-building-on-windows-cmake-msvc/62393",
+   "expected": [
+    "fm_cocos_static_zlib_built_with_dllimport"
+   ]
+  },
+  {
+   "qid": "a026",
+   "query": "cocos: How to fix this error: [PreviewInEditor] loadScene: Can not load the scene 'Home Screen.scenes' because it was not in the build settings before playing",
+   "engine": "cocos",
+   "source_url": "https://forum.cocosengine.org/t/how-to-fix-this-error-previewineditor-loadscene-can-not-load-the-scene-home-screen-scenes-because-it-was-not-in-the-build-settings-before-playing/61784",
+   "expected": [
+    "fm_cocos_loadscene_scene_not_included_in_build",
+    "fm_cocos_preview_scene_not_included_in_build"
+   ]
+  },
+  {
+   "qid": "a027",
+   "query": "core: Can glTexImage2D() use an already existing memory block?",
+   "engine": "core",
+   "source_url": "https://gamedev.stackexchange.com/q/29353",
+   "expected": [
+    "ch_ios_gl_update_texture_through_mapped_pixel_buffer"
+   ]
+  },
+  {
+   "qid": "a028",
+   "query": "cocos: How to properly use CharacterController in a 3d Physics world?",
+   "engine": "cocos",
+   "source_url": "https://forum.cocosengine.org/t/how-to-properly-use-charactercontroller-in-a-3d-physics-world/59935",
+   "expected": [
+    "fm_cocos_character_controller_rigidbody_rotates_from_angular_forces"
+   ]
+  },
+  {
+   "qid": "a029",
+   "query": "cocos2d: Display CCSprites with a delay",
+   "engine": "cocos2d",
+   "source_url": "https://gamedev.stackexchange.com/q/59403",
+   "expected": [
+    "ch_cocos2d_iphone_respawn_sprites_after_delay_with_nstimer"
+   ]
+  },
+  {
+   "qid": "a030",
+   "query": "cocos: \"Sampler binding cc_spriteTexture at set 2 binding 12 is not bounded\" crash IOS cc 3.8.7",
+   "engine": "cocos",
+   "source_url": "https://forum.cocosengine.org/t/sampler-binding-cc-spritetexture-at-set-2-binding-12-is-not-bounded-crash-ios-cc-3-8-7/62240",
+   "expected": [
+    "fm_cocos_creator_ios_crash_undefined_blendstate_second_scene_entry"
+   ]
+  },
+  {
+   "qid": "a031",
+   "query": "core: How to implement color changing fragment shader?",
+   "engine": "core",
+   "source_url": "https://gamedev.stackexchange.com/q/83853",
+   "expected": [
+    "ch_spritekit_radial_color_spread_fragment_shader"
+   ]
+  },
+  {
+   "qid": "a032",
+   "query": "cocos2d: Can I query the Game Center APIs from C++, without Objective-C?",
+   "engine": "cocos2d",
+   "source_url": "https://gamedev.stackexchange.com/q/88434",
+   "expected": [
+    "ch_cocos2dx_game_center_from_cpp_via_objective_cpp_wrapper"
+   ]
+  },
+  {
+   "qid": "a033",
+   "query": "core: Bodies are colliding but refusing to rotate in Box2D",
+   "engine": "core",
+   "source_url": "https://gamedev.stackexchange.com/q/15973",
+   "expected": [
+    "fm_box2d_fixture_without_density_does_not_rotate"
+   ]
+  },
+  {
+   "qid": "a034",
+   "query": "unity: How to make a iOS plugin for Unity3d",
+   "engine": "unity",
+   "source_url": "https://gamedev.stackexchange.com/q/44087",
+   "expected": [
+    "ch_unity_ios_native_plugin_only_runs_on_device"
+   ]
+  },
+  {
+   "qid": "a035",
+   "query": "core: How to differentiate a tap from a drag",
+   "engine": "core",
+   "source_url": "https://gamedev.stackexchange.com/q/22106",
+   "expected": [
+    "fm_tap_and_drag_confused_without_distance_threshold"
+   ]
+  },
+  {
+   "qid": "a036",
+   "query": "core: How do I pixelate a scene with SceneKit and Metal, in Swift?",
+   "engine": "core",
+   "source_url": "https://gamedev.stackexchange.com/q/125489",
+   "expected": [
+    "ch_scenekit_metal_pixelate_with_scntechnique_two_passes"
+   ]
+  },
+  {
+   "qid": "a037",
+   "query": "cocos2d: What is the correct way to implement hit detection with non-rectangular sprites?",
+   "engine": "cocos2d",
+   "source_url": "https://gamedev.stackexchange.com/q/37342",
+   "expected": [
+    "fm_cocos2d_touch_hit_uses_bounding_box_for_shaped_sprites"
+   ]
+  },
+  {
+   "qid": "a038",
+   "query": "cocos2d: Spritebuilder and CCScrollView, page indicators not showing up?",
+   "engine": "cocos2d",
+   "source_url": "https://gamedev.stackexchange.com/q/73487",
+   "expected": [
+    "fm_cocos2d_scrollview_page_indicator_not_updating_without_delegate"
+   ]
+  },
+  {
+   "qid": "a039",
+   "query": "roblox: NPC Separation with SimplePath",
+   "engine": "roblox",
+   "source_url": "https://devforum.roblox.com/t/npc-separation-with-simplepath/5044414",
+   "expected": [
+    "ch_horde_separation_clumping"
+   ]
+  },
+  {
+   "qid": "a040",
+   "query": "core: Efficient Bullet Firing Class",
+   "engine": "core",
+   "source_url": "https://gamedev.stackexchange.com/q/24028",
+   "expected": [
+    "fm_cocos2d_bullet_pool_with_mutable_array_drops_fps"
+   ]
+  },
+  {
+   "qid": "a041",
+   "query": "cocos2d: Creating a png sequence in Flash? details?",
+   "engine": "cocos2d",
+   "source_url": "https://gamedev.stackexchange.com/q/47883",
+   "expected": [
+    "ch_flash_png_sequence_export_nested_movieclip_animation"
+   ]
+  },
+  {
+   "qid": "a042",
+   "query": "core: Create a physics body with hole : bullet physics",
+   "engine": "core",
+   "source_url": "https://gamedev.stackexchange.com/q/58797",
+   "expected": [
+    "fm_cocos3d_bullet_body_created_at_zero_translation"
+   ]
+  },
+  {
+   "qid": "a043",
+   "query": "unity: How can I play user-provided music stored on the phone inside my game?",
+   "engine": "unity",
+   "source_url": "https://gamedev.stackexchange.com/q/117559",
+   "expected": [
+    "ch_unity_play_user_music_from_phone_storage"
+   ]
+  },
+  {
+   "qid": "a044",
+   "query": "core: How to determine contact bodies when multiple bodies overlap and a third makes contact with both at the same time",
+   "engine": "core",
+   "source_url": "https://gamedev.stackexchange.com/q/118670",
+   "expected": [
+    "ch_spritekit_contact_pair_from_combined_category_mask"
+   ]
+  },
+  {
+   "qid": "a045",
+   "query": "cocos2d: OOP in cocos2d for ios",
+   "engine": "cocos2d",
+   "source_url": "https://gamedev.stackexchange.com/q/37749",
+   "expected": [
+    "ch_cocos2d_iphone_sprite_subclass_owns_its_label"
+   ]
+  },
+  {
+   "qid": "a046",
+   "query": "unity: Can an iOS application have an explicit quit button?",
+   "engine": "unity",
+   "source_url": "https://gamedev.stackexchange.com/q/17709",
+   "expected": [
+    "ch_ios_apps_should_not_add_quit_button"
+   ]
+  },
+  {
+   "qid": "a047",
+   "query": "cocos2d: Cocos2d animation problem, [__NSCFString rect]: unrecognized selector sent to instance",
+   "engine": "cocos2d",
+   "source_url": "https://gamedev.stackexchange.com/q/23245",
+   "expected": [
+    "fm_cocos2d_animation_frames_are_strings_unrecognized_selector"
+   ]
+  },
+  {
+   "qid": "a048",
+   "query": "core: Updating games for iOS 6 and new iPhone/iPod Touch",
+   "engine": "core",
+   "source_url": "https://gamedev.stackexchange.com/q/37600",
+   "expected": [
+    "fm_cocos2dx_ios6_root_view_controller_not_set"
+   ]
+  },
+  {
+   "qid": "a049",
+   "query": "core: Why do my sprites have a dark shadow/line/frame surrounding the texture?",
+   "engine": "core",
+   "source_url": "https://gamedev.stackexchange.com/q/21199",
+   "expected": [
+    "fm_premultiplied_alpha_texture_dark_fringe_with_straight_blend"
+   ]
+  },
+  {
+   "qid": "a050",
+   "query": "core: overlapping 3d particles not blending nicely when at the same z",
+   "engine": "core",
+   "source_url": "https://gamedev.stackexchange.com/q/70606",
+   "expected": [
+    "fm_transparent_particles_write_depth_and_occlude"
+   ]
+  },
+  {
+   "qid": "a051",
+   "query": "unity: Automated Unity iOS command line build on Mac",
+   "engine": "unity",
+   "source_url": "https://gamedev.stackexchange.com/q/62623",
+   "expected": [
+    "ch_unity_ios_command_line_build_with_executemethod"
+   ]
+  },
+  {
+   "qid": "a052",
+   "query": "core: How to outline a 3D object with a cartoon style stroke?",
+   "engine": "core",
+   "source_url": "https://gamedev.stackexchange.com/q/70861",
+   "expected": [
+    "ch_opengl_es_cartoon_outline_scaled_black_backfaces"
+   ]
+  },
+  {
+   "qid": "a053",
+   "query": "core: Get the up vector of the camera in ARKit",
+   "engine": "core",
+   "source_url": "https://gamedev.stackexchange.com/q/151928",
+   "expected": [
+    "ch_arkit_camera_up_vector_from_transform_second_row"
+   ]
+  },
+  {
+   "qid": "a054",
+   "query": "core: Adding an angle variance to a 3d vector",
+   "engine": "core",
+   "source_url": "https://gamedev.stackexchange.com/q/70462",
+   "expected": [
+    "ch_particle_3d_emission_direction_random_spherical_cap"
+   ]
+  },
+  {
+   "qid": "a055",
+   "query": "libgdx: Screen not rendering after restarting game",
+   "engine": "libgdx",
+   "source_url": "https://gamedev.stackexchange.com/q/102079",
+   "expected": [
+    "ch_android_gl_context_loss_resume"
+   ]
+  },
+  {
+   "qid": "a056",
+   "query": "core: How to preserve EGL context when pausing Android ndk app",
+   "engine": "core",
+   "source_url": "https://gamedev.stackexchange.com/q/171908",
+   "expected": [
+    "fm_android_surfacedestroyed_mistaken_for_gl_context_loss"
+   ]
+  },
+  {
+   "qid": "a057",
+   "query": "unity: Why is there a white border around my app icon?",
+   "engine": "unity",
+   "source_url": "https://gamedev.stackexchange.com/q/149713",
+   "expected": [
+    "fm_unity_android_adaptive_icon_white_border"
+   ]
+  },
+  {
+   "qid": "a058",
+   "query": "unity: Started game development no idea of computer graphics. Should I learn tools or concepts?",
+   "engine": "unity",
+   "source_url": "https://gamedev.stackexchange.com/q/33339",
+   "expected": [
+    "ch_prototype_tool_chosen_for_iteration_speed"
+   ]
+  },
+  {
+   "qid": "a059",
+   "query": "core: Convert triangle mesh to group of line segments",
+   "engine": "core",
+   "source_url": "https://gamedev.stackexchange.com/q/84656",
+   "expected": [
+    "ch_opengl_es_draw_triangle_mesh_as_line_segments"
+   ]
+  },
+  {
+   "qid": "a060",
+   "query": "unity: Gradle Build Error Unity 2019.1.6",
+   "engine": "unity",
+   "source_url": "https://gamedev.stackexchange.com/q/173524",
+   "expected": [
+    "fm_unity_android_gradle_build_error_stale_cache"
+   ]
+  },
+  {
+   "qid": "a061",
+   "query": "libgdx: LibGdx Table layout",
+   "engine": "libgdx",
+   "source_url": "https://gamedev.stackexchange.com/q/151188",
+   "expected": [
+    "ch_libgdx_table_layout_constrain_with_container"
+   ]
+  },
+  {
+   "qid": "a062",
+   "query": "core: Android OpenGL ES RENDERMODE_WHEN_DIRTY implementation",
+   "engine": "core",
+   "source_url": "https://gamedev.stackexchange.com/q/47606",
+   "expected": [
+    "fm_android_render_when_dirty_requestrender_inside_ondrawframe"
+   ]
+  },
+  {
+   "qid": "a063",
+   "query": "core: Why is this animation jerky?",
+   "engine": "core",
+   "source_url": "https://gamedev.stackexchange.com/q/5978",
+   "expected": [
+    "ch_pixel_perfect_subpixel_motion"
+   ]
+  },
+  {
+   "qid": "a064",
+   "query": "core: Sprite animation in openGL - Some frames are being skipped",
+   "engine": "core",
+   "source_url": "https://gamedev.stackexchange.com/q/37709",
+   "expected": [
+    "fm_animation_frame_index_from_wall_clock_skips_frames"
+   ]
+  },
+  {
+   "qid": "a065",
+   "query": "web: How to draw a circle with WebGL using GL_POINTS",
+   "engine": "web",
+   "source_url": "https://gamedev.stackexchange.com/q/55615",
+   "expected": [
+    "ch_webgl_draw_circle_from_points_on_circumference"
+   ]
+  },
+  {
+   "qid": "a066",
+   "query": "web: How to implement mouselook in the browser?",
+   "engine": "web",
+   "source_url": "https://gamedev.stackexchange.com/q/9105",
+   "expected": [
+    "ch_webgl_mouselook_with_pointer_lock"
+   ]
+  },
+  {
+   "qid": "a067",
+   "query": "libgdx: Viewport and Camera setting",
+   "engine": "libgdx",
+   "source_url": "https://gamedev.stackexchange.com/q/105624",
+   "expected": [
+    "ch_libgdx_scaling_viewport_fill_height_wide_background"
+   ]
+  },
+  {
+   "qid": "a068",
+   "query": "core: android game performance regarding timers",
+   "engine": "core",
+   "source_url": "https://gamedev.stackexchange.com/q/35261",
+   "expected": [
+    "fm_android_timertask_ignores_pause_and_frame_timing"
+   ]
+  },
+  {
+   "qid": "a069",
+   "query": "sdl2: Android with SDL2",
+   "engine": "sdl2",
+   "source_url": "https://gamedev.stackexchange.com/q/110352",
+   "expected": [
+    "fm_android_sdl2_native_main_never_called_without_sdlactivity"
+   ]
+  },
+  {
+   "qid": "a070",
+   "query": "libgdx: Why does flipping 1 texture region cause an identical texture region to also be flipped? (libGDX)",
+   "engine": "libgdx",
+   "source_url": "https://gamedev.stackexchange.com/q/104062",
+   "expected": [
+    "fm_libgdx_findregion_returns_shared_texture_region"
+   ]
+  },
+  {
+   "qid": "a071",
+   "query": "core: AndEngine rotate all connected bodies",
+   "engine": "core",
+   "source_url": "https://gamedev.stackexchange.com/q/92148",
+   "expected": [
+    "ch_box2d_rotate_group_of_bodies_welded_to_circle_with_revolute_joint"
+   ]
+  },
+  {
+   "qid": "a072",
+   "query": "libgdx: Why do I get this file loading exception when trying to draw sprites with libgdx?",
+   "engine": "libgdx",
+   "source_url": "https://gamedev.stackexchange.com/q/26211",
+   "expected": [
+    "fm_libgdx_texture_file_path_relative_to_working_directory"
+   ]
+  },
+  {
+   "qid": "a073",
+   "query": "libgdx: LibGDX - Box2D, world, bodies and deltaTime",
+   "engine": "libgdx",
+   "source_url": "https://gamedev.stackexchange.com/q/133757",
+   "expected": [
+    "fm_libgdx_box2d_velocity_scaled_by_delta_before_step"
+   ]
+  },
+  {
+   "qid": "a074",
+   "query": "cocos2d: Max texture size Android : which settings for 2048x2048?",
+   "engine": "cocos2d",
+   "source_url": "https://gamedev.stackexchange.com/q/49963",
+   "expected": [
+    "ch_android_query_max_texture_size_before_loading_large_textures"
+   ]
+  },
+  {
+   "qid": "a075",
+   "query": "web: WebGL: Texture appears as black",
+   "engine": "web",
+   "source_url": "https://gamedev.stackexchange.com/q/38829",
+   "expected": [
+    "fm_webgl_npot_texture_black_with_default_wrap"
+   ]
+  },
+  {
+   "qid": "a076",
+   "query": "web: Javascript board game: looking for optimization",
+   "engine": "web",
+   "source_url": "https://gamedev.stackexchange.com/q/51837",
+   "expected": [
+    "ch_match_board_linear_scan_for_straight_line_runs"
+   ]
+  },
+  {
+   "qid": "a077",
+   "query": "libgdx: Box2DLights in libGDX - Bad quality of the light gradient on Android",
+   "engine": "libgdx",
+   "source_url": "https://gamedev.stackexchange.com/q/118899",
+   "expected": [
+    "fm_libgdx_box2dlights_gradient_banding_on_android"
+   ]
+  },
+  {
+   "qid": "a078",
+   "query": "core: OpenGL ES God Ray Precision error",
+   "engine": "core",
+   "source_url": "https://gamedev.stackexchange.com/q/104537",
+   "expected": [
+    "fm_gles_shader_loop_accumulated_offset_drifts_on_mobile"
+   ]
+  },
+  {
+   "qid": "a079",
+   "query": "unity: Is there a way to check android version running the game using Unity3D?",
+   "engine": "unity",
+   "source_url": "https://gamedev.stackexchange.com/q/95342",
+   "expected": [
+    "ch_unity_read_android_sdk_level_with_androidjni"
+   ]
+  },
+  {
+   "qid": "a080",
+   "query": "core: Better way to generate enemies of different sub-classes",
+   "engine": "core",
+   "source_url": "https://gamedev.stackexchange.com/q/37344",
+   "expected": [
+    "ch_java_create_enemy_subclass_by_class_name"
+   ]
+  },
+  {
+   "qid": "a081",
+   "query": "core: AndEngine Physics: Shape rotating but not updating physics effects",
+   "engine": "core",
+   "source_url": "https://gamedev.stackexchange.com/q/33933",
+   "expected": [
+    "fm_andengine_rotating_shape_does_not_rotate_physics_body"
+   ]
+  },
+  {
+   "qid": "a082",
+   "query": "core: Creating SurfaceView cause short screen blink",
+   "engine": "core",
+   "source_url": "https://gamedev.stackexchange.com/q/124634",
+   "expected": [
+    "fm_android_surfaceview_creation_causes_screen_blink"
+   ]
+  },
+  {
+   "qid": "a083",
+   "query": "libgdx: How do I make a puzzle piece move smoothly between locations?",
+   "engine": "libgdx",
+   "source_url": "https://gamedev.stackexchange.com/q/74498",
+   "expected": [
+    "ch_libgdx_easing_for_smooth_piece_movement"
+   ]
+  },
+  {
+   "qid": "a084",
+   "query": "unity: Saving player's progress in a Unity game",
+   "engine": "unity",
+   "source_url": "https://gamedev.stackexchange.com/q/113829",
+   "expected": [
+    "ch_unity_save_progress_to_persistent_data_path_file"
+   ]
+  },
+  {
+   "qid": "a085",
+   "query": "libgdx: Libgdx. Converting Screen Click Coordinates into World Coordinates for 2D Game",
+   "engine": "libgdx",
+   "source_url": "https://gamedev.stackexchange.com/q/73051",
+   "expected": [
+    "ch_libgdx_touch_screen_to_world_coordinates_unproject"
+   ]
+  },
+  {
+   "qid": "a086",
+   "query": "libgdx: Keeping Android device awake",
+   "engine": "libgdx",
+   "source_url": "https://gamedev.stackexchange.com/q/105201",
+   "expected": [
+    "ch_android_keep_screen_awake_with_wake_lock"
+   ]
+  },
+  {
+   "qid": "a087",
+   "query": "cocos: iOS native build failed: [Assets] Please check if Xcode is installed",
+   "engine": "cocos",
+   "source_url": "https://forum.cocosengine.org/t/ios-native-build-failed-assets-please-check-if-xcode-is-installed/61288",
+   "expected": [
+    "fm_cocos_ios_build_xcode_command_line_tools_path"
+   ]
+  },
+  {
+   "qid": "a088",
+   "query": "core: Playing a sound only once during collisions",
+   "engine": "core",
+   "source_url": "https://gamedev.stackexchange.com/q/48212",
+   "expected": [
+    "fm_andengine_collision_sound_repeats_when_single_flag_reset_by_other_instances"
+   ]
+  },
+  {
+   "qid": "a089",
+   "query": "core: How to get asset folder path in android native activity?",
+   "engine": "core",
+   "source_url": "https://gamedev.stackexchange.com/q/165071",
+   "expected": [
+    "ch_android_ndk_read_assets_with_assetmanager"
+   ]
+  },
+  {
+   "qid": "a090",
+   "query": "core: How can I communicate a Joystick with a SurfaceView?",
+   "engine": "core",
+   "source_url": "https://gamedev.stackexchange.com/q/115297",
+   "expected": [
+    "ch_android_joystick_view_to_surfaceview_through_listener_interface"
+   ]
+  },
+  {
+   "qid": "a091",
+   "query": "core: Platformer collision problems",
+   "engine": "core",
+   "source_url": "https://gamedev.stackexchange.com/q/109812",
+   "expected": [
+    "fm_platformer_side_collision_without_minimum_penetration_axis"
+   ]
+  },
+  {
+   "qid": "a092",
+   "query": "web: How to do color post processing in WebGL, when you can not read the color of the current pixel?",
+   "engine": "web",
+   "source_url": "https://gamedev.stackexchange.com/q/202746",
+   "expected": [
+    "fm_webgl_post_process_cannot_read_the_target_it_writes"
+   ]
+  },
+  {
+   "qid": "a093",
+   "query": "core: Smooth pixels while rotating sprite",
+   "engine": "core",
+   "source_url": "https://gamedev.stackexchange.com/q/38272",
+   "expected": [
+    "fm_andengine_rotated_sprite_pixelated_without_bilinear_filter"
+   ]
+  },
+  {
+   "qid": "a094",
+   "query": "core: Texture compression strategy for Android OpenGL ES that caters for alphas",
+   "engine": "core",
+   "source_url": "https://gamedev.stackexchange.com/q/75122",
+   "expected": [
+    "ch_android_texture_compression_with_alpha_etc1"
+   ]
+  },
+  {
+   "qid": "a095",
+   "query": "libgdx: Why table in libgdx game give wrong position",
+   "engine": "libgdx",
+   "source_url": "https://gamedev.stackexchange.com/q/92136",
+   "expected": [
+    "fm_libgdx_table_setbounds_does_not_size_layout"
+   ]
+  },
+  {
+   "qid": "a096",
+   "query": "unity: Webgl page heap size increasing in each page load then crash",
+   "engine": "unity",
+   "source_url": "https://gamedev.stackexchange.com/q/169073",
+   "expected": [
+    "fm_unity_webgl_memory_growth_from_open_devtools"
+   ]
+  },
+  {
+   "qid": "a097",
+   "query": "core: returning correct multiTouch id",
+   "engine": "core",
+   "source_url": "https://gamedev.stackexchange.com/q/37270",
+   "expected": [
+    "ch_multitouch_track_by_id"
+   ]
+  },
+  {
+   "qid": "a098",
+   "query": "ogre3d: Loading PNG textures for use in Android OpenGL ES1",
+   "engine": "ogre3d",
+   "source_url": "https://gamedev.stackexchange.com/q/10829",
+   "expected": [
+    "ch_android_upload_bitmap_texture_with_glutils_teximage2d"
+   ]
+  },
+  {
+   "qid": "a099",
+   "query": "core: How can I change width of sprite Dynamically?",
+   "engine": "core",
+   "source_url": "https://gamedev.stackexchange.com/q/53222",
+   "expected": [
+    "ch_andengine_shrink_sprite_width_over_time_for_life_bar"
+   ]
+  },
+  {
+   "qid": "a100",
+   "query": "core: How to program dynamic touch events that scale according to device?",
+   "engine": "core",
+   "source_url": "https://gamedev.stackexchange.com/q/59987",
+   "expected": [
+    "fm_android_touch_areas_not_scaled_by_density"
+   ]
+  },
+  {
+   "qid": "a101",
+   "query": "core: How do I make an XML-specified animation show completely?",
+   "engine": "core",
+   "source_url": "https://gamedev.stackexchange.com/q/81364",
+   "expected": [
+    "fm_android_view_animation_clipped_by_parent_layout"
+   ]
+  },
+  {
+   "qid": "a102",
+   "query": "cocos: Shader doesn't work on brower, or run it in the editor",
+   "engine": "cocos",
+   "source_url": "https://forum.cocosengine.org/t/shader-doesnt-work-on-brower-or-run-it-in-the-editor/61278",
+   "expected": [
+    "fm_cocos_creator_shader_wrong_with_npot_atlas_bilinear_clamp"
+   ]
+  },
+  {
+   "qid": "a103",
+   "query": "web: mat3x4 in webGL shaders",
+   "engine": "web",
+   "source_url": "https://gamedev.stackexchange.com/q/47096",
+   "expected": [
+    "fm_webgl_nonsquare_matrix_uniform_not_supported"
+   ]
+  },
+  {
+   "qid": "a104",
+   "query": "libgdx: Android APK export duplicating libgdx assets folder",
+   "engine": "libgdx",
+   "source_url": "https://gamedev.stackexchange.com/q/27598",
+   "expected": [
+    "fm_libgdx_android_project_linked_to_desktop_duplicates_assets"
+   ]
+  },
+  {
+   "qid": "a105",
+   "query": "phaser: Use a scene as a fullscreen background animation for all other game scenes",
+   "engine": "phaser",
+   "source_url": "https://phaser.discourse.group/t/use-a-scene-as-a-fullscreen-background-animation-for-all-other-game-scenes/14483",
+   "expected": [
+    "ch_phaser_persistent_background_scene_runs_behind_other_scenes"
+   ]
+  },
+  {
+   "qid": "a106",
+   "query": "cocos2d: Cocos2d-x supporting multi-resolution using density independent pixels",
+   "engine": "cocos2d",
+   "source_url": "https://gamedev.stackexchange.com/q/90405",
+   "expected": [
+    "ch_cocos2dx_multi_resolution_design_resolution_policy"
+   ]
+  },
+  {
+   "qid": "a107",
+   "query": "libgdx: Why wont the LibGDX's main class Initialize on Android Launcher?",
+   "engine": "libgdx",
+   "source_url": "https://gamedev.stackexchange.com/q/25945",
+   "expected": [
+    "fm_libgdx_android_gdx_jar_not_in_libs_folder"
+   ]
+  },
+  {
+   "qid": "a108",
+   "query": "cocos2d: Importing a windows project into android using cocos2d-x",
+   "engine": "cocos2d",
+   "source_url": "https://gamedev.stackexchange.com/q/25814",
+   "expected": [
+    "fm_cocos2dx_android_library_names_case_mismatch"
+   ]
+  },
+  {
+   "qid": "a109",
+   "query": "libgdx: Android LibGDX game: Choosing starting activity",
+   "engine": "libgdx",
+   "source_url": "https://gamedev.stackexchange.com/q/75324",
+   "expected": [
+    "ch_libgdx_switch_screens_with_game_setscreen"
+   ]
+  },
+  {
+   "qid": "a110",
+   "query": "unity: Unity FPS Drop on Android Low end devices",
+   "engine": "unity",
+   "source_url": "https://gamedev.stackexchange.com/q/186931",
+   "expected": [
+    "fm_unity_urp_android_low_end_fps_drop"
+   ]
+  },
+  {
+   "qid": "a111",
+   "query": "core: Thread runs faster on a faster processor... how to control Thread speed",
+   "engine": "core",
+   "source_url": "https://gamedev.stackexchange.com/q/4494",
+   "expected": [
+    "fm_android_fixed_sleep_gives_hardware_dependent_frame_rate"
+   ]
+  },
+  {
+   "qid": "a112",
+   "query": "core: How do I stop my timer when I close my game?",
+   "engine": "core",
+   "source_url": "https://gamedev.stackexchange.com/q/111900",
+   "expected": [
+    "ch_android_background_timer_checks_app_pid_still_running"
+   ]
+  },
+  {
+   "qid": "a113",
+   "query": "libgdx: Detect if a sprite has left the camera in libgdx?",
+   "engine": "libgdx",
+   "source_url": "https://gamedev.stackexchange.com/q/23544",
+   "expected": [
+    "ch_libgdx_detect_sprite_left_camera_with_frustum"
+   ]
+  },
+  {
+   "qid": "a114",
+   "query": "unity: Relation between \"Run in background\" setting and OnApplicationPause method",
+   "engine": "unity",
+   "source_url": "https://gamedev.stackexchange.com/q/95982",
+   "expected": [
+    "fm_unity_mobile_onapplicationpause_unreliable_use_focus"
+   ]
+  },
+  {
+   "qid": "a115",
+   "query": "libgdx: Should texture regions sizes be power of two?",
+   "engine": "libgdx",
+   "source_url": "https://gamedev.stackexchange.com/q/115059",
+   "expected": [
+    "ch_texture_atlas_mip_bleeding"
+   ]
+  },
+  {
+   "qid": "a116",
+   "query": "libgdx: Box2D Difference Between WorldCenter and Position",
+   "engine": "libgdx",
+   "source_url": "https://gamedev.stackexchange.com/q/26193",
+   "expected": [
+    "fm_libgdx_sprite_origin_set_after_position_offsets_body"
+   ]
+  },
+  {
+   "qid": "a117",
+   "query": "phaser: How does this scene work and how to create a new scene?",
+   "engine": "phaser",
+   "source_url": "https://phaser.discourse.group/t/how-does-this-scene-work-and-how-to-create-a-new-scene/14384",
+   "expected": [
+    "ch_phaser_scene_class_with_key_and_scene_start"
+   ]
+  },
+  {
+   "qid": "a118",
+   "query": "core: AndEngine Scoreloop - java.lang.IllegalStateException: you are not calling from the main thread context",
+   "engine": "core",
+   "source_url": "https://gamedev.stackexchange.com/q/62484",
+   "expected": [
+    "fm_andengine_scoreloop_called_off_ui_thread"
+   ]
+  },
+  {
+   "qid": "a119",
+   "query": "phaser: How to access a custom class Settings global variable from Phaser.scene `game` instance?",
+   "engine": "phaser",
+   "source_url": "https://phaser.discourse.group/t/how-to-access-a-custom-class-settings-global-variable-from-phaser-scene-game-instance/14445",
+   "expected": [
+    "fm_phaser_es_module_top_level_var_not_global"
+   ]
+  },
+  {
+   "qid": "a120",
+   "query": "libgdx: Cant write/read to/from external storage with LibGDX",
+   "engine": "libgdx",
+   "source_url": "https://gamedev.stackexchange.com/q/116628",
+   "expected": [
+    "fm_android_external_storage_needs_runtime_permission"
+   ]
+  },
+  {
+   "qid": "a121",
+   "query": "phaser: Two Arcade bodies overlap in v 3.80.1",
+   "engine": "phaser",
+   "source_url": "https://phaser.discourse.group/t/two-arcade-bodies-overlap-in-v-3-80-1/14252",
+   "expected": [
+    "fm_phaser_arcade_dynamic_bodies_overlap_despite_collider"
+   ]
+  },
+  {
+   "qid": "a122",
+   "query": "phaser: Why isnt this scene working?",
+   "engine": "phaser",
+   "source_url": "https://phaser.discourse.group/t/why-isnt-this-scene-working/14394",
+   "expected": [
+    "fm_phaser_scene_class_used_before_definition_or_methods_in_constructor"
+   ]
+  },
+  {
+   "qid": "a123",
+   "query": "unity: Unity + Admob - EEA checking",
+   "engine": "unity",
+   "source_url": "https://gamedev.stackexchange.com/q/162164",
+   "expected": [
+    "ch_unity_admob_eea_consent_via_android_consent_sdk"
+   ]
+  },
+  {
+   "qid": "a124",
+   "query": "unity: How to get android permission call back in unity",
+   "engine": "unity",
+   "source_url": "https://gamedev.stackexchange.com/q/175751",
+   "expected": [
+    "ch_unity_android_permission_result_via_onapplicationfocus"
+   ]
+  },
+  {
+   "qid": "a125",
+   "query": "core: Setting 4 different enemy spawn zones off screen",
+   "engine": "core",
+   "source_url": "https://gamedev.stackexchange.com/q/110273",
+   "expected": [
+    "fm_andengine_enemies_all_move_left_hardcoded_vector"
+   ]
+  },
+  {
+   "qid": "a126",
+   "query": "core: Implementing fog of war in opengl es 2.0 game",
+   "engine": "core",
+   "source_url": "https://gamedev.stackexchange.com/q/37164",
+   "expected": [
+    "ch_opengl_es_fog_of_war_with_stencil_buffer"
+   ]
+  },
+  {
+   "qid": "a127",
+   "query": "core: android multitouch problem",
+   "engine": "core",
+   "source_url": "https://gamedev.stackexchange.com/q/35586",
+   "expected": [
+    "fm_android_multitouch_only_single_touch_actions_handled"
+   ]
+  },
+  {
+   "qid": "a128",
+   "query": "core: 2D game - Missile shooting problem on Android",
+   "engine": "core",
+   "source_url": "https://gamedev.stackexchange.com/q/7518",
+   "expected": [
+    "fm_android_missile_moves_fixed_pixels_per_frame"
+   ]
+  },
+  {
+   "qid": "a129",
+   "query": "unity: Unity - Main manifest has <uses-sdk android:minSdkVersion='9'> but library uses minSdkVersion='17'",
+   "engine": "unity",
+   "source_url": "https://gamedev.stackexchange.com/q/101531",
+   "expected": [
+    "fm_unity_android_manifest_minsdk_below_library"
+   ]
+  },
+  {
+   "qid": "a130",
+   "query": "unity: How do I use Android's adaptive icons in Unity?",
+   "engine": "unity",
+   "source_url": "https://gamedev.stackexchange.com/q/162091",
+   "expected": [
+    "fm_unity_android_adaptive_icon_white_border"
+   ]
+  },
+  {
+   "qid": "a131",
+   "query": "core: Android ndk-build can't find glm headers",
+   "engine": "core",
+   "source_url": "https://gamedev.stackexchange.com/q/47128",
+   "expected": [
+    "fm_android_ndk_glm_fails_missing_limits_default_stl"
+   ]
+  },
+  {
+   "qid": "a132",
+   "query": "unity: Huge level size after build APK in Unity",
+   "engine": "unity",
+   "source_url": "https://gamedev.stackexchange.com/q/162340",
+   "expected": [
+    "fm_unity_static_batching_inflates_level_size"
+   ]
+  },
+  {
+   "qid": "a133",
+   "query": "core: Desaturate texture using mask in OpenGL 2",
+   "engine": "core",
+   "source_url": "https://gamedev.stackexchange.com/q/82933",
+   "expected": [
+    "ch_opengl_es_desaturate_part_of_texture_with_mask_shader"
+   ]
+  },
+  {
+   "qid": "a134",
+   "query": "core: Accelerometer based games smoothness",
+   "engine": "core",
+   "source_url": "https://gamedev.stackexchange.com/q/73087",
+   "expected": [
+    "fm_android_accelerometer_choppy_with_normal_sensor_delay"
+   ]
+  },
+  {
+   "qid": "a135",
+   "query": "core: AndEngine Font Issue",
+   "engine": "core",
+   "source_url": "https://gamedev.stackexchange.com/q/68179",
+   "expected": [
+    "fm_andengine_font_blurry_without_bilinear_filtering"
+   ]
+  },
+  {
+   "qid": "a136",
+   "query": "core: How do I pause Andengine, but still get input?",
+   "engine": "core",
+   "source_url": "https://gamedev.stackexchange.com/q/60956",
+   "expected": [
+    "fm_andengine_engine_stop_blocks_pause_menu_touch"
+   ]
+  },
+  {
+   "qid": "a137",
+   "query": "libgdx: How do I change my gravity and jumping logic to put the character at a specific height at a specific point in time?",
+   "engine": "libgdx",
+   "source_url": "https://gamedev.stackexchange.com/q/20791",
+   "expected": [
+    "fm_libgdx_gravity_treated_as_distance_not_acceleration"
+   ]
+  },
+  {
+   "qid": "a138",
+   "query": "libgdx: LibGDX Swipe Detection Left and Right",
+   "engine": "libgdx",
+   "source_url": "https://gamedev.stackexchange.com/q/50303",
+   "expected": [
+    "fm_libgdx_fling_swipe_misreads_zero_or_vertical_velocity"
+   ]
+  },
+  {
+   "qid": "a139",
+   "query": "libgdx: Texturing a Sphere in libGDX",
+   "engine": "libgdx",
+   "source_url": "https://gamedev.stackexchange.com/q/44817",
+   "expected": [
+    "fm_libgdx_sphere_texture_wrong_from_g3dt_export"
+   ]
+  },
+  {
+   "qid": "a140",
+   "query": "unity: ARMv7 vs FAT in Unity Android Build Settings (release multiple valid APKs)",
+   "engine": "unity",
+   "source_url": "https://gamedev.stackexchange.com/q/116027",
+   "expected": [
+    "ch_unity_android_split_armv7_x86_apks_by_version_code"
+   ]
+  },
+  {
+   "qid": "a141",
+   "query": "libgdx: How to detect a touch on transparent area of an image in a (libgdx) stage?",
+   "engine": "libgdx",
+   "source_url": "https://gamedev.stackexchange.com/q/43943",
+   "expected": [
+    "fm_libgdx_image_click_triggers_on_transparent_pixels"
+   ]
+  },
+  {
+   "qid": "a142",
+   "query": "core: How do I support variable screen ratios using AndEngine?",
+   "engine": "core",
+   "source_url": "https://gamedev.stackexchange.com/q/50165",
+   "expected": [
+    "fm_andengine_letterbox_black_bars_fixed_aspect_ratio"
+   ]
+  },
+  {
+   "qid": "a143",
+   "query": "web: blending with the foreground but not the background",
+   "engine": "web",
+   "source_url": "https://gamedev.stackexchange.com/q/59098",
+   "expected": [
+    "fm_webgl_stencil_blends_overlay_only_over_foreground"
+   ]
+  },
+  {
+   "qid": "a144",
+   "query": "core: Android Array Lag?",
+   "engine": "core",
+   "source_url": "https://gamedev.stackexchange.com/q/40749",
+   "expected": [
+    "fm_android_bullets_never_removed_cause_lag"
+   ]
+  },
+  {
+   "qid": "a145",
+   "query": "unity: Why do I get these \"Invalid command android\" errors trying to build for Android in Unity?",
+   "engine": "unity",
+   "source_url": "https://gamedev.stackexchange.com/q/142688",
+   "expected": [
+    "fm_unity_android_invalid_command_android_old_sdk_tools"
+   ]
+  },
+  {
+   "qid": "a146",
+   "query": "core: Collision Detection Slows Screen Drawing",
+   "engine": "core",
+   "source_url": "https://gamedev.stackexchange.com/q/48345",
+   "expected": [
+    "fm_spawn_outside_play_bounds_stalls_object"
+   ]
+  },
+  {
+   "qid": "a147",
+   "query": "gamemaker: Why can't I export an APK from my project in Game Maker?",
+   "engine": "gamemaker",
+   "source_url": "https://gamedev.stackexchange.com/q/141369",
+   "expected": [
+    "fm_gamemaker_android_export_fails_on_non_ascii_keystore_path"
+   ]
+  },
+  {
+   "qid": "a148",
+   "query": "core: How to handle pixel-perfect collision detection with rotation?",
+   "engine": "core",
+   "source_url": "https://gamedev.stackexchange.com/q/23603",
+   "expected": [
+    "ch_pixel_perfect_collision_rotated_sprites_common_space"
+   ]
+  },
+  {
+   "qid": "a149",
+   "query": "libgdx: Problem to match font size to the screen resolution in libgdx",
+   "engine": "libgdx",
+   "source_url": "https://gamedev.stackexchange.com/q/79487",
+   "expected": [
+    "ch_libgdx_scale_font_size_by_screen_width_ratio"
+   ]
+  },
+  {
+   "qid": "a150",
+   "query": "core: What's the best practice for a progress bar in OpenGL ES 2.0?",
+   "engine": "core",
+   "source_url": "https://gamedev.stackexchange.com/q/110086",
+   "expected": [
+    "fm_opengl_progress_bar_stretching_distorts_rounded_ends"
+   ]
+  },
+  {
+   "qid": "a151",
+   "query": "core: Android multitouch: How to detect movement on non-primary pointer / finger?",
+   "engine": "core",
+   "source_url": "https://gamedev.stackexchange.com/q/56271",
+   "expected": [
+    "ch_android_read_all_pointers_in_action_move"
+   ]
+  },
+  {
+   "qid": "a152",
+   "query": "web: Ward model implementation: specular component too weak",
+   "engine": "web",
+   "source_url": "https://gamedev.stackexchange.com/q/66854",
+   "expected": [
+    "fm_webgl_ward_specular_weak_from_tangent_basis_vector"
+   ]
+  },
+  {
+   "qid": "a153",
+   "query": "core: Android 2D terrain scrolling",
+   "engine": "core",
+   "source_url": "https://gamedev.stackexchange.com/q/38861",
+   "expected": [
+    "fm_android_terrain_scroll_tied_to_draw_rate"
+   ]
+  },
+  {
+   "qid": "a154",
+   "query": "web: Omni-directional light shadow mapping with cubemaps in WebGL",
+   "engine": "web",
+   "source_url": "https://gamedev.stackexchange.com/q/75854",
+   "expected": [
+    "fm_webgl_cubemap_shadow_map_mirrored"
+   ]
+  },
+  {
+   "qid": "a155",
+   "query": "core: How do I create a World Healing Wave effect?",
+   "engine": "core",
+   "source_url": "https://gamedev.stackexchange.com/q/69561",
+   "expected": [
+    "ch_canvas_reveal_area_around_character_with_clip_path"
+   ]
+  },
+  {
+   "qid": "a156",
+   "query": "web: GPU skinning algorithm incorrectly distorts mesh",
+   "engine": "web",
+   "source_url": "https://gamedev.stackexchange.com/q/74415",
+   "expected": [
+    "fm_webgl_gpu_skinning_distorted_unapplied_blender_transforms"
+   ]
+  },
+  {
+   "qid": "a157",
+   "query": "core: What are the requirements for a sound file in android?",
+   "engine": "core",
+   "source_url": "https://gamedev.stackexchange.com/q/22071",
+   "expected": [
+    "ch_android_sound_file_basic_ogg_vorbis_44khz"
+   ]
+  },
+  {
+   "qid": "a158",
+   "query": "core: AndEngine: edit elasticity on action",
+   "engine": "core",
+   "source_url": "https://gamedev.stackexchange.com/q/57047",
+   "expected": [
+    "ch_box2d_change_restitution_on_body_fixtures_at_runtime"
+   ]
+  },
+  {
+   "qid": "a159",
+   "query": "core: Touch point on the near plane",
+   "engine": "core",
+   "source_url": "https://gamedev.stackexchange.com/q/33834",
+   "expected": [
+    "ch_opengl_es_touch_to_world_with_unproject"
+   ]
+  },
+  {
+   "qid": "a160",
+   "query": "unity: Set-up Android SDK path to make Android remote work in Unity",
+   "engine": "unity",
+   "source_url": "https://gamedev.stackexchange.com/q/174728",
+   "expected": [
+    "fm_unity_remote_android_sdk_path_not_detected"
+   ]
+  },
+  {
+   "qid": "a161",
+   "query": "libgdx: libgdx, how to check collision of randomly generated actors?",
+   "engine": "libgdx",
+   "source_url": "https://gamedev.stackexchange.com/q/87889",
+   "expected": [
+    "ch_libgdx_collision_between_random_actors_by_bounds"
+   ]
+  },
+  {
+   "qid": "a162",
+   "query": "core: Why does my position interpolation code result in \"jumpy\" motion?",
+   "engine": "core",
+   "source_url": "https://gamedev.stackexchange.com/q/18724",
+   "expected": [
+    "fm_interpolation_previous_state_reset_every_render_frame"
+   ]
+  },
+  {
+   "qid": "a163",
+   "query": "web: lookAt with orthographic camera (gl-matrix)",
+   "engine": "web",
+   "source_url": "https://gamedev.stackexchange.com/q/150173",
+   "expected": [
+    "fm_webgl_lookat_target_wrong_model_not_visible_ortho"
+   ]
+  },
+  {
+   "qid": "a164",
+   "query": "web: How can I restrict the rotation of an object to a subset of axes using quaternions?",
+   "engine": "web",
+   "source_url": "https://gamedev.stackexchange.com/q/72950",
+   "expected": [
+    "fm_webgl_incremental_quaternion_axis_rotation_adds_unwanted_rotation"
+   ]
+  },
+  {
+   "qid": "a165",
+   "query": "core: How can I make my main character move in a parabolic arc when jumping?",
+   "engine": "core",
+   "source_url": "https://gamedev.stackexchange.com/q/30682",
+   "expected": [
+    "ch_android_parabolic_jump_with_gravity_on_vertical_velocity"
+   ]
+  },
+  {
+   "qid": "a166",
+   "query": "core: how to set usermassdata of dynamic body",
+   "engine": "core",
+   "source_url": "https://gamedev.stackexchange.com/q/35225",
+   "expected": [
+    "ch_box2d_set_dynamic_body_mass_with_massdata"
+   ]
+  },
+  {
+   "qid": "a167",
+   "query": "web: UV Texture coordinates out of [0,1] (WebGL)",
+   "engine": "web",
+   "source_url": "https://gamedev.stackexchange.com/q/71985",
+   "expected": [
+    "fm_webgl_manual_uv_wrapping_seams_filtering"
+   ]
+  },
+  {
+   "qid": "a168",
+   "query": "core: How do I blend a bitmap with a color?",
+   "engine": "core",
+   "source_url": "https://gamedev.stackexchange.com/q/5393",
+   "expected": [
+    "ch_android_canvas_tint_bitmap_with_color_filter"
+   ]
+  },
+  {
+   "qid": "a169",
+   "query": "libgdx: LibGDX . draw multiline text",
+   "engine": "libgdx",
+   "source_url": "https://gamedev.stackexchange.com/q/82303",
+   "expected": [
+    "ch_libgdx_wrap_long_text_with_bitmapfont_drawwrapped"
+   ]
+  },
+  {
+   "qid": "a170",
+   "query": "core: 2D graphic over 3D perspective projection",
+   "engine": "core",
+   "source_url": "https://gamedev.stackexchange.com/q/87918",
+   "expected": [
+    "fm_opengl_hud_over_3d_should_skip_view_matrix"
+   ]
+  },
+  {
+   "qid": "a171",
+   "query": "libgdx: Why doesn't my android application rotate when I rotate my screen",
+   "engine": "libgdx",
+   "source_url": "https://gamedev.stackexchange.com/q/72749",
+   "expected": [
+    "fm_mobile_orientation_locked_to_one_direction"
+   ]
+  },
+  {
+   "qid": "a172",
+   "query": "unity: Unity2D 5 - Flickering sprites on Android",
+   "engine": "unity",
+   "source_url": "https://gamedev.stackexchange.com/q/108747",
+   "expected": [
+    "fm_unity_android_2d_sprites_flicker_with_mipmaps"
+   ]
+  },
+  {
+   "qid": "a173",
+   "query": "cocos: 2.3.1 mac 版 构建失败 2.3.0 还能构建出来啊 引擎的bug",
+   "engine": "cocos",
+   "source_url": "https://forum.cocos.org/t/2-3-1-mac-2-3-0-bug/89772",
+   "expected": [
+    "fm_cocos_creator_mac_build_prefab_missing_resave"
+   ]
+  },
+  {
+   "qid": "a174",
+   "query": "core: Is it possible to overlay EditText box on a GLSurfaceView on Android?",
+   "engine": "core",
+   "source_url": "https://gamedev.stackexchange.com/q/11143",
+   "expected": [
+    "ch_android_overlay_edittext_on_glsurfaceview_addcontentview"
+   ]
+  },
+  {
+   "qid": "a175",
+   "query": "cocos: Creator widget适配 适配时机问题",
+   "engine": "cocos",
+   "source_url": "https://forum.cocos.org/t/creator-widget/75928",
+   "expected": [
+    "fm_cocos_widget_position_read_before_alignment"
+   ]
+  },
+  {
+   "qid": "a176",
+   "query": "cocos: iOS集成CC项目后，退出游戏场景后应用崩溃 ，代码崩溃定位在CCDirectorCaller-ios.mm",
+   "engine": "cocos",
+   "source_url": "https://forum.cocos.org/t/ios-cc-ccdirectorcaller-ios-mm/52226",
+   "expected": [
+    "fm_cocos_embedded_ios_game_exit_crashes_without_director_end"
+   ]
+  },
+  {
+   "qid": "a177",
+   "query": "cocos: 重复检测热更新，热更新状态不空问题。",
+   "engine": "cocos",
+   "source_url": "https://forum.cocos.org/t/topic/102334",
+   "expected": [
+    "fm_cocos_assetsmanager_second_checkupdate_ignored"
+   ]
+  },
+  {
+   "qid": "a178",
+   "query": "core: Is this an appropriate use of abstraction in my game engine?",
+   "engine": "core",
+   "source_url": "https://gamedev.stackexchange.com/q/46189",
+   "expected": [
+    "fm_java_interface_fields_are_public_static_final"
+   ]
+  },
+  {
+   "qid": "a179",
+   "query": "cocos: android11 黑屏",
+   "engine": "cocos",
+   "source_url": "https://forum.cocos.org/t/topic/116060",
+   "expected": [
+    "fm_cocos2dx_lua_android11_arm64_black_screen_luajit_32bit"
+   ]
+  },
+  {
+   "qid": "a180",
+   "query": "cocos: CocosDashboard 闪退",
+   "engine": "cocos",
+   "source_url": "https://forum.cocos.org/t/topic/139062",
+   "expected": [
+    "fm_cocos_dashboard_crash_missing_icon_in_project_profile"
+   ]
+  },
+  {
+   "qid": "a181",
+   "query": "cocos: 安卓和ios黑屏",
+   "engine": "cocos",
+   "source_url": "https://forum.cocos.org/t/topic/140907",
+   "expected": [
+    "fm_cocos_creator_mobile_black_screen_auto_atlas"
+   ]
+  },
+  {
+   "qid": "a182",
+   "query": "unity: How would I find the SDK folder for Android Studio so I can build my Unity project?",
+   "engine": "unity",
+   "source_url": "https://gamedev.stackexchange.com/q/93209",
+   "expected": [
+    "ch_unity_find_android_studio_sdk_folder"
+   ]
+  },
+  {
+   "qid": "a183",
+   "query": "core: How to scale openGL textures by a ratio based on height/width (or alternative)?",
+   "engine": "core",
+   "source_url": "https://gamedev.stackexchange.com/q/59985",
+   "expected": [
+    "ch_android_opengl_scale_objects_by_viewport_ratio"
+   ]
+  },
+  {
+   "qid": "a184",
+   "query": "cocos: 3.7.2 微信小游戏首场景到游戏开始有一段黑屏",
+   "engine": "cocos",
+   "source_url": "https://forum.cocos.org/t/topic/148820",
+   "expected": [
+    "fm_cocos_minigame_black_gap_after_first_screen"
+   ]
+  },
+  {
+   "qid": "a185",
+   "query": "unity: Shooting Bullets Around a Sphere",
+   "engine": "unity",
+   "source_url": "https://gamedev.stackexchange.com/q/50115",
+   "expected": [
+    "ch_unity_bullet_orbits_then_flies_off_tangent"
+   ]
+  },
+  {
+   "qid": "a186",
+   "query": "cocos: Creator3.7.3 getViewSize 崩溃",
+   "engine": "cocos",
+   "source_url": "https://forum.cocos.org/t/topic/153368",
+   "expected": [
+    "fm_cocos_getviewsize_crash_on_queued_touch_after_surface_destroyed"
+   ]
+  },
+  {
+   "qid": "a187",
+   "query": "libgdx: Is it possible to use animated .gif images in lbgdx?",
+   "engine": "libgdx",
+   "source_url": "https://gamedev.stackexchange.com/q/136659",
+   "expected": [
+    "ch_libgdx_play_animated_gif_with_gifdecoder"
+   ]
+  },
+  {
+   "qid": "a188",
+   "query": "cocos: CocosCreate 加载 resources 的 prefab 如何连同资源一起加载",
+   "engine": "cocos",
+   "source_url": "https://forum.cocos.org/t/topic/155228",
+   "expected": [
+    "fm_cocos_prefab_textures_blank_with_asyncloadassets"
+   ]
+  },
+  {
+   "qid": "a189",
+   "query": "web: Noisy edges, smoothing out edges between faces via fragment shader",
+   "engine": "web",
+   "source_url": "https://gamedev.stackexchange.com/q/139326",
+   "expected": [
+    "ch_threejs_noisy_biome_borders_on_dual_mesh_shader"
+   ]
+  },
+  {
+   "qid": "a190",
+   "query": "core: How to change dynamically vertices during call \"draw\" method?",
+   "engine": "core",
+   "source_url": "https://gamedev.stackexchange.com/q/59295",
+   "expected": [
+    "ch_opengl_es_scale_sprites_with_vertex_shader_matrix"
+   ]
+  },
+  {
+   "qid": "a191",
+   "query": "cocos: 微信小游戏2D项目打包完打包了3D资源",
+   "engine": "cocos",
+   "source_url": "https://forum.cocos.org/t/topic/158443",
+   "expected": [
+    "fm_cocos_creator_2d_wechat_build_includes_3d_resources"
+   ]
+  },
+  {
+   "qid": "a192",
+   "query": "cocos: bundle.load加载过的资源下次加载仍有延迟？",
+   "engine": "cocos",
+   "source_url": "https://forum.cocos.org/t/topic/160469",
+   "expected": [
+    "fm_cocos_creator_bundle_load_repeats_work_for_cached_asset"
+   ]
+  },
+  {
+   "qid": "a193",
+   "query": "core: How do I dispose of OpenGL resources cleanly on Android?",
+   "engine": "core",
+   "source_url": "https://gamedev.stackexchange.com/q/47947",
+   "expected": [
+    "ch_android_gl_context_loss_resume"
+   ]
+  },
+  {
+   "qid": "a194",
+   "query": "unity: File saved to IndexedDB lost unless we change scenes",
+   "engine": "unity",
+   "source_url": "https://gamedev.stackexchange.com/q/184369",
+   "expected": [
+    "fm_web_memory_filesystem_not_flushed"
+   ]
+  },
+  {
+   "qid": "a195",
+   "query": "cocos: 求助！项目中使用 Asset Bundle，打包构建，运行报错。应该怎么处理这个AB包，打包",
+   "engine": "cocos",
+   "source_url": "https://forum.cocos.org/t/topic/161278",
+   "expected": [
+    "fm_cocos_scripts_inside_asset_bundle_fail_to_instantiate"
+   ]
+  },
+  {
+   "qid": "a196",
+   "query": "cocos: 3.8.5打包安卓失败构建插件 native 的钩子函数 make 执行失败",
+   "engine": "cocos",
+   "source_url": "https://forum.cocos.org/t/topic/164798",
+   "expected": [
+    "fm_cocos_android_split_apk_breaks_make_hook"
+   ]
+  },
+  {
+   "qid": "a197",
+   "query": "core: GLImpl.gldrawelements longer than usual",
+   "engine": "core",
+   "source_url": "https://gamedev.stackexchange.com/q/51329",
+   "expected": [
+    "fm_opengl_draw_call_cpu_timing_includes_queued_gpu_work"
+   ]
+  },
+  {
+   "qid": "a198",
+   "query": "cocos: cocos3.x的shader性能要比2.x的性能低很多是什么原因啊",
+   "engine": "cocos",
+   "source_url": "https://forum.cocos.org/t/topic/164829",
+   "expected": [
+    "fm_cocos_creator_blur_shader_repeated_division_in_inner_loop"
+   ]
+  },
+  {
+   "qid": "a199",
+   "query": "libgdx: How do I render Hindi text in Libgdx?",
+   "engine": "libgdx",
+   "source_url": "https://gamedev.stackexchange.com/q/139810",
+   "expected": [
+    "ch_libgdx_render_hindi_text_with_chanakya_font_encoding"
+   ]
+  },
+  {
+   "qid": "a200",
+   "query": "cocos: 打包安卓报错。。。",
+   "engine": "cocos",
+   "source_url": "https://forum.cocos.org/t/topic/165956",
+   "expected": [
+    "fm_cocos_creator_android_build_gradle_plugin_version_mismatch"
+   ]
+  },
+  {
+   "qid": "a201",
+   "query": "libgdx: How to zoom and scroll in libGdx?",
+   "engine": "libgdx",
+   "source_url": "https://gamedev.stackexchange.com/q/100781",
+   "expected": [
+    "ch_libgdx_pinch_zoom_and_pan_camera_with_gestures"
+   ]
+  },
+  {
+   "qid": "a202",
+   "query": "cocos: 求助，cocos3.8.1项目构建失败，初学者已被拷打4天",
+   "engine": "cocos",
+   "source_url": "https://forum.cocos.org/t/topic/167688",
+   "expected": [
+    "fm_cocos_creator_build_fails_when_started_from_dashboard"
+   ]
+  },
+  {
+   "qid": "a203",
+   "query": "libgdx: How do you implement Libgdx touchDragged?",
+   "engine": "libgdx",
+   "source_url": "https://gamedev.stackexchange.com/q/55821",
+   "expected": [
+    "ch_libgdx_touchdragged_with_inputprocessor_or_actor_listener"
+   ]
+  },
+  {
+   "qid": "a204",
+   "query": "cocos: android端播放粒子特效闪退，mac编辑器以及浏览器中不会闪退",
+   "engine": "cocos",
+   "source_url": "https://forum.cocos.org/t/topic/169014",
+   "expected": [
+    "fm_cocos_android_particle_node_active_toggled_twice_crashes"
+   ]
+  },
+  {
+   "qid": "a205",
+   "query": "cocos: 安卓Spine崩溃",
+   "engine": "cocos",
+   "source_url": "https://forum.cocos.org/t/topic/171562",
+   "expected": [
+    "fm_cocos_spine_skeleton_data_access_crashes_jsb"
+   ]
+  },
+  {
+   "qid": "a206",
+   "query": "cocos: 请问如何 手动删除热更新文件夹，让用户重新热更新",
+   "engine": "cocos",
+   "source_url": "https://forum.cocos.org/t/topic/39566",
+   "expected": [
+    "fm_cocos_removedirectory_needs_trailing_slash"
+   ]
+  },
+  {
+   "qid": "a207",
+   "query": "libgdx: How do I make a background fill the whole screen in Libgdx?",
+   "engine": "libgdx",
+   "source_url": "https://gamedev.stackexchange.com/q/71198",
+   "expected": [
+    "fm_libgdx_background_wrong_size_image_viewport_mismatch"
+   ]
+  },
+  {
+   "qid": "a208",
+   "query": "cocos: 微信小游戏从立项到上线！谈谈《猎头专家》的开发历程",
+   "engine": "cocos",
+   "source_url": "https://forum.cocos.org/t/topic/62521",
+   "expected": [
+    "fm_cocos_creator_loader_release_leaves_dependent_resources"
+   ]
+  },
+  {
+   "qid": "a209",
+   "query": "godot: What causes some web game engines work in \"slow mo\" mode instead of reducing FPS but continuing to show the true time/tick state of things?",
+   "engine": "godot",
+   "source_url": "https://gamedev.stackexchange.com/q/208938",
+   "expected": [
+    "fm_slow_frame_clamped_delta_makes_game_slow_motion"
+   ]
+  },
+  {
+   "qid": "a210",
+   "query": "web: scaling point sprites with distance",
+   "engine": "web",
+   "source_url": "https://gamedev.stackexchange.com/q/54391",
+   "expected": [
+    "fm_webgl_point_sprites_do_not_shrink_with_distance"
+   ]
+  },
+  {
+   "qid": "a211",
+   "query": "core: Will an optional device type specific permission hide my game in the Play Store for those types of devices?",
+   "engine": "core",
+   "source_url": "https://gamedev.stackexchange.com/q/112865",
+   "expected": [
+    "fm_android_play_filters_devices_by_implied_features"
+   ]
+  },
+  {
+   "qid": "a212",
+   "query": "web: Performance of many canvas drawImage calls is very slow",
+   "engine": "web",
+   "source_url": "https://gamedev.stackexchange.com/q/189394",
+   "expected": [
+    "fm_canvas_redraws_every_tile_each_frame"
+   ]
+  },
+  {
+   "qid": "a213",
+   "query": "phaser: Scene transitions",
+   "engine": "phaser",
+   "source_url": "https://phaser.discourse.group/t/scene-transitions/13982",
+   "expected": [
+    "fm_phaser_transition_target_camera_undefined_after_scene_stopped"
+   ]
+  },
+  {
+   "qid": "a214",
+   "query": "phaser: Use object layers of tilemap for collision detection",
+   "engine": "phaser",
+   "source_url": "https://phaser.discourse.group/t/use-object-layers-of-tilemap-for-collision-detection/14007",
+   "expected": [
+    "fm_phaser_matter_tiled_object_layer_shapes_not_converted"
+   ]
+  },
+  {
+   "qid": "a215",
+   "query": "unity: Why does my game display the wrong \"required Android version\" on Google Play?",
+   "engine": "unity",
+   "source_url": "https://gamedev.stackexchange.com/q/67234",
+   "expected": [
+    "fm_google_play_alpha_beta_shows_wrong_min_android"
+   ]
+  },
+  {
+   "qid": "a216",
+   "query": "core: How can I reliably implement GPU skinning in Android?",
+   "engine": "core",
+   "source_url": "https://gamedev.stackexchange.com/q/77854",
+   "expected": [
+    "fm_android_gpu_skinning_nonconstant_uniform_index"
+   ]
+  },
+  {
+   "qid": "a217",
+   "query": "web: Low quality bilinear sampling in WebGL/OpenGL/DirectX",
+   "engine": "web",
+   "source_url": "https://gamedev.stackexchange.com/q/101953",
+   "expected": [
+    "fm_webgl_hardware_bilinear_filtering_quantizes_blend_weights"
+   ]
+  },
+  {
+   "qid": "a218",
+   "query": "unity: How do I properly apply root motion when using a blender exported FBX in Unity?",
+   "engine": "unity",
+   "source_url": "https://gamedev.stackexchange.com/q/96412",
+   "expected": [
+    "ch_blender_fbx_root_motion_based_upon_original"
+   ]
+  },
+  {
+   "qid": "a219",
+   "query": "unity: Why doesn't light continuous on my model?",
+   "engine": "unity",
+   "source_url": "https://gamedev.stackexchange.com/q/35730",
+   "expected": [
+    "fm_blender_hard_surface_exported_with_smooth_normals"
+   ]
+  },
+  {
+   "qid": "a220",
+   "query": "unity: How can I prevent seams from showing up on objects using lower mipmap levels?",
+   "engine": "unity",
+   "source_url": "https://gamedev.stackexchange.com/q/50023",
+   "expected": [
+    "fm_blender_uv_island_borders_shift_in_lower_mip_levels"
+   ]
+  },
+  {
+   "qid": "a221",
+   "query": "unreal: Skeletal Mesh Cloth Simulation bug (UDK), unexpected behaviour",
+   "engine": "unreal",
+   "source_url": "https://gamedev.stackexchange.com/q/113238",
+   "expected": [
+    "fm_cloth_merged_with_character_moves_with_it"
+   ]
+  },
+  {
+   "qid": "a222",
+   "query": "unity: Blender mesh mirroring screws up normals when importing in Unity",
+   "engine": "unity",
+   "source_url": "https://gamedev.stackexchange.com/q/44856",
+   "expected": [
+    "fm_blender_mirrored_mesh_negative_scale_flips_normals_on_export"
+   ]
+  },
+  {
+   "qid": "a223",
+   "query": "unity: How do I fix this weird lighting problem?",
+   "engine": "unity",
+   "source_url": "https://gamedev.stackexchange.com/q/7502",
+   "expected": [
+    "fm_blender_hard_surface_exported_with_smooth_normals"
+   ]
+  },
+  {
+   "qid": "a224",
+   "query": "monogame: SetRenderTarget(null) clearing previous draw calls",
+   "engine": "monogame",
+   "source_url": "https://gamedev.stackexchange.com/q/83822",
+   "expected": [
+    "fm_monogame_setrendertarget_discards_backbuffer"
+   ]
+  },
+  {
+   "qid": "a225",
+   "query": "monogame: Circular lighting mask stretches to ellipse in Monogame using Pixel Shader",
+   "engine": "monogame",
+   "source_url": "https://gamedev.stackexchange.com/q/136316",
+   "expected": [
+    "fm_monogame_light_mask_stretched_by_mismatched_render_targets"
+   ]
+  },
+  {
+   "qid": "a226",
+   "query": "monogame: Room Detection on a Tilemap",
+   "engine": "monogame",
+   "source_url": "https://gamedev.stackexchange.com/q/183309",
+   "expected": [
+    "ch_tilemap_rooms_detected_by_flood_fill"
+   ]
+  },
+  {
+   "qid": "a227",
+   "query": "gdevelop: Gdevelop Save/Load",
+   "engine": "gdevelop",
+   "source_url": "https://forum.gdevelop.io/t/gdevelop-save-load/78542",
+   "expected": [
+    "fm_gdevelop_save_and_load_use_different_storage_keys"
+   ]
+  },
+  {
+   "qid": "a228",
+   "query": "gdevelop: Question about collisions",
+   "engine": "gdevelop",
+   "source_url": "https://forum.gdevelop.io/t/question-about-collisions/78492",
+   "expected": [
+    "fm_gdevelop_exact_overlap_check_missed_by_fast_movement"
+   ]
+  },
+  {
+   "qid": "a229",
+   "query": "core: adding radial gradient to heightmap results in jagged edges",
+   "engine": "core",
+   "source_url": "https://gamedev.stackexchange.com/q/113775",
+   "expected": [
+    "fm_terrain_brush_hard_radius_cutoff_makes_jagged_rim"
+   ]
+  },
+  {
+   "qid": "a230",
+   "query": "phaser: TileMap Image Position not Aligned with Tilemap Layer",
+   "engine": "phaser",
+   "source_url": "https://phaser.discourse.group/t/tilemap-image-position-not-aligned-with-tilemap-layer/13042",
+   "expected": [
+    "fm_phaser_355_tilemap_layer_getbounds_wrong"
+   ]
+  },
+  {
+   "qid": "a231",
+   "query": "libgdx: Linear filter problem with diagonal lines on adjecent tiles",
+   "engine": "libgdx",
+   "source_url": "https://gamedev.stackexchange.com/q/68053",
+   "expected": [
+    "fm_tile_linear_filter_bleeds_diagonal_seams"
+   ]
+  },
+  {
+   "qid": "a232",
+   "query": "core: Can I use feature creep to my advantage?",
+   "engine": "core",
+   "source_url": "https://gamedev.stackexchange.com/q/112511",
+   "expected": [
+    "ch_feature_creep_without_basic_design_wastes_prototypes"
+   ]
+  },
+  {
+   "qid": "a233",
+   "query": "libgdx: What libgdx project files can I ignore from version control?",
+   "engine": "libgdx",
+   "source_url": "https://gamedev.stackexchange.com/q/44901",
+   "expected": [
+    "ch_version_control_source_content_not_rebuildable_outputs"
+   ]
+  },
+  {
+   "qid": "a234",
+   "query": "core: Generated Perlin noise is not coherent (sharp edges)",
+   "engine": "core",
+   "source_url": "https://gamedev.stackexchange.com/q/52846",
+   "expected": [
+    "fm_noise_bilinear_blend_uses_wrong_corner"
+   ]
+  },
+  {
+   "qid": "a235",
+   "query": "core: Generating different maps using Perlin Noise with a seed",
+   "engine": "core",
+   "source_url": "https://gamedev.stackexchange.com/q/166148",
+   "expected": [
+    "ch_perlin_noise_seed_by_randomize_or_offset_sampling"
+   ]
+  },
+  {
+   "qid": "a236",
+   "query": "core: Getting Early User Feedback on Games",
+   "engine": "core",
+   "source_url": "https://gamedev.stackexchange.com/q/10674",
+   "expected": [
+    "ch_early_playtest_silence_and_automatic_metrics"
+   ]
+  },
+  {
+   "qid": "a237",
+   "query": "libgdx: How do I destroy a Box2D body on contact without getting an IsLocked assertion error?",
+   "engine": "libgdx",
+   "source_url": "https://gamedev.stackexchange.com/q/27113",
+   "expected": [
+    "fm_physics_world_mutated_during_step_callback"
+   ]
+  },
+  {
+   "qid": "a238",
+   "query": "core: MPL 2.0 in perspective of game development and selling",
+   "engine": "core",
+   "source_url": "https://gamedev.stackexchange.com/q/134880",
+   "expected": [
+    "ch_mpl_licensed_library_needs_source_notice_in_credits"
+   ]
+  },
+  {
+   "qid": "a239",
+   "query": "libgdx: Securing feasibility in procedurally generated endless runner",
+   "engine": "libgdx",
+   "source_url": "https://gamedev.stackexchange.com/q/158124",
+   "expected": [
+    "ch_endless_runner_sections_need_path_and_breather_checks"
+   ]
+  },
+  {
+   "qid": "a240",
+   "query": "core: Physics Loop in a NodeJS/Socket.IO Environment",
+   "engine": "core",
+   "source_url": "https://gamedev.stackexchange.com/q/61642",
+   "expected": [
+    "ch_browser_multiplayer_server_authority_client_prediction"
+   ]
+  },
+  {
+   "qid": "a241",
+   "query": "gamemaker: How do I check if an item no longer exists in GameMaker Studio?",
+   "engine": "gamemaker",
+   "source_url": "https://gamedev.stackexchange.com/q/144898",
+   "expected": [
+    "fm_gamemaker_destroyed_instance_reference_checked_as_undefined"
+   ]
+  },
+  {
+   "qid": "a242",
+   "query": "core: Playtesting Own Game - How To Be Objective?",
+   "engine": "core",
+   "source_url": "https://gamedev.stackexchange.com/q/25540",
+   "expected": [
+    "ch_creator_cannot_judge_own_game_fun_objectively"
+   ]
+  },
+  {
+   "qid": "a243",
+   "query": "gamemaker: Problems putting my game in fullscreen on GameMaker",
+   "engine": "gamemaker",
+   "source_url": "https://gamedev.stackexchange.com/q/166088",
+   "expected": [
+    "fm_gamemaker_fullscreen_click_test_uses_window_mouse_coordinates"
+   ]
+  },
+  {
+   "qid": "a244",
+   "query": "gamemaker: Game Maker x and y coordinates wrong",
+   "engine": "gamemaker",
+   "source_url": "https://gamedev.stackexchange.com/q/84568",
+   "expected": [
+    "fm_gamemaker_draw_gui_event_ignores_view_scrolling"
+   ]
+  },
+  {
+   "qid": "a245",
+   "query": "gamemaker: How do I scale up pixel art without blur in GM Studio?",
+   "engine": "gamemaker",
+   "source_url": "https://gamedev.stackexchange.com/q/66192",
+   "expected": [
+    "fm_gamemaker_pixel_art_blurred_when_scaled_up"
+   ]
+  },
+  {
+   "qid": "a246",
+   "query": "gamemaker: Checking if a click happened \"off\" an object",
+   "engine": "gamemaker",
+   "source_url": "https://gamedev.stackexchange.com/q/55866",
+   "expected": [
+    "fm_gamemaker_click_outside_object_needs_begin_end_step_flags"
+   ]
+  },
+  {
+   "qid": "a247",
+   "query": "gamemaker: Collision detection, stop gravity",
+   "engine": "gamemaker",
+   "source_url": "https://gamedev.stackexchange.com/q/40043",
+   "expected": [
+    "fm_gamemaker_physics_collision_event_missing_on_other_object"
+   ]
+  },
+  {
+   "qid": "a248",
+   "query": "gamemaker: What's the difference between variables defined with and without the 'var' keyword?",
+   "engine": "gamemaker",
+   "source_url": "https://gamedev.stackexchange.com/q/111331",
+   "expected": [
+    "fm_gamemaker_variable_without_var_becomes_instance_variable"
+   ]
+  },
+  {
+   "qid": "a249",
+   "query": "gamemaker: Why does my character stop a little before landing on the ground?",
+   "engine": "gamemaker",
+   "source_url": "https://gamedev.stackexchange.com/q/98685",
+   "expected": [
+    "fm_gamemaker_airborne_check_looks_ahead_by_fall_speed"
+   ]
+  },
+  {
+   "qid": "a250",
+   "query": "monogame: MonoGame Content Pipeline XNB Compression not compressing",
+   "engine": "monogame",
+   "source_url": "https://community.monogame.net/t/monogame-content-pipeline-xnb-compression-not-compressing/19127",
+   "expected": [
+    "fm_monogame_xnb_texture_not_compressed_color_key"
+   ]
+  },
+  {
+   "qid": "a251",
+   "query": "monogame: SV_POSITION not usable in Pixel Shader",
+   "engine": "monogame",
+   "source_url": "https://community.monogame.net/t/sv-position-not-usable-in-pixel-shader/19590",
+   "expected": [
+    "fm_monogame_sv_position_pixel_shader_opengl_y_flip"
+   ]
+  },
+  {
+   "qid": "a252",
+   "query": "monogame: Full Screen on Android",
+   "engine": "monogame",
+   "source_url": "https://community.monogame.net/t/full-screen-on-android/19136",
+   "expected": [
+    "fm_monogame_android_fullscreen_leaves_cutout_gap"
+   ]
+  },
+  {
+   "qid": "a253",
+   "query": "monogame: Windows-targeted content files work on Linux?",
+   "engine": "monogame",
+   "source_url": "https://community.monogame.net/t/windows-targeted-content-files-work-on-linux/21705",
+   "expected": [
+    "fm_monogame_effect_built_for_other_graphics_target"
+   ]
+  },
+  {
+   "qid": "a254",
+   "query": "monogame: Startup crash with the published windows build",
+   "engine": "monogame",
+   "source_url": "https://community.monogame.net/t/startup-crash-with-the-published-windows-build/21442",
+   "expected": [
+    "fm_monogame_published_windows_build_crashes_on_startup"
+   ]
+  },
+  {
+   "qid": "a255",
+   "query": "monogame: Game slow problem on Android",
+   "engine": "monogame",
+   "source_url": "https://community.monogame.net/t/game-slow-problem-on-android/18850",
+   "expected": [
+    "fm_monogame_android_slowdown_from_list_churn_and_removeat_zero"
+   ]
+  },
+  {
+   "qid": "a256",
+   "query": "monogame: Color tint doesn't work after shader added to SpriteBatch",
+   "engine": "monogame",
+   "source_url": "https://community.monogame.net/t/color-tint-doesnt-work-after-shader-added-to-spritebatch/20530",
+   "expected": [
+    "fm_monogame_spritebatch_effect_ignores_per_sprite_tint"
+   ]
+  },
+  {
+   "qid": "a257",
+   "query": "monogame: Stange error on content building",
+   "engine": "monogame",
+   "source_url": "https://community.monogame.net/t/stange-error-on-content-building/21491",
+   "expected": [
+    "fm_monogame_content_build_parallel_file_conflict"
+   ]
+  },
+  {
+   "qid": "a258",
+   "query": "monogame: [MonoGame / Android] Random MGCB failure during dotnet build (MSB3073) exit code -532462766",
+   "engine": "monogame",
+   "source_url": "https://community.monogame.net/t/monogame-android-random-mgcb-failure-during-dotnet-build-msb3073-exit-code-532462766/21550",
+   "expected": [
+    "fm_monogame_content_build_parallel_file_conflict"
+   ]
+  },
+  {
+   "qid": "a259",
+   "query": "monogame: FX Shaders on android",
+   "engine": "monogame",
+   "source_url": "https://community.monogame.net/t/fx-shaders-on-android/21465",
+   "expected": [
+    "fm_monogame_effect_shader_model_exceeds_opengl"
+   ]
+  },
+  {
+   "qid": "a260",
+   "query": "monogame: Failed to build map.tmx file with MonoGame.Extended",
+   "engine": "monogame",
+   "source_url": "https://community.monogame.net/t/failed-to-build-map-tmx-file-with-monogame-extended/19561",
+   "expected": [
+    "fm_monogame_extended_nuget_incompatible_with_monogame_version"
+   ]
+  },
+  {
+   "qid": "a261",
+   "query": "monogame: Compiling via mgfxc Libmojoshader_64.dll can not be found",
+   "engine": "monogame",
+   "source_url": "https://community.monogame.net/t/compiling-via-mgfxc-libmojoshader-64-dll-can-not-be-found/19090",
+   "expected": [
+    "fm_monogame_mgfxc_opengl_missing_msvcr120"
+   ]
+  },
+  {
+   "qid": "a262",
+   "query": "monogame: Question about pixel-perfect collision detection using matrix transforms",
+   "engine": "monogame",
+   "source_url": "https://community.monogame.net/t/question-about-pixel-perfect-collision-detection-using-matrix-transforms/20206",
+   "expected": [
+    "fm_pixel_perfect_collision_origin_center_vs_top_left"
+   ]
+  },
+  {
+   "qid": "a263",
+   "query": "monogame: Content not found when I run my program",
+   "engine": "monogame",
+   "source_url": "https://community.monogame.net/t/content-not-found-when-i-run-my-program/19876",
+   "expected": [
+    "fm_monogame_built_content_written_outside_content_folder"
+   ]
+  },
+  {
+   "qid": "a264",
+   "query": "monogame: How to prevent background from distorting when using Syncaidius' Android Load Screen Workaround",
+   "engine": "monogame",
+   "source_url": "https://community.monogame.net/t/how-to-prevent-background-from-distorting-when-using-syncaidius-android-load-screen-workaround/19197",
+   "expected": [
+    "fm_monogame_android_splash_background_stretched_fitxy"
+   ]
+  },
+  {
+   "qid": "a265",
+   "query": "monogame: sprite shader confusion about setting parameters.",
+   "engine": "monogame",
+   "source_url": "https://community.monogame.net/t/sprite-shader-confusion-about-setting-parameters/19400",
+   "expected": [
+    "fm_monogame_shader_parameter_removed_when_unused"
+   ]
+  },
+  {
+   "qid": "a266",
+   "query": "cocos: 倒入gltf文件报错",
+   "engine": "cocos",
+   "source_url": "https://forum.cocos.org/t/gltf/95628",
+   "expected": [
+    "fm_gltf_accessor_bufferview_minus_one_fails_import"
+   ]
+  },
+  {
+   "qid": "a267",
+   "query": "monogame: Troubles with Visual Studio Installer - Content is missing in .msi file",
+   "engine": "monogame",
+   "source_url": "https://community.monogame.net/t/troubles-with-visual-studio-installer-content-is-missing-in-msi-file/19864",
+   "expected": [
+    "fm_monogame_built_content_written_outside_content_folder"
+   ]
+  },
+  {
+   "qid": "a268",
+   "query": "monogame: 2D Collision Detection & Drawing on a Backscreen",
+   "engine": "monogame",
+   "source_url": "https://community.monogame.net/t/2d-collision-detection-drawing-on-a-backscreen/18980",
+   "expected": [
+    "fm_monogame_rotated_sprite_collision_by_axis_aligned_bounds"
+   ]
+  },
+  {
+   "qid": "a269",
+   "query": "monogame: .TXT files don't work in the content manager?",
+   "engine": "monogame",
+   "source_url": "https://community.monogame.net/t/txt-files-dont-work-in-the-content-manager/15430",
+   "expected": [
+    "fm_monogame_text_file_not_loadable_by_content_manager"
+   ]
+  },
+  {
+   "qid": "a270",
+   "query": "cocos: 求助大佬们一个问题，网页上正常，打包成Android却不行。打包成Android的时候把调试模式选上，他又是正常的，急",
+   "engine": "cocos",
+   "source_url": "https://forum.cocos.org/t/topic/126584",
+   "expected": [
+    "fm_cocos_android_release_obfuscation_breaks_class_name_lookup"
+   ]
+  },
+  {
+   "qid": "a271",
+   "query": "cocos: 3.6.2构建安卓程序 使用loadBundle就闪退",
+   "engine": "cocos",
+   "source_url": "https://forum.cocos.org/t/topic/144384",
+   "expected": [
+    "fm_cocos_android_bundle_name_all_chinese_crashes_loadbundle"
+   ]
+  },
+  {
+   "qid": "a272",
+   "query": "cocos: 3.x热更新问题 checkUpdate返回时间码=5",
+   "engine": "cocos",
+   "source_url": "https://forum.cocos.org/t/topic/156652",
+   "expected": [
+    "fm_cocos_hot_update_check_returns_code_5_when_remote_version_not_higher"
+   ]
+  },
+  {
+   "qid": "a273",
+   "query": "cocos: 3.8.4打包完 报错黑屏",
+   "engine": "cocos",
+   "source_url": "https://forum.cocos.org/t/topic/163149",
+   "expected": [
+    "fm_cocos_symlink_project_path_drops_scene_scripts"
+   ]
+  },
+  {
+   "qid": "a274",
+   "query": "cocos: 升级 3.8.5后 热更新检测后没有反应",
+   "engine": "cocos",
+   "source_url": "https://forum.cocos.org/t/topic/164970",
+   "expected": [
+    "fm_cocos_385_concurrent_assetsmanager_instances_overwrite_each_other"
+   ]
+  },
+  {
+   "qid": "a275",
+   "query": "cocos: cocos3.8.6热更新问题(安卓和ios都遇到了)",
+   "engine": "cocos",
+   "source_url": "https://forum.cocos.org/t/topic/170624",
+   "expected": [
+    "fm_cocos_localstorage_clear_rolls_back_hot_update"
+   ]
+  },
+  {
+   "qid": "a276",
+   "query": "web_engines: Support for short 3D texture in WebGL 2.0",
+   "engine": "web_engines",
+   "source_url": "https://stackoverflow.com/q/37586193",
+   "expected": [
+    "ch_webgl2_integer_3d_texture_requires_isampler3d"
+   ]
+  },
+  {
+   "qid": "a277",
+   "query": "web_engines: Overhang detection shader - how to return the coordinates of the vertices?",
+   "engine": "web_engines",
+   "source_url": "https://stackoverflow.com/q/44096746",
+   "expected": [
+    "ch_threejs_shader_readback_rgba_render_target_pixels"
+   ]
+  },
+  {
+   "qid": "a278",
+   "query": "web_engines: Bind multiple Uniform Buffer Objects",
+   "engine": "web_engines",
+   "source_url": "https://stackoverflow.com/q/44629165",
+   "expected": [
+    "ch_webgl2_multiple_ubo_requires_block_index_and_binding"
+   ]
+  },
+  {
+   "qid": "a279",
+   "query": "web_engines: Emscripten OpenGL (3) gives versions errors",
+   "engine": "web_engines",
+   "source_url": "https://stackoverflow.com/q/45002119",
+   "expected": [
+    "ch_webgl2_emscripten_version_300_es_not_core"
+   ]
+  },
+  {
+   "qid": "a280",
+   "query": "web_engines: read and write to different textures within same framebuffer",
+   "engine": "web_engines",
+   "source_url": "https://stackoverflow.com/q/62071931",
+   "expected": [
+    "fm_webgl_read_texture_attached_to_bound_framebuffer"
+   ]
+  },
+  {
+   "qid": "a281",
+   "query": "godot: How to compile iOS Cocoapods dependency using Scons?",
+   "engine": "godot",
+   "source_url": "https://stackoverflow.com/q/78553805",
+   "expected": [
+    "ch_godot_ios_scons_prebuilt_xcframework_instead_of_cocoapods"
+   ]
+  },
+  {
+   "qid": "a282",
+   "query": "graphics_api_shaders: why does binding a GL_ELEMENT_ARRAY_BUFFER to 0 produce a memmove error?",
+   "engine": "graphics_api_shaders",
+   "source_url": "https://stackoverflow.com/q/10545479",
+   "expected": [
+    "ch_gles_vao_unbind_element_array_buffer_null_crash"
+   ]
+  },
+  {
+   "qid": "a283",
+   "query": "graphics_api_shaders: Non power of two textures in iOS",
+   "engine": "graphics_api_shaders",
+   "source_url": "https://stackoverflow.com/q/11069441",
+   "expected": [
+    "ch_ios_gles2_npot_texture_requires_linear_clamp"
+   ]
+  },
+  {
+   "qid": "a284",
+   "query": "graphics_api_shaders: SceneKit shader modifier for geometry entry points works in iOS but not OS X",
+   "engine": "graphics_api_shaders",
+   "source_url": "https://stackoverflow.com/q/37762535",
+   "expected": [
+    "ch_ios_scenekit_geometry_shader_modifier_metal_fallback"
+   ]
+  },
+  {
+   "qid": "a285",
+   "query": "graphics_api_shaders: SceneKit background too bright when applying camera frame MTLTexture as a background",
+   "engine": "graphics_api_shaders",
+   "source_url": "https://stackoverflow.com/q/48653778",
+   "expected": [
+    "fm_ios_scenekit_background_camera_texture_washed_out"
+   ]
+  },
+  {
+   "qid": "a286",
+   "query": "graphics_api_shaders: Metal shader in SceneKit to outline an object",
+   "engine": "graphics_api_shaders",
+   "source_url": "https://stackoverflow.com/q/53394751",
+   "expected": [
+    "ch_ios_scenekit_outline_cloned_backface_normal_push"
+   ]
+  },
+  {
+   "qid": "a287",
+   "query": "graphics_api_shaders: Integrating a metal depth buffer with scenekit rendering",
+   "engine": "graphics_api_shaders",
+   "source_url": "https://stackoverflow.com/q/75356379",
+   "expected": [
+    "ch_ios_scenekit_metal_depth_buffer_reverse_z"
+   ]
+  },
+  {
+   "qid": "a288",
+   "query": "native_2d_engines: box2d with custom polygon crashes",
+   "engine": "native_2d_engines",
+   "source_url": "https://stackoverflow.com/q/7546117",
+   "expected": [
+    "ch_agent_coordinate_system_and_unit_convention_manifest",
+    "ch_ios_box2d_clockwise_polygon_winding_assert_crash"
+   ]
+  },
+  {
+   "qid": "a289",
+   "query": "graphics_api_shaders: GLSL small float value truncation starting from iPad Air",
+   "engine": "graphics_api_shaders",
+   "source_url": "https://stackoverflow.com/q/28763410",
+   "expected": [
+    "ch_ios_glsl_half_float_denormal_truncation_threshold"
+   ]
+  },
+  {
+   "qid": "a290",
+   "query": "graphics_api_shaders: iOS Metal – reading old values while writing into texture",
+   "engine": "graphics_api_shaders",
+   "source_url": "https://stackoverflow.com/q/38079201",
+   "expected": [
+    "fm_ios_metal_compute_reads_and_writes_same_texture"
+   ]
+  },
+  {
+   "qid": "a291",
+   "query": "graphics_api_shaders: Solving odd behavior re: glsl/metal shader. (unintentional coordinate flipping)",
+   "engine": "graphics_api_shaders",
+   "source_url": "https://stackoverflow.com/q/41169747",
+   "expected": [
+    "fm_ios_glsl_mod_differs_from_metal_fmod_and_y_flips"
+   ]
+  },
+  {
+   "qid": "a292",
+   "query": "native_2d_engines: Lock-Up with Gesture Input",
+   "engine": "native_2d_engines",
+   "source_url": "https://stackoverflow.com/q/16268246",
+   "expected": [
+    "ch_ios_monogame_isgestureavailable_while_loop_lockup"
+   ]
+  },
+  {
+   "qid": "a293",
+   "query": "graphics_api_shaders: How to provide custom data to SCNProgram?",
+   "engine": "graphics_api_shaders",
+   "source_url": "https://stackoverflow.com/q/53601472",
+   "expected": [
+    "fm_ios_scnprogram_scnvector3_buffer_layout_mismatch"
+   ]
+  },
+  {
+   "qid": "a294",
+   "query": "native_2d_engines: How do you scale SKSpirteNode without anti aliasing",
+   "engine": "native_2d_engines",
+   "source_url": "https://stackoverflow.com/q/19193005",
+   "expected": [
+    "fm_ios_spritekit_scaled_pixel_art_is_blurry"
+   ]
+  },
+  {
+   "qid": "a295",
+   "query": "native_2d_engines: SKPhysicsContactDelegate Not Working",
+   "engine": "native_2d_engines",
+   "source_url": "https://stackoverflow.com/q/21195151",
+   "expected": [
+    "fm_ios_spritekit_static_bodies_do_not_generate_contacts"
+   ]
+  },
+  {
+   "qid": "a296",
+   "query": "graphics_api_shaders: How to write a sceneKit shader modifier for a dissolve in effect",
+   "engine": "graphics_api_shaders",
+   "source_url": "https://stackoverflow.com/q/54562128",
+   "expected": [
+    "ch_ios_scenekit_dissolve_fragment_modifier_noise_threshold"
+   ]
+  },
+  {
+   "qid": "a297",
+   "query": "graphics_api_shaders: makeRenderPipelineState failed [output of type ushort is not compatible with a MTLPixelFormatR16Float color attachement.]",
+   "engine": "graphics_api_shaders",
+   "source_url": "https://stackoverflow.com/q/58196819",
+   "expected": [
+    "fm_ios_realitykit_generate_text_default_font_too_large"
+   ]
+  }
+ ],
+ "sha256": "e46923ea1b514a37c945762690a05f344fa9d2c453f907823d7ef0e613a83d5a"
+}
