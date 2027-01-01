@@ -1979,7 +1979,7 @@ Added by Wave 30 thin-coverage research (December 30, 2026). Each entry mirrors 
 - **Symptom:** A custom team or private chat channel behaves unpredictably in the default chat window, or a custom channel does not work at all.
 - **Root cause:** TextChannels function only when parented to TextChatService, and multiple channels with the same name can confuse the default chat window.
 - **Fix:** Parent every TextChannel to TextChatService, give each one a unique name, and reuse an existing channel instead of creating another with the same name.
-- **Self-check (static):** Scan all TextChannel instances after server startup and after rounds restart, asserting that each is a child of TextChatService and that all names are unique. Pass when: Every TextChannel is parented to TextChatService and no two share a name.
+- **Self-check (runtime):** Scan all TextChannel instances after server startup and after rounds restart, asserting that each is a child of TextChatService and that all names are unique. Pass when: Every TextChannel is parented to TextChatService and no two share a name.
 - **Micro-insights:** When CreateDefaultTextChannels is true, Roblox creates RBXGeneral and RBXSystem automatically; custom channels should not reuse those names. Add users with TextChannel:AddUserAsync().
 - **Playbooks:** [roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md](../../engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md#wave-37-troubleshooting)
 - **Sources:** [1](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/chat/in-experience-text-chat.md)

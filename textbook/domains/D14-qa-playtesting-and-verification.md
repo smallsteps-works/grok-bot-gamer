@@ -1888,8 +1888,8 @@ Added by Wave 31 thin-coverage research (December 30, 2026). Each entry mirrors 
 ### Roblox automated tests do nothing when a Studio-only testing service runs in a published game (`ch_roblox_scripted_studio_tests_noop_in_published_game`)
 - **Platforms / Engine / Language:** roblox | `roblox` | luau
 - **Symptom:** A scripted multi-client or input test appears to finish without creating clients or sending input when run outside Studio.
-- **Root cause:** These three testing services work only in Studio and do nothing in a published experience.
-- **Fix:** Run automated tests that use StudioDeviceSimulatorService, StudioTestService or VirtualInput from a Studio plugin or Studio build pipeline, and fail the test run if it is not executing in Studio.
+- **Root cause:** StudioDeviceSimulatorService, StudioTestService, and VirtualInput (a Not Creatable class obtained via UserInputService:CreateVirtualInput(), not game:GetService) work only in Studio and do not run automated tests in a published experience.
+- **Fix:** Run automated tests that use StudioDeviceSimulatorService, StudioTestService, or VirtualInput (obtained via UserInputService:CreateVirtualInput()) from a Studio plugin or Studio build pipeline, and fail the test run if it is not executing in Studio.
 - **Self-check (runtime):** Start the automated test in Studio and in a published test session, and assert that the published run reports an explicit failure while the Studio run creates the requested clients. Pass when: Tests cannot report success unless the Studio test services actually ran.
 - **Micro-insights:** StudioTestService can start a server with up to 8 simulated clients, add players mid-session and trigger client disconnects.
 - **Playbooks:** [roblox/TOOLCHAIN_AND_MCP.md](../../engines/roblox/TOOLCHAIN_AND_MCP.md#wave-37-troubleshooting)

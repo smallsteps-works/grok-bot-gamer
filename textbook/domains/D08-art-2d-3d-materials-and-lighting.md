@@ -3843,7 +3843,7 @@ Added by Wave 32 thin-coverage research (December 30, 2026). Each entry mirrors 
 - **Root cause:** Roblox Studio does not allow multiple UV sets, and every UV coordinate must lie within 0:1.
 - **Fix:** Keep a single UV set per component and place all UVs within the 0:1 space before export; combine details into that atlas instead of relying on another UV set.
 - **Self-check (static):** Inspect each exported mesh's UV data before import and assert that each component has exactly one UV set and that all U and V values are between 0 and 1. Pass when: Every component has one UV set with all coordinates in 0:1.
-- **Micro-insights:** Overlapping UVs are allowed; texture maps support up to 1024x1024 pixels.
+- **Micro-insights:** Overlapping UVs are allowed; Roblox supports up to 4096x4096 (4K) general textures, while avatar and humanoid SurfaceAppearance texture budgets top out at 1024x1024.
 - **Playbooks:** [roblox/ASSETS_3D_VFX_AUDIO_UI.md](../../engines/roblox/ASSETS_3D_VFX_AUDIO_UI.md#wave-37-troubleshooting)
 - **Sources:** [1](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/art/modeling/texture-specifications.md)
 - **Attribution:** Roblox Creator Documentation, licensed CC BY 4.0 (code samples MIT); content paraphrased
@@ -3863,7 +3863,7 @@ Added by Wave 32 thin-coverage research (December 30, 2026). Each entry mirrors 
 - **Platforms / Engine / Language:** unknown | `monogame` | csharp, glsl_hlsl_wgsl
 - **Symptom:** Triangles drawn with DrawUserPrimitives and a custom effect are invisible when their vertices use screen pixel coordinates.
 - **Root cause:** A vertex shader that outputs positions unchanged treats them as normalized device coordinates from -1 to 1, not as pixels.
-- **Fix:** Pass the custom vertex shader a viewport transform that converts pixels to normalized device coordinates, with x scale 2/width and y scale -2/height, or write vertices directly in normalized coordinates.
+- **Fix:** Pass the custom vertex shader a viewport projection transform that maps pixels to normalized device coordinates (such as Matrix.CreateOrthographicOffCenter(0, width, height, 0, 0, 1), which scales by (2/width, -2/height) and translates by (-1, +1)), or write vertices directly in normalized coordinates.
 - **Self-check (runtime):** Draw a triangle covering a known pixel rectangle into an offscreen render target at two viewport sizes and read back pixels inside and outside that rectangle. Pass when: The triangle covers the intended pixel rectangle at both viewport sizes.
 - **Micro-insights:** Screen y increases downward while normalized device y increases upward, which is why the y scale is negative.
 - **Playbooks:** [pc/PLAYBOOK.md](../../engines/pc/PLAYBOOK.md#wave-37-troubleshooting)
@@ -3893,7 +3893,7 @@ Added by Wave 32 thin-coverage research (December 30, 2026). Each entry mirrors 
 ### XNA texture created from a Bitmap has red and blue channels swapped (`ch_monogame_bitmap_lockbits_swaps_red_blue`)
 - **Platforms / Engine / Language:** unknown | `monogame` | csharp
 - **Symptom:** A texture uploaded from raw System.Drawing.Bitmap pixels appears with red and blue exchanged.
-- **Root cause:** Bitmap.LockBits does not convert pixel formats, so requesting a format can mislabel the bytes without changing their channel order.
+- **Root cause:** GDI+ PixelFormat.Format32bppArgb stores bytes in BGRA order in little-endian memory (0xAARRGGBB), whereas XNA and MonoGame Texture2D SurfaceFormat.Color expects RGBA byte order.
 - **Fix:** Swap the red and blue bytes of each pixel before uploading the data with Texture2D.SetData. Premultiply alpha if the blend state expects premultiplied colors.
 - **Self-check (runtime):** Create a texture from an image containing pure red, pure green, pure blue and a half-transparent pixel, read it back and compare all four pixels. Pass when: Each read-back pixel has the expected channels and alpha convention.
 - **Micro-insights:** Premultiplied alpha matters for blending; it makes no difference for fully opaque images.
