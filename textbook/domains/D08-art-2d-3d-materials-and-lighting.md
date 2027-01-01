@@ -4312,3 +4312,60 @@ Added by Wave 32 thin-coverage research (December 30, 2026). Each entry mirrors 
 - **Playbooks:** [roblox/ASSETS_3D_VFX_AUDIO_UI.md](../../engines/roblox/ASSETS_3D_VFX_AUDIO_UI.md#wave-39-troubleshooting)
 - **Sources:** [1](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/ui/viewport-frames.md)
 - **Attribution:** Roblox Creator Documentation, licensed CC BY 4.0 (code samples MIT); content paraphrased
+
+## Wave 40: Challenge Playbook & Micro-Insights
+
+### Changing Lighting.OutdoorAmbient does not change the Roblox scene lighting (`ch_roblox_outdoorambient_ignored_when_globalshadows_off`)
+- **Platforms / Engine / Language:** roblox | `roblox` | luau
+- **Symptom:** An artist or script changes Lighting.OutdoorAmbient to tint outdoor areas, but the scene looks the same.
+- **Root cause:** Outdoor ambient is used only when the lighting system separates sheltered and open areas. With that separation off, the single ambient color is used everywhere.
+- **Fix:** When Lighting.GlobalShadows is false, shadows are not drawn and no distinction is made between indoor and outdoor areas; OutdoorAmbient is ignored and Ambient is applied everywhere. Enable GlobalShadows if OutdoorAmbient should apply. Also, the effective OutdoorAmbient is clamped to be at least Ambient in each channel, so if a channel of Ambient exceeds the same channel of OutdoorAmbient, Ambient begins to apply to outdoor areas. OutdoorAmbient defaults to [127, 127, 127].
+- **Self-check (runtime):** Toggle GlobalShadows and change OutdoorAmbient, capturing a screenshot each time. Assert outdoor areas change only when GlobalShadows is on. Pass when: OutdoorAmbient changes are visible when intended, and GlobalShadows state is recorded with the lighting setup.
+- **Micro-insights:** Lighting.OutdoorAmbient reference: when GlobalShadows is disabled there is no distinction between occluded and non-occluded areas; OutdoorAmbient is ignored and Ambient applies everywhere; default [127, 127, 127]. Lighting.GlobalShadows reference: when false, Ambient determines the lighting hue and OutdoorAmbient will do nothing. Checked on 2027-01-01 against the Roblox creator-docs reference pages in the Roblox/creator-docs repository.
+- **Playbooks:** [roblox/ASSETS_3D_VFX_AUDIO_UI.md](../../engines/roblox/ASSETS_3D_VFX_AUDIO_UI.md#wave-40-troubleshooting)
+- **Sources:** [1](https://create.roblox.com/docs/reference/engine/classes/Lighting#OutdoorAmbient), [2](https://create.roblox.com/docs/reference/engine/classes/Lighting#GlobalShadows)
+- **Attribution:** Roblox Creator Documentation, licensed CC BY 4.0 (code samples MIT); content paraphrased
+
+### A Roblox Beam does not show all of its color or transparency keypoints (`ch_roblox_beam_segments_too_few_for_color_keypoints`)
+- **Platforms / Engine / Language:** roblox | `roblox` | luau
+- **Symptom:** A Beam with a multi-color ColorSequence or TransparencySequence shows fewer color bands than authored, or transitions look cut off.
+- **Root cause:** A gradient along a segmented strip is sampled per segment. Too few segments cannot represent every keypoint transition.
+- **Fix:** A Beam is made of straight segments, with Segments defaulting to 10. Each segment can only show a transition between two colors or transparencies, so the beam needs at least n-1 segments to display correctly, where n is the number of keypoints in its Color and Transparency. Raise Segments when adding keypoints.
+- **Self-check (runtime):** Count keypoints in the Beam's Color and Transparency sequences and compare with Segments. Assert Segments is at least n-1 for the larger count, and capture the beam to check the bands. Pass when: All authored color and transparency transitions are visible.
+- **Micro-insights:** Beam.Segments reference: default 10; a beam requires at least n-1 segments to display correctly, where n is the number of keypoints of its Color and Transparency. Checked on 2027-01-01 against the Roblox creator-docs reference pages in the Roblox/creator-docs repository.
+- **Playbooks:** [roblox/ASSETS_3D_VFX_AUDIO_UI.md](../../engines/roblox/ASSETS_3D_VFX_AUDIO_UI.md#wave-40-troubleshooting)
+- **Sources:** [1](https://create.roblox.com/docs/reference/engine/classes/Beam#Segments)
+- **Attribution:** Roblox Creator Documentation, licensed CC BY 4.0 (code samples MIT); content paraphrased
+
+### Changing Roblox ParticleEmitter Rotation or RotSpeed does not turn particles already on screen (`ch_roblox_particle_rotation_change_affects_only_new_particles`)
+- **Platforms / Engine / Language:** roblox | `roblox` | luau
+- **Symptom:** A script changes ParticleEmitter.Rotation or RotSpeed during an effect, but particles already emitted keep their previous rotation or spin.
+- **Root cause:** Per-particle starting values are chosen at emission. Later property changes apply to particles emitted afterwards.
+- **Fix:** ParticleEmitter.Rotation sets the rotation range in degrees for newly emitted particles, and RotSpeed sets a random angular speed chosen upon emission. Changes to either affect only new particles; existing particles keep the rotation they were emitted with. Plan rotation changes before emission, or clear and re-emit if existing particles must change. Particles with very high angular speeds can appear to rotate slower or not at all, because rotation is sampled at the render rate.
+- **Self-check (runtime):** Emit particles, change Rotation and RotSpeed, and capture frames. Assert existing particles keep their rotation and new particles use the new values. Pass when: Rotation changes behave as designed, and effects that must change existing particles re-emit them.
+- **Micro-insights:** ParticleEmitter.Rotation reference: changes to this value only affect new particles; existing particles maintain the rotation at which they were originally emitted. ParticleEmitter.RotSpeed reference: a random angular speed is chosen upon emission, so changing this property doesn't affect active particles; very high angular speeds can appear slower or still due to render-rate sampling. Checked on 2027-01-01 against the Roblox creator-docs reference pages in the Roblox/creator-docs repository.
+- **Playbooks:** [roblox/ASSETS_3D_VFX_AUDIO_UI.md](../../engines/roblox/ASSETS_3D_VFX_AUDIO_UI.md#wave-40-troubleshooting)
+- **Sources:** [1](https://create.roblox.com/docs/reference/engine/classes/ParticleEmitter#Rotation), [2](https://create.roblox.com/docs/reference/engine/classes/ParticleEmitter#RotSpeed)
+- **Attribution:** Roblox Creator Documentation, licensed CC BY 4.0 (code samples MIT); content paraphrased
+
+### Cleanup or follow-up code waiting on Roblox Sound.Ended never runs (`ch_roblox_sound_ended_not_fired_for_looped_or_stopped_sounds`)
+- **Platforms / Engine / Language:** roblox | `roblox` | luau
+- **Symptom:** A script plays a sound and waits for Sound.Ended to destroy it or start the next step. For looped sounds, or sounds stopped early, the code never continues.
+- **Root cause:** Ended means playback reached its natural end. Looped playback never reaches an end, and an early stop is a different event.
+- **Fix:** Sound.Ended does not fire for sounds with Looped true, and does not fire when the sound is stopped before playback completes. Use Sound.Stopped for sounds stopped with Sound:Stop(). Destroying a sound while it is playing does not fire Stopped. For looped sounds, end them explicitly and use Stopped or your own state.
+- **Self-check (runtime):** Play a looped sound, a sound stopped early, and a sound that finishes, and record which events fire. Pass when: Every sound path that should trigger cleanup or the next step does so.
+- **Micro-insights:** Sound.Ended reference: will not fire for sounds with Looped true; will not fire when the sound is stopped before playback has completed; use Stopped for that. Sound.Stopped reference: fires when the sound is stopped through Stop(); destroying a sound while playing does not fire it. Checked on 2027-01-01 against the Roblox creator-docs reference pages in the Roblox/creator-docs repository.
+- **Playbooks:** [roblox/ASSETS_3D_VFX_AUDIO_UI.md](../../engines/roblox/ASSETS_3D_VFX_AUDIO_UI.md#wave-40-troubleshooting)
+- **Sources:** [1](https://create.roblox.com/docs/reference/engine/classes/Sound#Ended), [2](https://create.roblox.com/docs/reference/engine/classes/Sound#Stopped)
+- **Attribution:** Roblox Creator Documentation, licensed CC BY 4.0 (code samples MIT); content paraphrased
+
+### Roblox highlights stop appearing even though many Highlight instances are disabled (`ch_roblox_disabled_highlights_still_use_slots`)
+- **Platforms / Engine / Language:** roblox | `roblox` | luau
+- **Symptom:** Highlights for hints or targets stop showing after many Highlight instances exist, even though most of them have Enabled set to false.
+- **Root cause:** A disabled effect can still occupy a limited slot. Counting only enabled instances undercounts usage.
+- **Fix:** The Highlight.Enabled reference says disabling a highlight does not affect performance, but disabled Highlight instances still take one of the 255 available slots, and a highlight that will stay disabled should be deleted rather than disabled. Count all Highlight instances, not only enabled ones, and destroy or reuse highlights that are no longer needed. This adds to the existing advice to pool highlights and toggle them instead of recreating them: a pool is fine while the total stays under the limit.
+- **Self-check (runtime):** Count all Highlight instances in the client, enabled and disabled, during a session with many hints. Assert the total stays below 255. Pass when: Highlights appear whenever expected, and the total number of Highlight instances stays under the limit.
+- **Micro-insights:** Highlight.Enabled reference: disabled Highlight instances still take one of the 255 available slots; delete a highlight that will be permanently disabled rather than disabling it. Checked on 2027-01-01 against the Roblox creator-docs reference pages in the Roblox/creator-docs repository.
+- **Playbooks:** [roblox/ASSETS_3D_VFX_AUDIO_UI.md](../../engines/roblox/ASSETS_3D_VFX_AUDIO_UI.md#wave-40-troubleshooting)
+- **Sources:** [1](https://create.roblox.com/docs/reference/engine/classes/Highlight#Enabled)
+- **Attribution:** Roblox Creator Documentation, licensed CC BY 4.0 (code samples MIT); content paraphrased
