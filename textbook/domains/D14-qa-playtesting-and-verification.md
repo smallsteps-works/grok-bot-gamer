@@ -1871,3 +1871,49 @@ Added by Wave 31 thin-coverage research (December 30, 2026). Each entry mirrors 
   - Root cause: An occlusion query reports whether samples passed, and the result is not ready immediately. It does not replace scene-level visibility tests.
   - Self-check (runtime): Compare CPU frustum culling plus front-to-back depth testing with per-object occlusion queries on a large scene. Pass when: Hidden objects are skipped without waiting on query results each frame.
   - Sources: https://stackoverflow.com/questions/40082085, https://stackoverflow.com/a/40089746, Attribution: Stack Overflow question 40082085 by 6703381; answer 40089746 by 533037; licensed CC BY-SA 3.0; content paraphrased
+
+## Wave 37: Challenge Playbook & Micro-Insights
+
+### Roblox features gated by device trust are always unavailable during Studio playtests (`ch_roblox_device_trust_pending_blocks_studio_tests`)
+- **Platforms / Engine / Language:** roblox | `roblox` | luau
+- **Symptom:** A trading or other feature protected by device trust never becomes available in a Studio playtest.
+- **Root cause:** Roblox does not check devices in Studio, so the trust level stays Pending and EvaluatePlayerDeviceTrust does not run.
+- **Fix:** Put the trust policy in a function that takes a trust level as input. In Studio, when RunService:IsStudio() is true, call that policy with each trust level to test it; keep the real server-side trust check outside Studio.
+- **Self-check (runtime):** Run a unit test that calls the policy function with every trust level and compares each result with the intended allow list; also assert that the Studio-only bypass is not reachable in a published server. Pass when: Every trust level produces the intended decision, and the published server still uses the real trust level.
+- **Micro-insights:** Scripts that treat Pending as untrusted will also disable gated features in Studio.
+- **Playbooks:** [roblox/TOOLCHAIN_AND_MCP.md](../../engines/roblox/TOOLCHAIN_AND_MCP.md#wave-37-troubleshooting)
+- **Sources:** [1](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/scripting/security/device-trust.md)
+- **Attribution:** Roblox Creator Documentation, licensed CC BY 4.0 (code samples MIT); content paraphrased
+
+### Roblox automated tests do nothing when a Studio-only testing service runs in a published game (`ch_roblox_scripted_studio_tests_noop_in_published_game`)
+- **Platforms / Engine / Language:** roblox | `roblox` | luau
+- **Symptom:** A scripted multi-client or input test appears to finish without creating clients or sending input when run outside Studio.
+- **Root cause:** StudioDeviceSimulatorService, StudioTestService, and VirtualInput (a Not Creatable class obtained via UserInputService:CreateVirtualInput(), not game:GetService) work only in Studio and do not run automated tests in a published experience.
+- **Fix:** Run automated tests that use StudioDeviceSimulatorService, StudioTestService, or VirtualInput (obtained via UserInputService:CreateVirtualInput()) from a Studio plugin or Studio build pipeline, and fail the test run if it is not executing in Studio.
+- **Self-check (runtime):** Start the automated test in Studio and in a published test session, and assert that the published run reports an explicit failure while the Studio run creates the requested clients. Pass when: Tests cannot report success unless the Studio test services actually ran.
+- **Micro-insights:** StudioTestService can start a server with up to 8 simulated clients, add players mid-session and trigger client disconnects.
+- **Playbooks:** [roblox/TOOLCHAIN_AND_MCP.md](../../engines/roblox/TOOLCHAIN_AND_MCP.md#wave-37-troubleshooting)
+- **Sources:** [1](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/studio/testing-modes.md)
+- **Attribution:** Roblox Creator Documentation, licensed CC BY 4.0 (code samples MIT); content paraphrased
+
+### Roblox Studio VR test cannot be restarted after the headset disconnects (`ch_roblox_vr_headset_disconnect_requires_studio_restart`)
+- **Platforms / Engine / Language:** roblox, vr | `roblox` | luau
+- **Symptom:** During a Studio VR playtest the headset cable disconnects, and starting VR testing again does not work.
+- **Root cause:** A Studio VR testing session does not recover after the headset cable disconnects or the Roblox Studio Beta app on the headset closes.
+- **Fix:** Restart Studio, reconnect and configure the headset's OpenXR runtime before launching Studio, and make sure Enable VR Mode is on in Studio Settings under Rendering.
+- **Self-check (log):** At the start of a VR test checklist, record whether Studio was launched after the OpenXR runtime was configured and whether VRService reports the headset active; if a disconnect occurs, require a Studio restart before continuing. Pass when: The VR playtest starts with the headset active after the restart.
+- **Micro-insights:** Studio VR headset testing is documented as supported only on Windows. VR emulation through Device Simulator can test headset and controller input without a physical headset.
+- **Playbooks:** [roblox/TOOLCHAIN_AND_MCP.md](../../engines/roblox/TOOLCHAIN_AND_MCP.md#wave-37-troubleshooting), [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-37-troubleshooting)
+- **Sources:** [1](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/studio/testing-modes.md)
+- **Attribution:** Roblox Creator Documentation, licensed CC BY 4.0 (code samples MIT); content paraphrased
+
+### Unreal command-line automation tests hang or do not exit in a CI job (`ch_unreal_headless_automation_tests_do_not_exit`)
+- **Platforms / Engine / Language:** unknown | `unreal` | cpp
+- **Symptom:** Running Unreal automation tests from the command line does not produce a finished, logged test run that a CI job can collect.
+- **Root cause:** Starting the tests alone does not tell the unattended process how to handle prompts and when the test queue has finished.
+- **Fix:** Launch the Unreal editor with the project and -ExecCmds="Automation RunTests <test filter>", plus -unattended -nopause -testexit="Automation Test Queue Empty" and -log=<file>.
+- **Self-check (runtime):** Run a CI smoke job with one known passing and one intentionally failing test, enforce a timeout, and parse the resulting log. Pass when: The process exits on its own, and the log records both test results.
+- **Micro-insights:** Automation List lists available tests, and automation commands can be chained with commas. The cited answer describes Unreal Engine 4.10; on macOS the log was stored under the user's Library/Logs folder.
+- **Playbooks:** [unreal/PLAYBOOK.md](../../engines/unreal/PLAYBOOK.md#wave-37-troubleshooting)
+- **Sources:** [1](https://stackoverflow.com/q/29135227), [2](https://stackoverflow.com/a/35339200)
+- **Attribution:** Stack Overflow question 29135227 by 353820; answer 35339200 by 353820; licensed CC BY-SA 3.0; https://stackoverflow.com/q/29135227; content paraphrased

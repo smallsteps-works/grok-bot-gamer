@@ -3823,3 +3823,190 @@ Added by Wave 32 thin-coverage research (December 30, 2026). Each entry mirrors 
 - **Self-check (static):** Parse exported Tiled JSON files in CI and assert len(set(ts['name'] for ts in data['tilesets'])) == len(data['tilesets']). Pass when: Every tileset in every Tiled JSON map has a unique name.
 - **Micro-insights:** Phaser looks up tilesets by string name in addTilesetImage(), so two tilesets with identical names collide silently.
 - **Sources:** https://phaser.discourse.group/t/tiled-tilemap-partially-invisible-but-no-console-errors/4079
+
+## Wave 37: Challenge Playbook & Micro-Insights
+
+### Roblox skybox shows through terrain or distant terrain stays too sharp with a mismatched Atmosphere offset (`ch_roblox_atmosphere_offset_skybox_bleeds_through`)
+- **Platforms / Engine / Language:** roblox | `roblox` | luau
+- **Symptom:** The skybox appears through objects and terrain, or distant objects and terrain retain too much detail for the intended atmosphere.
+- **Root cause:** The appearance of Roblox atmospheric haze depends on the balance between atmospheric offset and density, so changing one without checking the other produces visual artifacts.
+- **Fix:** Tune Atmosphere.Offset together with Atmosphere.Density: raise a too-low Offset when the skybox shows through, and lower a too-high Offset when distant scenery keeps too much detail.
+- **Self-check (runtime):** Capture near, mid and far views of the same scene after changing Atmosphere.Offset or Density, and compare them with baseline images for sky-colored pixels inside solid terrain and for distant detail. Pass when: No skybox shows through solid objects, and distant terrain is hazed as intended.
+- **Micro-insights:** A low offset and a high offset cause opposite artifacts.
+- **Playbooks:** [roblox/ASSETS_3D_VFX_AUDIO_UI.md](../../engines/roblox/ASSETS_3D_VFX_AUDIO_UI.md#wave-37-troubleshooting)
+- **Sources:** [1](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/environment/atmosphere.md)
+- **Attribution:** Roblox Creator Documentation, licensed CC BY 4.0 (code samples MIT); content paraphrased
+
+### Roblox texture import uses the wrong texture layout when a mesh has multiple or out-of-range UV sets (`ch_roblox_extra_uv_sets_or_tiled_uvs_lose_textures`)
+- **Platforms / Engine / Language:** roblox | `roblox` | none
+- **Symptom:** A textured model imported into Roblox does not show the texture layout authored in the modeling tool, especially when it uses a second UV set or tiled UVs.
+- **Root cause:** Roblox Studio does not allow multiple UV sets, and every UV coordinate must lie within 0:1.
+- **Fix:** Keep a single UV set per component and place all UVs within the 0:1 space before export; combine details into that atlas instead of relying on another UV set.
+- **Self-check (static):** Inspect each exported mesh's UV data before import and assert that each component has exactly one UV set and that all U and V values are between 0 and 1. Pass when: Every component has one UV set with all coordinates in 0:1.
+- **Micro-insights:** Overlapping UVs are allowed; Roblox supports up to 4096x4096 (4K) general textures, while avatar and humanoid SurfaceAppearance texture budgets top out at 1024x1024.
+- **Playbooks:** [roblox/ASSETS_3D_VFX_AUDIO_UI.md](../../engines/roblox/ASSETS_3D_VFX_AUDIO_UI.md#wave-37-troubleshooting)
+- **Sources:** [1](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/art/modeling/texture-specifications.md)
+- **Attribution:** Roblox Creator Documentation, licensed CC BY 4.0 (code samples MIT); content paraphrased
+
+### Roblox layered mesh deforms incorrectly when its cage UVs do not match the target (`ch_roblox_cage_layer_mismatched_uvs_deform_wrong`)
+- **Platforms / Engine / Language:** roblox | `roblox` | none
+- **Symptom:** A layered mesh stretches or wraps incorrectly over its target, or importing a modified cage produces errors.
+- **Root cause:** Roblox pairs each layer to its target through UV coordinates, and editing cage topology or UVs breaks the correspondence between vertices.
+- **Fix:** Give every layered mesh and its target the same cage UV layout. After setting up a cage, do not add or delete its vertices or change its UVs; if those changed, restore the original cage topology and UVs.
+- **Self-check (static):** Compare cage vertex counts and UV layouts of the target and each layer before export, then import and assert that the layered mesh fits the target surface. Pass when: Cage topology and UVs match, and the imported layers follow the target.
+- **Micro-insights:** A target can have completely different geometry and still work if its cage uses the same UV map. Higher WrapLayer.Order values render on top.
+- **Playbooks:** [roblox/ASSETS_3D_VFX_AUDIO_UI.md](../../engines/roblox/ASSETS_3D_VFX_AUDIO_UI.md#wave-37-troubleshooting)
+- **Sources:** [1](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/art/modeling/cage-meshes/apply-deformation.md), [2](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/art/modeling/cage-meshes/create-cages.md)
+- **Attribution:** Roblox Creator Documentation, licensed CC BY 4.0 (code samples MIT); content paraphrased
+
+### MonoGame custom effect hides 2D primitives drawn in pixel coordinates (`ch_monogame_custom_effect_pixel_vertices_invisible`)
+- **Platforms / Engine / Language:** unknown | `monogame` | csharp, glsl_hlsl_wgsl
+- **Symptom:** Triangles drawn with DrawUserPrimitives and a custom effect are invisible when their vertices use screen pixel coordinates.
+- **Root cause:** A vertex shader that outputs positions unchanged treats them as normalized device coordinates from -1 to 1, not as pixels.
+- **Fix:** Pass the custom vertex shader a viewport projection transform that maps pixels to normalized device coordinates (such as Matrix.CreateOrthographicOffCenter(0, width, height, 0, 0, 1), which scales by (2/width, -2/height) and translates by (-1, +1)), or write vertices directly in normalized coordinates.
+- **Self-check (runtime):** Draw a triangle covering a known pixel rectangle into an offscreen render target at two viewport sizes and read back pixels inside and outside that rectangle. Pass when: The triangle covers the intended pixel rectangle at both viewport sizes.
+- **Micro-insights:** Screen y increases downward while normalized device y increases upward, which is why the y scale is negative.
+- **Playbooks:** [pc/PLAYBOOK.md](../../engines/pc/PLAYBOOK.md#wave-37-troubleshooting)
+- **Sources:** [1](https://gamedev.stackexchange.com/q/146255)
+- **Attribution:** Game Development Stack Exchange question 146255 and answer 146345, licensed CC BY-SA 3.0; content paraphrased
+
+### MonoGame palette swap shader merges colors or produces colors missing from the palette (`ch_monogame_palette_swap_short_lut_compresses_colors`)
+- **Platforms / Engine / Language:** unknown | `monogame` | glsl_hlsl_wgsl
+- **Symptom:** A palette swap shader that uses the red channel as an index shows only a few colors, and some output pixels are not in the original palette.
+- **Root cause:** With normalized texture coordinates, a shorter lookup texture spreads its entries across many input index values, and filtered sampling blends neighboring palette colors.
+- **Fix:** Store the palette in a 256-pixel-wide texture, keeping each color at its original index, and set Filter = Point in the shader's sampler states.
+- **Self-check (runtime):** Render a test texture containing every used palette index and read back the output, asserting that each pixel equals the palette entry for its index. Pass when: Every output pixel exactly matches its intended palette color.
+- **Micro-insights:** The reporter confirmed that both changes together were needed: point filtering alone left some incorrect colors.
+- **Playbooks:** [pc/PLAYBOOK.md](../../engines/pc/PLAYBOOK.md#wave-37-troubleshooting)
+- **Sources:** [1](https://community.monogame.net/t/palette-swap-shader-issues-using-r-channel-as-an-index/17424)
+
+### MonoGame OpenGL outline effect fails to compile because shader model 3 lacks GetDimensions (`ch_monogame_opengl_effect_getdimensions_compile_error`)
+- **Platforms / Engine / Language:** unknown | `monogame` | csharp, glsl_hlsl_wgsl
+- **Symptom:** A sprite outline shader fails to compile on MonoGame's OpenGL backend when it queries texture size.
+- **Root cause:** The OpenGL branch of the MonoGame effect header targets shader model 3, which does not support GetDimensions.
+- **Fix:** Pass texture width and height to the effect as parameters from C# instead of calling GetDimensions, or switch the project to DirectX, where shader model 4 supports GetDimensions.
+- **Self-check (build):** Build the same effect for the OpenGL and DirectX profiles and assert that both compile. Pass when: The effect compiles for both graphics profiles.
+- **Micro-insights:** In the reported case, replacing GetDimensions with constant width and height made the shader compile.
+- **Playbooks:** [pc/PLAYBOOK.md](../../engines/pc/PLAYBOOK.md#wave-37-troubleshooting)
+- **Sources:** [1](https://community.monogame.net/t/cant-sample-arbitrary-texture-coordinates-with-tex2d-in-effect-shader/17563)
+
+### XNA texture created from a Bitmap has red and blue channels swapped (`ch_monogame_bitmap_lockbits_swaps_red_blue`)
+- **Platforms / Engine / Language:** unknown | `monogame` | csharp
+- **Symptom:** A texture uploaded from raw System.Drawing.Bitmap pixels appears with red and blue exchanged.
+- **Root cause:** GDI+ PixelFormat.Format32bppArgb stores bytes in BGRA order in little-endian memory (0xAARRGGBB), whereas XNA and MonoGame Texture2D SurfaceFormat.Color expects RGBA byte order.
+- **Fix:** Swap the red and blue bytes of each pixel before uploading the data with Texture2D.SetData. Premultiply alpha if the blend state expects premultiplied colors.
+- **Self-check (runtime):** Create a texture from an image containing pure red, pure green, pure blue and a half-transparent pixel, read it back and compare all four pixels. Pass when: Each read-back pixel has the expected channels and alpha convention.
+- **Micro-insights:** Premultiplied alpha matters for blending; it makes no difference for fully opaque images.
+- **Playbooks:** [pc/PLAYBOOK.md](../../engines/pc/PLAYBOOK.md#wave-37-troubleshooting)
+- **Sources:** [1](https://gamedev.stackexchange.com/q/6440)
+- **Attribution:** Game Development Stack Exchange question 6440 and answer 6442, licensed CC BY-SA 3.0; content paraphrased
+
+### Babylon.js textures loaded through AssetManager are fully transparent on Android Chrome with WebGL2 (`ch_webgl2_assetmanager_transparent_android`)
+- **Platforms / Engine / Language:** web, mobile | `webgl2` | js_ts
+- **Symptom:** Textures render fully transparent on a specific Android phone with WebGL2, while WebGL1 and desktop browsers render them correctly.
+- **Root cause:** The reported behavior was tied to a Chrome mobile issue with WebGL2, and updating Babylon corrected it; disabling uniform buffers was offered as a workaround.
+- **Fix:** Update Babylon.js to a newer version. If an upgrade is not immediately possible, set engine.disableUniformBuffers = true right after creating the engine.
+- **Self-check (runtime):** Load the same textures through AssetManager under WebGL2 on the affected mobile browser and read back rendered pixels to check that they are not transparent. Pass when: Textures render with their expected colors under WebGL2.
+- **Micro-insights:** Falling back to WebGL1 fixed the textures but exposed a separate heightmap problem for the reporter.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-37-troubleshooting)
+- **Sources:** [1](https://forum.babylonjs.com/t/assetmanager-and-webgl2-cause-full-transparent-textures-on-android-chrome/46920)
+
+### WebGL2 HDR framebuffer is incomplete when a packed float format is chosen without EXT_color_buffer_float (`ch_webgl2_rg11b10f_hdr_framebuffer_incomplete`)
+- **Platforms / Engine / Language:** web | `webgl2` | js_ts
+- **Symptom:** An HDR post-processing target fails or renders nothing on a WebGL2 device that lacks floating-point color rendering support.
+- **Root cause:** WebGL2 does not by itself make R11F_G11F_B10F color-renderable; that requires EXT_color_buffer_float.
+- **Fix:** Enable and check EXT_color_buffer_float before selecting R11F_G11F_B10F as a render target; otherwise select a fallback format and verify that the framebuffer is complete. In PlayCanvas, use a version containing the capability-check fix.
+- **Self-check (static):** Use a mock WebGL2 context that exposes no float extensions, then one with EXT_color_buffer_float, and assert the selected HDR format; on real devices check checkFramebufferStatus. Pass when: The packed float format is selected only when EXT_color_buffer_float exists, and every selected framebuffer is complete.
+- **Micro-insights:** The upstream PlayCanvas regression test added two mock-context cases, one of which failed before the fix.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-37-troubleshooting)
+- **Sources:** [1](https://github.com/playcanvas/engine/pull/10255)
+
+### PlayCanvas CanvasFont text shows faint rectangles behind each character on dark backgrounds (`ch_playcanvas_canvasfont_faint_boxes_behind_glyphs`)
+- **Platforms / Engine / Language:** web | `playcanvas` | js_ts
+- **Symptom:** Text drawn with CanvasFont has a faint lighter rectangle behind every letter or emoji when placed over a dark background.
+- **Root cause:** The font atlas was cleared to the font color at alpha 1/255 to avoid dark filtered glyph edges, and every glyph quad blended that small alpha over the background.
+- **Fix:** Upgrade to a PlayCanvas version containing the CanvasFont atlas fix, which uploads raw pixel data with fully transparent background texels that still retain the glyph color.
+- **Self-check (runtime):** Render dark-background text samples in white and a mixed color on WebGL2 and WebGPU, and read pixels inside a glyph cell but outside the glyph, plus pixels along the glyph edge. Pass when: Background pixels match the clear background, and glyph edges have no dark outline.
+- **Micro-insights:** The old atlas raised brightness by about one level per cell on an RGBA8 backbuffer and up to four where cells overlapped; on an sRGB backbuffer it was three to four, and up to eleven with overlap. Canvas storage is premultiplied and loses color at alpha zero.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-37-troubleshooting)
+- **Sources:** [1](https://github.com/playcanvas/engine/pull/9568)
+
+### PixiJS canvas freezes when an active mask texture is destroyed (`ch_pixijs_destroyed_active_mask_texture_freezes`)
+- **Platforms / Engine / Language:** web | `pixijs` | js_ts
+- **Symptom:** Destroying a texture that is still used by a sprite mask throws an error on the next render, or the canvas stops updating.
+- **Root cause:** Sprite does not react to texture destruction, and pooled mask effects could retain bindings to masks they had finished using.
+- **Fix:** Remove or replace the mask before destroying its texture. Upgrade to a PixiJS version containing both the pooled mask reset and the destroyed mask fallback.
+- **Self-check (runtime):** Create a masked sprite, destroy the mask texture while it is still assigned, render another frame, and separately replace a mask before destroying the old texture. Pass when: Rendering continues without exceptions, and removing the mask first produces no destroyed-mask warning.
+- **Micro-insights:** The fixed renderer substitutes Texture.EMPTY and warns that the mask should be removed before its texture is destroyed.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-37-troubleshooting)
+- **Sources:** [1](https://github.com/pixijs/pixijs/pull/12148), [2](https://github.com/pixijs/pixijs/pull/12131)
+
+### Babylon.js WebXR light estimation fails when enabled after the XR session starts (`ch_babylon_webxr_light_estimation_enabled_mid_session`)
+- **Platforms / Engine / Language:** web, vr | `babylon` | js_ts
+- **Symptom:** Enabling WebXR light estimation while already in an XR session has no effect or fails.
+- **Root cause:** Some XR features must be requested before the session starts, so enabling them after the session is running cannot make them available.
+- **Fix:** Enable light estimation before starting the XR session, and test entering the session with the feature already configured.
+- **Self-check (runtime):** Start an XR session on a device that supports light estimation with the feature enabled beforehand, and assert that light estimation initializes and updates the scene lighting. Pass when: Light estimation works from the start of the session without errors.
+- **Micro-insights:** An upstream reply also noted that the older version gave no warning when the feature was enabled too late; a later pull request changed feature handling.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-37-troubleshooting), [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-37-troubleshooting)
+- **Sources:** [1](https://forum.babylonjs.com/t/webxrlightestimation-not-working-properly-if-it-was-created-on-babylon-webxrstate-in-xr/47464)
+
+### Godot viewport keeps the XR render region after XR is disabled (`ch_godot_xr_viewport_region_remains_after_exit`)
+- **Platforms / Engine / Language:** vr, pc | `godot` | gdscript
+- **Symptom:** After switching Viewport.use_xr off, the viewport still uses the render region left over from the XR interface.
+- **Root cause:** The viewport copied the active XR interface's render region every frame, and disabling XR did not clear that stored region.
+- **Fix:** Upgrade to a Godot version containing the fix that clears the viewport's render region whenever use_xr is set to false.
+- **Self-check (runtime):** Enable XR on a viewport, disable it, and assert that the viewport's render region returns to its normal non-XR value. Pass when: The full viewport is rendered after XR is disabled.
+- **Micro-insights:** The issue became consistently visible after OpenXRInterface began always returning a render region.
+- **Playbooks:** [godot/PLAYBOOK.md](../../engines/godot/PLAYBOOK.md#wave-37-troubleshooting), [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-37-troubleshooting)
+- **Sources:** [1](https://github.com/godotengine/godot/pull/126025)
+
+### Three.js WebGL2 reports undefined texture bindings for uninitialized array or 3D textures (`ch_webgl2_uninitialized_array_and_3d_texture_binding`)
+- **Platforms / Engine / Language:** web | `webgl2` | js_ts
+- **Symptom:** The browser reports bindTexture errors such as an undefined texture argument when a material uses a 2D array or 3D texture that has not been initialized.
+- **Root cause:** The renderer state fell back to placeholder textures for some texture types but had no fallback for TEXTURE_2D_ARRAY and TEXTURE_3D.
+- **Fix:** Upgrade Three.js to a version that creates fallback textures for array and 3D textures, or initialize each array and 3D texture with valid data before the first render.
+- **Self-check (runtime):** Render a material with an initially empty 2D array texture and another with an initially empty 3D texture, then supply their data; assert that gl.getError() remains NO_ERROR throughout. Pass when: No texture-binding errors occur before or after the texture data arrives.
+- **Micro-insights:** The upstream fix creates the corresponding empty textures during renderer initialization.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-37-troubleshooting)
+- **Sources:** [1](https://github.com/mrdoob/three.js/pull/25758)
+
+### WebGL scene renders dark after a second graphics device reuses the same canvas context (`ch_webgl2_reused_context_active_texture_unit_dark_scene`)
+- **Platforms / Engine / Language:** web | `webgl2` | js_ts
+- **Symptom:** After recreating a renderer on the same canvas, for example during hot reload, a scene with directional shadows renders too dark.
+- **Root cause:** The new device assumed texture unit 0 without setting it, so a context left on another unit bound the directional shadow map to the wrong sampler.
+- **Fix:** When initializing a device on an existing WebGL context, call gl.activeTexture(gl.TEXTURE0) as well as resetting any cached texture-unit value. In PlayCanvas, upgrade to a version containing this reset.
+- **Self-check (runtime):** Create a WebGL device, leave a nonzero texture unit active, create a second device on the same canvas, and render a scene with directional shadows. Pass when: gl.getParameter(gl.ACTIVE_TEXTURE) is gl.TEXTURE0 immediately after initialization, and the second render matches the first.
+- **Micro-insights:** A fresh context hides this bug because its active texture unit starts at the default.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-37-troubleshooting)
+- **Sources:** [1](https://github.com/playcanvas/engine/pull/8894)
+
+### WebGL2 draws disappear after manually resolving MSAA on the currently bound render target (`ch_webgl2_manual_msaa_resolve_loses_later_draws`)
+- **Platforms / Engine / Language:** web | `webgl2` | js_ts
+- **Symptom:** Drawing that happens after a manual multisample resolve in the middle of a render pass is missing by the end of the pass.
+- **Root cause:** The resolve blit changes the draw framebuffer, and a renderer that skips rebinding because its cache still names the original framebuffer sends later draws to the single-sample buffer, which the final resolve overwrites.
+- **Fix:** After resolving or otherwise blitting multisampled framebuffers, explicitly rebind the framebuffer that was active before the blit and keep any cached framebuffer state in sync. In Babylon.js, upgrade to a version containing the resolveMSAATextures fix.
+- **Self-check (runtime):** Bind an MSAA render target, draw one object, resolve it manually, draw a second object into the same target, end the pass and read back pixels from both objects. Pass when: Both objects are present in the final resolved image.
+- **Micro-insights:** In the reported Babylon.js case, the automatic resolve at the end of the pass was not affected.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-37-troubleshooting)
+- **Sources:** [1](https://github.com/BabylonJS/Babylon.js/pull/19222)
+
+### Three.js VR view shows a sharp central rectangle with distorted edges (`ch_threejs_foveated_vr_edges_distorted`)
+- **Platforms / Engine / Language:** web, vr | `threejs` | js_ts
+- **Symptom:** A Three.js scene looks correct in the browser window, but in immersive VR only a central rectangular area looks right and the surrounding view is distorted.
+- **Root cause:** A suggested cause is fixed foveation; the captured thread proposed this change but does not record confirmation that it worked.
+- **Fix:** Consider, but test first: set renderer.xr.setFoveation(0) when the XR session starts and compare the image with the previous setting.
+- **Self-check (runtime):** On session start, render a full-view grid pattern with the default foveation and with foveation 0, compare the peripheral image and measure frame time. Pass when: The recorded foveation is the configured value, and the chosen setting keeps the image acceptable within the frame budget.
+- **Micro-insights:** The reporter noted that foveation was set to 1. Setting it to 0 removes the performance savings of foveated rendering. Evidence status: consider_but_test, low confidence. Test: Render the same immersive scene with the current foveation and with foveation 0, and compare whether the peripheral distortion remains.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-37-troubleshooting), [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-37-troubleshooting)
+- **Sources:** [1](https://discourse.threejs.org/t/webxr-distortion-around-the-edges-of-the-view/55337)
+
+### Babylon.js VideoDome is black in VR while video plays in the normal browser view (`ch_babylon_videodome_black_only_in_vr`)
+- **Platforms / Engine / Language:** web, vr | `babylon` | js_ts
+- **Symptom:** A stereoscopic video displays correctly on a VideoDome in the browser, but the same VideoDome is black during an immersive VR session on some headsets.
+- **Root cause:** The reporter found that the scene worked on one headset and failed on another until that headset was updated; updating the affected headset restored playback on both.
+- **Fix:** Test the same scene on another headset and check whether the affected headset's software is up to date before changing scene materials or lighting.
+- **Self-check (runtime):** Load the same VideoDome scene in the desktop browser and in immersive VR on each target headset, recording the headset software version. Pass when: The video plays and is visible in every recorded VR session.
+- **Micro-insights:** The report concerns one version difference between headsets; it does not establish that every black VideoDome is caused by outdated headset software.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-37-troubleshooting), [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-37-troubleshooting)
+- **Sources:** [1](https://forum.babylonjs.com/t/videodome-doesnt-render-video-in-vr-mode-webxr/45188)

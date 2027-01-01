@@ -1938,3 +1938,49 @@ Added by Wave 30 thin-coverage research (December 30, 2026). Each entry mirrors 
   - Flag any cached platform-rules précis older than 30 days as stale and feed live-rule diffs back into the shared précis.
 - **Self-check (static):** Verify a signed `COMPLIANCE_REPORT.md` exists with live-rules check dates <= 7 days old, zero failed blockers, and the store-description disclosure line.
 - **Sources:** [1](https://github.com/smallsteps-works/grok-bot-gamer/pull/47) [2](https://github.com/smallsteps-works/grok-bot-gamer/pull/50)
+
+## Wave 37: Challenge Playbook & Micro-Insights
+
+### Roblox numeric comparison of device trust levels rejects legitimate players with unknown trust (`ch_roblox_device_trust_numeric_comparison_rejects_unknown`)
+- **Platforms / Engine / Language:** roblox | `roblox` | luau
+- **Symptom:** Players whose device trust could not be determined lose access to a feature or are rejected when joining, even though the game intended to allow them.
+- **Root cause:** Device trust enum values are not ordered by trustworthiness, and the value is usually unavailable when PlayerAdded fires.
+- **Fix:** List the allowed trust levels explicitly, including Unknown if the game accepts it. Reject players through the IntegrityService.EvaluatePlayerDeviceTrust callback rather than in Players.PlayerAdded, before the trust level is usually available.
+- **Self-check (static):** Evaluate the access policy for every device trust level, including Unknown and Pending, and compare the results with the explicit allow list. Pass when: Only explicitly allowed levels gain access, and no player is rejected solely because the trust check ran during PlayerAdded.
+- **Micro-insights:** Unknown means Roblox cannot determine whether the device is trustworthy; it does not mean untrusted. A device can show every individual measure as true without being fully trusted, because unavailable measures report true.
+- **Playbooks:** [roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md](../../engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md#wave-37-troubleshooting)
+- **Sources:** [1](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/scripting/security/device-trust.md)
+- **Attribution:** Roblox Creator Documentation, licensed CC BY 4.0 (code samples MIT); content paraphrased
+
+### Roblox device trust callback admits a player when slow operations time out (`ch_roblox_device_trust_callback_timeout_accepts_player`)
+- **Platforms / Engine / Language:** roblox | `roblox` | luau
+- **Symptom:** A player who should have been restricted is accepted, or a client enforces a device-trust restriction that a modified client can bypass.
+- **Root cause:** The device trust callback times out after about 10 seconds and Roblox then accepts the player; checks made only in a LocalScript run on a client the player controls.
+- **Fix:** Keep data store reads and HTTP requests out of EvaluatePlayerDeviceTrust or minimize them, and enforce every trust-gated action on the server at the moment of the action.
+- **Self-check (runtime):** Simulate a slow dependency in the policy callback and measure its duration, and call each gated server remote directly with a disallowed trust level. Pass when: The callback completes well within 10 seconds, and every server action from a disallowed trust level is rejected.
+- **Micro-insights:** Client-side changes such as hiding a button should follow the server's decision, but they do not replace the server-side check.
+- **Playbooks:** [roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md](../../engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md#wave-37-troubleshooting)
+- **Sources:** [1](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/scripting/security/device-trust.md)
+- **Attribution:** Roblox Creator Documentation, licensed CC BY 4.0 (code samples MIT); content paraphrased
+
+### Roblox save data write fails or grows without limit when a remote stores client-supplied tables (`ch_roblox_datastore_invalid_client_strings_and_tables`)
+- **Platforms / Engine / Language:** roblox | `roblox` | luau
+- **Symptom:** Saving player data fails, or saved tables gain unexpected keys, after a server stores a table or string received from a client.
+- **Root cause:** Data stores cannot save Instances, enforce size limits, reject NaN or nil indices, and accept only valid UTF-8 strings.
+- **Fix:** Before saving, validate client data recursively: reject Instance values, cap string lengths, allow only known keys, reject invalid table indices, and check every string key and value with utf8.len().
+- **Self-check (runtime):** Send a test remote valid data and invalid payloads containing an Instance, an oversized string, an unexpected key and an invalid UTF-8 byte; assert that only the valid payload is saved. Pass when: Valid data saves successfully and every invalid payload is rejected before the write.
+- **Micro-insights:** utf8.len() returns nil and the position of the invalid character when a string contains invalid UTF-8. Validate before a trade begins, because a failed save mid-trade can duplicate items.
+- **Playbooks:** [roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md](../../engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md#wave-37-troubleshooting)
+- **Sources:** [1](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/scripting/security/client-server-boundary.md)
+- **Attribution:** Roblox Creator Documentation, licensed CC BY 4.0 (code samples MIT); content paraphrased
+
+### Roblox chat messages go to the wrong window or vanish when custom TextChannels share names (`ch_roblox_duplicate_textchannel_names_misroute_chat`)
+- **Platforms / Engine / Language:** roblox | `roblox` | luau
+- **Symptom:** A custom team or private chat channel behaves unpredictably in the default chat window, or a custom channel does not work at all.
+- **Root cause:** TextChannels function only when parented to TextChatService, and multiple channels with the same name can confuse the default chat window.
+- **Fix:** Parent every TextChannel to TextChatService, give each one a unique name, and reuse an existing channel instead of creating another with the same name.
+- **Self-check (runtime):** Scan all TextChannel instances after server startup and after rounds restart, asserting that each is a child of TextChatService and that all names are unique. Pass when: Every TextChannel is parented to TextChatService and no two share a name.
+- **Micro-insights:** When CreateDefaultTextChannels is true, Roblox creates RBXGeneral and RBXSystem automatically; custom channels should not reuse those names. Add users with TextChannel:AddUserAsync().
+- **Playbooks:** [roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md](../../engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md#wave-37-troubleshooting)
+- **Sources:** [1](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/chat/in-experience-text-chat.md)
+- **Attribution:** Roblox Creator Documentation, licensed CC BY 4.0 (code samples MIT); content paraphrased

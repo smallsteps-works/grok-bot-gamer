@@ -141,3 +141,9 @@ When assembling a multi-repo Godot game (e.g., an FPS or action adventure), pick
 **Nearby solutions (Protocol 25):** if a technical fix is missing or fails, follow [Nearby-Solution Reasoning](../../playbooks/nearby-solution-reasoning.md): look for transferable mechanisms in nearby nodes, including other engines, test the adaptation, and record its `insight_trace`.
 
 **Platform rules (Protocol 26):** at project start and before publishing or updating, read the live rules of each target platform ([platform rules précis](../../textbook/platform-rules/README.md) is a guide only; live rules win) and have an independent compliance-checker agent complete the [compliance report](../../textbook/platform-rules/COMPLIANCE_REPORT_TEMPLATE.md). That checker is blinded and uses an alternate route ([Blinded Independent Verification (Protocol 27)](../../playbooks/blind-independent-verification.md)).
+
+## Wave 37 troubleshooting
+
+Before adopting third-party code or assets related to these fixes, verify the license and review the code; no third-party code was copied into these entries.
+
+- **[Godot viewport keeps the XR render region after XR is disabled](../../textbook/domains/D08-art-2d-3d-materials-and-lighting.md):** `ch_godot_xr_viewport_region_remains_after_exit` ([D08 shard](../../ontology/shards/D08.jsonl)). Upgrade to a Godot version containing the fix that clears the viewport's render region whenever use_xr is set to false. Self-check: Enable XR on a viewport, disable it, and assert that the viewport's render region returns to its normal non-XR value.

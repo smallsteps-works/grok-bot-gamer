@@ -2416,7 +2416,11 @@
       ],
       "playbooks": [
         "engines/godot/PLAYBOOK.md",
-        "engines/roblox/GENRE_KITS_AND_CHARACTERS.md"
+        "engines/roblox/GENRE_KITS_AND_CHARACTERS.md",
+        "engines/webgl/PLAYBOOK.md",
+        "engines/unreal/PLAYBOOK.md",
+        "engines/pc/PLAYBOOK.md",
+        "engines/vr/PLAYBOOK.md"
       ],
       "platforms": [
         "unknown"
@@ -2594,7 +2598,11 @@
       ],
       "playbooks": [
         "engines/CROSS_ENGINE_ASSETS_AND_PUBLISHING.md",
-        "engines/roblox/ASSETS_3D_VFX_AUDIO_UI.md"
+        "engines/roblox/ASSETS_3D_VFX_AUDIO_UI.md",
+        "engines/pc/PLAYBOOK.md",
+        "engines/webgl/PLAYBOOK.md",
+        "engines/vr/PLAYBOOK.md",
+        "engines/godot/PLAYBOOK.md"
       ],
       "platforms": [
         "unknown"
@@ -2683,7 +2691,9 @@
       ],
       "playbooks": [
         "engines/CROSS_ENGINE_ASSETS_AND_PUBLISHING.md",
-        "engines/roblox/GENRE_KITS_AND_CHARACTERS.md"
+        "engines/roblox/GENRE_KITS_AND_CHARACTERS.md",
+        "engines/webgl/PLAYBOOK.md",
+        "engines/unreal/PLAYBOOK.md"
       ],
       "platforms": [
         "unknown"
@@ -3149,7 +3159,10 @@
       ],
       "playbooks": [
         "textbook/PRN_REVIEW_ROUTING.md",
-        "engines/CROSS_ENGINE_ASSETS_AND_PUBLISHING.md"
+        "engines/CROSS_ENGINE_ASSETS_AND_PUBLISHING.md",
+        "engines/roblox/TOOLCHAIN_AND_MCP.md",
+        "engines/vr/PLAYBOOK.md",
+        "engines/unreal/PLAYBOOK.md"
       ],
       "platforms": [
         "unknown"
@@ -3238,7 +3251,8 @@
       ],
       "playbooks": [
         "engines/roblox/AI_SKILLS_AND_KNOWLEDGE.md",
-        "engines/roblox/DESIGN_NETCODE_MONETIZATION_LIVEOPS.md"
+        "engines/roblox/DESIGN_NETCODE_MONETIZATION_LIVEOPS.md",
+        "engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md"
       ],
       "platforms": [
         "unknown"

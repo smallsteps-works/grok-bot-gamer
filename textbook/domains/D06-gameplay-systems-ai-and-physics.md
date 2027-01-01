@@ -2892,3 +2892,67 @@ Added by Wave 32 thin-coverage research (December 30, 2026). Each entry mirrors 
   - Root cause: The gravity setters mixed up internal axis values, and a Z gravity of exactly 0 was treated as unset, so the default gravity was used.
   - Self-check (runtime): Set the Physics 3D world gravity Y to a new value and read X, then set Z to 0 and check whether objects still fall. Pass when: Changing Y leaves X unchanged, and Z set to 0 produces no gravity.
   - Sources: https://github.com/4ian/GDevelop/issues/8605
+
+## Wave 37: Challenge Playbook & Micro-Insights
+
+### PlayCanvas trigger leave and collision end events stop firing after reloading the same scene (`ch_playcanvas_scene_reload_stale_collision_cache`)
+- **Platforms / Engine / Language:** web | `playcanvas` | js_ts
+- **Symptom:** After a scene is reloaded, objects enter triggers normally but triggerleave and collisionend events no longer fire.
+- **Root cause:** The rigid body's collision cache was keyed by entity GUID and retained destroyed entities; reloading recreated entities with the same GUIDs before a physics step, and cleanup then inspected the destroyed entity.
+- **Fix:** Upgrade to a PlayCanvas version that clears cached collisions when a collision component is removed.
+- **Self-check (runtime):** Load a scene, overlap a trigger, reload the same scene immediately, move the new entity into and out of the trigger, and count leave events. Pass when: Each exit produces one triggerleave or collisionend event after every reload.
+- **Micro-insights:** The upstream fix listens to the collision component's beforeremove event, covering both triggers and rigid bodies.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-37-troubleshooting)
+- **Sources:** [1](https://github.com/playcanvas/engine/pull/8898)
+
+### Unreal pawn's overlap handler triggers on the pawn's own components (`ch_unreal_pawn_overlap_detects_own_components`)
+- **Platforms / Engine / Language:** unknown | `unreal` | cpp
+- **Symptom:** A pawn that collects items through begin-overlap events fires its handler for itself, or fires as soon as it spawns.
+- **Root cause:** Different components of the same actor overlap each other, and component-level overlap events report those internal overlaps.
+- **Fix:** Ignore overlaps where OtherActor is the pawn itself or is null, use AActor::NotifyActorBeginOverlap to detect other actors, or configure collision profiles so the pawn's own components do not overlap.
+- **Self-check (runtime):** Spawn the pawn in an empty test level and assert no collection event fires, then move it into a collectible and assert exactly one event. Pass when: Self-overlaps are ignored and overlaps with other actors are still detected.
+- **Micro-insights:** Logging the other component identifies which pair of the pawn's own components caused the event.
+- **Playbooks:** [unreal/PLAYBOOK.md](../../engines/unreal/PLAYBOOK.md#wave-37-troubleshooting)
+- **Sources:** [1](https://stackoverflow.com/q/62290837), [2](https://stackoverflow.com/a/64531720)
+- **Attribution:** Stack Overflow question 62290837 by 13173633; answer 64531720 by 196964; licensed CC BY-SA 4.0; https://stackoverflow.com/q/62290837; content paraphrased
+
+### Unreal pawn twists uncontrollably when its physics root collides with its own child actors (`ch_unreal_child_actor_collision_unstable_physics`)
+- **Platforms / Engine / Language:** unknown | `unreal` | cpp, blueprint
+- **Symptom:** A physics-simulated pawn built from a root static mesh and several child actor components twists and rolls out of control.
+- **Root cause:** Overlapping root and child collision shapes push against each other within the same simulated assembly, making the physics unstable.
+- **Fix:** Create a custom collision preset for the root mesh that collides with the world but ignores the pawn's own child actors. Keep the root able to collide with the world.
+- **Self-check (runtime):** Spawn the pawn above a flat floor, simulate it, and measure its angular velocity and resting height. Pass when: The pawn settles on the floor without uncontrolled rotation and does not fall through the world.
+- **Micro-insights:** Disabling all collisions on the root is also a poor choice if the pawn should land on the world; the custom preset preserves world collisions.
+- **Playbooks:** [unreal/PLAYBOOK.md](../../engines/unreal/PLAYBOOK.md#wave-37-troubleshooting)
+- **Sources:** [1](https://stackoverflow.com/q/43443222), [2](https://stackoverflow.com/a/43449352)
+- **Attribution:** Stack Overflow question 43443222 by 1068397; answer 43449352 by 7834504; licensed CC BY-SA 3.0; https://stackoverflow.com/q/43443222; content paraphrased
+
+### Bevy Replicon does not send empty replicated entities created before a client connects (`ch_bevy_replicon_empty_entities_missing_for_late_clients`)
+- **Platforms / Engine / Language:** unknown | `bevy_replicon` | rust
+- **Symptom:** A client that joins an existing session is missing replicated entities that have no components, while entities with components appear.
+- **Root cause:** Empty entities were sent only when their marker was added during the current tick, so entities created before the connection were skipped.
+- **Fix:** Upgrade bevy_replicon to a version containing the fix for empty entities created before connection, which checks the mutation tick for those entities.
+- **Self-check (runtime):** Spawn an empty replicated entity and a replicated entity with a component on the server, then connect a client and compare the client's entities with the server's. Pass when: The late client receives both entities.
+- **Micro-insights:** Entities with components were unaffected because their replication already checked the last mutation tick.
+- **Playbooks:** [pc/PLAYBOOK.md](../../engines/pc/PLAYBOOK.md#wave-37-troubleshooting)
+- **Sources:** [1](https://github.com/simgine/bevy_replicon/pull/584)
+
+### Babylon.js WebXR anchor gets a wrong orientation when its rotation quaternion is null (`ch_babylon_webxr_anchor_null_rotation_quaternion`)
+- **Platforms / Engine / Language:** web, vr | `babylon` | js_ts
+- **Symptom:** An object placed as a WebXR anchor faces the wrong way, and applying more rotation makes the orientation worse.
+- **Root cause:** Babylon.js uses the Euler rotation property by default and leaves rotationQuaternion null, so copying rotationQuaternion directly passes no orientation.
+- **Fix:** Convert the source Euler rotation with rotation.toQuaternion(), or make sure rotationQuaternion is populated, before passing the orientation to addAnchorAtPositionAndRotationAsync.
+- **Self-check (runtime):** Place an anchor from an object that has an Euler rotation and a null rotationQuaternion, and compare the anchor's orientation with the source object's orientation. Pass when: The anchor orientation matches the source object.
+- **Micro-insights:** The reporter confirmed that converting the Euler rotation fixed the anchor.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-37-troubleshooting), [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-37-troubleshooting)
+- **Sources:** [1](https://forum.babylonjs.com/t/camera-attached-object-get-orientation-flipped-when-attached-to-webxr-anchor-playground-included/43395)
+
+### Bevy Replicon mixes up client and server events when a bidirectional event uses one internal type (`ch_bevy_replicon_bidirectional_remote_events_wrong_side`)
+- **Platforms / Engine / Language:** unknown | `bevy_replicon` | rust
+- **Symptom:** An event triggered by a client is handled by the system meant to handle events coming from the server.
+- **Root cause:** Using the same internal event type for both directions let the server-to-client handling system consume triggers that originated on the client.
+- **Fix:** Keep client-originated and server-originated events in distinct types internally, or upgrade bevy_replicon to a version containing the bidirectional event fix.
+- **Self-check (runtime):** Register a bidirectional event, send it once from the client and once from the server, and count how many times each direction's handler runs. Pass when: Each message reaches only the handler for its direction, exactly once.
+- **Micro-insights:** Test both directions separately, because a one-direction test would not reveal the mix-up.
+- **Playbooks:** [pc/PLAYBOOK.md](../../engines/pc/PLAYBOOK.md#wave-37-troubleshooting)
+- **Sources:** [1](https://github.com/simgine/bevy_replicon/pull/496)
