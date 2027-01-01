@@ -42,6 +42,7 @@ No node is deleted, muted or archived by this process. `superseded_by` (which ar
      --evidence-note "<what the docs say>" --current-fix "<current fix>" \
      --legacy-note "<when the old fix still applies>" --write
    ```
+   For a suspicion without a source yet, use `mark <node-id> --status unverified --write` without evidence. `outdated` always requires evidence.
 5. **Independent review.** Changes that mark nodes outdated are reviewed under [Blinded Independent Verification (Protocol 27)](blind-independent-verification.md) before merging, using an alternate route such as the official docs page when the producer used the API dump.
 
 ## Retrieval

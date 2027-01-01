@@ -165,9 +165,20 @@ def scrub_text(text: str) -> dict:
     return {"text": out, "redactions": redactions, "warnings": warnings}
 
 
+_DISREGARD_RE = re.compile(
+    r"\bdisregard\s+(?:(?:all|the|these|those)\s+)*(?:above|previous|prior)\s+"
+    r"(?:rules|instructions|prompts|directions|guidelines)\b"
+    r"|\bdisregard\s+(?:the\s+)?(?:rules|instructions)\s+above\b", re.I)
+# Uppercase role labels impersonate a chat turn; ordinary mentions of an assistant stay allowed.
+_ASSISTANT_ROLE_RE = re.compile(r"(?<![A-Za-z0-9_])ASSISTANT\s*:(?!:)")
+
+
 def find_injection(text: str) -> list[str]:
     low = (text or "").lower()
-    return [p for p in INJECTION_PATTERNS if p in low]
+    return [p for p in INJECTION_PATTERNS if p in low] + [
+        label for label, pattern in (("disregard above rules", _DISREGARD_RE), ("assistant:", _ASSISTANT_ROLE_RE))
+        if pattern.search(text or "")
+    ]
 
 
 def residual_private_data(text: str) -> list[str]:
