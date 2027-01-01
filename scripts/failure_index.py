@@ -274,6 +274,13 @@ def _add_src(db, path: Path, rel: str, fts: bool, cfg: dict) -> None:
         v = view(n)
         micro, tags, edges = v.pop("_micro"), v.pop("_tags"), v.pop("_edges")
         w = ss.effective_rank_weight(syn, cfg, now, floor) if syn else 1.0
+        if "currency" in n:
+            import node_currency
+            w *= node_currency.rank_factor(n)
+            if isinstance(n["currency"], dict):
+                v["currency"] = n["currency"]
+        if isinstance(n.get("attempt_notes"), dict):
+            v["attempt_notes"] = n["attempt_notes"]
         w *= 1 + 0.05 * min(max(v["confirmations"] - 1, 0), 4)
         if v["tagged"] and v["fix"]:
             w *= 1.25
@@ -465,6 +472,11 @@ class FailureIndex:
         return out
 
 
+def currency_lines(h: dict, indent: str = "") -> list[str]:
+    import node_currency
+    return [indent + x.strip() for x in node_currency.display_lines(h)]
+
+
 def render(query: str, hits: list[dict]) -> str:
     if not hits:
         return f"No failure-mode matches for '{query}'. Try scripts/qr.py --symptom."
@@ -495,6 +507,7 @@ def render(query: str, hits: list[dict]) -> str:
             lines.append(f"   Same root cause: {', '.join(h['same_root_cause'][:4])}")
         if h["evidence"]:
             lines.append(f"   Evidence: {h['evidence'][0]}")
+        lines += currency_lines(h, "   ")
     return "\n".join(lines)
 
 

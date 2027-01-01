@@ -33,7 +33,8 @@ CHALLENGE_KEYS = ("symptom", "fix", "micro_insights", "tradeoff", "sources")
 REQUIRED_KEYS = ("id", "kind", "domain", "name", "stage", "summary", "chapters", "edges", "synapse")
 ALLOWED_KEYS = set(REQUIRED_KEYS) | {"engine", "challenge", "platforms", "genres", "tags", "intents",
                                      "superseded_by", "sources", "url", "playbooks", "empirical_benchmarks", "failure",
-                                     "language", "game_types", "insight_trace", "core_insight"}
+                                     "language", "game_types", "insight_trace", "core_insight",
+                                     "currency", "attempt_notes"}
 SYNAPSE_KEYS = ("utility_weight", "helpful_count", "unhelpful_count", "last_validated",
                 "decay_half_life_days", "status", "signal_tags")
 # Discovery-time prior (set once when a node is discovered; never changed by field reports).
@@ -419,6 +420,9 @@ def validate_node(node, domain: str, cfg: dict, stage_ids: set, rels: set, inten
                 errs.append(f"missing chapter {ch}")
     if "failure" in node:
         errs += validate_failure(node["failure"])
+    if "currency" in node or "attempt_notes" in node:
+        import node_currency
+        errs += node_currency.validate_node_extensions(node)
     if "insight_trace" in node or "core_insight" in node:
         import insight_trace
         import insight_feedback

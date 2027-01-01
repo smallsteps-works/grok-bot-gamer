@@ -319,6 +319,13 @@ When a separate agent rechecks another agent's work, it must be blinded and, whe
 4. **Feed back what was learned.** Every confirmed failure becomes a permanent regression test (Protocol 9), and the resulting insight is added to the relevant node or trace (Protocol 25).
 5. **Scale by risk and headroom.** Follow Protocol 22's headroom tiers: always verify before publishing, on every compliance check, and on every monetization change; sample routine changes, with fewer samples when headroom is low. Low headroom never skips a mandatory check.
 
+### Protocol 28 — Outdated-Node Sweep & Failed-Attempt Notes
+Nodes come from historical problem-solutions, and engines and APIs change. Follow the [Outdated-Node Sweep playbook](playbooks/outdated-node-sweep.md). This runs silently.
+1. **Record failures with context.** When a node's fix does not work, downrate it with a Protocol 21 `unhelpful` node outcome and log a short scrubbed note with `python3 scripts/node_currency.py note <node-id> --diagnosis outdated|context_mismatch|unverified --situation "<how this attempt differed>"`. A failure caused by a slightly different situation is a `context_mismatch`, not a bad fix.
+2. **Sweep regularly.** Rank candidates with `scripts/node_currency.py candidates` (failure reports, attempt notes, deprecated-API references, API references, age) and run deterministic checks first, such as `scripts/node_currency.py roblox-api --fetch` against the Roblox API-dump `Deprecated` tags. Access sources politely and back off on 403/429.
+3. **Handle clearly outdated nodes promptly.** When current official docs or deterministic evidence show a fix relies on a superseded API, mark it `outdated` with evidence, a pointer to the current fix and a legacy note. It ranks lower but stays available for legacy projects and stays testable. Never delete a node, and never mark one outdated only because it lacks an official source.
+4. **Keep judgments separate.** `outdated`, `context_mismatch` and `unverified` are distinct; only evidence-backed `outdated` lowers ranking. Changes go through a reviewed pull request, with [Blinded Independent Verification (Protocol 27)](playbooks/blind-independent-verification.md) before merging.
+
 ## 3. Master Lifecycle Execution & Multi-Engine Routing
 
 0. **Silent Pre-Flight Awareness Pass:** Before writing any code for a new assignment or feature, silently run `python3 scripts/qr.py --preflight "<assignment>" --platform <platform> --genre <genre> --budget-tokens 1200`. Use the returned failure modes, measured feel and performance values, vetted kits and chapter pointers while building. This is background work only: never paste the brief, node IDs or technical terms into chat (Core Principle #0); the creator just gets a better first build.

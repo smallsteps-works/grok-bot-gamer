@@ -809,6 +809,37 @@ def check_blind_verification() -> list[str]:
     return errs
 
 
+def check_node_currency() -> list[str]:
+    """Protocol 28: outdated-node marks and failed-attempt notes are valid; playbook linked."""
+    errs: list[str] = []
+    for args in (['--self-test'], ['check'], ['migrate']):
+        res = subprocess.run([sys.executable, str(REPO_ROOT / 'scripts/node_currency.py'), *args],
+                             capture_output=True, text=True)
+        if res.returncode != 0:
+            errs.append(f"node_currency.py {' '.join(args)} failed: {(res.stdout + res.stderr).strip()[-1200:]}")
+    pb = REPO_ROOT / 'playbooks/outdated-node-sweep.md'
+    if not pb.is_file():
+        errs.append('Missing playbooks/outdated-node-sweep.md')
+    manual = (REPO_ROOT / 'GAMING_BOT_OPERATING_MANUAL.md').read_text(encoding='utf-8')
+    if '### Protocol 28 ' not in manual or 'playbooks/outdated-node-sweep.md' not in manual:
+        errs.append('GAMING_BOT_OPERATING_MANUAL.md missing Protocol 28 or its playbook link')
+    try:
+        sys.path.insert(0, str(REPO_ROOT / 'scripts'))
+        import node_currency
+        import shard_store
+        nodes = shard_store.load_shard_nodes(REPO_ROOT)
+        for nid, n in nodes.items():
+            cur = n.get('currency')
+            if isinstance(cur, dict) and cur.get('status') == 'outdated':
+                if node_currency.rank_factor(n) >= 1.0:
+                    errs.append(f'{nid}: outdated node is not ranked lower')
+                if (n.get('synapse') or {}).get('status') == 'archived' and not n.get('superseded_by'):
+                    errs.append(f'{nid}: outdated node was archived; outdated nodes stay available for legacy projects')
+    except Exception as exc:  # pragma: no cover
+        errs.append(f'node currency ranking check failed: {exc}')
+    return errs
+
+
 def main() -> int:
     all_errors: list[str] = []
     all_errors.extend(check_required_files())
@@ -842,6 +873,8 @@ def main() -> int:
     all_errors.extend(rules_errs)
     all_errors.extend(ethos_errs)
     all_errors.extend(radar_errs)
+    currency_errs = check_node_currency()
+    all_errors.extend(currency_errs)
     qr_errs: list[str] = []
     try:
         py_compile.compile(str(REPO_ROOT / 'scripts/qr.py'), doraise=True)
@@ -895,6 +928,7 @@ def main() -> int:
     print(f'Game ethos genre-mood priors + outcome feedback (Protocol 24): {"PASS" if not ethos_errs else "FAIL"}')
     print(f'Nearby-solution reasoning and insight traces (Protocol 25): {"PASS" if not nearby_errs else "FAIL"}')
     print(f'Platform rules precis and compliance protocol (Protocol 26): {"PASS" if not rules_errs else "FAIL"}')
+    print(f'Outdated-node sweep and failed-attempt notes (Protocol 28): {"PASS" if not currency_errs else "FAIL"}')
     print(f'Blinded independent verification links (Protocol 27): {"PASS" if not blind_errs else "FAIL"}')
 
     if all_errors:
