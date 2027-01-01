@@ -81,7 +81,7 @@ Every stage below specifies:
 ## Stage 5 — World, 3D Assets, Characters & Animation
 - **Beginner Goal:** "Replace the grey blocks with great-looking characters, props, environments, and animations."
 - **What the Bot Does:** Sources CC0/MIT models & PBR textures (or builds/cleans meshes via Blender + `Roblox/roblox-blender-plugin`), enforces Creator Hub hard limits (`<= 20,000 tris/MeshPart`, 5-map PBR `SurfaceAppearance`, proper `CollisionFidelity`), applies the 4-step AI 3D cleanup gate if using AI meshes, logs every asset in `ASSET_LEDGER.md`, and verifies Asset Upload-Status (Protocol 6).
-- **Deliverables:** Updated `ASSET_LEDGER.md` (100% licensed, verified `rbxassetid://` or baked native geometry), lighting/skybox pass, character/NPC animations.
+- **Deliverables:** Updated `ASSET_LEDGER.md` (100% licensed, verified `rbxassetid://` or baked native geometry), lighting/skybox pass, character/NPC animations. Assets with license conditions follow [Informed license choice](../playbooks/informed-license-choice.md).
 - **Exit Gate:** Zero `LOCAL_ONLY` or `rbxassetid://0` placeholders in playtest build; Geometry Gate & Performance Budget Gate green.
 - **Verified Tools & X References:**
   - **Roblox Blender Plugin** (https://github.com/Roblox/roblox-blender-plugin), **Blender MCP** ([https://github.com/ahujasid/mcp-for-blender](https://github.com/ahujasid/mcp-for-blender), formerly `ahujasid/blender-mcp`; GPL-3.0 from v2.4.0, MIT through v2.3.4; the tool license does not encumber exported `.glb`/`.fbx` meshes), **Kenney** (https://kenney.nl/assets), **Quaternius** (https://quaternius.com), **Poly Haven** (https://polyhaven.com), **ambientCG** (https://ambientcg.com)

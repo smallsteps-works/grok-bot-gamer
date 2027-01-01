@@ -1015,7 +1015,7 @@
       "stage": 10,
       "kind": "compliance",
       "engine": "core",
-      "summary": "Hard human approval before publishing, uploads, paid products, or public posts; Vault-only secrets; CC0/MIT screen.",
+      "summary": "Hard human approval before publishing, uploads, paid products, or public posts; Vault-only secrets; CC0/MIT default suggestion with informed choice for other licenses.",
       "chapters": [
         "GAMING_BOT_OPERATING_MANUAL.md"
       ],
@@ -1595,7 +1595,7 @@
       "label": "Genre Starter Kits & Rigged Character Packs Catalog",
       "kind": "reference",
       "stage": 3,
-      "summary": "23 official Roblox reference templates with Place and Universe IDs, official Developer Modules, forkable community kits across 8 genres with permissive MIT/Apache-2.0/MPL-2.0 kits separated from copyleft AGPL-3.0/GPL-3.0 and unspecified study-only repos, official R15 reference rigs, CC0 rigged character and animation packs, IK/pathfinding/behavior trees, and drop-in gameplay systems.",
+      "summary": "23 official Roblox reference templates with Place and Universe IDs, official Developer Modules, forkable community kits across 8 genres with permissive MIT/Apache-2.0/MPL-2.0 kits separated from copyleft AGPL-3.0/GPL-3.0 repos offered with informed choice and unspecified study-only repos, official R15 reference rigs, CC0 rigged character and animation packs, IK/pathfinding/behavior trees, and drop-in gameplay systems.",
       "chapters": [
         "engines/roblox/GENRE_KITS_AND_CHARACTERS.md",
         "engines/roblox/X_COMMUNITY_INDEX.md"
@@ -4400,18 +4400,18 @@
     },
     {
       "id": "res_rejected_remotion",
-      "name": "remotion-dev/remotion (REJECTED)",
+      "name": "remotion-dev/remotion (offer with informed choice)",
       "stage": 10,
       "kind": "resource",
       "engine": "core",
       "domain": "D15",
-      "summary": "REJECTED: non-permissive company license; use the deterministic render(t) + Playwright + ffmpeg pipeline instead.",
+      "summary": "Offer with informed choice: source-available Remotion License (Free License for individuals, for-profit orgs with up to 3 employees, and non-profits; paid Company License for larger for-profit teams; no derivative resale). The deterministic render(t) + Playwright + ffmpeg pipeline is an alternative.",
       "chapters": [
         "engines/CROSS_ENGINE_ASSETS_AND_PUBLISHING.md",
         "textbook/domains/D15-safety-compliance-licensing-and-privacy.md"
       ],
-      "license": "Remotion Company License (source-available)",
-      "status": "rejected",
+      "license": "Remotion License (source-available: Free tier <=3 employees / Company License)",
+      "status": "caveated",
       "url": "https://github.com/remotion-dev/remotion",
       "platforms": [
         "unknown"
@@ -4425,18 +4425,18 @@
     },
     {
       "id": "res_rejected_sculta",
-      "name": "wrong-nebula/sculta (REJECTED as dependency)",
+      "name": "wrong-nebula/sculta (MIT; install from official releases)",
       "stage": 10,
       "kind": "resource",
       "engine": "core",
       "domain": "D15",
-      "summary": "REJECTED as default/dependency due to GPL-3.0; Blender and MIT Bob cover scripted modeling.",
+      "summary": "Current LICENSE on main is MIT (correcting an earlier GPL-3.0 note); install from official npm/releases, not curl-to-shell scripts. Blender and MIT Bob also cover scripted modeling.",
       "chapters": [
         "engines/CROSS_ENGINE_ASSETS_AND_PUBLISHING.md",
         "textbook/domains/D15-safety-compliance-licensing-and-privacy.md"
       ],
-      "license": "GPL-3.0",
-      "status": "rejected",
+      "license": "MIT",
+      "status": "caveated",
       "url": "https://github.com/wrong-nebula/sculta",
       "platforms": [
         "unknown"
@@ -4705,7 +4705,7 @@
           "res_rejected_remotion"
         ],
         "trigger": "D",
-        "done_when": "Actual LICENSE file verified; NC/GPL-dep/unlicensed rejected."
+        "done_when": "Actual LICENSE file verified; NC/GPL and other conditions offered with informed choice; unlicensed rejected."
       },
       "platforms": [
         "unknown"
@@ -9710,7 +9710,7 @@
       "kind": "resource",
       "engine": "core",
       "domain": "D08",
-      "summary": "GPL-3.0 Blender viewport/MCP plugin; offline editor tool only — never bundle into game runtime or proprietary code.",
+      "summary": "GPL-3.0 Blender viewport/MCP plugin; suggested as an offline editor tool — bundling into a game runtime requires following GPL-3.0 and is offered with informed choice.",
       "chapters": [
         "textbook/domains/D08-art-2d-3d-materials-and-lighting.md",
         "engines/X_COMMUNITY_INDEX_PHASE2.md"
@@ -10553,7 +10553,7 @@
       "kind": "resource",
       "engine": "core",
       "domain": "D09",
-      "summary": "Offline realistic human body generator. Application source AGPL-3.0; bundled assets and exported models CC0; third-party community assets have their own licenses. Use exports only, never bundle the app; decimate for tight budgets.",
+      "summary": "Offline realistic human body generator. Application source AGPL-3.0; bundled assets and exported models CC0; third-party community assets have their own licenses. Suggest exports first; offer bundling the AGPL app only with informed choice under AGPL terms; decimate for tight budgets.",
       "chapters": [
         "engines/CROSS_ENGINE_ASSETS_AND_PUBLISHING.md",
         "textbook/domains/D09-characters-rigging-and-animation.md"
@@ -10578,7 +10578,7 @@
       "kind": "source_x",
       "engine": "godot",
       "domain": "D07",
-      "summary": "Verified X source from @cryptowluha: list of 20 GitHub repos for AI-built games, quoting the 'Opus 5.6 Playbook' X Article; comments read in full with no added tools. Adds MIT Godot Road Generator and ProtonScatter, optional GDevelop (MIT), A-Frame (MIT), and Ren'Py (MIT with LGPL portions), plus optional webcam steering with privacy guardrails and Push / Kill / Leave-alone revision notes. Skipped GPL SuperTuxKart and Veloren, LGPL JSBSim, and custom-license Defold.",
+      "summary": "Verified X source from @cryptowluha: list of 20 GitHub repos for AI-built games, quoting the 'Opus 5.6 Playbook' X Article; comments read in full with no added tools. Adds MIT Godot Road Generator and ProtonScatter, optional GDevelop (MIT), A-Frame (MIT), and Ren'Py (MIT with LGPL portions), plus optional webcam steering with privacy guardrails and Push / Kill / Leave-alone revision notes. Initially skipped GPL SuperTuxKart and Veloren, LGPL JSBSim, and custom-license Defold; these can now be offered with informed choice.",
       "chapters": [
         "engines/X_COMMUNITY_INDEX_PHASE2.md",
         "engines/CROSS_ENGINE_ASSETS_AND_PUBLISHING.md",
@@ -10769,7 +10769,7 @@
       "kind": "resource",
       "engine": "core",
       "domain": "D09",
-      "summary": "Offline physics engine for Blender and agents: cloth, soft bodies, rigid bodies, fracture and destruction; hair, smoke, fire, and liquids are previews. Exports rigid GLB, vertex animation textures, short morph-target cloth clips, and flipbooks. Not realtime. Cloth needs a supported NVIDIA (GTX 16/RTX 20+) or Apple-chip GPU. Engine MIT or Apache-2.0; Blender add-on GPL-3.0-or-later, offline editor use only, never bundled.",
+      "summary": "Offline physics engine for Blender and agents: cloth, soft bodies, rigid bodies, fracture and destruction; hair, smoke, fire, and liquids are previews. Exports rigid GLB, vertex animation textures, short morph-target cloth clips, and flipbooks. Not realtime. Cloth needs a supported NVIDIA (GTX 16/RTX 20+) or Apple-chip GPU. Engine MIT or Apache-2.0; Blender add-on GPL-3.0-or-later, suggested for offline editor use; bundling requires following the GPL and is offered with informed choice.",
       "chapters": [
         "engines/CROSS_ENGINE_ASSETS_AND_PUBLISHING.md",
         "textbook/domains/D09-characters-rigging-and-animation.md",
@@ -12568,7 +12568,7 @@
       "kind": "resource",
       "engine": "godot",
       "domain": "D18",
-      "summary": "MIT-code VRM humanoid avatar importer for Godot 4 VR multiplayer. Audited Clean at e15199f (Jul 2026; 0 findings) with sample-asset license caveat: never bundle vrm_samples/AliciaSolid_vrm-0.51.vrm (non-MIT DWANGO terms).",
+      "summary": "MIT-code VRM humanoid avatar importer for Godot 4 VR multiplayer. Audited Clean at e15199f (Jul 2026; 0 findings) with sample-asset license caveat: check the separate non-MIT DWANGO terms for vrm_samples/AliciaSolid_vrm-0.51.vrm and offer it with informed choice once verified.",
       "chapters": [
         "engines/vr/PLAYBOOK.md",
         "engines/vr/X_COMMUNITY_INDEX_PHASE3.md",
@@ -13744,7 +13744,7 @@
       "from": "proto_13_compliance_approval",
       "to": "gate_safe_forking_backdoor_scan",
       "rel": "constrains",
-      "note": "Supply-chain licensing screen rejects AGPL/GPL embedding and requires attribution notices for adopted kits"
+      "note": "Supply-chain licensing screen offers AGPL/GPL embedding with informed choice under those licenses and requires attribution notices for adopted kits"
     },
     {
       "from": "catalog_genre_kits_characters",
@@ -14656,13 +14656,13 @@
       "from": "domain_d15",
       "rel": "constrains",
       "to": "res_rejected_remotion",
-      "note": "Rejects remotion-dev/remotion (REJECTED) under commercial-safe/kid-safety rules."
+      "note": "Offers remotion-dev/remotion with informed choice because of its source-available license."
     },
     {
       "from": "domain_d15",
       "rel": "constrains",
       "to": "res_rejected_sculta",
-      "note": "Rejects wrong-nebula/sculta (REJECTED as dependency) under commercial-safe/kid-safety rules."
+      "note": "Records wrong-nebula/sculta (re-verified MIT on main; earlier GPL-3.0 note superseded; install from official releases, not curl-to-shell)."
     },
     {
       "from": "qr_start_new_game",
@@ -15718,7 +15718,7 @@
       "from": "src_x_2137293928286331029",
       "rel": "hands_off_to",
       "to": "res_rejected_remotion",
-      "note": "@0x_rody Remotion skipped on license."
+      "note": "@0x_rody Remotion has a source-available company license; offer with informed choice."
     },
     {
       "from": "src_x_2129165674765295713",
@@ -15778,7 +15778,7 @@
       "from": "src_x_2137254463631155366",
       "rel": "hands_off_to",
       "to": "res_rejected_sculta",
-      "note": "@heynexushq sculta rejected as GPL-3.0 dependency."
+      "note": "@heynexushq sculta (re-verified MIT on main; install from official releases, not curl-to-shell)."
     },
     {
       "from": "proto_16_question_everything",
@@ -15928,7 +15928,7 @@
       "from": "src_x_2137170889233907760",
       "rel": "hands_off_to",
       "to": "res_rejected_sculta",
-      "note": "@kenonews lists sculta, already rejected as GPL-3.0."
+      "note": "@kenonews lists sculta (re-verified MIT on main; install from official releases, not curl-to-shell)."
     },
     {
       "from": "src_x_2137170889233907760",
@@ -16102,7 +16102,7 @@
       "from": "res_scenario_blender_plugin",
       "rel": "constrains",
       "to": "domain_d15",
-      "note": "GPL-3.0 offline Blender editor tool only; never bundle into game runtime."
+      "note": "GPL-3.0; suggested as an offline Blender editor tool; bundling into a game runtime requires following GPL-3.0 and is offered with informed choice."
     },
     {
       "from": "res_conceptual_smooth_rigging",
@@ -16882,7 +16882,7 @@
       "from": "res_makehuman",
       "rel": "constrains",
       "to": "domain_d15",
-      "note": "Use CC0 exports only; do not bundle the AGPL application; check third-party MakeHuman asset licenses."
+      "note": "Suggest CC0 exports first; offer bundling the AGPL application with informed choice under AGPL terms; check third-party MakeHuman asset licenses."
     },
     {
       "from": "res_makehuman",
@@ -17848,7 +17848,7 @@
       "from": "res_photonic_apex",
       "rel": "constrains",
       "to": "domain_d08",
-      "note": "For commercial games use only commercial-safe packs (Apache-2.0 Z-Image-Turbo or FLUX.2 klein 4B, BSD-3-Clause RealESRGAN_x4plus); avoid FLUX.2 klein 9B and 4x-UltraSharp; never neural-upscale pixel art; downscale large stills to the platform budget."
+      "note": "For commercial games suggest commercial-safe packs first (Apache-2.0 Z-Image-Turbo or FLUX.2 klein 4B, BSD-3-Clause RealESRGAN_x4plus); offer FLUX.2 klein 9B and 4x-UltraSharp with informed choice, explaining their non-commercial terms; never neural-upscale pixel art; downscale large stills to the platform budget."
     },
     {
       "from": "res_photonic_apex",
@@ -18136,7 +18136,7 @@
       "from": "res_three_vrm",
       "rel": "trades_off_against",
       "to": "res_godot_vrm",
-      "note": "WebXR/Three.js VRM multiplayer avatars vs. native Godot 4 XR VRM avatars (remember to exclude non-MIT AliciaSolid sample)."
+      "note": "WebXR/Three.js VRM multiplayer avatars vs. native Godot 4 XR VRM avatars (check separate non-MIT DWANGO terms on AliciaSolid sample and offer with informed choice)."
     },
     {
       "from": "res_webxr_samples",

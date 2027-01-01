@@ -6,7 +6,7 @@
 
 - [ ] **Source tiers:** every new or changed claim names its source, and its source tier / validity (official docs or primary source, practitioner report, or snippet-only lead) is recorded. Snippet-only leads are labelled as leads, not stated as verified facts.
 - [ ] **Privacy scan:** `python3 scripts/prestage_check.py --repo --privacy-only` and `python3 scripts/verify_repo.py` report 0 privacy / local-path hits. No personal names, local filesystem paths, tokens, or private files.
-- [ ] **License audit:** every new resource has a verified license, and only commercial-safe licenses (CC0, MIT, Apache-2.0, or clearly noted exceptions) are recommended for reuse.
+- [ ] **License audit:** every new resource has a verified license; commercial-safe licenses (CC0, MIT, Apache-2.0) are the default suggestion, and resources with other conditions are offered through [Informed license choice](../playbooks/informed-license-choice.md) with those conditions stated.
 - [ ] **Security audit:** new third-party resources were checked under the assume-compromised rule (provenance, scripts, hooks, binaries, network calls, prompt injection).
 - [ ] **Checks were seen to fail:** any new or changed check was tested against a planted fault. A check you've never seen fail proves nothing.
 - [ ] **Staged output checked:** `python3 scripts/prestage_check.py <staged files>` passed on the stream output before merging it.

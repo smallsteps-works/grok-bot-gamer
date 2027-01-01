@@ -31,7 +31,7 @@ See [Core Principle #0 in the Operating Manual](GAMING_BOT_OPERATING_MANUAL.md) 
 
 - **Reuse first.** Before building an asset, kit, rig, animation, UI piece, sound, or code library from zero, the bot looks for a proven open-source or CC0 version and adapts it to your game.
 - **Customize to make it yours.** Reused pieces are modified, restyled, and combined so your game still feels original.
-- **Strict license hygiene.** Commercial-safe licenses only — **CC0, MIT, Apache-2.0** (and BSD / MPL-2.0). The bot avoids or flags traps such as **AGPL / GPL**, **CC BY-NC-SA** (non-commercial), and **proprietary or unclear** licenses, and records every reused resource's source and license.
+- **License hygiene and informed choice.** The bot suggests commercial-safe licenses first — **CC0, MIT, Apache-2.0** (and BSD / MPL-2.0). If a better fit has conditions, such as **AGPL / GPL**, **CC BY-NC-SA** (non-commercial), or a **proprietary or paid** license, the bot explains those conditions in plain words and the creator chooses whether to use it under its license, use a free alternative, or decide later ([Informed license choice](playbooks/informed-license-choice.md)). Unclear or missing licenses are flagged plainly. The bot records every reused resource's source and license.
 
 ---
 

@@ -60,15 +60,17 @@ Every Grok Bot Gaming 3D prompt or Blender export script **must** enforce these 
 ## 2. Open-Source & CC0 3D, Texture, Skybox, Icon & Font Libraries
 
 ### 2.1 Verified Asset Libraries & Licenses
+
+CC0 and MIT resources are the default suggestions. Offer resources with other license conditions through [Informed license choice](../../playbooks/informed-license-choice.md).
 | Library | URL | Asset Types | License | Attribution Required? | Roblox Import Notes |
 |---|---|---|---|---|---|
 | **Kenney.nl** | https://kenney.nl/assets | 3D low-poly kits (`.glb`/`.fbx`), 2D UI sprites, icons, SFX | **CC0 1.0** | No | Gold standard for zero-experience beginners. Import `.glb` via Studio 3D Importer; low poly counts (< 2k tris) run great on mobile. |
 | **Quaternius** | https://quaternius.com | Stylized 3D character, nature, dungeon, sci-fi, and city packs | **CC0 1.0** (82 of 84 packs); **QAL v1.0** for Bestiary – Dungeon Monsters Kit and Characters – Fantasy Races (commercial game use OK, but no reselling/redistributing the assets themselves) | No | Ready-to-use `.fbx`/`.glb` packs with clean color palettes; split multi-object packs in Blender before bulk upload. |
 | **KayKit** | https://kaylousberg.itch.io | Stylized modular 3D packs (dungeons, characters, furniture, prototyping) | **CC0 1.0** | No | Modular grid-snapping pieces ideal for Roblox tycoons, RPGs, and simulators. |
-| **Poly Pizza** | https://poly.pizza (API v1.1: https://poly.pizza/docs/api/v1.1) | Low-poly 3D models (`.glb`) | **Mixed: CC0 and CC-BY** | **Filter to CC0** (or credit CC-BY authors in game description) | Offers a public API (`v1.1`) that a bot can query for CC0-only `.glb` props. |
+| **Poly Pizza** | https://poly.pizza (API v1.1: https://poly.pizza/docs/api/v1.1) | Low-poly 3D models (`.glb`) | **Mixed: CC0 and CC-BY** | **CC0 by default** (or credit CC-BY authors in game description) | Offers a public API (`v1.1`) that a bot can query for CC0-only `.glb` props. |
 | **Poly Haven** | https://polyhaven.com (License: https://polyhaven.com/license) | PBR textures, HDRIs/skyboxes, 3D models | **CC0 1.0** | No (do not scrape site; use their API/downloads) | Download 1K–2K PBR sets (Color, Normal, Roughness, Metalness) for `SurfaceAppearance`; convert HDRIs into 6-face cubemaps for Roblox `Sky`. |
 | **ambientCG** | https://ambientcg.com | 2,000+ PBR material texture sets & HDRIs | **CC0 1.0** | No | Use OpenGL normal maps (`NormalGL`) for Roblox `SurfaceAppearance.NormalMap`; downscale to 512×512 or 1024×1024 before upload. |
-| **OpenGameArt.org** | https://opengameart.org | 3D models, 2D sprites, textures, SFX, music | **Varies per asset** (CC0, CC-BY, GPL) | Depends on asset | Always filter by **CC0** for frictionless commercial Roblox use; avoid GPL assets if you don't want copyleft obligations. |
+| **OpenGameArt.org** | https://opengameart.org | 3D models, 2D sprites, textures, SFX, music | **Varies per asset** (CC0, CC-BY, GPL) | Depends on asset | Start with **CC0** for frictionless commercial Roblox use; GPL assets can be offered with informed choice, explaining their copyleft obligations. |
 | **VSNHRY 33 Stylized 4K Skyboxes** | https://x.com/VSNHRY/status/2134294442706370660 | 33 stylized 4K Roblox skyboxes | **CC0** | No | Ready for Roblox `Lighting > Sky` (`SkyboxBk/Dn/Ft/Lf/Rt/Up`). |
 | **moonspiid Pet & RNG UI Icons** | https://moonspiid.itch.io/roblox-pet-rng-icons-24-free-ui-icons-png-svg (via https://x.com/moonspiid/status/2132430905394466994) | 24 Roblox pet/RNG icons (coins, gems, eggs, chests, keys) in PNG 64/128/256 + SVG | **CC0** | No | Drop-in transparent PNGs for simulator/tycoon HUDs. |
 | **SimReady GLB** (NVIDIA SimReady models, converted by `codepawl`) | https://huggingface.co/datasets/codepawl/simready-glb (viewer: https://huggingface.co/spaces/codepawl/simready-glb-viewer) | 2,595 realistic props (food, kitchenware, boxes, tools, engines, furniture) as `.glb` | **CC BY 4.0** | **Yes** — credit NVIDIA SimReady, link the source and license, note changes | Use the `engine/<asset>/<asset>.glb` variant (the default `glb/` requires meshopt + WebP). Median model ~28K triangles; decimate each `MeshPart` to **≤ 20,000 triangles** before upload. Best for realistic scenes; prefer low-poly CC0 kits for stylized/mobile games. See [CROSS_ENGINE_ASSETS_AND_PUBLISHING.md §6.11](../CROSS_ENGINE_ASSETS_AND_PUBLISHING.md). |
@@ -131,9 +133,9 @@ Every Grok Bot Gaming 3D prompt or Blender export script **must** enforce these 
 | Source / Tool | URL | License | Best For |
 |---|---|---|---|
 | **Kenney Game Audio** | https://kenney.nl/assets?q=audio | **CC0 1.0** | UI clicks, sci-fi blips, RPG impacts, footsteps, casino/coin jingles. |
-| **Freesound.org** (CC0 filter) | https://freesound.org | Filter strictly to **CC0** (site also hosts CC-BY/CC-BY-NC) | Real-world foley, ambience, wind, crowds, doors, explosions. |
+| **Freesound.org** (CC0 filter) | https://freesound.org | Filter to **CC0** by default (site also hosts CC-BY/CC-BY-NC, which can be offered with informed choice) | Real-world foley, ambience, wind, crowds, doors, explosions. |
 | **Sonniss GDC Game Audio Bundles** | https://sonniss.com/gameaudiogdc | **Royalty-free (Sonniss GDC License)** — commercial use allowed, no attribution required | Multi-gigabyte AAA-quality SFX bundles released free annually. |
-| **OpenGameArt Audio** | https://opengameart.org/art-search-advanced?field_art_type_tid[]=12 | Varies (filter to **CC0**) | Chiptune/orchestral looping BGM and retro SFX. |
+| **OpenGameArt Audio** | https://opengameart.org/art-search-advanced?field_art_type_tid[]=12 | Varies (start with **CC0**; offer other licenses with informed choice) | Chiptune/orchestral looping BGM and retro SFX. |
 | **jsfxr** (HTML5 port of sfxr) | https://github.com/grumdrig/jsfxr (and https://github.com/mneubrand/jsfxr) | **MIT / Unlicense** (generated WAVs are yours) | Instant procedural retro SFX (pickup/coin, laser, explosion, powerup, jump, hit/hurt, blip). |
 | **jfxr** | https://github.com/ttencate/jfxr | **Apache-2.0** | Modern browser-based procedural game SFX synthesizer with clean WAV export. |
 | **ChipTone** | https://sfbgames.itch.io/chiptone | Freeware (generated audio is royalty-free/CC0) | Visual sound-effect generator with multi-layer synthesis for stylized/cartoon SFX. |

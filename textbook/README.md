@@ -32,7 +32,7 @@
 - **5-Step Simplification & Complexity Check (Protocol 17):** question requirements → delete unneeded features/menus/systems → simplify what remains → speed up the playable loop → automate last. Flag custom systems when a vetted CC0/MIT kit, engine built-in, or ~30-line script gives the same fun. Every extra player tap or menu is a flaw to remove.
 - **Milestone Red-Team Pass (Protocol 18):** at greybox→art, pre-playtest, and pre-publish, a fresh-context reviewer attacks fun, mobile UX, FPS, netcode/saves, player safety, and scope; findings become fixes or permanent checks.
 - **Inherent Player & Child Safety (Protocol 19):** design out dark patterns, predatory random purchases, FOMO pressure, chat/UGC griefing, flashing/motion discomfort, and accidental purchases by default — before any platform checklist.
-- **Anti-Bloat & Quiet Maintenance:** add a node or resource only when it brings unique commercial-safe value. Record rejected resources with reasons. Stay quiet on weekly discovery sweeps when nothing is better.
+- **Anti-Bloat & Quiet Maintenance:** add a node or resource only when it brings unique value: prefer commercial-safe resources, and record the conditions of any other verified license. Record rejected resources with reasons. Stay quiet on weekly discovery sweeps when nothing is better.
 
 ---
 

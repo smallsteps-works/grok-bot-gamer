@@ -85,7 +85,7 @@ Optional extra trackers (hip, foot, or wrist bands), headset body tracking, or h
 - **Godot OpenXR Vendor Extensions:** `GodotVR/godot_openxr_vendors` (**MIT**, audited Clean) unlocks Meta Quest passthrough (`XR_FB_passthrough`), hand tracking, scene mesh, and fixed foveated rendering.
 - **React WebXR & Automated VR CI:** `pmndrs/xr` (`@react-three/xr`, **MIT**, 0 findings) for declarative WebXR hand tracking & passthrough, paired with `meta-quest/immersive-web-emulation-runtime` (**MIT**, IWER) for headless Playwright WebXR verification without a physical headset, and `immersive-web/webxr-samples` (**MIT**) for W3C reference patterns.
 - **3D Spatial Audio (HRTF):** `ValveSoftware/steam-audio` (**Apache-2.0**, 0 findings) for native HRTF, geometry occlusion, and reverb; native Web Audio `PannerNode` (`panningModel = 'HRTF'`) as zero-dependency WebXR default (`resonance-audio/resonance-audio-web-sdk`, **Apache-2.0**, archived 2018, as room-acoustics fallback only).
-- **Multiplayer VR Avatars:** Sync head + 2 hands at 15–20 Hz with local 2-bone IK + personal-space fade bubble (<0.4 m). Verified VRM loaders: `pixiv/three-vrm` (**MIT**) for WebXR and `V-Sekai/godot-vrm` (**MIT code**; never bundle the non-MIT `AliciaSolid` sample model).
+- **Multiplayer VR Avatars:** Sync head + 2 hands at 15–20 Hz with local 2-bone IK + personal-space fade bubble (<0.4 m). Verified VRM loaders: `pixiv/three-vrm` (**MIT**) for WebXR and `V-Sekai/godot-vrm` (**MIT code**; separate non-MIT DWANGO terms on the `AliciaSolid` sample model — check those terms and offer with informed choice).
 
 ## 6.6 Challenge Playbook & Micro-Insights
 

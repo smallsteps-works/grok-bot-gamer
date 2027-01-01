@@ -3,7 +3,7 @@
 > **Scope:** Keeping every game legal, commercial-safe, kid-safe, backdoor-free, and free of privacy or supply-chain leaks.
 
 ## 1. Subdomains
-- **Commercial-Safe License Allowlist:** CC0, MIT, Apache-2.0, BSD, Zlib, Unlicense, MPL. Flag GPL tools as **tool-only** (never runtime dependencies). Reject NC, community-restricted (e.g., Tencent EU/UK/KR exclusions), source-available company-gated (e.g., `Remotion`), and unlicensed repos.
+- **Default License Suggestions:** CC0, MIT, Apache-2.0, BSD, Zlib, Unlicense, MPL. Suggest GPL tools as separate tools first. Offer GPL runtime dependencies, NC, community-restricted (e.g., Tencent EU/UK/KR exclusions), and source-available company-gated (e.g., `Remotion`) resources through [Informed license choice](../../playbooks/informed-license-choice.md). Reject unlicensed repos and tell the creator plainly that the license is missing.
 - **Child Safety & Content Screening:** reject any gallery or dataset containing adult/18+ content or unclear third-party image rights (e.g., `anhao/ai-pose-gallery-zh`).
 - **Platform Compliance:** Roblox Paid Random Items policy, Steam capsule & disclosure rules, explicit owner approval before spending or publishing (Protocol 13).
 - **Skill Supply-Chain Defense:** clone and inspect every skill/script before installing (LeaderboardCoup defense); never pipe remote installers into a shell.
@@ -14,7 +14,7 @@
 
 ## 2. Smart Defaults (Silent)
 - Every reused asset, library, and skill is recorded with its URL, license, and commit/date.
-- Every rejected resource is recorded with its exact reason so no future sweep re-adds it.
+- Every rejected resource is recorded with its exact reason so no future sweep re-adds it. Resources previously rejected only because their verified license had conditions can now be offered with informed choice.
 - **Inherent Player & Child Safety (Protocol 19):** design hazards out by default, upstream of platform policy — no predatory random purchases or hidden odds, no fake timers or FOMO pressure, no accidental-purchase buttons, chat/UGC filtered or preset-only for kid audiences, report/mute/block available, and comfort options for flashing and motion.
 
 ## 3. Verified AI / Superintelligence Integrations
@@ -22,7 +22,7 @@
 - **Split-License Tools (§6.17):** Physika's engine is MIT or Apache-2.0, but its Blender add-on and bundled extension ZIPs include GPL-3.0-or-later code; use it offline and ship only exported bakes. 3DWorldBuilding.skill is MIT and asks redistributions to keep its attribution notice ([CROSS_ENGINE §6.17](../../engines/CROSS_ENGINE_ASSETS_AND_PUBLISHING.md#617-physika-offline-cloth-and-soft-body-bakes-and-the-3dworldbuilding-staged-blender-world-workflow-vetted-december-28-2026)).
 
 ## 4. Failure Modes & Trade-Offs
-- **License trap (`fm_license_trap`):** shipping Shadertoy CC BY-NC-SA, LPC GPL/CC-BY-SA, or non-MIT third-party images inside an MIT-badged repo.
+- **License trap (`fm_license_trap`):** shipping Shadertoy CC BY-NC-SA, LPC GPL/CC-BY-SA, or non-MIT third-party images inside an MIT-badged repo without following their terms.
 - **Speed vs. Vetting:** always verify the actual `LICENSE` file and asset folders — never trust a README badge alone.
 
 ## 4.5 Challenge Playbook & Micro-Insights
@@ -140,7 +140,7 @@ Merged from the Wave 3 parallel research streams (December 28, 2026). Each entry
 
 ### Game includes GPL or other copyleft code and cannot be distributed through Steam with the Steamworks SDK (`ch_steam_gpl_sdk_license_conflict`)
 - **Symptom:** A dependency or engine plugin is GPL-licensed and the game links the Steamworks SDK.
-- **Fix:** Inventory licenses of all bundled code. Prefer permissive licenses (MIT, BSD, Apache-2.0, WTFPL). For copyleft code, replace it, isolate it as a separate program communicating at arm's length after legal review, or get explicit permission from the copyright holder.
+- **Fix:** Inventory licenses of all bundled code. Prefer permissive licenses (MIT, BSD, Apache-2.0, WTFPL). For copyleft code, offer it with informed choice (playbooks/informed-license-choice.md) and let the creator keep it while following its copyleft terms, replace it, isolate it as a separate program communicating at arm's length after legal review, or get explicit permission from the copyright holder.
 - **Concrete settings & micro-insights:**
   - Steamworks docs: permissive licenses that do not require redistributing modifications as open source work fine; MIT, BSD 3-clause and 4-clause, Apache 2.0 and WTFPL are listed as acceptable.
   - Any license with a copyleft element is described as problematic when combining code with the Steamworks SDK; GPL is the best-known example.
@@ -153,7 +153,7 @@ Merged from the Wave 3 parallel research streams (December 28, 2026). Each entry
 
 ### Free art or music carries CC-BY-SA, GPL or attribution terms that conflict with a commercial or DRM-protected release (`ch_asset_license_cc_gpl_traps`)
 - **Symptom:** A shipped game uses assets whose license requires attribution that was never added, or share-alike/DRM terms the store build violates.
-- **Fix:** Record each asset's license, author, source URL and attribution text in the asset ledger. Prefer CC0 or OGA-BY for commercial closed-source games; include required credits in-game; avoid CC-BY/CC-BY-SA assets if the distribution applies DRM to them; check multi-licensed assets for a compatible option.
+- **Fix:** Record each asset's license, author, source URL and attribution text in the asset ledger. Prefer CC0 or OGA-BY for commercial closed-source games; include required credits in-game; if the distribution applies DRM to CC-BY/CC-BY-SA assets, offer them with informed choice (playbooks/informed-license-choice.md) and explain that conflict before the creator decides; check multi-licensed assets for a compatible option.
 - **Concrete settings & micro-insights:**
   - OpenGameArt: CC-BY 3.0/4.0 commercial use is OK with appropriate credit and distribution that does not include DRM.
   - CC-BY-SA 3.0/4.0: commercial use OK with credit, no DRM, and derivatives of the art released under the same license.
@@ -169,7 +169,7 @@ Merged from the Wave 3 parallel research streams (December 28, 2026). Each entry
 
 ### Modified open font shipped in a game keeps a Reserved Font Name (`ch_ofl_reserved_font_name`)
 - **Symptom:** A game subsets, converts or edits an OFL font (for example to add glyphs) and ships it under the original name.
-- **Fix:** Check OFL.txt for 'with Reserved Font Names'. If the font is modified, rename it unless the copyright holder gave written permission; shipping the unmodified font keeps the name.
+- **Fix:** Check OFL.txt for 'with Reserved Font Names'. If the font is modified, rename it unless the copyright holder gave written permission; shipping the unmodified font keeps the name. If it is the best fit, offer it with informed choice (playbooks/informed-license-choice.md): explain these conditions and a free alternative in plain words, let the creator decide, record the choice and obligations, and check them before release.
 - **Concrete settings & micro-insights:**
   - RFNs are declared in OFL.txt after the copyright line, e.g. Gentium reserves 'Gentium' and 'SIL'.
   - If RFNs are declared, Modified Versions made by anyone other than the copyright holder cannot use those RFNs in the font name.
@@ -214,7 +214,7 @@ Merged from the Wave 5 parallel research streams (December 28, 2026). Each entry
 
 ### GPL library linked into a closed-source game pulls the whole game under the GPL (`ch_gpl_linking_combined_work`)
 - **Symptom:** A game links a GPL library, codec or plugin and the developer assumes dynamic linking or a separate process keeps the game proprietary.
-- **Fix:** Treat any GPL code linked into the game as making a combined work: replace it with a permissive (MIT, BSD, Apache, zlib) alternative, get a linking exception or separate license from the rights holder, or accept GPL terms for the whole combination. Keep GPL tools that only run at build time as separate programs.
+- **Fix:** Treat any GPL code linked into the game as making a combined work: replace it with a permissive (MIT, BSD, Apache, zlib) alternative, get a linking exception or separate license from the rights holder, or accept GPL terms for the whole combination. Keep GPL tools that only run at build time as separate programs. If it is the best fit, offer it with informed choice (playbooks/informed-license-choice.md): explain these conditions and a free alternative in plain words, let the creator decide, record the choice and obligations, and check them before release.
 - **Concrete settings & micro-insights:**
   - GPLv3 section 5(c): a modified version must be licensed under the GPL 'as a whole', covering 'the whole of the work, and all its parts, regardless of how they are packaged'.
   - GNU GPL FAQ (#GPLStaticVsDynamic): linking a GPL-covered work statically or dynamically with other modules makes a combined work, and the GPL covers the whole combination.
@@ -228,7 +228,7 @@ Merged from the Wave 5 parallel research streams (December 28, 2026). Each entry
 
 ### LGPL library shipped in a game without relink ability, notices or source (`ch_lgpl_dynamic_linking_relink`)
 - **Symptom:** A game uses an LGPL library such as an audio or video codec library, links it statically or bundles it, and ships without the library source, notices, or a way for players to replace the library.
-- **Fix:** Prefer dynamic linking to the LGPL library, ship the library source that matches the binaries, include the LGPL and GPL texts and a prominent notice, and make sure the EULA does not forbid reverse engineering for debugging modifications. If static linking is required, also provide the application in object form so users can relink.
+- **Fix:** Prefer dynamic linking to the LGPL library, ship the library source that matches the binaries, include the LGPL and GPL texts and a prominent notice, and make sure the EULA does not forbid reverse engineering for debugging modifications. If static linking is required, also provide the application in object form so users can relink. If it is the best fit, offer it with informed choice (playbooks/informed-license-choice.md): explain these conditions and a free alternative in plain words, let the creator decide, record the choice and obligations, and check them before release.
 - **Concrete settings & micro-insights:**
   - LGPLv3 section 4 lets a Combined Work use terms of your choice only if those terms do not restrict modification of the Library portions and reverse engineering for debugging such modifications.
   - LGPLv3 section 4(d) offers two routes: convey the Minimal Corresponding Source plus Corresponding Application Code so the user can recombine or relink, or use a suitable shared library mechanism that loads a copy of the Library already on the user's system and works with an interface-compatible modified version.
@@ -242,7 +242,7 @@ Merged from the Wave 5 parallel research streams (December 28, 2026). Each entry
 
 ### Modified AGPL game server or backend used online without offering its source (`ch_agpl_network_source_offer`)
 - **Symptom:** A studio runs a modified AGPL server, matchmaking service or backend for players over the network and assumes no source duty because nothing is distributed to players.
-- **Fix:** If you modify AGPL software that is designed to interact with users over a network, prominently offer every remote user the Corresponding Source of your modified version from a network server at no charge, for example via a source link in the game or on a landing page. If that is unacceptable, choose an Apache, MIT or BSD backend instead.
+- **Fix:** If you modify AGPL software that is designed to interact with users over a network, prominently offer every remote user the Corresponding Source of your modified version from a network server at no charge, for example via a source link in the game or on a landing page. If that is unacceptable, choose an Apache, MIT or BSD backend instead. If it is the best fit, offer it with informed choice (playbooks/informed-license-choice.md): explain these conditions and a free alternative in plain words, let the creator decide, record the choice and obligations, and check them before release.
 - **Concrete settings & micro-insights:**
   - AGPLv3 section 13: if you modify the Program, your modified version must prominently offer all users interacting with it remotely through a computer network (if your version supports such interaction) an opportunity to receive the Corresponding Source from a network server at no charge.
   - GNU FAQ (#AGPLv3InteractingRemotely): programs expressly designed to accept user requests and send responses over a network qualify, and the FAQ names servers for games that are played online; a program merely run over SSH or remote X does not.
@@ -256,7 +256,7 @@ Merged from the Wave 5 parallel research streams (December 28, 2026). Each entry
 
 ### GPL-licensed build tool or GPL code with an exception mistaken for a runtime license problem (`ch_gpl_build_tool_and_exception`)
 - **Symptom:** A license scan flags a GPL notice inside an engine's source tree or a GPL tool used during builds, and the team cannot tell whether the shipped game is affected.
-- **Fix:** Separate build-time tools from code that ends up in the shipped binary. Read the exception text: some GPL components, such as the Bison parser skeleton, carry an exception that lets generated output ship under other terms. Record the exact license and exception in the license ledger.
+- **Fix:** Separate build-time tools from code that ends up in the shipped binary. Read the exception text: some GPL components, such as the Bison parser skeleton, carry an exception that lets generated output ship under other terms. Record the exact license and exception in the license ledger. If it is the best fit, offer it with informed choice (playbooks/informed-license-choice.md): explain these conditions and a free alternative in plain words, let the creator decide, record the choice and obligations, and check them before release.
 - **Concrete settings & micro-insights:**
   - Godot's COPYRIGHT.txt lists third-party components under permissive licenses (Expat/MIT, BSD, Apache-2.0, zlib and others) and lists Bison as 'GPL 3 with special bison exception'.
   - The Bison exception in that file lets you create a larger work containing part or all of the Bison parser skeleton and distribute it under terms of your choice, so long as the work is not itself a parser generator using the skeleton.
@@ -270,7 +270,7 @@ Merged from the Wave 5 parallel research streams (December 28, 2026). Each entry
 
 ### 'Royalty-free' music used without the attribution the license requires (`ch_royalty_free_music_attribution`)
 - **Symptom:** A creator downloads music labeled royalty-free or free and ships the game or trailer without credits, or assumes royalty-free means copyright-free or public domain.
-- **Fix:** Read the actual license for each track. For CC BY 4.0 music, credit the creator, give a copyright notice, a license notice and disclaimer notice, a link to the material where practicable, and note modifications; put game credits on a credits screen reachable from settings. If attribution is impossible, buy a license that waives it.
+- **Fix:** Read the actual license for each track. For CC BY 4.0 music, credit the creator, give a copyright notice, a license notice and disclaimer notice, a link to the material where practicable, and note modifications; put game credits on a credits screen reachable from settings. If attribution is impossible, buy a license that waives it. If it is the best fit, offer it with informed choice (playbooks/informed-license-choice.md): explain these conditions and a free alternative in plain words, let the creator decide, record the choice and obligations, and check them before release.
 - **Concrete settings & micro-insights:**
   - incompetech FAQ: its music is free to use but not copyright free and not public domain; even public-domain classical compositions have recordings that are copyrighted.
   - incompetech credit format: title, 'Kevin MacLeod (incompetech.com)', 'Licensed under Creative Commons: By Attribution 4.0', and the license URL; replace 'Title' with the actual piece title.
@@ -808,7 +808,7 @@ Merged from the Wave 8 failure-class research streams (December 29, 2026). Each 
 - **Symptom:** I used free art or music, and later found out the license did not allow my game, or my credits were not enough.
 - **Failure class:** build_publish_toolchain
 - **Root cause:** License labels describe specific permissions and conditions; treating a price label or a Creative Commons badge as blanket permission ignores non-commercial, no-derivatives and share-alike conditions that apply to games and trailers.
-- **Fix:** Record each asset's exact license and version, author and source. Treat 'royalty-free' as a pricing model, not a permission. Do not use NC assets for commercial releases, do not adapt ND assets, and check whether SA music becomes an adaptation when combined with moving images. Reuploads cannot grant rights the uploader does not have.
+- **Fix:** Record each asset's exact license and version, author and source. Treat 'royalty-free' as a pricing model, not a permission. Do not use NC assets for commercial releases, do not adapt ND assets, and check whether SA music becomes an adaptation when combined with moving images. Reuploads cannot grant rights the uploader does not have. If it is the best fit, offer it with informed choice (playbooks/informed-license-choice.md): explain these conditions and a free alternative in plain words, let the creator decide, record the choice and obligations, and check them before release.
 - **Signals:** CC BY-NC; CC BY-ND; CC BY-SA; Royalty-free
 - **Self-check (static):** Read the asset ledger and flag any asset whose license contains NC, ND or SA, or whose license is only described as royalty-free or free, for a check against the release type and any edits made. Pass when: Every asset has a recorded license, and no NC asset is in a commercial release, no ND asset is adapted, and SA conditions are met.
 - **Concrete settings & micro-insights:**
@@ -972,7 +972,7 @@ Merged from the Wave 13 failure-class research streams (December 29, 2026). Each
 - **Symptom:** I want to reuse art from an open-source game and assume its code license covers the art.
 - **Failure class:** build_publish_toolchain
 - **Root cause:** A repository can hold code and assets under different licenses, so the license on the code does not establish the rights to the assets.
-- **Fix:** Open-source licenses such as the LGPL are generally meant for source code. Many open-source games license content separately, often under a Creative Commons license. Check the license of the specific asset files, and if it is unclear, ask the project leads before reusing them.
+- **Fix:** Open-source licenses such as the LGPL are generally meant for source code. Many open-source games license content separately, often under a Creative Commons license. Check the license of the specific asset files, and if it is unclear, ask the project leads before reusing them. If it is the best fit, offer it with informed choice (playbooks/informed-license-choice.md): explain these conditions and a free alternative in plain words, let the creator decide, record the choice and obligations, and check them before release.
 - **Signals:** separate licenses for the source code and the content
 - **Versions:** General licensing practice.
 - **Self-check (static):** For every reused asset from an open-source project, record the license file or notice that applies to that asset. Pass when: Every reused asset has a recorded license that allows the intended use.
@@ -988,7 +988,7 @@ Merged from the Wave 13 failure-class research streams (December 29, 2026). Each
 - **Symptom:** I want to use a GPL engine and keep my game closed source.
 - **Failure class:** build_publish_toolchain
 - **Root cause:** License obligations follow copied code. Tool output is not a copy of the tool, but a shipped runtime is part of the distributed program.
-- **Fix:** Output of a GPL tool, such as a model from a GPL editor or a program compiled by a GPL compiler, does not become GPL merely because the tool is GPL. A game engine is different when its runtime code is included in the distributed game. Check whether the engine ships runtime code into the game and what license and exceptions apply before distributing a closed-source build. This is not legal advice.
+- **Fix:** Output of a GPL tool, such as a model from a GPL editor or a program compiled by a GPL compiler, does not become GPL merely because the tool is GPL. A game engine is different when its runtime code is included in the distributed game. Check whether the engine ships runtime code into the game and what license and exceptions apply before distributing a closed-source build. This is not legal advice. If it is the best fit, offer it with informed choice (playbooks/informed-license-choice.md): explain these conditions and a free alternative in plain words, let the creator decide, record the choice and obligations, and check them before release.
 - **Signals:** GPL license
 - **Versions:** General licensing.
 - **Self-check (static):** List engine libraries included in the distributed build and record each license and any linking exception. Pass when: Every shipped engine component has a recorded license compatible with how the game is distributed.
@@ -1003,7 +1003,7 @@ Merged from the Wave 13 failure-class research streams (December 29, 2026). Each
 - **Symptom:** I licensed my art CC BY-SA so nobody can put it in a game without sharing their own art the same way.
 - **Failure class:** build_publish_toolchain
 - **Root cause:** Share-alike applies to the licensed work and its adaptations, not automatically to a larger collection that merely includes it.
-- **Fix:** CC BY-SA requires attribution and requires adaptations of that work to use the same license. It does not force unrelated assets distributed alongside it to adopt CC BY-SA. If the goal is to control how a whole game is licensed, CC BY-SA on one asset does not do that. This is not legal advice.
+- **Fix:** CC BY-SA requires attribution and requires adaptations of that work to use the same license. It does not force unrelated assets distributed alongside it to adopt CC BY-SA. If the goal is to control how a whole game is licensed, CC BY-SA on one asset does not do that. This is not legal advice. If it is the best fit, offer it with informed choice (playbooks/informed-license-choice.md): explain these conditions and a free alternative in plain words, let the creator decide, record the choice and obligations, and check them before release.
 - **Signals:** CC BY-SA
 - **Versions:** CC BY-SA 4.0.
 - **Self-check (static):** For each shared asset, record whether the license restricts adaptations only or also other material distributed with it. Pass when: The recorded license matches the intended restriction.
@@ -1022,7 +1022,7 @@ Merged from the Wave 14 failure-class research streams (December 29, 2026). Each
 - **Symptom:** I want to sell my game without publishing my own source, but it uses a library under the Mozilla Public License.
 - **Failure class:** build_publish_toolchain
 - **Root cause:** Some licenses allow closed-source use but still require a notice and access to the covered source, so shipping the binary alone leaves the obligation unmet.
-- **Fix:** MPL 2.0 is file-level copyleft: the game's own code can stay closed, but recipients must be told that the MPL-covered library is used and be given a way to get its source, such as a link to where it can be downloaded. Put that notice and link in the license or credits file or credits screen with the other copyright notices. If the library's own files were modified, those modified files must be made available under the MPL. This is a summary of community guidance, not legal advice.
+- **Fix:** MPL 2.0 is file-level copyleft: the game's own code can stay closed, but recipients must be told that the MPL-covered library is used and be given a way to get its source, such as a link to where it can be downloaded. Put that notice and link in the license or credits file or credits screen with the other copyright notices. If the library's own files were modified, those modified files must be made available under the MPL. This is a summary of community guidance, not legal advice. If it is the best fit, offer it with informed choice (playbooks/informed-license-choice.md): explain these conditions and a free alternative in plain words, let the creator decide, record the choice and obligations, and check them before release.
 - **Signals:** MPL 2.0; credits; source code link
 - **Versions:** License guidance; check the current license text.
 - **Self-check (static):** List every third-party library and its license, and check the credits or license file for a source notice for each MPL-licensed library. Pass when: Every MPL-licensed library is named in the credits with a working link to its source.
@@ -1286,7 +1286,7 @@ Added by Wave 18 thin-coverage research (December 29, 2026). Each entry mirrors 
   - Sources: https://gamedev.stackexchange.com/q/135795
 - **Unsure whether CC-BY-SA assets force the game code to use CC-BY-SA** (`ch_cc_by_sa_assets_in_game_treated_as_collection`; engine agnostic; platforms unknown; code type none; game types any)
   - Symptom: A game uses CC-BY-SA music and textures, and the developer worries the share-alike term requires the code to use the same license.
-  - Fix: Treat the game as a collection: the CC-BY-SA legal code says that when the work is incorporated in a collection, the collection apart from the work itself does not have to be under CC-BY-SA, and a collection is not considered an adaptation. Keep the CC-BY-SA assets unmodified and attributed as their license requires. This is not legal advice.
+  - Fix: Treat the game as a collection: the CC-BY-SA legal code says that when the work is incorporated in a collection, the collection apart from the work itself does not have to be under CC-BY-SA, and a collection is not considered an adaptation. Keep the CC-BY-SA assets unmodified and attributed as their license requires. This is not legal advice. If it is the best fit, offer it with informed choice (playbooks/informed-license-choice.md): explain these conditions and a free alternative in plain words, let the creator decide, record the choice and obligations, and check them before release.
   - Root cause: Share-alike applies to adaptations of the work, while a collection that includes the work unmodified alongside separate works does not extend the license to the rest.
   - Self-check (static): Check that CC-BY-SA assets are included unmodified and credited. Pass when: Assets are unmodified and attributed, and license files are included.
   - Sources: https://gamedev.stackexchange.com/q/19230
@@ -1514,7 +1514,7 @@ Added by Wave 23 thin-coverage research (December 29, 2026). Each entry mirrors 
 
 - **Image-to-3D pipeline pulls in non-commercial demo dependencies** (`ch_triposg_demo_background_removal_is_non_commercial`; engine core; platforms pc; code type python; game types any)
   - Symptom: A project adopts TripoSG, whose code and weights are MIT, for commercial game assets, but the demo pipeline also uses components under non-commercial or restricted licenses.
-  - Fix: TripoSG code and model weights are MIT, and some adapted model files and the bundled DINOv2 image encoder are Apache-2.0. The automatic background removal in the demo uses briaai/RMBG-1.4, which is non-commercial; for commercial use replace it with a commercially licensed background remover or supply pre-segmented RGBA images with an alpha mask. The optional FlashVDM decoder (use_flash_decoder=True, needs diso) is under the Tencent Hunyuan community license, which excludes the EU, UK and South Korea and has a 1M monthly active user commercial threshold, and diso is CC BY-NC 4.0. Default inference does not load FlashVDM or diso. TripoSG needs a CUDA GPU with at least 8 GB of memory and outputs shape only; --faces limits the face count, for example --faces 5000.
+  - Fix: TripoSG code and model weights are MIT, and some adapted model files and the bundled DINOv2 image encoder are Apache-2.0. The automatic background removal in the demo uses briaai/RMBG-1.4, which is non-commercial; for commercial use replace it with a commercially licensed background remover or supply pre-segmented RGBA images with an alpha mask. The optional FlashVDM decoder (use_flash_decoder=True, needs diso) is under the Tencent Hunyuan community license, which excludes the EU, UK and South Korea and has a 1M monthly active user commercial threshold, and diso is CC BY-NC 4.0. Default inference does not load FlashVDM or diso. TripoSG needs a CUDA GPU with at least 8 GB of memory and outputs shape only; --faces limits the face count, for example --faces 5000. If it is the best fit, offer it with informed choice (playbooks/informed-license-choice.md): explain these conditions and a free alternative in plain words, let the creator decide, record the choice and obligations, and check them before release.
   - Root cause: A repository's own license does not cover bundled third-party models and optional modules, so each dependency's license must be checked before commercial use.
   - Self-check (static): List every model and module the generation pipeline loads and record each license. Pass when: Every loaded component allows commercial use.
   - Sources: https://github.com/VAST-AI-Research/TripoSG
