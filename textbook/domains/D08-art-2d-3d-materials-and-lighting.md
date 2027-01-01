@@ -3757,3 +3757,69 @@ Added by Wave 32 thin-coverage research (December 30, 2026). Each entry mirrors 
 - **Attribution:** paraphrased from the cited Stack Overflow question and answer, licensed CC BY-SA.
 - **Self-check (runtime):** Render the large intersecting objects and assert no depth fighting at the intersection. Pass when: Intersections render cleanly.
 - **Sources:** [1](https://stackoverflow.com/questions/21080619)
+
+## Wave 36: Challenge Playbook & Micro-Insights
+
+### Three.js RGB albedo/skybox textures look washed out when colorSpace defaults to linear instead of SRGBColorSpace (`ch_threejs_starfield_washed_out_srgb_colorspace`)
+- **Platforms / Engine / Language:** web | `threejs` | js_ts
+- **Symptom:** High-resolution RGB textures (such as an 8192x4096 starfield or planet albedo) appear pale, milky, and washed out compared to the source image.
+- **Fix:** Explicitly set texture.colorSpace = THREE.SRGBColorSpace on every color/albedo/skybox texture (keep normal, roughness, and metalness maps in linear/NoColorSpace). Note: texture.encoding = THREE.sRGBEncoding was deprecated in Three.js r152.
+- **Self-check (static):** Audit TextureLoader calls for color maps and assert each sets .colorSpace = THREE.SRGBColorSpace (and zero occurrences of legacy .encoding = THREE.sRGBEncoding). Pass when: All color textures specify THREE.SRGBColorSpace and dark skybox pixels match source luminance.
+- **Micro-insights:** Only color-bearing maps (map, emissiveMap, background) should use THREE.SRGBColorSpace; data maps (normalMap, roughnessMap) must stay linear.
+- **Sources:** https://discourse.threejs.org/t/starfield-texture-looks-atrocious-in-scene/52676
+
+### Replacing a Three.js mesh material with raw ShaderMaterial strips built-in self-shadowing (`ch_threejs_custom_shadermaterial_breaks_self_shadows`)
+- **Platforms / Engine / Language:** web | `threejs` | js_ts, glsl_hlsl_wgsl
+- **Symptom:** Applying a custom gradient ShaderMaterial to an imported GLB terrain or prop causes shadows from directional lights and self-shadows to disappear completely.
+- **Fix:** Start from a built-in lit material (e.g., MeshStandardMaterial) and inject custom shader logic via material.onBeforeCompile so all built-in shadow map and lighting chunks remain active (or bake static sun shading in Blender when lights do not move).
+- **Self-check (runtime):** Render the custom-shaded mesh under a shadow-casting DirectionalLight and verify both cast and self-received shadow pixels appear. Pass when: Custom visual effect renders while preserving crisp self-shadows.
+- **Micro-insights:** For static sun angles, baking gradients and ambient occlusion in Blender eliminates per-frame shadow-map cost entirely.
+- **Sources:** https://discourse.threejs.org/t/do-custom-shaders-break-overwrite-self-shadows-or-is-my-approach-to-shader-material-with-shadows-incorrect/53835
+
+### THREE.ShaderMaterial ignores InstancedMesh transforms unless instancing shader chunks are added manually (`ch_threejs_shadermaterial_instancedmesh_missing_instancematrix`)
+- **Platforms / Engine / Language:** web | `threejs` | glsl_hlsl_wgsl, js_ts
+- **Symptom:** GLTF meshes placed via InstancedMesh with a custom ShaderMaterial all render stacked at (0,0,0) instead of their per-instance matrices.
+- **Fix:** Include Three.js instancing vertex logic (#ifdef USE_INSTANCING ... instanceMatrix * vec4(transformed, 1.0)) in the custom vertex shader, or switch to a built-in material extended via onBeforeCompile.
+- **Self-check (static):** When pairing ShaderMaterial with InstancedMesh, assert the vertex shader references instanceMatrix (or #include <begin_vertex>/<project_vertex>). Pass when: All instances render at their distinct world matrices rather than overlapping at origin.
+- **Micro-insights:** Three.js automatically defines USE_INSTANCING and binds attribute mat4 instanceMatrix only if the shader references it.
+- **Sources:** https://discourse.threejs.org/t/gltf-loader-does-not-place-correctly-instancedmesh/57680
+
+### Three.js post-processing overwrites NoBlending occlusion holes between CSS3DRenderer and WebGLRenderer (`ch_threejs_css3d_webgl_noblending_postprocess_occlusion`)
+- **Platforms / Engine / Language:** web | `threejs` | js_ts
+- **Symptom:** CSS3D iframe or HTML UI embedded in a 3D scene vanishes behind the WebGL canvas as soon as bloom or another post-processing pass is enabled.
+- **Fix:** Render the NoBlending occlusion cutout object in a separate pass after post-processing completes (accepting that post-processing will not affect the HTML layer), or rasterize constrained HTML to a canvas texture rendered directly in WebGL.
+- **Self-check (runtime):** Enable post-processing with a CSS3D panel occluded by a 3D foreground mesh and verify the CSS3D element remains visible through the cutout and properly occluded by foreground geometry. Pass when: CSS3D panel is visible through the cutout while foreground WebGL meshes still occlude it.
+- **Micro-insights:** NoBlending punches alpha=0 into the canvas; any subsequent full-screen post-processing quad with alpha=1 refills the hole.
+- **Sources:** https://discourse.threejs.org/t/occlusion-between-css3d-renderer-and-webgl-renderer/55722
+
+### WebGPU compressed DDS Texture2DArray upload fails when rowsPerImage uses pixel height instead of block rows (`ch_babylon_webgpu_compressed_texture2darray_rowsperimage`)
+- **Platforms / Engine / Language:** web, vr | `babylon` | js_ts
+- **Symptom:** Console logs 'Required size for texture data layout (851968) exceeds the linear data size (262144) with offset (0)' and terrain Texture2DArray fails to render in WebGPU.
+- **Fix:** Compute rowsPerImage in block rows as Math.ceil(height / blockInformation.height) (or upgrade to a Babylon.js release containing the webgpuTextureManager.ts fix).
+- **Self-check (runtime):** Upload a multi-layer BCn/DDS Texture2DArray under WebGPUEngine and assert zero GPUValidationError layout-size messages. Pass when: All Texture2DArray layers render cleanly in WebGPU with zero validation errors.
+- **Micro-insights:** For 4x4 BCn block compression, passing pixel height instead of block rows inflates the required linear layout size by ~4x (e.g., 851,968 vs 262,144 bytes).
+- **Sources:** https://forum.babylonjs.com/t/compressed-textures-array-doesnt-work-with-webgpu/61410
+
+### WGSL textureDimensions() returns vec2<u32>, breaking legacy compute shaders typed as vec2<i32> (`ch_babylon_wgsl_texturedimensions_returns_u32_not_i32`)
+- **Platforms / Engine / Language:** web | `babylon` | glsl_hlsl_wgsl
+- **Symptom:** WGSL shader compilation fails with: error: cannot initialize let of type 'vec2<i32>' with value of type 'vec2<u32>'.
+- **Fix:** Declare dimensions as let dims : vec2<u32> = textureDimensions(inputTex, 0); (or cast explicitly via vec2<i32>(textureDimensions(...)) only where signed arithmetic is required).
+- **Self-check (build):** Compile all WGSL compute shaders on a current WebGPU runtime and verify zero type-mismatch errors on textureDimensions(). Pass when: Compute pipeline compiles cleanly with zero WGSL validation errors.
+- **Micro-insights:** WGSL forbids implicit signed-to-unsigned conversions; updating legacy 2021-2023 WebGPU compute snippets always requires checking textureDimensions and workgroup ID types.
+- **Sources:** https://forum.babylonjs.com/t/the-specifications-of-the-compute-shader-used-in-image-blur-are-outdated/44594
+
+### WebXR LightEstimation directional light overwrites intensity every frame and blows out PBR materials (`ch_babylon_webxr_light_estimation_burns_pbr_materials`)
+- **Platforms / Engine / Language:** vr, web | `babylon` | js_ts
+- **Symptom:** PBR meshes look blown out or washed white in AR/XR passthrough whenever WebXR LightEstimation updates the directional light.
+- **Fix:** Configure the LightEstimation intensity scale factor (or clamp directionalLight.intensity in an observer after LightEstimation updates) so real-world lux estimates stay within your scene's PBR exposure range.
+- **Self-check (runtime):** Test WebXR AR/passthrough under bright indoor lighting and assert directionalLight.intensity stays within the scene's configured maximum exposure bound. Pass when: PBR highlights retain surface detail without clipping to pure white.
+- **Micro-insights:** Setting directionalLight.intensity once at startup does nothing because WebXR LightEstimation overwrites it on every estimation update.
+- **Sources:** https://forum.babylonjs.com/t/webxr-lightestimation-createdirectionallightsource-burns-some-materials/47561
+
+### Duplicate tileset names in Tiled JSON cause Phaser 3 tilemaps to render partially invisible with zero errors (`ch_phaser_tiled_duplicate_tileset_names_invisible_layer`)
+- **Platforms / Engine / Language:** web | `phaser` | js_ts
+- **Symptom:** Part of a Tiled map renders normally while other painted tiles vanish completely with zero console warnings or loader errors.
+- **Fix:** Inspect the exported Tiled JSON tilesets[] array for duplicate 'name' entries; in Tiled, remove the redundant tileset, repaint any missing tiles from the single canonical tileset, and re-export.
+- **Self-check (static):** Parse exported Tiled JSON files in CI and assert len(set(ts['name'] for ts in data['tilesets'])) == len(data['tilesets']). Pass when: Every tileset in every Tiled JSON map has a unique name.
+- **Micro-insights:** Phaser looks up tilesets by string name in addTilesetImage(), so two tilesets with identical names collide silently.
+- **Sources:** https://phaser.discourse.group/t/tiled-tilemap-partially-invisible-but-no-console-errors/4079

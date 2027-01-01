@@ -1489,3 +1489,45 @@ Added by Wave 32 thin-coverage research (December 30, 2026). Each entry mirrors 
   - Large maps with high actor counts should adopt Unreal's Replication Graph / Iris instead of raising `bAlwaysRelevant`.
 - **Self-check (runtime):** Run a 2-client PIE test at maximum sightline distance and assert objectives replicate while private owner-only actors do not appear on remote clients.
 - **Sources:** [1](https://dev.epicgames.com/documentation/en-us/unreal-engine/API/Runtime/Engine/GameFramework/AActor/bOnlyRelevantToOwner)
+
+## Wave 36: Challenge Playbook & Micro-Insights
+
+### Static tutorial hint delays cause early FTUE drop-off without live A/B timing calibration (`ch_roblox_ftue_timed_hint_ab_config_tuning`)
+- **Platforms / Engine / Language:** roblox | `roblox` | luau
+- **Symptom:** New players abandon the first two minutes because prescriptive tutorials feel slow or players stall without knowing the next action.
+- **Fix:** Combine temporary visual elements (arrows, trails, world signs) with contextual timed hints whose delay threshold is driven by Roblox Configs and A/B tested via Experiments (e.g., 5-second vs 10-second hint trigger) so winning timings deploy globally without server restarts.
+- **Self-check (runtime):** Idle at the first onboarding objective without input and verify the timed visual cue appears at the configured threshold (e.g. 5s) and clears immediately on action completion. Pass when: Hint appears within +/-250 ms of the configured delay and vanishes immediately when the objective triggers.
+- **Micro-insights:** Roblox official onboarding guidance uses 5-second vs 10-second timed-hint delay tests as the canonical Experiment for plugging early funnel leaks. Visual cues should be temporary and disappear immediately once the player completes the target action.
+- **Sources:** https://create.roblox.com/docs/production/game-design/onboarding-techniques
+
+### Hiding core controls or delaying the core loop beyond the first minutes tanks Day 1 retention (`ch_roblox_ftue_core_loop_clarity_first_minutes`)
+- **Platforms / Engine / Language:** roblox | `roblox` | luau
+- **Symptom:** Day 1 retention drops sharply at step 1-2 of the player funnel despite strong mid-game content.
+- **Fix:** Display unfamiliar controls on-screen during initial play, put players into one full iteration of the core loop within the first few minutes, and measure each step's drop-off with funnel experiments.
+- **Self-check (measure):** Run a fresh-account stopwatch test from spawn to completing one full core-loop reward cycle with zero prior instructions. Pass when: A new player sees active controls on-screen and completes one full core loop within 120 seconds.
+- **Micro-insights:** Teaching both what the player must do and why they should do it prevents mechanical compliance without motivation. Replace multi-screen dialogue walls with playable guided actions.
+- **Sources:** https://create.roblox.com/docs/production/game-design/onboarding
+
+### Phaser Canvas Text renders a system fallback font when created before @font-face finishes loading (`ch_phaser_custom_web_font_fallback_before_load`)
+- **Platforms / Engine / Language:** web | `phaser` | js_ts
+- **Symptom:** Title screens, HUD labels, and onboarding prompts render in default serif/sans-serif on first load, then magically show the custom font only after a reload or scene restart.
+- **Fix:** Wait for document.fonts.load('16px YourFont') (or preload the font via a hidden DOM element / WebFontLoader before starting the UI scene) so the @font-face is resident before this.add.text() rasterizes the canvas texture.
+- **Self-check (runtime):** Load the game with browser cache disabled and assert document.fonts.check('16px <FontFamily>') is true before the first this.add.text() executes. Pass when: Custom font reports loaded before scene create() builds text objects and renders identically on cold vs warm cache.
+- **Micro-insights:** Phaser rasterizes Canvas Text into an internal texture at creation time; late CSS font arrival does not trigger a re-render automatically.
+- **Sources:** https://phaser.discourse.group/t/how-should-i-load-a-custom-font-into-my-scene/12993
+
+### Calling this.scene.start() inside create() silently shuts down the current Phaser scene so tilemaps never render (`ch_phaser_scene_start_shuts_down_active_tilemap_scene`)
+- **Platforms / Engine / Language:** web | `phaser` | js_ts
+- **Symptom:** Tilemap JSON and tileset load with zero console errors, yet the canvas remains completely blank because a trailing this.scene.start() terminated the scene.
+- **Fix:** Remove premature this.scene.start() calls from the scene that renders the tilemap, or use this.scene.launch(key) when running an overlay/HUD scene concurrently alongside the world scene.
+- **Self-check (runtime):** After create() finishes, inspect this.scene.manager.getScenes(true) and confirm the tilemap scene remains in the active list. Pass when: The tilemap scene remains active and renders its layers with non-zero visible tiles.
+- **Micro-insights:** scene.start() = shutdown(self) + start(target); scene.launch() = keep self running + start(target) in parallel.
+- **Sources:** https://phaser.discourse.group/t/what-is-wrong-with-tiled-and-tilemaps-it-does-not-render-and-there-is-no-error/12814
+
+### Direct setX/setY movement bypasses Phaser Arcade Physics tilemap collision separation (`ch_phaser_arcade_setx_bypasses_tilemap_separation`)
+- **Platforms / Engine / Language:** web | `phaser` | js_ts
+- **Symptom:** Player sprite clips into tilemap ledges, gets stuck on corners, or slides back onto ledges inconsistently despite valid tile collision bounds.
+- **Fix:** Drive horizontal and vertical motion inside update() via body velocity calls (player.setVelocityX / setVelocityY) so Arcade Physics computes sweep deltas and resolves tile separation cleanly.
+- **Self-check (runtime):** Run the player into a tilemap wall and ledge corners at max speed while asserting body overlap never embeds past tile boundaries. Pass when: Zero wall/ledge penetration and smooth sliding along tilemap edges.
+- **Micro-insights:** Zero velocity explicitly (setVelocityX(0)) when no movement key is held instead of leaving stale velocity or snapping x.
+- **Sources:** https://phaser.discourse.group/t/tilemaps-and-collisions/11836

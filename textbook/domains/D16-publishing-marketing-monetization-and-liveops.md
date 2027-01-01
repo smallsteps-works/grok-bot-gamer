@@ -1901,3 +1901,77 @@ Added by Wave 31 thin-coverage research (December 30, 2026). Each entry mirrors 
   - Always pair `allowReconnection` timeouts with `this.unlock()` if a reserved seat expires.
 - **Self-check (runtime):** Disconnect and reconnect 3 clients rapidly, then query `matchMaker.query()` and assert reported client count matches `room.clients.length`.
 - **Sources:** [1](https://github.com/colyseus/colyseus/issues/423)
+
+## Wave 36: Challenge Playbook & Micro-Insights
+
+### Roblox post-update teleport storms exhaust low-CCU MemoryStore SortedMap SetAsync budgets, misdiagnosed as TeleportService throttling (`ch_roblox_update_teleport_storm_memorystore_sortedmap_throttle`)
+- **Platforms / Engine / Language:** roblox | `roblox` | luau
+- **Symptom:** Right after publishing a major update (e.g., 100-300 CCU spiking to ~800 CCU), players cannot join or create lobbies and errors look like TeleportService rate limiting, while logs show MemoryStore SortedMap SetAsync throttling.
+- **Fix:** Stop calling SortedMap:SetAsync on every player join/leave/state change; mark the server entry dirty in memory and flush at most once every 60 seconds on a heartbeat, plus one final write inside game:BindToClose().
+- **Self-check (measure):** Instrument SortedMap:SetAsync call counts per server per minute under simulated rapid joins/leaves and assert <= 1 write/minute steady state. Pass when: ServerList SortedMap writes stay at <= 1/min per server with zero MemoryStore throttle errors.
+- **Micro-insights:** MemoryStore write budgets scale with concurrent player count (CCU), making low-CCU games (100-300 CCU) especially vulnerable during update-driven server restarts. Exact cadence: dirty-flag + 60-second heartbeat flush + BindToClose final write cuts SortedMap writes by orders of magnitude.
+- **Sources:** https://devforum.roblox.com/t/roblox-ratelimiting-teleportservice-when-my-game-updates/5047155
+
+### Roblox Manage Audience can stick on Final review in progress (>48h) after TextChatService approval, locking experience to 16+ (`ch_roblox_manage_audience_stuck_final_review_after_textchat`)
+- **Platforms / Engine / Language:** roblox | `roblox` | none
+- **Symptom:** More than 48 hours (up to 5+ days) after TextChatService review approval, Creator Hub Manage Audience still displays 'Final review in progress' and locks under-16 players out.
+- **Fix:** Wait past the 48-hour window, verify the text-limit compliance warning has cleared, then file a Roblox DevForum Bug Report including the exact Universe ID, published fix version number, and UTC timestamp so Roblox staff manually re-enqueue the audience review.
+- **Self-check (log):** After publishing a TextChatService compliance update, check Creator Hub Manage Audience at T+48h and confirm the experience is no longer locked to 16+. Pass when: Audience status clears 'Final review in progress' within 48h or a bug report with Universe ID + version is escalated.
+- **Micro-insights:** Exact SLA threshold: Roblox states Final review takes up to 48 hours; staying stuck beyond 48 hours indicates a dropped queue item requiring staff re-enqueue.
+- **Sources:** https://devforum.roblox.com/t/manage-audience-stuck-on-final-review-in-progress-for-5-days-after-textchatservice-review-approved-game-locked-to-16/5030488
+
+### First-time Roblox DevEx requests auto-decline after 14 days if the Tipalti registration email never arrives (`ch_roblox_devex_declined_missing_tipalti_email_resubmit`)
+- **Platforms / Engine / Language:** roblox | `roblox` | none
+- **Symptom:** DevEx request is declined after ~14 days with 'Failed to complete Tipalti registration' even though no Tipalti registration email was received.
+- **Fix:** Contact Roblox Support explicitly requesting a new Tipalti registration email, complete Tipalti onboarding, and submit a replacement DevEx request (allowed within the same calendar month after a Tipalti-timeout cancellation).
+- **Self-check (log):** Track first DevEx submission date; if no Tipalti invite arrives in inbox/spam by day 5, open a Roblox Support ticket before the day-14 auto-decline. Pass when: Tipalti registration completes prior to day 14 or reissued invite enables same-month resubmission.
+- **Micro-insights:** Exact window: uncompleted Tipalti registrations time out and cancel the DevEx request after 14 days. A Tipalti-cancelled request does not burn your once-per-month DevEx submission slot.
+- **Sources:** https://devforum.roblox.com/t/devex-request-declined-due-to-missing-tipalti-registration-email/4996365
+
+### Production bundlers tree-shake Babylon.js WebXR features when enabled via WebXRFeatureName strings (`ch_babylon_webxr_production_treeshaking_strips_features`)
+- **Platforms / Engine / Language:** vr, web | `babylon` | js_ts
+- **Symptom:** WebXR features (such as DOM overlay or hit-test) initialize cleanly in local dev server but fail to construct in deployed production builds on the exact same device.
+- **Fix:** Import each WebXR feature class directly and reference its static Name property (e.g., WebXRDomOverlay.Name instead of WebXRFeatureName.DOM_OVERLAY) so the bundler preserves the class and its registration side effect.
+- **Self-check (build):** Run a minified production build, serve it over HTTPS, and verify every enabled WebXR feature constructs without 'feature not found' errors. Pass when: All WebXR features initialize identically in production bundle and dev server.
+- **Micro-insights:** WebXRFeatureName intentionally holds plain strings without class imports so unused features can be tree-shaken.
+- **Sources:** https://forum.babylonjs.com/t/issue-with-webxr-feature-initialization-in-production-environment/56887
+
+### WebXR Plane Detection on Quest 3 Passthrough returns zero planes until Space Setup or initiateRoomCapture() runs (`ch_babylon_webxr_quest3_plane_detection_initiate_room_capture`)
+- **Platforms / Engine / Language:** vr, web | `babylon` | js_ts
+- **Symptom:** Babylon.js WebXR Plane Detection works on Android AR but detects zero planes on Quest 3 Passthrough.
+- **Fix:** Detect empty plane sets on Quest 3 and invoke xrHelper.baseExperience.sessionManager.session.initiateRoomCapture() (or prompt the user to complete Space Setup) so Quest 3 supplies detectedPlanes.
+- **Self-check (runtime):** Launch WebXR passthrough on a Quest 3 profile without prior Space Setup and verify the app invokes initiateRoomCapture() or guides the user cleanly. Pass when: detectedPlanes populates after room capture with no silent infinite wait.
+- **Micro-insights:** FeatureManager.GetAvailableFeatures() lists engine-known features, not device runtime support; test actual feature attachment and room capture availability.
+- **Sources:** https://forum.babylonjs.com/t/webxr-plane-detection-on-quest-3-passthrough/57422
+
+### Linux builds compiled on newer distros fail to launch on Steam Deck due to newer glibc symbols (`ch_godot_steam_deck_linux_export_glibc_steam_linux_runtime`)
+- **Platforms / Engine / Language:** pc | `godot` | gdscript, cpp
+- **Symptom:** Linux build runs on the developer workstation but fails immediately on Steam Deck with a GLIBC_2.xx not found loader error.
+- **Fix:** Compile Linux export templates and native extensions inside the Steam Linux Runtime 4.0 OCI container (e.g., via Distrobox, shipping glibc 2.41 matching stable SteamOS).
+- **Self-check (build):** Inspect maximum required GLIBC symbol on the exported Linux binary via objdump -T <bin> | grep GLIBC_ and compare against target Steam Linux Runtime version. Pass when: Max required GLIBC version <= Steam Linux Runtime baseline and binary launches on Steam Deck.
+- **Micro-insights:** Building inside the official Steam Linux Runtime OCI image pins glibc and shared library ABIs to the exact SteamOS runtime target.
+- **Sources:** https://forum.godotengine.org/t/steam-deck-cant-launch-linux-build-due-to-outdated-glibc-version-build-targeting-newer-glibc-version/143218
+
+### Godot web exports show stale input bindings when a saved .tres resource overrides updated script defaults (`ch_godot_web_export_tres_serialized_input_overrides_script_default`)
+- **Platforms / Engine / Language:** web | `godot` | gdscript
+- **Symptom:** Input bindings match expectations in the Godot editor and local desktop runs, but unexpectedly revert to old keys after exporting to Web.
+- **Fix:** Inspect and re-save any .tres settings resources so serialized values match current defaults, and avoid maintaining two conflicting sources of truth between script defaults, .tres resources, and user:// configs.
+- **Self-check (runtime):** Launch the exported web build in an incognito browser (empty IndexedDB/user://) and verify every input action matches the intended default binding. Pass when: All default keybindings in a clean web export match the desktop specification.
+- **Micro-insights:** In Godot, a saved .tres file freezes property values at save time; later edits to the backing script's default values apply only to newly created resources.
+- **Sources:** https://forum.godotengine.org/t/input-settings-are-changed-unexpectedly-when-exporting-to-web/142919
+
+### Godot Android export fails with Apksigner returned with error #2 when Godot and Android Studio use different JDK versions (`ch_godot_android_apksigner_error_2_mismatched_jdk`)
+- **Platforms / Engine / Language:** mobile | `godot` | gdscript
+- **Symptom:** Android debug or release APK export fails consistently with 'Apksigner returned with error #2'.
+- **Fix:** Install and configure the exact same JDK version for both Android Studio/SDK and Godot Editor Settings -> Export -> Android -> Java SDK Path, then re-export.
+- **Self-check (build):** Compare java -version on Godot's configured Java SDK Path against Android Studio's JDK and run a headless Android debug APK export. Pass when: JDK versions match and APK signing exits with code 0.
+- **Micro-insights:** Mismatched keytool/apksigner JDK versions can generate keystore formats or invoke Java flags incompatible with the SDK's apksigner.
+- **Sources:** https://forum.godotengine.org/t/apksigner-returned-with-error-2-when-trying-to-export-a-project-to-android/131126
+
+### Godot 4 C# (.NET 8) exports bundle oversized DLLs unless PublishTrimmed is enabled in .csproj (`ch_godot_csharp_net8_export_publishtrimmed_dll_size`)
+- **Platforms / Engine / Language:** pc, mobile | `godot` | csharp
+- **Symptom:** Exported Godot 4 C# game directory contains tens of megabytes of .NET DLLs even for a tiny casual game.
+- **Fix:** Add <PublishTrimmed>true</PublishTrimmed> inside a <PropertyGroup> in the project's .csproj so unused .NET framework assemblies and types are stripped at export time, then test reflection-heavy code paths.
+- **Self-check (build):** Export with <PublishTrimmed>true</PublishTrimmed>, measure exported data directory size, and smoke-test all save/load and reflection paths. Pass when: Exported DLL footprint drops substantially and zero MissingMethodException/reflection errors occur at runtime.
+- **Micro-insights:** Godot 3 Mono could shrink runtime dependencies down to ~2.1-3 MB; .NET 8 requires explicit PublishTrimmed to reclaim unused BCL footprint.
+- **Sources:** https://forum.godotengine.org/t/c-net-dlls-too-large-after-export/134428

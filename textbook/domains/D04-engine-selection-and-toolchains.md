@@ -2218,3 +2218,77 @@ Added by Wave 31 thin-coverage research (December 30, 2026). Each entry mirrors 
   - Root cause: For GLSL ES 3.00, #version 300 es must be the first line, so a condition before it cannot select the version.
   - Self-check (runtime): Compile a WebGL 2 shader whose #version 300 es line is preceded by a preprocessor condition, and one where it is the first line. Pass when: The shader with #version 300 es on the first line compiles.
   - Sources: https://stackoverflow.com/questions/43666688, https://stackoverflow.com/a/43671147, Attribution: Stack Overflow question 43666688 by 5061163; answer 43671147 by user128511; licensed CC BY-SA 3.0; content paraphrased
+
+## Wave 36: Challenge Playbook & Micro-Insights
+
+### Roblox Studio Debugger floods Output with Rodux Breakpoint reducer assertion failed errors (`ch_roblox_studio_debugger_rodux_breakpoint_assertion`)
+- **Platforms / Engine / Language:** roblox | `roblox` | luau
+- **Symptom:** Output tab repeatedly prints 'Caught error in reducer sabuiltin_Debugger.rbxm.Debugger.Src.Reducers.Breakpoint:77: assertion failed!' in one specific place file.
+- **Fix:** Open the Breakpoints window in Roblox Studio (Script tab -> Breakpoints), delete all breakpoints, and restart Studio.
+- **Self-check (log):** After clearing all entries in Script -> Breakpoints and restarting Studio, enter Play Solo and check Output for sabuiltin_Debugger assertion lines. Pass when: Zero sabuiltin_Debugger.rbxm reducer assertion errors appear in Output.
+- **Micro-insights:** This error originates in Studio's built-in Debugger plugin state rather than user Luau scripts, so debugging game code will not clear it.
+- **Sources:** https://devforum.roblox.com/t/roblox-studio-error/5037695
+
+### Babylon.js WebGPUEngine in React/Vite fails with incorrect application/wasm MIME type for glslang/twgsl (`ch_babylon_webgpu_vite_wasm_mime_type_paths`)
+- **Platforms / Engine / Language:** web | `babylon` | js_ts
+- **Symptom:** Switching from WebGL to WebGPUEngine throws 'wasm streaming compile failed: TypeError: Failed to execute compile on WebAssembly: Incorrect response MIME type. Expected application/wasm.'
+- **Fix:** Pass explicit bundled asset URLs via glslangOptions and twgslOptions using new URL('@babylonjs/core/assets/glslang/glslang.js', import.meta.url).href (and matching .wasm / twgsl paths) when constructing WebGPUEngine.
+- **Self-check (build):** Build with Vite, serve dist/, open DevTools Network tab, and verify glslang.wasm and twgsl.wasm return HTTP 200 with Content-Type: application/wasm. Pass when: WebGPUEngine initializes with zero MIME type or Device0/Device1 swapchain errors.
+- **Micro-insights:** In React StrictMode double-mounts, dispose the first WebGPUEngine cleanly in useEffect cleanup to avoid 'TextureView_SwapChain_ResolveTarget associated with Device0 cannot be used with Device1' errors.
+- **Sources:** https://forum.babylonjs.com/t/issues-with-babylon-js-webgpu-engine-in-react-with-typescript/51152
+
+### Mixing UMD babylonjs with ES6 @babylonjs/gui causes fatal WebGPUEngine render errors on FullscreenUI (`ch_babylon_mixed_umd_es6_gui_webgpu_fatal_render`)
+- **Platforms / Engine / Language:** web | `babylon` | js_ts
+- **Symptom:** Project works in Babylon Playground but throws a fatal render error locally as soon as AdvancedDynamicTexture.CreateFullscreenUI() is added to a WebGPUEngine scene.
+- **Fix:** Remove the UMD 'babylonjs' package and align all dependencies to scoped ES6 packages ('@babylonjs/core' and '@babylonjs/gui' at matching versions), importing from '@babylonjs/core'.
+- **Self-check (static):** Inspect package.json and lockfile to verify 'babylonjs' (UMD) is absent whenever any '@babylonjs/*' scoped package is installed, and all '@babylonjs/*' versions match. Pass when: Zero mixed UMD + scoped @babylonjs/* dependencies in package.json.
+- **Micro-insights:** Mixing UMD and @babylonjs/* scoped packages creates two separate EngineStore instances, breaking WebGPU texture and shader registration.
+- **Sources:** https://forum.babylonjs.com/t/adding-fullscreenui-to-webgpu-engine-causes-fatal-error-on-render/54944
+
+### Babylon.js WebGPU StorageBuffer.read() promise never resolves without an active render loop unless noDelay=true (`ch_babylon_webgpu_storagebuffer_read_requires_render_loop_or_nodelay`)
+- **Platforms / Engine / Language:** web | `babylon` | js_ts
+- **Symptom:** Compute shader StorageBuffer.read().then(...) works in Babylon Playground (which always runs a render loop) but never resolves when embedded in a standard web app.
+- **Fix:** Pass true as the 4th parameter (noDelay = true) to StorageBuffer.read(offset, size, buffer, true) to execute the readback immediately without waiting for Engine.onEndFrameObservable, or start engine.runRenderLoop().
+- **Self-check (runtime):** Dispatch a compute shader without calling engine.runRenderLoop() and await buffer.read(undefined, undefined, undefined, true) with a 2-second timeout. Pass when: Readback promise resolves with expected buffer bytes within the timeout.
+- **Micro-insights:** Playground automatically starts runRenderLoop(), masking any code that implicitly depends on onEndFrameObservable.
+- **Sources:** https://forum.babylonjs.com/t/sroragebuffer-read-works-in-playgound-but-not-in-web-app/55531
+
+### Chrome on iOS lacks WebXR support because all iOS browsers run on WebKit/Safari (`ch_babylon_webxr_ios_chrome_webkit_unsupported_fallback`)
+- **Platforms / Engine / Language:** vr, web, mobile | `babylon` | js_ts
+- **Symptom:** WebXR experience launches cleanly on Quest and Android Chrome but fails or hides VR entry on iPhone/iPad Chrome.
+- **Fix:** Always feature-detect via navigator.xr && await navigator.xr.isSessionSupported('immersive-vr') before initializing XR helpers, and provide a non-XR touch/gyroscope camera fallback for iOS WebKit browsers.
+- **Self-check (runtime):** Simulate navigator.xr === undefined in a browser test and verify the app falls back to standard camera controls without uncaught rejections. Pass when: Graceful non-XR mode activates with zero console errors when navigator.xr is absent.
+- **Micro-insights:** Checking user-agent for 'Chrome' is a trap on iOS; capability detection on navigator.xr is the only reliable gate.
+- **Sources:** https://forum.babylonjs.com/t/webxr-support-on-apple-device-running-chrome/39907
+
+### Havok Physics WASM throws EvalError under strict CSP without unsafe-eval; isolate in sandboxed iframe (`ch_babylon_havok_wasm_strict_csp_sandboxed_iframe`)
+- **Platforms / Engine / Language:** web | `babylon` | js_ts
+- **Symptom:** Initializing HavokPhysics throws 'Uncaught EvalError: Refused to evaluate a string as JavaScript because unsafe-eval is not an allowed source of script' even when wasm-unsafe-eval is enabled.
+- **Fix:** Host Babylon.js and Havok Physics together inside a sandboxed iframe permitted to run the WASM glue code, and bridge privileged host data across postMessage.
+- **Self-check (runtime):** Load the physics scene under a strict CSP header (script-src 'self' 'wasm-unsafe-eval') inside the sandboxed frame and verify HavokPhysics() resolves. Pass when: Havok initializes with zero EvalError exceptions and steps physics frames normally.
+- **Micro-insights:** 'wasm-unsafe-eval' permits WebAssembly compilation only; it does NOT allow Emscripten's JS new Function() shim.
+- **Sources:** https://forum.babylonjs.com/t/havok-physics-load-error-unsafe-eval-in-a-browser-extension-a-content-security-policy-constrained-environment/55326
+
+### Phaser scene restarts accumulate duplicate this.events listeners and launch multiple scenes simultaneously (`ch_phaser_scene_event_listener_duplication_on_restart`)
+- **Platforms / Engine / Language:** web | `phaser` | js_ts
+- **Symptom:** Switching back and forth between title, level select, and gameplay scenes causes multiple gameplay scenes to launch simultaneously on one click.
+- **Fix:** Remove existing listeners via this.events.removeAllListeners('SELECT') (or unregister specific callbacks in the scene's Phaser.Scenes.Events.SHUTDOWN handler) before registering in create().
+- **Self-check (runtime):** Cycle Menu -> Level -> Menu -> Level three times, then assert this.events.listenerCount('SELECT') === 1. Pass when: Listener count stays exactly 1 after repeated scene restarts and only one gameplay scene runs.
+- **Micro-insights:** A Phaser Scene's EventEmitter persists across stop/start cycles; only listeners explicitly removed or registered with once() are cleared.
+- **Sources:** https://phaser.discourse.group/t/solved-scenes-run-simultaneously-when-using-a-menu-system/3360
+
+### Using window.requestAnimationFrame instead of xrSession.requestAnimationFrame breaks WebXR frame delivery and headset cadence (`ch_webxr_session_raf_required_over_window_raf`)
+- **Platforms / Engine / Language:** vr, web | `web` | js_ts
+- **Symptom:** Headset display stays frozen, black, or judders out of sync with head tracking because the render loop still runs on window.requestAnimationFrame().
+- **Fix:** Switch frame scheduling to xrSession.requestAnimationFrame(drawFrame) once requestReferenceSpace() resolves, and read viewer poses exclusively from the callback's XRFrame argument.
+- **Self-check (runtime):** Enter an immersive WebXR session (headset or emulator) and verify draw callbacks receive a valid XRFrame and xrFrame.getViewerPose(refSpace) every tick. Pass when: Headset frames submit at native XRSession refresh cadence with non-null viewer poses.
+- **Micro-insights:** Modern XR headsets run at 90 Hz (11.1 ms budget) or 120 Hz (8.33 ms budget), not the 60 Hz assumed by desktop window.requestAnimationFrame.
+- **Sources:** https://developer.mozilla.org/en-US/docs/Web/API/WebXR_Device_API/Rendering
+
+### WebXR VR controllers fail to collide with Havok bodies unless set to ANIMATED motion with TELEPORT prestep (`ch_babylon_webxr_controller_havok_animated_teleport_prestep`)
+- **Platforms / Engine / Language:** vr, web | `babylon` | js_ts
+- **Symptom:** VR drumsticks, hands, or held objects attached to WebXR controllers pass straight through Havok physics bodies or fight controller tracking.
+- **Fix:** Configure the controller collider's PhysicsBody with PhysicsMotionType.ANIMATED and PhysicsPrestepType.TELEPORT so WebXR retains transform ownership while Havok resolves contacts and impulses against dynamic bodies.
+- **Self-check (runtime):** Swing a tracked WebXR controller collider into a dynamic Havok target and assert collision observables fire and transfer impulse while the controller stays locked to hand tracking. Pass when: Dynamic target responds to controller strike and controller mesh never drifts from XR pose.
+- **Micro-insights:** TELEPORT prestep syncs mesh transforms into Havok before each physics step without letting Havok overwrite the tracked VR hand pose.
+- **Sources:** https://forum.babylonjs.com/t/webxr-controller-collision-detection-with-havok/55443

@@ -2295,3 +2295,77 @@ Added by Wave 32 thin-coverage research (December 30, 2026). Each entry mirrors 
   - Root cause: Lights with intensity 0 were still included in lighting evaluation, so the shader did the full light calculation for lights that add nothing.
   - Self-check (runtime): Measure GPU frame time with two omni lights at intensity 0, then with those lights disabled. Pass when: Disabling the lights reduces GPU time; in the report the median fell from about 5.5 ms to about 4.5 ms.
   - Sources: https://github.com/playcanvas/engine/issues/10293
+
+## Wave 36: Challenge Playbook & Micro-Insights
+
+### Querying an auto-disposed Babylon.js PhysicsBody inside a render-loop observable crashes the entire app (`ch_babylon_disposed_physicsbody_renderloop_crash`)
+- **Platforms / Engine / Language:** web | `babylon` | js_ts
+- **Symptom:** Disposing a mesh while a render-loop observable still queries its PhysicsBody throws an uncaught exception that halts the entire Babylon.js render loop.
+- **Fix:** Guard render-loop physics queries with if (!body.isDisposed) and detach any per-body render-loop observers inside mesh.onDisposeObservable.
+- **Self-check (runtime):** Dispose an active physics mesh mid-frame while a render-loop observer is attached and assert the next 10 frames execute with zero uncaught exceptions. Pass when: Render loop continues cleanly after mesh disposal with zero PhysicsBody exceptions.
+- **Micro-insights:** Babylon maintainers intentionally omit internal disposal guards across physics methods to avoid bundle bloat and per-call performance overhead; callers own disposal checks.
+- **Sources:** https://forum.babylonjs.com/t/exception-when-querying-data-from-a-disposed-physicsbody/63553
+
+### Per-frame matrix and vector allocations in WebXR draw loops trigger GC stutters and VR discomfort (`ch_webxr_per_frame_matrix_allocation_gc_stutter`)
+- **Platforms / Engine / Language:** vr, web | `web` | js_ts
+- **Symptom:** WebXR scene hits target frame rate on average but exhibits periodic micro-freezes or reprojection spikes every few seconds.
+- **Fix:** Pre-allocate a fixed set of reusable scratch matrices, quaternions, and vectors outside the render loop ('register-style' object pooling) and overwrite them in place each frame.
+- **Self-check (measure):** Record a 10-second Performance/Memory allocation timeline during an active WebXR render loop and inspect per-frame heap allocation rate. Pass when: Steady-state WebXR render loop allocates near-zero objects per frame with zero GC-induced frame drops.
+- **Micro-insights:** Even small per-object mat4 allocations multiply by object count x 2 eyes x 90-120 Hz, quickly generating tens of thousands of short-lived objects per second.
+- **Sources:** https://developer.mozilla.org/en-US/docs/Web/API/WebXR_Device_API/Performance
+
+### Linux Snap Chromium falls back to CPU SwiftShader for WebGPU, collapsing FPS vs WebGL2 (`ch_babylon_webgpu_linux_snap_chromium_swiftshader_fallback`)
+- **Platforms / Engine / Language:** web, pc | `babylon` | js_ts
+- **Symptom:** A WebGPU scene that runs smoothly on WebGL2 suddenly collapses to single-digit FPS on Linux Chromium.
+- **Fix:** Inspect navigator.gpu.requestAdapter() (checking adapter.isFallbackAdapter or adapter info for SwiftShader/software rendering) and automatically fall back to WebGL2 when only a software WebGPU adapter is available.
+- **Self-check (runtime):** Request a WebGPU adapter at startup, log adapter.isFallbackAdapter and adapter info, and assert software adapters route to WebGL2. Pass when: Software WebGPU adapters automatically select hardware WebGL2 instead of SwiftShader.
+- **Micro-insights:** Preferring WebGPU blindly whenever navigator.gpu exists can downgrade performance by 10x on systems where WebGPU is software-emulated while WebGL2 is hardware-accelerated.
+- **Sources:** https://forum.babylonjs.com/t/webgpu-fps-drop-on-linux/63500
+
+### React Three Fiber useLoader/useGLTF suspend-react cache retains memory even after calling .dispose() (`ch_threejs_r3f_useloader_suspend_cache_survives_dispose`)
+- **Platforms / Engine / Language:** web | `threejs` | js_ts
+- **Symptom:** Memory usage does not decrease after unmounting 3D scenes and calling .dispose() on Three.js resources in a React Three Fiber app.
+- **Fix:** Explicitly evict cached assets via useGLTF.clear(url) or useLoader.clear(Loader, url) (from suspend-react) alongside Three.js GPU .dispose() calls when unloading levels or scenes.
+- **Self-check (measure):** Mount and unmount a heavy GLTF scene 5 times, calling .dispose() and useGLTF.clear(url), and compare Chrome DevTools Heap Snapshots. Pass when: Retained GLTF buffers and JS heap return to baseline after unmount + GC.
+- **Micro-insights:** Every R3F loader hook exposes a .clear(url) method backed by suspend-react to drop the retained asset entry.
+- **Sources:** https://discourse.threejs.org/t/r3f-dispose-not-working-memory-is-not-reduced/47924
+
+### Three.js WebGLRenderer.dispose() cannot release a canvas's bound WebGL context attributes for reuse (`ch_threejs_webglrenderer_dispose_canvas_context_locked`)
+- **Platforms / Engine / Language:** web | `threejs` | js_ts
+- **Symptom:** Disposing a WebGLRenderer and instantiating a new one on the same <canvas> with different antialias/alpha/preserveDrawingBuffer options silently ignores the new settings or leaks context state.
+- **Fix:** Remove and replace the <canvas> DOM element whenever recreating a WebGLRenderer with different context attributes (or reuse the single renderer instance instead of disposing/recreating).
+- **Self-check (runtime):** Swap renderer context settings (e.g., antialias false -> true) by replacing the canvas DOM node and verify gl.getContextAttributes() reflects the new configuration. Pass when: New WebGLRenderer reports the requested context attributes with no orphaned contexts.
+- **Micro-insights:** HTMLCanvasElement permanently locks its context type and creation attributes on the very first getContext() invocation.
+- **Sources:** https://discourse.threejs.org/t/webglrenderer-dispose-does-not-release-passed-in-canvas/62160
+
+### Unaligned WebGPU GPUQueue.writeBuffer partial vertex updates overwrite neighboring bytes with zeros (`ch_babylon_webgpu_writebuffer_4byte_alignment_zero_overwrite`)
+- **Platforms / Engine / Language:** web | `babylon` | js_ts
+- **Symptom:** Partial dynamic updates to a WebGPU vertex buffer corrupt adjacent vertices or zero out bytes immediately before/after the written slice.
+- **Fix:** Align all partial buffer update offsets and byte lengths to 4-byte boundaries before calling writeBuffer (or stage sub-4-byte edits into a 4-byte-aligned CPU shadow copy and upload the aligned range).
+- **Self-check (runtime):** Write a known sentinel pattern into a WebGPU buffer, perform a partial update at an aligned slice, and read back neighboring bytes to verify none were zeroed. Pass when: Adjacent sentinel bytes remain intact after partial writeBuffer updates.
+- **Micro-insights:** WebGPU spec mandates 4-byte alignment on GPUQueue.writeBuffer bufferOffset and size; MDN summaries have historically been imprecise on chunked partial updates.
+- **Sources:** https://forum.babylonjs.com/t/webgpu-writebuffer-overwrites-with-zeros-in-special-cases/56159
+
+### Babylon.js onAfterPhysicsObservable fires once per render frame, and 1000/60 fixed substeps stutter on >60 Hz displays (`ch_babylon_onafterphysicsobservable_runs_per_frame_not_substep`)
+- **Platforms / Engine / Language:** web, pc, vr | `babylon` | js_ts
+- **Symptom:** Physics callbacks run at 120 Hz instead of 60 Hz, or locking setSubTimeStep(1000/60) produces visibly juddery motion on 90/120/144 Hz screens.
+- **Fix:** Do not assume onAfterPhysicsObservable equals one fixed physics tick; either use deterministic fixed-step accumulation with render-frame transform interpolation or scale substep budgets cleanly for high-refresh displays.
+- **Self-check (measure):** Run on a 120 Hz display (or simulated 120 fps loop) and verify moving physics bodies advance smoothly every frame without alternating 0-delta/2-delta steps. Pass when: Per-frame visual displacement variance stays smooth across 60 Hz and 120 Hz refresh rates.
+- **Micro-insights:** Exact threshold: forcing setSubTimeStep(1000/60) (~16.67 ms) introduces visible motion judder on displays exceeding 60 Hz (90/120/144 Hz) unless rendered transforms are interpolated.
+- **Sources:** https://forum.babylonjs.com/t/is-onafterphysicsobservable-called-every-frame-or-every-physics-tick/61071
+
+### Roblox Heartbeat waypoint distance checks overshoot at variable FPS and conflict with position Tweens (`ch_roblox_heartbeat_waypoint_distance_overshoot_and_tween_fight`)
+- **Platforms / Engine / Language:** roblox | `roblox` | luau
+- **Symptom:** Tower defense or AI enemies stall at waypoints until a rotation tween finishes, or jitter/overshoot waypoints during frame-rate dips.
+- **Fix:** Capture the initial direction vector to the waypoint before the move loop and detect passage when initialDir:Dot(currentDir) <= 0 (sign flip), and never run a Tween that overwrites position while a Heartbeat loop moves the same CFrame/PrimaryPart.
+- **Self-check (runtime):** Simulate an AI unit traversing sharp waypoints under both 60 fps and artificial 15 fps dt spikes and assert every waypoint completes in order without stalling. Pass when: Zero missed waypoints and zero tween-induced stalls across 15-120 fps.
+- **Micro-insights:** Dot-product sign-flip arrival detection (initialDir:Dot(currentDir) <= 0) is invariant to frame rate and walk speed, eliminating distance-epsilon tunneling.
+- **Sources:** https://devforum.roblox.com/t/hearbeatwait-behaving-strangely-after-being-declared/5049481
+
+### Single-sample Roblox Player:GetNetworkPing() readings jitter wildly (30-400 ms) without rolling smoothing (`ch_roblox_getnetworkping_jitter_rolling_average`)
+- **Platforms / Engine / Language:** roblox | `roblox` | luau
+- **Symptom:** Ping HUD flickers erratically between 30 ms and 400 ms or adaptive netcode thresholds flap on transient spikes.
+- **Fix:** Smooth Player:GetNetworkPing() * 1000 over a rolling sample window (or EMA) for network-layer latency; use a RemoteFunction round-trip ping only when you explicitly need application-level script + replication latency.
+- **Self-check (measure):** Sample both raw and 10-sample rolling-average GetNetworkPing() * 1000 over 60 seconds and verify HUD/threshold jitter stays bounded. Pass when: Smoothed ping display avoids single-tick 30->400 ms UI flapping.
+- **Micro-insights:** GetNetworkPing() returns seconds (multiply by 1000 for ms) and reflects transport estimates only, excluding Lua script queue delays.
+- **Sources:** https://devforum.roblox.com/t/the-better-way-to-calculate-ping/5053605
