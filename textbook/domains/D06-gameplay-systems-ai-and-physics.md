@@ -3254,3 +3254,104 @@ Added by Wave 32 thin-coverage research (December 30, 2026). Each entry mirrors 
 - **Playbooks:** [roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md](../../engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md#wave-39-troubleshooting)
 - **Sources:** [1](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/input/input-action-system.md)
 - **Attribution:** Roblox Creator Documentation, licensed CC BY 4.0 (code samples MIT); content paraphrased
+
+## Wave 40: Challenge Playbook & Micro-Insights
+
+### Roblox parts in non-colliding collision groups still fire Touched (`ch_roblox_collision_groups_do_not_block_touch_by_default`)
+- **Platforms / Engine / Language:** roblox | `roblox` | luau
+- **Symptom:** Two parts are put in collision groups set not to collide, so they pass through each other, but a Touched handler still runs, for example a pickup or damage trigger fires through a wall of the other group.
+- **Root cause:** Collision filtering and touch filtering are separate unless a workspace setting links them. Non-colliding parts can still generate touch events.
+- **Fix:** Workspace.TouchesUseCollisionGroups defaults to false. When it is enabled, parts in different groups set to not collide also ignore touch events, similar to how CanCollide is ignored. If collision groups should also suppress Touched, enable TouchesUseCollisionGroups, and retest existing touch triggers because their behavior can change.
+- **Self-check (runtime):** Place parts from two non-colliding groups in overlap and count Touched events, with TouchesUseCollisionGroups off and on. Assert the counts match the intended trigger behavior. Pass when: Touch events fire only where the design wants them, in both collision-group settings.
+- **Micro-insights:** Workspace.TouchesUseCollisionGroups reference: determines whether parts in different groups set to not collide will ignore collisions and touch events; default false; when enabled, such parts also ignore CanTouch. Checked on 2027-01-01 against the Roblox creator-docs reference pages in the Roblox/creator-docs repository.
+- **Playbooks:** [roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md](../../engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md#wave-40-troubleshooting)
+- **Sources:** [1](https://create.roblox.com/docs/reference/engine/classes/Workspace#TouchesUseCollisionGroups)
+- **Attribution:** Roblox Creator Documentation, licensed CC BY 4.0 (code samples MIT); content paraphrased
+
+### A Roblox model moved with Model:MoveTo ends up higher than intended or loses its rotation (`ch_roblox_model_moveto_lifts_over_obstacles_and_drops_rotation`)
+- **Platforms / Engine / Language:** roblox | `roblox` | luau
+- **Symptom:** A script places a model with Model:MoveTo. The model appears above the target spot when something is in the way, or it turns to a different rotation than before the move.
+- **Root cause:** MoveTo is a placement helper that avoids overlaps and resets orientation. It is not an exact transform setter.
+- **Fix:** Model:MoveTo moves the model to the position, but if obstructions such as Terrain or other parts are there, the model is moved vertically upward until nothing is in the way, and rotation is not preserved. Use PVInstance:PivotTo to place the model exactly, including inside obstructions, or TranslateBy or PivotTo when rotation must be kept. If PrimaryPart is not set, MoveTo uses a root part that is not deterministic, so set PrimaryPart.
+- **Self-check (runtime):** Move a rotated model with MoveTo onto a spot containing another part and onto an empty spot. Compare the resulting position and rotation with the requested ones. Pass when: The model ends at the requested position and keeps its rotation, or the test records that MoveTo lifted it and PivotTo is used instead.
+- **Micro-insights:** Model:MoveTo reference: if there are obstructions where the model is to be moved, the model is moved vertically upward until nothing is in the way; if not desired, use PivotTo. Rotation is not preserved; use TranslateBy or PivotTo to preserve it. Same reference: if a primary part has not been specified, the root part is used, but it is not deterministic; always set a primary part when using MoveTo. Checked on 2027-01-01 against the Roblox creator-docs reference pages in the Roblox/creator-docs repository.
+- **Playbooks:** [roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md](../../engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md#wave-40-troubleshooting)
+- **Sources:** [1](https://create.roblox.com/docs/reference/engine/classes/Model#MoveTo), [2](https://create.roblox.com/docs/reference/engine/classes/Model#PrimaryPart)
+- **Attribution:** Roblox Creator Documentation, licensed CC BY 4.0 (code samples MIT); content paraphrased
+
+### A Roblox NPC does not move after a script sets Humanoid.WalkToPoint (`ch_roblox_walk_to_point_set_without_moveto`)
+- **Platforms / Engine / Language:** roblox | `roblox` | luau
+- **Symptom:** A script sets Humanoid.WalkToPoint to a target position, expecting the NPC to walk there, but the NPC stays still.
+- **Root cause:** A goal property can store the destination without starting the action. Movement begins only through the method that starts it.
+- **Fix:** The Humanoid.WalkToPoint reference says setting WalkToPoint is not sufficient to make a humanoid start moving toward a point; call Humanoid:MoveTo() to initiate movement. MoveTo sets WalkToPoint and WalkToPart and starts the walk. Remember that a MoveTo walk times out after 8 seconds if the goal is not reached.
+- **Self-check (runtime):** Set WalkToPoint alone and record the NPC position after two seconds; then call MoveTo with the same point and record again. Pass when: The NPC moves toward the target after MoveTo, and the test shows setting WalkToPoint alone did not start movement.
+- **Micro-insights:** Humanoid.WalkToPoint reference: describes the position a humanoid is trying to reach after being prompted by MoveTo; simply setting WalkToPoint is not sufficient to make a humanoid start moving; call MoveTo. Checked on 2027-01-01 against the Roblox creator-docs reference pages in the Roblox/creator-docs repository.
+- **Playbooks:** [roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md](../../engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md#wave-40-troubleshooting)
+- **Sources:** [1](https://create.roblox.com/docs/reference/engine/classes/Humanoid#WalkToPoint), [2](https://create.roblox.com/docs/reference/engine/classes/Humanoid#MoveTo)
+- **Attribution:** Roblox Creator Documentation, licensed CC BY 4.0 (code samples MIT); content paraphrased
+
+### A slowly moving Roblox part or mechanism stops before it reaches its target (`ch_roblox_slow_assembly_falls_asleep_and_stops`)
+- **Platforms / Engine / Language:** roblox | `roblox` | luau
+- **Symptom:** A platform, door or prop driven to move very slowly stops partway, or a part that should keep creeping comes to rest, even though nothing blocks it.
+- **Root cause:** Physics engines stop simulating resting assemblies to save work. Motion below the sleep thresholds looks like rest, so slow motion can be stopped.
+- **Fix:** The sleep system stops simulating an assembly that is not moving or accelerating. An assembly counts as non-moving when its linear velocity is below 0.33 studs/s and its rotational velocity is below 0.42 studs/s, and it is accelerating only above the linear and rotational acceleration thresholds of 0.24 studs/s squared. If an assembly falls asleep when it should stay awake, the documentation says it is commonly because it is moving too slowly. Assemblies connected to actuated joints, such as a HingeConstraint motor or a non-rigid AlignPosition, use a stricter sleep velocity threshold so slow controlled motion can continue. Wake a sleeping assembly by changing a physics property, applying a non-zero impulse, or colliding with an assembly moving faster than 1 stud/s. Use the Awake parts visualization in Studio: awake parts are outlined red, sleep-checking parts orange, and sleeping parts are not outlined.
+- **Self-check (runtime):** Drive the slow mechanism and enable the Awake parts visualization. Log the assembly velocity when it stops. Assert it reaches its target, and record whether it was outlined as sleeping when it stopped. Pass when: The slow mechanism reaches its target, and no assembly sleeps while it should still be moving.
+- **Micro-insights:** Sleep system guide threshold reference: linear velocity 0.33 studs/s, rotational velocity 0.42 studs/s, linear acceleration 0.24 studs/s squared, rotational acceleration 0.24 studs/s squared for awake to sleeping. Same guide: assemblies connected to actuated joints use a stricter sleep velocity threshold, delaying sleep for slow controlled motion. Same guide: an assembly wakes when it collides with another assembly moving faster than 1 stud/s, when physics-related properties change, or when a non-zero impulse is applied. Checked on 2027-01-01 against the Roblox creator-docs reference pages in the Roblox/creator-docs repository.
+- **Playbooks:** [roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md](../../engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md#wave-40-troubleshooting)
+- **Sources:** [1](https://create.roblox.com/docs/physics/sleep-system)
+- **Attribution:** Roblox Creator Documentation, licensed CC BY 4.0 (code samples MIT); content paraphrased
+
+### A Roblox server script reads a camera position that never changes (`ch_roblox_server_script_reads_stationary_workspace_camera`)
+- **Platforms / Engine / Language:** roblox | `roblox` | luau
+- **Symptom:** A server Script reads workspace.CurrentCamera.CFrame to know where a player is looking or where the camera is, but the value stays the same while the player moves.
+- **Root cause:** Client-only state such as the local camera is not copied to the server automatically. Reading it on the server returns the server's unused instance.
+- **Fix:** The camera a player sees is controlled on that player's client. A server Script reads the server's Workspace camera, which nothing drives, so it stays stationary. Read the camera in a LocalScript, or send the needed camera data from the client to the server with a RemoteEvent, and validate it on the server if it affects gameplay. In Studio, the Current: Client / Server toggle shows which view is being inspected.
+- **Self-check (runtime):** Print the camera position from a server Script and from a LocalScript while the player moves. Assert the client value changes and the server value does not. Pass when: Camera-dependent logic uses client camera data, and any value sent to the server is checked before use.
+- **Micro-insights:** Stack Overflow question 74773951 answer: the Script runs on the server, so it checks the server's version of the camera, which is stationary; in a LocalScript the player's camera position updates as expected. Camera data from a client is client-controlled, so gameplay decisions based on it need server checks.
+- **Playbooks:** [roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md](../../engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md#wave-40-troubleshooting)
+- **Sources:** [1](https://stackoverflow.com/q/74773951)
+- **Attribution:** Stack Overflow question 74773951 and its answer, licensed CC BY-SA; content paraphrased
+
+### A Roblox marker placed over a 3D object is offset vertically from it (`ch_roblox_world_to_viewport_point_ignores_gui_inset`)
+- **Platforms / Engine / Language:** roblox | `roblox` | luau
+- **Symptom:** A label or marker is positioned from Camera:WorldToViewportPoint, and it appears shifted relative to the object, usually by the height of the top bar.
+- **Root cause:** Screen and viewport coordinates differ by the GUI inset. A position from one coordinate system is offset when used in the other.
+- **Fix:** Camera:WorldToViewportPoint returns a position measured from the top-left corner of the viewport and does not account for the GUI inset. Camera:WorldToScreenPoint accounts for the GUI inset and returns a position in the same terms as GUI positions. Use WorldToScreenPoint to place GUI elements, unless the ScreenGui uses IgnoreGuiInset. Both methods return an onScreen boolean that is true when the point is within the screen bounds even if parts or terrain hide it, because neither performs raycasting. For cameras inside a ViewportFrame, WorldToViewportPoint returns X and Y in the range 0 to 1 rather than pixels.
+- **Self-check (runtime):** Project a known world point with both methods and compare the marker position with the rendered object on screen, with the top bar visible. Pass when: Markers line up with their objects, and hidden objects are handled by a separate visibility check if needed.
+- **Micro-insights:** Camera:WorldToViewportPoint reference: does not take into account the GUI inset; unless using ScreenGui.IgnoreGuiInset, the position is not appropriate for placing GUI elements. Camera:WorldToScreenPoint reference: takes into account the GUI inset and can be used to place GUI elements. Both references: no raycasting; the onScreen boolean is true regardless of whether the point is obscured by parts or terrain. Checked on 2027-01-01 against the Roblox creator-docs reference pages in the Roblox/creator-docs repository.
+- **Playbooks:** [roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md](../../engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md#wave-40-troubleshooting)
+- **Sources:** [1](https://create.roblox.com/docs/reference/engine/classes/Camera#WorldToViewportPoint), [2](https://create.roblox.com/docs/reference/engine/classes/Camera#WorldToScreenPoint)
+- **Attribution:** Roblox Creator Documentation, licensed CC BY 4.0 (code samples MIT); content paraphrased
+
+### A Roblox click ray misses the object under the cursor, or a raycast from it stops after one stud (`ch_roblox_screen_point_to_ray_inset_and_unit_length`)
+- **Platforms / Engine / Language:** roblox | `roblox` | luau
+- **Symptom:** A click or tap is converted to a ray with Camera:ScreenPointToRay or ViewportPointToRay. The ray hits slightly off from the cursor, or a raycast using the returned ray never reaches objects farther than about one stud.
+- **Root cause:** Ray helpers differ in coordinate origin, and a unit ray has length one. Using the wrong origin shifts the ray, and using the unit direction as the full ray limits its length.
+- **Fix:** Camera:ScreenPointToRay accounts for the GUI inset, so its input starts at the top-left below the top bar. ViewportPointToRay uses device safe viewport coordinates and does not account for the CoreUISafeInsets inset. Match the method to the coordinate system of the input position. Both return a unit ray only one stud long; for a longer ray, build Ray.new(unitRay.Origin, unitRay.Direction * length), and for Workspace:Raycast pass Direction multiplied by the desired length. Both methods only work correctly for Workspace.CurrentCamera; cameras used in a ViewportFrame have an initial viewport size of (1, 1) and return an incorrect direction.
+- **Self-check (runtime):** Click several objects near the top of the screen and far from the camera. Assert the hit object is the one under the cursor and that far objects can be hit. Pass when: Clicks hit the object under the pointer at all tested distances.
+- **Micro-insights:** Camera:ScreenPointToRay reference: accounts for the GUI inset; the ray is a unit ray only one stud long; extend it by multiplying Direction by the length. Camera:ViewportPointToRay reference: input does not account for the CoreUISafeInsets inset but does account for DeviceSafeInsets; UI AbsolutePosition uses CoreUISafeInsets coordinates. Checked on 2027-01-01 against the Roblox creator-docs reference pages in the Roblox/creator-docs repository.
+- **Playbooks:** [roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md](../../engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md#wave-40-troubleshooting)
+- **Sources:** [1](https://create.roblox.com/docs/reference/engine/classes/Camera#ScreenPointToRay), [2](https://create.roblox.com/docs/reference/engine/classes/Camera#ViewportPointToRay)
+- **Attribution:** Roblox Creator Documentation, licensed CC BY 4.0 (code samples MIT); content paraphrased
+
+### A Roblox tool's Equipped or Unequipped event never fires (`ch_roblox_tool_equipped_not_fired_without_handle`)
+- **Platforms / Engine / Language:** roblox | `roblox` | luau
+- **Symptom:** A tool without a part named Handle is equipped, but scripts connected to Tool.Equipped or Tool.Unequipped never run, so the tool's setup or UI does not appear.
+- **Root cause:** Tool events depend on the tool meeting its handle requirement. A tool that cannot function does not raise its equip events.
+- **Fix:** The Tool.Equipped and Tool.Unequipped references say these events do not fire when RequiresHandle is enabled and no handle is present. Either add a part named Handle, or set RequiresHandle to false for tools that should work without one. Separately, Tool.Activated does not fire if Ctrl is pressed during the click.
+- **Self-check (runtime):** Equip and unequip each tool in a playtest and count Equipped and Unequipped events. Assert each fires once per equip and unequip. Pass when: Every tool raises Equipped and Unequipped when the player equips and unequips it.
+- **Micro-insights:** Tool.Equipped reference: does not fire when RequiresHandle is enabled and no handle is present. Tool.Unequipped reference: same condition. Tool.RequiresHandle reference: when true, the tool functions only with a handle; when false, it functions even without a handle. Tool.Activated reference: not fired if Ctrl is pressed during the click. Checked on 2027-01-01 against the Roblox creator-docs reference pages in the Roblox/creator-docs repository.
+- **Playbooks:** [roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md](../../engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md#wave-40-troubleshooting)
+- **Sources:** [1](https://create.roblox.com/docs/reference/engine/classes/Tool#Equipped), [2](https://create.roblox.com/docs/reference/engine/classes/Tool#Unequipped), [3](https://create.roblox.com/docs/reference/engine/classes/Tool#RequiresHandle), [4](https://create.roblox.com/docs/reference/engine/classes/Tool#Activated)
+- **Attribution:** Roblox Creator Documentation, licensed CC BY 4.0 (code samples MIT); content paraphrased
+
+### A Roblox character forced to sit without a seat falls over (`ch_roblox_humanoid_sit_without_seat_trips_character`)
+- **Platforms / Engine / Language:** roblox | `roblox` | luau
+- **Symptom:** A script sets Humanoid.Sit to true to make a character sit, but the character is not on a seat and falls over, with no collision in its legs.
+- **Root cause:** The sitting state expects a seat attachment. Without one, the character loses leg support and falls.
+- **Fix:** The Humanoid.Sit reference says a humanoid forced into the sitting state that is not attached to a seat will trip over with no collision in its legs. A humanoid can leave the sitting state by jumping. Use a Seat or VehicleSeat if the character should stay seated, or use another state if the goal is only to stop movement. Humanoid.PlatformStand puts the humanoid in PlatformStanding, where it is free-falling and cannot move, and unlike sitting, jumping does not free it.
+- **Self-check (runtime):** Set Sit true on a character away from any seat and observe whether it falls. Repeat on a Seat. Pass when: Characters sit only when attached to a seat, or the fall is intended.
+- **Micro-insights:** Humanoid.Sit reference: if the humanoid isn't attached to a seat while sitting, it will trip over with no collision in its legs; it can escape sitting by jumping. Humanoid.PlatformStand reference: free-falling and cannot move; jumping does not free the humanoid from the state. Checked on 2027-01-01 against the Roblox creator-docs reference pages in the Roblox/creator-docs repository.
+- **Playbooks:** [roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md](../../engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md#wave-40-troubleshooting)
+- **Sources:** [1](https://create.roblox.com/docs/reference/engine/classes/Humanoid#Sit), [2](https://create.roblox.com/docs/reference/engine/classes/Humanoid#PlatformStand)
+- **Attribution:** Roblox Creator Documentation, licensed CC BY 4.0 (code samples MIT); content paraphrased
