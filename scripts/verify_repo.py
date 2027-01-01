@@ -860,6 +860,11 @@ def check_informed_license_choice() -> list[str]:
     manual = (REPO_ROOT / 'GAMING_BOT_OPERATING_MANUAL.md').read_text(encoding='utf-8')
     if '### Protocol 29 — Informed license choice' not in manual:
         errs.append('GAMING_BOT_OPERATING_MANUAL.md missing Protocol 29')
+    if '### No blind decisions' not in manual:
+        errs.append('GAMING_BOT_OPERATING_MANUAL.md missing the No blind decisions rule')
+    skill = (REPO_ROOT / 'skills/gamer-getting-started/SKILL.md').read_text(encoding='utf-8')
+    if '**No blind decisions.**' not in skill:
+        errs.append('skills/gamer-getting-started/SKILL.md missing the No blind decisions rule')
     return errs
 
 
