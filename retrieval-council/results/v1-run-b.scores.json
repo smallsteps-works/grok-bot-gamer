@@ -1,0 +1,38 @@
+{
+ "qr_fts5": {
+  "n": 297,
+  "recall5": 0.891,
+  "recall10": 0.926,
+  "wrong_node_rate": 0.242,
+  "mrr": 0.82,
+  "latency_ms_median": 1.38,
+  "latency_ms_p95": 3.17
+ },
+ "fts5_bge_rrf": {
+  "n": 297,
+  "recall5": 0.894,
+  "recall10": 0.936,
+  "wrong_node_rate": 0.222,
+  "mrr": 0.832,
+  "latency_ms_median": 31.96,
+  "latency_ms_p95": 56.24
+ },
+ "fts5_rerank": {
+  "n": 297,
+  "recall5": 0.914,
+  "recall10": 0.934,
+  "wrong_node_rate": 0.199,
+  "mrr": 0.853,
+  "latency_ms_median": 294.85,
+  "latency_ms_p95": 541.52
+ },
+ "hybrid_rerank": {
+  "n": 297,
+  "recall5": 0.911,
+  "recall10": 0.923,
+  "wrong_node_rate": 0.209,
+  "mrr": 0.845,
+  "latency_ms_median": 300.68,
+  "latency_ms_p95": 562.41
+ }
+}
