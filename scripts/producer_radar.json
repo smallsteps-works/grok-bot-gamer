@@ -236,7 +236,7 @@
         "D15"
       ],
       "typical_licenses": [
-        "Mixed per asset: filter to CC0",
+        "Mixed per asset: CC0 by default",
         "Liberated Pixel Cup assets are GPL-3.0 / CC-BY-SA 3.0 (copyleft trap)"
       ],
       "provenance_tier": "established_org",
@@ -2952,7 +2952,7 @@
       ],
       "typical_licenses": [
         "MIT",
-        "godot-vrm sample AliciaSolid model is under separate DWANGO non-MIT terms; never bundle it"
+        "godot-vrm sample AliciaSolid model is under separate DWANGO non-MIT terms; verify those terms and offer with informed choice"
       ],
       "provenance_tier": "established_org",
       "cadence_notes": "Release cadence not measured in the corpus; compare releases, tags, and the default-branch head on each weekly check.",
@@ -9308,7 +9308,7 @@
       "ontology_node": "res_photonic_apex",
       "source": "https://github.com/jacksonjp0311-gif/photonic-apex",
       "trigger_condition": "New model packs, installer changes, or license changes.",
-      "security_preconditions": "Re-audit under Protocol 20 and check each downloadable pack's license; non-commercial packs (FLUX.2 klein 9B, 4x-UltraSharp CC BY-NC-SA 4.0) stay excluded from commercial games.",
+      "security_preconditions": "Re-audit under Protocol 20 and check each downloadable pack's license; non-commercial packs (FLUX.2 klein 9B, 4x-UltraSharp CC BY-NC-SA 4.0) can be offered with informed choice; commercial use needs separate permission or a license that allows it.",
       "adoption_state": "adopted_optional_with_caution"
     },
     {

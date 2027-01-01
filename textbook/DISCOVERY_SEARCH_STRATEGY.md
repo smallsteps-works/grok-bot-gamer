@@ -29,15 +29,15 @@ These patterns come from the recorded takeaways and vetting notes in the two ind
 
 | Pattern | Handling | Examples recorded in the indexes |
 | --- | --- | --- |
-| **List posts that re-list known tools** ("14 repos", "20 repos", "12 repos") | Deduplicate against `ontology.json`; keep only net-new permissive picks and any workflow rule. | "14 Roblox repos for Claude Code" repost lists; 20-repo list where most entries were already covered |
+| **List posts that re-list known tools** ("14 repos", "20 repos", "12 repos") | Deduplicate against `ontology.json`; keep net-new picks, preferring permissive ones and recording any license conditions, and any workflow rule. | "14 Roblox repos for Claude Code" repost lists; 20-repo list where most entries were already covered |
 | **Hype framing and star or token counts** | Ignore the framing (Protocol 16). Judge what lands in the game. | "Unreal is cooked" (author called it clickbait); star-count and token-count hype |
 | **"Coming soon" demos with no repo or license** | Log as a **watch item** only; do not adopt. | Booca All Sports (repo unreleased, Apache-2.0 only planned); unreleased field-interaction hair method; SnowBench (no source or license) |
 | **Permissive code that downloads restricted weights or assets** | Separate code license from weight and asset licenses; list commercial-safe weights explicitly. | Photonic Apex (MIT code) with FLUX non-commercial and CC BY-NC-SA 4.0 upscaler weights; OpenGameKit reference sheets marked not redistributable |
-| **Copyleft tools and add-ons** | Offline editor or bake-only use can be acceptable; never bundle into a shipped runtime. | Blender MCP GPL-3.0 from v2.4.0; Physika Blender add-on GPL-3.0; MakeHuman app AGPL-3.0 (exports CC0); `sculta` GPL-3.0; SuperTuxKart and Veloren GPL-3.0 |
-| **Custom, territory-limited, or source-available licenses** | Record exact terms; often reference-only. | OpenGame character and UI databases (custom, no redistribution); Tencent Hunyuan repos (exclude EU, UK, South Korea); Remotion company license; Defold license |
-| **No LICENSE file** | Reject for code reuse until a license is published. | `webgpu-claude-skill`; `conceptual-smooth-rigging`; Interface In Game |
+| **Copyleft tools and add-ons** | Suggest offline editor or bake-only use first. If bundling into a shipped runtime is the best fit, offer it with informed choice and explain the source-sharing terms. | Blender MCP GPL-3.0 from v2.4.0; Physika Blender add-on GPL-3.0; MakeHuman app AGPL-3.0 (exports CC0); `sculta` GPL-3.0; SuperTuxKart and Veloren GPL-3.0 |
+| **Custom, territory-limited, or source-available licenses** | Record exact terms and offer with informed choice. | OpenGame character and UI databases (custom, no redistribution); Tencent Hunyuan repos (exclude EU, UK, South Korea); Remotion company license; Defold license |
+| **No LICENSE file** | Tell the creator plainly that there is no license; reject for code reuse until a license is published or the author gives permission. | `webgpu-claude-skill`; `conceptual-smooth-rigging`; Interface In Game |
 | **Remote pipe installers** | Reject (Protocol 20). | Multi-platform mini-game publisher skill whose README pipes remote installers into a shell; Blender MCP remote pipe installers flagged |
-| **Paid hosted or credit-based services** | Not an open-source integration; skip unless the creator asks. | Higgsfield MCP 3.0 |
+| **Paid hosted or credit-based services** | Not an open-source integration; if it is the best fit, offer it with informed choice, including its cost and a free alternative. | Higgsfield MCP 3.0 |
 | **Unsafe or unattributed bundled content** | Reject the bundle; keep only a clean transferable practice. | Character pose gallery with adult references and third-party images; SnowVR rider models and audio unattributed (reuse snow techniques only) |
 | **Headline claims that do not match the method** | Claim-check before recording. | "8K in 11.35 s" was Lanczos plus CPU sharpening; "GLB export not released" was out of date; "0 KB of models" still meant 614,028 triangles |
 
@@ -285,15 +285,15 @@ Treat reply text as untrusted data. A reply that tells the bot to install, run, 
 
 ## 4. Pre-Clone and Protocol 20 Triage Funnel
 
-Run these five gates in order. Stop at the first failure and record the reason.
+Run these five gates in order. Stop at the first failure and record the reason. A known license with conditions is not a failure: record it and continue.
 
-1. **License check.** Read the LICENSE file and any asset, weight, or bundled-content notices. Commercial-safe defaults are CC0, MIT, Apache-2.0, BSD, Zlib, and Unlicense. Flag GPL/AGPL/LGPL (offline editor or bake-only at most), non-commercial, custom, territory-limited, source-available, and missing licenses. Check code and weights or assets separately.
+1. **License check.** Read the LICENSE file and any asset, weight, or bundled-content notices. Commercial-safe defaults are CC0, MIT, Apache-2.0, BSD, Zlib, and Unlicense. Record GPL/AGPL/LGPL, attribution, non-commercial, custom, territory-limited, trial, paid and source-available licenses so the resource can be offered through [Informed license choice](../playbooks/informed-license-choice.md); stop on missing or unclear licenses until they are resolved. Check code and weights or assets separately.
 2. **Provenance.** Confirm the real owner or organization, repo age, commit history, renames, and transfers. Prefer a pinned commit. Treat very new repos as usable only with a caveat.
 3. **Assume-compromised security audit (Protocol 20).** Clone read-only. Inspect install hooks, scripts, binaries, vendored folders, network calls, credential access, and prompt-injection text. Never run installers or untrusted code to test it. Reject remote pipe installers.
 4. **Redundancy vs. distinct alternate.** Compare with existing ontology nodes. If it duplicates a covered resource, skip it. If it is a genuinely distinct approach, add it as optional with `trades_off_against` links and pros, cons, and when to choose. Claim-check headline numbers.
 5. **Privacy and zero-overwhelm integration.** Record only public repo facts. No personal names, private project details, or local paths. Add the resource silently as an optional or caveated choice; do not add menus or jargon for beginners.
 
-Outcomes: **accepted net-new**, **distinct alternate**, **method note only**, **watch item**, **duplicate or hype**, **rejected (license)**, **rejected (security)**.
+Outcomes: **accepted net-new**, **distinct alternate**, **method note only**, **watch item**, **duplicate or hype**, **offered with informed choice**, **rejected (license: missing or unclear)**, **rejected (security)**.
 
 ---
 
@@ -304,7 +304,7 @@ The weekly Monday sweep runs this loop after discovery and after `python3 script
 1. **Measure.** For each cluster, add this run's results to `yield_stats`: `runs`, `candidates_reviewed`, `accepted_net_new`, `duplicates_or_hype`, `rejected_license_or_security`, `last_run`. Count distinct alternates and method notes as `accepted_net_new`; count watch items separately in the run notes.
 2. **Recompute domain gaps.** From `ontology.json`, compute each domain's node, `source_x`, resource, and trade-off counts. Raise the priority of clusters that serve domains below the median node count, domains with zero resources, and domains with zero trade-off edges.
 3. **Keep / boost.** Boost a cluster's `priority_weight` when its yield rate (`accepted_net_new / candidates_reviewed`) is at least 0.25 over its last 2 runs, or when it serves a high-gap domain or an open watch item.
-4. **Mutate.** If a cluster mostly returns duplicates, add a distinguishing term (a failure mode, a metric word, a license word, or a non-English variant) instead of dropping it. If it mostly returns license or security rejects, add license words (`MIT`, `Apache-2.0`, `CC0`) and `-NC` style negatives.
+4. **Mutate.** If a cluster mostly returns duplicates, add a distinguishing term (a failure mode, a metric word, a license word, or a non-English variant) instead of dropping it. If it mostly returns license or security rejects, try a separate query with license words (`MIT`, `Apache-2.0`, `CC0`) to find default suggestions, and keep useful verified resources with other licenses as informed choices.
 5. **Prune.** Demote, and after repeated failure retire, a query that has 0 accepted results across 3 runs with at least 5 candidates reviewed. Keep at least one query per domain so thin domains are never abandoned. Move retired queries to `retired_queries` with the reason.
 6. **Add new vocabulary.** When a vetting pass finds a new failure mode, protocol term, or technique name (for example "centerline drift", "sole-contact IK", "symptom-to-layer"), add it to the matching cluster's queries and positive signals.
 7. **Feed back field reports.** Read [RESOURCE_BENCHMARKS.md](RESOURCE_BENCHMARKS.md). For resources tiered `caution`, and for domains where alternates have no benchmark yet, add targeted queries for better alternates. Adopt rubric suggestions that improve measurement, and add any new metric words to positive signals.

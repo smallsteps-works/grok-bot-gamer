@@ -952,7 +952,7 @@ Merged from the Wave 6 parallel research streams (December 29, 2026). Each entry
 
 ### Creator picks Unity without checking current license thresholds after the Runtime Fee cancellation (`ch_unity_license_thresholds_after_runtime_fee`)
 - **Symptom:** A growing game or a studio working for clients finds out late that its Unity license tier no longer fits.
-- **Fix:** Check total revenue and funding over the last 12 months against the current thresholds before choosing Unity, and re-check when revenue grows or when doing client work.
+- **Fix:** Check total revenue and funding over the last 12 months against the current thresholds before choosing Unity, and re-check when revenue grows or when doing client work. If it is the best fit, offer it with informed choice (playbooks/informed-license-choice.md): explain these conditions and a free alternative in plain words, let the creator decide, record the choice and obligations, and check them before release.
 - **Concrete settings & micro-insights:**
   - Unity blog, Sep 12, 2024: Runtime Fee cancelled for games customers effective immediately; Unity Personal remains free with the revenue and funding ceiling doubled from $100,000 to $200,000 USD; splash screen optional for Unity Personal games made with Unity 6.
   - Same post: effective January 1, 2025, Unity Pro price rises 8% to $2,200 USD annually per seat and is required for customers with more than $200,000 USD of total annual revenue and funding; Unity Enterprise rises 25% and is required above $25 million USD.

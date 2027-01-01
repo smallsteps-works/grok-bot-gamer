@@ -19,6 +19,8 @@ from pathlib import Path
 REPO_ROOT = Path(__file__).resolve().parent.parent
 
 REQUIRED_FILES = [
+    'playbooks/informed-license-choice.md',
+    'scripts/license_release_check.py',
     'README.md',
     'GAMING_BOT_OPERATING_MANUAL.md',
     'UPGRADE_PATCH_DROP_IN.md',
@@ -840,6 +842,27 @@ def check_node_currency() -> list[str]:
     return errs
 
 
+def check_informed_license_choice() -> list[str]:
+    """Protocol 29: creators get an informed choice for resources with license conditions."""
+    errs: list[str] = []
+    script = REPO_ROOT / 'scripts/license_release_check.py'
+    if not script.is_file():
+        return ['Missing scripts/license_release_check.py']
+    res = subprocess.run([sys.executable, str(script), '--self-test'], capture_output=True, text=True)
+    if res.returncode != 0:
+        errs.append(f'license_release_check.py --self-test failed: {(res.stdout + res.stderr).strip()[-1200:]}')
+    docs = ['GAMING_BOT_OPERATING_MANUAL.md', 'README.md', 'UPGRADE_PATCH_DROP_IN.md',
+            'skills/gamer-getting-started/SKILL.md', 'engines/roblox/ASSETS_3D_VFX_AUDIO_UI.md',
+            'engines/CROSS_ENGINE_ASSETS_AND_PUBLISHING.md', '.github/pull_request_template.md']
+    for doc in docs:
+        if 'playbooks/informed-license-choice.md' not in (REPO_ROOT / doc).read_text(encoding='utf-8'):
+            errs.append(f'{doc} missing the Informed license choice link')
+    manual = (REPO_ROOT / 'GAMING_BOT_OPERATING_MANUAL.md').read_text(encoding='utf-8')
+    if '### Protocol 29 — Informed license choice' not in manual:
+        errs.append('GAMING_BOT_OPERATING_MANUAL.md missing Protocol 29')
+    return errs
+
+
 def main() -> int:
     all_errors: list[str] = []
     all_errors.extend(check_required_files())
@@ -873,6 +896,8 @@ def main() -> int:
     all_errors.extend(rules_errs)
     all_errors.extend(ethos_errs)
     all_errors.extend(radar_errs)
+    license_errs = check_informed_license_choice()
+    all_errors.extend(license_errs)
     currency_errs = check_node_currency()
     all_errors.extend(currency_errs)
     qr_errs: list[str] = []
@@ -929,6 +954,7 @@ def main() -> int:
     print(f'Nearby-solution reasoning and insight traces (Protocol 25): {"PASS" if not nearby_errs else "FAIL"}')
     print(f'Platform rules precis and compliance protocol (Protocol 26): {"PASS" if not rules_errs else "FAIL"}')
     print(f'Outdated-node sweep and failed-attempt notes (Protocol 28): {"PASS" if not currency_errs else "FAIL"}')
+    print(f'Informed license choice and release check (Protocol 29): {"PASS" if not license_errs else "FAIL"}')
     print(f'Blinded independent verification links (Protocol 27): {"PASS" if not blind_errs else "FAIL"}')
 
     if all_errors:

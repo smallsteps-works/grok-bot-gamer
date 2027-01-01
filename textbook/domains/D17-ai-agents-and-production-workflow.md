@@ -782,7 +782,7 @@ Merged from the Wave 5 parallel research streams (December 28, 2026). Each entry
 
 ### Agent skills, rules and MCP servers from roundups may be compromised or unlicensed (`ch_agent_skill_registry_supply_chain`)
 - **Symptom:** A recommended skill or MCP server changes agent behavior, installs packages, or has no license.
-- **Fix:** Allowlist sources, read instruction and config files as text, reject items without a verifiable permissive license, and keep enforcement in host permissions rather than in skill text.
+- **Fix:** Allowlist sources, read instruction and config files as text, reject items without a verifiable license, offer items whose verified license has conditions with informed choice (playbooks/informed-license-choice.md), and keep enforcement in host permissions rather than in skill text.
 - **Concrete settings & micro-insights:**
   - roblox-dev-skill agent-safety: a skill is documentation and cannot enforce anything; enforcement comes from the host's permission system and Studio's MCP Permissions.
   - Rule repos audited in this pass (scoyoc5 Godot and Unity rules, MIT) contained only markdown rules and plugin metadata in the files read; no install hooks were present in those files.

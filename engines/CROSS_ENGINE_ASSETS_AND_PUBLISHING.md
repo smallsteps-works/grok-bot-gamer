@@ -50,16 +50,16 @@
 - **DragonBones** ([`DragonBones/DragonBonesJS`](https://github.com/DragonBones/DragonBonesJS), **MIT**): Open-source 2D skeletal animation runtime for TypeScript/WebGL (Phaser/PixiJS).
 - **GodotShaders** (https://godotshaders.com): Community 2D/3D shaders. All shader code is **CC0, MIT, or GNU GPL v3** (check the license badge on each shader page; preview images/videos are NOT covered).
 
-**CRITICAL LICENSE TRAP WARNINGS (Check Before Importing!):**
+**LICENSE CONDITIONS (Check Before Importing!):** Suggest CC0 first. Offer assets with other conditions through [Informed license choice](../playbooks/informed-license-choice.md) and keep every condition.
 
 | Source | URL | License | Commercial-Safe? | Mandatory Bot Guardrail |
 | --- | --- | --- | --- | --- |
 | **Kenney.nl** | https://kenney.nl/assets | **CC0 1.0 Public Domain** | **Yes (Zero restrictions)** | Default #1 drop-in pack (60,000+ sprites, tiles, UI, prompts, fonts). No attribution required. |
 | **itch.io CC0 Tag** | https://itch.io/game-assets/free/tag-cc0 | **CC0 1.0** (verify per page) | **Yes** | Always verify the License box on the individual itch.io page before downloading. |
-| **OpenGameArt.org** | https://opengameart.org | Mixed — **filter to CC0** | **Yes (when CC0)** | Never mix `GPL` / `CC-BY-SA` art into a closed commercial game without owner approval. |
-| **Shadertoy** | https://www.shadertoy.com | **CC BY-NC-SA 3.0 (Default!)** | **NO (Non-Commercial by default)** | **TRAP:** Never copy a Shadertoy shader into a commercial game unless the author explicitly puts `MIT` or `CC0` in the shader header comments. |
-| **Liberated Pixel Cup (LPC)** | https://github.com/OpenGameArt/LiberatedPixelCup & https://github.com/sanderfrenken/Universal-LPC-Spritesheet-Character-Generator | **GPL-3.0 / CC-BY-SA 3.0** | **Only WITH Copyleft** | **TRAP:** NOT CC0! Requires full layer-by-layer author credits AND ShareAlike on modified spritesheets. |
-| **Mana Seed** | https://selieltheshaper.weebly.com/user-license.html | **Proprietary Commercial** | **Only after purchase** | **TRAP:** NOT CC0 / NOT open-source. Commercial use allowed in finished games after buying; raw sheet redistribution is prohibited. |
+| **OpenGameArt.org** | https://opengameart.org | Mixed — **CC0 by default** | **Yes (when CC0)** | Offer `GPL` / `CC-BY-SA` art with informed choice, explaining the credit and sharing conditions before the creator decides. |
+| **Shadertoy** | https://www.shadertoy.com | **CC BY-NC-SA 3.0 (Default!)** | **NO (Non-Commercial by default)** | Check the shader header comments. If the author explicitly puts `MIT` or `CC0` there, follow that license; otherwise offer the shader with informed choice under CC BY-NC-SA 3.0 (non-commercial, credit, share alike), or with the author's separate permission. |
+| **Liberated Pixel Cup (LPC)** | https://github.com/OpenGameArt/LiberatedPixelCup & https://github.com/sanderfrenken/Universal-LPC-Spritesheet-Character-Generator | **GPL-3.0 / CC-BY-SA 3.0** | **Only WITH Copyleft** | Not CC0; offer with informed choice. Requires full layer-by-layer author credits AND ShareAlike on modified spritesheets. |
+| **Mana Seed** | https://selieltheshaper.weebly.com/user-license.html | **Proprietary Commercial** | **Only after purchase** | Not CC0 and not open-source; offer with informed choice. Commercial use allowed in finished games after buying; raw sheet redistribution is prohibited. |
 
 ---
 
@@ -104,7 +104,7 @@ Keep dialogue in dedicated narrative files so writing, branching, and localizati
 | **Colyseus** | https://github.com/colyseus/colyseus | **MIT** | **#1 beginner & WebGL multiplayer server.** Authoritative Node.js/TypeScript rooms with binary delta state sync (`@colyseus/schema`) + SDKs for JS/TS/Phaser, Unity, Godot. |
 | **LiteNetLib** | https://github.com/RevenantX/LiteNetLib | **MIT** | Lightweight C#/.NET reliable UDP transport (NAT punchthrough, channels) for Unity and Godot C#. |
 | **Nakama** (Heroic Labs) | https://github.com/heroiclabs/nakama | **Apache-2.0** | Full Go game backend (accounts, friends, chat, leaderboards, cloud saves, matchmaking, authoritative matches) with Godot/Unity/Unreal/JS SDKs. Truly OSI open-source with no instance caps. |
-| **SpacetimeDB** | https://github.com/clockworklabs/SpacetimeDB | **BSL 1.1** *(NOT OSI Open Source)* | Unified in-memory DB + game server (Rust/C#/TS modules + first-party Godot SDK). **License Caveat:** BSL 1.1 allows **at most 1 production instance** and forbids DBaaS; converts to **AGPL-3.0 with Linking Exception** on `2031-12-17` (or 4 years post-release). Confirm with owner before adopting. |
+| **SpacetimeDB** | https://github.com/clockworklabs/SpacetimeDB | **BSL 1.1** *(NOT OSI Open Source)* | Unified in-memory DB + game server (Rust/C#/TS modules + first-party Godot SDK). **License Caveat:** BSL 1.1 allows **at most 1 production instance** and forbids DBaaS; converts to **AGPL-3.0 with Linking Exception** on `2031-12-17` (or 4 years post-release). Offer with informed choice, explaining these conditions, and let the creator decide. |
 
 ---
 
@@ -219,7 +219,7 @@ Before a playtest handoff, run and record these checks from a known reset state:
 - **Optional Agent HTML-to-Video Editor:** [`heygen-com/hyperframes`](https://github.com/heygen-com/hyperframes) (**Apache-2.0**) complements deterministic `render(t)` + `ffmpeg` pipelines when agents need an HTML-authored trailer/clip editor.
 
 ### 6.8 Vetted Open-Source Tools From the Same Article (Live-Checked December 27, 2026)
-Only permissively licensed, game-relevant repos that were not already listed in this repository are added here. Stars and last-push dates are from the live GitHub API.
+At the time, only permissively licensed, game-relevant repos that were not already listed in this repository were added here. Stars and last-push dates are from the live GitHub API.
 
 | Repository | License | Stars | Last push | Use | Caveat |
 |---|---|---:|---|---|---|
@@ -244,7 +244,9 @@ Only permissively licensed, game-relevant repos that were not already listed in 
 
 **Optional, with caveats:** [`microsoft/TRELLIS.2`](https://github.com/microsoft/TRELLIS.2) (MIT image-to-3D, but needs an NVIDIA GPU with at least 24 GB) and [`lightningpixel/modly`](https://github.com/lightningpixel/modly) (MIT local image-to-3D desktop app; needs a local GPU, about 6 GB VRAM for smaller variants). [`HoldMyBeer-gg/blenderwright`](https://github.com/HoldMyBeer-gg/blenderwright) (MIT, 276 stars) is another Blender MCP bridge; the existing Blender MCP entry remains the default.
 
-**Not added (license or fit):** `Tencent-Hunyuan/Hunyuan3D-2.1` and `Tencent-Hunyuan/HY-Motion-1.0` (Tencent community licenses that exclude the EU, UK, and South Korea), `facebookresearch/sam-3d-objects` (custom SAM License), `Stability-AI/stable-fast-3d` (Stability community license, last push January 2025), `freemocap/freemocap` (AGPL-3.0), `amirmushichge/anime-game-builder`, `amirmushichge/blender-cinematic-loops`, `0xCodez/astra-3d-studio`, and `gregzaal/Gaffer` (no license file), `remotion-dev/remotion` (source-available Remotion Company License — use the deterministic Playwright + `ffmpeg` loop in §6.7 instead), `wrong-nebula/sculta` (GPL-3.0 — avoid as a dependency; Blender/Bob cover it), `anhao/ai-pose-gallery-zh` (third-party images excluded from MIT + adult content behind a toggle — unsafe for kids), plus the article's CAD, electronics, chip-design, and agent-orchestration sections, which are outside game building.
+**Not added at the time (license or fit):** `Tencent-Hunyuan/Hunyuan3D-2.1` and `Tencent-Hunyuan/HY-Motion-1.0` (Tencent community licenses that exclude the EU, UK, and South Korea), `facebookresearch/sam-3d-objects` (custom SAM License), `Stability-AI/stable-fast-3d` (Stability community license, last push January 2025), `freemocap/freemocap` (AGPL-3.0), `amirmushichge/anime-game-builder`, `amirmushichge/blender-cinematic-loops`, `0xCodez/astra-3d-studio`, and `gregzaal/Gaffer` (no license file), `remotion-dev/remotion` (source-available Remotion Company License — use the deterministic Playwright + `ffmpeg` loop in §6.7 instead), `wrong-nebula/sculta` (GPL-3.0 — copyleft; Blender/Bob are alternatives), `anhao/ai-pose-gallery-zh` (third-party images excluded from MIT + adult content behind a toggle — unsafe for kids), plus the article's CAD, electronics, chip-design, and agent-orchestration sections, which are outside game building.
+
+Any of these with a verified license can now be offered through [Informed license choice](../playbooks/informed-license-choice.md), after a security audit. The projects without a license file and the unsafe gallery remain flagged.
 
 ### 6.9 Name the Technique, Not the Vibe (Visual Polish Smart Defaults)
 
@@ -305,8 +307,8 @@ Distilled from a vetted December 27, 2026 X post by `@kenonews` (https://x.com/k
 | [`mitsuba-renderer/mitsuba3`](https://github.com/mitsuba-renderer/mitsuba3) | BSD-3-Clause | Not added — offline differentiable research renderer; engines' own renderers cover game lighting. |
 | [`ManimCommunity/manim`](https://github.com/ManimCommunity/manim) | MIT | Not added — math explainer animation; not gameplay. Could be revisited only for tutorial/explainer videos. |
 | [`rerun-io/rerun`](https://github.com/rerun-io/rerun) | Apache-2.0 OR MIT | Not added — robotics/spatial telemetry visualizer; not a game tool. |
-| [`wrong-nebula/sculta`](https://github.com/wrong-nebula/sculta) | GPL-3.0 | **Rejected** (already recorded) — copyleft dependency. |
-| [`remotion-dev/remotion`](https://github.com/remotion-dev/remotion) | Source-available Remotion License (company license for larger for-profit teams) | **Rejected** (already recorded) — not an open-source license. |
+| [`wrong-nebula/sculta`](https://github.com/wrong-nebula/sculta) | GPL-3.0 | **Offer with informed choice** — GPL-3.0 copyleft dependency. |
+| [`remotion-dev/remotion`](https://github.com/remotion-dev/remotion) | Source-available Remotion License (company license for larger for-profit teams) | **Offer with informed choice** — source-available license, not an open-source license. |
 
 A reply suggested `mfranzon/print3d` (MIT), a 3D-printing skill; skipped as unrelated to building playable games.
 
@@ -437,12 +439,12 @@ Distilled from a vetted December 28, 2026 X post by `@iamfounder_` (https://x.co
 | [Clearwater](https://github.com/Aureliengmz/clearwater) ([demo](https://aureliengmz.github.io/clearwater/)) | MIT (LICENSE) | Real-time photoreal **shallow water** in a single HTML file: WebGL2, no libraries, no build step, no external assets. FFT waves, interactive ripples, caustics, refraction, adaptive resolution. | **Optional reference** for browser water. Study or adapt the shader code into the game's own renderer (Three.js, Babylon.js); it is a tech demo, not a game template. Needs WebGL2 with float render targets. |
 | [Tidewater](https://github.com/dgreenheck/tidewater) ([demo](https://dgreenheck.github.io/tidewater/)) | MIT (LICENSE); `CREDITS.md` lists third-party assets: CC0 Freesound audio, CC0 Poly Haven scans, MIT Microsoft Rocketbox characters, OFL/Apache fonts | Browser island fishing game with a high-end ocean: four-cascade FFT ocean, breaking shore waves, swash, boat wake, caustics, underwater view, physically based sky and volumetric clouds. Useful as a **reference implementation** for ocean, sky, and water-game loops (line-tension fishing, selling catches, gear upgrades). | **Optional reference, heavy.** Runs on **WebGPU** only and targets a high-end GPU; the first load compiles several hundred shaders and can take a minute or more. Its own small engine, not Three.js. Keep third-party asset credits with any reused assets. Not a mobile default. |
 | [Open Source 3D Assets](https://github.com/ToxSam/open-source-3D-assets) ([site](https://www.opensource3dassets.com/)) and [Polygonal Mind CC0 GLB models](https://github.com/ToxSam/cc0-models-Polygonal-Mind) | Registry metadata **CC0 1.0** (LICENSE); model repo **CC0-1.0**; all 18 listed projects marked CC0 | 991 GLB models from Polygonal Mind's 2018–2023 projects: medieval fair, Egyptian-style tombs, parks, gardens, neon and vaporwave streets, towers, transit, holiday sets. JSON index with direct `.glb` links, ready for any engine. | **Added (CC0 reuse source).** Stylized metaverse art: match the game's style, check triangle counts against the platform budget (Roblox `MeshPart` limit 20,000), and log each file in `ASSET_LEDGER.md`. The registry README says individual collections state their own license, so confirm CC0 on the collection before reuse. |
-| [MakeHuman](https://static.makehumancommunity.org/makehuman.html) | Application source **AGPL-3.0**; bundled base mesh, targets, textures, clothes, poses **CC0 1.0**; exported models treated as **CC0** by the project (LICENSE.md and official FAQ) | Offline generator for realistic human bodies that can be exported as FBX, OBJ, or DAE and brought into Blender for rigging. | **Optional, caveated.** Use the exported CC0 models only; do not bundle or modify the AGPL application inside a game. Third-party MakeHuman community assets have their own licenses, so check each one. Realistic bodies are usually heavier than stylized CC0 characters; decimate for tight budgets and run the deformation test (§6.2). Last repository push August 2024. |
+| [MakeHuman](https://static.makehumancommunity.org/makehuman.html) | Application source **AGPL-3.0**; bundled base mesh, targets, textures, clothes, poses **CC0 1.0**; exported models treated as **CC0** by the project (LICENSE.md and official FAQ) | Offline generator for realistic human bodies that can be exported as FBX, OBJ, or DAE and brought into Blender for rigging. | **Optional, caveated.** Prefer the exported CC0 models. Bundling or modifying the AGPL application inside a game brings AGPL obligations; offer that with informed choice if the creator needs it. Third-party MakeHuman community assets have their own licenses, so check each one. Realistic bodies are usually heavier than stylized CC0 characters; decimate for tight budgets and run the deformation test (§6.2). Last repository push August 2024. |
 | [JangaFX free VDB animations](https://jangafx.com/software/embergen/download/free-vdb-animations) | CC0 (stated on the download page) | Volumetric fire, smoke, explosion, dust, and cloud simulations made in EmberGen. | **Not added as a game asset.** VDBs are offline volume files for renderers such as Blender, and several downloads are 1–6.6 GB. Game engines do not play VDBs directly; a rendered flipbook (see TsubuNova, §6.12) is the practical route. EmberGen itself is paid software. |
 
 **Skipped:**
 - **Interface In Game** (https://interfaceingame.com): a gallery of screenshots and videos of commercial games' menus and HUDs, with no reuse license. Reference-only at most, and already covered by the OpenGame Game UI Database (§6.13.2).
-- **Already in this repository:** Quaternius, Poly Haven, ambientCG, Kenney, OpenGameArt (filter to CC0), Freesound (filter to CC0), game-icons.net (CC BY 3.0, credit the artist), and Mixamo (free account; follow Adobe's terms).
+- **Already in this repository:** Quaternius, Poly Haven, ambientCG, Kenney, OpenGameArt (CC0 by default), Freesound (CC0 by default), game-icons.net (CC BY 3.0, credit the artist), and Mixamo (free account; follow Adobe's terms).
 - **Hype and cost claims:** "11 hours, 887M tokens, 48 subagents" and "3 billion tokens" describe one author's spend on one model and tool setup. They are not quality evidence, and a large token budget is not a target. Replies under the post argue that trailer-like visuals without story, progression, or loops are not a finished game, which supports the story-planning and cell-polish gates above.
 - **Tool-specific setup:** Claude Code installation, "ultracode," and effort settings are specific to one vendor's tool and are not bot defaults.
 
@@ -484,7 +486,7 @@ Distilled from two vetted December 28, 2026 X posts: `@ravisparikh` launching cl
 | Part | License (verified) | Game-dev use |
 |---|---|---|
 | Engine (`engine/`) and `physika` command-line package (`python/`) | MIT **or** Apache-2.0, at your option | Standalone bakes in plain Python; export USD, Alembic, glTF, or vertex animation textures (VAT). |
-| Blender add-on (`blender/physika/`) | **GPL-3.0-or-later** | Offline Blender editor tool only, the same rule as other GPL Blender add-ons: never bundle it into a game runtime or proprietary code. |
+| Blender add-on (`blender/physika/`) | **GPL-3.0-or-later** | Suggested for offline Blender editor use only, like other GPL Blender add-ons; bundling it into a game runtime or proprietary code requires following its GPL terms, so offer that with informed choice. |
 | Example scripts, docs, agent skill | MIT (examples); MIT or Apache-2.0 (docs and skill) | Reference scenes and agent instructions. |
 | Exported bakes (GLB, VAT, morph-target clips, flipbooks) | Your scene's own content | Ship the exported animation, not the tool. Keep third-party notices if you redistribute the engine itself. |
 
@@ -829,7 +831,7 @@ Distilled from a vetted December 28, 2026 X post by `@unifiedenergy11` (https://
 | Realism LoRA (`suayptalha/Z-Image-Turbo-Realism-LoRA`) | Apache-2.0 | Yes |
 | `stable-diffusion.cpp` runtime | MIT | Yes (a tool; outputs are yours) |
 
-Rule for bots: for anything that ships in a commercial game, use only the Apache-2.0 or BSD packs, and use **RealESRGAN_x4plus** rather than 4x-UltraSharp. Do not install `flux2_klein_9b_pro` or rely on 4x-UltraSharp for commercial work.
+Default suggestion for bots: for anything that ships in a commercial game, suggest the Apache-2.0 or BSD packs, and **RealESRGAN_x4plus** rather than 4x-UltraSharp. If `flux2_klein_9b_pro` or 4x-UltraSharp is the best fit, offer it through [Informed license choice](../playbooks/informed-license-choice.md) and explain its non-commercial terms; a commercial release needs separate permission or a different license.
 
 **Where it could help a game project (optional, offline art preparation only):**
 - Large still images: key art, store-page and capsule backgrounds, title and menu backdrops, visual-novel or cutscene backgrounds, and concept art that needs to be enlarged.

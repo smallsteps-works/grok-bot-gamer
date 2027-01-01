@@ -63,7 +63,7 @@ Roblox maintains **23 official uncopylocked Studio Templates** (source: [Creator
 
 ## 2. Community Open-Source Forkable Genre Starter Kits (8 Genres)
 
-Every repository below was live-verified on December 26, 2026. Repositories with **MIT / Apache-2.0 / MPL-2.0** licenses are safe to fork and build commercial Roblox games upon. **AGPL-3.0 / GPL-3.0** and **Unspecified** repositories are study-only (see §2.2) and must not be embedded in a closed commercial game.
+Every repository below was live-verified on December 26, 2026. Repositories with **MIT / Apache-2.0 / MPL-2.0** licenses are safe to fork and build commercial Roblox games upon. **AGPL-3.0 / GPL-3.0** repositories can be offered through [Informed license choice](../../playbooks/informed-license-choice.md) (see §2.2); embedding them in a commercial game requires following their copyleft terms, such as sharing source code. **Unspecified** repositories are study-only until a license is verified.
 
 The 8 genres covered are: **1. Obby / Platformer**, **2. Tycoon / Base Builder**, **3. Simulator / Pet / RNG**, **4. RPG / Dungeon**, **5. Survival / Crafting**, **6. Horror**, **7. PvP / Combat / FPS**, and **8. Racing / Vehicle**. A **Round-Based / Party / Minigame** foundation built from official Roblox templates is included alongside them, plus a Rojo base scaffold and a community meta-catalog.
 
@@ -81,18 +81,20 @@ The 8 genres covered are: **1. Obby / Platformer**, **2. Tycoon / Base Builder**
 | **Racing / Vehicle** | **A-Chassis** (`lisphm`) | https://github.com/lisphm/A-Chassis | **MPL-2.0** | Industry-standard community Roblox car chassis with suspension, gearing, tuning docs, and active releases (MPL-2.0 allows commercial use while keeping edits to MPL files MPL). |
 | **Round-Based / Party / Minigame** | **Capture the Flag** (`92721754`) + **Laser Tag** (`17823019220`) + **Event Sequencer** | https://create.roblox.com/docs/resources/templates | Roblox ToS (Free to remix) | Combine Laser Tag's round state machine (`Intermission -> Active -> PostRound`) with Roblox's official [Event Sequencer](https://create.roblox.com/docs/resources/modules/event-sequencer) module for party/minigame lobbies. |
 
-**Genre coverage note:** Every verified community kit for **Simulator / Pet / RNG** and **RPG / Dungeon** is *Unspecified* or **AGPL-3.0**, so all of them are study-only (§2.2). For those genres, start from an official template (**Move It Simulator** `5353920686` for simulators; **Village** `520390648` or **Castle** `203810088` for RPG hubs), add the permissive drop-in systems in §4, and write original Luau. For commercial FPS builds, use the official **FPS System** (`17823017290`) or **Laser Tag** (`17823019220`) plus `FastCast2` instead of the GPL-3.0 SPEARHEAD weapon system.
+**Genre coverage note:** Every verified community kit for **Simulator / Pet / RNG** and **RPG / Dungeon** is *Unspecified* or **AGPL-3.0**. Unspecified kits are study-only, and AGPL kits can be offered with informed choice (§2.2). For the default suggestion in those genres, start from an official template (**Move It Simulator** `5353920686` for simulators; **Village** `520390648` or **Castle** `203810088` for RPG hubs), add the permissive drop-in systems in §4, and write original Luau. For the default commercial FPS suggestion, use the official **FPS System** (`17823017290`) or **Laser Tag** (`17823019220`) plus `FastCast2` instead of the GPL-3.0 SPEARHEAD weapon system.
 
-### 2.2 Study-Only / Reference Kits (Copyleft AGPL-3.0 / GPL-3.0 or Unspecified License — Do NOT Embed in Closed Commercial Games)
+### 2.2 Copyleft and Reference Kits (Copyleft AGPL-3.0 / GPL-3.0 or Unspecified License)
+
+Offer AGPL-3.0 / GPL-3.0 kits through [Informed license choice](../../playbooks/informed-license-choice.md). If the creator chooses one, the game must follow its source-sharing terms or the creator needs separate permission. Kits with an unspecified license are for reference only; tell the creator plainly that their permission is unknown.
 
 | Genre | Repository / Kit | URL | License | What It Provides & How to Use It |
 |---|---|---|---|---|
 | **Simulator / Pet** | **roblox-petsystem** (`SeenKid`) | https://github.com/SeenKid/roblox-petsystem | Unspecified *(verify / reference)* | Drop-in pet follow/equip system for simulator and collector games; pair with `ProfileStore` for persistent inventory. |
-| **Simulator / RNG** | **colorrng** (`OttoHatt`) | https://github.com/OttoHatt/colorrng | **AGPL-3.0** *(Study/Reference only — copyleft!)* | Complete RNG Roblox game architecture using the Nevermore ecosystem. **Warning**: AGPL-3.0 requires disclosing full source if modified; study the loop pattern and write clean MIT Luau. |
+| **Simulator / RNG** | **colorrng** (`OttoHatt`) | https://github.com/OttoHatt/colorrng | **AGPL-3.0** *(Offer with informed choice — copyleft)* | Complete RNG Roblox game architecture using the Nevermore ecosystem. **Warning**: AGPL-3.0 requires disclosing full source if modified; study the loop pattern and write clean MIT Luau. |
 | **Simulator / RNG** | **UGC-Box-RNG** (`f1shyondrugs`) | https://github.com/f1shyondrugs/UGC-Box-RNG | Unspecified *(Study/Reference)* | Full RNG box-opening game structure for studying roll tables, pity/luck curves, and UI presentation (enforce May 2026 Paid Random Items compliance). |
 | **RPG / Dungeon** | **roblox-rpg-kit** (`jakierice`) | https://github.com/jakierice/roblox-rpg-kit | Unspecified *(Study/Reference)* | Assets and modular RPG functionality (character progression, combat hooks, world structure). Combine with MIT `SimpleDialogue` + `Questline` + `Satchel` for a clean permissive RPG stack. |
 | **Horror / Co-op** | **haunted-mansion-roblox-game** (`freesk`) | https://github.com/freesk/haunted-mansion-roblox-game | Unspecified *(Study/Reference)* | Co-op Roblox horror mansion escape project structure. |
-| **PvP / FPS / Weapons** | **SPEARHEAD** (`Nyemse`) | https://github.com/Nyemse/SPEARHEAD | **GPL-3.0** *(Study/Reference only — copyleft!)* | Open-source Roblox weapon system. **Note**: Because it is GPL-3.0, use Roblox's official **FPS System** (`17823017290`) or **Laser Tag** (`17823019220`) + `FastCast2` for permissive commercial FPS builds. |
+| **PvP / FPS / Weapons** | **SPEARHEAD** (`Nyemse`) | https://github.com/Nyemse/SPEARHEAD | **GPL-3.0** *(Offer with informed choice — copyleft)* | Open-source Roblox weapon system. **Note**: Because it is GPL-3.0, the default permissive suggestion is Roblox's official **FPS System** (`17823017290`) or **Laser Tag** (`17823019220`) + `FastCast2` for permissive commercial FPS builds. |
 | **PvP / Combat & Vehicles** | **combatframework** (`Woster0`) & **CombatSystems** (`monobrov1234`) | https://github.com/Woster0/combatframework · https://github.com/monobrov1234/CombatSystems | Unspecified *(Study/Reference)* | Community combat and vehicle/gun library references. |
 
 ### 2.3 Meta-Catalog
@@ -164,9 +166,9 @@ Libraries marked *Unspecified*, or listed only as "Open-Source" without a stated
 
 When a creator with **only an idea and zero dev experience** asks their Game-Building Grok Bot to build a Roblox game, starting from a verified kit cuts time-to-first-playable from weeks to hours—**if** the bot enforces strict safety and originality gates:
 
-1. **Match Genre -> Permissive Kit (Never Copyleft for Closed Commercial Games)**:
+1. **Match Genre -> Permissive Kit by Default; Copyleft with Informed Choice**:
    - Pick **one** primary foundation: e.g., Roblox **Platformer** (`18636963376`) for obby/platformer, **`gue-hub/roblox-tycoon-kit`** (MIT) for tycoon, **`TemujinCalidius/SurvivorCore`** (MIT) for survival, **`ReRand/RENTED_old_rbx`** (Apache-2.0) for horror, Roblox **Laser Tag** (`17823019220`) for FPS, or **`OpenChassis`** (MIT) for racing.
-   - Run a **License & Attribution Check**: confirm MIT / Apache-2.0 / MPL-2.0 / CC0-1.0 / Roblox Template. Reject AGPL/GPL kits for direct code embedding (study-only) and preserve required copyright/MIT notices in `THIRD_PARTY_LICENSES.md`.
+   - Run a **License & Attribution Check**: confirm MIT / Apache-2.0 / MPL-2.0 / CC0-1.0 / Roblox Template. Offer AGPL/GPL kits for direct code embedding only through [Informed license choice](../../playbooks/informed-license-choice.md), and preserve required copyright/MIT notices in `THIRD_PARTY_LICENSES.md`.
 2. **Audit & Strip Bloat Before Importing into Rojo (Backdoor Scan)**:
    - Scan every script in the kit for `require(numericAssetId)` (potential backdoor/virus in community `.rbxm`/`.rbxl` files), `getfenv`/`setfenv`, obfuscated strings, or hardcoded remote endpoints. **Never** run an uninspected Toolbox model.
    - Delete placeholder branding, unused maps, and demo ads. Keep only the core state machine, data schema, and verified modules.
