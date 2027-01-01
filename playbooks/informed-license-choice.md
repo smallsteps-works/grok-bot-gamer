@@ -10,23 +10,23 @@ Read the actual license for the version you would use, including separate terms 
 - The cost or the steps, if known. If the cost is unknown, say so. Never guess a price.
 - The closest free, no-strings alternative and what the creator gives up or gains with it. If there is no close alternative, say that.
 - **Before the buttons:** a brief side-by-side preview of both options and the pros and cons of each, as described below.
-- Four equal choices: **use it and follow its license**, **use the free alternative**, **Start free now, upgrade later**, or **decide later**. For the start-free option, say which free path the game will use now and that the trial won't start until the creator chooses to go commercial.
+- Four equal choices: **use it and follow its license**, **use the free alternative**, **Start free now, upgrade later**, or **decide later**. For the start-free option, ask about the creator's commercial intent when the license's free terms depend on it, say honestly which free path the game will use now, and explain when any commercial trial actually starts (for some licenses, a trial starts at first commercial-purpose use).
 
 Example for a web game (bracketed previews are placeholders in this template; attach the actual captured images and clips before showing the card):
 
 > **LYGIA gives your game ready-made visual effects.**
-> You can use it for free in a non-commercial game, or try it for 30 days for a commercial game. To keep using it commercially, you need its commercial license by keeping an active sponsorship or contributing to the project (Patron License), or by buying a permanent license for one version.
+> You can use it for free in a personal hobby game with no plan to sell it (or for a qualifying non-commercial organization), or try it for 30 days for commercial use (one 30-day trial per company, starting at first commercial-purpose use). To keep using it commercially, you need its Patron License (by keeping an active qualifying sponsorship or being a listed contributor — it continues only while you qualify, and covers one person at a time for a company) or a permanent commercial license for one version.
 > **Cost:** I don't know the current price. Nothing will be bought without your approval.
 >
 > | | **LYGIA** | **Free alternative: Three.js** |
 > |---|---|---|
 > | **Your game** | [LYGIA water effect in your game] | [Three.js water effect in your game] |
 > | **In motion** | [3-second clip] | [3-second clip] |
-> | **Good points** | • Ready-made water effect with fine detail<br>• Quicker to set up for this effect<br>• Free to build with now if your game stays non-commercial | • Looks similar and fits your game<br>• Free even if you sell the game<br>• Simple effect that does less drawing work |
+> | **Good points** | • Ready-made water effect with fine detail<br>• Quicker to set up for this effect<br>• Free to build with now for a strictly non-commercial game with no plan to sell | • Looks similar and fits your game<br>• Free even if you sell the game<br>• Simple effect that does less drawing work |
 > | **Downsides** | • Heavily detailed effects can slow older phones<br>• Selling the game needs a license<br>• If the license ends, I'd switch this effect | • Some details look a little different<br>• Building a closer match takes more work<br>• I'd need to test and maintain our own version |
 > | **Things to know** | Keep both applicable license texts with the game. I haven't measured how fast either version runs on your phone. | Keep the Three.js license notice with the game. |
 >
-> **Start free now, upgrade later:** I'll build with LYGIA for a non-commercial game and keep this effect in one place, so it's easy to change later. The 30-day commercial trial won't start until you choose to go commercial.
+> **Start free now, upgrade later:** Are you building this strictly for fun with no plan to sell it, or might you sell or monetize it later? Because LYGIA's free personal use doesn't cover a game with an anticipated commercial use, building with LYGIA on a game you plan or might sell would start its 30-day commercial trial right away. If you might sell it, I'll start with the free Three.js effect in one place so no trial starts until you choose to try or license LYGIA. If it's strictly non-commercial with no plan to sell, I can start with LYGIA under its free terms and keep it in one place in case your plans change.
 >
 > Which would you like?
 > - **Use LYGIA and follow its license**
@@ -50,16 +50,16 @@ Before showing the choice buttons, put a brief side-by-side preview of the licen
 
 **Fair and safe.** Use the same scene, camera, lighting, resolution, quality settings, device, animation time and input for both options. Display both at the same size with plain labels. Change only the option being compared. Don't polish one preview and leave the other rough, and don't use highlighted buttons or wording that pushes either side.
 
-Run the license and security checks first. Don't execute a resource with a failed security check, an unfinished security check or an unclear license just to make a preview; show the unavailable message instead. Respect license limits on previews and trials. Work in a private copy or temporary test scene, never publish test scenes, and leave the creator's game unchanged. Reuse installed capture tools and set a short timeout (about 60 seconds per option). Close anything you started afterwards.
+Run the license and security checks first. Don't execute a resource with a failed security check, an unfinished security check or an unclear license just to make a preview; show the unavailable message instead. Respect license limits on previews and trials: if a license doesn't allow free evaluation for a planned commercial game, don't run the licensed resource just to capture a preview without asking the creator first (otherwise you could start their commercial trial early); show an unavailable notice or an official sample labeled as an illustration instead. Work in a private copy or temporary test scene, never publish test scenes, and leave the creator's game unchanged. Reuse installed capture tools and set a short timeout (about 60 seconds per option). Close anything you started afterwards.
 
-**If a preview can't be made**, put a plain message in that option's place: *"I couldn't make a preview of this option because your game editor isn't open."* Still show the other real preview if there is one. If there is no free alternative, say so. Never fake a preview or use an unrelated image. If an illustration would help, label it directly on the card, in plain words: *"Illustration only — this is not a picture of this option in your game."*
+**If a preview can't be made**, put a plain message in that option's place: *"I couldn't make a preview of this option because your game editor isn't open."* Still show the other real preview if there is one, and remind the creator that a missing preview doesn't mean that option is worse. If there is no free alternative, say so. Never fake a preview or use an unrelated image. If an illustration would help, label it directly on the card, in plain words: *"Illustration only — this is not a picture of this option in your game."*
 
 Save previews in the game project under `choice-previews/<resource-id>/`. Keep these files as the record of what was shown; use a new subfolder for fresh previews. Exclude the preview folder from the published game, because it may contain the option the creator didn't choose. Reuse cached previews only while the game scene, resource versions and settings are unchanged, except when a later commercial decision requires fresh previews.
 
 #### Roblox Studio test place
 
 1. Save a private local copy of the game as a test place and open that copy in Studio. Don't publish it. Add both options as separate root objects inside the test scene, or use one shared module that switches between them.
-2. With Studio MCP `execute_luau`, set the camera to the creator's usual game view and hide debug overlays. Use the actual camera position and target from that game:
+2. With Studio MCP `execute_luau` (passing the required `datamodel_type`, such as `Edit` or `Client`), set the camera to the creator's usual game view and hide debug overlays. Use the actual camera position and target from that game:
    ```lua
    local camera = workspace.CurrentCamera
    camera.CameraType = Enum.CameraType.Scriptable
@@ -73,7 +73,7 @@ Save previews in the game project under `choice-previews/<resource-id>/`. Keep t
 
 #### Web, Three.js and Babylon.js
 
-Reuse the project's Playwright setup (see [web playbook](../engines/webgl/PLAYBOOK.md)). Serve a temporary preview page from the local dev server, bound to localhost, with one option switch such as `?option=licensed` or `?option=free`. Have the page load the creator's scene, reset to the same camera and random seed, and set `window.previewReady = true` after assets load and the first frames render. The preview page should also expose `window.renderPreviewAt(seconds)`, which draws that exact animation time. In Three.js, call `renderer.render(scene, camera)`; in Babylon.js, call `scene.render()`. Set Three.js `preserveDrawingBuffer: true` on this preview renderer if the page itself reads the canvas.
+Reuse the project's Playwright setup (see [web playbook](../engines/webgl/PLAYBOOK.md)). Serve a temporary preview page from the local dev server, bound to localhost, with one option switch such as `?option=licensed` or `?option=free`. Have the page load the creator's scene, reset to the same camera and random seed, and set `window.previewReady = true` after assets load and the first frames render. Pause the game's automatic `requestAnimationFrame` loop in preview mode and expose `window.renderPreviewAt(seconds)`, which draws that exact animation time without a live loop overwriting the frame. In Three.js, call `renderer.render(scene, camera)`; in Babylon.js, call `scene.render()`. Set Three.js `preserveDrawingBuffer: true` on this preview renderer if the page itself reads the canvas.
 
 Save this temporary script in the game project and run it from the project folder with `node choice-previews/capture.cjs`. Adjust the local address to the running dev server.
 
@@ -128,7 +128,10 @@ const { execFileSync } = require("child_process");
 
 Run with `--clips` only when motion matters. If FFmpeg isn't installed, Playwright can record video instead: set `recordVideo` on each browser context, play the same three seconds for both options, close the context, and trim the loading time from both clips. If Playwright isn't installed and you only need a still, headless Chrome or Chromium also works when the page renders at a fixed time:
 
+On GPU-less Linux machines, if headless Chromium fails to create a WebGL context, launch it with `args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"]`.
+
 ```bash
+mkdir -p choice-previews/lygia
 google-chrome --headless=new --window-size=960,540 --virtual-time-budget=5000 --screenshot=choice-previews/lygia/licensed.png "http://127.0.0.1:4173/preview.html?option=licensed"
 ```
 Chrome saves the screenshot in the current folder when given a relative path; check that the file exists. For interactive items, reuse the same preview page with a toggle and open it locally for the creator. **Sources:** [Playwright screenshots](https://playwright.dev/docs/screenshots) and [Playwright videos](https://playwright.dev/docs/videos) (official docs).
@@ -358,7 +361,9 @@ Confirm the files exist before saving. Absolute paths, web addresses and paths t
 
 ## Starting free and upgrading later
 
-When the creator chooses **Start free now, upgrade later**, use the licensed resource under its free terms if its license allows the creator's current use. Otherwise, use the free alternative. Tell the creator which one you chose and why. Check the actual license: for example, LYGIA's license describes personal use as use without an anticipated commercial application. If the creator already intends to sell the game and it's unclear whether starting with the licensed resource is allowed, use the free alternative or explain the uncertainty and let the creator decide before starting any trial.
+When the creator chooses **Start free now, upgrade later**, ask about their commercial intent first whenever the license's free terms depend on it (for example: strictly non-commercial with no plan to sell, might sell or monetize later, or building for work/sale). Use the licensed resource under its free terms only if the license actually allows the creator's current use and intent; otherwise, start with the free alternative. Tell the creator which path you chose and why.
+
+Check the actual license carefully. For example, LYGIA's [Prosperity Public License 3.0.0](https://raw.githubusercontent.com/patriciogonzalezvivo/lygia/main/LICENSE.md) allows free personal use only *"without any anticipated commercial application"* (or for qualifying non-commercial organizations such as charities, schools, public research bodies, or government), and its 30-day commercial trial (one trial per company) starts at first commercial-purpose use. If the creator plans or thinks they might sell the game, building with LYGIA right now would start that 30-day trial immediately — so **Start free now, upgrade later** must start with the **free alternative** behind one swap point instead.
 
 Put the whole feature behind **one module or one shared material**. Every other part of the game uses that single swap point, so switching later changes only that module or material. Keep unused licensed files out of the release. Search for direct uses before finishing, and fix any that bypass the swap point.
 
@@ -366,20 +371,22 @@ Add `upgrade_plan` to the resource record:
 
 ```json
 {
-  "starting_with": "licensed_free",
-  "free_use_terms": "Use LYGIA only while the game is non-commercial; include its license notice.",
+  "starting_with": "free_alternative",
+  "commercial_intent": "possible",
+  "free_allows_anticipated_commercial": false,
+  "free_use_terms": "Start with the MIT Three.js water shader because the creator might sell the game and Prosperity 3.0.0 personal use excludes anticipated commercial applications.",
   "swap_point": "src/effects/water.js",
   "what_to_switch": "Switch the water effect between LYGIA shaders and the Three.js water shader; other files use only this module.",
   "free_alternative": "Three.js water shader (MIT), keeping the Three.js license notice",
-  "trial_terms": "30 days for commercial use; one trial per company. Starts only when the creator chooses to start the trial.",
+  "trial_terms": "30 days for commercial use; one trial per company. Starts at first use for a commercial purpose (including building a game with an anticipated commercial application).",
   "trial_days": 30,
   "trial_start": null,
-  "commercial_terms": "Active Patron License through sponsorship or contribution, or a permanent commercial license for one version.",
+  "commercial_terms": "Active Patron License through qualifying sponsorship or contribution (lasts while you qualify; one seat at a time for a legal entity), or a permanent commercial license for one version.",
   "decision": "pending"
 }
 ```
 
-`starting_with` is `licensed_free` or `free_alternative`. `swap_point` is the project-relative file for the module or material; for a Roblox place, use the synced script's path or a relative identifier for the Studio instance, such as `ReplicatedStorage/EffectChoice`. If there is no trial, set `trial_days` to `null` and say so in `trial_terms`. Leave `trial_start` as `null` both here and in the license obligations. Keep the usual notices for whichever path is used.
+`starting_with` is `licensed_free` or `free_alternative`. Record `commercial_intent` (`none`, `possible` or `planned`) and `free_allows_anticipated_commercial` (`true` or `false`) when the license's free terms depend on commercial intent; if `free_allows_anticipated_commercial` is `false` and commercial use is `possible` or `planned`, the release check blocks `starting_with: "licensed_free"` while `decision` is `pending`. `swap_point` is the project-relative file for the module or material; for a Roblox place, use the synced script's path or a relative identifier for the Studio instance, such as `ReplicatedStorage/EffectChoice`. If there is no trial, set `trial_days` to `null` and say so in `trial_terms`. Leave `trial_start` as `null` both here and in the license obligations. Keep the usual notices for whichever path is used.
 
 When the creator marks the game for commercial release, set the top-level `marked_for_commercial_release` to `true`. If the release check sees a commercial build, it also detects any pending plan. In either case, **commercial release stays blocked until the creator decides**. If the creator goes back to keeping the game non-commercial, change the flag back only with their agreement.
 
@@ -421,7 +428,7 @@ For a resource whose free license depends on team size or organization type, rec
 }
 ```
 
-This shortened example shows only the tier fields; keep the usual resource fields too. Remotion is free for individuals, for-profits with up to 3 employees, and non-profits ([Remotion license FAQ](https://www.remotion.dev/docs/license-pricing-compliance/faq), official docs). When the recorded team size goes above a matching threshold, the release check gives a plain heads-up and doesn't block shipping for that reason alone. If the team details needed for a recorded tier are missing, it also gives a heads-up.
+This shortened example shows only the tier fields; keep the usual resource fields too. For licenses like Remotion, record the **whole organization's total headcount** in `team_size` (not just the people working on the game or using the tool). Remotion is free for individuals, for-profit organizations with up to 3 employees, qualifying non-profits, and non-commercial evaluation ([Remotion License](https://raw.githubusercontent.com/remotion-dev/remotion/main/LICENSE.md) and [Remotion license FAQ](https://www.remotion.dev/docs/license-pricing-compliance/faq), official docs — note that government entities, educational institutions, commercial subsidiaries, trade associations and commercially focused organizations need written permission). When the recorded team size goes above a matching threshold, the release check gives a plain heads-up and doesn't block shipping for that reason alone. If the team details needed for a recorded tier are missing, it also gives a heads-up.
 
 ## 3. Check once at release
 

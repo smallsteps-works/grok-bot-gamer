@@ -74,8 +74,16 @@ def preview_errors(previews, base: Path) -> list[str]:
             if not nonempty(p.get("reason")) or p.get("path") is not None:
                 errors.append("a missing preview needs a reason and must not point to an image.")
         elif status in ("shown", "illustrative"):
-            if project_relative(p.get("path"), base) is None:
+            target = project_relative(p.get("path"), base)
+            if target is None:
                 errors.append("every preview must be a relative file path inside the game project.")
+            else:
+                try:
+                    exists = target.is_file() and target.stat().st_size > 0
+                except OSError:
+                    exists = False
+                if not exists:
+                    errors.append("a recorded preview file is missing or empty.")
             if status == "illustrative" and (not nonempty(p.get("label")) or not nonempty(p.get("reason"))):
                 errors.append("an illustrative preview needs a clear label and a reason.")
         else:
@@ -112,9 +120,23 @@ def upgrade_errors(r, release: str, base: Path) -> list[str]:
         errors.append("the switching plan doesn't record whether the trial has started.")
     trial_start = plan.get("trial_start")
 
+    intent = plan.get("commercial_intent")
+    if "commercial_intent" in plan and intent not in ("none", "possible", "planned"):
+        errors.append("the switching plan's commercial intent isn't clear.")
+    allows_anticipated = plan.get("free_allows_anticipated_commercial")
+    if "free_allows_anticipated_commercial" in plan and not isinstance(allows_anticipated, bool):
+        errors.append("the switching plan doesn't clearly say whether free use allows anticipated commercial use.")
+    lic_upper = (r.get("license") or "").strip().upper() if isinstance(r.get("license"), str) else ""
+    blocks_anticipated = (allows_anticipated is False) or ("PROSPERITY" in lic_upper)
+
     if decision == "pending":
         if trial_start is not None or plan.get("decided_on") is not None:
             errors.append("the trial or commercial decision is recorded as started before the creator chose to go commercial.")
+        if start == "licensed_free" and blocks_anticipated and intent in ("possible", "planned"):
+            errors.append(
+                "this license's free terms don't allow free use when commercial use is anticipated. "
+                "Start with the free alternative or record a commercial trial or license."
+            )
         if start == "free_alternative" and r["present_in_release"]:
             errors.append("the licensed resource is in this release, although the creator started with the free alternative.")
         if release == "commercial":
@@ -146,16 +168,17 @@ def upgrade_errors(r, release: str, base: Path) -> list[str]:
     obligations = r.get("obligations")
     if isinstance(obligations, list):
         for ob in obligations:
-            if isinstance(ob, dict) and ob.get("type") == "commercial_license" and ob.get("trial_start") is not None:
-                if ob.get("trial_start") != trial_start:
-                    errors.append("the license conditions and the switching plan record different trial start dates.")
-    if decision == "start_trial" and release == "commercial" and r["present_in_release"]:
+            if isinstance(ob, dict) and ob.get("type") == "commercial_license":
+                if ob.get("trial_start") is not None or decision == "start_trial":
+                    if ob.get("trial_start") != trial_start:
+                        errors.append("the license conditions and the switching plan record different trial start dates.")
+    if decision in ("start_trial", "buy_or_sponsor") and release == "commercial" and r["present_in_release"]:
         has_commercial = isinstance(obligations, list) and any(
             isinstance(ob, dict) and ob.get("type") == "commercial_license" and ob.get("applies_to") in ("always", "commercial")
             for ob in obligations
         )
         if not has_commercial:
-            errors.append("the creator started a trial, and the commercial license needed to release this game hasn't been written down.")
+            errors.append("the commercial license needed to release this game hasn't been written down.")
     return errors
 
 
@@ -166,7 +189,7 @@ def tier_warnings(data) -> list[str]:
     warnings = []
     size = data.get("team_size")
     org = data.get("org_type")
-    size_ok = isinstance(size, int) and not isinstance(size, bool) and size >= 0
+    size_ok = isinstance(size, int) and not isinstance(size, bool) and size >= 1
     org_ok = isinstance(org, str) and org in ("individual", "for_profit", "nonprofit")
     for i, r in enumerate(data["resources"], 1):
         if not isinstance(r, dict) or r.get("present_in_release") is not True or "size_tiers" not in r:
@@ -425,8 +448,24 @@ def self_test() -> int:
             {"option": "licensed", "kind": "clip", "status": "shown", "path": "choice-previews/example/licensed.mp4"},
             {"option": "free_alternative", "kind": "playable", "status": "shown", "path": "choice-previews/example/free/index.html"},
         ]
+        for rel in (
+            "choice-previews/example/licensed.png",
+            "choice-previews/example/free.png",
+            "choice-previews/example/licensed.mp4",
+            "choice-previews/example/free/index.html",
+            "choice-previews/example/illustration.png",
+        ):
+            fp = root / rel
+            fp.parent.mkdir(parents=True, exist_ok=True)
+            fp.write_bytes(b"preview-data")
+        empty_preview = root / "choice-previews/example/empty.png"
+        empty_preview.write_bytes(b"")
         with_previews = lambda r: r.update(previews_shown=copy.deepcopy(previews))
         run("recorded preview files", with_previews, False)
+        run("missing preview file on disk", lambda r: (
+            with_previews(r), r["previews_shown"][0].update(path="choice-previews/example/missing.png")), True)
+        run("empty preview file on disk", lambda r: (
+            with_previews(r), r["previews_shown"][0].update(path="choice-previews/example/empty.png")), True)
         for bad in ("/" + "tmp/preview.png", "../preview.png", "choice-previews/../../preview.png",
                     "C:" + "\\preview.png", "https://example.org/preview.png", "", None):
             run(f"unsafe preview path {bad!r}", lambda r, bad=bad: (
@@ -538,6 +577,23 @@ def self_test() -> int:
             decide(r, "buy_or_sponsor"), r["upgrade_plan"].update(decision_previews_made_on="2027-01-01")), True)
         run("later decision without date", lambda r: (
             decide(r, "buy_or_sponsor"), r["upgrade_plan"].pop("decided_on")), True)
+        run("buy_or_sponsor without commercial_license obligation", lambda r: (
+            decide(r, "buy_or_sponsor"), r.update(obligations=[r["obligations"][1]])), True)
+        run("start_trial with null obligation trial_start", lambda r: (
+            decide(r, "start_trial"), r["obligations"][0].update(trial_start=None)), True, "noncommercial")
+        run("anticipated commercial use blocks Prosperity licensed_free", lambda r: (
+            start_free(r), r.update(license="Prosperity Public License 3.0.0"),
+            r["upgrade_plan"].update(commercial_intent="planned")), True, "noncommercial")
+        run("anticipated commercial use blocks explicit free_allows_anticipated_commercial false", lambda r: (
+            start_free(r), r["upgrade_plan"].update(
+                commercial_intent="possible", free_allows_anticipated_commercial=False)), True, "noncommercial")
+        run("no anticipated commercial use allows Prosperity licensed_free", lambda r: (
+            start_free(r), r.update(license="Prosperity Public License 3.0.0"),
+            r["upgrade_plan"].update(commercial_intent="none")), False, "noncommercial")
+        run("anticipated commercial use allows free_alternative start", lambda r: (
+            start_alternative(r), r.update(license="Prosperity Public License 3.0.0"),
+            r["upgrade_plan"].update(commercial_intent="planned", free_allows_anticipated_commercial=False)),
+            False, "noncommercial")
 
         def document(change, **extra):
             r = copy.deepcopy(base_record)
@@ -574,6 +630,7 @@ def self_test() -> int:
             ("individual", 1, "individual", 0),
             ("nonprofit", 10, "nonprofit", 0),
             ("unknown team", None, None, 1),
+            ("zero team size warns", 0, "for_profit", 1),
         ):
             doc = document(tiered, team_size=size, org_type=org)
             expect(f"size tier: {label}", len(tier_warnings(doc)) == warned and not check(doc, "commercial", root))
