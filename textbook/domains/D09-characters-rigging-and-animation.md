@@ -2577,3 +2577,112 @@ Added by Wave 32 thin-coverage research (December 30, 2026). Each entry mirrors 
   - Moving notifyOnLateUpdate from new() into the init callback let physics be queued first.
 - **Self-check (runtime):** Move the physics source and compare the follower position each frame; assert no one-frame lag. Pass when: The follower matches the source in the same frame.
 - **Sources:** [1](https://github.com/armory3d/armory_legacy/issues/872)
+
+## Wave 37: Challenge Playbook & Micro-Insights
+
+### Roblox layered clothing shows artifacts or fails to stretch when the clothing mesh leaves its cage volume (`ch_roblox_layered_clothing_outside_cage_volume`)
+- **Platforms / Engine / Language:** roblox | `roblox` | none
+- **Symptom:** Layered clothing shows holes or artifacts over other clothing, or parts of the clothing stay unmoved while the rest deforms.
+- **Root cause:** Roblox deforms layered clothing using the inner and outer cages: clothing inside the inner cage causes artifacts over other layers, and clothing outside the outer cage is not deformed.
+- **Fix:** Move the clothing mesh so it lies entirely between the inner and outer cages, keep the outer cage close to the clothing, and make sure the outer cage encloses the inner cage.
+- **Self-check (static):** In the modeling tool, check clothing vertices against the inner and outer cages, then equip the item over another layered item in Studio and capture several poses. Pass when: All clothing vertices that should deform lie between the cages, and stacked layers fit without artifacts.
+- **Micro-insights:** Leaving a protrusion outside the outer cage can be intentional. An oversized gap between the clothing and the outer cage can itself cause severe deformation with additional layers.
+- **Playbooks:** [roblox/GENRE_KITS_AND_CHARACTERS.md](../../engines/roblox/GENRE_KITS_AND_CHARACTERS.md#wave-37-troubleshooting)
+- **Sources:** [1](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/avatar/layered-accessories/caging-best-practices.md)
+- **Attribution:** Roblox Creator Documentation, licensed CC BY 4.0 (code samples MIT); content paraphrased
+
+### Roblox dynamic head validation cannot project facial landmarks or detect their animation (`ch_roblox_dynamic_head_landmark_projection_fails`)
+- **Platforms / Engine / Language:** roblox | `roblox` | none
+- **Symptom:** Dynamic head validation fails with errors that landmarks cannot be projected or that animations do not displace the landmarks.
+- **Root cause:** Landmark projection needs an uninterrupted head surface beneath a cage that is positioned over it; landmarks on separate eyeballs or on areas that do not move cannot show the expected facial motion.
+- **Fix:** Place cage landmark vertices directly over the matching facial areas, keep the cage outside and close to the head, close holes or gaps under the landmarks, and project landmarks onto the head mesh rather than separate eyeball or mouthbag meshes, widening the projection area slightly if needed.
+- **Self-check (runtime):** Run head validation for every required expression and check that every landmark projects onto the head mesh and moves during that expression. Pass when: All landmarks project and each facial expression displaces its landmarks.
+- **Micro-insights:** A cage that extends too far beyond the head can also fail projection. If the head's separate eyes and mouth are distinct meshes, the landmarks still belong on the head mesh.
+- **Playbooks:** [roblox/GENRE_KITS_AND_CHARACTERS.md](../../engines/roblox/GENRE_KITS_AND_CHARACTERS.md#wave-37-troubleshooting)
+- **Sources:** [1](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/avatar/dynamic-heads/validate.md)
+- **Attribution:** Roblox Creator Documentation, licensed CC BY 4.0 (code samples MIT); content paraphrased
+
+### Roblox facial-animation head import fails on corrective poses or duplicate joint names (`ch_roblox_dynamic_head_corrective_import_errors`)
+- **Platforms / Engine / Language:** roblox | `roblox` | none
+- **Symptom:** Importing a head with facial animation fails because a corrective is invalid, a FACS control name is unknown, or more than one joint has the same name.
+- **Root cause:** The importer resolves facial poses and joints by name and supports only a limited corrective format.
+- **Fix:** Give every joint a unique name, rename unknown controls to standard FACS poses, and fix correctives so each uses at most three controls, excludes Neutral, lists no control twice, and has each of its base poses defined. Delete a corrective that needs more than three control names.
+- **Self-check (static):** Before export, scan the rig and facial metadata for duplicate joint names, unknown FACS names and invalid corrective definitions, and fail the export on any mismatch. Pass when: The pre-export scan reports no errors and Studio imports the head without facial-animation errors.
+- **Micro-insights:** Correctives support at most 3 control names. Extra attributes that store frame numbers must be named Frame0, Frame1 and so on.
+- **Playbooks:** [roblox/GENRE_KITS_AND_CHARACTERS.md](../../engines/roblox/GENRE_KITS_AND_CHARACTERS.md#wave-37-troubleshooting)
+- **Sources:** [1](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/avatar/dynamic-heads/test.md)
+- **Attribution:** Roblox Creator Documentation, licensed CC BY 4.0 (code samples MIT); content paraphrased
+
+### Roblox character appearance does not match its description after direct asset changes (`ch_roblox_appearance_mixed_direct_asset_changes`)
+- **Platforms / Engine / Language:** roblox | `roblox` | luau
+- **Symptom:** After a script adds or removes clothing or other assets directly and then applies a HumanoidDescription, the character's look is stale or undefined.
+- **Root cause:** Optimized description application assumes that no other code changes the character between calls, so direct asset changes can leave the character out of sync.
+- **Fix:** Make each appearance change through one path: read the character's current description with Humanoid:GetAppliedDescription(), change that description, and apply it with Humanoid:ApplyDescriptionAsync(), without also changing the character's assets directly.
+- **Self-check (runtime):** Apply two successive appearance changes to the same character and compare every resulting asset with the description requested after each change. Pass when: The character's assets exactly match the last applied description after every change.
+- **Micro-insights:** The creator guide still shows ApplyDescription; the engine reference marks ApplyDescription deprecated and says new work should use ApplyDescriptionAsync.
+- **Currency:** outdated detail. Read Humanoid:GetAppliedDescription(), edit that description, and apply it with Humanoid:ApplyDescriptionAsync().
+- **Playbooks:** [roblox/GENRE_KITS_AND_CHARACTERS.md](../../engines/roblox/GENRE_KITS_AND_CHARACTERS.md#wave-37-troubleshooting)
+- **Sources:** [1](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/characters/appearance.md)
+- **Attribution:** Roblox Creator Documentation, licensed CC BY 4.0 (code samples MIT); content paraphrased
+
+### PlayCanvas cloned skinned character still follows the original character's root bone (`ch_playcanvas_cloned_skin_keeps_original_rootbone`)
+- **Platforms / Engine / Language:** web | `playcanvas` | js_ts
+- **Symptom:** A cloned animated or skinned entity references the root bone of the original entity instead of its own skeleton.
+- **Root cause:** Cloning copied the rootBone reference of anim and render components without remapping it to the corresponding entity in the new hierarchy.
+- **Fix:** Upgrade to a PlayCanvas version containing the cloned anim and render component fix, or after cloning set each cloned anim and render component's rootBone to the matching entity in the cloned hierarchy.
+- **Self-check (runtime):** Clone a skinned character, animate the clone and the original differently, and assert that every rootBone of the clone belongs to the clone's hierarchy. Pass when: The clone's root bones are descendants of the clone, and the two characters animate independently.
+- **Micro-insights:** The upstream fix added resolveDuplicatedEntityReferenceProperties to both the anim and render components.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-37-troubleshooting)
+- **Sources:** [1](https://github.com/playcanvas/engine/pull/3463)
+
+### PlayCanvas animation does not reverse when AnimComponent speed is negative (`ch_playcanvas_negative_anim_speed_reverse_playback`)
+- **Platforms / Engine / Language:** web | `playcanvas` | js_ts
+- **Symptom:** Setting an animation component's speed to -1 does not play the clip backwards, or a finished non-looping animation stays at its end.
+- **Root cause:** With the fixed controller, the component's direction applies to all clips and realigns event cursors; a finished non-looping clip previously remained paused and needed to be resumed when direction changed.
+- **Fix:** Upgrade to a PlayCanvas version containing the negative component speed fix, then set AnimComponent.speed to -1 to reverse clips and their animation events.
+- **Self-check (runtime):** Play a non-looping door animation to the end, set speed to -1, and record the animation time and event order until the clip reaches the beginning. Pass when: The clip returns to its start and fires its events in reverse order.
+- **Micro-insights:** A negative component speed combined with a negative state speed plays forwards. Transitions and layer weight blends advance using the absolute component speed.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-37-troubleshooting)
+- **Sources:** [1](https://github.com/playcanvas/engine/pull/10022)
+
+### PixiJS AnimatedSprite fires an extra frame-change event when a non-looping animation ends (`ch_pixijs_animatedsprite_extra_frame_event_at_end`)
+- **Platforms / Engine / Language:** web | `pixijs` | js_ts
+- **Symptom:** A non-looping animated sprite emits an additional onFrameChange event when it finishes naturally.
+- **Root cause:** Resetting the sprite to its last frame when playback ended naturally also triggered the frame-change callback.
+- **Fix:** Upgrade to a PixiJS version containing the AnimatedSprite end-of-animation fix, which resets to the last frame without triggering another onFrameChange.
+- **Self-check (runtime):** Attach an onFrameChange listener to a non-looping AnimatedSprite, advance until it stops naturally, and record the emitted frame numbers. Pass when: Each normal frame transition emits one event, and ending on the last frame emits no duplicate event.
+- **Micro-insights:** The fix applies when the sprite stops naturally.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-37-troubleshooting)
+- **Sources:** [1](https://github.com/pixijs/pixijs/pull/6274)
+
+### Unreal packaged game cannot find an Animation Blueprint class loaded by a C++ constructor (`ch_unreal_packaged_game_missing_anim_blueprint_class`)
+- **Platforms / Engine / Language:** unknown | `unreal` | cpp
+- **Symptom:** An animation class loads in the editor but packaging or the packaged game fails to find it.
+- **Root cause:** An Animation Blueprint asset and the class generated from that Blueprint have different object paths; the generated class name ends in _C.
+- **Fix:** Load the generated Blueprint class as a UClass and append _C to the asset path of the Animation Blueprint, then verify the path in a packaged build.
+- **Self-check (static):** Scan C++ loaders that request animation classes from Blueprint paths and assert that their asset paths end in _C; run a packaged-build smoke test to confirm the animation class is assigned. Pass when: The packaged game finds the animation class and the character uses it.
+- **Micro-insights:** The reporter found that the _C path worked in both the editor and the packaged game.
+- **Playbooks:** [unreal/PLAYBOOK.md](../../engines/unreal/PLAYBOOK.md#wave-37-troubleshooting)
+- **Sources:** [1](https://stackoverflow.com/q/62175144), [2](https://stackoverflow.com/a/62176086)
+- **Attribution:** Stack Overflow question 62175144 by 13672909; answer 62176086 by 11613622; licensed CC BY-SA 4.0; https://stackoverflow.com/q/62175144; content paraphrased
+
+### Unreal short animation montage does not show correctly because its blend-in is too long (`ch_unreal_short_montage_finishes_during_blend_in`)
+- **Platforms / Engine / Language:** unknown | `unreal` | blueprint, cpp
+- **Symptom:** An animation montage plays incorrectly or is barely visible when combined with other blended animation.
+- **Root cause:** If the montage ends before its blend-in completes, it never reaches its full weight.
+- **Fix:** Open the montage and reduce its Blend In time in the asset's blend options, using a very short blend or zero if the montage itself is very short.
+- **Self-check (runtime):** Scan montage assets and warn when Blend In plus Blend Out time exceeds the montage length, then play each short montage and record its blend weight. Pass when: Each montage reaches full weight while it is playing.
+- **Micro-insights:** The reporter solved the problem by setting the blend time to 0.0.
+- **Playbooks:** [unreal/PLAYBOOK.md](../../engines/unreal/PLAYBOOK.md#wave-37-troubleshooting)
+- **Sources:** [1](https://stackoverflow.com/q/67671747), [2](https://stackoverflow.com/a/67702389)
+- **Attribution:** Stack Overflow question 67671747 by 5399781; answer 67702389 by 5399781; licensed CC BY-SA 4.0; https://stackoverflow.com/q/67671747; content paraphrased
+
+### PixiJS AnimatedSprite occasionally displays a texture that does not match its current frame (`ch_pixijs_animatedsprite_texture_differs_from_frame`)
+- **Platforms / Engine / Language:** web | `pixijs` | js_ts
+- **Symptom:** An AnimatedSprite intermittently shows the texture of a different frame from the one reported by currentFrame.
+- **Root cause:** The old update compared current frame values that were computed dynamically, so the decision to change the displayed texture could disagree with the frame actually shown.
+- **Fix:** Upgrade to a PixiJS version that stores the texture index from the previous texture update, or keep sprite texture updates based on the last displayed index rather than recomputing both values dynamically.
+- **Self-check (runtime):** Repeatedly initialize and advance an AnimatedSprite with distinct textures, including direct jumps between frames, and assert after every update that the sprite texture equals the texture for the current frame. Pass when: The displayed texture matches currentFrame on every update.
+- **Micro-insights:** The reporter noted that the bug had a low probability of appearing and could require many page refreshes, so a single run is not enough to rule it out.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-37-troubleshooting)
+- **Sources:** [1](https://github.com/pixijs/pixijs/pull/6487)
