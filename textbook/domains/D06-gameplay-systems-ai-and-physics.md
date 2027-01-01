@@ -3069,7 +3069,7 @@ Added by Wave 32 thin-coverage research (December 30, 2026). Each entry mirrors 
 - **Fix:** Consider, but test: make each number pop, scale and fade quickly, draw critical hits larger, cap how many numbers stay on screen, and reuse number objects from a pool instead of creating and destroying them. Tune the cap and lifetime per platform, and offer a setting to turn numbers off.
 - **Self-check (measure):** Run a scripted fight that lands many hits per second, count active damage number objects each frame, and record frame time and garbage collection pauses. Pass when: Active numbers never exceed the cap, frame time stays within budget during the burst, and testers can still read the most recent hits.
 - **Micro-insights:** Evidence status: consider_but_test, low confidence. Hypothesis: a cap plus pooling keeps damage numbers readable and avoids hitches. Fair test: compare capped pooled numbers with uncapped created numbers in the same scripted fight, measuring readability ratings and frame time. Combat-feel card: damage numbers pop, scale and fade quickly; crits are larger; cap how many stay on screen and pool the objects.
-- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-38-troubleshooting)
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-39-troubleshooting)
 - **Sources:** [1](https://x.com/leolee_log/status/2138710512137597047)
 
 ### Every enemy flies back the same distance when hit, so hits feel fake and bodies pass into walls (`ch_knockback_ignores_target_mass_and_walls`)
@@ -3079,7 +3079,7 @@ Added by Wave 32 thin-coverage research (December 30, 2026). Each entry mirrors 
 - **Fix:** Consider, but test: scale knockback by target mass, so light enemies fly farther on a small arc and heavy ones barely move, and stop bodies at walls with visible or audible feedback. Keep knockback deterministic for networked games by computing it from the same mass and hit data on the authority.
 - **Self-check (measure):** Hit a light and a heavy enemy with the same attack in a test scene, record displacement, and repeat with a wall behind each enemy. Pass when: The light enemy moves farther than the heavy one, neither passes through the wall, and wall contact gives feedback.
 - **Micro-insights:** Evidence status: consider_but_test, low confidence. Hypothesis: mass-scaled knockback with wall stops reads as more believable. Fair test: A/B uniform versus mass-scaled knockback with playtesters rating believability, and measure displacements. Combat-feel card: knockback scaled by mass; light enemies fly farther on a small arc, heavy ones barely move, and walls stop bodies with feedback.
-- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-38-troubleshooting)
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-39-troubleshooting)
 - **Sources:** [1](https://x.com/leolee_log/status/2138710512137597047)
 
 ### Hit feedback that shakes the camera makes VR players uncomfortable or breaks stereo comfort (`ch_vr_hit_feedback_camera_shake_comfort`)
@@ -3089,7 +3089,7 @@ Added by Wave 32 thin-coverage research (December 30, 2026). Each entry mirrors 
 - **Fix:** Consider, but test: keep hit feedback off the VR camera. Use hit stop on the attacker and target only, controller haptics, hit flashes on the target, directional particles and layered sounds. If any camera motion is used, keep it very small, let players turn it off, and test comfort. The card's advice to freeze attacker and target but not the camera fits VR especially well.
 - **Self-check (measure):** In a VR comfort test, trigger several hits with camera shake on and off, and record tester comfort ratings and whether any tester stops early. Pass when: Hit feedback is readable without moving the VR camera, comfort ratings are no worse than the no-shake version, and a setting disables any camera motion.
 - **Micro-insights:** Evidence status: consider_but_test, low confidence. Hypothesis: non-camera hit feedback keeps impact readable in VR without discomfort. Fair test: compare camera-shake hits with haptics, flash and sound hits in VR and record comfort and impact ratings. Combat-feel card: hit stop briefly freezes the attacker and the target on impact, not the camera, scaled with damage, roughly 30-90 ms. Combat-feel card: screen shake should be small, fast and directional, decaying in about 150 ms, with a cap to avoid motion sickness.
-- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-38-troubleshooting), [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-38-troubleshooting)
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-39-troubleshooting), [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-39-troubleshooting)
 - **Sources:** [1](https://x.com/leolee_log/status/2138710512137597047)
 
 ### Slow motion on kills interrupts play too often, or leaves timers, particles or audio out of sync (`ch_kill_confirm_slow_motion_overuse_and_scaled_timers`)
@@ -3099,7 +3099,7 @@ Added by Wave 32 thin-coverage research (December 30, 2026). Each entry mirrors 
 - **Fix:** Consider, but test: use a short slow motion, about 200 ms, only on important final blows, with audio ducking, and do not slow every kill. Drive gameplay timers that must stay real-time from unscaled time, and check how the engine treats audio during time scaling.
 - **Self-check (measure):** Script a fight with several kills in a row and log each slow-motion trigger, its real duration, and cooldown timers during the effect. Pass when: Slow motion triggers only on the chosen final blows, lasts about the intended real time, and real-time cooldowns are unchanged.
 - **Micro-insights:** Evidence status: consider_but_test, low confidence. Hypothesis: rare, short slow motion punctuates final blows without interrupting play. Fair test: compare every-kill slow motion with final-blow-only slow motion and measure completion time and tester ratings. Combat-feel card: kill confirm uses brief slow motion, about 200 ms, on a final blow, with audio ducking; do not slow every kill.
-- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-38-troubleshooting)
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-39-troubleshooting)
 - **Sources:** [1](https://x.com/leolee_log/status/2138710512137597047)
 
 ### First-person weapon bob looks floaty or mechanical while walking (`ch_fps_weapon_bob_symmetric_sine_feels_floaty`)
@@ -3109,7 +3109,7 @@ Added by Wave 32 thin-coverage research (December 30, 2026). Each entry mirrors 
 - **Fix:** Consider, but test: break the symmetry of the sine wave so the downward part of each step is shorter than the upward part, about 30 percent down and 70 percent up, and add a small figure-eight sway. Keep the bob subtle, and offer a setting to reduce or disable it for players sensitive to motion. In VR, do not apply weapon bob to the camera.
 - **Self-check (measure):** Record the weapon's vertical position over several steps for the plain sine and the asymmetric version, and ask testers which feels more like walking. Pass when: The asymmetric curve shows a shorter downward phase, testers rate it at least as good as the sine, and the reduce-bob setting works.
 - **Micro-insights:** Evidence status: consider_but_test, low confidence. Hypothesis: an asymmetric step curve feels more grounded than a plain sine. Fair test: A/B the two curves with the same walk speed and collect tester ratings. Public post tip: for FPS weapon bob, break the sine wave, with about 30 percent of the step slamming down and 70 percent pushing up, plus figure-eight sway.
-- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-38-troubleshooting)
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-39-troubleshooting)
 - **Sources:** [1](https://x.com/lulucatlol/status/2138588059394605168)
 
 ### A Babylon.js PhysicsCharacterController still reports SUPPORTED on the frame after a jump starts (`ch_babylon_character_supported_state_lags_one_frame_after_jump`)
@@ -3119,7 +3119,7 @@ Added by Wave 32 thin-coverage research (December 30, 2026). Each entry mirrors 
 - **Fix:** Treat the one-frame delay as expected behavior of the controller, and track jump state in game logic. The controller is decoupled from the physics step. Each update calls checkSupport(deltaTime, direction), then game logic computes a desired velocity, then integrate(deltaTime, surfaceInfo, gravity) updates the position. checkSupport sees the contacts calculated at the start of the previous frame's integrate, before the position changed, so support clears one frame later. Do not start a second jump or reset grounded state from the support value on that frame; use the jump state until the controller reports UNSUPPORTED.
 - **Self-check (runtime):** Log the frame number, supportedState and the game jump state for several frames after a jump in an automated test. Pass when: Game logic does not treat the character as grounded during the jump, even though supportedState stays SUPPORTED for one frame after the jump starts.
 - **Micro-insights:** Babylon.js forum 'Havoc PhysicsCharacterController supportedState - supported for next frame after jump?': a Babylon.js team member explained that the character is completely decoupled from the physics step, and that checkSupport sees the set of contacts calculated at the start of the previous frame's integrate, before the character's position was updated. Same reply: updating contacts at the beginning of checkSupport would be possible but was not chosen for performance reasons, because generating those contacts requires geometry processing. Babylon.js 9.40 types: PhysicsCharacterController.checkSupport(deltaTime, direction) returns CharacterSurfaceInfo with supportedState; integrate(deltaTime, surfaceInfo, gravity).
-- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-38-troubleshooting)
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-39-troubleshooting)
 - **Sources:** [1](https://forum.babylonjs.com/t/havoc-physicscharactercontroller-supportedstate-supported-for-next-frame-after-jump/56683)
 
 ### Babylon.js Havok dynamic objects fall through the ground (`ch_babylon_physics_body_without_shape_falls_through`)
@@ -3129,7 +3129,7 @@ Added by Wave 32 thin-coverage research (December 30, 2026). Each entry mirrors 
 - **Fix:** Give every body that should collide a shape, or create the body and shape together with a PhysicsAggregate. A body without a shape has no collision. To link two bodies, use a constraint rather than expecting the bodies alone to interact.
 - **Self-check (runtime):** In a test scene, drop each dynamic object onto the floor and check that every PhysicsBody has a shape; log bodies whose shape is missing. Pass when: No dynamic object passes through the floor, and every colliding body has a shape.
 - **Micro-insights:** Babylon.js forum 'Dynamic objects falling through the ground': the solution says the bodies are just bodies, without a shape, and no shape means no collision; create and attach a shape or use an aggregate, and use a constraint for linking two bodies.
-- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-38-troubleshooting)
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-39-troubleshooting)
 - **Sources:** [1](https://forum.babylonjs.com/t/dynamic-objects-falling-through-the-ground/49107)
 
 ### Babylon.js Havok physics instances or thin instances end up in the wrong place when the source mesh has a transform (`ch_babylon_havok_instanced_source_mesh_not_at_origin`)
@@ -3139,18 +3139,18 @@ Added by Wave 32 thin-coverage research (December 30, 2026). Each entry mirrors 
 - **Fix:** Set the source mesh that is used for instances and will be physicalized at the origin, with default position, rotation and scale. The rigid body docs say transformations at the mesh level are not supported for instanced meshes. If instances must be offset by a parent, use individual physics bodies, or account for the parent transform, which can cost performance on the CPU.
 - **Self-check (runtime):** Create instanced physics bodies, step the simulation, and compare each body's position with the world position of its rendered instance. Pass when: Every physics instance matches its rendered instance position within tolerance.
 - **Micro-insights:** Babylon.js forum 'Havok disablePreStep issue with instances': a reply says a mesh that is used for instances and that will be physicalized must be set at origin, to simplify transformation and increase performance, because otherwise each body would need an extra transformation done on the CPU. Same thread quotes the rigid bodies docs: it is not supported to have transformations at the mesh level, so the instanced mesh's position, rotation and scale values have to be the default.
-- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-38-troubleshooting)
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-39-troubleshooting)
 - **Sources:** [1](https://forum.babylonjs.com/t/havok-disableprestep-issue-with-instances/51641), [2](https://doc.babylonjs.com/features/featuresDeepDive/physics/rigidBodies)
 
 ### Babylon.js physics behaves differently on machines with different frame rates (`ch_babylon_physics_result_changes_with_frame_rate`)
 - **Platforms / Engine / Language:** web | `babylon` | js_ts
 - **Symptom:** The same physics scene sends boxes flying on one computer but leaves them circling on another with a lower frame rate, for example on battery power or a high-resolution monitor. A multiplayer game cannot rely on the same outcome.
 - **Root cause:** If the physics step size follows the time between rendered frames, machines with different frame rates advance the simulation differently, so forces and collisions produce different results.
-- **Fix:** Give physics a fixed time step instead of letting it follow the frame rate. In the cited thread, calling scene.getPhysicsEngine()?.setTimeStep(1 / 20) fixed the difference, and a later reply suggested scene.getPhysicsEngine()?.setTimeStep(1 / engine.getFps()) as another option. For multiplayer or simulations that need the same result everywhere, a reply pointed to deterministic lockstep, which runs physics at the same intervals regardless of frame rate within reason. Setting the time step on the plugin directly did not work in the report.
+- **Fix:** Decouple the physics step size from the variable render frame rate. In Babylon.js V2 with HavokPlugin, useDeltaForWorldStep defaults to true, so executeStep uses frame delta instead of the fixed time step; pass false as the first argument to new HavokPlugin(false, havokInstance) and set a fixed step with scene.getPhysicsEngine()?.setTimeStep(1 / 60) after scene.enablePhysics (calling setTimeStep on the plugin before enablePhysics is overwritten when PhysicsEngineV2 initializes to 1 / 60). Because a fixed step per render frame still runs more steps per second on a 120 Hz display than a 60 Hz display, pair fixed stepping with deterministic lockstep (Engine deterministicLockstep option) or a fixed-rate accumulator for frame-rate-independent or multiplayer simulations. Do not set setTimeStep(1 / engine.getFps()) expecting fixed-step determinism—that tracks the variable frame rate.
 - **Self-check (runtime):** Run the same scripted physics scene with the frame rate capped at 30, 60 and 120, and compare final body positions. Pass when: Final positions match within tolerance across frame rates.
-- **Micro-insights:** Babylon.js forum 'Inconsistent physics behavior in Babylon JS on different FPS': the solution sets scene.getPhysicsEngine()?.setTimeStep(1 / engine.getFps()); an earlier reply from the asker found scene.getPhysicsEngine().setTimeStep(1 / 20) worked, while physicsPlugin.setTimeStep did not. A reply in the same thread suggests deterministic lockstep for multiplayer games or simulations where consistent timing and physics are important. Babylon.js 9.40 types: PhysicsEngine.setTimeStep(newTimeStep?) exists on the v1 and v2 physics engines.
-- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-38-troubleshooting)
-- **Sources:** [1](https://forum.babylonjs.com/t/inconsistent-physics-behavior-in-babylon-js-on-different-fps/46475)
+- **Micro-insights:** Babylon.js HavokPlugin source: constructor defaults _useDeltaForWorldStep = true, so executeStep uses frame delta unless new HavokPlugin(false, havokInstance) is passed. Babylon.js PhysicsEngineV2 source: constructor calls this.setTimeStep() (default 1 / 60), which overwrites any setTimeStep call made on the plugin before scene.enablePhysics(). Babylon.js forum 'Inconsistent physics behavior in Babylon JS on different FPS': asker andreisoroka tried setTimeStep(1 / 20) and retracted it in the next post, later tried setTimeStep(1 / engine.getFps()) (a variable step), while jelster suggested deterministic lockstep for consistent timing and physics.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-39-troubleshooting)
+- **Sources:** [1](https://forum.babylonjs.com/t/inconsistent-physics-behavior-in-babylon-js-on-different-fps/46475), [2](https://github.com/BabylonJS/Babylon.js/blob/master/packages/dev/core/src/Physics/v2/Plugins/havokPlugin.ts), [3](https://github.com/BabylonJS/Babylon.js/blob/master/packages/dev/core/src/Physics/v2/physicsEngine.ts)
 
 ### A Babylon.js physics simulation gives different results when the camera looks away from some bodies (`ch_babylon_physics_changes_when_camera_excludes_meshes`)
 - **Platforms / Engine / Language:** web | `babylon` | js_ts
@@ -3159,7 +3159,7 @@ Added by Wave 32 thin-coverage research (December 30, 2026). Each entry mirrors 
 - **Fix:** If simulated meshes must keep updating while off screen, mark them always active, for example mesh.alwaysSelectAsActiveMesh = true, or make sure the simulation does not depend on rendering. The report involved a custom physics plugin using the older physics interface, so confirm the behavior on the project's physics version.
 - **Self-check (runtime):** Run the simulation twice from the same start, once with all bodies in view and once with the camera turned away, and compare body positions each step. Pass when: Both runs match within tolerance regardless of camera position.
 - **Micro-insights:** Babylon.js forum 'Result of physics simulation changes depending on camera position': the reply says Babylon doesn't render meshes out of the camera's frustum and suggests setting meshes to be active; the asker confirmed deterministic results regardless of camera view after setting the meshes to be always active. The asker used Babylon.js 6.9.0 with a custom PhysX plugin on the version 1 physics interface. Babylon.js 9.40 types: AbstractMesh.alwaysSelectAsActiveMesh.
-- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-38-troubleshooting)
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-39-troubleshooting)
 - **Sources:** [1](https://forum.babylonjs.com/t/result-of-physics-simulation-changes-depending-on-camera-position/43325)
 
 ### Babylon.js Havok physics runs twice as fast, or much slower, after adding another engine or render loop (`ch_babylon_scene_rendered_twice_doubles_physics_speed`)
@@ -3169,7 +3169,7 @@ Added by Wave 32 thin-coverage research (December 30, 2026). Each entry mirrors 
 - **Fix:** Render each scene once per frame from one render loop. In the cited thread, a Babylon.js team member explained that the physics tick update is done in the render method, so two scene.render calls on the same scene make physics twice as fast. With no render loop, the engine's delta time is 0 and is clamped to 1 ms, which slows updates. Remove duplicate runRenderLoop calls and do not replace the engine variable with a second engine that also renders.
 - **Self-check (runtime):** Count scene.render calls per animation frame with a wrapper, and measure how long a dropped body takes to fall a fixed distance. Pass when: Each scene renders once per frame, and fall times match the single-loop baseline.
 - **Micro-insights:** Babylon.js forum 'Havok physics speed goes x2 if a second engine exists': the solution says physics tick update is done in the render method, two scene.render calls on the same scene means twice as fast, and no render loop on an engine means an update with a delta time of 1 ms. The asker observed single engine speed x1, a second engine and second render loop speed x2, and a second engine with no render loop much slower.
-- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-38-troubleshooting)
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-39-troubleshooting)
 - **Sources:** [1](https://forum.babylonjs.com/t/havok-physics-speed-goes-x2-if-a-second-engine-exists/56031)
 
 ### A Babylon.js Havok moving platform or conveyor does not carry objects resting on it (`ch_babylon_animated_body_position_set_has_no_friction`)
@@ -3179,7 +3179,7 @@ Added by Wave 32 thin-coverage research (December 30, 2026). Each entry mirrors 
 - **Fix:** Move the animated body with body.setTargetTransform(position, rotation) instead of setting its position directly. Setting the position teleports the body, so the physics engine does not see a velocity that friction can transfer to objects on top. setTargetTransform makes the body move with a velocity toward the target.
 - **Self-check (runtime):** Drop a box on the moving platform, run the platform along its path, and measure how far the box travels with it. Pass when: The box moves with the platform instead of staying in place.
 - **Micro-insights:** Babylon.js forum 'PhysicsBody with Animated motion type does not have any friction': the solution says setting position teleports the body, and to translate it, use setTargetTransform. Babylon.js 9.40 types: PhysicsBody.setTargetTransform(position, rotation, instanceIndex?) sets the body's velocity to reach that target.
-- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-38-troubleshooting)
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-39-troubleshooting)
 - **Sources:** [1](https://forum.babylonjs.com/t/physicsbody-with-animated-motion-type-does-not-have-any-friction/51554)
 
 ### A Babylon.js Havok wall moved by keyframed animation passes through a ball unless it moves slowly (`ch_babylon_keyframed_body_passes_through_dynamic_body`)
@@ -3189,7 +3189,7 @@ Added by Wave 32 thin-coverage research (December 30, 2026). Each entry mirrors 
 - **Fix:** Set the animated body's prestep type to ACTION with body.setPrestepType(PhysicsPrestepType.ACTION), so the animation drives the body in a way that pushes dynamic bodies. PhysicsPrestepType has DISABLED, TELEPORT and ACTION.
 - **Self-check (runtime):** Move the animated wall at slow and fast speeds into the ball and record whether the ball is pushed or passed through. Pass when: The ball is pushed by the wall at both speeds and does not pass through it.
 - **Micro-insights:** Babylon.js forum 'Havok physics with animation clipping': the solution points to setting physicsAggregate.body.setPrestepType(BABYLON.PhysicsPrestepType.ACTION). Babylon.js 9.40 types: PhysicsBody.setPrestepType(prestepType); PhysicsPrestepType DISABLED = 0, TELEPORT = 1, ACTION = 2.
-- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-38-troubleshooting)
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-39-troubleshooting)
 - **Sources:** [1](https://forum.babylonjs.com/t/havok-physics-with-animation-clipping/52882)
 
 ### A Babylon.js PhysicsCharacterController sometimes cannot push a box, or launches it, after a glTF model is loaded (`ch_babylon_character_controller_push_depends_on_loaded_model`)
@@ -3200,7 +3200,7 @@ Added by Wave 32 thin-coverage research (December 30, 2026). Each entry mirrors 
 - **Self-check (runtime):** Push the same box before and after loading a skinned glTF model and compare the box velocity after contact. Pass when: The push is similar before and after loading the model, and the Babylon.js version is 9.19.1 or later.
 - **Micro-insights:** Babylon.js issue #18736 'PhysicsCharacterController writes all inverse-inertia rows to row 0, causing model-dependent push impulses': maintainer CedricGuillemet replied that it looks like a bad copy/paste bug. Pull request #18756 explains that all three inertia components were written to row 0 of the shared scratch matrix TmpVectors.Matrix[1], so rows 1 and 2 retained stale values, and fixes it by writing each component to its correct row. npm registry: @babylonjs/core 9.19.1 published 2026-08-04; latest 9.40.0.
 - **Currency:** current. Use the babylonjs core package version 9.19.1 or later.
-- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-38-troubleshooting)
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-39-troubleshooting)
 - **Sources:** [1](https://github.com/BabylonJS/Babylon.js/issues/18736), [2](https://github.com/BabylonJS/Babylon.js/pull/18756)
 
 ### A Babylon.js PhysicsCharacterController collides with trigger zones or bodies it should ignore (`ch_babylon_character_controller_collision_filtering_shape_masks`)
@@ -3210,7 +3210,7 @@ Added by Wave 32 thin-coverage research (December 30, 2026). Each entry mirrors 
 - **Fix:** Create a PhysicsShape for the controller and pass it through the controller's shape option, or read the controller's shape property, then set the shape's filterMembershipMask and filterCollideMask. Two shapes collide when shapeA.filterMembershipMask and shapeB.filterCollideMask share bits, so put ignored bodies in masks that do not overlap the controller's masks.
 - **Self-check (runtime):** Move the character through a trigger zone and into a solid wall, and log collisions. Pass when: The character passes through the trigger zone without being blocked and still collides with the wall.
 - **Micro-insights:** Babylon.js forum 'Does PhysicsCharacterController support collision filtering?': a reply says the controller takes an optional shape parameter; the solution says to get the character controller shape and set its filter mask. Babylon.js 9.40 types: PhysicsCharacterController options include shape?: PhysicsShape, and the controller has a shape getter; PhysicsShape has filterMembershipMask and filterCollideMask, with collision when shapeA.filterMembershipMask & shapeB.filterCollideMask.
-- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-38-troubleshooting)
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-39-troubleshooting)
 - **Sources:** [1](https://forum.babylonjs.com/t/does-physicscharactercontroller-support-collision-filtering/61106)
 
 ### A Roblox AlignPosition moves the wrong part, or the moved part also spins (`ch_roblox_alignposition_moves_only_attachment0`)
@@ -3220,7 +3220,7 @@ Added by Wave 32 thin-coverage research (December 30, 2026). Each entry mirrors 
 - **Fix:** Put the part that should move on Attachment0, because by default AlignPosition applies force only to Attachment0 while Attachment1 stays unaffected. To apply equal and opposite force to both attachments, enable ReactionForceEnabled. If the moved part spins, the force is applied at Attachment0's location away from the center of mass; enable ApplyAtCenterOfMass to apply force at the center of mass.
 - **Self-check (runtime):** In a test place, enable the constraint and log the positions and orientations of both parts over time. Pass when: The intended part moves toward the goal, the other part behaves as intended, and the moved part does not spin unless that is wanted.
 - **Micro-insights:** Roblox AlignPosition docs: by default, the constraint only applies force to Attachment0, although this behavior can be controlled through the constraint's reactionary force. Roblox AlignPosition docs: force can be applied to both attachments in equal and opposite directions by enabling ReactionForceEnabled. Roblox AlignPosition docs: if the parent's center of mass is not aligned with the direction of the force, torque will be applied as well; force can be applied at the center of mass by toggling on ApplyAtCenterOfMass.
-- **Playbooks:** [roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md](../../engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md#wave-38-troubleshooting)
+- **Playbooks:** [roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md](../../engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md#wave-39-troubleshooting)
 - **Sources:** [1](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/physics/constraints/align-position.md)
 - **Attribution:** Roblox Creator Documentation, licensed CC BY 4.0 (code samples MIT); content paraphrased
 
@@ -3231,7 +3231,7 @@ Added by Wave 32 thin-coverage research (December 30, 2026). Each entry mirrors 
 - **Fix:** Expect the browser cooldown and design around it. Chromium refuses to grant pointer lock again for 1.25 seconds after the user presses Escape to exit it. Listen for pointerlockchange and check document.pointerLockElement to know whether the lock succeeded; if a resume click fails, keep the pause menu open and ask the player to click again, or retry on the next click after the cooldown. A release started by the page with document.exitPointerLock() does not start this cooldown. Do not try to bypass the browser's Escape handling.
 - **Self-check (runtime):** In an automated browser, lock the pointer, exit with Escape, click to relock after 0.5 s and after 1.5 s, and log document.pointerLockElement. Pass when: The game handles a rejected relock without getting stuck, and the pointer locks after the cooldown.
 - **Micro-insights:** Chromium design: pointer lock requests within a delay after the user hits Esc are ignored to suppress abusive uses; a Chromium change reduced the delay from 2 seconds to 1.25 seconds. Analysis of Chromium pointer_lock_controller.cc: the cooldown is 1.25 s after the user escapes; a page-initiated release with document.exitPointerLock() does not arm the timer. MDN Pointer Lock API: pointerlockchange fires when the pointer lock state changes, including when the user presses the ESC key; document.pointerLockElement gives the locked element.
-- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-38-troubleshooting)
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-39-troubleshooting)
 - **Sources:** [1](https://www.chromium.org/developers/design-documents/mouse-lock/), [2](https://github.com/brave/chromium/commit/dcd3ff02c2c4e7120c851eb6fec476e839bd156c), [3](https://developer.mozilla.org/en-US/docs/Web/API/Pointer_Lock_API)
 
 ### Requesting raw mouse input for pointer lock fails on some platforms, and mouse look stops working (`ch_web_pointer_lock_unadjusted_movement_not_supported`)
@@ -3241,7 +3241,7 @@ Added by Wave 32 thin-coverage research (December 30, 2026). Each entry mirrors 
 - **Fix:** Request raw input only as an option, and fall back. Call canvas.requestPointerLock({ unadjustedMovement: true }) and catch the rejection; if the error name is NotSupportedError, call requestPointerLock() again without the option. The promise-returning form of requestPointerLock is not implemented by all browsers, so also handle pointerlockerror.
 - **Self-check (runtime):** Run the game in browsers on platforms with and without raw input support, click to lock, and log whether the pointer locks. Pass when: The pointer locks on every tested platform, using raw input where available and normal lock otherwise.
 - **Micro-insights:** MDN Element.requestPointerLock: unadjustedMovement disables OS-level adjustment for mouse acceleration and accesses raw mouse input instead; default false. MDN Pointer Lock API example: if the promise rejects with NotSupportedError, some platforms may not support unadjusted movement, and a regular pointer lock can be requested again. MDN notes the promise-returning version is not yet a standard and is not implemented by all browsers; pointerlockerror fires when requestPointerLock or exitPointerLock fails.
-- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-38-troubleshooting)
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-39-troubleshooting)
 - **Sources:** [1](https://developer.mozilla.org/en-US/docs/Web/API/Element/requestPointerLock), [2](https://developer.mozilla.org/en-US/docs/Web/API/Pointer_Lock_API)
 
 ### A Roblox camera or movement driven by InputAction.StateChanged stops updating while the stick is held steady (`ch_roblox_inputaction_analog_statechanged_fires_once`)
@@ -3251,6 +3251,6 @@ Added by Wave 32 thin-coverage research (December 30, 2026). Each entry mirrors 
 - **Fix:** For continuous analog input, poll InputAction:GetState() every frame instead of relying on StateChanged, and multiply by delta time for frame-rate-independent motion. StateChanged fires whenever the state changes, except when the state attempts to transition to the same state, so a stick held still does not fire it again.
 - **Self-check (runtime):** Hold a virtual thumbstick at a fixed angle for two seconds and measure camera rotation during the hold. Pass when: The camera keeps turning while the stick is held, at the same rate across frame rates.
 - **Micro-insights:** Roblox input action system docs: for continuous analog inputs like camera rotation, StateChanged fires once when the state changes and does not signal until the next change, so a thumbstick held at a fixed angle only fires the event once; poll GetState() each frame and multiply by delta time. Roblox API reference: InputAction.StateChanged fires for all InputActionType types whenever the state changes, except if the state attempts to transition to the same state.
-- **Playbooks:** [roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md](../../engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md#wave-38-troubleshooting)
+- **Playbooks:** [roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md](../../engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md#wave-39-troubleshooting)
 - **Sources:** [1](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/input/input-action-system.md)
 - **Attribution:** Roblox Creator Documentation, licensed CC BY 4.0 (code samples MIT); content paraphrased

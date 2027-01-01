@@ -1541,7 +1541,7 @@ Added by Wave 32 thin-coverage research (December 30, 2026). Each entry mirrors 
 - **Fix:** Load the entry file as a module with <script type="module" src="Game.js"></script>, and write relative imports with the ./ prefix and the .js extension, such as import StartScene from "./StartScene.js". Serve the page over HTTP during development, because module scripts are subject to CORS rules that block file:// pages.
 - **Self-check (runtime):** Open the page in an automated browser and collect console errors during load. Pass when: No module syntax errors appear, and the first scene starts.
 - **Micro-insights:** Phaser forum 'Scene created as class error Cannot use import statement outside a module': the solution changes the tag to <script type="module" src="Game.js"></script> and imports like import StartScene from "./StartScene.js".
-- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-38-troubleshooting)
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-39-troubleshooting)
 - **Sources:** [1](https://phaser.discourse.group/t/scene-created-as-class-error-cannot-use-import-statement-outside-a-module/9619)
 
 ### A model or texture in a Vite project's public folder returns 404, so the scene never loads (`ch_vite_public_asset_path_404_on_startup`)
@@ -1551,7 +1551,7 @@ Added by Wave 32 thin-coverage research (December 30, 2026). Each entry mirrors 
 - **Fix:** Put the public directory at the project root, not under src, and reference public assets with a root absolute path: a file at public/models/room.glb is loaded as /models/room.glb. Vite serves public assets at the root path during development and copies them to the root of the build output. If the game is deployed under a subpath, prefix paths with the configured base URL.
 - **Self-check (runtime):** Build and serve the game, load it in an automated browser, and record failed network requests. Pass when: All model and texture requests succeed, and the scene shows the loaded content.
 - **Micro-insights:** Vite assets guide: assets in the public directory are served at root path / during dev and copied to the root of the dist directory as-is; the directory defaults to <root>/public but can be configured via publicDir; always reference public assets using root absolute path, for example public/icon.png as /icon.png. three.js forum 'Threejs + GLTFloader + parcel 2 -> deployed?': a reply says the public folder must be at the very root of the project, not under /src, and the file referred to with /file.ext.
-- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-38-troubleshooting)
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-39-troubleshooting)
 - **Sources:** [1](https://vite.dev/guide/assets.html), [2](https://discourse.threejs.org/t/threejs-gltfloader-parcel-2-deployed/35752)
 
 ### Babylon.js Havok physics fails to load in the Vite dev server but works in the production build (`ch_babylon_havok_wasm_missing_in_vite_dev`)
@@ -1561,7 +1561,7 @@ Added by Wave 32 thin-coverage research (December 30, 2026). Each entry mirrors 
 - **Fix:** Configure Vite so the dev server serves Havok from its original location: add optimizeDeps.exclude with "@babylonjs/havok", and if needed allow the path with server.fs.allow. Babylon expects HavokPhysics.wasm in the same folder as HavokPhysics.js, and the dev server's pre-bundled dependencies under node_modules/.vite/deps do not include it.
 - **Self-check (runtime):** Start the dev server, load the game, and check the network log for the HavokPhysics.wasm request and console errors. Pass when: HavokPhysics.wasm loads with status 200 in dev and in the production build, and physics starts.
 - **Micro-insights:** Babylon.js forum 'Importing and implementing Havok in Vite React TS project fails': the solution says Babylon expects to find HavokPhysics.wasm in the same folder as HavokPhysics.js, Vite copies it when building but not in dev mode, and shows optimizeDeps.exclude ["@babylonjs/havok"] with server.fs.allow.
-- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-38-troubleshooting)
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-39-troubleshooting)
 - **Sources:** [1](https://forum.babylonjs.com/t/importing-and-implementing-havok-in-vite-react-ts-project-fails/48441)
 
 ### A Draco-compressed glTF fails to load with 'decoder.DecodeArrayToPointCloud is not a function' (`ch_threejs_separate_three_addons_package_ships_old_draco_decoder`)
@@ -1571,15 +1571,15 @@ Added by Wave 32 thin-coverage research (December 30, 2026). Each entry mirrors 
 - **Fix:** Do not install the separate three-addons package. The add-ons ship inside the three package and are imported from three/addons/. Copy decoder files such as the Draco decoder from node_modules/three/examples/jsm/libs/draco, matching the installed three version, and point DRACOLoader.setDecoderPath at that folder.
 - **Self-check (runtime):** Load each Draco-compressed model in an automated browser and collect console errors. Pass when: Every compressed model loads without decoder errors.
 - **Micro-insights:** three.js forum 'Wrong version gltf loading maybe? Draco blows up with TypeError: decoder.DecodeArrayToPointCloud is not a function': the asker found the separate three-addons npm package was ancient and so was its Draco decoder, and fixed it by using the decoder from the installed three package.
-- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-38-troubleshooting)
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-39-troubleshooting)
 - **Sources:** [1](https://discourse.threejs.org/t/solved-wrong-version-gltf-loading-maybe-draco-blows-up-with-typeerror-decoder-decodearraytopointcloud-is-not-a-function/60893)
 
 ### Browser back and forward navigation reloads a Babylon.js page instead of restoring it from cache (`ch_babylon_engine_xrcompatible_blocks_back_forward_cache`)
 - **Platforms / Engine / Language:** web | `babylon` | js_ts
 - **Symptom:** Chrome reports that a Babylon.js page is not eligible for the back/forward cache, even though the page does not use XR, so returning to the page reloads it.
 - **Root cause:** Creating a WebGL context as XR compatible marks the page as using WebXR, which prevents the back/forward cache from storing it.
-- **Fix:** If the page does not use WebXR, create the engine with xrCompatible set to false, for example new Engine(canvas, true, { xrCompatible: false }). Pages that use WebXR should keep the default.
+- **Fix:** Upgrade Babylon.js to a version that includes pull request #15027 (merged 2024-05-03), which changed ThinEngine's default xrCompatible option from true to false and makes the canvas XR-compatible on demand when entering WebXR. On older Babylon.js versions where xrCompatible defaulted to true, or if code explicitly sets xrCompatible: true on a non-XR page, pass { xrCompatible: false } when creating the engine, for example new Engine(canvas, true, { xrCompatible: false }). Note that on older versions, helpers such as ScreenshotTools.CreateScreenshot (via DumpTools) also created an internal ThinEngine with the old default.
 - **Self-check (runtime):** Open the page, navigate away and back, and check in browser DevTools whether the page was restored from the back/forward cache. Pass when: A non-XR page is restored from the back/forward cache, and XR pages still enter XR.
-- **Micro-insights:** Babylon.js forum 'Browser back/forward cache is blocked when using Babylon.js due to WebXR': the solution is new Engine(canvas, true, { xrCompatible: false }). Babylon.js 9.40 types: engine options include xrCompatible.
-- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-38-troubleshooting)
-- **Sources:** [1](https://forum.babylonjs.com/t/browser-back-forward-cache-is-blocked-when-using-babylon-js-due-to-webxr/49903)
+- **Micro-insights:** Babylon.js PR #15027 (merged 2024-05-03): changed ThinEngine default options.xrCompatible from true to false and made the canvas XR-compatible on demand when entering WebXR. Babylon.js forum 'Browser back/forward cache is blocked when using Babylon.js due to WebXR': on versions prior to PR #15027, passing new Engine(canvas, true, { xrCompatible: false }) unblocked bfcache, and ScreenshotTools.CreateScreenshot (via DumpTools) hit the old ThinEngine default. Babylon.js 9.40 types: engine options include xrCompatible.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-39-troubleshooting)
+- **Sources:** [1](https://forum.babylonjs.com/t/browser-back-forward-cache-is-blocked-when-using-babylon-js-due-to-webxr/49903), [2](https://github.com/BabylonJS/Babylon.js/pull/15027)
