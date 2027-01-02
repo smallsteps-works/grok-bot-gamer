@@ -2128,13 +2128,13 @@ Added by Wave 31 thin-coverage research (December 30, 2026). Each entry mirrors 
 ### A Phaser asset pack update reuses the old pack definition after removePack (`ch_phaser_removepack_keeps_pack_definition_in_json_cache`)
 - **Platforms / Engine / Language:** web | `phaser` | js_ts
 - **Symptom:** After removing an asset pack to load an updated version, the original pack definition is still present in the JSON cache.
-- **Root cause:** LoaderPlugin.removePack() removes the resources listed in a pack from the animation manager, texture manager and caches, but it does not remove the pack itself from the JSON cache. Loading a JSON file under a key already in that cache produces a warning.
+- **Root cause:** LoaderPlugin.removePack() removes the resources listed in a pack from the animation manager, texture manager and caches, but it does not remove the pack itself from the JSON cache. When loading a pack under a key already present in the JSON cache, LoaderPlugin.addFile() checks keyExists() and File.hasCacheConflict() and silently skips queueing the new pack file while keeping the old JSON cache entry.
 - **Fix:** After this.load.removePack(), remove the old pack definition with this.cache.json.remove() before loading the updated pack under the same key, or use a different versioned key for each release.
-- **Self-check (runtime):** Load a pack, remove its resources, check whether its JSON definition remains, remove that definition, and load a changed pack under the same key. Pass when: The updated pack definition is loaded, with no warning about a duplicate key.
+- **Self-check (runtime):** Load a pack, remove its resources, check whether its JSON definition remains, remove that definition, and load a changed pack under the same key. Pass when: The updated pack definition is queued and replaces the old entry in the JSON cache.
 - **Micro-insights:** Synopsis: Release tests and asset updates that retain old or untested state (syn_D16_1_w44). API names were checked against Phaser 4.3.0.
 - **Linked challenges:** `pairs_with` `ch_babylon_optimizeindices_does_not_remove_unused_vertices`: Cleanup or optimization calls can leave some related data behind.
 - **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-44-troubleshooting)
-- **Sources:** [1](https://github.com/phaserjs/phaser/blob/v4.3.0/src/loader/LoaderPlugin.js), [2](https://github.com/phaserjs/phaser/blob/v4.3.0/src/loader/filetypes/PackFile.js), [3](https://github.com/phaserjs/phaser/blob/v4.3.0/src/cache/BaseCache.js)
+- **Sources:** [1](https://github.com/phaserjs/phaser/blob/v4.3.0/src/loader/LoaderPlugin.js), [2](https://github.com/phaserjs/phaser/blob/v4.3.0/src/loader/File.js), [3](https://github.com/phaserjs/phaser/blob/v4.3.0/src/loader/filetypes/PackFile.js), [4](https://github.com/phaserjs/phaser/blob/v4.3.0/src/cache/BaseCache.js)
 - **Attribution:** Phaser 4.3.0 source and documentation comments, licensed MIT; content paraphrased
 
 ### A Phaser release check passes even though a trailer or intro video is missing (`ch_phaser_video_loader_completes_before_video_downloads`)

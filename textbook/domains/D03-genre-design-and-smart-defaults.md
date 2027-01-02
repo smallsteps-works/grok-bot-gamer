@@ -2006,13 +2006,13 @@ Added by Wave 32 thin-coverage research (December 30, 2026). Each entry mirrors 
 ### Clicking a Phaser isometric, hexagonal or staggered map fails to select a tile (`ch_phaser_worldtotilex_returns_null_for_isometric_maps`)
 - **Platforms / Engine / Language:** web | `phaser` | js_ts
 - **Symptom:** A strategy or puzzle game converts a pointer position with worldToTileX() or worldToTileY() and gets null instead of the clicked tile.
-- **Root cause:** Phaser selects a single-axis world-to-tile conversion only for orthogonal maps. For every other orientation it uses a function that returns null, because those projections need both coordinates.
+- **Root cause:** Phaser's GetWorldToTileXFunction returns a converter only for orthogonal maps and returns null for isometric, hexagonal and staggered maps; GetWorldToTileYFunction supports orthogonal and staggered maps (via StaggeredWorldToTileY) and returns null for isometric and hexagonal maps. Because non-orthogonal projections generally require both coordinates, single-axis conversion fails on those maps.
 - **Fix:** Use Tilemap.worldToTileXY() with both world coordinates for isometric, hexagonal and staggered maps, and handle a missing result before placing units or changing tiles.
 - **Self-check (runtime):** For each supported map orientation, convert several tile centers to world coordinates and back, and compare the resulting tile coordinates. Pass when: Every round trip returns the original tile coordinates.
 - **Micro-insights:** Synopsis: Terrain state, group roles and tile selection in shared games (syn_D03_5_w44). API names were checked against Phaser 4.3.0.
 - **Linked challenges:** `pairs_with` `fm_phaser_isometric_tiles_clipped_when_camera_moves`: Isometric maps need projection-specific handling.
 - **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-44-troubleshooting)
-- **Sources:** [1](https://github.com/phaserjs/phaser/blob/v4.3.0/src/tilemaps/Tilemap.js), [2](https://github.com/phaserjs/phaser/blob/v4.3.0/src/tilemaps/components/GetWorldToTileXFunction.js), [3](https://github.com/phaserjs/phaser/blob/v4.3.0/src/tilemaps/components/GetWorldToTileXYFunction.js)
+- **Sources:** [1](https://github.com/phaserjs/phaser/blob/v4.3.0/src/tilemaps/Tilemap.js), [2](https://github.com/phaserjs/phaser/blob/v4.3.0/src/tilemaps/components/GetWorldToTileXFunction.js), [3](https://github.com/phaserjs/phaser/blob/v4.3.0/src/tilemaps/components/GetWorldToTileYFunction.js), [4](https://github.com/phaserjs/phaser/blob/v4.3.0/src/tilemaps/components/GetWorldToTileXYFunction.js)
 - **Attribution:** Phaser 4.3.0 source and documentation comments, licensed MIT; content paraphrased
 
 ### A short-range Babylon.js ray hits boxes beyond its intended length (`ch_babylon_ray_intersectsbox_ignores_ray_length`)
