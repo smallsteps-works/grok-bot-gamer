@@ -2343,6 +2343,24 @@ An OpenXR quad composition layer shows only its front face; the runtime must not
 - `ch_openxr_quad_layer_back_face_is_not_visible` (D08) **pairs_with** `ch_openxr_should_render_false_still_needs_frame_loop` (D13): Both are OpenXR frame and layer rules from the OpenXR specification.
 - `ch_openxr_quad_layer_back_face_is_not_visible` (D08) **pairs_with** `engine_vr_xr_pack` (D18): VR guidance for this challenge.
 
+### Wave 51 domain synopsis: D08
+
+**Roblox media and material setup (syn_D08_roblox_w51):** Roblox videos, meshes, and materials require the matching parent, workflow, and texture setup. Test prepared assets on every supported object type.
+
+**Nodes:** `ch_roblox51_video_transparency_parent_and_concurrency`, `ch_roblox51_metallic_material_specular_workflow`, `ch_roblox51_emissive_mask_unsupported_avatar_parts`, `ch_roblox51_multiple_materials_on_one_mesh`
+
+**VR rendering depends on layer and tracking configuration (syn_D08_vr_w51):** VR visual errors often come from composition-layer flags, color settings, or unsuitable tracking data. Test each setting on the intended headset output.
+
+**Nodes:** `ch_openxr_virtual_hand_anchor_offset_between_controllers`, `ch_openxr_social_eye_tracking_used_for_aiming`, `ch_openxr_inverted_alpha_layer_transparency`, `ch_openxr_color_fade_alpha_untouched`, `ch_openxr_headset_color_gamut_mismatch`, `ch_openxr_equirect_panorama_invisible_or_rejected`, `ch_webxr51_xr_framebuffer_previous_content_cleared`
+
+**Browser graphics capabilities and texture lifetimes (syn_D08_web_w51):** WebGL features and WebGPU canvas textures have separate capability and lifetime rules. Check each capability and recreate or obtain textures when required.
+
+**Nodes:** `ch_web51_float_texture_linear_filter_incomplete`, `ch_web51_float_render_target_blending_invalid`, `ch_web51_webgpu_canvas_alpha_and_srgb_format`, `ch_web51_webgpu_destroyed_canvas_texture_reused`
+
+**Wave 51 cross-domain links:**
+
+- `ch_openxr_virtual_hand_anchor_offset_between_controllers` (D08) **pairs_with** `ch_openxr_hand_and_controller_simultaneous_tracking_paused` (D11): The visual hand must follow the device currently assigned to each hand.
+
 ### Cross-domain links
 
 Typed edges that connect this domain to other domains after the Wave 3 merge. Hypothesis links are untested.
@@ -5818,3 +5836,174 @@ Added by Wave 32 thin-coverage research (December 30, 2026). Each entry mirrors 
 - **Playbooks:** [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-48-troubleshooting)
 - **Sources:** [1](https://github.com/KhronosGroup/OpenXR-Docs/blob/ef3d049528b86fcab49f6ac19e8e136f5fa39ef8/specification/sources/chapters/rendering.adoc)
 - **Attribution:** Khronos OpenXR specification, licensed CC BY 4.0; content paraphrased
+
+## Wave 51: Challenge Playbook & Micro-Insights
+
+### VR avatar hands shift when switching between controllers or bare hands (`ch_openxr_virtual_hand_anchor_offset_between_controllers`)
+- **Platforms / Engine / Language:** vr | `vr` | c, cpp
+- **Symptom:** The visual hand lines up with one controller model but appears offset or flipped on another input device.
+- **Root cause:** Different controller types and tracked hands need a common reference tied to the user's physical palm to place visual hand content.
+- **Fix:** Anchor visual hands to /input/grip_surface/pose on OpenXR 1.1, or to the identical /input/palm_ext/pose from XR_EXT_palm_pose on older instances. Account for the mirrored left and right +X axis when building the hand transform.
+- **Self-check (runtime):** Render the virtual hand with each supported controller and with direct hand tracking, switching devices during the same session. Pass when: The visual palm stays at the user's palm in every case, and both left and right hands face the correct direction.
+- **Micro-insights:** Synopsis: VR rendering depends on layer and tracking configuration (syn_D08_vr_w51). The +X axis points away from the palm on the left hand and into the palm on the right hand; -Z follows the straightened index finger. API names were checked against Khronos OpenXR specification 1.1.67 (release-1.1.67).
+- **Linked challenges:** `pairs_with` `ch_openxr_hand_and_controller_simultaneous_tracking_paused`: The visual hand must follow the device currently assigned to each hand.
+- **Playbooks:** [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-51-troubleshooting)
+- **Sources:** [1](https://github.com/KhronosGroup/OpenXR-Docs/blob/ef3d049528b86fcab49f6ac19e8e136f5fa39ef8/specification/sources/chapters/extensions/ext/ext_palm_pose.adoc)
+- **Attribution:** Khronos OpenXR specification 1.1.67, licensed CC BY 4.0; content paraphrased
+
+### VR eye aiming lags or eyes of a remote avatar freeze (`ch_openxr_social_eye_tracking_used_for_aiming`)
+- **Platforms / Engine / Language:** vr | `vr` | c, cpp
+- **Symptom:** An aiming reticle driven by avatar eye data is imprecise, or an avatar's eyes keep looking at an old position after eye data becomes invalid.
+- **Root cause:** XR_FB_eye_tracking_social is intended for avatar eye animation, and runtimes may filter its poses in ways that hurt other uses. Each XrEyeGazeFB has an isValid field.
+- **Fix:** Use XR_EXT_eye_gaze_interaction for interaction and reserve XR_FB_eye_tracking_social for rendering avatar eyes. Check supportsEyeTracking before xrCreateEyeTrackerFB. Apply or replicate social eye poses only when isValid is true; otherwise animate a neutral gaze, and get user consent before sending eye data.
+- **Self-check (runtime):** Drive the avatar and reticle separately with valid and invalid eye samples. Pass when: Invalid samples never overwrite the avatar's eyes with stale or invalid data, and the aiming reticle reads only from the interaction gaze action.
+- **Micro-insights:** Synopsis: VR rendering depends on layer and tracking configuration (syn_D08_vr_w51). API names were checked against Khronos OpenXR specification 1.1.67 (release-1.1.67).
+- **Playbooks:** [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-51-troubleshooting)
+- **Sources:** [1](https://github.com/KhronosGroup/OpenXR-Docs/blob/ef3d049528b86fcab49f6ac19e8e136f5fa39ef8/specification/sources/chapters/extensions/fb/fb_eye_tracking_social.adoc), [2](https://github.com/KhronosGroup/OpenXR-Docs/blob/ef3d049528b86fcab49f6ac19e8e136f5fa39ef8/specification/sources/chapters/extensions/ext/ext_eye_gaze_interaction.adoc)
+- **Attribution:** Khronos OpenXR specification 1.1.67, licensed CC BY 4.0; content paraphrased
+
+### VR overlay is transparent where it should be solid (`ch_openxr_inverted_alpha_layer_transparency`)
+- **Platforms / Engine / Language:** vr | `vr` | c, cpp
+- **Symptom:** An overlay composed over the VR scene shows the background through solid areas, or an overlay disappears.
+- **Root cause:** The compositor normally interprets alpha 1.0 as opaque. XR_COMPOSITION_LAYER_INVERTED_ALPHA_BIT_EXT reverses that meaning, and without a source alpha it changes the initial layer alpha from one to zero.
+- **Fix:** Convert the overlay to standard alpha, or enable XR_EXT_composition_layer_inverted_alpha and set XR_COMPOSITION_LAYER_INVERTED_ALPHA_BIT_EXT together with XR_COMPOSITION_LAYER_BLEND_TEXTURE_SOURCE_ALPHA_BIT on that layer only if its images use inverted alpha.
+- **Self-check (runtime):** Submit a test layer with opaque, half-transparent, and fully transparent regions over a contrasting background. Pass when: The three regions show full coverage, partial coverage, and the background respectively.
+- **Micro-insights:** Synopsis: VR rendering depends on layer and tracking configuration (syn_D08_vr_w51). API names were checked against Khronos OpenXR specification 1.1.67 (release-1.1.67).
+- **Linked challenges:** `pairs_with` `ch_web51_webgpu_canvas_alpha_and_srgb_format`: Both concern how the renderer and compositor interpret transparency.
+- **Playbooks:** [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-51-troubleshooting)
+- **Sources:** [1](https://github.com/KhronosGroup/OpenXR-Docs/blob/ef3d049528b86fcab49f6ac19e8e136f5fa39ef8/specification/sources/chapters/extensions/ext/ext_composition_layer_inverted_alpha.adoc)
+- **Attribution:** Khronos OpenXR specification 1.1.67, licensed CC BY 4.0; content paraphrased
+
+### VR fade or tint leaves overlays visible or changes transparency unexpectedly (`ch_openxr_color_fade_alpha_untouched`)
+- **Platforms / Engine / Language:** vr | `vr` | c, cpp
+- **Symptom:** A fade applied to VR composition layers darkens colors but leaves a layer visible, or a color adjustment also makes the layer transparent.
+- **Root cause:** XrCompositionLayerColorScaleBiasKHR applies colorScale and colorBias to all four channels, including alpha, and negative colorScale components are clamped to zero.
+- **Fix:** To tint or darken RGB without changing opacity, set colorScale.a to 1 and colorBias.a to 0. To fade a layer out, scale alpha as well. Apply the XrCompositionLayerColorScaleBiasKHR structure to every layer that should participate in the fade.
+- **Self-check (runtime):** Submit opaque and partially transparent test layers with a tint and with a fade, and compare the composed pixels. Pass when: Tinting preserves alpha, and a full fade removes every intended layer.
+- **Micro-insights:** Synopsis: VR rendering depends on layer and tracking configuration (syn_D08_vr_w51). API names were checked against Khronos OpenXR specification 1.1.67 (release-1.1.67).
+- **Playbooks:** [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-51-troubleshooting)
+- **Sources:** [1](https://github.com/KhronosGroup/OpenXR-Docs/blob/ef3d049528b86fcab49f6ac19e8e136f5fa39ef8/specification/sources/chapters/extensions/khr/khr_composition_layer_color_scale_bias.adoc)
+- **Attribution:** Khronos OpenXR specification 1.1.67, licensed CC BY 4.0; content paraphrased
+
+### VR colors look oversaturated or washed out compared with the desktop monitor (`ch_openxr_headset_color_gamut_mismatch`)
+- **Platforms / Engine / Language:** vr | `vr` | c, cpp
+- **Symptom:** Art approved on a monitor looks different inside a VR headset, or changing the headset color space fails to correct brightness.
+- **Root cause:** XR headsets can use a different color space from development monitors. XR_FB_color_space changes only the output gamut, not gamma correction, luminance, or tone mapping.
+- **Fix:** If XR_FB_color_space is available, call xrEnumerateColorSpacesFB and pass a supported space matching the authored content, such as XR_COLOR_SPACE_REC709_FB, to xrSetColorSpaceFB. Avoid XR_COLOR_SPACE_UNMANAGED_FB in production. Fix gamma problems through the swapchain texture format instead.
+- **Self-check (runtime):** Show the same color reference image in the headset and on a calibrated monitor, and request an unsupported color space in a negative test. Pass when: Colors match as closely as the displays allow, and the unsupported request returns XR_ERROR_COLOR_SPACE_UNSUPPORTED_FB without crashing.
+- **Micro-insights:** Synopsis: VR rendering depends on layer and tracking configuration (syn_D08_vr_w51). API names were checked against Khronos OpenXR specification 1.1.67 (release-1.1.67).
+- **Playbooks:** [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-51-troubleshooting)
+- **Sources:** [1](https://github.com/KhronosGroup/OpenXR-Docs/blob/ef3d049528b86fcab49f6ac19e8e136f5fa39ef8/specification/sources/chapters/extensions/fb/fb_color_space.adoc)
+- **Attribution:** Khronos OpenXR specification 1.1.67, licensed CC BY 4.0; content paraphrased
+
+### VR 360-degree panorama is invisible or rejected (`ch_openxr_equirect_panorama_invisible_or_rejected`)
+- **Platforms / Engine / Language:** vr | `vr` | c, cpp
+- **Symptom:** A panoramic background submitted as an OpenXR layer does not appear, appears only partly, or causes a frame submission error.
+- **Root cause:** An equirect layer is visible only from inside its sphere, and its swapchain and angle parameters must follow the layer's limits.
+- **Fix:** Place the viewer inside the sphere, or set radius to zero or positive infinity. Use a swapchain with faceCount 1. Specify centralHorizontalAngle within 0 to 2*pi and upperVerticalAngle and lowerVerticalAngle within -pi/2 to pi/2, in radians, on XrCompositionLayerEquirect2KHR.
+- **Self-check (runtime):** Submit a full panorama and a partial band from the center of the sphere, and validate the parameter ranges in both eyes. Pass when: Both eyes see the intended panorama coverage without submission errors.
+- **Micro-insights:** Synopsis: VR rendering depends on layer and tracking configuration (syn_D08_vr_w51). API names were checked against Khronos OpenXR specification 1.1.67 (release-1.1.67).
+- **Playbooks:** [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-51-troubleshooting)
+- **Sources:** [1](https://github.com/KhronosGroup/OpenXR-Docs/blob/ef3d049528b86fcab49f6ac19e8e136f5fa39ef8/specification/sources/chapters/extensions/khr/khr_composition_layer_equirect2.adoc)
+- **Attribution:** Khronos OpenXR specification 1.1.67, licensed CC BY 4.0; content paraphrased
+
+### Roblox video does not play or shows a solid background (`ch_roblox51_video_transparency_parent_and_concurrency`)
+- **Platforms / Engine / Language:** roblox | `roblox` | luau
+- **Symptom:** A Roblox VideoFrame stays blank, a third video will not start, or a transparent video displays with a solid background.
+- **Root cause:** A VideoFrame must be parented to a ScreenGui, SurfaceGui, or BillboardGui. Roblox plays at most two videos simultaneously, and uploaded videos ignore alpha channels.
+- **Fix:** Parent each VideoFrame to a ScreenGui, SurfaceGui, or BillboardGui. Schedule playback so no more than two videos play at once. For transparent animated visuals, use original artwork or sprites instead of a video with an alpha channel.
+- **Self-check (runtime):** Play videos in each supported container, try to start three videos, and test the replacement for any transparent effect. Pass when: Each correctly parented video plays, the scheduler never exceeds two simultaneous videos, and transparent effects show the scene behind them.
+- **Micro-insights:** Synopsis: Roblox media and material setup (syn_D08_roblox_w51). API names were checked against Roblox Creator Documentation (creator-docs 5ed90bf, current on 2027-01-02).
+- **Playbooks:** [roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md](../../engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md#wave-51-troubleshooting)
+- **Sources:** [1](https://github.com/Roblox/creator-docs/blob/5ed90bf4acbcb49909df8471e15f7bb12870fe37/content/en-us/ui/video-frames.md)
+- **Attribution:** Roblox Creator Documentation, licensed CC BY 4.0 (code samples MIT); content paraphrased
+
+### Roblox imported metal material looks dull or incorrectly colored (`ch_roblox51_metallic_material_specular_workflow`)
+- **Platforms / Engine / Language:** roblox | `roblox` | luau
+- **Symptom:** A model exported from another 3D application has metals that look like plastic, or nonmetal surfaces that look metallic, in Roblox.
+- **Root cause:** Roblox Studio uses the metalness workflow. Assets authored with a different physically based workflow need conversion before export.
+- **Fix:** Export PBR textures with a metalness workflow for Roblox. Use a grayscale metalness map, normally 0 for nonmetals and 100 percent for metals, with partial values only where intended, and assign the maps through SurfaceAppearance.
+- **Self-check (runtime):** Import a test model containing a metal area and a nonmetal area and compare both under Roblox lighting. Pass when: The metal area reflects like metal and the nonmetal area retains its intended appearance.
+- **Micro-insights:** Synopsis: Roblox media and material setup (syn_D08_roblox_w51). API names were checked against Roblox Creator Documentation (creator-docs 5ed90bf, current on 2027-01-02).
+- **Playbooks:** [roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md](../../engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md#wave-51-troubleshooting)
+- **Sources:** [1](https://github.com/Roblox/creator-docs/blob/5ed90bf4acbcb49909df8471e15f7bb12870fe37/content/en-us/art/modeling/surface-appearance.md), [2](https://github.com/Roblox/creator-docs/blob/5ed90bf4acbcb49909df8471e15f7bb12870fe37/content/en-us/art/modeling/texture-specifications.md)
+- **Attribution:** Roblox Creator Documentation, licensed CC BY 4.0 (code samples MIT); content paraphrased
+
+### Roblox avatar emissive texture does not glow on some clothing (`ch_roblox51_emissive_mask_unsupported_avatar_parts`)
+- **Platforms / Engine / Language:** roblox | `roblox` | luau
+- **Symptom:** An emissive texture glows on some parts of a Roblox avatar but not on 2D clothing or makeup.
+- **Root cause:** SurfaceAppearance emissive masks support avatar character bodies and 3D accessories and layered clothing, but 2D clothing does not support emissive qualities and makeup support is documented as future work.
+- **Fix:** Apply glowing details to supported character bodies, 3D accessories, or layered clothing through SurfaceAppearance.EmissiveMaskContent, EmissiveTint, and EmissiveStrength. Create a grayscale mask and check the whole body before publishing, because one emissive body part classifies the whole avatar body as an emissive item.
+- **Self-check (runtime):** Apply the emissive asset to each intended avatar part and to a non-emissive control asset. Pass when: Supported parts glow only where the mask indicates, and the published item is classified as intended.
+- **Micro-insights:** Synopsis: Roblox media and material setup (syn_D08_roblox_w51). API names were checked against Roblox Creator Documentation (creator-docs 5ed90bf, current on 2027-01-02).
+- **Playbooks:** [roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md](../../engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md#wave-51-troubleshooting)
+- **Sources:** [1](https://github.com/Roblox/creator-docs/blob/5ed90bf4acbcb49909df8471e15f7bb12870fe37/content/en-us/art/modeling/surface-appearance.md)
+- **Attribution:** Roblox Creator Documentation, licensed CC BY 4.0 (code samples MIT); content paraphrased
+
+### Roblox mesh loses materials or shows one texture across differently colored parts (`ch_roblox51_multiple_materials_on_one_mesh`)
+- **Platforms / Engine / Language:** roblox | `roblox` | luau
+- **Symptom:** A model with several materials imports into Roblox with the wrong appearance on some faces.
+- **Root cause:** Roblox mesh objects can have only one material assigned.
+- **Fix:** Before export, combine the materials into one texture atlas with nonoverlapping UVs, or split the model into separate mesh objects, each with one material. Verify that each resulting mesh uses one texture set.
+- **Self-check (runtime):** Import the revised model and compare each distinct surface with the original. Pass when: Every surface shows its intended material, and each MeshPart uses a single material.
+- **Micro-insights:** Synopsis: Roblox media and material setup (syn_D08_roblox_w51). API names were checked against Roblox Creator Documentation (creator-docs 5ed90bf, current on 2027-01-02).
+- **Playbooks:** [roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md](../../engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md#wave-51-troubleshooting)
+- **Sources:** [1](https://github.com/Roblox/creator-docs/blob/5ed90bf4acbcb49909df8471e15f7bb12870fe37/content/en-us/art/modeling/texture-specifications.md)
+- **Attribution:** Roblox Creator Documentation, licensed CC BY 4.0 (code samples MIT); content paraphrased
+
+### WebXR incremental drawing loses the previous frame (`ch_webxr51_xr_framebuffer_previous_content_cleared`)
+- **Platforms / Engine / Language:** vr, web | `web` | js_ts
+- **Symptom:** A browser VR drawing or accumulation effect that keeps earlier pixels by setting preserveDrawingBuffer loses everything at the next headset frame.
+- **Root cause:** WebXR opaque framebuffers are cleared for each frame regardless of the WebGL context's preserveDrawingBuffer attribute.
+- **Fix:** Store persistent drawing or simulation results in a separate WebGL texture and framebuffer, then draw that stored content into the XRWebGLLayer every frame.
+- **Self-check (runtime):** Draw one mark, render several XR frames without adding marks, and inspect both eyes. Pass when: The stored mark remains visible in both eyes on every later frame.
+- **Micro-insights:** Synopsis: VR rendering depends on layer and tracking configuration (syn_D08_vr_w51). API names were checked against the specification sources named in this node.
+- **Linked challenges:** `pairs_with` `ch_openxr_color_fade_alpha_untouched`: Both concern how XR layer contents are composed from frame to frame.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-51-troubleshooting), [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-51-troubleshooting)
+- **Sources:** [1](https://github.com/immersive-web/webxr/blob/0662ded8f98c60b8fb518e9650d9220ad2a3bfaf/index.bs)
+- **Attribution:** immersive-web/webxr specification, licensed under the W3C Software and Document License; content paraphrased
+
+### WebGL 2 floating-point texture renders black when smoothed (`ch_web51_float_texture_linear_filter_incomplete`)
+- **Platforms / Engine / Language:** web | `webgl2` | js_ts, glsl_hlsl_wgsl
+- **Symptom:** A 32-bit floating-point texture works with nearest filtering in WebGL 2 but becomes black or unusable after switching to linear filtering.
+- **Root cause:** WebGL 2 includes floating-point textures, but linear filtering of 32-bit float textures still depends on the OES_texture_float_linear extension.
+- **Fix:** Request gl.getExtension("OES_texture_float_linear"). If it is available, use linear filtering; otherwise use NEAREST filtering and perform manual interpolation in the shader, or test a half-float format with its own fallback.
+- **Self-check (runtime):** Create a 32-bit float texture, sample between two texels with linear filtering requested, and repeat with the extension unavailable. Pass when: Both cases display the expected values, with smooth interpolation either from the hardware or from the fallback shader.
+- **Micro-insights:** Synopsis: Browser graphics capabilities and texture lifetimes (syn_D08_web_w51). API names were checked against Khronos WebGL extension registry (2b9666b).
+- **Linked challenges:** `pairs_with` `ch_web51_float_render_target_blending_invalid`: Floating-point sampling, rendering, and blending are separate WebGL capabilities.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-51-troubleshooting)
+- **Sources:** [1](https://github.com/KhronosGroup/WebGL/blob/2b9666b8a8d14939e0f3133b6b1e74f0e41b8d4b/extensions/OES_texture_float_linear/extension.xml), [2](https://github.com/KhronosGroup/WebGL/blob/2b9666b8a8d14939e0f3133b6b1e74f0e41b8d4b/specs/latest/2.0/index.html)
+- **Attribution:** Khronos WebGL specification registry; content paraphrased Khronos WebGL specification; content paraphrased
+
+### WebGL blended particles fail on a 32-bit float render target (`ch_web51_float_render_target_blending_invalid`)
+- **Platforms / Engine / Language:** web | `webgl2` | js_ts, glsl_hlsl_wgsl
+- **Symptom:** Opaque objects render into a floating-point HDR target, but enabling blending for transparent particles causes an INVALID_OPERATION error.
+- **Root cause:** Rendering to a 32-bit float draw buffer and blending into it are separate capabilities. Blending requires EXT_float_blend.
+- **Fix:** Enable EXT_color_buffer_float or WEBGL_color_buffer_float, then explicitly request EXT_float_blend before drawing blended objects to a 32-bit float target. If blending is unsupported, render those objects to an 8-bit target or render them without blending.
+- **Self-check (runtime):** Draw blended transparent geometry into the float render target with and without EXT_float_blend, checking gl.getError. Pass when: The supported path blends correctly, and the fallback path draws without INVALID_OPERATION.
+- **Micro-insights:** Synopsis: Browser graphics capabilities and texture lifetimes (syn_D08_web_w51). On supported systems the extension may be enabled implicitly by enabling certain float extensions, but an explicit check determines whether blending is actually supported. API names were checked against Khronos WebGL extension registry (2b9666b).
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-51-troubleshooting)
+- **Sources:** [1](https://github.com/KhronosGroup/WebGL/blob/2b9666b8a8d14939e0f3133b6b1e74f0e41b8d4b/extensions/EXT_float_blend/extension.xml), [2](https://github.com/KhronosGroup/WebGL/blob/2b9666b8a8d14939e0f3133b6b1e74f0e41b8d4b/extensions/EXT_color_buffer_float/extension.xml)
+- **Attribution:** Khronos WebGL specification registry; content paraphrased
+
+### WebGPU canvas is opaque or fails to configure with an sRGB format (`ch_web51_webgpu_canvas_alpha_and_srgb_format`)
+- **Platforms / Engine / Language:** web | `web` | js_ts
+- **Symptom:** A WebGPU game canvas that should show the page behind it is opaque, or configuring the canvas with an sRGB format fails.
+- **Root cause:** GPUCanvasConfiguration.alphaMode defaults to opaque. Canvas configuration requires a non-sRGB format; the sRGB equivalent is selected through viewFormats and a texture view.
+- **Fix:** Configure the canvas with navigator.gpu.getPreferredCanvasFormat(). For transparency, set alphaMode to "premultiplied" and output premultiplied colors. For sRGB rendering, add the corresponding sRGB format to viewFormats and create the view with that format.
+- **Self-check (runtime):** Place the canvas over a colored page, render a transparent region and a known color, and check for WebGPU validation errors. Pass when: The page shows through the transparent region, colors are correct, and configuration produces no validation error.
+- **Micro-insights:** Synopsis: Browser graphics capabilities and texture lifetimes (syn_D08_web_w51). API names were checked against the specification sources named in this node.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-51-troubleshooting)
+- **Sources:** [1](https://github.com/gpuweb/gpuweb/blob/375fd01398683db48c8b2fadab482d0abce0a9d9/spec/index.bs)
+- **Attribution:** gpuweb/gpuweb specification, licensed under the W3C Software and Document License; content paraphrased
+
+### WebGPU canvas stays blank after destroying its current texture (`ch_web51_webgpu_destroyed_canvas_texture_reused`)
+- **Platforms / Engine / Language:** web | `web` | js_ts
+- **Symptom:** A WebGPU game destroys the texture returned by getCurrentTexture and then tries to render into the canvas again in the same frame, but nothing new appears.
+- **Root cause:** Destroying the current canvas texture ends write access early. During the same frame, GPUCanvasContext.getCurrentTexture continues to return that same destroyed texture.
+- **Fix:** Do not destroy the current canvas texture before finishing the frame. Obtain the current texture when rendering each frame, and if the canvas is resized or reconfigured, obtain a new current texture afterward.
+- **Self-check (runtime):** Render several frames, resize the canvas between frames, and render again. Pass when: Every frame presents the latest rendering without using a destroyed or expired texture.
+- **Micro-insights:** Synopsis: Browser graphics capabilities and texture lifetimes (syn_D08_web_w51). API names were checked against the specification sources named in this node.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-51-troubleshooting)
+- **Sources:** [1](https://github.com/gpuweb/gpuweb/blob/375fd01398683db48c8b2fadab482d0abce0a9d9/spec/index.bs)
+- **Attribution:** gpuweb/gpuweb specification, licensed under the W3C Software and Document License; content paraphrased

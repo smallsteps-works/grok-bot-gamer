@@ -2312,6 +2312,27 @@ A node queued for deletion still holds its name, so a respawned player can lose 
 
 **Meta-thought:** Run the self-check on each node: reproduce the failure, apply the fix, and confirm the pass condition.
 
+### Wave 51 domain synopsis: D12
+
+**Roblox shared data needs atomic updates and controlled subscriptions (syn_D12_roblox_w51):** Data shared across Roblox servers or between client and server can lose updates or change shape during transfer. Use atomic operations, plain data, and a single owner for each subscription.
+
+**Nodes:** `ch_roblox51_memory_store_shared_counter_lost_updates`, `ch_roblox51_remote_table_metadata_lost`, `ch_roblox51_messaging_repeated_subscriptions`, `ch_roblox51_memory_store_flush_clears_live_features`
+
+**VR shared state needs completion and presence tracking (syn_D12_vr_w51):** Starting an asynchronous VR operation does not prove that data was saved or delivered. Wait for completion, use persistent identifiers, and handle partial failures.
+
+**Nodes:** `ch_openxr_multiplayer_avatar_presence_after_headset_removed`, `ch_openxr_anchor_share_async_failure`, `ch_openxr_colocation_discovery_package_or_stopped_advertising`, `ch_openxr_meta_anchor_partial_save`, `ch_openxr_ext_persistent_anchor_ids`, `ch_webxr51_stale_frame_pose_invalid_state`
+
+**Browser multiplayer and saves need stable copies (syn_D12_web_w51):** WebXR frames and live JavaScript objects have limited lifetimes or cannot always be cloned. Copy supported values at the correct time before sending or saving them.
+
+**Nodes:** `ch_web51_indexeddb_save_data_clone_error`
+
+**Wave 51 cross-domain links:**
+
+- `ch_openxr_multiplayer_avatar_presence_after_headset_removed` (D12) **pairs_with** `ch_webxr51_angular_velocity_null_when_position_emulated` (D11): Both require handling missing or inactive tracking data.
+- `ch_openxr_anchor_share_async_failure` (D12) **pairs_with** `ch_openxr_group_shared_anchors_privacy_and_expiry` (D15): Sharing anchors requires both completion handling and player consent.
+- `ch_openxr_ext_persistent_anchor_ids` (D12) **pairs_with** `ch_openxr_deprecated_android_anchor_persistence` (D16): Both concern saving spatial anchors across sessions.
+- `ch_webxr51_stale_frame_pose_invalid_state` (D12) **pairs_with** `ch_web51_webgpu_destroyed_canvas_texture_reused` (D08): Both objects are valid only within the lifetime of a frame.
+
 ### Cross-domain links
 
 Typed edges that connect this domain to other domains after the Wave 4 merge. Hypothesis links are untested.
@@ -2569,3 +2590,131 @@ Merged from verified local-triage drafts (December 29, 2026). Each entry mirrors
   - Root cause: OnApplicationPause is not reliable for background transitions on mobile, while OnApplicationFocus reports them consistently.
   - Self-check (runtime): Send the app to the background and bring it back. Pass when: The game pauses and resumes correctly.
   - Sources: https://gamedev.stackexchange.com/q/95982
+
+## Wave 51: Challenge Playbook & Micro-Insights
+
+### Multiplayer VR avatar keeps standing in place after a player removes the headset (`ch_openxr_multiplayer_avatar_presence_after_headset_removed`)
+- **Platforms / Engine / Language:** vr | `vr` | c, cpp
+- **Symptom:** Other players still see an active avatar, or the game keeps running, after the local player takes off the headset.
+- **Root cause:** User presence is decoupled from the OpenXR session lifecycle, and the relationship between session state and presence differs across runtimes.
+- **Fix:** Use XR_EXT_user_presence and check XrSystemUserPresencePropertiesEXT.supportsUserPresence with xrGetSystemProperties. Read XrEventDataUserPresenceChangedEXT through xrPollEvent, and replicate isUserPresent to mark the avatar inactive or pause local play. If presence sensing is unsupported, treat the user as present.
+- **Self-check (runtime):** Start the session, remove and replace the headset, and record both session-state and presence events; repeat on a runtime without presence sensing. Pass when: The initial presence state arrives when the session starts, remote avatars reflect each change, and unsupported runtimes do not leave the player permanently marked absent.
+- **Micro-insights:** Synopsis: VR shared state needs completion and presence tracking (syn_D12_vr_w51). API names were checked against Khronos OpenXR specification 1.1.67 (release-1.1.67).
+- **Linked challenges:** `pairs_with` `ch_webxr51_angular_velocity_null_when_position_emulated`: Both require handling missing or inactive tracking data.
+- **Playbooks:** [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-51-troubleshooting)
+- **Sources:** [1](https://github.com/KhronosGroup/OpenXR-Docs/blob/ef3d049528b86fcab49f6ac19e8e136f5fa39ef8/specification/sources/chapters/extensions/ext/ext_user_presence.adoc)
+- **Attribution:** Khronos OpenXR specification 1.1.67, licensed CC BY 4.0; content paraphrased
+
+### Shared VR anchor never reaches other players (`ch_openxr_anchor_share_async_failure`)
+- **Platforms / Engine / Language:** vr | `vr` | c, cpp
+- **Symptom:** The host's call to share a spatial anchor reports success, but another player's headset never receives the anchor, or the host waits forever after a failed share.
+- **Root cause:** xrShareSpacesFB is asynchronous: the eventual result arrives in XrEventDataSpaceShareCompleteFB, and no completion event is posted if the initial call fails.
+- **Fix:** Enable the XR_SPACE_COMPONENT_TYPE_SHARABLE_FB component before sharing. Handle an immediate xrShareSpacesFB error directly; otherwise match XrEventDataSpaceShareCompleteFB by requestId and inspect result. Tell users about mapping, localization, network, and disabled cloud storage errors instead of waiting indefinitely.
+- **Self-check (runtime):** Inject an immediate call failure and, separately, completion events containing XR_SUCCESS and XR_ERROR_SPACE_NETWORK_TIMEOUT_FB. Pass when: Each share request ends exactly once in success or a reported failure, and only successful shares are marked as delivered.
+- **Micro-insights:** Synopsis: VR shared state needs completion and presence tracking (syn_D12_vr_w51). API names were checked against Khronos OpenXR specification 1.1.67 (release-1.1.67).
+- **Linked challenges:** `pairs_with` `ch_openxr_group_shared_anchors_privacy_and_expiry`: Sharing anchors requires both completion handling and player consent.
+- **Playbooks:** [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-51-troubleshooting)
+- **Sources:** [1](https://github.com/KhronosGroup/OpenXR-Docs/blob/ef3d049528b86fcab49f6ac19e8e136f5fa39ef8/specification/sources/chapters/extensions/fb/fb_spatial_entity_sharing.adoc)
+- **Attribution:** Khronos OpenXR specification 1.1.67, licensed CC BY 4.0; content paraphrased
+
+### Nearby VR headsets cannot find the same local multiplayer room (`ch_openxr_colocation_discovery_package_or_stopped_advertising`)
+- **Platforms / Engine / Language:** vr | `vr` | c, cpp
+- **Symptom:** Two headsets in one room fail to discover each other, or discovery works at first and stops later.
+- **Root cause:** On Android, XR_META_colocation_discovery treats applications as the same only when their Android package names are bytewise identical, and the runtime may stop advertisement without the application asking.
+- **Fix:** Publish compatible builds under the same Android package name. Check supportsColocationDiscovery, wait for XrEventDataStartColocationAdvertisementCompleteMETA, and track XrEventDataColocationAdvertisementCompleteMETA to learn when advertising stops. If the room should remain discoverable, start a new advertisement and distribute its new advertisementUuid.
+- **Self-check (runtime):** Run two devices with matching builds, then with a separately named test build, and simulate the runtime ending an advertisement. Pass when: Matching builds discover each other; a stopped advertisement is detected and replaced, and peers use the UUID from the new advertisement.
+- **Micro-insights:** Synopsis: VR shared state needs completion and presence tracking (syn_D12_vr_w51). Every successful start returns a new advertisementUuid. API names were checked against Khronos OpenXR specification 1.1.67 (release-1.1.67).
+- **Playbooks:** [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-51-troubleshooting)
+- **Sources:** [1](https://github.com/KhronosGroup/OpenXR-Docs/blob/ef3d049528b86fcab49f6ac19e8e136f5fa39ef8/specification/sources/chapters/extensions/meta/meta_colocation_discovery.adoc)
+- **Attribution:** Khronos OpenXR specification 1.1.67, licensed CC BY 4.0; content paraphrased
+
+### VR anchors partly disappear after restarting on another headset or account (`ch_openxr_meta_anchor_partial_save`)
+- **Platforms / Engine / Language:** vr | `vr` | c, cpp
+- **Symptom:** Some saved VR objects return after a restart and others do not, or none return when the player switches headsets.
+- **Root cause:** xrSaveSpacesMETA saves only for the same user, device, and app. If its completion event reports an error, any subset of the requested spaces may still have been saved.
+- **Fix:** Enable the XR_SPACE_COMPONENT_TYPE_STORABLE_FB component, save with xrSaveSpacesMETA, and wait for XrEventDataSpacesSaveResultMETA. After an error, rediscover saved entities with XR_META_spatial_entity_discovery and reconcile the game's save file before retrying. Use an appropriate sharing extension if other devices or users need the anchors.
+- **Self-check (runtime):** Save several anchors, simulate a partial save error, restart the app, and compare discovered spaces with the game save. Pass when: The game save lists exactly the anchors that can be restored, and a retry creates no duplicate objects.
+- **Micro-insights:** Synopsis: VR shared state needs completion and presence tracking (syn_D12_vr_w51). API names were checked against Khronos OpenXR specification 1.1.67 (release-1.1.67).
+- **Playbooks:** [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-51-troubleshooting)
+- **Sources:** [1](https://github.com/KhronosGroup/OpenXR-Docs/blob/ef3d049528b86fcab49f6ac19e8e136f5fa39ef8/specification/sources/chapters/extensions/meta/meta_spatial_entity_persistence.adoc), [2](https://github.com/KhronosGroup/OpenXR-Docs/blob/ef3d049528b86fcab49f6ac19e8e136f5fa39ef8/specification/sources/chapters/extensions/meta/meta_spatial_entity_discovery.adoc)
+- **Attribution:** Khronos OpenXR specification 1.1.67, licensed CC BY 4.0; content paraphrased
+
+### VR scene saved with session entity IDs cannot be restored (`ch_openxr_ext_persistent_anchor_ids`)
+- **Platforms / Engine / Language:** vr | `vr` | c, cpp
+- **Symptom:** Objects placed in the real world are correct during one session but cannot be found, or point to the wrong entity, after the VR app restarts.
+- **Root cause:** XrSpatialEntityIdEXT identifies an entity within an XrSpatialContextEXT; persistence across application sessions uses XrUuid.
+- **Fix:** Use XR_EXT_spatial_persistence and XR_EXT_spatial_persistence_operations. Enumerate scopes with xrEnumerateSpatialPersistenceScopesEXT and create a persistence context for XR_SPATIAL_PERSISTENCE_SCOPE_LOCAL_ANCHORS_EXT. Persist each anchor with xrPersistSpatialEntityAsyncEXT, check the completion result, and save the returned XrUuid with the game data. On restart, discover persisted entities and match them by UUID.
+- **Self-check (runtime):** Place and persist two objects, close and reopen the app, and restore both objects from saved game data. Pass when: Both saved UUIDs resolve to the original real-world locations, and no session-only entity ID is stored as a permanent key.
+- **Micro-insights:** Synopsis: VR shared state needs completion and presence tracking (syn_D12_vr_w51). XR_SPATIAL_PERSISTENCE_SCOPE_SYSTEM_MANAGED_EXT is read-only; trying to persist an entity there returns XR_ERROR_PERMISSION_INSUFFICIENT. API names were checked against Khronos OpenXR specification 1.1.67 (release-1.1.67).
+- **Linked challenges:** `pairs_with` `ch_openxr_deprecated_android_anchor_persistence`: Both concern saving spatial anchors across sessions.; `pairs_with` `ch_openxr_meta_anchor_partial_save`: Both require reconciling saved game data with persisted spatial anchors.
+- **Playbooks:** [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-51-troubleshooting)
+- **Sources:** [1](https://github.com/KhronosGroup/OpenXR-Docs/blob/ef3d049528b86fcab49f6ac19e8e136f5fa39ef8/specification/sources/chapters/extensions/ext/ext_spatial_persistence.adoc), [2](https://github.com/KhronosGroup/OpenXR-Docs/blob/ef3d049528b86fcab49f6ac19e8e136f5fa39ef8/specification/sources/chapters/extensions/ext/ext_spatial_persistence_operations.adoc)
+- **Attribution:** Khronos OpenXR specification 1.1.67, licensed CC BY 4.0; content paraphrased
+
+### Roblox shared memory store counter loses contributions from other servers (`ch_roblox51_memory_store_shared_counter_lost_updates`)
+- **Platforms / Engine / Language:** roblox | `roblox` | luau
+- **Symptom:** Several Roblox servers add items to a shared inventory or counter, but the final value is lower than the total contributed.
+- **Root cause:** Reading with MemoryStoreHashMap:GetAsync and writing back a computed value with SetAsync allows another server to write between those calls. Even atomic updates can end with a conflict after repeated contention.
+- **Fix:** Compute the new value inside MemoryStoreHashMap:UpdateAsync from the callback's current value, and handle an initial missing value. Wrap the call in pcall and report or reconcile failures, taking care not to apply a contribution twice when retrying.
+- **Self-check (runtime):** Send simultaneous contributions from multiple test servers and compare the stored total with the number of successful contributions. Pass when: The stored value equals the sum of applied contributions, and every failed update is reported.
+- **Micro-insights:** Synopsis: Roblox shared data needs atomic updates and controlled subscriptions (syn_D12_roblox_w51). API names were checked against Roblox Creator Documentation (creator-docs 5ed90bf, current on 2027-01-02).
+- **Playbooks:** [roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md](../../engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md#wave-51-troubleshooting)
+- **Sources:** [1](https://github.com/Roblox/creator-docs/blob/5ed90bf4acbcb49909df8471e15f7bb12870fe37/content/en-us/cloud-services/memory-stores/hash-map.md)
+- **Attribution:** Roblox Creator Documentation, licensed CC BY 4.0 (code samples MIT); content paraphrased
+
+### Roblox remote event loses object behavior and changes table keys (`ch_roblox51_remote_table_metadata_lost`)
+- **Platforms / Engine / Language:** roblox | `roblox` | luau
+- **Symptom:** A Luau object or table sent through a Roblox RemoteEvent arrives without its methods or metatable fields, some keys have become strings, or part of a mixed table is missing.
+- **Root cause:** Remote calls copy table data. They do not transfer metatables or functions, convert non-string indices such as instances, userdata, and functions to strings, and should not be given tables that mix numeric and string keys.
+- **Fix:** Send a plain table containing only the needed data, using either a dense numeric array or a dictionary with string keys. Avoid nil entries, identify object types with a simple field, and rebuild any local behavior on the receiving side.
+- **Self-check (runtime):** Send a representative inventory payload through the remote and compare the received keys and values with the expected plain data. Pass when: All intended keys and values arrive unchanged, and the receiver reconstructs the expected behavior.
+- **Micro-insights:** Synopsis: Roblox shared data needs atomic updates and controlled subscriptions (syn_D12_roblox_w51). API names were checked against Roblox Creator Documentation (creator-docs 5ed90bf, current on 2027-01-02).
+- **Linked challenges:** `pairs_with` `ch_web51_indexeddb_save_data_clone_error`: Both fail when runtime objects are copied instead of plain serializable data.
+- **Playbooks:** [roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md](../../engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md#wave-51-troubleshooting)
+- **Sources:** [1](https://github.com/Roblox/creator-docs/blob/5ed90bf4acbcb49909df8471e15f7bb12870fe37/content/en-us/scripting/events/remote.md)
+- **Attribution:** Roblox Creator Documentation, licensed CC BY 4.0 (code samples MIT); content paraphrased
+
+### Roblox cross-server announcement repeats once for every time a script resubscribed (`ch_roblox51_messaging_repeated_subscriptions`)
+- **Platforms / Engine / Language:** roblox | `roblox` | luau
+- **Symptom:** A Roblox server shows the same cross-server message two or more times after a module reloads or players join and leave.
+- **Root cause:** MessagingService:SubscribeAsync can subscribe multiple times to the same topic, and each subscription invokes its callback.
+- **Fix:** Keep one subscription per server topic when the handler is shared. Store the returned connection and call Disconnect on connections that are no longer needed, such as when a player-specific topic is abandoned. Stay within the documented subscription limits.
+- **Self-check (runtime):** Run the initialization and cleanup path several times, then publish one message. Pass when: The final active handler runs once per published message.
+- **Micro-insights:** Synopsis: Roblox shared data needs atomic updates and controlled subscriptions (syn_D12_roblox_w51). API names were checked against Roblox Creator Documentation (creator-docs 5ed90bf, current on 2027-01-02).
+- **Playbooks:** [roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md](../../engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md#wave-51-troubleshooting)
+- **Sources:** [1](https://github.com/Roblox/creator-docs/blob/5ed90bf4acbcb49909df8471e15f7bb12870fe37/content/en-us/reference/engine/classes/MessagingService.yaml)
+- **Attribution:** Roblox Creator Documentation, licensed CC BY 4.0 (code samples MIT); content paraphrased
+
+### Clearing a Roblox memory store breaks matchmaking or trading (`ch_roblox51_memory_store_flush_clears_live_features`)
+- **Platforms / Engine / Language:** roblox | `roblox` | luau
+- **Symptom:** After a developer clears temporary data in a live Roblox game, matchmaking queues, trades, or other live features lose their state.
+- **Root cause:** A memory store flush clears all queues, sorted maps, and hash maps in the selected scope, not just one data structure.
+- **Fix:** Flush only when the game can operate without all data in that scope. For a single unwanted item, remove that item; otherwise rely on per-item expiration. Keep testing data separate from the live game.
+- **Self-check (runtime):** In a test experience, remove one stale item while other memory stores contain active state. Pass when: Only the intended item is removed, and the other live feature data remains.
+- **Micro-insights:** Synopsis: Roblox shared data needs atomic updates and controlled subscriptions (syn_D12_roblox_w51). API names were checked against Roblox Creator Documentation (creator-docs 5ed90bf, current on 2027-01-02).
+- **Playbooks:** [roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md](../../engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md#wave-51-troubleshooting)
+- **Sources:** [1](https://github.com/Roblox/creator-docs/blob/5ed90bf4acbcb49909df8471e15f7bb12870fe37/content/en-us/cloud-services/memory-stores/index.md)
+- **Attribution:** Roblox Creator Documentation, licensed CC BY 4.0 (code samples MIT); content paraphrased
+
+### WebXR multiplayer pose sync throws InvalidStateError after awaiting (`ch_webxr51_stale_frame_pose_invalid_state`)
+- **Platforms / Engine / Language:** vr, web | `web` | js_ts
+- **Symptom:** A browser VR game records a controller position to send to other players, but reading the pose inside a delayed callback throws InvalidStateError.
+- **Root cause:** An XRFrame is active only while its callback runs. XRFrame.getPose throws InvalidStateError for an inactive frame or for spaces belonging to a different session.
+- **Fix:** Read the needed poses during the XRSession.requestAnimationFrame callback and copy their position and orientation values into plain data. Send or store that copy later. After starting a new session, discard reference spaces and input spaces from the previous session.
+- **Self-check (runtime):** Copy a pose in a frame callback and send it after an await; separately verify that querying the old frame or an old session's space fails. Pass when: The delayed send contains the copied pose and succeeds, and no reference space from an ended session is reused.
+- **Micro-insights:** Synopsis: VR shared state needs completion and presence tracking (syn_D12_vr_w51). API names were checked against the specification sources named in this node.
+- **Linked challenges:** `pairs_with` `ch_web51_webgpu_destroyed_canvas_texture_reused`: Both objects are valid only within the lifetime of a frame.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-51-troubleshooting), [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-51-troubleshooting)
+- **Sources:** [1](https://github.com/immersive-web/webxr/blob/0662ded8f98c60b8fb518e9650d9220ad2a3bfaf/index.bs)
+- **Attribution:** immersive-web/webxr specification, licensed under the W3C Software and Document License; content paraphrased
+
+### Web game save fails when the save object contains functions (`ch_web51_indexeddb_save_data_clone_error`)
+- **Platforms / Engine / Language:** web | `web` | js_ts
+- **Symptom:** Saving a browser game to IndexedDB throws DataCloneError after a new object is added to the game state.
+- **Root cause:** IndexedDB stores values with the structured clone algorithm, which cannot clone functions and some other objects.
+- **Fix:** Build a plain save record containing only serializable state before calling the IndexedDB write. Catch synchronous exceptions around put or add as well as transaction errors, and keep the previous successful save.
+- **Self-check (runtime):** Save a normal game state and a state accidentally containing a function. Pass when: The valid state is stored, and the invalid state reports an error without replacing the previous save.
+- **Micro-insights:** Synopsis: Browser multiplayer and saves need stable copies (syn_D12_web_w51). API names were checked against the specification sources named in this node.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-51-troubleshooting)
+- **Sources:** [1](https://github.com/w3c/IndexedDB/blob/f9f83f196f8501429282ff1747ebcbe35d41381a/index.bs)
+- **Attribution:** w3c/IndexedDB specification, licensed under the W3C Document License; content paraphrased

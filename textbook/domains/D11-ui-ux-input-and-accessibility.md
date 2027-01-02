@@ -1736,6 +1736,24 @@ Input devices and pointer routing can become invalid or unavailable. A retained 
 - `ch_unity_xr_inputdevice_used_after_disconnect` (D11) **pairs_with** `engine_vr_xr_pack` (D18): VR guidance for this challenge.
 - `ch_unity_world_space_ui_screen_events_disabled_without_event_camera` (D11) **pairs_with** `engine_vr_xr_pack` (D18): VR guidance for this challenge.
 
+### Wave 51 domain synopsis: D11
+
+**Roblox interface layout and player preferences (syn_D11_roblox_w51):** Roblox interface problems arise when code values differ from editor values or when layout ignores player preferences and camera conditions. Test irregular sizes, player-entered text, and both hands in VR.
+
+**Nodes:** `ch_roblox51_nine_slice_editor_offsets_copied_as_coordinates`, `ch_roblox51_scrollbar_covers_list_controls`, `ch_roblox51_rich_text_player_input_interpreted_as_markup`, `ch_roblox51_text_stroke_tween_flicker`, `ch_roblox51_preferred_transparency_compounds`, `ch_roblox51_proximity_prompt_hidden_by_camera_obstruction`, `ch_roblox51_vr_laser_pointer_hidden_or_single_handed`, `ch_roblox51_vr_navigation_request_not_handled`
+
+**VR and WebXR input depends on device and tracking state (syn_D11_vr_w51):** Hand, controller, and haptic input change with the active device and runtime. Check capabilities, distinguish cancelled actions from completed ones, and test switching or disconnecting devices.
+
+**Nodes:** `ch_openxr_menu_action_set_priority_resets`, `ch_openxr_hand_and_controller_simultaneous_tracking_paused`, `ch_openxr_controller_hand_fist_gesture`, `ch_openxr_dpad_binding_diagonal_double_actions`, `ch_openxr_pcm_haptics_cut_off`, `ch_webxr51_cancelled_selection_fires_charged_action`, `ch_webxr51_angular_velocity_null_when_position_emulated`
+
+**Browser gamepads and pointer lock (syn_D11_web_w51):** Browser input changes when controllers disconnect or the browser captures the pointer. Read current input and respond to changes in pointer-lock state.
+
+**Nodes:** `ch_web51_gamepad_snapshot_null_slots`, `ch_web51_pointer_lock_hover_events_stop`
+
+**Wave 51 cross-domain links:**
+
+- `ch_web51_pointer_lock_hover_events_stop` (D11) **pairs_with** `ch_web_pointer_lock_rejected_after_escape_cooldown` (D06): Both concern pointer lock changing which mouse events the game receives.
+
 ### Cross-domain links
 
 Typed edges that connect this domain to other domains after the Wave 4 merge. Hypothesis links are untested.
@@ -2270,3 +2288,196 @@ Added by Wave 32 thin-coverage research (December 30, 2026). Each entry mirrors 
 - **Playbooks:** [godot/PLAYBOOK.md](../../engines/godot/PLAYBOOK.md#wave-46-troubleshooting), [pc/PLAYBOOK.md](../../engines/pc/PLAYBOOK.md#wave-46-troubleshooting)
 - **Sources:** [1](https://github.com/godotengine/godot-docs/blob/d9f779cf200bef3c865a76aa9b2e61cd90e85ed3/classes/class_input.rst)
 - **Attribution:** Godot Engine documentation, licensed CC BY 3.0; content paraphrased
+
+## Wave 51: Challenge Playbook & Micro-Insights
+
+### VR menu input reverts to gameplay controls after the first frame (`ch_openxr_menu_action_set_priority_resets`)
+- **Platforms / Engine / Language:** vr | `vr` | c, cpp
+- **Symptom:** A VR game raises the priority of its menu controls once, but on the next frame the same button triggers gameplay again.
+- **Root cause:** XrActionSet priority is immutable after attachment, and an XR_EXT_active_action_set_priority override lasts only until the next xrSyncActions call.
+- **Fix:** If XR_EXT_active_action_set_priority is available, pass one XrActiveActionSetPriorityEXT entry per active action set through XrActiveActionSetPrioritiesEXT on every xrSyncActions call while the menu is open. Otherwise deactivate the gameplay action set while the menu is open or preconfigure the action sets' priorities.
+- **Self-check (runtime):** Open a menu, synchronize actions for several frames, then close the menu and synchronize again without an override. Pass when: The menu has priority on every frame it is open, and the original XrActionSetCreateInfo priority applies after closing.
+- **Micro-insights:** Synopsis: VR and WebXR input depends on device and tracking state (syn_D11_vr_w51). Specifying the same action set more than once may return XR_ERROR_VALIDATION_FAILURE. API names were checked against Khronos OpenXR specification 1.1.67 (release-1.1.67).
+- **Playbooks:** [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-51-troubleshooting)
+- **Sources:** [1](https://github.com/KhronosGroup/OpenXR-Docs/blob/ef3d049528b86fcab49f6ac19e8e136f5fa39ef8/specification/sources/chapters/extensions/ext/ext_active_action_set_priority.adoc)
+- **Attribution:** Khronos OpenXR specification 1.1.67, licensed CC BY 4.0; content paraphrased
+
+### VR free hand is not tracked while the other hand holds a controller (`ch_openxr_hand_and_controller_simultaneous_tracking_paused`)
+- **Platforms / Engine / Language:** vr | `vr` | c, cpp
+- **Symptom:** A player holds a controller in one hand, and the other bare hand never appears, even though the headset supports tracking both.
+- **Root cause:** Runtimes must initialize XR_META_simultaneous_hands_and_controllers in the paused state; enabling the extension alone does not start simultaneous tracking.
+- **Fix:** Check XrSystemSimultaneousHandsAndControllersPropertiesMETA.supportsSimultaneousHandsAndControllers, then call xrResumeSimultaneousHandsAndControllersTrackingMETA when the mixed mode is needed. Call xrPauseSimultaneousHandsAndControllersTrackingMETA afterward, and handle per-hand interaction profile changes.
+- **Self-check (runtime):** Start a supported session, enable simultaneous tracking, put down one controller, and record each hand's xrGetCurrentInteractionProfile. Pass when: The bare hand and the controller hand are tracked together only while the mode is resumed, and each hand uses its own interaction profile.
+- **Micro-insights:** Synopsis: VR and WebXR input depends on device and tracking state (syn_D11_vr_w51). API names were checked against Khronos OpenXR specification 1.1.67 (release-1.1.67).
+- **Playbooks:** [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-51-troubleshooting)
+- **Sources:** [1](https://github.com/KhronosGroup/OpenXR-Docs/blob/ef3d049528b86fcab49f6ac19e8e136f5fa39ef8/specification/sources/chapters/extensions/meta/meta_simultaneous_hands_and_controllers.adoc)
+- **Attribution:** Khronos OpenXR specification 1.1.67, licensed CC BY 4.0; content paraphrased
+
+### VR fist gesture never triggers while holding a controller (`ch_openxr_controller_hand_fist_gesture`)
+- **Platforms / Engine / Language:** vr | `vr` | c, cpp
+- **Symptom:** A gesture detector that measures finger curl works with bare hands but never recognizes a closed fist when the player holds a controller.
+- **Root cause:** Hand joints that conform to a controller follow the physical limits of that controller and may not form a closed fist.
+- **Fix:** Enable XR_EXT_hand_tracking and XR_EXT_hand_joints_motion_range. For gesture detection, chain XrHandJointsMotionRangeInfoEXT to XrHandJointsLocateInfoEXT with XR_HAND_JOINTS_MOTION_RANGE_UNOBSTRUCTED_EXT; use XR_HAND_JOINTS_MOTION_RANGE_CONFORMING_TO_CONTROLLER_EXT when rendering the hand around the controller.
+- **Self-check (runtime):** Retrieve both motion ranges while a controller is held and the trigger and grip are fully pressed, then repeat with bare hands. Pass when: The visual hand fits the controller, and the gesture input uses the full emulated range without requiring separate behavior for bare hands.
+- **Micro-insights:** Synopsis: VR and WebXR input depends on device and tracking state (syn_D11_vr_w51). API names were checked against Khronos OpenXR specification 1.1.67 (release-1.1.67).
+- **Linked challenges:** `pairs_with` `ch_openxr_hand_and_controller_simultaneous_tracking_paused`: Both concern gestures and tracking when the player switches between hands and controllers.
+- **Playbooks:** [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-51-troubleshooting)
+- **Sources:** [1](https://github.com/KhronosGroup/OpenXR-Docs/blob/ef3d049528b86fcab49f6ac19e8e136f5fa39ef8/specification/sources/chapters/extensions/ext/ext_hand_joints_motion_range.adoc)
+- **Attribution:** Khronos OpenXR specification 1.1.67, licensed CC BY 4.0; content paraphrased
+
+### VR thumbstick menu moves in two directions at once (`ch_openxr_dpad_binding_diagonal_double_actions`)
+- **Platforms / Engine / Language:** vr | `vr` | c, cpp
+- **Symptom:** Tilting a VR thumbstick diagonally moves a menu selection both up and sideways, or with another configuration some diagonal tilts do nothing.
+- **Root cause:** XR_EXT_dpad_binding divides thumbstick and trackpad input into angular wedges. Wedges larger than 90 degrees overlap, and wedges smaller than 90 degrees leave gaps.
+- **Fix:** Enable XR_KHR_binding_modification together with XR_EXT_dpad_binding, and set XrInteractionProfileDpadBindingEXT.wedgeAngle to 90 degrees for menus that need one direction at a time. Use 135 degrees only when diagonal input is intended, and tune centerRegion for the neutral area.
+- **Self-check (runtime):** Sweep a simulated thumbstick through 360 degrees at full and partial deflection and count active directional actions. Pass when: Each noncentral position activates exactly one direction for a 90-degree menu, and positions inside centerRegion activate no direction.
+- **Micro-insights:** Synopsis: VR and WebXR input depends on device and tracking state (syn_D11_vr_w51). Default values are forceThreshold 0.5, forceThresholdReleased 0.4, centerRegion 0.5, wedgeAngle 90 degrees, and isSticky false. API names were checked against Khronos OpenXR specification 1.1.67 (release-1.1.67).
+- **Playbooks:** [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-51-troubleshooting)
+- **Sources:** [1](https://github.com/KhronosGroup/OpenXR-Docs/blob/ef3d049528b86fcab49f6ac19e8e136f5fa39ef8/specification/sources/chapters/extensions/ext/ext_dpad_binding.adoc)
+- **Attribution:** Khronos OpenXR specification 1.1.67, licensed CC BY 4.0; content paraphrased
+
+### Streamed VR haptic effect stutters or starts over (`ch_openxr_pcm_haptics_cut_off`)
+- **Platforms / Engine / Language:** vr | `vr` | c, cpp
+- **Symptom:** A long vibration sent in several chunks restarts at every chunk, or parts of the vibration are missing.
+- **Root cause:** XrHapticPcmVibrationFB clears existing samples when append is XR_FALSE, and the runtime reports through samplesConsumed how much of each buffer it accepted.
+- **Fix:** With XR_FB_haptic_pcm, submit the first chunk with append false and following chunks with append true. Keep only the remaining samples after samplesConsumed and resend them later; keep sample values within -1.0 to 1.0.
+- **Self-check (runtime):** Stream a multi-chunk vibration through a test runtime that accepts only part of a buffer, and record every consumed and remaining sample. Pass when: Every sample is submitted successfully exactly once and in order, and the vibration plays continuously.
+- **Micro-insights:** Synopsis: VR and WebXR input depends on device and tracking state (syn_D11_vr_w51). API names were checked against Khronos OpenXR specification 1.1.67 (release-1.1.67).
+- **Playbooks:** [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-51-troubleshooting)
+- **Sources:** [1](https://github.com/KhronosGroup/OpenXR-Docs/blob/ef3d049528b86fcab49f6ac19e8e136f5fa39ef8/specification/sources/chapters/extensions/fb/fb_haptic_pcm.adoc)
+- **Attribution:** Khronos OpenXR specification 1.1.67, licensed CC BY 4.0; content paraphrased
+
+### Roblox 9-slice panel borders stretch after setting SliceCenter in code (`ch_roblox51_nine_slice_editor_offsets_copied_as_coordinates`)
+- **Platforms / Engine / Language:** roblox | `roblox` | luau
+- **Symptom:** A resizable Roblox panel looks correct when adjusted in the 9-Slice Editor, but the same values written into SliceCenter by a script cut or stretch its borders and corners.
+- **Root cause:** The 9-Slice Editor shows offsets measured inward from each edge of the source image. ImageLabel.SliceCenter is a Rect describing the center area, so those edge offsets are not all coordinates measured from the top-left corner.
+- **Fix:** Set ScaleType to Enum.ScaleType.Slice and set SliceCenter through the 9-Slice Editor, then read the resulting Rect. If computing it from edge offsets, consider but test Rect.new(L, T, W-R, H-B), where W and H are the source image size and L, T, R, B are the left, top, right, and bottom offsets. Use SliceScale to scale the border thickness.
+- **Self-check (runtime):** Configure one image in the editor and another with the computed rectangle, then resize both to wide and tall panels. Pass when: Both images have the same SliceCenter, and their corners remain undistorted at every tested size.
+- **Micro-insights:** Synopsis: Roblox interface layout and player preferences (syn_D11_roblox_w51). API names were checked against Roblox Creator Documentation (creator-docs 5ed90bf, current on 2027-01-02).
+- **Playbooks:** [roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md](../../engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md#wave-51-troubleshooting)
+- **Sources:** [1](https://github.com/Roblox/creator-docs/blob/5ed90bf4acbcb49909df8471e15f7bb12870fe37/content/en-us/ui/9-slice.md), [2](https://github.com/Roblox/creator-docs/blob/5ed90bf4acbcb49909df8471e15f7bb12870fe37/content/en-us/reference/engine/classes/ImageLabel.yaml)
+- **Attribution:** Roblox Creator Documentation, licensed CC BY 4.0 (code samples MIT); content paraphrased
+
+### Roblox scrollbar covers buttons on the right edge of a scrolling list (`ch_roblox51_scrollbar_covers_list_controls`)
+- **Platforms / Engine / Language:** roblox | `roblox` | luau
+- **Symptom:** In a Roblox inventory or settings list, the vertical scrollbar overlaps the right side of rows or hides controls there.
+- **Root cause:** The default ScrollingFrame.VerticalScrollBarInset is Enum.ScrollBarInset.None, which lets the canvas extend across the full width underneath the scrollbar.
+- **Fix:** Set ScrollingFrame.VerticalScrollBarInset to Enum.ScrollBarInset.ScrollBar or Enum.ScrollBarInset.Always. For a horizontal scrollbar, set HorizontalScrollBarInset similarly. Keep CanvasSize larger than the frame or use AutomaticCanvasSize so the list can scroll.
+- **Self-check (runtime):** Fill a scrolling list with full-width rows until a scrollbar appears, then remove rows until it disappears. Pass when: No row content lies underneath a visible scrollbar, and the rows use the intended width when the scrollbar is absent.
+- **Micro-insights:** Synopsis: Roblox interface layout and player preferences (syn_D11_roblox_w51). API names were checked against Roblox Creator Documentation (creator-docs 5ed90bf, current on 2027-01-02).
+- **Playbooks:** [roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md](../../engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md#wave-51-troubleshooting)
+- **Sources:** [1](https://github.com/Roblox/creator-docs/blob/5ed90bf4acbcb49909df8471e15f7bb12870fe37/content/en-us/ui/scrolling-frames.md)
+- **Attribution:** Roblox Creator Documentation, licensed CC BY 4.0 (code samples MIT); content paraphrased
+
+### Roblox rich text hides or changes player-entered characters (`ch_roblox51_rich_text_player_input_interpreted_as_markup`)
+- **Platforms / Engine / Language:** roblox | `roblox` | luau
+- **Symptom:** A Roblox label with RichText enabled drops part of a player's name or message, or changes its formatting, when the text contains angle brackets or ampersands.
+- **Root cause:** Rich text interprets markup characters as formatting rather than literal characters.
+- **Fix:** Escape untrusted text before inserting it into a rich text string: replace ampersands first, then <, >, and other supported special characters, or leave RichText disabled for plain player text. Filter player text on the server before displaying it to others.
+- **Self-check (runtime):** Display the literal strings 10 < 100, 20 > 5, A & B, and &lt; through the label. Pass when: Each string appears exactly as entered, and only markup added by the game changes formatting.
+- **Micro-insights:** Synopsis: Roblox interface layout and player preferences (syn_D11_roblox_w51). API names were checked against Roblox Creator Documentation (creator-docs 5ed90bf, current on 2027-01-02).
+- **Playbooks:** [roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md](../../engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md#wave-51-troubleshooting)
+- **Sources:** [1](https://github.com/Roblox/creator-docs/blob/5ed90bf4acbcb49909df8471e15f7bb12870fe37/content/en-us/ui/rich-text.md)
+- **Attribution:** Roblox Creator Documentation, licensed CC BY 4.0 (code samples MIT); content paraphrased
+
+### Roblox animated text outline flickers or slows the UI (`ch_roblox51_text_stroke_tween_flicker`)
+- **Platforms / Engine / Language:** roblox | `roblox` | luau
+- **Symptom:** Roblox text flickers while its outline pulses, and animating many such labels lowers performance.
+- **Root cause:** Tweening UIStroke.Thickness on text objects renders and stores many glyph sizes each frame.
+- **Fix:** Keep the UIStroke.Thickness of text constant. If the text still needs emphasis, animate another property that does not change glyph size, such as the text color, and use thickness animation only on non-text shapes after testing.
+- **Self-check (runtime):** Animate several outlined text labels and record frame times while watching for flicker. Pass when: The text remains stable, and frame time does not show repeated spikes from changing text outlines.
+- **Micro-insights:** Synopsis: Roblox interface layout and player preferences (syn_D11_roblox_w51). API names were checked against Roblox Creator Documentation (creator-docs 5ed90bf, current on 2027-01-02).
+- **Playbooks:** [roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md](../../engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md#wave-51-troubleshooting)
+- **Sources:** [1](https://github.com/Roblox/creator-docs/blob/5ed90bf4acbcb49909df8471e15f7bb12870fe37/content/en-us/ui/appearance-modifiers.md)
+- **Attribution:** Roblox Creator Documentation, licensed CC BY 4.0 (code samples MIT); content paraphrased
+
+### Roblox menu backgrounds ignore the player's transparency setting or become fully opaque over time (`ch_roblox51_preferred_transparency_compounds`)
+- **Platforms / Engine / Language:** roblox | `roblox` | luau
+- **Symptom:** A Roblox menu stays hard to read after the player asks for less transparent backgrounds, or repeated setting changes make every background more opaque.
+- **Root cause:** Background transparency is not automatically adjusted to GuiService.PreferredTransparency. The recommended value is the original default transparency multiplied by GuiService.PreferredTransparency, so multiplying the already adjusted value compounds the change.
+- **Fix:** Store each UI element's original BackgroundTransparency, set BackgroundTransparency to that stored value times GuiService.PreferredTransparency, and listen to changes with GuiService:GetPropertyChangedSignal("PreferredTransparency"). Apply the same rule to UI created later.
+- **Self-check (runtime):** Change the Background Transparency setting repeatedly between fully opaque, an intermediate value, and the default, including for a newly created menu. Pass when: Each element matches its original transparency multiplied by the current preference, and returning to the default restores the original appearance.
+- **Micro-insights:** Synopsis: Roblox interface layout and player preferences (syn_D11_roblox_w51). API names were checked against Roblox Creator Documentation (creator-docs 5ed90bf, current on 2027-01-02).
+- **Playbooks:** [roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md](../../engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md#wave-51-troubleshooting)
+- **Sources:** [1](https://github.com/Roblox/creator-docs/blob/5ed90bf4acbcb49909df8471e15f7bb12870fe37/content/en-us/production/publishing/accessibility.md)
+- **Attribution:** Roblox Creator Documentation, licensed CC BY 4.0 (code samples MIT); content paraphrased
+
+### Roblox interaction prompt disappears when the camera view is blocked (`ch_roblox51_proximity_prompt_hidden_by_camera_obstruction`)
+- **Platforms / Engine / Language:** roblox | `roblox` | luau
+- **Symptom:** A player stands next to a Roblox object but cannot see its ProximityPrompt, especially with a third-person camera or an object behind decorative geometry.
+- **Root cause:** ProximityPrompt.RequiresLineOfSight defaults to true and checks for a clear path from the camera, not from the player's character, to the prompt.
+- **Fix:** Move the prompt to an Attachment with a clear camera path, or adjust the obstructing decoration. Set ProximityPrompt.RequiresLineOfSight to false only when seeing the prompt through obstacles is acceptable, and still validate distance and interaction rules on the server.
+- **Self-check (runtime):** Check prompt visibility from several camera angles with and without an obstacle between the camera and the prompt. Pass when: The prompt appears whenever the player should be able to use it and remains hidden when an obstacle should block it.
+- **Micro-insights:** Synopsis: Roblox interface layout and player preferences (syn_D11_roblox_w51). API names were checked against Roblox Creator Documentation (creator-docs 5ed90bf, current on 2027-01-02).
+- **Playbooks:** [roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md](../../engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md#wave-51-troubleshooting)
+- **Sources:** [1](https://github.com/Roblox/creator-docs/blob/5ed90bf4acbcb49909df8471e15f7bb12870fe37/content/en-us/ui/proximity-prompts.md)
+- **Attribution:** Roblox Creator Documentation, licensed CC BY 4.0 (code samples MIT); content paraphrased
+
+### Roblox VR player cannot point at menus with the left hand (`ch_roblox51_vr_laser_pointer_hidden_or_single_handed`)
+- **Platforms / Engine / Language:** roblox, vr | `roblox` | luau
+- **Symptom:** A Roblox VR player sees no laser pointer, or only one hand has a pointer even though the other hand should also operate menus.
+- **Root cause:** VRService.LaserPointer defaults to Enum.VRLaserPointerMode.Pointer, a single pointer, and the disabled mode hides the laser entirely.
+- **Fix:** Set VRService.LaserPointer to Enum.VRLaserPointerMode.Pointer for one pointer or Enum.VRLaserPointerMode.DualPointer for a pointer on each hand. Use Enum.VRLaserPointerMode.Disabled only when another working way to operate the UI exists.
+- **Self-check (runtime):** Start a VR play test with each laser pointer mode and activate the same menu button. Pass when: The expected number of pointers is visible, and every menu remains usable in each mode the game offers.
+- **Micro-insights:** Synopsis: Roblox interface layout and player preferences (syn_D11_roblox_w51). API names were checked against Roblox Creator Documentation (creator-docs 5ed90bf, current on 2027-01-02).
+- **Linked challenges:** `pairs_with` `ch_roblox51_vr_navigation_request_not_handled`: Both concern Roblox VR interaction events handled on the client.
+- **Playbooks:** [roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md](../../engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md#wave-51-troubleshooting), [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-51-troubleshooting)
+- **Sources:** [1](https://github.com/Roblox/creator-docs/blob/5ed90bf4acbcb49909df8471e15f7bb12870fe37/content/en-us/reference/engine/classes/VRService.yaml)
+- **Attribution:** Roblox Creator Documentation, licensed CC BY 4.0 (code samples MIT); content paraphrased
+
+### Roblox VR navigation request is not detected by a server script (`ch_roblox51_vr_navigation_request_not_handled`)
+- **Platforms / Engine / Language:** roblox, vr | `roblox` | luau
+- **Symptom:** A Roblox VR game shows a navigation path, but a server Script listening for the navigation request never receives it.
+- **Root cause:** VRService.NavigationRequested fires locally and can only be used in a LocalScript. It provides the requested coordinate and the VR device that requested navigation.
+- **Fix:** Connect VRService.NavigationRequested in a LocalScript, read the requested CFrame and the requesting UserCFrame, and connect that handler to the game's movement logic.
+- **Self-check (runtime):** Choose a destination in a VR play test and record the event in a LocalScript. Pass when: The LocalScript receives one navigation event with the selected destination and the requesting VR device.
+- **Micro-insights:** Synopsis: Roblox interface layout and player preferences (syn_D11_roblox_w51). API names were checked against Roblox Creator Documentation (creator-docs 5ed90bf, current on 2027-01-02).
+- **Playbooks:** [roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md](../../engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md#wave-51-troubleshooting), [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-51-troubleshooting)
+- **Sources:** [1](https://github.com/Roblox/creator-docs/blob/5ed90bf4acbcb49909df8471e15f7bb12870fe37/content/en-us/reference/engine/classes/VRService.yaml)
+- **Attribution:** Roblox Creator Documentation, licensed CC BY 4.0 (code samples MIT); content paraphrased
+
+### WebXR charged action fires when a controller disconnects (`ch_webxr51_cancelled_selection_fires_charged_action`)
+- **Platforms / Engine / Language:** vr, web | `web` | js_ts
+- **Symptom:** A browser VR game charges a shot or grab while the trigger is held, and then fires or throws the object when the controller disconnects or the system interrupts the input.
+- **Root cause:** When a WebXR primary action or squeeze is cancelled, the session fires selectend or squeezeend without first firing select or squeeze. A normal release fires select or squeeze and then the end event.
+- **Fix:** Track each input source's active action on selectstart or squeezestart. Perform the completed action on select or squeeze, and use selectend or squeezeend to clear the state. If an end event arrives without the corresponding completion event, cancel the action without firing.
+- **Self-check (runtime):** Simulate a normal press and release, then start another press and remove the input source before release. Pass when: The normal release performs the action once, and the interrupted press releases the action state without performing it.
+- **Micro-insights:** Synopsis: VR and WebXR input depends on device and tracking state (syn_D11_vr_w51). API names were checked against the specification sources named in this node.
+- **Linked challenges:** `pairs_with` `ch_web51_gamepad_snapshot_null_slots`: Both require clearing or preserving input state when a device disconnects.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-51-troubleshooting), [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-51-troubleshooting)
+- **Sources:** [1](https://github.com/immersive-web/webxr/blob/0662ded8f98c60b8fb518e9650d9220ad2a3bfaf/index.bs)
+- **Attribution:** immersive-web/webxr specification, licensed under the W3C Software and Document License; content paraphrased
+
+### WebXR throw uses invalid velocity after controller tracking is lost (`ch_webxr51_angular_velocity_null_when_position_emulated`)
+- **Platforms / Engine / Language:** vr, web | `web` | js_ts
+- **Symptom:** Throwing an object in a browser VR game produces an error or a wild throw after the controller loses positional tracking.
+- **Root cause:** When WebXR returns an emulated position, XRPose.emulatedPosition is true and the linear and angular velocities are null.
+- **Fix:** Before using controller velocity for a throw or gesture, check that the pose exists and is not emulated and that the velocity is available. If tracking is lost, cancel the velocity-based throw or use a safe fallback, and clear cached velocity when tracking resumes.
+- **Self-check (runtime):** Perform throws with tracked poses, emulated poses, and null poses. Pass when: Only valid tracked velocities produce velocity-based throws, and no null velocity is read.
+- **Micro-insights:** Synopsis: VR and WebXR input depends on device and tracking state (syn_D11_vr_w51). API names were checked against the specification sources named in this node.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-51-troubleshooting), [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-51-troubleshooting)
+- **Sources:** [1](https://github.com/immersive-web/webxr/blob/0662ded8f98c60b8fb518e9650d9220ad2a3bfaf/index.bs)
+- **Attribution:** immersive-web/webxr specification, licensed under the W3C Software and Document License; content paraphrased
+
+### Web game controller input freezes or throws when player one disconnects (`ch_web51_gamepad_snapshot_null_slots`)
+- **Platforms / Engine / Language:** web | `web` | js_ts
+- **Symptom:** A browser game stores the gamepad object once and stops seeing input changes, or throws an error when the first controller is disconnected while another remains connected.
+- **Root cause:** navigator.getGamepads returns a snapshot. Disconnected entries can be null while other controllers keep their original indices.
+- **Fix:** Call navigator.getGamepads on every input update, skip null entries, and identify players by Gamepad.index rather than by position in a compacted list.
+- **Self-check (runtime):** Connect two simulated gamepads, disconnect the first, and change input on the second. Pass when: The second controller keeps controlling the same player with current input, and no exception occurs.
+- **Micro-insights:** Synopsis: Browser gamepads and pointer lock (syn_D11_web_w51). API names were checked against the specification sources named in this node.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-51-troubleshooting)
+- **Sources:** [1](https://github.com/w3c/gamepad/blob/ee8c1dd960618d4f2c18e53d8e0854bc45fa2817/index.html)
+- **Attribution:** w3c/gamepad specification, licensed under the W3C Software and Document License; content paraphrased
+
+### Web game hover interface stops updating during pointer lock (`ch_web51_pointer_lock_hover_events_stop`)
+- **Platforms / Engine / Language:** web | `web` | js_ts
+- **Symptom:** While a browser game captures the mouse, interface elements relying on mouse enter, leave, or drag events stop responding.
+- **Root cause:** During pointer lock, the browser does not dispatch events that depend on a cursor position, including mouseenter, mouseleave, mouseover, mouseout, drag, and drop.
+- **Fix:** Drive aiming and any in-game reticle from movementX and movementY or a centered reticle while locked. Release pointer lock with document.exitPointerLock() when opening a menu that needs cursor interaction, and update state on pointerlockchange.
+- **Self-check (runtime):** Lock the pointer, move the mouse, open the menu, and hover over a menu button. Pass when: The reticle follows mouse movement while locked, and menu hover works after the pointer is released.
+- **Micro-insights:** Synopsis: Browser gamepads and pointer lock (syn_D11_web_w51). API names were checked against the specification sources named in this node.
+- **Linked challenges:** `pairs_with` `ch_web_pointer_lock_rejected_after_escape_cooldown`: Both concern pointer lock changing which mouse events the game receives.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-51-troubleshooting)
+- **Sources:** [1](https://github.com/w3c/pointerlock/blob/c2692a6b6016d67dd6b1e311e130f17a384826e8/index.html)
+- **Attribution:** w3c/pointerlock specification, licensed under the W3C Software and Document License; content paraphrased
