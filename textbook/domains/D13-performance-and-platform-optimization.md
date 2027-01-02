@@ -2065,6 +2065,70 @@ three.js WebGLRenderer applies a buffer's usage only when creating the GPU buffe
 - `ch_threejs_bufferattribute_usage_fixed_after_first_upload` (D13) **pairs_with** `engine_vr_xr_pack` (D18): VR guidance for this challenge.
 - `ch_babylon_optimizeindices_does_not_remove_unused_vertices` (D13) **pairs_with** `engine_vr_xr_pack` (D18): VR guidance for this challenge.
 
+### Wave 48 domain synopsis: D13
+
+D13: Mobile GPU uploads, leaked renderbuffers, hidden UI layout, inactive-camera picking, network clock adjustment, session shutdown leaks and time-dependent acknowledgement cleanup can cost performance or lose state.
+
+**Domain meta-thought (steward-D13):** Measure on the target device, repeat session start and stop, and watch memory and synchronization across role changes.
+
+### Wave 48: Mobile GPU uploads, leaks and frame pacing (syn_D13_4_w48)
+
+*D13.4 Mobile GPU, Thermal, Memory & Frame Pacing; synthesized for lead-D13-4 and steward-D13.*
+
+Mobile and VR performance problems come from buffer uploads, leaked render targets and wasted GPU work. PolygonSpriteBatch uploaded indices with glBufferSubData on GL30, which can stall mobile GPUs. GLFrameBuffer.dispose() leaked color renderbuffers used by multisampled targets. OpenXR asks apps to skip heavy GPU work when shouldRender is false, while keeping the frame loop running.
+
+**Setup conditions:** agnostic (OpenXR spec 1.1.67), libgdx (1.14.3 source 57ff8e8).
+
+**Nodes:** `ch_libgdx_polygonspritebatch_gl30_index_upload_stalls_mobile_gpu`, `ch_libgdx_glframebuffer_dispose_leaks_color_renderbuffers`, `ch_openxr_should_render_false_still_needs_frame_loop`.
+
+**Backlog assignments:** `D13.4-011`.
+
+**Meta-thought:** Measure on the target mobile or VR device, and watch GPU memory across resizes and sessions.
+
+**Hypotheses:** None recorded for this synopsis.
+
+### Wave 48: UI layout, picking and network timing costs (syn_D13_1_w48)
+
+*D13.1 Frame Budgets, Profiling & Stress Testing; synthesized for lead-D13-1 and steward-D13.*
+
+Performance and correctness costs can hide in UI layout, picking and network timing. Hidden absolute Bevy UI nodes were not laid out, so text was re-measured every frame. UI picking hit nodes of inactive cameras. The NGO client clock overshot and juddered interpolation. Colyseus can batch a tick's messages into one write per client.
+
+**Setup conditions:** bevy (main 2ff3ec1 (0.20.0-dev)), colyseus (core 0.18.33 source cf24d8b), unity_ngo (NGO 3.3.2 source 76330f0).
+
+**Nodes:** `ch_bevy_hidden_absolute_ui_nodes_never_laid_out_remeasure_text`, `ch_bevy_ui_picking_hits_nodes_of_inactive_camera`, `ch_unity_ngo_network_clock_adjustment_overshoot_judders_interpolation`, `ch_colyseus_auto_batch_messages_reduces_writes_per_tick`.
+
+**Backlog assignments:** `D13.1-011`.
+
+**Meta-thought:** Profile text measurement and picking in multi-camera UI, and measure network clock stability and socket writes.
+
+**Hypotheses:** None recorded for this synopsis.
+
+### Wave 48: Memory and scene state lost or leaked across sessions (syn_D13_6_w48)
+
+*D13.6 Streaming, Loading, Memory Leaks & Roblox Streaming; synthesized for lead-D13-6 and steward-D13.*
+
+Network sessions can leak memory or lose scene state across shutdown and role changes. NGO hybrid sessions leaked send queues and static references on shutdown. A promoted distributed authority session owner did not initialize scenes loaded before the session. Older Bevy Replicon versions tied ack cleanup to dilated game time.
+
+**Setup conditions:** bevy_replicon (0.45.11 source 808a095), unity_ngo (NGO 3.3.2 source 76330f0).
+
+**Nodes:** `ch_unity_ngo_unified_transport_leaks_memory_on_shutdown`, `ch_unity_ngo_promoted_session_owner_misses_loaded_scenes`, `ch_bevy_replicon_ack_cleanup_affected_by_time_dilation`.
+
+**Backlog assignments:** `D13.6-014`.
+
+**Meta-thought:** Repeat session start, stop and owner promotion, and check memory and late-join synchronization.
+
+**Hypotheses:** None recorded for this synopsis.
+
+### Wave 48 cross-domain links
+
+- `ch_openxr_should_render_false_still_needs_frame_loop` (D13) **pairs_with** `engine_vr_xr_pack` (D18): VR guidance for this challenge.
+- `ch_bevy_hidden_absolute_ui_nodes_never_laid_out_remeasure_text` (D13) **pairs_with** `ch_bevy_auto_directional_navigation_stuck_when_nothing_focused` (D01): Both are Bevy UI problems involving hidden or unfocused UI nodes.
+- `ch_unity_ngo_network_clock_adjustment_overshoot_judders_interpolation` (D13) **pairs_with** `engine_vr_xr_pack` (D18): VR guidance for this challenge.
+- `ch_colyseus_auto_batch_messages_reduces_writes_per_tick` (D13) **pairs_with** `ch_colyseus_idle_kick_uses_rate_limit_window_and_kicks_active_clients` (D15): Both concern how Colyseus handles messages sent each tick.
+- `ch_unity_ngo_promoted_session_owner_misses_loaded_scenes` (D13) **pairs_with** `fm_unity_ngo_scene_reload_hangs_with_manual_network_object` (D17): Both are NGO scene synchronization problems.
+- `ch_unity_ngo_promoted_session_owner_misses_loaded_scenes` (D13) **pairs_with** `engine_vr_xr_pack` (D18): VR guidance for this challenge.
+- `ch_bevy_replicon_ack_cleanup_affected_by_time_dilation` (D13) **pairs_with** `ch_bevy_replicon_postcard_derive_feature_missing_breaks_build` (D01): Both are Bevy Replicon dependency or version issues.
+
 ### Cross-domain links
 
 Typed edges that connect this domain to other domains after the Wave 4 merge. Hypothesis links are untested.
@@ -2535,3 +2599,121 @@ Added by Wave 32 thin-coverage research (December 30, 2026). Each entry mirrors 
 - **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-44-troubleshooting)
 - **Sources:** [1](https://github.com/phaserjs/phaser/blob/v4.3.0/src/loader/LoaderPlugin.js), [2](https://github.com/phaserjs/phaser/blob/v4.3.0/src/loader/File.js)
 - **Attribution:** Phaser 4.3.0 source and documentation comments, licensed MIT; content paraphrased
+
+## Wave 48: Challenge Playbook & Micro-Insights
+
+### libGDX PolygonSpriteBatch costs extra CPU time on mobile GL30 devices because of index buffer uploads (`ch_libgdx_polygonspritebatch_gl30_index_upload_stalls_mobile_gpu`)
+- **Platforms / Engine / Language:** mobile, pc | `libgdx` | java_kotlin
+- **Symptom:** A game that draws polygon sprites with PolygonSpriteBatch and flushes several times per frame spends more CPU time per frame on mobile GL30 devices than expected.
+- **Root cause:** Unlike SpriteBatch, PolygonSpriteBatch uploads new indices on every flush. On GL30 it used IndexBufferObjectSubData, which uploads with glBufferSubData into the same buffer. If the GPU is still drawing from that buffer for an earlier flush, mobile GPUs copy the buffer or stall.
+- **Fix:** Update libGDX to a release with the fix (PR #7871), which uses IndexBufferObject on GL30. The pull request measured CPU time falling from 3.01 ms to 1.64 ms on a Mali-G715 device with 20 flushes per frame, with no slowdown on desktop NVIDIA.
+- **Self-check (measure):** Measure CPU frame time on a mobile GL30 device with many PolygonSpriteBatch flushes per frame, before and after the update. Pass when: CPU time per frame with many polygon sprite flushes drops or stays the same, and drawing is unchanged.
+- **Micro-insights:** Synopsis: Mobile GPU uploads, leaks and frame pacing (syn_D13_4_w48). API names were checked against libGDX source at 57ff8e8 (1.14.3).
+- **Linked challenges:** `pairs_with` `ch_libgdx_glframebuffer_dispose_leaks_color_renderbuffers`: Both are libGDX GPU resource problems on mobile devices.
+- **Playbooks:** [pc/PLAYBOOK.md](../../engines/pc/PLAYBOOK.md#wave-48-troubleshooting)
+- **Sources:** [1](https://github.com/libgdx/libgdx/blob/57ff8e8013177e3930955761fc7622784736274a/gdx/src/com/badlogic/gdx/graphics/g2d/PolygonSpriteBatch.java), [2](https://github.com/libgdx/libgdx/blob/57ff8e8013177e3930955761fc7622784736274a/gdx/src/com/badlogic/gdx/graphics/Mesh.java), [3](https://github.com/libgdx/libgdx/pull/7871)
+- **Attribution:** libGDX source, licensed Apache-2.0; content paraphrased
+
+### libGDX GLFrameBuffer.dispose() leaks color renderbuffers, often multisampled targets recreated on resize (`ch_libgdx_glframebuffer_dispose_leaks_color_renderbuffers`)
+- **Platforms / Engine / Language:** pc, mobile | `libgdx` | java_kotlin
+- **Symptom:** GPU memory grows over time in a libGDX game that creates and disposes framebuffers with color renderbuffers, such as multisampled render targets recreated on every resize.
+- **Root cause:** build() stores color renderbuffer handles added with GLFrameBufferBuilder.addColorRenderBuffer() in colorBufferHandles, but dispose() only deleted the color textures, depth, stencil and packed depth-stencil renderbuffers, and the framebuffer. The incomplete-framebuffer error path in build() had the same gap.
+- **Fix:** Update libGDX to a release with the fix for issue #7900, which deletes the color renderbuffers in dispose() and on the error path. On older versions, avoid recreating color-renderbuffer framebuffers often, and watch GPU memory.
+- **Self-check (measure):** Create and dispose a framebuffer with a color renderbuffer many times, for example by resizing, and track GPU memory or renderbuffer counts. Pass when: GPU memory stays stable after repeated creation and disposal of framebuffers with color renderbuffers.
+- **Micro-insights:** Synopsis: Mobile GPU uploads, leaks and frame pacing (syn_D13_4_w48). API names were checked against libGDX source at 57ff8e8 (1.14.3).
+- **Playbooks:** [pc/PLAYBOOK.md](../../engines/pc/PLAYBOOK.md#wave-48-troubleshooting)
+- **Sources:** [1](https://github.com/libgdx/libgdx/blob/57ff8e8013177e3930955761fc7622784736274a/gdx/src/com/badlogic/gdx/graphics/glutils/GLFrameBuffer.java), [2](https://github.com/libgdx/libgdx/issues/7900)
+- **Attribution:** libGDX source, licensed Apache-2.0; content paraphrased
+
+### Hidden absolute Bevy UI nodes are never laid out, so their text is re-measured every frame (`ch_bevy_hidden_absolute_ui_nodes_never_laid_out_remeasure_text`)
+- **Platforms / Engine / Language:** pc, web, mobile | `bevy` | rust
+- **Symptom:** At a scale factor other than 1, a game with hidden menus made of Display::None absolute UI nodes spends extra time measuring text every frame.
+- **Root cause:** A regression made a UI node that is both Display::None and PositionType::Absolute skip rounded layout, so it and its subtree kept the default computed node. Taffy's is_out_of_flow must return false for display: none nodes, and Bevy's did not.
+- **Fix:** Update to a Bevy version with the fix (PR #27235). The pull request measured text nodes re-measured per frame dropping from 318 to 34 in one game at 200 percent scale.
+- **Self-check (measure):** At a scale factor other than 1, hide an absolute UI subtree with Display::None and count text re-measurements per frame. Pass when: Hidden absolute UI nodes get a layout, and text re-measurements per frame stay low.
+- **Micro-insights:** Synopsis: UI layout, picking and network timing costs (syn_D13_1_w48). API names were checked against Bevy main source at 2ff3ec1 (0.20.0-dev).
+- **Linked challenges:** `pairs_with` `ch_bevy_auto_directional_navigation_stuck_when_nothing_focused`: Both are Bevy UI problems involving hidden or unfocused UI nodes.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-48-troubleshooting), [pc/PLAYBOOK.md](../../engines/pc/PLAYBOOK.md#wave-48-troubleshooting)
+- **Sources:** [1](https://github.com/bevyengine/bevy/blob/2ff3ec1f611bb623080508fa840fd5dfab6f60b0/crates/bevy_ui/src/layout/layout_tree.rs), [2](https://github.com/bevyengine/bevy/pull/27235), [3](https://github.com/bevyengine/bevy/issues/27234)
+- **Attribution:** Bevy source, licensed MIT OR Apache-2.0; content paraphrased
+
+### Bevy UI picking hits nodes of an inactive camera that are not rendered (`ch_bevy_ui_picking_hits_nodes_of_inactive_camera`)
+- **Platforms / Engine / Language:** pc, web, mobile | `bevy` | rust
+- **Symptom:** Clicks or hovers hit UI that is not visible, because the UI belongs to a camera with is_active set to false that renders to the same target.
+- **Root cause:** UI picking considered all cameras rendering to the same target, whether or not they were active.
+- **Fix:** Update to a Bevy version with the fix (PR #26858), which ignores inactive cameras in UI picking, matching the sprite backend.
+- **Self-check (runtime):** Put UI on an inactive camera that shares a render target with an active camera, click where that UI would be, and check which entity receives the hit. Pass when: UI of inactive cameras receives no pointer hits.
+- **Micro-insights:** Synopsis: UI layout, picking and network timing costs (syn_D13_1_w48). API names were checked against Bevy main source at 2ff3ec1 (0.20.0-dev).
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-48-troubleshooting), [pc/PLAYBOOK.md](../../engines/pc/PLAYBOOK.md#wave-48-troubleshooting)
+- **Sources:** [1](https://github.com/bevyengine/bevy/blob/2ff3ec1f611bb623080508fa840fd5dfab6f60b0/crates/bevy_ui/src/picking_backend.rs), [2](https://github.com/bevyengine/bevy/pull/26858), [3](https://github.com/bevyengine/bevy/issues/26842)
+- **Attribution:** Bevy source, licensed MIT OR Apache-2.0; content paraphrased
+
+### Unity Netcode for GameObjects interpolated objects judder because the client clock keeps overshooting (`ch_unity_ngo_network_clock_adjustment_overshoot_judders_interpolation`)
+- **Platforms / Engine / Language:** pc, mobile, vr | `unity_ngo` | csharp
+- **Symptom:** Interpolated networked objects move in uneven steps even after the client has synchronized with the server. It is barely noticeable at the default AdjustmentRatio and clearly visible at higher values.
+- **Root cause:** The client's clock adjustment kept alternating between running slightly fast and slightly slow on every frame after synchronization.
+- **Fix:** Update to an NGO version with the fix (PR #4195). On older versions, keep AdjustmentRatio near its default of 0.01 and check interpolation smoothness.
+- **Self-check (runtime):** After synchronization, record the client clock offset each frame and watch interpolated objects for periodic uneven motion, at the default and a higher AdjustmentRatio. Pass when: The client clock stays steady after synchronization, and interpolated objects move smoothly.
+- **Micro-insights:** Synopsis: UI layout, picking and network timing costs (syn_D13_1_w48). API names were checked against Unity Netcode for GameObjects 3.3.2 source at 76330f0.
+- **Linked challenges:** `pairs_with` `ch_unity_ngo_unified_transport_leaks_memory_on_shutdown`: Both are NGO session problems fixed in later Netcode for GameObjects releases.
+- **Playbooks:** [unity/PLAYBOOK.md](../../engines/unity/PLAYBOOK.md#wave-48-troubleshooting), [pc/PLAYBOOK.md](../../engines/pc/PLAYBOOK.md#wave-48-troubleshooting), [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-48-troubleshooting)
+- **Sources:** [1](https://github.com/Unity-Technologies/com.unity.netcode.gameobjects/blob/76330f01e5cf442329043fd35a52f380af1b5d58/com.unity.netcode.gameobjects/Runtime/Timing/NetworkTimeSystem.cs), [2](https://github.com/Unity-Technologies/com.unity.netcode.gameobjects/pull/4195)
+- **Attribution:** Unity Netcode for GameObjects source, under the Unity Companion License (not CC0/MIT; source-available for use with Unity); content paraphrased
+
+### Unity Netcode for GameObjects hybrid sessions leak memory on shutdown, especially with domain reload disabled (`ch_unity_ngo_unified_transport_leaks_memory_on_shutdown`)
+- **Platforms / Engine / Language:** pc, mobile | `unity_ngo` | csharp
+- **Symptom:** After a hybrid (unified) session ends, memory stays allocated, and with domain reload disabled it builds up between play sessions.
+- **Root cause:** UnifiedNetcodeTransport did not dispose each connection's send queue, NetworkManager added another transport component on every start, and UnifiedBootstrap kept static references to the last NetworkManager.
+- **Fix:** Update to an NGO version with the fix (PR #4219). The pull request reports leaked persistent allocations at editor exit dropping from 3210 to 6 over the unified PlayMode suite.
+- **Self-check (measure):** Start and stop hybrid sessions several times with domain reload disabled, and compare native memory allocations after each shutdown. Pass when: Memory returns to its baseline after each hybrid session shutdown.
+- **Micro-insights:** Synopsis: Memory and scene state lost or leaked across sessions (syn_D13_6_w48). API names were checked against Unity Netcode for GameObjects 3.3.2 source at 76330f0.
+- **Playbooks:** [unity/PLAYBOOK.md](../../engines/unity/PLAYBOOK.md#wave-48-troubleshooting), [pc/PLAYBOOK.md](../../engines/pc/PLAYBOOK.md#wave-48-troubleshooting)
+- **Sources:** [1](https://github.com/Unity-Technologies/com.unity.netcode.gameobjects/blob/76330f01e5cf442329043fd35a52f380af1b5d58/com.unity.netcode.gameobjects/Runtime/Transports/Unified/UnifiedNetcodeTransport.cs), [2](https://github.com/Unity-Technologies/com.unity.netcode.gameobjects/pull/4219)
+- **Attribution:** Unity Netcode for GameObjects source, under the Unity Companion License (not CC0/MIT; source-available for use with Unity); content paraphrased
+
+### After a Unity Netcode for GameObjects session owner promotion, late-joining clients fail to synchronize scenes loaded before the game started (`ch_unity_ngo_promoted_session_owner_misses_loaded_scenes`)
+- **Platforms / Engine / Language:** pc, mobile, vr | `unity_ngo` | csharp
+- **Symptom:** In a distributed authority session, after a new session owner is promoted, a newly joining client fails to synchronize, and the promoted owner can throw an exception while synchronizing it.
+- **Root cause:** A client that starts the session as the session owner initializes its already loaded scenes so it can synchronize incoming clients. A client promoted to session owner mid-session did not initialize its existing loaded scenes.
+- **Fix:** Update to an NGO version with the fix (PR #4214 and backport #4217), which initializes the loaded scenes when a client is promoted to session owner.
+- **Self-check (runtime):** Load a scene before starting a distributed authority session, promote another client to session owner, then have a new client join and check that its scenes synchronize. Pass when: Late-joining clients synchronize all loaded scenes after a session owner promotion, with no exception.
+- **Micro-insights:** Synopsis: Memory and scene state lost or leaked across sessions (syn_D13_6_w48). API names were checked against Unity Netcode for GameObjects 3.3.2 source at 76330f0.
+- **Linked challenges:** `pairs_with` `fm_unity_ngo_scene_reload_hangs_with_manual_network_object`: Both are NGO scene synchronization problems.
+- **Playbooks:** [unity/PLAYBOOK.md](../../engines/unity/PLAYBOOK.md#wave-48-troubleshooting), [pc/PLAYBOOK.md](../../engines/pc/PLAYBOOK.md#wave-48-troubleshooting), [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-48-troubleshooting)
+- **Sources:** [1](https://github.com/Unity-Technologies/com.unity.netcode.gameobjects/blob/76330f01e5cf442329043fd35a52f380af1b5d58/com.unity.netcode.gameobjects/Runtime/SceneManagement/NetworkSceneManager.cs), [2](https://github.com/Unity-Technologies/com.unity.netcode.gameobjects/pull/4217)
+- **Attribution:** Unity Netcode for GameObjects source, under the Unity Companion License (not CC0/MIT; source-available for use with Unity); content paraphrased
+
+### A Colyseus room that sends many messages per tick spends server CPU on one socket write per message (`ch_colyseus_auto_batch_messages_reduces_writes_per_tick`)
+- **Platforms / Engine / Language:** web, mobile | `colyseus` | js_ts
+- **Symptom:** A room that sends many messages per tick, such as hits, projectiles or effects, uses more server CPU for sending than expected.
+- **Root cause:** By default each frame sent to a client is its own socket write. Since core 0.18.28, autoBatchMessages writes everything one tick sends to a client at once, and batchMessages() does the same for a burst.
+- **Fix:** On Colyseus core 0.18.28 or later, set this.autoBatchMessages = true in rooms that send many messages per tick, or wrap a burst in batchMessages(). Measure first: the pull request found little change when a tick sends each client exactly one frame, and on uWebSockets.js the first frame has to be held.
+- **Self-check (measure):** Count server socket writes per tick with autoBatchMessages off and on, and measure server CPU with many clients. Pass when: With batching on, each client's messages for a tick go out in one write, messages stay in order, and server CPU for sending drops when ticks carry several messages.
+- **Micro-insights:** Synopsis: UI layout, picking and network timing costs (syn_D13_1_w48). API names were checked against Colyseus source at cf24d8b (core 0.18.33).
+- **Linked challenges:** `pairs_with` `ch_colyseus_idle_kick_uses_rate_limit_window_and_kicks_active_clients`: Both concern how Colyseus handles messages sent each tick.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-48-troubleshooting)
+- **Sources:** [1](https://github.com/colyseus/colyseus/blob/cf24d8be653483915303c8be8f9eca70d04da734/packages/core/src/Room.ts), [2](https://github.com/colyseus/colyseus/pull/995)
+- **Attribution:** Colyseus source, licensed MIT; content paraphrased
+
+### An OpenXR app wastes GPU work, or stalls, when the runtime says the frame should not be rendered (`ch_openxr_should_render_false_still_needs_frame_loop`)
+- **Platforms / Engine / Language:** vr | `agnostic` | none
+- **Symptom:** A custom OpenXR game keeps rendering while system UI covers it or while the session is entering or leaving the running state, or it stops calling the frame functions and stalls.
+- **Root cause:** XrFrameState.shouldRender is XR_FALSE when the runtime wants the app to avoid heavy GPU work, typically while transitioning into or out of a running session or while system UI fully covers the app. The app should still call xrBeginFrame but omit rendering work for that frame.
+- **Fix:** Keep the frame loop running, and when shouldRender is XR_FALSE, call xrBeginFrame, skip rendering and layer submission work, and call xrEndFrame with no layers or as the runtime expects.
+- **Self-check (runtime):** Open system UI over the app or move the session out of the running state, and log shouldRender, frame loop calls and GPU time. Pass when: The frame loop keeps running, and GPU work drops on frames where shouldRender is XR_FALSE.
+- **Micro-insights:** Synopsis: Mobile GPU uploads, leaks and frame pacing (syn_D13_4_w48). API names were checked against the OpenXR 1.1 specification source (OpenXR-Docs ef3d049).
+- **Playbooks:** [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-48-troubleshooting)
+- **Sources:** [1](https://github.com/KhronosGroup/OpenXR-Docs/blob/ef3d049528b86fcab49f6ac19e8e136f5fa39ef8/specification/sources/chapters/rendering.adoc)
+- **Attribution:** Khronos OpenXR specification, licensed CC BY 4.0; content paraphrased
+
+### Bevy Replicon acknowledgement cleanup and message timestamps change when game time is sped up or slowed down (`ch_bevy_replicon_ack_cleanup_affected_by_time_dilation`)
+- **Platforms / Engine / Language:** pc, web | `bevy_replicon` | rust
+- **Symptom:** In a Bevy Replicon game that changes the virtual time speed, replication acknowledgements are cleaned up too early or too late, or message timestamps are off.
+- **Root cause:** Ack cleanup and message timestamps used game time, which follows time dilation, instead of real time.
+- **Fix:** Update bevy_replicon to 0.38.2 or later, where ack cleanup and message timestamps use real time. On older versions, avoid time dilation in networked sessions or test replication under it.
+- **Self-check (runtime):** Run a networked session with time dilated faster and slower, and check acknowledgement cleanup and message timing. Pass when: Acknowledgement cleanup and message timestamps behave the same regardless of time dilation.
+- **Micro-insights:** Synopsis: Memory and scene state lost or leaked across sessions (syn_D13_6_w48). API names were checked against bevy_replicon 0.45.11 source at 808a095.
+- **Linked challenges:** `pairs_with` `ch_bevy_replicon_postcard_derive_feature_missing_breaks_build`: Both are Bevy Replicon dependency or version issues.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-48-troubleshooting), [pc/PLAYBOOK.md](../../engines/pc/PLAYBOOK.md#wave-48-troubleshooting)
+- **Sources:** [1](https://github.com/simgine/bevy_replicon/blob/808a09535dc39c33320484230c38d49a2bcb7b17/src/server.rs), [2](https://github.com/simgine/bevy_replicon/blob/808a09535dc39c33320484230c38d49a2bcb7b17/CHANGELOG.md)
+- **Attribution:** bevy_replicon source, licensed MIT OR Apache-2.0; content paraphrased

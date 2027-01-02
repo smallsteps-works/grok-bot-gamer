@@ -726,6 +726,51 @@ VR startup depends on which origin is active and which side of the client-server
 - `ch_unreal_vr_tracking_origin_mismatch_seated_standing` (D01) **pairs_with** `ch_godot_xr_room_scale_characterbody_parent_checks_wrong_location` (D07): Both concern where the VR player is relative to the tracking origin.
 - `ch_unreal_vr_tracking_origin_mismatch_seated_standing` (D01) **pairs_with** `engine_vr_xr_pack` (D18): VR guidance for this challenge.
 
+### Wave 48 domain synopsis: D01
+
+D01: Setup, preview and reconnection flows can fail because of duplicate dependency copies, missing crate features, editor modes that skip scripts, missed resize events, lobby listings without metadata, or undo and navigation edge cases.
+
+**Domain meta-thought (steward-D01):** Check dependency copies, feature flags and editor or preview modes before debugging game logic, and test undo, reconnect and lobby paths explicitly.
+
+### Wave 48: Setup and dependency problems that break joining or building (syn_D01_1_w48)
+
+*D01.1 Fresh Start vs Non-Destructive Drop-In Audit; synthesized for lead-D01-1 and steward-D01.*
+
+Setup problems can look like game bugs. A second copy of Colyseus core made every join fail with seat reservation expired. Postcard 1.2.0 stopped enabling serde's derive feature, breaking Bevy Replicon builds. GDevelop extension JavaScript files did not load in the real-time editor. libGDX on iOS did not call resize when only safe area insets changed.
+
+**Setup conditions:** bevy_replicon (0.45.11 source 808a095), colyseus (core 0.18.33 source cf24d8b), gdevelop (source 7cbb3b0), libgdx (1.14.3 source 57ff8e8).
+
+**Nodes:** `ch_colyseus_second_core_copy_makes_every_join_fail_seat_reservation_expired`, `ch_bevy_replicon_postcard_derive_feature_missing_breaks_build`, `ch_gdevelop_extension_extra_js_files_not_loaded_in_realtime_editor`, `ch_libgdx_ios_resize_not_called_when_only_safe_area_insets_change`.
+
+**Backlog assignments:** `D01.1-010`.
+
+**Meta-thought:** Check dependency copies, feature flags and editor modes before debugging game logic.
+
+**Hypotheses:** None recorded for this synopsis.
+
+### Wave 48: Preview, lobby and reconnection flows that drop or delay changes (syn_D01_4_w48)
+
+*D01.4 Adaptive Facilitation & Progressive Disclosure (L0-L3); synthesized for lead-D01-4 and steward-D01.*
+
+Editor previews, lobbies and reconnection can drop changes or get stuck. A Colyseus lobby filter threw when a listed room had no metadata, and health checks removed listings of stalled processes. leave() while reconnecting kept retrying. GDevelop hot-reload missed changes undone to the launch state and reloaded physics libraries. Tile maps crashed without WebGL. libGDX undo did not fire ChangeEvent, and Bevy directional navigation got stuck with no focus.
+
+**Setup conditions:** bevy (main 2ff3ec1 (0.20.0-dev)), colyseus (core 0.18.33 source cf24d8b), gdevelop (source 7cbb3b0), libgdx (1.14.3 source 57ff8e8).
+
+**Nodes:** `ch_colyseus_lobby_filter_throws_when_listed_room_has_no_metadata`, `ch_colyseus_health_check_removes_room_listings_of_stalled_process`, `ch_colyseus_leave_while_reconnecting_keeps_retrying`, `ch_gdevelop_hot_reload_ignores_changes_undone_to_launch_state`, `ch_gdevelop_physics_library_reloaded_when_behavior_added_back_during_hot_reload`, `ch_gdevelop_tilemap_crashes_when_webgl_unavailable`, `ch_libgdx_textfield_undo_does_not_fire_change_event`, `ch_bevy_auto_directional_navigation_stuck_when_nothing_focused`.
+
+**Backlog assignments:** `D01.4-009`.
+
+**Meta-thought:** Restart previews to compare, and test undo, reconnect and lobby paths explicitly.
+
+**Hypotheses:** None recorded for this synopsis.
+
+### Wave 48 cross-domain links
+
+- `ch_colyseus_second_core_copy_makes_every_join_fail_seat_reservation_expired` (D01) **pairs_with** `fm_colyseus_disposed_room_keeps_seat_and_reconnection_timers` (D17): Both are Colyseus seat reservation problems.
+- `ch_libgdx_ios_resize_not_called_when_only_safe_area_insets_change` (D01) **pairs_with** `ch_libgdx_glframebuffer_dispose_leaks_color_renderbuffers` (D13): Both are libGDX cases where screen or framebuffer changes need correct handling.
+- `ch_colyseus_leave_while_reconnecting_keeps_retrying` (D01) **pairs_with** `fm_colyseus_disposed_room_keeps_seat_and_reconnection_timers` (D17): Both are Colyseus reconnection lifecycle problems.
+- `ch_libgdx_textfield_undo_does_not_fire_change_event` (D01) **pairs_with** `ch_libgdx_gwt_textfield_spritebatch_regression` (D08): Both are libGDX TextField problems.
+
 ### Cross-domain links
 
 Typed edges that connect this domain to other domains after the Wave 4 merge. Hypothesis links are untested.
@@ -1708,3 +1753,143 @@ Added by Wave 32 thin-coverage research (December 30, 2026). Each entry mirrors 
 - **Playbooks:** [unreal/PLAYBOOK.md](../../engines/unreal/PLAYBOOK.md#wave-46-troubleshooting), [pc/PLAYBOOK.md](../../engines/pc/PLAYBOOK.md#wave-46-troubleshooting), [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-46-troubleshooting)
 - **Sources:** [1](https://dev.epicgames.com/documentation/en-us/unreal-engine/xr-best-practices-in-unreal-engine)
 - **Attribution:** Unreal Engine documentation, copyright Epic Games; content paraphrased
+
+## Wave 48: Challenge Playbook & Micro-Insights
+
+### Every Colyseus join fails with 'seat reservation expired' after adding a package in a pnpm workspace (`ch_colyseus_second_core_copy_makes_every_join_fail_seat_reservation_expired`)
+- **Platforms / Engine / Language:** web, mobile | `colyseus` | js_ts
+- **Symptom:** After adding a package to one project in a pnpm workspace, such as a client next to the server, every join to the Colyseus server fails with seat reservation expired.
+- **Root cause:** Core listed @colyseus/ws-transport and @colyseus/auth as optional peers, and both have core as their peer. pnpm 10 cuts that cycle at an arbitrary point, so a later install can link the transport to a different copy of core than the server uses. Each copy has its own rooms.
+- **Fix:** Update Colyseus core to 0.18.32 or later, which removes that peer cycle and warns when core is loaded twice. If you use @colyseus/core without colyseus in a pnpm workspace, import @colyseus/ws-transport yourself, and @colyseus/auth if you use auth, both 0.18.7 or later. With pnpm, if package.json only lists colyseus, pnpm update may not bring in the new core; reinstall from a clean lockfile and node_modules.
+- **Self-check (runtime):** In a pnpm workspace, add a package to the client project, reinstall, start the server and join a room; check the log for the loaded-twice warning. Pass when: Clients can join after workspace installs, and the server does not warn that core is loaded twice.
+- **Micro-insights:** Synopsis: Setup and dependency problems that break joining or building (syn_D01_1_w48). API names were checked against Colyseus source at cf24d8b (core 0.18.33).
+- **Linked challenges:** `pairs_with` `fm_colyseus_disposed_room_keeps_seat_and_reconnection_timers`: Both are Colyseus seat reservation problems.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-48-troubleshooting)
+- **Sources:** [1](https://github.com/colyseus/colyseus/blob/cf24d8be653483915303c8be8f9eca70d04da734/packages/core/src/utils/Utils.ts), [2](https://github.com/colyseus/colyseus/blob/cf24d8be653483915303c8be8f9eca70d04da734/packages/core/src/Server.ts), [3](https://github.com/colyseus/colyseus/blob/cf24d8be653483915303c8be8f9eca70d04da734/packages/core/CHANGELOG.md), [4](https://github.com/colyseus/colyseus/pull/1019)
+- **Attribution:** Colyseus source, licensed MIT; content paraphrased
+
+### A Colyseus lobby join fails with a TypeError when any listed room has no metadata (`ch_colyseus_lobby_filter_throws_when_listed_room_has_no_metadata`)
+- **Platforms / Engine / Language:** web, mobile | `colyseus` | js_ts
+- **Symptom:** A client that joins a LobbyRoom with a filter containing metadata gets an error, or stops receiving lobby updates, when some listed room's handler declares neither filterBy() nor sortBy().
+- **Root cause:** LobbyRoom read room.metadata[field] for each field in the client's metadata filter, but metadata is optional and is undefined for rooms without filterBy() or sortBy(). Reading a field of undefined threw, which failed onJoin or dropped the lobby update.
+- **Fix:** Update to a Colyseus version with the fix (PR #994, core 0.18.24), which uses optional chaining so a room without metadata simply does not match a metadata filter. On older versions, give every listed room metadata, or avoid metadata filters.
+- **Self-check (runtime):** List one room without metadata and one with metadata, join the lobby with a metadata filter, and check that the join succeeds and updates keep arriving. Pass when: The lobby join succeeds and updates continue, and rooms without metadata are simply not matched by metadata filters.
+- **Micro-insights:** Synopsis: Preview, lobby and reconnection flows that drop or delay changes (syn_D01_4_w48). API names were checked against Colyseus source at cf24d8b (core 0.18.33).
+- **Linked challenges:** `pairs_with` `ch_colyseus_health_check_removes_room_listings_of_stalled_process`: Both are Colyseus lobby listing problems.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-48-troubleshooting)
+- **Sources:** [1](https://github.com/colyseus/colyseus/blob/cf24d8be653483915303c8be8f9eca70d04da734/packages/core/src/rooms/LobbyRoom.ts), [2](https://github.com/colyseus/colyseus/pull/994)
+- **Attribution:** Colyseus source, licensed MIT; content paraphrased
+
+### Colyseus rooms stay unjoinable after a stalled process or slow Redis fails a health check (`ch_colyseus_health_check_removes_room_listings_of_stalled_process`)
+- **Platforms / Engine / Language:** web, mobile | `colyseus` | js_ts
+- **Symptom:** After a join to a remote room times out and the health check ping also times out, rooms on that process disappear from matchmaking and stay unjoinable until a client leaves and rejoins, even though the process kept running.
+- **Root cause:** When the ping timed out, healthCheckProcessId() removed the listing of every room on that process. A process that was only stalled, or whose Redis was too slow to carry the reply, kept running those rooms, but nothing listed them again.
+- **Fix:** Update to a Colyseus version with the fix (PR #976): after removing a process's listings, a receipt is written, and each process checks for its own receipt and re-publishes missing rooms. During a spike, listings can disappear and come back within about 5 seconds, and a joinOrCreate in that window creates a new room.
+- **Self-check (runtime):** Stall one process or delay its Redis traffic, trigger the health check, restore it, and check that its rooms are listed and joinable again within seconds. Pass when: Rooms of a recovered process are listed again without needing a client to leave and rejoin.
+- **Micro-insights:** Synopsis: Preview, lobby and reconnection flows that drop or delay changes (syn_D01_4_w48). API names were checked against Colyseus source at cf24d8b (core 0.18.33).
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-48-troubleshooting)
+- **Sources:** [1](https://github.com/colyseus/colyseus/blob/cf24d8be653483915303c8be8f9eca70d04da734/packages/core/src/MatchMaker.ts), [2](https://github.com/colyseus/colyseus/pull/976), [3](https://github.com/colyseus/colyseus/issues/968)
+- **Attribution:** Colyseus source, licensed MIT; content paraphrased
+
+### A Colyseus client that calls leave() while reconnecting keeps retrying, and an unmounted React room keeps reconnecting (`ch_colyseus_leave_while_reconnecting_keeps_retrying`)
+- **Platforms / Engine / Language:** web, mobile | `colyseus` | js_ts
+- **Symptom:** Calling room.leave() while the room is reconnecting does not stop the reconnection attempts, and leave() only resolves after they all fail. An unmounted useRoom kept its room reconnecting.
+- **Root cause:** While reconnecting, there was no joined socket to send LEAVE_ROOM on, so the retries carried on.
+- **Fix:** Update the Colyseus SDK to 0.18.7 or later, where leave() while reconnecting cancels the retries, aborts the attempt in flight and resolves as a consented leave. The same release fixes reconnection stopping after the first failed attempt on Node 22 and a throwing listener skipping other listeners.
+- **Self-check (runtime):** Drop the connection, call leave() while reconnection is in progress, and check that retries stop and leave() resolves promptly. Pass when: leave() during reconnection stops retries and resolves promptly, and onLeave fires once.
+- **Micro-insights:** Synopsis: Preview, lobby and reconnection flows that drop or delay changes (syn_D01_4_w48). API names were checked against Colyseus source at cf24d8b (core 0.18.33).
+- **Linked challenges:** `pairs_with` `fm_colyseus_disposed_room_keeps_seat_and_reconnection_timers`: Both are Colyseus reconnection lifecycle problems.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-48-troubleshooting)
+- **Sources:** [1](https://github.com/colyseus/colyseus/blob/cf24d8be653483915303c8be8f9eca70d04da734/packages/sdk/src/Room.ts), [2](https://github.com/colyseus/colyseus/pull/993)
+- **Attribution:** Colyseus source, licensed MIT; content paraphrased
+
+### GDevelop extension extra JavaScript source files do not load in the real-time (in-game) editor (`ch_gdevelop_extension_extra_js_files_not_loaded_in_realtime_editor`)
+- **Platforms / Engine / Language:** web, pc, mobile | `gdevelop` | visual_scripting, js_ts
+- **Symptom:** An extension that lists extra JavaScript source files works in preview but fails in the real-time editor, because those files are not loaded.
+- **Root cause:** The real-time editor export skipped resource export and kept original absolute paths. The index file then reduced those paths to basenames, failed to find them in the export folder, and did not load them. Flattening user JavaScript files into the export root could also collide with runtime files such as data.js.
+- **Fix:** Update GDevelop to a version with the fix (PR #9598), which copies extension source files into an extension-source-files folder in every export mode. Until then, test extension JavaScript in a normal preview as well.
+- **Self-check (runtime):** Create an extension with extra JavaScript source files, open the real-time editor, and check that the files load and the extension works. Pass when: Extension extra source files load in the real-time editor, previews and exports, without overwriting runtime files.
+- **Micro-insights:** Synopsis: Setup and dependency problems that break joining or building (syn_D01_1_w48). API names were checked against GDevelop source at 7cbb3b0.
+- **Linked challenges:** `pairs_with` `ch_gdevelop_tilemap_crashes_when_webgl_unavailable`: Both are GDevelop editor or preview failures that do not happen in the exported game the same way.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-48-troubleshooting), [pc/PLAYBOOK.md](../../engines/pc/PLAYBOOK.md#wave-48-troubleshooting)
+- **Sources:** [1](https://github.com/4ian/GDevelop/blob/7cbb3b054d91275f994d23f8804fefacb68a1193/GDJS/GDJS/IDE/ExtensionSourceFilesExporter.h), [2](https://github.com/4ian/GDevelop/pull/9598)
+- **Attribution:** GDevelop source, licensed MIT; content paraphrased
+
+### A GDevelop preview hot-reload does not apply a change that puts something back the way it was at launch (`ch_gdevelop_hot_reload_ignores_changes_undone_to_launch_state`)
+- **Platforms / Engine / Language:** web, pc, mobile | `gdevelop` | visual_scripting, js_ts
+- **Symptom:** Removing a behavior, updating the preview, then adding the behavior back and updating again does not restore the behavior in the running preview.
+- **Root cause:** The list of scripts sent with a hot-reload contained data.js, unlike the list the game launched with. The first hot-reload ran data.js as a new script, which reset the project data to the launch version, so the next hot-reload compared against the launch version and missed the change.
+- **Fix:** Update GDevelop to a version with the fix (PR #9579), which no longer adds data.js to the hot-reload script list. Until then, restart the preview after undoing a change back to the launch state.
+- **Self-check (runtime):** Launch a preview, add a behavior and update, remove it and update, add it back and update, and check the running preview after each update. Pass when: Each hot-reload applies the current project, including changes that return to the launch state.
+- **Micro-insights:** Synopsis: Preview, lobby and reconnection flows that drop or delay changes (syn_D01_4_w48). API names were checked against GDevelop source at 7cbb3b0.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-48-troubleshooting), [pc/PLAYBOOK.md](../../engines/pc/PLAYBOOK.md#wave-48-troubleshooting)
+- **Sources:** [1](https://github.com/4ian/GDevelop/blob/7cbb3b054d91275f994d23f8804fefacb68a1193/GDJS/GDJS/IDE/ExporterHelper.cpp), [2](https://github.com/4ian/GDevelop/pull/9579)
+- **Attribution:** GDevelop source, licensed MIT; content paraphrased
+
+### A GDevelop preview throws errors after a physics or navigation behavior is removed and added back during hot-reload (`ch_gdevelop_physics_library_reloaded_when_behavior_added_back_during_hot_reload`)
+- **Platforms / Engine / Language:** web, pc, mobile | `gdevelop` | visual_scripting, js_ts
+- **Symptom:** After removing a behavior from the last object that used it and adding it back, updating the preview throws errors such as RuntimeError: null function for Box2D or Identifier 'epsilon' has already been declared for 3D physics.
+- **Root cause:** Previews only include scripts of extensions in use. Adding a behavior back adds its scripts again, and the hot-reloader ran them again unless they were in its list of files loaded only once. Several were missing, including the Box2D v2 script, the Recast setup script and the 3D physics script.
+- **Fix:** Update GDevelop to a version with the fix (PR #9575), which lists these library scripts as loaded only once. Until then, restart the preview after removing and re-adding physics or navigation behaviors.
+- **Self-check (runtime):** In a running preview, remove 2D or 3D physics from the last object using it, update, add it back, update, and check the console. Pass when: The preview keeps working after the behavior is removed and added back, with no library reload errors.
+- **Micro-insights:** Synopsis: Preview, lobby and reconnection flows that drop or delay changes (syn_D01_4_w48). API names were checked against GDevelop source at 7cbb3b0.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-48-troubleshooting), [pc/PLAYBOOK.md](../../engines/pc/PLAYBOOK.md#wave-48-troubleshooting)
+- **Sources:** [1](https://github.com/4ian/GDevelop/blob/7cbb3b054d91275f994d23f8804fefacb68a1193/GDJS/Runtime/debugger-client/hot-reloader.ts), [2](https://github.com/4ian/GDevelop/pull/9575)
+- **Attribution:** GDevelop source, licensed MIT; content paraphrased
+
+### GDevelop tile maps crash with 'Extension not registered!' when WebGL is not available (`ch_gdevelop_tilemap_crashes_when_webgl_unavailable`)
+- **Platforms / Engine / Language:** web, pc, mobile | `gdevelop` | visual_scripting, js_ts
+- **Symptom:** A game, preview or the 2D editor with Tile Map objects crashes with Extension not registered! on a device or browser where WebGL is not available.
+- **Root cause:** Without WebGL, PixiJS falls back to its canvas renderer, which needs pixi-tilemap's canvas plugin. pixi-tilemap only registers its WebGL plugin, and GDevelop never registered the canvas one.
+- **Fix:** Update GDevelop to a version with the fix (PR #9582), which adds the canvas plugin when a tile map is created and the renderer is not WebGL. The fix is best effort to avoid the crash; the pull request's test checks only that nothing throws.
+- **Self-check (runtime):** Run a scene with tile maps with WebGL disabled, and check for the crash and whether the tile map draws. Pass when: The scene does not crash without WebGL, and tile maps draw acceptably.
+- **Micro-insights:** Synopsis: Preview, lobby and reconnection flows that drop or delay changes (syn_D01_4_w48). API names were checked against GDevelop source at 7cbb3b0.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-48-troubleshooting), [pc/PLAYBOOK.md](../../engines/pc/PLAYBOOK.md#wave-48-troubleshooting)
+- **Sources:** [1](https://github.com/4ian/GDevelop/blob/7cbb3b054d91275f994d23f8804fefacb68a1193/Extensions/TileMap/tilemapruntimeobject-pixi-renderer.ts), [2](https://github.com/4ian/GDevelop/pull/9582)
+- **Attribution:** GDevelop source, licensed MIT; content paraphrased
+
+### A Bevy Replicon project fails to build after Postcard 1.2.0 because serde's derive feature is not enabled (`ch_bevy_replicon_postcard_derive_feature_missing_breaks_build`)
+- **Platforms / Engine / Language:** pc, web | `bevy_replicon` | rust
+- **Symptom:** A project using bevy_replicon fails to compile with errors about missing serde derive support after a dependency update brings in Postcard 1.2.0.
+- **Root cause:** bevy_replicon relied on Postcard enabling serde's derive feature. Postcard 1.2.0 no longer enables it, so builds break when no other crate enables it.
+- **Fix:** Update bevy_replicon to 0.45.7 or later, which asks for serde's derive feature directly. If you cannot update, enable serde's derive feature in your own Cargo.toml.
+- **Self-check (build):** Build the project with Postcard 1.2.0 or later in the dependency tree. Pass when: The project builds with Postcard 1.2.0 or later.
+- **Micro-insights:** Synopsis: Setup and dependency problems that break joining or building (syn_D01_1_w48). API names were checked against bevy_replicon 0.45.11 source at 808a095.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-48-troubleshooting), [pc/PLAYBOOK.md](../../engines/pc/PLAYBOOK.md#wave-48-troubleshooting)
+- **Sources:** [1](https://github.com/simgine/bevy_replicon/blob/808a09535dc39c33320484230c38d49a2bcb7b17/CHANGELOG.md), [2](https://github.com/simgine/bevy_replicon/blob/808a09535dc39c33320484230c38d49a2bcb7b17/Cargo.toml)
+- **Attribution:** bevy_replicon source, licensed MIT OR Apache-2.0; content paraphrased
+
+### A libGDX iOS game keeps wrong safe area insets because resize() is not called when only the insets change (`ch_libgdx_ios_resize_not_called_when_only_safe_area_insets_change`)
+- **Platforms / Engine / Language:** mobile | `libgdx` | java_kotlin
+- **Symptom:** On iOS, UI placed relative to the safe area is positioned wrong after a rotation or layout change that changes the insets but not the view size.
+- **Root cause:** iOS recalculates insets and triggers resize on viewDidLayoutSubviews(), but a guard only ran it when the size changed, so inset-only changes were ignored and stale inset values remained.
+- **Fix:** Update libGDX to a release with the fix (PR #7880), which also fixes a float precision issue where insets were cast to integers before scaling. On older versions, re-read the safe area insets yourself after layout changes.
+- **Self-check (runtime):** Run the SafeAreaInsetsTest on an iOS device, rotate it or change the layout so insets change without a size change, and check the reported insets and UI placement. Pass when: The reported insets and UI placement update whenever the safe area insets change.
+- **Micro-insights:** Synopsis: Setup and dependency problems that break joining or building (syn_D01_1_w48). API names were checked against libGDX source at 57ff8e8 (1.14.3).
+- **Linked challenges:** `pairs_with` `ch_libgdx_glframebuffer_dispose_leaks_color_renderbuffers`: Both are libGDX cases where screen or framebuffer changes need correct handling.
+- **Playbooks:** [mobile/PLAYBOOK.md](../../engines/mobile/PLAYBOOK.md#wave-48-troubleshooting)
+- **Sources:** [1](https://github.com/libgdx/libgdx/blob/57ff8e8013177e3930955761fc7622784736274a/backends/gdx-backend-robovm/src/com/badlogic/gdx/backends/iosrobovm/IOSGraphics.java), [2](https://github.com/libgdx/libgdx/pull/7880)
+- **Attribution:** libGDX source, licensed Apache-2.0; content paraphrased
+
+### Undoing text in a libGDX Scene2D TextField does not fire ChangeEvent, so validation messages stay (`ch_libgdx_textfield_undo_does_not_fire_change_event`)
+- **Platforms / Engine / Language:** pc, mobile, web | `libgdx` | java_kotlin
+- **Symptom:** After typing in a text field and pressing Ctrl+Z, listeners that react to ChangeEvent, such as validation, do not run, while cut and paste do trigger them.
+- **Root cause:** The Ctrl+Z branch of keyDown used to call setText() directly, which does not fire the change event, unlike cut and paste.
+- **Fix:** Update libGDX to 1.14.1 or later, where Ctrl+Z calls undo(true), which goes through changeText and fires ChangeEvent. On older versions, check the text after undo yourself.
+- **Self-check (runtime):** Type in a TextField with a ChangeListener, press Ctrl+Z, and check whether the listener runs. Pass when: Undo fires ChangeEvent whenever it changes the text.
+- **Micro-insights:** Synopsis: Preview, lobby and reconnection flows that drop or delay changes (syn_D01_4_w48). API names were checked against libGDX source at 57ff8e8 (1.14.3).
+- **Linked challenges:** `pairs_with` `ch_libgdx_gwt_textfield_spritebatch_regression`: Both are libGDX TextField problems.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-48-troubleshooting), [pc/PLAYBOOK.md](../../engines/pc/PLAYBOOK.md#wave-48-troubleshooting)
+- **Sources:** [1](https://github.com/libgdx/libgdx/blob/57ff8e8013177e3930955761fc7622784736274a/gdx/src/com/badlogic/gdx/scenes/scene2d/ui/TextField.java), [2](https://github.com/libgdx/libgdx/issues/7745)
+- **Attribution:** libGDX source, licensed Apache-2.0; content paraphrased
+
+### Bevy automatic directional UI navigation gets stuck after focus is cleared or starts on the window (`ch_bevy_auto_directional_navigation_stuck_when_nothing_focused`)
+- **Platforms / Engine / Language:** pc, web, mobile | `bevy` | rust
+- **Symptom:** Gamepad or keyboard directional navigation stops moving focus after a background click clears focus, or at startup when focus is on the primary window.
+- **Root cause:** AutoDirectionalNavigator::navigate did not recover when InputFocus was None or pointed to a non-focusable entity, such as PrimaryWindow or a despawned entity.
+- **Fix:** Update to a Bevy version with the fix (PR #27265), which searches for a visible auto-navigable focusable entity, preferring the default UI camera and AutoFocus entities. On older versions, set focus to a focusable UI node when it is cleared.
+- **Self-check (runtime):** Clear focus by clicking the background, then press a direction, and repeat from startup with focus on the primary window. Pass when: Directional navigation moves focus to a visible UI node instead of getting stuck.
+- **Micro-insights:** Synopsis: Preview, lobby and reconnection flows that drop or delay changes (syn_D01_4_w48). API names were checked against Bevy main source at 2ff3ec1 (0.20.0-dev).
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-48-troubleshooting), [pc/PLAYBOOK.md](../../engines/pc/PLAYBOOK.md#wave-48-troubleshooting)
+- **Sources:** [1](https://github.com/bevyengine/bevy/blob/2ff3ec1f611bb623080508fa840fd5dfab6f60b0/crates/bevy_ui/src/auto_directional_navigation.rs), [2](https://github.com/bevyengine/bevy/pull/27265)
+- **Attribution:** Bevy source, licensed MIT OR Apache-2.0; content paraphrased

@@ -2764,6 +2764,68 @@ Before Phaser 4.3.0, three or more key events in one frame made the Keyboard Plu
 
 - `ch_roblox_weldconstraint_position_moves_only_that_part` (D06) **pairs_with** `fm_roblox_anchoring_second_part_splits_assembly` (D07): Both are Roblox welded assemblies that come apart after a part change.
 
+### Wave 48 domain synopsis: D06
+
+D06: Physics, input and change detection can differ by platform build, get stuck after cancelled input, produce NaN at boundary values, miss events because of stale change ticks, or leave a rejected networked parent change only partly reverted.
+
+**Domain meta-thought (steward-D06):** Compare results across platform builds, test boundary values and interrupted input, and check engine versions for fixes.
+
+### Wave 48: Physics and parenting results that differ by platform or are left half-reverted (syn_D06_4_w48)
+
+*D06.4 Character Controllers, Collision & Physics Stability; synthesized for lead-D06-4 and steward-D06.*
+
+Physics and transform results can differ between builds or be only partly undone. The libGDX GWT emulation of Box2D compared squared distances with an unsquared welding threshold, so HTML builds could weld polygon vertices differently and add an extra box shape. Some multicore devices report unstable clock values, which made libGDX delta time negative until the backends reset the previous time when the clock went backward. A rejected Unity Netcode for GameObjects parent change restored the parent but kept the moved local pose when the change used worldPositionStays disabled.
+
+**Setup conditions:** libgdx (1.14.3 source 57ff8e8), unity_ngo (NGO 3.3.2 source 76330f0).
+
+**Nodes:** `ch_libgdx_gwt_box2d_polygon_welding_threshold_not_squared`, `ch_libgdx_negative_delta_time_from_unstable_clock`, `ch_unity_ngo_rejected_parent_change_keeps_moved_position`.
+
+**Backlog assignments:** `D06.4-025`.
+
+**Meta-thought:** Compare physics results across platform builds, keep frame delta non-negative, and check that a rejected networked change restores the whole previous state.
+
+**Hypotheses:** None recorded for this synopsis.
+
+### Wave 48: Input and change detection that miss or repeat events (syn_D06_6_w48)
+
+*D06.6 Movement Feel, Vehicles & Traversal; synthesized for lead-D06-6 and steward-D06.*
+
+Input and change-detection state can get stuck, become invalid, or miss events at boundaries. A cancelled libGDX ClickListener kept its hover state until the next enter. A Bevy gamepad axis with a zero-width live zone produced NaN exactly on the deadzone boundary. Bevy spawn_batch stamped later entities with a stale change tick, so Added checks in an add observer missed them, and the change tick check skipped schedules that were running, so rarely run nested systems could lose change detection. Bevy PointerClick failed when press and release landed on different related entities.
+
+**Setup conditions:** bevy (main 2ff3ec1 (0.20.0-dev)), libgdx (1.14.3 source 57ff8e8).
+
+**Nodes:** `ch_libgdx_clicklistener_cancelled_press_leaves_stuck_over_state`, `ch_bevy_gamepad_axis_nan_with_zero_width_live_zone`, `ch_bevy_spawn_batch_added_misses_later_entities_in_add_observer`, `ch_bevy_change_tick_check_skips_running_schedules`, `ch_bevy_pointer_click_fails_on_small_mouse_nudge`.
+
+**Backlog assignments:** `D06.6-012`.
+
+**Meta-thought:** Test boundary values and interrupted input, and check engine versions for fixes to change detection and click dispatch.
+
+**Hypotheses:** None recorded for this synopsis.
+
+### Wave 48: GDevelop preview hot-reload that duplicates behaviors or crashes on libraries (syn_D06_3_w48)
+
+*D06.3 NPC AI, Behavior Trees, FSMs & Pathfinding; synthesized for lead-D06-3 and steward-D06.*
+
+A GDevelop preview hot-reload can change behavior state in ways a fresh preview does not. A behavior added to an object and overridden on an instance was added twice, so both copies ran every frame. Adding a behavior that uses a WebAssembly library for the first time could crash with RecastNav or Box2D not defined, because added scripts ran out of order or before asynchronous libraries finished loading.
+
+**Setup conditions:** gdevelop (source 7cbb3b0).
+
+**Nodes:** `ch_gdevelop_hot_reload_adds_behavior_twice_when_overridden_on_instance`, `ch_gdevelop_wasm_behavior_added_during_hot_reload_crashes_preview`.
+
+**Backlog assignments:** `D06.3-014`.
+
+**Meta-thought:** When a preview behaves differently after an update, restart it and compare, and check the GDevelop version for hot-reload fixes.
+
+**Hypotheses:** None recorded for this synopsis.
+
+### Wave 48 cross-domain links
+
+- `ch_unity_ngo_rejected_parent_change_keeps_moved_position` (D06) **pairs_with** `ch_unity_ngo_multiple_reparent_teleport_local_space_corruption` (D17): Both are NGO reparenting cases that leave a wrong local transform.
+- `ch_unity_ngo_rejected_parent_change_keeps_moved_position` (D06) **pairs_with** `engine_vr_xr_pack` (D18): VR guidance for this challenge.
+- `ch_bevy_pointer_click_fails_on_small_mouse_nudge` (D06) **pairs_with** `ch_bevy_ui_picking_hits_nodes_of_inactive_camera` (D13): Both are Bevy picking results that do not match what the player clicked.
+- `ch_gdevelop_hot_reload_adds_behavior_twice_when_overridden_on_instance` (D06) **pairs_with** `ch_gdevelop_hot_reload_ignores_changes_undone_to_launch_state` (D01): Both are GDevelop hot-reload bugs that make the preview differ from a fresh launch.
+- `ch_gdevelop_wasm_behavior_added_during_hot_reload_crashes_preview` (D06) **pairs_with** `ch_gdevelop_physics_library_reloaded_when_behavior_added_back_during_hot_reload` (D01): Both are GDevelop hot-reload problems with behavior libraries.
+
 ### Cross-domain links
 
 Typed edges that connect this domain to other domains after the Wave 3 merge. Hypothesis links are untested.
@@ -3966,3 +4028,124 @@ Added by Wave 32 thin-coverage research (December 30, 2026). Each entry mirrors 
 - **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-47-troubleshooting)
 - **Sources:** [1](https://github.com/phaserjs/phaser/blob/b53cd9cd86a1d30d99249bd3f7d4b7025af08d91/src/input/keyboard/KeyboardPlugin.js), [2](https://github.com/phaserjs/phaser/commit/e37a2f9)
 - **Attribution:** Phaser source and documentation comments, licensed MIT; content paraphrased
+
+## Wave 48: Challenge Playbook & Micro-Insights
+
+### A libGDX Box2D polygon body gets an extra box shape in the HTML (GWT) build only (`ch_libgdx_gwt_box2d_polygon_welding_threshold_not_squared`)
+- **Platforms / Engine / Language:** web | `libgdx` | java_kotlin
+- **Symptom:** A polygon body built from vertices behaves differently in the libGDX HTML build than on desktop or Android; for example a 2x2 box shape appears inside a body made of chained polygons.
+- **Root cause:** Box2D removes near-duplicate vertices when it builds a polygon, and the C++ code compares squared distances with the square of the welding threshold. A libGDX change updated the native code but not the GWT emulation of PolygonShape, so the HTML build compared the squared distance with the unsquared threshold and welded vertices differently.
+- **Fix:** Update libGDX to a release that includes the GWT welding fix (PR #7854), or compare the HTML build's polygon shapes with the desktop build. If you cannot update, avoid relying on vertices that are very close together in polygons created at runtime.
+- **Self-check (runtime):** Build the same polygon bodies for desktop and HTML, and compare the fixture shapes and collision outlines, especially for bodies made from chained or hand-built vertex lists. Pass when: The HTML build produces the same polygon shapes and collisions as the desktop build.
+- **Micro-insights:** Synopsis: Physics and parenting results that differ by platform or are left half-reverted (syn_D06_4_w48). API names were checked against libGDX source at 57ff8e8 (1.14.3).
+- **Linked challenges:** `pairs_with` `ch_libgdx_negative_delta_time_from_unstable_clock`: Both are libGDX physics or timing results that differ by device or platform build.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-48-troubleshooting)
+- **Sources:** [1](https://github.com/libgdx/libgdx/blob/57ff8e8013177e3930955761fc7622784736274a/extensions/gdx-box2d/gdx-box2d-gwt/src/com/badlogic/gdx/physics/box2d/gwt/emu/org/jbox2d/collision/shapes/PolygonShape.java), [2](https://github.com/libgdx/libgdx/pull/7854)
+- **Attribution:** libGDX source, licensed Apache-2.0; content paraphrased
+
+### libGDX movement jumps backward or timers run backward when the frame delta time is negative (`ch_libgdx_negative_delta_time_from_unstable_clock`)
+- **Platforms / Engine / Language:** pc, mobile, web | `libgdx` | java_kotlin
+- **Symptom:** On some devices, movement, timers or physics occasionally jump backward for a frame, because Gdx.graphics.getDeltaTime() returns a negative value.
+- **Root cause:** Some multicore devices have unstable clocks, so System.nanoTime() can return a smaller value than on the previous frame. currentTimeMillis can also change when the clock is synchronized. A negative difference then became a negative delta time.
+- **Fix:** Update libGDX to 1.14.1 or later, which includes the negative delta fix (PR #7752). On older versions, clamp the delta time to zero or more before using it for movement or timers.
+- **Self-check (runtime):** Run the game while logging Gdx.graphics.getDeltaTime() every frame, including on a multicore Android device, and check that no value is negative. Pass when: The delta time is never negative, and movement and timers never run backward.
+- **Micro-insights:** Synopsis: Physics and parenting results that differ by platform or are left half-reverted (syn_D06_4_w48). API names were checked against libGDX source at 57ff8e8 (1.14.3).
+- **Linked challenges:** `pairs_with` `fm_libgdx_box2d_velocity_scaled_by_delta_before_step`: Both are libGDX cases where delta time is used wrongly in movement or physics.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-48-troubleshooting), [pc/PLAYBOOK.md](../../engines/pc/PLAYBOOK.md#wave-48-troubleshooting)
+- **Sources:** [1](https://github.com/libgdx/libgdx/blob/57ff8e8013177e3930955761fc7622784736274a/backends/gdx-backend-lwjgl3/src/com/badlogic/gdx/backends/lwjgl3/Lwjgl3Graphics.java), [2](https://github.com/libgdx/libgdx/blob/57ff8e8013177e3930955761fc7622784736274a/backends/gdx-backend-android/src/com/badlogic/gdx/backends/android/AndroidGraphics.java), [3](https://github.com/libgdx/libgdx/pull/7752)
+- **Attribution:** libGDX source, licensed Apache-2.0; content paraphrased
+
+### A libGDX Scene2D button stays in its hover (over) state after a press is cancelled (`ch_libgdx_clicklistener_cancelled_press_leaves_stuck_over_state`)
+- **Platforms / Engine / Language:** pc, mobile, web | `libgdx` | java_kotlin
+- **Symptom:** After a press or drag on a button is cancelled, the button keeps its hover style, or stops reacting to enter and exit, until the pointer enters it again.
+- **Root cause:** When a ClickListener is cancelled during a press or drag, enter and exit events are ignored until touch up. Before the fix, the over flag kept its old value, usually true, until the next enter event.
+- **Fix:** Update libGDX to a release with the ClickListener cancel fix (PR #7795). On older versions, reset the button's visual state when a touch is cancelled, or avoid relying on isOver() right after a cancelled press.
+- **Self-check (runtime):** Press a button, drag off it or cancel the touch, release, and check the button's hover style and isOver() before the pointer enters it again. Pass when: The hover state matches whether the pointer is really over the button after a cancelled press.
+- **Micro-insights:** Synopsis: Input and change detection that miss or repeat events (syn_D06_6_w48). API names were checked against libGDX source at 57ff8e8 (1.14.3).
+- **Linked challenges:** `pairs_with` `ch_bevy_pointer_click_fails_on_small_mouse_nudge`: Both are pointer click states that end up wrong after an interrupted or slightly moved press.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-48-troubleshooting), [pc/PLAYBOOK.md](../../engines/pc/PLAYBOOK.md#wave-48-troubleshooting)
+- **Sources:** [1](https://github.com/libgdx/libgdx/blob/57ff8e8013177e3930955761fc7622784736274a/gdx/src/com/badlogic/gdx/scenes/scene2d/utils/ClickListener.java), [2](https://github.com/libgdx/libgdx/pull/7795)
+- **Attribution:** libGDX source, licensed Apache-2.0; content paraphrased
+
+### A Bevy gamepad axis reports NaN when its live zone has zero width (`ch_bevy_gamepad_axis_nan_with_zero_width_live_zone`)
+- **Platforms / Engine / Language:** pc, web, mobile | `bevy` | rust
+- **Symptom:** GamepadAxisChangedEvent.value becomes NaN for an axis whose AxisSettings has a zero-width live zone, when the input falls exactly on the deadzone boundary. Triggers that report 0.0 to 1.0 often use such settings.
+- **Root cause:** Axis values are scaled with linear_remapping, which divides by the width of the input range. When the live zone has zero width and the value sits exactly on the deadzone boundary, the earlier boundary check used strict comparisons, so the value reached the remapping and divided by zero.
+- **Fix:** Update to a Bevy version with the fix (PR #26987), which treats values exactly on the deadzone boundary as inside the deadzone. On older versions, avoid zero-width live zones, or replace NaN axis values with 0 before using them.
+- **Self-check (runtime):** Set a trigger axis so its live zone has zero width, feed the exact deadzone boundary value, and read the axis value. Pass when: The axis value is finite, and a value on the deadzone boundary reads as 0.
+- **Micro-insights:** Synopsis: Input and change detection that miss or repeat events (syn_D06_6_w48). API names were checked against Bevy main source at 2ff3ec1 (0.20.0-dev).
+- **Linked challenges:** `pairs_with` `ch_libgdx_negative_delta_time_from_unstable_clock`: Both are input or timing values that become invalid at a boundary.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-48-troubleshooting), [pc/PLAYBOOK.md](../../engines/pc/PLAYBOOK.md#wave-48-troubleshooting)
+- **Sources:** [1](https://github.com/bevyengine/bevy/blob/2ff3ec1f611bb623080508fa840fd5dfab6f60b0/crates/bevy_input/src/gamepad.rs), [2](https://github.com/bevyengine/bevy/pull/26987), [3](https://github.com/bevyengine/bevy/issues/26986)
+- **Attribution:** Bevy source, licensed MIT OR Apache-2.0; content paraphrased
+
+### Bevy Added<T> misses all but the first entity in an On<Add<T>> observer during World::spawn_batch (`ch_bevy_spawn_batch_added_misses_later_entities_in_add_observer`)
+- **Platforms / Engine / Language:** pc, web, mobile | `bevy` | rust
+- **Symptom:** An observer that runs when a component is added checks Added<T> and sees only the first entity of a spawn_batch call; later entities in the same batch look as if they were not just added.
+- **Root cause:** BundleSpawner cached the world's change tick when it was created. During World::spawn_batch, observers triggered by archetype creation or earlier spawns can advance the change tick, so later entities in the batch were stamped with the stale tick and Added<T> and Ref::is_added() missed them.
+- **Fix:** Update to a Bevy version with the fix (PR #27201), which reads the change tick on each spawn. On older versions, do not depend on Added<T> inside observers that run during spawn_batch, or spawn the entities one at a time.
+- **Self-check (runtime):** Spawn several entities with spawn_batch while an On<Add<T>> observer checks Added<T>, and count how many spawned entities the observer sees as added. Pass when: Every entity spawned in the batch is seen as added by the observer.
+- **Micro-insights:** Synopsis: Input and change detection that miss or repeat events (syn_D06_6_w48). API names were checked against Bevy main source at 2ff3ec1 (0.20.0-dev).
+- **Linked challenges:** `pairs_with` `ch_bevy_change_tick_check_skips_running_schedules`: Both are Bevy change detection bugs caused by change ticks that do not match when systems run.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-48-troubleshooting), [pc/PLAYBOOK.md](../../engines/pc/PLAYBOOK.md#wave-48-troubleshooting)
+- **Sources:** [1](https://github.com/bevyengine/bevy/blob/2ff3ec1f611bb623080508fa840fd5dfab6f60b0/crates/bevy_ecs/src/bundle/spawner.rs), [2](https://github.com/bevyengine/bevy/pull/27201), [3](https://github.com/bevyengine/bevy/issues/27143)
+- **Attribution:** Bevy source, licensed MIT OR Apache-2.0; content paraphrased
+
+### Bevy change detection misses changes in systems that run rarely inside nested schedules (`ch_bevy_change_tick_check_skips_running_schedules`)
+- **Platforms / Engine / Language:** pc, web, mobile | `bevy` | rust
+- **Symptom:** A system that has not run for a long time, such as one in a rarely run nested schedule, stops seeing Added or Changed components, and no warning is logged.
+- **Root cause:** World::check_change_ticks only reached schedules stored in the Schedules resource. A schedule is taken out of Schedules while it runs, so the running schedule and the schedules enclosing it were skipped. A system at the maximum change age that missed two checks in a row had its tick wrap, so its last run looked recent.
+- **Fix:** Update to a Bevy version with the fix, which checks a schedule taken out by schedule_scope when the scope puts it back. On older versions, avoid systems that can go unchecked for very long periods inside nested schedules, and test change detection in rarely run schedules.
+- **Self-check (runtime):** Run a nested schedule rarely enough that its systems pass two change tick checks without running, then check that Added and Changed queries in those systems still report new changes. Pass when: Rarely run systems in nested schedules still detect added and changed components.
+- **Micro-insights:** Synopsis: Input and change detection that miss or repeat events (syn_D06_6_w48). API names were checked against Bevy main source at 2ff3ec1 (0.20.0-dev).
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-48-troubleshooting), [pc/PLAYBOOK.md](../../engines/pc/PLAYBOOK.md#wave-48-troubleshooting)
+- **Sources:** [1](https://github.com/bevyengine/bevy/blob/2ff3ec1f611bb623080508fa840fd5dfab6f60b0/crates/bevy_ecs/src/world/mod.rs), [2](https://github.com/bevyengine/bevy/issues/27034)
+- **Attribution:** Bevy source, licensed MIT OR Apache-2.0; content paraphrased
+
+### A Bevy UI click does nothing when the pointer moves slightly between press and release (`ch_bevy_pointer_click_fails_on_small_mouse_nudge`)
+- **Platforms / Engine / Language:** pc, web, mobile | `bevy` | rust
+- **Symptom:** Clicking a Bevy UI button or list item sometimes does nothing when the mouse moves a little between pressing and releasing, because press and release land on different entities.
+- **Root cause:** PointerClick was only sent when the press and release hit the same entity, so a small nudge onto a child or parent element dropped the click.
+- **Fix:** Update to a Bevy version with lowest-common-ancestor click dispatch (PR #27144). Then PointerClick targets the capturing entity if the pointer is captured, the shared entity if press and release match, or the lowest common ancestor if they differ; if they share no ancestor, no click is sent. Check click handlers on parents, because they can now receive clicks that ended on a child.
+- **Self-check (runtime):** Press on a button, move the pointer a few pixels onto a child icon or the button's parent before releasing, and check whether the click handler runs. Pass when: A click still registers when press and release land on related elements, and handlers do not fire twice.
+- **Micro-insights:** Synopsis: Input and change detection that miss or repeat events (syn_D06_6_w48). API names were checked against Bevy main source at 2ff3ec1 (0.20.0-dev).
+- **Linked challenges:** `pairs_with` `ch_bevy_ui_picking_hits_nodes_of_inactive_camera`: Both are Bevy picking results that do not match what the player clicked.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-48-troubleshooting), [pc/PLAYBOOK.md](../../engines/pc/PLAYBOOK.md#wave-48-troubleshooting)
+- **Sources:** [1](https://github.com/bevyengine/bevy/blob/2ff3ec1f611bb623080508fa840fd5dfab6f60b0/crates/bevy_picking/src/hover.rs), [2](https://github.com/bevyengine/bevy/blob/2ff3ec1f611bb623080508fa840fd5dfab6f60b0/_release-content/migration-guides/pointer_click_lca.md), [3](https://github.com/bevyengine/bevy/pull/27144), [4](https://github.com/bevyengine/bevy/issues/26921)
+- **Attribution:** Bevy source, licensed MIT OR Apache-2.0; content paraphrased
+
+### A GDevelop behavior runs twice after a preview hot-reload when an instance overrides one of its properties (`ch_gdevelop_hot_reload_adds_behavior_twice_when_overridden_on_instance`)
+- **Platforms / Engine / Language:** web, pc, mobile | `gdevelop` | visual_scripting, js_ts
+- **Symptom:** After updating a running preview, an object moves or acts at the wrong speed or twice as often, because a behavior added to the object and overridden on an instance was added twice.
+- **Root cause:** The hot-reload of objects adds the new behavior to instances. The hot-reload of instances then looked for the behavior only in the old object data, did not find it, and added it again to apply the override, so both copies ran every frame.
+- **Fix:** Update GDevelop to a version with the fix (PR #9566), which takes the behavior from the new object data when it is not in the old data. Until then, restart the preview instead of hot-reloading after adding a behavior that instances override.
+- **Self-check (runtime):** Add a behavior such as Platformer to an object, override one of its properties on an instance, update the running preview, and count how many copies of the behavior the instance has. Pass when: The instance has one copy of the behavior, with the overridden value.
+- **Micro-insights:** Synopsis: GDevelop preview hot-reload that duplicates behaviors or crashes on libraries (syn_D06_3_w48). API names were checked against GDevelop source at 7cbb3b0.
+- **Linked challenges:** `pairs_with` `ch_gdevelop_wasm_behavior_added_during_hot_reload_crashes_preview`: Both are GDevelop preview hot-reload bugs when behaviors are added.; `pairs_with` `ch_gdevelop_hot_reload_ignores_changes_undone_to_launch_state`: Both are GDevelop hot-reload bugs that make the preview differ from a fresh launch.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-48-troubleshooting), [pc/PLAYBOOK.md](../../engines/pc/PLAYBOOK.md#wave-48-troubleshooting)
+- **Sources:** [1](https://github.com/4ian/GDevelop/blob/7cbb3b054d91275f994d23f8804fefacb68a1193/GDJS/Runtime/debugger-client/hot-reloader.ts), [2](https://github.com/4ian/GDevelop/pull/9566)
+- **Attribution:** GDevelop source, licensed MIT; content paraphrased
+
+### A GDevelop preview crashes with 'RecastNav is not defined' or 'Box2D is not defined' when a behavior is added during a hot-reload (`ch_gdevelop_wasm_behavior_added_during_hot_reload_crashes_preview`)
+- **Platforms / Engine / Language:** web, pc, mobile | `gdevelop` | visual_scripting, js_ts
+- **Symptom:** Adding the navmesh pathfinding behavior or 2D physics to an object for the first time while a preview or the 2D/3D editor is running crashes with a missing library error.
+- **Root cause:** Scripts added at hot-reload were inserted as async script elements, so they ran in whatever order they finished downloading, and a behavior script could run before its library. The hot-reload also went on without waiting for libraries that load asynchronously, so objects could be created before the library was ready.
+- **Fix:** Update GDevelop to a version with the fix (PR #9574), which loads added scripts in insertion order and waits for asynchronously loaded libraries. Until then, restart the preview after adding a physics or navigation behavior for the first time.
+- **Self-check (runtime):** In a running preview, add the navmesh pathfinding behavior or 2D physics to an object for the first time in the project, update the preview, and check the console. Pass when: The behavior works after the update, with no missing-library error.
+- **Micro-insights:** Synopsis: GDevelop preview hot-reload that duplicates behaviors or crashes on libraries (syn_D06_3_w48). API names were checked against GDevelop source at 7cbb3b0.
+- **Linked challenges:** `pairs_with` `ch_gdevelop_physics_library_reloaded_when_behavior_added_back_during_hot_reload`: Both are GDevelop hot-reload problems with behavior libraries.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-48-troubleshooting), [pc/PLAYBOOK.md](../../engines/pc/PLAYBOOK.md#wave-48-troubleshooting)
+- **Sources:** [1](https://github.com/4ian/GDevelop/blob/7cbb3b054d91275f994d23f8804fefacb68a1193/GDJS/Runtime/debugger-client/hot-reloader.ts), [2](https://github.com/4ian/GDevelop/pull/9574)
+- **Attribution:** GDevelop source, licensed MIT; content paraphrased
+
+### A rejected Unity Netcode for GameObjects parent change restores the parent but leaves the object at its moved position (`ch_unity_ngo_rejected_parent_change_keeps_moved_position`)
+- **Platforms / Engine / Language:** pc, mobile, vr | `unity_ngo` | csharp
+- **Symptom:** When NGO rejects a parent change, for example from a client without parenting authority, the object goes back to its old parent but stays where the rejected change moved it, if the change was made with worldPositionStays disabled.
+- **Root cause:** The revert assigned transform.parent, which keeps the world position. A change made with worldPositionStays disabled had already moved the object in local space, so restoring only the parent left the moved position, rotation and scale.
+- **Fix:** Update to an NGO version with the fix (PR #4203, backported; also on develop-3.x.x in #4202), which saves the local transform before a parent change and restores it when the change is reverted. On older versions, re-apply the saved local position, rotation and scale after a rejected parent change.
+- **Self-check (runtime):** On a client without parenting authority, reparent a NetworkObject with worldPositionStays false, and compare its local position, rotation and scale before and after the rejection. Pass when: After a rejected parent change, the object has its original parent and its original local position, rotation and scale.
+- **Micro-insights:** Synopsis: Physics and parenting results that differ by platform or are left half-reverted (syn_D06_4_w48). API names were checked against Unity Netcode for GameObjects 3.3.2 source at 76330f0.
+- **Linked challenges:** `pairs_with` `ch_unity_ngo_multiple_reparent_teleport_local_space_corruption`: Both are NGO reparenting cases that leave a wrong local transform.
+- **Playbooks:** [unity/PLAYBOOK.md](../../engines/unity/PLAYBOOK.md#wave-48-troubleshooting), [pc/PLAYBOOK.md](../../engines/pc/PLAYBOOK.md#wave-48-troubleshooting), [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-48-troubleshooting)
+- **Sources:** [1](https://github.com/Unity-Technologies/com.unity.netcode.gameobjects/blob/76330f01e5cf442329043fd35a52f380af1b5d58/com.unity.netcode.gameobjects/Runtime/Core/NetworkObject.cs), [2](https://github.com/Unity-Technologies/com.unity.netcode.gameobjects/pull/4203)
+- **Attribution:** Unity Netcode for GameObjects source, under the Unity Companion License (not CC0/MIT; source-available for use with Unity); content paraphrased
