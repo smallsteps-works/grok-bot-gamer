@@ -2025,6 +2025,48 @@ A Rojo workflow can lose data that was only in Studio or that Syncback cannot re
 - `ch_rojo_syncback_duplicate_sibling_names_collapse_to_rbxm` (D04) **pairs_with** `fm_rojo_rbxm_duplicates_on_first_sync_with_ignore_unknown_instances` (D17): Both are Rojo sync problems involving .rbxm content.
 - `ch_rojo_build_loses_settings_only_set_in_studio` (D04) **pairs_with** `ch_rojo_build_changes_lighting_brightness_without_technology` (D17): Both concern Lighting or place settings that a Rojo build does not keep as set in Studio.
 
+### Wave 50 domain synopsis: D04
+
+D04: Native and debug builds can fail on Gradle permissions, minimum SDK versions, HL camera types or linked cameras, and optional WebGL extensions are not portable.
+
+**Domain meta-thought (steward-D04):** Build Android and HL targets in CI, feature-detect optional WebGL extensions, and treat OpenXR not-focused results as inactive input.
+
+### Wave 50: Native and debug builds that fail or disagree with the publishing target (syn_D04_3_w50)
+
+*D04.3 Headless Builds & CI Pipelines; synthesized for lead-D04-3 and steward-D04.*
+
+Build and runtime setup can fail for reasons outside gameplay code. Cocos Android builds on Unix-like systems could fail because gradlew was not executable, and Google Play builds needed minSdkVersion 24 for the OSS licenses library. Armory HL builds could fail or misproject a camera because the exported aspect was not a FastFloat, and a camera inside a linked collection could be missing after export. OpenXR returns XR_SESSION_NOT_FOCUSED from xrSyncActions when the session is not focused, which is normal and means input is inactive.
+
+**Setup conditions:** armory (armory_legacy de80adb), cocos (Cocos engine v3.8.9 branch 14bdffb, after release 3.8.8), vr (OpenXR specification 1.1.67).
+
+**Nodes:** `ch_cocos_android_build_fails_gradlew_permission_denied`, `ch_cocos_google_play_build_min_sdk_too_low_for_oss_licenses`, `ch_armory_hl_build_camera_projection_error`, `ch_armory_linked_collection_camera_missing_after_export`, `ch_openxr_sync_actions_returns_not_focused_and_inactivates_actions`.
+
+**Backlog assignments:** `D04.3-013`.
+
+**Meta-thought:** Build Android and HL targets in CI, and treat OpenXR not-focused results as inactive input rather than a crash.
+
+**Hypotheses:** 
+
+### Wave 50: Asset and shader portability across WebGL extensions and GameMaker number conversion (syn_D04_4_w50)
+
+*D04.4 Import, Export & Asset Pipeline Settings; synthesized for lead-D04-4 and steward-D04.*
+
+Optional graphics features and platform number conversion can look correct on one target and fail on another. WEBGL_polygon_mode is not portable and is meant for debugging. Checking compile status immediately can stall loading unless KHR_parallel_shader_compile is polled. WEBGL_clip_cull_distance must be enabled in the shader as GL_ANGLE_clip_cull_distance. GPU timer queries must be discarded when GPU_DISJOINT_EXT is true. GameMaker converted NaN and out-of-range values to different int32 results on ARM.
+
+**Setup conditions:** gamemaker (GameMaker bug tracker and manual 1deab73), webgl (Khronos WebGL extensions 2b9666b).
+
+**Nodes:** `ch_webgl_polygon_mode_wireframe_not_portable`, `ch_webgl_shader_compile_status_query_stalls_loading`, `ch_webgl_clip_cull_distance_shader_needs_angle_directive`, `ch_webgl_gpu_timer_queries_wrong_when_disjoint`, `ch_gamemaker_nan_or_out_of_range_int_differs_on_arm`.
+
+**Backlog assignments:** `D04.4-013`.
+
+**Meta-thought:** Feature-detect optional WebGL extensions, poll shader completion, discard disjoint GPU timings, and clamp values before integer conversion.
+
+**Hypotheses:** 
+
+### Wave 50 cross-domain links
+
+- `ch_openxr_sync_actions_returns_not_focused_and_inactivates_actions` (D04) **pairs_with** `engine_vr_xr_pack` (D18): VR guidance for this challenge.
+
 ### Cross-domain links
 
 Typed edges that connect this domain to other domains after the Wave 4 merge. Hypothesis links are untested.
@@ -2578,3 +2620,115 @@ Added by Wave 31 thin-coverage research (December 30, 2026). Each entry mirrors 
 - **Playbooks:** [godot/PLAYBOOK.md](../../engines/godot/PLAYBOOK.md#wave-47-troubleshooting), [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-47-troubleshooting)
 - **Sources:** [1](https://github.com/godotengine/godot-docs/blob/d9f779cf200bef3c865a76aa9b2e61cd90e85ed3/tutorials/xr/webxr_intro.rst)
 - **Attribution:** Godot Engine documentation, licensed CC BY 3.0; content paraphrased
+
+## Wave 50: Challenge Playbook & Micro-Insights
+
+### An Armory scene whose camera comes from a linked collection starts with no camera (`ch_armory_linked_collection_camera_missing_after_export`)
+- **Platforms / Engine / Language:** pc, web | `armory` | haxe
+- **Symptom:** The scene camera is inside a collection instance linked from another blend file. In the exported game the scene has no active camera, so the view is wrong or nothing is drawn.
+- **Root cause:** When exporting a linked collection, the exporter recorded the camera reference before the linked root was renamed after the empty wrapper it replaces. The recorded camera_ref then named an object that did not exist under that name.
+- **Fix:** Use an Armory build that includes commit d856f83 (PR #3369, 2026-12-22, after 26.12). The exporter now sets camera_ref after the linked root takes the removed empty's name, so the scene camera is found.
+- **Self-check (runtime):** Export a scene whose only camera is inside a linked collection instance, run it, and check the active camera name and the rendered view. Pass when: The scene starts with the linked camera as its active camera and renders the expected view.
+- **Micro-insights:** Synopsis: Native and debug builds that fail or disagree with the publishing target (syn_D04_3_w50). API names were checked against Armory 3D armory_legacy main source (de80adb).
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-50-troubleshooting), [pc/PLAYBOOK.md](../../engines/pc/PLAYBOOK.md#wave-50-troubleshooting)
+- **Sources:** [1](https://github.com/armory3d/armory_legacy/blob/de80adb52036cf42849579030e4b19100448a11e/armory/blender/arm/exporter.py), [2](https://github.com/armory3d/armory_legacy/pull/3369), [3](https://github.com/armory3d/armory_legacy/commit/d856f8366014a767662e454ea462cada9da42fad)
+- **Attribution:** Armory 3D source (armory_legacy), licensed zlib; content paraphrased
+
+### An Armory HL build fails or renders wrongly because of a camera projection error (`ch_armory_hl_build_camera_projection_error`)
+- **Platforms / Engine / Language:** pc | `armory` | haxe
+- **Symptom:** A project built for the HashLink target fails to compile or shows a wrong camera projection, while the same project works on Krom or HTML5.
+- **Root cause:** In CameraObject.buildProjection, the aspect value taken from the exported camera data was not typed as kha.FastFloat, which the HL target needs.
+- **Fix:** Use an Armory build that includes commit 06fd580 (PR #3369, 2026-12-22, after 26.12), which casts the camera aspect to kha.FastFloat.
+- **Self-check (runtime):** Build the project for HL and for Krom, and compare the camera projection matrix at the same window size. Pass when: The HL build compiles and its projection matches the Krom build.
+- **Micro-insights:** Synopsis: Native and debug builds that fail or disagree with the publishing target (syn_D04_3_w50). API names were checked against Armory 3D armory_legacy main source (de80adb).
+- **Playbooks:** [pc/PLAYBOOK.md](../../engines/pc/PLAYBOOK.md#wave-50-troubleshooting)
+- **Sources:** [1](https://github.com/armory3d/armory_legacy/blob/de80adb52036cf42849579030e4b19100448a11e/armory/Sources/iron/object/CameraObject.hx), [2](https://github.com/armory3d/armory_legacy/pull/3369), [3](https://github.com/armory3d/armory_legacy/commit/06fd5800585683c6b48d72b88cc540206d330f66)
+- **Attribution:** Armory 3D source (armory_legacy), licensed zlib; content paraphrased
+
+### A Cocos Creator Android or Google Play build fails on macOS or Linux because gradlew cannot run (`ch_cocos_android_build_fails_gradlew_permission_denied`)
+- **Platforms / Engine / Language:** mobile | `cocos` | js_ts
+- **Symptom:** Building for Android or Google Play from the command line or editor on macOS or Linux fails with a permission denied error when running gradlew.
+- **Root cause:** The generated native project can contain a Gradle wrapper script without the execute permission, and Unix-like systems refuse to run it.
+- **Fix:** Use the Cocos Creator engine v3.8.9 branch with commit 4e766e3 (PR #19216, 2026-08-26) or later, which sets gradlew to 755 for the Android and Google Play platforms. As a workaround, run chmod +x on gradlew in the generated project.
+- **Self-check (runtime):** On macOS or Linux, build an Android project and a Google Play project from a clean generated folder. Pass when: Both builds run gradlew without a permission error.
+- **Micro-insights:** Synopsis: Native and debug builds that fail or disagree with the publishing target (syn_D04_3_w50). API names were checked against Cocos Creator engine v3.8.9 branch source (14bdffb, after the 3.8.8 release).
+- **Playbooks:** [mobile/PLAYBOOK.md](../../engines/mobile/PLAYBOOK.md#wave-50-troubleshooting)
+- **Sources:** [1](https://github.com/cocos/cocos-engine/blob/14bdffb9c4ae96e1f9d1edf3979c5f26c8d4a856/scripts/native-pack-tool/source/platforms/android.ts), [2](https://github.com/cocos/cocos-engine/blob/14bdffb9c4ae96e1f9d1edf3979c5f26c8d4a856/scripts/native-pack-tool/source/platforms/google-play.ts), [3](https://github.com/cocos/cocos-engine/pull/19216)
+- **Attribution:** Cocos Creator engine source, licensed MIT; content paraphrased
+
+### A Cocos Creator Google Play build fails because the minimum SDK version is too low (`ch_cocos_google_play_build_min_sdk_too_low_for_oss_licenses`)
+- **Platforms / Engine / Language:** mobile | `cocos` | js_ts
+- **Symptom:** Building for Google Play fails during the Gradle dependency or manifest merge step after the Google Play services OSS licenses library is updated.
+- **Root cause:** The Google Play template set PROP_MIN_SDK_VERSION to 21, but play-services-oss-licenses, introduced on Feb 2, 2026, requires minSdkVersion 24.
+- **Fix:** Use the Cocos Creator engine v3.8.9 branch with commit 2da37ed (PR #19215, 2026-08-26) or later, which sets PROP_MIN_SDK_VERSION to 24 in the Google Play template. In an existing project, raise PROP_MIN_SDK_VERSION to 24 in gradle.properties, and check that dropping support for Android API 21 to 23 is acceptable.
+- **Self-check (runtime):** Build the project for Google Play from a clean generated folder and install it on a device or emulator. Pass when: The Google Play build succeeds and the app starts.
+- **Micro-insights:** Synopsis: Native and debug builds that fail or disagree with the publishing target (syn_D04_3_w50). API names were checked against Cocos Creator engine v3.8.9 branch source (14bdffb, after the 3.8.8 release).
+- **Playbooks:** [mobile/PLAYBOOK.md](../../engines/mobile/PLAYBOOK.md#wave-50-troubleshooting)
+- **Sources:** [1](https://github.com/cocos/cocos-engine/blob/14bdffb9c4ae96e1f9d1edf3979c5f26c8d4a856/templates/google-play/build/gradle.properties), [2](https://github.com/cocos/cocos-engine/pull/19215)
+- **Attribution:** Cocos Creator engine source, licensed MIT; content paraphrased
+
+### A WebGL wireframe debug view made with WEBGL_polygon_mode disappears in release browsers (`ch_webgl_polygon_mode_wireframe_not_portable`)
+- **Platforms / Engine / Language:** web, mobile | `webgl` | js_ts, glsl_hlsl_wgsl
+- **Symptom:** A debug wireframe view built with WEBGL_polygon_mode works in one browser or channel and is missing in another, or stops working after a browser update.
+- **Root cause:** The WEBGL_polygon_mode extension is not portable. Its specification says applications should not use it for rendering effects and browsers should discourage it outside debugging, for example by warning or disabling it in release channels.
+- **Fix:** Use WEBGL_polygon_mode only for debug views, and check getExtension('WEBGL_polygon_mode') before use. For a wireframe that players see, draw line primitives or use a shader, which works everywhere.
+- **Self-check (runtime):** Run the wireframe view in release and early-access browser channels, and with the extension disabled. Pass when: The debug view falls back cleanly when the extension is missing, and any player-facing wireframe renders without the extension.
+- **Micro-insights:** Synopsis: Asset and shader portability across WebGL extensions and GameMaker number conversion (syn_D04_4_w50). API names were checked against Khronos WebGL extension registry (2b9666b).
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-50-troubleshooting)
+- **Sources:** [1](https://github.com/KhronosGroup/WebGL/blob/2b9666b8a8d14939e0f3133b6b1e74f0e41b8d4b/extensions/WEBGL_polygon_mode/extension.xml)
+- **Attribution:** Khronos WebGL extension registry; content paraphrased
+
+### Checking WebGL shader compile status during loading stalls the frame (`ch_webgl_shader_compile_status_query_stalls_loading`)
+- **Platforms / Engine / Language:** web, mobile | `webgl` | js_ts, glsl_hlsl_wgsl
+- **Symptom:** A game compiles many shaders while loading and checks COMPILE_STATUS or LINK_STATUS right away. Loading hitches, because each check waits for the compile to finish.
+- **Root cause:** Without KHR_parallel_shader_compile, asking for compile or link status can block until compilation finishes, so the browser cannot compile in parallel while the game continues.
+- **Fix:** Enable KHR_parallel_shader_compile if available, poll getProgramParameter(program, ext.COMPLETION_STATUS_KHR), and only read the compile or link status when it is true. The completion status returns true when the context is lost, so the polling loop ends.
+- **Self-check (runtime):** Load a scene with many shader programs, poll completion status each frame, and record frame times during loading, with and without the extension. Pass when: Loading frames stay short while programs compile, and polling ends even if the context is lost.
+- **Micro-insights:** Synopsis: Asset and shader portability across WebGL extensions and GameMaker number conversion (syn_D04_4_w50). API names were checked against Khronos WebGL extension registry (2b9666b).
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-50-troubleshooting)
+- **Sources:** [1](https://github.com/KhronosGroup/WebGL/blob/2b9666b8a8d14939e0f3133b6b1e74f0e41b8d4b/extensions/KHR_parallel_shader_compile/extension.xml)
+- **Attribution:** Khronos WebGL extension registry; content paraphrased
+
+### A WebGL shader using clip distances fails to compile even though WEBGL_clip_cull_distance is supported (`ch_webgl_clip_cull_distance_shader_needs_angle_directive`)
+- **Platforms / Engine / Language:** web, mobile | `webgl` | js_ts, glsl_hlsl_wgsl
+- **Symptom:** A shader declares gl_ClipDistance or gl_CullDistance and fails to compile, or the built-ins are not defined, although getExtension('WEBGL_clip_cull_distance') returned an object.
+- **Root cause:** Although the extension is named WEBGL_clip_cull_distance, it must be enabled in the shader with #extension GL_ANGLE_clip_cull_distance. The built-ins work only in ESSL 3.00 shaders, and cull distances are optional: MAX_CULL_DISTANCES_WEBGL can be zero.
+- **Fix:** Enable the extension with getExtension, add #version 300 es and #extension GL_ANGLE_clip_cull_distance : enable to the shader, and check MAX_CULL_DISTANCES_WEBGL before using gl_CullDistance.
+- **Self-check (runtime):** Compile the clip-distance shader on browsers that support the extension, and query MAX_CULL_DISTANCES_WEBGL. Pass when: The shader compiles and clips as expected, and cull distances are used only when the queried maximum is above zero.
+- **Micro-insights:** Synopsis: Asset and shader portability across WebGL extensions and GameMaker number conversion (syn_D04_4_w50). API names were checked against Khronos WebGL extension registry (2b9666b).
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-50-troubleshooting)
+- **Sources:** [1](https://github.com/KhronosGroup/WebGL/blob/2b9666b8a8d14939e0f3133b6b1e74f0e41b8d4b/extensions/WEBGL_clip_cull_distance/extension.xml)
+- **Attribution:** Khronos WebGL extension registry; content paraphrased
+
+### WebGL GPU timer results are wrong if they are read without checking for a disjoint event (`ch_webgl_gpu_timer_queries_wrong_when_disjoint`)
+- **Platforms / Engine / Language:** web, mobile | `webgl` | js_ts, glsl_hlsl_wgsl
+- **Symptom:** A game measures GPU time with timer queries and sometimes records huge or tiny times after the GPU is interrupted, such as a context switch or power change.
+- **Root cause:** GPU timer queries can be invalidated by a disjoint operation. The result is not meaningful unless GPU_DISJOINT_EXT is checked.
+- **Fix:** Use EXT_disjoint_timer_query_webgl2 in WebGL 2, or EXT_disjoint_timer_query in WebGL 1. After a query is available, read GPU_DISJOINT_EXT and discard the timing if it is true.
+- **Self-check (runtime):** Run a GPU timer around a draw, and force or wait for a disjoint event if the device allows it. Record whether discarded samples are excluded from the average. Pass when: Timings taken while GPU_DISJOINT_EXT is true are discarded, and the remaining timings stay in a plausible range.
+- **Micro-insights:** Synopsis: Asset and shader portability across WebGL extensions and GameMaker number conversion (syn_D04_4_w50). API names were checked against Khronos WebGL extension registry (2b9666b).
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-50-troubleshooting)
+- **Sources:** [1](https://github.com/KhronosGroup/WebGL/blob/2b9666b8a8d14939e0f3133b6b1e74f0e41b8d4b/extensions/EXT_disjoint_timer_query_webgl2/extension.xml)
+- **Attribution:** Khronos WebGL extension registry; content paraphrased
+
+### GameMaker converts NaN or out-of-range numbers to different integers on ARM (`ch_gamemaker_nan_or_out_of_range_int_differs_on_arm`)
+- **Platforms / Engine / Language:** pc, mobile | `gamemaker` | none
+- **Symptom:** A built-in property or function that reads an integer gets NaN, infinity, or a value outside the int32 range. On x64 the result differs from ARM. For example sequence.playbackSpeedType = NaN is ignored on Windows but becomes 0 on macOS ARM.
+- **Root cause:** The runtime converted with a C++ cast to int32, which is undefined for these values. x64 gives 0x80000000, while ARM gives 0 for NaN and saturates other out-of-range values.
+- **Fix:** Update to GameMaker 2026.2 or later, where YoYo staff marked the bug fixed. Also avoid writing NaN or out-of-range numbers into integer properties, and clamp values before assigning them.
+- **Self-check (runtime):** Assign NaN, infinity and a value outside the int32 range to an integer property on x64 and on ARM, and compare the stored values. Pass when: Both platforms store the same value for each input.
+- **Micro-insights:** Synopsis: Asset and shader portability across WebGL extensions and GameMaker number conversion (syn_D04_4_w50). API names were checked against GameMaker bug tracker staff replies and the GameMaker manual source (1deab73).
+- **Playbooks:** [pc/PLAYBOOK.md](../../engines/pc/PLAYBOOK.md#wave-50-troubleshooting)
+- **Sources:** [1](https://github.com/YoYoGames/GameMaker-Bugs/issues/16320)
+- **Attribution:** GameMaker bug tracker reports and staff replies, and GameMaker manual (copyright YoYo Games); content paraphrased
+
+### An OpenXR app treats XR_SESSION_NOT_FOCUSED from xrSyncActions as a fatal error (`ch_openxr_sync_actions_returns_not_focused_and_inactivates_actions`)
+- **Platforms / Engine / Language:** vr | `vr` | none
+- **Symptom:** While a system overlay is open, xrSyncActions returns XR_SESSION_NOT_FOCUSED. The app logs an error, stops the frame loop, or keeps using the last active action values.
+- **Root cause:** If the session is not focused, xrSyncActions must return XR_SESSION_NOT_FOCUSED, and all action states in the session must be inactive. This is a normal result, not a session failure.
+- **Fix:** Treat XR_SESSION_NOT_FOCUSED as a successful sync that means no input. Do not use action values from before the focus loss, and do not end the session because of this result. Resume normal input when the session is focused and xrSyncActions succeeds.
+- **Self-check (runtime):** Open a system overlay during play, call xrSyncActions, and record the result and the action states. Close the overlay and sync again. Pass when: The app keeps running while xrSyncActions returns XR_SESSION_NOT_FOCUSED, action states are inactive, and input works again after focus returns.
+- **Micro-insights:** Synopsis: Native and debug builds that fail or disagree with the publishing target (syn_D04_3_w50). API names were checked against Khronos OpenXR specification 1.1.67.
+- **Playbooks:** [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-50-troubleshooting)
+- **Sources:** [1](https://github.com/KhronosGroup/OpenXR-Docs/blob/ef3d049528b86fcab49f6ac19e8e136f5fa39ef8/specification/sources/chapters/input.adoc)
+- **Attribution:** Khronos OpenXR specification 1.1.67, licensed CC BY 4.0; content paraphrased

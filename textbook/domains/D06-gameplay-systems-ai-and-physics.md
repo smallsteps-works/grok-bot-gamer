@@ -2826,6 +2826,50 @@ A GDevelop preview hot-reload can change behavior state in ways a fresh preview 
 - `ch_gdevelop_hot_reload_adds_behavior_twice_when_overridden_on_instance` (D06) **pairs_with** `ch_gdevelop_hot_reload_ignores_changes_undone_to_launch_state` (D01): Both are GDevelop hot-reload bugs that make the preview differ from a fresh launch.
 - `ch_gdevelop_wasm_behavior_added_during_hot_reload_crashes_preview` (D06) **pairs_with** `ch_gdevelop_physics_library_reloaded_when_behavior_added_back_during_hot_reload` (D01): Both are GDevelop hot-reload problems with behavior libraries.
 
+### Wave 50 domain synopsis: D06
+
+D06: Contact callbacks, collision groups, masks, input maps and replication markers can disagree about what is touching or who receives input.
+
+**Domain meta-thought (steward-D06):** Count begin and end contacts, hold sticks still while testing movement, and check replication markers and VR focus.
+
+### Wave 50: Contacts, controllers, masks and replicated entities that disagree about collisions (syn_D06_4_w50)
+
+*D06.4 Character Controllers, Collision & Physics Stability; synthesized for lead-D06-4 and steward-D06.*
+
+Collision and replication bugs leave contacts, filters or related entities out of sync. Native Cocos Box2D could miss end contacts, and the web backend could report end or solve callbacks for contacts that never began. PhysX character controllers could ignore group and mask. Armory Bullet bodies only reported contact every step until enter and exit notifications were added. GameMaker manual ellipse or diamond masks deformed when a sprite had several sub-images. bevy_replicon could ignore a visibility filter added before ClientVisibility, and related entities spawned during deserialization could miss Remote. Roblox AlignOrientation turns only Attachment0 unless reaction torque is enabled.
+
+**Setup conditions:** armory (armory_legacy de80adb), bevy_replicon (bevy_replicon 0.45.11 source 808a095), cocos (Cocos engine v3.8.9 branch 14bdffb, after release 3.8.8), gamemaker (GameMaker bug tracker and manual 1deab73), roblox (creator-docs 5ed90bf).
+
+**Nodes:** `ch_cocos_box2d_native_end_contact_missing`, `ch_cocos_box2d_wasm_contact_callbacks_without_begin`, `ch_cocos_character_controller_group_mask_not_applied`, `ch_armory_bullet_contact_has_no_enter_or_exit_callback`, `ch_gamemaker_manual_ellipse_or_diamond_mask_deforms_with_subimages`, `ch_bevy_replicon_visibility_filter_added_before_client_visibility`, `ch_bevy_replicon_related_entities_miss_remote_marker`, `ch_roblox_align_orientation_turns_only_attachment0`.
+
+**Backlog assignments:** `D06.4-026`.
+
+**Meta-thought:** Count begin and end contacts, test collision groups and masks on animated sprites, and check replication markers on related entities.
+
+**Hypotheses:** 
+
+### Wave 50: Input maps, timers and VR focus that drop or misread player input (syn_D06_6_w50)
+
+*D06.6 Movement Feel, Vehicles & Traversal; synthesized for lead-D06-6 and steward-D06.*
+
+Input can read the wrong value or be unavailable even while the game is visible. Armory InputMap stick movement keys read the per-frame delta, so a held stick reported no movement. Changing an Armory Timer waitTime did not update the time left. An OpenXR session that is visible but not focused cannot receive XR input, and the app should keep rendering. Roblox VRService.GuiInputUserCFrame is not replicated, so a server script cannot read which VR device handles GUI input.
+
+**Setup conditions:** armory (armory_legacy de80adb), roblox (creator-docs 5ed90bf), vr (OpenXR specification 1.1.67).
+
+**Nodes:** `ch_armory_gamepad_stick_movement_reads_per_frame_delta`, `ch_armory_timer_wait_time_change_does_not_reset_time_left`, `ch_openxr_visible_session_has_no_input_until_focused`, `ch_roblox_vr_gui_input_user_cframe_not_replicated`.
+
+**Backlog assignments:** `D06.6-013`.
+
+**Meta-thought:** Hold sticks still while testing movement input, and treat loss of XR focus as inactive input rather than a stopped session.
+
+**Hypotheses:** 
+
+### Wave 50 cross-domain links
+
+- `ch_openxr_visible_session_has_no_input_until_focused` (D06) **pairs_with** `ch_openxr_sync_actions_returns_not_focused_and_inactivates_actions` (D04): Both describe OpenXR input while the session is not focused.
+- `ch_openxr_visible_session_has_no_input_until_focused` (D06) **pairs_with** `engine_vr_xr_pack` (D18): VR guidance for this challenge.
+- `ch_roblox_vr_gui_input_user_cframe_not_replicated` (D06) **pairs_with** `engine_vr_xr_pack` (D18): VR guidance for this challenge.
+
 ### Cross-domain links
 
 Typed edges that connect this domain to other domains after the Wave 3 merge. Hypothesis links are untested.
@@ -4149,3 +4193,140 @@ Added by Wave 32 thin-coverage research (December 30, 2026). Each entry mirrors 
 - **Playbooks:** [unity/PLAYBOOK.md](../../engines/unity/PLAYBOOK.md#wave-48-troubleshooting), [pc/PLAYBOOK.md](../../engines/pc/PLAYBOOK.md#wave-48-troubleshooting), [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-48-troubleshooting)
 - **Sources:** [1](https://github.com/Unity-Technologies/com.unity.netcode.gameobjects/blob/76330f01e5cf442329043fd35a52f380af1b5d58/com.unity.netcode.gameobjects/Runtime/Core/NetworkObject.cs), [2](https://github.com/Unity-Technologies/com.unity.netcode.gameobjects/pull/4203)
 - **Attribution:** Unity Netcode for GameObjects source, under the Unity Companion License (not CC0/MIT; source-available for use with Unity); content paraphrased
+
+## Wave 50: Challenge Playbook & Micro-Insights
+
+### Cocos Creator native Box2D can miss the end-contact callback (`ch_cocos_box2d_native_end_contact_missing`)
+- **Platforms / Engine / Language:** mobile, pc | `cocos` | js_ts
+- **Symptom:** On a native build using Box2D, a contact begins and the begin callback runs, but the end callback does not run when the colliders separate, or begin and end counts do not match.
+- **Root cause:** The native Box2D binding stored the PhysicsContact on the Box2D contact's user data. If that user data was missing or replaced when the contact ended, the end, pre-solve or post-solve callback could not find the contact.
+- **Fix:** Use the Cocos Creator engine v3.8.9 branch, which includes commit 31ef98a7 (2026-08-07). The binding now keeps contacts in a PhysicsContactManager map instead of the Box2D contact user data, and looks them up there for end, pre-solve and post-solve.
+- **Self-check (runtime):** On a native build, make two colliders touch and separate many times, and count BEGIN_CONTACT and END_CONTACT events. Pass when: Every begin contact is followed by one end contact, and the counts match.
+- **Micro-insights:** Synopsis: Contacts, controllers, masks and replicated entities that disagree about collisions (syn_D06_4_w50). API names were checked against Cocos Creator engine v3.8.9 branch source (14bdffb, after the 3.8.8 release).
+- **Linked challenges:** `pairs_with` `ch_cocos_box2d_wasm_contact_callbacks_without_begin`: Same Box2D contact callback mismatch, on the web backend.
+- **Playbooks:** [pc/PLAYBOOK.md](../../engines/pc/PLAYBOOK.md#wave-50-troubleshooting)
+- **Sources:** [1](https://github.com/cocos/cocos-engine/blob/14bdffb9c4ae96e1f9d1edf3979c5f26c8d4a856/cocos/physics-2d/box2d-jsb/physics-world.ts), [2](https://github.com/cocos/cocos-engine/blob/14bdffb9c4ae96e1f9d1edf3979c5f26c8d4a856/cocos/physics-2d/box2d-jsb/physics-contact-manager.ts), [3](https://github.com/cocos/cocos-engine/commit/31ef98a7e6c88ca56768465f0f2077f85bc25362)
+- **Attribution:** Cocos Creator engine source, licensed MIT; content paraphrased
+
+### Cocos Creator Box2D on web reports end or solve callbacks for contacts that never began (`ch_cocos_box2d_wasm_contact_callbacks_without_begin`)
+- **Platforms / Engine / Language:** web, mobile | `cocos` | js_ts
+- **Symptom:** On the web Box2D backend, END_CONTACT, pre-solve or post-solve can fire for a contact that did not get a begin callback, so contact counters or gameplay state go wrong.
+- **Root cause:** The wasm contact listener forwarded every end, pre-solve and post-solve callback. It did not track which contacts had been reported as begun, unlike the native binding after its fix.
+- **Fix:** Use the Cocos Creator engine v3.8.9 branch, which includes commit 0686c4af (2026-08-07). The wasm listener records fixtures that should report contacts, reports BeginContact only for those, and reports EndContact, PreSolve and PostSolve only for contacts that were reported as begun.
+- **Self-check (runtime):** On a web build, run contacts that begin and end, including contacts between fixtures that do not listen for contacts, and count begin, end, pre-solve and post-solve callbacks. Pass when: End, pre-solve and post-solve callbacks occur only for contacts that had a begin callback.
+- **Micro-insights:** Synopsis: Contacts, controllers, masks and replicated entities that disagree about collisions (syn_D06_4_w50). API names were checked against Cocos Creator engine v3.8.9 branch source (14bdffb, after the 3.8.8 release).
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-50-troubleshooting)
+- **Sources:** [1](https://github.com/cocos/cocos-engine/blob/14bdffb9c4ae96e1f9d1edf3979c5f26c8d4a856/cocos/physics-2d/box2d-wasm/platform/physics-contact-listener.ts), [2](https://github.com/cocos/cocos-engine/commit/0686c4af38cc72f828f82900366e6440e9d7b090)
+- **Attribution:** Cocos Creator engine source, licensed MIT; content paraphrased
+
+### A Cocos Creator PhysX character controller ignores its collision group and mask (`ch_cocos_character_controller_group_mask_not_applied`)
+- **Platforms / Engine / Language:** pc, mobile, web | `cocos` | js_ts
+- **Symptom:** A box or capsule character controller is given a collision group and mask, but it still collides with groups it should ignore, or ignores groups it should hit.
+- **Root cause:** The controller wrote its group and mask into filter data before the PhysX controller implementation existed, and did not apply that filter data to the implementation after it was created.
+- **Fix:** Use the Cocos Creator engine v3.8.9 branch, which includes commit ec9bcb6d (2026-08-07). Creating the box or capsule controller now stores the implementation through setImpl, which applies the filter data.
+- **Self-check (runtime):** Set a character controller's group so it should pass through one collider and hit another, move it into both, and record collisions. Pass when: The controller ignores the excluded group and collides with the included group.
+- **Micro-insights:** Synopsis: Contacts, controllers, masks and replicated entities that disagree about collisions (syn_D06_4_w50). API names were checked against Cocos Creator engine v3.8.9 branch source (14bdffb, after the 3.8.8 release).
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-50-troubleshooting), [pc/PLAYBOOK.md](../../engines/pc/PLAYBOOK.md#wave-50-troubleshooting)
+- **Sources:** [1](https://github.com/cocos/cocos-engine/blob/14bdffb9c4ae96e1f9d1edf3979c5f26c8d4a856/cocos/physics/physx/character-controllers/physx-character-controller.ts), [2](https://github.com/cocos/cocos-engine/commit/ec9bcb6ddf67ae5715541db671738455f4a2ae8e)
+- **Attribution:** Cocos Creator engine source, licensed MIT; content paraphrased
+
+### Armory InputMap stick movement reads the per-frame change, so a held stick reports no movement (`ch_armory_gamepad_stick_movement_reads_per_frame_delta`)
+- **Platforms / Engine / Language:** pc, console | `armory` | haxe
+- **Symptom:** An input map uses ls movement x/y or rs movement x/y. Holding the stick still in one direction reports 0 after the first frame, so the character stops or only moves while the stick is moving.
+- **Root cause:** Those InputMap keys read leftStick.movementX and movementY, which are the change since the last frame, instead of the stick position leftStick.x and y.
+- **Fix:** Update to Armory 26.12 or later. The ls and rs movement keys now read the stick position.
+- **Self-check (runtime):** Hold a gamepad stick fully to one side for several frames and read the InputMap value for ls movement x each frame. Pass when: The value stays at the held stick position while the stick is held, and returns to 0 when the stick is released.
+- **Micro-insights:** Synopsis: Input maps, timers and VR focus that drop or misread player input (syn_D06_6_w50). API names were checked against Armory 3D armory_legacy main source (de80adb).
+- **Playbooks:** [pc/PLAYBOOK.md](../../engines/pc/PLAYBOOK.md#wave-50-troubleshooting)
+- **Sources:** [1](https://github.com/armory3d/armory_legacy/blob/de80adb52036cf42849579030e4b19100448a11e/armory/Sources/armory/system/InputMap.hx), [2](https://github.com/armory3d/armory_legacy/pull/3344), [3](https://github.com/armory3d/armory_legacy/commit/33e492ff1d9619e6121cb1d9317f0e2903ba4dcf)
+- **Attribution:** Armory 3D source (armory_legacy), licensed zlib; content paraphrased
+
+### Changing an Armory Timer waitTime does not change the time left (`ch_armory_timer_wait_time_change_does_not_reset_time_left`)
+- **Platforms / Engine / Language:** pc, web | `armory` | haxe
+- **Symptom:** Code changes a Timer's waitTime, expecting the timer to use the new duration, but the timer still finishes after the old duration.
+- **Root cause:** waitTime was a plain field, so assigning it did not update timeLeft.
+- **Fix:** Update to Armory 26.12 or later. waitTime is now a property whose setter also sets the remaining time, and timeLeft is read-only.
+- **Self-check (runtime):** Create a timer, change waitTime before it finishes, and record when its callback runs. Pass when: The callback runs after the new waitTime, and timeLeft cannot be assigned directly.
+- **Micro-insights:** Synopsis: Input maps, timers and VR focus that drop or misread player input (syn_D06_6_w50). API names were checked against Armory 3D armory_legacy main source (de80adb).
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-50-troubleshooting), [pc/PLAYBOOK.md](../../engines/pc/PLAYBOOK.md#wave-50-troubleshooting)
+- **Sources:** [1](https://github.com/armory3d/armory_legacy/blob/de80adb52036cf42849579030e4b19100448a11e/armory/Sources/armory/system/Timer.hx), [2](https://github.com/armory3d/armory_legacy/pull/3346), [3](https://github.com/armory3d/armory_legacy/commit/385132b03b352d74d49a97385dc9076893e85306)
+- **Attribution:** Armory 3D source (armory_legacy), licensed zlib; content paraphrased
+
+### An Armory Bullet rigid body reports contact every step, with no enter or exit event (`ch_armory_bullet_contact_has_no_enter_or_exit_callback`)
+- **Platforms / Engine / Language:** pc, web | `armory` | haxe
+- **Symptom:** Gameplay needs to know when two bodies start or stop touching, such as a landing or leaving a trigger. The Bullet RigidBody only offers onContact, which runs for every step while they touch, so code has to track the previous contacts itself.
+- **Root cause:** Before the change, RigidBody had onContact but no enter or exit notifications.
+- **Fix:** Use an Armory build that includes commit 8f98d5c (PR #3366, 2026-12-16, after 26.12). Register notifyOnEnter and notifyOnExit on the Bullet RigidBody. The body compares the current contacts with the previous ones and calls enter for new contacts and exit for contacts that ended. On older builds, keep the previous contact set and compare it each step.
+- **Self-check (runtime):** Move one body into contact with another, keep them touching for several steps, then separate them. Count enter, contact and exit calls. Pass when: Enter runs once when contact starts, contact can run while they touch, and exit runs once when they separate.
+- **Micro-insights:** Synopsis: Contacts, controllers, masks and replicated entities that disagree about collisions (syn_D06_4_w50). API names were checked against Armory 3D armory_legacy main source (de80adb).
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-50-troubleshooting), [pc/PLAYBOOK.md](../../engines/pc/PLAYBOOK.md#wave-50-troubleshooting)
+- **Sources:** [1](https://github.com/armory3d/armory_legacy/blob/de80adb52036cf42849579030e4b19100448a11e/armory/Sources/armory/trait/physics/bullet/RigidBody.hx), [2](https://github.com/armory3d/armory_legacy/pull/3366), [3](https://github.com/armory3d/armory_legacy/commit/8f98d5cc8c26ddfa016e7eeb8955cdf3207026f6)
+- **Attribution:** Armory 3D source (armory_legacy), licensed zlib; content paraphrased
+
+### A GameMaker manual ellipse or diamond collision mask deforms when the sprite has several sub-images (`ch_gamemaker_manual_ellipse_or_diamond_mask_deforms_with_subimages`)
+- **Platforms / Engine / Language:** pc, web, mobile | `gamemaker` | none
+- **Symptom:** A sprite uses a manual ellipse or diamond collision mask and has more than one sub-image. Collisions do not follow the ellipse or diamond, but a deformed shape.
+- **Root cause:** The manual mask was scaled or indexed incorrectly when the sprite had multiple sub-images. A later comment said automatic precise masks with a single mask were also affected, while full-image precise masks worked.
+- **Fix:** Update to GameMaker LTS 2026.1 or later, where YoYo staff marked the bug fixed. On older runtimes, use one sub-image for sprites that need a manual ellipse or diamond mask, or use a full-image precise mask, and test the collision shape.
+- **Self-check (runtime):** Give a sprite several sub-images and a manual ellipse mask, then test collision_point across the sprite and compare the hit area with the ellipse. Repeat for a diamond mask. Pass when: The hit area matches the manual ellipse or diamond on every sub-image.
+- **Micro-insights:** Synopsis: Contacts, controllers, masks and replicated entities that disagree about collisions (syn_D06_4_w50). API names were checked against GameMaker bug tracker staff replies and the GameMaker manual source (1deab73).
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-50-troubleshooting), [pc/PLAYBOOK.md](../../engines/pc/PLAYBOOK.md#wave-50-troubleshooting)
+- **Sources:** [1](https://github.com/YoYoGames/GameMaker-Bugs/issues/15868)
+- **Attribution:** GameMaker bug tracker reports and staff replies, and GameMaker manual (copyright YoYo Games); content paraphrased
+
+### A bevy_replicon visibility filter added before ClientVisibility is ignored (`ch_bevy_replicon_visibility_filter_added_before_client_visibility`)
+- **Platforms / Engine / Language:** pc, web | `bevy_replicon` | rust
+- **Symptom:** A client entity receives visibility filter components before ClientVisibility is added. Later, interest management does not apply those filters, so the client sees entities it should not, or misses entities it should see.
+- **Root cause:** The server handled a missing filter, but did not handle a filter that was already present before ClientVisibility was added.
+- **Fix:** Update to bevy_replicon 0.44.2 or later. Visibility filters inserted on the client before ClientVisibility is added are handled once ClientVisibility is added.
+- **Self-check (runtime):** Insert a visibility filter on a client entity, then add ClientVisibility, and compare which entities are replicated with the case where ClientVisibility is added first. Pass when: Both orders apply the same visibility filters.
+- **Micro-insights:** Synopsis: Contacts, controllers, masks and replicated entities that disagree about collisions (syn_D06_4_w50). API names were checked against bevy_replicon 0.45.11 source (808a095).
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-50-troubleshooting), [pc/PLAYBOOK.md](../../engines/pc/PLAYBOOK.md#wave-50-troubleshooting)
+- **Sources:** [1](https://github.com/simgine/bevy_replicon/blob/808a09535dc39c33320484230c38d49a2bcb7b17/src/server/visibility.rs), [2](https://github.com/simgine/bevy_replicon/commit/167159cfbfe7691e34fbd0549a90c77b96240ce6)
+- **Attribution:** bevy_replicon source, licensed MIT OR Apache-2.0; content paraphrased
+
+### bevy_replicon entities spawned while another component is deserialized miss the Remote marker (`ch_bevy_replicon_related_entities_miss_remote_marker`)
+- **Platforms / Engine / Language:** pc, web | `bevy_replicon` | rust
+- **Symptom:** A replicated component spawns related entities during deserialization, for example a relationship. Those entities exist on the client but do not get the Remote marker, so later replication or queries that look for Remote miss them.
+- **Root cause:** When applying changes, the client assumed an entity that already existed had already been marked Remote. An entity spawned during deserialization of another component already existed but had not been marked.
+- **Fix:** Update to bevy_replicon 0.40.0 or later. If an existing client entity does not have Remote, the client inserts it when applying changes.
+- **Self-check (runtime):** Replicate a component that spawns a related entity during deserialization, and check that the related entity has Remote on the client. Pass when: Every replicated entity on the client, including entities spawned during deserialization, has Remote.
+- **Micro-insights:** Synopsis: Contacts, controllers, masks and replicated entities that disagree about collisions (syn_D06_4_w50). API names were checked against bevy_replicon 0.45.11 source (808a095).
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-50-troubleshooting), [pc/PLAYBOOK.md](../../engines/pc/PLAYBOOK.md#wave-50-troubleshooting)
+- **Sources:** [1](https://github.com/simgine/bevy_replicon/blob/808a09535dc39c33320484230c38d49a2bcb7b17/src/client.rs), [2](https://github.com/simgine/bevy_replicon/commit/932cf449b971be58ff669ff5cfe0f040fa34b752), [3](https://github.com/simgine/bevy_replicon/issues/672)
+- **Attribution:** bevy_replicon source, licensed MIT OR Apache-2.0; content paraphrased
+
+### A Roblox AlignOrientation turns only Attachment0, so the other part does not react (`ch_roblox_align_orientation_turns_only_attachment0`)
+- **Platforms / Engine / Language:** roblox | `roblox` | luau
+- **Symptom:** An AlignOrientation is used to turn two parts toward each other, but only the part with Attachment0 rotates. The part with Attachment1 stays as it was.
+- **Root cause:** By default, AlignOrientation applies torque only to Attachment0, and Attachment1 is not affected.
+- **Fix:** If both parts should turn, enable AlignOrientation.ReactionTorqueEnabled. The constraint then applies equal and opposite torque to both attachments. If only one part should turn, leave it off and put that part on Attachment0.
+- **Self-check (runtime):** Connect two unanchored parts with AlignOrientation, first with ReactionTorqueEnabled off and then on, and record the rotation of each part. Pass when: With the property off, only Attachment0 turns. With it on, both parts turn in opposite directions.
+- **Micro-insights:** Synopsis: Contacts, controllers, masks and replicated entities that disagree about collisions (syn_D06_4_w50). API names were checked against Roblox Creator Documentation (creator-docs 5ed90bf, current on 2027-01-02).
+- **Linked challenges:** `pairs_with` `ch_roblox_alignposition_moves_only_attachment0`: AlignPosition has the same default of acting only on Attachment0.
+- **Playbooks:** [roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md](../../engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md#wave-50-troubleshooting)
+- **Sources:** [1](https://github.com/Roblox/creator-docs/blob/5ed90bf4acbcb49909df8471e15f7bb12870fe37/content/en-us/physics/constraints/align-orientation.md), [2](https://github.com/Roblox/creator-docs/blob/5ed90bf4acbcb49909df8471e15f7bb12870fe37/content/en-us/reference/engine/classes/AlignOrientation.yaml)
+- **Attribution:** Roblox Creator Documentation, licensed CC BY 4.0 (code samples MIT); content paraphrased
+
+### An OpenXR app reads controller input while the session is visible but not focused (`ch_openxr_visible_session_has_no_input_until_focused`)
+- **Platforms / Engine / Language:** vr | `vr` | none
+- **Symptom:** The headset shows the game, but a system menu or another overlay is on top. Controller actions do nothing, or the game keeps showing hands as if input were active.
+- **Root cause:** In XR_SESSION_STATE_VISIBLE the session is visible but cannot receive XR input. Only XR_SESSION_STATE_FOCUSED can receive XR input. Runtimes should make input actions inactive while the app is unfocused.
+- **Fix:** Keep rendering while the session is visible, so the user still sees the scene under a modal overlay. Treat inactive actions as no input, and hide hand or controller models for inactive actions until the session is focused again. Pause gameplay that needs input while the session is visible but not focused.
+- **Self-check (runtime):** Start an OpenXR session, open a system overlay so the session becomes visible but not focused, and read action states and session state. Close the overlay and read them again. Pass when: While visible but not focused, the app keeps rendering, treats input actions as inactive, and hides input avatars. After focus returns, input works again.
+- **Micro-insights:** Synopsis: Input maps, timers and VR focus that drop or misread player input (syn_D06_6_w50). API names were checked against Khronos OpenXR specification 1.1.67.
+- **Linked challenges:** `pairs_with` `ch_openxr_sync_actions_returns_not_focused_and_inactivates_actions`: Both describe OpenXR input while the session is not focused.
+- **Playbooks:** [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-50-troubleshooting)
+- **Sources:** [1](https://github.com/KhronosGroup/OpenXR-Docs/blob/ef3d049528b86fcab49f6ac19e8e136f5fa39ef8/specification/sources/chapters/session.adoc)
+- **Attribution:** Khronos OpenXR specification 1.1.67, licensed CC BY 4.0; content paraphrased
+
+### A Roblox server script cannot read which VR device is used for GUI input (`ch_roblox_vr_gui_input_user_cframe_not_replicated`)
+- **Platforms / Engine / Language:** roblox, vr | `roblox` | luau
+- **Symptom:** A server script reads VRService.GuiInputUserCFrame to decide how VR GUI input works, and the value is missing or wrong for other players.
+- **Root cause:** GuiInputUserCFrame is marked NotReplicated. It describes which UserCFrame is responsible for VR input on the client, for example Head when the headset is responsible.
+- **Fix:** Read VRService.GuiInputUserCFrame in a LocalScript. If the server needs the choice, send it from the client with a RemoteEvent, and check VRService.VREnabled to see whether Roblox detects a VR device.
+- **Self-check (runtime):** In a VR client, print GuiInputUserCFrame from a LocalScript and from a server Script, and compare them. Pass when: The LocalScript reads the VR input device, and server logic uses only the value sent by the client.
+- **Micro-insights:** Synopsis: Input maps, timers and VR focus that drop or misread player input (syn_D06_6_w50). API names were checked against Roblox Creator Documentation (creator-docs 5ed90bf, current on 2027-01-02).
+- **Playbooks:** [roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md](../../engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md#wave-50-troubleshooting), [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-50-troubleshooting)
+- **Sources:** [1](https://github.com/Roblox/creator-docs/blob/5ed90bf4acbcb49909df8471e15f7bb12870fe37/content/en-us/reference/engine/classes/VRService.yaml)
+- **Attribution:** Roblox Creator Documentation, licensed CC BY 4.0 (code samples MIT); content paraphrased
