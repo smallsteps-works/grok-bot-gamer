@@ -1585,6 +1585,20 @@ World and asset state can be stale, incomplete or read from the wrong place. Gam
 
 **Nodes:** `ch_openxr52_stationary_reference_space_origin_changes`, `ch_openxr52_environment_raycast_requires_future_and_hit_status`
 
+### Wave 54 domain synopsis: D07
+
+**Godot 4.8-stable fixes 3D navmesh normals, debug colors, 2D-disabled NavigationMesh, and TileMapLayer signal clarity (syn_D07_godot_world_w54):** NavigationServer3D normal normalization (#119022), live NavigationRegion3D debug colors (#120939), 3D-only NavigationMesh builds (#124266), and TileMapLayer _update_cells docs (#123195) are in 4.8-stable; TileMapView visibility toggle errors (#126375) are fixed on master targeting 4.9.
+
+**Nodes:** `ch_godot54_navserver3d_closest_point_normal_unnormalized`, `ch_godot54_navregion3d_debug_color_stale_until_restart`, `ch_godot54_navmesh_unavailable_when_2d_module_disabled`, `ch_godot54_tilemaplayer_errors_on_tilemapview_visibility_change`, `ch_godot54_tilemaplayer_changed_signal_not_cell_edits`
+
+**Three.js r188 and Phaser v4.3.0 remove major procedural geometry and spatial-index bottlenecks (syn_D07_web_world_w54):** Three.js r188 rewrites MarchingCubes with indexed BufferGeometry (#36082), and Phaser v4.3.0 eliminates per-leaf bbox allocations in RTree queries (#7418).
+
+**Nodes:** `ch_threejs54_marching_cubes_unindexed_geometry_bottleneck`, `ch_phaser54_rtree_leaf_bbox_allocation_per_query`
+
+**Rojo v7.8.1 prevents syncback panics and live-serve crashes during Roblox world editing (syn_D07_roblox_rojo_w54):** AssetContentMap syncback support (#1388) and out-of-order directory deletion handling in ChangeProcessor (#1381) both ship in Rojo v7.8.1.
+
+**Nodes:** `ch_rojo54_syncback_panics_on_assetcontentmap_property`, `ch_rojo54_change_processor_crash_dir_removed_before_children`
+
 ### Cross-domain links
 
 Typed edges that connect this domain to other domains after the Wave 3 merge. Hypothesis links are untested.
@@ -2574,3 +2588,104 @@ Added by Wave 32 thin-coverage research (December 30, 2026). Each entry mirrors 
 - **Playbooks:** [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-52-troubleshooting)
 - **Sources:** [1](https://github.com/KhronosGroup/OpenXR-Docs/blob/ef3d049528b86fcab49f6ac19e8e136f5fa39ef8/specification/sources/chapters/extensions/meta/meta_environment_raycast.adoc)
 - **Attribution:** Khronos OpenXR specification 1.1.67, licensed CC BY 4.0; content paraphrased
+
+## Wave 54: Challenge Playbook & Micro-Insights
+
+### Godot NavigationServer3D.map_get_closest_point_normal() returns a vector scaled by 2x triangle area (`ch_godot54_navserver3d_closest_point_normal_unnormalized`)
+- **Platforms / Engine / Language:** pc, web, mobile | `godot` | gdscript, cpp
+- **Symptom:** Aligning characters, slopes, or surface decals to NavigationServer3D.map_get_closest_point_normal() produces distorted transforms or NaN/overshoot scaling on large navmesh triangles.
+- **Root cause:** nav_mesh_queries_3d.cpp returned the raw cross product of two triangle edges whose magnitude is 2 * triangle_area instead of a unit-length normal (1.0).
+- **Fix:** Update to Godot 4.8-stable or later, which includes pull request #119022 returning plane_normalized. On older Godot builds, call .normalized() on the returned Vector3 before using it.
+- **Trade-off:** Calling .normalized() defensively on older builds adds one sqrt per query and prevents transform blowups.
+- **Self-check (runtime):** Query NavigationServer3D.map_get_closest_point_normal() on a navmesh with large (>10 m) triangles and check normal.length(). Pass when: Returned normal length is 1.0 within 1e-4 tolerance.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-54-troubleshooting), [godot/PLAYBOOK.md](../../engines/godot/PLAYBOOK.md#wave-54-troubleshooting), [mobile/PLAYBOOK.md](../../engines/mobile/PLAYBOOK.md#wave-54-troubleshooting)
+- **Sources:** [1](https://github.com/godotengine/godot/pull/119022)
+- **Attribution:** Godot Engine source and pull requests, licensed MIT; content paraphrased
+
+### Godot NavigationRegion3D debug gizmo colors do not update until the editor restarts (`ch_godot54_navregion3d_debug_color_stale_until_restart`)
+- **Platforms / Engine / Language:** pc | `godot` | gdscript, cpp
+- **Symptom:** Changing NavigationRegion3D debug colors while iterating on multi-layer or multi-cost navmeshes in the Godot editor leaves the viewport showing stale colors until restarting the editor.
+- **Root cause:** navigation_region_3d_gizmo_plugin.cpp did not refresh gizmo materials when debug color settings changed at edit time.
+- **Fix:** Update to Godot 4.8-stable or later, which includes pull request #120939 updating NavigationRegion3D debug gizmo colors live without an editor restart.
+- **Trade-off:** None; improves level-design iteration speed.
+- **Self-check (runtime):** Change navigation debug colors in Project Settings while a NavigationRegion3D is visible in the 3D viewport. Pass when: Viewport navmesh gizmo colors update immediately without restarting Godot.
+- **Playbooks:** [godot/PLAYBOOK.md](../../engines/godot/PLAYBOOK.md#wave-54-troubleshooting)
+- **Sources:** [1](https://github.com/godotengine/godot/pull/120939)
+- **Attribution:** Godot Engine source and pull requests, licensed MIT; content paraphrased
+
+### Godot custom 3D builds with 2D disabled cannot use NavigationMesh (`ch_godot54_navmesh_unavailable_when_2d_module_disabled`)
+- **Platforms / Engine / Language:** pc, web, mobile | `godot` | cpp, gdscript
+- **Symptom:** Slimming a 3D Godot export template by compiling with the 2D module disabled causes NavigationMesh scenes and resources to fail to load.
+- **Root cause:** scene/register_scene_types.cpp registered NavigationMesh behind a 2D-enabled guard even though NavigationMesh does not depend on the 2D module.
+- **Fix:** Update to Godot 4.8-stable or later, which includes pull request #124266 registering NavigationMesh even when the 2D module is disabled.
+- **Trade-off:** Allows 3D-only web/mobile builds to strip 2D code for smaller binaries without breaking 3D pathfinding.
+- **Self-check (build):** Compile a 3D export template with disable_2d=yes and load a scene containing a NavigationRegion3D and NavigationMesh. Pass when: The NavigationMesh resource loads and pathfinding works with zero missing-class errors.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-54-troubleshooting), [godot/PLAYBOOK.md](../../engines/godot/PLAYBOOK.md#wave-54-troubleshooting), [mobile/PLAYBOOK.md](../../engines/mobile/PLAYBOOK.md#wave-54-troubleshooting)
+- **Sources:** [1](https://github.com/godotengine/godot/pull/124266)
+- **Attribution:** Godot Engine source and pull requests, licensed MIT; content paraphrased
+
+### Godot TileMapLayer editor throws errors when TileMapView visibility toggles (`ch_godot54_tilemaplayer_errors_on_tilemapview_visibility_change`)
+- **Platforms / Engine / Language:** pc | `godot` | gdscript, cpp
+- **Symptom:** Toggling TileMapView visibility while editing TileMapLayer or TileSetAtlasSource triggers editor errors during level authoring.
+- **Root cause:** tile_map_layer_editor.cpp and tile_set_atlas_source_editor.cpp did not guard against visibility state transitions on TileMapView.
+- **Fix:** Fixed on Godot master by pull request #126375 (merged 2026-12-14, after 4.8-stable, targeting 4.9, unreleased). On 4.8-stable, avoid toggling TileMapView visibility mid-stroke and save scenes before switching docks.
+- **Trade-off:** Track 4.9 / backport releases for the permanent editor fix.
+- **Self-check (runtime):** Open a TileMapLayer in the editor, toggle TileMapView visibility repeatedly while selecting atlas tiles, and inspect the Output panel. Pass when: Zero editor errors are printed when toggling visibility.
+- **Playbooks:** [godot/PLAYBOOK.md](../../engines/godot/PLAYBOOK.md#wave-54-troubleshooting)
+- **Sources:** [1](https://github.com/godotengine/godot/pull/126375)
+- **Attribution:** Godot Engine source and pull requests, licensed MIT; content paraphrased
+
+### Godot TileMapLayer.changed signal is misassumed to fire on every individual cell edit (`ch_godot54_tilemaplayer_changed_signal_not_cell_edits`)
+- **Platforms / Engine / Language:** pc, web, mobile | `godot` | gdscript
+- **Symptom:** Procedural level scripts or minimap/navmesh rebuilders listening only to TileMapLayer.changed miss or misunderstand when cell updates actually take effect.
+- **Root cause:** TileMapLayer documentation was ambiguous about when 'changed' emits versus when the virtual _update_cells() callback runs for modified tile coordinates.
+- **Fix:** Follow the clarified Godot 4.8-stable documentation (pull request #123195): override _update_cells() (or explicitly trigger rebuilds after batch set_cell calls) when you need exact cell-level update hooks rather than relying loosely on changed.
+- **Trade-off:** Overriding _update_cells() requires a small TileMapLayer subclass but gives exact modified cell coordinates.
+- **Self-check (runtime):** Mutate cells procedurally via set_cell() on a TileMapLayer subclass implementing _update_cells() and log received coordinates. Pass when: _update_cells() receives the exact modified tile coordinates deterministically.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-54-troubleshooting), [godot/PLAYBOOK.md](../../engines/godot/PLAYBOOK.md#wave-54-troubleshooting), [mobile/PLAYBOOK.md](../../engines/mobile/PLAYBOOK.md#wave-54-troubleshooting)
+- **Sources:** [1](https://github.com/godotengine/godot/pull/123195)
+- **Attribution:** Godot Engine source and pull requests, licensed MIT; content paraphrased
+
+### Three.js MarchingCubes procedural meshes allocate excessive unindexed vertices and stall web frames (`ch_threejs54_marching_cubes_unindexed_geometry_bottleneck`)
+- **Platforms / Engine / Language:** web, vr | `threejs` | js_ts
+- **Symptom:** Procedural metaball or voxel terrain built with older Three.js MarchingCubes hits severe CPU/GPU stalls and high vertex-buffer memory at moderate grid resolutions.
+- **Root cause:** Older MarchingCubes emitted unindexed triangle soups with redundant vertices and suboptimal per-cell extraction.
+- **Fix:** Update to Three.js r188 or later, which includes pull request #36082 rewriting MarchingCubes from scratch with indexed BufferGeometry (Uint16Array/Uint32Array) while preserving the same public API.
+- **Trade-off:** Indexed buffers cut vertex count dramatically; ensure downstream custom shaders or wireframe tools support indexed BufferGeometry.
+- **Self-check (runtime):** Generate a MarchingCubes surface at resolution >= 48 in Three.js r188 and inspect geometry.index and frame time. Pass when: geometry.index is non-null (Uint16Array or Uint32Array) and frame update time stays within budget.
+- **Playbooks:** [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-54-troubleshooting), [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-54-troubleshooting)
+- **Sources:** [1](https://github.com/mrdoob/three.js/pull/36082), [2](https://github.com/mrdoob/three.js/commit/018d65df)
+- **Attribution:** Three.js source and pull requests, licensed MIT; content paraphrased
+
+### Phaser RTree spatial queries allocate a temporary bounding-box object for every leaf checked (`ch_phaser54_rtree_leaf_bbox_allocation_per_query`)
+- **Platforms / Engine / Language:** web, mobile | `phaser` | js_ts
+- **Symptom:** Large 2D worlds with many Arcade/world objects suffer GC pauses during RTree.search(), RTree.collides(), or bulk loading.
+- **Root cause:** RTree leaf checks and distBBox called toBBox() on every leaf item, allocating a fresh bounding-box object per leaf visit.
+- **Fix:** Update to Phaser v4.3.0 or later, which includes pull request #7418 eliminating per-item bbox allocations in RTree leaf checks and bulk-load calculations.
+- **Trade-off:** None; drops GC pressure in spatial queries with identical query semantics.
+- **Self-check (runtime):** Profile 1,000 RTree.search() queries per frame over 2,000 world bodies in Chrome DevTools Allocation Profiler. Pass when: RTree leaf checks show zero per-item temporary bbox allocations.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-54-troubleshooting)
+- **Sources:** [1](https://github.com/phaserjs/phaser/pull/7418), [2](https://github.com/phaserjs/phaser/commit/8f419363)
+- **Attribution:** Phaser source and pull requests, licensed MIT; content paraphrased
+
+### Rojo syncback panics when a Roblox place contains instances with AssetContentMap properties (`ch_rojo54_syncback_panics_on_assetcontentmap_property`)
+- **Platforms / Engine / Language:** roblox | `roblox` | luau, rust
+- **Symptom:** Running 'rojo syncback' to pull edited Studio world geometry or instances back into source control crashes with an unhandled variant panic.
+- **Root cause:** hash_variant and variant_eq lacked a match arm for Roblox's AssetContentMap property variant.
+- **Fix:** Update Rojo to v7.8.1 or later, which includes pull request #1388 handling AssetContentMap in hash_variant and variant_eq so syncback records changes cleanly.
+- **Trade-off:** None; unblocks round-trip Studio-to-Git world editing for modern Roblox instances.
+- **Self-check (build):** Run 'rojo syncback' on a .rbxl place containing an instance with an AssetContentMap property. Pass when: Syncback completes with exit code 0 and preserves the property diff.
+- **Playbooks:** [roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md](../../engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md#wave-54-troubleshooting)
+- **Sources:** [1](https://github.com/rojo-rbx/rojo/pull/1388)
+- **Attribution:** Rojo source and pull requests, licensed MPL-2.0; content paraphrased
+
+### Rojo live serve crashes in ChangeProcessor when a world folder is deleted before its child events arrive (`ch_rojo54_change_processor_crash_dir_removed_before_children`)
+- **Platforms / Engine / Language:** roblox | `roblox` | luau, rust
+- **Symptom:** Deleting a level or module directory while 'rojo serve' is running crashes the Rojo server when the OS delivers the directory removal event before child file removals.
+- **Root cause:** ChangeProcessor assumed child nodes were removed before or alongside their parent directory and crashed when encountering out-of-order OS watcher removal events.
+- **Fix:** Update Rojo to v7.8.1 or later, which includes pull request #1381 fixing ChangeProcessor when a directory is removed before its children.
+- **Trade-off:** Safe out-of-order directory teardown prevents live-sync crashes during branch switches and level refactors.
+- **Self-check (runtime):** Run 'rojo serve' and recursively delete a nested level folder (rm -rf) or switch git branches. Pass when: Rojo stays running and cleanly removes the corresponding Roblox instances in Studio.
+- **Playbooks:** [roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md](../../engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md#wave-54-troubleshooting)
+- **Sources:** [1](https://github.com/rojo-rbx/rojo/pull/1381)
+- **Attribution:** Rojo source and pull requests, licensed MPL-2.0; content paraphrased
