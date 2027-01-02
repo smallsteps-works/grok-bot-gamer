@@ -2592,3 +2592,150 @@ Added by Wave 56 thin-coverage research (January 2, 2027). Each entry mirrors it
 - **Playbooks:** [pc/PLAYBOOK.md](../../engines/pc/PLAYBOOK.md#wave-56-troubleshooting)
 - **Sources:** [1](https://github.com/libgdx/libgdx/issues/7740), [2](https://github.com/libgdx/libgdx/pull/7741)
 - **Attribution:** libGDX source, issues and pull requests, licensed Apache-2.0; content paraphrased
+
+## Wave 57: Challenge Playbook & Micro-Insights
+
+Added by Wave 57 thin-coverage research (January 2, 2027). Each entry mirrors its sharded micro-node and links to primary sources.
+
+### Roblox package ownership cannot be transferred after creation (`ch_roblox57_package_owner_cannot_transfer`)
+- **Platforms / Engine / Language:** roblox | `roblox` | luau
+- **Symptom:** A package created under a personal account cannot later be handed to a development group.
+- **Root cause:** The Roblox asset system does not support ownership transfers, and package ownership is fixed when the package is created.
+- **Fix:** Decide which user or group should own the shared asset before converting it into a package, and create team packages under the group.
+- **Trade-off:** The publishing owner must be chosen before the package is created.
+- **Self-check (runtime):** List packages in the project and record each package asset ID and owning user or group. Pass when: Every shared package belongs to the intended owning user or group.
+- **Playbooks:** [roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md](../../engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md#wave-57-troubleshooting)
+- **Sources:** [1](https://create.roblox.com/docs/projects/assets/packages)
+- **Attribution:** Roblox Creator Docs prose, licensed CC BY 4.0; content paraphrased
+
+### Roblox Studio plugin edits have no effect because the original script copy was edited (`ch_roblox57_plugin_debug_edits_wrong_script`)
+- **Platforms / Engine / Language:** roblox | `roblox` | luau
+- **Symptom:** Changes to a saved local plugin do not change how the plugin behaves.
+- **Root cause:** Save as Local Plugin copies the script into the local Plugins folder. Editing the original script left in ServerStorage does not edit the saved plugin.
+- **Fix:** Enable Plugin Debugging Enabled, delete the original script from ServerStorage, edit the plugin under PluginDebugService, and use Save and Reload Plugin.
+- **Trade-off:** Keeping the deleted original for version control requires storing a separate source copy.
+- **Self-check (runtime):** Make a distinguishable change to the plugin in PluginDebugService, save and reload it, and click its toolbar button. Pass when: The running plugin shows the new behavior, and no duplicate original plugin script remains in ServerStorage.
+- **Playbooks:** [roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md](../../engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md#wave-57-troubleshooting)
+- **Sources:** [1](https://create.roblox.com/docs/studio/plugins)
+- **Attribution:** Roblox Creator Docs prose, licensed CC BY 4.0; content paraphrased
+
+### WebXR hit-test subscriptions accumulate when the game relies on garbage collection (`ch_webxr57_hit_test_source_explicit_cancel`)
+- **Platforms / Engine / Language:** vr, web | `web` | js_ts
+- **Symptom:** Repeatedly switching AR placement modes slows the session or causes hit-test requests to fail.
+- **Root cause:** Each XRHitTestSource is an active subscription. A browser may cancel unreferenced sources at an unspecified time or never, and may reject an unreasonable number of requests with NotAllowedError.
+- **Fix:** Create one persistent XRHitTestSource per pointing mode and reuse it. Call cancel() once when that mode ends, and do not cancel the same source again because canceling an inactive source throws InvalidStateError.
+- **Trade-off:** Every mode exit path must handle cleanup.
+- **Self-check (runtime):** In an emulated AR session, switch between two placement modes repeatedly while counting created and canceled hit-test sources. Pass when: Only the current mode has an active source, and repeated switching produces no NotAllowedError or InvalidStateError.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-57-troubleshooting), [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-57-troubleshooting)
+- **Sources:** [1](https://immersive-web.github.io/hit-test/)
+- **Attribution:** immersive-web/hit-test specification, licensed under the W3C Software and Document License; content paraphrased
+
+### Web game script with several valid integrity hashes is blocked by CSP (`ch_web57_csp_integrity_hashes_all_must_match`)
+- **Platforms / Engine / Language:** web, mobile | `web` | js_ts
+- **Symptom:** An external game script fails to execute even though one of its Subresource Integrity hashes appears in the CSP.
+- **Root cause:** If a script specifies multiple recognized integrity metadata items, every item must match the policy hash sources. CSP inline-script hashes use UTF-8, whereas SRI hashes the raw fetched bytes.
+- **Fix:** Generate integrity attributes and CSP hash sources together during the build. Include every recognized integrity hash of each external script in script-src, and recompute hashes from the correct representation when converting between inline and external scripts.
+- **Trade-off:** Each build must keep HTML integrity attributes and response policies synchronized.
+- **Self-check (runtime):** Build a page with a script containing two integrity hashes and run it under the generated CSP; then alter one hash or remove one matching CSP entry. Pass when: The unmodified script runs, and the altered script or inconsistent policy blocks execution.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-57-troubleshooting)
+- **Sources:** [1](https://w3c.github.io/webappsec-csp/)
+- **Attribution:** w3c/webappsec-csp specification, licensed under the W3C Software and Document License; content paraphrased
+
+### glTF textures load on the authoring computer but fail or duplicate after web deployment (`ch_gltf57_relative_uri_case_normalization`)
+- **Platforms / Engine / Language:** web, vr, pc | `agnostic` | js_ts, cpp
+- **Symptom:** A model texture is missing on a deployed browser game, or the same texture is downloaded more than once.
+- **Root cause:** glTF external resources resolve relative to the asset location. Filesystems differ in case sensitivity, and non-normalized relative paths can cause security warnings or cache misses.
+- **Fix:** Write normalized relative paths, match filename capitalization exactly, percent-encode non-ASCII characters for maximum compatibility, and resolve each path against the glTF asset URL.
+- **Trade-off:** Percent-encoded paths are slightly harder to read by hand.
+- **Self-check (runtime):** Upload the asset to a case-sensitive static server under a nested subdirectory and load every external buffer and image; compare decoded URIs with the exact directory listing. Pass when: Every resource loads from the expected URL, and references to the same resource use one normalized URI.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-57-troubleshooting), [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-57-troubleshooting)
+- **Sources:** [1](https://github.com/KhronosGroup/glTF/blob/main/specification/2.0/Specification.adoc)
+- **Attribution:** Khronos glTF 2.0 specification, licensed CC BY 4.0; content paraphrased
+
+### A file named .glb is uploaded alone but still depends on external textures (`ch_gltf57_glb_external_dependencies`)
+- **Platforms / Engine / Language:** web, vr, pc | `agnostic` | js_ts, cpp
+- **Symptom:** A supposedly self-contained model loses textures when the single GLB file is moved or published.
+- **Root cause:** A binary glTF container can still refer to external buffers and images; the .glb extension alone does not guarantee that all resources are embedded.
+- **Fix:** Inspect the JSON chunk of every GLB. Embed external images and buffers when a self-contained asset is required, or publish all referenced files while preserving their relative paths.
+- **Trade-off:** Embedding everything prevents sharing the same external texture cache across multiple assets.
+- **Self-check (runtime):** Parse each shipped GLB and list buffer and image uri values that are not embedded data URLs; load a copy of the GLB from an empty directory. Pass when: Assets marked self-contained have no external URIs and render completely in isolation.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-57-troubleshooting), [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-57-troubleshooting)
+- **Sources:** [1](https://github.com/KhronosGroup/glTF/blob/main/specification/2.0/Specification.adoc)
+- **Attribution:** Khronos glTF 2.0 specification, licensed CC BY 4.0; content paraphrased
+
+### Compressed or extended glTF assets load incorrectly because extension requirements are undeclared (`ch_gltf57_required_extensions_manifest`)
+- **Platforms / Engine / Language:** web, vr, pc | `agnostic` | js_ts, cpp
+- **Symptom:** A loader receives a glTF asset whose extension declarations do not match the data, and the asset is rejected or rendered without required features.
+- **Root cause:** Every extension used by an asset must appear in extensionsUsed. Extensions essential to loading or rendering must also appear in extensionsRequired, which must be a subset of extensionsUsed.
+- **Fix:** After export or optimization, rebuild both extension arrays from the asset. Put optional visual enhancements only in extensionsUsed and essential extensions in both arrays, then compare the required list with the target loader capabilities.
+- **Trade-off:** Providing core-format fallbacks allows optional extensions but can increase asset size.
+- **Self-check (runtime):** Scan exported assets for extension objects, compare them with both arrays, and load a fixture requiring an unsupported extension. Pass when: The arrays are unique and consistent, and unsupported required extensions stop loading with a clear error instead of silently producing a broken asset.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-57-troubleshooting), [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-57-troubleshooting)
+- **Sources:** [1](https://github.com/KhronosGroup/glTF/blob/main/specification/2.0/Specification.adoc)
+- **Attribution:** Khronos glTF 2.0 specification, licensed CC BY 4.0; content paraphrased
+
+### glTF loader rejects compatible assets or accepts assets requiring a newer version (`ch_gltf57_version_and_minversion`)
+- **Platforms / Engine / Language:** web, vr, pc | `agnostic` | js_ts, cpp
+- **Symptom:** A model loader refuses a later minor-version glTF file, or tries to read a file that requires newer loader capabilities.
+- **Root cause:** glTF separates asset.version from optional asset.minVersion. If minVersion exists, both its major and minor versions must be supported; otherwise the client checks the major version of asset.version.
+- **Fix:** Implement the documented version check: evaluate minVersion when present, otherwise compare the major component of asset.version. Require minVersion to be no greater than version.
+- **Trade-off:** Assets omitting optional newer fields remain simpler to support across loaders.
+- **Self-check (runtime):** Run the loader against fixtures with a supported version, a later compatible minor version without minVersion, an unsupported minVersion, and an unsupported major version. Pass when: Compatible fixtures load and unsupported fixtures fail with a version error.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-57-troubleshooting), [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-57-troubleshooting)
+- **Sources:** [1](https://github.com/KhronosGroup/glTF/blob/main/specification/2.0/Specification.adoc)
+- **Attribution:** Khronos glTF 2.0 specification, licensed CC BY 4.0; content paraphrased
+
+### OpenXR keeps running on a lost headset because session loss returns a success code (`ch_openxr57_session_loss_pending_success_code`)
+- **Platforms / Engine / Language:** vr | `vr` | cpp
+- **Symptom:** After a headset disconnects, the VR game appears to continue but renders nothing or later fails repeatedly.
+- **Root cause:** XR_SESSION_LOSS_PENDING is a success result returned during a grace period, although the runtime is no longer able to operate normally with that session.
+- **Fix:** Handle XR_SESSION_STATE_LOSS_PENDING and XR_SESSION_LOSS_PENDING explicitly even when a generic check considers the call successful. Destroy the old session, poll xrGetSystem at a reasonable cadence for a new system, recreate graphics resources, and create a new session.
+- **Trade-off:** Recreating the session interrupts gameplay and requires rebuilding device-dependent resources.
+- **Self-check (runtime):** Inject a session-loss event and subsequent XR_SESSION_LOSS_PENDING results into the frame loop. Pass when: The game saves necessary state, destroys the old session, and either recovers with newly created resources or exits cleanly.
+- **Playbooks:** [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-57-troubleshooting)
+- **Sources:** [1](https://github.com/KhronosGroup/OpenXR-Docs/blob/ef3d049528b86fcab49f6ac19e8e136f5fa39ef8/specification/sources/chapters/session.adoc)
+- **Attribution:** Khronos OpenXR specification 1.1.67, licensed CC BY 4.0; content paraphrased
+
+### Roblox Assistant ignores a custom skill or applies it to the wrong project (`ch_roblox57_assistant_skill_discovery`)
+- **Platforms / Engine / Language:** roblox | `roblox` | luau
+- **Symptom:** A custom Assistant skill does not load automatically, or project-specific instructions affect a different Roblox game.
+- **Root cause:** Assistant automatically loads enabled skills by matching requests to their frontmatter description. Skills belong to the Roblox account and are available in every place opened in Studio; custom names cannot use the reserved rbx- prefix.
+- **Fix:** Give each custom skill a unique lowercase name without rbx-, write a description stating both what it does and when to use it, and state any project restrictions in the instructions. Disable enabled when the skill should not run.
+- **Trade-off:** Project-specific skills must be managed manually because they are account-wide.
+- **Self-check (runtime):** Parse all custom skill frontmatter and send matching and nonmatching requests to Assistant, checking the Loaded skill indicator. Pass when: Skill names are valid and unique, and the intended skill loads for matching requests without appearing as a match for unrelated work.
+- **Playbooks:** [roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md](../../engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md#wave-57-troubleshooting)
+- **Sources:** [1](https://create.roblox.com/docs/assistant/skills)
+- **Attribution:** Roblox Creator Docs prose, licensed CC BY 4.0; content paraphrased
+
+### Some Tiled template instances keep old values after the shared template changes (`ch_tiled57_template_instance_overrides`)
+- **Platforms / Engine / Language:** web, pc, mobile | `agnostic` | none
+- **Symptom:** Editing a Tiled template updates most level objects but leaves particular instances unchanged.
+- **Root cause:** Changing a property on a template instance marks that property as overridden. Detached instances are also disconnected from future template edits.
+- **Fix:** Inspect template instance data for overridden properties and detached state. Keep shared values on the template, and replace an unintentionally overridden instance with a fresh instance of the template.
+- **Trade-off:** Replacing an instance requires preserving its position and any intentional instance-specific settings.
+- **Self-check (runtime):** Before exporting, list each template instance property stored locally and compare it with the expected per-instance override list. Pass when: Only intentional overrides differ from the template, and shared edits reach every connected instance.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-57-troubleshooting)
+- **Sources:** [1](https://doc.mapeditor.org/en/stable/manual/using-templates/)
+- **Attribution:** Tiled manual, copyright Tiled contributors; content paraphrased
+
+### Godot exported game cannot parse a shared tool script that names EditorInterface (`ch_godot57_exported_tool_script_editorinterface`)
+- **Platforms / Engine / Language:** pc, web | `godot` | gdscript
+- **Symptom:** A tool script works in the Godot editor, but the exported game reports that EditorInterface does not exist.
+- **Root cause:** Editor-only classes are absent from exported builds. The parser still sees a direct EditorInterface reference even when the surrounding runtime check uses Engine.is_editor_hint().
+- **Fix:** Separate editor-only code into editor scripts, or inside shared code check Engine.is_editor_hint(), retrieve EditorInterface with Engine.get_singleton("EditorInterface"), and use it only if it is not null.
+- **Trade-off:** Dynamic singleton access prevents static typing with the editor-only classes.
+- **Self-check (runtime):** Export and launch a build containing the shared tool script, and also run the same scene inside the editor. Pass when: The exported game parses and runs the script, and the editor still connects to the inspector.
+- **Playbooks:** [godot/PLAYBOOK.md](../../engines/godot/PLAYBOOK.md#wave-57-troubleshooting)
+- **Sources:** [1](https://forum.godotengine.org/t/editorinferface-class-not-available-on-exported-games/135435), [2](https://github.com/godotengine/godot/blob/master/doc/classes/Engine.xml)
+- **Attribution:** Godot Engine source documentation, licensed MIT, and Godot community forum solution; content paraphrased
+
+### An automated formatter should be checked for changes to Luau comments and escaped strings (`ch_roblox57_stylua_preserve_comments_and_escapes`)
+- **Platforms / Engine / Language:** roblox | `roblox` | luau
+- **Symptom:** After automated formatting, a Roblox script stops compiling or changes the value of a string containing backslashes and quotes.
+- **Root cause:** Formatting can rewrite line breaks and string delimiters. Historical StyLua bugs attached following code to a line comment and produced incorrect escaping when changing string delimiters.
+- **Fix:** Use a current pinned StyLua version, and make agent formatting checks compile the formatted script and compare literal values. Keep representative comment and escaped-string fixtures in the formatter test suite.
+- **Trade-off:** Additional regression fixtures increase formatting test time slightly.
+- **Self-check (runtime):** Format fixtures containing inline comments, long expressions with trailing comments, and strings with consecutive backslashes and quotes; compile each result and compare evaluated string values. Pass when: Every formatted fixture compiles, preserves literal values, and remains unchanged when formatted a second time.
+- **Playbooks:** [roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md](../../engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md#wave-57-troubleshooting)
+- **Sources:** [1](https://github.com/JohnnyMorganz/StyLua/issues/23), [2](https://github.com/JohnnyMorganz/StyLua/pull/29), [3](https://github.com/JohnnyMorganz/StyLua/issues/26), [4](https://github.com/JohnnyMorganz/StyLua/commit/aed953d7b580037d07e20052dbd52aeb3c0a3dcf)
+- **Attribution:** StyLua source, issues and pull requests, licensed MPL-2.0; content paraphrased

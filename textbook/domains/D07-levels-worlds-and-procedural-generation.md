@@ -2715,3 +2715,183 @@ Added by Wave 56 thin-coverage research (January 2, 2027). Each entry mirrors it
 - **Playbooks:** [mobile/PLAYBOOK.md](../../engines/mobile/PLAYBOOK.md#wave-56-troubleshooting)
 - **Sources:** [1](https://developer.apple.com/documentation/spritekit/sktilemapnode)
 - **Attribution:** Apple developer documentation, (c) Apple Inc.; content paraphrased
+
+## Wave 57: Challenge Playbook & Micro-Insights
+
+Added by Wave 57 thin-coverage research (January 2, 2027). Each entry mirrors its sharded micro-node and links to primary sources.
+
+### WebXR placement rays miss real-world meshes or fail when results are read later (`ch_webxr57_hit_test_default_planes_and_stale_pose`)
+- **Platforms / Engine / Language:** vr, web | `web` | js_ts
+- **Symptom:** AR objects cannot be placed on non-planar surroundings, or placing an object throws InvalidStateError.
+- **Root cause:** A WebXR hit test examines only plane entities unless entityTypes is specified. An XRHitTestResult pose can be read only while the frame that produced it is active.
+- **Fix:** Request the hit-test feature and set entityTypes to the needed values among plane, point, and mesh. Read getPose() inside the same XR frame callback and copy the resulting position and orientation for later use.
+- **Trade-off:** Supporting additional entity types can place objects on surfaces that are less flat.
+- **Self-check (runtime):** Create an emulated mesh-only surface and test both default and mesh hit tests; also retrieve a result and defer getPose() until after the frame callback. Pass when: The mesh-enabled test finds the surface, the copied pose remains usable, and the game never reads an inactive result.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-57-troubleshooting), [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-57-troubleshooting)
+- **Sources:** [1](https://immersive-web.github.io/hit-test/)
+- **Attribution:** immersive-web/hit-test specification, licensed under the W3C Software and Document License; content paraphrased
+
+### Roblox runtime boolean geometry disappears or snaps back to an old position (`ch_roblox57_boolean_result_placement_moving_parts`)
+- **Platforms / Engine / Language:** roblox | `roblox` | luau
+- **Symptom:** After a runtime union or subtraction, the new shape is invisible, overlaps the original, or appears where a moving part used to be.
+- **Root cause:** Successful GeometryService operations leave the original parts intact and return new parts without a Parent. If the main part moved during the asynchronous calculation, the result still needs the current transform.
+- **Fix:** Wrap the operation in pcall. On success, parent returned parts alongside the main part, copy the current main-part CFrame and Anchored state, then remove the original parts. Keep the originals if the operation fails.
+- **Trade-off:** Replacing whole instances requires separately transferring any children that must survive.
+- **Self-check (runtime):** Perform a subtraction on a stationary part and a moving part, and simulate a failed operation. Count visible parts and compare positions. Pass when: Successful operations leave only the resulting geometry at the main part final position; failed operations leave the original geometry unchanged.
+- **Playbooks:** [roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md](../../engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md#wave-57-troubleshooting)
+- **Sources:** [1](https://create.roblox.com/docs/parts/solid-modeling)
+- **Attribution:** Roblox Creator Docs prose, licensed CC BY 4.0; content paraphrased
+
+### Roblox destructible or modified level geometry loses attachments and constraints (`ch_roblox57_boolean_preserve_constraints`)
+- **Platforms / Engine / Language:** roblox | `roblox` | luau
+- **Symptom:** A wall, bridge, or prop stops moving correctly after a scripted boolean operation because its constraints disappeared.
+- **Root cause:** Returned boolean geometry is a separate set of instances. Destroying the original parts without transferring their attachments and constraints removes those connections.
+- **Fix:** Before destroying the originals, call GeometryService:CalculateConstraintsToPreserve() and apply its recommendations for attachments, constraints, NoCollisionConstraint, and WeldConstraint. Alternatively substitute the new geometry into the existing part with PartOperation:SubstituteGeometry() or MeshPart:ApplyMesh() when supported.
+- **Trade-off:** Preserving connections adds processing and cannot retain constraints whose supporting geometry was removed.
+- **Self-check (runtime):** Cut a test assembly containing an attachment constraint, a weld, and a no-collision constraint, then inspect the resulting connections and run physics. Pass when: Required connections remain valid and attached to surviving geometry, and the assembly stays stable.
+- **Playbooks:** [roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md](../../engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md#wave-57-troubleshooting)
+- **Sources:** [1](https://create.roblox.com/docs/parts/solid-modeling)
+- **Attribution:** Roblox Creator Docs prose, licensed CC BY 4.0; content paraphrased
+
+### Complex Roblox boolean operations simplify the mesh or fail (`ch_roblox57_boolean_triangle_limit`)
+- **Platforms / Engine / Language:** roblox | `roblox` | luau
+- **Symptom:** A combined procedural level piece loses detail, or a GeometryService operation returns an error.
+- **Root cause:** Solid-modeling results with more than 20,000 triangles are simplified to 20,000 triangles. If simplification is impossible, often because thousands of components do not overlap, the operation errors.
+- **Fix:** Split large generated geometry into smaller groups, combine nearby overlapping parts, and leave separate disconnected details as individual objects.
+- **Trade-off:** Keeping separate objects increases instance and draw-call counts.
+- **Self-check (runtime):** Run the generator on its densest expected inputs and record operation errors and triangle counts for every resulting part. Pass when: All operations succeed, each result stays within the triangle limit, and important silhouettes and openings remain intact.
+- **Playbooks:** [roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md](../../engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md#wave-57-troubleshooting)
+- **Sources:** [1](https://create.roblox.com/docs/parts/solid-modeling)
+- **Attribution:** Roblox Creator Docs prose, licensed CC BY 4.0; content paraphrased
+
+### Client-side Roblox boolean changes do not appear for other players (`ch_roblox57_boolean_client_replication`)
+- **Platforms / Engine / Language:** roblox | `roblox` | luau
+- **Symptom:** A hole cut into a level on one client is invisible to the server and other players, or the client operation fails.
+- **Root cause:** GeometryService operations on a client are limited to objects created on that client, and client changes do not replicate to the server.
+- **Fix:** Run authoritative level changes on the server. Use client-side operations only for local effects on client-created objects.
+- **Trade-off:** Server-side computation consumes server resources and replicates new geometry to clients.
+- **Self-check (runtime):** Perform one shared geometry change on the server and one local effect on a client with two connected clients. Pass when: Both clients and the server see the shared change, while the local effect remains only on the originating client.
+- **Playbooks:** [roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md](../../engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md#wave-57-troubleshooting)
+- **Sources:** [1](https://create.roblox.com/docs/parts/solid-modeling)
+- **Attribution:** Roblox Creator Docs prose, licensed CC BY 4.0; content paraphrased
+
+### Roblox distant-view streaming retains or removes objects differently than expected (`ch_roblox57_frustum_streamout_persistence`)
+- **Platforms / Engine / Language:** roblox | `roblox` | luau
+- **Symptom:** Objects that leave a distant camera view either retain memory or disappear soon after the player turns away.
+- **Root cause:** For frustum-streamed instances, Opportunistic StreamOutBehavior retains objects outside all streaming areas for 1.5 seconds before removing them. LowMemory retains them until client memory runs low and they are outside the camera view.
+- **Fix:** Choose Workspace.StreamOutBehavior deliberately, and make client scripts handle streamed-out instances by rediscovering them when they return. Do not assume every streamed instance remains available for the session.
+- **Trade-off:** Retaining objects longer reduces repeated loading but uses more memory.
+- **Self-check (runtime):** Enable frustum streaming, look at a distant object, turn away, and record whether the object remains on the client under each StreamOutBehavior. Pass when: The object follows the selected mode, and turning back restores the object without errors from stale client references.
+- **Playbooks:** [roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md](../../engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md#wave-57-troubleshooting)
+- **Sources:** [1](https://create.roblox.com/docs/workspace/streaming/frustum)
+- **Attribution:** Roblox Creator Docs prose, licensed CC BY 4.0; content paraphrased
+
+### Roblox long-distance frustum streaming stops on low graphics or low frame rates (`ch_roblox57_frustum_low_graphics_disabled`)
+- **Platforms / Engine / Language:** roblox | `roblox` | luau
+- **Symptom:** Distant landmarks are visible on a powerful computer but missing on a slower device even though frustum streaming is enabled.
+- **Root cause:** Frustum streaming extends only to the lesser of the client draw distance and an engine maximum. If draw distance falls to or below the normal streaming target radius, the engine disables frustum streaming for that client.
+- **Fix:** Keep critical navigation targets available through another route, such as a replication focus or an on-screen objective indicator, and reduce scene cost so slower devices sustain a longer draw distance. Enable scope streaming on the server during the equip animation to avoid the Automatic mode activation delay.
+- **Trade-off:** Additional replication foci use bandwidth and memory.
+- **Self-check (runtime):** Test distant navigation at high and low graphics quality, and equip a scoped weapon while both idle and moving. Pass when: Players can always locate essential objectives, and the server enables the required streaming mode before the scope view opens.
+- **Playbooks:** [roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md](../../engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md#wave-57-troubleshooting)
+- **Sources:** [1](https://create.roblox.com/docs/workspace/streaming/frustum)
+- **Attribution:** Roblox Creator Docs prose, licensed CC BY 4.0; content paraphrased
+
+### OpenXR room-scale level setup treats missing play-area bounds as a zero-sized room (`ch_openxr57_stage_bounds_unavailable`)
+- **Platforms / Engine / Language:** vr | `vr` | cpp
+- **Symptom:** A VR level refuses to start room-scale gameplay or places the play area incorrectly on some headsets.
+- **Root cause:** Not every runtime or reference space provides bounds. xrGetReferenceSpaceBoundsRect returns XR_SPACE_BOUNDS_UNAVAILABLE and zero dimensions when bounds are unavailable; available STAGE bounds are centered at the origin, with width along X and height along Z.
+- **Fix:** Enumerate reference spaces before choosing STAGE. Check the bounds result explicitly, map XrExtent2Df.width to X and height to Z around the origin, and fall back to a seated or teleport-based layout when bounds are unavailable.
+- **Trade-off:** A fallback layout may restrict physical walking.
+- **Self-check (runtime):** Test a mock runtime with rectangular bounds and one without bounds. Pass when: The rectangular test creates a correctly oriented centered play area, and the unavailable test activates the fallback without dividing by zero.
+- **Playbooks:** [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-57-troubleshooting)
+- **Sources:** [1](https://github.com/KhronosGroup/OpenXR-Docs/blob/ef3d049528b86fcab49f6ac19e8e136f5fa39ef8/specification/sources/chapters/spaces.adoc)
+- **Attribution:** Khronos OpenXR specification 1.1.67, licensed CC BY 4.0; content paraphrased
+
+### OpenXR recenter compensation uses an undefined previous pose (`ch_openxr57_recenter_unknown_previous_pose`)
+- **Platforms / Engine / Language:** vr | `vr` | cpp
+- **Symptom:** World-locked VR content jumps after the player recenters the headset.
+- **Root cause:** XrEventDataReferenceSpaceChangePending describes only the natural origin change and excludes offsets supplied to xrCreateReferenceSpace. If poseValid is false, poseInPreviousSpace is undefined.
+- **Fix:** When the XrEventDataReferenceSpaceChangePending event arrives, apply compensation at changeTime only when poseValid is true, accounting separately for application-defined reference-space offsets. If poseValid is false, discard the dependent world-locked placement or ask the player to recalibrate.
+- **Trade-off:** Recalibration briefly interrupts play after an unknown origin change.
+- **Self-check (runtime):** Inject reference-space change events with poseValid true and false, using both identity and offset reference spaces. Pass when: Valid changes preserve world placement at the specified time, and invalid changes trigger the recalibration path without reading undefined pose data.
+- **Playbooks:** [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-57-troubleshooting)
+- **Sources:** [1](https://github.com/KhronosGroup/OpenXR-Docs/blob/ef3d049528b86fcab49f6ac19e8e136f5fa39ef8/specification/sources/chapters/spaces.adoc)
+- **Attribution:** Khronos OpenXR specification 1.1.67, licensed CC BY 4.0; content paraphrased
+
+### Game relies on public OpenStreetMap tile servers as if they were a free hosting service (`ch_osm57_game_runtime_tile_dependency`)
+- **Platforms / Engine / Language:** web, vr, pc | `agnostic` | js_ts
+- **Symptom:** A released game loads map tiles directly from OpenStreetMap community services and may lose access when usage grows.
+- **Root cause:** The open-data license does not provide a free map API or map-tile service for third parties; the API, tile, and Nominatim services have separate usage policies.
+- **Fix:** Build the game world from downloaded data during production, or use a tile provider or self-hosted service intended for the game. Follow the applicable usage policy for any import or geocoding requests.
+- **Trade-off:** Prebuilding or hosting map data requires storage and update maintenance.
+- **Self-check (runtime):** Run the game while recording network requests and flag requests to public OpenStreetMap API, tile, or Nominatim endpoints. Pass when: Normal gameplay uses the packaged world or the chosen provider, with no unplanned requests to community services.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-57-troubleshooting), [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-57-troubleshooting)
+- **Sources:** [1](https://www.openstreetmap.org/copyright)
+- **Attribution:** OpenStreetMap documentation, licensed CC BY-SA 2.0; content paraphrased
+
+### Tiled object templates fail to save or lose properties in the game loader (`ch_tiled57_template_external_tileset_export`)
+- **Platforms / Engine / Language:** web, pc, mobile | `agnostic` | none
+- **Symptom:** A tile object cannot be saved as a Tiled template, or template-based objects load into the game without their inherited properties.
+- **Root cause:** Template files cannot refer to embedded tilesets. Tiled template instances store references to template files, and some game loaders do not resolve those references.
+- **Fix:** Store the tileset externally before creating a template from a tile object, and keep template files inside the Tiled project. If the game loader does not support templates, enable Detach templates in the export options.
+- **Trade-off:** Detached exports duplicate inherited data and separate the shipped output from the editable templates.
+- **Self-check (runtime):** Export a map containing template instances through the production pipeline and load the exported map with the game loader. Pass when: Every exported object has the expected tile, type, and resolved properties, including inherited template values.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-57-troubleshooting)
+- **Sources:** [1](https://doc.mapeditor.org/en/stable/manual/using-templates/)
+- **Attribution:** Tiled manual, copyright Tiled contributors; content paraphrased
+
+### Tiled automapping uses legacy behavior because a rules map contains a regions layer (`ch_tiled57_automap_legacy_regions`)
+- **Platforms / Engine / Language:** web, pc, mobile | `agnostic` | none
+- **Symptom:** New Tiled automapping rules ignore expected inputs or produce unexpected level decoration.
+- **Root cause:** Automapping changed significantly in Tiled 1.9. The presence of a regions layer enables the old automapping system.
+- **Fix:** For new rules, remove regions layers and define rules using the post-1.9 system. Check that the map uses the intended rules file: a rules.txt beside a map overrides the project-wide automapping rules.
+- **Trade-off:** Older hand-authored rules need review and conversion.
+- **Self-check (runtime):** Scan all rule maps for legacy regions layers and run representative automapping fixtures through the same rules configuration used by the project. Pass when: New rule maps use the current system and produce the expected output at interior cells and map boundaries.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-57-troubleshooting)
+- **Sources:** [1](https://doc.mapeditor.org/en/stable/manual/automapping/)
+- **Attribution:** Tiled manual, copyright Tiled contributors; content paraphrased
+
+### Tiled automapping drops or misdetects generated level objects (`ch_tiled57_automap_object_region`)
+- **Platforms / Engine / Language:** web, pc, mobile | `agnostic` | none
+- **Symptom:** An automapping rule creates tiles but omits some objects, or deletes more level objects than intended.
+- **Root cause:** Automapping approximates object membership: it ignores object rotation, treats polygons and polylines as points at their positions, and checks point positions exclusively within cells. DeleteTiles also deletes overlapping objects.
+- **Fix:** Add connected Ignore tiles to a tile output layer at the positions of output objects to make those objects part of the rule. Keep manually placed objects in a separate layer that automapping does not target.
+- **Trade-off:** Additional helper tiles and layers make rule maps slightly more complex.
+- **Self-check (runtime):** Run the rules on fixtures containing tile objects, points, polygons, and manually placed objects near the rule boundary, then compare object counts. Pass when: All intended generated objects appear and manually placed objects in the protected layer remain unchanged.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-57-troubleshooting)
+- **Sources:** [1](https://doc.mapeditor.org/en/stable/manual/automapping/)
+- **Attribution:** Tiled manual, copyright Tiled contributors; content paraphrased
+
+### Tiled bucket fill stops early on an infinite map or conversion produces unexpected bounds (`ch_tiled57_infinite_map_bucket_fill`)
+- **Platforms / Engine / Language:** web, pc, mobile | `agnostic` | none
+- **Symptom:** Filling an infinite Tiled map covers only part of the desired area, or converting the map to fixed size gives a surprising map extent.
+- **Root cause:** On infinite maps, bucket fill affects only the current bounds of the tile layer. Converting to a fixed-size map determines width and height from the bounds of all tile layers.
+- **Fix:** Place boundary tiles to establish the desired extent before using bucket fill, or use a fixed-size map for a predefined level. Before converting, inspect every tile layer for stray distant tiles and verify the resulting dimensions.
+- **Trade-off:** Infinite maps require the game loader to support chunked tile data.
+- **Self-check (runtime):** Create an infinite map with a small tile region, fill it, expand its bounds, and fill again; then convert a copy to fixed size. Pass when: The filled region matches the layer bounds, and the converted map dimensions match the intended extent without stray tiles.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-57-troubleshooting)
+- **Sources:** [1](https://doc.mapeditor.org/en/stable/manual/using-infinite-maps/)
+- **Attribution:** Tiled manual, copyright Tiled contributors; content paraphrased
+
+### Procedural map generator misidentifies peninsulas as bays (`ch_procgen57_detect_bays_coastline_sinuosity`)
+- **Platforms / Engine / Language:** web, pc, roblox | `agnostic` | none
+- **Symptom:** A generated world places harbors or water features on land, or misses natural bays.
+- **Root cause:** A large ratio between coastline distance and straight-line distance occurs for both inward bays and outward peninsulas.
+- **Fix:** Compare coastline length divided by straight-line distance for pairs of coastal points, cap the straight-line distance, and combine this with the area enclosed between the coastline and the connecting line. Keep candidates whose interior is water; among overlapping mouth candidates, prefer a smaller mouth width.
+- **Trade-off:** A simple midpoint water test can fail on irregular coastlines, so additional interior samples may be needed.
+- **Self-check (runtime):** Run detection on synthetic maps containing a narrow bay, a wide bay, a peninsula, and a straight coast. Pass when: The two bays are detected and the peninsula and straight coast are not labeled as bays.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-57-troubleshooting)
+- **Sources:** [1](https://gamedev.stackexchange.com/q/169723), [2](https://gamedev.stackexchange.com/a/169737)
+- **Attribution:** Game Development Stack Exchange question 169723 and answer 169737, licensed CC BY-SA 4.0; content paraphrased
+
+### Procedural road mesh has uneven segments or the wrong width (`ch_procgen57_2d_road_spline_world_unit_sampling`)
+- **Platforms / Engine / Language:** web, vr, roblox, pc | `agnostic` | unknown
+- **Symptom:** A road or track generated along a spline bunches vertices in some curves and stretches them elsewhere, or is twice as wide as intended.
+- **Root cause:** Equal increments of the spline parameter do not generally represent equal distances. Offsetting both edges by a thickness value makes the full road twice that thickness.
+- **Fix:** Express the sampling step in world units and advance the parameter approximately by step divided by the derivative length. Normalize the derivative, rotate it 90 degrees for a 2D road, and offset each side by half the desired road width; append the final endpoint to complete the mesh.
+- **Trade-off:** Derivative-based stepping is approximate and must handle points where the derivative is zero.
+- **Self-check (runtime):** Generate roads from splines with unevenly spaced control points and measure distances between successive segment centers and distances between opposite edges. Pass when: Segment spacing remains near the requested world-unit step, the endpoint is present, and road width matches the requested width.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-57-troubleshooting), [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-57-troubleshooting)
+- **Sources:** [1](https://gamedev.stackexchange.com/q/75182), [2](https://gamedev.stackexchange.com/a/75205)
+- **Attribution:** Game Development Stack Exchange question 75182 and answer 75205, licensed CC BY-SA 3.0; content paraphrased

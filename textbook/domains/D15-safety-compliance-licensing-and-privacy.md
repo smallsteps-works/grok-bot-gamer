@@ -2860,3 +2860,128 @@ Added by Wave 56 thin-coverage research (January 2, 2027). Each entry mirrors it
 - **Playbooks:** [roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md](../../engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md#wave-56-troubleshooting), [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-56-troubleshooting), [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-56-troubleshooting), [mobile/PLAYBOOK.md](../../engines/mobile/PLAYBOOK.md#wave-56-troubleshooting), [pc/PLAYBOOK.md](../../engines/pc/PLAYBOOK.md#wave-56-troubleshooting)
 - **Sources:** [1](https://www.getty.edu/projects/open-content-program/), [2](https://www.getty.edu/projects/open-content-program/faqs/)
 - **Attribution:** J. Paul Getty Trust Open Content Program pages; content paraphrased
+
+## Wave 57: Challenge Playbook & Micro-Insights
+
+Added by Wave 57 thin-coverage research (January 2, 2027). Each entry mirrors its sharded micro-node and links to primary sources.
+
+### Older Wally lockfiles record only shared dependencies (`ch_wally57_lockfile_missing_realm_dependencies`)
+- **Platforms / Engine / Language:** roblox | `roblox` | luau
+- **Symptom:** A checked-in Wally lockfile does not record every dependency installed for a Roblox project.
+- **Root cause:** Before Wally 0.3.2, lockfiles stored only shared dependencies.
+- **Fix:** Update to Wally 0.3.2 or later, rerun wally install, review the expanded lockfile, and commit it.
+- **Trade-off:** The first upgrade produces a one-time lockfile change that must be reviewed.
+- **Self-check (runtime):** Regenerate the lockfile with Wally 0.3.2 or later in a clean checkout containing shared, server, and client dependencies, and compare the lockfile with the committed copy. Pass when: The regenerated lockfile records dependencies from all realms present in the project and matches the committed lockfile.
+- **Playbooks:** [roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md](../../engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md#wave-57-troubleshooting)
+- **Sources:** [1](https://github.com/UpliftGames/wally/releases/tag/v0.3.2)
+- **Attribution:** Wally source, licensed MPL-2.0; content paraphrased
+
+### Telemetry on WebXR transient pointers can expose assistive technology use (`ch_webxr57_transient_pointer_privacy`)
+- **Platforms / Engine / Language:** vr, web | `web` | js_ts
+- **Symptom:** A VR analytics system records which players interact through accessibility-related input.
+- **Root cause:** Transient pointers can represent sensitive operating-system intents, including gaze or assistive technology. The specification says transient-pointer should be used for assistive technology only if it is also used for primary input.
+- **Fix:** Treat transient pointers as ordinary selection input. Do not infer or transmit a player accessibility status from XRInputSource.targetRayMode, profiles, or selection events.
+- **Trade-off:** Analytics lose some detail about how individual players interact.
+- **Self-check (runtime):** Replay equivalent selections from several input modes through the analytics layer and inspect the emitted payloads. Pass when: All selections perform the same game action, and no payload contains inferred accessibility or gaze information.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-57-troubleshooting), [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-57-troubleshooting)
+- **Sources:** [1](https://immersive-web.github.io/webxr/)
+- **Attribution:** immersive-web/webxr specification, licensed under the W3C Software and Document License; content paraphrased
+
+### CSP delivered through an HTML meta tag does not restrict which sites embed the game (`ch_web57_csp_meta_ignored_directives`)
+- **Platforms / Engine / Language:** web, mobile | `web` | js_ts
+- **Symptom:** A statically hosted web game can still be embedded by other sites, or an early script runs despite a meta Content-Security-Policy.
+- **Root cause:** A meta element does not support frame-ancestors, report-uri, sandbox, or report-only policies. A meta policy also does not apply to content and prefetches that precede it.
+- **Fix:** Send Content-Security-Policy as an HTTP response header when the game needs frame-ancestors or other header-only directives. If meta delivery is unavoidable, place it at the beginning of the head before scripts, links, and other resources.
+- **Trade-off:** Header delivery requires control over the hosting server or CDN configuration.
+- **Self-check (runtime):** Load the deployed page inside an iframe on an unapproved origin and inspect the order of head elements; separately check report-only delivery headers. Pass when: The unapproved embedding is blocked, and every resource-loading element follows or is covered by the enforced policy.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-57-troubleshooting)
+- **Sources:** [1](https://w3c.github.io/webappsec-csp/)
+- **Attribution:** w3c/webappsec-csp specification, licensed under the W3C Software and Document License; content paraphrased
+
+### Adding a second permissive CSP does not unblock a browser game resource (`ch_web57_multiple_csp_intersection`)
+- **Platforms / Engine / Language:** web, mobile | `web` | js_ts
+- **Symptom:** A web game still cannot load an asset after developers add another Content-Security-Policy header or meta tag allowing that asset.
+- **Root cause:** Every enforced CSP applies independently. A resource must satisfy all of them, so an additional policy can only restrict behavior further.
+- **Fix:** Find the blocked request in the securitypolicyviolation event, inspect every CSP header and meta policy, and add the specific required source to each existing policy that blocks it.
+- **Trade-off:** Making a consistent exception across policies requires reviewing each hosting layer.
+- **Self-check (runtime):** Serve the game with all production CSP policies, load every bundled and remote asset, and collect securitypolicyviolation events; include a deliberately disallowed resource as a negative control. Pass when: All intended assets load without violations, and the disallowed resource remains blocked.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-57-troubleshooting)
+- **Sources:** [1](https://w3c.github.io/webappsec-csp/)
+- **Attribution:** w3c/webappsec-csp specification, licensed under the W3C Software and Document License; content paraphrased
+
+### A restrictive default-src does not prevent changing a web game base URL (`ch_web57_csp_base_uri_explicit`)
+- **Platforms / Engine / Language:** web, mobile | `web` | js_ts
+- **Symptom:** A browser game with default-src set to self still allows an injected base element to change where relative resources resolve.
+- **Root cause:** The CSP base-uri check only examines an explicit base-uri directive. When that directive is absent, the policy does not fall back to default-src.
+- **Fix:** Add an explicit base-uri directive, such as base-uri self or base-uri none, to the enforced policy.
+- **Trade-off:** Games that intentionally switch base URLs must list each trusted base source.
+- **Self-check (runtime):** Load a test page with the production CSP, insert a base element pointing to another origin, and listen for securitypolicyviolation. Pass when: The foreign base URL is blocked and a violation for base-uri is reported, while normal relative game assets still load.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-57-troubleshooting)
+- **Sources:** [1](https://w3c.github.io/webappsec-csp/)
+- **Attribution:** w3c/webappsec-csp specification, licensed under the W3C Software and Document License; content paraphrased
+
+### Game build workflows run changing third-party action code (`ch_ci57_lock_third_party_actions`)
+- **Platforms / Engine / Language:** web, roblox, vr, pc | `agnostic` | none
+- **Symptom:** A previously reviewed game build starts executing different code because a referenced action changed.
+- **Root cause:** Action tags can be moved or deleted, and a compromised action can access secrets and tokens available to the workflow.
+- **Fix:** Use GitHub workflow dependency lockfiles, which record direct and transitive action commits and verify source repositories. Otherwise pin each external action to a full-length commit SHA and verify that the commit belongs to the original action repository.
+- **Trade-off:** Dependency updates require a deliberate review and update of the lockfile or pins.
+- **Self-check (runtime):** Parse every workflow and fail the build if an external action is neither covered by the workflow lockfile nor pinned to an approved full-length commit SHA. Pass when: All external actions resolve to reviewed immutable commits from the expected repositories.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-57-troubleshooting), [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-57-troubleshooting)
+- **Sources:** [1](https://docs.github.com/en/actions/reference/security/secure-use)
+- **Attribution:** GitHub Docs, licensed CC BY 4.0; content paraphrased
+
+### Privileged game CI workflow executes code from an untrusted pull request (`ch_ci57_privileged_workflow_untrusted_pr`)
+- **Platforms / Engine / Language:** web, roblox, vr, pc | `agnostic` | none
+- **Symptom:** A workflow that builds community contributions has access to publishing secrets or write permissions.
+- **Root cause:** pull_request_target and workflow_run workflows are privileged and share the main branch cache. Checking out and running untrusted pull-request content in them exposes those privileges.
+- **Fix:** Build and test untrusted contributions with pull_request in an unprivileged workflow without publishing secrets. Keep privileged release and publishing jobs separate and run them only for reviewed code.
+- **Trade-off:** Some contribution checks cannot access deployment secrets and must be rerun after review.
+- **Self-check (runtime):** Statically scan workflows for pull_request_target or workflow_run combined with pull-request head checkouts, and inspect which jobs receive secrets. Pass when: No privileged job checks out or executes untrusted contribution code.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-57-troubleshooting), [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-57-troubleshooting)
+- **Sources:** [1](https://docs.github.com/en/actions/reference/security/secure-use)
+- **Attribution:** GitHub Docs, licensed CC BY 4.0; content paraphrased
+
+### GitHub workflow inserts contributor-controlled text directly into a shell script (`ch_ci57_untrusted_workflow_expression`)
+- **Platforms / Engine / Language:** web, roblox, vr, pc | `agnostic` | none
+- **Symptom:** A game build workflow behaves unexpectedly when a pull-request title, branch name, or issue text contains special characters.
+- **Root cause:** GitHub expands expression syntax before the shell script runs, so inserting untrusted context values directly into run can change the generated script.
+- **Fix:** Assign untrusted values to an intermediate environment variable under env and reference that variable as quoted data in the shell script, or pass the value as an action input.
+- **Trade-off:** Workflows need an additional environment declaration for each external value.
+- **Self-check (runtime):** Scan run blocks for direct interpolation of contributor-controlled GitHub context values, and run a harmless test value containing quotes through the fixed workflow. Pass when: The scanner reports no direct interpolations, and the test value is processed only as literal text.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-57-troubleshooting), [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-57-troubleshooting)
+- **Sources:** [1](https://docs.github.com/en/actions/reference/security/secure-use)
+- **Attribution:** GitHub Docs, licensed CC BY 4.0; content paraphrased
+
+### Public game repository builds contributions on a persistent self-hosted runner (`ch_ci57_self_hosted_runner_public_repo`)
+- **Platforms / Engine / Language:** web, roblox, vr, pc | `agnostic` | none
+- **Symptom:** A community pull request can affect a build machine that is reused by later builds.
+- **Root cause:** Self-hosted runners can remain compromised between jobs. GitHub advises that they should almost never be used for public repositories.
+- **Fix:** Use GitHub-hosted isolated runners for public and untrusted contribution builds. Restrict any self-hosted runner to trusted workflows and separate it from publishing credentials.
+- **Trade-off:** Hosted runners may have less specialized hardware and require different build caching.
+- **Self-check (runtime):** Inspect workflow runs-on values and runner-group access settings for the public repository. Pass when: Untrusted pull-request workflows run only on isolated hosted runners, and self-hosted runners accept only trusted jobs.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-57-troubleshooting), [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-57-troubleshooting)
+- **Sources:** [1](https://docs.github.com/en/actions/reference/security/secure-use)
+- **Attribution:** GitHub Docs, licensed CC BY 4.0; content paraphrased
+
+### Game worlds reconstructed from OpenStreetMap ship without attribution or share-alike data (`ch_osm57_game_world_odbl_attribution`)
+- **Platforms / Engine / Language:** web, vr, pc, roblox | `agnostic` | none
+- **Symptom:** A real-world game map built from OpenStreetMap is treated as unrestricted data when the game is published.
+- **Root cause:** OpenStreetMap data is licensed under the ODbL, which requires attribution and a clear statement that the data is available under that license; distributed alterations must remain under the same license.
+- **Fix:** Record OpenStreetMap as the data source, display attribution, and link to https://www.openstreetmap.org/copyright. When distributing OSM data itself, name and link the applicable license directly, and review share-alike obligations for derived databases.
+- **Trade-off:** Creators must accept share-alike obligations or use original or differently licensed map data.
+- **Self-check (runtime):** Scan the asset manifest for OpenStreetMap-derived worlds and verify the credits screen, map notice, and distributed-data license records. Pass when: Every OSM-derived world has visible attribution and the required license information.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-57-troubleshooting), [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-57-troubleshooting)
+- **Sources:** [1](https://www.openstreetmap.org/copyright)
+- **Attribution:** OpenStreetMap documentation, licensed CC BY-SA 2.0; content paraphrased
+
+### Roblox model imported only into inventory lacks permission for the current game (`ch_roblox57_importer_inventory_only_permissions`)
+- **Platforms / Engine / Language:** roblox | `roblox` | luau
+- **Symptom:** A restricted model is present in the creator inventory, but the game cannot use it after an import that did not add it to Workspace.
+- **Root cause:** The 3D Importer grants the current saved or published game permission to use a restricted asset only when Add to Workspace is enabled. Disabling that option adds the model only to inventory.
+- **Fix:** When importing for a specific game, decide whether that game should receive access. If an inventory-only import is needed for the game later, explicitly share the restricted asset and its dependent assets with that game.
+- **Trade-off:** Inventory-only imports require a separate permission step before a game can use restricted assets.
+- **Self-check (runtime):** Import one test asset with Add to Workspace enabled and another with it disabled, then compare the asset permissions and load both assets in the game. Pass when: Only games intentionally granted access can load the restricted assets, and the intended game loads its imported model.
+- **Playbooks:** [roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md](../../engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md#wave-57-troubleshooting)
+- **Sources:** [1](https://create.roblox.com/docs/studio/importer), [2](https://create.roblox.com/docs/projects/assets/privacy)
+- **Attribution:** Roblox Creator Docs prose, licensed CC BY 4.0; content paraphrased
