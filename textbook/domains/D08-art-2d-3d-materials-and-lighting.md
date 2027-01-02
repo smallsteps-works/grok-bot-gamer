@@ -6726,3 +6726,139 @@ Added by Wave 57 thin-coverage research (January 2, 2027). Each entry mirrors it
 - **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-57-troubleshooting)
 - **Sources:** [1](https://github.com/mrdoob/three.js/pull/27336), [2](https://discourse.threejs.org/t/r159-opening-of-gltf-format-is-broken-in-editor-and-lib-itself/58974)
 - **Attribution:** Three.js source and pull request, licensed MIT; content paraphrased
+
+## Wave 58: Challenge Playbook & Micro-Insights
+
+Added by Wave 58 thin-coverage research (January 2, 2027). Each entry mirrors its sharded micro-node and links to primary sources.
+
+### A Roblox CanvasGroup clips children even when clipping is turned off (`ch_roblox58_canvasgroup_always_clips_descendants`)
+- **Platforms / Engine / Language:** roblox | `roblox` | luau
+- **Symptom:** UI that sticks out of a group, such as a badge or tooltip, is cut off after the group is placed in a CanvasGroup.
+- **Root cause:** CanvasGroup always has ClipsDescendants set to true, and all descendants are clipped outside the group's bounds.
+- **Fix:** Keep overflowing decorations outside the CanvasGroup, or enlarge the CanvasGroup so descendants fit inside its bounds.
+- **Trade-off:** A larger group uses more texture memory.
+- **Self-check (runtime):** Place a child that extends past the CanvasGroup bounds and record whether it is clipped. Pass when: Overflowing UI is either inside the group bounds or parented outside the CanvasGroup.
+- **Playbooks:** [roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md](../../engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md#wave-58-troubleshooting)
+- **Sources:** [1](https://create.roblox.com/docs/reference/engine/classes/CanvasGroup)
+- **Attribution:** Roblox Creator Docs, licensed CC BY 4.0; content paraphrased
+
+### A Roblox CanvasGroup does not fade or tint as a group (`ch_roblox58_canvasgroup_flattening_needs_sibling_zindex`)
+- **Platforms / Engine / Language:** roblox | `roblox` | luau
+- **Symptom:** GroupTransparency or GroupColor3 does not apply to the group as one flattened image.
+- **Root cause:** Descendants of a CanvasGroup are rendered as a flattened texture only when the ancestor LayerCollector has ZIndexBehavior set to Sibling.
+- **Fix:** Set the ScreenGui or other LayerCollector ZIndexBehavior to Sibling when using CanvasGroup group transparency or color.
+- **Trade-off:** Changing ZIndexBehavior can change stacking of other UI in the same collector.
+- **Self-check (runtime):** Compare CanvasGroup group transparency under Global and Sibling ZIndexBehavior. Pass when: The group renders as a flattened texture under Sibling ZIndexBehavior.
+- **Playbooks:** [roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md](../../engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md#wave-58-troubleshooting)
+- **Sources:** [1](https://create.roblox.com/docs/reference/engine/classes/CanvasGroup)
+- **Attribution:** Roblox Creator Docs, licensed CC BY 4.0; content paraphrased
+
+### A Roblox CanvasGroup renders blank when its texture memory cap is exceeded (`ch_roblox58_canvasgroup_blank_when_memory_cap_exceeded`)
+- **Platforms / Engine / Language:** roblox | `roblox` | luau
+- **Symptom:** A grouped UI panel disappears or turns blank on lower-quality clients.
+- **Root cause:** CanvasGroup consumes extra texture memory. Texture quality and total memory usage are limited by the client's QualityLevel. When the memory cap is exceeded, CanvasGroup renders as a blank texture. Resizing a CanvasGroup can require a new texture, so static sizes are recommended.
+- **Fix:** Use CanvasGroup sparingly, keep its size static, and check the UI on low quality levels. If the group goes blank, reduce size or stop using CanvasGroup for that panel.
+- **Trade-off:** Avoiding CanvasGroup means losing group-wide transparency and tint.
+- **Self-check (runtime):** Show a large CanvasGroup at low quality and record whether it renders blank. Pass when: The group remains visible at the lowest supported quality level.
+- **Playbooks:** [roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md](../../engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md#wave-58-troubleshooting)
+- **Sources:** [1](https://create.roblox.com/docs/reference/engine/classes/CanvasGroup)
+- **Attribution:** Roblox Creator Docs, licensed CC BY 4.0; content paraphrased
+
+### A Roblox UIGradient does not color child UI objects (`ch_roblox58_uigradient_does_not_apply_to_descendants`)
+- **Platforms / Engine / Language:** roblox | `roblox` | luau
+- **Symptom:** A gradient placed on a frame does not appear on the labels or images inside it.
+- **Root cause:** UIGradient applies a color and transparency gradient to its parent GuiObject and does not apply to child or descendant GuiObjects.
+- **Fix:** Add a UIGradient to each object that should show the gradient, or place the gradient under a CanvasGroup if the whole group should be affected.
+- **Trade-off:** Multiple gradients must be kept in sync.
+- **Self-check (runtime):** Parent a UIGradient to a frame with child labels and record which objects show the gradient. Pass when: Each intended object has its own gradient or is covered by a CanvasGroup.
+- **Playbooks:** [roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md](../../engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md#wave-58-troubleshooting)
+- **Sources:** [1](https://create.roblox.com/docs/reference/engine/classes/UIGradient)
+- **Attribution:** Roblox Creator Docs, licensed CC BY 4.0; content paraphrased
+
+### A Roblox UIGradient does not apply to a ScrollingFrame or TextBox (`ch_roblox58_uigradient_unsupported_on_scrollingframe`)
+- **Platforms / Engine / Language:** roblox | `roblox` | luau
+- **Symptom:** A gradient added to a scrolling list or text box does not appear.
+- **Root cause:** UIGradient can be applied to Frame, TextLabel, TextButton, ImageLabel, ImageButton, Path2D and ViewportFrame. ScrollingFrame and TextBox are not currently supported.
+- **Fix:** Put the gradient on a supported child or background Frame behind the ScrollingFrame or TextBox, instead of parenting UIGradient directly to the unsupported object.
+- **Trade-off:** A background frame must be kept aligned with the unsupported object.
+- **Self-check (runtime):** Parent UIGradient to a ScrollingFrame and to a Frame, and record whether the gradient appears. Pass when: Gradients appear on supported objects or on a supported background.
+- **Playbooks:** [roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md](../../engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md#wave-58-troubleshooting)
+- **Sources:** [1](https://create.roblox.com/docs/reference/engine/classes/UIGradient)
+- **Attribution:** Roblox Creator Docs, licensed CC BY 4.0; content paraphrased
+
+### A Roblox UICorner does not round a ScrollingFrame (`ch_roblox58_uicorner_not_applied_to_scrollingframe`)
+- **Platforms / Engine / Language:** roblox | `roblox` | luau
+- **Symptom:** Rounded corners added to a scrolling list stay square.
+- **Root cause:** UICorner cannot be applied to a ScrollingFrame.
+- **Fix:** Place the ScrollingFrame inside a rounded Frame, or use a 9-slice image for rounded decorative borders.
+- **Trade-off:** A wrapper frame adds one UI object.
+- **Self-check (runtime):** Parent UICorner to a ScrollingFrame and to a wrapper Frame, and record whether corners are rounded. Pass when: The scrolling list appears rounded through a supported wrapper or slice image.
+- **Playbooks:** [roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md](../../engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md#wave-58-troubleshooting)
+- **Sources:** [1](https://create.roblox.com/docs/reference/engine/classes/UICorner)
+- **Attribution:** Roblox Creator Docs, licensed CC BY 4.0; content paraphrased
+
+### Roblox TextSize changes do nothing while TextScaled is enabled (`ch_roblox58_textscaled_ignores_textsize`)
+- **Platforms / Engine / Language:** roblox | `roblox` | luau
+- **Symptom:** Setting TextSize does not change the displayed text size.
+- **Root cause:** When TextLabel.TextScaled is enabled, TextSize is ignored and TextWrapped is automatically enabled.
+- **Fix:** Turn TextScaled off before setting TextSize, or control scaled text with a UITextSizeConstraint. Prefer AutomaticSize when the UI should grow to fit the text.
+- **Trade-off:** Scaled text can become too small unless constrained.
+- **Self-check (runtime):** Enable TextScaled, change TextSize, and record the displayed size. Pass when: Text size changes only when TextScaled is off or a size constraint changes the result.
+- **Playbooks:** [roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md](../../engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md#wave-58-troubleshooting)
+- **Sources:** [1](https://create.roblox.com/docs/reference/engine/classes/TextLabel)
+- **Attribution:** Roblox Creator Docs, licensed CC BY 4.0; content paraphrased
+
+### A Roblox typewriter effect does not reflow as characters appear (`ch_roblox58_maxvisiblegraphemes_keeps_full_layout`)
+- **Platforms / Engine / Language:** roblox | `roblox` | luau
+- **Symptom:** Revealing text with MaxVisibleGraphemes leaves the layout sized for the full string, so centered or wrapped text does not shift as expected.
+- **Root cause:** Changing TextLabel.MaxVisibleGraphemes does not change the position or size of the visible graphemes; the layout is calculated as if all graphemes are visible. Setting it to -1 disables the limit and shows the entire text.
+- **Fix:** Use MaxVisibleGraphemes for typewriter reveals that should keep the final layout, and set it to -1 to show all text. If the layout must grow with revealed text, change the Text itself instead.
+- **Trade-off:** Keeping the full layout can leave empty space while text is revealed.
+- **Self-check (runtime):** Reveal centered text with MaxVisibleGraphemes and compare positions with the fully visible text. Pass when: Visible graphemes stay in the positions they occupy when all text is visible.
+- **Playbooks:** [roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md](../../engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md#wave-58-troubleshooting)
+- **Sources:** [1](https://create.roblox.com/docs/reference/engine/classes/TextLabel)
+- **Attribution:** Roblox Creator Docs, licensed CC BY 4.0; content paraphrased
+
+### Changing Roblox Trail.MinLength does not change segments already drawn (`ch_roblox58_trail_minlength_affects_only_new_segments`)
+- **Platforms / Engine / Language:** roblox | `roblox` | luau
+- **Symptom:** A trail keeps its old segment spacing after MinLength is changed.
+- **Root cause:** Trail.MinLength is the minimum length in studs before a new segment is created. Changing it affects only new segments; old segments keep their current length.
+- **Fix:** Set MinLength before the trail is drawn, or clear the trail before expecting the new spacing to apply to the whole trail.
+- **Trade-off:** Clearing a trail removes the existing visual.
+- **Self-check (runtime):** Draw a trail, change MinLength, and compare old and new segments. Pass when: Only segments created after the change use the new MinLength, unless the trail is cleared.
+- **Playbooks:** [roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md](../../engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md#wave-58-troubleshooting)
+- **Sources:** [1](https://create.roblox.com/docs/reference/engine/classes/Trail)
+- **Attribution:** Roblox Creator Docs, licensed CC BY 4.0; content paraphrased
+
+### Roblox Lighting fog settings seem missing when an Atmosphere is present (`ch_roblox58_legacy_fog_hidden_by_atmosphere`)
+- **Platforms / Engine / Language:** roblox | `roblox` | luau
+- **Symptom:** FogStart, FogEnd or FogColor cannot be found or do not behave as legacy fog.
+- **Root cause:** Lighting fog properties are hidden when Lighting contains an Atmosphere object.
+- **Fix:** Adjust Atmosphere properties for atmospheric fog, or remove the Atmosphere if legacy Lighting fog properties are required.
+- **Trade-off:** Removing Atmosphere changes the sky and haze look.
+- **Self-check (runtime):** Add an Atmosphere and check whether legacy fog properties are available, then remove it and check again. Pass when: Fog is tuned through Atmosphere while it is present, or through legacy fog properties when Atmosphere is absent.
+- **Playbooks:** [roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md](../../engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md#wave-58-troubleshooting)
+- **Sources:** [1](https://create.roblox.com/docs/reference/engine/classes/Lighting), [2](https://create.roblox.com/docs/reference/engine/classes/Atmosphere)
+- **Attribution:** Roblox Creator Docs, licensed CC BY 4.0; content paraphrased
+
+### Resizing a web canvas resets drawing state such as smoothing and styles (`ch_web58_canvas_resize_resets_context_state`)
+- **Platforms / Engine / Language:** web | `web` | js_ts
+- **Symptom:** After the canvas is resized, pixel art becomes blurry or colors, transforms and line styles return to defaults.
+- **Root cause:** When the canvas bitmap dimensions are set, the rendering context is reset to its default state and then the output bitmap is resized. imageSmoothingEnabled defaults to true.
+- **Fix:** After changing canvas width or height, restore context state, including imageSmoothingEnabled = false for pixel art, transforms, and fill or stroke styles.
+- **Trade-off:** Restoring state on every resize adds setup code.
+- **Self-check (runtime):** Disable image smoothing, resize the canvas, and record imageSmoothingEnabled and drawn pixel sharpness. Pass when: Required context state is restored after every bitmap resize.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-58-troubleshooting)
+- **Sources:** [1](https://html.spec.whatwg.org/multipage/canvas.html#reset-the-rendering-context-to-its-default-state)
+- **Attribution:** WHATWG HTML Standard, licensed CC BY 4.0; content paraphrased
+
+### A WebXR light probe request fails for an unsupported reflection format (`ch_webxr58_light_probe_reflection_format_rejected`)
+- **Platforms / Engine / Language:** vr, web | `web` | js_ts
+- **Symptom:** Requesting a light probe with an HDR reflection format rejects with NotSupportedError.
+- **Root cause:** The default reflectionFormat is srgba8. A requested format is accepted if it is srgba8 or matches the session's preferredReflectionFormat; otherwise requestLightProbe rejects with NotSupportedError. requestLightProbe also rejects with NotSupportedError if light estimation is not enabled.
+- **Fix:** Enable the light-estimation feature, request srgba8 unless the session preferredReflectionFormat is the HDR format rgba16f, and fall back to srgba8 if the preferred format request fails.
+- **Trade-off:** srgba8 has less range than rgba16f.
+- **Self-check (runtime):** Request a light probe with srgba8 and with rgba16f, and record acceptance and preferredReflectionFormat. Pass when: The probe is created with an accepted format, and unsupported formats fall back to srgba8.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-58-troubleshooting), [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-58-troubleshooting)
+- **Sources:** [1](https://www.w3.org/TR/webxr-lighting-estimation-1/)
+- **Attribution:** W3C specification, W3C Document License; content paraphrased

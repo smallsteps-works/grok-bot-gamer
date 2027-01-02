@@ -2525,3 +2525,139 @@ Added by Wave 57 thin-coverage research (January 2, 2027). Each entry mirrors it
 - **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-57-troubleshooting)
 - **Sources:** [1](https://www.w3.org/WAI/WCAG22/Understanding/pause-stop-hide.html)
 - **Attribution:** W3C WCAG 2.2 documentation, copyright W3C; content paraphrased
+
+## Wave 58: Challenge Playbook & Micro-Insights
+
+Added by Wave 58 thin-coverage research (January 2, 2027). Each entry mirrors its sharded micro-node and links to primary sources.
+
+### A WebXR grip or grab action never fires the select events the game listens for (`ch_webxr58_squeeze_events_are_not_select_events`)
+- **Platforms / Engine / Language:** vr, web | `web` | js_ts
+- **Symptom:** Pressing the grip trigger or making a grab gesture does nothing, while the main trigger still selects.
+- **Root cause:** An input source may define a primary squeeze action, such as pressing a grip trigger or making a grabbing hand gesture. Engaging it produces squeezestart, squeezeend and squeeze events, which are separate from the primary action's select events.
+- **Fix:** Listen for squeezestart, squeeze and squeezeend for grab or squeeze actions, and keep selectstart, select and selectend for the primary action. Do not expect a squeeze to fire select events.
+- **Trade-off:** Not every platform exposes a squeeze action, so grabbing needs a fallback input.
+- **Self-check (runtime):** In an emulated session, perform the primary action and the squeeze action separately, and log which events fire. Pass when: Squeeze actions fire squeeze events and primary actions fire select events, and grab logic responds to the squeeze events.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-58-troubleshooting), [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-58-troubleshooting)
+- **Sources:** [1](https://www.w3.org/TR/webxr/#primary-squeeze-action)
+- **Attribution:** W3C specification, W3C Document License; content paraphrased
+
+### WebXR code reads gripSpace for gaze or screen input and gets null (`ch_webxr58_grip_space_null_for_gaze_or_screen`)
+- **Platforms / Engine / Language:** vr, web | `web` | js_ts
+- **Symptom:** A held-object or hand model fails to appear, or pose code throws, when the player uses gaze input or a screen tap instead of a tracked controller.
+- **Root cause:** gripSpace must be null if the input source is not inherently trackable, such as input sources with targetRayMode gaze or screen. When present, gripSpace places its origin at the centroid of the user's curled fingers, with -Z along a held rod toward the thumb.
+- **Fix:** Check inputSource.gripSpace before using it. If it is null, attach held objects to targetRaySpace or skip the held-object pose for that input source.
+- **Trade-off:** Objects attached to targetRaySpace may not look held in the hand.
+- **Self-check (runtime):** Use a tracked controller, gaze input and screen input, and log whether gripSpace is null and whether the held object still renders. Pass when: Null gripSpace is handled without errors, and tracked controllers still use gripSpace.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-58-troubleshooting), [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-58-troubleshooting)
+- **Sources:** [1](https://www.w3.org/TR/webxr/#dom-xrinputsource-gripspace)
+- **Attribution:** W3C specification, W3C Document License; content paraphrased
+
+### A WebXR game treats an emulated controller position as real tracking (`ch_webxr58_emulated_position_on_3dof_input`)
+- **Platforms / Engine / Language:** vr, web | `web` | js_ts
+- **Symptom:** On a 3DoF controller, reaching or throwing motions use a position that does not follow the player's real hand.
+- **Root cause:** XRPose.emulatedPosition is false when the transform is an actively tracked 6DoF pose, and true when the position includes a computed offset, such as one from a neck or arm model. A 3DoF controller reports emulatedPosition true when its targetRaySpace or gripSpace is queried against an XRReferenceSpace, but false when targetRaySpace is queried in gripSpace, because that relative pose is known exactly.
+- **Fix:** Read pose.emulatedPosition before using controller position for reaching, throwing or body placement, and use orientation or a ray instead when the position is emulated. Do not treat an estimated floor as the reason emulatedPosition is set.
+- **Trade-off:** Fallbacks based on orientation are less precise for positional gestures.
+- **Self-check (runtime):** Query controller poses on a 6DoF device and a 3DoF device, against a reference space and against gripSpace, and record emulatedPosition. Pass when: Positional gestures use tracked positions only, and emulated positions switch to the orientation or ray fallback.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-58-troubleshooting), [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-58-troubleshooting)
+- **Sources:** [1](https://www.w3.org/TR/webxr/#dom-xrpose-emulatedposition)
+- **Attribution:** W3C specification, W3C Document License; content paraphrased
+
+### A browser game's screen wake lock is rejected or released when the page is hidden (`ch_web58_screen_wake_lock_released_when_hidden`)
+- **Platforms / Engine / Language:** web, mobile | `web` | js_ts
+- **Symptom:** The phone screen dims or sleeps during play, or requesting a wake lock rejects with InvalidStateError.
+- **Root cause:** A screen wake lock request is rejected with InvalidStateError if the document's visibility state is hidden, and with NotAllowedError if the screen-wake-lock permissions policy disallows it. Active screen wake locks are released when the document becomes hidden.
+- **Fix:** Request navigator.wakeLock.request('screen') only while the document is visible, listen for the sentinel's release event, and request the lock again when the document becomes visible.
+- **Trade-off:** Reacquiring the lock on every return adds a small amount of lifecycle code.
+- **Self-check (runtime):** Request a screen wake lock while visible, hide the tab, return to it, and record lock state and errors. Pass when: The lock is held while visible, released while hidden, and reacquired after the page is visible again.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-58-troubleshooting)
+- **Sources:** [1](https://www.w3.org/TR/screen-wake-lock/)
+- **Attribution:** W3C specification, W3C Document License; content paraphrased
+
+### Browser game movement keys break on non-US keyboard layouts (`ch_web58_keyboard_code_vs_key_layout`)
+- **Platforms / Engine / Language:** web, pc | `web` | js_ts
+- **Symptom:** WASD movement works on a US keyboard but the same physical keys do something else, or nothing, on AZERTY or other layouts.
+- **Root cause:** KeyboardEvent.code identifies the physical key and is not affected by the keyboard layout or modifier state, so a particular key always returns the same value. KeyboardEvent.key is the layout-dependent character value.
+- **Fix:** Bind movement and other positional controls to event.code, such as KeyW, KeyA, KeyS and KeyD, and use event.key only when the typed character matters, such as text entry or shortcuts labeled by character.
+- **Trade-off:** Physical-key bindings can disagree with labels printed on some keyboards, so show the binding in settings.
+- **Self-check (runtime):** Dispatch key events with code KeyW and a key value of z, as on AZERTY, and check that movement still responds. Pass when: Movement follows the physical key through event.code regardless of the character in event.key.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-58-troubleshooting)
+- **Sources:** [1](https://www.w3.org/TR/uievents/#dom-keyboardevent-code)
+- **Attribution:** W3C specification, W3C Document License; content paraphrased
+
+### A browser game assumes every gamepad uses the standard button order (`ch_web58_gamepad_mapping_empty_for_unknown_layout`)
+- **Platforms / Engine / Language:** web, pc | `web` | js_ts
+- **Symptom:** Buttons or sticks are swapped or do nothing on some controllers, even though a standard controller works.
+- **Root cause:** Gamepad.mapping reports the mapping in use. If the user agent knows the device layout it should set mapping to the corresponding GamepadMappingType. The enum includes the empty string, which means no known mapping, and standard.
+- **Fix:** Check gamepad.mapping before assuming standard button and axis indices. If mapping is the empty string, offer a remap screen or a conservative default instead of hard-coding standard indices.
+- **Trade-off:** A remap screen adds setup for unusual controllers.
+- **Self-check (runtime):** Connect a controller reported as standard and one reported with an empty mapping, and record button indices used by the game. Pass when: Standard controllers use standard indices, and unmapped controllers are remappable instead of silently mis-bound.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-58-troubleshooting)
+- **Sources:** [1](https://www.w3.org/TR/gamepad/#dom-gamepad-mapping)
+- **Attribution:** W3C specification, W3C Document License; content paraphrased
+
+### Roblox landing logic runs too early because Humanoid.Jumping false is treated as landing (`ch_roblox58_jumping_false_is_not_landing`)
+- **Platforms / Engine / Language:** roblox | `roblox` | luau
+- **Symptom:** A landing sound, dust effect or cooldown starts shortly after takeoff, before the character touches the ground.
+- **Root cause:** Humanoid.Jumping fires with active true when a jump starts and shortly afterwards fires again with active false. That second firing does not correspond with landing.
+- **Fix:** Detect landing by listening for the Landed state through Humanoid.StateChanged, and use Jumping only for the start of a jump.
+- **Trade-off:** StateChanged fires for other state changes, so filter for Landed.
+- **Self-check (runtime):** Jump from a high platform and log Jumping and StateChanged events with timestamps. Pass when: Landing effects run on the Landed state, not on the second Jumping event.
+- **Playbooks:** [roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md](../../engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md#wave-58-troubleshooting)
+- **Sources:** [1](https://create.roblox.com/docs/reference/engine/classes/Humanoid)
+- **Attribution:** Roblox Creator Docs, licensed CC BY 4.0; content paraphrased
+
+### Roblox HealthChanged does not fire when health rises at or above MaxHealth (`ch_roblox58_healthchanged_skips_heal_at_max_health`)
+- **Platforms / Engine / Language:** roblox | `roblox` | luau
+- **Symptom:** A heal or health-bar update is missed when the character is already at full health, or when health is set above MaxHealth.
+- **Root cause:** Humanoid.HealthChanged fires when Health changes, but it does not fire if health is increasing from a value equal to or greater than MaxHealth.
+- **Fix:** Do not rely on HealthChanged for heals that start at or above MaxHealth. Clamp health to MaxHealth, and update full-health UI from the code that applies the heal or from GetPropertyChangedSignal if that path is needed.
+- **Trade-off:** Extra update paths must avoid double-updating the health bar.
+- **Self-check (runtime):** Set health to MaxHealth, apply a heal, and record whether HealthChanged fires. Pass when: Full-health heals update the intended UI or are ignored deliberately, without waiting for HealthChanged.
+- **Playbooks:** [roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md](../../engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md#wave-58-troubleshooting)
+- **Sources:** [1](https://create.roblox.com/docs/reference/engine/classes/Humanoid)
+- **Attribution:** Roblox Creator Docs, licensed CC BY 4.0; content paraphrased
+
+### Roblox 3D sounds go silent when the sound listener object is nil (`ch_roblox58_listener_object_nil_silences_3d_sounds`)
+- **Platforms / Engine / Language:** roblox | `roblox` | luau
+- **Symptom:** Positional sounds stop being heard after the listener is changed to follow an object.
+- **Root cause:** SoundService.ListenerObject is used only when ListenerType is ObjectPosition or ObjectCFrame. It can be set only to instances with a position, such as a BasePart or Attachment. If ListenerObject is nil, 3D sounds are not heard by the player.
+- **Fix:** Set ListenerType to ObjectPosition or ObjectCFrame and assign ListenerObject to a BasePart or Attachment before expecting object-based listening. If the object is destroyed, assign a new listener or restore the default listener type.
+- **Trade-off:** Tying the listener to an object means destroying that object silences 3D audio until it is replaced.
+- **Self-check (runtime):** Set ListenerType to ObjectPosition with ListenerObject nil, then with a valid part, and record whether a nearby 3D sound is heard. Pass when: 3D sounds are heard when ListenerObject is a valid positioned instance.
+- **Playbooks:** [roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md](../../engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md#wave-58-troubleshooting)
+- **Sources:** [1](https://create.roblox.com/docs/reference/engine/classes/SoundService)
+- **Attribution:** Roblox Creator Docs, licensed CC BY 4.0; content paraphrased
+
+### WebXR hand poses disappear entirely when part of the hand is obscured (`ch_webxr58_partially_obscured_hand_all_or_nothing`)
+- **Platforms / Engine / Language:** vr, web | `web` | js_ts
+- **Symptom:** A hand-tracked interaction loses the whole hand when fingers are partly hidden, rather than losing only the hidden joints.
+- **Root cause:** When a hand is partially obscured, the user agent must either emulate the obscured joints or report null poses for all of the joints. Fetching poses therefore yields an entire hand or none of it.
+- **Fix:** Treat a missing hand pose as the whole hand being unavailable. Hide or freeze the hand model and pause hand gestures until poses return, instead of expecting partial joint data.
+- **Trade-off:** Freezing the hand can briefly hide a gesture in progress.
+- **Self-check (runtime):** In an emulated hand-tracking session, obscure part of a hand and record whether joint poses are all present or all null. Pass when: The game handles all-null hand poses without errors and resumes when the full hand returns.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-58-troubleshooting), [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-58-troubleshooting)
+- **Sources:** [1](https://www.w3.org/TR/webxr-hand-input-1/)
+- **Attribution:** W3C specification, W3C Document License; content paraphrased
+
+### A WebXR system keyboard pauses input because the session becomes visible-blurred (`ch_webxr58_system_keyboard_sets_visible_blurred`)
+- **Platforms / Engine / Language:** vr, web | `web` | js_ts
+- **Symptom:** After a text field opens the headset keyboard, controllers stop responding and the game seems frozen until the keyboard closes.
+- **Root cause:** If session.isSystemKeyboardSupported is true, APIs that trigger an overlay keyboard, such as focusing a text field, show the system keyboard and the session visibility becomes visible-blurred. In visible-blurred, input is not processed and animation frames may be throttled.
+- **Fix:** Check isSystemKeyboardSupported before relying on the system keyboard, pause gameplay while visibilityState is visible-blurred, and resume when it returns to visible. Provide an in-world keyboard if text entry must not pause input.
+- **Trade-off:** An in-world keyboard takes extra UI work.
+- **Self-check (runtime):** Focus a text field in an immersive session that supports the system keyboard, and record visibilityState and whether input events arrive. Pass when: Gameplay pauses while the keyboard makes the session visible-blurred and resumes when visibility returns to visible.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-58-troubleshooting), [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-58-troubleshooting)
+- **Sources:** [1](https://www.w3.org/TR/webxr/#dom-xrsession-issystemkeyboardsupported)
+- **Attribution:** W3C specification, W3C Document License; content paraphrased
+
+### Roblox climbing animation stays on because Humanoid.Climbing may not fire speed 0 (`ch_roblox58_climbing_event_may_not_report_stop`)
+- **Platforms / Engine / Language:** roblox | `roblox` | luau
+- **Symptom:** A climb animation or sound keeps playing after the character leaves the ladder.
+- **Root cause:** Humanoid.Climbing fires when climbing speed changes, but it will not always fire with a speed of 0 when the humanoid stops climbing. Humanoids climb at 70% of WalkSpeed.
+- **Fix:** Detect the end of climbing with Humanoid.StateChanged and check whether the new state is Climbing, instead of waiting for Climbing to report speed 0.
+- **Trade-off:** StateChanged fires for many states, so filter the state you care about.
+- **Self-check (runtime):** Climb a ladder and step off, logging Climbing speeds and StateChanged states. Pass when: The climb animation stops when the humanoid leaves the Climbing state, even if Climbing never reports speed 0.
+- **Playbooks:** [roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md](../../engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md#wave-58-troubleshooting)
+- **Sources:** [1](https://create.roblox.com/docs/reference/engine/classes/Humanoid)
+- **Attribution:** Roblox Creator Docs, licensed CC BY 4.0; content paraphrased
