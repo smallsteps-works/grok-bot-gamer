@@ -2361,6 +2361,32 @@ An OpenXR quad composition layer shows only its front face; the runtime must not
 
 - `ch_openxr_virtual_hand_anchor_offset_between_controllers` (D08) **pairs_with** `ch_openxr_hand_and_controller_simultaneous_tracking_paused` (D11): The visual hand must follow the device currently assigned to each hand.
 
+### Wave 52 domain synopsis: D08
+
+**Blender glTF export depends on attributes, paths and option combinations (syn_D08_blender_w52):** Point clouds, float attributes, leaf bones, light temperature and texture conversion fail under specific export options. Use a fixed exporter and reimport to compare.
+
+**Nodes:** `ch_blender52_image_path_with_relative_segments_skips_texture`, `ch_blender52_float_attribute_mangles_loose_geometry`, `ch_blender52_point_cloud_rotated_and_missing_color`, `ch_blender52_prepare_unused_textures_uv_node_multiple_materials`, `ch_blender52_leaf_bones_fail_on_disconnected_non_deform_bones`, `ch_blender52_kelvin_light_color_unitless_lighting_fails`, `ch_blender52_webp_conversion_large_texture_crash`
+
+**Invalid BBText colors should not crash a GDevelop scene (syn_D08_gdevelop_w52):** An invalid BBCode color crashed the scene. Update, and still correct the color so the text looks right.
+
+**Nodes:** `ch_gdevelop52_invalid_bbtext_color_crashes_scene`
+
+**MonoGame asset and draw setup can change orientation, text or render targets (syn_D08_monogame_w52):** FBX orientation, SpriteFont spaces, cube render targets and instancing depend on importer settings and backend fixes. Rebuild content and compare with a known-good image.
+
+**Nodes:** `ch_monogame52_fbx_models_import_sideways`, `ch_monogame52_windowsdx_rendertargetcube_msaa_depth_fails`, `ch_monogame52_spritefont_space_missing_without_kerning`, `ch_monogame52_desktopvk_instancing_garbled`, `ch_monogame52_vulkan_missing_layout_transition_warning`
+
+**OpenXR masks and depth maps must use the runtime's coordinate and depth ranges (syn_D08_vr_w52):** Visibility mask vertices are one meter in front of the view, and environment depth near and far planes are in meters. Transform or interpret them as the specification says.
+
+**Nodes:** `ch_openxr52_visibility_mask_vertices_need_projection`, `ch_openxr52_environment_depth_near_far_and_hand_removal`, `ch_openxr52_content_outside_recommended_depth_range`
+
+**WebGL extensions add draw and texture rules beyond the extension name (syn_D08_webgl2_w52):** Shader directives, per-buffer blend limits, typed arrays and color masks have extra requirements. Check the extension text and keep a fallback.
+
+**Nodes:** `ch_webgl252_multi_draw_shader_directive_name`, `ch_webgl252_indexed_draw_buffer_blend_conflict`, `ch_webgl252_norm16_texture_upload_type`, `ch_webgl252_polygon_offset_clamp_limits_depth_offset`, `ch_webgl252_shared_exponent_color_mask_must_match`, `ch_webgl252_base_vertex_base_instance_shader_builtins_absent`
+
+**Wave 52 cross-domain links:**
+
+- `ch_blender52_image_path_with_relative_segments_skips_texture` (D08) **pairs_with** `ch_blender52_deleted_image_file_fails_export` (D17): Both fail when the exporter cannot use an image file it expected to find.
+
 ### Cross-domain links
 
 Typed edges that connect this domain to other domains after the Wave 3 merge. Hypothesis links are untested.
@@ -6007,3 +6033,250 @@ Added by Wave 32 thin-coverage research (December 30, 2026). Each entry mirrors 
 - **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-51-troubleshooting)
 - **Sources:** [1](https://github.com/gpuweb/gpuweb/blob/375fd01398683db48c8b2fadab482d0abce0a9d9/spec/index.bs)
 - **Attribution:** gpuweb/gpuweb specification, licensed under the W3C Software and Document License; content paraphrased
+
+## Wave 52: Challenge Playbook & Micro-Insights
+
+### MonoGame imports some FBX models rotated onto their side (`ch_monogame52_fbx_models_import_sideways`)
+- **Platforms / Engine / Language:** pc | `monogame` | csharp
+- **Symptom:** After updating the MonoGame content builder past 3.8.2, some FBX models appear rotated, for example by 180 degrees on the X axis, although the files and rendering code did not change.
+- **Root cause:** The FBX importer did not enable Assimp's setting to preserve FBX pivot points, and an earlier change ignored the FBX up direction. Some models, but not all, were then imported with the wrong orientation.
+- **Fix:** Use MonoGame 3.8.6.1 or later, which contains pull request #9452 (merged 2026-09-21). It exposes IgnoreFbxUpDirection and PreservePivots on FbxImporter and OpenAssetImporter, and both default to true. Rebuild the content, and if a specific model still imports rotated, adjust those importer properties or the processor rotation for that asset.
+- **Self-check (build):** Build every model asset, render each one from a fixed camera, and compare its orientation with a reference image from the last known-good build. Pass when: Every model has the same orientation as the reference images.
+- **Micro-insights:** Synopsis: MonoGame asset and draw setup can change orientation, text or render targets (syn_D08_monogame_w52). Converting the FBX files to OBJ was reported not to help: the OBJ loaded empty through the FBX importer and at a different scale. API names were checked against MonoGame develop source 7ab2d32 (latest stable release 3.8.6.1, latest preview 3.8.7-preview.1).
+- **Playbooks:** [pc/PLAYBOOK.md](../../engines/pc/PLAYBOOK.md#wave-52-troubleshooting), [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-52-troubleshooting)
+- **Sources:** [1](https://github.com/MonoGame/MonoGame/issues/8770), [2](https://github.com/MonoGame/MonoGame/blob/7ab2d32f8fa14d929f6a8395ca2bb05e6067b02e/MonoGame.Framework.Content.Pipeline/FbxImporter.cs)
+- **Attribution:** MonoGame source (Microsoft Public License, Ms-PL) and MonoGame issue reports; content paraphrased
+
+### MonoGame WindowsDX fails to create a multisampled RenderTargetCube with a depth buffer (`ch_monogame52_windowsdx_rendertargetcube_msaa_depth_fails`)
+- **Platforms / Engine / Language:** pc | `monogame` | csharp
+- **Symptom:** Creating a RenderTargetCube on WindowsDX with multisampling enabled and a depth format other than DepthFormat.None throws a SharpDX exception with E_INVALIDARG.
+- **Root cause:** The depth stencil view for the multisampled cube render target was created with a description that Direct3D 11 rejected.
+- **Fix:** Use MonoGame 3.8.6.1 or later, which contains the fix from pull request #9490 (merged 2026-08-10). If the game must stay on an older version, create the cube render target without multisampling or without a depth buffer, and test that the fallback renders correctly.
+- **Self-check (runtime):** Create a RenderTargetCube with each supported multisample count and each depth format on WindowsDX, render one face, and read it back. Pass when: Every combination constructs without an exception and renders the expected image.
+- **Micro-insights:** Synopsis: MonoGame asset and draw setup can change orientation, text or render targets (syn_D08_monogame_w52). API names were checked against MonoGame develop source 7ab2d32 (latest stable release 3.8.6.1, latest preview 3.8.7-preview.1).
+- **Playbooks:** [pc/PLAYBOOK.md](../../engines/pc/PLAYBOOK.md#wave-52-troubleshooting), [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-52-troubleshooting)
+- **Sources:** [1](https://github.com/MonoGame/MonoGame/issues/9489)
+- **Attribution:** MonoGame source (Microsoft Public License, Ms-PL) and MonoGame issue reports; content paraphrased
+
+### MonoGame SpriteFont text loses its spaces when kerning is disabled (`ch_monogame52_spritefont_space_missing_without_kerning`)
+- **Platforms / Engine / Language:** pc | `monogame` | csharp
+- **Symptom:** Text drawn with a SpriteFont built with UseKerning set to false shows words run together, because space characters have no advance.
+- **Root cause:** When kerning was disabled, the content builder did not record the advance width of the space character, which has no glyph image.
+- **Fix:** Rebuild the fonts with MonoGame 3.8.6.1 or later, which contains the fix from pull request #9492 (merged 2026-08-13). If the fonts cannot be rebuilt, measure the space width from the font and add it manually when drawing, and test the result.
+- **Self-check (build):** Build a SpriteFont with UseKerning false, measure 'A A' and 'AA' with SpriteFont.MeasureString, and compare the difference with the expected space width. Pass when: The string with a space is wider than the string without it by the font's space width.
+- **Micro-insights:** Synopsis: MonoGame asset and draw setup can change orientation, text or render targets (syn_D08_monogame_w52). API names were checked against MonoGame develop source 7ab2d32 (latest stable release 3.8.6.1, latest preview 3.8.7-preview.1).
+- **Playbooks:** [pc/PLAYBOOK.md](../../engines/pc/PLAYBOOK.md#wave-52-troubleshooting), [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-52-troubleshooting)
+- **Sources:** [1](https://github.com/MonoGame/MonoGame/issues/4027)
+- **Attribution:** MonoGame source (Microsoft Public License, Ms-PL) and MonoGame issue reports; content paraphrased
+
+### MonoGame DesktopVK draws garbled geometry with GPU instancing (`ch_monogame52_desktopvk_instancing_garbled`)
+- **Platforms / Engine / Language:** pc | `monogame` | csharp
+- **Symptom:** On DesktopVK on macOS or Linux, instanced draws produce a garbled image, while the same scene drawn without instancing looks correct.
+- **Root cause:** The Vulkan backend set up instanced vertex input incorrectly, so per-instance data was not read as intended.
+- **Fix:** Use MonoGame 3.8.6.1 or later, which contains the fix from pull request #9344 (merged 2026-05-27). Compare an instanced draw with the same objects drawn one by one.
+- **Self-check (runtime):** Render a set of objects once with instancing and once with individual draws on DesktopVK, and compare the two images. Pass when: The instanced image matches the non-instanced image within the comparison tolerance.
+- **Micro-insights:** Synopsis: MonoGame asset and draw setup can change orientation, text or render targets (syn_D08_monogame_w52). API names were checked against MonoGame develop source 7ab2d32 (latest stable release 3.8.6.1, latest preview 3.8.7-preview.1).
+- **Playbooks:** [pc/PLAYBOOK.md](../../engines/pc/PLAYBOOK.md#wave-52-troubleshooting), [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-52-troubleshooting)
+- **Sources:** [1](https://github.com/MonoGame/MonoGame/issues/9299)
+- **Attribution:** MonoGame source (Microsoft Public License, Ms-PL) and MonoGame issue reports; content paraphrased
+
+### MonoGame Vulkan logs an unhandled image layout transition warning (`ch_monogame52_vulkan_missing_layout_transition_warning`)
+- **Platforms / Engine / Language:** pc | `monogame` | csharp
+- **Symptom:** Running a game on the native Vulkan backend logs 'Potentially unhandled layout transition from 0 to 5'.
+- **Root cause:** The Vulkan backend had no mapping for the transition from VK_IMAGE_LAYOUT_UNDEFINED to VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL, so it logged a warning for that transition.
+- **Fix:** Use MonoGame 3.8.6.1 or later, which contains the missing layout transition added by pull request #9342 (merged 2026-05-26). Then run the game on DesktopVK and confirm the warning is gone.
+- **Self-check (runtime):** Run the game on the native Vulkan backend and capture the log from startup through several scene changes. Pass when: The log contains no 'Potentially unhandled layout transition' warning.
+- **Micro-insights:** Synopsis: MonoGame asset and draw setup can change orientation, text or render targets (syn_D08_monogame_w52). API names were checked against MonoGame develop source 7ab2d32 (latest stable release 3.8.6.1, latest preview 3.8.7-preview.1).
+- **Playbooks:** [pc/PLAYBOOK.md](../../engines/pc/PLAYBOOK.md#wave-52-troubleshooting), [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-52-troubleshooting)
+- **Sources:** [1](https://github.com/MonoGame/MonoGame/issues/9341)
+- **Attribution:** MonoGame source (Microsoft Public License, Ms-PL) and MonoGame issue reports; content paraphrased
+
+### Blender glTF export leaves out textures when the resolved image path still has relative segments (`ch_blender52_image_path_with_relative_segments_skips_texture`)
+- **Platforms / Engine / Language:** pc | `blender` | python
+- **Symptom:** Some textures are missing from the exported glTF even though the image files exist.
+- **Root cause:** bpy.path.abspath can return an absolute path that still contains relative segments, especially for long paths. The exporter then checked that path with os.path.exists, which returned false, and skipped the image.
+- **Fix:** Use a Blender glTF exporter that contains pull request #2710 (merged 2026-09-10), which normalizes the image path before the existence check. If textures are still missing, check the export log and confirm each image file is present on disk.
+- **Self-check (build):** Export a scene whose image paths are long or contain relative segments, and list the images embedded or referenced by the exported file. Pass when: Every image used by the scene is present in the exported glTF or GLB.
+- **Micro-insights:** Synopsis: Blender glTF export depends on attributes, paths and option combinations (syn_D08_blender_w52). API names were checked against Blender glTF I/O source 18ed65a (add-on version 5.4.25).
+- **Linked challenges:** `pairs_with` `ch_blender52_deleted_image_file_fails_export`: Both fail when the exporter cannot use an image file it expected to find.
+- **Playbooks:** [pc/PLAYBOOK.md](../../engines/pc/PLAYBOOK.md#wave-52-troubleshooting), [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-52-troubleshooting)
+- **Sources:** [1](https://github.com/KhronosGroup/glTF-Blender-IO/issues/2492)
+- **Attribution:** Khronos glTF Blender I/O source, licensed Apache-2.0; content paraphrased
+
+### Blender glTF export mangles geometry that has a custom float attribute (`ch_blender52_float_attribute_mangles_loose_geometry`)
+- **Platforms / Engine / Language:** pc | `blender` | python
+- **Symptom:** A mesh looks correct in Blender, but exporting it to glTF with a custom float attribute, with attributes and loose geometry included, produces mangled geometry. Storing the same data in a vector attribute exports correctly.
+- **Root cause:** When loose edges were exported, the index mapping was not kept in sync with the deduplication of loose edge points, so attribute data was matched to the wrong points.
+- **Fix:** Use a Blender glTF exporter that contains pull request #2724 (merged 2026-09-10), which keeps the index mapping in sync with that deduplication. Until then, storing the value in a vector attribute was reported to export correctly; test that workaround on the affected mesh.
+- **Self-check (build):** Export the mesh with the custom float attribute and loose geometry included, reimport the result, and compare vertex positions with the Blender mesh. Pass when: The reimported geometry matches the Blender mesh.
+- **Micro-insights:** Synopsis: Blender glTF export depends on attributes, paths and option combinations (syn_D08_blender_w52). API names were checked against Blender glTF I/O source 18ed65a (add-on version 5.4.25).
+- **Playbooks:** [pc/PLAYBOOK.md](../../engines/pc/PLAYBOOK.md#wave-52-troubleshooting), [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-52-troubleshooting)
+- **Sources:** [1](https://github.com/KhronosGroup/glTF-Blender-IO/issues/2579)
+- **Attribution:** Khronos glTF Blender I/O source, licensed Apache-2.0; content paraphrased
+
+### Exported Blender point clouds are rotated 90 degrees and lose their color (`ch_blender52_point_cloud_rotated_and_missing_color`)
+- **Platforms / Engine / Language:** pc | `blender` | python
+- **Symptom:** A point cloud exported to GLB appears rotated by 90 degrees on the X axis and has no color attribute when viewed in three.js.
+- **Root cause:** Point cloud positions were not converted from Blender's Z-up axes to glTF's Y-up axes, and the point color attribute was not exported.
+- **Fix:** Use a Blender glTF exporter that contains the point cloud fixes merged in September 2026, including 'Fix point Yup conversion for point clouds' (2026-09-01) and pull request #2752. The current exporter converts point positions with the same Z-up to Y-up conversion used for other primitives and exports the color attribute. The reporter's earlier workaround was to convert the point cloud to a mesh before exporting.
+- **Self-check (build):** Export a point cloud with a recognizable shape and a color attribute, load it in a glTF viewer, and compare its orientation and colors with Blender. Pass when: The point cloud has the same orientation and colors as in Blender.
+- **Micro-insights:** Synopsis: Blender glTF export depends on attributes, paths and option combinations (syn_D08_blender_w52). API names were checked against Blender glTF I/O source 18ed65a (add-on version 5.4.25).
+- **Playbooks:** [pc/PLAYBOOK.md](../../engines/pc/PLAYBOOK.md#wave-52-troubleshooting), [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-52-troubleshooting)
+- **Sources:** [1](https://github.com/KhronosGroup/glTF-Blender-IO/issues/2744)
+- **Attribution:** Khronos glTF Blender I/O source, licensed Apache-2.0; content paraphrased
+
+### Blender GLB export fails with Prepare Unused Textures when a UV node is linked in several materials (`ch_blender52_prepare_unused_textures_uv_node_multiple_materials`)
+- **Platforms / Engine / Language:** pc | `blender` | python
+- **Symptom:** GLB export errors out when Prepare Unused Textures is used and an object with several materials has unused-texture nodes with UV Map nodes linked. It works when the object has one material or the UV nodes are not linked in multiple materials.
+- **Root cause:** Preparing additional textures did not handle a UV node linked in more than one material.
+- **Fix:** Use a Blender glTF exporter that contains the fix for issue #2660 (commit 400658f2, merged through pull request #2677). The related export options are labeled Unused Images and Prepare Unused Textures.
+- **Self-check (build):** Export a multi-material object that links the same UV Map node setup in several materials, with Prepare Unused Textures enabled. Pass when: The export finishes without an error, and the unused textures are present in the GLB.
+- **Micro-insights:** Synopsis: Blender glTF export depends on attributes, paths and option combinations (syn_D08_blender_w52). API names were checked against Blender glTF I/O source 18ed65a (add-on version 5.4.25).
+- **Playbooks:** [pc/PLAYBOOK.md](../../engines/pc/PLAYBOOK.md#wave-52-troubleshooting), [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-52-troubleshooting)
+- **Sources:** [1](https://github.com/KhronosGroup/glTF-Blender-IO/issues/2660)
+- **Attribution:** Khronos glTF Blender I/O source, licensed Apache-2.0; content paraphrased
+
+### Blender glTF export fails when adding leaf bones to a rig with disconnected non-deformation bones (`ch_blender52_leaf_bones_fail_on_disconnected_non_deform_bones`)
+- **Platforms / Engine / Language:** pc | `blender` | python
+- **Symptom:** glTF export raises AttributeError about matrix_world_tail when the armature has disconnected bones that do not deform, such as IK drivers, and both Add Leaf Bones and Export Deformation Bones Only are checked.
+- **Root cause:** Leaf bone generation did not handle disconnected non-deformation bones.
+- **Fix:** Use a Blender glTF exporter that contains pull request #2629 (merged 2026-01-14), which fixes leaf bone generation. If updating is not possible, uncheck Add Leaf Bones or Export Deformation Bones Only and check that the exported rig is still usable.
+- **Self-check (build):** Export an armature that has a disconnected bone with Deform unchecked, with Add Leaf Bones and Export Deformation Bones Only both checked. Pass when: The export finishes without an AttributeError, and the deformation bones are present in the file.
+- **Micro-insights:** Synopsis: Blender glTF export depends on attributes, paths and option combinations (syn_D08_blender_w52). API names were checked against Blender glTF I/O source 18ed65a (add-on version 5.4.25).
+- **Playbooks:** [pc/PLAYBOOK.md](../../engines/pc/PLAYBOOK.md#wave-52-troubleshooting), [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-52-troubleshooting)
+- **Sources:** [1](https://github.com/KhronosGroup/glTF-Blender-IO/issues/2618)
+- **Attribution:** Khronos glTF Blender I/O source, licensed Apache-2.0; content paraphrased
+
+### Blender glTF export fails when a light uses a Kelvin color and Lighting Mode is Unitless (`ch_blender52_kelvin_light_color_unitless_lighting_fails`)
+- **Platforms / Engine / Language:** pc | `blender` | python
+- **Symptom:** Exporting a scene that has a light with a Kelvin temperature, with Lighting Mode set to Unitless, fails with a Python error.
+- **Root cause:** The unitless lighting export did not convert light colors expressed as a temperature.
+- **Fix:** Use a Blender glTF exporter that contains pull request #2609 (merged 2025-11-20), which fixes the lamp temperature conversion. The Lighting Mode choice Unitless is the COMPAT value.
+- **Self-check (build):** Export a scene with a light whose color is set by temperature, once with Lighting Mode Unitless and once with the other lighting mode. Pass when: Both exports finish without an error, and the light is present in the file.
+- **Micro-insights:** Synopsis: Blender glTF export depends on attributes, paths and option combinations (syn_D08_blender_w52). API names were checked against Blender glTF I/O source 18ed65a (add-on version 5.4.25).
+- **Playbooks:** [pc/PLAYBOOK.md](../../engines/pc/PLAYBOOK.md#wave-52-troubleshooting), [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-52-troubleshooting)
+- **Sources:** [1](https://github.com/KhronosGroup/glTF-Blender-IO/issues/2607)
+- **Attribution:** Khronos glTF Blender I/O source, licensed Apache-2.0; content paraphrased
+
+### Blender glTF WebP conversion fails or crashes for very large textures (`ch_blender52_webp_conversion_large_texture_crash`)
+- **Platforms / Engine / Language:** pc | `blender` | python
+- **Symptom:** Exporting with WebP conversion fails when textures are very large, or when textures do not all use the same image format.
+- **Root cause:** WebP allows a maximum width and height of 16383 pixels, so larger textures cannot be converted. A later exporter change avoids crashing when a large WebP conversion fails.
+- **Fix:** Keep textures at or below 16383 pixels on each side if they must be converted to WebP. Use an exporter that contains pull request #2545 (merged 2025-06-17), which avoids a crash for big WebP images. If conversion still fails, export those textures in another format and check the result in the target viewer.
+- **Self-check (build):** Export a scene that includes a texture larger than 16383 pixels with WebP conversion enabled, and check that the export finishes and reports the problem instead of crashing. Pass when: The export does not crash, and textures within the WebP size limit are converted.
+- **Micro-insights:** Synopsis: Blender glTF export depends on attributes, paths and option combinations (syn_D08_blender_w52). API names were checked against Blender glTF I/O source 18ed65a (add-on version 5.4.25).
+- **Playbooks:** [pc/PLAYBOOK.md](../../engines/pc/PLAYBOOK.md#wave-52-troubleshooting), [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-52-troubleshooting)
+- **Sources:** [1](https://github.com/KhronosGroup/glTF-Blender-IO/issues/2077)
+- **Attribution:** Khronos glTF Blender I/O source, licensed Apache-2.0; content paraphrased
+
+### An invalid color in GDevelop BBText crashes the scene (`ch_gdevelop52_invalid_bbtext_color_crashes_scene`)
+- **Platforms / Engine / Language:** pc, web | `gdevelop` | visual_scripting
+- **Symptom:** A scene crashes when BBText uses an invalid color value in its BBCode.
+- **Root cause:** Invalid BBCode color values were not handled and caused a crash.
+- **Fix:** Use GDevelop 5.6.262 or later, which contains pull request #8386. The maintainer said the scene would no longer crash. Still correct invalid color values so the text looks as intended.
+- **Self-check (runtime):** Put an invalid color value in BBText, start the scene, and watch for a crash. Pass when: The scene keeps running.
+- **Micro-insights:** Synopsis: Invalid BBText colors should not crash a GDevelop scene (syn_D08_gdevelop_w52). API names were checked against GDevelop source 7cbb3b0 (release 5.7.290).
+- **Playbooks:** [pc/PLAYBOOK.md](../../engines/pc/PLAYBOOK.md#wave-52-troubleshooting), [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-52-troubleshooting)
+- **Sources:** [1](https://github.com/4ian/GDevelop/issues/8385)
+- **Attribution:** GDevelop source, licensed MIT; content paraphrased
+
+### An OpenXR visibility mask is drawn in the wrong place (`ch_openxr52_visibility_mask_vertices_need_projection`)
+- **Platforms / Engine / Language:** vr | `vr` | c, cpp
+- **Symptom:** A VR app uses the visibility mask to skip hidden pixels, but the mask does not line up with the hidden corners of the view.
+- **Root cause:** xrGetVisibilityMaskKHR returns vertices on the z = -1 plane of the view, one meter in front of the view, not in clip space or normalized screen coordinates. The mask can change, and the runtime sends XrEventDataVisibilityMaskChangedKHR.
+- **Fix:** Enable XR_KHR_visibility_mask, query the required vertex and index counts first, then transform the vertices by the projection matrix of the matching projection view. Refresh the mask when the visibility mask changed event arrives. Hidden triangle mesh, visible triangle mesh and line loop are separate mask types.
+- **Self-check (runtime):** Render the mask for each eye with the eye's projection matrix, and compare the covered area with a debug view of the hidden corners. Pass when: The mask covers the areas the runtime marks hidden, and it updates after a mask change event.
+- **Micro-insights:** Synopsis: OpenXR masks and depth maps must use the runtime's coordinate and depth ranges (syn_D08_vr_w52). API names were checked against Khronos OpenXR specification 1.1.67 (release-1.1.67).
+- **Playbooks:** [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-52-troubleshooting)
+- **Sources:** [1](https://github.com/KhronosGroup/OpenXR-Docs/blob/ef3d049528b86fcab49f6ac19e8e136f5fa39ef8/specification/sources/chapters/extensions/khr/khr_visibility_mask.adoc)
+- **Attribution:** Khronos OpenXR specification 1.1.67, licensed CC BY 4.0; content paraphrased
+
+### OpenXR environment depth is interpreted with the wrong near and far planes (`ch_openxr52_environment_depth_near_far_and_hand_removal`)
+- **Platforms / Engine / Language:** vr | `vr` | c, cpp
+- **Symptom:** Passthrough occlusion or environment depth looks inverted or scaled wrong, or the player's hands occlude content incorrectly.
+- **Root cause:** XR_META_environment_depth gives nearZ and farZ in meters. When farZ is less than nearZ, an infinite projection is used. Hand removal is optional and is supported only when supportsHandRemoval is true.
+- **Fix:** Read nearZ and farZ from the acquired environment depth image and use those values when converting depth. Check supportsEnvironmentDepth before creating a provider, and check supportsHandRemoval before calling xrSetEnvironmentDepthHandRemovalMETA.
+- **Self-check (runtime):** Acquire environment depth, convert a known surface using the returned nearZ and farZ, and compare it with the rendered scene depth. Toggle hand removal only on a runtime that supports it. Pass when: Environment depth lines up with scene depth, and unsupported hand removal is not requested.
+- **Micro-insights:** Synopsis: OpenXR masks and depth maps must use the runtime's coordinate and depth ranges (syn_D08_vr_w52). API names were checked against Khronos OpenXR specification 1.1.67 (release-1.1.67).
+- **Linked challenges:** `pairs_with` `ch_openxr52_content_outside_recommended_depth_range`: Both depend on depth distances reported by the OpenXR runtime.
+- **Playbooks:** [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-52-troubleshooting)
+- **Sources:** [1](https://github.com/KhronosGroup/OpenXR-Docs/blob/ef3d049528b86fcab49f6ac19e8e136f5fa39ef8/specification/sources/chapters/extensions/meta/meta_environment_depth.adoc)
+- **Attribution:** Khronos OpenXR specification 1.1.67, licensed CC BY 4.0; content paraphrased
+
+### OpenXR content is placed closer or farther than the recommended depth range (`ch_openxr52_content_outside_recommended_depth_range`)
+- **Platforms / Engine / Language:** vr | `vr` | c, cpp
+- **Symptom:** VR content causes discomfort or visual artifacts when it is very close to the viewer or extremely far away.
+- **Root cause:** XR_EXT_view_configuration_depth_range reports recommended and absolute near and far distances in meters for each view. Content outside the recommended range can cause artifacts, discomfort or fatigue.
+- **Fix:** Chain XrViewConfigurationDepthRangeEXT when calling xrEnumerateViewConfigurationViews, and keep rendered content between recommendedNearZ and recommendedFarZ when possible, and inside minNearZ and maxFarZ.
+- **Self-check (runtime):** Read the depth range for each view, place test objects inside and outside the recommended range, and check comfort and clipping on the headset. Pass when: Gameplay content stays within the recommended depth range, or outside content is intentional and tested.
+- **Micro-insights:** Synopsis: OpenXR masks and depth maps must use the runtime's coordinate and depth ranges (syn_D08_vr_w52). API names were checked against Khronos OpenXR specification 1.1.67 (release-1.1.67).
+- **Playbooks:** [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-52-troubleshooting)
+- **Sources:** [1](https://github.com/KhronosGroup/OpenXR-Docs/blob/ef3d049528b86fcab49f6ac19e8e136f5fa39ef8/specification/sources/chapters/extensions/ext/ext_view_configuration_depth_range.adoc)
+- **Attribution:** Khronos OpenXR specification 1.1.67, licensed CC BY 4.0; content paraphrased
+
+### A WebGL multi-draw shader fails because it enables the wrong extension name (`ch_webgl252_multi_draw_shader_directive_name`)
+- **Platforms / Engine / Language:** web | `webgl2` | js_ts, glsl_hlsl_wgsl
+- **Symptom:** A WebGL app enables WEBGL_multi_draw, but a shader that uses gl_DrawID fails to compile.
+- **Root cause:** The JavaScript extension is named WEBGL_multi_draw, but the shader must enable it with #extension GL_ANGLE_multi_draw. The preprocessor defines GL_ANGLE_multi_draw to 1 when it is supported.
+- **Fix:** Call getExtension("WEBGL_multi_draw") and use multiDrawArraysWEBGL, multiDrawElementsWEBGL, multiDrawArraysInstancedWEBGL or multiDrawElementsInstancedWEBGL. In the shader, write #extension GL_ANGLE_multi_draw : require before using gl_DrawID. Keep a fallback that issues separate draws when the extension is missing.
+- **Self-check (runtime):** Compile a shader that uses gl_DrawID with the GL_ANGLE_multi_draw directive, and draw several ranges with one multi-draw call. Repeat without the extension. Pass when: The shader compiles, the multi-draw result matches separate draws, and the fallback works when the extension is unavailable.
+- **Micro-insights:** Synopsis: WebGL extensions add draw and texture rules beyond the extension name (syn_D08_webgl2_w52). API names were checked against Khronos WebGL extension registry (2b9666b).
+- **Linked challenges:** `pairs_with` `ch_webgl252_base_vertex_base_instance_shader_builtins_absent`: Both WebGL extensions add draw entry points whose shader-side names or built-ins differ from the extension name.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-52-troubleshooting)
+- **Sources:** [1](https://github.com/KhronosGroup/WebGL/blob/2b9666b8a8d14939e0f3133b6b1e74f0e41b8d4b/extensions/WEBGL_multi_draw/extension.xml)
+- **Attribution:** Khronos WebGL specification registry; content paraphrased
+
+### WebGL draws fail after setting different constant blend factors on different draw buffers (`ch_webgl252_indexed_draw_buffer_blend_conflict`)
+- **Platforms / Engine / Language:** web | `webgl2` | js_ts, glsl_hlsl_wgsl
+- **Symptom:** A WebGL 2 app sets per-buffer blend state, then a draw call generates INVALID_OPERATION.
+- **Root cause:** OES_draw_buffers_indexed allows blend state per color output, but the core WebGL blend-factor limit still applies. If one active draw buffer uses CONSTANT_COLOR or ONE_MINUS_CONSTANT_COLOR and another uses CONSTANT_ALPHA or ONE_MINUS_CONSTANT_ALPHA, any draw call generates INVALID_OPERATION. The extension does not expose isEnablediOES.
+- **Fix:** Enable OES_draw_buffers_indexed and set blend equations, blend functions and color masks per buffer with blendEquationiOES, blendFunciOES, blendFuncSeparateiOES and colorMaskiOES. Do not mix constant-color factors on one active buffer with constant-alpha factors on another.
+- **Self-check (runtime):** Draw to multiple color attachments with per-buffer blend settings, including the conflicting constant factors, and call getError after each draw. Pass when: Valid per-buffer settings draw without INVALID_OPERATION, and the conflicting combination is detected before shipping.
+- **Micro-insights:** Synopsis: WebGL extensions add draw and texture rules beyond the extension name (syn_D08_webgl2_w52). API names were checked against Khronos WebGL extension registry (2b9666b).
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-52-troubleshooting)
+- **Sources:** [1](https://github.com/KhronosGroup/WebGL/blob/2b9666b8a8d14939e0f3133b6b1e74f0e41b8d4b/extensions/OES_draw_buffers_indexed/extension.xml)
+- **Attribution:** Khronos WebGL specification registry; content paraphrased
+
+### A WebGL 2 16-bit normalized texture is uploaded with the wrong array type (`ch_webgl252_norm16_texture_upload_type`)
+- **Platforms / Engine / Language:** web | `webgl2` | js_ts, glsl_hlsl_wgsl
+- **Symptom:** Uploading a 16-bit normalized texture fails or produces wrong values.
+- **Root cause:** EXT_texture_norm16 adds 16-bit signed and unsigned normalized formats for WebGL 2. texImage and texSubImage calls that take an ArrayBufferView accept Uint16Array with UNSIGNED_SHORT and Int16Array with SHORT.
+- **Fix:** Enable EXT_texture_norm16, choose R16_EXT, RG16_EXT, RGB16_EXT or RGBA16_EXT, or the SNORM variants, and upload with the matching typed array and pixel type. Check support before using the formats, because they are not part of core WebGL 2.
+- **Self-check (runtime):** Upload a known 16-bit pattern as UNSIGNED_SHORT from a Uint16Array and as SHORT from an Int16Array, render or read it back, and compare with the expected normalized values. Pass when: The uploaded values match the expected normalized values, and unsupported browsers use a fallback format.
+- **Micro-insights:** Synopsis: WebGL extensions add draw and texture rules beyond the extension name (syn_D08_webgl2_w52). API names were checked against Khronos WebGL extension registry (2b9666b).
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-52-troubleshooting)
+- **Sources:** [1](https://github.com/KhronosGroup/WebGL/blob/2b9666b8a8d14939e0f3133b6b1e74f0e41b8d4b/extensions/EXT_texture_norm16/extension.xml)
+- **Attribution:** Khronos WebGL specification registry; content paraphrased
+
+### WebGL polygon offset pushes coplanar surfaces too far (`ch_webgl252_polygon_offset_clamp_limits_depth_offset`)
+- **Platforms / Engine / Language:** web | `webgl2` | js_ts, glsl_hlsl_wgsl
+- **Symptom:** A decal or shadow offset removes z-fighting in some views but pulls the surface away or causes new artifacts in others.
+- **Root cause:** A large polygon offset can move fragments farther than needed. EXT_polygon_offset_clamp adds polygonOffsetClampEXT, which clamps the calculated offset to a minimum or maximum value.
+- **Fix:** If EXT_polygon_offset_clamp is available, call polygonOffsetClampEXT(factor, units, clamp) and choose a clamp that limits the offset. If it is not available, tune polygonOffset and test the camera angles that show artifacts.
+- **Self-check (runtime):** Render coplanar decals from near and grazing camera angles with and without the clamp, and compare artifacts. Pass when: Z-fighting is reduced without the offset becoming excessive at grazing angles.
+- **Micro-insights:** Synopsis: WebGL extensions add draw and texture rules beyond the extension name (syn_D08_webgl2_w52). API names were checked against Khronos WebGL extension registry (2b9666b).
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-52-troubleshooting)
+- **Sources:** [1](https://github.com/KhronosGroup/WebGL/blob/2b9666b8a8d14939e0f3133b6b1e74f0e41b8d4b/extensions/EXT_polygon_offset_clamp/extension.xml)
+- **Attribution:** Khronos WebGL specification registry; content paraphrased
+
+### Rendering to an RGB9_E5 WebGL buffer fails when color mask channels differ (`ch_webgl252_shared_exponent_color_mask_must_match`)
+- **Platforms / Engine / Language:** web | `webgl2` | js_ts, glsl_hlsl_wgsl
+- **Symptom:** Clearing or drawing to a shared-exponent color buffer generates INVALID_OPERATION.
+- **Root cause:** WEBGL_render_shared_exponent makes RGB9_E5 color-renderable, but clearing or drawing to it generates INVALID_OPERATION if the color write mask has different values for the red, green, blue and alpha channels.
+- **Fix:** Enable WEBGL_render_shared_exponent before rendering to RGB9_E5, and set the color mask so all channels are enabled or all are disabled.
+- **Self-check (runtime):** Attach an RGB9_E5 texture, clear and draw with matching color masks, then repeat with one channel masked differently and check getError. Pass when: Matching masks render without INVALID_OPERATION, and mismatched masks are avoided.
+- **Micro-insights:** Synopsis: WebGL extensions add draw and texture rules beyond the extension name (syn_D08_webgl2_w52). API names were checked against Khronos WebGL extension registry (2b9666b).
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-52-troubleshooting)
+- **Sources:** [1](https://github.com/KhronosGroup/WebGL/blob/2b9666b8a8d14939e0f3133b6b1e74f0e41b8d4b/extensions/WEBGL_render_shared_exponent/extension.xml)
+- **Attribution:** Khronos WebGL specification registry; content paraphrased
+
+### A WebGL base-vertex draw is expected to expose gl_BaseVertex in the shader (`ch_webgl252_base_vertex_base_instance_shader_builtins_absent`)
+- **Platforms / Engine / Language:** web | `webgl2` | js_ts, glsl_hlsl_wgsl
+- **Symptom:** A ported renderer calls base-vertex or base-instance draws, but the shader cannot use gl_BaseVertex or gl_BaseInstance.
+- **Root cause:** WEBGL_draw_instanced_base_vertex_base_instance adds drawArraysInstancedBaseInstanceWEBGL and drawElementsInstancedBaseVertexBaseInstanceWEBGL. It does not add the shader extension GL_ANGLE_base_vertex_base_instance, and it does not add gl_BaseVertex or gl_BaseInstance.
+- **Fix:** Use the draw entry points to start at a base vertex or base instance, and pass any needed base values to the shader through uniforms or attributes instead of those built-ins.
+- **Self-check (runtime):** Draw a batched mesh with a nonzero base vertex and a nonzero base instance, and compare the result with separate draws that apply the same offsets on the CPU. Pass when: The base-vertex and base-instance draws match the reference draws, and the shader does not depend on gl_BaseVertex or gl_BaseInstance.
+- **Micro-insights:** Synopsis: WebGL extensions add draw and texture rules beyond the extension name (syn_D08_webgl2_w52). API names were checked against Khronos WebGL extension registry (2b9666b).
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-52-troubleshooting)
+- **Sources:** [1](https://github.com/KhronosGroup/WebGL/blob/2b9666b8a8d14939e0f3133b6b1e74f0e41b8d4b/extensions/WEBGL_draw_instanced_base_vertex_base_instance/extension.xml)
+- **Attribution:** Khronos WebGL specification registry; content paraphrased

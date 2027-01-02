@@ -1407,6 +1407,32 @@ bevy_replicon clients and servers can apply, drop or leak replication state when
 
 - `ch_armory_linked_scenes_same_name_overwrite_export` (D17) **pairs_with** `ch_armory_linked_collection_camera_missing_after_export` (D04): Both come from linked blend content during Armory export.
 
+### Wave 52 domain synopsis: D17
+
+**Blender glTF export can drop properties or fail on missing files (syn_D17_blender_w52):** Custom properties, missing radius attributes, beta unlit materials and deleted images can drop data or stop export. Check extras and the export log after updating.
+
+**Nodes:** `ch_blender52_boolean_apply_modifiers_drops_registered_custom_properties`, `ch_blender52_point_cloud_without_radius_fails_export`, `ch_blender52_unlit_color_node_custom_properties_attribute_error`, `ch_blender52_deleted_image_file_fails_export`
+
+**Colyseus startup and event delivery can drop requests or handlers (syn_D17_colyseus_w52):** Vite matchmaking can run before rooms exist, and signal removal can skip a handler. Update the package and test startup, reload and handler removal.
+
+**Nodes:** `ch_colyseus52_vite_matchmaking_before_rooms_registered`, `ch_colyseus52_signal_handler_skipped_when_removed_during_invoke`
+
+**GDevelop paths, variables, previews and large projects can fail to load or save (syn_D17_gdevelop_w52):** Special characters, empty string variables, query parameters and large serialization can break previews or saves. Use the release that contains each fix.
+
+**Nodes:** `ch_gdevelop52_hash_in_file_path_breaks_preview`, `ch_gdevelop52_query_parameters_break_network_preview`, `ch_gdevelop52_large_project_serialization_stack_overflow`
+
+**MonoGame content loading can fail on offsets and WAV chunk sizes (syn_D17_monogame_w52):** Compressed native content and oversized WAV fmt chunks fail to load. Use a build that contains the fix, and load every shipped asset on the target backend.
+
+**Nodes:** `ch_monogame52_native_compressed_content_offset_ignored`, `ch_monogame52_wav_oversized_fmt_chunk_end_of_stream`
+
+**Netcode serialization and prefab registration can lose or duplicate data (syn_D17_unity_ngo_w52):** BitWriter growth and prefabs added during a session can corrupt bits or register a prefab twice. Round-trip the data and register prefabs before the session when possible.
+
+**Nodes:** `ch_ngo52_bitwriter_growth_loses_earlier_bits`, `ch_ngo52_prefab_added_during_session_duplicate_hash`
+
+**Wave 52 cross-domain links:**
+
+- `ch_blender52_point_cloud_without_radius_fails_export` (D17) **pairs_with** `ch_blender52_point_cloud_rotated_and_missing_color` (D08): Both are Blender glTF point cloud export failures.
+
 ### Cross-domain links
 
 Typed edges that connect this domain to other domains after the Wave 3 merge. Hypothesis links are untested.
@@ -2392,3 +2418,151 @@ Added by Wave 32 thin-coverage research (December 30, 2026). Each entry mirrors 
 - **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-50-troubleshooting), [pc/PLAYBOOK.md](../../engines/pc/PLAYBOOK.md#wave-50-troubleshooting)
 - **Sources:** [1](https://github.com/simgine/bevy_replicon/blob/808a09535dc39c33320484230c38d49a2bcb7b17/src/lib.rs), [2](https://github.com/simgine/bevy_replicon/blob/808a09535dc39c33320484230c38d49a2bcb7b17/src/shared/replication/registry/receive_fns.rs), [3](https://github.com/simgine/bevy_replicon/blob/808a09535dc39c33320484230c38d49a2bcb7b17/src/shared/replication/deferred_entity.rs), [4](https://github.com/simgine/bevy_replicon/commit/76a824c37d257f03650b9b427529bbff8e6af564)
 - **Attribution:** bevy_replicon source, licensed MIT OR Apache-2.0; content paraphrased
+
+## Wave 52: Challenge Playbook & Micro-Insights
+
+### Compressed MonoGame content fails to load on the Native platform (`ch_monogame52_native_compressed_content_offset_ignored`)
+- **Platforms / Engine / Language:** pc | `monogame` | csharp
+- **Symptom:** A MonoGame game built on a Native backend, including DesktopVK, fails to load compressed .xnb content, while the same content loads on other backends.
+- **Root cause:** On the Native platform, ReadOnlyAssetStream.Read wrote the bytes it read at the start of the buffer and ignored the offset argument. The LZ4 decoder reads into its scratch buffer at a nonzero offset, so it decoded the wrong bytes.
+- **Fix:** Use a MonoGame build that contains the fix for issue #9578 (commit 16cfb48, merged 2026-12-14). That fix is newer than 3.8.6.1 and 3.8.7-preview.1, so confirm the build includes it. Until then, rebuild the affected content without compression, or test the content on the target backend before shipping.
+- **Self-check (runtime):** Load every compressed content asset on each Native backend the game ships, and compare the loaded data with the same asset loaded on DesktopGL or WindowsDX. Pass when: Every compressed asset loads without an exception, and its data matches the reference backend.
+- **Micro-insights:** Synopsis: MonoGame content loading can fail on offsets and WAV chunk sizes (syn_D17_monogame_w52). Most callers passed offset 0, which is why the bug stayed hidden until the LZ4 decoder read at offset 0x10000. API names were checked against MonoGame develop source 7ab2d32 (latest stable release 3.8.6.1, latest preview 3.8.7-preview.1).
+- **Playbooks:** [pc/PLAYBOOK.md](../../engines/pc/PLAYBOOK.md#wave-52-troubleshooting), [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-52-troubleshooting)
+- **Sources:** [1](https://github.com/MonoGame/MonoGame/issues/9578), [2](https://github.com/MonoGame/MonoGame/blob/7ab2d32f8fa14d929f6a8395ca2bb05e6067b02e/MonoGame.Framework/Platform/Native/TitleContainer.Interop.cs)
+- **Attribution:** MonoGame source (Microsoft Public License, Ms-PL) and MonoGame issue reports; content paraphrased
+
+### MonoGame SoundEffect.FromStream throws EndOfStreamException for some WAV files (`ch_monogame52_wav_oversized_fmt_chunk_end_of_stream`)
+- **Platforms / Engine / Language:** pc | `monogame` | csharp
+- **Symptom:** Loading a WAV file exported by some professional audio tools fails with EndOfStreamException, even though other players open the file.
+- **Root cause:** The WAV parser read the standard PCM fmt fields but did not advance to the end of an oversized PCM fmt chunk, so the RIFF parser lost alignment and ran past the end of the stream.
+- **Fix:** Use MonoGame 3.8.6.1 or later, which contains the fix from pull request #9389 (merged 2026-06-27). It advances to the end of the fmt chunk regardless of the chunk's extra size. Otherwise, re-export the sound as a standard 16-byte PCM fmt chunk.
+- **Self-check (runtime):** Load each shipped WAV file, including files with fmt chunks larger than 16 bytes, through SoundEffect.FromStream. Pass when: Every WAV file loads and plays, and none throws EndOfStreamException.
+- **Micro-insights:** Synopsis: MonoGame content loading can fail on offsets and WAV chunk sizes (syn_D17_monogame_w52). API names were checked against MonoGame develop source 7ab2d32 (latest stable release 3.8.6.1, latest preview 3.8.7-preview.1).
+- **Playbooks:** [pc/PLAYBOOK.md](../../engines/pc/PLAYBOOK.md#wave-52-troubleshooting), [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-52-troubleshooting)
+- **Sources:** [1](https://github.com/MonoGame/MonoGame/issues/9388)
+- **Attribution:** MonoGame source (Microsoft Public License, Ms-PL) and MonoGame issue reports; content paraphrased
+
+### Bits written with BitWriter are lost when the buffer grows (`ch_ngo52_bitwriter_growth_loses_earlier_bits`)
+- **Platforms / Engine / Language:** pc, web, mobile | `unity_ngo` | csharp
+- **Symptom:** Custom serialized data written bit by bit arrives corrupted: bytes written earlier in the same bitwise context become zeros or uninitialized memory.
+- **Root cause:** When a later BitWriter.TryBeginWriteBits call in the same bitwise context grew the FastBufferWriter, the bytes written earlier in that context were replaced.
+- **Fix:** Update to Netcode for GameObjects 3.3.0 or later, which lists the fix for pull request #4226. On older versions, start the writer with enough capacity for all bits written in one bitwise context, and add a round-trip test.
+- **Self-check (runtime):** Write a known bit pattern that forces the buffer to grow in the middle of a bitwise context, then read it back. Pass when: Every bit reads back exactly as written.
+- **Micro-insights:** Synopsis: Netcode serialization and prefab registration can lose or duplicate data (syn_D17_unity_ngo_w52). API names were checked against Netcode for GameObjects changelog and develop-3.x.x source 76330f0 (3.3.1).
+- **Playbooks:** [unity/PLAYBOOK.md](../../engines/unity/PLAYBOOK.md#wave-52-troubleshooting), [pc/PLAYBOOK.md](../../engines/pc/PLAYBOOK.md#wave-52-troubleshooting)
+- **Sources:** [1](https://github.com/Unity-Technologies/com.unity.netcode.gameobjects/blob/76330f01e5cf442329043fd35a52f380af1b5d58/com.unity.netcode.gameobjects/CHANGELOG.md)
+- **Attribution:** Unity Netcode for GameObjects changelog and source (Unity Companion License); content paraphrased
+
+### Adding a prefab to a NetworkPrefabsList during a session logs a duplicate hash error (`ch_ngo52_prefab_added_during_session_duplicate_hash`)
+- **Platforms / Engine / Language:** pc, web, mobile | `unity_ngo` | csharp
+- **Symptom:** Adding a prefab to a NetworkPrefabsList while a session is running logs a duplicate GlobalObjectIdHash error.
+- **Root cause:** A prefab added to the list while a session was running was registered more than once.
+- **Fix:** Update to Netcode for GameObjects 3.2.0 or later, which lists the fix for pull request #4184. On older versions, register all network prefabs before the session starts.
+- **Self-check (runtime):** Start a session, add a prefab to the NetworkPrefabsList, spawn it, and capture the console. Pass when: No duplicate GlobalObjectIdHash error is logged, and the prefab spawns on clients.
+- **Micro-insights:** Synopsis: Netcode serialization and prefab registration can lose or duplicate data (syn_D17_unity_ngo_w52). API names were checked against Netcode for GameObjects changelog and develop-3.x.x source 76330f0 (3.3.1).
+- **Playbooks:** [unity/PLAYBOOK.md](../../engines/unity/PLAYBOOK.md#wave-52-troubleshooting), [pc/PLAYBOOK.md](../../engines/pc/PLAYBOOK.md#wave-52-troubleshooting)
+- **Sources:** [1](https://github.com/Unity-Technologies/com.unity.netcode.gameobjects/blob/76330f01e5cf442329043fd35a52f380af1b5d58/com.unity.netcode.gameobjects/CHANGELOG.md)
+- **Attribution:** Unity Netcode for GameObjects changelog and source (Unity Companion License); content paraphrased
+
+### Blender glTF export drops Python-registered mesh custom properties when a Boolean modifier is applied (`ch_blender52_boolean_apply_modifiers_drops_registered_custom_properties`)
+- **Platforms / Engine / Language:** pc | `blender` | python
+- **Symptom:** A mesh exports its registered custom properties to glTF extras, but after a Boolean modifier is enabled and the export uses Apply Modifiers, those properties disappear. Custom properties created in the Custom Properties panel are not affected.
+- **Root cause:** With Apply Modifiers on, the exporter read the evaluated mesh. Properties generated by the Boolean modifier made that mesh look as if it already had properties, so the exporter skipped copying the custom properties from the original mesh.
+- **Fix:** Use a Blender glTF exporter that contains pull request #2768 (merged 2026-10-10), described as better management of custom properties. The option is Include > Data > Custom Properties. After updating, export again with Apply Modifiers on and check the extras.
+- **Self-check (build):** Export a mesh that has a Boolean modifier and a Python-registered mesh property, once with Apply Modifiers on and once off, and compare the extras in the glTF file. Pass when: The registered property appears in extras in both exports.
+- **Micro-insights:** Synopsis: Blender glTF export can drop properties or fail on missing files (syn_D17_blender_w52). API names were checked against Blender glTF I/O source 18ed65a (add-on version 5.4.25).
+- **Linked challenges:** `pairs_with` `ch_blender52_unlit_color_node_custom_properties_attribute_error`: Both involve exporting custom properties from the Blender glTF exporter.
+- **Playbooks:** [pc/PLAYBOOK.md](../../engines/pc/PLAYBOOK.md#wave-52-troubleshooting), [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-52-troubleshooting)
+- **Sources:** [1](https://github.com/KhronosGroup/glTF-Blender-IO/issues/2700)
+- **Attribution:** Khronos glTF Blender I/O source, licensed Apache-2.0; content paraphrased
+
+### Blender glTF export fails for a point cloud that has no radius attribute (`ch_blender52_point_cloud_without_radius_fails_export`)
+- **Platforms / Engine / Language:** pc | `blender` | python
+- **Symptom:** Exporting a point cloud to GLB or glTF fails unless the point cloud has a radius attribute.
+- **Root cause:** The point cloud exporter assumed the radius attribute existed.
+- **Fix:** Use a Blender glTF exporter that contains pull request #2771 (merged 2026-10-10). Point clouds are exported when the Point Clouds option (export_pointclouds, on by default) is enabled. A later change also removed the earlier requirement to enable Loose Points for point clouds.
+- **Self-check (build):** Delete the radius attribute from a point cloud, export to GLB with Point Clouds enabled, and reimport the file. Pass when: The export finishes without an error, and the points are present in the reimported file.
+- **Micro-insights:** Synopsis: Blender glTF export can drop properties or fail on missing files (syn_D17_blender_w52). API names were checked against Blender glTF I/O source 18ed65a (add-on version 5.4.25).
+- **Linked challenges:** `pairs_with` `ch_blender52_point_cloud_rotated_and_missing_color`: Both are Blender glTF point cloud export failures.
+- **Playbooks:** [pc/PLAYBOOK.md](../../engines/pc/PLAYBOOK.md#wave-52-troubleshooting), [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-52-troubleshooting)
+- **Sources:** [1](https://github.com/KhronosGroup/glTF-Blender-IO/issues/2769)
+- **Attribution:** Khronos glTF Blender I/O source, licensed Apache-2.0; content paraphrased
+
+### Blender 5.2 beta glTF export fails on unlit materials with custom properties (`ch_blender52_unlit_color_node_custom_properties_attribute_error`)
+- **Platforms / Engine / Language:** pc | `blender` | python
+- **Symptom:** In a Blender 5.2 beta build, exporting a material that has custom properties and takes its output directly from a Color node fails with AttributeError: 'BlenderMaterialIndentifier' object has no attribute 'keys'.
+- **Root cause:** A typo in the exporter affected unlit materials only, when custom properties were included.
+- **Fix:** Use Blender 5.2 or later with the fixed exporter. The maintainer confirmed the bug, said it happens for unlit materials only, and said the fix would be in 5.2. If the export must run on the affected beta, turn off Custom Properties for that export only if the extras are not needed, and test the result.
+- **Self-check (build):** Export an unlit material whose surface comes from a Color node and that has a custom property, with Custom Properties enabled. Pass when: The export finishes without an AttributeError, and the custom property appears in the material extras.
+- **Micro-insights:** Synopsis: Blender glTF export can drop properties or fail on missing files (syn_D17_blender_w52). API names were checked against Blender glTF I/O source 18ed65a (add-on version 5.4.25).
+- **Playbooks:** [pc/PLAYBOOK.md](../../engines/pc/PLAYBOOK.md#wave-52-troubleshooting), [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-52-troubleshooting)
+- **Sources:** [1](https://github.com/KhronosGroup/glTF-Blender-IO/issues/2707)
+- **Attribution:** Khronos glTF Blender I/O source, licensed Apache-2.0; content paraphrased
+
+### Blender glTF export fails after an image file is deleted from disk (`ch_blender52_deleted_image_file_fails_export`)
+- **Platforms / Engine / Language:** pc | `blender` | python
+- **Symptom:** A material references an image that was loaded from disk. After that file is deleted, glTF export fails with an error that the image has no image data.
+- **Root cause:** The exporter did not check that the image file was still present.
+- **Fix:** Use a Blender glTF exporter that contains the fix for issue #2019 (commit 50804b52), which checks that the file is still there. Restore missing image files when the texture is required, and review the export log for missing images.
+- **Self-check (build):** Load an image into a material, delete the file from disk, and export to glTF. Pass when: The export finishes, and any missing image is reported instead of stopping the export.
+- **Micro-insights:** Synopsis: Blender glTF export can drop properties or fail on missing files (syn_D17_blender_w52). API names were checked against Blender glTF I/O source 18ed65a (add-on version 5.4.25).
+- **Playbooks:** [pc/PLAYBOOK.md](../../engines/pc/PLAYBOOK.md#wave-52-troubleshooting), [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-52-troubleshooting)
+- **Sources:** [1](https://github.com/KhronosGroup/glTF-Blender-IO/issues/2019)
+- **Attribution:** Khronos glTF Blender I/O source, licensed Apache-2.0; content paraphrased
+
+### Colyseus matchmaking fails while the Vite server module is still loading (`ch_colyseus52_vite_matchmaking_before_rooms_registered`)
+- **Platforms / Engine / Language:** web | `colyseus` | js_ts
+- **Symptom:** A Colyseus server started through the Vite integration rejects matchmaking at startup with a room-not-defined error, and during a hot reload it can return an empty 503 response.
+- **Root cause:** Matchmaking requests were handled before the server entry module had finished loading and registering rooms, and route reloads were not coordinated with that load.
+- **Fix:** Use the colyseus package 0.18.11 or later, which contains pull request #997 (merged 2026-11-05). It holds matchmaking while the server entry loads and reloads Express routes.
+- **Self-check (build):** Start the server through Vite and send matchmaking requests immediately, then trigger a hot reload and send matchmaking requests during the reload. Pass when: Matchmaking succeeds after startup and during hot reload, with no room-not-defined error and no empty 503 response.
+- **Micro-insights:** Synopsis: Colyseus startup and event delivery can drop requests or handlers (syn_D17_colyseus_w52). API names were checked against Colyseus source cf24d8b (colyseus 0.18.13).
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-52-troubleshooting)
+- **Sources:** [1](https://github.com/colyseus/colyseus/issues/996)
+- **Attribution:** Colyseus source, licensed MIT; content paraphrased
+
+### A Colyseus SDK signal skips a handler when another handler removes itself (`ch_colyseus52_signal_handler_skipped_when_removed_during_invoke`)
+- **Platforms / Engine / Language:** web | `colyseus` | js_ts
+- **Symptom:** A listener registered on a Colyseus client signal is sometimes not called. Separately, removing a handler that was never registered can remove a different handler.
+- **Root cause:** The Signal event emitter changed its handler list while invoking it, so removing one handler during invocation skipped the next handler, and removing an unregistered handler removed another one.
+- **Fix:** Use @colyseus/sdk 0.18.5 or later, which the maintainer named as the fix for issue #980.
+- **Self-check (runtime):** Register several handlers on one signal, have one handler remove itself while the signal is invoked, and record which handlers ran. Also call remove for a handler that was never registered. Pass when: Every handler that is still registered runs once, and removing an unregistered handler leaves the other handlers in place.
+- **Micro-insights:** Synopsis: Colyseus startup and event delivery can drop requests or handlers (syn_D17_colyseus_w52). API names were checked against Colyseus source cf24d8b (colyseus 0.18.13).
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-52-troubleshooting)
+- **Sources:** [1](https://github.com/colyseus/colyseus/issues/980), [2](https://github.com/colyseus/colyseus/blob/cf24d8be653483915303c8be8f9eca70d04da734/packages/sdk/src/core/signal.ts)
+- **Attribution:** Colyseus source, licensed MIT; content paraphrased
+
+### A # character in a GDevelop file path breaks resource previews (`ch_gdevelop52_hash_in_file_path_breaks_preview`)
+- **Platforms / Engine / Language:** pc, web | `gdevelop` | visual_scripting
+- **Symptom:** An image or other resource does not show in the scene editor or the resource panel when its file path contains #, although the file can still load in the game preview.
+- **Root cause:** The # character in a local file path was treated as the start of a URL fragment, so the preview requested the wrong path.
+- **Fix:** Use GDevelop 5.6.283 or later, which contains pull request #9099 (merged 2026-09-14) to encode and decode special characters in resource paths. If updating is not possible, rename folders and files so they do not contain #.
+- **Self-check (runtime):** Place a resource in a folder whose name contains #, open the scene editor and the resource panel, and check that the preview image appears. Pass when: The resource preview appears for paths that contain #.
+- **Micro-insights:** Synopsis: GDevelop paths, variables, previews and large projects can fail to load or save (syn_D17_gdevelop_w52). API names were checked against GDevelop source 7cbb3b0 (release 5.7.290).
+- **Linked challenges:** `pairs_with` `ch_gdevelop52_query_parameters_break_network_preview`: Both break a GDevelop preview because a URL or path is parsed incorrectly.
+- **Playbooks:** [pc/PLAYBOOK.md](../../engines/pc/PLAYBOOK.md#wave-52-troubleshooting), [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-52-troubleshooting)
+- **Sources:** [1](https://github.com/4ian/GDevelop/issues/4015), [2](https://github.com/4ian/GDevelop/issues/6195)
+- **Attribution:** GDevelop source, licensed MIT; content paraphrased
+
+### GDevelop network preview ignores URL query parameters (`ch_gdevelop52_query_parameters_break_network_preview`)
+- **Platforms / Engine / Language:** pc, web | `gdevelop` | visual_scripting
+- **Symptom:** Opening a game preview over the network with query parameters in the URL shows a directory listing instead of the game. Earlier versions passed the query parameters to the game.
+- **Root cause:** The preview server treated the query string as part of the route.
+- **Fix:** Use GDevelop 5.6.258 or later, which contains pull request #8285 (merged 2026-02-16). The problem was reported in 5.6.256 and later before that fix.
+- **Self-check (runtime):** Start a network preview and open the game URL with a query parameter, then read that parameter from the game. Pass when: The game loads, and the query parameter is available to the game.
+- **Micro-insights:** Synopsis: GDevelop paths, variables, previews and large projects can fail to load or save (syn_D17_gdevelop_w52). API names were checked against GDevelop source 7cbb3b0 (release 5.7.290).
+- **Playbooks:** [pc/PLAYBOOK.md](../../engines/pc/PLAYBOOK.md#wave-52-troubleshooting), [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-52-troubleshooting)
+- **Sources:** [1](https://github.com/4ian/GDevelop/issues/8283)
+- **Attribution:** GDevelop source, licensed MIT; content paraphrased
+
+### Saving or serializing a large GDevelop project can overflow the stack (`ch_gdevelop52_large_project_serialization_stack_overflow`)
+- **Platforms / Engine / Language:** pc, web | `gdevelop` | visual_scripting
+- **Symptom:** Serializing a large project can crash with a stack overflow.
+- **Root cause:** Serialization used a variable-length array on the stack that could become too large for a large project.
+- **Fix:** Use GDevelop 5.6.273 or later, which contains pull request #8749 (merged 2026-06-22), which fixes possible crashes when serializing large projects.
+- **Self-check (build):** Open and save a large project, and export it, several times. Pass when: Saving and exporting finish without a crash.
+- **Micro-insights:** Synopsis: GDevelop paths, variables, previews and large projects can fail to load or save (syn_D17_gdevelop_w52). API names were checked against GDevelop source 7cbb3b0 (release 5.7.290).
+- **Playbooks:** [pc/PLAYBOOK.md](../../engines/pc/PLAYBOOK.md#wave-52-troubleshooting), [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-52-troubleshooting)
+- **Sources:** [1](https://github.com/4ian/GDevelop/issues/8740)
+- **Attribution:** GDevelop source, licensed MIT; content paraphrased
