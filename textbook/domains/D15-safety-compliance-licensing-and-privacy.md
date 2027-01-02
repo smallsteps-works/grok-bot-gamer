@@ -2125,7 +2125,7 @@ Added by Wave 30 thin-coverage research (December 30, 2026). Each entry mirrors 
 - **Platforms / Engine / Language:** roblox | `roblox` | luau
 - **Symptom:** A system message includes player-written text, or appears untranslated, because it was shown with DisplaySystemMessage.
 - **Root cause:** TextChannel:DisplaySystemMessage displays a system message to the user. It can only be used in a LocalScript or a Script with RunContext Client, and messages are only visible to that user and are not automatically filtered or localized.
-- **Fix:** Only show trusted, developer-written text with DisplaySystemMessage. If a system message must include player-written text, filter that text first with TextService, and localize developer text before displaying it.
+- **Fix:** Only show trusted, developer-written text with DisplaySystemMessage. If a system message must include player-written text, filter that text on the server first with TextService:FilterStringAsync before sending it to the client, and localize developer text before displaying it.
 - **Self-check (runtime):** Scan DisplaySystemMessage calls and flag any that include player-provided strings that are not filtered, or unlocalized developer strings in localized games. Pass when: System messages contain only filtered player text and localized developer text.
 - **Micro-insights:** Synopsis: Chat messages that are unfiltered or silently dropped (syn_D15_5_w43). API names were checked against Roblox creator-docs as cached on 2027-01-01.
 - **Linked challenges:** `pairs_with` `fm_rojo_legacy_chat_in_built_place_needs_textchatservice`: Text chat behavior depends on the chat system and message path.

@@ -3640,7 +3640,7 @@ Added by Wave 32 thin-coverage research (December 30, 2026). Each entry mirrors 
 - **Self-check (runtime):** In a play test, sit in the seat, press throttle, and check wheel rotation; trace the joints between the seat and each motor. Pass when: Every driven motor is joined to the seat by rigid connections, or is driven by script, and the vehicle moves.
 - **Micro-insights:** Synopsis: Movement helpers that act only under documented conditions (syn_D06_6_w42). API names were checked against Roblox creator-docs as cached on 2027-01-01.
 - **Linked challenges:** `pairs_with` `ch_roblox_vehicle_driver_ownership`: Both concern Roblox vehicle control.
-- **Playbooks:** [roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md](../../engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md#wave-43-troubleshooting)
+- **Playbooks:** [roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md](../../engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md#wave-42-troubleshooting)
 - **Sources:** [1](https://create.roblox.com/docs/reference/engine/classes/VehicleSeat)
 - **Attribution:** Roblox Creator Documentation, licensed CC BY 4.0 (code samples MIT); content paraphrased
 
@@ -3652,7 +3652,7 @@ Added by Wave 32 thin-coverage research (December 30, 2026). Each entry mirrors 
 - **Self-check (runtime):** In a play test, log ActiveController and observe whether the character responds; remove the floor under a GroundController and confirm the character stops being controlled. Pass when: The active controller responds whenever it is set, or the missing condition is detected and handled.
 - **Micro-insights:** Synopsis: Character state readings and bodies moved by tweens (syn_D06_4_w42). API names were checked against Roblox creator-docs as cached on 2027-01-01.
 - **Linked challenges:** `pairs_with` `ch_roblox_climbcontroller_needs_climb_sensor`: ControllerManager controllers only act when their conditions are met.
-- **Playbooks:** [roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md](../../engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md#wave-43-troubleshooting)
+- **Playbooks:** [roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md](../../engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md#wave-42-troubleshooting)
 - **Sources:** [1](https://create.roblox.com/docs/reference/engine/classes/ControllerManager), [2](https://create.roblox.com/docs/reference/engine/classes/GroundController)
 - **Attribution:** Roblox Creator Documentation, licensed CC BY 4.0 (code samples MIT); content paraphrased
 
@@ -3663,7 +3663,7 @@ Added by Wave 32 thin-coverage research (December 30, 2026). Each entry mirrors 
 - **Fix:** Assign a ControllerPartSensor to ControllerManager.ClimbSensor, place it so it detects the climbable surface, and for ladders set its SensorMode to a ladder mode so ladder search settings apply.
 - **Self-check (runtime):** In a play test, read ClimbSensor and its detected surface while the character tries to climb. Pass when: The climb sensor detects the surface and the character climbs.
 - **Micro-insights:** Synopsis: Movement helpers that act only under documented conditions (syn_D06_6_w42). API names were checked against Roblox creator-docs as cached on 2027-01-01.
-- **Playbooks:** [roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md](../../engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md#wave-43-troubleshooting)
+- **Playbooks:** [roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md](../../engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md#wave-42-troubleshooting)
 - **Sources:** [1](https://create.roblox.com/docs/reference/engine/classes/ClimbController), [2](https://create.roblox.com/docs/reference/engine/classes/ControllerManager), [3](https://create.roblox.com/docs/reference/engine/classes/ControllerPartSensor)
 - **Attribution:** Roblox Creator Documentation, licensed CC BY 4.0 (code samples MIT); content paraphrased
 
@@ -3674,7 +3674,7 @@ Added by Wave 32 thin-coverage research (December 30, 2026). Each entry mirrors 
 - **Fix:** Make sure the character collides with the floor. Use Humanoid:GetState() to detect swimming, and treat Air as not grounded.
 - **Self-check (runtime):** In a play test, log FloorMaterial while standing, while a character part has CanCollide false, and while swimming; compare with GetState(). Pass when: FloorMaterial reports the floor when grounded, and swimming is detected through GetState().
 - **Micro-insights:** Synopsis: Character state readings and bodies moved by tweens (syn_D06_4_w42). API names were checked against Roblox creator-docs as cached on 2027-01-01.
-- **Playbooks:** [roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md](../../engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md#wave-43-troubleshooting)
+- **Playbooks:** [roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md](../../engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md#wave-42-troubleshooting)
 - **Sources:** [1](https://create.roblox.com/docs/reference/engine/classes/Humanoid)
 - **Attribution:** Roblox Creator Documentation, licensed CC BY 4.0 (code samples MIT); content paraphrased
 
@@ -3685,7 +3685,7 @@ Added by Wave 32 thin-coverage research (December 30, 2026). Each entry mirrors 
 - **Fix:** Set acceleration to zero when input stops so drag can decelerate the body, or use damping deliberately and tune values for it.
 - **Self-check (runtime):** In a browser test, hold acceleration and log velocity with drag set, then release and check that the body slows. Pass when: The body decelerates when acceleration is zero and the movement feel matches the design.
 - **Micro-insights:** Synopsis: Movement helpers that act only under documented conditions (syn_D06_6_w42). API names were checked against Phaser 4.3.0.
-- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-43-troubleshooting)
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-42-troubleshooting)
 - **Sources:** [1](https://github.com/phaserjs/phaser/blob/v4.3.0/src/physics/arcade/Body.js)
 - **Attribution:** Phaser 4.3.0 source and documentation comments, licensed MIT; content paraphrased
 
@@ -3697,7 +3697,7 @@ Added by Wave 32 thin-coverage research (December 30, 2026). Each entry mirrors 
 - **Self-check (runtime):** In a browser test, tween a body into a wall with and without directControl and check for a collision. Pass when: Tweened or path-moved bodies collide as intended.
 - **Micro-insights:** Synopsis: Character state readings and bodies moved by tweens (syn_D06_4_w42). API names were checked against Phaser 4.3.0.
 - **Linked challenges:** `pairs_with` `ch_phaser_arcade_drag_ignored_while_accelerating`: Arcade body motion depends on how velocity is produced.
-- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-43-troubleshooting)
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-42-troubleshooting)
 - **Sources:** [1](https://github.com/phaserjs/phaser/blob/v4.3.0/src/physics/arcade/Body.js)
 - **Attribution:** Phaser 4.3.0 source and documentation comments, licensed MIT; content paraphrased
 
@@ -3709,7 +3709,7 @@ Added by Wave 32 thin-coverage research (December 30, 2026). Each entry mirrors 
 - **Self-check (runtime):** In a play test, log tween PlaybackState changes and flag tweens cancelled before reaching their goal while another tween targets the same property. Pass when: No tween is cancelled unintentionally by another tween on the same property.
 - **Micro-insights:** Synopsis: Movement helpers that act only under documented conditions (syn_D06_6_w42). API names were checked against Roblox creator-docs as cached on 2027-01-01.
 - **Linked challenges:** `pairs_with` `ch_roblox_heartbeat_waypoint_distance_overshoot_and_tween_fight`: Both concern tweens fighting other writes.; `pairs_with` `ch_phaser_timeline_pause_leaves_started_tweens_running`: Tween playback state differs from what callers expect.
-- **Playbooks:** [roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md](../../engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md#wave-43-troubleshooting)
+- **Playbooks:** [roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md](../../engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md#wave-42-troubleshooting)
 - **Sources:** [1](https://create.roblox.com/docs/reference/engine/classes/TweenBase), [2](https://create.roblox.com/docs/reference/engine/classes/Tween)
 - **Attribution:** Roblox Creator Documentation, licensed CC BY 4.0 (code samples MIT); content paraphrased
 
@@ -3721,7 +3721,7 @@ Added by Wave 32 thin-coverage research (December 30, 2026). Each entry mirrors 
 - **Self-check (runtime):** In a WebXR session or emulator, point the controller at several pitches and heights and record the landing distance for each parabolicCheckRadius value. Pass when: Landing distances across tested angles and heights match the intended teleport range.
 - **Micro-insights:** Synopsis: Movement helpers that act only under documented conditions (syn_D06_6_w42). API names were checked against Babylon.js 9.40.0.
 - **Linked challenges:** `pairs_with` `ch_vr_teleport_arc_targeting`: Teleport arc tuning affects where the player lands.
-- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-43-troubleshooting), [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-43-troubleshooting)
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-42-troubleshooting), [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-42-troubleshooting)
 - **Sources:** [1](https://github.com/BabylonJS/Babylon.js/blob/9.40.0/packages/dev/core/src/XR/features/WebXRControllerTeleportation.ts)
 - **Attribution:** Babylon.js 9.40.0 source and documentation comments, licensed Apache-2.0; content paraphrased
 
@@ -3767,8 +3767,8 @@ Added by Wave 32 thin-coverage research (December 30, 2026). Each entry mirrors 
 ### Roblox Explosion force does not fall off with distance inside the blast radius (`ch_roblox_explosion_blastpressure_same_force_regardless_of_distance`)
 - **Platforms / Engine / Language:** roblox | `roblox` | luau
 - **Symptom:** Parts near the edge of an explosion are pushed as hard as parts at the center, so knockback feels wrong or objects fly too far.
-- **Root cause:** Explosion.BlastPressure determines the force applied to BaseParts within Explosion.BlastRadius, but the force currently does not vary based on distance from Explosion.Position. Unanchored parts accelerate equally away from the origin regardless of distance, provided they are within the blast radius. BlastPressure also does not determine which joints break; that depends on DestroyJointRadiusPercent.
-- **Fix:** If knockback should fall off with distance, set BlastPressure to 0 and apply custom impulses in the Explosion.Hit event based on distance. Use DestroyJointRadiusPercent to control joint breaking separately.
+- **Root cause:** Explosion.BlastPressure determines the force applied to BaseParts within Explosion.BlastRadius, but the force currently does not vary based on distance from Explosion.Position. Unanchored parts accelerate equally away from the origin regardless of distance, provided they are within the blast radius. DestroyJointRadiusPercent controls joint breaking, but only while BlastPressure is greater than 0; setting BlastPressure to 0 disables built-in joint breaking too.
+- **Fix:** If knockback should fall off with distance, set BlastPressure to 0 and apply custom impulses (and any needed joint breaking) in the Explosion.Hit event based on distance. Use DestroyJointRadiusPercent only when BlastPressure is greater than 0.
 - **Self-check (runtime):** Place unanchored parts at several distances inside the blast radius, trigger the explosion, and compare their velocity changes. Pass when: Knockback matches the intended distance falloff, either because equal force is acceptable or because custom impulses are applied.
 - **Micro-insights:** Synopsis: Explosion force that does not fall off with distance (syn_D06_1_w43). API names were checked against Roblox creator-docs as cached on 2027-01-01.
 - **Linked challenges:** `pairs_with` `ch_knockback_ignores_target_mass_and_walls`: Knockback strength depends on how force is applied.

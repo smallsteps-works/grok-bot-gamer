@@ -3240,7 +3240,7 @@ Added by Wave 32 thin-coverage research (December 30, 2026). Each entry mirrors 
 - **Self-check (runtime):** In a browser test, call goToFrame before start and read the target pose; repeat after start. Pass when: Pose jumps and mask changes happen only after the group has started, and the model shows the requested frame.
 - **Micro-insights:** Synopsis: Animation settings that depend on playback state or start method (syn_D09_6_w42). API names were checked against Babylon.js 9.40.0.
 - **Linked challenges:** `pairs_with` `ch_babylon_animationgroup_start_ignored_while_already_started`: AnimationGroup calls depend on whether the group has started.
-- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-43-troubleshooting)
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-42-troubleshooting)
 - **Sources:** [1](https://github.com/BabylonJS/Babylon.js/blob/9.40.0/packages/dev/core/src/Animations/animationGroup.ts)
 - **Attribution:** Babylon.js 9.40.0 source and documentation comments, licensed Apache-2.0; content paraphrased
 
@@ -3252,7 +3252,7 @@ Added by Wave 32 thin-coverage research (December 30, 2026). Each entry mirrors 
 - **Self-check (runtime):** In a browser test, call setRepeat before play and count loops; compare with repeat in the play config. Pass when: Animations repeat the intended number of times.
 - **Micro-insights:** Synopsis: Animation settings that depend on playback state or start method (syn_D09_6_w42). API names were checked against Phaser 4.3.0.
 - **Linked challenges:** `pairs_with` `ch_phaser_animation_state_changes_during_playback_ignored`: Both depend on when Phaser animation settings are applied relative to playback.
-- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-43-troubleshooting)
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-42-troubleshooting)
 - **Sources:** [1](https://github.com/phaserjs/phaser/blob/v4.3.0/src/animations/AnimationState.js)
 - **Attribution:** Phaser 4.3.0 source and documentation comments, licensed MIT; content paraphrased
 
@@ -3264,7 +3264,7 @@ Added by Wave 32 thin-coverage research (December 30, 2026). Each entry mirrors 
 - **Self-check (runtime):** In a browser test, measure the gap between two animations when the second is started by playAfterRepeat versus play(). Pass when: Animation transitions use the intended mix delay.
 - **Micro-insights:** Synopsis: Animation settings that depend on playback state or start method (syn_D09_6_w42). API names were checked against Phaser 4.3.0.
 - **Linked challenges:** `pairs_with` `ch_phaser_infinite_animation_never_starts_chained_animation`: Both concern chained Phaser animations.
-- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-43-troubleshooting)
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-42-troubleshooting)
 - **Sources:** [1](https://github.com/phaserjs/phaser/blob/v4.3.0/src/animations/AnimationManager.js)
 - **Attribution:** Phaser 4.3.0 source and documentation comments, licensed MIT; content paraphrased
 
@@ -3276,7 +3276,7 @@ Added by Wave 32 thin-coverage research (December 30, 2026). Each entry mirrors 
 - **Self-check (runtime):** In a play test, set TimePosition on a stopped track and read it back, then repeat while playing. Pass when: TimePosition changes are made while the track is playing and the pose reaches the requested moment.
 - **Micro-insights:** Synopsis: Animation settings that depend on playback state or start method (syn_D09_6_w42). API names were checked against Roblox creator-docs as cached on 2027-01-01.
 - **Linked challenges:** `pairs_with` `ch_roblox_animationtrack_adjustweight_ignored_after_stop`: AnimationTrack control calls depend on the track playing.
-- **Playbooks:** [roblox/GENRE_KITS_AND_CHARACTERS.md](../../engines/roblox/GENRE_KITS_AND_CHARACTERS.md#wave-43-troubleshooting)
+- **Playbooks:** [roblox/GENRE_KITS_AND_CHARACTERS.md](../../engines/roblox/GENRE_KITS_AND_CHARACTERS.md#wave-42-troubleshooting)
 - **Sources:** [1](https://create.roblox.com/docs/reference/engine/classes/AnimationTrack)
 - **Attribution:** Roblox Creator Documentation, licensed CC BY 4.0 (code samples MIT); content paraphrased
 
@@ -3287,7 +3287,7 @@ Added by Wave 32 thin-coverage research (December 30, 2026). Each entry mirrors 
 - **Fix:** Rename rig parts to match the pose names in the animation, or re-author the animation with the rig's names.
 - **Self-check (runtime):** Compare the set of Motor6D.Part1.Name values in the rig with the pose names in the KeyframeSequence and list unmatched names. Pass when: Every animated pose name matches a rig part, and all intended parts move.
 - **Micro-insights:** Synopsis: Rig names and joint types (syn_D09_2_w42). API names were checked against Roblox creator-docs as cached on 2027-01-01.
-- **Playbooks:** [roblox/GENRE_KITS_AND_CHARACTERS.md](../../engines/roblox/GENRE_KITS_AND_CHARACTERS.md#wave-43-troubleshooting)
+- **Playbooks:** [roblox/GENRE_KITS_AND_CHARACTERS.md](../../engines/roblox/GENRE_KITS_AND_CHARACTERS.md#wave-42-troubleshooting)
 - **Sources:** [1](https://create.roblox.com/docs/reference/engine/classes/Motor6D)
 - **Attribution:** Roblox Creator Documentation, licensed CC BY 4.0 (code samples MIT); content paraphrased
 
@@ -3299,7 +3299,7 @@ Added by Wave 32 thin-coverage research (December 30, 2026). Each entry mirrors 
 - **Self-check (runtime):** Load both an older Motor6D rig and an upgraded AnimationConstraint rig, run the joint code, and check the Output for errors and for missing joints. Pass when: Joint code works on both rig types without writing read-only aliases.
 - **Micro-insights:** Synopsis: Rig names and joint types (syn_D09_2_w42). API names were checked against Roblox creator-docs as cached on 2027-01-01.
 - **Linked challenges:** `pairs_with` `fm_roblox_procedural_pose_ignored_on_animationconstraint_rigs`: Both concern code written for Motor6D rigs on upgraded AnimationConstraint rigs.
-- **Playbooks:** [roblox/GENRE_KITS_AND_CHARACTERS.md](../../engines/roblox/GENRE_KITS_AND_CHARACTERS.md#wave-43-troubleshooting)
+- **Playbooks:** [roblox/GENRE_KITS_AND_CHARACTERS.md](../../engines/roblox/GENRE_KITS_AND_CHARACTERS.md#wave-42-troubleshooting)
 - **Sources:** [1](https://create.roblox.com/docs/reference/engine/classes/AnimationConstraint), [2](https://create.roblox.com/docs/reference/engine/classes/Motor6D)
 - **Attribution:** Roblox Creator Documentation, licensed CC BY 4.0 (code samples MIT); content paraphrased
 
@@ -3311,7 +3311,7 @@ Added by Wave 32 thin-coverage research (December 30, 2026). Each entry mirrors 
 - **Self-check (runtime):** In a browser test, play the action with the chosen loop mode and count clip completions; disable and re-enable it and check the start time. Pass when: The action repeats as intended, and restarts begin at the start when required.
 - **Micro-insights:** Synopsis: Animation settings that depend on playback state or start method (syn_D09_6_w42). API names were checked against three.js r188.
 - **Linked challenges:** `pairs_with` `ch_threejs_looponce_action_does_not_replay_without_reset`: Both concern LoopOnce action behavior.
-- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-43-troubleshooting)
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-42-troubleshooting)
 - **Sources:** [1](https://github.com/mrdoob/three.js/blob/r188/src/animation/AnimationAction.js)
 - **Attribution:** three.js r188 source and documentation comments, licensed MIT; content paraphrased
 
@@ -3323,7 +3323,7 @@ Added by Wave 32 thin-coverage research (December 30, 2026). Each entry mirrors 
 - **Self-check (runtime):** Scan Animation instances in the place for temporary registered IDs, and run a published or team test to confirm each animation loads. Pass when: Every published animation uses an uploaded asset ID.
 - **Micro-insights:** Synopsis: Animation settings that depend on playback state or start method (syn_D09_6_w42). API names were checked against Roblox creator-docs as cached on 2027-01-01.
 - **Linked challenges:** `pairs_with` `ch_roblox_rig_part_names_must_match_animation_poses`: Animation playback depends on asset IDs and matching rig names.
-- **Playbooks:** [roblox/GENRE_KITS_AND_CHARACTERS.md](../../engines/roblox/GENRE_KITS_AND_CHARACTERS.md#wave-43-troubleshooting)
+- **Playbooks:** [roblox/GENRE_KITS_AND_CHARACTERS.md](../../engines/roblox/GENRE_KITS_AND_CHARACTERS.md#wave-42-troubleshooting)
 - **Sources:** [1](https://create.roblox.com/docs/reference/engine/classes/AnimationClipProvider)
 - **Attribution:** Roblox Creator Documentation, licensed CC BY 4.0 (code samples MIT); content paraphrased
 

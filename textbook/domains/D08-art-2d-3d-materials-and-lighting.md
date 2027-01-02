@@ -4647,7 +4647,7 @@ Added by Wave 32 thin-coverage research (December 30, 2026). Each entry mirrors 
 - **Fix:** Call texture.dispose() and create a new texture when the dimensions, format or type change. For sampling changes only, set texture.needsUpdate = true.
 - **Self-check (runtime):** In a browser test, record each texture's image size, format and type on first upload and flag any later change to the same texture object without dispose and recreation. Pass when: No used texture changes dimensions, format or type in place, and sampling changes are followed by needsUpdate.
 - **Micro-insights:** Synopsis: Geometry and texture updates that the renderer does not pick up automatically (syn_D08_3_w42). API names were checked against three.js r188.
-- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-43-troubleshooting)
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-42-troubleshooting)
 - **Sources:** [1](https://github.com/mrdoob/three.js/blob/r188/src/textures/Texture.js)
 - **Attribution:** three.js r188 source and documentation comments, licensed MIT; content paraphrased
 
@@ -4659,7 +4659,7 @@ Added by Wave 32 thin-coverage research (December 30, 2026). Each entry mirrors 
 - **Self-check (runtime):** Render a test scene with the chosen radius and map size and compare shadow edges; check renderer.shadowMap.type when radius is above 1. Pass when: Shadow edges are smooth without visible bands, and radius is not relied on with BasicShadowMap.
 - **Micro-insights:** Synopsis: Shadow settings that depend on shadow type or update flags (syn_D08_5_w42). API names were checked against three.js r188.
 - **Linked challenges:** `pairs_with` `ch_threejs_shadow_autoupdate_false_freezes_shadows`: Both are three.js shadow settings that depend on another shadow setting.
-- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-43-troubleshooting)
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-42-troubleshooting)
 - **Sources:** [1](https://github.com/mrdoob/three.js/blob/r188/src/lights/LightShadow.js)
 - **Attribution:** three.js r188 source and documentation comments, licensed MIT; content paraphrased
 
@@ -4671,7 +4671,7 @@ Added by Wave 32 thin-coverage research (December 30, 2026). Each entry mirrors 
 - **Self-check (runtime):** Scan the scene for Sprite objects with castShadow true and report them as shadows that will not appear. Pass when: No Sprite relies on castShadow, and objects that need shadows are shadow-casting meshes.
 - **Micro-insights:** Synopsis: Shadow settings that depend on shadow type or update flags (syn_D08_5_w42). API names were checked against three.js r188.
 - **Linked challenges:** `pairs_with` `ch_threejs_shadow_autoupdate_false_freezes_shadows`: Both produce missing three.js shadows despite shadow flags.
-- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-43-troubleshooting)
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-42-troubleshooting)
 - **Sources:** [1](https://github.com/mrdoob/three.js/blob/r188/src/objects/Sprite.js)
 - **Attribution:** three.js r188 source and documentation comments, licensed MIT; content paraphrased
 
@@ -4682,7 +4682,7 @@ Added by Wave 32 thin-coverage research (December 30, 2026). Each entry mirrors 
 - **Fix:** Apply tone mapping and color space conversion in a later pass that renders to the screen, for example with OutputPass in the post-processing chain, or account for the linear output when reading the render target.
 - **Self-check (runtime):** Render the same scene to the screen and to a custom render target, then compare brightness and color after the final screen pass. Pass when: The final image on screen has the intended tone mapping and color space, and intermediate targets are handled knowingly.
 - **Micro-insights:** Synopsis: Tone mapping applied only on screen output (syn_D08_6_w42). API names were checked against three.js r188.
-- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-43-troubleshooting), [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-43-troubleshooting)
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-42-troubleshooting), [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-42-troubleshooting)
 - **Sources:** [1](https://github.com/mrdoob/three.js/blob/r188/src/renderers/WebGLRenderer.js)
 - **Attribution:** three.js r188 source and documentation comments, licensed MIT; content paraphrased
 
@@ -4694,7 +4694,7 @@ Added by Wave 32 thin-coverage research (December 30, 2026). Each entry mirrors 
 - **Self-check (runtime):** In a browser test, change one instance matrix and read back the rendered position or pixels; check count against the constructor count and recompute bounds after moves. Pass when: Instance changes appear on screen, count stays within the allocated size, and bounds match the moved instances.
 - **Micro-insights:** Synopsis: Geometry and texture updates that the renderer does not pick up automatically (syn_D08_3_w42). API names were checked against three.js r188.
 - **Linked challenges:** `pairs_with` `fm_threejs_instanced_color_set_after_first_render`: Both concern instance data that does not appear until the right update flag or setup is used.
-- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-43-troubleshooting)
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-42-troubleshooting)
 - **Sources:** [1](https://github.com/mrdoob/three.js/blob/r188/src/objects/InstancedMesh.js)
 - **Attribution:** three.js r188 source and documentation comments, licensed MIT; content paraphrased
 
@@ -4705,7 +4705,7 @@ Added by Wave 32 thin-coverage research (December 30, 2026). Each entry mirrors 
 - **Fix:** When a shadow should refresh, set renderer.shadowMap.needsUpdate = true (if renderer.shadowMap.autoUpdate is false) and light.shadow.needsUpdate = true (if light.shadow.autoUpdate is false) before the next render, or turn autoUpdate back on for scenes with frequent movement.
 - **Self-check (runtime):** Move a shadow caster while automatic updates are off and compare the shadow before and after setting needsUpdate. Pass when: Shadows match current object positions after each intended refresh.
 - **Micro-insights:** Synopsis: Shadow settings that depend on shadow type or update flags (syn_D08_5_w42). API names were checked against three.js r188.
-- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-43-troubleshooting)
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-42-troubleshooting)
 - **Sources:** [1](https://github.com/mrdoob/three.js/blob/r188/src/lights/LightShadow.js), [2](https://github.com/mrdoob/three.js/blob/r188/src/renderers/webgl/WebGLShadowMap.js)
 - **Attribution:** three.js r188 source and documentation comments, licensed MIT; content paraphrased
 
@@ -4717,7 +4717,7 @@ Added by Wave 32 thin-coverage research (December 30, 2026). Each entry mirrors 
 - **Self-check (runtime):** In a Studio test, find SpecialMesh children whose visual bounds differ from the parent part size, and walk a character over them. Pass when: Collision matches the visible shape for walkable meshes, or the mismatch is intentional.
 - **Micro-insights:** Synopsis: Geometry and texture updates that the renderer does not pick up automatically (syn_D08_3_w42). API names were checked against Roblox creator-docs as cached on 2027-01-01.
 - **Linked challenges:** `pairs_with` `ch_roblox_bone_animation_does_not_change_collision_shape`: Visual changes do not change the Roblox collision shape.
-- **Playbooks:** [roblox/ASSETS_3D_VFX_AUDIO_UI.md](../../engines/roblox/ASSETS_3D_VFX_AUDIO_UI.md#wave-43-troubleshooting)
+- **Playbooks:** [roblox/ASSETS_3D_VFX_AUDIO_UI.md](../../engines/roblox/ASSETS_3D_VFX_AUDIO_UI.md#wave-42-troubleshooting)
 - **Sources:** [1](https://create.roblox.com/docs/reference/engine/classes/SpecialMesh), [2](https://create.roblox.com/docs/reference/engine/classes/MeshPart)
 - **Attribution:** Roblox Creator Documentation, licensed CC BY 4.0 (code samples MIT); content paraphrased
 
@@ -4729,7 +4729,7 @@ Added by Wave 32 thin-coverage research (December 30, 2026). Each entry mirrors 
 - **Self-check (runtime):** Scan ParticleEmitter instances and flag any whose Lifetime maximum is above 20. Pass when: No emitter depends on a particle lifetime above 20 seconds.
 - **Micro-insights:** Synopsis: Particle settings with hidden limits (syn_D10_1_w42). API names were checked against Roblox creator-docs as cached on 2027-01-01.
 - **Linked challenges:** `pairs_with` `fm_disabled_emitter_leaves_live_particles_or_never_stops`: That node notes the 20 second cap; this node makes the cap its own check.
-- **Playbooks:** [roblox/ASSETS_3D_VFX_AUDIO_UI.md](../../engines/roblox/ASSETS_3D_VFX_AUDIO_UI.md#wave-43-troubleshooting)
+- **Playbooks:** [roblox/ASSETS_3D_VFX_AUDIO_UI.md](../../engines/roblox/ASSETS_3D_VFX_AUDIO_UI.md#wave-42-troubleshooting)
 - **Sources:** [1](https://create.roblox.com/docs/effects/particle-emitters), [2](https://create.roblox.com/docs/reference/engine/classes/ParticleEmitter)
 - **Attribution:** Roblox Creator Documentation, licensed CC BY 4.0 (code samples MIT); content paraphrased
 
@@ -4752,8 +4752,8 @@ Added by Wave 32 thin-coverage research (December 30, 2026). Each entry mirrors 
 - **Platforms / Engine / Language:** web, vr | `threejs` | js_ts
 - **Symptom:** A LightProbe is added to light a scene or character indirectly, but the lighting does not change.
 - **Root cause:** In three.js r188, LightProbe is deprecated and is no longer evaluated by WebGLRenderer or WebGPURenderer, so adding one to a scene has no effect.
-- **Fix:** Use LightProbeGrid or Scene.environment for indirect lighting instead of LightProbe, and remove leftover LightProbe objects so they are not mistaken for active lights.
-- **Self-check (runtime):** Render the scene with and without the LightProbe and compare the output; then replace it with Scene.environment or a LightProbeGrid and compare again. Pass when: No code relies on LightProbe for lighting, and the intended indirect lighting comes from LightProbeGrid or Scene.environment.
+- **Fix:** Use LightProbeGrid (from three/addons/lighting/LightProbeGrid.js with WebGPURenderer), LightProbeGridWebGL (from three/addons/lighting/LightProbeGridWebGL.js with WebGLRenderer), or Scene.environment for indirect lighting instead of LightProbe, and remove leftover LightProbe objects so they are not mistaken for active lights.
+- **Self-check (runtime):** Render the scene with and without the LightProbe and compare the output; then replace it with Scene.environment, LightProbeGrid (WebGPURenderer), or LightProbeGridWebGL (WebGLRenderer) and compare again. Pass when: No code relies on LightProbe for lighting, and the intended indirect lighting comes from LightProbeGrid, LightProbeGridWebGL, or Scene.environment.
 - **Micro-insights:** Synopsis: Lights and shadows that ignore a setting or no longer apply (syn_D08_5_w43). API names were checked against three.js r188.
 - **Linked challenges:** `pairs_with` `fm_unity_light_probe_ringing_backside_spot`: Probe lighting can be missing or wrong depending on engine support.
 - **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-43-troubleshooting), [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-43-troubleshooting)
@@ -4800,9 +4800,9 @@ Added by Wave 32 thin-coverage research (December 30, 2026). Each entry mirrors 
 ### Raising sheen on a three.js MeshPhysicalMaterial shows no sheen (`ch_threejs_sheen_invisible_with_default_black_sheen_color`)
 - **Platforms / Engine / Language:** web | `threejs` | js_ts
 - **Symptom:** A fabric or velvet material sets sheen above zero, but no soft sheen highlight appears.
-- **Root cause:** MeshPhysicalMaterial.sheenColor is multiplied by sheen, and sheenColor defaults to black (0x000000), so sheenColor must be a non-black color for sheen to be visible.
-- **Fix:** Set sheenColor to the intended non-black tint, or assign a sheenColorMap with the right colorSpace, in addition to setting sheen.
-- **Self-check (runtime):** Render the material with sheen set and the default sheenColor, then with a non-black sheenColor, and compare the edge highlight. Pass when: Sheen is visible when intended, because sheenColor or sheenColorMap is not black wherever sheen is above zero.
+- **Root cause:** MeshPhysicalMaterial.sheenColor is multiplied by sheen (and sheenColorMap RGB is multiplied by sheenColor), and sheenColor defaults to black (0x000000), so sheenColor must be a non-black color for sheen or sheenColorMap to be visible.
+- **Fix:** Set sheenColor to a non-black tint (for example 0xffffff when also using a sheenColorMap with the right colorSpace, since sheenColorMap is multiplied by sheenColor) in addition to setting sheen.
+- **Self-check (runtime):** Render the material with sheen set and the default sheenColor, then with a non-black sheenColor, and compare the edge highlight. Pass when: Sheen is visible when intended, because sheenColor is not black wherever sheen is above zero (including when sheenColorMap is used).
 - **Micro-insights:** Synopsis: Material and texture options that need a matching mode or loader option (syn_D08_4_w43). API names were checked against three.js r188.
 - **Linked challenges:** `pairs_with` `ch_threejs_custom_blend_factors_need_customblending`: A material feature can stay invisible until a related property is set.
 - **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-43-troubleshooting)
@@ -4823,10 +4823,10 @@ Added by Wave 32 thin-coverage research (December 30, 2026). Each entry mirrors 
 
 ### Babylon.js enableSoftTransparentShadow has no effect while transparencyShadow is off (`ch_babylon_soft_transparent_shadows_need_transparency_shadow`)
 - **Platforms / Engine / Language:** web, vr | `babylon` | js_ts
-- **Symptom:** Soft transparent shadows are enabled on a ShadowGenerator for glass or leaves, but shadows stay opaque.
-- **Root cause:** By definition, ShadowGenerator.transparencyShadow must be set to true for enableSoftTransparentShadow to work.
+- **Symptom:** Soft transparent shadows are enabled on a ShadowGenerator for glass or other semi-transparent casters, but those transparent meshes cast no shadow at all.
+- **Root cause:** When ShadowGenerator.transparencyShadow is false, transparent submeshes are skipped during shadow map rendering, so semi-transparent casters produce no shadow and enableSoftTransparentShadow has no effect. By definition, ShadowGenerator.transparencyShadow must be set to true for enableSoftTransparentShadow to work.
 - **Fix:** Set shadowGenerator.transparencyShadow = true before or together with enableSoftTransparentShadow, and check the alpha texture settings if the material uses an alpha texture.
-- **Self-check (runtime):** Render a semi-transparent caster with enableSoftTransparentShadow true and transparencyShadow false, then true, and compare the shadow opacity under the caster. Pass when: Soft transparent shadows appear only when transparencyShadow is also true.
+- **Self-check (runtime):** Render a semi-transparent caster with enableSoftTransparentShadow true and transparencyShadow false, then true, and confirm whether a soft transparent shadow appears under the caster. Pass when: Soft transparent shadows appear only when transparencyShadow is also true.
 - **Micro-insights:** Synopsis: Lights and shadows that ignore a setting or no longer apply (syn_D08_5_w43). API names were checked against Babylon.js 9.40.0.
 - **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-43-troubleshooting), [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-43-troubleshooting)
 - **Sources:** [1](https://github.com/BabylonJS/Babylon.js/blob/9.40.0/packages/dev/core/src/Lights/Shadows/shadowGenerator.ts)
