@@ -184,16 +184,18 @@ Merged from the Wave 4 parallel research streams (December 28, 2026). Each entry
 
 ### Obby respawn flashes at the default spawn before the checkpoint (`ch_obby_respawn_spawn_flash`)
 - **Symptom:** After dying, the character briefly appears at the start spawn and then teleports to the checkpoint.
-- **Fix:** Set the checkpoint CFrame immediately once HumanoidRootPart exists, remove arbitrary wait() calls where possible, and make sure only one system positions the character.
+- **Fix:** Prefer setting Player.RespawnLocation to the checkpoint SpawnLocation on the server so the player respawns there. For custom spawning, set the checkpoint CFrame immediately once HumanoidRootPart exists, remove arbitrary wait() calls where possible, and make sure only one system positions the character.
 - **Concrete settings & micro-insights:**
   - DevForum thread (archived): the character sometimes appeared at the original spawn for a few seconds, sometimes faster; the script waited for HumanoidRootPart and then set its CFrame from ServerStorage.CheckpointData.
   - A reply suspected the delay came from character loading plus waits, and asked whether other CharacterAdded handlers existed. Removing wait() made the character load at spawn every time, so the timing is setup-dependent.
   - RoCode's approach avoids the race by having the checkpoint script spawn every character itself and pivot it onto its checkpoint, with a 2 s respawn delay.
   - Evidence status: consider_but_test, low confidence, because no official source confirms this report. Test: Spawn a character with a saved checkpoint, with and without extra waits and with one versus several CharacterAdded handlers, and record whether the character is visible at the default SpawnLocation before it reaches the checkpoint.
+  - Roblox Creator Documentation: Player.RespawnLocation makes the player respawn at a given SpawnLocation, which must be in Workspace and must be neutral or match the player's team. Prefer this for checkpoint spawns; custom spawning can move the character with PVInstance:PivotTo().
+- **Attribution:** Roblox Creator Documentation, licensed CC BY 4.0 (code samples MIT); content paraphrased
 - **Trade-off:** Taking over spawning gives control but conflicts with other scripts that also respawn characters.
-- **Sources:** [1](https://web.archive.org/web/2025/https://devforum.roblox.com/t/character-appears-for-a-few-seconds-on-initial-spawn-before-checkpoint/1646238) [2](https://www.rocode.app/guides/roblox-obby-checkpoints)
+- **Sources:** [1](https://create.roblox.com/docs/reference/engine/classes/Player#RespawnLocation) [2](https://www.rocode.app/guides/roblox-obby-checkpoints)
 - **Linked challenges:** `pairs_with` `ch_obby_checkpoint_stage_order`: Respawn placement depends on the stored stage.; `pairs_with` `fm_stray_spawn_location`: Default spawn placement can override intended spawn points.
-- **Evidence prior:** single practitioner report, validity 0.56, novelty 0.6. Evidence status: consider_but_test (low confidence); the DevForum provenance link is kept as a reference.
+- **Evidence prior:** single practitioner report, validity 0.56, novelty 0.6. Evidence status: consider_but_test (low confidence); official Roblox documentation was added in Wave 41; the earlier report remains unconfirmed.
 
 ### Kill bricks: delayed kills, R15 hitboxes, ForceField and moving hazards (`ch_roblox_kill_brick_touch`)
 - **Symptom:** Players jump on lava and survive briefly, die without visibly touching, or survive because of a ForceField.
@@ -477,10 +479,12 @@ Merged from the Wave 4 parallel research streams (December 28, 2026). Each entry
   - DevForum (archived): an intermission script broke for all players when a new player joined right as the intermission timer hit zero, and did not continue until the server closed; the thread ended without a confirmed cause.
   - Keep phase transitions in one loop rather than scattered timers so a join at a boundary cannot start a second loop.
   - Evidence status: consider_but_test, low confidence, because no official source confirms this report. Test: Join a new player in the same moment the intermission timer reaches zero, repeatedly, and check that the round loop continues and does not stall for everyone.
+  - Roblox Creator Documentation: Workspace:GetServerTimeNow() gives a synchronized server time for clients, server changes to attributes replicate to clients, and Players.PlayerRemoving fires right before a player leaves.
+- **Attribution:** Roblox Creator Documentation, licensed CC BY 4.0 (code samples MIT); content paraphrased
 - **Trade-off:** A single authoritative loop is robust but less flexible than event-driven phases.
-- **Sources:** [1](https://cdn.jsdelivr.net/npm/roblox-skills@1.2.0/skills/roblox-game-systems/references/round-system.md) [2](https://web.archive.org/web/2025/https://devforum.roblox.com/t/intermission-script-breaks-when-player-joins-at-the-end-of-intermission/1611447)
+- **Sources:** [1](https://cdn.jsdelivr.net/npm/roblox-skills@1.2.0/skills/roblox-game-systems/references/round-system.md) [2](https://create.roblox.com/docs/reference/engine/classes/Workspace#GetServerTimeNow) [3](https://create.roblox.com/docs/reference/engine/classes/Players#PlayerRemoving) [4](https://create.roblox.com/docs/onboarding/developers)
 - **Linked challenges:** `pairs_with` `ch_queue_pad_teleport_flush`: Rounds often start from lobby queues.; `pairs_with` `ch_roblox_session_lock_shutdown`: Server lifecycle affects round state.
-- **Evidence prior:** single practitioner report, validity 0.56, novelty 0.68. Evidence status: consider_but_test (low confidence); the DevForum provenance link is kept as a reference.
+- **Evidence prior:** single practitioner report, validity 0.56, novelty 0.68. Evidence status: consider_but_test (low confidence); official Roblox documentation was added in Wave 41; the earlier report remains unconfirmed.
 
 ### Lobby queue and teleport: players left in queue, leaks after destroy (`ch_queue_pad_teleport_flush`)
 - **Symptom:** Players who failed to teleport remain in a queue, or memory grows as queues are created and abandoned.

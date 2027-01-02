@@ -1283,6 +1283,40 @@ Rojo live sync sends files on disk into Studio. For scripts and managed content 
 
 **Meta-thought:** Decide which side owns each part of the project before syncing. After a sync, compare Rojo-managed Studio scripts with their files, and review every Syncback diff on a disposable branch before committing.
 
+### Wave 41 domain synopsis: D17
+
+D17: Automated production work needs reversible edits, isolated test data and verification in the published environment.
+
+**Domain meta-thought (steward-D17):** Treat a successful editor action as incomplete until it can be undone and the published or fully rendered result has been checked.
+
+### Wave 41: Safe and verifiable automated production changes (syn_D17_5_w41)
+
+*D17.5 Coding-Agent Failure Modes in Game Production; synthesized for lead-D17-5 and steward-D17.*
+
+Automated changes can succeed in the editor while failing later or affecting the wrong data. Studio edits are undoable as a group only when recorded; places in the same Roblox game share data stores; copied scripts keep their old code after another copy is fixed. Editable meshes can work in Studio and fail in a published game. Generated Phaser code can request wrong asset URLs if a path lacks a trailing slash, and screenshots taken before shaders are ready can omit objects and mislead a visual check.
+
+**Setup conditions:** phaser (4.3.0), roblox (creator docs, January 1, 2027).
+
+**Nodes:** `ch_roblox_agent_plugin_edits_without_undo_recording`, `ch_roblox_dev_place_shares_production_datastores`, `ch_roblox_copied_scripts_do_not_receive_later_fixes`, `ch_roblox_editable_mesh_fails_only_in_published_game`, `ch_phaser_loader_path_missing_trailing_slash`, `ch_phaser_skip_unready_shaders_hides_objects_from_agent_screenshots`.
+
+**Backlog assignments:** `D17.4-008`, `D17.5-021`.
+
+**Disagreements and trade-offs:** Phaser skipUnreadyShaders reduces stutter during play but can hide objects from early screenshots; the preferred value depends on whether the goal is smooth play or a deterministic check.
+
+**Meta-thought:** An agent should make each change reversible, prove it is writing to a test environment, and verify the result in the environment where players will run the game.
+
+**Hypotheses:** Untested: a shared preflight that checks target environment, undo support and published-game permissions would catch several automated-edit failures before any write.
+
+### Wave 41 cross-domain links
+
+- `ch_roblox_dev_place_shares_production_datastores` (D17) **pairs_with** `fm_roblox_studio_mcp_open_cloud_permissions_live_data` (D04): Both protect live player data from automated tools.
+- `ch_roblox_dev_place_shares_production_datastores` (D17) **constrains** `ch_roblox_datastore_scope_partitions_keys_and_defaults_to_global` (D12): Environment separation should be considered together with data store partitioning.
+- `ch_roblox_copied_scripts_do_not_receive_later_fixes` (D17) **pairs_with** `ch_roblox_shared_module_server_branch` (D05): Shared modules must separate server and client behavior.
+- `ch_roblox_editable_mesh_fails_only_in_published_game` (D17) **pairs_with** `fm_roblox_http_requests_disabled_by_default` (D01): Both depend on experience security settings.
+- `ch_roblox_editable_mesh_fails_only_in_published_game` (D17) **pairs_with** `ch_roblox_asset_privacy_grants_are_irreversible` (D15): Review asset permissions before granting access.
+- `ch_phaser_loader_path_missing_trailing_slash` (D17) **pairs_with** `fm_import_model_texture_files_not_alongside` (D04): Both prevent an asset from being found at the expected path.
+- `ch_phaser_skip_unready_shaders_hides_objects_from_agent_screenshots` (D17) **trades_off_against** `ch_pipeline_stutter` (D13): Skipping unready shaders trades missing early visuals for fewer stutters.
+
 ### Cross-domain links
 
 Typed edges that connect this domain to other domains after the Wave 3 merge. Hypothesis links are untested.
@@ -1981,3 +2015,77 @@ Added by Wave 32 thin-coverage research (December 30, 2026). Each entry mirrors 
   - Always test interest-management enter/leave visibility transitions so hidden entities despawn cleanly on remote clients without leaking state.
 - **Self-check (runtime):** Run a `cargo test` toggling `ClientVisibility` for a client entity and asserting `ClientVisibility` getter reflects enter/leave state and deferred commands execute cleanly.
 - **Sources:** [1](https://github.com/simgine/bevy_replicon/issues/732) [2](https://github.com/simgine/bevy_replicon/issues/776)
+
+## Wave 41: Challenge Playbook & Micro-Insights
+
+### An automated Roblox Studio edit cannot be undone as one step or happens during a playtest (`ch_roblox_agent_plugin_edits_without_undo_recording`)
+- **Platforms / Engine / Language:** roblox | `roblox` | luau
+- **Symptom:** A plugin or agent changes many objects in Studio, and the creator cannot undo the whole change, or the edit runs when Studio cannot record it.
+- **Root cause:** Studio plugins must group their changes with ChangeHistoryService recordings. TryBeginRecording returns nil when a recording cannot start, such as during a solo playtest.
+- **Fix:** Call ChangeHistoryService:TryBeginRecording() before making changes and stop without editing if it returns nil. Finish with ChangeHistoryService:FinishRecording(), using Enum.FinishRecordingOperation.Commit on success or Enum.FinishRecordingOperation.Cancel to revert a failed edit. ChangeHistoryService has no effect at runtime.
+- **Self-check (runtime):** Run the editing tool in edit mode and then undo once; run it again with a forced error midway, and once during a solo playtest; compare the scene before and after. Pass when: One undo reverts the whole successful edit, the failed edit leaves no partial changes, and the playtest run makes no edits.
+- **Micro-insights:** Synopsis: Safe and verifiable automated production changes (syn_D17_5_w41). API names were checked against Roblox creator-docs as cached on 2027-01-01.
+- **Linked challenges:** `pairs_with` `ch_roblox_studio_mcp_agent_write_safety`: Combine undo recordings with checks on which place an agent edits.; `pairs_with` `fm_roblox_revert_overwritten_by_collaborator_autosave`: Undoing an edit can still conflict with other collaborators.
+- **Playbooks:** [roblox/TOOLCHAIN_AND_MCP.md](../../engines/roblox/TOOLCHAIN_AND_MCP.md#wave-41-troubleshooting)
+- **Sources:** [1](https://create.roblox.com/docs/reference/engine/classes/ChangeHistoryService)
+- **Attribution:** Roblox Creator Documentation, licensed CC BY 4.0 (code samples MIT); content paraphrased
+
+### Roblox automated tests in a development place change live player data (`ch_roblox_dev_place_shares_production_datastores`)
+- **Platforms / Engine / Language:** roblox | `roblox` | luau
+- **Symptom:** An agent or tester runs a playtest in a separate development place, and afterward real players' saved data has test values.
+- **Root cause:** Data stores are shared by all places in the same Roblox game. Separate places are not separate data environments.
+- **Fix:** Put each development and testing environment in its own Roblox game. Keep an explicit allowlist of game identifiers where automated tests may write saved data, and refuse destructive test actions when game.GameId is not on that list.
+- **Self-check (static):** Run the test launcher against configuration entries for development and production identifiers, with storage mocked, and assert that only development identifiers permit writes. Pass when: Tests write only to the development game's data, and a production identifier blocks the test before any write.
+- **Micro-insights:** Synopsis: Safe and verifiable automated production changes (syn_D17_5_w41). API names were checked against Roblox creator-docs as cached on 2027-01-01.
+- **Linked challenges:** `pairs_with` `fm_roblox_studio_mcp_open_cloud_permissions_live_data`: Both protect live player data from automated tools.; `constrains` `ch_roblox_datastore_scope_partitions_keys_and_defaults_to_global`: Environment separation should be considered together with data store partitioning.
+- **Playbooks:** [roblox/TOOLCHAIN_AND_MCP.md](../../engines/roblox/TOOLCHAIN_AND_MCP.md#wave-41-troubleshooting)
+- **Sources:** [1](https://create.roblox.com/docs/projects/file-based-workflows), [2](https://create.roblox.com/docs/reference/engine/classes/DataModel)
+- **Attribution:** Roblox Creator Documentation, licensed CC BY 4.0 (code samples MIT); content paraphrased
+
+### Fixing one copied Roblox script leaves the same bug in its copies (`ch_roblox_copied_scripts_do_not_receive_later_fixes`)
+- **Platforms / Engine / Language:** roblox | `roblox` | luau
+- **Symptom:** An agent fixes a coin or door script, but other coins or doors that received a copy of the original script still show the bug.
+- **Root cause:** Copying a script creates an independent copy, so later edits do not propagate to the other copies.
+- **Fix:** Put shared behavior in a ModuleScript and attach it to instances through CollectionService tags, or maintain one script and link instances with tags. Keep server-only modules in ServerScriptService or ServerStorage.
+- **Self-check (static):** Scan scripts for identical or near-identical duplicated source, and run the same behavior test against every instance carrying the tag. Pass when: All tagged instances use the shared module and pass the behavior test.
+- **Micro-insights:** Synopsis: Safe and verifiable automated production changes (syn_D17_5_w41). API names were checked against Roblox creator-docs as cached on 2027-01-01.
+- **Linked challenges:** `pairs_with` `ch_roblox_shared_module_server_branch`: Shared modules must separate server and client behavior.; `pairs_with` `ch_roblox_agent_plugin_edits_without_undo_recording`: An automated fix should find every copy and remain undoable.
+- **Playbooks:** [roblox/TOOLCHAIN_AND_MCP.md](../../engines/roblox/TOOLCHAIN_AND_MCP.md#wave-41-troubleshooting)
+- **Sources:** [1](https://create.roblox.com/docs/projects/file-based-workflows), [2](https://create.roblox.com/docs/reference/engine/classes/CollectionService)
+- **Attribution:** Roblox Creator Documentation, licensed CC BY 4.0 (code samples MIT); content paraphrased
+
+### Roblox editable meshes work in Studio but fail in the published game (`ch_roblox_editable_mesh_fails_only_in_published_game`)
+- **Platforms / Engine / Language:** roblox, vr | `roblox` | luau
+- **Symptom:** A procedural terrain or damage system using EditableMesh works during Studio development, but creating the mesh fails after publishing or on a lower-memory device.
+- **Root cause:** Editable mesh APIs are disabled by default in published games, loading existing assets requires permission, and client devices have memory budgets that Studio does not apply in the same way.
+- **Fix:** Enable Allow Mesh / Image APIs in the experience security settings when the game needs it, and use assets owned by or shared with the game owner. Wrap creation in pcall, handle a nil result from AssetService:CreateEditableMeshAsync() with a fallback mesh, keep meshes fixed size when possible, and call EditableMesh:Destroy() when finished.
+- **Self-check (runtime):** Run the system in a published test experience, and in a mocked test simulate an error, a nil result and repeated creation; assert that every created editable mesh is destroyed after use. Pass when: The published test shows the mesh or the fallback, and no editable mesh remains after repeated cycles.
+- **Micro-insights:** Synopsis: Safe and verifiable automated production changes (syn_D17_5_w41). API names were checked against Roblox creator-docs as cached on 2027-01-01.
+- **Linked challenges:** `pairs_with` `fm_roblox_http_requests_disabled_by_default`: Both depend on experience security settings.; `pairs_with` `ch_roblox_asset_privacy_grants_are_irreversible`: Review asset permissions before granting access.
+- **Playbooks:** [roblox/TOOLCHAIN_AND_MCP.md](../../engines/roblox/TOOLCHAIN_AND_MCP.md#wave-41-troubleshooting), [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-41-troubleshooting)
+- **Sources:** [1](https://create.roblox.com/docs/reference/engine/classes/EditableMesh), [2](https://create.roblox.com/docs/reference/engine/classes/AssetService)
+- **Attribution:** Roblox Creator Documentation, licensed CC BY 4.0 (code samples MIT); content paraphrased
+
+### Phaser assets fail to load after a generated script changes the loader path (`ch_phaser_loader_path_missing_trailing_slash`)
+- **Platforms / Engine / Language:** web | `phaser` | js_ts
+- **Symptom:** After an agent sets the loader's path or base URL directly, images and audio fail to load because the requested addresses join the folder and file name together.
+- **Root cause:** LoaderPlugin.path and LoaderPlugin.baseURL must end with a slash when assigned directly.
+- **Fix:** Use this.load.setPath() and this.load.setBaseURL(), which add the trailing slash, and set them before queuing the files that should use them. Reset the path between groups of assets stored in different folders.
+- **Self-check (runtime):** Queue files from two folders with and without trailing slashes, record the requested URLs, and fail the test on any loader error. Pass when: Every requested URL contains exactly one slash between the folder and the file name, and all files load.
+- **Micro-insights:** Synopsis: Safe and verifiable automated production changes (syn_D17_5_w41). API names were checked against Phaser 4.3.0.
+- **Linked challenges:** `pairs_with` `fm_import_model_texture_files_not_alongside`: Both prevent an asset from being found at the expected path.; `pairs_with` `ch_phaser_skip_unready_shaders_hides_objects_from_agent_screenshots`: Check loading errors and shader readiness when objects are missing from a screenshot.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-41-troubleshooting)
+- **Sources:** [1](https://github.com/phaserjs/phaser/blob/v4.3.0/src/loader/LoaderPlugin.js), [2](https://github.com/phaserjs/phaser/blob/v4.3.0/src/scene/Scene.js)
+- **Attribution:** Phaser 4.3.0 source and documentation comments, licensed MIT; content paraphrased
+
+### Phaser screenshot checks miss objects that are waiting for shader compilation (`ch_phaser_skip_unready_shaders_hides_objects_from_agent_screenshots`)
+- **Platforms / Engine / Language:** web | `phaser` | js_ts
+- **Symptom:** An automated visual check reports missing sprites or effects on the first frames, or a player sees objects pop into view.
+- **Root cause:** With the Phaser render setting skipUnreadyShaders enabled, objects whose shaders are not ready are not drawn, which reduces stutter but can cause pop-in.
+- **Fix:** For deterministic screenshot tests, leave skipUnreadyShaders disabled, or wait until shaders are ready and capture a later frame. If using it in the released game, pre-render important scenes or objects during loading so their shaders are ready before play.
+- **Self-check (runtime):** Capture the first frames of a scene with the setting on and off, and compare the number of visible test objects after a readiness wait. Pass when: The checked screenshot contains every expected object, and the test does not pass or fail solely because a shader was still compiling.
+- **Micro-insights:** Synopsis: Safe and verifiable automated production changes (syn_D17_5_w41). API names were checked against Phaser 4.3.0.
+- **Linked challenges:** `trades_off_against` `ch_pipeline_stutter`: Skipping unready shaders trades missing early visuals for fewer stutters.; `pairs_with` `ch_roblox_editable_mesh_fails_only_in_published_game`: Visual checks by an agent must wait for rendering before judging whether a mesh is missing.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-41-troubleshooting)
+- **Sources:** [1](https://github.com/phaserjs/phaser/blob/v4.3.0/src/core/Config.js)
+- **Attribution:** Phaser 4.3.0 source and documentation comments, licensed MIT; content paraphrased

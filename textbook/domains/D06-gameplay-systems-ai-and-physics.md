@@ -2533,6 +2533,56 @@ A child rigid body stays behind when its parent is moved by setting position.
 
 **Meta-thought:** Run the self-check on each node: reproduce the failure, apply the fix, and confirm the pass condition.
 
+### Wave 41 domain synopsis: D06
+
+D06: Movement and collision fail when a convenience API is expected to do more than its documented job.
+
+**Domain meta-thought (steward-D06):** Write boundary tests around each movement helper: who simulates it, when its result is ready, and what stops or blocks motion.
+
+### Wave 41: Roblox constraints, ownership and NPC movement (syn_D06_6_w41)
+
+*D06.6 Movement Feel, Vehicles & Traversal; synthesized for lead-D06-6 and steward-D06.*
+
+Roblox features often apply only in a specific context. Connecting a mechanism to an anchored part changes where it is simulated, spring limits stop motion without bouncing, and automatic jumping enabled for player characters does not make non-player characters jump. Each fix uses an explicit mechanism: an unanchored assembly where possible, a second constraint for bouncing ends, and scripted jumps from path waypoints.
+
+**Setup conditions:** roblox (creator docs, January 1, 2027).
+
+**Nodes:** `ch_roblox_constraint_to_anchored_part_disables_local_simulation`, `ch_roblox_spring_constraint_limits_stop_without_bounce`, `ch_roblox_npc_autojump_does_not_work`.
+
+**Backlog assignments:** `D06.6-005`, `D06.6-009`.
+
+**Meta-thought:** Ask who or what a convenience feature applies to, such as player versus NPC or server versus client, before relying on it.
+
+**Hypotheses:** Untested: testing NPC movement under simulated latency would reveal whether ownership problems are being mistaken for navigation problems.
+
+### Wave 41: Collision responses, movement helpers and physics timing (syn_D06_4_w41)
+
+*D06.4 Character Controllers, Collision & Physics Stability; synthesized for lead-D06-4 and steward-D06.*
+
+Short helper calls do less than their names can suggest. A Phaser process callback must explicitly return true, moveTo sets a velocity without tracking or stopping, and pushable set to false does not make a body immovable. Final movement deltas are available only after the physics step finishes. Babylon.js teleportation blocks rays only with the meshes configured as blockers, so walls can otherwise be targeted through.
+
+**Setup conditions:** babylon (9.40.0), phaser (4.3.0).
+
+**Nodes:** `ch_phaser_collision_process_callback_missing_return`, `ch_phaser_moveto_does_not_track_or_stop`, `ch_phaser_final_physics_delta_read_too_early`, `ch_phaser_pushable_false_is_not_immovable`, `ch_babylon_vr_teleport_ray_passes_through_walls`.
+
+**Backlog assignments:** `D06.4-022`.
+
+**Meta-thought:** Read the return value and timing contract of a helper, not only its name. Add a boundary test: missing return, moving target, within-frame timing, and an obstacle between start and target.
+
+**Hypotheses:** Untested: a shared obstacle-blocking test could cover both NPC line of sight and VR teleport targeting.
+
+### Wave 41 cross-domain links
+
+- `ch_roblox_constraint_to_anchored_part_disables_local_simulation` (D06) **pairs_with** `fm_roblox_anchor_resets_network_ownership` (D12): Anchoring changes which machine simulates the object.
+- `ch_roblox_constraint_to_anchored_part_disables_local_simulation` (D06) **requires** `ch_roblox_network_simulator_repeatable_bad_connection_tests` (D14): Use repeatable network conditions to verify the responsiveness fix.
+- `ch_roblox_spring_constraint_limits_stop_without_bounce` (D06) **pairs_with** `ch_spring_secondary_motion` (D09): Another use of springs where motion at the end of a range matters.
+- `ch_roblox_spring_constraint_limits_stop_without_bounce` (D06) **pairs_with** `ch_raycast_vehicle_suspension_teleport_damper_kick` (D03): Related vehicle suspension behavior.
+- `ch_roblox_npc_autojump_does_not_work` (D06) **pairs_with** `ch_roblox_pathfinding_computed_while_character_falling` (D07): Both concern NPC path following around vertical changes.
+- `ch_phaser_moveto_does_not_track_or_stop` (D06) **pairs_with** `ch_pickup_magnet_radius` (D10): Both implement object movement toward a target with an arrival condition.
+- `ch_phaser_final_physics_delta_read_too_early` (D06) **pairs_with** `fm_web_physics_step_once_per_animation_frame` (D05): Both depend on when the browser physics step runs relative to game updates.
+- `ch_babylon_vr_teleport_ray_passes_through_walls` (D06) **pairs_with** `ch_vr_teleport_arc_targeting` (D18): General rules for valid teleport destinations.
+- `ch_babylon_vr_teleport_ray_passes_through_walls` (D06) **pairs_with** `fm_babylon_snap_turn_breaks_after_teleport_with_empty_floormeshes` (D18): Check floor configuration when setting up teleport blockers.
+
 ### Cross-domain links
 
 Typed edges that connect this domain to other domains after the Wave 3 merge. Hypothesis links are untested.
@@ -3355,3 +3405,104 @@ Added by Wave 32 thin-coverage research (December 30, 2026). Each entry mirrors 
 - **Playbooks:** [roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md](../../engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md#wave-40-troubleshooting)
 - **Sources:** [1](https://create.roblox.com/docs/reference/engine/classes/Humanoid#Sit), [2](https://create.roblox.com/docs/reference/engine/classes/Humanoid#PlatformStand)
 - **Attribution:** Roblox Creator Documentation, licensed CC BY 4.0 (code samples MIT); content paraphrased
+
+## Wave 41: Challenge Playbook & Micro-Insights
+
+### A Roblox constrained object responds late when it is connected to an anchored part (`ch_roblox_constraint_to_anchored_part_disables_local_simulation`)
+- **Platforms / Engine / Language:** roblox | `roblox` | luau
+- **Symptom:** A swinging door, spring platform or swinging rope that moves smoothly when tested on its own lags behind the player when it is attached to a fixed part of the level.
+- **Root cause:** When a constraint connects a part to an anchored part, or to a part connected to an anchored one, the moving part is not simulated locally as a player interacts with it.
+- **Fix:** For moving objects that players interact with closely, keep the assembly unanchored where the design allows, for example a vehicle suspension built entirely from unanchored parts. Where the object must stay anchored to the level, accept server simulation and test it with network latency. On the server, check the unanchored moving part's simulation owner with BasePart:GetNetworkOwner() (server-only; check BasePart:CanSetNetworkOwnership() first if a part may be anchored or welded to an anchored part).
+- **Self-check (runtime):** Build two versions of the same constrained object, one attached to an anchored part and one unanchored, and log GetNetworkOwner() from a server script on the unanchored moving part while a client pushes each; repeat with the Studio network simulator. Pass when: Ownership matches the intended design, and interaction delay stays within the game's chosen tolerance.
+- **Micro-insights:** Synopsis: Roblox constraints, ownership and NPC movement (syn_D06_6_w41). API names were checked against Roblox creator-docs as cached on 2027-01-01.
+- **Linked challenges:** `pairs_with` `fm_roblox_anchor_resets_network_ownership`: Anchoring changes which machine simulates the object.; `requires` `ch_roblox_network_simulator_repeatable_bad_connection_tests`: Use repeatable network conditions to verify the responsiveness fix.
+- **Playbooks:** [roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md](../../engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md#wave-41-troubleshooting)
+- **Sources:** [1](https://create.roblox.com/docs/reference/engine/classes/SpringConstraint), [2](https://create.roblox.com/docs/reference/engine/classes/HingeConstraint), [3](https://create.roblox.com/docs/reference/engine/classes/BasePart), [4](https://create.roblox.com/docs/studio/network-simulator)
+- **Attribution:** Roblox Creator Documentation, licensed CC BY 4.0 (code samples MIT); content paraphrased
+
+### A Roblox spring stops dead when it reaches its length limit (`ch_roblox_spring_constraint_limits_stop_without_bounce`)
+- **Platforms / Engine / Language:** roblox | `roblox` | luau
+- **Symptom:** A spring-based vehicle suspension, trampoline or bungee moves elastically in the middle of its range but stops abruptly at either end.
+- **Root cause:** SpringConstraint limits only restrict length. With SpringConstraint.LimitsEnabled, the attachments simply stop when they reach SpringConstraint.MinLength or SpringConstraint.MaxLength.
+- **Fix:** If the ends should bounce, combine the SpringConstraint with another constraint that provides restitution at the end of the range, such as a PrismaticConstraint or RopeConstraint. Otherwise tune SpringConstraint.Stiffness and SpringConstraint.FreeLength so normal motion stays inside the limits.
+- **Self-check (runtime):** Stretch and compress the spring past both limits in a Studio test, record SpringConstraint.CurrentLength and the attached part's velocity, and check the length never leaves the allowed range. Pass when: The spring stays within its limits and either stops or rebounds at the ends as the design specifies.
+- **Micro-insights:** Synopsis: Roblox constraints, ownership and NPC movement (syn_D06_6_w41). API names were checked against Roblox creator-docs as cached on 2027-01-01.
+- **Linked challenges:** `pairs_with` `ch_spring_secondary_motion`: Another use of springs where motion at the end of a range matters.; `pairs_with` `ch_raycast_vehicle_suspension_teleport_damper_kick`: Related vehicle suspension behavior.
+- **Playbooks:** [roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md](../../engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md#wave-41-troubleshooting)
+- **Sources:** [1](https://create.roblox.com/docs/reference/engine/classes/SpringConstraint)
+- **Attribution:** Roblox Creator Documentation, licensed CC BY 4.0 (code samples MIT); content paraphrased
+
+### Roblox enemy characters do not jump over obstacles when AutoJumpEnabled is on (`ch_roblox_npc_autojump_does_not_work`)
+- **Platforms / Engine / Language:** roblox | `roblox` | luau
+- **Symptom:** A touch player automatically jumps over small steps, but an enemy NPC with Humanoid.AutoJumpEnabled set to true walks into the same steps and stops.
+- **Root cause:** Humanoid.AutoJumpEnabled applies only to a player's own character, and only when that player uses touch controls.
+- **Fix:** Drive NPC jumps explicitly. Use PathfindingService with AgentCanJump enabled and set Humanoid.Jump to true when the NPC reaches a waypoint whose PathWaypoint.Action is Enum.PathWaypointAction.Jump, or raycast ahead and trigger a jump for custom movement.
+- **Self-check (runtime):** Send a touch-controlled player and an NPC toward the same low obstacle with AutoJumpEnabled on both, then repeat with the NPC path follower handling jump waypoints. Pass when: The NPC crosses the obstacle only with explicit jump handling, and it does not jump repeatedly on flat ground.
+- **Micro-insights:** Synopsis: Roblox constraints, ownership and NPC movement (syn_D06_6_w41). API names were checked against Roblox creator-docs as cached on 2027-01-01.
+- **Failed attempt (context_mismatch):** Enabling Humanoid.AutoJumpEnabled on an NPC. The property is limited to player characters using touch controls, so the NPC still does not jump.
+- **Linked challenges:** `pairs_with` `ch_roblox_pathfinding_computed_while_character_falling`: Both concern NPC path following around vertical changes.; `pairs_with` `ch_roblox_walk_to_point_set_without_moveto`: NPC movement must be triggered explicitly.
+- **Playbooks:** [roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md](../../engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md#wave-41-troubleshooting)
+- **Sources:** [1](https://create.roblox.com/docs/reference/engine/classes/Humanoid), [2](https://create.roblox.com/docs/reference/engine/classes/PathfindingService), [3](https://create.roblox.com/docs/characters/pathfinding)
+- **Attribution:** Roblox Creator Documentation, licensed CC BY 4.0 (code samples MIT); content paraphrased
+
+### Phaser collisions or pickups stop working after adding a process callback (`ch_phaser_collision_process_callback_missing_return`)
+- **Platforms / Engine / Language:** web | `phaser` | js_ts
+- **Symptom:** A game adds a process callback to an Arcade Physics collider or overlap to do extra work, and afterward objects pass through each other or pickups are no longer collected.
+- **Root cause:** Phaser treats the process callback as a filter. If it does not return true, the collision or overlap is skipped.
+- **Fix:** Return true from every path of the process callback that should allow the collision, and false only for cases to filter out. Put actions that should run after a successful contact in the collide or overlap callback instead.
+- **Self-check (runtime):** Create a collider with a process callback that filters some objects; run contacts for allowed and filtered objects and count collision callbacks and separation results. Pass when: Allowed objects collide and filtered objects do not, with exactly one collision callback per expected contact.
+- **Micro-insights:** Synopsis: Collision responses, movement helpers and physics timing (syn_D06_4_w41). API names were checked against Phaser 4.3.0.
+- **Failed attempt (context_mismatch):** Performing extra work in processCallback without returning a value. A callback that returns nothing is treated as rejecting the collision.
+- **Linked challenges:** `pairs_with` `fm_arcade_physics_pair_never_registered`: If collisions are still missing, check that the pair is registered.; `pairs_with` `fm_collision_filter_pair_not_mutual`: Both concern filtering which contacts occur.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-41-troubleshooting)
+- **Sources:** [1](https://github.com/phaserjs/phaser/blob/v4.3.0/src/physics/arcade/ArcadePhysics.js), [2](https://github.com/phaserjs/phaser/blob/v4.3.0/src/physics/arcade/Collider.js)
+- **Attribution:** Phaser 4.3.0 source and documentation comments, licensed MIT; content paraphrased
+
+### A Phaser enemy sent with moveTo misses a moving target and keeps going past it (`ch_phaser_moveto_does_not_track_or_stop`)
+- **Platforms / Engine / Language:** web | `phaser` | js_ts
+- **Symptom:** An enemy is told once to move toward the player or a patrol point. It heads to where the player used to be and continues past the destination.
+- **Root cause:** ArcadePhysics.moveTo() and moveToObject() set a velocity once. They do not follow a moving target or stop the body on arrival.
+- **Fix:** Recompute the velocity while chasing a moving target, and in update check the distance to the destination, calling body.stop() when the object is within a small arrival distance. Account for drag and acceleration, which can slow or prevent the motion.
+- **Self-check (runtime):** Run one patrol toward a fixed point and one chase after a moving target at several frame rates; record final distance and velocity after the expected arrival time. Pass when: The patrolling object stops at its point and the chasing object reaches the moving target.
+- **Micro-insights:** Synopsis: Collision responses, movement helpers and physics timing (syn_D06_4_w41). API names were checked against Phaser 4.3.0.
+- **Linked challenges:** `pairs_with` `ch_roblox_npc_autojump_does_not_work`: Enemy movement helpers in both engines need game code to finish or adjust the motion.; `pairs_with` `ch_pickup_magnet_radius`: Both implement object movement toward a target with an arrival condition.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-41-troubleshooting)
+- **Sources:** [1](https://github.com/phaserjs/phaser/blob/v4.3.0/src/physics/arcade/ArcadePhysics.js), [2](https://github.com/phaserjs/phaser/blob/v4.3.0/src/physics/arcade/Body.js)
+- **Attribution:** Phaser 4.3.0 source and documentation comments, licensed MIT; content paraphrased
+
+### Platform-carry or speed logic in Phaser reads the previous frame's movement (`ch_phaser_final_physics_delta_read_too_early`)
+- **Platforms / Engine / Language:** web | `phaser` | js_ts
+- **Symptom:** A game reads an Arcade Physics body's final movement during update to carry a passenger or animate speed, and the result lags by one frame.
+- **Root cause:** Body.deltaXFinal() and deltaYFinal() are calculated during post-update. Reading them in update returns the previous frame's values.
+- **Fix:** Read deltaXFinal() and deltaYFinal() in a listener for the scene's postupdate or render event, or use values intended for the current update when approximate movement is enough.
+- **Self-check (runtime):** Move a body with a different velocity on each frame and record deltaXFinal() during update and during postupdate; compare both with the body's actual position change. Pass when: The postupdate reading matches the current frame's movement.
+- **Micro-insights:** Synopsis: Collision responses, movement helpers and physics timing (syn_D06_4_w41). API names were checked against Phaser 4.3.0.
+- **Linked challenges:** `pairs_with` `fm_web_physics_step_once_per_animation_frame`: Both depend on when the browser physics step runs relative to game updates.; `pairs_with` `ch_roblox_moving_platform_momentum`: Both concern carrying a character with a moving platform.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-41-troubleshooting)
+- **Sources:** [1](https://github.com/phaserjs/phaser/blob/v4.3.0/src/physics/arcade/Body.js), [2](https://github.com/phaserjs/phaser/blob/v4.3.0/src/scene/events/POST_UPDATE_EVENT.js), [3](https://github.com/phaserjs/phaser/blob/v4.3.0/src/scene/events/RENDER_EVENT.js)
+- **Attribution:** Phaser 4.3.0 source and documentation comments, licensed MIT; content paraphrased
+
+### A Phaser obstacle set to not pushable still shifts when hit (`ch_phaser_pushable_false_is_not_immovable`)
+- **Platforms / Engine / Language:** web | `phaser` | js_ts
+- **Symptom:** A heavy crate or pillar is made non-pushable so the player cannot move it, but collisions still change its position.
+- **Root cause:** In Arcade Physics, pushable controls how collision velocity is distributed. It is different from immovable, which prevents the body from being moved or separated by collisions.
+- **Fix:** Call setImmovable(true) on the Arcade Physics body or game object for obstacles that must not move during collisions. Use setPushable(false) only when the intended behavior is to reflect velocity back to the other body.
+- **Self-check (runtime):** Send a moving body into two identical obstacles, one with setPushable(false) and one with setImmovable(true), and record both obstacles' positions before and after. Pass when: The immovable obstacle stays at its original position.
+- **Micro-insights:** Synopsis: Collision responses, movement helpers and physics timing (syn_D06_4_w41). API names were checked against Phaser 4.3.0.
+- **Failed attempt (context_mismatch):** Setting pushable to false to anchor a dynamic obstacle. The Phaser documentation distinguishes pushable from immovable and directs users to setImmovable when a body must never move or separate.
+- **Linked challenges:** `pairs_with` `ch_phaser_arcade_static_body_not_updated_after_origin_change`: Compare immovable dynamic bodies with static bodies.; `pairs_with` `ch_phaser_collision_process_callback_missing_return`: Both affect the result of Arcade Physics collisions.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-41-troubleshooting)
+- **Sources:** [1](https://github.com/phaserjs/phaser/blob/v4.3.0/src/physics/arcade/Body.js), [2](https://github.com/phaserjs/phaser/blob/v4.3.0/src/physics/arcade/components/Immovable.js), [3](https://github.com/phaserjs/phaser/blob/v4.3.0/src/physics/arcade/components/Pushable.js)
+- **Attribution:** Phaser 4.3.0 source and documentation comments, licensed MIT; content paraphrased
+
+### Babylon.js VR teleportation lets players target floors behind walls (`ch_babylon_vr_teleport_ray_passes_through_walls`)
+- **Platforms / Engine / Language:** vr, web | `babylon` | js_ts
+- **Symptom:** A VR player aims over or through a wall and teleports into a locked room or outside the intended play area.
+- **Root cause:** By default, Babylon.js teleportation does not block the teleport ray with every pickable mesh; blockAllPickableMeshes defaults to false.
+- **Fix:** Add the level's walls to pickBlockerMeshes, or set blockAllPickableMeshes to true so pickable meshes block the ray, when creating the WebXR teleportation feature. Keep the allowed destinations in floorMeshes, or use snapPointsOnly with snapPositions for tightly controlled locations.
+- **Self-check (runtime):** With an emulated controller, aim a teleport ray at an open floor, at a floor behind a wall, and over a registered blocker; attempt each teleport and record the resulting camera position. Pass when: Open-floor teleports succeed and teleports through blocking walls are rejected.
+- **Micro-insights:** Synopsis: Collision responses, movement helpers and physics timing (syn_D06_4_w41). API names were checked against Babylon.js 9.40.0.
+- **Linked challenges:** `pairs_with` `ch_vr_teleport_arc_targeting`: General rules for valid teleport destinations.; `pairs_with` `fm_babylon_snap_turn_breaks_after_teleport_with_empty_floormeshes`: Check floor configuration when setting up teleport blockers.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-41-troubleshooting), [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-41-troubleshooting)
+- **Sources:** [1](https://github.com/BabylonJS/Babylon.js/blob/9.40.0/packages/dev/core/src/XR/features/WebXRControllerTeleportation.pure.ts)
+- **Attribution:** Babylon.js 9.40.0 source and documentation comments, licensed Apache-2.0; content paraphrased

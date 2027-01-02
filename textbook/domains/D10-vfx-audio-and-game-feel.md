@@ -1649,6 +1649,7 @@ Merged from the Wave 8 failure-class research streams (December 29, 2026). Each 
 - **Failure class:** audio_vfx
 - **Root cause:** A play request made while browser audio is locked is dropped for sounds the engine does not treat as auto-starting, and unlocking only starts the sounds that were marked to autoplay or loop, so other sounds need a fresh play call after unlocking.
 - **Fix:** Check whether audio is unlocked before playing (Babylon.js Engine.audioEngine.unlocked), and start title music from the unlock event, or set looping or autoplay on sounds that should begin as soon as audio unlocks. Queue one-shots that must still be heard and replay them when unlocked.
+- **Currency:** outdated detail (Babylon.js 9.40.0). [Engine.audioEngine](https://github.com/BabylonJS/Babylon.js/blob/9.40.0/packages/dev/core/src/Engines/abstractEngine.pure.ts) is deprecated in favor of AudioEngineV2. For new Babylon.js audio, create an AudioEngineV2 with CreateAudioEngineAsync() and await unlockAsync() before starting sounds. The legacy check remains valid for projects on the old audio engine.
 - **Signals:** The unmute button will not auto-start one-shot sounds; music.play() is called, the audio has not been unlocked
   - Variant (babylon): Check Engine.audioEngine.unlocked before playing; start title music from the unlock event, or set loop or autoplay on sounds that should begin once unlocked; replay queued one-shots on unlock.
   - Variant (phaser): If sound.locked, start title music from the UNLOCKED event; otherwise play it directly.
