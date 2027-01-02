@@ -4047,7 +4047,7 @@ Added by Wave 32 thin-coverage research (December 30, 2026). Each entry mirrors 
 - **Platforms / Engine / Language:** pc, mobile, web | `libgdx` | java_kotlin
 - **Symptom:** On some devices, movement, timers or physics occasionally jump backward for a frame, because Gdx.graphics.getDeltaTime() returns a negative value.
 - **Root cause:** Some multicore devices have unstable clocks, so System.nanoTime() can return a smaller value than on the previous frame. currentTimeMillis can also change when the clock is synchronized. A negative difference then became a negative delta time.
-- **Fix:** Update libGDX to a release with the negative delta fix (PR #7752, listed for 1.14.3). On older versions, clamp the delta time to zero or more before using it for movement or timers.
+- **Fix:** Update libGDX to 1.14.1 or later, which includes the negative delta fix (PR #7752). On older versions, clamp the delta time to zero or more before using it for movement or timers.
 - **Self-check (runtime):** Run the game while logging Gdx.graphics.getDeltaTime() every frame, including on a multicore Android device, and check that no value is negative. Pass when: The delta time is never negative, and movement and timers never run backward.
 - **Micro-insights:** Synopsis: Physics and parenting results that differ by platform or are left half-reverted (syn_D06_4_w48). API names were checked against libGDX source at 57ff8e8 (1.14.3).
 - **Linked challenges:** `pairs_with` `fm_libgdx_box2d_velocity_scaled_by_delta_before_step`: Both are libGDX cases where delta time is used wrongly in movement or physics.
