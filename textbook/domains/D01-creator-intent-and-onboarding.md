@@ -676,6 +676,56 @@ Beginner projects break on settings the creator never sees: Roblox Studio refuse
 
 **Meta-thought:** Preflight the project settings a build or playtest depends on (Studio API access, HTTP, scene lists, default map) before blaming code, and after combining parallel work open the result and replay it rather than trusting a clean merge.
 
+### Wave 46 domain synopsis: D01
+
+D01: Project setup and VR startup can ignore feature overrides, load patches too late, activate more than one XR origin, read client-only VR state on the server, or use the wrong tracking origin or frame pacing.
+
+**Domain meta-thought (steward-D01):** Read settings through the API that applies overrides, load packs before preloads, keep one active XR origin, and match VR origin and frame settings to the device.
+
+### Wave 46: Project settings, packs and VR project setup that ignore overrides or timing (syn_D01_1_w46)
+
+*D01.1 Fresh Start vs Non-Destructive Drop-In Audit; synthesized for lead-D01-1 and steward-D01.*
+
+Project configuration can be stored correctly and still be ignored by the code or timing that reads it. Godot ProjectSettings.get_setting() does not apply feature-tag overrides; get_setting_with_override() does. A Godot resource pack loaded after a menu has preloaded scenes does not change those scenes, so the pack belongs in an autoload _init(). Unreal VR projects can have their own frame pacing disturbed by Smooth Frame Rate, Use Fixed Frame Rate, or a Custom TimeStep.
+
+**Setup conditions:** godot (4.8 docs), unreal (5.9 docs).
+
+**Nodes:** `ch_godot_project_setting_feature_override_ignored_by_get_setting`, `ch_godot_resource_pack_loaded_after_preload_has_no_effect`, `ch_unreal_vr_smooth_or_fixed_frame_rate_interferes`.
+
+**Backlog assignments:** `D01.1-009`.
+
+**Meta-thought:** Check the API or project setting that actually applies an override, and apply patches and VR frame settings before later systems lock in earlier values.
+
+**Hypotheses:** 
+
+### Wave 46: VR origin and client-only VR state at startup (syn_D01_4_w46)
+
+*D01.4 Adaptive Facilitation & Progressive Disclosure (L0-L3); synthesized for lead-D01-4 and steward-D01.*
+
+VR startup depends on which origin is active and which side of the client-server boundary owns headset state. Unity says never to have more than one active XR Origin in a scene. Roblox VRService.VREnabled and the touchpad and navigation methods work only in a LocalScript. Unreal seated VR uses an Eye Level tracking origin with a raised camera, while standing VR uses Floor Level with the camera origin at ground level.
+
+**Setup conditions:** roblox (creator-docs 5ed90bf), unity (6000.7 manual), unreal (5.9 docs).
+
+**Nodes:** `ch_unity_more_than_one_active_xr_origin`, `ch_roblox_vrservice_client_only_members_from_server_script`, `ch_unreal_vr_tracking_origin_mismatch_seated_standing`.
+
+**Backlog assignments:** `D01.4-008`.
+
+**Meta-thought:** Keep one active XR origin, read headset state on the client, and match the tracking origin to seated or standing play.
+
+**Hypotheses:** 
+
+### Wave 46 cross-domain links
+
+- `ch_godot_resource_pack_loaded_after_preload_has_no_effect` (D01) **pairs_with** `fm_godot_export_includes_nonresource_secret_files` (D04): Both concern what a Godot export or resource pack actually contains.
+- `ch_unreal_vr_smooth_or_fixed_frame_rate_interferes` (D01) **pairs_with** `ch_roblox_vr_comfort_settings_and_performance_practices` (D18): Both concern keeping VR frame rate stable.
+- `ch_unreal_vr_smooth_or_fixed_frame_rate_interferes` (D01) **pairs_with** `engine_vr_xr_pack` (D18): VR guidance for this challenge.
+- `ch_unity_more_than_one_active_xr_origin` (D01) **pairs_with** `engine_vr_xr_pack` (D18): VR guidance for this challenge.
+- `ch_roblox_vrservice_client_only_members_from_server_script` (D01) **pairs_with** `ch_roblox_vr_recenter_only_works_in_localscript` (D03): Both are Roblox VRService members that work only in a LocalScript.
+- `ch_roblox_vrservice_client_only_members_from_server_script` (D01) **pairs_with** `ch_roblox_model_getpersistentplayers_differs_between_script_and_localscript` (D07): Both Roblox APIs behave differently in a Script and a LocalScript.
+- `ch_roblox_vrservice_client_only_members_from_server_script` (D01) **pairs_with** `engine_vr_xr_pack` (D18): VR guidance for this challenge.
+- `ch_unreal_vr_tracking_origin_mismatch_seated_standing` (D01) **pairs_with** `ch_godot_xr_room_scale_characterbody_parent_checks_wrong_location` (D07): Both concern where the VR player is relative to the tracking origin.
+- `ch_unreal_vr_tracking_origin_mismatch_seated_standing` (D01) **pairs_with** `engine_vr_xr_pack` (D18): VR guidance for this challenge.
+
 ### Cross-domain links
 
 Typed edges that connect this domain to other domains after the Wave 4 merge. Hypothesis links are untested.
@@ -1583,3 +1633,78 @@ Added by Wave 32 thin-coverage research (December 30, 2026). Each entry mirrors 
 - **Micro-insights:** Babylon.js PR #15027 (merged 2024-05-03): changed ThinEngine default options.xrCompatible from true to false and made the canvas XR-compatible on demand when entering WebXR. Babylon.js forum 'Browser back/forward cache is blocked when using Babylon.js due to WebXR': on versions prior to PR #15027, passing new Engine(canvas, true, { xrCompatible: false }) unblocked bfcache, and ScreenshotTools.CreateScreenshot (via DumpTools) hit the old ThinEngine default. Babylon.js 9.40 types: engine options include xrCompatible.
 - **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-39-troubleshooting)
 - **Sources:** [1](https://forum.babylonjs.com/t/browser-back-forward-cache-is-blocked-when-using-babylon-js-due-to-webxr/49903), [2](https://github.com/BabylonJS/Babylon.js/pull/15027)
+
+## Wave 46: Challenge Playbook & Micro-Insights
+
+### Godot code reads the base project setting instead of its platform feature-tag override (`ch_godot_project_setting_feature_override_ignored_by_get_setting`)
+- **Platforms / Engine / Language:** pc | `godot` | gdscript
+- **Symptom:** A desktop build sets a platform-specific value with a feature tag such as application/config/name.windows, but the running game still uses the base value.
+- **Root cause:** ProjectSettings.get_setting() does not take feature tag overrides into account automatically. ProjectSettings.get_setting_with_override() applies the override for the current OS features when one exists and is valid.
+- **Fix:** Read settings that have feature-tag overrides with ProjectSettings.get_setting_with_override(name). Use get_setting_with_override_and_custom_features(name, features) when the override should follow a custom feature list instead of the current OS.
+- **Self-check (runtime):** Add a feature-tag override for the desktop platform under test, print both ProjectSettings.get_setting() and ProjectSettings.get_setting_with_override() for that setting in an exported build, and compare them. Pass when: get_setting() returns the base value and get_setting_with_override() returns the platform override on the matching platform.
+- **Micro-insights:** Synopsis: Project settings, packs and VR project setup that ignore overrides or timing (syn_D01_1_w46). API names were checked against Godot 4.8 docs (godot-docs d9f779c) and Godot 4.8-stable source.
+- **Linked challenges:** `pairs_with` `ch_godot_resource_pack_loaded_after_preload_has_no_effect`: Both are Godot project setup steps whose effect depends on which API or timing is used.
+- **Playbooks:** [godot/PLAYBOOK.md](../../engines/godot/PLAYBOOK.md#wave-46-troubleshooting), [pc/PLAYBOOK.md](../../engines/pc/PLAYBOOK.md#wave-46-troubleshooting)
+- **Sources:** [1](https://github.com/godotengine/godot-docs/blob/d9f779cf200bef3c865a76aa9b2e61cd90e85ed3/classes/class_projectsettings.rst)
+- **Attribution:** Godot Engine documentation, licensed CC BY 3.0; content paraphrased
+
+### A Godot resource pack loaded from the menu does not change scenes that were already preloaded (`ch_godot_resource_pack_loaded_after_preload_has_no_effect`)
+- **Platforms / Engine / Language:** pc | `godot` | gdscript
+- **Symptom:** A patch or DLC pack is loaded with ProjectSettings.load_resource_pack(), but the menu and the scenes it preloads still show the original resources.
+- **Root cause:** If a resource pack is loaded too late, resources that were already preloaded, for example by a menu scene using preload(), keep the files loaded before the pack. The pack must be loaded as early as possible.
+- **Fix:** Load the pack in an autoload script's _init(), not in _enter_tree() or _ready(), so it is mounted before other scenes preload their resources.
+- **Self-check (runtime):** Build a base project whose menu preloads a scene, export a pack that replaces a resource in that scene, load the pack from the menu _ready(), then from an autoload _init(), and compare the scene. Pass when: The replacement appears only when the pack is loaded in the autoload _init() before the preload runs.
+- **Micro-insights:** Synopsis: Project settings, packs and VR project setup that ignore overrides or timing (syn_D01_1_w46). API names were checked against Godot 4.8 docs (godot-docs d9f779c) and Godot 4.8-stable source.
+- **Failed attempt (context_mismatch):** Loading the pack in the menu scene after it preloaded the next scene. The pack loads successfully but the preloaded scene does not change.
+- **Linked challenges:** `pairs_with` `fm_godot_export_includes_nonresource_secret_files`: Both concern what a Godot export or resource pack actually contains.
+- **Playbooks:** [godot/PLAYBOOK.md](../../engines/godot/PLAYBOOK.md#wave-46-troubleshooting), [pc/PLAYBOOK.md](../../engines/pc/PLAYBOOK.md#wave-46-troubleshooting)
+- **Sources:** [1](https://github.com/godotengine/godot-docs/blob/d9f779cf200bef3c865a76aa9b2e61cd90e85ed3/tutorials/export/exporting_pcks.rst), [2](https://github.com/godotengine/godot-docs/blob/d9f779cf200bef3c865a76aa9b2e61cd90e85ed3/classes/class_projectsettings.rst)
+- **Attribution:** Godot Engine documentation, licensed CC BY 3.0; content paraphrased
+
+### A Unity XR scene has more than one active XR Origin (`ch_unity_more_than_one_active_xr_origin`)
+- **Platforms / Engine / Language:** vr, pc | `unity` | csharp
+- **Symptom:** A VR scene contains two XR Origin setups, for example a seated rig and a standing rig, and tracking, camera offset or locomotion behave unpredictably.
+- **Root cause:** An XR Origin is the set of GameObjects that transforms XR tracking data into scene world space. Unity's XR scene setup guidance says never to have more than one active XR Origin in a scene; different configurations should be enabled one at a time.
+- **Fix:** Keep only one XR Origin active. If the scene needs different XR Origin configurations, disable the others and enable only the one in use.
+- **Self-check (runtime):** Count active objects with an XROrigin component when the VR scene starts and after each configuration switch. Pass when: Exactly one XR Origin is active at every point in the scene.
+- **Micro-insights:** Synopsis: VR origin and client-only VR state at startup (syn_D01_4_w46). API names were checked against Unity 6000.7 manual, current LTS docs on 2027-01-02.
+- **Linked challenges:** `pairs_with` `ch_unreal_vr_tracking_origin_mismatch_seated_standing`: Both concern which VR origin or tracking origin the scene uses.
+- **Playbooks:** [unity/PLAYBOOK.md](../../engines/unity/PLAYBOOK.md#wave-46-troubleshooting), [pc/PLAYBOOK.md](../../engines/pc/PLAYBOOK.md#wave-46-troubleshooting), [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-46-troubleshooting)
+- **Sources:** [1](https://docs.unity.com/en-us/engine/6000.7/manual/xr/configuring-project-for/scene-setup/origin.md)
+- **Attribution:** Unity Manual 6000.7, copyright Unity Technologies; content paraphrased
+
+### Roblox VR detection, touchpad mode and navigation requests do not work from a server Script (`ch_roblox_vrservice_client_only_members_from_server_script`)
+- **Platforms / Engine / Language:** roblox, vr | `roblox` | luau
+- **Symptom:** A VR experience checks VRService.VREnabled or calls VRService:GetTouchpadMode(), SetTouchpadMode() or RequestNavigation() in a server Script, and the VR state is wrong or the call does nothing useful.
+- **Root cause:** VR device state belongs to the player's client. VRService.VREnabled can only be used in a LocalScript, and GetTouchpadMode(), SetTouchpadMode() and RequestNavigation() only work in a LocalScript. NavigationRequested, TouchpadModeChanged, UserCFrameChanged and UserCFrameEnabled fire locally and can only be used in a LocalScript.
+- **Fix:** Read VREnabled and call the touchpad and navigation methods in a LocalScript. When the server needs the result, send it from that LocalScript through a RemoteEvent.
+- **Self-check (runtime):** In a VR play test, read VRService.VREnabled and call GetTouchpadMode() from a LocalScript and from a server Script, and record both results. Pass when: The LocalScript reports the headset and touchpad state; the server Script does not report the client's VR state.
+- **Micro-insights:** Synopsis: VR origin and client-only VR state at startup (syn_D01_4_w46). Related: ch_roblox_vr_recenter_only_works_in_localscript covers RecenterUserHeadCFrame() and GetUserCFrameEnabled(). API names were checked against Roblox creator-docs 5ed90bf, current on 2027-01-02.
+- **Linked challenges:** `pairs_with` `ch_roblox_vr_recenter_only_works_in_localscript`: Both are Roblox VRService members that work only in a LocalScript.; `pairs_with` `ch_roblox_model_getpersistentplayers_differs_between_script_and_localscript`: Both Roblox APIs behave differently in a Script and a LocalScript.
+- **Playbooks:** [roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md](../../engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md#wave-46-troubleshooting), [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-46-troubleshooting)
+- **Sources:** [1](https://github.com/Roblox/creator-docs/blob/5ed90bf4acbcb49909df8471e15f7bb12870fe37/content/en-us/reference/engine/classes/VRService.yaml)
+- **Attribution:** Roblox Creator Documentation, licensed CC BY 4.0 (code samples MIT); content paraphrased
+
+### An Unreal VR camera uses the wrong tracking origin for a seated or standing experience (`ch_unreal_vr_tracking_origin_mismatch_seated_standing`)
+- **Platforms / Engine / Language:** vr, pc | `unreal` | cpp, blueprint
+- **Symptom:** In a seated VR game the player starts too low or too high, or in a standing game the floor and player height do not match the real room.
+- **Root cause:** Unreal's VR camera setup depends on whether the experience is seated or standing. A seated experience raises the camera origin to the desired player height and calls Set Tracking Origin with Origin set to Eye Level. A standing experience keeps the camera origin at 0 relative to the pawn root, attaches the camera under a scene component at the base of the pawn at ground level, and calls Set Tracking Origin with Floor Level.
+- **Fix:** For seated play, raise the camera origin to the intended height and set the tracking origin to Eye Level. For standing play, place the camera origin at ground level and set the tracking origin to Floor Level.
+- **Self-check (runtime):** Start the VR map in the headset for the intended mode and measure the camera height above the pawn root and the tracking origin setting. Pass when: Seated mode uses Eye Level with the camera raised to the intended height; standing mode uses Floor Level with the camera origin at ground level.
+- **Micro-insights:** Synopsis: VR origin and client-only VR state at startup (syn_D01_4_w46). API names were checked against Unreal Engine 5.9 documentation.
+- **Linked challenges:** `pairs_with` `ch_godot_xr_room_scale_characterbody_parent_checks_wrong_location`: Both concern where the VR player is relative to the tracking origin.
+- **Playbooks:** [unreal/PLAYBOOK.md](../../engines/unreal/PLAYBOOK.md#wave-46-troubleshooting), [pc/PLAYBOOK.md](../../engines/pc/PLAYBOOK.md#wave-46-troubleshooting), [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-46-troubleshooting)
+- **Sources:** [1](https://dev.epicgames.com/documentation/en-us/unreal-engine/xr-best-practices-in-unreal-engine)
+- **Attribution:** Unreal Engine documentation, copyright Epic Games; content paraphrased
+
+### Unreal frame-rate settings interfere with a VR application's own frame pacing (`ch_unreal_vr_smooth_or_fixed_frame_rate_interferes`)
+- **Platforms / Engine / Language:** vr, pc | `unreal` | cpp, blueprint
+- **Symptom:** A VR build judders or runs at an unexpected frame rate even though the headset and project otherwise look correct.
+- **Root cause:** Most VR applications control the VR frame rate themselves. Unreal's XR best practices say to disable Smooth Frame Rate and Use Fixed Frame Rate, and to set Custom TimeStep to None, because those general settings can interfere with VR applications.
+- **Fix:** In Project Settings, General Settings, Framerate section, disable Smooth Frame Rate and Use Fixed Frame Rate, and set Custom TimeStep to None for VR projects.
+- **Self-check (static):** Inspect those three project settings in the VR project and compare headset frame timing before and after changing them. Pass when: Smooth Frame Rate and Use Fixed Frame Rate are off, Custom TimeStep is None, and the VR runtime controls frame pacing.
+- **Micro-insights:** Synopsis: Project settings, packs and VR project setup that ignore overrides or timing (syn_D01_1_w46). API names were checked against Unreal Engine 5.9 documentation.
+- **Linked challenges:** `pairs_with` `ch_roblox_vr_comfort_settings_and_performance_practices`: Both concern keeping VR frame rate stable.
+- **Playbooks:** [unreal/PLAYBOOK.md](../../engines/unreal/PLAYBOOK.md#wave-46-troubleshooting), [pc/PLAYBOOK.md](../../engines/pc/PLAYBOOK.md#wave-46-troubleshooting), [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-46-troubleshooting)
+- **Sources:** [1](https://dev.epicgames.com/documentation/en-us/unreal-engine/xr-best-practices-in-unreal-engine)
+- **Attribution:** Unreal Engine documentation, copyright Epic Games; content paraphrased

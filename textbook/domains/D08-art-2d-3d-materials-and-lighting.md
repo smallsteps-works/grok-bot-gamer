@@ -2121,6 +2121,89 @@ Lighting options depend on where or when they are set. Phaser reads the maximum 
 - `ch_babylon_directional_autocalcshadowzbounds_needs_autoupdateextends` (D08) **pairs_with** `engine_vr_xr_pack` (D18): VR guidance for this challenge.
 - `ch_roblox_atmosphere_glare_and_decay_need_haze` (D08) **pairs_with** `engine_vr_xr_pack` (D18): VR guidance for this challenge.
 
+### Wave 46 domain synopsis: D08
+
+D08: Materials, decals, tiles, shadows and VR lighting can ignore authored data or need a second renderer condition, and screen-space effects can disagree between eyes.
+
+**Domain meta-thought (steward-D08):** Enable the flag, texture or renderer mode that makes the art data or foveation apply, and prefer probes and baked lighting in VR when screen-space methods fail.
+
+### Wave 46: Tile alternatives that do not copy base tile properties (syn_D08_2_w46)
+
+*D08.2 2D Sprites, Pixel Art & Tilemaps; synthesized for lead-D08-2 and steward-D08.*
+
+A Godot alternative tile does not inherit properties from its base tile. Collision, occlusion and custom data must be set again on the alternative if they should match.
+
+**Setup conditions:** godot (4.8 docs).
+
+**Nodes:** `ch_godot_alternative_tile_does_not_inherit_base_properties`.
+
+**Backlog assignments:** `D08.2-011`.
+
+**Meta-thought:** After creating alternative tiles, copy the gameplay properties the base tile had.
+
+**Hypotheses:** 
+
+### Wave 46: Materials, decals and terrain details that ignore unset textures or flags (syn_D08_4_w46)
+
+*D08.4 Causal Surface Wear, PBR Materials & Texture Memory; synthesized for lead-D08-4 and steward-D08.*
+
+Art data can be present and still unused. Godot uses vertex colors as albedo only when vertex_color_use_as_albedo is true. A Godot Decal is visible only if texture_albedo or texture_emission is set, including decals that only change normals or ORM. Unity terrain detail meshes and Paint Details textures need Read/Write enabled.
+
+**Setup conditions:** godot (4.8 docs), unity (6000.7 manual).
+
+**Nodes:** `ch_godot_imported_vertex_colors_ignored_without_flag`, `ch_godot_decal_invisible_without_albedo_or_emission_texture`, `ch_unity_terrain_detail_mesh_requires_read_write`.
+
+**Backlog assignments:** `D08.4-016`.
+
+**Meta-thought:** Enable the material flag, required texture, or Read/Write import option that makes the authored art data take effect.
+
+**Hypotheses:** 
+
+### Wave 46: VR foveation, stereo reflections and shadows (syn_D08_5_w46)
+
+*D08.5 Lighting, Shadows, GI & Reflections; synthesized for lead-D08-5 and steward-D08.*
+
+Lighting and foveation settings often need a second condition. Godot OpenXR foveation on Mobile and Forward+ needs Viewport.vrs_mode set to VRS_XR and is disabled by glow, bloom or depth of field. Unity ignores the runtime foveated rendering level unless the project setting is enabled, and does not support it on the Built-In Render Pipeline. Unreal screen space reflections can fail to match the reflected world in VR, and screen space global illumination can differ between eyes. Godot directional shadows missing on large unsubdivided meshes can be fixed with Pancake Size, but a high value can cause artifacts.
+
+**Setup conditions:** godot (4.8 docs), unity (6000.7 manual), unreal (5.9 docs).
+
+**Nodes:** `ch_godot_openxr_foveation_needs_vrs_xr_and_no_glow`, `ch_unity_foveated_rendering_setting_alone_has_no_effect`, `ch_unreal_vr_screen_space_reflections_misaligned`, `ch_unreal_vr_screen_space_gi_differs_between_eyes`, `ch_godot_directional_shadow_missing_on_large_unsubdivided_mesh`.
+
+**Backlog assignments:** `D08.5-021`.
+
+**Meta-thought:** Enable the renderer mode, project setting and pipeline that the feature requires, and prefer reflection probes and baked lighting in VR when screen-space methods disagree between eyes.
+
+**Hypotheses:** 
+
+### Wave 46: VR meshes with faces removed from unseen sides (syn_D08_3_w46)
+
+*D08.3 3D Modeling, Editable Parts, Retopo & LOD; synthesized for lead-D08-3 and steward-D08.*
+
+Faces removed because a desktop camera cannot see them can become visible in VR, where players look around more freely.
+
+**Setup conditions:** unreal (5.9 docs).
+
+**Nodes:** `ch_unreal_vr_missing_polygon_faces_become_visible`.
+
+**Backlog assignments:** `D08.3-019`.
+
+**Meta-thought:** Keep closed geometry on VR props that players can inspect from behind or inside.
+
+**Hypotheses:** 
+
+### Wave 46 cross-domain links
+
+- `ch_godot_alternative_tile_does_not_inherit_base_properties` (D08) **pairs_with** `ch_godot_gridmap_meshlibrary_ignores_materials_set_on_node` (D07): Both are Godot tile or grid assets that do not pick up properties from the place the author expects.
+- `ch_unity_terrain_detail_mesh_requires_read_write` (D08) **pairs_with** `ch_unity_terrain_created_only_at_runtime_missing_from_build` (D07): Both are Unity Terrain setup requirements.
+- `ch_godot_openxr_foveation_needs_vrs_xr_and_no_glow` (D08) **pairs_with** `fm_ffr_bypassed` (D18): Both are cases where foveation is configured but does not apply.
+- `ch_godot_openxr_foveation_needs_vrs_xr_and_no_glow` (D08) **pairs_with** `engine_vr_xr_pack` (D18): VR guidance for this challenge.
+- `ch_unity_foveated_rendering_setting_alone_has_no_effect` (D08) **pairs_with** `engine_vr_xr_pack` (D18): VR guidance for this challenge.
+- `ch_unreal_vr_screen_space_reflections_misaligned` (D08) **pairs_with** `fm_godot_xr_ssr_same_image_both_eyes` (D14): Both concern screen-space reflections behaving badly in VR.
+- `ch_unreal_vr_screen_space_reflections_misaligned` (D08) **pairs_with** `engine_vr_xr_pack` (D18): VR guidance for this challenge.
+- `ch_unreal_vr_screen_space_gi_differs_between_eyes` (D08) **pairs_with** `engine_vr_xr_pack` (D18): VR guidance for this challenge.
+- `ch_unreal_vr_missing_polygon_faces_become_visible` (D08) **pairs_with** `ch_godot_xr_room_scale_characterbody_parent_checks_wrong_location` (D07): Both are VR world issues that appear because players can move and look more freely.
+- `ch_unreal_vr_missing_polygon_faces_become_visible` (D08) **pairs_with** `engine_vr_xr_pack` (D18): VR guidance for this challenge.
+
 ### Cross-domain links
 
 Typed edges that connect this domain to other domains after the Wave 3 merge. Hypothesis links are untested.
@@ -5144,3 +5227,123 @@ Added by Wave 32 thin-coverage research (December 30, 2026). Each entry mirrors 
 - **Playbooks:** [roblox/ASSETS_3D_VFX_AUDIO_UI.md](../../engines/roblox/ASSETS_3D_VFX_AUDIO_UI.md#wave-45-troubleshooting)
 - **Sources:** [1](https://create.roblox.com/docs/reference/engine/classes/MaterialService)
 - **Attribution:** Roblox Creator Documentation, licensed CC BY 4.0 (code samples MIT); content paraphrased
+
+## Wave 46: Challenge Playbook & Micro-Insights
+
+### Godot OpenXR foveated rendering does nothing because VRS is not set to XR or post effects disable it (`ch_godot_openxr_foveation_needs_vrs_xr_and_no_glow`)
+- **Platforms / Engine / Language:** vr, pc | `godot` | gdscript
+- **Symptom:** A VR project sets the OpenXR foveation level, but the headset image and GPU time do not change.
+- **Root cause:** On the Mobile and Forward+ renderers, Viewport.vrs_mode must be set to Viewport.VRS_XR for foveation to take effect. Foveation is disabled if post effects such as glow, bloom or depth of field are used. OpenXRInterface.foveation_level is accessible only after the interface is initialized.
+- **Fix:** On Mobile or Forward+, set the XR viewport's vrs_mode to Viewport.VRS_XR. Turn off glow, bloom and depth of field if foveation must stay active, and set foveation_level only after the OpenXR interface is initialized.
+- **Self-check (measure):** Run the VR scene on a foveation-capable headset with the foveation level set high, once with vrs_mode left default, once with VRS_XR, and once with glow enabled, and compare GPU frame time. Pass when: GPU time drops only when vrs_mode is VRS_XR and glow, bloom and depth of field are off.
+- **Micro-insights:** Synopsis: VR foveation, stereo reflections and shadows (syn_D08_5_w46). API names were checked against Godot 4.8 docs (godot-docs d9f779c) and Godot 4.8-stable source.
+- **Linked challenges:** `pairs_with` `ch_unity_foveated_rendering_setting_alone_has_no_effect`: Both require an extra renderer or project condition before foveation takes effect.; `pairs_with` `fm_ffr_bypassed`: Both are cases where foveation is configured but does not apply.
+- **Playbooks:** [godot/PLAYBOOK.md](../../engines/godot/PLAYBOOK.md#wave-46-troubleshooting), [pc/PLAYBOOK.md](../../engines/pc/PLAYBOOK.md#wave-46-troubleshooting), [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-46-troubleshooting)
+- **Sources:** [1](https://github.com/godotengine/godot-docs/blob/d9f779cf200bef3c865a76aa9b2e61cd90e85ed3/tutorials/xr/openxr_settings.rst), [2](https://github.com/godotengine/godot-docs/blob/d9f779cf200bef3c865a76aa9b2e61cd90e85ed3/classes/class_openxrinterface.rst), [3](https://github.com/godotengine/godot-docs/blob/d9f779cf200bef3c865a76aa9b2e61cd90e85ed3/classes/class_viewport.rst)
+- **Attribution:** Godot Engine documentation, licensed CC BY 3.0; content paraphrased
+
+### Unity XR foveated rendering is enabled in project settings but has no visible or performance effect (`ch_unity_foveated_rendering_setting_alone_has_no_effect`)
+- **Platforms / Engine / Language:** vr, pc | `unity` | csharp
+- **Symptom:** A Quest or PC VR project turns on foveated rendering in the XR plug-in settings, or sets foveatedRenderingLevel in a script, and the periphery stays full resolution.
+- **Root cause:** Enabling the foveated rendering project setting on its own has no effect, and Unity ignores the runtime foveatedRenderingLevel if the project setting is not enabled. XRDisplaySubsystem can take up to three frames to initialize. Unity does not support foveated rendering with the Built-In Render Pipeline, and Windows standalone XR must use DirectX 12 or Vulkan.
+- **Fix:** Enable foveated rendering in the XR provider plug-in settings, use URP, and on Windows standalone use DirectX 12 or Vulkan. Wait until the XRDisplaySubsystem is initialized, for example three frames, then set XRDisplaySubsystem.foveatedRenderingLevel between 0 and 1.
+- **Self-check (measure):** Enable only the project setting and measure GPU time; then also set foveatedRenderingLevel after three frames and measure again. Record the render pipeline and graphics API. Pass when: The periphery is rendered at lower resolution only when the project setting is enabled, the runtime level is above zero, the pipeline is not Built-In, and the Windows graphics API is DirectX 12 or Vulkan.
+- **Micro-insights:** Synopsis: VR foveation, stereo reflections and shadows (syn_D08_5_w46). API names were checked against Unity 6000.7 manual, current LTS docs on 2027-01-02.
+- **Failed attempt (context_mismatch):** Enabling the foveated rendering project setting without setting the runtime level. The periphery stays at full resolution.
+- **Playbooks:** [unity/PLAYBOOK.md](../../engines/unity/PLAYBOOK.md#wave-46-troubleshooting), [pc/PLAYBOOK.md](../../engines/pc/PLAYBOOK.md#wave-46-troubleshooting), [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-46-troubleshooting)
+- **Sources:** [1](https://docs.unity.com/en-us/engine/6000.7/manual/xr/graphics/foveated-rendering/enable.md), [2](https://docs.unity.com/en-us/engine/6000.7/manual/xr/graphics/foveated-rendering/support.md)
+- **Attribution:** Unity Manual 6000.7, copyright Unity Technologies; content paraphrased
+
+### Unreal screen space reflections do not line up in VR (`ch_unreal_vr_screen_space_reflections_misaligned`)
+- **Platforms / Engine / Language:** vr, pc | `unreal` | cpp, blueprint
+- **Symptom:** Reflective floors or metal in a VR scene show reflections that do not match the objects they reflect, and the mismatch is obvious in the headset.
+- **Root cause:** Screen space reflections still work in VR, but the reflections they produce can have issues matching what they reflect in the world. Reflection probes are cheaper and suffer less from reflection-alignment issues.
+- **Fix:** Use reflection probes instead of screen space reflections for VR scenes where reflection alignment matters.
+- **Self-check (runtime):** View a reflective surface in the headset with SSR enabled and then with reflection probes, and compare whether the reflection lines up with the reflected object. Pass when: Reflections line up with the reflected objects when reflection probes are used.
+- **Micro-insights:** Synopsis: VR foveation, stereo reflections and shadows (syn_D08_5_w46). API names were checked against Unreal Engine 5.9 documentation.
+- **Linked challenges:** `pairs_with` `ch_unreal_vr_screen_space_gi_differs_between_eyes`: Both are Unreal screen-space lighting limits in stereo VR.; `pairs_with` `fm_godot_xr_ssr_same_image_both_eyes`: Both concern screen-space reflections behaving badly in VR.
+- **Playbooks:** [unreal/PLAYBOOK.md](../../engines/unreal/PLAYBOOK.md#wave-46-troubleshooting), [pc/PLAYBOOK.md](../../engines/pc/PLAYBOOK.md#wave-46-troubleshooting), [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-46-troubleshooting)
+- **Sources:** [1](https://dev.epicgames.com/documentation/en-us/unreal-engine/xr-best-practices-in-unreal-engine)
+- **Attribution:** Unreal Engine documentation, copyright Epic Games; content paraphrased
+
+### Unreal screen space global illumination differs between the two VR eyes (`ch_unreal_vr_screen_space_gi_differs_between_eyes`)
+- **Platforms / Engine / Language:** vr, pc | `unreal` | cpp, blueprint
+- **Symptom:** Indirect lighting in a VR scene looks different in the left and right eye, which is uncomfortable.
+- **Root cause:** Screen space techniques can generate differences between the displays for the two eyes in the HMD, and those differences can cause user discomfort.
+- **Fix:** Avoid screen space global illumination in VR. Prefer static lights and lightmaps, and keep dynamic lights few and non-overlapping if dynamic lighting is required.
+- **Self-check (runtime):** Capture the left and right eye views of the same frame with screen space global illumination on, then with baked lighting, and compare indirect lighting between the eyes. Pass when: The two eye views show matching indirect lighting.
+- **Micro-insights:** Synopsis: VR foveation, stereo reflections and shadows (syn_D08_5_w46). API names were checked against Unreal Engine 5.9 documentation.
+- **Playbooks:** [unreal/PLAYBOOK.md](../../engines/unreal/PLAYBOOK.md#wave-46-troubleshooting), [pc/PLAYBOOK.md](../../engines/pc/PLAYBOOK.md#wave-46-troubleshooting), [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-46-troubleshooting)
+- **Sources:** [1](https://dev.epicgames.com/documentation/en-us/unreal-engine/xr-best-practices-in-unreal-engine)
+- **Attribution:** Unreal Engine documentation, copyright Epic Games; content paraphrased
+
+### Polygon faces removed from unseen sides of VR props become visible (`ch_unreal_vr_missing_polygon_faces_become_visible`)
+- **Platforms / Engine / Language:** vr, pc | `unreal` | cpp, blueprint
+- **Symptom:** A VR player looks behind or inside a prop and sees through missing faces into places they should not see.
+- **Root cause:** In non-immersive experiences it is common to remove polygon faces that the player cannot see. In VR, players can look around more freely, so missing faces can let them see things they are not supposed to see.
+- **Fix:** Keep faces on sides of VR props that a player can reach or look around, and check props from angles a desktop camera would not use.
+- **Self-check (runtime):** Inspect VR props from behind, below and inside reachable spaces in the headset, and list any missing faces. Pass when: No reachable viewing angle shows a missing face or the inside of a prop that should be closed.
+- **Micro-insights:** Synopsis: VR meshes with faces removed from unseen sides (syn_D08_3_w46). API names were checked against Unreal Engine 5.9 documentation.
+- **Linked challenges:** `pairs_with` `ch_godot_xr_room_scale_characterbody_parent_checks_wrong_location`: Both are VR world issues that appear because players can move and look more freely.
+- **Playbooks:** [unreal/PLAYBOOK.md](../../engines/unreal/PLAYBOOK.md#wave-46-troubleshooting), [pc/PLAYBOOK.md](../../engines/pc/PLAYBOOK.md#wave-46-troubleshooting), [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-46-troubleshooting)
+- **Sources:** [1](https://dev.epicgames.com/documentation/en-us/unreal-engine/xr-best-practices-in-unreal-engine)
+- **Attribution:** Unreal Engine documentation, copyright Epic Games; content paraphrased
+
+### Godot ignores imported vertex colors unless the material uses them as albedo (`ch_godot_imported_vertex_colors_ignored_without_flag`)
+- **Platforms / Engine / Language:** pc | `godot` | gdscript
+- **Symptom:** A mesh painted with vertex colors imports into Godot and renders with a flat material color.
+- **Root cause:** BaseMaterial3D.vertex_color_use_as_albedo defaults to false. The vertex color is used as the albedo color only when this flag is true.
+- **Fix:** Enable vertex_color_use_as_albedo on the material that should show the mesh vertex colors.
+- **Self-check (runtime):** Import a mesh with distinct vertex colors, render it with the default material flag, then enable vertex_color_use_as_albedo and compare. Pass when: The vertex colors appear only when vertex_color_use_as_albedo is true.
+- **Micro-insights:** Synopsis: Materials, decals and terrain details that ignore unset textures or flags (syn_D08_4_w46). API names were checked against Godot 4.8 docs (godot-docs d9f779c) and Godot 4.8-stable source.
+- **Linked challenges:** `pairs_with` `ch_godot_decal_invisible_without_albedo_or_emission_texture`: Both are Godot material setups where authored color data is ignored until a texture or flag is set.
+- **Playbooks:** [godot/PLAYBOOK.md](../../engines/godot/PLAYBOOK.md#wave-46-troubleshooting), [pc/PLAYBOOK.md](../../engines/pc/PLAYBOOK.md#wave-46-troubleshooting)
+- **Sources:** [1](https://github.com/godotengine/godot-docs/blob/d9f779cf200bef3c865a76aa9b2e61cd90e85ed3/classes/class_basematerial3d.rst)
+- **Attribution:** Godot Engine documentation, licensed CC BY 3.0; content paraphrased
+
+### Godot directional shadows are missing on large objects with unsubdivided meshes (`ch_godot_directional_shadow_missing_on_large_unsubdivided_mesh`)
+- **Platforms / Engine / Language:** pc | `godot` | gdscript
+- **Symptom:** A large floor or terrain mesh casts no directional shadow, or parts of its shadow are missing, even after bias tweaks.
+- **Root cause:** DirectionalLight3D.directional_shadow_pancake_size can fix missing shadows when large objects use unsubdivided meshes. A high pancake size can cause artifacts in the shadows of large objects close to the edge of the frustum, and setting the size to 0 turns pancaking off.
+- **Fix:** If shadows are missing on large unsubdivided meshes and the problem is not shadow bias, adjust Pancake Size. If a high value causes artifacts near the frustum edge, reduce it.
+- **Self-check (runtime):** Place a large unsubdivided mesh under a directional light, record missing shadows, then change Pancake Size and compare the shadow and any edge artifacts. Pass when: The large mesh casts its shadow, and the pancake size is not high enough to create artifacts near the frustum edge.
+- **Micro-insights:** Synopsis: VR foveation, stereo reflections and shadows (syn_D08_5_w46). API names were checked against Godot 4.8 docs (godot-docs d9f779c) and Godot 4.8-stable source.
+- **Linked challenges:** `pairs_with` `ch_unreal_vr_screen_space_reflections_misaligned`: Both are lighting artifacts fixed by changing the lighting method or a shadow parameter.
+- **Playbooks:** [godot/PLAYBOOK.md](../../engines/godot/PLAYBOOK.md#wave-46-troubleshooting), [pc/PLAYBOOK.md](../../engines/pc/PLAYBOOK.md#wave-46-troubleshooting)
+- **Sources:** [1](https://github.com/godotengine/godot-docs/blob/d9f779cf200bef3c865a76aa9b2e61cd90e85ed3/classes/class_directionallight3d.rst), [2](https://github.com/godotengine/godot-docs/blob/d9f779cf200bef3c865a76aa9b2e61cd90e85ed3/tutorials/3d/lights_and_shadows.rst)
+- **Attribution:** Godot Engine documentation, licensed CC BY 3.0; content paraphrased
+
+### A Godot Decal is invisible when it has neither an albedo nor an emission texture (`ch_godot_decal_invisible_without_albedo_or_emission_texture`)
+- **Platforms / Engine / Language:** pc | `godot` | gdscript
+- **Symptom:** A decal meant to change only normals or roughness never appears.
+- **Root cause:** Either Decal.texture_albedo or Decal.texture_emission must be set for the Decal to be visible. A decal that only affects normal or ORM still needs an albedo texture, because the albedo alpha channel determines where the normal and ORM are overridden.
+- **Fix:** Assign an albedo texture even for normal-only or ORM-only decals, and use its alpha as the mask. Set albedo_mix to 0.0 when the decal should not blend albedo.
+- **Self-check (runtime):** Create a decal with only a normal texture, then add an albedo texture with alpha and set albedo_mix to 0, and compare visibility. Pass when: The decal is visible once texture_albedo or texture_emission is set.
+- **Micro-insights:** Synopsis: Materials, decals and terrain details that ignore unset textures or flags (syn_D08_4_w46). API names were checked against Godot 4.8 docs (godot-docs d9f779c) and Godot 4.8-stable source.
+- **Playbooks:** [godot/PLAYBOOK.md](../../engines/godot/PLAYBOOK.md#wave-46-troubleshooting), [pc/PLAYBOOK.md](../../engines/pc/PLAYBOOK.md#wave-46-troubleshooting)
+- **Sources:** [1](https://github.com/godotengine/godot-docs/blob/d9f779cf200bef3c865a76aa9b2e61cd90e85ed3/classes/class_decal.rst)
+- **Attribution:** Godot Engine documentation, licensed CC BY 3.0; content paraphrased
+
+### Unity terrain detail meshes or grass textures do not paint because Read/Write is off (`ch_unity_terrain_detail_mesh_requires_read_write`)
+- **Platforms / Engine / Language:** pc | `unity` | csharp
+- **Symptom:** Adding a detail mesh or grass texture to Terrain Paint Details fails or the details do not appear.
+- **Root cause:** A mesh must have its Read/Write property enabled to be used as a terrain detail mesh. Textures used in the Paint Details panel must also have Read/Write enabled.
+- **Fix:** Enable Read/Write on detail meshes and on textures used for Paint Details, then add them to the terrain again.
+- **Self-check (static):** Try to add a detail mesh and a grass texture with Read/Write disabled, then enable Read/Write and add them again. Pass when: The detail mesh and grass texture can be painted after Read/Write is enabled.
+- **Micro-insights:** Synopsis: Materials, decals and terrain details that ignore unset textures or flags (syn_D08_4_w46). API names were checked against Unity 6000.7 manual, current LTS docs on 2027-01-02.
+- **Linked challenges:** `pairs_with` `ch_unity_terrain_created_only_at_runtime_missing_from_build`: Both are Unity Terrain setup requirements.
+- **Playbooks:** [unity/PLAYBOOK.md](../../engines/unity/PLAYBOOK.md#wave-46-troubleshooting), [pc/PLAYBOOK.md](../../engines/pc/PLAYBOOK.md#wave-46-troubleshooting)
+- **Sources:** [1](https://docs.unity.com/en-us/engine/6000.7/manual/creating-environments/script-terrain/terrain-grass.md)
+- **Attribution:** Unity Manual 6000.7, copyright Unity Technologies; content paraphrased
+
+### A Godot alternative tile does not inherit properties from its base tile (`ch_godot_alternative_tile_does_not_inherit_base_properties`)
+- **Platforms / Engine / Language:** pc | `godot` | gdscript
+- **Symptom:** A flipped or rotated alternative tile loses collision, occlusion or custom data that the base tile has.
+- **Root cause:** When an alternative tile is created, none of the properties from the base tile are inherited. Properties must be set again on the alternative tile if they should match the base tile.
+- **Fix:** After creating an alternative tile, copy the needed collision, navigation, occlusion and custom data properties onto it.
+- **Self-check (static):** Create an alternative tile from a base tile that has collision, and compare the alternative tile's collision and custom data with the base tile. Pass when: Each alternative tile has the properties the game expects, set explicitly.
+- **Micro-insights:** Synopsis: Tile alternatives that do not copy base tile properties (syn_D08_2_w46). API names were checked against Godot 4.8 docs (godot-docs d9f779c) and Godot 4.8-stable source.
+- **Linked challenges:** `pairs_with` `ch_godot_gridmap_meshlibrary_ignores_materials_set_on_node`: Both are Godot tile or grid assets that do not pick up properties from the place the author expects.
+- **Playbooks:** [godot/PLAYBOOK.md](../../engines/godot/PLAYBOOK.md#wave-46-troubleshooting), [pc/PLAYBOOK.md](../../engines/pc/PLAYBOOK.md#wave-46-troubleshooting)
+- **Sources:** [1](https://github.com/godotengine/godot-docs/blob/d9f779cf200bef3c865a76aa9b2e61cd90e85ed3/tutorials/2d/using_tilesets.rst)
+- **Attribution:** Godot Engine documentation, licensed CC BY 3.0; content paraphrased
