@@ -1572,6 +1572,72 @@ AnimationConstraint damping only applies when IsKinematic is false, and a root j
 - `ch_threejs_quaternion_keyframe_track_interpolatesmooth_unsupported` (D09) **pairs_with** `engine_vr_xr_pack` (D18): VR guidance for this challenge.
 - `ch_roblox_applyjointvelocities_skipped_while_joints_connected` (D09) **pairs_with** `ch_ragdoll_explosion_jitter_guards` (D06): Ragdoll transitions depend on joint state and velocities.
 
+### Wave 44 domain synopsis: D09
+
+D09: Character appearance and animation changes fail when rules apply only at spawn, when deformation data is cached, or when animation edits receive the wrong frames or options.
+
+**Domain meta-thought (steward-D09):** Test character changes at spawn and during play, and compare sampled animation results with the intended poses.
+
+### Wave 44: Avatar rig and description rules (syn_D09_2_w44)
+
+*D09.2 2D/3D Rigging, Skinning & Deformation Checks; synthesized for lead-D09-2 and steward-D09.*
+
+Roblox chooses the rig type when a character spawns, so changing between R6 and R15 requires a new character. UseAvatarSettings determines which avatar rules apply and behaves differently depending on the loading method. GraphicTShirt requires a T-Shirt asset.
+
+**Setup conditions:** roblox (creator docs, January 1, 2027).
+
+**Nodes:** `ch_roblox_apply_avatar_rules_cannot_change_existing_rig_type`, `ch_roblox_humanoiddescription_useavatarsettings_changes_which_rules_apply`, `ch_roblox_graphictshirt_requires_tshirt_asset`.
+
+**Backlog assignments:** `D09.2-013`.
+
+**Meta-thought:** Test avatar changes through each loading or spawning method the game actually uses.
+
+**Hypotheses:** Consider but test: Applying the same avatar description through every loading method in an automated test could prevent appearance regressions. Test: introduce a deliberately incorrect UseAvatarSettings value and see whether the comparison fails.
+
+### Wave 44: IK and deformation data that differ from stored or counted values (syn_D09_4_w44)
+
+*D09.4 IK, Procedural Motion & Secondary Motion; synthesized for lead-D09-4 and steward-D09.*
+
+Roblox IKControl:GetChainCount() counts segments, which is one fewer than the number of nodes. three.js WebGLRenderer caches morph attribute data after rendering, so later edits to that data need a new geometry.
+
+**Setup conditions:** roblox (creator docs, January 1, 2027), threejs (r188).
+
+**Nodes:** `ch_roblox_ikcontrol_getchaincount_off_by_one`, `ch_threejs_morph_attribute_data_stale_after_first_render`.
+
+**Backlog assignments:** `D09.4-015`.
+
+**Meta-thought:** Compare the value stored by the program with the data the solver or renderer actually uses.
+
+**Hypotheses:** Consider but test: A debug overlay showing every IK node and the time morph geometry was last replaced could make these errors easier to diagnose. Test: enable it for a valid character and for intentionally broken characters.
+
+### Wave 44: Animation edits and playback options with implicit timing rules (syn_D09_6_w44)
+
+*D09.6 Animation Graphs, Blending, Retargeting & Compression; synthesized for lead-D09-6 and steward-D09.*
+
+three.js KeyframeTrack.trim() keeps only existing keys inside the range and preserves their original times. Phaser stopOnFrame() requires the exact AnimationFrame object. Babylon.js ignores directionSnapAngle when extracting lateral root motion.
+
+**Setup conditions:** babylon (9.40.0), phaser (4.3.0), threejs (r188).
+
+**Nodes:** `ch_threejs_keyframetrack_trim_drops_boundary_keys_and_keeps_times`, `ch_phaser_stoponframe_requires_exact_animation_frame_object`, `ch_babylon_rootmotion_direction_snap_ignored_with_lateral_extraction`.
+
+**Backlog assignments:** `D09.6-018`.
+
+**Meta-thought:** Verify animation edits against sampled poses and exact frame objects, and check which extraction options disable other options.
+
+**Hypotheses:** Consider but test: Sampling extracted animation clips at their boundaries during export could detect lost poses. Test: export clips with cuts both on and between keyframes and compare boundary samples.
+
+### Wave 44 cross-domain links
+
+- `ch_roblox_apply_avatar_rules_cannot_change_existing_rig_type` (D09) **pairs_with** `ch_roblox_starterplayer_defaults_apply_only_to_future_spawns` (D02): Some character settings apply only when spawning.
+- `ch_roblox_apply_avatar_rules_cannot_change_existing_rig_type` (D09) **pairs_with** `engine_vr_xr_pack` (D18): VR guidance for this challenge.
+- `ch_roblox_graphictshirt_requires_tshirt_asset` (D09) **pairs_with** `ch_roblox_playerownsasset_inventory_visibility_and_wrong_item_types` (D16): Roblox asset types are not interchangeable.
+- `ch_roblox_ikcontrol_getchaincount_off_by_one` (D09) **pairs_with** `engine_vr_xr_pack` (D18): VR guidance for this challenge.
+- `ch_threejs_morph_attribute_data_stale_after_first_render` (D09) **pairs_with** `ch_threejs_bufferattribute_usage_fixed_after_first_upload` (D13): Both involve geometry data fixed at first upload.
+- `ch_threejs_morph_attribute_data_stale_after_first_render` (D09) **pairs_with** `engine_vr_xr_pack` (D18): VR guidance for this challenge.
+- `ch_threejs_keyframetrack_trim_drops_boundary_keys_and_keeps_times` (D09) **pairs_with** `engine_vr_xr_pack` (D18): VR guidance for this challenge.
+- `ch_phaser_stoponframe_requires_exact_animation_frame_object` (D09) **pairs_with** `ch_phaser_arcade_image_cannot_play_sprite_animations` (D03): Both concern Phaser frame animation behavior.
+- `ch_babylon_rootmotion_direction_snap_ignored_with_lateral_extraction` (D09) **pairs_with** `ch_babylon_ray_intersectsbox_ignores_ray_length` (D03): Movement direction and attack range both affect gameplay positioning.
+
 ### Cross-domain links
 
 Typed edges that connect this domain to other domains after the Wave 3 merge. Hypothesis links are untested.
@@ -3422,4 +3488,103 @@ Added by Wave 32 thin-coverage research (December 30, 2026). Each entry mirrors 
 - **Linked challenges:** `pairs_with` `fm_babylon_gltf_morph_animation_stutters_crossing_zero`: Morph target updates depend on manager state.
 - **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-43-troubleshooting)
 - **Sources:** [1](https://github.com/BabylonJS/Babylon.js/blob/9.40.0/packages/dev/core/src/Morph/morphTargetManager.ts)
+- **Attribution:** Babylon.js 9.40.0 source and documentation comments, licensed Apache-2.0; content paraphrased
+
+## Wave 44: Challenge Playbook & Micro-Insights
+
+### Applying Roblox avatar rules to an existing character does not switch it between R6 and R15 (`ch_roblox_apply_avatar_rules_cannot_change_existing_rig_type`)
+- **Platforms / Engine / Language:** roblox, vr | `roblox` | luau
+- **Symptom:** A character keeps its old rig after the game applies avatar rules with a different AvatarType, and the engine logs a warning.
+- **Root cause:** AvatarBodyRules.AvatarType chooses the rig of a newly spawned character. Humanoid:ApplyAvatarRulesAsync() cannot change an existing character's rig type; if the requested type differs, that property is ignored with a warning.
+- **Fix:** To change a player's rig, respawn the character from the server with Player:LoadCharacterWithAvatarRulesAsync() and the desired AvatarBodyRules.AvatarType, or set the experience's Avatar Settings before characters spawn.
+- **Self-check (runtime):** Spawn an R15 character, apply R6 rules to the existing character, then respawn it with the R6 rules, and compare Humanoid.RigType after each step. Pass when: Every character that needs the new rig type has that rig type, with no ignored-rig warning left unhandled during normal play.
+- **Micro-insights:** Synopsis: Avatar rig and description rules (syn_D09_2_w44). API names were checked against Roblox creator-docs 5ed90bf, current on 2027-01-01.
+- **Failed attempt (context_mismatch):** Calling Humanoid:ApplyAvatarRulesAsync() to convert a spawned R15 character to R6. The existing rig stays unchanged and the engine logs a warning because the rule only controls newly spawned characters.
+- **Linked challenges:** `pairs_with` `ch_roblox_humanoiddescription_useavatarsettings_changes_which_rules_apply`: Both concern how avatar rules are applied.; `pairs_with` `ch_roblox_starterplayer_defaults_apply_only_to_future_spawns`: Some character settings apply only when spawning.
+- **Playbooks:** [roblox/GENRE_KITS_AND_CHARACTERS.md](../../engines/roblox/GENRE_KITS_AND_CHARACTERS.md#wave-44-troubleshooting), [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-44-troubleshooting)
+- **Sources:** [1](https://create.roblox.com/docs/reference/engine/classes/AvatarBodyRules), [2](https://create.roblox.com/docs/reference/engine/classes/Humanoid), [3](https://create.roblox.com/docs/reference/engine/classes/Player)
+- **Attribution:** Roblox Creator Documentation, licensed CC BY 4.0 (code samples MIT); content paraphrased
+
+### A Roblox character ignores the AvatarRules child of its HumanoidDescription (`ch_roblox_humanoiddescription_useavatarsettings_changes_which_rules_apply`)
+- **Platforms / Engine / Language:** roblox | `roblox` | luau
+- **Symptom:** A character looks different from the appearance or rules stored in its HumanoidDescription, depending on which method applied the description.
+- **Root cause:** HumanoidDescription.UseAvatarSettings controls the AvatarRules child. Humanoid:ApplyDescriptionAsync(), Humanoid:ApplyDescriptionResetAsync() and Players:CreateHumanoidModelFromDescriptionAsync() apply no avatar rules when it is false. Player:LoadCharacterWithHumanoidDescriptionAsync() always applies rules: the description's AvatarRules child when true and present, otherwise the experience's Avatar Settings.
+- **Fix:** Set HumanoidDescription.UseAvatarSettings to true when the description's AvatarRules child should apply. Keep at most one valid AvatarRules child, because an invalid tree or a second child makes these methods raise an error when the flag is true. Use ApplyDescriptionAsync() with the flag false when the character must match the description exactly.
+- **Self-check (runtime):** Create descriptions with a distinct AvatarRules child, toggle UseAvatarSettings, and run both ApplyDescriptionAsync() and LoadCharacterWithHumanoidDescriptionAsync(); record the resulting appearance. Pass when: Each loading path produces the appearance expected for that flag value.
+- **Micro-insights:** Synopsis: Avatar rig and description rules (syn_D09_2_w44). API names were checked against Roblox creator-docs 5ed90bf, current on 2027-01-01.
+- **Linked challenges:** `pairs_with` `ch_roblox_graphictshirt_requires_tshirt_asset`: HumanoidDescription controls the resulting character appearance.
+- **Playbooks:** [roblox/GENRE_KITS_AND_CHARACTERS.md](../../engines/roblox/GENRE_KITS_AND_CHARACTERS.md#wave-44-troubleshooting)
+- **Sources:** [1](https://create.roblox.com/docs/reference/engine/classes/HumanoidDescription), [2](https://create.roblox.com/docs/reference/engine/classes/Humanoid), [3](https://create.roblox.com/docs/reference/engine/classes/Players), [4](https://create.roblox.com/docs/reference/engine/classes/Player)
+- **Attribution:** Roblox Creator Documentation, licensed CC BY 4.0 (code samples MIT); content paraphrased
+
+### A Roblox HumanoidDescription graphic shirt fails or stays blank with a Decal or Image asset (`ch_roblox_graphictshirt_requires_tshirt_asset`)
+- **Platforms / Engine / Language:** roblox | `roblox` | luau
+- **Symptom:** A custom logo does not appear on a character's torso after its image or decal ID is assigned to HumanoidDescription.GraphicTShirt.
+- **Root cause:** HumanoidDescription.GraphicTShirt supplies the Graphic of a ShirtGraphic when Humanoid:ApplyDescriptionAsync() is called. The asset ID must refer to a T-Shirt asset, not a Decal or an Image.
+- **Fix:** Publish the artwork as a T-Shirt asset and assign that asset's ID to GraphicTShirt. If the artwork must cover the whole torso and arms, consider HumanoidDescription.Shirt instead.
+- **Self-check (runtime):** Before applying a description, check the asset type of every nonzero GraphicTShirt ID in a content validation step, then apply the description to a test character. Pass when: Every GraphicTShirt ID refers to a T-Shirt asset and the test character shows the graphic.
+- **Micro-insights:** Synopsis: Avatar rig and description rules (syn_D09_2_w44). API names were checked against Roblox creator-docs 5ed90bf, current on 2027-01-01.
+- **Linked challenges:** `pairs_with` `ch_roblox_playerownsasset_inventory_visibility_and_wrong_item_types`: Roblox asset types are not interchangeable.
+- **Playbooks:** [roblox/GENRE_KITS_AND_CHARACTERS.md](../../engines/roblox/GENRE_KITS_AND_CHARACTERS.md#wave-44-troubleshooting)
+- **Sources:** [1](https://create.roblox.com/docs/reference/engine/classes/HumanoidDescription), [2](https://create.roblox.com/docs/reference/engine/classes/Humanoid)
+- **Attribution:** Roblox Creator Documentation, licensed CC BY 4.0 (code samples MIT); content paraphrased
+
+### Roblox IKControl:GetChainCount() counts segments, so a debug loop misses the end effector (`ch_roblox_ikcontrol_getchaincount_off_by_one`)
+- **Platforms / Engine / Language:** roblox, vr | `roblox` | luau
+- **Symptom:** A loop that reads IK chain nodes never reads the hand or foot at the end of the chain, or it reads an identity CFrame for an invalid chain.
+- **Root cause:** IKControl:GetChainCount() returns the number of parent-child links between ChainRoot and EndEffector. A chain of three parts has a count of 2, and valid node indices run from 1 to GetChainCount() plus 1. It returns 0 when the chain is invalid. IKControl:GetNodeWorldCFrame() returns the identity CFrame for an invalid index or chain.
+- **Fix:** First check that GetChainCount() is greater than zero. Then iterate from 1 through GetChainCount() + 1 when reading all nodes with GetNodeWorldCFrame() or GetNodeLocalCFrame().
+- **Self-check (runtime):** Create an IKControl with known parts and an unset IKControl; collect every node position from both and compare the last position with the end effector. Pass when: The valid chain's collected nodes include both ChainRoot and EndEffector, and the invalid chain is reported instead of treating its identity CFrame as a real pose.
+- **Micro-insights:** Synopsis: IK and deformation data that differ from stored or counted values (syn_D09_4_w44). API names were checked against Roblox creator-docs 5ed90bf, current on 2027-01-01.
+- **Linked challenges:** `pairs_with` `ch_roblox_ikcontrol_requires_parent_animator_and_targets`: Both depend on a valid IKControl chain.; `pairs_with` `ch_babylon_rootmotion_direction_snap_ignored_with_lateral_extraction`: IK and root motion both affect where limbs and characters end up.
+- **Playbooks:** [roblox/GENRE_KITS_AND_CHARACTERS.md](../../engines/roblox/GENRE_KITS_AND_CHARACTERS.md#wave-44-troubleshooting), [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-44-troubleshooting)
+- **Sources:** [1](https://create.roblox.com/docs/reference/engine/classes/IKControl)
+- **Attribution:** Roblox Creator Documentation, licensed CC BY 4.0 (code samples MIT); content paraphrased
+
+### Editing three.js morph attribute data after the first render does not change the character (`ch_threejs_morph_attribute_data_stale_after_first_render`)
+- **Platforms / Engine / Language:** web, vr | `threejs` | js_ts
+- **Symptom:** A facial expression or blend shape changes in the geometry's arrays, but the rendered mesh keeps the old shape.
+- **Root cause:** WebGLRenderer copies a geometry's morphAttributes into a morph texture the first time it renders that geometry. It rebuilds that texture only when the number of morph targets changes or the geometry is disposed, so editing the existing morph data leaves the cached texture unchanged.
+- **Fix:** Finish editing morph attribute data before the first render. To change already-rendered morph data, dispose() the old geometry and create a new geometry with the new morph attributes, then assign it to the mesh. To animate existing shapes, change morphTargetInfluences.
+- **Self-check (runtime):** Render a morphing mesh, change one morph attribute value while keeping the same target count, render again, and compare pixels; repeat with a new geometry. Pass when: No runtime code edits morph attribute data on a rendered geometry without replacing that geometry, and the replacement shows the edited shape.
+- **Micro-insights:** Synopsis: IK and deformation data that differ from stored or counted values (syn_D09_4_w44). API names were checked against three.js r188.
+- **Linked challenges:** `pairs_with` `ch_threejs_bufferattribute_usage_fixed_after_first_upload`: Both involve geometry data fixed at first upload.; `pairs_with` `ch_babylon_morph_target_updates_frozen_not_applied`: Morph changes can fail to reach the rendered mesh.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-44-troubleshooting), [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-44-troubleshooting)
+- **Sources:** [1](https://github.com/mrdoob/three.js/blob/r188/src/core/BufferGeometry.js), [2](https://github.com/mrdoob/three.js/blob/r188/src/renderers/webgl/WebGLMorphtargets.js)
+- **Attribution:** three.js r188 source and documentation comments, licensed MIT; content paraphrased
+
+### A trimmed three.js animation track starts late or changes values near its new boundaries (`ch_threejs_keyframetrack_trim_drops_boundary_keys_and_keeps_times`)
+- **Platforms / Engine / Language:** web, vr | `threejs` | js_ts
+- **Symptom:** Extracting the middle of an animation by calling KeyframeTrack.trim() produces a clip that waits before moving or loses the pose at the cut points.
+- **Root cause:** KeyframeTrack.trim() keeps only keyframes whose times lie within the requested range. It neither adds interpolated keys at the boundaries nor shifts the remaining keys toward time zero. An empty result would be invalid, so it keeps at least one keyframe.
+- **Fix:** Sample the original track at the desired start and end times and insert boundary keys before trimming when those poses matter. After trimming, call KeyframeTrack.shift() with a negative offset to move the segment to the start, shifting every track of the clip by the same amount, and update the AnimationClip duration.
+- **Self-check (runtime):** Trim a linear track with keys at several times, using a range whose endpoints fall between keys, and compare sampled values at the endpoints and after shifting. Pass when: The extracted clip starts at the intended time and its sampled values match the original within the expected tolerance.
+- **Micro-insights:** Synopsis: Animation edits and playback options with implicit timing rules (syn_D09_6_w44). API names were checked against three.js r188.
+- **Linked challenges:** `pairs_with` `ch_phaser_stoponframe_requires_exact_animation_frame_object`: Both depend on the keyframes or frames present in an animation.; `pairs_with` `fm_threejs_retargetclip_drops_last_frame_from_fps`: Both can lose animation poses at clip boundaries.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-44-troubleshooting), [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-44-troubleshooting)
+- **Sources:** [1](https://github.com/mrdoob/three.js/blob/r188/src/animation/KeyframeTrack.js), [2](https://github.com/mrdoob/three.js/blob/r188/src/animation/AnimationClip.js), [3](https://github.com/mrdoob/three.js/blob/r188/src/animation/AnimationUtils.js)
+- **Attribution:** three.js r188 source and documentation comments, licensed MIT; content paraphrased
+
+### Phaser stopOnFrame never stops an animation when given a frame number (`ch_phaser_stoponframe_requires_exact_animation_frame_object`)
+- **Platforms / Engine / Language:** web | `phaser` | js_ts
+- **Symptom:** An attack or jump animation continues past the frame where the game asked it to stop.
+- **Root cause:** Phaser AnimationState.stopOnFrame() stores the supplied value. Each time the animation sets a frame, the state stops only if the stored value is strictly equal to that AnimationFrame object. A numeric index or a frame from another animation does not match.
+- **Fix:** Pass the AnimationFrame object from the current animation, for example currentAnim.frames at the desired index. Verify the stop with the same skipMissedFrames setting the game uses, because the check runs when the animation state sets a frame.
+- **Self-check (runtime):** Play the same animation twice, once calling stopOnFrame with a numeric index and once with the matching AnimationFrame object, using settings that do not skip frames. Pass when: The animation stops when it sets the intended AnimationFrame object.
+- **Micro-insights:** Synopsis: Animation edits and playback options with implicit timing rules (syn_D09_6_w44). API names were checked against Phaser 4.3.0.
+- **Linked challenges:** `pairs_with` `ch_phaser_arcade_image_cannot_play_sprite_animations`: Both concern Phaser frame animation behavior.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-44-troubleshooting)
+- **Sources:** [1](https://github.com/phaserjs/phaser/blob/v4.3.0/src/animations/AnimationState.js)
+- **Attribution:** Phaser 4.3.0 source and documentation comments, licensed MIT; content paraphrased
+
+### Babylon.js RootMotionClip directionSnapAngle has no effect when lateral motion is extracted (`ch_babylon_rootmotion_direction_snap_ignored_with_lateral_extraction`)
+- **Platforms / Engine / Language:** web | `babylon` | js_ts
+- **Symptom:** A walking character still veers slightly even though directionSnapAngle was set to straighten its root motion.
+- **Root cause:** In RootMotionClip, directionSnapAngle is ignored when extractLateralMotion is enabled or when yaw is involved. The implementation calls its direction-snapping step only when lateral extraction is off and there is no yaw.
+- **Fix:** Disable extractLateralMotion in the RootMotionClip options if the clip's straight travel should snap to a character axis, and set directionSnapAngle in radians. If lateral motion must be extracted, author or correct the clip's direction instead.
+- **Self-check (runtime):** Build RootMotionClip twice from the same slightly off-axis clip, with extractLateralMotion false and true, using the same nonzero directionSnapAngle, and compare the extracted travel directions. Pass when: The clip uses the extraction settings that produce the intended movement direction.
+- **Micro-insights:** Synopsis: Animation edits and playback options with implicit timing rules (syn_D09_6_w44). API names were checked against Babylon.js 9.40.0.
+- **Linked challenges:** `pairs_with` `ch_root_motion_crossfade_drift`: Both affect character travel produced by animation.; `pairs_with` `ch_babylon_ray_intersectsbox_ignores_ray_length`: Movement direction and attack range both affect gameplay positioning.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-44-troubleshooting)
+- **Sources:** [1](https://github.com/BabylonJS/Babylon.js/blob/9.40.0/packages/dev/core/src/Animations/rootMotion.ts)
 - **Attribution:** Babylon.js 9.40.0 source and documentation comments, licensed Apache-2.0; content paraphrased

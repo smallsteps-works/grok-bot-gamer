@@ -1999,6 +1999,72 @@ Repeated graphics redraws and unshared bind group layouts leak or multiply GPU o
 
 **Meta-thought:** Run the self-check on each node: reproduce the failure, apply the fix, and confirm the pass condition.
 
+### Wave 44 domain synopsis: D13
+
+D13: Loading, streaming and geometry operations often retain earlier settings or complete later than the calling code expects.
+
+**Domain meta-thought (steward-D13):** Configure resources before creating or queuing them, and measure completion rather than assuming an optimization or removal call freed memory immediately.
+
+### Wave 44: Replication and streaming operations that are asynchronous or server-controlled (syn_D13_6_w44)
+
+*D13.6 Streaming, Loading, Memory Leaks & Roblox Streaming; synthesized for lead-D13-6 and steward-D13.*
+
+Removing a Roblox model's per-player persistence does not immediately remove it if it remains within the streaming radius. Replication focus must be changed on the server. ReplicationFrequency applies only to the alternate replication system and is read when the server starts.
+
+**Setup conditions:** roblox (creator docs, January 1, 2027).
+
+**Nodes:** `ch_roblox_remove_persistent_player_does_not_immediately_unload`, `ch_roblox_replication_focus_calls_from_localscript_do_nothing`, `ch_roblox_replication_frequency_only_read_at_server_start`.
+
+**Backlog assignments:** `D13.6-013`.
+
+**Meta-thought:** Control streaming from the server and measure the resulting state instead of assuming a call takes effect immediately.
+
+**Hypotheses:** Consider but test: A static check that lists streaming calls made from LocalScripts could catch ineffective replication changes. Test: add known server and client calls to a test project and compare the reported list.
+
+### Wave 44: Loading progress, retries and delayed asset data (syn_D13_1_w44)
+
+*D13.1 Frame Budgets, Profiling & Stress Testing; synthesized for lead-D13-1 and steward-D13.*
+
+Roblox RequestQueueSize is not a stable measure of loading progress. A three.js texture allocated before its data is ready needs another update after the data arrives. Phaser copies retry settings into each file when the file is added.
+
+**Setup conditions:** phaser (4.3.0), roblox (creator docs, January 1, 2027), threejs (r188).
+
+**Nodes:** `ch_roblox_contentprovider_requestqueuesize_unreliable_loading_bar`, `ch_threejs_texturesource_dataready_false_needs_another_update`, `ch_phaser_maxretries_applies_only_to_later_files`.
+
+**Backlog assignments:** `D13.1-010`.
+
+**Meta-thought:** Track each asset through configuration, allocation and completed upload, and base loading state on completed work.
+
+**Hypotheses:** Consider but test: Recording asset identifiers together with loading-stage timestamps could distinguish allocation from completed upload. Test: load a delayed texture through both stages and inspect the recorded events.
+
+### Wave 44: Geometry buffer settings and memory that later calls do not change (syn_D13_2_w44)
+
+*D13.2 Draw Calls, Batching, Instancing, LOD & Texture Budgets; synthesized for lead-D13-2 and steward-D13.*
+
+three.js WebGLRenderer applies a buffer's usage only when creating the GPU buffer. Babylon.js optimizeIndices() changes index mappings but keeps the vertex arrays, including unused vertices.
+
+**Setup conditions:** babylon (9.40.0), threejs (r188).
+
+**Nodes:** `ch_threejs_bufferattribute_usage_fixed_after_first_upload`, `ch_babylon_optimizeindices_does_not_remove_unused_vertices`.
+
+**Backlog assignments:** `D13.2-011`.
+
+**Meta-thought:** Measure the actual GPU or memory behavior before and after an optimization call.
+
+**Hypotheses:** Consider but test: Comparing geometry memory before and after optimization across several devices could show which optimization calls matter. Test: measure vertex and index memory on the same mesh using each optimization.
+
+### Wave 44 cross-domain links
+
+- `ch_roblox_replication_focus_calls_from_localscript_do_nothing` (D13) **pairs_with** `ch_roblox_terrain_region_snapshots_do_not_replicate` (D03): Shared world state is controlled on the server.
+- `ch_roblox_contentprovider_requestqueuesize_unreliable_loading_bar` (D13) **pairs_with** `ch_roblox_preloadasync_skips_surfaceappearance_and_materialvariant` (D04): Both concern measuring and completing Roblox preloading.
+- `ch_roblox_contentprovider_requestqueuesize_unreliable_loading_bar` (D13) **pairs_with** `ch_phaser_video_loader_completes_before_video_downloads` (D16): Loader state can differ from the actual availability of content.
+- `ch_roblox_contentprovider_requestqueuesize_unreliable_loading_bar` (D13) **pairs_with** `engine_vr_xr_pack` (D18): VR guidance for this challenge.
+- `ch_threejs_texturesource_dataready_false_needs_another_update` (D13) **pairs_with** `ch_threejs_compressed_texture_mipmaps_must_be_embedded` (D08): Both depend on how WebGLRenderer uploads texture data.
+- `ch_threejs_texturesource_dataready_false_needs_another_update` (D13) **pairs_with** `engine_vr_xr_pack` (D18): VR guidance for this challenge.
+- `ch_phaser_maxretries_applies_only_to_later_files` (D13) **pairs_with** `ch_phaser_setbaseurl_does_not_redirect_queued_files` (D16): Phaser copies both settings when a file is added.
+- `ch_threejs_bufferattribute_usage_fixed_after_first_upload` (D13) **pairs_with** `engine_vr_xr_pack` (D18): VR guidance for this challenge.
+- `ch_babylon_optimizeindices_does_not_remove_unused_vertices` (D13) **pairs_with** `engine_vr_xr_pack` (D18): VR guidance for this challenge.
+
 ### Cross-domain links
 
 Typed edges that connect this domain to other domains after the Wave 4 merge. Hypothesis links are untested.
@@ -2370,3 +2436,102 @@ Added by Wave 32 thin-coverage research (December 30, 2026). Each entry mirrors 
 - **Micro-insights:** GetNetworkPing() returns seconds (multiply by 1000 for ms) and reflects transport estimates only, excluding Lua script queue delays. Roblox Creator Documentation: Player:GetNetworkPing() returns isolated round-trip network latency in seconds and excludes data deserialization or processing. The rolling average itself is a smoothing choice; confirm it with the self-check.
 - **Attribution:** Roblox Creator Documentation, licensed CC BY 4.0 (code samples MIT); content paraphrased
 - **Sources:** https://create.roblox.com/docs/reference/engine/classes/Player#GetNetworkPing https://create.roblox.com/docs/reference/engine/classes/RemoteFunction#InvokeServer
+
+## Wave 44: Challenge Playbook & Micro-Insights
+
+### Roblox Model:RemovePersistentPlayer() does not necessarily unload the model right away (`ch_roblox_remove_persistent_player_does_not_immediately_unload`)
+- **Platforms / Engine / Language:** roblox | `roblox` | luau
+- **Symptom:** A model remains on a player's client after the game stops making it persistent for that player.
+- **Root cause:** Model:RemovePersistentPlayer() only changes behavior when Model.ModelStreamingMode is Enum.ModelStreamingMode.PersistentPerPlayer. After removal, the model is treated as Enum.ModelStreamingMode.Atomic for that player and remains while it is within the target streaming radius.
+- **Fix:** Set Model.ModelStreamingMode to PersistentPerPlayer in Studio or a server Script before using AddPersistentPlayer() and RemovePersistentPlayer(). Do not treat the removal call as a signal that memory was freed; wait until the area streams out, and destroy the model only if nobody needs it.
+- **Self-check (runtime):** In a streaming-enabled test, make a model persistent for a player, remove persistence once while the player is nearby and once while far away, and record whether the client still has the model. Pass when: Memory or lifecycle tests wait for actual streaming state rather than expecting immediate removal, and every per-player persistent model uses PersistentPerPlayer.
+- **Micro-insights:** Synopsis: Replication and streaming operations that are asynchronous or server-controlled (syn_D13_6_w44). API names were checked against Roblox creator-docs 5ed90bf, current on 2027-01-01. Consider but test (consider_but_test, low confidence): Calling RemovePersistentPlayer() before moving a player away may reduce the time a distant model remains on that client. Test: Compare the time until the client loses the model when persistence is removed before and after the player moves away.
+- **Linked challenges:** `pairs_with` `ch_roblox_replication_focus_calls_from_localscript_do_nothing`: Both control which world content is streamed to a player.
+- **Playbooks:** [roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md](../../engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md#wave-44-troubleshooting)
+- **Sources:** [1](https://create.roblox.com/docs/reference/engine/classes/Model)
+- **Attribution:** Roblox Creator Documentation, licensed CC BY 4.0 (code samples MIT); content paraphrased
+
+### Adding or removing a Roblox player's replication focus from a LocalScript has no effect (`ch_roblox_replication_focus_calls_from_localscript_do_nothing`)
+- **Platforms / Engine / Language:** roblox | `roblox` | luau
+- **Symptom:** A client-side spectator or camera script asks to stream another area, but that area never loads, or an old area keeps streaming after the client tries to remove the focus.
+- **Root cause:** Player:AddReplicationFocus() and Player:RemoveReplicationFocus() should only be called on the server and have no effect when called from a LocalScript. Both also have no effect when streaming is disabled.
+- **Fix:** Call both methods from a server Script. If a client needs another area, send a request through a RemoteEvent and let the server validate it. Remove the same part that was added when the extra focus is no longer needed.
+- **Self-check (runtime):** In a streaming-enabled server test, add and remove a distant replication focus from the server and from a LocalScript, and record which parts arrive and leave on the client. Pass when: All replication-focus changes run on the server, and every added focus is removed when its camera or viewer no longer needs it.
+- **Micro-insights:** Synopsis: Replication and streaming operations that are asynchronous or server-controlled (syn_D13_6_w44). API names were checked against Roblox creator-docs 5ed90bf, current on 2027-01-01.
+- **Linked challenges:** `pairs_with` `ch_roblox_terrain_region_snapshots_do_not_replicate`: Shared world state is controlled on the server.
+- **Playbooks:** [roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md](../../engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md#wave-44-troubleshooting)
+- **Sources:** [1](https://create.roblox.com/docs/reference/engine/classes/Player)
+- **Attribution:** Roblox Creator Documentation, licensed CC BY 4.0 (code samples MIT); content paraphrased
+
+### Changing Roblox Workspace.ReplicationFrequency during a game does not change the current server (`ch_roblox_replication_frequency_only_read_at_server_start`)
+- **Platforms / Engine / Language:** roblox | `roblox` | luau
+- **Symptom:** A script changes Workspace.ReplicationFrequency to reduce network load, but replication in the running server appears unchanged.
+- **Root cause:** Workspace.ReplicationFrequency is an Enum.ReplicationMode value. It applies only when Workspace.NextGenerationReplication is enabled. The server reads it once when it starts, and a change takes effect in the next server session. Workspace.NextGenerationReplication is NotScriptable, so a game script cannot read or switch it.
+- **Fix:** Enable the alternate replication system in Studio settings before relying on this property, and configure Workspace.ReplicationFrequency before the server starts. Restart the server to apply later changes. For immediate load reduction, change the number of objects or updates the game itself produces.
+- **Self-check (runtime):** Start two server sessions with different ReplicationFrequency settings under the alternate replication system, and separately change the setting mid-session; compare replication behavior. Pass when: The setting is configured before server start, and no runtime load-control script depends on changing it mid-session.
+- **Micro-insights:** Synopsis: Replication and streaming operations that are asynchronous or server-controlled (syn_D13_6_w44). API names were checked against Roblox creator-docs 5ed90bf, current on 2027-01-01.
+- **Linked challenges:** `pairs_with` `ch_roblox_replication_focus_calls_from_localscript_do_nothing`: Replication settings depend on server configuration.
+- **Playbooks:** [roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md](../../engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md#wave-44-troubleshooting)
+- **Sources:** [1](https://create.roblox.com/docs/reference/engine/classes/Workspace)
+- **Attribution:** Roblox Creator Documentation, licensed CC BY 4.0 (code samples MIT); content paraphrased
+
+### A Roblox loading bar based on ContentProvider.RequestQueueSize jumps or goes backward (`ch_roblox_contentprovider_requestqueuesize_unreliable_loading_bar`)
+- **Platforms / Engine / Language:** roblox, vr | `roblox` | luau
+- **Symptom:** The loading progress bar moves backward, stalls, or reports completion too early.
+- **Root cause:** ContentProvider.RequestQueueSize counts items still waiting to download. New assets enter the client's queue when first used or when ContentProvider:PreloadAsync() is called, so the count can increase as well as decrease and does not give the total amount of work.
+- **Fix:** Preload only essential assets and calculate progress from the number of those assets that have finished loading. The documentation suggests loading assets one at a time to display progress.
+- **Self-check (runtime):** Load a fixed list of assets, start additional asset use during loading, and record both RequestQueueSize and the completed-asset ratio. Pass when: The displayed progress never decreases during one loading phase and reaches completion only after the required assets finish.
+- **Micro-insights:** Synopsis: Loading progress, retries and delayed asset data (syn_D13_1_w44). API names were checked against Roblox creator-docs 5ed90bf, current on 2027-01-01.
+- **Linked challenges:** `pairs_with` `ch_roblox_preloadasync_skips_surfaceappearance_and_materialvariant`: Both concern measuring and completing Roblox preloading.; `pairs_with` `ch_phaser_video_loader_completes_before_video_downloads`: Loader state can differ from the actual availability of content.
+- **Playbooks:** [roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md](../../engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md#wave-44-troubleshooting), [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-44-troubleshooting)
+- **Sources:** [1](https://create.roblox.com/docs/reference/engine/classes/ContentProvider)
+- **Attribution:** Roblox Creator Documentation, licensed CC BY 4.0 (code samples MIT); content paraphrased
+
+### Changing a three.js BufferAttribute usage after the first render does not change the GPU buffer (`ch_threejs_bufferattribute_usage_fixed_after_first_upload`)
+- **Platforms / Engine / Language:** web, vr | `threejs` | js_ts
+- **Symptom:** A frequently updated particle or trail buffer was created as static, and switching it to DynamicDrawUsage later does not affect the existing WebGL buffer.
+- **Root cause:** WebGLRenderer passes attribute.usage to gl.bufferData() only when it creates the buffer. Later updates write data with gl.bufferSubData() and do not change usage. setUsage() only stores the new value on the attribute.
+- **Fix:** Call setUsage(THREE.DynamicDrawUsage) before the first render for buffers that change often. If the usage must change later, create a new buffer attribute with the desired usage before its next render.
+- **Self-check (runtime):** Scan geometries for buffer attributes whose data is updated every frame and compare their initial usage; instrument WebGL calls to record the usage passed at buffer creation. Pass when: Every frequently updated buffer has its intended usage before its first upload.
+- **Micro-insights:** Synopsis: Geometry buffer settings and memory that later calls do not change (syn_D13_2_w44). API names were checked against three.js r188. Consider but test (consider_but_test, low confidence): Recreating a frequently updated static buffer as a new DynamicDrawUsage buffer may improve frame time on some devices. Test: Measure upload and frame times for the same updates with a static buffer and a newly created DynamicDrawUsage buffer on each target device.
+- **Failed attempt (context_mismatch):** Calling BufferAttribute.setUsage(THREE.DynamicDrawUsage) and setting needsUpdate after the buffer was rendered. The attribute stores the new usage and the data is uploaded again, but WebGLRenderer does not recreate the buffer with the new usage.
+- **Linked challenges:** `pairs_with` `ch_babylon_optimizeindices_does_not_remove_unused_vertices`: Both concern geometry data and when changes affect storage.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-44-troubleshooting), [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-44-troubleshooting)
+- **Sources:** [1](https://github.com/mrdoob/three.js/blob/r188/src/core/BufferAttribute.js), [2](https://github.com/mrdoob/three.js/blob/r188/src/renderers/webgl/WebGLAttributes.js)
+- **Attribution:** three.js r188 source and documentation comments, licensed MIT; content paraphrased
+
+### A three.js texture preallocated with dataReady false stays blank after the image becomes available (`ch_threejs_texturesource_dataready_false_needs_another_update`)
+- **Platforms / Engine / Language:** web, vr | `threejs` | js_ts
+- **Symptom:** A game allocates texture memory early, fills in the image later, and the rendered surface still does not show the image.
+- **Root cause:** When TextureSource.dataReady is false, WebGLRenderer allocates memory if necessary but skips transferring the data, then records the source version as handled. Setting dataReady back to true does not by itself mark the source for another upload.
+- **Fix:** After the image is ready, set texture.source.dataReady to true and set texture.source.needsUpdate to true so the next use uploads the pixels.
+- **Self-check (runtime):** Create a test texture with dataReady false, render it, then provide pixel data and set dataReady true; capture the result before and after setting source.needsUpdate. Pass when: The texture shows its actual image after the second upload.
+- **Micro-insights:** Synopsis: Loading progress, retries and delayed asset data (syn_D13_1_w44). API names were checked against three.js r188.
+- **Linked challenges:** `pairs_with` `ch_threejs_compressed_texture_mipmaps_must_be_embedded`: Both depend on how WebGLRenderer uploads texture data.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-44-troubleshooting), [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-44-troubleshooting)
+- **Sources:** [1](https://github.com/mrdoob/three.js/blob/r188/src/textures/TextureSource.js), [2](https://github.com/mrdoob/three.js/blob/r188/src/renderers/webgl/WebGLTextures.js)
+- **Attribution:** three.js r188 source and documentation comments, licensed MIT; content paraphrased
+
+### Babylon.js Mesh.optimizeIndices does not reduce the stored vertex count (`ch_babylon_optimizeindices_does_not_remove_unused_vertices`)
+- **Platforms / Engine / Language:** web, vr | `babylon` | js_ts
+- **Symptom:** After calling optimizeIndices() on a complex mesh, its vertex arrays still contain the same number of vertices.
+- **Root cause:** Mesh.optimizeIndices() remaps indices that refer to duplicate positions and writes the indices back, keeping the original submeshes. It does not remove unused vertices. The work finishes asynchronously and then calls the optional success callback.
+- **Fix:** For meaningful vertex-memory savings, remove unused or duplicate vertices when exporting the asset, or use mesh simplification. Measure the result of optimizeIndices() in its success callback rather than immediately after the call. Check that merged vertices do not incorrectly share different normals or UVs, because this method compares positions.
+- **Self-check (runtime):** Run optimizeIndices() on a mesh containing unused vertices and duplicate positions, and compare vertex counts, index counts and rendered appearance in the callback. Pass when: The asset meets its vertex budget, preserves its submeshes, and does not show shading or texture changes.
+- **Micro-insights:** Synopsis: Geometry buffer settings and memory that later calls do not change (syn_D13_2_w44). API names were checked against Babylon.js 9.40.0.
+- **Linked challenges:** `pairs_with` `ch_roblox_remove_persistent_player_does_not_immediately_unload`: Neither call guarantees that memory is freed.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-44-troubleshooting), [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-44-troubleshooting)
+- **Sources:** [1](https://github.com/BabylonJS/Babylon.js/blob/9.40.0/packages/dev/core/src/Meshes/mesh.pure.ts)
+- **Attribution:** Babylon.js 9.40.0 source and documentation comments, licensed Apache-2.0; content paraphrased
+
+### Increasing Phaser loader maxRetries does not change files already queued (`ch_phaser_maxretries_applies_only_to_later_files`)
+- **Platforms / Engine / Language:** web | `phaser` | js_ts
+- **Symptom:** A game raises the loader's retry count during a weak-network situation, but files already added to the loader still fail after the old number of retries.
+- **Root cause:** Each Phaser Loader File copies its retry count when the file is created. It uses the file's maxRetries, then the XHR settings' maxRetries, then LoaderPlugin.maxRetries. Changing LoaderPlugin.maxRetries affects only files added afterward.
+- **Fix:** Set loader maxRetries before adding files, or pass maxRetries in the individual file configuration for critical assets.
+- **Self-check (runtime):** Queue one file, change the loader's maxRetries, queue a second file, and compare the retryAttempts values stored on both files. Pass when: Every critical file has the intended retry count before loading starts.
+- **Micro-insights:** Synopsis: Loading progress, retries and delayed asset data (syn_D13_1_w44). API names were checked against Phaser 4.3.0.
+- **Linked challenges:** `pairs_with` `ch_phaser_setbaseurl_does_not_redirect_queued_files`: Phaser copies both settings when a file is added.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-44-troubleshooting)
+- **Sources:** [1](https://github.com/phaserjs/phaser/blob/v4.3.0/src/loader/LoaderPlugin.js), [2](https://github.com/phaserjs/phaser/blob/v4.3.0/src/loader/File.js)
+- **Attribution:** Phaser 4.3.0 source and documentation comments, licensed MIT; content paraphrased

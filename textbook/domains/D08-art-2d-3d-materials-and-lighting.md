@@ -2005,6 +2005,75 @@ A Phaser TilemapGPULayer draws from a GPU data texture and does not update when 
 - `ch_babylon_soft_transparent_shadows_need_transparency_shadow` (D08) **pairs_with** `engine_vr_xr_pack` (D18): VR guidance for this challenge.
 - `ch_phaser_tilemap_gpu_layer_stale_after_tile_edit` (D08) **pairs_with** `fm_phaser_tilemap_offset_when_tileset_tile_size_differs` (D07): Tilemap rendering depends on regenerated or matching layer data.
 
+### Wave 44 domain synopsis: D08
+
+D08: Art and lighting can ignore a setting when another property controls it, when surface data was fixed earlier, or when an XR layer or depth buffer follows different rules.
+
+**Domain meta-thought (steward-D08):** Check controlling properties, prepare surface data before creation, and verify XR-specific rendering separately.
+
+### Wave 44: Sky, lighting notifications and shadow bias controlled by another setting (syn_D08_5_w44)
+
+*D08.5 Lighting, Shadows, GI & Reflections; synthesized for lead-D08-5 and steward-D08.*
+
+Lighting settings and notifications have exceptions. Roblox Sky.StarCount shows stars only when CelestialBodiesShown is enabled. Roblox Lighting.LightingChanged does not report changes to GlobalShadows or the fog properties, so those need property-specific listeners. In three.js WebGPURenderer, LightShadow.biasNode overrides the numeric shadow bias.
+
+**Setup conditions:** roblox (creator docs, January 1, 2027), threejs (r188).
+
+**Nodes:** `ch_roblox_sky_stars_hidden_when_celestial_bodies_disabled`, `ch_roblox_lighting_changed_misses_shadow_and_fog_changes`, `ch_threejs_shadow_bias_ignored_when_biasnode_defined`.
+
+**Backlog assignments:** `D08.5-019`.
+
+**Meta-thought:** When changing lighting, check both the controlling switch and whether the event being observed covers that particular property.
+
+**Hypotheses:** Consider but test: A static scan for lighting properties whose controlling setting is disabled could catch missing stars or unchanged shadows before a play test. Test: run the scan on a scene with known disabled and enabled settings and compare its warnings.
+
+### Wave 44: Surface data fixed at creation or interrupted by boundaries (syn_D08_4_w44)
+
+*D08.4 Causal Surface Wear, PBR Materials & Texture Memory; synthesized for lead-D08-4 and steward-D08.*
+
+Some surface properties must be prepared before the object is created. Roblox union smoothing stops at material or color boundaries. A Roblox SurfaceAppearance made with CreateSurfaceAppearanceAsync() keeps the maps it was created with, and EditableImages assigned on the server do not reach clients. three.js compressed textures need their mipmaps embedded before upload.
+
+**Setup conditions:** roblox (creator docs, January 1, 2027), threejs (r188).
+
+**Nodes:** `ch_roblox_union_smoothing_stops_at_material_or_color_boundary`, `ch_roblox_created_surface_appearance_maps_fixed_and_editable_images_checkerboard`, `ch_threejs_compressed_texture_mipmaps_must_be_embedded`.
+
+**Backlog assignments:** `D08.4-014`.
+
+**Meta-thought:** Prepare final surface data during asset creation or object construction, then test the result on the client that renders it.
+
+**Hypotheses:** Consider but test: An asset-import validator that checks embedded mipmaps and uniform union materials could catch these surface problems earlier. Test: import assets with and without each defect and record which ones it flags.
+
+### Wave 44: VR layers and depth values that need special handling (syn_D08_7_w44)
+
+*D08.7 Web & Mobile Rendering Constraints for Art; synthesized for lead-D08-7 and steward-D08.*
+
+Babylon.js WebXR cube layers copy only the rotation of their transform node. Custom code that reads raw WebXR depth must multiply by rawValueToMeters to obtain meters.
+
+**Setup conditions:** babylon (9.40.0).
+
+**Nodes:** `ch_babylon_webxr_cube_layer_ignores_translation`, `ch_babylon_webxr_raw_depth_requires_meter_scale`.
+
+**Backlog assignments:** `D08.7-014`.
+
+**Meta-thought:** For VR rendering, separate what the XR runtime supports from what a normal scene object would do.
+
+**Hypotheses:** Consider but test: A browser test using an emulated WebXR runtime could reproduce incorrect cube-layer placement and depth scaling without a headset. Test: compare the emulated results with a real headset for the same two scenes.
+
+### Wave 44 cross-domain links
+
+- `ch_roblox_sky_stars_hidden_when_celestial_bodies_disabled` (D08) **pairs_with** `engine_vr_xr_pack` (D18): VR guidance for this challenge.
+- `ch_roblox_lighting_changed_misses_shadow_and_fog_changes` (D08) **pairs_with** `ch_roblox_localplayer_arrived_from_teleport_missed_by_late_connection` (D03): Both depend on which engine events a script actually receives.
+- `ch_threejs_shadow_bias_ignored_when_biasnode_defined` (D08) **pairs_with** `engine_vr_xr_pack` (D18): VR guidance for this challenge.
+- `ch_roblox_created_surface_appearance_maps_fixed_and_editable_images_checkerboard` (D08) **pairs_with** `ch_threejs_texturesource_dataready_false_needs_another_update` (D13): Texture content must reach the rendering client at the right time.
+- `ch_roblox_created_surface_appearance_maps_fixed_and_editable_images_checkerboard` (D08) **pairs_with** `ch_roblox_contentprovider_requestqueuesize_unreliable_loading_bar` (D13): Texture and asset loading affect what the client displays.
+- `ch_roblox_created_surface_appearance_maps_fixed_and_editable_images_checkerboard` (D08) **pairs_with** `engine_vr_xr_pack` (D18): VR guidance for this challenge.
+- `ch_threejs_compressed_texture_mipmaps_must_be_embedded` (D08) **pairs_with** `ch_babylon_optimizeindices_does_not_remove_unused_vertices` (D13): Memory optimizations can require changes during asset export.
+- `ch_threejs_compressed_texture_mipmaps_must_be_embedded` (D08) **pairs_with** `engine_vr_xr_pack` (D18): VR guidance for this challenge.
+- `ch_babylon_webxr_cube_layer_ignores_translation` (D08) **pairs_with** `fm_aframe_camera_moved_directly_is_overridden_in_vr` (D03): XR systems control transforms differently from ordinary objects.
+- `ch_babylon_webxr_cube_layer_ignores_translation` (D08) **pairs_with** `engine_vr_xr_pack` (D18): VR guidance for this challenge.
+- `ch_babylon_webxr_raw_depth_requires_meter_scale` (D08) **pairs_with** `ch_babylon_ray_intersectsbox_ignores_ray_length` (D03): Both require an explicit distance calculation.
+- `ch_babylon_webxr_raw_depth_requires_meter_scale` (D08) **pairs_with** `engine_vr_xr_pack` (D18): VR guidance for this challenge.
+
 ### Cross-domain links
 
 Typed edges that connect this domain to other domains after the Wave 3 merge. Hypothesis links are untested.
@@ -4830,4 +4899,103 @@ Added by Wave 32 thin-coverage research (December 30, 2026). Each entry mirrors 
 - **Micro-insights:** Synopsis: Lights and shadows that ignore a setting or no longer apply (syn_D08_5_w43). API names were checked against Babylon.js 9.40.0.
 - **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-43-troubleshooting), [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-43-troubleshooting)
 - **Sources:** [1](https://github.com/BabylonJS/Babylon.js/blob/9.40.0/packages/dev/core/src/Lights/Shadows/shadowGenerator.ts)
+- **Attribution:** Babylon.js 9.40.0 source and documentation comments, licensed Apache-2.0; content paraphrased
+
+## Wave 44: Challenge Playbook & Micro-Insights
+
+### Changing Roblox Sky.StarCount does not show stars when celestial bodies are hidden (`ch_roblox_sky_stars_hidden_when_celestial_bodies_disabled`)
+- **Platforms / Engine / Language:** roblox, vr | `roblox` | luau
+- **Symptom:** A night scene still has no stars after StarCount is raised.
+- **Root cause:** Sky.CelestialBodiesShown controls whether the sun, moon and stars are rendered. When it is false, all three are hidden regardless of the other Sky properties, so Sky.StarCount has no visible effect.
+- **Fix:** Set Sky.CelestialBodiesShown to true before adjusting Sky.StarCount. If the sun or moon must remain hidden, keep in mind that disabling celestial bodies also hides procedural stars; use skybox imagery for stars in that case.
+- **Self-check (runtime):** In a night-time play test, render a Sky with CelestialBodiesShown false and then true, keeping StarCount above zero, and compare the captured frames. Pass when: Every scene that expects procedural stars has CelestialBodiesShown true, and changing that property makes the stars appear.
+- **Micro-insights:** Synopsis: Sky, lighting notifications and shadow bias controlled by another setting (syn_D08_5_w44). API names were checked against Roblox creator-docs 5ed90bf, current on 2027-01-01. Consider but test (consider_but_test, low confidence): Skybox imagery painted with stars may provide a visually similar night sky while CelestialBodiesShown is false. Test: Compare a custom skybox containing painted stars, with CelestialBodiesShown false, against a scene with procedural stars, using the same camera.
+- **Linked challenges:** `pairs_with` `ch_roblox_lighting_changed_misses_shadow_and_fog_changes`: Sky and lighting changes both depend on specific properties.; `pairs_with` `fm_roblox_skybox_orientation_not_in_mirror_reflections_or_per_viewport`: Both concern Roblox sky behavior.
+- **Playbooks:** [roblox/ASSETS_3D_VFX_AUDIO_UI.md](../../engines/roblox/ASSETS_3D_VFX_AUDIO_UI.md#wave-44-troubleshooting), [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-44-troubleshooting)
+- **Sources:** [1](https://create.roblox.com/docs/reference/engine/classes/Sky)
+- **Attribution:** Roblox Creator Documentation, licensed CC BY 4.0 (code samples MIT); content paraphrased
+
+### Roblox Lighting.LightingChanged does not notify scripts when shadows or fog change (`ch_roblox_lighting_changed_misses_shadow_and_fog_changes`)
+- **Platforms / Engine / Language:** roblox | `roblox` | luau
+- **Symptom:** A script that mirrors lighting settings into a UI or another effect stays out of date after GlobalShadows or fog properties change.
+- **Root cause:** Lighting.LightingChanged fires for many Lighting property changes and when a Sky is added or removed, but it never fires when Lighting.GlobalShadows, FogColor, FogStart or FogEnd changes.
+- **Fix:** Connect to Lighting:GetPropertyChangedSignal() for each of GlobalShadows, FogColor, FogStart and FogEnd, or use the general Changed signal, and read the current values in the handler.
+- **Self-check (runtime):** Connect separate listeners to LightingChanged and to GetPropertyChangedSignal for each shadow and fog property, change each property once, and compare the event counts. Pass when: Every shadow and fog change reaches the listener that updates dependent state.
+- **Micro-insights:** Synopsis: Sky, lighting notifications and shadow bias controlled by another setting (syn_D08_5_w44). API names were checked against Roblox creator-docs 5ed90bf, current on 2027-01-01.
+- **Linked challenges:** `pairs_with` `fm_roblox_atmosphere_startdistance_ignored_by_legacy_fog`: Fog properties have additional visibility rules.; `pairs_with` `ch_roblox_localplayer_arrived_from_teleport_missed_by_late_connection`: Both depend on which engine events a script actually receives.
+- **Playbooks:** [roblox/ASSETS_3D_VFX_AUDIO_UI.md](../../engines/roblox/ASSETS_3D_VFX_AUDIO_UI.md#wave-44-troubleshooting)
+- **Sources:** [1](https://create.roblox.com/docs/reference/engine/classes/Lighting), [2](https://create.roblox.com/docs/reference/engine/classes/Object)
+- **Attribution:** Roblox Creator Documentation, licensed CC BY 4.0 (code samples MIT); content paraphrased
+
+### Roblox union smoothing leaves hard edges between different materials or colors (`ch_roblox_union_smoothing_stops_at_material_or_color_boundary`)
+- **Platforms / Engine / Language:** roblox | `roblox` | luau
+- **Symptom:** Increasing SmoothingAngle smooths some parts of a curved union, but a visible crease remains where two parts of the union differ in color or material.
+- **Root cause:** PartOperation.SmoothingAngle sets a threshold in degrees for smoothing normals, but smoothing does not affect the normals between different materials or different colors. Very large angles can also cause a shadowing effect on sharp edges.
+- **Fix:** Give adjacent parts of the union the same material and color where the surface should look continuous. The documentation says values between 30 and 70 degrees usually produce a good result. If the color boundary and a smooth surface are both required, use a mesh with authored normals.
+- **Self-check (runtime):** Build three unions from the same curved parts: one with matching colors and materials, one with different colors, and one with different materials. Apply the same SmoothingAngle and inspect the shading across each boundary. Pass when: Continuous shading appears at every intended boundary, and unions do not need angles of 90 degrees or more.
+- **Micro-insights:** Synopsis: Surface data fixed at creation or interrupted by boundaries (syn_D08_4_w44). API names were checked against Roblox creator-docs 5ed90bf, current on 2027-01-01.
+- **Linked challenges:** `pairs_with` `ch_roblox_created_surface_appearance_maps_fixed_and_editable_images_checkerboard`: Surface materials affect the final appearance in both cases.; `pairs_with` `fm_blender_hard_surface_exported_with_smooth_normals`: Both concern where surface normals should be smooth or sharp.
+- **Playbooks:** [roblox/ASSETS_3D_VFX_AUDIO_UI.md](../../engines/roblox/ASSETS_3D_VFX_AUDIO_UI.md#wave-44-troubleshooting)
+- **Sources:** [1](https://create.roblox.com/docs/reference/engine/classes/PartOperation)
+- **Attribution:** Roblox Creator Documentation, licensed CC BY 4.0 (code samples MIT); content paraphrased
+
+### A Roblox SurfaceAppearance created at runtime shows a checkerboard or keeps its original maps (`ch_roblox_created_surface_appearance_maps_fixed_and_editable_images_checkerboard`)
+- **Platforms / Engine / Language:** roblox, vr | `roblox` | luau
+- **Symptom:** A dynamically painted mesh looks like a checkerboard to clients, or changing the map content after creating the SurfaceAppearance does not change the mesh.
+- **Root cause:** AssetService:CreateSurfaceAppearanceAsync() cannot reassign or swap the content of its maps after the SurfaceAppearance is created. EditableImages do not replicate from server to client, so an EditableImage assigned to a SurfaceAppearance map on the server appears as a checkerboard to clients.
+- **Fix:** Create the SurfaceAppearance with all final maps. Prefer asset-based maps for lower memory use. If editable images are necessary, create the EditableImage-based SurfaceAppearance on the client, and update the same underlying EditableImage instead of swapping maps.
+- **Self-check (runtime):** In a two-client play test, create a SurfaceAppearance with an EditableImage on the client and edit that image, and record what each client renders. Pass when: No client renders a checkerboard, and every intended client shows the edited image.
+- **Micro-insights:** Synopsis: Surface data fixed at creation or interrupted by boundaries (syn_D08_4_w44). API names were checked against Roblox creator-docs 5ed90bf, current on 2027-01-01.
+- **Linked challenges:** `pairs_with` `ch_threejs_texturesource_dataready_false_needs_another_update`: Texture content must reach the rendering client at the right time.; `pairs_with` `ch_roblox_contentprovider_requestqueuesize_unreliable_loading_bar`: Texture and asset loading affect what the client displays.
+- **Playbooks:** [roblox/ASSETS_3D_VFX_AUDIO_UI.md](../../engines/roblox/ASSETS_3D_VFX_AUDIO_UI.md#wave-44-troubleshooting), [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-44-troubleshooting)
+- **Sources:** [1](https://create.roblox.com/docs/reference/engine/classes/AssetService)
+- **Attribution:** Roblox Creator Documentation, licensed CC BY 4.0 (code samples MIT); content paraphrased
+
+### Setting generateMipmaps on a three.js CompressedTexture does not create missing mipmaps (`ch_threejs_compressed_texture_mipmaps_must_be_embedded`)
+- **Platforms / Engine / Language:** web, vr | `threejs` | js_ts
+- **Symptom:** Distant ground or wall textures shimmer or look noisy after a game switches to compressed textures.
+- **Root cause:** CompressedTexture sets generateMipmaps to false because mipmaps cannot be generated for compressed data. In WebGLRenderer, the compressed 2D upload sends only the levels present in the texture's mipmaps array.
+- **Fix:** Export compressed textures with the full mipmap chain embedded and supply those levels in CompressedTexture.mipmaps. Include the mipmap check in the asset import step. This upload behavior was checked in WebGLRenderer.
+- **Self-check (runtime):** Run an asset check over every CompressedTexture that uses a mipmapped minFilter and count the mipmap levels against the expected chain for its width and height. Pass when: Every texture expected to use mipmaps contains the complete chain, or is explicitly marked as not needing mipmaps.
+- **Micro-insights:** Synopsis: Surface data fixed at creation or interrupted by boundaries (syn_D08_4_w44). API names were checked against three.js r188.
+- **Failed attempt (context_mismatch):** Setting generateMipmaps to true on a CompressedTexture that contains only the base level. The CompressedTexture documentation says compressed data cannot generate mipmaps, and WebGLRenderer uploads only the compressed mip levels supplied by the texture.
+- **Linked challenges:** `pairs_with` `fm_webgl_texture_black_when_not_mipmap_complete`: Both involve incomplete mipmap data.; `pairs_with` `ch_babylon_optimizeindices_does_not_remove_unused_vertices`: Memory optimizations can require changes during asset export.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-44-troubleshooting), [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-44-troubleshooting)
+- **Sources:** [1](https://github.com/mrdoob/three.js/blob/r188/src/textures/CompressedTexture.js), [2](https://github.com/mrdoob/three.js/blob/r188/src/renderers/webgl/WebGLTextures.js)
+- **Attribution:** three.js r188 source and documentation comments, licensed MIT; content paraphrased
+
+### Changing a three.js LightShadow.bias does nothing while biasNode is defined (`ch_threejs_shadow_bias_ignored_when_biasnode_defined`)
+- **Platforms / Engine / Language:** web, vr | `threejs` | js_ts
+- **Symptom:** Shadow acne or detached shadows remain after tuning light.shadow.bias in a scene that uses WebGPURenderer.
+- **Root cause:** LightShadow.biasNode is a node version of bias and is supported only with WebGPURenderer. ShadowNode uses shadow.biasNode when it is defined and otherwise reads the numeric bias.
+- **Fix:** Tune the node assigned to LightShadow.biasNode, or clear biasNode so the numeric bias applies. Do not rely on biasNode to change shadows in WebGLRenderer; use bias there.
+- **Self-check (runtime):** Scan every shadow-casting light and record bias, biasNode and the renderer type, then render the same scene before and after changing the numeric bias. Pass when: Each light has one intended bias source, and no WebGLRenderer scene depends on biasNode.
+- **Micro-insights:** Synopsis: Sky, lighting notifications and shadow bias controlled by another setting (syn_D08_5_w44). API names were checked against three.js r188.
+- **Linked challenges:** `pairs_with` `ch_threejs_shadow_radius_banding_or_no_effect`: Shadow settings depend on renderer or shadow-map mode.; `pairs_with` `fm_threejs_webgpu_xr_shadow_pass_uses_xr_camera`: Shadow behavior differs in WebGPU and XR rendering paths.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-44-troubleshooting), [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-44-troubleshooting)
+- **Sources:** [1](https://github.com/mrdoob/three.js/blob/r188/src/lights/LightShadow.js), [2](https://github.com/mrdoob/three.js/blob/r188/src/nodes/lighting/ShadowNode.js)
+- **Attribution:** three.js r188 source and documentation comments, licensed MIT; content paraphrased
+
+### Moving the transform node of a Babylon.js WebXR cube layer does not move the layer (`ch_babylon_webxr_cube_layer_ignores_translation`)
+- **Platforms / Engine / Language:** web, vr | `babylon` | js_ts
+- **Symptom:** A cube layer used as a sky or panorama rotates with its transform node but stays in the same place when the node moves.
+- **Root cause:** WebXRLayers.createCubeLayer() documents that cube layers synchronize only rotation because the WebXR API does not support cube-layer translation. The composition layer writes only layer.orientation for XRCubeLayer, while other spatial layers receive both position and orientation.
+- **Fix:** Use a cube layer only when rotation is enough, as with an environment panorama. For a surface that must move with the scene, put the image on a regular mesh or use a layer type that supports translation.
+- **Self-check (runtime):** Create a cube layer and a quad layer, move and rotate both transform nodes, and compare the native layer transforms. Pass when: Every layer that gameplay must translate is a type that receives position updates.
+- **Micro-insights:** Synopsis: VR layers and depth values that need special handling (syn_D08_7_w44). API names were checked against Babylon.js 9.40.0.
+- **Linked challenges:** `pairs_with` `ch_babylon_webxr_raw_depth_requires_meter_scale`: Both concern XR runtime constraints on rendered content.; `pairs_with` `fm_aframe_camera_moved_directly_is_overridden_in_vr`: XR systems control transforms differently from ordinary objects.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-44-troubleshooting), [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-44-troubleshooting)
+- **Sources:** [1](https://github.com/BabylonJS/Babylon.js/blob/9.40.0/packages/dev/core/src/XR/features/WebXRLayers.pure.ts), [2](https://github.com/BabylonJS/Babylon.js/blob/9.40.0/packages/dev/core/src/XR/features/Layers/WebXRCompositionLayer.ts)
+- **Attribution:** Babylon.js 9.40.0 source and documentation comments, licensed Apache-2.0; content paraphrased
+
+### Babylon.js WebXR depth occlusion is wrong when raw depth values are treated as meters (`ch_babylon_webxr_raw_depth_requires_meter_scale`)
+- **Platforms / Engine / Language:** web, vr | `babylon` | js_ts
+- **Symptom:** A custom depth-based occlusion or distance effect puts virtual objects in front of or behind real surfaces at the wrong distances.
+- **Root cause:** WebXRDepthSensing.rawValueToMeters is the scale factor for converting raw depth values to meters. Babylon's own depth shader multiplies camera depth by this value. The public value starts as null until depth information arrives.
+- **Fix:** Read rawValueToMeters from the current frame, skip custom depth calculations while it is null, and multiply custom raw depth samples by it. Babylon's built-in depth-sensing material already applies the conversion, so do not apply it a second time there.
+- **Self-check (runtime):** Render a depth test with two different raw-to-meter scale values and compare the distance calculated by the custom shader with the expected distance in meters. Pass when: The calculated distance matches in both cases, and no custom calculation uses a null scale.
+- **Micro-insights:** Synopsis: VR layers and depth values that need special handling (syn_D08_7_w44). API names were checked against Babylon.js 9.40.0.
+- **Linked challenges:** `pairs_with` `fm_babylon_stereo_post_processes_shared_between_eyes`: Both concern depth or rendering across XR views.; `pairs_with` `ch_babylon_ray_intersectsbox_ignores_ray_length`: Both require an explicit distance calculation.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-44-troubleshooting), [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-44-troubleshooting)
+- **Sources:** [1](https://github.com/BabylonJS/Babylon.js/blob/9.40.0/packages/dev/core/src/XR/features/WebXRDepthSensing.pure.ts)
 - **Attribution:** Babylon.js 9.40.0 source and documentation comments, licensed Apache-2.0; content paraphrased

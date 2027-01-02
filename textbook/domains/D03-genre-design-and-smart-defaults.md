@@ -1427,6 +1427,74 @@ Both findings are about checks that assume an implicit guarantee the engine does
 
 **Meta-thought:** Make the implicit explicit: end every ordering comparator in a unique key, and declare which state counts as progress so a stall can be measured.
 
+### Wave 44 domain synopsis: D03
+
+D03: Shared gameplay state, lobby transitions and player interactions fail when terrain snapshots, role identifiers, teleport events or coordinate conversions are handled by the wrong side or method.
+
+**Domain meta-thought (steward-D03):** Keep shared state on the authoritative side, identify roles and servers with stable identifiers, and test interactions across client types, including VR.
+
+### Wave 44: Joining other players and arriving after a teleport (syn_D03_6_w44)
+
+*D03.6 Lobby, Queue & Match Flow; synthesized for lead-D03-6 and steward-D03.*
+
+Roblox returns a JobId when locating another player, which cannot substitute for a reserved-server identifier. A destination client can miss the teleport arrival event if it connects late, so it should read the arrival data directly.
+
+**Setup conditions:** roblox (creator docs, January 1, 2027).
+
+**Nodes:** `ch_roblox_getplayerplaceinstance_returns_jobid_not_reserved_id`, `ch_roblox_localplayer_arrived_from_teleport_missed_by_late_connection`.
+
+**Backlog assignments:** `D03.6-009`.
+
+**Meta-thought:** Store routing identifiers when a match is created, and make destination initialization independent of catching a single arrival event.
+
+**Hypotheses:** Consider but test: An automated published-build teleport test could catch mismatched server identifiers and missed arrival data. Test: run it against public and reserved servers with delayed destination initialization.
+
+### Wave 44: Terrain state, group roles and tile selection in shared games (syn_D03_5_w44)
+
+*D03.5 Roblox Genre Playbooks: Tycoon, Simulator, Tower Defense, Round-Based; synthesized for lead-D03-5 and steward-D03.*
+
+Roblox TerrainRegion snapshots do not replicate between server and client. Roblox group roles should be identified by role ID rather than Rank, and role results are cached per peer. Phaser needs both coordinates to convert world positions on non-orthogonal tilemaps, and its Arcade Image cannot play frame animations.
+
+**Setup conditions:** phaser (4.3.0), roblox (creator docs, January 1, 2027).
+
+**Nodes:** `ch_roblox_terrain_region_snapshots_do_not_replicate`, `ch_roblox_group_roles_rank_not_hierarchy_and_cached`, `ch_phaser_worldtotilex_returns_null_for_isometric_maps`, `ch_phaser_arcade_image_cannot_play_sprite_animations`.
+
+**Backlog assignments:** `D03.5-010`.
+
+**Meta-thought:** Use identifiers and server-owned state for shared gameplay, and choose object and conversion methods that match the map or animation required.
+
+**Hypotheses:** Consider but test: Testing several map orientations and terrain restoration scenarios in one project scene could catch gameplay state errors sooner. Test: run the selection and restoration scenarios with intentionally incorrect conversions and confirm that the tests fail.
+
+### Wave 44: VR controls and range checks that depend on client or ray state (syn_D03_7_w44)
+
+*D03.7 Shooter, Racing, Horror & Fighting Genre Defaults; synthesized for lead-D03-7 and steward-D03.*
+
+Roblox VR recentering and device checks work only in a LocalScript. Babylon.js ray-to-box tests ignore ray length. Babylon.js may never emit the controller mesh-loaded event, so VR interactions should not depend on that model.
+
+**Setup conditions:** babylon (9.40.0), roblox (creator docs, January 1, 2027).
+
+**Nodes:** `ch_roblox_vr_recenter_only_works_in_localscript`, `ch_babylon_ray_intersectsbox_ignores_ray_length`, `ch_babylon_webxr_controller_mesh_loaded_may_never_fire`.
+
+**Backlog assignments:** `D03.7-009`.
+
+**Meta-thought:** Keep VR interaction independent of optional visuals, run device calls on the client, and enforce gameplay distances explicitly.
+
+**Hypotheses:** Consider but test: A VR test that simulates missing controller models and distant targets could cover these interaction failures together. Test: run the simulated cases and confirm that interactions remain usable and distant targets are ignored.
+
+### Wave 44 cross-domain links
+
+- `ch_roblox_localplayer_arrived_from_teleport_missed_by_late_connection` (D03) **pairs_with** `ch_roblox_playeradded_missed_for_players_already_present` (D02): A late connection can miss an event that already fired.
+- `ch_roblox_localplayer_arrived_from_teleport_missed_by_late_connection` (D03) **pairs_with** `ch_roblox_event_rsvp_fails_after_event_starts` (D16): Both connect players to live multiplayer events or matches.
+- `ch_roblox_terrain_region_snapshots_do_not_replicate` (D03) **pairs_with** `ch_roblox_created_surface_appearance_maps_fixed_and_editable_images_checkerboard` (D08): Some Roblox data does not replicate from one side to the other.
+- `ch_roblox_group_roles_rank_not_hierarchy_and_cached` (D03) **pairs_with** `ch_roblox_playerownsasset_inventory_visibility_and_wrong_item_types` (D16): Both use Roblox web-backed player information for access decisions.
+- `ch_phaser_worldtotilex_returns_null_for_isometric_maps` (D03) **pairs_with** `fm_phaser_isometric_tiles_clipped_when_camera_moves` (D08): Isometric maps need projection-specific handling.
+- `ch_phaser_arcade_image_cannot_play_sprite_animations` (D03) **pairs_with** `ch_phaser_arcade_static_body_not_updated_after_origin_change` (D06): Both concern choosing and using Phaser Arcade objects.
+- `ch_roblox_vr_recenter_only_works_in_localscript` (D03) **pairs_with** `ch_roblox_replication_focus_calls_from_localscript_do_nothing` (D13): Both APIs work only on one side of the client-server boundary.
+- `ch_roblox_vr_recenter_only_works_in_localscript` (D03) **pairs_with** `engine_vr_xr_pack` (D18): VR guidance for this challenge.
+- `ch_babylon_ray_intersectsbox_ignores_ray_length` (D03) **pairs_with** `engine_vr_xr_pack` (D18): VR guidance for this challenge.
+- `ch_babylon_webxr_controller_mesh_loaded_may_never_fire` (D03) **pairs_with** `fm_xr_input_source_kind_lacks_expected_pose_or_axis` (D18): Controller visuals depend on the XR input source.
+- `ch_babylon_webxr_controller_mesh_loaded_may_never_fire` (D03) **pairs_with** `engine_vr_xr_pack` (D18): VR guidance for this challenge.
+
 ### Cross-domain links
 
 Typed edges that connect this domain to other domains after the Wave 4 merge. Hypothesis links are untested.
@@ -1860,3 +1928,113 @@ Added by Wave 32 thin-coverage research (December 30, 2026). Each entry mirrors 
   - Keep simulation physics on a fixed timestep decoupled from `session.frameRate` so refresh changes never alter jump height or speed.
 - **Self-check (runtime):** Mock `XRSession.updateTargetFrameRate` with a delayed promise and assert physics step size stays constant and UI budget updates only on `frameratechange`.
 - **Sources:** [1](https://github.com/immersive-web/webxr/issues/1449)
+
+## Wave 44: Challenge Playbook & Micro-Insights
+
+### A copied Roblox TerrainRegion cannot be sent between client and server (`ch_roblox_terrain_region_snapshots_do_not_replicate`)
+- **Platforms / Engine / Language:** roblox | `roblox` | luau
+- **Symptom:** A building or puzzle game saves a level state as a TerrainRegion on one side and expects to restore that same snapshot on the other side.
+- **Root cause:** Terrain:CopyRegion() stores terrain in a TerrainRegion. The documentation for CopyRegion() and PasteRegion() states that TerrainRegion data does not replicate between server and client.
+- **Fix:** Keep the TerrainRegion on the side that created it. Copy and paste shared gameplay terrain in a server Script, and send only identifiers or instructions between client and server.
+- **Self-check (runtime):** Create a server-side terrain snapshot, change the terrain, paste the snapshot back on the server, and compare the resulting terrain on the server and two clients. Pass when: Shared terrain returns to the saved state for every client, and no RemoteEvent carries a TerrainRegion.
+- **Micro-insights:** Synopsis: Terrain state, group roles and tile selection in shared games (syn_D03_5_w44). API names were checked against Roblox creator-docs 5ed90bf, current on 2027-01-01.
+- **Linked challenges:** `pairs_with` `ch_roblox_created_surface_appearance_maps_fixed_and_editable_images_checkerboard`: Some Roblox data does not replicate from one side to the other.
+- **Playbooks:** [roblox/GENRE_UX_CONVENTIONS.md](../../engines/roblox/GENRE_UX_CONVENTIONS.md#wave-44-troubleshooting)
+- **Sources:** [1](https://create.roblox.com/docs/reference/engine/classes/Terrain)
+- **Attribution:** Roblox Creator Documentation, licensed CC BY 4.0 (code samples MIT); content paraphrased
+
+### Roblox group roles checked by Rank or cached results give the wrong team or permissions (`ch_roblox_group_roles_rank_not_hierarchy_and_cached`)
+- **Platforms / Engine / Language:** roblox | `roblox` | luau
+- **Symptom:** A social game assigns the wrong role, misses a player's second role, or still sees an old membership after the player joins a group.
+- **Root cause:** GroupService:GetRolesInGroupAsync() returns only public roles, ordered from highest to lowest. A role's Rank is kept for backward compatibility and does not determine its position in the hierarchy. Results are cached separately per peer. If the player joins through GroupService:PromptJoinAsync(), only the client cache where the prompt appeared is cleared.
+- **Fix:** Identify allowed roles by their stable Id and inspect the whole Roles array. Treat a newly joined player's server-side cached result as possibly stale, and do not use client results alone to authorize server actions.
+- **Self-check (runtime):** Check a mock or test response containing several roles whose numeric Rank order differs from the returned order, and compare access decisions by role Id. Pass when: Access depends on configured role IDs, and every relevant public role is considered.
+- **Micro-insights:** Synopsis: Terrain state, group roles and tile selection in shared games (syn_D03_5_w44). API names were checked against Roblox creator-docs 5ed90bf, current on 2027-01-01.
+- **Linked challenges:** `pairs_with` `ch_roblox_playerownsasset_inventory_visibility_and_wrong_item_types`: Both use Roblox web-backed player information for access decisions.
+- **Playbooks:** [roblox/GENRE_UX_CONVENTIONS.md](../../engines/roblox/GENRE_UX_CONVENTIONS.md#wave-44-troubleshooting)
+- **Sources:** [1](https://create.roblox.com/docs/reference/engine/classes/GroupService)
+- **Attribution:** Roblox Creator Documentation, licensed CC BY 4.0 (code samples MIT); content paraphrased
+
+### Joining a friend through Roblox GetPlayerPlaceInstanceAsync fails for reserved servers (`ch_roblox_getplayerplaceinstance_returns_jobid_not_reserved_id`)
+- **Platforms / Engine / Language:** roblox | `roblox` | luau
+- **Symptom:** A lobby's join-friend button works for public servers but fails when the friend is in a reserved match server.
+- **Root cause:** TeleportService:GetPlayerPlaceInstanceAsync() returns the JobId of the player's server, not a reserved-server identifier. Only the server can call it, it does not work in Studio playtests, and it can return incorrect information while the user is teleporting.
+- **Fix:** On the server, wrap the lookup in pcall and inspect the returned error. For a public server, pass the returned JobId as TeleportOptions.ServerInstanceId to TeleportService:TeleportAsync(). For reserved matches, save the TeleportOptions.ReservedServerId in server-controlled storage when creating the match and use that stored value.
+- **Self-check (runtime):** In a published test experience, locate players in a public server and in a reserved server, join each one, and verify the destination; also test an offline player. Pass when: Both destination types work, and a failed lookup leaves the player in the lobby with a clear error.
+- **Micro-insights:** Synopsis: Joining other players and arriving after a teleport (syn_D03_6_w44). API names were checked against Roblox creator-docs 5ed90bf, current on 2027-01-01.
+- **Linked challenges:** `pairs_with` `ch_roblox_localplayer_arrived_from_teleport_missed_by_late_connection`: Both are parts of the teleport flow between lobbies and matches.
+- **Playbooks:** [roblox/GENRE_UX_CONVENTIONS.md](../../engines/roblox/GENRE_UX_CONVENTIONS.md#wave-44-troubleshooting)
+- **Sources:** [1](https://create.roblox.com/docs/reference/engine/classes/TeleportService), [2](https://create.roblox.com/docs/reference/engine/classes/TeleportOptions)
+- **Attribution:** Roblox Creator Documentation, licensed CC BY 4.0 (code samples MIT); content paraphrased
+
+### A Roblox round or race misses teleport arrival because its client connects too late (`ch_roblox_localplayer_arrived_from_teleport_missed_by_late_connection`)
+- **Platforms / Engine / Language:** roblox | `roblox` | luau
+- **Symptom:** Some players arrive in a match without receiving the starting loadout display or the data sent with the teleport.
+- **Root cause:** TeleportService.LocalPlayerArrivedFromTeleport can fire before a late LocalScript connects to it. The documentation says to connect immediately in a LocalScript parented to ReplicatedFirst.
+- **Fix:** Read TeleportService:GetLocalPlayerTeleportData() from the client when the destination scene initializes, and connect to the arrival event immediately in ReplicatedFirst only if the event itself is needed. Treat teleport data as untrusted and store important values such as currency on the server.
+- **Self-check (runtime):** Delay the destination script's startup in a published teleport test and compare the event-based reader with a reader that calls GetLocalPlayerTeleportData() during initialization. Pass when: The destination always recovers the arrival data, regardless of when its initialization runs.
+- **Micro-insights:** Synopsis: Joining other players and arriving after a teleport (syn_D03_6_w44). API names were checked against Roblox creator-docs 5ed90bf, current on 2027-01-01.
+- **Linked challenges:** `pairs_with` `ch_roblox_playeradded_missed_for_players_already_present`: A late connection can miss an event that already fired.; `pairs_with` `ch_roblox_event_rsvp_fails_after_event_starts`: Both connect players to live multiplayer events or matches.
+- **Playbooks:** [roblox/GENRE_UX_CONVENTIONS.md](../../engines/roblox/GENRE_UX_CONVENTIONS.md#wave-44-troubleshooting)
+- **Sources:** [1](https://create.roblox.com/docs/reference/engine/classes/TeleportService)
+- **Attribution:** Roblox Creator Documentation, licensed CC BY 4.0 (code samples MIT); content paraphrased
+
+### Roblox VR recentering or headset-state checks do not work from a server script (`ch_roblox_vr_recenter_only_works_in_localscript`)
+- **Platforms / Engine / Language:** roblox, vr | `roblox` | luau
+- **Symptom:** A seated racing or cockpit game tries to recenter the player's view at the start of a round, but the VR view stays offset.
+- **Root cause:** VRService:RecenterUserHeadCFrame() and VRService:GetUserCFrameEnabled() work only when used in a LocalScript, because VR device state belongs to the client.
+- **Fix:** Have the server notify the intended player through a RemoteEvent when a round or seat change occurs, and call VRService:RecenterUserHeadCFrame() in that player's LocalScript. Check Enum.UserCFrame.Head with VRService:GetUserCFrameEnabled() on the same client.
+- **Self-check (runtime):** Run a VR play test that triggers recentering from the server and then through a client handler, and record the headset availability check on the client. Pass when: Every recenter and headset-availability call executes in the local player's LocalScript, and the recenter request changes that player's view.
+- **Micro-insights:** Synopsis: VR controls and range checks that depend on client or ray state (syn_D03_7_w44). API names were checked against Roblox creator-docs 5ed90bf, current on 2027-01-01.
+- **Linked challenges:** `pairs_with` `ch_roblox_replication_focus_calls_from_localscript_do_nothing`: Both APIs work only on one side of the client-server boundary.; `pairs_with` `ch_babylon_webxr_controller_mesh_loaded_may_never_fire`: Both concern VR device and controller state.
+- **Playbooks:** [roblox/GENRE_UX_CONVENTIONS.md](../../engines/roblox/GENRE_UX_CONVENTIONS.md#wave-44-troubleshooting), [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-44-troubleshooting)
+- **Sources:** [1](https://create.roblox.com/docs/reference/engine/classes/VRService)
+- **Attribution:** Roblox Creator Documentation, licensed CC BY 4.0 (code samples MIT); content paraphrased
+
+### A Phaser Arcade physics Image cannot play the animations needed by a character or enemy (`ch_phaser_arcade_image_cannot_play_sprite_animations`)
+- **Platforms / Engine / Language:** web | `phaser` | js_ts
+- **Symptom:** Enemies, coins or power-ups created with this.physics.add.image() move and collide but cannot show their frame animations.
+- **Root cause:** Phaser.Physics.Arcade.Image extends Image and adds physics components only. It does not include the animation component used by Phaser.Physics.Arcade.Sprite.
+- **Fix:** Create animated characters and pickups with this.physics.add.sprite(). Keep this.physics.add.image() for objects that do not need frame animation, such as static scenery or simple bullets.
+- **Self-check (runtime):** Scan the scene's physics objects and flag any object created as an Arcade Image that gameplay tries to animate. Pass when: Every physics object that plays frame animations is an Arcade Sprite.
+- **Micro-insights:** Synopsis: Terrain state, group roles and tile selection in shared games (syn_D03_5_w44). API names were checked against Phaser 4.3.0.
+- **Linked challenges:** `pairs_with` `ch_phaser_arcade_static_body_not_updated_after_origin_change`: Both concern choosing and using Phaser Arcade objects.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-44-troubleshooting)
+- **Sources:** [1](https://github.com/phaserjs/phaser/blob/v4.3.0/src/physics/arcade/ArcadeImage.js), [2](https://github.com/phaserjs/phaser/blob/v4.3.0/src/physics/arcade/ArcadeSprite.js), [3](https://github.com/phaserjs/phaser/blob/v4.3.0/src/physics/arcade/Factory.js)
+- **Attribution:** Phaser 4.3.0 source and documentation comments, licensed MIT; content paraphrased
+
+### Clicking a Phaser isometric, hexagonal or staggered map fails to select a tile (`ch_phaser_worldtotilex_returns_null_for_isometric_maps`)
+- **Platforms / Engine / Language:** web | `phaser` | js_ts
+- **Symptom:** A strategy or puzzle game converts a pointer position with worldToTileX() or worldToTileY() and gets null instead of the clicked tile.
+- **Root cause:** Phaser selects a single-axis world-to-tile conversion only for orthogonal maps. For every other orientation it uses a function that returns null, because those projections need both coordinates.
+- **Fix:** Use Tilemap.worldToTileXY() with both world coordinates for isometric, hexagonal and staggered maps, and handle a missing result before placing units or changing tiles.
+- **Self-check (runtime):** For each supported map orientation, convert several tile centers to world coordinates and back, and compare the resulting tile coordinates. Pass when: Every round trip returns the original tile coordinates.
+- **Micro-insights:** Synopsis: Terrain state, group roles and tile selection in shared games (syn_D03_5_w44). API names were checked against Phaser 4.3.0.
+- **Linked challenges:** `pairs_with` `fm_phaser_isometric_tiles_clipped_when_camera_moves`: Isometric maps need projection-specific handling.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-44-troubleshooting)
+- **Sources:** [1](https://github.com/phaserjs/phaser/blob/v4.3.0/src/tilemaps/Tilemap.js), [2](https://github.com/phaserjs/phaser/blob/v4.3.0/src/tilemaps/components/GetWorldToTileXFunction.js), [3](https://github.com/phaserjs/phaser/blob/v4.3.0/src/tilemaps/components/GetWorldToTileXYFunction.js)
+- **Attribution:** Phaser 4.3.0 source and documentation comments, licensed MIT; content paraphrased
+
+### A short-range Babylon.js ray hits boxes beyond its intended length (`ch_babylon_ray_intersectsbox_ignores_ray_length`)
+- **Platforms / Engine / Language:** web, vr | `babylon` | js_ts
+- **Symptom:** A melee reach check, proximity sensor or VR grabbing test reports targets that are far away along the same direction.
+- **Root cause:** Ray.intersectsBox() calls Ray.intersectsBoxMinMax(), which tests the forward direction without using the ray's length. The documentation says this is by design, for performance.
+- **Fix:** Treat Ray.intersectsBox() as a broad-phase test. Follow it with a distance check against the intended range, or calculate the entry distance of the ray into the box and reject distances greater than the allowed range.
+- **Self-check (runtime):** Cast a ray with a short length toward one box inside that length and another box farther along the same line, and record both the raw box result and the filtered result. Pass when: The filtered gameplay check accepts only the box within range.
+- **Micro-insights:** Synopsis: VR controls and range checks that depend on client or ray state (syn_D03_7_w44). API names were checked against Babylon.js 9.40.0.
+- **Linked challenges:** `pairs_with` `ch_babylon_webxr_controller_mesh_loaded_may_never_fire`: VR controllers commonly cast rays to select or grab objects.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-44-troubleshooting), [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-44-troubleshooting)
+- **Sources:** [1](https://github.com/BabylonJS/Babylon.js/blob/9.40.0/packages/dev/core/src/Culling/ray.core.ts)
+- **Attribution:** Babylon.js 9.40.0 source and documentation comments, licensed Apache-2.0; content paraphrased
+
+### A Babylon.js VR game waits forever for a controller model to load (`ch_babylon_webxr_controller_mesh_loaded_may_never_fire`)
+- **Platforms / Engine / Language:** web, vr | `babylon` | js_ts
+- **Symptom:** A VR interaction system attaches its tools only after onMeshLoadedObservable fires, and players using some input types never get those tools.
+- **Root cause:** Babylon WebXRInputSource loads a motion controller only for a tracked-pointer input with a gamepad. It notifies onMeshLoadedObservable once, only after loadModel() succeeds and a root mesh exists. If model loading is disabled or rendering is skipped, the event does not fire, and subscribing after it fired misses it.
+- **Fix:** Initialize essential VR interactions without requiring the controller model. Subscribe to onMeshLoadedObservable when the input source is added, and also check the input source's existing motionController root mesh. Attach fallback visuals or interaction objects to the input source's pointer or grip.
+- **Self-check (runtime):** Create test input sources with controller model loading enabled, disabled, and already completed before subscription, and check that each usable input source receives its interaction objects. Pass when: Every supported input source can use the interaction, whether or not a controller model loads.
+- **Micro-insights:** Synopsis: VR controls and range checks that depend on client or ray state (syn_D03_7_w44). API names were checked against Babylon.js 9.40.0. Consider but test (consider_but_test, low confidence): Attaching fallback interaction objects to the pointer or grip immediately may feel the same to players as waiting for the controller model. Test: Run the same grabbing task with and without controller models and record whether the interaction object appears at the expected place and responds to input.
+- **Linked challenges:** `pairs_with` `fm_xr_input_source_kind_lacks_expected_pose_or_axis`: Controller visuals depend on the XR input source.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-44-troubleshooting), [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-44-troubleshooting)
+- **Sources:** [1](https://github.com/BabylonJS/Babylon.js/blob/9.40.0/packages/dev/core/src/XR/webXRInputSource.ts)
+- **Attribution:** Babylon.js 9.40.0 source and documentation comments, licensed Apache-2.0; content paraphrased

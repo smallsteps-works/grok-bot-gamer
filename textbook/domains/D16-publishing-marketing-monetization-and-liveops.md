@@ -1257,6 +1257,67 @@ Setup and publishing failures come from managed or cached state: meta files not 
 
 **Meta-thought:** Clone fresh, reload the project, inspect built manifests, and list bundled license texts.
 
+### Wave 44 domain synopsis: D16
+
+D16: Live-ops data and web releases can omit information or retain old assets when lookup results, event timing or cached file definitions are misunderstood.
+
+**Domain meta-thought (steward-D16):** Match ownership and rewards by identifier, record live events with channels that display them, and test published assets through actual requests.
+
+### Wave 44: Purchase and reward lookups that must use the right data (syn_D16_5_w44)
+
+*D16.5 Ethical Monetization & LiveOps; synthesized for lead-D16-5 and steward-D16.*
+
+Roblox bulk badge results are unordered and can omit badges from other experiences for absent users. PlayerOwnsAssetAsync() checks assets, not passes or developer products, and client queries about other players depend on inventory visibility.
+
+**Setup conditions:** roblox (creator docs, January 1, 2027).
+
+**Nodes:** `ch_roblox_getuserbadges_unordered_and_omits_cross_experience_badges`, `ch_roblox_playerownsasset_inventory_visibility_and_wrong_item_types`.
+
+**Backlog assignments:** `D16.5-011`.
+
+**Meta-thought:** Match rewards by identifier and run authoritative ownership checks on the server.
+
+**Hypotheses:** Consider but test: Replaying fixture responses with missing and reordered ownership entries could prevent reward regressions. Test: run the reward code against ordered, reordered and incomplete fixtures.
+
+### Wave 44: Live events, analytics and captures that omit data (syn_D16_4_w44)
+
+*D16.4 Discovery, Marketing & Evidence-Grounded Outreach; synthesized for lead-D16-4 and steward-D16.*
+
+Roblox progression analytics calls currently do not display in Roblox-provided charts. Reading the capture gallery excludes screenshots taken and saved through the game's capture calls. The upcoming-events list can include active events, but RSVP prompts work only before an event starts.
+
+**Setup conditions:** roblox (creator docs, January 1, 2027).
+
+**Nodes:** `ch_roblox_progression_analytics_events_not_shown_in_charts`, `ch_roblox_gallery_read_excludes_game_saved_screenshots`, `ch_roblox_event_rsvp_fails_after_event_starts`.
+
+**Backlog assignments:** `D16.4-006`.
+
+**Meta-thought:** Confirm that recorded live-ops data reaches the view or feature that is supposed to use it.
+
+**Hypotheses:** Consider but test: A pre-release checklist that sends one event of each analytics type and reads back available captures could reveal missing live-ops data. Test: run the checklist in a published test experience.
+
+### Wave 44: Release tests and asset updates that retain old or untested state (syn_D16_1_w44)
+
+*D16.1 Private Staging, Public Live & Release Management; synthesized for lead-D16-1 and steward-D16.*
+
+Roblox verification checks always return false in Studio. Phaser files retain the base URL present when they were added, removePack() retains the pack definition in the JSON cache, and video loader completion does not mean the video itself downloaded.
+
+**Setup conditions:** phaser (4.3.0), roblox (creator docs, January 1, 2027).
+
+**Nodes:** `ch_roblox_player_isverified_always_false_in_studio`, `ch_phaser_setbaseurl_does_not_redirect_queued_files`, `ch_phaser_removepack_keeps_pack_definition_in_json_cache`, `ch_phaser_video_loader_completes_before_video_downloads`.
+
+**Backlog assignments:** `D16.1-012`.
+
+**Meta-thought:** Test releases against actual network requests and published-environment behavior, and clear cached definitions when replacing an asset pack.
+
+**Hypotheses:** Consider but test: Comparing the network requests of two consecutive web releases could detect assets loaded from a previous release. Test: publish two test builds with distinct asset paths and compare their request logs.
+
+### Wave 44 cross-domain links
+
+- `ch_roblox_player_isverified_always_false_in_studio` (D16) **pairs_with** `ch_roblox_getplayerplaceinstance_returns_jobid_not_reserved_id` (D03): Both Roblox APIs behave differently or do not work in Studio.
+- `ch_phaser_setbaseurl_does_not_redirect_queued_files` (D16) **pairs_with** `ch_phaser_loader_path_missing_trailing_slash` (D17): Both concern Phaser loader URL construction.
+- `ch_phaser_removepack_keeps_pack_definition_in_json_cache` (D16) **pairs_with** `ch_babylon_optimizeindices_does_not_remove_unused_vertices` (D13): Cleanup or optimization calls can leave some related data behind.
+- `ch_phaser_video_loader_completes_before_video_downloads` (D16) **pairs_with** `ch_phaser_maxretries_applies_only_to_later_files` (D13): Both concern Phaser loading behavior.
+
 ### Cross-domain links
 
 Typed edges that connect this domain to other domains after the Wave 3 merge. Hypothesis links are untested.
@@ -1977,3 +2038,113 @@ Added by Wave 31 thin-coverage research (December 30, 2026). Each entry mirrors 
 - **Self-check (build):** Export with <PublishTrimmed>true</PublishTrimmed>, measure exported data directory size, and smoke-test all save/load and reflection paths. Pass when: Exported DLL footprint drops substantially and zero MissingMethodException/reflection errors occur at runtime.
 - **Micro-insights:** Godot 3 Mono could shrink runtime dependencies down to ~2.1-3 MB; .NET 8 requires explicit PublishTrimmed to reclaim unused BCL footprint.
 - **Sources:** https://forum.godotengine.org/t/c-net-dlls-too-large-after-export/134428
+
+## Wave 44: Challenge Playbook & Micro-Insights
+
+### Roblox progression analytics events are logged but do not appear in Roblox charts (`ch_roblox_progression_analytics_events_not_shown_in_charts`)
+- **Platforms / Engine / Language:** roblox | `roblox` | luau
+- **Symptom:** A live game records level starts, completions and failures, but the developer cannot find those events on the analytics charts.
+- **Root cause:** The reference entries for AnalyticsService:LogProgressionEvent(), LogProgressionStartEvent(), LogProgressionCompleteEvent() and LogProgressionFailEvent() each say that the event does not currently display in any Roblox-provided charts.
+- **Fix:** Record level progression with AnalyticsService:LogCustomEvent() or the funnel events used by Roblox analytics. Send custom events from a server Script in a published game, because custom events cannot be sent from the client or Studio.
+- **Self-check (runtime):** Scan scripts for the four progression logging calls and, in a published test build, send the replacement event and check the corresponding analytics view. Pass when: Every metric required by a release dashboard uses an event type that appears in that view.
+- **Micro-insights:** Synopsis: Live events, analytics and captures that omit data (syn_D16_4_w44). API names were checked against Roblox creator-docs 5ed90bf, current on 2027-01-01.
+- **Linked challenges:** `pairs_with` `ch_roblox_player_isverified_always_false_in_studio`: Live behavior must be checked outside assumptions made from Studio.
+- **Playbooks:** [roblox/DESIGN_NETCODE_MONETIZATION_LIVEOPS.md](../../engines/roblox/DESIGN_NETCODE_MONETIZATION_LIVEOPS.md#wave-44-troubleshooting)
+- **Sources:** [1](https://create.roblox.com/docs/reference/engine/classes/AnalyticsService), [2](https://create.roblox.com/docs/production/analytics/custom-events)
+- **Attribution:** Roblox Creator Documentation, licensed CC BY 4.0 (code samples MIT); content paraphrased
+
+### Roblox bulk badge lookup returns a different order or omits badges from other experiences (`ch_roblox_getuserbadges_unordered_and_omits_cross_experience_badges`)
+- **Platforms / Engine / Language:** roblox | `roblox` | luau
+- **Symptom:** A rewards screen unlocks the wrong reward, or reports that a player lacks a badge earned in another experience.
+- **Root cause:** BadgeService:GetUserBadgesAsync() returns only badges the player owns, in no guaranteed order, with at most 100 badge IDs per call. On a server, if the user has not recently been in the server, badges unrelated to the requesting experience are omitted as if unowned. A client can query only its local user.
+- **Fix:** Build a lookup table keyed by each returned BadgeId instead of matching positions. Split requests into batches of up to 100. Run server checks for cross-experience badges while the player is in the server, and do not permanently store a missing cross-experience badge as unowned based on an offline lookup.
+- **Self-check (runtime):** Process a test response with some badges missing and the remaining entries reordered, and compare the unlock decisions with the expected result for each BadgeId. Pass when: Each reward depends only on the presence of its own BadgeId.
+- **Micro-insights:** Synopsis: Purchase and reward lookups that must use the right data (syn_D16_5_w44). API names were checked against Roblox creator-docs 5ed90bf, current on 2027-01-01.
+- **Linked challenges:** `pairs_with` `ch_roblox_playerownsasset_inventory_visibility_and_wrong_item_types`: Both look up items owned by a player.
+- **Playbooks:** [roblox/DESIGN_NETCODE_MONETIZATION_LIVEOPS.md](../../engines/roblox/DESIGN_NETCODE_MONETIZATION_LIVEOPS.md#wave-44-troubleshooting)
+- **Sources:** [1](https://create.roblox.com/docs/reference/engine/classes/BadgeService)
+- **Attribution:** Roblox Creator Documentation, licensed CC BY 4.0 (code samples MIT); content paraphrased
+
+### Roblox screenshots saved by the game do not appear when reading the capture gallery (`ch_roblox_gallery_read_excludes_game_saved_screenshots`)
+- **Platforms / Engine / Language:** roblox | `roblox` | luau
+- **Symptom:** A photo mode or trailer-capture feature saves screenshots to the gallery, but they are missing from the game's own gallery view.
+- **Root cause:** CaptureService:ReadCapturesFromGalleryAsync() is client-side and does not return captures taken with CaptureService:CaptureScreenshot() and subsequently saved with CaptureService:PromptSaveCapturesToGallery().
+- **Fix:** Keep a client-side list of the captures the game itself takes during the current session and show that list alongside the gallery results. Do not use ReadCapturesFromGalleryAsync() as the sole record of screenshots created by the game.
+- **Self-check (runtime):** In a client play test, take a screenshot with CaptureScreenshot(), save it through PromptSaveCapturesToGallery(), and compare the gallery read result with the game's combined view. Pass when: The game's view shows the screenshot it just saved, and the user still decides whether to save or share it.
+- **Micro-insights:** Synopsis: Live events, analytics and captures that omit data (syn_D16_4_w44). API names were checked against Roblox creator-docs 5ed90bf, current on 2027-01-01.
+- **Linked challenges:** `pairs_with` `ch_phaser_video_loader_completes_before_video_downloads`: Both affect capture, trailer and promotional media.
+- **Playbooks:** [roblox/DESIGN_NETCODE_MONETIZATION_LIVEOPS.md](../../engines/roblox/DESIGN_NETCODE_MONETIZATION_LIVEOPS.md#wave-44-troubleshooting)
+- **Sources:** [1](https://create.roblox.com/docs/reference/engine/classes/CaptureService)
+- **Attribution:** Roblox Creator Documentation, licensed CC BY 4.0 (code samples MIT); content paraphrased
+
+### Roblox PlayerOwnsAssetAsync errors for private inventories or gives unusable results for passes and products (`ch_roblox_playerownsasset_inventory_visibility_and_wrong_item_types`)
+- **Platforms / Engine / Language:** roblox | `roblox` | luau
+- **Symptom:** Checking another player's owned items from a client raises an error, or a shop fails to recognize that a player bought a pass or developer product.
+- **Root cause:** MarketplaceService:PlayerOwnsAssetAsync() can throw HTTP 403 when a LocalScript checks another player whose inventory is not visible to that client. It is not for passes, which use a separate ID system, or developer products, which can be bought repeatedly and are not owned.
+- **Fix:** Check other players' assets from a server Script and wrap the yielding call in pcall. Use MarketplaceService:UserOwnsGamePassAsync() for passes, and record developer product purchases in the game's server-side data store.
+- **Self-check (runtime):** Test the shop logic with an asset, a pass and a developer product, and simulate a thrown inventory query; verify that each case uses the right lookup and that an error is not treated as a confirmed purchase or non-purchase. Pass when: Every item type uses its corresponding ownership check, and query errors are handled separately.
+- **Micro-insights:** Synopsis: Purchase and reward lookups that must use the right data (syn_D16_5_w44). API names were checked against Roblox creator-docs 5ed90bf, current on 2027-01-01.
+- **Linked challenges:** `pairs_with` `fm_roblox_promptproductpurchasefinished_used_to_grant_products`: Developer product purchases must be recorded by the game.
+- **Playbooks:** [roblox/DESIGN_NETCODE_MONETIZATION_LIVEOPS.md](../../engines/roblox/DESIGN_NETCODE_MONETIZATION_LIVEOPS.md#wave-44-troubleshooting)
+- **Sources:** [1](https://create.roblox.com/docs/reference/engine/classes/MarketplaceService)
+- **Attribution:** Roblox Creator Documentation, licensed CC BY 4.0 (code samples MIT); content paraphrased
+
+### Roblox event RSVP prompts return an error after the event starts (`ch_roblox_event_rsvp_fails_after_event_starts`)
+- **Platforms / Engine / Language:** roblox | `roblox` | luau
+- **Symptom:** A lobby button that invites players to sign up for a live event stops working once the event begins.
+- **Root cause:** SocialService:PromptRsvpToEventAsync() displays a prompt to the local player and works only for events in the current experience that have not started. SocialService:GetEventRsvpStatusAsync() has the same restrictions.
+- **Fix:** On the client, load events with SocialService:GetUpcomingExperienceEventsAsync() instead of hardcoding an event ID. That list includes events that are currently active, so check each event's HasStarted field. Show the optional RSVP prompt only when HasStarted is false, and switch the button to join or hide it when the event starts. Let the player dismiss the prompt without penalty.
+- **Self-check (runtime):** Run the event UI against upcoming, started and other-experience event fixtures and record whether it calls the RSVP methods. Pass when: RSVP methods are called only for upcoming events in the current experience.
+- **Micro-insights:** Synopsis: Live events, analytics and captures that omit data (syn_D16_4_w44). API names were checked against Roblox creator-docs 5ed90bf, current on 2027-01-01.
+- **Linked challenges:** `pairs_with` `ch_roblox_events_trending_requirements`: Both concern Roblox experience events.
+- **Playbooks:** [roblox/DESIGN_NETCODE_MONETIZATION_LIVEOPS.md](../../engines/roblox/DESIGN_NETCODE_MONETIZATION_LIVEOPS.md#wave-44-troubleshooting)
+- **Sources:** [1](https://create.roblox.com/docs/reference/engine/classes/SocialService)
+- **Attribution:** Roblox Creator Documentation, licensed CC BY 4.0 (code samples MIT); content paraphrased
+
+### Roblox Player:IsVerified() always returns false in Studio tests (`ch_roblox_player_isverified_always_false_in_studio`)
+- **Platforms / Engine / Language:** roblox | `roblox` | luau
+- **Symptom:** A release candidate always shows a verification-required screen during Studio playtests, or the client crashes when it tries to check verification.
+- **Root cause:** Player:IsVerified() can only be called on the backend server and raises an error on the client. It always returns false in Studio. It checks account verification signals and is distinct from the verified badge.
+- **Fix:** Call Player:IsVerified() only from a server Script. Inject a test value for Studio tests without shipping that bypass to live servers, and verify the real behavior in a published test environment. Explain plainly to unverified players why a feature needs verification.
+- **Self-check (runtime):** Run the automated server test with verified and unverified fixtures, and statically check that no LocalScript calls Player:IsVerified(). Pass when: Both verified and unverified paths work in tests, and live builds contain no verification bypass.
+- **Micro-insights:** Synopsis: Release tests and asset updates that retain old or untested state (syn_D16_1_w44). API names were checked against Roblox creator-docs 5ed90bf, current on 2027-01-01.
+- **Linked challenges:** `pairs_with` `ch_roblox_getplayerplaceinstance_returns_jobid_not_reserved_id`: Both Roblox APIs behave differently or do not work in Studio.
+- **Playbooks:** [roblox/DESIGN_NETCODE_MONETIZATION_LIVEOPS.md](../../engines/roblox/DESIGN_NETCODE_MONETIZATION_LIVEOPS.md#wave-44-troubleshooting)
+- **Sources:** [1](https://create.roblox.com/docs/reference/engine/classes/Player)
+- **Attribution:** Roblox Creator Documentation, licensed CC BY 4.0 (code samples MIT); content paraphrased
+
+### Changing the Phaser CDN base URL after queuing assets loads some files from the old release (`ch_phaser_setbaseurl_does_not_redirect_queued_files`)
+- **Platforms / Engine / Language:** web | `phaser` | js_ts
+- **Symptom:** After switching a web release to a new CDN or rolling back to another asset host, some assets still come from the previous location.
+- **Root cause:** Phaser Loader File stores the loader's base URL, path and prefix when the file is added. LoaderPlugin.setBaseURL(), setPath() and setPrefix() affect only files added afterward.
+- **Fix:** Call this.load.setBaseURL() and setPath() before adding any files for that release. If files were already queued with the wrong host, configure the correct base URL and create a new load for those assets rather than expecting the queued files to change.
+- **Self-check (runtime):** Record every asset request during a test that loads versioned release assets, including files added before and after loader configuration. Pass when: Every relative asset request goes to the host and release path intended for that build.
+- **Micro-insights:** Synopsis: Release tests and asset updates that retain old or untested state (syn_D16_1_w44). API names were checked against Phaser 4.3.0.
+- **Linked challenges:** `pairs_with` `ch_phaser_removepack_keeps_pack_definition_in_json_cache`: Both can leave a web release using old asset data.; `pairs_with` `ch_phaser_loader_path_missing_trailing_slash`: Both concern Phaser loader URL construction.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-44-troubleshooting)
+- **Sources:** [1](https://github.com/phaserjs/phaser/blob/v4.3.0/src/loader/LoaderPlugin.js), [2](https://github.com/phaserjs/phaser/blob/v4.3.0/src/loader/File.js)
+- **Attribution:** Phaser 4.3.0 source and documentation comments, licensed MIT; content paraphrased
+
+### A Phaser asset pack update reuses the old pack definition after removePack (`ch_phaser_removepack_keeps_pack_definition_in_json_cache`)
+- **Platforms / Engine / Language:** web | `phaser` | js_ts
+- **Symptom:** After removing an asset pack to load an updated version, the original pack definition is still present in the JSON cache.
+- **Root cause:** LoaderPlugin.removePack() removes the resources listed in a pack from the animation manager, texture manager and caches, but it does not remove the pack itself from the JSON cache. Loading a JSON file under a key already in that cache produces a warning.
+- **Fix:** After this.load.removePack(), remove the old pack definition with this.cache.json.remove() before loading the updated pack under the same key, or use a different versioned key for each release.
+- **Self-check (runtime):** Load a pack, remove its resources, check whether its JSON definition remains, remove that definition, and load a changed pack under the same key. Pass when: The updated pack definition is loaded, with no warning about a duplicate key.
+- **Micro-insights:** Synopsis: Release tests and asset updates that retain old or untested state (syn_D16_1_w44). API names were checked against Phaser 4.3.0.
+- **Linked challenges:** `pairs_with` `ch_babylon_optimizeindices_does_not_remove_unused_vertices`: Cleanup or optimization calls can leave some related data behind.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-44-troubleshooting)
+- **Sources:** [1](https://github.com/phaserjs/phaser/blob/v4.3.0/src/loader/LoaderPlugin.js), [2](https://github.com/phaserjs/phaser/blob/v4.3.0/src/loader/filetypes/PackFile.js), [3](https://github.com/phaserjs/phaser/blob/v4.3.0/src/cache/BaseCache.js)
+- **Attribution:** Phaser 4.3.0 source and documentation comments, licensed MIT; content paraphrased
+
+### A Phaser release check passes even though a trailer or intro video is missing (`ch_phaser_video_loader_completes_before_video_downloads`)
+- **Platforms / Engine / Language:** web | `phaser` | js_ts
+- **Symptom:** The loading screen finishes successfully, but an intro video fails or stalls when it starts playing.
+- **Root cause:** Phaser VideoFile.load() resolves the final URL and immediately marks the file as loaded. The Video game object fetches the actual video later, so loader completion does not prove that the video exists or can be played.
+- **Fix:** Check published video URLs separately in the release test, and listen for the Video game object's error event to show a fallback or let the player skip an unavailable video.
+- **Self-check (runtime):** Run a release test with one valid video URL and one missing video URL, record loader completion, then try to play both videos. Pass when: The missing video is detected by the release test or the playback error handler, and the game continues to its fallback.
+- **Micro-insights:** Synopsis: Release tests and asset updates that retain old or untested state (syn_D16_1_w44). API names were checked against Phaser 4.3.0.
+- **Linked challenges:** `pairs_with` `ch_phaser_maxretries_applies_only_to_later_files`: Both concern Phaser loading behavior.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-44-troubleshooting)
+- **Sources:** [1](https://github.com/phaserjs/phaser/blob/v4.3.0/src/loader/filetypes/VideoFile.js), [2](https://github.com/phaserjs/phaser/blob/v4.3.0/src/gameobjects/video/Video.js)
+- **Attribution:** Phaser 4.3.0 source and documentation comments, licensed MIT; content paraphrased
