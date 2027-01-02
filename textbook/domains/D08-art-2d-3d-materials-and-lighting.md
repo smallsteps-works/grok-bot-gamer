@@ -4639,7 +4639,7 @@ Added by Wave 32 thin-coverage research (December 30, 2026). Each entry mirrors 
 - **Platforms / Engine / Language:** web | `threejs` | js_ts
 - **Symptom:** After disabling automatic shadow updates for performance, moving objects keep old shadows or new objects cast none.
 - **Root cause:** Shadows can be frozen at two levels: renderer.shadowMap and each LightShadow have autoUpdate and needsUpdate. If a LightShadow has autoUpdate false, its needsUpdate must be set to true and a render call made to update that light shadow; if renderer.shadowMap.autoUpdate is false, shadowMap.needsUpdate must also be set for the next render.
-- **Fix:** When a shadow should refresh, set light.shadow.needsUpdate = true before the next render, or turn autoUpdate back on for scenes with frequent movement.
+- **Fix:** When a shadow should refresh, set renderer.shadowMap.needsUpdate = true (if renderer.shadowMap.autoUpdate is false) and light.shadow.needsUpdate = true (if light.shadow.autoUpdate is false) before the next render, or turn autoUpdate back on for scenes with frequent movement.
 - **Self-check (runtime):** Move a shadow caster while automatic updates are off and compare the shadow before and after setting needsUpdate. Pass when: Shadows match current object positions after each intended refresh.
 - **Micro-insights:** Synopsis: Shadow settings that depend on shadow type or update flags (syn_D08_5_w42). API names were checked against three.js r188.
 - **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-42-troubleshooting)
@@ -4650,7 +4650,7 @@ Added by Wave 32 thin-coverage research (December 30, 2026). Each entry mirrors 
 - **Platforms / Engine / Language:** roblox | `roblox` | luau
 - **Symptom:** A character cannot walk correctly over a mesh made with SpecialMesh, or bumps into invisible space around it.
 - **Root cause:** A SpecialMesh only changes the appearance of a part. The collision model of the part remains the same, so the mesh geometry is not taken into account.
-- **Fix:** Use a MeshPart when collision should follow the mesh, and set its CollisionFidelity as needed; or resize or reshape the underlying part, or add invisible collision parts, to match the SpecialMesh shape.
+- **Fix:** Use a MeshPart when collision should follow the mesh, and set its CollisionFidelity in Studio (it cannot be read or set by scripts at runtime); or resize or reshape the underlying part, or add invisible collision parts, to match the SpecialMesh shape.
 - **Self-check (runtime):** In a Studio test, find SpecialMesh children whose visual bounds differ from the parent part size, and walk a character over them. Pass when: Collision matches the visible shape for walkable meshes, or the mismatch is intentional.
 - **Micro-insights:** Synopsis: Geometry and texture updates that the renderer does not pick up automatically (syn_D08_3_w42). API names were checked against Roblox creator-docs as cached on 2027-01-01.
 - **Linked challenges:** `pairs_with` `ch_roblox_bone_animation_does_not_change_collision_shape`: Visual changes do not change the Roblox collision shape.

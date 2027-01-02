@@ -3200,7 +3200,7 @@ Added by Wave 32 thin-coverage research (December 30, 2026). Each entry mirrors 
 - **Platforms / Engine / Language:** web | `phaser` | js_ts
 - **Symptom:** A mix delay set between two animations is not applied when the second animation is queued with playAfterRepeat or playAfterDelay.
 - **Root cause:** Animation mixing is only applied when the Sprite.play method is used. playAfterRepeat and playAfterDelay take priority and the mix is not used.
-- **Fix:** Start the next animation with play() when the mix should apply, for example from an animation complete event, or accept the queued delay instead of the mix.
+- **Fix:** Start the next animation with play() while the first animation is still playing when the mix should apply (not from ANIMATION_COMPLETE, where isPlaying is already false), or accept the queued delay instead of the mix.
 - **Self-check (runtime):** In a browser test, measure the gap between two animations when the second is started by playAfterRepeat versus play(). Pass when: Animation transitions use the intended mix delay.
 - **Micro-insights:** Synopsis: Animation settings that depend on playback state or start method (syn_D09_6_w42). API names were checked against Phaser 4.3.0.
 - **Linked challenges:** `pairs_with` `ch_phaser_infinite_animation_never_starts_chained_animation`: Both concern chained Phaser animations.
@@ -3223,9 +3223,9 @@ Added by Wave 32 thin-coverage research (December 30, 2026). Each entry mirrors 
 ### Roblox animation does not move a rig part whose name differs from the animation pose (`ch_roblox_rig_part_names_must_match_animation_poses`)
 - **Platforms / Engine / Language:** roblox | `roblox` | luau
 - **Symptom:** An imported animation plays but one or more rig parts stay still.
-- **Root cause:** The animation system uses the joint's child name, mirrored by Motor6D.ChildName from the name of Part1, to match the joint against the corresponding pose channel in an animation, so a rig's part names must line up with the names authored in its animations.
+- **Root cause:** The animation system uses the joint's child name, mirrored by Motor6D.ChildName (NotScriptable; read Motor6D.Part1.Name in scripts) from the name of Part1, to match the joint against the corresponding pose channel in an animation, so a rig's part names must line up with the names authored in its animations.
 - **Fix:** Rename rig parts to match the pose names in the animation, or re-author the animation with the rig's names.
-- **Self-check (runtime):** Compare the set of joint child part names in the rig with the pose names in the KeyframeSequence and list unmatched names. Pass when: Every animated pose name matches a rig part, and all intended parts move.
+- **Self-check (runtime):** Compare the set of Motor6D.Part1.Name values in the rig with the pose names in the KeyframeSequence and list unmatched names. Pass when: Every animated pose name matches a rig part, and all intended parts move.
 - **Micro-insights:** Synopsis: Rig names and joint types (syn_D09_2_w42). API names were checked against Roblox creator-docs as cached on 2027-01-01.
 - **Playbooks:** [roblox/GENRE_KITS_AND_CHARACTERS.md](../../engines/roblox/GENRE_KITS_AND_CHARACTERS.md#wave-42-troubleshooting)
 - **Sources:** [1](https://create.roblox.com/docs/reference/engine/classes/Motor6D)
