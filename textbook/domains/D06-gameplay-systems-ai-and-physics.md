@@ -643,10 +643,12 @@ Merged from the Wave 3 parallel research streams (December 28, 2026). Each entry
   - Community workaround stores horizontal momentum while in Freefall and rescales velocity when it drops, but warns characters bounce off walls with too much momentum.
   - AssemblyLinearVelocity report (2022): if the platform is server-owned and the character client-owned, a platform moving at 32 gives character velocity 0 when standing still; a staff reply in 2024 called it expected for Humanoid and said the new character controller solves it.
   - Evidence status: consider_but_test, low confidence, because no official source confirms this report. Test: Stand a character on a platform moving horizontally, jump straight up, and compare the horizontal velocity after the jump with the platform velocity; also read AssemblyLinearVelocity while standing still on a server-owned platform.
+  - Roblox Creator Documentation: Humanoid:GetRelativeVelocityAtFloor() returns the humanoid's actual physical velocity relative to the surface it stands on and accounts for moving platforms by subtracting floor velocity from the humanoid's body velocity; when airborne it uses the last cached floor velocity from when it was grounded. Use it to measure motion relative to a platform. The jump-momentum reports remain consider but test.
+- **Attribution:** Roblox Creator Documentation, licensed CC BY 4.0 (code samples MIT); content paraphrased
 - **Trade-off:** Scripted momentum fixes jumps but can add wall bounce and must be reconciled with server authority.
-- **Sources:** [1](https://web.archive.org/web/2025/https://devforum.roblox.com/t/characters-do-not-inherit-velocity-from-moving-platforms-they-are-standing-on/1484232) [2](https://web.archive.org/web/2025/https://devforum.roblox.com/t/assemblylinearvelocity-property-of-humanoid-assembly-does-not-inherit-velocity-of-humanoid-platform/1839144)
+- **Sources:** [1](https://create.roblox.com/docs/reference/engine/classes/Humanoid#GetRelativeVelocityAtFloor)
 - **Linked challenges:** `pairs_with` `ch_character_moving_platform_carry`: General platform carry rules.
-- **Evidence prior:** single practitioner report, validity 0.56, novelty 0.68. Evidence status: consider_but_test (low confidence); the DevForum provenance link is kept as a reference.
+- **Evidence prior:** single practitioner report, validity 0.56, novelty 0.68. Evidence status: consider_but_test (low confidence); official Roblox documentation was added in Wave 42; the earlier report remains unconfirmed.
 
 ### Character jitters sideways on a platform moving down and sideways, or bounces and sinks into a vertical platform (`ch_character_on_descending_platform_jitter`)
 - **Symptom:** Sideways jitter relative to a diagonally descending platform; bouncing or dipping into a vertical platform, sometimes falling through.
@@ -2583,6 +2585,52 @@ Short helper calls do less than their names can suggest. A Phaser process callba
 - `ch_babylon_vr_teleport_ray_passes_through_walls` (D06) **pairs_with** `ch_vr_teleport_arc_targeting` (D18): General rules for valid teleport destinations.
 - `ch_babylon_vr_teleport_ray_passes_through_walls` (D06) **pairs_with** `fm_babylon_snap_turn_breaks_after_teleport_with_empty_floormeshes` (D18): Check floor configuration when setting up teleport blockers.
 
+### Wave 42 domain synopsis: D06
+
+D06: Movement and collision fail when a convenience API is expected to do more than its documented job.
+
+**Domain meta-thought (steward-D06):** Write boundary tests around each movement helper: who simulates it, when its result is ready, and what stops or blocks motion.
+
+### Wave 42: Movement helpers that act only under documented conditions (syn_D06_6_w42)
+
+*D06.6 Movement Feel, Vehicles & Traversal; synthesized for lead-D06-6 and steward-D06.*
+
+Movement helpers fail quietly when a condition is missing. VehicleSeat drives only motors joined rigidly to the seat, ClimbController needs a climb sensor detecting a surface, Arcade drag applies only when acceleration is zero, a Roblox tween is cancelled by another tween on the same property, and Babylon.js parabolicCheckRadius is a forward offset rather than a maximum distance.
+
+**Setup conditions:** babylon (9.40.0), phaser (4.3.0), roblox (creator docs, January 1, 2027).
+
+**Nodes:** `ch_roblox_vehicleseat_ignores_hinge_connected_wheels`, `ch_roblox_climbcontroller_needs_climb_sensor`, `ch_phaser_arcade_drag_ignored_while_accelerating`, `ch_roblox_tween_same_property_cancels_earlier_tween`, `ch_babylon_teleport_parabolic_radius_is_forward_offset`.
+
+**Backlog assignments:** `D06.6-001`.
+
+**Meta-thought:** Write tests for the conditions each movement helper needs, not only for its settings.
+
+**Hypotheses:** 
+
+### Wave 42: Character state readings and bodies moved by tweens (syn_D06_4_w42)
+
+*D06.4 Character Controllers, Collision & Physics Stability; synthesized for lead-D06-4 and steward-D06.*
+
+ControllerManager.ActiveController does not guarantee the controller is active, Humanoid.FloorMaterial reads Air when not grounded and cannot detect swimming, and Phaser Arcade bodies moved by tweens collide only with directControl.
+
+**Setup conditions:** phaser (4.3.0), roblox (creator docs, January 1, 2027).
+
+**Nodes:** `ch_roblox_controllermanager_activecontroller_not_actually_active`, `ch_roblox_humanoid_floormaterial_air_and_swimming`, `ch_phaser_arcade_tweened_body_needs_direct_control`.
+
+**Backlog assignments:** `D06.4-001`.
+
+**Meta-thought:** Check what a state property really reports, and how a body is moved, before trusting collision or ground logic.
+
+**Hypotheses:** 
+
+### Wave 42 cross-domain links
+
+- `ch_roblox_vehicleseat_ignores_hinge_connected_wheels` (D06) **pairs_with** `ch_roblox_vehicle_driver_ownership` (D12): Both concern Roblox vehicle control.
+- `ch_roblox_tween_same_property_cancels_earlier_tween` (D06) **pairs_with** `ch_roblox_heartbeat_waypoint_distance_overshoot_and_tween_fight` (D13): Both concern tweens fighting other writes.
+- `ch_roblox_tween_same_property_cancels_earlier_tween` (D06) **pairs_with** `ch_phaser_timeline_pause_leaves_started_tweens_running` (D02): Tween playback state differs from what callers expect.
+- `ch_babylon_teleport_parabolic_radius_is_forward_offset` (D06) **pairs_with** `ch_vr_teleport_arc_targeting` (D18): Teleport arc tuning affects where the player lands.
+- `ch_babylon_teleport_parabolic_radius_is_forward_offset` (D06) **pairs_with** `engine_vr_xr_pack` (D18): VR guidance for this challenge.
+
 ### Cross-domain links
 
 Typed edges that connect this domain to other domains after the Wave 3 merge. Hypothesis links are untested.
@@ -3505,4 +3553,99 @@ Added by Wave 32 thin-coverage research (December 30, 2026). Each entry mirrors 
 - **Linked challenges:** `pairs_with` `ch_vr_teleport_arc_targeting`: General rules for valid teleport destinations.; `pairs_with` `fm_babylon_snap_turn_breaks_after_teleport_with_empty_floormeshes`: Check floor configuration when setting up teleport blockers.
 - **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-41-troubleshooting), [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-41-troubleshooting)
 - **Sources:** [1](https://github.com/BabylonJS/Babylon.js/blob/9.40.0/packages/dev/core/src/XR/features/WebXRControllerTeleportation.pure.ts)
+- **Attribution:** Babylon.js 9.40.0 source and documentation comments, licensed Apache-2.0; content paraphrased
+
+## Wave 42: Challenge Playbook & Micro-Insights
+
+### Roblox VehicleSeat does not drive wheels connected through a hinge (`ch_roblox_vehicleseat_ignores_hinge_connected_wheels`)
+- **Platforms / Engine / Language:** roblox | `roblox` | luau
+- **Symptom:** Sitting in a VehicleSeat does not move the vehicle, although the wheels have motors.
+- **Root cause:** VehicleSeat movement control only detects motors connected directly to the vehicle seat, or through another rigid connection. A wheel connected to a part that is connected by a hinge to the rest of the car will not work.
+- **Fix:** Connect driven wheels to the seat through rigid connections such as welds, or drive hinge-connected wheels with scripts that read the seat throttle and steer.
+- **Self-check (runtime):** In a play test, sit in the seat, press throttle, and check wheel rotation; trace the joints between the seat and each motor. Pass when: Every driven motor is joined to the seat by rigid connections, or is driven by script, and the vehicle moves.
+- **Micro-insights:** Synopsis: Movement helpers that act only under documented conditions (syn_D06_6_w42). API names were checked against Roblox creator-docs as cached on 2027-01-01.
+- **Linked challenges:** `pairs_with` `ch_roblox_vehicle_driver_ownership`: Both concern Roblox vehicle control.
+- **Playbooks:** [roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md](../../engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md#wave-42-troubleshooting)
+- **Sources:** [1](https://create.roblox.com/docs/reference/engine/classes/VehicleSeat)
+- **Attribution:** Roblox Creator Documentation, licensed CC BY 4.0 (code samples MIT); content paraphrased
+
+### Roblox ControllerManager.ActiveController is set but the controller does not act (`ch_roblox_controllermanager_activecontroller_not_actually_active`)
+- **Platforms / Engine / Language:** roblox | `roblox` | luau
+- **Symptom:** A physics-based character does not walk or stand even though ActiveController points to a GroundController.
+- **Root cause:** ActiveController is the controller set to be activated, but it does not guarantee that the controller is active. If it cannot be activated, for example when no Part is found to use as the floor for a GroundController, it stays set and the manager tries again next frame.
+- **Fix:** Check why the controller cannot activate: make sure the controller is inside the character's WorldRoot and that a floor Part can be detected under a GroundController.
+- **Self-check (runtime):** In a play test, log ActiveController and observe whether the character responds; remove the floor under a GroundController and confirm the character stops being controlled. Pass when: The active controller responds whenever it is set, or the missing condition is detected and handled.
+- **Micro-insights:** Synopsis: Character state readings and bodies moved by tweens (syn_D06_4_w42). API names were checked against Roblox creator-docs as cached on 2027-01-01.
+- **Linked challenges:** `pairs_with` `ch_roblox_climbcontroller_needs_climb_sensor`: ControllerManager controllers only act when their conditions are met.
+- **Playbooks:** [roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md](../../engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md#wave-42-troubleshooting)
+- **Sources:** [1](https://create.roblox.com/docs/reference/engine/classes/ControllerManager), [2](https://create.roblox.com/docs/reference/engine/classes/GroundController)
+- **Attribution:** Roblox Creator Documentation, licensed CC BY 4.0 (code samples MIT); content paraphrased
+
+### Roblox ClimbController has no effect without a climb sensor detecting a surface (`ch_roblox_climbcontroller_needs_climb_sensor`)
+- **Platforms / Engine / Language:** roblox | `roblox` | luau
+- **Symptom:** A character with ClimbController as the active controller does not climb.
+- **Root cause:** ClimbController movement follows the surface reported by the manager's climb sensor, ControllerManager.ClimbSensor. If the manager has no climb sensor detecting a surface, the controller has no effect.
+- **Fix:** Assign a ControllerPartSensor to ControllerManager.ClimbSensor, place it so it detects the climbable surface, and for ladders set its SensorMode to a ladder mode so ladder search settings apply.
+- **Self-check (runtime):** In a play test, read ClimbSensor and its detected surface while the character tries to climb. Pass when: The climb sensor detects the surface and the character climbs.
+- **Micro-insights:** Synopsis: Movement helpers that act only under documented conditions (syn_D06_6_w42). API names were checked against Roblox creator-docs as cached on 2027-01-01.
+- **Playbooks:** [roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md](../../engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md#wave-42-troubleshooting)
+- **Sources:** [1](https://create.roblox.com/docs/reference/engine/classes/ClimbController), [2](https://create.roblox.com/docs/reference/engine/classes/ControllerManager), [3](https://create.roblox.com/docs/reference/engine/classes/ControllerPartSensor)
+- **Attribution:** Roblox Creator Documentation, licensed CC BY 4.0 (code samples MIT); content paraphrased
+
+### Roblox Humanoid.FloorMaterial reads Air unexpectedly or cannot detect swimming (`ch_roblox_humanoid_floormaterial_air_and_swimming`)
+- **Platforms / Engine / Language:** roblox | `roblox` | luau
+- **Symptom:** Footstep or surface logic sees Air while standing, or swimming is never detected from FloorMaterial.
+- **Root cause:** Humanoid.FloorMaterial is Air when the humanoid is not standing on anything. The character model must be able to collide with the floor, or else it will not be detected. Swimming cannot be tested with this property.
+- **Fix:** Make sure the character collides with the floor. Use Humanoid:GetState() to detect swimming, and treat Air as not grounded.
+- **Self-check (runtime):** In a play test, log FloorMaterial while standing, while a character part has CanCollide false, and while swimming; compare with GetState(). Pass when: FloorMaterial reports the floor when grounded, and swimming is detected through GetState().
+- **Micro-insights:** Synopsis: Character state readings and bodies moved by tweens (syn_D06_4_w42). API names were checked against Roblox creator-docs as cached on 2027-01-01.
+- **Playbooks:** [roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md](../../engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md#wave-42-troubleshooting)
+- **Sources:** [1](https://create.roblox.com/docs/reference/engine/classes/Humanoid)
+- **Attribution:** Roblox Creator Documentation, licensed CC BY 4.0 (code samples MIT); content paraphrased
+
+### Phaser Arcade drag does not slow a body while acceleration is applied (`ch_phaser_arcade_drag_ignored_while_accelerating`)
+- **Platforms / Engine / Language:** web | `phaser` | js_ts
+- **Symptom:** A body with drag keeps speeding up or does not slow down while input acceleration is held.
+- **Root cause:** Arcade Physics drag is applied only when acceleration is zero.
+- **Fix:** Set acceleration to zero when input stops so drag can decelerate the body, or use damping deliberately and tune values for it.
+- **Self-check (runtime):** In a browser test, hold acceleration and log velocity with drag set, then release and check that the body slows. Pass when: The body decelerates when acceleration is zero and the movement feel matches the design.
+- **Micro-insights:** Synopsis: Movement helpers that act only under documented conditions (syn_D06_6_w42). API names were checked against Phaser 4.3.0.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-42-troubleshooting)
+- **Sources:** [1](https://github.com/phaserjs/phaser/blob/v4.3.0/src/physics/arcade/Body.js)
+- **Attribution:** Phaser 4.3.0 source and documentation comments, licensed MIT; content paraphrased
+
+### Phaser Arcade body moved by a tween passes through other bodies (`ch_phaser_arcade_tweened_body_needs_direct_control`)
+- **Platforms / Engine / Language:** web | `phaser` | js_ts
+- **Symptom:** A sprite moved by a tween or along a path does not collide with platforms or other bodies.
+- **Root cause:** Changing a Game Object's position directly does not let its Arcade body collide. With directControl enabled, the body calculates velocity from its change in position each frame, so it can be tweened and still collide, but setting velocity has no impact while it is set.
+- **Fix:** Call body.setDirectControl(true) for bodies moved by tweens or paths, and turn it off again when velocity control is needed.
+- **Self-check (runtime):** In a browser test, tween a body into a wall with and without directControl and check for a collision. Pass when: Tweened or path-moved bodies collide as intended.
+- **Micro-insights:** Synopsis: Character state readings and bodies moved by tweens (syn_D06_4_w42). API names were checked against Phaser 4.3.0.
+- **Linked challenges:** `pairs_with` `ch_phaser_arcade_drag_ignored_while_accelerating`: Arcade body motion depends on how velocity is produced.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-42-troubleshooting)
+- **Sources:** [1](https://github.com/phaserjs/phaser/blob/v4.3.0/src/physics/arcade/Body.js)
+- **Attribution:** Phaser 4.3.0 source and documentation comments, licensed MIT; content paraphrased
+
+### Roblox tween stops early because another tween animates the same property (`ch_roblox_tween_same_property_cancels_earlier_tween`)
+- **Platforms / Engine / Language:** roblox | `roblox` | luau
+- **Symptom:** A tween never reaches its goal because a second tween on the same property starts, or calling Play() again does nothing.
+- **Root cause:** Multiple tweens can play on the same object, but they must not animate the same property. If two tweens attempt to modify the same property, the initial tween is cancelled and overwritten by the most recent tween. Calling Play() while playback has already started has no effect unless the tween finished or was stopped. Cancel() resets only the tween variables, not the properties being changed.
+- **Fix:** Avoid overlapping tweens on the same property, or cancel the earlier tween deliberately. Pause or cancel before replaying, and reset properties explicitly if Cancel should restore them.
+- **Self-check (runtime):** In a play test, log tween PlaybackState changes and flag tweens cancelled before reaching their goal while another tween targets the same property. Pass when: No tween is cancelled unintentionally by another tween on the same property.
+- **Micro-insights:** Synopsis: Movement helpers that act only under documented conditions (syn_D06_6_w42). API names were checked against Roblox creator-docs as cached on 2027-01-01.
+- **Linked challenges:** `pairs_with` `ch_roblox_heartbeat_waypoint_distance_overshoot_and_tween_fight`: Both concern tweens fighting other writes.; `pairs_with` `ch_phaser_timeline_pause_leaves_started_tweens_running`: Tween playback state differs from what callers expect.
+- **Playbooks:** [roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md](../../engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md#wave-42-troubleshooting)
+- **Sources:** [1](https://create.roblox.com/docs/reference/engine/classes/TweenBase), [2](https://create.roblox.com/docs/reference/engine/classes/Tween)
+- **Attribution:** Roblox Creator Documentation, licensed CC BY 4.0 (code samples MIT); content paraphrased
+
+### Babylon.js VR teleport arc lands shorter or farther than parabolicCheckRadius suggests (`ch_babylon_teleport_parabolic_radius_is_forward_offset`)
+- **Platforms / Engine / Language:** vr, web | `babylon` | js_ts
+- **Symptom:** Tuning parabolicCheckRadius in Babylon.js WebXR teleportation does not set the maximum teleport distance the designer expects.
+- **Root cause:** parabolicCheckRadius controls the forward offset, not a strict max ground distance. The effective radius scales with the horizontal component of the controller direction, so pointing more vertically gives shorter landing distances, and the landing distance also depends on controller height above the floor.
+- **Fix:** Treat parabolicCheckRadius as a tuning offset for the arc, and test landing distance at several controller angles and heights instead of expecting a fixed maximum range.
+- **Self-check (runtime):** In a WebXR session or emulator, point the controller at several pitches and heights and record the landing distance for each parabolicCheckRadius value. Pass when: Landing distances across tested angles and heights match the intended teleport range.
+- **Micro-insights:** Synopsis: Movement helpers that act only under documented conditions (syn_D06_6_w42). API names were checked against Babylon.js 9.40.0.
+- **Linked challenges:** `pairs_with` `ch_vr_teleport_arc_targeting`: Teleport arc tuning affects where the player lands.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-42-troubleshooting), [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-42-troubleshooting)
+- **Sources:** [1](https://github.com/BabylonJS/Babylon.js/blob/9.40.0/packages/dev/core/src/XR/features/WebXRControllerTeleportation.ts)
 - **Attribution:** Babylon.js 9.40.0 source and documentation comments, licensed Apache-2.0; content paraphrased
