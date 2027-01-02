@@ -1351,6 +1351,31 @@ Colyseus IdleKickPlugin used the rate limiter's once-per-second window start as 
 ### Wave 48 cross-domain links
 
 
+### Wave 49 domain synopsis: D15
+
+D15: Roblox can temporarily limit text features when players chat through editable text outside TextChatService, and ephemeral plugin APIs can change without deprecation.
+
+**Domain meta-thought (steward-D15):** Rate-limit and filter player-editable text on the server, and isolate ephemeral API calls in plugins and tools.
+
+### Wave 49: Roblox text limits and temporary plugin APIs (syn_D15_5_w49)
+
+*D15.5 UGC, Chat Moderation & Player Safety; synthesized for lead-D15-5 and steward-D15.*
+
+Roblox temporarily limits text features when players hold conversations through surfaces other than TextChatService; the limit lasts at least 24 hours and needs a root place update, and editable surfaces should be limited to one submission per player every 60 seconds and filtered. Separately, ephemeral APIs for plugins and tools can change or disappear without deprecation.
+
+**Setup conditions:** roblox (creator-docs 5ed90bf).
+
+**Nodes:** `ch_roblox_temporary_text_limit_from_non_chat_conversations`, `ch_roblox_ephemeral_api_used_by_plugin_changes_without_deprecation`.
+
+**Backlog assignments:** `D15.5-013`.
+
+**Meta-thought:** Rate-limit and filter player-editable text on the server, and isolate ephemeral API calls in plugins and tools.
+
+**Hypotheses:** 
+
+### Wave 49 cross-domain links
+
+
 ### Cross-domain links
 
 Typed edges that connect this domain to other domains after the Wave 3 merge. Hypothesis links are untested.
@@ -2384,3 +2409,28 @@ Added by Wave 30 thin-coverage research (December 30, 2026). Each entry mirrors 
 - **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-48-troubleshooting)
 - **Sources:** [1](https://github.com/colyseus/colyseus/blob/cf24d8be653483915303c8be8f9eca70d04da734/bundles/colyseus/src/plugins/idle-kick.ts), [2](https://github.com/colyseus/colyseus/pull/974)
 - **Attribution:** Colyseus source, licensed MIT; content paraphrased
+
+## Wave 49: Challenge Playbook & Micro-Insights
+
+### Roblox temporarily limits a game's text features after players hold conversations through signs or other editable text (`ch_roblox_temporary_text_limit_from_non_chat_conversations`)
+- **Platforms / Engine / Language:** roblox | `roblox` | luau
+- **Symptom:** Players who use a game's text features more than once per 60 seconds see their text replaced with clock symbols, and the Creator Hub page shows a banner about a temporary limit.
+- **Root cause:** When Roblox detects conversations through a surface other than TextChatService, such as editable signs, bulletin boards or pet names, it temporarily limits text features in the game. The limit lasts at least 24 hours and needs a game update before it is lifted.
+- **Fix:** Rate-limit every player-editable text surface that other players can see to one submission per player every 60 seconds on the server, and filter the text with TextService:FilterStringAsync() before showing it. If the game is limited, remove or rate-limit the surface, publish a new version of the root place, and wait; Roblox lifts the limit in under 24 hours after that publish. If you believe the limit is a mistake, appeal through the report and appeals page; replies typically arrive within one to two weeks.
+- **Self-check (runtime):** Submit text twice within 60 seconds from the same player on each editable surface, on the server path, and check what other players see; check the Creator Hub page for a limit banner. Pass when: A second submission within 60 seconds is rejected or delayed by the server, all shown text is filtered, and no limit banner appears.
+- **Micro-insights:** Synopsis: Roblox text limits and temporary plugin APIs (syn_D15_5_w49). While the limit is active, any feature that collects text from players, filters it and shows it to other players is limited to one submission per player every 60 seconds. Support channels repeat the same guidance: publish a version update and wait 24 hours. API names were checked against Roblox Creator Documentation (creator-docs 5ed90bf, current on 2027-01-02).
+- **Linked challenges:** `pairs_with` `ch_roblox_text_filter_non_chat_surfaces`: Both concern player-written text outside chat.
+- **Playbooks:** [roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md](../../engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md#wave-49-troubleshooting)
+- **Sources:** [1](https://github.com/Roblox/creator-docs/blob/5ed90bf4acbcb49909df8471e15f7bb12870fe37/content/en-us/ui/temporary-limits.md), [2](https://github.com/Roblox/creator-docs/blob/5ed90bf4acbcb49909df8471e15f7bb12870fe37/content/en-us/chat/guidelines.md)
+- **Attribution:** Roblox Creator Documentation, licensed CC BY 4.0 (code samples MIT); content paraphrased
+
+### A Roblox Studio plugin or tool breaks because an ephemeral API changed or was removed (`ch_roblox_ephemeral_api_used_by_plugin_changes_without_deprecation`)
+- **Platforms / Engine / Language:** roblox | `roblox` | luau
+- **Symptom:** A plugin, command bar script or AI tool that worked before suddenly fails after a Roblox release, with no deprecation warning beforehand.
+- **Root cause:** An ephemeral API is an engine method that Roblox can change or remove in any release, without a deprecation period. Ephemeral methods give plugins and AI tools access to features that do not have a permanent API yet, and they are not listed in the Engine API reference.
+- **Fix:** Treat ephemeral methods as temporary in plugin and tool code: isolate each call, handle failure, and do not depend on it beyond the session. Find them with ReflectionService:GetMethodsOfClass(), which returns a ReleaseState field set to "Ephemeral" for such methods, and a Context field describing what the method is for. Every call to an ephemeral method also prints a warning to the Output window. Experience scripts cannot call them, so a change never breaks a published experience.
+- **Self-check (runtime):** Scan plugin and tool code for calls that print the ephemeral API warning in Output, and check each called method's ReleaseState through ReflectionService. Pass when: Every ephemeral call is isolated and handles failure, and the plugin keeps working if the method is missing.
+- **Micro-insights:** Synopsis: Roblox text limits and temporary plugin APIs (syn_D15_5_w49). Ephemeral APIs are methods only; properties, events and callbacks are never ephemeral. An ephemeral method can still read or write state saved with the place; only the method itself is temporary. API names were checked against Roblox Creator Documentation (creator-docs 5ed90bf, current on 2027-01-02).
+- **Playbooks:** [roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md](../../engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md#wave-49-troubleshooting)
+- **Sources:** [1](https://github.com/Roblox/creator-docs/blob/5ed90bf4acbcb49909df8471e15f7bb12870fe37/content/en-us/scripting/ephemeral-apis.md)
+- **Attribution:** Roblox Creator Documentation, licensed CC BY 4.0 (code samples MIT); content paraphrased

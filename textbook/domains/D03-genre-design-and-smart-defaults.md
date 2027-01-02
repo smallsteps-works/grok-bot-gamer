@@ -1495,6 +1495,49 @@ Roblox VR recentering and device checks work only in a LocalScript. Babylon.js r
 - `ch_babylon_webxr_controller_mesh_loaded_may_never_fire` (D03) **pairs_with** `fm_xr_input_source_kind_lacks_expected_pose_or_axis` (D18): Controller visuals depend on the XR input source.
 - `ch_babylon_webxr_controller_mesh_loaded_may_never_fire` (D03) **pairs_with** `engine_vr_xr_pack` (D18): VR guidance for this challenge.
 
+### Wave 49 domain synopsis: D03
+
+D03: Tile-based genre mechanics can select, place or draw tiles wrongly on staggered, isometric and hexagonal maps, and Roblox custom matchmaking has fixed attribute and signal limits.
+
+**Domain meta-thought (steward-D03):** Compare tilemap results with Tiled, test every tile orientation, animation and device, and plan matchmaking attributes within documented limits.
+
+### Wave 49: Tile-based board and map mechanics in Phaser tilemaps (syn_D03_2_w49)
+
+*D03.2 Puzzle & Match-3 Board Feel; synthesized for lead-D03-2 and steward-D03.*
+
+Phaser 4 tilemaps had several bugs that put tiles, objects or clicks in the wrong place. Staggered world-to-tile conversion returned the wrong tile for most points, isometric createFromObjects misplaced Tiled objects, and hexagonal maps with 120-degree rotated tiles failed to load. The GPU tilemap layer ignored tile rotation, showed wrong animated tiles after the first, painted empty cells with tile 0, bled neighboring texels on flipped tiles, and was invisible on some Android GPUs because of sampler precision. Setting flipY from code shifted WebGL tiles sideways, and camera worldView was wrong with a custom origin and zoom.
+
+**Setup conditions:** phaser (Phaser 4.3.0 source 8ae5a21).
+
+**Nodes:** `ch_phaser_staggered_world_to_tile_returns_wrong_tile`, `ch_phaser_isometric_create_from_objects_misplaces_tiled_objects`, `ch_phaser_hexagonal_120_rotation_flag_breaks_map_load`, `ch_phaser_gpu_tilemap_layer_ignores_tile_rotation`, `ch_phaser_gpu_tilemap_layer_wrong_animated_tiles_after_first`, `ch_phaser_gpu_tilemap_layer_empty_cells_paint_tile_zero`, `ch_phaser_gpu_tilemap_layer_flipped_tiles_bleed_neighbor_texels`, `ch_phaser_gpu_tilemap_layer_invisible_on_some_android_gpus`, `ch_phaser_tile_flipy_set_from_code_shifts_webgl_tile`, `ch_phaser_camera_worldview_wrong_with_custom_origin_and_zoom`.
+
+**Backlog assignments:** `D03.2-007`.
+
+**Disagreements and trade-offs:** On hexagonal maps the anti-diagonal flag means a 60 degree rotation rather than a flip, so rotation and flipped from ParseGID are only correct for other maps; ParseTileLayers sets hexagonal tile rotation from the flags instead.
+
+**Meta-thought:** Compare tilemap results with Tiled's own rendering, test every tile orientation and animation, and test GPU layers on Android devices.
+
+**Hypotheses:** 
+
+### Wave 49: Roblox custom matchmaking configuration (syn_D03_6_w49)
+
+*D03.6 Lobby, Queue & Match Flow; synthesized for lead-D03-6 and steward-D03.*
+
+Roblox custom matchmaking groups players by custom attributes and signals with fixed limits: at most 5 server attributes, 5 player attributes and 2 custom signals per game. Weights are relative, player attributes are read from data stores, and the preview scores mock servers.
+
+**Setup conditions:** roblox (creator-docs 5ed90bf).
+
+**Nodes:** `ch_roblox_custom_matchmaking_attribute_and_signal_limits`.
+
+**Backlog assignments:** `D03.6-010`.
+
+**Meta-thought:** Plan matchmaking attributes within the documented limits, and preview weight combinations before applying a configuration.
+
+**Hypotheses:** 
+
+### Wave 49 cross-domain links
+
+
 ### Cross-domain links
 
 Typed edges that connect this domain to other domains after the Wave 4 merge. Hypothesis links are untested.
@@ -2038,3 +2081,132 @@ Added by Wave 32 thin-coverage research (December 30, 2026). Each entry mirrors 
 - **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-44-troubleshooting), [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-44-troubleshooting)
 - **Sources:** [1](https://github.com/BabylonJS/Babylon.js/blob/9.40.0/packages/dev/core/src/XR/webXRInputSource.ts)
 - **Attribution:** Babylon.js 9.40.0 source and documentation comments, licensed Apache-2.0; content paraphrased
+
+## Wave 49: Challenge Playbook & Micro-Insights
+
+### Clicking or hovering a Phaser staggered isometric map selects the wrong tile (`ch_phaser_staggered_world_to_tile_returns_wrong_tile`)
+- **Platforms / Engine / Language:** web, mobile | `phaser` | js_ts
+- **Symptom:** On a staggered map, getTileAtWorldXY() returns a neighboring tile for most points, so clicks, hover highlights and tile placement land on the wrong cell.
+- **Root cause:** StaggeredWorldToTileXY picked the row from the tile's bounding box, but the boxes of neighboring rows overlap by half a tile, so a point in the top half of a box is often in the row above. It also added half a tile for odd rows instead of taking it off, so odd rows were one tile off to the right.
+- **Fix:** Update Phaser to 4.3.0 or later (PR #7404). With snapToFloor, the function now finds the diamond the point is in: in half-tile units the diamond centers are where u + v and u - v are both even, so it rounds to that grid and converts back to tile x and y. The unsnapped fractional result is unchanged.
+- **Self-check (runtime):** For every tile in a staggered test map, convert the tile's center and its four inner corners to world coordinates and back with getTileAtWorldXY(..., true), including odd rows and a layer with offset, scale and scroll. Pass when: Every center and inner corner maps back to its own tile.
+- **Micro-insights:** Synopsis: Tile-based board and map mechanics in Phaser tilemaps (syn_D03_2_w49). In the fix's tests, 2295 of 3034 sampled points mapped to the wrong tile before the change. The old tests expected the wrong results, for example (32, 32), the center of tile (0, 1), was expected to be (1, 2). API names were checked against Phaser 4.3.0 source (8ae5a21).
+- **Linked challenges:** `pairs_with` `ch_phaser_worldtotilex_returns_null_for_isometric_maps`: Both are Phaser tile coordinate conversions on non-orthogonal maps.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-49-troubleshooting)
+- **Sources:** [1](https://github.com/phaserjs/phaser/blob/8ae5a21b1791f766c4778fe3b664603a4658a566/src/tilemaps/components/StaggeredWorldToTileXY.js), [2](https://github.com/phaserjs/phaser/pull/7404)
+- **Attribution:** Phaser source, licensed MIT; content paraphrased
+
+### Objects from a Tiled isometric map appear in the wrong place in Phaser (`ch_phaser_isometric_create_from_objects_misplaces_tiled_objects`)
+- **Platforms / Engine / Language:** web, mobile | `phaser` | js_ts
+- **Symptom:** When a Phaser isometric map is built from a Tiled JSON file, objects created with createFromObjects() are shifted or placed at the wrong positions compared with how Tiled shows them.
+- **Root cause:** On isometric maps Tiled stores object positions unprojected, in units of tileHeight along both map axes, and projects them with pixelToScreenCoords. createFromObjects() used x - y and (x + y) / (tileWidth / tileHeight), which only matches 2:1 tiles and still leaves every object half a tile to the left, because tile (0, 0)'s top corner is at tileWidth / 2 in Phaser's isometric layer.
+- **Fix:** Update Phaser to 4.3.0 or later (PR #7408). The position is now projected the way Tiled does it, relative to that top corner, and tile objects on isometric maps use the bottom center. Orthogonal and other orientations are unchanged.
+- **Self-check (runtime):** Render the same isometric Tiled map with Tiled's tmxrasterizer and with Phaser, using tiles that are not 2:1, and compare the positions of point and tile objects. Pass when: Every object appears at the same place in Phaser as in Tiled.
+- **Micro-insights:** Synopsis: Tile-based board and map mechanics in Phaser tilemaps (syn_D03_2_w49). API names were checked against Phaser 4.3.0 source (8ae5a21).
+- **Linked challenges:** `pairs_with` `ch_phaser_staggered_world_to_tile_returns_wrong_tile`: Both are Phaser positions on isometric-style Tiled maps.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-49-troubleshooting)
+- **Sources:** [1](https://github.com/phaserjs/phaser/blob/8ae5a21b1791f766c4778fe3b664603a4658a566/src/tilemaps/Tilemap.js), [2](https://github.com/phaserjs/phaser/pull/7408)
+- **Attribution:** Phaser source, licensed MIT; content paraphrased
+
+### A Tiled hexagonal map with tiles rotated by 120 degrees fails to load in Phaser (`ch_phaser_hexagonal_120_rotation_flag_breaks_map_load`)
+- **Platforms / Engine / Language:** web, mobile | `phaser` | js_ts
+- **Symptom:** Loading a hexagonal Tiled map that contains tiles rotated by 120 degrees throws: TypeError: Cannot read properties of undefined (reading '2') at AssignTileProperties.
+- **Root cause:** On hexagonal maps Tiled marks a tile rotated by 120 degrees with a fourth GID bit, 0x10000000. ParseGID cleared only the three flip flags, so the bit stayed in the GID and the tile lookup failed. Tile objects with the bit kept the wrong gid the same way.
+- **Fix:** Update Phaser to 4.3.0 or later (PR #7440). ParseGID now clears the 0x10000000 bit and records it as rotatedHexagonal120 in the parsed GID data.
+- **Self-check (runtime):** Load a hexagonal Tiled map with at least one tile and one tile object rotated by 120 degrees, and check that the map loads and the parsed flags. Pass when: The map loads without error, and 120-degree rotated tiles report rotatedHexagonal120.
+- **Micro-insights:** Synopsis: Tile-based board and map mechanics in Phaser tilemaps (syn_D03_2_w49). ParseTileLayers sets the rotation of tiles on hexagonal maps from the flags: the anti-diagonal flag adds 60 degrees and rotatedHexagonal120 adds 120 degrees, with horizontal and vertical flips applied before the rotation. API names were checked against Phaser 4.3.0 source (8ae5a21).
+- **Linked challenges:** `pairs_with` `ch_libgdx_hexagonal_tiled_map_y_axis_flip_offset`: Both are hexagonal Tiled map import problems.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-49-troubleshooting)
+- **Sources:** [1](https://github.com/phaserjs/phaser/blob/8ae5a21b1791f766c4778fe3b664603a4658a566/src/tilemaps/parsers/tiled/ParseGID.js), [2](https://github.com/phaserjs/phaser/blob/8ae5a21b1791f766c4778fe3b664603a4658a566/src/tilemaps/typedefs/GIDData.js), [3](https://github.com/phaserjs/phaser/pull/7440)
+- **Attribution:** Phaser source, licensed MIT; content paraphrased
+
+### Tiles rotated in Tiled draw unrotated on a Phaser TilemapGPULayer (`ch_phaser_gpu_tilemap_layer_ignores_tile_rotation`)
+- **Platforms / Engine / Language:** web, mobile | `phaser` | js_ts
+- **Symptom:** On a TilemapGPULayer, tiles placed with a rotation in Tiled, such as arrows made from one base tile, draw in their unrotated direction, and rotated multi-tile art looks torn apart. The CPU TilemapLayer draws the same map correctly.
+- **Root cause:** Tiled encodes 90-degree tile rotations with the anti-diagonal flip flag, which the parser turns into tile.rotation (0, 90, 180 or 270 degrees) plus tile.flipX. generateLayerDataTexture packed only flipX and flipY into the layer data texture and dropped rotation, so the shader could not know a tile was rotated.
+- **Fix:** Update Phaser to 4.3.0 or later (PR #7338). The rotation is now stored as a 0 to 3 quadrant in bits 24 and 25 of the layer data texel, and the fragment shader rotates the sampling UV around the tile center before applying the flip flags, matching the CPU path's rotate-then-flip order.
+- **Self-check (runtime):** Build a Tiled map with tiles rotated 90, 180 and 270 degrees, including a multi-tile object, and render it once with TilemapGPULayer and once with TilemapLayer. Pass when: The GPU layer matches the CPU layer for every rotated tile.
+- **Micro-insights:** Synopsis: Tile-based board and map mechanics in Phaser tilemaps (syn_D03_2_w49). API names were checked against Phaser 4.3.0 source (8ae5a21).
+- **Linked challenges:** `pairs_with` `ch_phaser_tile_flipy_set_from_code_shifts_webgl_tile`: Both are Phaser tile flip or rotation rendering bugs.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-49-troubleshooting)
+- **Sources:** [1](https://github.com/phaserjs/phaser/blob/8ae5a21b1791f766c4778fe3b664603a4658a566/src/tilemaps/TilemapGPULayer.js), [2](https://github.com/phaserjs/phaser/blob/8ae5a21b1791f766c4778fe3b664603a4658a566/src/renderer/webgl/shaders/src/TilemapGPULayer.frag), [3](https://github.com/phaserjs/phaser/pull/7338)
+- **Attribution:** Phaser source, licensed MIT; content paraphrased
+
+### Every animated tile after the first shows the wrong frames on a Phaser TilemapGPULayer (`ch_phaser_gpu_tilemap_layer_wrong_animated_tiles_after_first`)
+- **Platforms / Engine / Language:** web, mobile | `phaser` | js_ts
+- **Symptom:** On a TilemapGPULayer with more than one animated tile type, only the first animated tile animates correctly; the others show wrong tiles or frames.
+- **Root cause:** createAnimationDataTexture stored the raw animation ordinal in _animationDataIndexMap, but each animation header takes 2 texels (duration and frame offset) and the shader reads the header at that index. Only ordinal 0 landed on a valid header.
+- **Fix:** Update Phaser to 4.3.0 or later (PR #7337). The map now stores the texel offset, ordinal times 2, the same way the frame offset is already stored.
+- **Self-check (runtime):** Use a TilemapGPULayer with at least three different animated tiles and watch each one through a full animation cycle. Pass when: Every animated tile cycles through its own frames.
+- **Micro-insights:** Synopsis: Tile-based board and map mechanics in Phaser tilemaps (syn_D03_2_w49). API names were checked against Phaser 4.3.0 source (8ae5a21).
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-49-troubleshooting)
+- **Sources:** [1](https://github.com/phaserjs/phaser/blob/8ae5a21b1791f766c4778fe3b664603a4658a566/src/tilemaps/Tileset.js), [2](https://github.com/phaserjs/phaser/pull/7337)
+- **Attribution:** Phaser source, licensed MIT; content paraphrased
+
+### Empty cells of a Phaser TilemapGPULayer cover what is drawn beneath them (`ch_phaser_gpu_tilemap_layer_empty_cells_paint_tile_zero`)
+- **Platforms / Engine / Language:** web, mobile | `phaser` | js_ts
+- **Symptom:** On a TilemapGPULayer, empty cells are painted with the first tile of the tileset, hiding sprites or lower layers, and stacked GPU layers hide one another.
+- **Root cause:** Empty cells were not discarded in the fragment shader. getTileTexelCoord() returns (0, 0) for an empty tile, so it sampled the top-left texel of tile 0, which is opaque in most tilesets.
+- **Fix:** Update Phaser to 4.3.0 or later (PR #7336), which discards empty fragments in the fragment shader.
+- **Self-check (runtime):** Put a sprite under a TilemapGPULayer that has empty cells, and stack two GPU layers with empty cells in the upper one. Pass when: Empty cells are transparent and show what is beneath them.
+- **Micro-insights:** Synopsis: Tile-based board and map mechanics in Phaser tilemaps (syn_D03_2_w49). API names were checked against Phaser 4.3.0 source (8ae5a21).
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-49-troubleshooting)
+- **Sources:** [1](https://github.com/phaserjs/phaser/blob/8ae5a21b1791f766c4778fe3b664603a4658a566/src/renderer/webgl/shaders/src/TilemapGPULayer.frag), [2](https://github.com/phaserjs/phaser/pull/7336)
+- **Attribution:** Phaser source, licensed MIT; content paraphrased
+
+### Flipped tiles on a Phaser TilemapGPULayer show thin lines of other tiles along their edges (`ch_phaser_gpu_tilemap_layer_flipped_tiles_bleed_neighbor_texels`)
+- **Platforms / Engine / Language:** web, mobile | `phaser` | js_ts
+- **Symptom:** On a TilemapGPULayer, tiles flipped in Tiled show a one-pixel line of an unrelated tile along an edge: horizontal lines for flipY and vertical lines for flipX. Unflipped tiles are fine, and the lines can appear only briefly while the page loads.
+- **Root cause:** When sampling a flipped tile, the shader could pick a texel just outside the tile's own frame in the tileset.
+- **Fix:** Update Phaser to 4.3.0 or later (PR #7360), which keeps sampling inside the flipped tile's frame.
+- **Self-check (runtime):** Render a TilemapGPULayer with tiles flipped horizontally, vertically and both ways, with extrusion or padding as in your tileset, and inspect tile edges at several zoom levels. Pass when: No flipped tile shows a line from a neighboring tile along its edges.
+- **Micro-insights:** Synopsis: Tile-based board and map mechanics in Phaser tilemaps (syn_D03_2_w49). API names were checked against Phaser 4.3.0 source (8ae5a21).
+- **Linked challenges:** `pairs_with` `ch_phaser_gpu_tilemap_layer_empty_cells_paint_tile_zero`: Both are TilemapGPULayer fragment shader sampling bugs.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-49-troubleshooting)
+- **Sources:** [1](https://github.com/phaserjs/phaser/blob/8ae5a21b1791f766c4778fe3b664603a4658a566/src/renderer/webgl/shaders/src/TilemapGPULayer.frag), [2](https://github.com/phaserjs/phaser/pull/7360)
+- **Attribution:** Phaser source, licensed MIT; content paraphrased
+
+### A Phaser TilemapGPULayer does not appear on some Android phones (`ch_phaser_gpu_tilemap_layer_invisible_on_some_android_gpus`)
+- **Platforms / Engine / Language:** web, mobile | `phaser` | js_ts
+- **Symptom:** A TilemapGPULayer that works on desktop and on some Android phones, such as a Pixel 9 Pro, is not displayed at all on others, such as Galaxy S23, S23 Ultra and Z Fold 7.
+- **Root cause:** The fragment shader declared its layer data sampler without a precision qualifier, so it used the default precision. The layer data holds flags, not colors, and needs more than the 8-bit absolute precision that lowp guarantees; a driver that takes that default literally reads the wrong data.
+- **Fix:** Update Phaser to 4.3.0 or later (PR #7349), which declares the layer data sampler with highp precision.
+- **Self-check (runtime):** Open the game on an affected Android phone, such as a Galaxy S23, and on a phone that worked before, and check that every TilemapGPULayer draws. Pass when: TilemapGPULayer draws correctly on both kinds of device.
+- **Micro-insights:** Synopsis: Tile-based board and map mechanics in Phaser tilemaps (syn_D03_2_w49). API names were checked against Phaser 4.3.0 source (8ae5a21).
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-49-troubleshooting)
+- **Sources:** [1](https://github.com/phaserjs/phaser/blob/8ae5a21b1791f766c4778fe3b664603a4658a566/src/renderer/webgl/shaders/src/TilemapGPULayer.frag), [2](https://github.com/phaserjs/phaser/pull/7349)
+- **Attribution:** Phaser source, licensed MIT; content paraphrased
+
+### A Phaser tile with flipY set from code is drawn off to the side on WebGL (`ch_phaser_tile_flipy_set_from_code_shifts_webgl_tile`)
+- **Platforms / Engine / Language:** web, mobile | `phaser` | js_ts
+- **Symptom:** When game code sets tile.flipY on a WebGL TilemapLayer, the tile is drawn shifted sideways instead of flipped vertically in place. The Canvas renderer draws it correctly.
+- **Root cause:** TransformerTile offset x by the frame height when a tile had flipY, instead of offsetting y.
+- **Fix:** Update Phaser to 4.3.0 or later (PR #7403), which offsets y, the same way the flipX branch offsets x. Tiled maps are not affected, because their flip flags become rotation plus flipX in ParseGID; only tile.flipY set from code goes through this branch.
+- **Self-check (runtime):** Render a small layer with a plain tile, a tile with flipY, and a tile with flipX and flipY, once with WebGL and once with Canvas, and compare the images. Pass when: The WebGL image matches the Canvas image.
+- **Micro-insights:** Synopsis: Tile-based board and map mechanics in Phaser tilemaps (syn_D03_2_w49). API names were checked against Phaser 4.3.0 source (8ae5a21).
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-49-troubleshooting)
+- **Sources:** [1](https://github.com/phaserjs/phaser/blob/8ae5a21b1791f766c4778fe3b664603a4658a566/src/renderer/webgl/renderNodes/transformer/TransformerTile.js), [2](https://github.com/phaserjs/phaser/pull/7403)
+- **Attribution:** Phaser source, licensed MIT; content paraphrased
+
+### Phaser camera worldView covers the wrong area when the origin is not centered and zoom is not 1 (`ch_phaser_camera_worldview_wrong_with_custom_origin_and_zoom`)
+- **Platforms / Engine / Language:** web, mobile | `phaser` | js_ts
+- **Symptom:** Code that reads camera.worldView, such as culling, works on the wrong rectangle when the camera origin is not 0.5 and the zoom is not 1.
+- **Root cause:** Camera.preRender builds the view matrix around the camera origin but always computed worldView as if the origin were 0.5.
+- **Fix:** Update Phaser to 4.3.0 or later (PR #7406), which computes worldView from the camera origin.
+- **Self-check (runtime):** Set a camera origin of 0 and zoom 3 on an 800 x 600 camera scrolled to (100, 50), and compare worldView with the area actually rendered. Pass when: worldView starts at the rendered top-left, (100, 50) in this case, instead of (366.7, 250).
+- **Micro-insights:** Synopsis: Tile-based board and map mechanics in Phaser tilemaps (syn_D03_2_w49). API names were checked against Phaser 4.3.0 source (8ae5a21).
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-49-troubleshooting)
+- **Sources:** [1](https://github.com/phaserjs/phaser/blob/8ae5a21b1791f766c4778fe3b664603a4658a566/src/cameras/2d/Camera.js), [2](https://github.com/phaserjs/phaser/pull/7406)
+- **Attribution:** Phaser source, licensed MIT; content paraphrased
+
+### A Roblox custom matchmaking setup fails because attributes or signals are missing, over the limit, or weighted as if weights were absolute (`ch_roblox_custom_matchmaking_attribute_and_signal_limits`)
+- **Platforms / Engine / Language:** roblox | `roblox` | luau
+- **Symptom:** A Roblox game that customizes matchmaking cannot add more custom signals or attributes, players are not grouped by the intended skill or preference, or a configuration behaves differently from what its weights seemed to promise.
+- **Root cause:** Custom matchmaking reads custom attributes, and each game can have at most 5 server attributes and 5 player attributes and 2 custom signals. Signal weights are relative to each other, so raising every weight by the same factor changes nothing. Player attribute values are read from a data store, and server attributes are set through MatchmakingService.
+- **Fix:** Plan the attributes first: at most 5 server and 5 player attributes, and at most 2 custom signals per game. Store each player attribute in the chosen data store under the key template, where {UserId} is replaced by the player's user ID. Choose the aggregation for player numerical attributes (Average, Median or Sum) and the distribution for player categorical attributes (Cluster groups players with the same value, Diversify mixes different values). Tune weights relative to one another, and use Preview and Test, which scores three mock servers and highlights the winning one, before applying the configuration to places.
+- **Self-check (runtime):** Check the attribute and signal counts against the limits, confirm player attribute values exist in the data store for test users, run Preview and Test with several weight combinations, and in Studio initialize server attributes with MatchmakingService's Studio helper before testing. Pass when: The configuration stays within 5 server attributes, 5 player attributes and 2 custom signals, test players are grouped as intended, and the preview's winning mock server matches the design.
+- **Micro-insights:** Synopsis: Roblox custom matchmaking configuration (syn_D03_6_w49). Server attributes can be initialized for Studio testing with MatchmakingService:InitializeServerAttributesForStudio(). The preview uses mock servers, so it shows how weights score, not real player data. API names were checked against Roblox Creator Documentation (creator-docs 5ed90bf, current on 2027-01-02).
+- **Linked challenges:** `pairs_with` `ch_roblox_memorystore_queue_duplicate_match`: Both concern Roblox matchmaking.
+- **Playbooks:** [roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md](../../engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md#wave-49-troubleshooting)
+- **Sources:** [1](https://github.com/Roblox/creator-docs/blob/5ed90bf4acbcb49909df8471e15f7bb12870fe37/content/en-us/matchmaking/customize-matchmaking.md), [2](https://github.com/Roblox/creator-docs/blob/5ed90bf4acbcb49909df8471e15f7bb12870fe37/content/en-us/matchmaking/attributes-and-signals.md)
+- **Attribution:** Roblox Creator Documentation, licensed CC BY 4.0 (code samples MIT); content paraphrased
