@@ -2066,6 +2066,66 @@ Most audio and effect glitches this wave come from a layer between the game and 
 
 **Meta-thought:** The checks that catch most of these are structural and can run without the creator: list web playback types, unlock handling and sound URLs; inspect clip formats and leading silence; find players or slots that restart or replace a playing sound; check trail and effect parents for Top Level and coordinate conversion; check particle draw order, depth requests and custom shader lifetime handling; and retrigger each feedback animation during playback. Runtime browser tests on Safari/iPad and Android catch the platform-specific cases.
 
+### Wave 42 domain synopsis: D10
+
+D10: Audio and effects fail silently when placement, execution side or a hidden limit is wrong.
+
+**Domain meta-thought (steward-D10):** Check where an audio or effect object lives, which side runs it, and the engine limits on its settings before replacing assets.
+
+### Wave 42: Spatial audio that is silent because of placement or execution context (syn_D10_3_w42)
+
+*D10.3 SFX Variation, Voices, Mix & Loudness; synthesized for lead-D10-3 and steward-D10.*
+
+Silent or wrong audio often comes from where the audio object lives or runs, not from the sound asset. Roblox AudioEmitter and AudioListener objects need a parent that has a world position, or a valid PositionInstance, and AudioAnalyzer returns zero on the server because audio processing is disabled there. In three.js, max distance only applies to the linear distance model, and in Phaser play() restarts a sound from the start and one instance cannot overlap itself.
+
+**Setup conditions:** phaser (4.3.0), roblox (creator docs, January 1, 2027), threejs (r188).
+
+**Nodes:** `ch_roblox_audioemitter_silent_when_parent_has_no_position`, `ch_roblox_audiolistener_hears_nothing_when_parent_has_no_position`, `ch_roblox_audioanalyzer_zero_on_server`, `ch_threejs_positional_maxdistance_only_linear_model`, `ch_phaser_sound_play_restarts_from_start`.
+
+**Backlog assignments:** `D10.3-001`.
+
+**Meta-thought:** When audio is silent, check the parent, the execution side and the distance model before replacing the sound file.
+
+**Hypotheses:** Consider but test: a startup scan that lists audio objects whose parents lack a position could catch silent emitters before playtests.
+
+### Wave 42: Loop and autoplay settings that apply later or only locally (syn_D10_4_w42)
+
+*D10.4 Adaptive Music, Loops & Transitions; synthesized for lead-D10-4 and steward-D10.*
+
+Loop and autoplay settings are easy to misread. Roblox AudioPlayer.AutoPlay only applies to locally created or deserialized players, and a looped Sound does not wrap a TimePosition past its length, while pausing does not reset TimePosition. three.js loop points apply on the next play, and a loopEnd of 0 loops the whole buffer.
+
+**Setup conditions:** roblox (creator docs, January 1, 2027), threejs (r188).
+
+**Nodes:** `ch_roblox_audioplayer_autoplay_skipped_for_replicated_players`, `ch_roblox_sound_timeposition_past_length_does_not_wrap`, `ch_threejs_audio_loop_points_apply_on_next_play`.
+
+**Backlog assignments:** `D10.4-001`.
+
+**Meta-thought:** Set loop and start conditions before playback begins, and test replicated copies separately from locally created ones.
+
+**Hypotheses:** 
+
+### Wave 42: Particle settings with hidden limits (syn_D10_1_w42)
+
+*D10.1 Particles, VFX Shaders & Alpha Overdraw; synthesized for lead-D10-1 and steward-D10.*
+
+Particle settings can be ignored or capped. Babylon.js GPU particle gradients that depend on duration need targetStopDuration, and remap or ramp gradients are not supported on the GPU path. Roblox caps particle Lifetime at 20 seconds.
+
+**Setup conditions:** babylon (9.40.0), roblox (creator docs, January 1, 2027).
+
+**Nodes:** `ch_babylon_gpu_particle_gradients_need_target_stop_duration`, `ch_roblox_particle_lifetime_capped_at_20_seconds`.
+
+**Backlog assignments:** `D10.1-001`.
+
+**Meta-thought:** Check engine limits and prerequisites for effect settings before tuning art.
+
+**Hypotheses:** 
+
+### Wave 42 cross-domain links
+
+- `ch_roblox_audioemitter_silent_when_parent_has_no_position` (D10) **pairs_with** `ch_roblox_audio_api_missing_wire_silent_emitter` (D08): A silent emitter can come from missing wires or from a parent without a position.
+- `ch_roblox_sound_timeposition_past_length_does_not_wrap` (D10) **pairs_with** `ch_roblox_sound_ended_not_fired_for_looped_or_stopped_sounds` (D08): Both concern looped or stopped Roblox Sound playback state.
+- `ch_roblox_particle_lifetime_capped_at_20_seconds` (D10) **pairs_with** `domain_d08` (D08): Domain guidance for this challenge.
+
 ### Cross-domain links
 
 Typed edges that connect this domain to other domains after the Wave 4 merge. Hypothesis links are untested.
@@ -2221,3 +2281,112 @@ Added by Wave 32 thin-coverage research (December 30, 2026). Each entry mirrors 
   - Root cause: A platform-specific fault on Windows ARM64 was triggered by the combination of particle_add and Scribble dynamic tags.
   - Self-check (runtime): On Windows ARM64, call particle_add, then draw text with Scribble dynamic tags, in VM and YYC builds. Pass when: The game runs without crashing.
   - Sources: https://github.com/YoYoGames/GameMaker-Bugs/issues/16596
+
+## Wave 42: Challenge Playbook & Micro-Insights
+
+### Roblox AudioEmitter is silent because its parent has no world position (`ch_roblox_audioemitter_silent_when_parent_has_no_position`)
+- **Platforms / Engine / Language:** roblox | `roblox` | luau
+- **Symptom:** An AudioEmitter is wired correctly to an AudioPlayer and an output, but no AudioListener hears it.
+- **Root cause:** An AudioEmitter broadcasts from its parent's world position. If the parent is not an Attachment, Camera or PVInstance, the emitter is effectively silent. With PositionType set to Enum.EmitterPositionType.Instance, a nil PositionInstance or one without a position also makes it unheard.
+- **Fix:** Parent the AudioEmitter to a BasePart, Model, Attachment or the Camera, or set AudioEmitter.PositionType to Enum.EmitterPositionType.Instance and point PositionInstance at an instance that has a position.
+- **Self-check (runtime):** In a play test, scan AudioEmitter instances and flag any whose parent is not an Attachment, Camera or PVInstance while PositionType is not Enum.EmitterPositionType.Instance, and any with PositionType Instance whose PositionInstance is nil or has no world position. Pass when: Every AudioEmitter has a positioned parent or a valid PositionInstance, and a listener near it receives the stream.
+- **Micro-insights:** Synopsis: Spatial audio that is silent because of placement or execution context (syn_D10_3_w42). API names were checked against Roblox creator-docs as cached on 2027-01-01.
+- **Failed attempt (context_mismatch):** Adding more Wires to a silent emitter. Wiring is a separate requirement; an emitter with a parent that has no position stays silent even when fully wired.
+- **Linked challenges:** `pairs_with` `ch_roblox_audiolistener_hears_nothing_when_parent_has_no_position`: Emitter and listener both need a parent with a world position.; `pairs_with` `ch_roblox_audio_api_missing_wire_silent_emitter`: A silent emitter can come from missing wires or from a parent without a position.
+- **Playbooks:** [roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md](../../engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md#wave-42-troubleshooting)
+- **Sources:** [1](https://create.roblox.com/docs/reference/engine/classes/AudioEmitter)
+- **Attribution:** Roblox Creator Documentation, licensed CC BY 4.0 (code samples MIT); content paraphrased
+
+### Roblox AudioListener hears nothing because its parent has no world position (`ch_roblox_audiolistener_hears_nothing_when_parent_has_no_position`)
+- **Platforms / Engine / Language:** roblox | `roblox` | luau
+- **Symptom:** Spatial AudioEmitters play, but the AudioListener wired to the output records silence.
+- **Root cause:** An AudioListener listens from its parent's world CFrame. If the parent is not an Attachment, Camera or PVInstance, it effectively hears nothing. With PositionType set to Enum.ListenerPositionType.Instance, a nil PositionInstance or one without a position also makes it hear nothing.
+- **Fix:** Parent the AudioListener to the Camera, a BasePart or an Attachment, or set AudioListener.PositionType to Enum.ListenerPositionType.Instance with a PositionInstance that has a position.
+- **Self-check (runtime):** In a play test, check each AudioListener's parent class and, when PositionType is Enum.ListenerPositionType.Instance, its PositionInstance; move a known emitter close to the listener and read the output level. Pass when: The listener has a positioned parent or PositionInstance, and nearby emitters are heard.
+- **Micro-insights:** Synopsis: Spatial audio that is silent because of placement or execution context (syn_D10_3_w42). API names were checked against Roblox creator-docs as cached on 2027-01-01.
+- **Linked challenges:** `pairs_with` `fm_positional_sound_inaudible_listener_or_range`: Both leave positional audio silent because of the listener setup.
+- **Playbooks:** [roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md](../../engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md#wave-42-troubleshooting)
+- **Sources:** [1](https://create.roblox.com/docs/reference/engine/classes/AudioListener)
+- **Attribution:** Roblox Creator Documentation, licensed CC BY 4.0 (code samples MIT); content paraphrased
+
+### Roblox AudioAnalyzer always reads zero in a server script (`ch_roblox_audioanalyzer_zero_on_server`)
+- **Platforms / Engine / Language:** roblox | `roblox` | luau
+- **Symptom:** A server script reads AudioAnalyzer peak or RMS level and always gets 0, so server logic that reacts to loudness never triggers.
+- **Root cause:** All audio processing is disabled on the server to conserve resources, so AudioAnalyzer properties and methods return empty or zero results when used from server scripts.
+- **Fix:** Read the AudioAnalyzer from a client LocalScript, and if the server needs the result, send only the needed value to the server with a RemoteEvent after validating it there.
+- **Self-check (runtime):** Run a test with a playing sound wired to an AudioAnalyzer; log the level from a server Script and from a client LocalScript. Pass when: The client reads a non-zero level while sound plays, and no server script depends on AudioAnalyzer values.
+- **Micro-insights:** Synopsis: Spatial audio that is silent because of placement or execution context (syn_D10_3_w42). API names were checked against Roblox creator-docs as cached on 2027-01-01.
+- **Playbooks:** [roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md](../../engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md#wave-42-troubleshooting)
+- **Sources:** [1](https://create.roblox.com/docs/reference/engine/classes/AudioAnalyzer)
+- **Attribution:** Roblox Creator Documentation, licensed CC BY 4.0 (code samples MIT); content paraphrased
+
+### Roblox AudioPlayer with AutoPlay stays silent when it arrives by replication (`ch_roblox_audioplayer_autoplay_skipped_for_replicated_players`)
+- **Platforms / Engine / Language:** roblox | `roblox` | luau
+- **Symptom:** An AudioPlayer saved in the place with AutoPlay on starts in Studio edit previews, but a copy created on the server and replicated to clients does not start by itself.
+- **Root cause:** AudioPlayer.AutoPlay only applies to AudioPlayers that are created or deserialized locally; it does not apply to AudioPlayers generated through replication.
+- **Fix:** Call AudioPlayer:Play() explicitly from the script that should start the sound instead of relying on AutoPlay for replicated players.
+- **Self-check (runtime):** In a client/server play test, create an AudioPlayer with AutoPlay on the server at runtime and check on the client whether it is playing after it replicates. Pass when: Replicated AudioPlayers that should start are started with Play(), and none depend on AutoPlay alone.
+- **Micro-insights:** Synopsis: Loop and autoplay settings that apply later or only locally (syn_D10_4_w42). API names were checked against Roblox creator-docs as cached on 2027-01-01.
+- **Playbooks:** [roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md](../../engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md#wave-42-troubleshooting)
+- **Sources:** [1](https://create.roblox.com/docs/reference/engine/classes/AudioPlayer)
+- **Attribution:** Roblox Creator Documentation, licensed CC BY 4.0 (code samples MIT); content paraphrased
+
+### Roblox looped Sound set past its length does not wrap, and pausing keeps the old position (`ch_roblox_sound_timeposition_past_length_does_not_wrap`)
+- **Platforms / Engine / Language:** roblox | `roblox` | luau
+- **Symptom:** Seeking a looped Sound to a time beyond its length does not continue from the matching point in the loop, and resuming a paused Sound continues from where it stopped instead of the start.
+- **Root cause:** Setting Sound.TimePosition to a value greater than the length of a looped track does not wrap it around. Setting Sound.Playing to false does not reset TimePosition, so the next play continues from that position.
+- **Fix:** To seek inside a loop, reduce the target modulo Sound.TimeLength before assigning TimePosition. To restart from the beginning, set TimePosition to 0 before setting Playing to true, or use Sound:Play() and Sound:Stop() as the game intends.
+- **Self-check (runtime):** In a play test, set a looped Sound's TimePosition past TimeLength and read it back; pause a Sound mid-way, resume it, and check whether it starts at 0 when the design expects a restart. Pass when: Seek targets stay within the sound length, and sounds that should restart begin at TimePosition 0.
+- **Micro-insights:** Synopsis: Loop and autoplay settings that apply later or only locally (syn_D10_4_w42). API names were checked against Roblox creator-docs as cached on 2027-01-01.
+- **Linked challenges:** `pairs_with` `ch_roblox_sound_ended_not_fired_for_looped_or_stopped_sounds`: Both concern looped or stopped Roblox Sound playback state.; `pairs_with` `ch_gapless_audio_loop`: Loop behavior depends on where playback restarts.
+- **Playbooks:** [roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md](../../engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md#wave-42-troubleshooting)
+- **Sources:** [1](https://create.roblox.com/docs/reference/engine/classes/Sound)
+- **Attribution:** Roblox Creator Documentation, licensed CC BY 4.0 (code samples MIT); content paraphrased
+
+### three.js PositionalAudio.setMaxDistance has no effect with the default distance model (`ch_threejs_positional_maxdistance_only_linear_model`)
+- **Platforms / Engine / Language:** web | `threejs` | js_ts
+- **Symptom:** Changing setMaxDistance on a PositionalAudio does not change how far the sound carries.
+- **Root cause:** The max distance is used only by the linear distance model. With the inverse or exponential model, setMaxDistance does not change attenuation.
+- **Fix:** If the design needs a hard maximum distance, call setDistanceModel('linear') before tuning setMaxDistance; otherwise tune setRefDistance and setRolloffFactor for the inverse or exponential model.
+- **Self-check (runtime):** In a browser test, read getDistanceModel() for each PositionalAudio whose max distance was set, and compare loudness at the max distance with the linear model. Pass when: Every PositionalAudio that relies on max distance uses the linear model, or its attenuation is tuned with ref distance and rolloff instead.
+- **Micro-insights:** Synopsis: Spatial audio that is silent because of placement or execution context (syn_D10_3_w42). API names were checked against three.js r188.
+- **Linked challenges:** `pairs_with` `ch_roblox_sound_rolloff_pop`: Distance attenuation settings only apply under the documented model.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-42-troubleshooting)
+- **Sources:** [1](https://github.com/mrdoob/three.js/blob/r188/src/audio/PositionalAudio.js)
+- **Attribution:** three.js r188 source and documentation comments, licensed MIT; content paraphrased
+
+### three.js audio loop points are ignored until the next play, or loopStart is ignored when loopEnd is 0 (`ch_threejs_audio_loop_points_apply_on_next_play`)
+- **Platforms / Engine / Language:** web | `threejs` | js_ts
+- **Symptom:** Changing the loop region of a playing three.js Audio does nothing right away, and setting only loopStart still loops the whole buffer.
+- **Root cause:** setLoopStart and setLoopEnd are applied on the next call of play(). A loopEnd of 0, the default, loops the whole buffer and ignores loopStart. setLoopStart is only used when loop is true and loopEnd is greater than loopStart.
+- **Fix:** Set loop, loopStart and a loopEnd greater than loopStart before calling play(); to change the loop region of a playing sound, stop it and play it again. Calling play() while it is already playing only warns and returns.
+- **Self-check (runtime):** In a browser test, log loop, loopStart and loopEnd when play() starts, and check that loopEnd is greater than loopStart whenever a partial loop is intended. Pass when: Each looping Audio starts with the intended loop region, and no partial loop has loopEnd 0.
+- **Micro-insights:** Synopsis: Loop and autoplay settings that apply later or only locally (syn_D10_4_w42). API names were checked against three.js r188.
+- **Linked challenges:** `pairs_with` `ch_gapless_audio_loop`: Loop regions and loop seams both affect looping audio.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-42-troubleshooting)
+- **Sources:** [1](https://github.com/mrdoob/three.js/blob/r188/src/audio/Audio.js)
+- **Attribution:** three.js r188 source and documentation comments, licensed MIT; content paraphrased
+
+### Phaser sound.play() restarts from the beginning and cannot overlap itself (`ch_phaser_sound_play_restarts_from_start`)
+- **Platforms / Engine / Language:** web | `phaser` | js_ts
+- **Symptom:** Calling play() on a Phaser sound that is already playing jumps back to the start, and a rapid repeated effect cuts itself off instead of layering.
+- **Root cause:** WebAudioSound.play() always plays the sound from the start unless the seek setting in its config is given. One sound instance cannot play itself simultaneously.
+- **Fix:** Pass a config with seek to resume from a chosen time. For overlapping copies of the same effect, add several instances of the sound and play a free one.
+- **Self-check (runtime):** In a browser test, trigger the same effect twice within its length and count how many instances are audible; check that resume calls pass seek. Pass when: Repeated effects overlap when intended, and no play() call restarts a sound that should continue.
+- **Micro-insights:** Synopsis: Spatial audio that is silent because of placement or execution context (syn_D10_3_w42). API names were checked against Phaser 4.3.0.
+- **Linked challenges:** `pairs_with` `fm_sound_restarted_every_frame_inaudible`: Calling play again restarts the sound from the beginning.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-42-troubleshooting)
+- **Sources:** [1](https://github.com/phaserjs/phaser/blob/v4.3.0/src/sound/webaudio/WebAudioSound.js)
+- **Attribution:** Phaser 4.3.0 source and documentation comments, licensed MIT; content paraphrased
+
+### Babylon.js GPU particle gradients are ignored or throw without targetStopDuration, and remap or ramp gradients are unsupported (`ch_babylon_gpu_particle_gradients_need_target_stop_duration`)
+- **Platforms / Engine / Language:** web | `babylon` | js_ts
+- **Symptom:** A Babylon.js GPUParticleSystem ignores start size, emit rate or lifetime gradients, throws when started, or loses color remap, alpha remap or ramp gradients copied from a CPU ParticleSystem.
+- **Root cause:** Start size, emit rate and lifetime gradients only work if targetStopDuration is set; starting with such a gradient and no targetStopDuration throws. Color remap, alpha remap and ramp gradients are not supported by GPUParticleSystem and are skipped with a warning when copied from a CPU system.
+- **Fix:** Set GPUParticleSystem.targetStopDuration before adding gradients that depend on it. For remap or ramp gradients, keep a CPU ParticleSystem or bake the look into the particle texture.
+- **Self-check (runtime):** Before starting a GPUParticleSystem, check that targetStopDuration is set when start size, emit rate or lifetime gradients exist, and listen for console warnings about unsupported ramp or remap gradients. Pass when: No GPUParticleSystem starts with a duration-dependent gradient and no targetStopDuration, and no required remap or ramp gradient is silently skipped.
+- **Micro-insights:** Synopsis: Particle settings with hidden limits (syn_D10_1_w42). API names were checked against Babylon.js 9.40.0.
+- **Linked challenges:** `pairs_with` `fm_disabled_emitter_leaves_live_particles_or_never_stops`: Particle lifetime settings change how long effects stay visible.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-42-troubleshooting)
+- **Sources:** [1](https://github.com/BabylonJS/Babylon.js/blob/9.40.0/packages/dev/core/src/Particles/gpuParticleSystem.ts), [2](https://github.com/BabylonJS/Babylon.js/blob/9.40.0/packages/dev/core/src/Particles/baseParticleSystem.ts)
+- **Attribution:** Babylon.js 9.40.0 source and documentation comments, licensed Apache-2.0; content paraphrased

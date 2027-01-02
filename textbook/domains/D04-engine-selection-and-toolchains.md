@@ -1929,6 +1929,53 @@ Bevy glTF scene loading slowed sharply after an entity-mapping change.
 
 **Meta-thought:** Run the self-check on each node: reproduce the failure, apply the fix, and confirm the pass condition.
 
+### Wave 42 domain synopsis: D04
+
+D04: Setup and iteration tools can report success while the running game ignores the change.
+
+**Domain meta-thought (steward-D04):** Check that each setup call took effect in the running game, on the target device, and look for the extra update step or documented limit.
+
+### Wave 42: Loading, layout and orientation setup (syn_D04_4_w42)
+
+*D04.4 Import, Export & Asset Pipeline Settings; synthesized for lead-D04-4 and steward-D04.*
+
+Setup calls can succeed without the intended result. Phaser autoCenter needs a sized parent, orientation lock usually needs fullscreen and is unavailable on most desktop browsers and iOS, and Roblox PreloadAsync does not preload SurfaceAppearance or MaterialVariant.
+
+**Setup conditions:** phaser (4.3.0), roblox (creator docs, January 1, 2027).
+
+**Nodes:** `ch_phaser_scale_autocenter_needs_sized_parent`, `ch_phaser_lock_orientation_needs_fullscreen`, `ch_roblox_preloadasync_skips_surfaceappearance_and_materialvariant`.
+
+**Backlog assignments:** `D04.4-001`.
+
+**Meta-thought:** Verify setup results on the target device or published game.
+
+**Hypotheses:** 
+
+### Wave 42: Camera, controls and cleanup settings that need an extra step (syn_D04_5_w42)
+
+*D04.5 Editor Iteration, Hot Reload & Live Coding; synthesized for lead-D04-5 and steward-D04.*
+
+Several engine settings need an extra step or have a hidden limit. three.js camera changes need updateProjectionMatrix, OrbitControls damping and auto-rotate need update() each frame, the XR camera fov does not reflect the headset, Debris destroys the oldest items early past 1,000, and Phaser tweens skip underscore properties.
+
+**Setup conditions:** phaser (4.3.0), roblox (creator docs, January 1, 2027), threejs (r188).
+
+**Nodes:** `ch_threejs_camera_change_needs_update_projection_matrix`, `ch_threejs_orbitcontrols_needs_update_for_damping_or_autorotate`, `ch_threejs_xr_camera_fov_not_used`, `ch_roblox_debris_oldest_destroyed_early_after_1000_items`, `ch_phaser_tween_ignores_underscore_properties`.
+
+**Backlog assignments:** `D04.5-001`.
+
+**Meta-thought:** When a setting seems ignored, look for the required update call or documented limit.
+
+**Hypotheses:** 
+
+### Wave 42 cross-domain links
+
+- `ch_roblox_preloadasync_skips_surfaceappearance_and_materialvariant` (D04) **pairs_with** `ch_roblox_sound_first_play_delay` (D10): Preloading helps sounds but does not cover SurfaceAppearance or MaterialVariant.
+- `ch_roblox_preloadasync_skips_surfaceappearance_and_materialvariant` (D04) **pairs_with** `fm_roblox_surfaceappearance_properties_not_scriptable_at_runtime` (D08): Both concern SurfaceAppearance limits at runtime.
+- `ch_threejs_camera_change_needs_update_projection_matrix` (D04) **pairs_with** `engine_vr_xr_pack` (D18): VR guidance for this challenge.
+- `ch_threejs_xr_camera_fov_not_used` (D04) **pairs_with** `ch_threejs_xr_framebuffer_scale_locked_during_session` (D08): Both are three.js XR camera or session settings that do not behave like normal camera settings.
+- `ch_threejs_xr_camera_fov_not_used` (D04) **pairs_with** `ch_threejs_xr_custom_reference_space_cleared_on_session_start` (D02): XR session state overrides ordinary camera configuration.
+- `ch_threejs_xr_camera_fov_not_used` (D04) **pairs_with** `engine_vr_xr_pack` (D18): VR guidance for this challenge.
+
 ### Cross-domain links
 
 Typed edges that connect this domain to other domains after the Wave 4 merge. Hypothesis links are untested.
@@ -2292,3 +2339,95 @@ Added by Wave 31 thin-coverage research (December 30, 2026). Each entry mirrors 
 - **Self-check (runtime):** Swing a tracked WebXR controller collider into a dynamic Havok target and assert collision observables fire and transfer impulse while the controller stays locked to hand tracking. Pass when: Dynamic target responds to controller strike and controller mesh never drifts from XR pose.
 - **Micro-insights:** TELEPORT prestep syncs mesh transforms into Havok before each physics step without letting Havok overwrite the tracked VR hand pose.
 - **Sources:** https://forum.babylonjs.com/t/webxr-controller-collision-detection-with-havok/55443
+
+## Wave 42: Challenge Playbook & Micro-Insights
+
+### Phaser autoCenter does not center the game canvas (`ch_phaser_scale_autocenter_needs_sized_parent`)
+- **Platforms / Engine / Language:** web | `phaser` | js_ts
+- **Symptom:** A Phaser game with autoCenter set stays at the left or top of the page.
+- **Root cause:** To center the game canvas, a parent with a size set must be specified, or the canvas parent must be document.body.
+- **Fix:** Set the parent element's size in CSS, or let the canvas use document.body as its parent.
+- **Self-check (runtime):** Open the game in a browser at several window sizes and compare the canvas center with the parent center. Pass when: The canvas is centered in its parent at every tested size.
+- **Micro-insights:** Synopsis: Loading, layout and orientation setup (syn_D04_4_w42). API names were checked against Phaser 4.3.0.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-42-troubleshooting)
+- **Sources:** [1](https://github.com/phaserjs/phaser/blob/v4.3.0/src/scale/ScaleManager.js)
+- **Attribution:** Phaser 4.3.0 source and documentation comments, licensed MIT; content paraphrased
+
+### Phaser lockOrientation fails outside fullscreen or on desktop and iOS (`ch_phaser_lock_orientation_needs_fullscreen`)
+- **Platforms / Engine / Language:** web, mobile | `phaser` | js_ts
+- **Symptom:** A mobile web game stays in the wrong orientation even though lockOrientation was called.
+- **Root cause:** Most browsers only lock the orientation of a page that is fullscreen, so the lock should be requested after entering fullscreen. Most desktop browsers, and iOS, cannot lock it at all, and the browser releases the lock when the page leaves fullscreen.
+- **Fix:** Call lockOrientation after the ENTER_FULLSCREEN event, listen for ORIENTATION_LOCK_FAILED, and show a rotate-device prompt as a fallback where locking is unavailable.
+- **Self-check (runtime):** On a phone browser, request the lock before and after fullscreen and record ORIENTATION_LOCK or ORIENTATION_LOCK_FAILED. Pass when: The game handles a failed lock with a prompt, and locks succeed when the browser supports them in fullscreen.
+- **Micro-insights:** Synopsis: Loading, layout and orientation setup (syn_D04_4_w42). API names were checked against Phaser 4.3.0.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-42-troubleshooting)
+- **Sources:** [1](https://github.com/phaserjs/phaser/blob/v4.3.0/src/scale/ScaleManager.js)
+- **Attribution:** Phaser 4.3.0 source and documentation comments, licensed MIT; content paraphrased
+
+### three.js camera property changes have no effect until updateProjectionMatrix is called (`ch_threejs_camera_change_needs_update_projection_matrix`)
+- **Platforms / Engine / Language:** web, vr | `threejs` | js_ts
+- **Symptom:** Changing camera fov, aspect, near or far does not change the view.
+- **Root cause:** updateProjectionMatrix must be called after any change of camera properties. A PerspectiveCamera near plane must be greater than 0 and less than far.
+- **Fix:** Call camera.updateProjectionMatrix() after changing camera properties, and keep a perspective camera's near plane above 0.
+- **Self-check (runtime):** In a browser test, change fov and compare the projection matrix before and after updateProjectionMatrix; check that near is greater than 0 for perspective cameras. Pass when: The projection matrix reflects the latest camera properties, and near is valid.
+- **Micro-insights:** Synopsis: Camera, controls and cleanup settings that need an extra step (syn_D04_5_w42). API names were checked against three.js r188.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-42-troubleshooting), [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-42-troubleshooting)
+- **Sources:** [1](https://github.com/mrdoob/three.js/blob/r188/src/cameras/PerspectiveCamera.js), [2](https://github.com/mrdoob/three.js/blob/r188/src/cameras/OrthographicCamera.js)
+- **Attribution:** three.js r188 source and documentation comments, licensed MIT; content paraphrased
+
+### three.js OrbitControls damping or auto-rotate does nothing, or auto-rotate speed depends on frame rate (`ch_threejs_orbitcontrols_needs_update_for_damping_or_autorotate`)
+- **Platforms / Engine / Language:** web | `threejs` | js_ts
+- **Symptom:** With enableDamping or autoRotate on, the camera does not glide or rotate, or it rotates faster on high refresh rate screens.
+- **Root cause:** If enableDamping or autoRotate are set to true, controls.update() must be called in the animation loop. For auto-rotate speed independent of frame rate, the time deltaTime in seconds must be passed to update().
+- **Fix:** Call controls.update() every frame when damping or auto-rotate is enabled, passing the clock delta in seconds for frame-rate independent auto-rotate.
+- **Self-check (runtime):** Run the scene at two frame rates and measure auto-rotate angle per second; check that update is called each frame. Pass when: Auto-rotate speed is the same across frame rates, and damping works.
+- **Micro-insights:** Synopsis: Camera, controls and cleanup settings that need an extra step (syn_D04_5_w42). API names were checked against three.js r188.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-42-troubleshooting)
+- **Sources:** [1](https://github.com/mrdoob/three.js/blob/r188/examples/jsm/controls/OrbitControls.js)
+- **Attribution:** three.js r188 source and documentation comments, licensed MIT; content paraphrased
+
+### three.js XR camera fov does not reflect the headset field of view (`ch_threejs_xr_camera_fov_not_used`)
+- **Platforms / Engine / Language:** vr, web | `threejs` | js_ts
+- **Symptom:** Code that reads camera.fov during a VR session gets a value that does not match the headset view, so culling or UI scaling is wrong.
+- **Root cause:** For the XR camera returned by WebXRManager.getCamera(), the camera's fov is currently not used and does not reflect the fov of the XR camera.
+- **Fix:** Compute the field of view from the XR camera's projection matrices when it is needed at app level.
+- **Self-check (runtime):** In a WebXR session, compare camera.fov with the fov derived from the projection matrix. Pass when: Field-of-view dependent logic uses values derived from the XR projection matrices.
+- **Micro-insights:** Synopsis: Camera, controls and cleanup settings that need an extra step (syn_D04_5_w42). API names were checked against three.js r188.
+- **Linked challenges:** `pairs_with` `ch_threejs_xr_framebuffer_scale_locked_during_session`: Both are three.js XR camera or session settings that do not behave like normal camera settings.; `pairs_with` `ch_threejs_xr_custom_reference_space_cleared_on_session_start`: XR session state overrides ordinary camera configuration.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-42-troubleshooting), [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-42-troubleshooting)
+- **Sources:** [1](https://github.com/mrdoob/three.js/blob/r188/src/renderers/webxr/WebXRManager.js)
+- **Attribution:** three.js r188 source and documentation comments, licensed MIT; content paraphrased
+
+### Roblox Debris destroys items early when more than 1,000 are queued (`ch_roblox_debris_oldest_destroyed_early_after_1000_items`)
+- **Platforms / Engine / Language:** roblox | `roblox` | luau
+- **Symptom:** Temporary effects or parts disappear before their Debris lifetime ends during heavy action.
+- **Root cause:** Debris has a hardcoded maximum of 1,000 objects. If more than 1,000 items are added, the oldest debris is destroyed instantly to make room, so lifetime is a maximum, not an exact lifetime. Debris.MaxItems is deprecated and errors if set.
+- **Fix:** Avoid adding large numbers of short-lived items to Debris; destroy items with task.delay and Destroy, or pool and reuse them.
+- **Self-check (runtime):** In a stress test, add more than 1,000 items with Debris:AddItem and record whether early items vanish before their lifetime. Pass when: Temporary items live for their intended time under peak load.
+- **Micro-insights:** Synopsis: Camera, controls and cleanup settings that need an extra step (syn_D04_5_w42). API names were checked against Roblox creator-docs as cached on 2027-01-01.
+- **Playbooks:** [roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md](../../engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md#wave-42-troubleshooting)
+- **Sources:** [1](https://create.roblox.com/docs/reference/engine/classes/Debris)
+- **Attribution:** Roblox Creator Documentation, licensed CC BY 4.0 (code samples MIT); content paraphrased
+
+### Roblox PreloadAsync does not preload SurfaceAppearance or MaterialVariant textures (`ch_roblox_preloadasync_skips_surfaceappearance_and_materialvariant`)
+- **Platforms / Engine / Language:** roblox | `roblox` | luau
+- **Symptom:** A loading screen waits for PreloadAsync, but characters or parts with SurfaceAppearance or MaterialVariant still show unloaded textures afterwards.
+- **Root cause:** SurfaceAppearance and MaterialVariant are not supported by ContentProvider:PreloadAsync because they rely on processed texture pack assets. Calling it on a SurfaceAppearance does nothing, and the textures still stream in during runtime.
+- **Fix:** Do not rely on PreloadAsync for these objects; give streamed textures time to appear, or check visually before hiding the loading screen.
+- **Self-check (runtime):** In a play test, call PreloadAsync on SurfaceAppearance instances and observe whether textures are present immediately afterwards. Pass when: Loading logic does not assume SurfaceAppearance or MaterialVariant textures are preloaded.
+- **Micro-insights:** Synopsis: Loading, layout and orientation setup (syn_D04_4_w42). API names were checked against Roblox creator-docs as cached on 2027-01-01.
+- **Linked challenges:** `pairs_with` `ch_roblox_sound_first_play_delay`: Preloading helps sounds but does not cover SurfaceAppearance or MaterialVariant.; `pairs_with` `fm_roblox_surfaceappearance_properties_not_scriptable_at_runtime`: Both concern SurfaceAppearance limits at runtime.
+- **Playbooks:** [roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md](../../engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md#wave-42-troubleshooting)
+- **Sources:** [1](https://create.roblox.com/docs/reference/engine/classes/ContentProvider), [2](https://create.roblox.com/docs/reference/engine/classes/SurfaceAppearance), [3](https://create.roblox.com/docs/reference/engine/classes/MaterialVariant)
+- **Attribution:** Roblox Creator Documentation, licensed CC BY 4.0 (code samples MIT); content paraphrased
+
+### Phaser tween silently skips target properties whose names start with an underscore (`ch_phaser_tween_ignores_underscore_properties`)
+- **Platforms / Engine / Language:** web | `phaser` | js_ts
+- **Symptom:** A Phaser tween runs and completes, but a target property is never changed.
+- **Root cause:** A Tween will not manipulate any target property that begins with an underscore.
+- **Fix:** Tween a public property, or a proxy object whose property does not start with an underscore, and copy the value across if needed.
+- **Self-check (runtime):** In a browser test, tween each target property and compare its value at the end with the goal. Pass when: Every tweened property reaches its goal.
+- **Micro-insights:** Synopsis: Camera, controls and cleanup settings that need an extra step (syn_D04_5_w42). API names were checked against Phaser 4.3.0.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-42-troubleshooting)
+- **Sources:** [1](https://github.com/phaserjs/phaser/blob/v4.3.0/src/tweens/TweenManager.js)
+- **Attribution:** Phaser 4.3.0 source and documentation comments, licensed MIT; content paraphrased

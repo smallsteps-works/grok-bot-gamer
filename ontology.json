@@ -2242,7 +2242,10 @@
       "playbooks": [
         "engines/ENGINE_ARBITRATION_PANEL.md",
         "engines/roblox/TOOLCHAIN_AND_MCP.md",
-        "engines/godot/PLAYBOOK.md"
+        "engines/godot/PLAYBOOK.md",
+        "engines/webgl/PLAYBOOK.md",
+        "engines/vr/PLAYBOOK.md",
+        "engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md"
       ],
       "platforms": [
         "unknown"
@@ -2791,7 +2794,9 @@
       ],
       "playbooks": [
         "engines/roblox/ASSETS_3D_VFX_AUDIO_UI.md",
-        "engines/CROSS_ENGINE_ASSETS_AND_PUBLISHING.md"
+        "engines/CROSS_ENGINE_ASSETS_AND_PUBLISHING.md",
+        "engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md",
+        "engines/webgl/PLAYBOOK.md"
       ],
       "platforms": [
         "unknown"

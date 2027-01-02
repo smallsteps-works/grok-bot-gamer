@@ -1469,6 +1469,49 @@ Animation systems capture or cache configuration, so changing a stored value lat
 - `ch_phaser_infinite_animation_never_starts_chained_animation` (D09) **pairs_with** `ch_phaser_timeline_pause_leaves_started_tweens_running` (D02): Both affect scripted sequences of animations and tweens.
 - `ch_phaser_recreating_animation_key_keeps_old_animation` (D09) **pairs_with** `ch_phaser_parallel_scenes_load_same_texture_key` (D02): Both concern reusing a key that already identifies cached content.
 
+### Wave 42 domain synopsis: D09
+
+D09: Character problems split into structural rig contracts and the time at which animation settings are captured.
+
+**Domain meta-thought (steward-D09):** Validate hierarchy and names first, then test animation settings before, during and after playback.
+
+### Wave 42: Animation settings that depend on playback state or start method (syn_D09_6_w42)
+
+*D09.6 Animation Graphs, Blending, Retargeting & Compression; synthesized for lead-D09-6 and steward-D09.*
+
+Animation controls often work only in a certain playback state. Babylon.js goToFrame does nothing before the group starts, Phaser setRepeat only works while running and mixes apply only through Sprite.play, Roblox TimePosition can be set only while playing, and three.js repetitions do nothing in LoopOnce. Locally registered Roblox animation IDs work only in Studio.
+
+**Setup conditions:** babylon (9.40.0), phaser (4.3.0), roblox (creator docs, January 1, 2027), threejs (r188).
+
+**Nodes:** `ch_babylon_animationgroup_gotoframe_ignored_before_start`, `ch_phaser_animation_setrepeat_overwritten_when_not_running`, `ch_phaser_animation_mix_skipped_by_playafter`, `ch_roblox_animationtrack_timeposition_requires_playing`, `ch_threejs_animationaction_repetitions_ignored_for_looponce`, `ch_roblox_registered_animation_clip_id_studio_only`.
+
+**Backlog assignments:** `D09.6-001`.
+
+**Disagreements and trade-offs:** Phaser setRepeat works only while running, while other AnimationState values are snapshots taken when an animation loads; the play configuration avoids both traps.
+
+**Meta-thought:** Test animation settings before, during and after playback, and in the published game rather than only in Studio.
+
+**Hypotheses:** 
+
+### Wave 42: Rig names and joint types (syn_D09_2_w42)
+
+*D09.2 2D/3D Rigging, Skinning & Deformation Checks; synthesized for lead-D09-2 and steward-D09.*
+
+Roblox animations match pose channels by the joint child part name, so rig part names must match animation names. Upgraded AnimationConstraint rigs expose C0, C1, Part0 and Part1 as read-only aliases, and Motor6D-only lookups miss them.
+
+**Setup conditions:** roblox (creator docs, January 1, 2027).
+
+**Nodes:** `ch_roblox_rig_part_names_must_match_animation_poses`, `ch_roblox_animationconstraint_c0_readonly_and_joint_lookup`.
+
+**Backlog assignments:** `D09.2-001`.
+
+**Meta-thought:** Validate rig structure and names before debugging animation playback.
+
+**Hypotheses:** 
+
+### Wave 42 cross-domain links
+
+
 ### Cross-domain links
 
 Typed edges that connect this domain to other domains after the Wave 3 merge. Hypothesis links are untested.
@@ -3126,3 +3169,100 @@ Added by Wave 32 thin-coverage research (December 30, 2026). Each entry mirrors 
 - **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-41-troubleshooting), [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-41-troubleshooting)
 - **Sources:** [1](https://discourse.threejs.org/t/glb-model-appears-deformed-crushed-in-three-js-but-animations-and-skeleton-load-correctly/84940), [2](https://github.com/mrdoob/three.js/blob/r188/examples/jsm/utils/SkeletonUtils.js)
 - **Attribution:** three.js forum discussion; content paraphrased three.js r188 source and documentation comments, licensed MIT; content paraphrased three.js discourse practitioner discussion, paraphrased; only a summary and link are included
+
+## Wave 42: Challenge Playbook & Micro-Insights
+
+### Babylon.js AnimationGroup.goToFrame does nothing before the group starts (`ch_babylon_animationgroup_gotoframe_ignored_before_start`)
+- **Platforms / Engine / Language:** web | `babylon` | js_ts
+- **Symptom:** Jumping an animation group to a frame before calling start() leaves the model in its previous pose, and a mask change has no effect.
+- **Root cause:** AnimationGroup.goToFrame returns immediately if the group has not been started. syncWithMask also has no effect if the animation group has not been started yet.
+- **Fix:** Call AnimationGroup.start() first, then goToFrame() and pause() if a static pose is wanted; apply masks after the group has started.
+- **Self-check (runtime):** In a browser test, call goToFrame before start and read the target pose; repeat after start. Pass when: Pose jumps and mask changes happen only after the group has started, and the model shows the requested frame.
+- **Micro-insights:** Synopsis: Animation settings that depend on playback state or start method (syn_D09_6_w42). API names were checked against Babylon.js 9.40.0.
+- **Linked challenges:** `pairs_with` `ch_babylon_animationgroup_start_ignored_while_already_started`: AnimationGroup calls depend on whether the group has started.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-42-troubleshooting)
+- **Sources:** [1](https://github.com/BabylonJS/Babylon.js/blob/9.40.0/packages/dev/core/src/Animations/animationGroup.ts)
+- **Attribution:** Babylon.js 9.40.0 source and documentation comments, licensed Apache-2.0; content paraphrased
+
+### Phaser AnimationState.setRepeat is overwritten when no animation is running (`ch_phaser_animation_setrepeat_overwritten_when_not_running`)
+- **Platforms / Engine / Language:** web | `phaser` | js_ts
+- **Symptom:** Setting the repeat count before playing an animation has no effect, and the animation uses its own repeat value.
+- **Root cause:** setRepeat only works if the animation is already running. Otherwise the value is overwritten when the next animation loads in.
+- **Fix:** Pass repeat in the PlayAnimationConfig given to play(), or call setRepeat after the animation has started.
+- **Self-check (runtime):** In a browser test, call setRepeat before play and count loops; compare with repeat in the play config. Pass when: Animations repeat the intended number of times.
+- **Micro-insights:** Synopsis: Animation settings that depend on playback state or start method (syn_D09_6_w42). API names were checked against Phaser 4.3.0.
+- **Linked challenges:** `pairs_with` `ch_phaser_animation_state_changes_during_playback_ignored`: Both depend on when Phaser animation settings are applied relative to playback.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-42-troubleshooting)
+- **Sources:** [1](https://github.com/phaserjs/phaser/blob/v4.3.0/src/animations/AnimationState.js)
+- **Attribution:** Phaser 4.3.0 source and documentation comments, licensed MIT; content paraphrased
+
+### Phaser animation mixes are skipped when playAfterRepeat or playAfterDelay starts the next animation (`ch_phaser_animation_mix_skipped_by_playafter`)
+- **Platforms / Engine / Language:** web | `phaser` | js_ts
+- **Symptom:** A mix delay set between two animations is not applied when the second animation is queued with playAfterRepeat or playAfterDelay.
+- **Root cause:** Animation mixing is only applied when the Sprite.play method is used. playAfterRepeat and playAfterDelay take priority and the mix is not used.
+- **Fix:** Start the next animation with play() when the mix should apply, for example from an animation complete event, or accept the queued delay instead of the mix.
+- **Self-check (runtime):** In a browser test, measure the gap between two animations when the second is started by playAfterRepeat versus play(). Pass when: Animation transitions use the intended mix delay.
+- **Micro-insights:** Synopsis: Animation settings that depend on playback state or start method (syn_D09_6_w42). API names were checked against Phaser 4.3.0.
+- **Linked challenges:** `pairs_with` `ch_phaser_infinite_animation_never_starts_chained_animation`: Both concern chained Phaser animations.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-42-troubleshooting)
+- **Sources:** [1](https://github.com/phaserjs/phaser/blob/v4.3.0/src/animations/AnimationManager.js)
+- **Attribution:** Phaser 4.3.0 source and documentation comments, licensed MIT; content paraphrased
+
+### Roblox AnimationTrack.TimePosition cannot be set while the track is stopped (`ch_roblox_animationtrack_timeposition_requires_playing`)
+- **Platforms / Engine / Language:** roblox | `roblox` | luau
+- **Symptom:** Scrubbing an animation to a specific moment before it plays does not move the pose.
+- **Root cause:** AnimationTrack.TimePosition can be set to jump to a specific moment, but the AnimationTrack must be playing to do so.
+- **Fix:** Call AnimationTrack:Play() first, then set TimePosition; pause or adjust speed afterwards if the pose should hold.
+- **Self-check (runtime):** In a play test, set TimePosition on a stopped track and read it back, then repeat while playing. Pass when: TimePosition changes are made while the track is playing and the pose reaches the requested moment.
+- **Micro-insights:** Synopsis: Animation settings that depend on playback state or start method (syn_D09_6_w42). API names were checked against Roblox creator-docs as cached on 2027-01-01.
+- **Linked challenges:** `pairs_with` `ch_roblox_animationtrack_adjustweight_ignored_after_stop`: AnimationTrack control calls depend on the track playing.
+- **Playbooks:** [roblox/GENRE_KITS_AND_CHARACTERS.md](../../engines/roblox/GENRE_KITS_AND_CHARACTERS.md#wave-42-troubleshooting)
+- **Sources:** [1](https://create.roblox.com/docs/reference/engine/classes/AnimationTrack)
+- **Attribution:** Roblox Creator Documentation, licensed CC BY 4.0 (code samples MIT); content paraphrased
+
+### Roblox animation does not move a rig part whose name differs from the animation pose (`ch_roblox_rig_part_names_must_match_animation_poses`)
+- **Platforms / Engine / Language:** roblox | `roblox` | luau
+- **Symptom:** An imported animation plays but one or more rig parts stay still.
+- **Root cause:** The animation system uses the joint's child name, mirrored by Motor6D.ChildName from the name of Part1, to match the joint against the corresponding pose channel in an animation, so a rig's part names must line up with the names authored in its animations.
+- **Fix:** Rename rig parts to match the pose names in the animation, or re-author the animation with the rig's names.
+- **Self-check (runtime):** Compare the set of joint child part names in the rig with the pose names in the KeyframeSequence and list unmatched names. Pass when: Every animated pose name matches a rig part, and all intended parts move.
+- **Micro-insights:** Synopsis: Rig names and joint types (syn_D09_2_w42). API names were checked against Roblox creator-docs as cached on 2027-01-01.
+- **Playbooks:** [roblox/GENRE_KITS_AND_CHARACTERS.md](../../engines/roblox/GENRE_KITS_AND_CHARACTERS.md#wave-42-troubleshooting)
+- **Sources:** [1](https://create.roblox.com/docs/reference/engine/classes/Motor6D)
+- **Attribution:** Roblox Creator Documentation, licensed CC BY 4.0 (code samples MIT); content paraphrased
+
+### Roblox code fails or finds no joints on upgraded AnimationConstraint rigs (`ch_roblox_animationconstraint_c0_readonly_and_joint_lookup`)
+- **Platforms / Engine / Language:** roblox | `roblox` | luau
+- **Symptom:** A script that writes Motor6D.C0 errors on newer avatar rigs, or a joint lookup with FindFirstChildOfClass("Motor6D") returns nil.
+- **Root cause:** On AnimationConstraint, C0, C1, Part0 and Part1 exist as read-only aliases for backwards compatibility, mapping to Attachment0.CFrame, Attachment1.CFrame, Attachment0.Parent and Attachment1.Parent. Joints on upgraded rigs are AnimationConstraints, so FindFirstChildOfClass("Motor6D") misses them.
+- **Fix:** Do not write to the C0, C1, Part0 or Part1 aliases on AnimationConstraint. Find joints with FindFirstChildWhichIsA("AnimationConstraint") first, then fall back to Motor6D for older rigs.
+- **Self-check (runtime):** Load both an older Motor6D rig and an upgraded AnimationConstraint rig, run the joint code, and check the Output for errors and for missing joints. Pass when: Joint code works on both rig types without writing read-only aliases.
+- **Micro-insights:** Synopsis: Rig names and joint types (syn_D09_2_w42). API names were checked against Roblox creator-docs as cached on 2027-01-01.
+- **Linked challenges:** `pairs_with` `fm_roblox_procedural_pose_ignored_on_animationconstraint_rigs`: Both concern code written for Motor6D rigs on upgraded AnimationConstraint rigs.
+- **Playbooks:** [roblox/GENRE_KITS_AND_CHARACTERS.md](../../engines/roblox/GENRE_KITS_AND_CHARACTERS.md#wave-42-troubleshooting)
+- **Sources:** [1](https://create.roblox.com/docs/reference/engine/classes/AnimationConstraint), [2](https://create.roblox.com/docs/reference/engine/classes/Motor6D)
+- **Attribution:** Roblox Creator Documentation, licensed CC BY 4.0 (code samples MIT); content paraphrased
+
+### three.js AnimationAction repetitions have no effect when the loop mode is LoopOnce (`ch_threejs_animationaction_repetitions_ignored_for_looponce`)
+- **Platforms / Engine / Language:** web | `threejs` | js_ts
+- **Symptom:** Setting repetitions on an action does not make the clip repeat.
+- **Root cause:** AnimationAction.repetitions has no effect if loop is set to LoopOnce. Setting enabled to false does not reset the action, so it continues from its current time when re-enabled.
+- **Fix:** Set the loop mode with setLoop(LoopRepeat, repetitions) or LoopPingPong, and call reset() when the action should start again from the beginning.
+- **Self-check (runtime):** In a browser test, play the action with the chosen loop mode and count clip completions; disable and re-enable it and check the start time. Pass when: The action repeats as intended, and restarts begin at the start when required.
+- **Micro-insights:** Synopsis: Animation settings that depend on playback state or start method (syn_D09_6_w42). API names were checked against three.js r188.
+- **Linked challenges:** `pairs_with` `ch_threejs_looponce_action_does_not_replay_without_reset`: Both concern LoopOnce action behavior.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-42-troubleshooting)
+- **Sources:** [1](https://github.com/mrdoob/three.js/blob/r188/src/animation/AnimationAction.js)
+- **Attribution:** three.js r188 source and documentation comments, licensed MIT; content paraphrased
+
+### Roblox animation registered locally plays in Studio but not in the published game (`ch_roblox_registered_animation_clip_id_studio_only`)
+- **Platforms / Engine / Language:** roblox | `roblox` | luau
+- **Symptom:** An animation previewed with a temporary ID works in Studio, but fails to load for players online.
+- **Root cause:** The asset ID generated by AnimationClipProvider:RegisterAnimationClip or RegisterActiveAnimationClip is temporary and cannot be used outside of Studio.
+- **Fix:** Upload the AnimationClip to Roblox and use the uploaded asset ID in Animation.AnimationId for published games; keep registered IDs for local testing only.
+- **Self-check (runtime):** Scan Animation instances in the place for temporary registered IDs, and run a published or team test to confirm each animation loads. Pass when: Every published animation uses an uploaded asset ID.
+- **Micro-insights:** Synopsis: Animation settings that depend on playback state or start method (syn_D09_6_w42). API names were checked against Roblox creator-docs as cached on 2027-01-01.
+- **Linked challenges:** `pairs_with` `ch_roblox_rig_part_names_must_match_animation_poses`: Animation playback depends on asset IDs and matching rig names.
+- **Playbooks:** [roblox/GENRE_KITS_AND_CHARACTERS.md](../../engines/roblox/GENRE_KITS_AND_CHARACTERS.md#wave-42-troubleshooting)
+- **Sources:** [1](https://create.roblox.com/docs/reference/engine/classes/AnimationClipProvider)
+- **Attribution:** Roblox Creator Documentation, licensed CC BY 4.0 (code samples MIT); content paraphrased
