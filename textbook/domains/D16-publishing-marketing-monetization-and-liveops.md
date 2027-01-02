@@ -1409,7 +1409,7 @@ Release builds must survive weak devices and networks. Phaser AUTO threw when We
 
 **Phaser v4.3.0 VisibilityHandler migration, PixiJS v8.24.0 protocol-relative CDN URL and alias-override fixes, Three.js r188 fetch priority/cache controls, PlayCanvas glTF texture embedding, and Bevy mobile settings paths streamline web and mobile publishing. (syn_D16_web_cdn_publishing_w55)**
 
-**Nodes:** `ch_phaser55_visibility_handler_removed_moved_into_game`, `ch_pixijs55_protocol_relative_cdn_urls_404_as_relative_paths`, `ch_bevy55_mobile_ignores_bevy_settings_dir_env`, `ch_playcanvas55_gltf_exporter_reencodes_textures_needs_cpu_copy`, `ch_pixijs55_assets_resolver_stale_src_on_readded_alias`, `ch_threejs55_loaders_lack_fetch_priority_and_http_cache_controls`
+**Nodes:** `ch_phaser55_visibility_handler_removed_moved_into_game`, `ch_bevy55_mobile_ignores_bevy_settings_dir_env`, `ch_playcanvas55_gltf_exporter_reencodes_textures_needs_cpu_copy`, `ch_threejs55_loaders_lack_fetch_priority_and_http_cache_controls`
 
 ### Cross-domain links
 
@@ -2542,17 +2542,6 @@ Added by Wave 55 thin-coverage research (January 2, 2027). Each entry mirrors it
 - **Sources:** [1](https://github.com/phaserjs/phaser/pull/7438), [2](https://github.com/phaserjs/phaser/commit/2737aeff63e5)
 - **Attribution:** Phaser source and pull requests, licensed MIT; content paraphrased
 
-### PixiJS Assets.load() turns protocol-relative CDN URLs ('//cdn.example.com/...') into broken 404 relative paths (`ch_pixijs55_protocol_relative_cdn_urls_404_as_relative_paths`)
-- **Platforms / Engine / Language:** web, mobile | `pixijs` | js_ts
-- **Symptom:** Calling Assets.load('//cdn.example.com/img/bunny.png') on a published web game requests https://game.example.com/cdn.example.com/img/bunny.png and fails with HTTP 404.
-- **Root cause:** src/utils/path.ts treated '//' prefixes as ordinary relative paths instead of resolving them against the current page's protocol.
-- **Fix:** Update to PixiJS v8.24.0 or later (pull request #12522), which resolves protocol-relative URLs using the page's protocol (or specify explicit https:// CDN URLs).
-- **Trade-off:** Explicit https:// URLs remain best practice, while v8.24.0 prevents 404s when third-party web portals inject protocol-relative asset manifests.
-- **Self-check (runtime):** Resolve a protocol-relative URL '//cdn.example.com/sprite.png' via PixiJS path utilities or Assets.load on an https:// page. Pass when: The resolved request URL is 'https://cdn.example.com/sprite.png' rather than prefixed with the page origin.
-- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-55-troubleshooting)
-- **Sources:** [1](https://github.com/pixijs/pixijs/pull/12522), [2](https://github.com/pixijs/pixijs/commit/b384afce0e10)
-- **Attribution:** PixiJS source and pull requests, licensed MIT; content paraphrased
-
 ### Godot iOS and visionOS export reads ENV_APPLE_PLATFORM_PROFILE_UUID_DEBUG instead of _RELEASE for release provisioning profiles (`ch_godot55_ios_visionos_release_provisioning_profile_reads_debug_env`)
 - **Platforms / Engine / Language:** mobile, vr | `godot` | cpp
 - **Symptom:** CI pipelines exporting iOS or visionOS release builds via environment variables fail code signing or sign with the debug provisioning profile because the release UUID env var is ignored.
@@ -2607,17 +2596,6 @@ Added by Wave 55 thin-coverage research (January 2, 2027). Each entry mirrors it
 - **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-55-troubleshooting)
 - **Sources:** [1](https://github.com/playcanvas/engine/pull/10497), [2](https://github.com/playcanvas/engine/commit/943d8e551234)
 - **Attribution:** PlayCanvas Engine source and pull requests, licensed MIT; content paraphrased
-
-### PixiJS Assets resolver keeps serving the old URL when an alias is re-registered with a new cache-busting src (`ch_pixijs55_assets_resolver_stale_src_on_readded_alias`)
-- **Platforms / Engine / Language:** web, mobile | `pixijs` | js_ts
-- **Symptom:** Hot-swapping a LiveOps banner or event sprite by re-adding an existing alias with a new cache-busting query string (e.g., my.png?t=1 -> my.png?t=2) logs an overwrite warning but still resolves to the old URL.
-- **Root cause:** Resolver.ts logged 'already has key ... overwriting' when an alias was added a second time but failed to replace the stored asset mapping with the new src.
-- **Fix:** Update to PixiJS v8.24.0 or later (pull request #12477), which resolves the newly registered src whenever an alias is re-added.
-- **Trade-off:** Make sure to unload the previously cached texture before reloading the alias so GPU memory is not retained.
-- **Self-check (runtime):** Register alias 'banner' with 'banner.png?t=1', then re-register 'banner' with 'banner.png?t=2', and call Assets.resolver.resolve('banner'). Pass when: resolve('banner').src returns 'banner.png?t=2'.
-- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-55-troubleshooting)
-- **Sources:** [1](https://github.com/pixijs/pixijs/pull/12477), [2](https://github.com/pixijs/pixijs/commit/9fc4122aba63)
-- **Attribution:** PixiJS source and pull requests, licensed MIT; content paraphrased
 
 ### Three.js asset loaders previously lacked fetch priority and HTTP cache controls for tuning web game CDN startup waterfalls (`ch_threejs55_loaders_lack_fetch_priority_and_http_cache_controls`)
 - **Platforms / Engine / Language:** web, mobile, vr | `threejs` | js_ts

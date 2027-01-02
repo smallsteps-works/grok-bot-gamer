@@ -2085,7 +2085,7 @@ Optional graphics features and platform number conversion can look correct on on
 
 **Luau 0.751, Rojo v7.8.1+, luau-lsp 1.71.0+, StyLua v2.7.0, and Wally v0.4.0-alpha.1 resolve key Roblox scripting, static-analysis, formatting, and CI toolchain failure modes. (syn_D04_roblox_luau_w55)**
 
-**Nodes:** `ch_luau55_block_too_big_error_lacks_type_and_limit`, `ch_luau55_select_first_arg_accepts_arbitrary_string`, `ch_rojo55_plugin_pasted_http_url_port_mismatch`, `ch_rojo55_serve_exposed_http_api_dns_rebinding`, `ch_rojo55_windows_verbatim_path_breaks_parent_dollar_path`, `ch_luaulsp55_nilable_instance_properties_rejected_as_type_error`, `ch_luaulsp55_autocomplete_uaf_crash_after_module_deleted`, `ch_luaulsp55_analyze_crashes_with_sourcemap_and_workspace_diagnostics`, `ch_stylua55_sort_requires_reorders_custom_require_shadowing`, `ch_stylua55_floor_division_panic_with_luau_only_feature`
+**Nodes:** `ch_luau55_block_too_big_error_lacks_type_and_limit`, `ch_luau55_select_first_arg_accepts_arbitrary_string`, `ch_rojo55_plugin_pasted_http_url_port_mismatch`, `ch_rojo55_serve_exposed_http_api_dns_rebinding`, `ch_luaulsp55_nilable_instance_properties_rejected_as_type_error`, `ch_luaulsp55_autocomplete_uaf_crash_after_module_deleted`, `ch_luaulsp55_analyze_crashes_with_sourcemap_and_workspace_diagnostics`, `ch_stylua55_sort_requires_reorders_custom_require_shadowing`, `ch_stylua55_floor_division_panic_with_luau_only_feature`
 
 **Godot OpenXR Vendors 5.2.1-stable guards hybrid-app project settings, while Babylon.js WebXR-on-WebGPU fixes optional layers attachment and redundant texture view rebuilds. (syn_D04_xr_webgpu_w55)**
 
@@ -2898,17 +2898,6 @@ Added by Wave 55 thin-coverage research (January 2, 2027). Each entry mirrors it
 - **Self-check (runtime):** Start rojo serve on 127.0.0.1 and send an HTTP request with a spoofed Host header (e.g., Host: evil.example). Pass when: Rojo rejects the spoofed Host/Origin request instead of serving project files or API data.
 - **Playbooks:** [roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md](../../engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md#wave-55-troubleshooting)
 - **Sources:** [1](https://github.com/rojo-rbx/rojo/pull/1270), [2](https://github.com/rojo-rbx/rojo/commit/ac6941f05483)
-- **Attribution:** Rojo source and pull requests, licensed MPL-2.0; content paraphrased
-
-### Rojo on Windows fails when $path references parent directories (..) because std::fs::canonicalize returns verbatim \\?\ paths (`ch_rojo55_windows_verbatim_path_breaks_parent_dollar_path`)
-- **Platforms / Engine / Language:** roblox, pc | `roblox` | luau, rust
-- **Symptom:** A default.project.json using a relative $path that points outside the project folder (e.g., ../shared) fails to resolve on Windows even though it works on macOS and Linux.
-- **Root cause:** Rust's std::fs::canonicalize on Windows returns verbatim \\?\ paths, which the Windows OS API passes without normalizing '..' components.
-- **Fix:** Update to Rojo v7.7.1 or later (verified in v7.8.1, pull request #1295), which normalizes Windows verbatim paths in memofs before resolving relative $path entries.
-- **Trade-off:** None; restores cross-platform parity for monorepo Roblox projects sharing modules outside the project root.
-- **Self-check (build):** On Windows, run rojo build on a project whose default.project.json contains a $path entry pointing to ../shared. Pass when: rojo build exits 0 and includes the sibling shared modules in the output .rbxl/.rbxm.
-- **Playbooks:** [roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md](../../engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md#wave-55-troubleshooting), [pc/PLAYBOOK.md](../../engines/pc/PLAYBOOK.md#wave-55-troubleshooting)
-- **Sources:** [1](https://github.com/rojo-rbx/rojo/pull/1295), [2](https://github.com/rojo-rbx/rojo/commit/7ade19293cf7)
 - **Attribution:** Rojo source and pull requests, licensed MPL-2.0; content paraphrased
 
 ### luau-lsp flags assigning nil to nil-able Roblox Instance properties (Adornee, Part0, NextSelectionUp) as a type error (`ch_luaulsp55_nilable_instance_properties_rejected_as_type_error`)

@@ -1762,7 +1762,7 @@ Input devices and pointer routing can become invalid or unavailable. A retained 
 
 **Babylon.js GUI, Three.js OrbitControls, Phaser MouseManager, and PixiJS v8.24.0 resolve percentage/grid rounding, listener leaks, touch lockups, and overlay hit-testing traps. (syn_D11_web_gui_input_w55)**
 
-**Nodes:** `ch_babylon55_gui_percentage_readback_float_noise`, `ch_babylon55_gui_grid_rounded_rows_overflow_container`, `ch_babylon55_adt_dispose_leaks_window_clipboard_listeners`, `ch_babylon55_gui_slider_step_snapping_drifts_from_minimum`, `ch_threejs55_orbitcontrols_touch_state_stuck_when_one_finger_disabled`, `ch_threejs55_orbitcontrols_disconnect_leaks_keyup_listener`, `ch_phaser55_mousemanager_stop_listeners_leaks_wheel_handler`, `ch_pixijs55_passive_overlay_blocks_hit_testing_under_interactive_parent`, `ch_pixijs55_textstyle_mutates_caller_fontfamily_array_in_place`
+**Nodes:** `ch_babylon55_gui_percentage_readback_float_noise`, `ch_babylon55_gui_grid_rounded_rows_overflow_container`, `ch_babylon55_adt_dispose_leaks_window_clipboard_listeners`, `ch_babylon55_gui_slider_step_snapping_drifts_from_minimum`, `ch_threejs55_orbitcontrols_touch_state_stuck_when_one_finger_disabled`, `ch_threejs55_orbitcontrols_disconnect_leaks_keyup_listener`, `ch_phaser55_mousemanager_stop_listeners_leaks_wheel_handler`, `ch_pixijs55_passive_overlay_blocks_hit_testing_under_interactive_parent`
 
 **Godot 4.8-stable+ fixes AccessKit SplitContainer dragging, Windows/X11 IME popup focus, and SpinBox Tab navigation; Bevy clarifies InteractionDisabled focus and hover semantics. (syn_D11_godot_bevy_a11y_w55)**
 
@@ -2619,17 +2619,6 @@ Added by Wave 55 thin-coverage research (January 2, 2027). Each entry mirrors it
 - **Self-check (runtime):** Place a decorative Sprite overlay on top of a clickable Button inside an interactive Container, set overlay.eventMode = 'none', and click through it. Pass when: The underlying Button receives pointerdown/pointertap cleanly.
 - **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-55-troubleshooting)
 - **Sources:** [1](https://github.com/pixijs/pixijs/pull/12542), [2](https://github.com/pixijs/pixijs/commit/06516aa3be49)
-- **Attribution:** PixiJS source and pull requests, licensed MIT; content paraphrased
-
-### PixiJS TextStyle mutates the caller's fontFamily array in place by writing quotes back into shared font arrays (`ch_pixijs55_textstyle_mutates_caller_fontfamily_array_in_place`)
-- **Platforms / Engine / Language:** web, mobile | `pixijs` | js_ts
-- **Symptom:** Sharing a constant fontFamily array (e.g., ['Open Sans', 'sans-serif']) across multiple TextStyle instances corrupts the array with added quotes after the first text measurement, breaking theme lookups or double-quoting font names.
-- **Root cause:** fontStringFromTextStyle wrote each quoted font name directly back into the caller's fontFamily array reference.
-- **Fix:** Update to PixiJS v8.24.0 or later (pull request #12470), which quotes font family names without mutating the caller's array.
-- **Trade-off:** None; keeps shared typography theme constants immutable.
-- **Self-check (runtime):** Pass a frozen or inspected fontFamily array ['Open Sans', 'sans-serif'] into a PixiJS TextStyle, render/measure it, and check array elements. Pass when: The caller's fontFamily array remains unchanged (['Open Sans', 'sans-serif']) with zero TypeErrors on Object.freeze().
-- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-55-troubleshooting)
-- **Sources:** [1](https://github.com/pixijs/pixijs/pull/12470), [2](https://github.com/pixijs/pixijs/commit/59529e2c79bc)
 - **Attribution:** PixiJS source and pull requests, licensed MIT; content paraphrased
 
 ### Godot SpinBox breaks Tab keyboard focus navigation in forms and settings menus (`ch_godot55_spinbox_breaks_tab_keyboard_focus_navigation`)
