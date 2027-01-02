@@ -1675,6 +1675,67 @@ Mouse hover signals on Godot collision objects need input_pickable.
 
 **Meta-thought:** Run the self-check on each node: reproduce the failure, apply the fix, and confirm the pass condition.
 
+### Wave 46 domain synopsis: D11
+
+D11: UI and input can ignore focus, layout, same-frame scrolling, text signals, distance steps, disconnected devices, missing event cameras or unstable joypad order.
+
+**Domain meta-thought (steward-D11):** Set initial focus, let containers own layout, wait a frame before scrolling to new children, and check device validity and event cameras before reading input.
+
+### Wave 46: Focus, containers, scrolling and spectator UI (syn_D11_2_w46)
+
+*D11.2 UI Layers, Focus, Hit-Test & Navigation Hygiene; synthesized for lead-D11-2 and steward-D11.*
+
+UI layout and focus can ignore commands that arrive at the wrong time or target. Godot keyboard and controller navigation needs a control focused by code at scene start. Container children give up their own positioning. ScrollContainer.ensure_control_visible() does not work on a node added in the same frame. A Godot OpenXR composition layer is presented by the runtime, so its UI is visible in the headset but not in a desktop spectator view.
+
+**Setup conditions:** godot (4.8 docs).
+
+**Nodes:** `ch_godot_keyboard_navigation_needs_initial_focus`, `ch_godot_container_child_manual_position_ignored`, `ch_godot_scrollcontainer_ensure_control_visible_same_frame`, `ch_godot_openxr_composition_layer_ui_missing_from_spectator_view`.
+
+**Backlog assignments:** `D11.2-014`.
+
+**Meta-thought:** Set initial focus, let containers own child positions, wait a frame before scrolling to a new child, and decide whether spectator viewers must see headset UI.
+
+**Hypotheses:** 
+
+### Wave 46: Text and billboard updates that do not notify listeners (syn_D11_3_w46)
+
+*D11.3 HUD Stress, Layout, Text & Localization; synthesized for lead-D11-3 and steward-D11.*
+
+Some UI text and distance properties change without the signal a script expects. Assigning Godot LineEdit.text does not emit text_changed. RichTextLabel.append_text() cannot close a tag opened in a previous append_text() call. Roblox BillboardGui.CurrentDistance does not fire a changed event unless DistanceStep is greater than 0.
+
+**Setup conditions:** godot (4.8 docs), roblox (creator-docs 5ed90bf).
+
+**Nodes:** `ch_godot_lineedit_text_assignment_does_not_emit_text_changed`, `ch_godot_richtextlabel_append_text_cannot_close_previous_tag`, `ch_roblox_billboardgui_currentdistance_changed_needs_distancestep`.
+
+**Backlog assignments:** `D11.3-014`.
+
+**Meta-thought:** Invoke the dependent update after setting text from code, close BBCode tags in the same append or through the text property, and set DistanceStep before listening for CurrentDistance changes.
+
+**Hypotheses:** 
+
+### Wave 46: Controller validity, event cameras and joypad order (syn_D11_5_w46)
+
+*D11.5 Controller, Glyphs, Device Switching & Haptics; synthesized for lead-D11-5 and steward-D11.*
+
+Input devices and pointer routing can become invalid or unavailable. A retained Unity XR InputDevice can disconnect, so isValid should be checked each frame. Unity world-space UI Toolkit disables screen-based events when no event camera is available. Godot does not keep joypad connection order across restarts, so device indexes are not stable player slots.
+
+**Setup conditions:** godot (4.8 docs), unity (6000.7 manual).
+
+**Nodes:** `ch_unity_xr_inputdevice_used_after_disconnect`, `ch_unity_world_space_ui_screen_events_disabled_without_event_camera`, `ch_godot_joypad_device_order_not_stable_across_restarts`.
+
+**Backlog assignments:** `D11.5-011`.
+
+**Meta-thought:** Check device validity, keep an event camera for world-space UI, and assign players without relying on joypad index order.
+
+**Hypotheses:** 
+
+### Wave 46 cross-domain links
+
+- `ch_godot_openxr_composition_layer_ui_missing_from_spectator_view` (D11) **pairs_with** `fm_webxr_spectator_mirror_needs_antialias_false_for_different_resolutions` (D08): Both concern what a desktop spectator sees of a VR view.
+- `ch_godot_openxr_composition_layer_ui_missing_from_spectator_view` (D11) **pairs_with** `engine_vr_xr_pack` (D18): VR guidance for this challenge.
+- `ch_unity_xr_inputdevice_used_after_disconnect` (D11) **pairs_with** `engine_vr_xr_pack` (D18): VR guidance for this challenge.
+- `ch_unity_world_space_ui_screen_events_disabled_without_event_camera` (D11) **pairs_with** `engine_vr_xr_pack` (D18): VR guidance for this challenge.
+
 ### Cross-domain links
 
 Typed edges that connect this domain to other domains after the Wave 4 merge. Hypothesis links are untested.
@@ -2089,3 +2150,123 @@ Added by Wave 32 thin-coverage research (December 30, 2026). Each entry mirrors 
   - Root cause: The runtime calculated the size of an object for flexpanel layout from its bounding box, while the IDE used the object's default assigned sprite.
   - Self-check (runtime): Place a text object on a UI layer, compare its position in the IDE with the running game, on a version before and after 2024.14. Pass when: The runtime position matches the IDE.
   - Sources: https://github.com/YoYoGames/GameMaker-Bugs/issues/11253
+
+## Wave 46: Challenge Playbook & Micro-Insights
+
+### Godot OpenXR composition layer UI is visible in the headset but missing from the desktop spectator view (`ch_godot_openxr_composition_layer_ui_missing_from_spectator_view`)
+- **Platforms / Engine / Language:** vr, pc | `godot` | gdscript
+- **Symptom:** A VR menu drawn through an OpenXR composition layer looks sharp in the headset, but people watching the desktop mirror do not see it.
+- **Root cause:** When the composition layer is supported, the XR runtime presents the SubViewport. The UI is then only visible in the headset, is not accessible by Godot, and is not shown in a spectator view on the desktop.
+- **Fix:** If the desktop spectator view must show the UI, draw that UI in the normal scene instead of a composition layer, or accept that the composition-layer UI is headset-only. Do not rely on SubViewport update mode When Visible for a composition layer; Godot adjusts it when the viewport is assigned to the layer.
+- **Self-check (runtime):** Show a composition-layer menu in the headset and capture the desktop spectator view at the same time. Pass when: The spectator view either shows the UI because it is drawn in the scene, or the missing UI is an accepted headset-only limitation.
+- **Micro-insights:** Synopsis: Focus, containers, scrolling and spectator UI (syn_D11_2_w46). API names were checked against Godot 4.8 docs (godot-docs d9f779c) and Godot 4.8-stable source.
+- **Linked challenges:** `pairs_with` `fm_webxr_spectator_mirror_needs_antialias_false_for_different_resolutions`: Both concern what a desktop spectator sees of a VR view.
+- **Playbooks:** [godot/PLAYBOOK.md](../../engines/godot/PLAYBOOK.md#wave-46-troubleshooting), [pc/PLAYBOOK.md](../../engines/pc/PLAYBOOK.md#wave-46-troubleshooting), [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-46-troubleshooting)
+- **Sources:** [1](https://github.com/godotengine/godot-docs/blob/d9f779cf200bef3c865a76aa9b2e61cd90e85ed3/tutorials/xr/openxr_composition_layers.rst)
+- **Attribution:** Godot Engine documentation, licensed CC BY 3.0; content paraphrased
+
+### Godot keyboard or controller menu navigation does nothing because no control starts focused (`ch_godot_keyboard_navigation_needs_initial_focus`)
+- **Platforms / Engine / Language:** pc | `godot` | gdscript
+- **Symptom:** A menu opens and pressing arrow keys, Tab or controller directions does not move or activate anything.
+- **Root cause:** For keyboard and controller navigation to work correctly, a node must be focused by code when the scene starts. Without that, pressing buttons or keys does nothing.
+- **Fix:** Call grab_focus() on the first control from _ready(), using call_deferred() so the control is ready, for example $StartButton.grab_focus.call_deferred().
+- **Self-check (runtime):** Open the menu without setting focus and press a navigation key, then set initial focus in _ready() and repeat. Pass when: Navigation keys move focus only after a control has been focused by code.
+- **Micro-insights:** Synopsis: Focus, containers, scrolling and spectator UI (syn_D11_2_w46). API names were checked against Godot 4.8 docs (godot-docs d9f779c) and Godot 4.8-stable source.
+- **Linked challenges:** `pairs_with` `ch_gamepad_menu_focus`: Both concern menus that cannot be navigated until focus is set.
+- **Playbooks:** [godot/PLAYBOOK.md](../../engines/godot/PLAYBOOK.md#wave-46-troubleshooting), [pc/PLAYBOOK.md](../../engines/pc/PLAYBOOK.md#wave-46-troubleshooting)
+- **Sources:** [1](https://github.com/godotengine/godot-docs/blob/d9f779cf200bef3c865a76aa9b2e61cd90e85ed3/tutorials/ui/gui_navigation.rst)
+- **Attribution:** Godot Engine documentation, licensed CC BY 3.0; content paraphrased
+
+### Manually moving a control inside a Godot Container is ignored or undone on resize (`ch_godot_container_child_manual_position_ignored`)
+- **Platforms / Engine / Language:** pc | `godot` | gdscript
+- **Symptom:** A button inside a VBoxContainer or other Container is moved in code, but it snaps back or stays where the container placed it.
+- **Root cause:** Children of a Container give up their own positioning. The Container controls their position, and any attempt to manually alter those nodes is ignored or invalidated the next time the parent is resized.
+- **Fix:** Do not set position on a Container child. Use container layout, size flags, margins, or move the control out of the Container if it must be positioned manually.
+- **Self-check (runtime):** Set position on a child of a VBoxContainer, then resize the window, and read the child's position. Pass when: Layout is controlled by the Container, and code does not depend on a manual position of a Container child.
+- **Micro-insights:** Synopsis: Focus, containers, scrolling and spectator UI (syn_D11_2_w46). API names were checked against Godot 4.8 docs (godot-docs d9f779c) and Godot 4.8-stable source.
+- **Linked challenges:** `pairs_with` `ch_godot_scrollcontainer_ensure_control_visible_same_frame`: Both are Godot UI layout operations that do not apply at the moment or on the node the code expects.
+- **Playbooks:** [godot/PLAYBOOK.md](../../engines/godot/PLAYBOOK.md#wave-46-troubleshooting), [pc/PLAYBOOK.md](../../engines/pc/PLAYBOOK.md#wave-46-troubleshooting)
+- **Sources:** [1](https://github.com/godotengine/godot-docs/blob/d9f779cf200bef3c865a76aa9b2e61cd90e85ed3/tutorials/ui/gui_containers.rst)
+- **Attribution:** Godot Engine documentation, licensed CC BY 3.0; content paraphrased
+
+### Setting Godot LineEdit.text from code does not emit text_changed (`ch_godot_lineedit_text_assignment_does_not_emit_text_changed`)
+- **Platforms / Engine / Language:** pc | `godot` | gdscript
+- **Symptom:** A form fills a LineEdit from code, but validation or a dependent label connected to text_changed does not update.
+- **Root cause:** Changing LineEdit.text through the property does not emit the text_changed signal.
+- **Fix:** After assigning LineEdit.text from code, call the handler that text_changed would have called, or emit text_changed explicitly if listeners must run.
+- **Self-check (runtime):** Connect text_changed, assign text from code, and record whether the signal fires; then type into the field and compare. Pass when: Code that depends on the new text runs after a programmatic assignment, and typing still emits text_changed.
+- **Micro-insights:** Synopsis: Text and billboard updates that do not notify listeners (syn_D11_3_w46). API names were checked against Godot 4.8 docs (godot-docs d9f779c) and Godot 4.8-stable source.
+- **Linked challenges:** `pairs_with` `ch_godot_richtextlabel_append_text_cannot_close_previous_tag`: Both are Godot text controls whose programmatic updates do not behave like typed or full-text updates.
+- **Playbooks:** [godot/PLAYBOOK.md](../../engines/godot/PLAYBOOK.md#wave-46-troubleshooting), [pc/PLAYBOOK.md](../../engines/pc/PLAYBOOK.md#wave-46-troubleshooting)
+- **Sources:** [1](https://github.com/godotengine/godot-docs/blob/d9f779cf200bef3c865a76aa9b2e61cd90e85ed3/classes/class_lineedit.rst)
+- **Attribution:** Godot Engine documentation, licensed CC BY 3.0; content paraphrased
+
+### Godot ScrollContainer.ensure_control_visible() does not scroll to a control added in the same frame (`ch_godot_scrollcontainer_ensure_control_visible_same_frame`)
+- **Platforms / Engine / Language:** pc | `godot` | gdscript
+- **Symptom:** A list adds an item and immediately asks the ScrollContainer to show it, but the list does not scroll.
+- **Root cause:** ensure_control_visible() does not work on a node that was just added during the same frame. Scrolling to a newly added child requires waiting until the next frame, for example with await get_tree().process_frame.
+- **Fix:** Add the child, await the next process frame, then call ensure_control_visible() on it.
+- **Self-check (runtime):** Add a control to a ScrollContainer and call ensure_control_visible() in the same frame, then again after awaiting process_frame, and compare the scroll position. Pass when: The new control is scrolled into view when ensure_control_visible() runs on a later frame.
+- **Micro-insights:** Synopsis: Focus, containers, scrolling and spectator UI (syn_D11_2_w46). API names were checked against Godot 4.8 docs (godot-docs d9f779c) and Godot 4.8-stable source.
+- **Playbooks:** [godot/PLAYBOOK.md](../../engines/godot/PLAYBOOK.md#wave-46-troubleshooting), [pc/PLAYBOOK.md](../../engines/pc/PLAYBOOK.md#wave-46-troubleshooting)
+- **Sources:** [1](https://github.com/godotengine/godot-docs/blob/d9f779cf200bef3c865a76aa9b2e61cd90e85ed3/classes/class_scrollcontainer.rst)
+- **Attribution:** Godot Engine documentation, licensed CC BY 3.0; content paraphrased
+
+### Godot RichTextLabel.append_text() cross-call BBCode closing is version-dependent and resets local style flags (`ch_godot_richtextlabel_append_text_cannot_close_previous_tag`)
+- **Platforms / Engine / Language:** pc | `godot` | gdscript
+- **Symptom:** A log appends colored text in pieces, and a closing tag in a later append does not end the earlier color.
+- **Root cause:** Godot's RichTextLabel.append_text() documentation warns that append_text() cannot close a BBCode tag opened in a previous append_text() call (which was true in earlier Godot 4.x releases). In Godot 4.8-stable source (scene/gui/rich_text_label.cpp), RichTextLabel::tag_stack is a class member persisted across append_text() calls until clear(), so standard stack tags like [color] can close across calls, but per-call local parser flags such as in_bold, in_italics, and list-newline state reset on every append_text() call. Consider but test cross-call BBCode closing on your target Godot version.
+- **Fix:** Keep each tagged span inside one append_text() call so behavior stays consistent across Godot 4.x versions and with [b]/[i] and list tags, or append to RichTextLabel.text (which re-parses the full BBCode) when a later piece must close an earlier tag.
+- **Self-check (runtime):** On the target Godot version, call append_text() with opening [color] and [b][i] tags, then call append_text() with the matching closing tags, and compare with keeping each tagged span in one append_text() call or appending via RichTextLabel.text. Pass when: Cross-call tag behavior is verified on the target Godot version, and spans that must work identically across versions or use nested [b]/[i] stay within one append_text() call or use RichTextLabel.text.
+- **Micro-insights:** Synopsis: Text and billboard updates that do not notify listeners (syn_D11_3_w46). API names were checked against Godot 4.8 docs (godot-docs d9f779c) and Godot 4.8-stable source.
+- **Playbooks:** [godot/PLAYBOOK.md](../../engines/godot/PLAYBOOK.md#wave-46-troubleshooting), [pc/PLAYBOOK.md](../../engines/pc/PLAYBOOK.md#wave-46-troubleshooting)
+- **Sources:** [1](https://github.com/godotengine/godot-docs/blob/d9f779cf200bef3c865a76aa9b2e61cd90e85ed3/classes/class_richtextlabel.rst), [2](https://github.com/godotengine/godot/blob/6b1d9928daae3867beddb1110a99468b4b09cf34/scene/gui/rich_text_label.cpp)
+- **Attribution:** Godot Engine documentation, licensed CC BY 3.0; Godot Engine source, licensed MIT; content paraphrased
+
+### Roblox BillboardGui.CurrentDistance changed events never fire while DistanceStep is 0 (`ch_roblox_billboardgui_currentdistance_changed_needs_distancestep`)
+- **Platforms / Engine / Language:** roblox | `roblox` | luau
+- **Symptom:** A nameplate script listens for changes to BillboardGui.CurrentDistance to resize or fade with distance, but the handler never runs.
+- **Root cause:** BillboardGui.CurrentDistance is the distance in studs from the player's camera. A changed event does not fire for this property unless DistanceStep is more than 0. DistanceStep sets the stud increment of CurrentDistance and defaults to 0.
+- **Fix:** Set BillboardGui.DistanceStep above 0 before listening for CurrentDistance changes, or poll CurrentDistance if stepped updates are not wanted.
+- **Self-check (runtime):** Listen to CurrentDistance changes with DistanceStep at 0, move the camera, then set DistanceStep above 0 and move again. Pass when: CurrentDistance change handlers fire only when DistanceStep is greater than 0.
+- **Micro-insights:** Synopsis: Text and billboard updates that do not notify listeners (syn_D11_3_w46). API names were checked against Roblox creator-docs 5ed90bf, current on 2027-01-02.
+- **Linked challenges:** `pairs_with` `ch_godot_lineedit_text_assignment_does_not_emit_text_changed`: Both are UI properties that change without notifying listeners unless another setting is enabled.
+- **Playbooks:** [roblox/ASSETS_3D_VFX_AUDIO_UI.md](../../engines/roblox/ASSETS_3D_VFX_AUDIO_UI.md#wave-46-troubleshooting)
+- **Sources:** [1](https://github.com/Roblox/creator-docs/blob/5ed90bf4acbcb49909df8471e15f7bb12870fe37/content/en-us/reference/engine/classes/BillboardGui.yaml)
+- **Attribution:** Roblox Creator Documentation, licensed CC BY 4.0 (code samples MIT); content paraphrased
+
+### A retained Unity XR InputDevice is used after the controller disconnects (`ch_unity_xr_inputdevice_used_after_disconnect`)
+- **Platforms / Engine / Language:** vr, pc | `unity` | csharp
+- **Symptom:** A VR controller is turned off or loses tracking, and later input reads from a stored InputDevice fail or return stale values.
+- **Root cause:** An InputDevice remains valid across frames until the XR system disconnects it. A retained device might disconnect or otherwise become unavailable. InputDevice.isValid reports whether the device still represents an active controller.
+- **Fix:** Check InputDevice.isValid at the start of each frame before using a retained device, and refresh the device from InputDevices when it is invalid. deviceConnected and deviceDisconnected can track connection changes.
+- **Self-check (runtime):** Store a controller InputDevice, disconnect the controller, and read input with and without checking isValid. Pass when: Input is read only while isValid is true, and a disconnected device is not used.
+- **Micro-insights:** Synopsis: Controller validity, event cameras and joypad order (syn_D11_5_w46). API names were checked against Unity 6000.7 manual, current LTS docs on 2027-01-02.
+- **Linked challenges:** `pairs_with` `ch_godot_joypad_device_order_not_stable_across_restarts`: Both concern controller identity or availability changing after connection changes.
+- **Playbooks:** [unity/PLAYBOOK.md](../../engines/unity/PLAYBOOK.md#wave-46-troubleshooting), [pc/PLAYBOOK.md](../../engines/pc/PLAYBOOK.md#wave-46-troubleshooting), [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-46-troubleshooting)
+- **Sources:** [1](https://docs.unity.com/en-us/engine/6000.7/manual/input/xr_input.md)
+- **Attribution:** Unity Manual 6000.7, copyright Unity Technologies; content paraphrased
+
+### Unity world-space UI Toolkit stops receiving screen pointer events when no event camera is available (`ch_unity_world_space_ui_screen_events_disabled_without_event_camera`)
+- **Platforms / Engine / Language:** pc, vr | `unity` | csharp
+- **Symptom:** Clicks on a world-space UI panel do nothing after the main camera is disabled or replaced, or when no event camera is assigned.
+- **Root cause:** Panel Input Configuration can use the main camera as the event camera that turns screen positions into world-space rays. If that option is enabled and no main camera is active, Unity disables screen-based events until a main camera becomes active. If event cameras are specified instead and none are assigned, Unity disables screen-based events.
+- **Fix:** Keep an active main camera when Default Event Camera Is Main Camera is enabled, or assign one or more Event Cameras. If several cameras are listed, Unity tries them in order until one ray hits a Collider.
+- **Self-check (runtime):** Click a world-space UI panel with the main camera active, then disable the main camera with no event camera assigned, and record whether the click is received. Pass when: Screen pointer events reach the world-space panel whenever an event camera is available.
+- **Micro-insights:** Synopsis: Controller validity, event cameras and joypad order (syn_D11_5_w46). API names were checked against Unity 6000.7 manual, current LTS docs on 2027-01-02.
+- **Linked challenges:** `pairs_with` `fm_world_space_ui_clickable_when_occluded`: Both concern pointer hits on world-space UI.
+- **Playbooks:** [unity/PLAYBOOK.md](../../engines/unity/PLAYBOOK.md#wave-46-troubleshooting), [pc/PLAYBOOK.md](../../engines/pc/PLAYBOOK.md#wave-46-troubleshooting), [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-46-troubleshooting)
+- **Sources:** [1](https://docs.unity.com/en-us/engine/6000.7/manual/uitoolkits/uielements/uie-support-for-runtime-ui/world-space-ui/panel-input-configuration.md)
+- **Attribution:** Unity Manual 6000.7, copyright Unity Technologies; content paraphrased
+
+### Godot joypad device IDs can change order after a restart (`ch_godot_joypad_device_order_not_stable_across_restarts`)
+- **Platforms / Engine / Language:** pc | `godot` | gdscript
+- **Symptom:** A local multiplayer game assigns player 1 to joypad device 0, and after restarting the game the controllers are swapped.
+- **Root cause:** The order of connected joypads cannot be guaranteed to be the same after a project or the editor is restarted, because Godot does not save the order of joypad connections. Joypads are registered in the order they are discovered.
+- **Fix:** Do not treat a joypad device index as a permanent player slot. Identify controllers by a stable choice such as the player pressing a button to join, and map that device to the player.
+- **Self-check (runtime):** Connect two controllers, note their device IDs, restart the project, and compare the IDs. Pass when: Player assignment does not depend on the device index staying the same across restarts.
+- **Micro-insights:** Synopsis: Controller validity, event cameras and joypad order (syn_D11_5_w46). API names were checked against Godot 4.8 docs (godot-docs d9f779c) and Godot 4.8-stable source.
+- **Linked challenges:** `pairs_with` `ch_godot_keyboard_navigation_needs_initial_focus`: Both concern controller or keyboard input that does not reach the intended player or control.
+- **Playbooks:** [godot/PLAYBOOK.md](../../engines/godot/PLAYBOOK.md#wave-46-troubleshooting), [pc/PLAYBOOK.md](../../engines/pc/PLAYBOOK.md#wave-46-troubleshooting)
+- **Sources:** [1](https://github.com/godotengine/godot-docs/blob/d9f779cf200bef3c865a76aa9b2e61cd90e85ed3/classes/class_input.rst)
+- **Attribution:** Godot Engine documentation, licensed CC BY 3.0; content paraphrased

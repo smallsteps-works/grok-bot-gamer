@@ -1055,6 +1055,47 @@ Player-facing controls depend on hidden state. Phaser drag start waits for point
 - `ch_babylon_webxr_mesh_detector_meshes_not_disposed_automatically` (D02) **pairs_with** `ch_babylon_webxr_quest3_plane_detection_initiate_room_capture` (D16): WebXR detection features create resources that need lifecycle handling.
 - `ch_babylon_webxr_mesh_detector_meshes_not_disposed_automatically` (D02) **pairs_with** `engine_vr_xr_pack` (D18): VR guidance for this challenge.
 
+### Wave 46 domain synopsis: D02
+
+D02: Gameplay helpers can be deprecated, limited by parenting, named for behavior they do not report, or dependent on flags, ownership and frame timing.
+
+**Domain meta-thought (steward-D02):** Use explicit team assignment, check helper defaults, and avoid short Timer nodes when frame rate is unstable.
+
+### Wave 46: Team, movement and timing APIs that do not do what their names suggest (syn_D02_1_w46)
+
+*D02.1 Core Loop & Greybox Fun Gate; synthesized for lead-D02-1 and steward-D02.*
+
+Some Roblox gameplay APIs are deprecated, limited by parenting, or named for behavior they do not report. Teams:RebalanceTeams() does not work correctly and should not be used. Teams:GetTeams() returns only Team objects directly parented to Teams. Humanoid.Strafing does not fire when the character strafes.
+
+**Setup conditions:** roblox (creator-docs 5ed90bf).
+
+**Nodes:** `ch_roblox_teams_rebalanceteams_does_not_work_correctly`, `ch_roblox_teams_getteams_only_direct_children`, `ch_roblox_humanoid_strafing_event_does_not_fire_when_strafing`.
+
+**Backlog assignments:** `D02.1-008`.
+
+**Meta-thought:** Prefer explicit team assignment, keep Team objects directly under Teams, and detect strafing from movement direction rather than Humanoid.Strafing.
+
+**Hypotheses:** 
+
+### Wave 46: Godot group calls, child searches and short timers (syn_D02_5_w46)
+
+*D02.5 Session Shape, Failure & Retry; synthesized for lead-D02-5 and steward-D02.*
+
+Godot helpers used by gameplay loops have defaults and timing limits. GROUP_CALL_UNIQUE works only together with GROUP_CALL_DEFERRED and ignores different arguments. find_child() and find_children() default owned to true, so nodes created at runtime without an owner are skipped. Timer nodes process once per frame, so waits under about 0.05 seconds are inconsistent when the frame rate is unstable.
+
+**Setup conditions:** godot (4.8 docs).
+
+**Nodes:** `ch_godot_group_call_unique_needs_deferred_and_ignores_arguments`, `ch_godot_find_children_owned_default_skips_runtime_nodes`, `ch_godot_timer_short_wait_depends_on_frame_rate`.
+
+**Backlog assignments:** `D02.5-010`.
+
+**Meta-thought:** Check flag combinations, ownership defaults, and frame-based timer resolution before relying on these helpers for gameplay timing or spawned objects.
+
+**Hypotheses:** 
+
+### Wave 46 cross-domain links
+
+
 ### Cross-domain links
 
 Typed edges that connect this domain to other domains after the Wave 4 merge. Hypothesis links are untested.
@@ -2228,3 +2269,75 @@ Added by Wave 29 thin-coverage research (December 30, 2026). Each entry mirrors 
 - **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-43-troubleshooting), [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-43-troubleshooting)
 - **Sources:** [1](https://github.com/BabylonJS/Babylon.js/blob/9.40.0/packages/dev/core/src/XR/features/WebXRMeshDetector.pure.ts)
 - **Attribution:** Babylon.js 9.40.0 source and documentation comments, licensed Apache-2.0; content paraphrased
+
+## Wave 46: Challenge Playbook & Micro-Insights
+
+### Roblox Teams:RebalanceTeams() does not balance teams correctly (`ch_roblox_teams_rebalanceteams_does_not_work_correctly`)
+- **Platforms / Engine / Language:** roblox | `roblox` | luau
+- **Symptom:** A round-based game calls Teams:RebalanceTeams() to even the teams, but players stay uneven or are moved incorrectly.
+- **Root cause:** Teams:RebalanceTeams() is deprecated, and the Roblox reference says it does not work correctly and should not be used.
+- **Fix:** Do not call RebalanceTeams(). Assign players with Player.Team yourself, for example by counting each team's players with Team:GetPlayers() and moving players to the smaller team.
+- **Self-check (static):** Search scripts for RebalanceTeams, replace each call with explicit team assignment, then start a round with an odd number of players and compare team sizes. Pass when: No script calls RebalanceTeams(), and the explicit assignment leaves team sizes differing by at most one.
+- **Micro-insights:** Synopsis: Team, movement and timing APIs that do not do what their names suggest (syn_D02_1_w46). API names were checked against Roblox creator-docs 5ed90bf, current on 2027-01-02.
+- **Linked challenges:** `pairs_with` `ch_roblox_teams_getteams_only_direct_children`: Both concern Roblox Teams APIs that do not return or arrange teams as expected.
+- **Playbooks:** [roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md](../../engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md#wave-46-troubleshooting)
+- **Sources:** [1](https://github.com/Roblox/creator-docs/blob/5ed90bf4acbcb49909df8471e15f7bb12870fe37/content/en-us/reference/engine/classes/Teams.yaml)
+- **Attribution:** Roblox Creator Documentation, licensed CC BY 4.0 (code samples MIT); content paraphrased
+
+### Roblox Teams:GetTeams() misses Team objects that are not direct children of Teams (`ch_roblox_teams_getteams_only_direct_children`)
+- **Platforms / Engine / Language:** roblox | `roblox` | luau
+- **Symptom:** A game stores Team objects inside a folder or under another Team, and the team list used for scoring or assignment is incomplete.
+- **Root cause:** Teams:GetTeams() returns only Team objects that are directly parented to the Teams service. The reference recommends parenting Team objects only to Teams, not to other instances or to each other.
+- **Fix:** Parent every Team directly to the Teams service. If a nested Team cannot be moved, collect teams explicitly instead of relying on GetTeams().
+- **Self-check (runtime):** Parent one Team under a Folder inside Teams, call Teams:GetTeams(), and compare the result with the Team instances in the place. Pass when: Every Team used by the game is a direct child of Teams and appears in GetTeams().
+- **Micro-insights:** Synopsis: Team, movement and timing APIs that do not do what their names suggest (syn_D02_1_w46). API names were checked against Roblox creator-docs 5ed90bf, current on 2027-01-02.
+- **Linked challenges:** `pairs_with` `ch_roblox_humanoid_strafing_event_does_not_fire_when_strafing`: Both are Roblox gameplay APIs whose documented behavior is narrower than the name suggests.
+- **Playbooks:** [roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md](../../engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md#wave-46-troubleshooting)
+- **Sources:** [1](https://github.com/Roblox/creator-docs/blob/5ed90bf4acbcb49909df8471e15f7bb12870fe37/content/en-us/reference/engine/classes/Teams.yaml)
+- **Attribution:** Roblox Creator Documentation, licensed CC BY 4.0 (code samples MIT); content paraphrased
+
+### The Roblox Humanoid.Strafing event does not fire when the character strafes (`ch_roblox_humanoid_strafing_event_does_not_fire_when_strafing`)
+- **Platforms / Engine / Language:** roblox | `roblox` | luau
+- **Symptom:** A game listens to Humanoid.Strafing to detect sideways movement, but the event never fires while the character moves sideways.
+- **Root cause:** Humanoid.Strafing does not fire when the Humanoid is strafing. It fires when the Humanoid enters or leaves the unused StrafingNoPhysics state, and it does not fire when the Humanoid moves perpendicular to the direction it faces.
+- **Fix:** Do not use Humanoid.Strafing for gameplay. Detect sideways movement by comparing Humanoid.MoveDirection with the character's facing direction.
+- **Self-check (runtime):** Connect Humanoid.Strafing, move the character sideways, and log whether the event fires; compare with a MoveDirection check. Pass when: Sideways movement is detected by the MoveDirection check, and no gameplay depends on Humanoid.Strafing.
+- **Micro-insights:** Synopsis: Team, movement and timing APIs that do not do what their names suggest (syn_D02_1_w46). API names were checked against Roblox creator-docs 5ed90bf, current on 2027-01-02.
+- **Playbooks:** [roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md](../../engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md#wave-46-troubleshooting)
+- **Sources:** [1](https://github.com/Roblox/creator-docs/blob/5ed90bf4acbcb49909df8471e15f7bb12870fe37/content/en-us/reference/engine/classes/Humanoid.yaml)
+- **Attribution:** Roblox Creator Documentation, licensed CC BY 4.0 (code samples MIT); content paraphrased
+
+### Godot GROUP_CALL_UNIQUE does not collapse repeated group calls, or drops calls with different arguments (`ch_godot_group_call_unique_needs_deferred_and_ignores_arguments`)
+- **Platforms / Engine / Language:** pc | `godot` | gdscript
+- **Symptom:** A game calls the same method on a group several times in one frame and expects it to run once, but it runs every time; or calls with different arguments are reduced to the first call.
+- **Root cause:** SceneTree.GROUP_CALL_UNIQUE calls nodes in a group only once even if the call is executed many times in the same frame, but it must be combined with GROUP_CALL_DEFERRED to work. Different arguments are not taken into account, so when the same call is executed with different arguments, only the first call is performed.
+- **Fix:** Combine GROUP_CALL_UNIQUE with GROUP_CALL_DEFERRED. Do not use UNIQUE when later calls in the same frame pass different arguments that must all be applied.
+- **Self-check (runtime):** Call a group method three times in one frame with GROUP_CALL_UNIQUE alone, then with UNIQUE plus DEFERRED, then with different arguments, and count how many times each node runs it. Pass when: The method runs once per node only when UNIQUE is combined with DEFERRED, and calls that need distinct arguments are not collapsed.
+- **Micro-insights:** Synopsis: Godot group calls, child searches and short timers (syn_D02_5_w46). API names were checked against Godot 4.8 docs (godot-docs d9f779c) and Godot 4.8-stable source.
+- **Linked challenges:** `pairs_with` `ch_godot_find_children_owned_default_skips_runtime_nodes`: Both are Godot scene-tree helpers whose defaults or flag rules drop nodes or calls.
+- **Playbooks:** [godot/PLAYBOOK.md](../../engines/godot/PLAYBOOK.md#wave-46-troubleshooting), [pc/PLAYBOOK.md](../../engines/pc/PLAYBOOK.md#wave-46-troubleshooting)
+- **Sources:** [1](https://github.com/godotengine/godot-docs/blob/d9f779cf200bef3c865a76aa9b2e61cd90e85ed3/classes/class_scenetree.rst)
+- **Attribution:** Godot Engine documentation, licensed CC BY 3.0; content paraphrased
+
+### Godot find_child() or find_children() misses nodes that were created by code (`ch_godot_find_children_owned_default_skips_runtime_nodes`)
+- **Platforms / Engine / Language:** pc | `godot` | gdscript
+- **Symptom:** A wave spawner creates enemies with add_child(), then find_children() returns none of them even though they are in the tree.
+- **Root cause:** find_child() and find_children() default owned to true, and then only descendants with a valid owner are checked. Nodes added at runtime are not owned by the scene root unless code sets their owner, so the default search skips them.
+- **Fix:** Pass owned as false when searching for nodes created at runtime, or set owner on those nodes when they must be found by the default search.
+- **Self-check (runtime):** Add several nodes with add_child() without setting owner, call find_children() with the default arguments and with owned set to false, and compare the counts. Pass when: The default call skips the runtime nodes, and the call with owned false returns them.
+- **Micro-insights:** Synopsis: Godot group calls, child searches and short timers (syn_D02_5_w46). API names were checked against Godot 4.8 docs (godot-docs d9f779c) and Godot 4.8-stable source.
+- **Linked challenges:** `pairs_with` `ch_godot_timer_short_wait_depends_on_frame_rate`: Both affect gameplay code that looks up spawned nodes or waits for short delays.
+- **Playbooks:** [godot/PLAYBOOK.md](../../engines/godot/PLAYBOOK.md#wave-46-troubleshooting), [pc/PLAYBOOK.md](../../engines/pc/PLAYBOOK.md#wave-46-troubleshooting)
+- **Sources:** [1](https://github.com/godotengine/godot-docs/blob/d9f779cf200bef3c865a76aa9b2e61cd90e85ed3/classes/class_node.rst)
+- **Attribution:** Godot Engine documentation, licensed CC BY 3.0; content paraphrased
+
+### A short Godot Timer ends inconsistently when the frame rate is unstable (`ch_godot_timer_short_wait_depends_on_frame_rate`)
+- **Platforms / Engine / Language:** pc | `godot` | gdscript
+- **Symptom:** A cooldown or attack timer shorter than about 0.05 seconds fires early or late from run to run.
+- **Root cause:** Timers can only process once per physics or process frame, depending on process_callback. An unstable frame rate can make the timer end inconsistently, especially when wait_time is lower than roughly 0.05 seconds.
+- **Fix:** For very short timers, track elapsed time in code instead of using a Timer node. Keep Timer nodes for longer waits, and account for Engine.time_scale.
+- **Self-check (measure):** Run a 0.02 second Timer repeatedly while the frame rate varies, record the actual elapsed time at timeout, and compare with a manual elapsed-time check. Pass when: Short delays used by gameplay come from elapsed-time code or stay within the allowed tolerance across frame-rate changes.
+- **Micro-insights:** Synopsis: Godot group calls, child searches and short timers (syn_D02_5_w46). API names were checked against Godot 4.8 docs (godot-docs d9f779c) and Godot 4.8-stable source.
+- **Playbooks:** [godot/PLAYBOOK.md](../../engines/godot/PLAYBOOK.md#wave-46-troubleshooting), [pc/PLAYBOOK.md](../../engines/pc/PLAYBOOK.md#wave-46-troubleshooting)
+- **Sources:** [1](https://github.com/godotengine/godot-docs/blob/d9f779cf200bef3c865a76aa9b2e61cd90e85ed3/classes/class_timer.rst)
+- **Attribution:** Godot Engine documentation, licensed CC BY 3.0; content paraphrased

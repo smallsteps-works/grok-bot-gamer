@@ -330,3 +330,9 @@ Before adopting third-party code or assets related to these fixes, verify the li
 
 - **[Roblox Atmosphere.Glare and Decay show no effect when Haze is zero](../../textbook/domains/D08-art-2d-3d-materials-and-lighting.md):** `ch_roblox_atmosphere_glare_and_decay_need_haze` ([D08 shard](../../ontology/shards/D08.jsonl)). Set Atmosphere.Haze above 0 before tuning Glare, and set both Haze and Glare above 0 before tuning Decay. Self-check: Set Haze to 0 and change Glare, then set Haze above 0 and change Glare again; repeat for Decay with Glare at 0 and above 0.
 - **[Roblox uses only one of several MaterialVariants with the same name and BaseMaterial](../../textbook/domains/D08-art-2d-3d-materials-and-lighting.md):** `ch_roblox_duplicate_materialvariant_same_name_and_basematerial` ([D08 shard](../../ontology/shards/D08.jsonl)). Give each MaterialVariant a unique name for its BaseMaterial, and set base-material overrides from scripts with MaterialService:SetBaseMaterialOverride(). Self-check: Place two MaterialVariants with the same Name and BaseMaterial under MaterialService, assign that name to parts, and check which variant is shown; then rename one and check again.
+
+## Wave 46 troubleshooting
+
+Before adopting third-party code or assets related to these fixes, verify the license and review the code; no third-party code was copied into these entries.
+
+- **[Roblox BillboardGui.CurrentDistance changed events never fire while DistanceStep is 0](../../textbook/domains/D11-ui-ux-input-and-accessibility.md):** `ch_roblox_billboardgui_currentdistance_changed_needs_distancestep` ([D11 shard](../../ontology/shards/D11.jsonl)). Set BillboardGui.DistanceStep above 0 before listening for CurrentDistance changes, or poll CurrentDistance if stepped updates are not wanted. Self-check: Listen to CurrentDistance changes with DistanceStep at 0, move the camera, then set DistanceStep above 0 and move again.

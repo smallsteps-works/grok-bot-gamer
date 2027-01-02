@@ -1481,6 +1481,66 @@ Terrain generation leaves holes when a displaced surface leaves the sampled volu
 
 **Meta-thought:** Run the self-check on each node: reproduce the failure, apply the fix, and confirm the pass condition.
 
+### Wave 46 domain synopsis: D07
+
+D07: World and terrain APIs can throw, ignore mismatched data, omit resources from builds, return size without position, or leave parts on stale collision group names.
+
+**Domain meta-thought (steward-D07):** Validate terrain inputs and build placeholders, separate stored scale from measured size, and update parts after world-rule changes.
+
+### Wave 46: Terrain materials, heightmaps and runtime Terrain resources (syn_D07_2_w46)
+
+*D07.2 Terrain, Sky & Day-Night Atmosphere; synthesized for lead-D07-2 and steward-D07.*
+
+Terrain APIs fail quietly or by throwing when inputs or build contents do not match their rules. Roblox Terrain:GetMaterialColor() throws for Air or Water. Godot HeightMapShape3D.set_map_data() ignores an array whose size is not map_width times map_depth. Unity leaves Terrain engine resources out of a build unless a scene in the build profile contains a Terrain.
+
+**Setup conditions:** godot (4.8 docs), roblox (creator-docs 5ed90bf), unity (6000.7 manual).
+
+**Nodes:** `ch_roblox_terrain_getmaterialcolor_throws_for_air_or_water`, `ch_godot_heightmapshape3d_map_data_size_mismatch_ignored`, `ch_unity_terrain_created_only_at_runtime_missing_from_build`.
+
+**Backlog assignments:** `D07.2-010`.
+
+**Meta-thought:** Validate terrain material arguments, heightmap array sizes, and build-time Terrain placeholders before treating terrain setup as complete.
+
+**Hypotheses:** 
+
+### Wave 46: Model bounds, scale, mesh libraries and instancing flags (syn_D07_3_w46)
+
+*D07.3 Reasoned Set Dressing & Environmental Storytelling; synthesized for lead-D07-3 and steward-D07.*
+
+World dressing APIs return stored values or ignore later setup. Roblox Model:GetExtentsSize() returns size only, not the bounding-box position. Model:GetScale() returns the canonical scale set by ScaleTo(), not a live measurement of descendant sizes. A Godot MeshLibrary uses materials inside meshes and ignores materials set on the node. MultiMesh.use_colors and use_custom_data take effect only while instance_count is 0 or less.
+
+**Setup conditions:** godot (4.8 docs), roblox (creator-docs 5ed90bf).
+
+**Nodes:** `ch_roblox_model_getextentssize_returns_size_without_position`, `ch_roblox_model_getscale_does_not_directly_change_descendant_size`, `ch_godot_gridmap_meshlibrary_ignores_materials_set_on_node`, `ch_godot_multimesh_use_colors_ignored_after_instance_count`.
+
+**Backlog assignments:** `D07.3-009`.
+
+**Meta-thought:** Separate stored scale and size from position, put materials in the mesh resource, and set MultiMesh format flags before the instance count.
+
+**Hypotheses:** 
+
+### Wave 46: Streaming, collision groups, kill planes and room-scale movement (syn_D07_6_w46)
+
+*D07.6 World Streaming, Reconstruction & Generated-Level Validation; synthesized for lead-D07-6 and steward-D07.*
+
+World rules can be read-only at runtime, leave stale names, differ by script context, or track the wrong position. Roblox FallenPartsDestroyHeight and FallHeightEnabled can be read by scripts but set only in Studio. RenameCollisionGroup() does not update BasePart.CollisionGroup on parts. GetPersistentPlayers() returns all players from a Script but only checks LocalPlayer from a LocalScript. A Godot XR origin under CharacterBody3D represents the tracking-space center, so physical walking is not where collisions are checked.
+
+**Setup conditions:** godot (4.8 docs), roblox (creator-docs 5ed90bf).
+
+**Nodes:** `ch_roblox_fallen_parts_destroy_height_cannot_be_set_by_scripts`, `ch_roblox_rename_collision_group_leaves_parts_on_old_name`, `ch_roblox_model_getpersistentplayers_differs_between_script_and_localscript`, `ch_godot_xr_room_scale_characterbody_parent_checks_wrong_location`.
+
+**Backlog assignments:** `D07.6-011`.
+
+**Meta-thought:** Set Studio-only world properties before publishing, update parts after collision-group changes, interpret persistence lists by script context, and base room-scale collision on the tracked head.
+
+**Hypotheses:** 
+
+### Wave 46 cross-domain links
+
+- `ch_roblox_rename_collision_group_leaves_parts_on_old_name` (D07) **pairs_with** `fm_roblox_collision_groups_split_across_scripts_race` (D01): Both concern Roblox collision group registration and assignment.
+- `ch_godot_xr_room_scale_characterbody_parent_checks_wrong_location` (D07) **pairs_with** `ch_unity_more_than_one_active_xr_origin` (D01): Both concern how the XR origin relates to the player's tracked position.
+- `ch_godot_xr_room_scale_characterbody_parent_checks_wrong_location` (D07) **pairs_with** `engine_vr_xr_pack` (D18): VR guidance for this challenge.
+
 ### Cross-domain links
 
 Typed edges that connect this domain to other domains after the Wave 3 merge. Hypothesis links are untested.
@@ -2168,3 +2228,133 @@ Added by Wave 32 thin-coverage research (December 30, 2026). Each entry mirrors 
 - **Playbooks:** [roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md](../../engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md#wave-38-troubleshooting)
 - **Sources:** [1](https://create.roblox.com/docs/parts/terrain), [2](https://create.roblox.com/docs/parts/custom-terrain-materials)
 - **Attribution:** Roblox Creator Documentation, licensed CC BY 4.0 (code samples MIT); content paraphrased
+
+## Wave 46: Challenge Playbook & Micro-Insights
+
+### Roblox Terrain:GetMaterialColor() throws when asked for Air or Water (`ch_roblox_terrain_getmaterialcolor_throws_for_air_or_water`)
+- **Platforms / Engine / Language:** roblox | `roblox` | luau
+- **Symptom:** A terrain setup script loops over terrain materials and reads each color, and it errors when it reaches Air or Water.
+- **Root cause:** Terrain:GetMaterialColor() returns the color tint applied to a terrain material's base texture, but passing Enum.Material.Air or Enum.Material.Water throws an error because those materials do not support custom colors.
+- **Fix:** Skip Enum.Material.Air and Enum.Material.Water before calling GetMaterialColor(), or wrap the call in pcall when the material list can include them.
+- **Self-check (runtime):** Call Terrain:GetMaterialColor() for Grass, Air and Water and record which calls succeed. Pass when: Grass returns a Color3, and Air and Water are skipped or handled so the script does not stop with an error.
+- **Micro-insights:** Synopsis: Terrain materials, heightmaps and runtime Terrain resources (syn_D07_2_w46). API names were checked against Roblox creator-docs 5ed90bf, current on 2027-01-02.
+- **Linked challenges:** `pairs_with` `fm_roblox_terrain_material_color_changes_all_terrain`: Both concern Roblox terrain material colors.
+- **Playbooks:** [roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md](../../engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md#wave-46-troubleshooting)
+- **Sources:** [1](https://github.com/Roblox/creator-docs/blob/5ed90bf4acbcb49909df8471e15f7bb12870fe37/content/en-us/reference/engine/classes/Terrain.yaml)
+- **Attribution:** Roblox Creator Documentation, licensed CC BY 4.0 (code samples MIT); content paraphrased
+
+### Roblox Model:GetExtentsSize() gives a bounding-box size but not its position (`ch_roblox_model_getextentssize_returns_size_without_position`)
+- **Platforms / Engine / Language:** roblox | `roblox` | luau
+- **Symptom:** A placement or camera script uses GetExtentsSize() as if it described where the model's bounds are, and the bounds are offset for rotated or off-pivot models.
+- **Root cause:** Model:GetExtentsSize() returns the size of the smallest bounding box that contains all BaseParts in the model. Its orientation matches the pivot, either the PrimaryPart pivot or the WorldPivot. It returns only the size, so the position of the bounding box must be obtained separately.
+- **Fix:** Use GetExtentsSize() only for the size. Get the bounds position with a method that returns it, such as Model:GetBoundingBox(), which returns the box CFrame and size.
+- **Self-check (runtime):** Rotate a model whose pivot is not at its center, call GetExtentsSize(), and compare the size and orientation with Model:GetBoundingBox(). Pass when: Size comes from GetExtentsSize(), and any code that needs the bounds position uses the bounding-box CFrame.
+- **Micro-insights:** Synopsis: Model bounds, scale, mesh libraries and instancing flags (syn_D07_3_w46). API names were checked against Roblox creator-docs 5ed90bf, current on 2027-01-02.
+- **Linked challenges:** `pairs_with` `ch_roblox_model_getscale_does_not_directly_change_descendant_size`: Both are Roblox Model queries that return less than a full transform or size.
+- **Playbooks:** [roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md](../../engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md#wave-46-troubleshooting)
+- **Sources:** [1](https://github.com/Roblox/creator-docs/blob/5ed90bf4acbcb49909df8471e15f7bb12870fe37/content/en-us/reference/engine/classes/Model.yaml)
+- **Attribution:** Roblox Creator Documentation, licensed CC BY 4.0 (code samples MIT); content paraphrased
+
+### Roblox Model:GetScale() is a stored scale factor, not a measurement of descendant size (`ch_roblox_model_getscale_does_not_directly_change_descendant_size`)
+- **Platforms / Engine / Language:** roblox | `roblox` | luau
+- **Symptom:** A script reads Model:GetScale() expecting the current size of the parts, or expects changing parts by hand to update the scale.
+- **Root cause:** Models keep a canonical scale factor that starts at 1 and changes when Model:ScaleTo() is called. GetScale() returns that factor. It does not directly affect the size of instances under the model; it is used to remember how the model was scaled relative to its original size. The factor is applied to joint offsets of animations played on an AnimationController under that model, so scaled rigs play animations correctly.
+- **Fix:** Use GetScale() as the canonical scale relative to the original model, and use ScaleTo() to change it. Measure actual part sizes directly when the size itself is needed.
+- **Self-check (runtime):** Scale a model with ScaleTo(2), read GetScale(), then resize one part by hand and read GetScale() again. Pass when: GetScale() returns 2 after ScaleTo(2) and does not change when a descendant part is resized by hand.
+- **Micro-insights:** Synopsis: Model bounds, scale, mesh libraries and instancing flags (syn_D07_3_w46). API names were checked against Roblox creator-docs 5ed90bf, current on 2027-01-02.
+- **Playbooks:** [roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md](../../engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md#wave-46-troubleshooting)
+- **Sources:** [1](https://github.com/Roblox/creator-docs/blob/5ed90bf4acbcb49909df8471e15f7bb12870fe37/content/en-us/reference/engine/classes/Model.yaml)
+- **Attribution:** Roblox Creator Documentation, licensed CC BY 4.0 (code samples MIT); content paraphrased
+
+### A Roblox script cannot change Workspace.FallenPartsDestroyHeight or FallHeightEnabled (`ch_roblox_fallen_parts_destroy_height_cannot_be_set_by_scripts`)
+- **Platforms / Engine / Language:** roblox | `roblox` | luau
+- **Symptom:** A game tries to move or disable the kill plane at runtime from a script, and the assignment fails.
+- **Root cause:** Workspace.FallenPartsDestroyHeight sets the height where falling BaseParts and their ancestor Models are removed, and it is clamped between -50,000 and 50,000. FallHeightEnabled disables that removal when false. Both can be read by scripts, but can only be set by plugins, the command bar, or the properties window in Studio.
+- **Fix:** Set FallenPartsDestroyHeight and FallHeightEnabled in Studio before publishing. If falling objects must be handled differently at runtime, remove or respawn them with game code instead of changing these properties.
+- **Self-check (runtime):** From a server Script, try to assign Workspace.FallenPartsDestroyHeight and Workspace.FallHeightEnabled, and record whether the assignment is rejected. Pass when: The runtime assignment is rejected, and the intended values are set in Studio.
+- **Micro-insights:** Synopsis: Streaming, collision groups, kill planes and room-scale movement (syn_D07_6_w46). API names were checked against Roblox creator-docs 5ed90bf, current on 2027-01-02.
+- **Linked challenges:** `pairs_with` `ch_roblox_rename_collision_group_leaves_parts_on_old_name`: Both are Roblox world physics settings that scripts cannot fully control or that leave parts in a stale state.
+- **Playbooks:** [roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md](../../engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md#wave-46-troubleshooting)
+- **Sources:** [1](https://github.com/Roblox/creator-docs/blob/5ed90bf4acbcb49909df8471e15f7bb12870fe37/content/en-us/reference/engine/classes/Workspace.yaml)
+- **Attribution:** Roblox Creator Documentation, licensed CC BY 4.0 (code samples MIT); content paraphrased
+
+### Renaming or removing a Roblox collision group leaves parts on the old group name (`ch_roblox_rename_collision_group_leaves_parts_on_old_name`)
+- **Platforms / Engine / Language:** roblox | `roblox` | luau
+- **Symptom:** After WorldRoot:RenameCollisionGroup() or UnregisterCollisionGroup(), parts that used the group stop colliding as expected.
+- **Root cause:** RenameCollisionGroup() renames the registered group but does not rename BasePart.CollisionGroup on parts that use it. It throws on an invalid or empty name and when called from a client. UnregisterCollisionGroup() throws for the reserved name Default or when called from a client; parts in a removed group keep the old name, and their physical behavior is undefined.
+- **Fix:** After renaming a group, set BasePart.CollisionGroup on every part that used the old name. Before unregistering a group, move its parts to another group such as Default. Do these calls on the server.
+- **Self-check (runtime):** Put parts in a group, rename the group on the server, and read BasePart.CollisionGroup on those parts; then unregister a group and check the parts that were in it. Pass when: Every affected part has a CollisionGroup that matches a registered group, and no rename or unregister call runs on the client.
+- **Micro-insights:** Synopsis: Streaming, collision groups, kill planes and room-scale movement (syn_D07_6_w46). API names were checked against Roblox creator-docs 5ed90bf, current on 2027-01-02.
+- **Linked challenges:** `pairs_with` `fm_roblox_collision_groups_split_across_scripts_race`: Both concern Roblox collision group registration and assignment.
+- **Playbooks:** [roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md](../../engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md#wave-46-troubleshooting)
+- **Sources:** [1](https://github.com/Roblox/creator-docs/blob/5ed90bf4acbcb49909df8471e15f7bb12870fe37/content/en-us/reference/engine/classes/WorldRoot.yaml)
+- **Attribution:** Roblox Creator Documentation, licensed CC BY 4.0 (code samples MIT); content paraphrased
+
+### Roblox Model:GetPersistentPlayers() returns a different set on the client than on the server (`ch_roblox_model_getpersistentplayers_differs_between_script_and_localscript`)
+- **Platforms / Engine / Language:** roblox | `roblox` | luau
+- **Symptom:** A streaming check calls GetPersistentPlayers() in a LocalScript and treats the result as the full list of players the model is persistent for.
+- **Root cause:** When Model:GetPersistentPlayers() is called from a Script, it returns all Player objects that the model is persistent for. When called from a LocalScript, it only checks whether the model is persistent for Players.LocalPlayer.
+- **Fix:** Use the server result when the full list is needed. On the client, treat the result only as whether the model is persistent for the local player.
+- **Self-check (runtime):** Make a model persistent for two players, call GetPersistentPlayers() from a server Script and from each player's LocalScript, and compare the lists. Pass when: The server list contains both players, and each client result only reflects its own LocalPlayer.
+- **Micro-insights:** Synopsis: Streaming, collision groups, kill planes and room-scale movement (syn_D07_6_w46). API names were checked against Roblox creator-docs 5ed90bf, current on 2027-01-02.
+- **Playbooks:** [roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md](../../engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md#wave-46-troubleshooting)
+- **Sources:** [1](https://github.com/Roblox/creator-docs/blob/5ed90bf4acbcb49909df8471e15f7bb12870fe37/content/en-us/reference/engine/classes/Model.yaml)
+- **Attribution:** Roblox Creator Documentation, licensed CC BY 4.0 (code samples MIT); content paraphrased
+
+### Godot HeightMapShape3D ignores map_data whose size does not match width times depth (`ch_godot_heightmapshape3d_map_data_size_mismatch_ignored`)
+- **Platforms / Engine / Language:** pc | `godot` | gdscript
+- **Symptom:** A terrain collision heightmap is updated from code, but the collision stays flat or unchanged.
+- **Root cause:** HeightMapShape3D.map_data must have a size equal to map_width multiplied by map_depth. In Godot 4.8-stable, set_map_data() returns without changing anything when the array size differs. The returned array is copied, so changing the returned array does not update the property.
+- **Fix:** Set map_width and map_depth first, build an array of exactly map_width * map_depth heights, and assign it to map_data. To edit heights, copy map_data, change the copy, and assign it back.
+- **Self-check (runtime):** Assign a map_data array with the wrong length and read map_data back; then assign an array of the correct length and read it back. Pass when: The wrong-length assignment leaves the previous data unchanged, and the correct-length assignment is stored.
+- **Micro-insights:** Synopsis: Terrain materials, heightmaps and runtime Terrain resources (syn_D07_2_w46). API names were checked against Godot 4.8 docs (godot-docs d9f779c) and Godot 4.8-stable source.
+- **Linked challenges:** `pairs_with` `ch_unity_terrain_created_only_at_runtime_missing_from_build`: Both are terrain setup failures that leave collision or rendering missing.
+- **Playbooks:** [godot/PLAYBOOK.md](../../engines/godot/PLAYBOOK.md#wave-46-troubleshooting), [pc/PLAYBOOK.md](../../engines/pc/PLAYBOOK.md#wave-46-troubleshooting)
+- **Sources:** [1](https://github.com/godotengine/godot-docs/blob/d9f779cf200bef3c865a76aa9b2e61cd90e85ed3/classes/class_heightmapshape3d.rst), [2](https://github.com/godotengine/godot/blob/6b1d9928daae3867beddb1110a99468b4b09cf34/scene/resources/3d/height_map_shape_3d.cpp)
+- **Attribution:** Godot Engine documentation, licensed CC BY 3.0; content paraphrased Godot Engine source, licensed MIT; content paraphrased
+
+### A Godot MeshLibrary exported from a scene ignores materials set on the mesh node (`ch_godot_gridmap_meshlibrary_ignores_materials_set_on_node`)
+- **Platforms / Engine / Language:** pc | `godot` | gdscript
+- **Symptom:** GridMap tiles appear with the wrong material or no material after the MeshLibrary is created from a scene.
+- **Root cause:** When Godot 4.8-stable exports a MeshLibrary from a scene (MeshLibraryEditor::_import_scene_parse_node), it duplicates each MeshInstance3D's Mesh and copies per-surface MeshInstance3D surface_material_override entries onto the duplicated mesh, but it ignores GeometryInstance3D.material_override and material_overlay set on the node. (Older docs state broadly that all node materials are ignored.)
+- **Fix:** Assign the material inside the Mesh resource or via MeshInstance3D surface_material_override instead of GeometryInstance3D.material_override or material_overlay, then regenerate the MeshLibrary.
+- **Self-check (runtime):** Create a MeshLibrary from a scene whose MeshInstance3D uses GeometryInstance3D.material_override (with no mesh surface material), then move that material into the Mesh or surface_material_override, re-export, and inspect the GridMap tile. Pass when: material_override is ignored on export, while the material stored in the Mesh or surface_material_override appears on the GridMap tile.
+- **Micro-insights:** Synopsis: Model bounds, scale, mesh libraries and instancing flags (syn_D07_3_w46). API names were checked against Godot 4.8 docs (godot-docs d9f779c) and Godot 4.8-stable source.
+- **Linked challenges:** `pairs_with` `ch_godot_multimesh_use_colors_ignored_after_instance_count`: Both are Godot instancing or tile setups that ignore material or color data set at the wrong place or time.
+- **Playbooks:** [godot/PLAYBOOK.md](../../engines/godot/PLAYBOOK.md#wave-46-troubleshooting), [pc/PLAYBOOK.md](../../engines/pc/PLAYBOOK.md#wave-46-troubleshooting)
+- **Sources:** [1](https://github.com/godotengine/godot-docs/blob/d9f779cf200bef3c865a76aa9b2e61cd90e85ed3/tutorials/3d/using_gridmaps.rst), [2](https://github.com/godotengine/godot/blob/6b1d9928daae3867beddb1110a99468b4b09cf34/editor/scene/3d/mesh_library_editor_plugin.cpp)
+- **Attribution:** Godot Engine documentation, licensed CC BY 3.0; Godot Engine source, licensed MIT; content paraphrased
+
+### A Godot XR setup parented under CharacterBody3D checks collisions at the tracking-space center, not at the player (`ch_godot_xr_room_scale_characterbody_parent_checks_wrong_location`)
+- **Platforms / Engine / Language:** vr, pc | `godot` | gdscript
+- **Symptom:** In room-scale VR, the player physically walks off a virtual cliff or is swung around the room when turning with the controller.
+- **Root cause:** When XROrigin3D is a child of a CharacterBody3D, the origin represents the center of the tracking space, not the player's position. Physical walking moves the XRCamera3D inside that space, so controller movement checks collisions in the wrong location, and rotating the character body moves a player who is away from the center around the room.
+- **Fix:** Use an origin-centric or character-centric room-scale setup as described in the Godot XR room-scale guide, so movement and turning follow the tracked head position rather than the tracking-space center.
+- **Self-check (runtime):** In a headset, walk away from the center of the play space, move with the controller toward an edge, and turn with the controller; record whether collisions and rotation follow the head. Pass when: Collision checks happen at the player's tracked position, and controller turning does not swing the player around the room.
+- **Micro-insights:** Synopsis: Streaming, collision groups, kill planes and room-scale movement (syn_D07_6_w46). API names were checked against Godot 4.8 docs (godot-docs d9f779c) and Godot 4.8-stable source.
+- **Linked challenges:** `pairs_with` `ch_unity_more_than_one_active_xr_origin`: Both concern how the XR origin relates to the player's tracked position.
+- **Playbooks:** [godot/PLAYBOOK.md](../../engines/godot/PLAYBOOK.md#wave-46-troubleshooting), [pc/PLAYBOOK.md](../../engines/pc/PLAYBOOK.md#wave-46-troubleshooting), [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-46-troubleshooting)
+- **Sources:** [1](https://github.com/godotengine/godot-docs/blob/d9f779cf200bef3c865a76aa9b2e61cd90e85ed3/tutorials/xr/xr_room_scale.rst)
+- **Attribution:** Godot Engine documentation, licensed CC BY 3.0; content paraphrased
+
+### Unity Terrain created only at runtime is missing its engine resources in the build (`ch_unity_terrain_created_only_at_runtime_missing_from_build`)
+- **Platforms / Engine / Language:** pc | `unity` | csharp
+- **Symptom:** A game generates Terrain objects at runtime, and they fail or render incorrectly in the player even though they work in the Editor.
+- **Root cause:** The Terrain system uses dedicated engine resources that Unity includes at build time when at least one Terrain instance is in a scene listed by the build profile. If Terrain is only created at runtime, those resources may be left out.
+- **Fix:** Include at least one Terrain component as a placeholder in a scene listed by the build profile. Hide it by deactivating its GameObject or placing it in a scene the application does not load.
+- **Self-check (build):** Build a player whose scenes contain no Terrain, create Terrain at runtime, and compare with a build that includes a hidden placeholder Terrain. Pass when: The build that includes the placeholder Terrain creates runtime Terrain correctly.
+- **Micro-insights:** Synopsis: Terrain materials, heightmaps and runtime Terrain resources (syn_D07_2_w46). API names were checked against Unity 6000.7 manual, current LTS docs on 2027-01-02.
+- **Playbooks:** [unity/PLAYBOOK.md](../../engines/unity/PLAYBOOK.md#wave-46-troubleshooting), [pc/PLAYBOOK.md](../../engines/pc/PLAYBOOK.md#wave-46-troubleshooting)
+- **Sources:** [1](https://docs.unity.com/en-us/engine/6000.7/manual/creating-environments/script-terrain/terrain-runtime.md)
+- **Attribution:** Unity Manual 6000.7, copyright Unity Technologies; content paraphrased
+
+### Godot MultiMesh ignores use_colors or use_custom_data set after instance_count (`ch_godot_multimesh_use_colors_ignored_after_instance_count`)
+- **Platforms / Engine / Language:** pc | `godot` | gdscript
+- **Symptom:** Scattered props or grass instances do not receive per-instance colors or custom data.
+- **Root cause:** MultiMesh.use_colors and use_custom_data can only be set when instance_count is 0 or less. Setting instance_count clears and resizes the buffers, and setting data format or flags afterwards has no effect.
+- **Fix:** Enable use_colors or use_custom_data before setting instance_count, or temporarily reset instance_count to 0, enable the flag, and set the count again.
+- **Self-check (runtime):** Set instance_count first and then enable use_colors, read is_using_colors(), then reset instance_count to 0, enable use_colors, restore the count, and read it again. Pass when: is_using_colors() is true only when use_colors was enabled while instance_count was 0 or less.
+- **Micro-insights:** Synopsis: Model bounds, scale, mesh libraries and instancing flags (syn_D07_3_w46). API names were checked against Godot 4.8 docs (godot-docs d9f779c) and Godot 4.8-stable source.
+- **Playbooks:** [godot/PLAYBOOK.md](../../engines/godot/PLAYBOOK.md#wave-46-troubleshooting), [pc/PLAYBOOK.md](../../engines/pc/PLAYBOOK.md#wave-46-troubleshooting)
+- **Sources:** [1](https://github.com/godotengine/godot-docs/blob/d9f779cf200bef3c865a76aa9b2e61cd90e85ed3/classes/class_multimesh.rst)
+- **Attribution:** Godot Engine documentation, licensed CC BY 3.0; content paraphrased
