@@ -2316,14 +2316,14 @@ Added by Wave 32 thin-coverage research (December 30, 2026). Each entry mirrors 
 ### A Godot MeshLibrary exported from a scene ignores materials set on the mesh node (`ch_godot_gridmap_meshlibrary_ignores_materials_set_on_node`)
 - **Platforms / Engine / Language:** pc | `godot` | gdscript
 - **Symptom:** GridMap tiles appear with the wrong material or no material after the MeshLibrary is created from a scene.
-- **Root cause:** When a MeshLibrary is generated, only the materials from within the meshes are used. Materials set on the node are ignored.
-- **Fix:** Assign the material inside the mesh resource, such as the surface material of the Mesh, instead of only overriding the material on the MeshInstance3D node, then regenerate the MeshLibrary.
-- **Self-check (runtime):** Create a MeshLibrary from a scene whose MeshInstance3D has a material override but no material inside the mesh, and inspect the tile material in the GridMap. Pass when: Each GridMap tile shows the material stored in its mesh.
+- **Root cause:** When Godot 4.8-stable exports a MeshLibrary from a scene (MeshLibraryEditor::_import_scene_parse_node), it duplicates each MeshInstance3D's Mesh and copies per-surface MeshInstance3D surface_material_override entries onto the duplicated mesh, but it ignores GeometryInstance3D.material_override and material_overlay set on the node. (Older docs state broadly that all node materials are ignored.)
+- **Fix:** Assign the material inside the Mesh resource or via MeshInstance3D surface_material_override instead of GeometryInstance3D.material_override or material_overlay, then regenerate the MeshLibrary.
+- **Self-check (runtime):** Create a MeshLibrary from a scene whose MeshInstance3D uses GeometryInstance3D.material_override (with no mesh surface material), then move that material into the Mesh or surface_material_override, re-export, and inspect the GridMap tile. Pass when: material_override is ignored on export, while the material stored in the Mesh or surface_material_override appears on the GridMap tile.
 - **Micro-insights:** Synopsis: Model bounds, scale, mesh libraries and instancing flags (syn_D07_3_w46). API names were checked against Godot 4.8 docs (godot-docs d9f779c) and Godot 4.8-stable source.
 - **Linked challenges:** `pairs_with` `ch_godot_multimesh_use_colors_ignored_after_instance_count`: Both are Godot instancing or tile setups that ignore material or color data set at the wrong place or time.
 - **Playbooks:** [godot/PLAYBOOK.md](../../engines/godot/PLAYBOOK.md#wave-46-troubleshooting), [pc/PLAYBOOK.md](../../engines/pc/PLAYBOOK.md#wave-46-troubleshooting)
-- **Sources:** [1](https://github.com/godotengine/godot-docs/blob/d9f779cf200bef3c865a76aa9b2e61cd90e85ed3/tutorials/3d/using_gridmaps.rst)
-- **Attribution:** Godot Engine documentation, licensed CC BY 3.0; content paraphrased
+- **Sources:** [1](https://github.com/godotengine/godot-docs/blob/d9f779cf200bef3c865a76aa9b2e61cd90e85ed3/tutorials/3d/using_gridmaps.rst), [2](https://github.com/godotengine/godot/blob/6b1d9928daae3867beddb1110a99468b4b09cf34/editor/scene/3d/mesh_library_editor_plugin.cpp)
+- **Attribution:** Godot Engine documentation, licensed CC BY 3.0; Godot Engine source, licensed MIT; content paraphrased
 
 ### A Godot XR setup parented under CharacterBody3D checks collisions at the tracking-space center, not at the player (`ch_godot_xr_room_scale_characterbody_parent_checks_wrong_location`)
 - **Platforms / Engine / Language:** vr, pc | `godot` | gdscript

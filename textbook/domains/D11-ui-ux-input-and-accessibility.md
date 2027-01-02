@@ -2212,16 +2212,16 @@ Added by Wave 32 thin-coverage research (December 30, 2026). Each entry mirrors 
 - **Sources:** [1](https://github.com/godotengine/godot-docs/blob/d9f779cf200bef3c865a76aa9b2e61cd90e85ed3/classes/class_scrollcontainer.rst)
 - **Attribution:** Godot Engine documentation, licensed CC BY 3.0; content paraphrased
 
-### Godot RichTextLabel.append_text() cannot close a BBCode tag opened in an earlier append (`ch_godot_richtextlabel_append_text_cannot_close_previous_tag`)
+### Godot RichTextLabel.append_text() cross-call BBCode closing is version-dependent and resets local style flags (`ch_godot_richtextlabel_append_text_cannot_close_previous_tag`)
 - **Platforms / Engine / Language:** pc | `godot` | gdscript
 - **Symptom:** A log appends colored text in pieces, and a closing tag in a later append does not end the earlier color.
-- **Root cause:** append_text() parses BBCode and adds tags to the tag stack as needed, but it cannot close a tag that was opened in a previous append_text() call. This is done to improve performance. If a later call must close a tag, append to the text property instead.
-- **Fix:** Keep each tagged span inside one append_text() call, or append to RichTextLabel.text when a later piece must close an earlier tag.
-- **Self-check (runtime):** Call append_text() with an opening color tag, then append_text() with the closing tag, and compare with appending the closing tag through the text property. Pass when: The earlier tag is closed only when the closing markup is applied through the text property or kept in the same append_text() call.
+- **Root cause:** Godot's RichTextLabel.append_text() documentation warns that append_text() cannot close a BBCode tag opened in a previous append_text() call (which was true in earlier Godot 4.x releases). In Godot 4.8-stable source (scene/gui/rich_text_label.cpp), RichTextLabel::tag_stack is a class member persisted across append_text() calls until clear(), so standard stack tags like [color] can close across calls, but per-call local parser flags such as in_bold, in_italics, and list-newline state reset on every append_text() call. Consider but test cross-call BBCode closing on your target Godot version.
+- **Fix:** Keep each tagged span inside one append_text() call so behavior stays consistent across Godot 4.x versions and with [b]/[i] and list tags, or append to RichTextLabel.text (which re-parses the full BBCode) when a later piece must close an earlier tag.
+- **Self-check (runtime):** On the target Godot version, call append_text() with opening [color] and [b][i] tags, then call append_text() with the matching closing tags, and compare with keeping each tagged span in one append_text() call or appending via RichTextLabel.text. Pass when: Cross-call tag behavior is verified on the target Godot version, and spans that must work identically across versions or use nested [b]/[i] stay within one append_text() call or use RichTextLabel.text.
 - **Micro-insights:** Synopsis: Text and billboard updates that do not notify listeners (syn_D11_3_w46). API names were checked against Godot 4.8 docs (godot-docs d9f779c) and Godot 4.8-stable source.
 - **Playbooks:** [godot/PLAYBOOK.md](../../engines/godot/PLAYBOOK.md#wave-46-troubleshooting), [pc/PLAYBOOK.md](../../engines/pc/PLAYBOOK.md#wave-46-troubleshooting)
-- **Sources:** [1](https://github.com/godotengine/godot-docs/blob/d9f779cf200bef3c865a76aa9b2e61cd90e85ed3/classes/class_richtextlabel.rst)
-- **Attribution:** Godot Engine documentation, licensed CC BY 3.0; content paraphrased
+- **Sources:** [1](https://github.com/godotengine/godot-docs/blob/d9f779cf200bef3c865a76aa9b2e61cd90e85ed3/classes/class_richtextlabel.rst), [2](https://github.com/godotengine/godot/blob/6b1d9928daae3867beddb1110a99468b4b09cf34/scene/gui/rich_text_label.cpp)
+- **Attribution:** Godot Engine documentation, licensed CC BY 3.0; Godot Engine source, licensed MIT; content paraphrased
 
 ### Roblox BillboardGui.CurrentDistance changed events never fire while DistanceStep is 0 (`ch_roblox_billboardgui_currentdistance_changed_needs_distancestep`)
 - **Platforms / Engine / Language:** roblox | `roblox` | luau
