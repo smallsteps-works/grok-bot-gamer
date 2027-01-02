@@ -1410,6 +1410,20 @@ Roblox temporarily limits text features when players hold conversations through 
 
 **Nodes:** `ch_ngo52_connection_approval_exception_leaves_client_pending`
 
+### Wave 54 domain synopsis: D15
+
+**Godot 4.8-stable fixes TLS 1.3 session tickets and X509 PEM export; mbedTLS argument sanitization targets 4.9 (syn_D15_godot_sec_w54):** TLSv1.3 NewSessionTicket handling (#121770) and X509Certificate.save_to_string() trailing NUL removal (#123014) are in 4.8-stable; Crypto mbedTLS UB sanitization (#126287) is on master targeting 4.9.
+
+**Nodes:** `ch_godot54_mbedtls_sanitize_crypto_arguments_ub`, `ch_godot54_mbedtls_tls13_session_ticket_poll_failure`, `ch_godot54_x509_save_to_string_trailing_nul_error`
+
+**Multiplayer servers must isolate malformed pub/sub payloads (syn_D15_server_safety_w54):** Colyseus RedisPresence (#963) guards JSON.parse on subscription messages so malformed pub/sub payloads cannot crash the message handler.
+
+**Nodes:** `ch_colyseus54_redis_presence_malformed_json_crashes_handler`
+
+**Luau 0.751 and Rojo v7.8.1 close compiler soundness, typechecking, asset-pipeline, and localization diff gaps (syn_D15_roblox_luau_rojo_w54):** Luau 0.751 fixes if-local/while-local table constant folding (#3166), class forward references (#3151), and union iteration soundness (#3090); Rojo v7.8.1 migrates uploads to Roblox's asset pipeline (#1355) and stabilizes LocalizationTable CSV order (#1333).
+
+**Nodes:** `ch_luau54_table_constant_folding_ignores_if_while_local_alias`, `ch_luau54_class_type_forward_reference_broken`, `ch_luau54_generalized_iteration_union_non_table_unsound`, `ch_rojo54_upload_legacy_endpoint_bypasses_asset_pipeline`, `ch_rojo54_localization_csv_column_order_spurious_diff`
+
 ### Cross-domain links
 
 Typed edges that connect this domain to other domains after the Wave 3 merge. Hypothesis links are untested.
@@ -2653,3 +2667,104 @@ Added by Wave 30 thin-coverage research (December 30, 2026). Each entry mirrors 
 - **Playbooks:** [pc/PLAYBOOK.md](../../engines/pc/PLAYBOOK.md#wave-52-troubleshooting), [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-52-troubleshooting)
 - **Sources:** [1](https://github.com/4ian/GDevelop/issues/9257)
 - **Attribution:** GDevelop source, licensed MIT; content paraphrased
+
+## Wave 54: Challenge Playbook & Micro-Insights
+
+### Godot Crypto mbedTLS wrappers trigger undefined behavior on unsanitized inputs (`ch_godot54_mbedtls_sanitize_crypto_arguments_ub`)
+- **Platforms / Engine / Language:** pc, web, mobile | `godot` | gdscript, cpp
+- **Symptom:** Calling Godot Crypto methods with edge-case or empty arguments can trigger undefined behavior in mbedTLS C bindings.
+- **Root cause:** modules/mbedtls/crypto_mbedtls.cpp passed caller arguments directly into mbedTLS routines without sanitizing invalid sizes or null/empty buffers.
+- **Fix:** Validate key sizes, non-empty buffers, and inputs before calling Crypto APIs on Godot 4.8-stable and earlier. Pull request #126287 (merged 2026-12-11 on master, targeting 4.9, not in 4.8-stable) sanitizes mbedTLS arguments and adds crypto tests.
+- **Trade-off:** Explicit caller validation adds a few guard checks while keeping cryptographic calls safe across 4.8-stable and earlier builds.
+- **Self-check (runtime):** Call Crypto sign, verify, encrypt, and decrypt helpers with empty PackedByteArrays and invalid key lengths in a test suite. Pass when: Every invalid call returns an error code cleanly with zero crashes or sanitizer warnings.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-54-troubleshooting), [godot/PLAYBOOK.md](../../engines/godot/PLAYBOOK.md#wave-54-troubleshooting), [mobile/PLAYBOOK.md](../../engines/mobile/PLAYBOOK.md#wave-54-troubleshooting)
+- **Sources:** [1](https://github.com/godotengine/godot/pull/126287), [2](https://github.com/godotengine/godot/commit/d55a4878)
+- **Attribution:** Godot Engine source and pull requests, licensed MIT; content paraphrased
+
+### Godot TLSv1.3 connections fail during poll or handshake when the server sends a NewSessionTicket (`ch_godot54_mbedtls_tls13_session_ticket_poll_failure`)
+- **Platforms / Engine / Language:** pc, mobile, web | `godot` | gdscript, cpp
+- **Symptom:** HTTPS or TLS socket connections using StreamPeerTLS drop or error out against TLS 1.3 servers right after handshake or during idle poll.
+- **Root cause:** stream_peer_mbedtls.cpp handled TLS 1.3 NewSessionTicket messages during get_partial_data(), but did not ignore them during poll() or handshake when calling mbedtls_ssl_read to advance state.
+- **Fix:** Update to Godot 4.8-stable or later, which includes pull request #121770 ignoring TLSv1.3 session tickets during poll and handshake.
+- **Trade-off:** None; fixes standard TLS 1.3 compatibility with modern CDNs and API servers.
+- **Self-check (runtime):** Connect StreamPeerTLS to a TLS 1.3 server that emits NewSessionTicket frames post-handshake and call poll() repeatedly. Pass when: Connection stays STATUS_CONNECTED and transfers application data without unexpected errors.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-54-troubleshooting), [godot/PLAYBOOK.md](../../engines/godot/PLAYBOOK.md#wave-54-troubleshooting), [mobile/PLAYBOOK.md](../../engines/mobile/PLAYBOOK.md#wave-54-troubleshooting)
+- **Sources:** [1](https://github.com/godotengine/godot/pull/121770), [2](https://github.com/godotengine/godot/commit/363319df)
+- **Attribution:** Godot Engine source and pull requests, licensed MIT; content paraphrased
+
+### Godot X509Certificate.save_to_string() fails or logs an invalid-character error from a trailing NUL byte (`ch_godot54_x509_save_to_string_trailing_nul_error`)
+- **Platforms / Engine / Language:** pc, mobile, web | `godot` | gdscript, cpp
+- **Symptom:** Exporting a certificate with X509Certificate.save_to_string() logs a String::ascii() invalid character error or includes a trailing NUL terminator in the PEM string.
+- **Root cause:** mbedtls_pem_write_buffer() writes a trailing '\0' included in the returned byte length, and crypto_mbedtls.cpp passed that length directly into String::ascii().
+- **Fix:** Update to Godot 4.8-stable or later, which includes pull request #123014 stripping the trailing NUL byte before constructing the Godot String.
+- **Trade-off:** None; produces standards-compliant PEM strings cleanly.
+- **Self-check (runtime):** Generate or load an X509Certificate, call save_to_string(), and reload it with load_from_string() while checking for engine errors. Pass when: save_to_string() emits zero ascii conversion errors and round-trips cleanly.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-54-troubleshooting), [godot/PLAYBOOK.md](../../engines/godot/PLAYBOOK.md#wave-54-troubleshooting), [mobile/PLAYBOOK.md](../../engines/mobile/PLAYBOOK.md#wave-54-troubleshooting)
+- **Sources:** [1](https://github.com/godotengine/godot/pull/123014), [2](https://github.com/godotengine/godot/commit/1938415a)
+- **Attribution:** Godot Engine source and pull requests, licensed MIT; content paraphrased
+
+### A malformed Redis pub/sub payload crashes Colyseus RedisPresence message handling (`ch_colyseus54_redis_presence_malformed_json_crashes_handler`)
+- **Platforms / Engine / Language:** web | `colyseus` | js_ts
+- **Symptom:** If any external publisher writes an empty or non-JSON message to a subscribed Redis channel, RedisPresence throws an uncaught SyntaxError out of its message event handler and can crash the game server process.
+- **Root cause:** RedisPresence called JSON.parse() directly inside the subscription callback without a try/catch guard.
+- **Fix:** Update Colyseus / @colyseus/redis-presence to include pull request #963 (present in 0.18.x releases), which catches JSON parse errors, logs a warning with the channel name, and ignores the malformed payload.
+- **Trade-off:** Silently dropping malformed pub/sub messages keeps the server alive, so monitor the warning logs for misconfigured publishers.
+- **Self-check (runtime):** Publish an empty string and invalid JSON to an active Colyseus RedisPresence channel while rooms are running. Pass when: The server logs a warning with the channel name and keeps serving rooms without throwing.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-54-troubleshooting)
+- **Sources:** [1](https://github.com/colyseus/colyseus/pull/963), [2](https://github.com/colyseus/colyseus/commit/d81de9b2)
+- **Attribution:** Colyseus source and pull requests, licensed MIT; content paraphrased
+
+### Luau compiler constant folding miscompiles table fields mutated through if-local or while-local aliases (`ch_luau54_table_constant_folding_ignores_if_while_local_alias`)
+- **Platforms / Engine / Language:** roblox | `luau` | luau
+- **Symptom:** Server or client Luau code that mutates a table through an 'if local u = t' or 'while local u = t' binding reads stale folded field values afterward, potentially bypassing validation checks.
+- **Root cause:** Compiler/src/ConstantFolding.cpp did not treat 'if local u = t' or 'while local u = t' as aliasing t, so it kept folding t's fields to their pre-mutation constants.
+- **Fix:** Ensure Luau runtime/tooling is at version 0.751 or later (contains pull request #3166, merged 2026-12-02). On older Luau builds, bind the alias before the if/while statement instead of using inline if-local/while-local.
+- **Trade-off:** Disabling constant folding on aliased tables preserves exact mutation semantics with negligible runtime cost.
+- **Self-check (runtime):** Run a Luau test that initializes a table field, mutates it through 'if local u = t then u.x = 2 end', and asserts t.x == 2 at O2 optimization. Pass when: t.x evaluates to 2 under O2 optimization.
+- **Playbooks:** [roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md](../../engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md#wave-54-troubleshooting)
+- **Sources:** [1](https://github.com/luau-lang/luau/pull/3166), [2](https://github.com/luau-lang/luau/commit/508b53f9)
+- **Attribution:** Luau source and pull requests, licensed MIT; content paraphrased
+
+### Luau strict type checker rejects forward references to class types declared later in the file (`ch_luau54_class_type_forward_reference_broken`)
+- **Platforms / Engine / Language:** roblox | `luau` | luau
+- **Symptom:** Mutual or forward references to Luau class types fail static type-checking even when both classes are declared in the same scope.
+- **Root cause:** After function-like declaration semantics were adopted for classes in ConstraintGenerator.cpp, class types were not registered before their declaration point.
+- **Fix:** Update Luau / luau-analyze to version 0.751 or later (contains pull request #3151, merged 2026-11-23) restoring class type forward references.
+- **Trade-off:** None; restores sound forward-reference resolution for mutually referencing class types.
+- **Self-check (static):** Run luau-analyze in strict mode on two mutually referencing class type declarations. Pass when: Type checking passes with zero unknown-type errors on the forward-referenced class.
+- **Playbooks:** [roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md](../../engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md#wave-54-troubleshooting)
+- **Sources:** [1](https://github.com/luau-lang/luau/pull/3151), [2](https://github.com/luau-lang/luau/commit/97b2f4bf)
+- **Attribution:** Luau source and pull requests, licensed MIT; content paraphrased
+
+### Luau generalized iteration silently allows iterating over a union containing non-table primitives (`ch_luau54_generalized_iteration_union_non_table_unsound`)
+- **Platforms / Engine / Language:** roblox | `luau` | luau
+- **Symptom:** A 'for i, v in t do' loop over a union such as 'boolean | number | vector | {}' passes type checking but throws a runtime error when a non-table value arrives (for example from untrusted remote payloads).
+- **Root cause:** Generalized iteration type checking accepted unions that merely contained a table member rather than requiring the entire union to be a subtype of table.
+- **Fix:** Update to Luau 0.751 or later with flag LuauTypeCheckGeneralizedIterationSoundness (pull request #3090), and explicitly narrow union values with type(t) == 'table' before iterating.
+- **Trade-off:** Stricter checking flags previously silent union iterations that can crash at runtime.
+- **Self-check (static):** Run luau-analyze on 'local function foo(t: boolean | number | vector | {}) for i, v in t do end end' with generalized iteration soundness enabled. Pass when: Type checker reports an error until t is narrowed to a table.
+- **Playbooks:** [roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md](../../engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md#wave-54-troubleshooting)
+- **Sources:** [1](https://github.com/luau-lang/luau/pull/3090), [2](https://github.com/luau-lang/luau/commit/e3275c20)
+- **Attribution:** Luau source and pull requests, licensed MIT; content paraphrased
+
+### Older Rojo upload commands use a legacy endpoint that misses Roblox asset permissions and pipeline checks (`ch_rojo54_upload_legacy_endpoint_bypasses_asset_pipeline`)
+- **Platforms / Engine / Language:** roblox | `roblox` | luau, rust
+- **Symptom:** Places or assets uploaded via older Rojo CLI releases do not go through Roblox's updated asset pipeline, missing automatic asset-permission grants and draft workflow support.
+- **Root cause:** Prior to Rojo v7.8.1, 'rojo upload' targeted a legacy upload endpoint rather than the newer endpoint requested by Roblox for its asset pipeline.
+- **Fix:** Update Rojo CLI to v7.8.1 or later (contains pull request #1355, merged 2026-12-08) so uploads route through Roblox's current asset pipeline.
+- **Trade-off:** Requires verifying CI/CD upload tokens and permissions against the new endpoint.
+- **Self-check (build):** Check 'rojo --version' in CI and run a staging 'rojo upload' to confirm asset permissions apply cleanly. Pass when: Rojo is >= 7.8.1 and uploaded places/assets pass through Roblox's asset pipeline without permission errors.
+- **Playbooks:** [roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md](../../engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md#wave-54-troubleshooting)
+- **Sources:** [1](https://github.com/rojo-rbx/rojo/pull/1355), [2](https://github.com/rojo-rbx/rojo/commit/6570c740)
+- **Attribution:** Rojo source and pull requests, licensed MPL-2.0; content paraphrased
+
+### Rojo first sync of Roblox LocalizationTables produces non-deterministic CSV field ordering (`ch_rojo54_localization_csv_column_order_spurious_diff`)
+- **Platforms / Engine / Language:** roblox | `roblox` | luau, rust
+- **Symptom:** Syncing a Roblox place with LocalizationTables via Rojo always flags unexpected diffs or scrambles CSV column ordering on initial sync, risking broken regional/compliance translations.
+- **Root cause:** CSV serialization in Rojo/rbx-dom did not enforce a deterministic column order for LocalizationTable entries.
+- **Fix:** Update Rojo to v7.8.1 or later (contains pull request #1333, paired with rbx-dom #668) to guarantee consistent CSV field ordering.
+- **Trade-off:** One-time normalization diff on existing CSV localization files after upgrading.
+- **Self-check (build):** Run 'rojo build' twice on a project containing LocalizationTables CSVs and compare the serialized entries. Pass when: Repeated builds and first sync produce identical, deterministic LocalizationTable field ordering.
+- **Playbooks:** [roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md](../../engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md#wave-54-troubleshooting)
+- **Sources:** [1](https://github.com/rojo-rbx/rojo/pull/1333)
+- **Attribution:** Rojo source and pull requests, licensed MPL-2.0; content paraphrased

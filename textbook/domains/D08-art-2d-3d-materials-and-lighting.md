@@ -2387,6 +2387,24 @@ An OpenXR quad composition layer shows only its front face; the runtime must not
 
 - `ch_blender52_image_path_with_relative_segments_skips_texture` (D08) **pairs_with** `ch_blender52_deleted_image_file_fails_export` (D17): Both fail when the exporter cannot use an image file it expected to find.
 
+### Wave 54 domain synopsis: D08
+
+**Stereo and WebGPU rendering fixes span Godot 4.8-stable and post-9.40.0 Babylon.js master (syn_D08_stereo_webgpu_w54):** Godot 4.8-stable fixes Forward+ stereo uniform-set texture checks (#120876); Babylon.js master (after 9.40.0) fixes per-eye stereo atmosphere (#19262), Adreno 5xx WebGPU vEyePosition UBO corruption (#19376), and TrailMesh doNotSyncBoundingInfo (#19573).
+
+**Nodes:** `ch_godot54_stereo_rendering_wrong_texture_uniform_check`, `ch_babylon54_stereo_xr_atmosphere_uses_wrong_eye_view`, `ch_babylon54_webgpu_adreno_5xx_veyeposition_ubo_corrupt`, `ch_babylon54_trailmesh_ignores_donotsyncboundinginfo`
+
+**PlayCanvas fixes first-frame post-effects in v2.25.0 and partial-viewport wide lines on main (syn_D08_playcanvas_w54):** CameraFrameEffectScript first-frame application (#10323) is in v2.25.0; WideLineRenderer partial-viewport width scaling (#10406) is merged on main after v2.25.0.
+
+**Nodes:** `ch_playcanvas54_wide_line_width_wrong_in_partial_viewport`, `ch_playcanvas54_camera_frame_effect_skips_first_frame`
+
+**Phaser v4.3.0 fixes multi-word font parsing, unsigned GetColor32 alpha, and WebGL polygon stroke dedup (syn_D08_phaser_art_w54):** TextStyle.setFont (#7439), unsigned GetColor32 (#7346), and StrokePathWebGL vertex deduplication (#7362) are all shipped in Phaser v4.3.0.
+
+**Nodes:** `ch_phaser54_textstyle_setfont_drops_multiword_font_family`, `ch_phaser54_getcolor32_negative_int_breaks_alpha_check`, `ch_phaser54_polygon_stroke_dedup_mismatched_coord_space`
+
+**PixiJS v8.24.0 eliminates per-pass filter listener churn and WebGPU pipeline key boxing (syn_D08_pixijs_art_w54):** Filter/blur bind-group listener churn (#12328) and two-key Smi WebGPU pipeline lookups (#12570) both ship in PixiJS v8.24.0.
+
+**Nodes:** `ch_pixijs54_filter_blur_bindgroup_listener_churn_per_pass`, `ch_pixijs54_webgpu_pipeline_key_boxes_number_per_draw`
+
 ### Cross-domain links
 
 Typed edges that connect this domain to other domains after the Wave 3 merge. Hypothesis links are untested.
@@ -6280,3 +6298,126 @@ Added by Wave 32 thin-coverage research (December 30, 2026). Each entry mirrors 
 - **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-52-troubleshooting)
 - **Sources:** [1](https://github.com/KhronosGroup/WebGL/blob/2b9666b8a8d14939e0f3133b6b1e74f0e41b8d4b/extensions/WEBGL_draw_instanced_base_vertex_base_instance/extension.xml)
 - **Attribution:** Khronos WebGL specification registry; content paraphrased
+
+## Wave 54: Challenge Playbook & Micro-Insights
+
+### Godot Forward+ stereo rendering fails uniform-set texture validation (`ch_godot54_stereo_rendering_wrong_texture_uniform_check`)
+- **Platforms / Engine / Language:** vr, pc | `godot` | cpp, gdscript
+- **Symptom:** Enabling stereo/VR rendering in Godot Forward+ triggers uniform-set texture validation errors or broken shader bindings.
+- **Root cause:** Uniform-set validation in render_forward_clustered.cpp checked against the non-stereo texture type instead of the stereo texture array when stereo rendering was enabled.
+- **Fix:** Update to Godot 4.8-stable or later, which includes pull request #120876 fixing texture validation checks for stereo rendering.
+- **Trade-off:** None; restores clean Forward+ stereo shader validation.
+- **Self-check (runtime):** Run a Forward+ stereo/OpenXR scene with Vulkan/RD validation enabled and inspect engine error output. Pass when: Zero uniform-set texture type mismatch errors occur.
+- **Playbooks:** [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-54-troubleshooting), [godot/PLAYBOOK.md](../../engines/godot/PLAYBOOK.md#wave-54-troubleshooting)
+- **Sources:** [1](https://github.com/godotengine/godot/pull/120876), [2](https://github.com/godotengine/godot/commit/eadffb18)
+- **Attribution:** Godot Engine source and pull requests, licensed MIT; content paraphrased
+
+### Babylon.js stereo or XR atmosphere shaders render both eyes from one eye's view (`ch_babylon54_stereo_xr_atmosphere_uses_wrong_eye_view`)
+- **Platforms / Engine / Language:** vr, web | `babylon` | js_ts
+- **Symptom:** In VR or stereo cameras (multiview or per-eye), atmospheric sky/scattering renders with mismatched eye depth or identical view direction across both eyes.
+- **Root cause:** Atmosphere UBO and fragment declarations did not resolve each eye's own view matrix across multiview and per-eye stereo paths.
+- **Fix:** Pull request #19262 (merged 2026-12-18 on master, after 9.40.0, unreleased) renders each eye of a stereo or XR camera from its own view. On Babylon.js 9.40.0 and earlier, use a static baked skybox in VR instead of dynamic atmosphere shaders.
+- **Trade-off:** Baked skyboxes are also significantly cheaper on standalone mobile VR GPUs.
+- **Self-check (runtime):** Render a Babylon.js atmosphere addon scene in WebXR multiview and compare left-eye and right-eye sky/horizon alignment. Pass when: Each eye renders atmospheric scattering from its own view transform.
+- **Playbooks:** [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-54-troubleshooting), [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-54-troubleshooting)
+- **Sources:** [1](https://github.com/BabylonJS/Babylon.js/pull/19262), [2](https://github.com/BabylonJS/Babylon.js/commit/d57bce43)
+- **Attribution:** Babylon.js source and pull requests, licensed Apache-2.0; content paraphrased
+
+### Babylon.js WebGPU specular/view lighting breaks on Adreno 5xx Vulkan 1.1 GPUs (Quest 1) (`ch_babylon54_webgpu_adreno_5xx_veyeposition_ubo_corrupt`)
+- **Platforms / Engine / Language:** vr, web, mobile | `babylon` | js_ts
+- **Symptom:** On Qualcomm Adreno 5xx GPUs running WebGPU over Vulkan 1.1 (such as Adreno 540 / Meta Quest 1), PBR reflections, Fresnel, and specular highlights look corrupted or shift incorrectly.
+- **Root cause:** Adreno 5xx Vulkan drivers miscompile fragment-stage reads of vEyePosition directly from a uniform buffer (scene.vEyePosition / uniforms.vEyePosition).
+- **Fix:** On Babylon.js 9.40.0 and earlier, fall back to WebGL2 on Adreno 5xx WebGPU devices. Pull request #19376 (merged 2026-12-16 on master, after 9.40.0, unreleased) forwards vEyePosition via a flat varying on Adreno 5xx GPUs.
+- **Trade-off:** Consumes one flat varying slot on affected Adreno 5xx drivers to work around the driver bug.
+- **Self-check (runtime):** Render a glossy PBR sphere with WebGPU on an Adreno 5xx device and rotate the camera around it. Pass when: Specular highlights and Fresnel rim lighting track the camera smoothly without driver artifacts.
+- **Playbooks:** [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-54-troubleshooting), [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-54-troubleshooting)
+- **Sources:** [1](https://github.com/BabylonJS/Babylon.js/pull/19376), [2](https://github.com/BabylonJS/Babylon.js/commit/75c484a8)
+- **Attribution:** Babylon.js source and pull requests, licensed Apache-2.0; content paraphrased
+
+### Babylon.js TrailMesh ignores doNotSyncBoundingInfo and re-uploads unchanged instanced buffers (`ch_babylon54_trailmesh_ignores_donotsyncboundinginfo`)
+- **Platforms / Engine / Language:** web, vr, mobile | `babylon` | js_ts
+- **Symptom:** Scenes with many TrailMeshes or static instanced meshes spend excessive CPU/GPU time recomputing bounding info and re-uploading unchanged instance buffers every frame.
+- **Root cause:** TrailMesh ignored the doNotSyncBoundingInfo flag, and instanced mesh draws uploaded instance buffers even when transform data had not changed.
+- **Fix:** Pull request #19573 (merged 2026-12-29 on master, after 9.40.0, unreleased) honors TrailMesh.doNotSyncBoundingInfo, packs MaterialDefines draw flags, and elides unchanged instanced uploads. On 9.40.0 and earlier, freeze world matrices and keep TrailMesh segment counts lean.
+- **Trade-off:** Skipping bounding-info sync on TrailMesh requires setting a conservative bounding sphere or alwaysSelectAsActive = true so trails are not frustum-culled prematurely.
+- **Self-check (runtime):** Set doNotSyncBoundingInfo = true on a TrailMesh and profile per-frame bounding-info recomputation and instance buffer uploads. Pass when: TrailMesh skips redundant bounding-info syncs and unchanged instanced buffers are not re-uploaded.
+- **Playbooks:** [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-54-troubleshooting), [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-54-troubleshooting)
+- **Sources:** [1](https://github.com/BabylonJS/Babylon.js/pull/19573), [2](https://github.com/BabylonJS/Babylon.js/commit/9573010f)
+- **Attribution:** Babylon.js source and pull requests, licensed Apache-2.0; content paraphrased
+
+### PlayCanvas wide lines render at the wrong thickness inside split-screen or partial viewports (`ch_playcanvas54_wide_line_width_wrong_in_partial_viewport`)
+- **Platforms / Engine / Language:** web | `playcanvas` | js_ts
+- **Symptom:** Debug lines, laser beams, or UI vector strokes drawn with PlayCanvas WideLineRenderer look overly thick or distorted in split-screen, picture-in-picture, or partial viewports.
+- **Root cause:** GLSL and WGSL wide-line shaders did not use the renderer's viewport_size uniform consistently for screen coordinates, clip-space offsets, and world-space-to-pixel width conversion.
+- **Fix:** Pull request #10406 (merged 2026-12-21 on main, after v2.25.0, unreleased) fixes wide-line widths in partial viewports using viewport_size across GLSL and WGSL. On v2.25.0 and earlier, render wide lines into a full-rect render target or scale line width by viewport-to-canvas ratio.
+- **Trade-off:** Workaround scaling requires updating line widths whenever the split-screen viewport rect changes.
+- **Self-check (runtime):** Render a 4 px wide line in a half-width split-screen viewport and measure its rendered pixel thickness. Pass when: Line thickness matches the requested 4 px regardless of partial viewport dimensions.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-54-troubleshooting)
+- **Sources:** [1](https://github.com/playcanvas/engine/pull/10406), [2](https://github.com/playcanvas/engine/commit/caeb2f75)
+- **Attribution:** PlayCanvas Engine source and pull requests, licensed MIT; content paraphrased
+
+### PlayCanvas CameraFrameEffectScript misses the first rendered frame when listed after cameraFrame (`ch_playcanvas54_camera_frame_effect_skips_first_frame`)
+- **Platforms / Engine / Language:** web | `playcanvas` | js_ts
+- **Symptom:** A post-processing effect attached via CameraFrameEffectScript flashes un-styled on frame 1 (breaking first-frame screenshots or scene fades) when the effect script is ordered after cameraFrame.
+- **Root cause:** CameraFrameEffectScript registered its effect and copied attributes in postUpdate, while cameraFrame also applied effects in its own postUpdate, so script order caused the first frame to render before registration.
+- **Fix:** Update to PlayCanvas v2.25.0 or later, which includes pull request #10323 applying camera frame effect scripts from the very first frame.
+- **Trade-off:** None; removes script-ordering fragility for camera post-effects.
+- **Self-check (runtime):** Attach a visible CameraFrameEffectScript after cameraFrame on a Camera entity and capture frame 1. Pass when: The post-processing effect is visible on frame 1 with no un-styled flash.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-54-troubleshooting)
+- **Sources:** [1](https://github.com/playcanvas/engine/pull/10323), [2](https://github.com/playcanvas/engine/commit/1bf126ec)
+- **Attribution:** PlayCanvas Engine source and pull requests, licensed MIT; content paraphrased
+
+### Phaser TextStyle.setFont() truncates multi-word or quoted font family names (`ch_phaser54_textstyle_setfont_drops_multiword_font_family`)
+- **Platforms / Engine / Language:** web, mobile | `phaser` | js_ts
+- **Symptom:** Calling TextStyle.setFont('bold 24px "Press Start 2P"') or using a multi-word font name falls back to the browser's default serif/sans-serif font.
+- **Root cause:** TextStyle.setFont split the CSS font string on single spaces and kept at most three tokens (style, size, family), chopping off every word after the first space in the font family.
+- **Fix:** Update to Phaser v4.3.0 or later, which includes pull request #7439 preserving multi-word and quoted font families. On older Phaser versions, set fontFamily, fontSize, and fontStyle as separate style fields instead of calling setFont().
+- **Trade-off:** Setting separate style fields works on all Phaser versions and avoids CSS shorthand parsing ambiguities.
+- **Self-check (runtime):** Call text.setFont('bold 24px "Press Start 2P"') and inspect text.style.fontFamily and rendered glyphs. Pass when: text.style.fontFamily retains the full multi-word font name and renders with the loaded font.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-54-troubleshooting)
+- **Sources:** [1](https://github.com/phaserjs/phaser/pull/7439), [2](https://github.com/phaserjs/phaser/commit/b5e3e6be)
+- **Attribution:** Phaser source and pull requests, licensed MIT; content paraphrased
+
+### Phaser GetColor32() returns a negative integer for alpha >= 128 and drops alpha in IntegerToRGB (`ch_phaser54_getcolor32_negative_int_breaks_alpha_check`)
+- **Platforms / Engine / Language:** web, mobile | `phaser` | js_ts
+- **Symptom:** Passing a color created by Phaser.Display.Color.GetColor32(r, g, b, a) with alpha >= 128 into IntegerToRGB() or ColorToRGBA() loses the alpha channel.
+- **Root cause:** GetColor32 packed ARGB with signed 32-bit bitwise shifts, making alpha >= 128 set the sign bit (negative integer); IntegerToRGB and ColorToRGBA gated alpha extraction on 'color > 16777215', which is false for negative numbers.
+- **Fix:** Update to Phaser v4.3.0 or later, which includes pull request #7346 returning an unsigned 32-bit integer (>>> 0) from GetColor32. On older builds, apply '>>> 0' to the result of GetColor32().
+- **Trade-off:** Applying '>>> 0' is zero-cost and ensures unsigned 32-bit ARGB across all JS engines.
+- **Self-check (runtime):** Call IntegerToRGB(GetColor32(10, 20, 30, 255)) and assert the returned alpha is 255 and GetColor32(...) > 0. Pass when: GetColor32 returns a positive unsigned 32-bit integer and IntegerToRGB preserves alpha == 255.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-54-troubleshooting)
+- **Sources:** [1](https://github.com/phaserjs/phaser/pull/7346), [2](https://github.com/phaserjs/phaser/commit/a3761bdc)
+- **Attribution:** Phaser source and pull requests, licensed MIT; content paraphrased
+
+### Phaser WebGL polygon strokes fail to deduplicate vertices because of mismatched coordinate spaces (`ch_phaser54_polygon_stroke_dedup_mismatched_coord_space`)
+- **Platforms / Engine / Language:** web, mobile | `phaser` | js_ts
+- **Symptom:** Stroked Polygon shapes in Phaser WebGL produce degenerate joins, spikes, or missing segments when consecutive points repeat or close the loop.
+- **Root cause:** StrokePathWebGL.js compared the current origin-adjusted vertex against the previous unadjusted vertex, so identical consecutive vertices did not match and were not deduplicated.
+- **Fix:** Update to Phaser v4.3.0 or later, which includes pull request #7362 comparing consecutive stroke vertices in the same coordinate space.
+- **Trade-off:** None; fixes WebGL polygon stroke miter/join artifacts cleanly.
+- **Self-check (runtime):** Render a closed stroked Phaser Polygon with a non-zero origin and duplicate adjacent points in WebGL. Pass when: Stroke joins render cleanly without zero-length segment spikes or NaN miters.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-54-troubleshooting)
+- **Sources:** [1](https://github.com/phaserjs/phaser/pull/7362), [2](https://github.com/phaserjs/phaser/commit/9558bf5c)
+- **Attribution:** Phaser source and pull requests, licensed MIT; content paraphrased
+
+### PixiJS filter and multi-pass blur systems churn change listeners on every render pass (`ch_pixijs54_filter_blur_bindgroup_listener_churn_per_pass`)
+- **Platforms / Engine / Language:** web, mobile | `pixijs` | js_ts
+- **Symptom:** Scenes using PixiJS filters or multi-pass BlurFilter on WebGPU/WebGL show steady per-frame CPU overhead and event-listener churn.
+- **Root cause:** FilterSystem and multi-pass blur re-pointed shared bind-group resource slots with setResource() on every pass, which attached and detached 'change' listeners repeatedly every frame.
+- **Fix:** Update to PixiJS v8.24.0 or later, which includes pull request #12328 eliminating per-pass listener churn in filter and blur bind groups.
+- **Trade-off:** None; reduces per-pass CPU overhead with identical visual output.
+- **Self-check (runtime):** Render a multi-pass BlurFilter over 600 frames in PixiJS v8.24.0 and profile bind-group listener add/remove counts. Pass when: Zero per-pass listener attach/detach churn occurs during steady-state rendering.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-54-troubleshooting)
+- **Sources:** [1](https://github.com/pixijs/pixijs/pull/12328), [2](https://github.com/pixijs/pixijs/commit/bfa6c76b)
+- **Attribution:** PixiJS source and pull requests, licensed MIT; content paraphrased
+
+### PixiJS WebGPU PipelineSystem.getPipeline() allocates a boxed heap number on every draw call (`ch_pixijs54_webgpu_pipeline_key_boxes_number_per_draw`)
+- **Platforms / Engine / Language:** web, mobile | `pixijs` | js_ts
+- **Symptom:** High draw-count WebGPU scenes in PixiJS show elevated GC pressure and slower draw dispatch compared to expected WebGPU throughput.
+- **Root cause:** PipelineSystem.getPipeline() combined geometry layout (at 2^45), shader (at 2^29), overrides, state, blend mode, and topology into a single JS number exceeding V8's 31-bit Smi range, boxing a heap double on every draw.
+- **Fix:** Update to PixiJS v8.24.0 or later, which includes pull request #12570 looking up WebGPU pipelines by two Smi-sized keys without boxing.
+- **Trade-off:** Two-level lookup adds one tiny nested map check in exchange for zero per-draw heap-number allocations.
+- **Self-check (runtime):** Profile 1,000 WebGPU draws per frame in Chrome DevTools Allocation Profiler on PixiJS v8.24.0. Pass when: PipelineSystem.getPipeline() produces zero HeapNumber allocations per draw.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-54-troubleshooting)
+- **Sources:** [1](https://github.com/pixijs/pixijs/pull/12570), [2](https://github.com/pixijs/pixijs/commit/e2e81e34)
+- **Attribution:** PixiJS source and pull requests, licensed MIT; content paraphrased

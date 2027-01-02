@@ -1656,6 +1656,24 @@ Feature detection for WebXR mixed reality can be wrong when it checks for the wr
 ### Wave 49 cross-domain links
 
 
+### Wave 54 domain synopsis: D18
+
+**Godot 4.8-stable fixes major OpenXR, WebXR, visionOS, and Android XR bugs, while composition-layer double registration is fixed on master (4.9) (syn_D18_godot_xr_w54):** Hand-joint flags, velocity flag bitmasks, eye-tracked foveation struct chaining, frame-loop log spam, spatial container teardown, desktop mirror resize, WebXR Layers detection, visionOS texture wrapping, and Android XR transitions are fixed in Godot 4.8-stable; idempotent composition layer registration (#125548) is on master targeting 4.9.
+
+**Nodes:** `ch_godot54_openxr_double_composition_layer_dangling_ptr`, `ch_godot54_xr_hand_tracker_uninitialized_joint_flags`, `ch_godot54_openxr_eye_tracked_foveation_chained_without_ext`, `ch_godot54_openxr_frame_loop_errors_log_spam`, `ch_godot54_openxr_spatial_container_partial_destroy_leak`, `ch_godot54_openxr_hand_joint_velocity_checks_location_flags`, `ch_godot54_android_xr_fsm_to_hsm_transition_issue`, `ch_godot54_visionos_compositor_textures_not_reused_in_frame`, `ch_godot54_xr_desktop_window_resize_reconfigure`, `ch_godot54_webxr_layers_detection_mismatch_desktop_chrome`
+
+**Three.js r188 closes WebXR UI resizing, hand-model caching, and WebGPU XR gaps (syn_D18_threejs_xr_w54):** HTMLMesh dynamic resizing, XRHandModelFactory caching, WebGPURenderer per-eye transmission copies, and automatic WebGLXRFallback are all present in Three.js r188.
+
+**Nodes:** `ch_threejs54_htmlmesh_does_not_resize_on_dom_change`, `ch_threejs54_xr_hand_model_factory_redundant_downloads`, `ch_threejs54_webgpu_xr_transmission_wrong_eye_copy`, `ch_threejs54_webgpu_renderer_needs_webgl_xr_fallback`
+
+**Babylon.js WebXR fixes span 9.40.0 and post-9.40.0 master (syn_D18_babylon_xr_w54):** Deferred composition-layer destruction (#19244) is in Babylon.js 9.40.0; detached pointer mesh cleanup on session end (#19254) and single-pass MULTIVIEW support for particles and GlowLayer (#19392) are merged on master after 9.40.0.
+
+**Nodes:** `ch_babylon54_webxr_detached_pointer_meshes_leak_on_session_end`, `ch_babylon54_multiview_particles_and_glowlayer_collapse_one_eye`, `ch_babylon54_xr_removed_layer_destroyed_before_next_frame`
+
+**PlayCanvas v2.25.0 restores WebGL AR camera access and CPU depth parity with WebGPU (syn_D18_playcanvas_xr_w54):** WebGL first-frame AR camera copies, 4x4 CPU depth texture reallocation, and restricting the fixed-foveation MSAA warning to WebGL are all shipped in PlayCanvas v2.25.0.
+
+**Nodes:** `ch_playcanvas54_webgl_xr_camera_image_missing_first_frame`, `ch_playcanvas54_webgpu_fixed_foveation_false_msaa_warning`, `ch_playcanvas54_webgl_xr_cpu_depth_texture_upload_fails_4x4`
+
 ### Cross-domain links
 
 Typed edges that connect this domain to other domains after the Wave 3 merge. Hypothesis links are untested.
@@ -2510,3 +2528,225 @@ Added by Wave 32 thin-coverage research (December 30, 2026). Each entry mirrors 
 - **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-49-troubleshooting), [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-49-troubleshooting)
 - **Sources:** [1](https://github.com/mrdoob/three.js/blob/631b2cbac5456bc34d128fdb139f682f29c2da7b/src/renderers/common/XRManager.js), [2](https://github.com/mrdoob/three.js/pull/36115)
 - **Attribution:** three.js source, licensed MIT; content paraphrased
+
+## Wave 54: Challenge Playbook & Micro-Insights
+
+### Registering a Godot OpenXR composition layer twice leaves a dangling pointer on free (`ch_godot54_openxr_double_composition_layer_dangling_ptr`)
+- **Platforms / Engine / Language:** vr, pc, mobile | `godot` | gdscript, cpp
+- **Symptom:** An OpenXR scene crashes or corrupts memory when a composition layer node is freed after being registered more than once.
+- **Root cause:** OpenXRCompositionLayerExtension::registered_composition_layers stored raw CompositionLayer pointers with push_back() and no duplicate check, while unregister removed only the first match and free unregistered once, leaving a dangling pointer in the list.
+- **Fix:** Ensure each OpenXRCompositionLayer is registered only once on Godot 4.8-stable and earlier. Pull request #125548 (merged 2026-12-11 on master, targeting 4.9, not in 4.8-stable) makes composition layer registration idempotent.
+- **Trade-off:** Idempotent registration avoids dangling pointers with a small duplicate check during registration, which runs rarely.
+- **Self-check (runtime):** Register an OpenXRCompositionLayer twice, unregister and free it, then advance several XR frames under AddressSanitizer or a debug build. Pass when: No duplicate entry remains in registered_composition_layers and no use-after-free occurs.
+- **Playbooks:** [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-54-troubleshooting), [godot/PLAYBOOK.md](../../engines/godot/PLAYBOOK.md#wave-54-troubleshooting), [mobile/PLAYBOOK.md](../../engines/mobile/PLAYBOOK.md#wave-54-troubleshooting)
+- **Sources:** [1](https://github.com/godotengine/godot/pull/125548), [2](https://github.com/godotengine/godot/commit/0182d0a2)
+- **Attribution:** Godot Engine source and pull requests, licensed MIT; content paraphrased
+
+### Godot XRHandTracker.get_hand_joint_flags() returns garbage bits before first hand track (`ch_godot54_xr_hand_tracker_uninitialized_joint_flags`)
+- **Platforms / Engine / Language:** vr, mobile, pc | `godot` | gdscript, cpp
+- **Symptom:** Before a player's hand is tracked for the first time (observed on Quest 3), get_hand_joint_flags() reports valid orientation or position bits and triggers phantom hand poses or grabs.
+- **Root cause:** XRHandTracker::hand_joint_flags had no member initializer and BitField's default constructor left its storage uninitialized until the first tracking update wrote to it.
+- **Fix:** Update to Godot 4.8-stable or later, which includes pull request #125564 zero-initializing hand_joint_flags. On older builds, gate joint reads on has_tracking_data before inspecting joint flags.
+- **Trade-off:** Gating on has_tracking_data adds one branch per hand per frame but prevents acting on stale or uninitialized joint flags.
+- **Self-check (runtime):** Query XRHandTracker.get_hand_joint_flags() on startup before either hand enters the headset cameras. Pass when: All joint flags read as 0 until tracking data arrives.
+- **Playbooks:** [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-54-troubleshooting), [godot/PLAYBOOK.md](../../engines/godot/PLAYBOOK.md#wave-54-troubleshooting), [mobile/PLAYBOOK.md](../../engines/mobile/PLAYBOOK.md#wave-54-troubleshooting)
+- **Sources:** [1](https://github.com/godotengine/godot/pull/125564), [2](https://github.com/godotengine/godot/commit/d721624a)
+- **Attribution:** Godot Engine source and pull requests, licensed MIT; content paraphrased
+
+### Godot OpenXR chains eye-tracked foveation struct on Vulkan even when the extension is disabled (`ch_godot54_openxr_eye_tracked_foveation_chained_without_ext`)
+- **Platforms / Engine / Language:** vr, pc, mobile | `godot` | cpp, gdscript
+- **Symptom:** OpenXR validation layers report an unrecognized struct or initialization fails on Vulkan runtimes when eye-tracked foveation is not requested or not supported.
+- **Root cause:** OpenXRFbFoveationExtension chained XrSystemFoveationEyeTrackedPropertiesMETA into XrSystemProperties.next on Vulkan even when XR_META_foveation_eye_tracked was never enabled or was refused by the runtime.
+- **Fix:** Update to Godot 4.8-stable or later, which includes pull request #125556 so the properties struct is chained only when XR_META_foveation_eye_tracked is enabled.
+- **Trade-off:** Requires upgrading to 4.8-stable or patching the OpenXR module; no runtime overhead.
+- **Self-check (runtime):** Launch a Vulkan OpenXR project with xr/openxr/foveation_eye_tracked disabled and OpenXR validation layers enabled. Pass when: xrGetSystemProperties succeeds with zero validation errors about XrSystemFoveationEyeTrackedPropertiesMETA.
+- **Playbooks:** [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-54-troubleshooting), [godot/PLAYBOOK.md](../../engines/godot/PLAYBOOK.md#wave-54-troubleshooting), [mobile/PLAYBOOK.md](../../engines/mobile/PLAYBOOK.md#wave-54-troubleshooting)
+- **Sources:** [1](https://github.com/godotengine/godot/pull/125556), [2](https://github.com/godotengine/godot/commit/eb7f8b33)
+- **Attribution:** Godot Engine source and pull requests, licensed MIT; content paraphrased
+
+### Failing OpenXR frame-loop calls flood Godot logs at 72 to 120 lines per second (`ch_godot54_openxr_frame_loop_errors_log_spam`)
+- **Platforms / Engine / Language:** vr, mobile, pc | `godot` | cpp, gdscript
+- **Symptom:** When an OpenXR runtime enters an error state during xrWaitFrame, xrBeginFrame, or xrEndFrame, stdout and logcat are flooded at headset refresh rate (72-120 Hz), burying the original root cause and hurting frame pacing.
+- **Root cause:** All four frame-loop failure sites in openxr_api.cpp emitted an error unconditionally on every frame instead of deduplicating consecutive identical errors.
+- **Fix:** Update to Godot 4.8-stable or later, which includes pull request #125557 to stop repeating identical frame-loop errors every frame.
+- **Trade-off:** Deduplicating repeated errors keeps logs readable while still reporting state transitions.
+- **Self-check (runtime):** Force an OpenXR session interruption or runtime error and capture logcat/stdout for 5 seconds. Pass when: Each frame-loop error logs once per failure transition rather than 72-120 times per second.
+- **Playbooks:** [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-54-troubleshooting), [godot/PLAYBOOK.md](../../engines/godot/PLAYBOOK.md#wave-54-troubleshooting), [mobile/PLAYBOOK.md](../../engines/mobile/PLAYBOOK.md#wave-54-troubleshooting)
+- **Sources:** [1](https://github.com/godotengine/godot/pull/125557), [2](https://github.com/godotengine/godot/commit/d26c4868)
+- **Attribution:** Godot Engine source and pull requests, licensed MIT; content paraphrased
+
+### Godot OpenXR spatial container teardown aborts partway through on an intermediate error (`ch_godot54_openxr_spatial_container_partial_destroy_leak`)
+- **Platforms / Engine / Language:** vr, mobile, pc | `godot` | cpp
+- **Symptom:** Destroying an OpenXR spatial container after a runtime error leaves remaining OpenXR handles or resources unreleased.
+- **Root cause:** The spatial container destruction path returned early when an intermediate OpenXR call failed instead of continuing to clean up the rest of the container state.
+- **Fix:** Update to Godot 4.8-stable or later, which includes pull request #125615 so spatial container teardown logs errors and continues destroying remaining resources.
+- **Trade-off:** Continuing teardown on error guarantees cleanup even during runtime loss, at the cost of checking each step independently.
+- **Self-check (static):** Inspect OpenXRSpatialContainerExtension destruction paths or simulate an intermediate teardown error during XR session shutdown. Pass when: Subsequent cleanup steps still execute and release handles after an earlier error.
+- **Playbooks:** [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-54-troubleshooting), [godot/PLAYBOOK.md](../../engines/godot/PLAYBOOK.md#wave-54-troubleshooting), [mobile/PLAYBOOK.md](../../engines/mobile/PLAYBOOK.md#wave-54-troubleshooting)
+- **Sources:** [1](https://github.com/godotengine/godot/pull/125615), [2](https://github.com/godotengine/godot/commit/ed77c952)
+- **Attribution:** Godot Engine source and pull requests, licensed MIT; content paraphrased
+
+### Godot OpenXR hand tracking checks velocity validity bits against locationFlags (`ch_godot54_openxr_hand_joint_velocity_checks_location_flags`)
+- **Platforms / Engine / Language:** vr, mobile, pc | `godot` | gdscript, cpp
+- **Symptom:** Hand joint linear and angular velocity flags report valid even when the OpenXR runtime did not supply velocities, causing bad throw physics or gesture detection.
+- **Root cause:** OpenXRHandTrackingExtension::on_process() tested XR_SPACE_VELOCITY_LINEAR_VALID_BIT and XR_SPACE_VELOCITY_ANGULAR_VALID_BIT against location.locationFlags, whose bit values coincide with orientation/position valid bits, so it compiled silently and reported false positives.
+- **Fix:** Update to Godot 4.8-stable or later, which includes pull request #125563 checking velocity.velocityFlags instead of location.locationFlags.
+- **Trade-off:** Games relying on velocity flags must handle joints where velocity is genuinely unavailable by falling back to finite-difference position deltas.
+- **Self-check (runtime):** Run on a runtime or mock where locationFlags are valid but velocityFlags are 0, and read XRHandTracker joint velocity validity flags. Pass when: Linear and angular velocity valid flags remain false whenever velocityFlags are unset.
+- **Playbooks:** [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-54-troubleshooting), [godot/PLAYBOOK.md](../../engines/godot/PLAYBOOK.md#wave-54-troubleshooting), [mobile/PLAYBOOK.md](../../engines/mobile/PLAYBOOK.md#wave-54-troubleshooting)
+- **Sources:** [1](https://github.com/godotengine/godot/pull/125563), [2](https://github.com/godotengine/godot/commit/5e433d56)
+- **Attribution:** Godot Engine source and pull requests, licensed MIT; content paraphrased
+
+### Godot Android XR editor or app breaks when transitioning from Full Space to Home Space (`ch_godot54_android_xr_fsm_to_hsm_transition_issue`)
+- **Platforms / Engine / Language:** vr, mobile | `godot` | gdscript
+- **Symptom:** Switching an Android XR session from Full Space Mode (FSM) back to Home Space Mode (HSM) leaves the activity or XR surface in a broken state.
+- **Root cause:** GodotEditor.kt did not handle the Android XR Full Space to Home Space transition lifecycle cleanly.
+- **Fix:** Update to Godot 4.8-stable or later, which includes pull request #125274 fixing the FSM-to-HSM transition on Android XR.
+- **Trade-off:** Requires testing both Full Space and Home Space entry/exit transitions on Android XR hardware or emulator.
+- **Self-check (runtime):** Launch on Android XR in Full Space Mode, switch to Home Space Mode, then switch back to Full Space Mode. Pass when: The app remains responsive and renders cleanly across both transitions.
+- **Playbooks:** [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-54-troubleshooting), [godot/PLAYBOOK.md](../../engines/godot/PLAYBOOK.md#wave-54-troubleshooting), [mobile/PLAYBOOK.md](../../engines/mobile/PLAYBOOK.md#wave-54-troubleshooting)
+- **Sources:** [1](https://github.com/godotengine/godot/pull/125274), [2](https://github.com/godotengine/godot/commit/203bf0a2)
+- **Attribution:** Godot Engine source and pull requests, licensed MIT; content paraphrased
+
+### Godot visionOS XR creates redundant wrapped Compositor Services textures within a single frame (`ch_godot54_visionos_compositor_textures_not_reused_in_frame`)
+- **Platforms / Engine / Language:** vr | `godot` | cpp
+- **Symptom:** On visionOS, repeated texture wrapping of Compositor Services drawables within the same frame adds per-frame allocation overhead and risks lifetime mismatches.
+- **Root cause:** VisionOSXRInterface wrapped Compositor Services color and depth textures fresh on each lookup within a frame instead of reusing the wrapped texture for the frame.
+- **Fix:** Update to Godot 4.8-stable or later, which includes pull request #125167 reusing wrapped Compositor Services textures within each frame.
+- **Trade-off:** Reusing wrapped textures per frame requires clearing or invalidating the cache cleanly at frame end.
+- **Self-check (runtime):** Profile VisionOSXRInterface texture wrapping across 100 XR frames on visionOS simulator or device. Pass when: Each drawable texture is wrapped once per frame and reused for subsequent passes in that frame.
+- **Playbooks:** [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-54-troubleshooting), [godot/PLAYBOOK.md](../../engines/godot/PLAYBOOK.md#wave-54-troubleshooting)
+- **Sources:** [1](https://github.com/godotengine/godot/pull/125167), [2](https://github.com/godotengine/godot/commit/960f4db5)
+- **Attribution:** Godot Engine source and pull requests, licensed MIT; content paraphrased
+
+### Resizing the desktop mirror window in a Godot XR session breaks or misconfigures XR render buffers (`ch_godot54_xr_desktop_window_resize_reconfigure`)
+- **Platforms / Engine / Language:** vr, pc | `godot` | gdscript, cpp
+- **Symptom:** Resizing the desktop companion window while XR is active triggers broken buffer reconfiguration or distorted desktop/headset rendering.
+- **Root cause:** Window resize handling in scene/main/window.cpp did not properly account for active XR viewports when reconfiguring render scene buffers.
+- **Fix:** Update to Godot 4.8-stable or later, which includes pull request #125270 fixing XR desktop window resizing.
+- **Trade-off:** None beyond keeping the desktop mirror window responsive without disturbing headset swapchain dimensions.
+- **Self-check (runtime):** Start a desktop PCVR OpenXR session and drag-resize the desktop mirror window several times. Pass when: Both the headset view and desktop mirror remain crisp with no render buffer errors.
+- **Playbooks:** [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-54-troubleshooting), [godot/PLAYBOOK.md](../../engines/godot/PLAYBOOK.md#wave-54-troubleshooting)
+- **Sources:** [1](https://github.com/godotengine/godot/pull/125270), [2](https://github.com/godotengine/godot/commit/101bc51c)
+- **Attribution:** Godot Engine source and pull requests, licensed MIT; content paraphrased
+
+### Godot WebXR misdetects WebXR Layers support on desktop Chrome (`ch_godot54_webxr_layers_detection_mismatch_desktop_chrome`)
+- **Platforms / Engine / Language:** vr, web | `godot` | js_ts, gdscript
+- **Symptom:** A Godot WebXR build fails or takes the wrong rendering path on desktop Chrome because it thinks WebXR Layers are supported when desktop Chrome's implementation is incomplete.
+- **Root cause:** library_godot_webxr.js used a different feature check for WebXR Layers than the WebXR Layers polyfill, producing false positives on desktop Chrome.
+- **Fix:** Update to Godot 4.8-stable or later, which includes pull request #125215 aligning Godot's WebXR Layers detection with the polyfill check.
+- **Trade-off:** Falls back cleanly to standard WebGL layer rendering on browsers with partial Layers API support.
+- **Self-check (runtime):** Launch a Godot WebXR export in desktop Chrome (with WebXR emulator or PCVR) and verify session startup and frame presentation. Pass when: WebXR session starts without XRWebGLBinding layer errors.
+- **Playbooks:** [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-54-troubleshooting), [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-54-troubleshooting), [godot/PLAYBOOK.md](../../engines/godot/PLAYBOOK.md#wave-54-troubleshooting)
+- **Sources:** [1](https://github.com/godotengine/godot/pull/125215), [2](https://github.com/godotengine/godot/commit/b04cda2f)
+- **Attribution:** Godot Engine source and pull requests, licensed MIT; content paraphrased
+
+### Three.js HTMLMesh stays clipped or stretched when its DOM element changes size in VR (`ch_threejs54_htmlmesh_does_not_resize_on_dom_change`)
+- **Platforms / Engine / Language:** vr, web | `threejs` | js_ts
+- **Symptom:** Expanding a collapsible UI panel (such as lil-gui) rendered via Three.js HTMLMesh in VR clips the bottom controls or distorts aspect ratio.
+- **Root cause:** HTMLMesh created its PlaneGeometry and canvas texture once at construction and did not resize either when the backing DOM element's dimensions changed.
+- **Fix:** Update to Three.js r188 or later, which includes pull request #35842 resizing both the texture and plane geometry when the DOM element changes size.
+- **Trade-off:** Dynamic resizing recreates or updates the canvas backing store when dimensions change, so avoid animating DOM sizes every frame.
+- **Self-check (runtime):** Create an HTMLMesh wrapping a collapsible panel, toggle it open and closed in WebXR, and inspect the mesh bounds and texture. Pass when: The plane aspect ratio and rendered UI update cleanly with no clipping.
+- **Playbooks:** [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-54-troubleshooting), [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-54-troubleshooting)
+- **Sources:** [1](https://github.com/mrdoob/three.js/pull/35842), [2](https://github.com/mrdoob/three.js/commit/f359be80)
+- **Attribution:** Three.js source and pull requests, licensed MIT; content paraphrased
+
+### Three.js XRHandModelFactory re-downloads hand GLTF models on every controller reconnect (`ch_threejs54_xr_hand_model_factory_redundant_downloads`)
+- **Platforms / Engine / Language:** vr, web | `threejs` | js_ts
+- **Symptom:** Hands pop in with a noticeable network delay or stall whenever WebXR hand controllers reconnect or sessions restart.
+- **Root cause:** XRHandMeshModel fetched and parsed the hand mesh asset from the network each time a hand model was created instead of caching loaded models in XRHandModelFactory.
+- **Fix:** Update to Three.js r184 or later (verified present in r188), which includes pull request #33252 adding model caching to XRHandModelFactory.
+- **Trade-off:** Cached hand models stay in memory across reconnects, trading a small static memory footprint for instant hand reappearance.
+- **Self-check (runtime):** Enter WebXR hand tracking, toggle hands out and back or restart the XR session, and inspect the browser Network tab. Pass when: Each hand GLTF model is fetched only once per session lifetime.
+- **Playbooks:** [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-54-troubleshooting), [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-54-troubleshooting)
+- **Sources:** [1](https://github.com/mrdoob/three.js/pull/33252), [2](https://github.com/mrdoob/three.js/commit/e584798c)
+- **Attribution:** Three.js source and pull requests, licensed MIT; content paraphrased
+
+### Three.js WebGPURenderer glass or transmissive materials sample the wrong eye in WebXR (`ch_threejs54_webgpu_xr_transmission_wrong_eye_copy`)
+- **Platforms / Engine / Language:** vr, web | `threejs` | js_ts
+- **Symptom:** Transmissive (glass/water) materials rendered with Three.js WebGPURenderer in WebXR show broken refraction, wrong eye parallax, or missing opaque background.
+- **Root cause:** Layered array-camera rendering did not preserve framebuffer-copy boundaries per eye or map eye-local transmission coordinates into shared camera view space.
+- **Fix:** Update to Three.js r186 or later (verified present in r188), which includes pull request #34114 replaying transmission framebuffer copies per eye with eye-local coordinate mapping.
+- **Trade-off:** Per-eye opaque copies add bandwidth cost in WebXR, so keep transmissive objects sparse on standalone headsets.
+- **Self-check (runtime):** Render a transmissive MeshPhysicalMaterial object in WebXR using WebGPURenderer and inspect both eyes. Pass when: Both eyes refract the correct per-eye opaque scene with proper stereo depth.
+- **Playbooks:** [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-54-troubleshooting), [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-54-troubleshooting)
+- **Sources:** [1](https://github.com/mrdoob/three.js/pull/34114), [2](https://github.com/mrdoob/three.js/commit/d4b5a81d)
+- **Attribution:** Three.js source and pull requests, licensed MIT; content paraphrased
+
+### Three.js WebGPURenderer fails to enter WebXR on headsets without the webgpu XR session feature (`ch_threejs54_webgpu_renderer_needs_webgl_xr_fallback`)
+- **Platforms / Engine / Language:** vr, web | `threejs` | js_ts
+- **Symptom:** A Three.js app using WebGPURenderer renders on the flat page but fails to present in WebXR on browsers/headsets that do not yet expose WebGPU WebXR sessions.
+- **Root cause:** Not all WebXR runtimes support the 'webgpu' XR session feature, so a WebGPU-only renderer cannot bind to a WebGL-backed XRSession without an explicit fallback.
+- **Fix:** Use Three.js r188 (contains pull request #33497) and configure WebGLXRFallback from addons so the page renders with WebGPU normally and automatically falls back to WebGL when an XR session lacks the 'webgpu' feature.
+- **Trade-off:** Materials and custom nodes must remain compatible with the WebGL backend fallback path.
+- **Self-check (runtime):** Open a WebGPURenderer WebXR scene on a browser whose XRSession lacks the 'webgpu' feature and click Enter VR. Pass when: The app seamlessly switches to WebGL for the XR session and resumes WebGPU after exiting VR.
+- **Playbooks:** [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-54-troubleshooting), [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-54-troubleshooting)
+- **Sources:** [1](https://github.com/mrdoob/three.js/pull/33497), [2](https://github.com/mrdoob/three.js/commit/e3e988a1)
+- **Attribution:** Three.js source and pull requests, licensed MIT; content paraphrased
+
+### Babylon.js WebXR leaks detached controller pointer meshes when the XR session ends first (`ch_babylon54_webxr_detached_pointer_meshes_leak_on_session_end`)
+- **Platforms / Engine / Language:** vr, web | `babylon` | js_ts
+- **Symptom:** Repeatedly entering and exiting WebXR leaks laser pointer meshes and their materials in the scene when the session ends before controller detachment cleanup runs.
+- **Root cause:** Pointer selection only disposed a detached controller's pointer meshes and materials on the normal detach path, missing meshes when the XR session ended first.
+- **Fix:** On Babylon.js 9.40.0 and earlier, explicitly dispose leftover XR pointer meshes in onSessionEndedObservable. Pull request #19254 (merged 2026-12-19 on master, after 9.40.0, unreleased) releases detached pointer meshes when the session ends first.
+- **Trade-off:** Explicit session-end disposal ensures zero scene mesh growth across repeated VR entries.
+- **Self-check (runtime):** Enter and exit a Babylon.js WebXR session 5 times with controllers active and log scene.meshes.length and scene.materials.length. Pass when: Mesh and material counts return to baseline after every XR session exit.
+- **Playbooks:** [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-54-troubleshooting), [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-54-troubleshooting)
+- **Sources:** [1](https://github.com/BabylonJS/Babylon.js/pull/19254), [2](https://github.com/BabylonJS/Babylon.js/commit/a6bf2aab)
+- **Attribution:** Babylon.js source and pull requests, licensed Apache-2.0; content paraphrased
+
+### Babylon.js particles and GlowLayer collapse onto eye 0 under single-pass MULTIVIEW VR (`ch_babylon54_multiview_particles_and_glowlayer_collapse_one_eye`)
+- **Platforms / Engine / Language:** vr, web | `babylon` | js_ts
+- **Symptom:** On Quest Browser and other MULTIVIEW WebXR runtimes, ThinParticleSystem, GPUParticleSystem, and GlowLayer render only in one eye or with broken stereo parallax.
+- **Root cause:** Particle and GlowLayer shaders lacked single-pass MULTIVIEW stereo projection, projecting both eyes using eye 0's transform.
+- **Fix:** On Babylon.js 9.40.0 and earlier, disable multiview for scenes relying on GlowLayer/GPUParticleSystem or test against a post-9.40.0 build. Pull request #19392 (merged 2026-12-17 on master, after 9.40.0, unreleased) adds single-pass MULTIVIEW support to ThinParticleSystem, GPUParticleSystem, and GlowLayer.
+- **Trade-off:** Disabling multiview doubles scene draw calls on standalone headsets until the post-9.40.0 fix ships.
+- **Self-check (runtime):** Enable WebXR multiview on Quest Browser with active GPUParticleSystem and GlowLayer and check both eyes individually. Pass when: Particles and emissive glow appear in both eyes with matching stereo depth.
+- **Playbooks:** [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-54-troubleshooting), [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-54-troubleshooting)
+- **Sources:** [1](https://github.com/BabylonJS/Babylon.js/pull/19392), [2](https://github.com/BabylonJS/Babylon.js/commit/03db7ebf)
+- **Attribution:** Babylon.js source and pull requests, licensed Apache-2.0; content paraphrased
+
+### Babylon.js WebXR removeLayer() destroys a composition layer while the runtime still reads it (`ch_babylon54_xr_removed_layer_destroyed_before_next_frame`)
+- **Platforms / Engine / Language:** vr, web | `babylon` | js_ts
+- **Symptom:** Removing a WebXR composition layer or detaching the WebXRLayers feature triggers WebXR runtime errors or black/corrupt frames on the transition tick.
+- **Root cause:** removeLayer() updated XR render state and immediately destroyed the composition layer in the same tick, even though the XR runtime can keep referencing that layer until the next XR frame applies the new render state.
+- **Fix:** Update to Babylon.js 9.40.0 or later, which includes pull request #19244 deferring layer destruction until the render state without the layer is in effect.
+- **Trade-off:** Deferring destruction by one frame keeps the layer's GPU memory alive for one extra frame to guarantee runtime safety.
+- **Self-check (runtime):** Add and remove a WebXRCompositionLayer dynamically mid-session and watch the console for XR layer invalidation errors. Pass when: Layer removal completes with zero WebGL/WebXR errors and no dropped frames.
+- **Playbooks:** [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-54-troubleshooting), [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-54-troubleshooting)
+- **Sources:** [1](https://github.com/BabylonJS/Babylon.js/pull/19244), [2](https://github.com/BabylonJS/Babylon.js/commit/68652757)
+- **Attribution:** Babylon.js source and pull requests, licensed Apache-2.0; content paraphrased
+
+### PlayCanvas WebGL AR camera access (XrView.textureColor) is blank on the first frame or leaks into other draws (`ch_playcanvas54_webgl_xr_camera_image_missing_first_frame`)
+- **Platforms / Engine / Language:** web, mobile | `playcanvas` | js_ts
+- **Symptom:** In WebGL AR camera-access mode (observed on Pixel 7a Chrome), XrView.textureColor is empty until something else samples it, or camera image state leaks into unrelated draws.
+- **Root cause:** WebGLXrBridge did not copy the WebXR camera image on the first frame before sampling and left GL texture binding state affecting subsequent draws; WebGPU did not have either bug.
+- **Fix:** Update to PlayCanvas v2.25.0 or later, which includes pull request #10386 copying the camera image from the first frame and restoring WebGL state cleanly.
+- **Trade-off:** None; restores parity between WebGL and WebGPU AR camera access.
+- **Self-check (runtime):** Start an AR camera-access session on WebGL (Android Chrome) and inspect frame 1 and subsequent scene draws. Pass when: XrView.textureColor contains the live camera feed from frame 1 without corrupting other draws.
+- **Playbooks:** [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-54-troubleshooting), [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-54-troubleshooting), [mobile/PLAYBOOK.md](../../engines/mobile/PLAYBOOK.md#wave-54-troubleshooting)
+- **Sources:** [1](https://github.com/playcanvas/engine/pull/10386), [2](https://github.com/playcanvas/engine/commit/1b668481)
+- **Attribution:** PlayCanvas Engine source and pull requests, licensed MIT; content paraphrased
+
+### PlayCanvas XrManager.fixedFoveation logs a false MSAA warning on WebGPU (`ch_playcanvas54_webgpu_fixed_foveation_false_msaa_warning`)
+- **Platforms / Engine / Language:** web | `playcanvas` | js_ts
+- **Symptom:** Setting XrManager.fixedFoveation with MSAA enabled on WebGPU warns that fixed foveation is ignored, misleading developers into disabling MSAA or foveation unnecessarily.
+- **Root cause:** XrManager emitted the MSAA warning unconditionally across backends, even though fixed foveation is only ignored with MSAA on WebGL and works with MSAA on WebGPU.
+- **Fix:** Update to PlayCanvas v2.25.0 or later, which includes pull request #10382 restricting the warning to WebGL.
+- **Trade-off:** On WebGL, developers must still choose between MSAA and fixed foveation.
+- **Self-check (runtime):** Enable MSAA and set xr.fixedFoveation > 0 on both WebGPU and WebGL devices and inspect console warnings. Pass when: WebGPU logs no warning and applies foveation; WebGL still warns accurately.
+- **Playbooks:** [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-54-troubleshooting), [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-54-troubleshooting)
+- **Sources:** [1](https://github.com/playcanvas/engine/pull/10382), [2](https://github.com/playcanvas/engine/commit/0f98de7f)
+- **Attribution:** PlayCanvas Engine source and pull requests, licensed MIT; content paraphrased
+
+### PlayCanvas WebGL XrView.textureDepth stays blank because CPU depth uploads fail against its 4x4 texture (`ch_playcanvas54_webgl_xr_cpu_depth_texture_upload_fails_4x4`)
+- **Platforms / Engine / Language:** web, mobile | `playcanvas` | js_ts
+- **Symptom:** On WebGL AR devices that provide CPU-based WebXR depth (such as phones), XrView.textureDepth remains empty and depth occlusion never works.
+- **Root cause:** XrView initialized its depth texture at 4x4 and never reallocated it when CPU depth data arrived at a different resolution, causing every WebGL texture upload to fail.
+- **Fix:** Update to PlayCanvas v2.25.0 or later, which includes pull request #10376 reallocating XrView's depth texture whenever CPU depth dimensions change.
+- **Trade-off:** Reallocation occurs only when the reported depth resolution changes, avoiding per-frame allocations.
+- **Self-check (runtime):** Run a WebXR depth-sensing session on a WebGL phone providing CPU depth and verify XrView.textureDepth dimensions and non-zero depth values. Pass when: textureDepth matches the incoming CPU depth resolution and uploads with zero WebGL errors.
+- **Playbooks:** [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-54-troubleshooting), [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-54-troubleshooting), [mobile/PLAYBOOK.md](../../engines/mobile/PLAYBOOK.md#wave-54-troubleshooting)
+- **Sources:** [1](https://github.com/playcanvas/engine/pull/10376), [2](https://github.com/playcanvas/engine/commit/09aa1f6c)
+- **Attribution:** PlayCanvas Engine source and pull requests, licensed MIT; content paraphrased

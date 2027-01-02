@@ -2333,6 +2333,24 @@ A node queued for deletion still holds its name, so a respawned player can lose 
 - `ch_openxr_ext_persistent_anchor_ids` (D12) **pairs_with** `ch_openxr_deprecated_android_anchor_persistence` (D16): Both concern saving spatial anchors across sessions.
 - `ch_webxr51_stale_frame_pose_invalid_state` (D12) **pairs_with** `ch_web51_webgpu_destroyed_canvas_texture_reused` (D08): Both objects are valid only within the lifetime of a frame.
 
+### Wave 54 domain synopsis: D12
+
+**Colyseus 0.18.x hardens WebTransport tunnels and GeoIP recovery (syn_D12_colyseus_w54):** Upgrade @colyseus/tunnel to 0.18.2 to prevent 7+ header WebTransport crashes, and use Colyseus 0.18.13+ so GeoIP evicts failed init promises.
+
+**Nodes:** `ch_colyseus54_tunnel_webtransport_seven_headers_crash`, `ch_colyseus54_geoip_failed_init_cached_forever`
+
+**bevy_replicon v0.45.11 fixes snapshot cursors and Update marker replication rules (syn_D12_bevy_replicon_w54):** Initial snapshot cursor tracking (#770) and Update-schedule marker replication rules (#744) are both fixed in bevy_replicon v0.45.11.
+
+**Nodes:** `ch_bevy_replicon54_initial_snapshot_cursor_not_recorded`, `ch_bevy_replicon54_marker_component_in_update_skipped_rules`
+
+**Unity NGO scene-sync, time-sync, and half-float delta fixes span ngo/3.3.0 and unreleased develop branches (syn_D12_unity_ngo_w54):** Nested NetworkTransform inspector support (#4261) is in ngo/3.3.0; slow-scene late-join sync (#4284 on develop-3.x.x), backward time-sync prevention (#4263 on develop-2.0.0), and late half-float base sync (#4251 on develop-2.0.0) are merged after 3.3.0/2.14.0.
+
+**Nodes:** `ch_unity_ngo54_late_join_during_slow_scene_load_desync`, `ch_unity_ngo54_late_time_sync_steps_client_time_backward`, `ch_unity_ngo54_half_float_unreliable_delta_two_meter_offset`, `ch_unity_ngo54_nested_networktransform_editor_assumption`
+
+**Godot 4.8-stable fixes WebSocketPeer reuse, ENet argument order, WebRTC config casing, and macOS TCP errors (syn_D12_godot_net_w54):** Reusing WebSocketPeer, passing ENet create_server() channel/bandwidth parameters, configuring WebRTC maxPacketLifeTime, and detecting macOS non-blocking TCP connect failures are all fixed in Godot 4.8-stable.
+
+**Nodes:** `ch_godot54_websocket_peer_reused_keeps_pending_message`, `ch_godot54_enet_create_server_channel_count_as_bandwidth`, `ch_godot54_webrtc_maxpacketlifetime_casing_typo`, `ch_godot54_macos_netsocketunix_connect_missing_so_error`
+
 ### Cross-domain links
 
 Typed edges that connect this domain to other domains after the Wave 4 merge. Hypothesis links are untested.
@@ -2718,3 +2736,137 @@ Merged from verified local-triage drafts (December 29, 2026). Each entry mirrors
 - **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-51-troubleshooting)
 - **Sources:** [1](https://github.com/w3c/IndexedDB/blob/f9f83f196f8501429282ff1747ebcbe35d41381a/index.bs)
 - **Attribution:** w3c/IndexedDB specification, licensed under the W3C Document License; content paraphrased
+
+## Wave 54: Challenge Playbook & Micro-Insights
+
+### Colyseus tunnel agent crashes for all players when one WebTransport client sends 7+ headers (`ch_colyseus54_tunnel_webtransport_seven_headers_crash`)
+- **Platforms / Engine / Language:** web | `colyseus` | js_ts
+- **Symptom:** A single player whose browser sends 7 or more HTTP headers on a WebTransport request crashes the Colyseus tunnel agent and disconnects every connected player.
+- **Root cause:** Combined with the 4 headers added by the edge, 7+ client headers overflowed a header-count limit in the embedded quic-zig tunnel binary.
+- **Fix:** Update @colyseus/tunnel to 0.18.2 or later (pull request #1024, released 2027-01-02), which ships rebuilt macOS and Linux tunnel agents with the quic-zig fix.
+- **Trade-off:** Requires upgrading the tunnel agent binary across dev and staging environments.
+- **Self-check (runtime):** Connect to a Colyseus tunnel over WebTransport with a browser sending 8+ request headers. Pass when: The tunnel agent stays up and establishes the WebTransport session cleanly.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-54-troubleshooting)
+- **Sources:** [1](https://github.com/colyseus/colyseus/pull/1024), [2](https://github.com/colyseus/colyseus/commit/cf24d8be)
+- **Attribution:** Colyseus source and pull requests, licensed MIT; content paraphrased
+
+### Colyseus GeoIPPlugin caches a failed database load forever and blocks all future rooms (`ch_colyseus54_geoip_failed_init_cached_forever`)
+- **Platforms / Engine / Language:** web | `colyseus` | js_ts
+- **Symptom:** If the GeoIP database file is temporarily missing or unreadable at first room creation, every subsequent room creation fails permanently until the server process is restarted.
+- **Root cause:** GeoIPPlugin stored the initialization promise in a shared cache and never evicted it on rejection, so later rooms reused the rejected promise even after the database file became available.
+- **Fix:** Update Colyseus / GeoIPPlugin to include pull request #973 (present in 0.18.x releases), which evicts failed initialization promises so subsequent room creations retry cleanly.
+- **Trade-off:** Retries on failure mean a persistently missing database will re-attempt disk reads until fixed, so monitor error logs.
+- **Self-check (runtime):** Trigger room creation with the GeoIP DB missing, restore the DB file without restarting the server, and create another room. Pass when: The second room initializes GeoIP and succeeds without a process restart.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-54-troubleshooting)
+- **Sources:** [1](https://github.com/colyseus/colyseus/pull/973), [2](https://github.com/colyseus/colyseus/commit/a024485f)
+- **Attribution:** Colyseus source and pull requests, licensed MIT; content paraphrased
+
+### bevy_replicon server never advances mutation cursors after the initial snapshot (`ch_bevy_replicon54_initial_snapshot_cursor_not_recorded`)
+- **Platforms / Engine / Language:** pc, web | `bevy_replicon` | rust
+- **Symptom:** Server-side replication cursor tracking fails to advance on client mutation acknowledgments after an initial snapshot, causing redundant or stale mutation handling.
+- **Root cause:** Cursors from initial snapshots were not recorded on the server, and mutation acks could only advance an already-existing cursor entry.
+- **Fix:** Update to bevy_replicon v0.45.11 or later, which includes pull request #770 recording initial snapshot cursors properly.
+- **Trade-off:** None; fixes baseline cursor tracking correctness.
+- **Self-check (runtime):** Connect a new client, receive the initial snapshot, send and acknowledge a component mutation, and inspect server cursor state. Pass when: The server records the initial snapshot cursor and advances it on subsequent mutation acks.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-54-troubleshooting), [pc/PLAYBOOK.md](../../engines/pc/PLAYBOOK.md#wave-54-troubleshooting)
+- **Sources:** [1](https://github.com/simgine/bevy_replicon/pull/770), [2](https://github.com/simgine/bevy_replicon/commit/5ee7397d)
+- **Attribution:** bevy_replicon source and pull requests, licensed MIT OR Apache-2.0; content paraphrased
+
+### bevy_replicon skips marker-component replication rules when the marker arrives in an Update message (`ch_bevy_replicon54_marker_component_in_update_skipped_rules`)
+- **Platforms / Engine / Language:** pc, web | `bevy_replicon` | rust
+- **Symptom:** When the server includes a marker component M on a replicated entity in an Update message, custom replication rules registered for M fail to run on the client.
+- **Root cause:** Marker components arriving inside an Update message were not applied immediately before running marker-keyed replication rules on the receiver.
+- **Fix:** Update to bevy_replicon v0.45.11 or later, which includes pull request #744 applying marker components immediately when part of an Update message.
+- **Trade-off:** None; aligns Update message marker behavior with expected replication rule execution.
+- **Self-check (runtime):** Replicate a marker component M with a custom replication rule in an Update message and verify the rule executes on the client. Pass when: The receiver applies marker M immediately and runs its associated replication rules.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-54-troubleshooting), [pc/PLAYBOOK.md](../../engines/pc/PLAYBOOK.md#wave-54-troubleshooting)
+- **Sources:** [1](https://github.com/simgine/bevy_replicon/pull/744), [2](https://github.com/simgine/bevy_replicon/commit/f4b2aa3c)
+- **Attribution:** bevy_replicon source and pull requests, licensed MIT OR Apache-2.0; content paraphrased
+
+### Unity NGO late-joining client desyncs when joining while the server is still loading a slow scene (`ch_unity_ngo54_late_join_during_slow_scene_load_desync`)
+- **Platforms / Engine / Language:** pc, mobile, vr | `unity_ngo` | csharp
+- **Symptom:** A client that connects while the server is midway through loading a large scene receives incomplete scene synchronization or mismatched NetworkObject state.
+- **Root cause:** NetworkSceneManager had a timing window where scene synchronization ran for a late-joining client before the server's scene load completed.
+- **Fix:** On Unity NGO 3.3.0 and earlier, gate or delay client connection approval until the active scene load finishes. Pull request #4284 (merged 2026-12-30 on develop-3.x.x, after ngo/3.3.0, unreleased) fixes synchronizing scenes that are not fully loaded.
+- **Trade-off:** Holding connection approval briefly during heavy scene loads adds a short join wait but guarantees clean initial scene sync.
+- **Self-check (runtime):** Start an async load of a heavy scene on the server and connect a client mid-load; verify scene objects and NetworkVariables after load completes. Pass when: The late-joining client finishes with the exact same loaded scenes and NetworkObject states as the server.
+- **Playbooks:** [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-54-troubleshooting), [unity/PLAYBOOK.md](../../engines/unity/PLAYBOOK.md#wave-54-troubleshooting), [mobile/PLAYBOOK.md](../../engines/mobile/PLAYBOOK.md#wave-54-troubleshooting)
+- **Sources:** [1](https://github.com/Unity-Technologies/com.unity.netcode.gameobjects/pull/4284), [2](https://github.com/Unity-Technologies/com.unity.netcode.gameobjects/commit/76330f01)
+- **Attribution:** Unity Netcode for GameObjects source and pull requests, licensed under the Unity Companion License; content paraphrased
+
+### Unity NGO late time-sync packet steps client NetworkTime backward and stalls NetworkTransform (`ch_unity_ngo54_late_time_sync_steps_client_time_backward`)
+- **Platforms / Engine / Language:** pc, mobile, vr | `unity_ngo` | csharp
+- **Symptom:** Under network jitter or delayed packets, a client's NetworkTime jumps backward and its NetworkTransform stops sending state updates until time catches up.
+- **Root cause:** An out-of-order late time-sync message stepped client network time backward, and NetworkTransform skipped sends whenever current time was behind its last-sent timestamp.
+- **Fix:** On Unity NGO 2.14.0 and earlier, monitor jitter/time-sync deltas and avoid resetting timestamps backward. Pull request #4263 (back-port of #4262, merged 2026-12-29 on develop-2.0.0, after v2.14.0, unreleased) prevents late time syncs from stepping client time backward and keeps NetworkTransform sending if time steps back.
+- **Trade-off:** Monotonic client time clamps sudden backward steps smoothly rather than snapping.
+- **Self-check (runtime):** Inject packet delay/reordering on a client-server test with moving NetworkTransforms and observe NetworkTime monotonicity and transform update continuity. Pass when: Client NetworkTime never steps backward on late sync packets and NetworkTransform continues sending updates.
+- **Playbooks:** [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-54-troubleshooting), [unity/PLAYBOOK.md](../../engines/unity/PLAYBOOK.md#wave-54-troubleshooting), [mobile/PLAYBOOK.md](../../engines/mobile/PLAYBOOK.md#wave-54-troubleshooting)
+- **Sources:** [1](https://github.com/Unity-Technologies/com.unity.netcode.gameobjects/pull/4263), [2](https://github.com/Unity-Technologies/com.unity.netcode.gameobjects/commit/b3be857c)
+- **Attribution:** Unity Netcode for GameObjects source and pull requests, licensed under the Unity Companion License; content paraphrased
+
+### Unity NGO NetworkTransform with HalfFloatPrecision and UnreliableDeltas snaps 2 m off for up to 1 second (`ch_unity_ngo54_half_float_unreliable_delta_two_meter_offset`)
+- **Platforms / Engine / Language:** pc, mobile, vr | `unity_ngo` | csharp
+- **Symptom:** A non-authority NetworkTransform with both UseHalfFloatPrecision and UseUnreliableDeltas enabled renders roughly 2 meters away from its true position for up to a second.
+- **Root cause:** When a half-float delta hit MaxDeltaBeforeAdjustment and triggered a base sync, a late-arriving half-float base sync was not applied properly on the non-authority peer.
+- **Fix:** On Unity NGO 2.14.0 and earlier, disable either UseHalfFloatPrecision or UseUnreliableDeltas on fast-moving objects where 2 m pops are unacceptable. Pull request #4251 (merged 2026-12-29 on develop-2.0.0, after v2.14.0, unreleased) applies the base of a late half-float base sync.
+- **Trade-off:** Disabling half-float or unreliable deltas slightly increases transform bandwidth until the post-2.14.0 release ships.
+- **Self-check (runtime):** Enable UseHalfFloatPrecision and UseUnreliableDeltas on a fast-moving NetworkTransform under simulated packet reordering and measure max position error on non-authority clients. Pass when: Non-authority position error stays within normal interpolation tolerance with no ~2 m offset spikes.
+- **Playbooks:** [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-54-troubleshooting), [unity/PLAYBOOK.md](../../engines/unity/PLAYBOOK.md#wave-54-troubleshooting), [mobile/PLAYBOOK.md](../../engines/mobile/PLAYBOOK.md#wave-54-troubleshooting)
+- **Sources:** [1](https://github.com/Unity-Technologies/com.unity.netcode.gameobjects/pull/4251), [2](https://github.com/Unity-Technologies/com.unity.netcode.gameobjects/commit/1a0511d6)
+- **Attribution:** Unity Netcode for GameObjects source and pull requests, licensed under the Unity Companion License; content paraphrased
+
+### Unity NGO NetworkTransformEditor errors when NetworkTransform is on a child of NetworkObject (`ch_unity_ngo54_nested_networktransform_editor_assumption`)
+- **Platforms / Engine / Language:** pc, mobile, vr | `unity_ngo` | csharp
+- **Symptom:** Selecting a child GameObject that has a NetworkTransform (while its NetworkObject lives on a parent) throws inspector errors in the Unity Editor.
+- **Root cause:** NetworkTransformEditor assumed the NetworkTransform component always resided on the same GameObject as its NetworkObject.
+- **Fix:** Update to Unity NGO 3.3.0 (ngo/3.3.0) or later, which includes pull request #4261 unifying nested NetworkTransform support in the inspector.
+- **Trade-off:** None; supports nested child NetworkTransform hierarchies cleanly.
+- **Self-check (runtime):** Place a NetworkObject on a parent GameObject and a NetworkTransform on a child GameObject, then inspect the child in the Unity Editor. Pass when: The NetworkTransform inspector renders with zero NullReferenceException or console errors.
+- **Playbooks:** [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-54-troubleshooting), [unity/PLAYBOOK.md](../../engines/unity/PLAYBOOK.md#wave-54-troubleshooting), [mobile/PLAYBOOK.md](../../engines/mobile/PLAYBOOK.md#wave-54-troubleshooting)
+- **Sources:** [1](https://github.com/Unity-Technologies/com.unity.netcode.gameobjects/pull/4261), [2](https://github.com/Unity-Technologies/com.unity.netcode.gameobjects/commit/ba9f1308)
+- **Attribution:** Unity Netcode for GameObjects source and pull requests, licensed under the Unity Companion License; content paraphrased
+
+### Reusing a Godot WebSocketPeer after close corrupts the next message with stale pending_message state (`ch_godot54_websocket_peer_reused_keeps_pending_message`)
+- **Platforms / Engine / Language:** web, pc, mobile | `godot` | gdscript, cpp
+- **Symptom:** Reconnecting by reusing the same WebSocketPeer instance while a previous connection was closing produces truncated or garbled messages.
+- **Root cause:** WSLPeer::_clear() did not reset pending_message, so reusing a peer retained the prior partial message size and applied it to the next incoming message.
+- **Fix:** Update to Godot 4.8-stable or later, which includes pull request #125237 resetting pending_message inside _clear(). On older builds, instantiate a fresh WebSocketPeer on every reconnect.
+- **Trade-off:** Creating a fresh WebSocketPeer per reconnect is a clean, low-cost workaround on pre-4.8 builds.
+- **Self-check (runtime):** Close a WebSocketPeer mid-message, immediately reuse the same instance to connect again, and exchange framed messages. Pass when: The first message on the new connection arrives intact with exact byte length.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-54-troubleshooting), [godot/PLAYBOOK.md](../../engines/godot/PLAYBOOK.md#wave-54-troubleshooting), [mobile/PLAYBOOK.md](../../engines/mobile/PLAYBOOK.md#wave-54-troubleshooting)
+- **Sources:** [1](https://github.com/godotengine/godot/pull/125237), [2](https://github.com/godotengine/godot/commit/70f3cd8c)
+- **Attribution:** Godot Engine source and pull requests, licensed MIT; content paraphrased
+
+### Godot ENetMultiplayerPeer.create_server() passes max_channels as incoming bandwidth (`ch_godot54_enet_create_server_channel_count_as_bandwidth`)
+- **Platforms / Engine / Language:** pc, mobile | `godot` | gdscript, cpp
+- **Symptom:** A Godot ENet server created with explicit channel count or bandwidth caps throttles incoming traffic to a tiny number of bytes per second or misconfigures outgoing bandwidth.
+- **Root cause:** ENetMultiplayerPeer::create_server() called create_host_bound() without passing in_bandwidth, shifting all subsequent arguments (max_channels, in_bandwidth, out_bandwidth) by one position.
+- **Fix:** Update to Godot 4.8-stable or later, which includes pull request #124620 fixing the argument order in create_server().
+- **Trade-off:** None; restores documented ENetMultiplayerPeer.create_server() parameter behavior.
+- **Self-check (runtime):** Create an ENet server with max_channels=4 and default/unlimited bandwidth (0), connect a client, and stream >10 KB/s. Pass when: Server throughput is not artificially capped to 4 bytes/s and channels work as configured.
+- **Playbooks:** [godot/PLAYBOOK.md](../../engines/godot/PLAYBOOK.md#wave-54-troubleshooting), [mobile/PLAYBOOK.md](../../engines/mobile/PLAYBOOK.md#wave-54-troubleshooting)
+- **Sources:** [1](https://github.com/godotengine/godot/pull/124620), [2](https://github.com/godotengine/godot/commit/0a53ba10)
+- **Attribution:** Godot Engine source and pull requests, licensed MIT; content paraphrased
+
+### Godot WebRTC ignores maxPacketLifeTime configuration because of a lowercase 't' typo (`ch_godot54_webrtc_maxpacketlifetime_casing_typo`)
+- **Platforms / Engine / Language:** web, pc, mobile | `godot` | gdscript, cpp
+- **Symptom:** Setting maxPacketLifeTime on a Godot WebRTCMultiplayerPeer or WebRTCPeerConnection data channel has no effect, leaving channels unreliable-without-timeout or falling back to defaults.
+- **Root cause:** webrtc_multiplayer_peer.cpp spelled the WebRTC dictionary key as 'maxPacketLifetime' (lowercase 't') instead of the standard 'maxPacketLifeTime'.
+- **Fix:** Update to Godot 4.8-stable or later, which includes pull request #124397 correcting the key to 'maxPacketLifeTime' across implementation and docs.
+- **Trade-off:** Code on older Godot versions that worked around the typo with lowercase 't' must switch to standard camelCase 'maxPacketLifeTime' on 4.8+.
+- **Self-check (runtime):** Create a WebRTC data channel with maxPacketLifeTime set to 100 ms and inspect the negotiated RTCDataChannel.maxPacketLifeTime. Pass when: The negotiated data channel reports maxPacketLifeTime == 100.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-54-troubleshooting), [godot/PLAYBOOK.md](../../engines/godot/PLAYBOOK.md#wave-54-troubleshooting), [mobile/PLAYBOOK.md](../../engines/mobile/PLAYBOOK.md#wave-54-troubleshooting)
+- **Sources:** [1](https://github.com/godotengine/godot/pull/124397), [2](https://github.com/godotengine/godot/commit/96880e43)
+- **Attribution:** Godot Engine source and pull requests, licensed MIT; content paraphrased
+
+### Godot non-blocking TCP connect on macOS misses asynchronous connection errors (`ch_godot54_macos_netsocketunix_connect_missing_so_error`)
+- **Platforms / Engine / Language:** pc | `godot` | cpp, gdscript
+- **Symptom:** On macOS, StreamPeerTCP / NetSocketUnix non-blocking inet connect fails to detect refused or failed connections cleanly, leaving clients stuck in connecting state.
+- **Root cause:** NetSocketUnix inet connect did not check SO_ERROR via getsockopt after poll/connect on macOS.
+- **Fix:** Update to Godot 4.8-stable or later, which includes pull request #124878 adding the SO_ERROR check to NetSocketUnix.
+- **Trade-off:** None; brings macOS socket error reporting into parity with Linux.
+- **Self-check (runtime):** Attempt a non-blocking StreamPeerTCP connection to a closed localhost port on macOS and poll status. Pass when: The peer transitions promptly to STATUS_ERROR instead of hanging in STATUS_CONNECTING.
+- **Playbooks:** [godot/PLAYBOOK.md](../../engines/godot/PLAYBOOK.md#wave-54-troubleshooting)
+- **Sources:** [1](https://github.com/godotengine/godot/pull/124878), [2](https://github.com/godotengine/godot/commit/5b879c5b)
+- **Attribution:** Godot Engine source and pull requests, licensed MIT; content paraphrased
