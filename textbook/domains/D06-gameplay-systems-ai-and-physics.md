@@ -4289,7 +4289,7 @@ Added by Wave 32 thin-coverage research (December 30, 2026). Each entry mirrors 
 - **Platforms / Engine / Language:** pc, web | `bevy_replicon` | rust
 - **Symptom:** A replicated component spawns related entities during deserialization, for example a relationship. Those entities exist on the client but do not get the Remote marker, so later replication or queries that look for Remote miss them.
 - **Root cause:** When applying changes, the client assumed an entity that already existed had already been marked Remote. An entity spawned during deserialization of another component already existed but had not been marked.
-- **Fix:** Update to bevy_replicon 0.40.0 or later. If an existing client entity does not have Remote, the client inserts it when applying changes.
+- **Fix:** Update to bevy_replicon 0.39.2 or later. If an existing client entity does not have Remote, the client inserts it when applying changes.
 - **Self-check (runtime):** Replicate a component that spawns a related entity during deserialization, and check that the related entity has Remote on the client. Pass when: Every replicated entity on the client, including entities spawned during deserialization, has Remote.
 - **Micro-insights:** Synopsis: Contacts, controllers, masks and replicated entities that disagree about collisions (syn_D06_4_w50). API names were checked against bevy_replicon 0.45.11 source (808a095).
 - **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-50-troubleshooting), [pc/PLAYBOOK.md](../../engines/pc/PLAYBOOK.md#wave-50-troubleshooting)

@@ -1391,11 +1391,11 @@ Production failures in this group hide the error or destroy a save. Armory could
 
 *D17.6 Agent Verification Loops, Engine Feedback & Automated Play; synthesized for lead-D17-6 and steward-D17.*
 
-bevy_replicon clients and servers can apply, drop or leak replication state when timing or component lifetime differs from the default. ShouldApplyReplication lets a client defer a message until its own timeline is ready. A despawn lookup regression used the client-to-server map and skipped client despawns. Entities that stopped replicating before despawn leaked tick entries. Replicated removals also remove required components, which can pause replication if Replicated is required.
+bevy_replicon clients and servers can apply, drop or leak replication state when timing or component lifetime differs from the default. ShouldApplyReplication lets a client defer a message until its own timeline is ready. A despawn lookup regression used the client-to-server map and skipped client despawns. Entities that stopped replicating before despawn leaked tick entries. Replicated removals leave required components attached by default unless overridden with receive_fns::remove_with_requires.
 
 **Setup conditions:** bevy_replicon (bevy_replicon 0.45.11 source 808a095).
 
-**Nodes:** `ch_bevy_replicon_replication_applied_before_external_timeline_ready`, `ch_bevy_replicon_ticks_leak_for_entities_unreplicated_before_despawn`, `ch_bevy_replicon_client_despawn_looked_up_wrong_entity_map`, `ch_bevy_replicon_replicated_removal_also_removes_required_components`.
+**Nodes:** `ch_bevy_replicon_replication_applied_before_external_timeline_ready`, `ch_bevy_replicon_ticks_leak_for_entities_unreplicated_before_despawn`, `ch_bevy_replicon_client_despawn_looked_up_wrong_entity_map`, `ch_bevy_replicon_replicated_removal_leaves_required_components`.
 
 **Backlog assignments:** `D17.6-016`.
 
@@ -2382,13 +2382,13 @@ Added by Wave 32 thin-coverage research (December 30, 2026). Each entry mirrors 
 - **Sources:** [1](https://github.com/simgine/bevy_replicon/blob/808a09535dc39c33320484230c38d49a2bcb7b17/src/client.rs), [2](https://github.com/simgine/bevy_replicon/pull/761), [3](https://github.com/simgine/bevy_replicon/pull/760)
 - **Attribution:** bevy_replicon source, licensed MIT OR Apache-2.0; content paraphrased
 
-### A bevy_replicon replicated removal also removes required components on the client (`ch_bevy_replicon_replicated_removal_also_removes_required_components`)
+### A bevy_replicon replicated removal leaves required components on the client (`ch_bevy_replicon_replicated_removal_leaves_required_components`)
 - **Platforms / Engine / Language:** pc, web | `bevy_replicon` | rust
-- **Symptom:** The server removes a replicated component. On the client, components required by that component disappear too. If Replicated itself is a required component, removing it also pauses replication.
-- **Root cause:** Bevy cannot tell a removal of one component from a removal together with its required components, so replicated removals now also remove required components. This changed in 0.41.0.
-- **Fix:** Update to bevy_replicon 0.41.0 or later and treat this as the default. If the old behavior is needed, use remove_without_requires with AppMarkerExt::set_receive_fns. Avoid making Replicated a required component unless pausing replication when it is removed is intended.
-- **Self-check (runtime):** Replicate a component that requires another component, remove the first component on the server, and check both components on the client. Repeat with the receive function overridden. Pass when: By default the required component is removed with it, and the override keeps the required component.
+- **Symptom:** The server removes a replicated component together with its required components, or expects required client components to disappear with it, but on the client the required components remain attached.
+- **Root cause:** Bevy cannot tell a removal of a single component from a removal together with its required components, so bevy_replicon's default_remove removes only the component itself and leaves required components untouched (commit 76a824c reverted an earlier pre-0.41.0 experiment before 0.41.0 shipped).
+- **Fix:** Treat leaving required components intact as the default in bevy_replicon. When a replicated removal should also remove required components on the client, override the receive removal function with receive_fns::remove_with_requires via AppMarkerExt::set_receive_fns.
+- **Self-check (runtime):** Replicate a component that requires another component, remove the first component on the server, and check both components on the client. Repeat with the receive function overridden. Pass when: By default the required component stays on the client when the replicated component is removed, and overriding with receive_fns::remove_with_requires removes both.
 - **Micro-insights:** Synopsis: bevy_replicon replication timing, removals and tick cleanup (syn_D17_6_w50). API names were checked against bevy_replicon 0.45.11 source (808a095).
 - **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-50-troubleshooting), [pc/PLAYBOOK.md](../../engines/pc/PLAYBOOK.md#wave-50-troubleshooting)
-- **Sources:** [1](https://github.com/simgine/bevy_replicon/blob/808a09535dc39c33320484230c38d49a2bcb7b17/src/lib.rs), [2](https://github.com/simgine/bevy_replicon/blob/808a09535dc39c33320484230c38d49a2bcb7b17/src/shared/replication/deferred_entity.rs), [3](https://github.com/simgine/bevy_replicon/commit/8567be79c416c7336917d3fcafc79a8396196623)
+- **Sources:** [1](https://github.com/simgine/bevy_replicon/blob/808a09535dc39c33320484230c38d49a2bcb7b17/src/lib.rs), [2](https://github.com/simgine/bevy_replicon/blob/808a09535dc39c33320484230c38d49a2bcb7b17/src/shared/replication/registry/receive_fns.rs), [3](https://github.com/simgine/bevy_replicon/blob/808a09535dc39c33320484230c38d49a2bcb7b17/src/shared/replication/deferred_entity.rs), [4](https://github.com/simgine/bevy_replicon/commit/76a824c37d257f03650b9b427529bbff8e6af564)
 - **Attribution:** bevy_replicon source, licensed MIT OR Apache-2.0; content paraphrased
