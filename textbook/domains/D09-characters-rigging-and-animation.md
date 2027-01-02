@@ -1512,6 +1512,66 @@ Roblox animations match pose channels by the joint child part name, so rig part 
 ### Wave 42 cross-domain links
 
 
+### Wave 43 domain synopsis: D09
+
+D09: Animation and rig changes fail when loop flags, security, graph input lists, dependent scales, constraint modes or freeze flags do not match.
+
+**Domain meta-thought (steward-D09):** Check playback flags, caller security, graph inputs, dependent scales, assembly state and update freezes before rewriting animation assets.
+
+### Wave 43: Animation playback, graph inputs and morph updates that do not take effect (syn_D09_6_w43)
+
+*D09.6 Animation Graphs, Blending, Retargeting & Compression; synthesized for lead-D09-6 and steward-D09.*
+
+Animation systems skip work when a playback flag, security level, input list or freeze flag is set differently than expected. Roblox AnimationPlayer.Ended fires only when Loop is false, and Loop defaults to true. Animator:StepAnimations needs Plugin-level security. An animation graph connection whose pin is missing from the node's ordered input list never plays on AddNode or SubtractNode. three.js does not support InterpolateSmooth on quaternion tracks. Babylon.js morph target changes are not applied while areUpdatesFrozen is true.
+
+**Setup conditions:** babylon (9.40.0), roblox (creator docs, January 1, 2027), threejs (r188).
+
+**Nodes:** `ch_roblox_animationplayer_ended_not_fired_while_looping`, `ch_roblox_animator_stepanimations_plugin_security_only`, `ch_roblox_animation_graph_connection_pin_missing_from_list`, `ch_threejs_quaternion_keyframe_track_interpolatesmooth_unsupported`, `ch_babylon_morph_target_updates_frozen_not_applied`.
+
+**Backlog assignments:** `D09.6-017`.
+
+**Meta-thought:** When an animation does not finish, fire or update, check loop flags, caller security, graph input lists and freeze state before rewriting the animation.
+
+**Hypotheses:** 
+
+### Wave 43: Rig proportions controlled by another scale (syn_D09_2_w43)
+
+*D09.2 2D/3D Rigging, Skinning & Deformation Checks; synthesized for lead-D09-2 and steward-D09.*
+
+HumanoidDescription.ProportionScale has no effect while BodyTypeScale is 0, so proportion changes on a classic body type are invisible.
+
+**Setup conditions:** roblox (creator docs, January 1, 2027).
+
+**Nodes:** `ch_roblox_proportionscale_ignored_when_bodytypescale_zero`.
+
+**Backlog assignments:** `D09.2-012`.
+
+**Meta-thought:** Check dependent scale values before tuning a rig proportion.
+
+**Hypotheses:** 
+
+### Wave 43: Physics-driven joints that oscillate or skip velocities (syn_D09_4_w43)
+
+*D09.4 IK, Procedural Motion & Secondary Motion; synthesized for lead-D09-4 and steward-D09.*
+
+AnimationConstraint damping only applies when IsKinematic is false, and a root joint of a multi-body chain can still oscillate at critical damping because it does not see the downstream mass. Animator:ApplyJointVelocities skips joints whose parts are still in the same assembly and does not remove the joints itself.
+
+**Setup conditions:** roblox (creator docs, January 1, 2027).
+
+**Nodes:** `ch_roblox_animationconstraint_root_low_frequency_oscillation`, `ch_roblox_applyjointvelocities_skipped_while_joints_connected`.
+
+**Backlog assignments:** `D09.4-014`.
+
+**Meta-thought:** For physics-driven animation, confirm the constraint mode and assembly state before tuning gains.
+
+**Hypotheses:** 
+
+### Wave 43 cross-domain links
+
+- `ch_roblox_animationplayer_ended_not_fired_while_looping` (D09) **same_root_cause** `ch_roblox_sound_ended_not_fired_for_looped_or_stopped_sounds` (D08): Looped playback never reaches the ended state on its own.
+- `ch_threejs_quaternion_keyframe_track_interpolatesmooth_unsupported` (D09) **pairs_with** `engine_vr_xr_pack` (D18): VR guidance for this challenge.
+- `ch_roblox_applyjointvelocities_skipped_while_joints_connected` (D09) **pairs_with** `ch_ragdoll_explosion_jitter_guards` (D06): Ragdoll transitions depend on joint state and velocities.
+
 ### Cross-domain links
 
 Typed edges that connect this domain to other domains after the Wave 3 merge. Hypothesis links are untested.
@@ -3266,3 +3326,100 @@ Added by Wave 32 thin-coverage research (December 30, 2026). Each entry mirrors 
 - **Playbooks:** [roblox/GENRE_KITS_AND_CHARACTERS.md](../../engines/roblox/GENRE_KITS_AND_CHARACTERS.md#wave-42-troubleshooting)
 - **Sources:** [1](https://create.roblox.com/docs/reference/engine/classes/AnimationClipProvider)
 - **Attribution:** Roblox Creator Documentation, licensed CC BY 4.0 (code samples MIT); content paraphrased
+
+## Wave 43: Challenge Playbook & Micro-Insights
+
+### Roblox AnimationPlayer.Ended never fires while the animated image loops (`ch_roblox_animationplayer_ended_not_fired_while_looping`)
+- **Platforms / Engine / Language:** roblox | `roblox` | luau
+- **Symptom:** A script waits for AnimationPlayer.Ended to start the next step after a 2D animated image finishes, but the event never arrives.
+- **Root cause:** AnimationPlayer.Ended fires when the animation finishes playing, but only when AnimationPlayer.Loop is false. A looping animation never reaches that state on its own, and Loop defaults to true.
+- **Fix:** Set AnimationPlayer.Loop to false when code must react to the end of playback, or use AnimationPlayer.Stopped, which fires when playback is stopped, for looped animations that are stopped by code.
+- **Self-check (runtime):** Play an animated image with the default Loop and listen for Ended for longer than the clip length; then set Loop to false and repeat. Pass when: Ended fires after a non-looping playback finishes, and no game logic waits on Ended for an AnimationPlayer whose Loop is true.
+- **Micro-insights:** Synopsis: Animation playback, graph inputs and morph updates that do not take effect (syn_D09_6_w43). API names were checked against Roblox creator-docs as cached on 2027-01-01.
+- **Linked challenges:** `same_root_cause` `ch_roblox_sound_ended_not_fired_for_looped_or_stopped_sounds`: Looped playback never reaches the ended state on its own.; `pairs_with` `ch_roblox_animation_stopped_vs_ended_timing`: Ended and Stopped fire under different playback conditions.
+- **Playbooks:** [roblox/GENRE_KITS_AND_CHARACTERS.md](../../engines/roblox/GENRE_KITS_AND_CHARACTERS.md#wave-43-troubleshooting)
+- **Sources:** [1](https://create.roblox.com/docs/reference/engine/classes/AnimationPlayer)
+- **Attribution:** Roblox Creator Documentation, licensed CC BY 4.0 (code samples MIT); content paraphrased
+
+### Calling Roblox Animator:StepAnimations from a game script fails (`ch_roblox_animator_stepanimations_plugin_security_only`)
+- **Platforms / Engine / Language:** roblox | `roblox` | luau
+- **Symptom:** A game or preview script calls Animator:StepAnimations to advance animations manually, and the call errors instead of stepping.
+- **Root cause:** Animator:StepAnimations requires Plugin-level security. It can only be called from the Studio command bar or from a Plugin; regular Script and LocalScript instances cannot call it.
+- **Fix:** Use StepAnimations only in plugin or command bar tooling. In a running game, control playback with AnimationTrack methods such as Play, AdjustSpeed and TimePosition instead of stepping the Animator manually.
+- **Self-check (runtime):** Call StepAnimations from a Script during a play test and from a plugin, and record which calls succeed. Pass when: No runtime Script or LocalScript calls Animator:StepAnimations, and plugin tooling that steps animations still works.
+- **Micro-insights:** Synopsis: Animation playback, graph inputs and morph updates that do not take effect (syn_D09_6_w43). API names were checked against Roblox creator-docs as cached on 2027-01-01.
+- **Playbooks:** [roblox/GENRE_KITS_AND_CHARACTERS.md](../../engines/roblox/GENRE_KITS_AND_CHARACTERS.md#wave-43-troubleshooting)
+- **Sources:** [1](https://create.roblox.com/docs/reference/engine/classes/Animator)
+- **Attribution:** Roblox Creator Documentation, licensed CC BY 4.0 (code samples MIT); content paraphrased
+
+### Roblox HumanoidDescription.ProportionScale has no effect when BodyTypeScale is 0 (`ch_roblox_proportionscale_ignored_when_bodytypescale_zero`)
+- **Platforms / Engine / Language:** roblox | `roblox` | luau
+- **Symptom:** A script changes ProportionScale to make an avatar wider or narrower, but the avatar's proportions stay the same.
+- **Root cause:** ProportionScale determines how wide (0) or narrow (1) a Humanoid rig is, but when HumanoidDescription.BodyTypeScale is 0, ProportionScale has no effect.
+- **Fix:** Set BodyTypeScale above 0 when ProportionScale should apply, then apply the description with Humanoid:ApplyDescriptionAsync. If the classic body type must stay, use HeightScale, WidthScale or DepthScale for size changes instead.
+- **Self-check (runtime):** Apply descriptions with BodyTypeScale 0 and with BodyTypeScale above 0 while changing ProportionScale, and compare the resulting rig width. Pass when: ProportionScale changes are visible only when BodyTypeScale is not 0, or the design uses the scale properties that do apply.
+- **Micro-insights:** Synopsis: Rig proportions controlled by another scale (syn_D09_2_w43). API names were checked against Roblox creator-docs as cached on 2027-01-01.
+- **Linked challenges:** `pairs_with` `ch_roblox_humanoid_applydescription_rig_reset_stall`: HumanoidDescription scale values interact when applied.
+- **Playbooks:** [roblox/GENRE_KITS_AND_CHARACTERS.md](../../engines/roblox/GENRE_KITS_AND_CHARACTERS.md#wave-43-troubleshooting)
+- **Sources:** [1](https://create.roblox.com/docs/reference/engine/classes/HumanoidDescription)
+- **Attribution:** Roblox Creator Documentation, licensed CC BY 4.0 (code samples MIT); content paraphrased
+
+### A Roblox animation graph connection never plays because its pin is missing from the node's input list (`ch_roblox_animation_graph_connection_pin_missing_from_list`)
+- **Platforms / Engine / Language:** roblox | `roblox` | luau
+- **Symptom:** An animation graph built or edited by script ignores one input pose, so a blend, add or overlay never uses it.
+- **Root cause:** Every pose connection's pin name must also appear in the node's ordered input pin list. A connection whose pin is missing from the list never plays on nodes that look up their inputs by name, such as AnimationNodeType.AddNode and AnimationNodeType.SubtractNode. Other nodes still play it, but evaluate it after all listed inputs, and Studio's animation graph editor does not display it as an input of the node.
+- **Fix:** Make sure each connection ObjectValue is named after an input pin and that the pin is in the node's ordered input list. For node types with a variable number of inputs, such as Blend1DNode, Blend2DNode, SelectNode and SequenceNode, call AnimationNodeDefinition:AddInputPin or SetOrderedInputPinNames for each connection.
+- **Self-check (runtime):** In a play test, for each AnimationNodeDefinition, compare the names of its connection ObjectValues with its ordered input pin list and flag connections whose pin is not listed. Pass when: Every pose connection names a pin that is in its node's ordered input pin list.
+- **Micro-insights:** Synopsis: Animation playback, graph inputs and morph updates that do not take effect (syn_D09_6_w43). API names were checked against Roblox creator-docs as cached on 2027-01-01.
+- **Linked challenges:** `pairs_with` `fm_roblox_animation_graph_hard_limits_prevent_loading`: Animation graph inputs and limits both decide whether graph content plays.
+- **Playbooks:** [roblox/GENRE_KITS_AND_CHARACTERS.md](../../engines/roblox/GENRE_KITS_AND_CHARACTERS.md#wave-43-troubleshooting)
+- **Sources:** [1](https://create.roblox.com/docs/reference/engine/classes/AnimationNodeDefinition)
+- **Attribution:** Roblox Creator Documentation, licensed CC BY 4.0 (code samples MIT); content paraphrased
+
+### A Roblox AnimationConstraint at the root of a multi-body chain oscillates even at critical damping (`ch_roblox_animationconstraint_root_low_frequency_oscillation`)
+- **Platforms / Engine / Language:** roblox | `roblox` | luau
+- **Symptom:** A physically driven joint at the base of a chain of parts slowly wobbles around its target, although AngularDamping is set to 1.
+- **Root cause:** Even with AngularDamping set to 1 (critical damping), an AnimationConstraint at the root of a multi-body mechanism may still show low-frequency oscillation because it does not see the full effective mass of the downstream chain. AngularDamping is only used when AnimationConstraint.IsKinematic is false.
+- **Fix:** Increase both AnimationConstraint.AngularStrength and AngularDamping beyond their defaults for root joints of multi-body chains, and confirm IsKinematic is false if damping is expected to apply.
+- **Self-check (runtime):** Drive the root joint of the chain to a target orientation and record the angle over time; repeat after raising AngularStrength and AngularDamping. Pass when: The root joint settles without visible low-frequency oscillation.
+- **Micro-insights:** Synopsis: Physics-driven joints that oscillate or skip velocities (syn_D09_4_w43). API names were checked against Roblox creator-docs as cached on 2027-01-01.
+- **Linked challenges:** `pairs_with` `ch_roblox_animationconstraint_c0_readonly_and_joint_lookup`: AnimationConstraint settings and joint setup affect driven motion.
+- **Playbooks:** [roblox/GENRE_KITS_AND_CHARACTERS.md](../../engines/roblox/GENRE_KITS_AND_CHARACTERS.md#wave-43-troubleshooting)
+- **Sources:** [1](https://create.roblox.com/docs/reference/engine/classes/AnimationConstraint)
+- **Attribution:** Roblox Creator Documentation, licensed CC BY 4.0 (code samples MIT); content paraphrased
+
+### Roblox Animator:ApplyJointVelocities does nothing while the rig's joints are still connected (`ch_roblox_applyjointvelocities_skipped_while_joints_connected`)
+- **Platforms / Engine / Language:** roblox | `roblox` | luau
+- **Symptom:** A ragdoll or physics handoff calls ApplyJointVelocities so limbs keep their animated motion, but the parts do not get those velocities.
+- **Root cause:** Animator:ApplyJointVelocities does not apply velocities for a joint if both of the joint's parts are currently part of the same assembly, for example if they are still connected directly or indirectly by motors or welds. It also does not disable or remove the joints.
+- **Fix:** Disable or remove the rigid joints from the assembly before calling Animator:ApplyJointVelocities with the Motor6D list, so the parts are no longer in the same assembly.
+- **Self-check (runtime):** Call ApplyJointVelocities while joints are connected and after removing them, and compare the resulting part velocities with the animated motion. Pass when: Joint velocities are applied after the rigid joints are removed, and the ragdoll keeps the motion of the animation.
+- **Micro-insights:** Synopsis: Physics-driven joints that oscillate or skip velocities (syn_D09_4_w43). API names were checked against Roblox creator-docs as cached on 2027-01-01.
+- **Linked challenges:** `pairs_with` `ch_ragdoll_explosion_jitter_guards`: Ragdoll transitions depend on joint state and velocities.; `pairs_with` `fm_roblox_procedural_pose_ignored_on_animationconstraint_rigs`: AnimationConstraint rigs change how joint motion is applied.
+- **Playbooks:** [roblox/GENRE_KITS_AND_CHARACTERS.md](../../engines/roblox/GENRE_KITS_AND_CHARACTERS.md#wave-43-troubleshooting)
+- **Sources:** [1](https://create.roblox.com/docs/reference/engine/classes/Animator)
+- **Attribution:** Roblox Creator Documentation, licensed CC BY 4.0 (code samples MIT); content paraphrased
+
+### InterpolateSmooth is not supported on three.js QuaternionKeyframeTrack (`ch_threejs_quaternion_keyframe_track_interpolatesmooth_unsupported`)
+- **Platforms / Engine / Language:** web, vr | `threejs` | js_ts
+- **Symptom:** A rotation animation asks for smooth interpolation on a quaternion track, expecting eased rotation between keyframes.
+- **Root cause:** The QuaternionKeyframeTrack constructor accepts an interpolation type, but InterpolateSmooth is not supported for quaternions; the documented choices are InterpolateLinear and InterpolateDiscrete.
+- **Fix:** Use InterpolateLinear (spherical linear interpolation) or InterpolateDiscrete for quaternion tracks, and add more keyframes or shape the timing of the clip if smoother easing is needed.
+- **Self-check (runtime):** Create quaternion tracks with each interpolation option and check the console and the resulting rotations for unsupported interpolation. Pass when: Quaternion tracks use only InterpolateLinear or InterpolateDiscrete.
+- **Micro-insights:** Synopsis: Animation playback, graph inputs and morph updates that do not take effect (syn_D09_6_w43). API names were checked against three.js r188.
+- **Linked challenges:** `pairs_with` `fm_roblox_curve_editor_converts_quaternions_to_euler`: Quaternion interpolation choices affect rotation animation.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-43-troubleshooting), [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-43-troubleshooting)
+- **Sources:** [1](https://github.com/mrdoob/three.js/blob/r188/src/animation/tracks/QuaternionKeyframeTrack.js)
+- **Attribution:** three.js r188 source and documentation comments, licensed MIT; content paraphrased
+
+### Babylon.js morph target changes are not applied while areUpdatesFrozen is true (`ch_babylon_morph_target_updates_frozen_not_applied`)
+- **Platforms / Engine / Language:** web | `babylon` | js_ts
+- **Symptom:** A facial or shape animation changes morph target influences or data, but the mesh does not change.
+- **Root cause:** MorphTargetManager.areUpdatesFrozen indicates that adding a new target or updating an existing target will not update the underlying data buffers.
+- **Fix:** Set morphTargetManager.areUpdatesFrozen to false when morph targets are added or changed and the mesh should update, and freeze updates only while batching changes that will be applied afterward.
+- **Self-check (runtime):** Change a morph target influence while areUpdatesFrozen is true and then false, and compare the rendered mesh. Pass when: Morph target changes appear on the mesh whenever they are meant to, because updates are not left frozen.
+- **Micro-insights:** Synopsis: Animation playback, graph inputs and morph updates that do not take effect (syn_D09_6_w43). API names were checked against Babylon.js 9.40.0.
+- **Linked challenges:** `pairs_with` `fm_babylon_gltf_morph_animation_stutters_crossing_zero`: Morph target updates depend on manager state.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-43-troubleshooting)
+- **Sources:** [1](https://github.com/BabylonJS/Babylon.js/blob/9.40.0/packages/dev/core/src/Morph/morphTargetManager.ts)
+- **Attribution:** Babylon.js 9.40.0 source and documentation comments, licensed Apache-2.0; content paraphrased

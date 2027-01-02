@@ -1942,6 +1942,69 @@ In three.js WebGLRenderer, tone mapping and output color space are applied only 
 - `ch_roblox_specialmesh_keeps_part_collision` (D08) **pairs_with** `ch_roblox_bone_animation_does_not_change_collision_shape` (D09): Visual changes do not change the Roblox collision shape.
 - `ch_threejs_tone_mapping_skipped_on_render_target` (D08) **pairs_with** `engine_vr_xr_pack` (D18): VR guidance for this challenge.
 
+### Wave 43 domain synopsis: D08
+
+D08: Lighting, material and tile settings can be ignored because of material type, renderer backend, version or a missing refresh step.
+
+**Domain meta-thought (steward-D08):** Before changing art, check whether the material, light, backend or layer actually uses the setting, and whether a refresh call is required.
+
+### Wave 43: Lights and shadows that ignore a setting or no longer apply (syn_D08_5_w43)
+
+*D08.5 Lighting, Shadows, GI & Reflections; synthesized for lead-D08-5 and steward-D08.*
+
+Lighting that looks wrong is often a setting the renderer never reads. A three.js MeshMatcapMaterial can cast shadows but never receives them, because the matcap image already holds baked lighting. LightProbe is deprecated in r188 and is no longer evaluated by WebGLRenderer or WebGPURenderer. A DirectionalLight takes its direction from its position and target, so rotating it does nothing. In Babylon.js, enableSoftTransparentShadow only works when transparencyShadow is also true.
+
+**Setup conditions:** babylon (9.40.0), threejs (r188).
+
+**Nodes:** `ch_threejs_matcap_casts_but_does_not_receive_shadows`, `ch_threejs_lightprobe_no_longer_evaluated`, `ch_threejs_directional_light_rotation_has_no_effect`, `ch_babylon_soft_transparent_shadows_need_transparency_shadow`.
+
+**Backlog assignments:** `D08.5-018`.
+
+**Disagreements and trade-offs:** Matcap surfaces intentionally skip received shadows; switching to a lit material changes the stylized look.
+
+**Meta-thought:** When lighting ignores a change, check whether the material, light type or renderer version uses that setting at all before adjusting art.
+
+**Hypotheses:** Consider but test: a scene scan that warns when a DirectionalLight's rotation is changed by gameplay code could catch sun-direction bugs early.
+
+### Wave 43: Material and texture options that need a matching mode or loader option (syn_D08_4_w43)
+
+*D08.4 Causal Surface Wear, PBR Materials & Texture Memory; synthesized for lead-D08-4 and steward-D08.*
+
+Three.js material and texture options can be silently ignored. With WebGLRenderer and the WebGL backend of WebGPURenderer, Texture.flipY and premultiplyAlpha have no effect on ImageBitmap images, so the options belong on ImageBitmapLoader.setOptions; the WebGPU backend does apply them. Custom blend factors need material.blending set to CustomBlending, and SubtractiveBlending and MultiplyBlending need premultipliedAlpha. Sheen stays invisible while sheenColor keeps its default black.
+
+**Setup conditions:** threejs (r188).
+
+**Nodes:** `ch_threejs_imagebitmap_ignores_texture_flipy_and_premultiply`, `ch_threejs_custom_blend_factors_need_customblending`, `ch_threejs_sheen_invisible_with_default_black_sheen_color`.
+
+**Backlog assignments:** `D08.4-013`.
+
+**Meta-thought:** Check the prerequisites of a material option, including which renderer backend is active, before concluding the option is broken.
+
+**Hypotheses:** 
+
+### Wave 43: Tile layers that do not refresh after edits (syn_D08_2_w43)
+
+*D08.2 2D Sprites, Pixel Art & Tilemaps; synthesized for lead-D08-2 and steward-D08.*
+
+A Phaser TilemapGPULayer draws from a GPU data texture and does not update when tiles change. generateLayerDataTexture is called automatically only by setTileset, so runtime tile edits need an explicit call.
+
+**Setup conditions:** phaser (4.3.0).
+
+**Nodes:** `ch_phaser_tilemap_gpu_layer_stale_after_tile_edit`.
+
+**Backlog assignments:** `D08.2-010`.
+
+**Meta-thought:** After editing GPU-backed tile data, regenerate the data the renderer reads and compare pixels.
+
+**Hypotheses:** 
+
+### Wave 43 cross-domain links
+
+- `ch_threejs_lightprobe_no_longer_evaluated` (D08) **pairs_with** `engine_vr_xr_pack` (D18): VR guidance for this challenge.
+- `ch_threejs_directional_light_rotation_has_no_effect` (D08) **pairs_with** `engine_vr_xr_pack` (D18): VR guidance for this challenge.
+- `ch_babylon_soft_transparent_shadows_need_transparency_shadow` (D08) **pairs_with** `engine_vr_xr_pack` (D18): VR guidance for this challenge.
+- `ch_phaser_tilemap_gpu_layer_stale_after_tile_edit` (D08) **pairs_with** `fm_phaser_tilemap_offset_when_tileset_tile_size_differs` (D07): Tilemap rendering depends on regenerated or matching layer data.
+
 ### Cross-domain links
 
 Typed edges that connect this domain to other domains after the Wave 3 merge. Hypothesis links are untested.
@@ -4669,3 +4732,102 @@ Added by Wave 32 thin-coverage research (December 30, 2026). Each entry mirrors 
 - **Playbooks:** [roblox/ASSETS_3D_VFX_AUDIO_UI.md](../../engines/roblox/ASSETS_3D_VFX_AUDIO_UI.md#wave-42-troubleshooting)
 - **Sources:** [1](https://create.roblox.com/docs/effects/particle-emitters), [2](https://create.roblox.com/docs/reference/engine/classes/ParticleEmitter)
 - **Attribution:** Roblox Creator Documentation, licensed CC BY 4.0 (code samples MIT); content paraphrased
+
+## Wave 43: Challenge Playbook & Micro-Insights
+
+### A three.js MeshMatcapMaterial casts shadows but never shows shadows falling on it (`ch_threejs_matcap_casts_but_does_not_receive_shadows`)
+- **Platforms / Engine / Language:** web | `threejs` | js_ts
+- **Symptom:** A matcap-shaded character or prop drops a shadow on the floor, but shadows from other objects never darken the matcap surface.
+- **Root cause:** MeshMatcapMaterial does not respond to lights because the matcap image encodes baked lighting. It can cast a shadow onto an object that receives shadows, but it does not self-shadow or receive shadows.
+- **Fix:** If a surface must show received shadows, use a lit material such as MeshStandardMaterial or MeshLambertMaterial. Keep MeshMatcapMaterial for stylized surfaces where baked shading is intended, and do not expect receiveShadow to add shadows to it.
+- **Self-check (runtime):** Render a test scene with a shadow-casting light, a matcap mesh with receiveShadow true, and a caster above it; read back pixels on the matcap surface with and without the caster. Pass when: Either the matcap surface is intentionally unshadowed, or the surface that must receive shadows uses a lit material and darkens under the caster.
+- **Micro-insights:** Synopsis: Lights and shadows that ignore a setting or no longer apply (syn_D08_5_w43). API names were checked against three.js r188.
+- **Failed attempt (context_mismatch):** Setting receiveShadow true on a MeshMatcapMaterial. MeshMatcapMaterial does not respond to lights and does not receive shadows, so receiveShadow does not add shadows to it.
+- **Linked challenges:** `same_root_cause` `fm_babylon_shader_material_does_not_receive_shadows`: Both leave a surface unshadowed because the material does not receive shadows.; `pairs_with` `ch_threejs_sprite_castshadow_has_no_effect`: Casting and receiving shadows fail for different object and material types.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-43-troubleshooting)
+- **Sources:** [1](https://github.com/mrdoob/three.js/blob/r188/src/materials/MeshMatcapMaterial.js)
+- **Attribution:** three.js r188 source and documentation comments, licensed MIT; content paraphrased
+
+### Adding a three.js LightProbe to a scene has no effect (`ch_threejs_lightprobe_no_longer_evaluated`)
+- **Platforms / Engine / Language:** web, vr | `threejs` | js_ts
+- **Symptom:** A LightProbe is added to light a scene or character indirectly, but the lighting does not change.
+- **Root cause:** In three.js r188, LightProbe is deprecated and is no longer evaluated by WebGLRenderer or WebGPURenderer, so adding one to a scene has no effect.
+- **Fix:** Use LightProbeGrid (from three/addons/lighting/LightProbeGrid.js with WebGPURenderer), LightProbeGridWebGL (from three/addons/lighting/LightProbeGridWebGL.js with WebGLRenderer), or Scene.environment for indirect lighting instead of LightProbe, and remove leftover LightProbe objects so they are not mistaken for active lights.
+- **Self-check (runtime):** Render the scene with and without the LightProbe and compare the output; then replace it with Scene.environment, LightProbeGrid (WebGPURenderer), or LightProbeGridWebGL (WebGLRenderer) and compare again. Pass when: No code relies on LightProbe for lighting, and the intended indirect lighting comes from LightProbeGrid, LightProbeGridWebGL, or Scene.environment.
+- **Micro-insights:** Synopsis: Lights and shadows that ignore a setting or no longer apply (syn_D08_5_w43). API names were checked against three.js r188.
+- **Linked challenges:** `pairs_with` `fm_unity_light_probe_ringing_backside_spot`: Probe lighting can be missing or wrong depending on engine support.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-43-troubleshooting), [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-43-troubleshooting)
+- **Sources:** [1](https://github.com/mrdoob/three.js/blob/r188/src/lights/LightProbe.js)
+- **Attribution:** three.js r188 source and documentation comments, licensed MIT; content paraphrased
+
+### Rotating a three.js DirectionalLight does not change where it shines (`ch_threejs_directional_light_rotation_has_no_effect`)
+- **Platforms / Engine / Language:** web, vr | `threejs` | js_ts
+- **Symptom:** A script rotates a DirectionalLight to move the sun or change shadow direction, but the lighting and shadows stay the same.
+- **Root cause:** three.js DirectionalLight works like a target direct light: its direction is calculated from the light's position to its target position, so setting its rotation has no effect.
+- **Fix:** Move the light's position, or move directionalLight.target (and add the target to the scene if it is not there) so the line from position to target points the intended way.
+- **Self-check (runtime):** Rotate the DirectionalLight in a test and compare shadow direction before and after; then move its position or target and compare again. Pass when: Shadow and light direction follow the light position and target, and no gameplay code depends on DirectionalLight rotation.
+- **Micro-insights:** Synopsis: Lights and shadows that ignore a setting or no longer apply (syn_D08_5_w43). API names were checked against three.js r188.
+- **Failed attempt (context_mismatch):** Rotating a DirectionalLight to aim the sun or shadows. DirectionalLight direction comes from its position and target position, so changing rotation leaves lighting and shadows unchanged.
+- **Linked challenges:** `pairs_with` `ch_threejs_shadow_autoupdate_false_freezes_shadows`: Directional light direction and shadow updates both depend on how the light and shadow map are driven.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-43-troubleshooting), [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-43-troubleshooting)
+- **Sources:** [1](https://github.com/mrdoob/three.js/blob/r188/src/lights/DirectionalLight.js)
+- **Attribution:** three.js r188 source and documentation comments, licensed MIT; content paraphrased
+
+### three.js textures loaded as ImageBitmap ignore Texture.flipY and premultiplyAlpha on WebGL (`ch_threejs_imagebitmap_ignores_texture_flipy_and_premultiply`)
+- **Platforms / Engine / Language:** web | `threejs` | js_ts
+- **Symptom:** Textures loaded through ImageBitmapLoader appear upside down, or transparent edges look wrong, even though texture.flipY or texture.premultiplyAlpha was set.
+- **Root cause:** With WebGLRenderer and the WebGL backend of WebGPURenderer, Texture.flipY and Texture.premultiplyAlpha have no effect when the texture image is an ImageBitmap. Those options must be set on the loader with ImageBitmapLoader.setOptions before loading. The WebGPU backend applies the texture properties to ImageBitmap as well.
+- **Fix:** Call loader.setOptions with the needed imageOrientation and premultiplyAlpha before loading. To match the default Texture behavior, three.js documents { imageOrientation: 'flipY', premultiplyAlpha: 'none' }.
+- **Self-check (runtime):** Load a test image with a visible top marker through ImageBitmapLoader on the WebGL path, once with texture.flipY set and once with loader.setOptions, and compare orientation and edge colors. Pass when: ImageBitmap textures have the intended orientation and alpha edges on each renderer path the game uses.
+- **Micro-insights:** Synopsis: Material and texture options that need a matching mode or loader option (syn_D08_4_w43). API names were checked against three.js r188.
+- **Linked challenges:** `pairs_with` `fm_premultiplied_alpha_texture_dark_fringe_with_straight_blend`: Premultiply settings change texture edges and orientation handling.; `pairs_with` `ch_threejs_texture_dimensions_locked_after_first_use`: Texture upload options must be set before the texture is used.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-43-troubleshooting)
+- **Sources:** [1](https://github.com/mrdoob/three.js/blob/r188/src/loaders/ImageBitmapLoader.js), [2](https://github.com/mrdoob/three.js/blob/r188/src/textures/Texture.js)
+- **Attribution:** three.js r188 source and documentation comments, licensed MIT; content paraphrased
+
+### three.js blendSrc, blendDst or blendEquation settings have no effect (`ch_threejs_custom_blend_factors_need_customblending`)
+- **Platforms / Engine / Language:** web | `threejs` | js_ts
+- **Symptom:** A material sets custom blend factors for a glow, multiply or special blend, but it renders with normal blending.
+- **Root cause:** Material.blending must be set to CustomBlending before custom blending properties such as blendSrc, blendDst or blendEquation have any effect. Separately, SubtractiveBlending and MultiplyBlending require premultipliedAlpha to be true.
+- **Fix:** Set material.blending = THREE.CustomBlending when using custom blend factors or equations. When using SubtractiveBlending or MultiplyBlending, also set material.premultipliedAlpha = true.
+- **Self-check (runtime):** Render the material over a known background with the custom blend settings, once with the default blending and once with CustomBlending, and compare the blended pixels with the expected blend result. Pass when: Custom blend settings change the output only when blending is CustomBlending, and subtractive or multiply blending uses premultiplied alpha.
+- **Micro-insights:** Synopsis: Material and texture options that need a matching mode or loader option (syn_D08_4_w43). API names were checked against three.js r188.
+- **Linked challenges:** `pairs_with` `fm_premultiplied_alpha_texture_dark_fringe_with_straight_blend`: Blend modes and premultiplied alpha must match.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-43-troubleshooting)
+- **Sources:** [1](https://github.com/mrdoob/three.js/blob/r188/src/materials/Material.js)
+- **Attribution:** three.js r188 source and documentation comments, licensed MIT; content paraphrased
+
+### Raising sheen on a three.js MeshPhysicalMaterial shows no sheen (`ch_threejs_sheen_invisible_with_default_black_sheen_color`)
+- **Platforms / Engine / Language:** web | `threejs` | js_ts
+- **Symptom:** A fabric or velvet material sets sheen above zero, but no soft sheen highlight appears.
+- **Root cause:** MeshPhysicalMaterial.sheenColor is multiplied by sheen (and sheenColorMap RGB is multiplied by sheenColor), and sheenColor defaults to black (0x000000), so sheenColor must be a non-black color for sheen or sheenColorMap to be visible.
+- **Fix:** Set sheenColor to a non-black tint (for example 0xffffff when also using a sheenColorMap with the right colorSpace, since sheenColorMap is multiplied by sheenColor) in addition to setting sheen.
+- **Self-check (runtime):** Render the material with sheen set and the default sheenColor, then with a non-black sheenColor, and compare the edge highlight. Pass when: Sheen is visible when intended, because sheenColor is not black wherever sheen is above zero (including when sheenColorMap is used).
+- **Micro-insights:** Synopsis: Material and texture options that need a matching mode or loader option (syn_D08_4_w43). API names were checked against three.js r188.
+- **Linked challenges:** `pairs_with` `ch_threejs_custom_blend_factors_need_customblending`: A material feature can stay invisible until a related property is set.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-43-troubleshooting)
+- **Sources:** [1](https://github.com/mrdoob/three.js/blob/r188/src/materials/MeshPhysicalMaterial.js)
+- **Attribution:** three.js r188 source and documentation comments, licensed MIT; content paraphrased
+
+### A Phaser TilemapGPULayer keeps showing old tiles after the tile data is edited (`ch_phaser_tilemap_gpu_layer_stale_after_tile_edit`)
+- **Platforms / Engine / Language:** web | `phaser` | js_ts
+- **Symptom:** Tiles are changed, removed or placed at runtime on a GPU tilemap layer, but the screen still shows the previous tiles.
+- **Root cause:** A TilemapGPULayer renders from a GPU data texture. The layer can be edited, but it does not update automatically when tiles change; generateLayerDataTexture is called automatically only by setTileset.
+- **Fix:** After editing tile data in a TilemapGPULayer, call layer.generateLayerDataTexture() so the GPU texture matches the new tiles.
+- **Self-check (runtime):** Change a tile on a GPU layer in a test, render, and read the pixel at that tile before and after calling generateLayerDataTexture. Pass when: Every runtime tile edit on a GPU layer is followed by generateLayerDataTexture, and the rendered tiles match the layer data.
+- **Micro-insights:** Synopsis: Tile layers that do not refresh after edits (syn_D08_2_w43). API names were checked against Phaser 4.3.0.
+- **Linked challenges:** `pairs_with` `fm_phaser_tilemap_offset_when_tileset_tile_size_differs`: Tilemap rendering depends on regenerated or matching layer data.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-43-troubleshooting)
+- **Sources:** [1](https://github.com/phaserjs/phaser/blob/v4.3.0/src/tilemaps/TilemapGPULayer.js)
+- **Attribution:** Phaser 4.3.0 source and documentation comments, licensed MIT; content paraphrased
+
+### Babylon.js enableSoftTransparentShadow has no effect while transparencyShadow is off (`ch_babylon_soft_transparent_shadows_need_transparency_shadow`)
+- **Platforms / Engine / Language:** web, vr | `babylon` | js_ts
+- **Symptom:** Soft transparent shadows are enabled on a ShadowGenerator for glass or other semi-transparent casters, but those transparent meshes cast no shadow at all.
+- **Root cause:** When ShadowGenerator.transparencyShadow is false, transparent submeshes are skipped during shadow map rendering, so semi-transparent casters produce no shadow and enableSoftTransparentShadow has no effect. By definition, ShadowGenerator.transparencyShadow must be set to true for enableSoftTransparentShadow to work.
+- **Fix:** Set shadowGenerator.transparencyShadow = true before or together with enableSoftTransparentShadow, and check the alpha texture settings if the material uses an alpha texture.
+- **Self-check (runtime):** Render a semi-transparent caster with enableSoftTransparentShadow true and transparencyShadow false, then true, and confirm whether a soft transparent shadow appears under the caster. Pass when: Soft transparent shadows appear only when transparencyShadow is also true.
+- **Micro-insights:** Synopsis: Lights and shadows that ignore a setting or no longer apply (syn_D08_5_w43). API names were checked against Babylon.js 9.40.0.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-43-troubleshooting), [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-43-troubleshooting)
+- **Sources:** [1](https://github.com/BabylonJS/Babylon.js/blob/9.40.0/packages/dev/core/src/Lights/Shadows/shadowGenerator.ts)
+- **Attribution:** Babylon.js 9.40.0 source and documentation comments, licensed Apache-2.0; content paraphrased
