@@ -1638,6 +1638,81 @@ three.js KeyframeTrack.trim() keeps only existing keys inside the range and pres
 - `ch_phaser_stoponframe_requires_exact_animation_frame_object` (D09) **pairs_with** `ch_phaser_arcade_image_cannot_play_sprite_animations` (D03): Both concern Phaser frame animation behavior.
 - `ch_babylon_rootmotion_direction_snap_ignored_with_lateral_extraction` (D09) **pairs_with** `ch_babylon_ray_intersectsbox_ignores_ray_length` (D03): Movement direction and attack range both affect gameplay positioning.
 
+### Wave 45 domain synopsis: D09
+
+D09: Animation and deformation results can omit rotation, skip nodes, share source data, or stay on one client.
+
+**Domain meta-thought (steward-D09):** Compare the resulting pose or rig with the input, and check where animation data is stored and who receives it.
+
+### Wave 45: Deformation and skeleton construction that skip part of the input (syn_D09_2_w45)
+
+*D09.2 2D/3D Rigging, Skinning & Deformation Checks; synthesized for lead-D09-2 and steward-D09.*
+
+Roblox WrapDeformer:GetDeformedCFrameAsync() changes the position of the input CFrame but keeps its rotation. Babylon.js skeleton creation from a TransformNode hierarchy skips nodes without a rotation quaternion or nodes that are not TransformNodes.
+
+**Setup conditions:** babylon (9.40.0), roblox (creator docs, January 1, 2027).
+
+**Nodes:** `ch_roblox_wrapdeformer_deformed_cframe_changes_position_only`, `ch_babylon_skeleton_from_transformnode_hierarchy_skips_nodes`.
+
+**Backlog assignments:** `D09.2-014`.
+
+**Meta-thought:** Compare the constructed rig or deformed result with the input, including rotation and skipped nodes.
+
+**Hypotheses:** 
+
+### Wave 45: Root motion clips that share source animations (syn_D09_3_w45)
+
+*D09.3 Locomotion, Root Motion & Foot-Slide; synthesized for lead-D09-3 and steward-D09.*
+
+A Babylon.js RootMotionClip clones the source AnimationGroup without cloning animations, so animations the extraction does not rewrite are shared with the source unless cloneAnimations is true.
+
+**Setup conditions:** babylon (9.40.0).
+
+**Nodes:** `ch_babylon_rootmotionclip_inplace_group_shares_source_animations`.
+
+**Backlog assignments:** `D09.3-011`.
+
+**Meta-thought:** Treat derived animation groups as possibly sharing data with their source before editing them.
+
+**Hypotheses:** 
+
+### Wave 45: Procedural joint transforms that stay local (syn_D09_4_w45)
+
+*D09.4 IK, Procedural Motion & Secondary Motion; synthesized for lead-D09-4 and steward-D09.*
+
+Roblox procedural animation written to joint Transform does not replicate; Motor6D.Transform and Bone.Transform are marked NotReplicated.
+
+**Setup conditions:** roblox (creator docs, January 1, 2027).
+
+**Nodes:** `ch_roblox_procedural_transform_does_not_replicate`.
+
+**Backlog assignments:** `D09.4-016`.
+
+**Meta-thought:** Run procedural pose code on every client that must see it, or replicate the inputs instead of the resulting transforms.
+
+**Hypotheses:** 
+
+### Wave 45: Animation playback, retargeting and track queries (syn_D09_6_w45)
+
+*D09.6 Animation Graphs, Blending, Retargeting & Compression; synthesized for lead-D09-6 and steward-D09.*
+
+Animation helpers have conditions on their inputs and timing. Babylon.js AnimatorAvatar retargeting requires a source that animates TransformNodes. three.js clampWhenFinished holds the last frame only when the action finishes naturally, not when it is interrupted. A Phaser animation delay shows the previous frame unless showBeforeDelay is set. Roblox AnimationController:GetPlayingAnimationTracks() omits loaded tracks that are not playing.
+
+**Setup conditions:** babylon (9.40.0), phaser (4.3.0), roblox (creator docs, January 1, 2027), threejs (r188).
+
+**Nodes:** `ch_babylon_animatoravatar_retarget_requires_transformnode_source`, `ch_threejs_clampwhenfinished_no_effect_when_action_interrupted`, `ch_phaser_animation_delay_shows_previous_frame_unless_showbeforedelay`, `ch_roblox_animationcontroller_playing_tracks_omits_loaded_tracks`.
+
+**Backlog assignments:** `D09.6-019`.
+
+**Meta-thought:** Check the source type, the way playback ended, and whether a query returns loaded or playing tracks.
+
+**Hypotheses:** 
+
+### Wave 45 cross-domain links
+
+- `ch_roblox_procedural_transform_does_not_replicate` (D09) **pairs_with** `engine_vr_xr_pack` (D18): VR guidance for this challenge.
+- `ch_threejs_clampwhenfinished_no_effect_when_action_interrupted` (D09) **pairs_with** `engine_vr_xr_pack` (D18): VR guidance for this challenge.
+
 ### Cross-domain links
 
 Typed edges that connect this domain to other domains after the Wave 3 merge. Hypothesis links are untested.
@@ -3587,4 +3662,102 @@ Added by Wave 32 thin-coverage research (December 30, 2026). Each entry mirrors 
 - **Linked challenges:** `pairs_with` `ch_root_motion_crossfade_drift`: Both affect character travel produced by animation.; `pairs_with` `ch_babylon_ray_intersectsbox_ignores_ray_length`: Movement direction and attack range both affect gameplay positioning.
 - **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-44-troubleshooting)
 - **Sources:** [1](https://github.com/BabylonJS/Babylon.js/blob/9.40.0/packages/dev/core/src/Animations/rootMotion.ts)
+- **Attribution:** Babylon.js 9.40.0 source and documentation comments, licensed Apache-2.0; content paraphrased
+
+## Wave 45: Challenge Playbook & Micro-Insights
+
+### Roblox procedural joint Transform offsets are not seen by other players (`ch_roblox_procedural_transform_does_not_replicate`)
+- **Platforms / Engine / Language:** roblox, vr | `roblox` | luau
+- **Symptom:** A character's scripted aim or lean offset shows on the player's own screen, but other players see the character without it.
+- **Root cause:** The procedural animation guide says Transform doesn't replicate, and recommends replicating the small input that produces the pose, such as an aim angle or look target, so each client builds the pose itself. Motor6D.Transform and Bone.Transform are tagged NotReplicated in the API reference.
+- **Fix:** Send the input that drives the offset, for example through an UnreliableRemoteEvent that the server validates and stores as an attribute on the character, and have every client apply the offset locally from that attribute. The local player reads its own input directly.
+- **Self-check (runtime):** In a two-client play test, apply a procedural Transform offset on one client and capture the other client's view of that character, then repeat with the input replicated as an attribute. Pass when: Other clients show the offset only when the input is replicated and each client applies it locally.
+- **Micro-insights:** Synopsis: Procedural joint transforms that stay local (syn_D09_4_w45). API names were checked against Roblox creator-docs 5ed90bf, current on 2027-01-01.
+- **Linked challenges:** `pairs_with` `fm_roblox_procedural_pose_ignored_on_animationconstraint_rigs`: Both concern procedural joint transforms in Roblox.; `pairs_with` `ch_roblox_animator_server_vs_client_replication_split`: Both concern which side sees Roblox animation changes.
+- **Playbooks:** [roblox/GENRE_KITS_AND_CHARACTERS.md](../../engines/roblox/GENRE_KITS_AND_CHARACTERS.md#wave-45-troubleshooting), [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-45-troubleshooting)
+- **Sources:** [1](https://create.roblox.com/docs/animation/procedural-animation), [2](https://create.roblox.com/docs/reference/engine/classes/Motor6D), [3](https://create.roblox.com/docs/reference/engine/classes/Bone)
+- **Attribution:** Roblox Creator Documentation, licensed CC BY 4.0 (code samples MIT); content paraphrased
+
+### Roblox WrapDeformer:GetDeformedCFrameAsync() deforms position but not rotation (`ch_roblox_wrapdeformer_deformed_cframe_changes_position_only`)
+- **Platforms / Engine / Language:** roblox | `roblox` | luau
+- **Symptom:** An accessory placed with GetDeformedCFrameAsync() moves to the deformed body but keeps its original rotation, so it sits at the wrong angle.
+- **Root cause:** WrapDeformer:GetDeformedCFrameAsync() returns a CFrame deformed by the same deformation field as the parent MeshPart's geometry. The input and output are in the parent MeshPart's space, and only position, not rotation, is deformed.
+- **Fix:** Use the returned CFrame for position, and compute or author the accessory rotation separately when the deformation bends the surface.
+- **Self-check (runtime):** Deform a body with a WrapDeformer, call GetDeformedCFrameAsync() with a rotated input CFrame on a bent area, and compare the output rotation with the input rotation. Pass when: The output position follows the deformation, and the output rotation equals the input rotation unless rotation is handled separately.
+- **Micro-insights:** Synopsis: Deformation and skeleton construction that skip part of the input (syn_D09_2_w45). API names were checked against Roblox creator-docs 5ed90bf, current on 2027-01-01.
+- **Linked challenges:** `pairs_with` `fm_roblox_layered_accessory_identical_inner_outer_cage`: Both concern Roblox layered clothing deformation.
+- **Playbooks:** [roblox/GENRE_KITS_AND_CHARACTERS.md](../../engines/roblox/GENRE_KITS_AND_CHARACTERS.md#wave-45-troubleshooting)
+- **Sources:** [1](https://create.roblox.com/docs/reference/engine/classes/WrapDeformer)
+- **Attribution:** Roblox Creator Documentation, licensed CC BY 4.0 (code samples MIT); content paraphrased
+
+### Babylon.js AnimatorAvatar.retargetAnimationGroup() supports sources that animate transform nodes, not bones (`ch_babylon_animatoravatar_retarget_requires_transformnode_source`)
+- **Platforms / Engine / Language:** web | `babylon` | js_ts
+- **Symptom:** Retargeting an animation group onto an avatar leaves some bones unanimated or removes targeted animations.
+- **Root cause:** AnimatorAvatar.retargetAnimationGroup() retargets by matching source target names to avatar bone names, and for now supports only a source animation group that animates transform nodes, not bones, as glTF animations do. If no bone matches a targeted animation's target name, that targeted animation is removed from the animation group.
+- **Fix:** Retarget from a source group whose animations target transform nodes, such as a glTF import, and map differing names with the mapNodeNames option so matching animations are not removed.
+- **Self-check (runtime):** Retarget a glTF animation group and a bone-targeted animation group onto the same avatar, and compare the targeted animations in each result with the source. Pass when: The transform-node source retargets onto matching bones, and any source animation without a matching bone name is reported as removed.
+- **Micro-insights:** Synopsis: Animation playback, retargeting and track queries (syn_D09_6_w45). API names were checked against Babylon.js 9.40.0.
+- **Linked challenges:** `pairs_with` `fm_babylon_retarget_animation_group_resets_avatar_to_rest_pose`: Both concern Babylon.js avatar retargeting.; `pairs_with` `ch_retarget_rest_pose_silhouette`: Retargeting depends on the source rig.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-45-troubleshooting)
+- **Sources:** [1](https://github.com/BabylonJS/Babylon.js/blob/9.40.0/packages/dev/core/src/Animations/animatorAvatar.ts)
+- **Attribution:** Babylon.js 9.40.0 source and documentation comments, licensed Apache-2.0; content paraphrased
+
+### Babylon.js CreateSkeletonFromTransformNodeHierarchy() skips nodes without a rotation quaternion (`ch_babylon_skeleton_from_transformnode_hierarchy_skips_nodes`)
+- **Platforms / Engine / Language:** web | `babylon` | js_ts
+- **Symptom:** A skeleton built from a node hierarchy is missing bones, or child bones lose their parent.
+- **Root cause:** CreateSkeletonFromTransformNodeHierarchy() converts only nodes that have a rotationQuaternion and whose class name is TransformNode. Other nodes are skipped, and a bone's parent is looked up from its parent node's name, so a skipped parent leaves the child bone without that parent.
+- **Fix:** Give every node that should become a bone a rotationQuaternion before building the skeleton, and keep the bone chain made of TransformNode instances rather than meshes.
+- **Self-check (runtime):** Build a skeleton from a hierarchy where one middle node has no rotationQuaternion, and compare the bone count and parent links with the hierarchy. Pass when: Every intended bone exists, and each bone's parent matches the hierarchy.
+- **Micro-insights:** Synopsis: Deformation and skeleton construction that skip part of the input (syn_D09_2_w45). API names were checked against Babylon.js 9.40.0.
+- **Linked challenges:** `pairs_with` `ch_babylon_animatoravatar_retarget_requires_transformnode_source`: Both build animation data from TransformNode hierarchies.; `pairs_with` `ch_retargeted_library_missing_bone_tracks`: Missing bones or nodes break later animation.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-45-troubleshooting)
+- **Sources:** [1](https://github.com/BabylonJS/Babylon.js/blob/9.40.0/packages/dev/core/src/Bones/skeleton.functions.ts)
+- **Attribution:** Babylon.js 9.40.0 source and documentation comments, licensed Apache-2.0; content paraphrased
+
+### three.js AnimationAction.clampWhenFinished does not hold the pose when the action is interrupted (`ch_threejs_clampwhenfinished_no_effect_when_action_interrupted`)
+- **Platforms / Engine / Language:** web, vr | `threejs` | js_ts
+- **Symptom:** A one-shot animation set to hold its last frame snaps away when another action stops or crossfades it early.
+- **Root cause:** AnimationAction.clampWhenFinished pauses the action on its last frame when true, but it has no impact if the action is interrupted; it only has an effect if the last loop really finished.
+- **Fix:** Do not rely on clampWhenFinished to hold a pose when the action can be stopped early. If an interrupted action must hold its current pose, pause it or keep its weight explicitly.
+- **Self-check (runtime):** Play a LoopOnce action with clampWhenFinished true, stop it halfway through a crossfade to another action, and compare the pose with the same action allowed to finish. Pass when: The finished action holds its last frame, and any interrupted action is handled by explicit pose holding rather than clampWhenFinished.
+- **Micro-insights:** Synopsis: Animation playback, retargeting and track queries (syn_D09_6_w45). API names were checked against three.js r188.
+- **Linked challenges:** `pairs_with` `ch_threejs_looponce_action_does_not_replay_without_reset`: Both concern three.js actions that play once.; `pairs_with` `ch_threejs_animationaction_repetitions_ignored_for_looponce`: Both concern LoopOnce action settings.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-45-troubleshooting), [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-45-troubleshooting)
+- **Sources:** [1](https://github.com/mrdoob/three.js/blob/r188/src/animation/AnimationAction.js)
+- **Attribution:** three.js r188 source and documentation comments, licensed MIT; content paraphrased
+
+### A delayed Phaser animation keeps showing the previous frame unless showBeforeDelay is set (`ch_phaser_animation_delay_shows_previous_frame_unless_showbeforedelay`)
+- **Platforms / Engine / Language:** web | `phaser` | js_ts
+- **Symptom:** A sprite starts an animation with a delay, and during the delay it still shows the last frame of the previous animation.
+- **Root cause:** When an animation starts with a delay, Phaser sets the first frame immediately only if showBeforeDelay is true. Otherwise the frame is set when the delay expires and playback starts. showBeforeDelay defaults to false.
+- **Fix:** Set showBeforeDelay to true on the animation or in the play config when the first frame should appear during the delay.
+- **Self-check (runtime):** Play an animation with a delay after another animation, with showBeforeDelay false and then true, and capture the sprite during the delay. Pass when: With showBeforeDelay true the first frame of the new animation is visible during the delay.
+- **Micro-insights:** Synopsis: Animation playback, retargeting and track queries (syn_D09_6_w45). API names were checked against Phaser 4.3.0.
+- **Linked challenges:** `pairs_with` `ch_phaser_animation_mix_skipped_by_playafter`: Both concern Phaser animation playback options.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-45-troubleshooting)
+- **Sources:** [1](https://github.com/phaserjs/phaser/blob/v4.3.0/src/animations/AnimationState.js)
+- **Attribution:** Phaser 4.3.0 source and documentation comments, licensed MIT; content paraphrased
+
+### Roblox AnimationController:GetPlayingAnimationTracks() omits tracks that are loaded but not playing (`ch_roblox_animationcontroller_playing_tracks_omits_loaded_tracks`)
+- **Platforms / Engine / Language:** roblox | `roblox` | luau
+- **Symptom:** A cleanup script stops tracks returned by GetPlayingAnimationTracks(), but later finds loaded tracks it never recorded.
+- **Root cause:** AnimationController:GetPlayingAnimationTracks() returns the tracks currently being played by the AnimationController, and does not return tracks that have loaded but are not playing. The method is deprecated.
+- **Fix:** Keep references to tracks when loading them if loaded-but-stopped tracks must be tracked, and use Animator methods for new code.
+- **Self-check (runtime):** Load two animations on an AnimationController, play one, and compare GetPlayingAnimationTracks() with the tracks that were loaded. Pass when: Every loaded track is accounted for by stored references, including tracks that are not playing.
+- **Micro-insights:** Synopsis: Animation playback, retargeting and track queries (syn_D09_6_w45). API names were checked against Roblox creator-docs 5ed90bf, current on 2027-01-01.
+- **Linked challenges:** `pairs_with` `fm_roblox_animation_load_or_replication_context`: Both concern Roblox animation tracks and their Animator.
+- **Playbooks:** [roblox/GENRE_KITS_AND_CHARACTERS.md](../../engines/roblox/GENRE_KITS_AND_CHARACTERS.md#wave-45-troubleshooting)
+- **Sources:** [1](https://create.roblox.com/docs/reference/engine/classes/AnimationController)
+- **Attribution:** Roblox Creator Documentation, licensed CC BY 4.0 (code samples MIT); content paraphrased
+
+### A Babylon.js RootMotionClip in-place group shares animations with the source group by default (`ch_babylon_rootmotionclip_inplace_group_shares_source_animations`)
+- **Platforms / Engine / Language:** web | `babylon` | js_ts
+- **Symptom:** A tool edits keys on the in-place animation group of a RootMotionClip, and the original walk or run animation changes too.
+- **Root cause:** RootMotionClip builds its in-place group by cloning the source AnimationGroup without cloning animations, so animations the extraction does not rewrite are shared with the source. Only the rewritten root channels are separate. Creating the clip with cloneAnimations set to true clones every animation instead.
+- **Fix:** If the in-place group will be edited, create the RootMotionClip with cloneAnimations: true so the source keeps its own animations. Otherwise treat the shared animations as read-only.
+- **Self-check (runtime):** Create a RootMotionClip from a group with several animated bones, change a key on a non-root animation of clip.animationGroup, and read the same key on the source group; repeat with cloneAnimations: true. Pass when: With the default options the source key changes, and with cloneAnimations: true the source key stays unchanged.
+- **Micro-insights:** Synopsis: Root motion clips that share source animations (syn_D09_3_w45). API names were checked against Babylon.js 9.40.0.
+- **Linked challenges:** `pairs_with` `ch_babylon_rootmotion_direction_snap_ignored_with_lateral_extraction`: Both concern Babylon.js RootMotionClip options.; `pairs_with` `ch_root_motion_crossfade_drift`: Both concern root motion playback.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-45-troubleshooting)
+- **Sources:** [1](https://github.com/BabylonJS/Babylon.js/blob/9.40.0/packages/dev/core/src/Animations/rootMotion.ts), [2](https://github.com/BabylonJS/Babylon.js/blob/9.40.0/packages/dev/core/src/Animations/animationGroup.pure.ts)
 - **Attribution:** Babylon.js 9.40.0 source and documentation comments, licensed Apache-2.0; content paraphrased

@@ -1533,6 +1533,70 @@ Android fullscreen can leave the display cutout uncovered.
 
 **Meta-thought:** Run the self-check on each node: reproduce the failure, apply the fix, and confirm the pass condition.
 
+### Wave 45 domain synopsis: D18
+
+D18: WebXR helpers can apply settings only at session start, expose values only inside a session, or ignore axes, controllers, scaling or unsupported layers.
+
+**Domain meta-thought (steward-D18):** Configure XR before entering a session, and check which inputs a VR helper actually uses.
+
+### Wave 45: XR session settings and session-only values (syn_D18_1_w45)
+
+*D18.1 XR Engine Stacks & OpenXR Session Lifecycle; synthesized for lead-D18-1 and steward-D18.*
+
+Several WebXR settings are fixed when the session starts or are only readable inside it. three.js WebXRManager.setReferenceSpaceType() stores a new type but only warns while presenting, and the type is requested when the session starts. Babylon.js WebXRSessionManager.supportedFrameRates reads session.supportedFrameRates, so it is undefined outside a session. Babylon.js walking locomotion is compatible only with immersive-vr; enabling it as a required feature in immersive-ar throws.
+
+**Setup conditions:** babylon (9.40.0), threejs (r188).
+
+**Nodes:** `ch_threejs_xr_reference_space_type_change_while_presenting_only_warns`, `ch_babylon_webxr_supported_framerates_undefined_outside_session`, `ch_babylon_webxr_walking_locomotion_only_immersive_vr`.
+
+**Backlog assignments:** `D18.1-015`.
+
+**Meta-thought:** Configure XR session options before entering XR, and read session-only values only after the session starts and in a compatible session mode.
+
+**Hypotheses:** 
+
+### Wave 45: VR camera orientation and controller pointers (syn_D18_3_w45)
+
+*D18.3 Spatial Interaction: Grabbing, Throwing, Hands & UI; synthesized for lead-D18-3 and steward-D18.*
+
+VR camera and pointer helpers do less than their desktop names suggest. Babylon.js WebXRCamera.setTarget() turns only around the Y axis. scene.meshUnderPointer reports one controller's mesh, while getMeshUnderPointer(controllerId) selects a controller. Roblox VRService:GetRenderCFrame() accounts for the head only when Camera.HeadLocked is true.
+
+**Setup conditions:** babylon (9.40.0), roblox (creator docs, January 1, 2027).
+
+**Nodes:** `ch_babylon_webxr_camera_settarget_rotates_only_around_y`, `ch_babylon_webxr_scene_meshunderpointer_reports_one_controller`, `ch_roblox_vr_render_cframe_omits_head_when_headlocked_false`.
+
+**Backlog assignments:** `D18.3-013`.
+
+**Meta-thought:** Check which axes, controllers and head offsets a VR helper actually includes before using it for aiming or placement.
+
+**Hypotheses:** 
+
+### Wave 45: WebXR composition layers that ignore scale or are unavailable (syn_D18_7_w45)
+
+*D18.7 Spatial Audio, Mixed Reality & XR Testing; synthesized for lead-D18-7 and steward-D18.*
+
+Babylon.js WebXRSpatialLayerWrapper copies only the transform node's position and rotation, so scaling the node does not resize the layer. WebXRLayers.createQuadLayer() returns null when the active binding cannot create quad layers, unless fallbackMode is 'mesh'.
+
+**Setup conditions:** babylon (9.40.0).
+
+**Nodes:** `ch_babylon_webxr_spatial_layer_ignores_transform_node_scaling`, `ch_babylon_webxr_quad_layer_returns_null_when_binding_lacks_support`.
+
+**Backlog assignments:** `D18.7-010`.
+
+**Meta-thought:** Size XR layers through layer options, and handle a missing native layer instead of assuming creation succeeded.
+
+**Hypotheses:** 
+
+### Wave 45 cross-domain links
+
+- `ch_threejs_xr_reference_space_type_change_while_presenting_only_warns` (D18) **pairs_with** `ch_threejs_xr_custom_reference_space_cleared_on_session_start` (D02): Both concern which reference space a three.js XR session uses.
+- `ch_babylon_webxr_scene_meshunderpointer_reports_one_controller` (D18) **pairs_with** `ch_babylon_webxr_near_pointer_small_with_world_scaling` (D08): Both concern Babylon.js WebXR pointer selection.
+- `ch_babylon_webxr_scene_meshunderpointer_reports_one_controller` (D18) **pairs_with** `fm_aframe_cursor_click_uses_other_controllers_hovered_entity` (D03): Both mix up which controller a pointer result belongs to.
+- `ch_roblox_vr_render_cframe_omits_head_when_headlocked_false` (D18) **pairs_with** `ch_roblox_server_script_reads_stationary_workspace_camera` (D06): Both concern reading the Roblox camera or VR head pose from the wrong place.
+- `ch_babylon_webxr_spatial_layer_ignores_transform_node_scaling` (D18) **pairs_with** `ch_babylon_webxr_cube_layer_ignores_translation` (D08): Both concern transform components that WebXR layers do not copy.
+- `ch_babylon_webxr_spatial_layer_ignores_transform_node_scaling` (D18) **pairs_with** `ch_babylon_physics_shape_does_not_follow_mesh_scaling` (D06): Scaling can fail to reach a related object.
+- `ch_babylon_webxr_quad_layer_returns_null_when_binding_lacks_support` (D18) **pairs_with** `fm_babylon_mono_webxr_layer_treated_as_multiview` (D08): Both concern WebXR layer creation and support.
+
 ### Cross-domain links
 
 Typed edges that connect this domain to other domains after the Wave 3 merge. Hypothesis links are untested.
@@ -2091,3 +2155,101 @@ Added by Wave 32 thin-coverage research (December 30, 2026). Each entry mirrors 
 - **Attribution:** paraphrased from the cited Stack Overflow question and answer, licensed CC BY-SA.
 - **Self-check (measure):** Measure frame time in the headset and count dropped frames; assert the app meets the target frame rate. Pass when: The app sustains the headset frame rate with no reprojection judder.
 - **Sources:** [1](https://stackoverflow.com/questions/74182686)
+
+## Wave 45: Challenge Playbook & Micro-Insights
+
+### Changing the three.js XR reference space type during a VR session does not switch the space (`ch_threejs_xr_reference_space_type_change_while_presenting_only_warns`)
+- **Platforms / Engine / Language:** web, vr | `threejs` | js_ts
+- **Symptom:** A WebXR game switches from local-floor to local while presenting, but the player's height and origin stay as before.
+- **Root cause:** WebXRManager.setReferenceSpaceType() stores the requested type, but while presenting it only warns 'Cannot change reference space type while presenting.' The type is passed to session.requestReferenceSpace() when the session starts.
+- **Fix:** Set the reference space type with renderer.xr.setReferenceSpaceType() before the session starts. To use another type, exit VR and enter again.
+- **Self-check (runtime):** Enter VR, call renderer.xr.setReferenceSpaceType('local'), and compare renderer.xr.getReferenceSpace() before and after; then re-enter VR and check again. Pass when: The reference space does not change during the session, and the requested type is used after the next session start.
+- **Micro-insights:** Synopsis: XR session settings and session-only values (syn_D18_1_w45). API names were checked against three.js r188.
+- **Linked challenges:** `pairs_with` `ch_threejs_xr_custom_reference_space_cleared_on_session_start`: Both concern which reference space a three.js XR session uses.; `pairs_with` `fm_webxr_local_floor_must_be_requested_as_feature`: The reference space type must be available when the session starts.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-45-troubleshooting), [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-45-troubleshooting)
+- **Sources:** [1](https://github.com/mrdoob/three.js/blob/r188/src/renderers/webxr/WebXRManager.js)
+- **Attribution:** three.js r188 source and documentation comments, licensed MIT; content paraphrased
+
+### Babylon.js WebXRCamera.setTarget() turns only around the Y axis (`ch_babylon_webxr_camera_settarget_rotates_only_around_y`)
+- **Platforms / Engine / Language:** web, vr | `babylon` | js_ts
+- **Symptom:** A VR scene calls camera.setTarget() on the WebXR camera to look up or down at a target, but the view only turns left or right.
+- **Root cause:** WebXRCamera.setTarget() zeroes the Y component of the direction to the target before computing the yaw, and keeps the camera's existing pitch and roll. Unlike other Babylon.js cameras, it only rotates around the Y axis.
+- **Fix:** Do not rely on WebXRCamera.setTarget() for pitch. In VR the headset controls pitch, so use setTarget() only to set the horizontal facing, for example when placing the player at the start of a level.
+- **Self-check (runtime):** In a WebXR session, call the WebXR camera's setTarget() with a point above the camera and read the camera rotation before and after. Pass when: The yaw changes toward the target while pitch and roll stay unchanged.
+- **Micro-insights:** Synopsis: VR camera orientation and controller pointers (syn_D18_3_w45). API names were checked against Babylon.js 9.40.0.
+- **Linked challenges:** `pairs_with` `ch_threejs_webxr_lookat_moves_reference_space`: Both concern orienting the view in WebXR.; `pairs_with` `ch_vr_camera_rotation_comfort_axes`: Camera rotation in VR affects comfort.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-45-troubleshooting), [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-45-troubleshooting)
+- **Sources:** [1](https://github.com/BabylonJS/Babylon.js/blob/9.40.0/packages/dev/core/src/XR/webXRCamera.ts)
+- **Attribution:** Babylon.js 9.40.0 source and documentation comments, licensed Apache-2.0; content paraphrased
+
+### Babylon.js WebXR walking locomotion is not enabled in an immersive-ar session (`ch_babylon_webxr_walking_locomotion_only_immersive_vr`)
+- **Platforms / Engine / Language:** web, vr | `babylon` | js_ts
+- **Symptom:** Walking locomotion works in VR, but enabling it for an AR session throws 'required feature not compatible' or leaves the feature disabled.
+- **Root cause:** WebXRWalkingLocomotion.isCompatible() returns true only when the session mode is undefined or 'immersive-vr'. When the feature is not compatible, WebXRFeaturesManager.enableFeature() throws if the feature is required (the default) or warns and does not enable it if required is false.
+- **Fix:** Use walking locomotion only in immersive-vr sessions. For immersive-ar, use another locomotion method, and if the feature is optional pass required as false so enabling it does not throw.
+- **Self-check (runtime):** Start an immersive-ar session and enable the walking locomotion feature with default options, then repeat with required set to false. Pass when: The default call throws 'required feature not compatible' in immersive-ar, the optional call leaves the feature disabled, and the same feature enables in immersive-vr.
+- **Micro-insights:** Synopsis: XR session settings and session-only values (syn_D18_1_w45). API names were checked against Babylon.js 9.40.0.
+- **Linked challenges:** `pairs_with` `ch_vr_teleport_arc_targeting`: Teleport locomotion is an alternative when walking locomotion is unavailable.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-45-troubleshooting), [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-45-troubleshooting)
+- **Sources:** [1](https://github.com/BabylonJS/Babylon.js/blob/9.40.0/packages/dev/core/src/XR/features/WebXRWalkingLocomotion.pure.ts), [2](https://github.com/BabylonJS/Babylon.js/blob/9.40.0/packages/dev/core/src/XR/webXRFeaturesManager.ts)
+- **Attribution:** Babylon.js 9.40.0 source and documentation comments, licensed Apache-2.0; content paraphrased
+
+### Babylon.js scene.meshUnderPointer reports only one XR controller's hovered mesh (`ch_babylon_webxr_scene_meshunderpointer_reports_one_controller`)
+- **Platforms / Engine / Language:** web, vr | `babylon` | js_ts
+- **Symptom:** A two-handed VR menu checks scene.meshUnderPointer, but hovering with the other controller is not detected.
+- **Root cause:** The pointer selection feature notes that scene.meshUnderPointer returns only one mesh, from either the left or right controller. Each controller keeps its own meshUnderPointer, which WebXRControllerPointerSelection.getMeshUnderPointer(controllerId) returns.
+- **Fix:** When both controllers can point, query each controller with getMeshUnderPointer(controllerId) from the pointer selection feature instead of reading scene.meshUnderPointer.
+- **Self-check (runtime):** In a WebXR session with two controllers, point the left controller at one mesh and the right at another, then log scene.meshUnderPointer and getMeshUnderPointer() for each controller id. Pass when: Each controller's getMeshUnderPointer() returns the mesh that controller points at, even when scene.meshUnderPointer shows only one of them.
+- **Micro-insights:** Synopsis: VR camera orientation and controller pointers (syn_D18_3_w45). API names were checked against Babylon.js 9.40.0.
+- **Linked challenges:** `pairs_with` `ch_babylon_webxr_near_pointer_small_with_world_scaling`: Both concern Babylon.js WebXR pointer selection.; `pairs_with` `fm_aframe_cursor_click_uses_other_controllers_hovered_entity`: Both mix up which controller a pointer result belongs to.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-45-troubleshooting), [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-45-troubleshooting)
+- **Sources:** [1](https://github.com/BabylonJS/Babylon.js/blob/9.40.0/packages/dev/core/src/XR/features/WebXRControllerPointerSelection.pure.ts)
+- **Attribution:** Babylon.js 9.40.0 source and documentation comments, licensed Apache-2.0; content paraphrased
+
+### Babylon.js WebXR supportedFrameRates is undefined before the session starts (`ch_babylon_webxr_supported_framerates_undefined_outside_session`)
+- **Platforms / Engine / Language:** web, vr | `babylon` | js_ts
+- **Symptom:** A VR settings menu built before entering VR lists no supported refresh rates.
+- **Root cause:** WebXRSessionManager.supportedFrameRates returns this.session?.supportedFrameRates, and the documentation says the list is only available in-session. Before a session exists, the session is undefined, so the getter returns undefined.
+- **Fix:** Read supportedFrameRates after the XR session starts, for example from the session manager's session-init or state-change flow, and build the refresh-rate choices then.
+- **Self-check (runtime):** Read sessionManager.supportedFrameRates before entering VR and again after the session starts, on a headset that reports supported frame rates. Pass when: The value is undefined before the session and is a list of frame rates after the session starts.
+- **Micro-insights:** Synopsis: XR session settings and session-only values (syn_D18_1_w45). API names were checked against Babylon.js 9.40.0.
+- **Linked challenges:** `pairs_with` `ch_quest_compat_mode_refresh_rate`: Both concern VR refresh or frame rates reported by the device.; `pairs_with` `ch_babylon_webxr_walking_locomotion_only_immersive_vr`: Both depend on an active and compatible XR session.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-45-troubleshooting), [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-45-troubleshooting)
+- **Sources:** [1](https://github.com/BabylonJS/Babylon.js/blob/9.40.0/packages/dev/core/src/XR/webXRSessionManager.ts)
+- **Attribution:** Babylon.js 9.40.0 source and documentation comments, licensed Apache-2.0; content paraphrased
+
+### Scaling a Babylon.js transform node does not resize a WebXR composition layer (`ch_babylon_webxr_spatial_layer_ignores_transform_node_scaling`)
+- **Platforms / Engine / Language:** web, vr | `babylon` | js_ts
+- **Symptom:** A VR panel shown as a quad or cylinder layer keeps the same physical size after its transform node is scaled.
+- **Root cause:** WebXRSpatialLayerWrapper copies only the node's world position and rotation to the native layer. Its documentation states that the node's scaling does not affect the physical dimensions of the layer.
+- **Fix:** Set the layer's size through the layer creation options or the layer's size properties instead of scaling the transform node. Use the node only to position and rotate the layer.
+- **Self-check (runtime):** Create a quad layer attached to a transform node, scale the node by 2, and compare the layer's physical width and height before and after. Pass when: The layer keeps its physical size when the node is scaled, and changes size only when its own size is changed.
+- **Micro-insights:** Synopsis: WebXR composition layers that ignore scale or are unavailable (syn_D18_7_w45). API names were checked against Babylon.js 9.40.0.
+- **Linked challenges:** `pairs_with` `ch_babylon_webxr_cube_layer_ignores_translation`: Both concern transform components that WebXR layers do not copy.; `pairs_with` `ch_babylon_physics_shape_does_not_follow_mesh_scaling`: Scaling can fail to reach a related object.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-45-troubleshooting), [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-45-troubleshooting)
+- **Sources:** [1](https://github.com/BabylonJS/Babylon.js/blob/9.40.0/packages/dev/core/src/XR/features/Layers/WebXRCompositionLayer.ts)
+- **Attribution:** Babylon.js 9.40.0 source and documentation comments, licensed Apache-2.0; content paraphrased
+
+### Roblox Camera:GetRenderCFrame() leaves out the VR head pose when HeadLocked is false (`ch_roblox_vr_render_cframe_omits_head_when_headlocked_false`)
+- **Platforms / Engine / Language:** roblox, vr | `roblox` | luau
+- **Symptom:** A VR script reads Camera:GetRenderCFrame() to find where the player is looking, but after HeadLocked is set to false the result no longer follows the headset.
+- **Root cause:** Camera:GetRenderCFrame() returns the rendered camera CFrame including VR head movement, but the render CFrame accounts for the head only while Camera.HeadLocked is true (its default). With HeadLocked false, the head pose is not combined.
+- **Fix:** Keep HeadLocked true unless a custom head-tracking solution is provided; Roblox advises against disabling it because of motion sickness and latency optimizations. If it is disabled, read the head pose with VRService:GetUserCFrame(Enum.UserCFrame.Head) in a LocalScript and combine it yourself.
+- **Self-check (runtime):** In a VR play test, read GetRenderCFrame() while turning the headset with HeadLocked true, then set HeadLocked false and repeat. Pass when: With HeadLocked true the returned CFrame follows the headset; with HeadLocked false it does not, and the combined custom pose matches the headset.
+- **Micro-insights:** Synopsis: VR camera orientation and controller pointers (syn_D18_3_w45). API names were checked against Roblox creator-docs 5ed90bf, current on 2027-01-01.
+- **Linked challenges:** `pairs_with` `ch_roblox_server_script_reads_stationary_workspace_camera`: Both concern reading the Roblox camera or VR head pose from the wrong place.
+- **Playbooks:** [roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md](../../engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md#wave-45-troubleshooting), [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-45-troubleshooting)
+- **Sources:** [1](https://create.roblox.com/docs/reference/engine/classes/Camera), [2](https://create.roblox.com/docs/reference/engine/classes/VRService)
+- **Attribution:** Roblox Creator Documentation, licensed CC BY 4.0 (code samples MIT); content paraphrased
+
+### Babylon.js WebXRLayers.createQuadLayer() returns null when the XR binding cannot create quad layers (`ch_babylon_webxr_quad_layer_returns_null_when_binding_lacks_support`)
+- **Platforms / Engine / Language:** web, vr | `babylon` | js_ts
+- **Symptom:** A VR UI panel or video quad created as a WebXR quad layer never appears, and the code later fails when it uses the returned layer.
+- **Root cause:** createQuadLayer() returns null when the active graphics binding does not support quad layers, or when a WebGPU binding lacks getSubImage(). Unless fallbackMode is 'mesh', Babylon.js logs a warning that the layer was skipped and projection rendering remains active. With fallbackMode 'mesh', a mesh fallback is created instead only when '@babylonjs/core/XR/features/WebXRLayersFallback' has been imported (without that side-effect import, Babylon.js logs a warning and still returns null), and fallbackTexture is required for that mode. Creating a layer outside a WebXR session throws.
+- **Fix:** Check the result of createQuadLayer() for null before using it. If the layer must appear on devices without native quad layers, import '@babylonjs/core/XR/features/WebXRLayersFallback', pass fallbackMode: 'mesh' and a fallbackTexture, and create layers only after the XR session has started.
+- **Self-check (runtime):** In a WebXR session on a runtime or binding without quad layer support, call createQuadLayer() with default options, again with fallbackMode 'mesh' and a fallbackTexture after importing '@babylonjs/core/XR/features/WebXRLayersFallback', and inspect the return values. Pass when: The default call returns null and logs the skipped-layer warning, the mesh fallback returns a wrapper, and code that uses the layer handles a null result.
+- **Micro-insights:** Synopsis: WebXR composition layers that ignore scale or are unavailable (syn_D18_7_w45). API names were checked against Babylon.js 9.40.0.
+- **Linked challenges:** `pairs_with` `fm_babylon_mono_webxr_layer_treated_as_multiview`: Both concern WebXR layer creation and support.; `pairs_with` `ch_babylon_webxr_spatial_layer_ignores_transform_node_scaling`: Both concern Babylon.js WebXR composition layers.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-45-troubleshooting), [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-45-troubleshooting)
+- **Sources:** [1](https://github.com/BabylonJS/Babylon.js/blob/9.40.0/packages/dev/core/src/XR/features/WebXRLayers.pure.ts)
+- **Attribution:** Babylon.js 9.40.0 source and documentation comments, licensed Apache-2.0; content paraphrased
