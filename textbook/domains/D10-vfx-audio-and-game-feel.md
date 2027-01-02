@@ -2218,7 +2218,7 @@ Visual bugs here come from particle lifetime, draw state, font cache pages, GPU 
 
 **Roblox Studio simulation and sound settings can mislead tests or players (syn_D10_roblox_w53):** Network Simulator presets apply only after Apply, and sound roll-off and volume settings can sound abrupt or overwhelming. Check the setting before trusting the result.
 
-**Nodes:** `ch_roblox53_low_rolloff_max_distance_cuts_sound_abruptly`, `ch_roblox53_sound_volume_above_two_overwhelming`
+**Nodes:** `ch_roblox53_sound_volume_above_two_overwhelming`
 
 **Unreal tests and audio depend on setup, plugins and collision (syn_D10_unreal_w53):** Automation tests need independent setup, and occlusion, volumes and ambient loops depend on settings. Check the documented requirement before changing the scene.
 
@@ -2845,7 +2845,7 @@ Added by Wave 32 thin-coverage research (December 30, 2026). Each entry mirrors 
 - **Platforms / Engine / Language:** web, mobile | `pixijs` | js_ts
 - **Symptom:** With the HTML audio backend, calling stop() right after play() leaves the sound playing, and a looping sound never ends.
 - **Root cause:** The internal stop only paused the audio element after its asynchronous play event had marked it as playing, so a stop in the same tick as play() did nothing. After a stop the instance was destroyed, so nothing could stop the element later.
-- **Fix:** Update to @pixi/sound 6.0.3 or later, which contains pull request #299. The element is now always paused, and the AbortError that play() raises when a pause interrupts it is caught.
+- **Fix:** Update to @pixi/sound 6.0.2 or later (also backported to 5.2.4), which contains pull request #299. The element is now always paused, and the AbortError that play() raises when a pause interrupts it is caught.
 - **Self-check (runtime):** On the HTML audio backend, call play() and stop() in the same tick, for a normal and a looping sound, and check that nothing is heard. Pass when: Both sounds stay silent after the immediate stop.
 - **Micro-insights:** Synopsis: PixiJS and @pixi/sound fixes depend on the installed release (syn_D10_pixijs_w53). API names were checked against PixiJS v8.24.0 (source faa85b9) and @pixi/sound 6.2.0 (source b059b1d).
 - **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-53-troubleshooting)
@@ -2868,7 +2868,7 @@ Added by Wave 32 thin-coverage research (December 30, 2026). Each entry mirrors 
 - **Platforms / Engine / Language:** web, mobile | `pixijs` | js_ts
 - **Symptom:** A muted sound is paused and resumed, and it comes back audible even though it is still marked muted.
 - **Root cause:** Resuming rebuilt playback through play() without the muted flag, and on Web Audio it also dropped the instance filters.
-- **Fix:** Update to @pixi/sound 6.0.3 or later, which contains pull request #288. Mute and filters are kept when a paused instance resumes.
+- **Fix:** Update to @pixi/sound 6.0.2 or later (also backported to 5.2.4), which contains pull request #288. Mute and filters are kept when a paused instance resumes.
 - **Self-check (runtime):** Mute an instance with filters, pause and resume it, and measure the output volume. Pass when: The output stays silent while muted, and the filters are still applied.
 - **Micro-insights:** Synopsis: PixiJS and @pixi/sound fixes depend on the installed release (syn_D10_pixijs_w53). API names were checked against PixiJS v8.24.0 (source faa85b9) and @pixi/sound 6.2.0 (source b059b1d).
 - **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-53-troubleshooting)
@@ -3041,18 +3041,6 @@ Added by Wave 32 thin-coverage research (December 30, 2026). Each entry mirrors 
 - **Playbooks:** [mobile/PLAYBOOK.md](../../engines/mobile/PLAYBOOK.md#wave-53-troubleshooting)
 - **Sources:** [1](https://developer.apple.com/documentation/spritekit/skaction/playsoundfilenamed(_:waitforcompletion:))
 - **Attribution:** Apple developer documentation, copyright Apple; content paraphrased
-
-### A Roblox positional Sound cuts off abruptly at its maximum roll-off distance (`ch_roblox53_low_rolloff_max_distance_cuts_sound_abruptly`)
-- **Platforms / Engine / Language:** roblox | `roblox` | luau
-- **Symptom:** A sound near a part suddenly goes silent as the player walks away, instead of fading out.
-- **Root cause:** For most Inverse and Linear roll-off modes, a low RollOffMaxDistance makes the sound cut off when the listener reaches that distance.
-- **Fix:** Raise RollOffMaxDistance so the sound fades gradually before it becomes silent, and check the RollOffMode.
-- **Self-check (measure):** Walk the listener away from the sound and record volume against distance. Pass when: The volume fades gradually and does not drop suddenly to silence.
-- **Micro-insights:** Synopsis: Roblox Studio simulation and sound settings can mislead tests or players (syn_D10_roblox_w53). API names were checked against Roblox Creator Documentation (creator-docs 5ed90bf, current on 2027-01-02).
-- **Linked challenges:** `pairs_with` `ch_roblox53_sound_volume_above_two_overwhelming`: Both are Roblox Sound settings that make positional audio unpleasant.
-- **Playbooks:** [roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md](../../engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md#wave-53-troubleshooting)
-- **Sources:** [1](https://create.roblox.com/docs/sound/objects)
-- **Attribution:** Roblox Creator Documentation, licensed CC BY 4.0 (code samples MIT); content paraphrased
 
 ### A Roblox Sound with a high Volume is overwhelming (`ch_roblox53_sound_volume_above_two_overwhelming`)
 - **Platforms / Engine / Language:** roblox | `roblox` | luau

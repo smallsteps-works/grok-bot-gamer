@@ -773,10 +773,6 @@ Editor previews, lobbies and reconnection can drop changes or get stuck. A Colys
 
 ### Wave 53 domain synopsis: D01
 
-**OpenXR state must be read from the runtime, not assumed (syn_D01_agnostic_w53):** Conformance automation, user presence, visibility masks and eye gaze can be delayed, unavailable or inactive. Check the reported state and handle the missing case.
-
-**Nodes:** `ch_openxr53_user_presence_inferred_from_session_state`, `ch_openxr53_eye_gaze_inactive_until_permission_or_subnominal`
-
 **Cocos Creator fixes may be on the v3.8.9 branch but not in 3.8.8 (syn_D01_cocos_w53):** Layout, sliders, tilemaps, particles, meshes and native iOS builds fail in specific cases. Check whether the installed version contains the fix, and treat unmerged workarounds as consider-but-test.
 
 **Nodes:** `ch_cocos53_frozen_color_constant_overwritten_by_property_default`, `ch_cocos53_native_texture_init_default_loses_image`
@@ -1997,26 +1993,3 @@ Added by Wave 32 thin-coverage research (December 30, 2026). Each entry mirrors 
 - **Playbooks:** [mobile/PLAYBOOK.md](../../engines/mobile/PLAYBOOK.md#wave-53-troubleshooting), [pc/PLAYBOOK.md](../../engines/pc/PLAYBOOK.md#wave-53-troubleshooting)
 - **Sources:** [1](https://github.com/cocos/cocos-engine/blob/14bdffb9c4ae96e1f9d1edf3979c5f26c8d4a856/cocos/asset/assets/texture-2d.jsb.ts)
 - **Attribution:** Cocos Creator engine source, licensed MIT; content paraphrased
-
-### A VR game pauses or resumes wrongly when it guesses headset removal from the session state (`ch_openxr53_user_presence_inferred_from_session_state`)
-- **Platforms / Engine / Language:** vr | `agnostic` | none
-- **Symptom:** A VR game keeps running, or pauses at the wrong time, when the player takes off or puts on the headset, and behaves differently on different headsets.
-- **Root cause:** User presence is decoupled from the session lifecycle. The link between session state and user presence may not hold consistently across runtimes.
-- **Fix:** Use XR_EXT_user_presence where supported: check supportsUserPresence, and read XrEventDataUserPresenceChangedEXT events from xrPollEvent. The runtime queues this event when a session starts running, and stops queueing it after xrEndSession.
-- **Self-check (runtime):** On each supported runtime, take off and put on the headset, and log session state changes and user presence events. Pass when: Pause and resume follow the user presence events, and the game does not depend on session state alone for presence.
-- **Micro-insights:** Synopsis: OpenXR state must be read from the runtime, not assumed (syn_D01_agnostic_w53). API names were checked against the primary sources named in this node.
-- **Linked challenges:** `pairs_with` `ch_openxr53_eye_gaze_inactive_until_permission_or_subnominal`: Both are OpenXR input states that must be read from the runtime instead of assumed.
-- **Playbooks:** [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-53-troubleshooting)
-- **Sources:** [1](https://github.com/KhronosGroup/OpenXR-Docs/blob/ef3d049528b86fcab49f6ac19e8e136f5fa39ef8/specification/sources/chapters/extensions/ext/ext_user_presence.adoc)
-- **Attribution:** Khronos OpenXR specification 1.1.67, licensed CC BY 4.0; content paraphrased
-
-### VR eye-gaze aiming does nothing, or jumps, even though the eye gaze extension is enabled (`ch_openxr53_eye_gaze_inactive_until_permission_or_subnominal`)
-- **Platforms / Engine / Language:** vr | `agnostic` | none
-- **Symptom:** Eye-gaze aiming or targeting in VR never activates, or follows a low-quality gaze that behaves differently between users and headsets.
-- **Root cause:** If the runtime has a permission system for the eye tracker, it must set isActive to XR_FALSE and clear the tracked and valid location bits until the app is allowed access. A sub-nominal eye gaze pose must clear XR_SPACE_LOCATION_POSITION_TRACKED_BIT, and some manufacturers do not provide sub-nominal poses at all.
-- **Fix:** Check supportsEyeGazeInteraction, handle the permission prompt, and use the gaze for aiming only when the pose is active and the tracked bit is set. Do not rely on sub-nominal poses. Eye tracking data is sensitive, so ask the user before storing or transferring it.
-- **Self-check (runtime):** Start the app before granting eye-tracking permission, then grant it, and log isActive and the tracked bits each frame. Pass when: Aiming stays off while permission is missing or the pose is untracked, and turns on only with an active, tracked gaze.
-- **Micro-insights:** Synopsis: OpenXR state must be read from the runtime, not assumed (syn_D01_agnostic_w53). API names were checked against the primary sources named in this node.
-- **Playbooks:** [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-53-troubleshooting)
-- **Sources:** [1](https://github.com/KhronosGroup/OpenXR-Docs/blob/ef3d049528b86fcab49f6ac19e8e136f5fa39ef8/specification/sources/chapters/extensions/ext/ext_eye_gaze_interaction.adoc)
-- **Attribution:** Khronos OpenXR specification 1.1.67, licensed CC BY 4.0; content paraphrased

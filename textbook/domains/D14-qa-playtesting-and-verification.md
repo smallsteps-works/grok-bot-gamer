@@ -1387,7 +1387,7 @@ Some regressions repeat work or events. A PixiJS parent's on-property handler ra
 
 **Roblox Studio simulation and sound settings can mislead tests or players (syn_D14_roblox_w53):** Network Simulator presets apply only after Apply, and sound roll-off and volume settings can sound abrupt or overwhelming. Check the setting before trusting the result.
 
-**Nodes:** `ch_roblox53_network_simulator_preset_not_applied_until_apply`, `ch_roblox53_ideal_fiber_preset_adds_latency`, `ch_roblox53_temporary_text_limit_from_non_chat_surfaces`
+**Nodes:** `ch_roblox53_network_simulator_preset_not_applied_until_apply`, `ch_roblox53_ideal_fiber_preset_adds_latency`
 
 **Unreal tests and audio depend on setup, plugins and collision (syn_D14_unreal_w53):** Automation tests need independent setup, and occlusion, volumes and ambient loops depend on settings. Check the documented requirement before changing the scene.
 
@@ -2378,7 +2378,7 @@ Added by Wave 31 thin-coverage research (December 30, 2026). Each entry mirrors 
 - **Platforms / Engine / Language:** web, mobile | `pixijs` | js_ts
 - **Symptom:** A game destroys many Graphics objects with a destroy options object and GPU memory keeps growing, or destroying shared fill patterns throws.
 - **Root cause:** Graphics.destroy(options) did not release a GraphicsContext it owned when the options object left out the context flag. Destroying owned contexts with texture: true could destroy the same FillPattern twice and throw on its null texture.
-- **Fix:** Update to PixiJS 8.24.0 or later, which contains pull requests #12551 and #12549. Owned contexts are released when the options omit context, and shared fill patterns are destroyed safely.
+- **Fix:** Update to PixiJS 8.24.0 or later, which contains pull request #12551 (fixing issue #12549). Owned contexts are released when the options omit context, and shared fill patterns are destroyed safely.
 - **Self-check (measure):** Create and destroy many Graphics objects with destroy({ texture: true }) and with an options object without context, including ones with fill patterns, and track GPU resources. Pass when: No error is thrown, and GPU resource counts return to the baseline after destruction.
 - **Micro-insights:** Synopsis: PixiJS and @pixi/sound fixes depend on the installed release (syn_D14_pixijs_w53). API names were checked against PixiJS v8.24.0 (source faa85b9) and @pixi/sound 6.2.0 (source b059b1d).
 - **Linked challenges:** `pairs_with` `ch_pixijs53_blurfilter_destroy_leaves_blur_passes`: Both are PixiJS destroy paths that leak or double-free GPU resources.
@@ -2412,7 +2412,7 @@ Added by Wave 31 thin-coverage research (December 30, 2026). Each entry mirrors 
 - **Platforms / Engine / Language:** web, mobile | `pixijs` | js_ts
 - **Symptom:** Screen reader text set with accessibleText is not read for default accessible objects, and disappears after an accessible element is reused.
 - **Root cause:** accessibleText was only written when a fresh element was created for a non-button type. The default type is button, and a pooled element had its text cleared without writing it back.
-- **Fix:** Update to PixiJS 8.23.0 or later, which contains pull request #12221.
+- **Fix:** Update to PixiJS 8.22.0 or later, which contains pull request #12221.
 - **Self-check (runtime):** Set accessibleText on a default accessible container and on one whose element is recycled from the pool, then inspect the accessibility elements. Pass when: The accessible text is present in both cases.
 - **Micro-insights:** Synopsis: PixiJS and @pixi/sound fixes depend on the installed release (syn_D14_pixijs_w53). API names were checked against PixiJS v8.24.0 (source faa85b9) and @pixi/sound 6.2.0 (source b059b1d).
 - **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-53-troubleshooting)
@@ -2423,7 +2423,7 @@ Added by Wave 31 thin-coverage research (December 30, 2026). Each entry mirrors 
 - **Platforms / Engine / Language:** web, mobile | `pixijs` | js_ts
 - **Symptom:** A keyboard user presses Tab on a newly loaded game and nothing becomes accessible, although activateOnTab is on by default.
 - **Root cause:** The Tab key listener was only added when the accessibility layer was activated, which Tab itself was meant to trigger.
-- **Fix:** Update to PixiJS 8.23.0 or later, which contains pull request #12220.
+- **Fix:** Update to PixiJS 8.22.0 or later, which contains pull request #12220.
 - **Self-check (runtime):** Load the game fresh, press Tab, and check that accessible elements appear and receive focus. Pass when: Tab activates the accessibility layer on the first press.
 - **Micro-insights:** Synopsis: PixiJS and @pixi/sound fixes depend on the installed release (syn_D14_pixijs_w53). API names were checked against PixiJS v8.24.0 (source faa85b9) and @pixi/sound 6.2.0 (source b059b1d).
 - **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-53-troubleshooting)
@@ -2552,14 +2552,3 @@ Added by Wave 31 thin-coverage research (December 30, 2026). Each entry mirrors 
 - **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-53-troubleshooting)
 - **Sources:** [1](https://github.com/KhronosGroup/WebGL/blob/2b9666b8a8d14939e0f3133b6b1e74f0e41b8d4b/extensions/WEBGL_lose_context/extension.xml)
 - **Attribution:** Khronos WebGL specification registry; content paraphrased
-
-### Players' text in a Roblox game is replaced with clock symbols and limited to one submission per 60 seconds (`ch_roblox53_temporary_text_limit_from_non_chat_surfaces`)
-- **Platforms / Engine / Language:** roblox | `roblox` | luau
-- **Symptom:** Players see their submitted text replaced with clock symbols, and the game's Creator Hub page shows a banner about a text limit.
-- **Root cause:** Roblox temporarily limits text features when it detects players holding conversations through a surface other than TextChatService. The limit lasts at least 24 hours and needs a game update before it is lifted. While it is active, text that players enter, that is filtered, and that other players see is limited to one submission per player every 60 seconds.
-- **Fix:** Find every surface where players enter text that others can see, such as signs, names, comments, trading windows and admin tools. Send communication features through TextChatService in a TextChannel. For features not meant for communication, remove them or rate-limit them to one submission per player every 60 seconds. Then publish a new version of the root place. Roblox lifts the limit in under 24 hours after that publish, and can apply it again if it still sees conversations outside TextChatService.
-- **Self-check (static):** Search the code for FilterStringAsync, FilterStringForBroadcast and FilterStringForPlayerAsync calls on player text, and list each surface that shows that text to other players. Pass when: Every listed surface either goes through TextChatService or is removed or limited to one submission per player every 60 seconds.
-- **Micro-insights:** Synopsis: Roblox Studio simulation and sound settings can mislead tests or players (syn_D14_roblox_w53). API names were checked against Roblox Creator Documentation (creator-docs 5ed90bf, current on 2027-01-02).
-- **Playbooks:** [roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md](../../engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md#wave-53-troubleshooting)
-- **Sources:** [1](https://create.roblox.com/docs/ui/temporary-limits)
-- **Attribution:** Roblox Creator Documentation, licensed CC BY 4.0 (code samples MIT); content paraphrased
