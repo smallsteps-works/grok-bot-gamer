@@ -1318,6 +1318,64 @@ Roblox verification checks always return false in Studio. Phaser files retain th
 - `ch_phaser_removepack_keeps_pack_definition_in_json_cache` (D16) **pairs_with** `ch_babylon_optimizeindices_does_not_remove_unused_vertices` (D13): Cleanup or optimization calls can leave some related data behind.
 - `ch_phaser_video_loader_completes_before_video_downloads` (D16) **pairs_with** `ch_phaser_maxretries_applies_only_to_later_files` (D13): Both concern Phaser loading behavior.
 
+### Wave 49 domain synopsis: D16
+
+D16: Release, discovery and monetization settings have timing and platform rules, and web games must boot and load on weak devices and networks.
+
+**Domain meta-thought (steward-D16):** Check documented limits before changing genres or prices, log analytics from the supported side, and test boot and loading fallbacks.
+
+### Wave 49: Roblox discovery settings and invite data (syn_D16_2_w49)
+
+*D16.2 Deterministic Trailers, Thumbnails & Capsules; synthesized for lead-D16-2 and steward-D16.*
+
+Discovery and promotion settings have timing rules. A Roblox genre can change only once every 30 days, and invite launch data can take a few seconds to appear in GetJoinData() and is limited to 200 characters.
+
+**Setup conditions:** roblox (creator-docs 5ed90bf).
+
+**Nodes:** `ch_roblox_genre_change_limited_to_once_per_30_days`, `ch_roblox_invite_launch_data_missing_right_after_join`.
+
+**Backlog assignments:** `D16.2-010`.
+
+**Meta-thought:** Choose genres carefully, and wait for invite launch data before using it.
+
+**Hypotheses:** 
+
+### Wave 49: Roblox private servers and economy analytics (syn_D16_5_w49)
+
+*D16.5 Ethical Monetization & LiveOps; synthesized for lead-D16-5 and steward-D16.*
+
+Monetization and analytics have rules that are easy to miss. Changing a Roblox private server price cancels all active subscriptions, and private servers cannot be combined with paid access. Economy events are sent only from the server in published games, with positive amounts for sinks.
+
+**Setup conditions:** roblox (creator-docs 5ed90bf).
+
+**Nodes:** `ch_roblox_private_server_price_change_cancels_subscriptions`, `ch_roblox_economy_events_missing_from_dashboard`.
+
+**Backlog assignments:** `D16.5-012`.
+
+**Meta-thought:** Set private server prices before subscriptions exist, and log economy events from the server in published games.
+
+**Hypotheses:** 
+
+### Wave 49: Web game boot and asset loading fallbacks (syn_D16_1_w49)
+
+*D16.1 Private Staging, Public Live & Release Management; synthesized for lead-D16-1 and steward-D16.*
+
+Release builds must survive weak devices and networks. Phaser AUTO threw when WebGL context creation failed even though Canvas was available, and loader retries finished too quickly on flaky networks until exponential backoff and a default of 5 retries were added.
+
+**Setup conditions:** phaser (Phaser 4.3.0 source 8ae5a21).
+
+**Nodes:** `ch_phaser_auto_renderer_throws_when_webgl_context_creation_fails`, `ch_phaser_loader_gives_up_too_quickly_on_flaky_network`.
+
+**Backlog assignments:** `D16.1-013`.
+
+**Meta-thought:** Test boot with WebGL context creation failing, and test loading on throttled, lossy networks.
+
+**Hypotheses:** 
+
+### Wave 49 cross-domain links
+
+- `ch_phaser_auto_renderer_throws_when_webgl_context_creation_fails` (D16) **pairs_with** `fm_webgl_context_restored_unreliable_prefer_new_context` (D14): Both concern WebGL context availability on the web.
+
 ### Cross-domain links
 
 Typed edges that connect this domain to other domains after the Wave 3 merge. Hypothesis links are untested.
@@ -2148,3 +2206,73 @@ Added by Wave 31 thin-coverage research (December 30, 2026). Each entry mirrors 
 - **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-44-troubleshooting)
 - **Sources:** [1](https://github.com/phaserjs/phaser/blob/v4.3.0/src/loader/filetypes/VideoFile.js), [2](https://github.com/phaserjs/phaser/blob/v4.3.0/src/gameobjects/video/Video.js)
 - **Attribution:** Phaser 4.3.0 source and documentation comments, licensed MIT; content paraphrased
+
+## Wave 49: Challenge Playbook & Micro-Insights
+
+### A Roblox game is listed under the wrong genre and cannot be changed right away (`ch_roblox_genre_change_limited_to_once_per_30_days`)
+- **Platforms / Engine / Language:** roblox | `roblox` | luau
+- **Symptom:** A new game was given a genre too early, or Roblox changed the genre, and the creator cannot correct it immediately.
+- **Root cause:** A game's genre can be changed only once every 30 days. Roblox can also change a genre it judges incorrect, and a creator who disagrees can appeal once.
+- **Fix:** Choose the genre only when you are confident what genre the game is. If Roblox changes the genre and you think it is a mistake, submit an appeal from the genre settings; Roblox usually answers within a few days. If the appeal is accepted, the genre returns to the previous one; if rejected, it stays and cannot be appealed again. Changing the genre through the regular selection flow while an appeal is pending cancels that appeal's review.
+- **Self-check (runtime):** Record the date of the last genre change, and before changing it check that 30 days have passed and that no appeal is pending. Pass when: Genre changes respect the 30-day limit, and a pending appeal is not cancelled by a manual change.
+- **Micro-insights:** Synopsis: Roblox discovery settings and invite data (syn_D16_2_w49). API names were checked against Roblox Creator Documentation (creator-docs 5ed90bf, current on 2027-01-02).
+- **Playbooks:** [roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md](../../engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md#wave-49-troubleshooting)
+- **Sources:** [1](https://github.com/Roblox/creator-docs/blob/5ed90bf4acbcb49909df8471e15f7bb12870fe37/content/en-us/production/publishing/experience-genres.md)
+- **Attribution:** Roblox Creator Documentation, licensed CC BY 4.0 (code samples MIT); content paraphrased
+
+### A friend who joins a Roblox game from an invite arrives without the invite's launch data (`ch_roblox_invite_launch_data_missing_right_after_join`)
+- **Platforms / Engine / Language:** roblox | `roblox` | luau
+- **Symptom:** When a friend joins through an invite notification, the game reads Player:GetJoinData() at once and finds no launch data, so routing or personalization for the invited friend does not happen.
+- **Root cause:** Launch data from an invite can take a few seconds to appear after the friend joins. Launch data is also limited to 200 characters.
+- **Fix:** On the server, wait until the launch data arrives before using it, as the documentation's sample shows, and decode JSON with HttpService:JSONDecode() if several values were encoded. Keep launch data within 200 characters, and always pass inviteOptions with the launch data as the second parameter of SocialService:PromptGameInvite().
+- **Self-check (runtime):** Send an invite with launch data, join from the notification, and log GetJoinData() on the server every fraction of a second until the data appears. Pass when: The invited player is routed or personalized correctly once the launch data arrives, and nothing fails if it arrives a few seconds late.
+- **Micro-insights:** Synopsis: Roblox discovery settings and invite data (syn_D16_2_w49). Custom invite notification text must include {experienceName}. API names were checked against Roblox Creator Documentation (creator-docs 5ed90bf, current on 2027-01-02).
+- **Linked challenges:** `pairs_with` `fm_roblox_deeplink_launch_data_over_200_bytes_or_untrusted`: Both concern Roblox launch data read with GetJoinData().
+- **Playbooks:** [roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md](../../engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md#wave-49-troubleshooting)
+- **Sources:** [1](https://github.com/Roblox/creator-docs/blob/5ed90bf4acbcb49909df8471e15f7bb12870fe37/content/en-us/production/promotion/invite-prompts.md)
+- **Attribution:** Roblox Creator Documentation, licensed CC BY 4.0 (code samples MIT); content paraphrased
+
+### Changing a Roblox private server price cancels every active subscription (`ch_roblox_private_server_price_change_cancels_subscriptions`)
+- **Platforms / Engine / Language:** roblox | `roblox` | luau
+- **Symptom:** After the creator changes the private server price, players who paid for private servers lose their subscriptions.
+- **Root cause:** Changing the price of private servers cancels all active subscriptions; affected players automatically receive a private message about the change. Private servers also cannot be enabled together with paid access.
+- **Fix:** Decide the private server price before launch and avoid changing it while subscriptions are active. Do not combine private servers with paid access in Robux or local currency. MarketplaceService:PromptVIPServerPurchase() lets a player set up and join a new private server from inside the game at the configured price, but it only creates new private servers; players must reach existing ones from outside the game.
+- **Self-check (runtime):** On a test game, check the private server settings, confirm paid access is off, and prompt a purchase with PromptVIPServerPurchase(); check that an existing private server owner is not offered a way back into it through the prompt. Pass when: The price is unchanged while subscriptions are active, paid access and private servers are not both on, and the in-game prompt only creates new private servers.
+- **Micro-insights:** Synopsis: Roblox private servers and economy analytics (syn_D16_5_w49). API names were checked against Roblox Creator Documentation (creator-docs 5ed90bf, current on 2027-01-02).
+- **Playbooks:** [roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md](../../engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md#wave-49-troubleshooting)
+- **Sources:** [1](https://github.com/Roblox/creator-docs/blob/5ed90bf4acbcb49909df8471e15f7bb12870fe37/content/en-us/production/monetization/private-servers.md)
+- **Attribution:** Roblox Creator Documentation, licensed CC BY 4.0 (code samples MIT); content paraphrased
+
+### Roblox economy events do not appear in the analytics dashboard, or sinks show the wrong sign (`ch_roblox_economy_events_missing_from_dashboard`)
+- **Platforms / Engine / Language:** roblox | `roblox` | luau
+- **Symptom:** Economy events logged by the game do not show up in the economy dashboard, or spending is recorded with the wrong sign.
+- **Root cause:** Economy events can be sent only from the server and only in published games, not from the client or Studio. The amount should always be a positive number for both sources and sinks; the dashboard shows sinks as negative numbers.
+- **Fix:** Log economy events from server scripts in a published game, pass positive amounts for sinks as well as sources, and check the dashboard after playing the published game.
+- **Self-check (runtime):** Play the published game, trigger a source and a sink, and check the economy dashboard for both. Pass when: Both events appear, and sinks are shown as negative by the dashboard.
+- **Micro-insights:** Synopsis: Roblox private servers and economy analytics (syn_D16_5_w49). API names were checked against Roblox Creator Documentation (creator-docs 5ed90bf, current on 2027-01-02).
+- **Playbooks:** [roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md](../../engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md#wave-49-troubleshooting)
+- **Sources:** [1](https://github.com/Roblox/creator-docs/blob/5ed90bf4acbcb49909df8471e15f7bb12870fe37/content/en-us/production/analytics/economy-events.md)
+- **Attribution:** Roblox Creator Documentation, licensed CC BY 4.0 (code samples MIT); content paraphrased
+
+### A Phaser game set to AUTO never starts on a device where WebGL context creation fails (`ch_phaser_auto_renderer_throws_when_webgl_context_creation_fails`)
+- **Platforms / Engine / Language:** web, mobile | `phaser` | js_ts
+- **Symptom:** With type Phaser.AUTO, the game fails to boot with 'WebGL unsupported' on some devices or browsers, even though the Canvas renderer is included.
+- **Root cause:** CreateRenderer picked WebGL when Features.webGL was true, but that feature check can pass while creating the context still fails, for example on blacklisted GPUs, devices that hit their WebGL context limit, some embedded webviews, and background-throttled tabs on game portals.
+- **Fix:** Update Phaser to 4.3.0 or later (PR #7371). When WebGL renderer creation fails under AUTO, Phaser now falls back to the Canvas renderer.
+- **Self-check (runtime):** Force WebGL context creation to fail, for example by exhausting contexts or blocking WebGL, start the game with AUTO, and check that it boots. Pass when: The game starts with the Canvas renderer instead of throwing.
+- **Micro-insights:** Synopsis: Web game boot and asset loading fallbacks (syn_D16_1_w49). API names were checked against Phaser 4.3.0 source (8ae5a21).
+- **Linked challenges:** `pairs_with` `fm_webgl_context_restored_unreliable_prefer_new_context`: Both concern WebGL context availability on the web.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-49-troubleshooting)
+- **Sources:** [1](https://github.com/phaserjs/phaser/blob/8ae5a21b1791f766c4778fe3b664603a4658a566/src/core/CreateRenderer.js), [2](https://github.com/phaserjs/phaser/pull/7371)
+- **Attribution:** Phaser source, licensed MIT; content paraphrased
+
+### Phaser asset loading fails on a slow or flaky connection because retries happen too quickly (`ch_phaser_loader_gives_up_too_quickly_on_flaky_network`)
+- **Platforms / Engine / Language:** web, mobile | `phaser` | js_ts
+- **Symptom:** On a poor connection, assets fail to load even though a later retry would succeed, because the loader retried only briefly.
+- **Root cause:** Loader retries had little delay between attempts, so all retries could finish in under 100 ms.
+- **Fix:** Update Phaser to 4.3.0 or later (PR #7370). Retries now use exponential backoff, and the default maxRetries is 5, which extends possible recovery to about 3 seconds. Listen for the FILE_LOAD_RETRY event to show retry progress; FILE_LOAD_ERROR now also receives the error event. maxRetries moved to the XHR settings object, so it can be set per file.
+- **Self-check (runtime):** Throttle the network and drop some requests while loading, and record how long the loader keeps retrying before reporting failure. Pass when: Temporary network failures are recovered by retries, and permanent failures are reported with the error details.
+- **Micro-insights:** Synopsis: Web game boot and asset loading fallbacks (syn_D16_1_w49). Behavior change: code that set maxRetries in a file config should set it in the XHR settings instead. API names were checked against Phaser 4.3.0 source (8ae5a21).
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-49-troubleshooting)
+- **Sources:** [1](https://github.com/phaserjs/phaser/blob/8ae5a21b1791f766c4778fe3b664603a4658a566/src/loader/File.js), [2](https://github.com/phaserjs/phaser/blob/8ae5a21b1791f766c4778fe3b664603a4658a566/src/loader/LoaderPlugin.js), [3](https://github.com/phaserjs/phaser/pull/7370)
+- **Attribution:** Phaser source, licensed MIT; content paraphrased

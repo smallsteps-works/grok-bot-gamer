@@ -1597,6 +1597,65 @@ Babylon.js WebXRSpatialLayerWrapper copies only the transform node's position an
 - `ch_babylon_webxr_spatial_layer_ignores_transform_node_scaling` (D18) **pairs_with** `ch_babylon_physics_shape_does_not_follow_mesh_scaling` (D06): Scaling can fail to reach a related object.
 - `ch_babylon_webxr_quad_layer_returns_null_when_binding_lacks_support` (D18) **pairs_with** `fm_babylon_mono_webxr_layer_treated_as_multiview` (D08): Both concern WebXR layer creation and support.
 
+### Wave 49 domain synopsis: D18
+
+D18: WebXR sessions can start with wrong poses, render eyes wrongly on WebGPU, misread hand tracking, or place menus and teleports wrongly.
+
+**Domain meta-thought (steward-D18):** Test the first frames of each XR session, both eyes on WebGPU, hand tracking loss, and menu and teleport interactions on the target headset.
+
+### Wave 49: WebXR session start, resolution and rendering on WebGL and WebGPU (syn_D18_1_w49)
+
+*D18.1 XR Engine Stacks & OpenXR Session Lifecycle; synthesized for lead-D18-1 and steward-D18.*
+
+Several XR bugs come from the gap between a session starting and its first XR frame, or from how WebGPU handles XR render targets. PlayCanvas could start a session with the head up to 1.5 m from the start point, because Quest Browser does not put the reference space origin where the user stands, and it could run one window-frame update with the desktop camera pose before the first XR frame. Wide lines were half as thick vertically in side-by-side XR views because the shader used the whole framebuffer size. On WebGPU, Babylon.js XR could clear a shared side-by-side texture twice, skip the depth clear when scene.autoClear was false (WebGPU depth starts at 0), or fail MSAA validation on the second array layer. three.js WebGPU XR ignored the framebuffer scale factor, and PlayCanvas can now change it during a session.
+
+**Setup conditions:** babylon (Babylon.js master 5ea8ffc, after 9.40.0), playcanvas (PlayCanvas Engine 2.25.0 source ef8f7b4), threejs (three.js source 631b2cb, after r188).
+
+**Nodes:** `ch_playcanvas_xr_session_starts_with_head_away_from_start_point`, `ch_playcanvas_xr_window_frame_updates_before_first_session_frame`, `ch_playcanvas_xr_resolution_change_needed_session_restart`, `ch_playcanvas_wide_lines_half_width_in_xr_or_split_viewport`, `ch_babylon_webgpu_xr_right_eye_clear_erases_left_eye`, `ch_babylon_webgpu_xr_autoclear_false_renders_black`, `ch_babylon_webgpu_xr_msaa_fails_on_right_eye_array_layer`, `ch_threejs_webgpu_xr_framebuffer_scale_ignored`.
+
+**Backlog assignments:** `D18.1-016`.
+
+**Meta-thought:** Test the first frames of each XR session and both eyes on WebGPU separately from WebGL, and check engine versions for XR rendering fixes.
+
+**Hypotheses:** 
+
+### Wave 49: WebXR hands, menus and teleport landing (syn_D18_3_w49)
+
+*D18.3 Spatial Interaction: Grabbing, Throwing, Hands & UI; synthesized for lead-D18-3 and steward-D18.*
+
+Hand and pointer interaction in WebXR depends on browser-specific behavior. Quest Browser keeps posing a lost hand with all joints at one point, so PlayCanvas treated it as tracked until it began treating a collapsed hand as lost. Bare-hand aiming now uses the browser's target ray. XrMenu fingertip presses only worked near a button's center, controller menus appeared below the grip facing the floor, and menu clicks also teleported the player. Teleports with castRay landed on walls, railings or under tables, and physics raycasts could miss a wall a segment started close to. Babylon.js pointer selection threw on -Infinity screen coordinates from Android XR hand tracking and stopped rendering.
+
+**Setup conditions:** babylon (Babylon.js master 5ea8ffc, after 9.40.0), playcanvas (PlayCanvas Engine 2.25.0 source ef8f7b4).
+
+**Nodes:** `ch_playcanvas_quest_lost_hand_collapsed_to_point_stays_tracked`, `ch_playcanvas_bare_hand_ray_differs_from_system_pointer`, `ch_playcanvas_xrmenu_fingertip_press_misses_wide_buttons`, `ch_playcanvas_xrmenu_on_controller_appears_below_and_faces_floor`, `ch_playcanvas_xrmenu_click_also_teleports_player`, `ch_playcanvas_xr_castray_teleport_lands_on_wall_railing_or_under_table`, `ch_playcanvas_xr_teleport_arc_passes_through_wall_ammo_raycast`, `ch_babylon_webxr_pointer_selection_throws_on_negative_infinity`.
+
+**Backlog assignments:** `D18.3-014`.
+
+**Disagreements and trade-offs:** PlayCanvas now prefers the browser's bare-hand target ray, but other browsers such as Android XR, Pico and visionOS were not tested by the fix.
+
+**Meta-thought:** Test hand tracking loss, fingertip presses, menu clicks and teleport aims on the target headset, and treat browser-provided poses as the source of truth where available.
+
+**Hypotheses:** 
+
+### Wave 49: Mixed reality mesh detection support checks (syn_D18_7_w49)
+
+*D18.7 Spatial Audio, Mixed Reality & XR Testing; synthesized for lead-D18-7 and steward-D18.*
+
+Feature detection for WebXR mixed reality can be wrong when it checks for the wrong object. PlayCanvas reported mesh detection as unsupported on Quest Browser because it looked for a global XRMesh, although the browser grants mesh-detection and provides XRFrame.detectedMeshes.
+
+**Setup conditions:** playcanvas (PlayCanvas Engine 2.25.0 source ef8f7b4).
+
+**Nodes:** `ch_playcanvas_quest_mesh_detection_reported_unsupported`.
+
+**Backlog assignments:** `D18.7-011`.
+
+**Meta-thought:** Check XR feature support by the members the code actually reads, and test on the target headset browser.
+
+**Hypotheses:** 
+
+### Wave 49 cross-domain links
+
+
 ### Cross-domain links
 
 Typed edges that connect this domain to other domains after the Wave 3 merge. Hypothesis links are untested.
@@ -2253,3 +2312,201 @@ Added by Wave 32 thin-coverage research (December 30, 2026). Each entry mirrors 
 - **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-45-troubleshooting), [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-45-troubleshooting)
 - **Sources:** [1](https://github.com/BabylonJS/Babylon.js/blob/9.40.0/packages/dev/core/src/XR/features/WebXRLayers.pure.ts)
 - **Attribution:** Babylon.js 9.40.0 source and documentation comments, licensed Apache-2.0; content paraphrased
+
+## Wave 49: Challenge Playbook & Micro-Insights
+
+### A PlayCanvas hand model crumples into a ball near the head when hand tracking is lost on Quest Browser (`ch_playcanvas_quest_lost_hand_collapsed_to_point_stays_tracked`)
+- **Platforms / Engine / Language:** web, mobile | `playcanvas` | js_ts
+- **Symptom:** In a PlayCanvas WebXR game on Quest Browser, a hand that leaves the tracking area does not disappear. Its skinned model crumples to a point about 1.6 m up, near head height, and XrHand.tracking stays true.
+- **Root cause:** Quest Browser never drops the pose of a lost hand's wrist, which is how the engine expected to learn that tracking was lost. It keeps posing the hand with all 25 joints at one point, so the engine kept treating the hand as tracked and kept posing the hand model from those joints.
+- **Fix:** Update PlayCanvas Engine to 2.25.0 or later, which includes the fix (PR #10318). XrHand then treats a hand whose fingertips are all within 1 cm of its wrist as not tracked and fires trackinglost. A collapsed hand keeps its joints, last target ray and squeeze at their last real pose. If you cannot update, hide the hand model yourself when every fingertip is within about 1 cm of the wrist.
+- **Self-check (runtime):** On a Quest headset in Quest Browser, move each hand out of view and back several times while logging XrHand.tracking and watching the hand model. Also make a fist in view. Pass when: A lost hand is reported as not tracked and its model is hidden, the model shows again when the hand returns, and a fist stays tracked.
+- **Micro-insights:** Synopsis: WebXR hands, menus and teleport landing (syn_D18_3_w49). The collapse threshold is 1 cm from wrist to fingertips; even a fist keeps the fingertips about 4 cm from the wrist. At the edge of tracking, Quest Browser can switch a hand between tracked and collapsed several times a second (8 times in 1.5 s in one recorded run), so the hand can blink off for those frames. API names were checked against PlayCanvas Engine 2.25.0 source (ef8f7b4).
+- **Linked challenges:** `pairs_with` `ch_playcanvas_bare_hand_ray_differs_from_system_pointer`: Both depend on how Quest Browser reports tracked hands.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-49-troubleshooting), [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-49-troubleshooting)
+- **Sources:** [1](https://github.com/playcanvas/engine/blob/ef8f7b4442b921b5dcb1a94cf230ddcb0b950bec/src/framework/xr/xr-hand.js), [2](https://github.com/playcanvas/engine/blob/ef8f7b4442b921b5dcb1a94cf230ddcb0b950bec/src/framework/xr/xr-joint.js), [3](https://github.com/playcanvas/engine/pull/10318)
+- **Attribution:** PlayCanvas Engine source, licensed MIT; content paraphrased
+
+### A PlayCanvas XrNavigation teleport with castRay lands on a wall, on a railing, or under a table (`ch_playcanvas_xr_castray_teleport_lands_on_wall_railing_or_under_table`)
+- **Platforms / Engine / Language:** web, mobile | `playcanvas` | js_ts
+- **Symptom:** With castRay set on XrNavigation, a teleport lands wherever the arc first hits: aimed at a wall it puts the rig on the wall face about 1.5 m up, aimed over a railing it can land on top of the railing, and aimed under a table it lands on the floor under the table.
+- **Root cause:** The teleport used the first arc hit as the landing point, without checking whether a person could stand there: clear of walls and drops, and with room above the head.
+- **Fix:** Update PlayCanvas Engine to 2.25.0 or later (PR #10334). The landing then looks back along the arc, first 2 cm back and then in 10 cm steps up to half a meter, and accepts a spot only if nothing higher than maxStepHeight and no drop deeper than maxStepHeight is within 0.2 m of the feet, and nothing overhead is lower than the head. Aimed at a wall, the teleport lands 0.2 m in front of it; aimed under a table, it does not teleport.
+- **Self-check (runtime):** In the headset, aim teleports at walls, railings, the edges of platforms, and under tables and low slabs, and record where the rig ends up. Pass when: Every teleport lands on standable ground at least 0.2 m from walls and drop edges, and no teleport lands under an object lower than head height.
+- **Micro-insights:** Synopsis: WebXR hands, menus and teleport landing (syn_D18_3_w49). An aim with castRay takes about 35 raycasts on average and up to about 300 where many spots are ruled out. Without castRay, the flat-plane teleport path is unchanged. API names were checked against PlayCanvas Engine 2.25.0 source (ef8f7b4).
+- **Linked challenges:** `pairs_with` `ch_playcanvas_xr_teleport_arc_passes_through_wall_ammo_raycast`: Both are PlayCanvas teleport arc problems fixed together in XrNavigation.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-49-troubleshooting), [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-49-troubleshooting)
+- **Sources:** [1](https://github.com/playcanvas/engine/blob/ef8f7b4442b921b5dcb1a94cf230ddcb0b950bec/scripts/esm/xr/xr-navigation.mjs), [2](https://github.com/playcanvas/engine/pull/10334)
+- **Attribution:** PlayCanvas Engine source, licensed MIT; content paraphrased
+
+### A PlayCanvas teleport arc passes through a wall and lands behind it when physics raycasts are used (`ch_playcanvas_xr_teleport_arc_passes_through_wall_ammo_raycast`)
+- **Platforms / Engine / Language:** web, mobile | `playcanvas` | js_ts
+- **Symptom:** With castRay set to a physics raycast such as ammo.js, some teleport arcs go through a wall, and the teleport lands behind the wall, inside an object, or nowhere.
+- **Root cause:** The arc is tested segment by segment. A physics raycast such as Bullet's default ray test misses a surface it starts within a centimeter or two of, so when a segment started just in front of a wall the arc continued through it. On a box model of a test terrace, 2.3% of aims did this.
+- **Fix:** Update PlayCanvas Engine to 2.25.0 or later (PR #10335, a follow-up to #10334). Each arc segment after the first is now cast from 0.1 m before its start, overlapping the previous segment. In the same sweep, arcs passing through a surface fell from 2.3% to 0.03%, and landings inside an object fell from 16 to 0.
+- **Self-check (runtime):** Sweep many teleport aims toward walls and thin obstacles with the physics raycast your game uses, and compare where each arc stops with the first wall along that aim. Pass when: No teleport arc passes through a wall, and no landing is behind a wall or inside an object.
+- **Micro-insights:** Synopsis: WebXR hands, menus and teleport landing (syn_D18_3_w49). A related Bullet quirk: a ray starting a few centimeters from a box edge can report a hit when it passes the edge by up to about 4 cm, so an arc can stop slightly early. API names were checked against PlayCanvas Engine 2.25.0 source (ef8f7b4).
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-49-troubleshooting), [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-49-troubleshooting)
+- **Sources:** [1](https://github.com/playcanvas/engine/blob/ef8f7b4442b921b5dcb1a94cf230ddcb0b950bec/scripts/esm/xr/xr-navigation.mjs), [2](https://github.com/playcanvas/engine/pull/10335)
+- **Attribution:** PlayCanvas Engine source, licensed MIT; content paraphrased
+
+### Clicking a PlayCanvas XrMenu button also teleports the player a short way (`ch_playcanvas_xrmenu_click_also_teleports_player`)
+- **Platforms / Engine / Language:** web, mobile | `playcanvas` | js_ts
+- **Symptom:** When XrMenu and XrNavigation are both used, selecting a menu button with a controller trigger or a hand pinch also teleports the player a short distance.
+- **Root cause:** Outside alwaysVisible mode, XrMenu left pointer rays to ElementInput, which clicks a button when the select ends. XrNavigation aims on every select and teleports when the select ends, before that click, so a menu click was also a teleport.
+- **Fix:** Update PlayCanvas Engine to 2.25.0 or later (PR #10336). XrMenu now picks its buttons with pointer rays in every mode and fires the app event 'xr:menu:select' when a select starts on one of its buttons; XrNavigation listens and drops that select. Other scripts can ignore menu clicks the same way. The menu no longer needs ElementInput.
+- **Self-check (runtime):** With XrMenu and XrNavigation in one scene, click each menu button with a controller trigger and with a hand pinch, and record the rig position before and after. Pass when: Clicking a menu button presses the button once and the rig stays where it was.
+- **Micro-insights:** Synopsis: WebXR hands, menus and teleport landing (syn_D18_3_w49). On Quest 3 the gamepad shows a pinch 30 to 65 ms before its select starts, and a hand's ray can turn off the button while pinching, so the menu also takes the select of a press that already clicked a button. The same fix makes the menu move with the rig instead of swooping after a teleport, and shrinks labels that are too long for their buttons. API names were checked against PlayCanvas Engine 2.25.0 source (ef8f7b4).
+- **Linked challenges:** `pairs_with` `ch_playcanvas_xr_castray_teleport_lands_on_wall_railing_or_under_table`: Both involve XrNavigation reacting to selects.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-49-troubleshooting), [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-49-troubleshooting)
+- **Sources:** [1](https://github.com/playcanvas/engine/blob/ef8f7b4442b921b5dcb1a94cf230ddcb0b950bec/scripts/esm/xr/xr-menu.mjs), [2](https://github.com/playcanvas/engine/blob/ef8f7b4442b921b5dcb1a94cf230ddcb0b950bec/scripts/esm/xr/xr-navigation.mjs), [3](https://github.com/playcanvas/engine/pull/10336)
+- **Attribution:** PlayCanvas Engine source, licensed MIT; content paraphrased
+
+### Pressing PlayCanvas XrMenu buttons with a fingertip misses near the ends of wide buttons or presses a neighbor (`ch_playcanvas_xrmenu_fingertip_press_misses_wide_buttons`)
+- **Platforms / Engine / Language:** web, mobile | `playcanvas` | js_ts
+- **Symptom:** With hand tracking, touching an XrMenu button with a fingertip often does nothing near the ends of a wide button, or presses the button next to the one being touched.
+- **Root cause:** A fingertip pressed a button only within 3 cm of the button's center (60% of touchDistance), wherever the button's surface was. On 11 cm buttons the ends never pressed, and with rows 1.75 cm apart a fingertip could press a neighbor.
+- **Fix:** Update PlayCanvas Engine to 2.25.0 or later (PR #10338). A fingertip now presses when its skin reaches the button's surface from the front, anywhere on it or up to 5 mm past its edges. It presses again only after coming 1 cm back out and after pressCooldown, and ignores presses coming out from behind the buttons. Any tracked hand except the one holding the menu can press.
+- **Self-check (runtime):** With hand tracking on a Quest headset, press each menu button with a fingertip at its center, near both ends, and near the gaps between buttons, and count registered presses. Pass when: Fingertip presses register anywhere on the intended button, and no press activates a neighboring button.
+- **Micro-insights:** Synopsis: WebXR hands, menus and teleport landing (syn_D18_3_w49). In a Quest 3 test over three sessions, all 19 fingertip presses registered after the fix; 11 of the 15 measured landed more than 3 cm from the middle of an 11 cm button. API names were checked against PlayCanvas Engine 2.25.0 source (ef8f7b4).
+- **Linked challenges:** `pairs_with` `ch_playcanvas_xrmenu_on_controller_appears_below_and_faces_floor`: Both are XrMenu placement or press problems.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-49-troubleshooting), [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-49-troubleshooting)
+- **Sources:** [1](https://github.com/playcanvas/engine/blob/ef8f7b4442b921b5dcb1a94cf230ddcb0b950bec/scripts/esm/xr/xr-menu.mjs), [2](https://github.com/playcanvas/engine/pull/10338)
+- **Attribution:** PlayCanvas Engine source, licensed MIT; content paraphrased
+
+### A PlayCanvas XR session starts with the player's head away from the intended start point (`ch_playcanvas_xr_session_starts_with_head_away_from_start_point`)
+- **Platforms / Engine / Language:** web, mobile | `playcanvas` | js_ts
+- **Symptom:** When a WebXR session starts, the player appears somewhere other than the start point set by XrSession, for example 1.2 m away and inside a table, or turned away from the scene.
+- **Root cause:** XrSession put the rig at the start point, but the head starts wherever the user stands relative to the origin of the XR reference space, and Quest Browser does not put that origin where the user stands.
+- **Fix:** Update PlayCanvas Engine to 2.25.0 or later (PR #10360). On the first frame of each session, XrSession moves and turns the rig so the head is above where the rig was put, facing the way the rig faces. The new recenter attribute, on by default, turns this off for content that must line up with the real room, such as room-scale VR built around the play area.
+- **Self-check (runtime):** Start several VR sessions while standing and facing differently before each one, and measure the head's distance and heading from the intended start point on the first frames. Pass when: On the first frame of each session the head is at the start point and faces the start heading, unless recenter is turned off on purpose.
+- **Micro-insights:** Synopsis: WebXR session start, resolution and rendering on WebGL and WebGPU (syn_D18_1_w49). In four Quest 3 sessions the head started 0.55 to 1.52 m from the start point before the fix, and within 0 mm and 0 degrees on the first frame after it. The correction also applies in AR; content that follows hit tests, planes or anchors should be parented to the rig, or recenter turned off with the rig at the origin. API names were checked against PlayCanvas Engine 2.25.0 source (ef8f7b4).
+- **Linked challenges:** `pairs_with` `ch_playcanvas_xr_window_frame_updates_before_first_session_frame`: Both are wrong poses in the first moments of a PlayCanvas XR session.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-49-troubleshooting), [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-49-troubleshooting)
+- **Sources:** [1](https://github.com/playcanvas/engine/blob/ef8f7b4442b921b5dcb1a94cf230ddcb0b950bec/scripts/esm/xr/xr-session.mjs), [2](https://github.com/playcanvas/engine/pull/10360)
+- **Attribution:** PlayCanvas Engine source, licensed MIT; content paraphrased
+
+### PlayCanvas runs one update with the desktop camera pose right after an XR session starts (`ch_playcanvas_xr_window_frame_updates_before_first_session_frame`)
+- **Platforms / Engine / Language:** web, mobile | `playcanvas` | js_ts
+- **Symptom:** Just after an XR session starts, something that follows the camera, such as the feet tracked by XrNavigation, is placed at the desktop camera position, far from the head.
+- **Root cause:** The last window frame before the session requested another window frame, which could arrive after the session started. app.xr.active was already true, but the XR camera was still at its desktop pose, and that frame ran as a normal update and rendered to the canvas.
+- **Fix:** Update PlayCanvas Engine to 2.25.0 or later (PR #10362). While a session runs, a tick without an XRFrame now skips the update and the render, and the first script update of a session always comes after its first XR update.
+- **Self-check (runtime):** Start XR sessions several times and log the camera position used by the first update after the session starts, and the position of anything placed relative to the camera. Pass when: No update runs between the session start and its first XR frame, and camera-relative objects start under the head.
+- **Micro-insights:** Synopsis: WebXR session start, resolution and rendering on WebGL and WebGPU (syn_D18_1_w49). On a Quest 3, XrNavigation placed its feet 1.67 m and 0.40 m from the head in that stray update in two sessions. API names were checked against PlayCanvas Engine 2.25.0 source (ef8f7b4).
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-49-troubleshooting), [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-49-troubleshooting)
+- **Sources:** [1](https://github.com/playcanvas/engine/blob/ef8f7b4442b921b5dcb1a94cf230ddcb0b950bec/src/framework/app-base.js), [2](https://github.com/playcanvas/engine/pull/10362)
+- **Attribution:** PlayCanvas Engine source, licensed MIT; content paraphrased
+
+### The PlayCanvas XrMenu on a controller appears below the controller and faces the floor (`ch_playcanvas_xrmenu_on_controller_appears_below_and_faces_floor`)
+- **Platforms / Engine / Language:** web, mobile | `playcanvas` | js_ts
+- **Symptom:** On a controller, the XrMenu opened with the X button appears at the base of the controller, facing down, instead of above it facing the player.
+- **Root cause:** The controller anchor added menuOffset (0, 0, 0.06) in the grip's own space and gave the menu the grip's rotation. In WebXR grip space, Z runs down the handle, so the menu sat at the bottom of the handle and faced down.
+- **Fix:** Update PlayCanvas Engine to 2.25.0 or later (PR #10361). On a controller the menu now appears above the grip and a little toward the camera, facing the camera upright. menuOffset now defaults to (0, 0.1, 0.06): 10 cm above the grip and 6 cm toward the camera. Behavior change: on a controller, a custom menuOffset now means right, up and toward the camera instead of offsets in grip space. Hand menus are unaffected.
+- **Self-check (runtime):** Open the menu on a controller held level, tilted, on its side and pointing down, and check where it appears and which way it faces. If the game sets a custom menuOffset, check the menu position again after updating. Pass when: The menu stays above the controller and faces the player upright for every controller pose, and a custom offset still places it where intended.
+- **Micro-insights:** Synopsis: WebXR hands, menus and teleport landing (syn_D18_3_w49). On Quest 3 the fixed menu stayed 9.5 to 10.3 cm above the grip and faced the head within 1.2 degrees over 25 samples; the old code put it 3.3 to 5.5 cm below the grip. API names were checked against PlayCanvas Engine 2.25.0 source (ef8f7b4).
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-49-troubleshooting), [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-49-troubleshooting)
+- **Sources:** [1](https://github.com/playcanvas/engine/blob/ef8f7b4442b921b5dcb1a94cf230ddcb0b950bec/scripts/esm/xr/xr-menu.mjs), [2](https://github.com/playcanvas/engine/pull/10361)
+- **Attribution:** PlayCanvas Engine source, licensed MIT; content paraphrased
+
+### PlayCanvas wide lines that run up and down are half as thick in VR or in a split viewport (`ch_playcanvas_wide_lines_half_width_in_xr_or_split_viewport`)
+- **Platforms / Engine / Language:** web, mobile | `playcanvas` | js_ts
+- **Symptom:** In a headset, WideLineRenderer draws vertical lines at half the width of horizontal lines in each eye. A camera that draws into part of the canvas, such as one half of a split screen, shows the same problem.
+- **Root cause:** The wide-line vertex shader converted between clip space and pixels with screen_size, the size of the whole framebuffer. In XR on WebGL both eyes share one side-by-side framebuffer, so each eye's viewport is half its width.
+- **Fix:** Update PlayCanvas Engine to 2.25.0 or later (PR #10319). The shader now takes the viewport width from the aspect ratio of the camera's projection, which is set for each eye.
+- **Self-check (runtime):** Draw a ring or circle of wide lines in VR and on a camera with a half-width viewport, and compare the line thickness at the top and at the side. Pass when: Wide lines have the same thickness in every direction in each eye and in partial viewports.
+- **Micro-insights:** Synopsis: WebXR session start, resolution and rendering on WebGL and WebGPU (syn_D18_1_w49). Widths in screen pixels are still measured against the framebuffer height, so in a viewport shorter than the canvas they come out thinner by the same ratio; this does not affect XR, where each eye is as tall as the framebuffer. API names were checked against PlayCanvas Engine 2.25.0 source (ef8f7b4).
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-49-troubleshooting), [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-49-troubleshooting)
+- **Sources:** [1](https://github.com/playcanvas/engine/blob/ef8f7b4442b921b5dcb1a94cf230ddcb0b950bec/src/extras/renderers/wide-line-renderer.js), [2](https://github.com/playcanvas/engine/pull/10319)
+- **Attribution:** PlayCanvas Engine source, licensed MIT; content paraphrased
+
+### PlayCanvas mesh detection never works on Quest Browser although the headset provides room meshes (`ch_playcanvas_quest_mesh_detection_reported_unsupported`)
+- **Platforms / Engine / Language:** web, mobile | `playcanvas` | js_ts
+- **Symptom:** In a PlayCanvas AR session on Quest Browser, XrMeshDetection.supported is false and no room or furniture meshes appear, while plane detection works.
+- **Root cause:** The support check looked for a global XRMesh, which Quest Browser does not expose, even though it grants mesh-detection, provides XRFrame.detectedMeshes, and hands over XRMesh objects.
+- **Fix:** Update PlayCanvas Engine to 2.25.0 or later (PR #10313). The support check now looks for detectedMeshes on XRFrame, which is what the update reads every frame.
+- **Self-check (runtime):** Start an AR session with mesh detection on a Quest headset in Quest Browser, and check XrMeshDetection.supported and whether detected meshes reach the scene. Pass when: Mesh detection is reported as supported on Quest Browser and the headset's meshes appear in the scene.
+- **Micro-insights:** Synopsis: Mixed reality mesh detection support checks (syn_D18_7_w49). On a Quest 3, frame.detectedMeshes held 11 meshes every frame before the fix, but none reached the engine. API names were checked against PlayCanvas Engine 2.25.0 source (ef8f7b4).
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-49-troubleshooting), [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-49-troubleshooting)
+- **Sources:** [1](https://github.com/playcanvas/engine/blob/ef8f7b4442b921b5dcb1a94cf230ddcb0b950bec/src/framework/xr/xr-mesh-detection.js), [2](https://github.com/playcanvas/engine/pull/10313)
+- **Attribution:** PlayCanvas Engine source, licensed MIT; content paraphrased
+
+### A PlayCanvas bare-hand pointing ray aims differently from the headset's own hand pointer (`ch_playcanvas_bare_hand_ray_differs_from_system_pointer`)
+- **Platforms / Engine / Language:** web, mobile | `playcanvas` | js_ts
+- **Symptom:** With hand tracking, the ray PlayCanvas uses to point with a bare hand does not match the pointer direction the headset's system UI uses, so aiming feels off.
+- **Root cause:** For bare hands the engine built the target ray from hand joints instead of reading the target ray pose the browser provides for the hand.
+- **Fix:** Update PlayCanvas Engine to 2.25.0 or later (PR #10365). XrInputSource now reads the browser's target ray pose for a tracked bare hand, and falls back to the joint ray only where the browser poses none. Re-tune any aiming that was adjusted to the old direction.
+- **Self-check (runtime):** On a Quest headset with hand tracking, point at targets with each bare hand and compare the ray with the system pointer direction, and check that a lost hand keeps its last ray. Pass when: The bare-hand ray matches the browser's hand pointer while the hand is tracked, and a lost hand does not jump to a stale browser ray.
+- **Micro-insights:** Synopsis: WebXR hands, menus and teleport landing (syn_D18_3_w49). The browser's ray pointed a median 19 degrees (left) and 29 degrees (right) away from the engine's joint ray, further inwards, and trailed it by about one frame (8 to 16 ms). Other browsers such as Android XR, Pico and visionOS were not tested; a browser that gives hands a poor target ray would now have it used. API names were checked against PlayCanvas Engine 2.25.0 source (ef8f7b4).
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-49-troubleshooting), [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-49-troubleshooting)
+- **Sources:** [1](https://github.com/playcanvas/engine/blob/ef8f7b4442b921b5dcb1a94cf230ddcb0b950bec/src/framework/xr/xr-input-source.js), [2](https://github.com/playcanvas/engine/pull/10365)
+- **Attribution:** PlayCanvas Engine source, licensed MIT; content paraphrased
+
+### Changing PlayCanvas VR resolution meant ending and restarting the XR session (`ch_playcanvas_xr_resolution_change_needed_session_restart`)
+- **Platforms / Engine / Language:** web, mobile | `playcanvas` | js_ts
+- **Symptom:** A PlayCanvas VR game wants to offer a resolution setting or lower resolution when the scene gets heavier, but framebufferScaleFactor could only be chosen when the session started.
+- **Root cause:** XrManager#framebufferScaleFactor was read-only during a session, and WebXR fixes a layer's scale when the layer is made.
+- **Fix:** Update PlayCanvas Engine to 2.25.0 or later (PR #10379). Setting app.xr.framebufferScaleFactor during a session now makes a new layer at that scale and presents it from the next frame, keeping the fixed foveation. Avoid changing it every frame, such as while a slider is dragged, because each change allocates a new layer and, with MSAA, new multisampled buffers.
+- **Self-check (runtime):** During a VR session, change app.xr.framebufferScaleFactor and check the rendered size from the next frame, the frame rate, and that fixed foveation is kept. Pass when: The session renders at the new scale from the next frame without restarting, and repeated changes do not leak layers.
+- **Micro-insights:** Synopsis: WebXR session start, resolution and rendering on WebGL and WebGPU (syn_D18_1_w49). On Quest 3, a GPU-limited test scene on WebGL ran at 76 fps at full resolution and at 90 fps, the display's rate, at a scale of 0.7. API names were checked against PlayCanvas Engine 2.25.0 source (ef8f7b4).
+- **Linked challenges:** `pairs_with` `ch_threejs_webgpu_xr_framebuffer_scale_ignored`: Both concern the XR framebuffer scale factor.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-49-troubleshooting), [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-49-troubleshooting)
+- **Sources:** [1](https://github.com/playcanvas/engine/blob/ef8f7b4442b921b5dcb1a94cf230ddcb0b950bec/src/framework/xr/xr-manager.js), [2](https://github.com/playcanvas/engine/pull/10379)
+- **Attribution:** PlayCanvas Engine source, licensed MIT; content paraphrased
+
+### A Babylon.js WebXR scene stops rendering on an Android XR headset with hand tracking (`ch_babylon_webxr_pointer_selection_throws_on_negative_infinity`)
+- **Platforms / Engine / Language:** web, vr | `babylon` | js_ts
+- **Symptom:** On an Android XR headset with hand tracking, the scene stops rendering and the browser reports the page as unresponsive, with: TypeError: Failed to construct 'PointerEvent' ... The provided double value is non-finite.
+- **Root cause:** WebXRControllerPointerSelection projected the controller position to screen space and rejected only NaN and +Infinity. With hand tracking the projection can be -Infinity, which was copied into the simulated PointerEvent's screenX/Y. The throw happened inside the XR frame observer, so the render loop stopped.
+- **Fix:** Use a Babylon.js build that includes the fix (PR #19386, merged after 9.40.0), which accepts the projected coordinates only when both are finite. On older builds, avoid WebXRControllerPointerSelection with hand tracking, or guard the feature.
+- **Self-check (runtime):** On an Android XR headset with hand tracking, move the hands in and out of view and point at UI while watching the console and checking that rendering continues. Pass when: No non-finite PointerEvent error appears and the XR render loop keeps running through hand tracking loss and recovery.
+- **Micro-insights:** Synopsis: WebXR hands, menus and teleport landing (syn_D18_3_w49). API names were checked against Babylon.js master source at 5ea8ffc (after the 9.40.0 release).
+- **Linked challenges:** `pairs_with` `ch_playcanvas_quest_lost_hand_collapsed_to_point_stays_tracked`: Both are WebXR hand tracking edge cases.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-49-troubleshooting), [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-49-troubleshooting)
+- **Sources:** [1](https://github.com/BabylonJS/Babylon.js/blob/5ea8ffcd4f4dedbffd2ddadb8a4717a171aba718/packages/dev/core/src/XR/features/WebXRControllerPointerSelection.pure.ts), [2](https://github.com/BabylonJS/Babylon.js/pull/19386)
+- **Attribution:** Babylon.js source, licensed Apache-2.0; content paraphrased
+
+### In Babylon.js WebXR on WebGPU, the left eye loses its image when both eyes share one side-by-side texture (`ch_babylon_webgpu_xr_right_eye_clear_erases_left_eye`)
+- **Platforms / Engine / Language:** web, vr | `babylon` | js_ts
+- **Symptom:** In a Babylon.js WebXR session using WebGPU, the left eye's view is blank or shows only the clear color when the runtime supplies one side-by-side texture for both eyes.
+- **Root cause:** The per-eye clear tracked its frame in a closure local to each eye's render target. When both eyes shared one color texture at the same layer index, clearing the right eye issued a second full clear of the shared texture and wiped the left eye's rendered output.
+- **Fix:** Use a Babylon.js build that includes the fix (PR #19437, merged after 9.40.0), which tracks cleared attachments per frame on the provider and clears a shared attachment only once per frame. Texture-array stereo with separate layers still clears each slice.
+- **Self-check (runtime):** Run the WebXR scene on WebGPU in a runtime that uses side-by-side stereo, and capture both eyes. Pass when: Both eyes show their own rendered view, and neither eye is erased by the other eye's clear.
+- **Micro-insights:** Synopsis: WebXR session start, resolution and rendering on WebGL and WebGPU (syn_D18_1_w49). API names were checked against Babylon.js master source at 5ea8ffc (after the 9.40.0 release).
+- **Linked challenges:** `pairs_with` `ch_babylon_webgpu_xr_autoclear_false_renders_black`: Both are Babylon.js WebGPU XR clear problems that affect the eyes.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-49-troubleshooting), [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-49-troubleshooting)
+- **Sources:** [1](https://github.com/BabylonJS/Babylon.js/blob/5ea8ffcd4f4dedbffd2ddadb8a4717a171aba718/packages/dev/core/src/XR/webXRWebGPURenderTargetTextureProvider.ts), [2](https://github.com/BabylonJS/Babylon.js/pull/19437)
+- **Attribution:** Babylon.js source, licensed Apache-2.0; content paraphrased
+
+### A Babylon.js WebXR scene on WebGPU renders solid black in both eyes when scene.autoClear is false (`ch_babylon_webgpu_xr_autoclear_false_renders_black`)
+- **Platforms / Engine / Language:** web, vr | `babylon` | js_ts
+- **Symptom:** A Babylon.js WebXR scene that turns off color clearing, for example as a skybox optimization, renders solid black in both eyes on WebGPU, while the same scene works on WebGL.
+- **Root cause:** The per-eye clear returned early whenever scene.autoClear was false, so depth was not cleared either. Unlike WebGL XR, where the browser clears projection layer depth to 1.0, WebGPU depth textures start at 0.0, so the default LESS depth test rejected every draw.
+- **Fix:** Use a Babylon.js build that includes the fix (PR #19422, merged after 9.40.0), which decides color clearing and depth/stencil clearing separately, matching Scene._clear(). On older builds, keep scene.autoClear true for WebGPU XR, or clear depth yourself.
+- **Self-check (runtime):** Run the WebXR scene on WebGPU with scene.autoClear = false and scene.autoClearDepthAndStencil left at its default, and check both eyes. Pass when: Both eyes render the scene normally with color clearing turned off.
+- **Micro-insights:** Synopsis: WebXR session start, resolution and rendering on WebGL and WebGPU (syn_D18_1_w49). API names were checked against Babylon.js master source at 5ea8ffc (after the 9.40.0 release).
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-49-troubleshooting), [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-49-troubleshooting)
+- **Sources:** [1](https://github.com/BabylonJS/Babylon.js/blob/5ea8ffcd4f4dedbffd2ddadb8a4717a171aba718/packages/dev/core/src/XR/webXRWebGPURenderTargetTextureProvider.ts), [2](https://github.com/BabylonJS/Babylon.js/pull/19422)
+- **Attribution:** Babylon.js source, licensed Apache-2.0; content paraphrased
+
+### Babylon.js WebGPU XR with MSAA fails validation when rendering the second eye of a stereo array texture (`ch_babylon_webgpu_xr_msaa_fails_on_right_eye_array_layer`)
+- **Platforms / Engine / Language:** web, vr | `babylon` | js_ts
+- **Symptom:** With WebGPU and MSAA in WebXR, rendering the right eye of a two-layer stereo array texture raises a WebGPU validation error.
+- **Root cause:** The MSAA texture for each layer index is a one-layer multisampled texture, but the attachment view carried baseArrayLayer = layerIndex. Passing baseArrayLayer above 0 to createView on a one-layer texture fails validation.
+- **Fix:** Use a Babylon.js build that includes the fix (PR #19377, merged after 9.40.0), which keeps baseArrayLayer at 0 on the MSAA attachment views while the resolve target keeps its layer. The same PR sizes GeometryBufferRenderer from a camera's outputRenderTarget, which fixes screen-space effects in XR when the XR target differs from the canvas.
+- **Self-check (runtime):** Start a WebXR session on WebGPU with MSAA enabled, and check the console for validation errors and both eyes for correct output. Pass when: No WebGPU validation error appears and both eyes render with MSAA.
+- **Micro-insights:** Synopsis: WebXR session start, resolution and rendering on WebGL and WebGPU (syn_D18_1_w49). API names were checked against Babylon.js master source at 5ea8ffc (after the 9.40.0 release).
+- **Linked challenges:** `pairs_with` `ch_babylon_webgpu_xr_right_eye_clear_erases_left_eye`: Both are Babylon.js WebGPU XR problems with the right eye.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-49-troubleshooting), [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-49-troubleshooting)
+- **Sources:** [1](https://github.com/BabylonJS/Babylon.js/blob/5ea8ffcd4f4dedbffd2ddadb8a4717a171aba718/packages/dev/core/src/Engines/webgpuEngine.pure.ts), [2](https://github.com/BabylonJS/Babylon.js/blob/5ea8ffcd4f4dedbffd2ddadb8a4717a171aba718/packages/dev/core/src/Rendering/geometryBufferRenderer.pure.ts), [3](https://github.com/BabylonJS/Babylon.js/pull/19377)
+- **Attribution:** Babylon.js source, licensed Apache-2.0; content paraphrased
+
+### three.js WebGPURenderer ignores the XR framebuffer scale factor (`ch_threejs_webgpu_xr_framebuffer_scale_ignored`)
+- **Platforms / Engine / Language:** web, vr | `threejs` | js_ts
+- **Symptom:** Calling renderer.xr.setFramebufferScaleFactor() before starting a WebXR session has no effect with WebGPURenderer, so VR renders at full resolution even when a lower scale was requested.
+- **Root cause:** The WebGPU path of XRManager stored the requested scale but did not pass scaleFactor when creating the projection layer with XRGPUBinding.createProjectionLayer().
+- **Fix:** Update three.js to a build that includes the fix (PR #36115, merged after r188), which passes scaleFactor to the WebGPU projection layer as the WebGL backend already did.
+- **Self-check (runtime):** With WebGPURenderer, call renderer.xr.setFramebufferScaleFactor(0.8) before starting the session, and compare the per-eye viewport size with the WebGL2 result. Pass when: The WebGPU XR viewport per eye matches the requested scale, as it does on WebGL2.
+- **Micro-insights:** Synopsis: WebXR session start, resolution and rendering on WebGL and WebGPU (syn_D18_1_w49). On Quest 3, a scale of 0.8 gave a 1344 x 1408 viewport per eye after the fix, instead of 1680 x 1760. API names were checked against three.js source at 631b2cb (after r188).
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-49-troubleshooting), [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-49-troubleshooting)
+- **Sources:** [1](https://github.com/mrdoob/three.js/blob/631b2cbac5456bc34d128fdb139f682f29c2da7b/src/renderers/common/XRManager.js), [2](https://github.com/mrdoob/three.js/pull/36115)
+- **Attribution:** three.js source, licensed MIT; content paraphrased

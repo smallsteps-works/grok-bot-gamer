@@ -1312,6 +1312,65 @@ Visual verification can include or miss UI. Roblox screenshot HUD options hide G
 - `ch_phaser_layer_setinteractive_does_nothing` (D14) **pairs_with** `fm_ui_hit_test_gated_by_render_or_pointer_state` (D11): Both concern UI input that does not respond.
 - `ch_phaser_layer_setinteractive_does_nothing` (D14) **pairs_with** `ch_phaser_invisible_camera_skips_input_tests` (D02): Both concern Phaser input checks.
 
+### Wave 49 domain synopsis: D14
+
+D14: Input, timing, loading and rendering checks can report wrong pointer states, run timers early or late, stall after one failure, or break on OffscreenCanvas and Studio-only test environments.
+
+**Domain meta-thought (steward-D14):** Test failure paths, idle and cancelled input, and the environments where automated tests are enabled.
+
+### Wave 49: Input, timing and device testing problems found in playtests (syn_D14_2_w49)
+
+*D14.2 Edge-Case Playtest Routes & Automated Playthroughs; synthesized for lead-D14-2 and steward-D14.*
+
+Playtests reveal input and timing bugs that depend on device state. Phaser pointer positions were wrong under CSS transforms, setPollAlways hit-tested a parked inactive touch pointer, leftButtonReleased returned true on press, a timer callback that removed an event skipped the next timer, and the FPS limiter counted a remainder twice so game time ran fast. three.js TrackballControls could pinch-zoom the wrong way and stay stuck after pointercancel. Roblox Studio's Controller Emulator lets VR head and hand poses be tested without a headset.
+
+**Setup conditions:** phaser (Phaser 4.3.0 source 8ae5a21), roblox (creator-docs 5ed90bf), threejs (three.js source 631b2cb, after r188).
+
+**Nodes:** `ch_phaser_pointer_position_wrong_with_css_transformed_canvas`, `ch_phaser_poll_always_phantom_pointer_events_at_world_origin`, `ch_phaser_left_button_released_true_on_press`, `ch_phaser_clock_skips_next_timer_when_callback_removes_event`, `ch_phaser_fps_limit_makes_game_time_run_fast`, `ch_threejs_trackball_pinch_wrong_direction_and_pointercancel_stuck`, `ch_roblox_controller_emulator_vr_poses_without_headset`.
+
+**Backlog assignments:** `D14.2-012`.
+
+**Meta-thought:** Test input with transformed canvases, idle pointers, cancelled pointers and timer callbacks that remove events, and compare game time with real time.
+
+**Hypotheses:** 
+
+### Wave 49: Automated tests and loading or rendering failures at startup (syn_D14_1_w49)
+
+*D14.1 Tier 0 Boot Integrity & Headless Test Runners; synthesized for lead-D14-1 and steward-D14.*
+
+Automated checks and startup paths fail when an error leaves state stuck or an environment differs from the usual one. Roblox TestService runs only in Studio playtests and Team Test, with a default 30-second timeout and one run at a time. PixiJS background loading stalled forever after one failed asset, a rejected render target bind made a later stencil mask crash, and OffscreenCanvas renderers broke DOMContainer and text measurement on some hosts.
+
+**Setup conditions:** pixijs (PixiJS 8.24.0 source faa85b9), roblox (creator-docs 5ed90bf).
+
+**Nodes:** `ch_roblox_testservice_automated_luau_tests_in_studio`, `ch_pixijs_background_loader_stalls_after_failed_asset`, `ch_pixijs_stencil_mask_crash_after_rejected_render_target_bind`, `ch_pixijs_domcontainer_throws_on_offscreencanvas`, `ch_pixijs_text_measurement_fails_when_offscreencanvas_cannot_measure`.
+
+**Backlog assignments:** `D14.1-008`.
+
+**Meta-thought:** Test failure paths, not only success paths, and run automated tests in the environment where they are enabled.
+
+**Hypotheses:** 
+
+### Wave 49: Event dispatch and layout refresh regressions (syn_D14_5_w49)
+
+*D14.5 Playtesting Practice, Performance & Compatibility Regression; synthesized for lead-D14-5 and steward-D14.*
+
+Some regressions repeat work or events. A PixiJS parent's on-property handler ran twice for one child event, once while capturing and once while bubbling. Phaser ScaleManager compared page coordinates with viewport coordinates, so after scrolling it refreshed bounds on every interval.
+
+**Setup conditions:** phaser (Phaser 4.3.0 source 8ae5a21), pixijs (PixiJS 8.24.0 source faa85b9).
+
+**Nodes:** `ch_pixijs_parent_on_handler_runs_twice_per_child_event`, `ch_phaser_scale_manager_refreshes_bounds_every_interval_after_scroll`.
+
+**Backlog assignments:** `D14.5-010`.
+
+**Meta-thought:** Count handler calls and refreshes in regression tests, and compare coordinate systems before comparing positions.
+
+**Hypotheses:** 
+
+### Wave 49 cross-domain links
+
+- `ch_roblox_controller_emulator_vr_poses_without_headset` (D14) **pairs_with** `engine_vr_xr_pack` (D18): VR guidance for this challenge.
+- `ch_pixijs_background_loader_stalls_after_failed_asset` (D14) **pairs_with** `ch_phaser_loader_gives_up_too_quickly_on_flaky_network` (D16): Both are web asset loading failures after a failed request.
+
 ### Cross-domain links
 
 Typed edges that connect this domain to other domains after the Wave 3 merge. Hypothesis links are untested.
@@ -2109,3 +2168,165 @@ Added by Wave 31 thin-coverage research (December 30, 2026). Each entry mirrors 
 - **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-45-troubleshooting)
 - **Sources:** [1](https://github.com/phaserjs/phaser/blob/v4.3.0/src/gameobjects/layer/Layer.js)
 - **Attribution:** Phaser 4.3.0 source and documentation comments, licensed MIT; content paraphrased
+
+## Wave 49: Challenge Playbook & Micro-Insights
+
+### Phaser clicks and taps land in the wrong place when the canvas or a parent is rotated or scaled with CSS (`ch_phaser_pointer_position_wrong_with_css_transformed_canvas`)
+- **Platforms / Engine / Language:** web, mobile | `phaser` | js_ts
+- **Symptom:** When the game canvas or one of its parent elements has a CSS transform, for example rotate(90deg) to force landscape in a portrait-locked webview, pointer and touch positions are wrong, so buttons react in the wrong place.
+- **Root cause:** Pointer coordinates were converted with separate transformX and transformY calls, which assume the canvas is not rotated, scaled or skewed by CSS.
+- **Fix:** Update Phaser to 4.3.0 or later (PR #7278). ScaleManager gains transformXY(), which accounts for CSS rotation, scale and skew through DOMMatrix, and InputManager.transformPointer() uses it. When no CSS transform is present it falls back to the old math, so there is no extra cost.
+- **Self-check (runtime):** Apply a CSS transform such as rotate(90deg) or scale(1.5) to the canvas and to a parent element, then tap known buttons and log the pointer's game coordinates. Pass when: Each tap reports the game coordinates of the point that was touched, for every tested transform.
+- **Micro-insights:** Synopsis: Input, timing and device testing problems found in playtests (syn_D14_2_w49). API names were checked against Phaser 4.3.0 source (8ae5a21).
+- **Linked challenges:** `pairs_with` `ch_phaser_scale_manager_refreshes_bounds_every_interval_after_scroll`: Both are Phaser ScaleManager coordinate problems.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-49-troubleshooting)
+- **Sources:** [1](https://github.com/phaserjs/phaser/blob/8ae5a21b1791f766c4778fe3b664603a4658a566/src/scale/ScaleManager.js), [2](https://github.com/phaserjs/phaser/blob/8ae5a21b1791f766c4778fe3b664603a4658a566/src/input/InputManager.js), [3](https://github.com/phaserjs/phaser/pull/7278)
+- **Attribution:** Phaser source, licensed MIT; content paraphrased
+
+### A Phaser object at world (0, 0) gets pointerover and pointerout events with no input when setPollAlways is on (`ch_phaser_poll_always_phantom_pointer_events_at_world_origin`)
+- **Platforms / Engine / Language:** web, mobile | `phaser` | js_ts
+- **Symptom:** With scene.input.setPollAlways() enabled, an interactive object whose hit area covers world (0, 0) receives pointerover and pointerout events even though the mouse never moves and nothing is touched.
+- **Root cause:** updatePoll hit-tested every pointer in input.manager.pointers each frame, including the spare touch pointer (id 1) that Phaser allocates but keeps parked at world (0, 0) with active false until the first real touch.
+- **Fix:** Update Phaser to 4.3.0 or later (PR #7320), which skips inactive pointers when polling.
+- **Self-check (runtime):** Enable setPollAlways(), place an interactive sprite at (0, 0), and wait several seconds without moving the mouse or touching the screen while logging pointerover and pointerout. Pass when: No pointerover or pointerout events fire without real input.
+- **Micro-insights:** Synopsis: Input, timing and device testing problems found in playtests (syn_D14_2_w49). API names were checked against Phaser 4.3.0 source (8ae5a21).
+- **Linked challenges:** `pairs_with` `ch_phaser_left_button_released_true_on_press`: Both are Phaser pointer state reported wrongly.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-49-troubleshooting)
+- **Sources:** [1](https://github.com/phaserjs/phaser/blob/8ae5a21b1791f766c4778fe3b664603a4658a566/src/input/InputPlugin.js), [2](https://github.com/phaserjs/phaser/pull/7320)
+- **Attribution:** Phaser source, licensed MIT; content paraphrased
+
+### Phaser Pointer.leftButtonReleased() returns true when the left button is pressed (`ch_phaser_left_button_released_true_on_press`)
+- **Platforms / Engine / Language:** web, mobile | `phaser` | js_ts
+- **Symptom:** Code that checks pointer.leftButtonReleased() to detect a click release also sees true at the moment the left button is pressed, so release actions fire on press.
+- **Root cause:** In the branch where buttons is not zero, the check looked only at which button changed and did not check that the left button was no longer held.
+- **Fix:** Update Phaser to 4.3.0 or later (PR #7367). The nonzero-buttons branch now also checks that the left button is not down, and release detection still works when another mouse button stays pressed.
+- **Self-check (runtime):** Press and release the left mouse button, alone and while holding the right button, and log leftButtonReleased() on each event; also test touch start and end. Pass when: leftButtonReleased() is true only on a left-button release, including when another button stays held.
+- **Micro-insights:** Synopsis: Input, timing and device testing problems found in playtests (syn_D14_2_w49). API names were checked against Phaser 4.3.0 source (8ae5a21).
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-49-troubleshooting)
+- **Sources:** [1](https://github.com/phaserjs/phaser/blob/8ae5a21b1791f766c4778fe3b664603a4658a566/src/input/Pointer.js), [2](https://github.com/phaserjs/phaser/pull/7367)
+- **Attribution:** Phaser source, licensed MIT; content paraphrased
+
+### A Phaser timer runs a frame late when another timer's callback removes an event (`ch_phaser_clock_skips_next_timer_when_callback_removes_event`)
+- **Platforms / Engine / Language:** web, mobile | `phaser` | js_ts
+- **Symptom:** When a timer callback removes an event from the Clock, for example by restarting its own timer with this.time.addEvent(timer) or calling removeEvent, the next timer in the list is skipped for that frame and runs late.
+- **Root cause:** Clock.update spliced the _active list in the middle of its loop, so the event that moved into the removed slot was skipped.
+- **Fix:** Update Phaser to 4.3.0 or later (PR #7410), which steps the loop index back when the current slot no longer holds the event that was just processed.
+- **Self-check (runtime):** Create several timers due on the same frame, make the first one's callback remove or restart itself, and record the frame on which each later timer fires. Pass when: Every timer fires on its due frame, even when an earlier callback removes an event.
+- **Micro-insights:** Synopsis: Input, timing and device testing problems found in playtests (syn_D14_2_w49). API names were checked against Phaser 4.3.0 source (8ae5a21).
+- **Linked challenges:** `pairs_with` `ch_phaser_fps_limit_makes_game_time_run_fast`: Both make Phaser timers fire at the wrong time.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-49-troubleshooting)
+- **Sources:** [1](https://github.com/phaserjs/phaser/blob/8ae5a21b1791f766c4778fe3b664603a4658a566/src/time/Clock.js), [2](https://github.com/phaserjs/phaser/pull/7410)
+- **Attribution:** Phaser source, licensed MIT; content paraphrased
+
+### Phaser scene timers run fast when an FPS limit is set (`ch_phaser_fps_limit_makes_game_time_run_fast`)
+- **Platforms / Engine / Language:** web, mobile | `phaser` | js_ts
+- **Symptom:** With fps.limit set, scene timers and other delta-driven systems finish early; at 75 Hz with fps.limit 91 and smoothing disabled, about 1406 ms of game time passed during 1000 ms of real time.
+- **Root cause:** The FPS limiter kept a modulo remainder to preserve its update cadence, but that remainder had already been delivered in the previous game-step delta, so it was counted twice.
+- **Fix:** Update Phaser to 4.3.0 or later (PR #7395), which tracks the limiter phase separately from the elapsed time waiting for the next game update, so each accumulated delta is delivered once.
+- **Self-check (runtime):** Run the game with fps.limit set to a value that does not divide the display rate, start a delayed call for 1000 ms, and compare when it fires with a real clock. Pass when: Game time advances at the same rate as real time, within normal frame jitter.
+- **Micro-insights:** Synopsis: Input, timing and device testing problems found in playtests (syn_D14_2_w49). API names were checked against Phaser 4.3.0 source (8ae5a21).
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-49-troubleshooting)
+- **Sources:** [1](https://github.com/phaserjs/phaser/blob/8ae5a21b1791f766c4778fe3b664603a4658a566/src/core/TimeStep.js), [2](https://github.com/phaserjs/phaser/pull/7395)
+- **Attribution:** Phaser source, licensed MIT; content paraphrased
+
+### Phaser keeps refreshing the canvas bounds after the page is scrolled (`ch_phaser_scale_manager_refreshes_bounds_every_interval_after_scroll`)
+- **Platforms / Engine / Language:** web, mobile | `phaser` | js_ts
+- **Symptom:** After the page scrolls, ScaleManager treats an unchanged canvas as if it had moved and refreshes it on every resize interval, causing needless work.
+- **Root cause:** ScaleManager stores canvas bounds in page coordinates, but getParentBounds() compared them with viewport-relative coordinates from getBoundingClientRect().
+- **Fix:** Update Phaser to 4.3.0 or later (PR #7342). The bounds check now converts the current canvas rectangle to page coordinates, the same way updateBounds() does, before comparing it with the cached bounds.
+- **Self-check (runtime):** Scroll the page horizontally and vertically with the game running, and count bounds refreshes while the canvas does not move. Pass when: No repeated refreshes happen after scrolling unless the canvas actually moves or its parent resizes.
+- **Micro-insights:** Synopsis: Event dispatch and layout refresh regressions (syn_D14_5_w49). API names were checked against Phaser 4.3.0 source (8ae5a21).
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-49-troubleshooting)
+- **Sources:** [1](https://github.com/phaserjs/phaser/blob/8ae5a21b1791f766c4778fe3b664603a4658a566/src/scale/ScaleManager.js), [2](https://github.com/phaserjs/phaser/pull/7342)
+- **Attribution:** Phaser source, licensed MIT; content paraphrased
+
+### PixiJS background loading stops forever after one background asset fails (`ch_pixijs_background_loader_stalls_after_failed_asset`)
+- **Platforms / Engine / Language:** web, mobile | `pixijs` | js_ts
+- **Symptom:** If one asset loaded in the background fails, later background assets never load, and adding more or re-enabling background loading does not restart it.
+- **Root cause:** BackgroundLoader._next() awaited the load with no error handling. With the Loader's default strategy 'throw', one failed background asset rejected _next(), _isLoading stayed true forever, and later add() or active = true calls did nothing because both check !this._isLoading.
+- **Fix:** Update PixiJS to 8.24.0 or later (PR #12560). The load is wrapped in try/catch/finally: failures are reported through the existing warn() logger, _isLoading is always reset, and the queue continues with the next asset.
+- **Self-check (runtime):** Queue several background assets where one URL is missing, then add another background asset after the failure. Pass when: A warning is logged for the failed asset, and the remaining and newly added background assets still load.
+- **Micro-insights:** Synopsis: Automated tests and loading or rendering failures at startup (syn_D14_1_w49). API names were checked against PixiJS 8.24.0 source (faa85b9).
+- **Linked challenges:** `pairs_with` `ch_phaser_loader_gives_up_too_quickly_on_flaky_network`: Both are web asset loading failures after a failed request.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-49-troubleshooting)
+- **Sources:** [1](https://github.com/pixijs/pixijs/blob/faa85b9db4656c4cfcca7ad21a2d0049b18ff85b/src/assets/BackgroundLoader.ts), [2](https://github.com/pixijs/pixijs/pull/12560)
+- **Attribution:** PixiJS source, licensed MIT; content paraphrased
+
+### A PixiJS parent's onpointerdown, onclick or onpointertap handler runs twice for one event on a child (`ch_pixijs_parent_on_handler_runs_twice_per_child_event`)
+- **Platforms / Engine / Language:** web, mobile | `pixijs` | js_ts
+- **Symptom:** A toggle on a parent container flips twice and cancels itself, a counter doubles, and the child's stopPropagation() cannot stop the first call.
+- **Root cause:** propagate() called notifyTarget for every ancestor in the capturing walk and again while bubbling, and notifyTarget called currentTarget['on' + type] every time, whatever the phase. The property handlers were meant to mimic v6 and the DOM, where they run once, at the target or while bubbling.
+- **Fix:** Update PixiJS to 8.24.0 or later (PR #12526), which skips the property handler call during the capturing walk. Capture listeners added with addEventListener(type, fn, true) or oncapture behave as before. Behavior change: a parent's property handler can no longer run before the child and stop it with stopPropagation(); use a capture listener for that.
+- **Self-check (runtime):** Put a toggle in a parent's onclick handler, click a child, and count how many times the parent handler runs. Pass when: The parent handler runs once per event.
+- **Micro-insights:** Synopsis: Event dispatch and layout refresh regressions (syn_D14_5_w49). API names were checked against PixiJS 8.24.0 source (faa85b9).
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-49-troubleshooting)
+- **Sources:** [1](https://github.com/pixijs/pixijs/blob/faa85b9db4656c4cfcca7ad21a2d0049b18ff85b/src/events/EventBoundary.ts), [2](https://github.com/pixijs/pixijs/pull/12526)
+- **Attribution:** PixiJS source, licensed MIT; content paraphrased
+
+### PixiJS stencil masks crash after a failed render that is retried (`ch_pixijs_stencil_mask_crash_after_rejected_render_target_bind`)
+- **Platforms / Engine / Language:** web, mobile | `pixijs` | js_ts
+- **Symptom:** When the first render on a renderer throws, for example because mipLevel 1 is not supported on an antialiased RenderTexture, retrying the same target with valid options crashes as soon as a stencil mask draws, on WebGL and WebGPU.
+- **Root cause:** RenderTargetSystem.bind() recorded the target as current before the pass started. After a failed start, the retry looked like a rebind of the same target, so onRenderTargetChange did not fire and the stencil system never received the target.
+- **Fix:** Update PixiJS to 8.24.0 or later (PR #12552). bind() now records the binding only after the pass starts, and the WebGL adaptor receives the target being opened.
+- **Self-check (runtime):** Force a render to fail on its first bind, retry with valid options, and draw a stencil-masked sprite; check pixels inside and outside the mask. Pass when: The retry renders without a crash, and the stencil mask clips correctly.
+- **Micro-insights:** Synopsis: Automated tests and loading or rendering failures at startup (syn_D14_1_w49). API names were checked against PixiJS 8.24.0 source (faa85b9).
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-49-troubleshooting)
+- **Sources:** [1](https://github.com/pixijs/pixijs/blob/faa85b9db4656c4cfcca7ad21a2d0049b18ff85b/src/rendering/renderers/shared/renderTarget/RenderTargetSystem.ts), [2](https://github.com/pixijs/pixijs/pull/12552)
+- **Attribution:** PixiJS source, licensed MIT; content paraphrased
+
+### A PixiJS DOMContainer throws a TypeError on every render when the renderer uses an OffscreenCanvas (`ch_pixijs_domcontainer_throws_on_offscreencanvas`)
+- **Platforms / Engine / Language:** web, mobile | `pixijs` | js_ts
+- **Symptom:** When the renderer draws to an OffscreenCanvas, each render that includes a DOMContainer throws a TypeError.
+- **Root cause:** CanvasObserver left its canvas unset for an OffscreenCanvas, but ensureAttached read the canvas's parentNode without checking, and DOMPipe calls ensureAttached after every render that has a DOMContainer.
+- **Fix:** Update PixiJS to 8.24.0 or later (PR #12431). ensureAttached now does nothing when there is no canvas to attach to, and the constructor skips a canvas without getBoundingClientRect. On such a canvas a DOMContainer is not shown.
+- **Self-check (runtime):** Create a renderer on an OffscreenCanvas, add a DOMContainer, and render several frames while watching the console. Pass when: No TypeError is thrown; the DOMContainer is simply not displayed on the OffscreenCanvas.
+- **Micro-insights:** Synopsis: Automated tests and loading or rendering failures at startup (syn_D14_1_w49). API names were checked against PixiJS 8.24.0 source (faa85b9).
+- **Linked challenges:** `pairs_with` `ch_pixijs_text_measurement_fails_when_offscreencanvas_cannot_measure`: Both are PixiJS failures on OffscreenCanvas.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-49-troubleshooting)
+- **Sources:** [1](https://github.com/pixijs/pixijs/blob/faa85b9db4656c4cfcca7ad21a2d0049b18ff85b/src/dom/DOMContainer.ts), [2](https://github.com/pixijs/pixijs/pull/12431)
+- **Attribution:** PixiJS source, licensed MIT; content paraphrased
+
+### PixiJS text measurement fails on a host whose OffscreenCanvas cannot measure text (`ch_pixijs_text_measurement_fails_when_offscreencanvas_cannot_measure`)
+- **Platforms / Engine / Language:** web, mobile | `pixijs` | js_ts
+- **Symptom:** On some hosts, every text measurement fails, so text layout and sizing break.
+- **Root cause:** CanvasTextMetrics chose its measuring canvas by checking that the OffscreenCanvas 2D context had a measureText member, without calling it. The canvas is cached for the life of the page, so on a host whose context has the member but throws or returns no width, every later measurement failed.
+- **Fix:** Update PixiJS to 8.24.0 or later (PR #12432). The check now calls measureText once and keeps the OffscreenCanvas only if it returns a width; otherwise it uses the canvas from DOMAdapter.
+- **Self-check (runtime):** On the affected host, measure several Text objects and compare their widths with the same text on a normal browser. Pass when: Text widths are measured correctly and match the normal browser.
+- **Micro-insights:** Synopsis: Automated tests and loading or rendering failures at startup (syn_D14_1_w49). API names were checked against PixiJS 8.24.0 source (faa85b9).
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-49-troubleshooting)
+- **Sources:** [1](https://github.com/pixijs/pixijs/blob/faa85b9db4656c4cfcca7ad21a2d0049b18ff85b/src/scene/text/canvas/CanvasTextMetrics.ts), [2](https://github.com/pixijs/pixijs/pull/12432)
+- **Attribution:** PixiJS source, licensed MIT; content paraphrased
+
+### three.js TrackballControls pinch zooms the wrong way, and a cancelled pointer leaves controls stuck (`ch_threejs_trackball_pinch_wrong_direction_and_pointercancel_stuck`)
+- **Platforms / Engine / Language:** web, mobile | `threejs` | js_ts
+- **Symptom:** With TrackballControls, a two-finger pinch can zoom the wrong way or jump. After a cancelled pinch the mouse wheel does nothing, after a cancelled mouse press hovering rotates the camera, and a stray touch move can throw a TypeError.
+- **Root cause:** onTouchStart() took the two-finger start distance and midpoint from the stored pointerdown events, while onTouchMove() measured from the tracked current positions, so if the first finger moved before the second landed, the start distance was off. pointercancel only removed the pointer and did not reset state or remove the document listeners.
+- **Fix:** Update three.js to r188 or later (PR #36028). The pinch start now uses the tracked current positions, and pointercancel resets the state and removes the listeners, the same fix OrbitControls received earlier.
+- **Self-check (runtime):** On a touch screen, start a pinch where the first finger moves slightly before the second lands, and check the zoom direction. Cancel a pinch and a mouse press, for example with a system gesture, then use the wheel and hover. Pass when: Pinch zoom follows the fingers, and after a cancelled pointer the wheel and hover behave normally with no TypeError.
+- **Micro-insights:** Synopsis: Input, timing and device testing problems found in playtests (syn_D14_2_w49). API names were checked against three.js source at 631b2cb (after r188).
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-49-troubleshooting)
+- **Sources:** [1](https://github.com/mrdoob/three.js/blob/631b2cbac5456bc34d128fdb139f682f29c2da7b/examples/jsm/controls/TrackballControls.js), [2](https://github.com/mrdoob/three.js/pull/36028)
+- **Attribution:** three.js source, licensed MIT; content paraphrased
+
+### Roblox Luau tests registered with TestService do not run, time out, or collide with another run (`ch_roblox_testservice_automated_luau_tests_in_studio`)
+- **Platforms / Engine / Language:** roblox | `roblox` | luau
+- **Symptom:** Automated tests written with TestService never register or run, a slow test is reported as failed, or a second run started while one is in progress does not behave as expected.
+- **Root cause:** The test APIs only work while TestService.Enabled is true: during Studio playtests (Play, Play Here or Run) and on a Team Test server. Enabled is false in Edit mode and in published games. A test that runs longer than its TimeoutSec, 30 seconds by default, is reported as timed out. Only one run can be in progress at a time.
+- **Fix:** Register tests with TestService:RegisterTest() or group them with RegisterSuite(), run them with TestService:RunTestsAsync(), optionally filtered by suite, and read the results it returns. Guard registration with if not TestService.Enabled then return end so the code does nothing in published games. Give slow tests a larger TimeoutSec, and start a new run only after the previous one finishes.
+- **Self-check (runtime):** Run the tests in a Studio playtest and check the printed summary, then run the same place as a published game and confirm nothing registers or runs. Pass when: In Studio every test reports pass, fail or timeout as expected, and in a published game the test code does nothing.
+- **Micro-insights:** Synopsis: Automated tests and loading or rendering failures at startup (syn_D14_1_w49). RunTestsAsync yields until every test finishes and prints a summary. Tests registered while a run is in progress wait for the next run. API names were checked against Roblox Creator Documentation (creator-docs 5ed90bf, current on 2027-01-02).
+- **Linked challenges:** `pairs_with` `ch_roblox_controller_emulator_vr_poses_without_headset`: Both are Roblox Studio testing tools.; `pairs_with` `ch_roblox_scripted_studio_tests_noop_in_published_game`: Both concern Studio-only Roblox testing that does nothing in published games.
+- **Playbooks:** [roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md](../../engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md#wave-49-troubleshooting)
+- **Sources:** [1](https://github.com/Roblox/creator-docs/blob/5ed90bf4acbcb49909df8471e15f7bb12870fe37/content/en-us/reference/engine/classes/TestService.yaml)
+- **Attribution:** Roblox Creator Documentation, licensed CC BY 4.0 (code samples MIT); content paraphrased
+
+### Roblox VR or gamepad controls cannot be tested in Studio without the hardware (`ch_roblox_controller_emulator_vr_poses_without_headset`)
+- **Platforms / Engine / Language:** roblox, vr | `roblox` | luau
+- **Symptom:** A Roblox game with gamepad or VR controls is hard to test in Studio when no controller or headset is connected, and VR interactions that depend on where the player looks are hard to reproduce.
+- **Root cause:** Studio input normally comes from the real devices. The Controller Emulator provides emulated devices driven by the keyboard and mouse instead.
+- **Fix:** Open the Controller Emulator in Studio and pick the device to emulate, such as a gamepad or a Quest 2 or Quest 3 headset. While the widget has focus, keyboard input goes to the emulated device using its mappings. For VR, the Headset, Left Controller and Right Controller each have a toggle; enabled parts respond to keyboard and mouse while disabled parts hold still, so the head and one hand can move independently. Use Translation sensitivity (1 to 10) for fine hand placement, Reset Positions to restore the default pose, and Edit mappings to change keys.
+- **Self-check (runtime):** In a Studio playtest with the emulator, move the emulated head and each hand separately, and check that VR interactions that depend on gaze or hand position behave as designed. Pass when: The emulated head and hands move independently and the VR interactions respond as they would on the headset.
+- **Micro-insights:** Synopsis: Input, timing and device testing problems found in playtests (syn_D14_2_w49). Click the 3D viewport to interact with the VR scene. Emulated poses are a convenience; confirm final behavior on a real headset. API names were checked against Roblox Creator Documentation (creator-docs 5ed90bf, current on 2027-01-02).
+- **Playbooks:** [roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md](../../engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md#wave-49-troubleshooting), [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-49-troubleshooting)
+- **Sources:** [1](https://github.com/Roblox/creator-docs/blob/5ed90bf4acbcb49909df8471e15f7bb12870fe37/content/en-us/studio/controller-emulator.md)
+- **Attribution:** Roblox Creator Documentation, licensed CC BY 4.0 (code samples MIT); content paraphrased
