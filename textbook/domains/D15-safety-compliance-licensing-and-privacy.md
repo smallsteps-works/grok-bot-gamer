@@ -1396,6 +1396,20 @@ Roblox temporarily limits text features when players hold conversations through 
 - `ch_openxr_secure_layer_visible_in_capture` (D15) **pairs_with** `ch_openxr_inverted_alpha_layer_transparency` (D08): Both depend on properties applied to individual composition layers.
 - `ch_roblox51_webhook_signature_verification_fails` (D15) **pairs_with** `ch_roblox51_webhook_delivery_stops_after_retries` (D16): Both concern reliable and authenticated webhook delivery.
 
+### Wave 52 domain synopsis: D15
+
+**Colyseus admin routes and presence keys need protection (syn_D15_colyseus_w52):** Monitor routes can invoke room methods if left open, and LocalPresence treated prototype keys specially. Protect admin routes and update the presence implementation.
+
+**Nodes:** `ch_colyseus52_monitor_room_call_needs_protection`, `ch_colyseus52_localpresence_prototype_keys`
+
+**GDevelop project files can point resource downloads at another host (syn_D15_gdevelop_w52):** A project resource URL could receive the desktop cloud session cookie. Use a release that checks the destination, and avoid opening untrusted projects in older apps.
+
+**Nodes:** `ch_gdevelop52_cloud_cookie_sent_to_project_resource_url`
+
+**A throwing Netcode approval callback must deny the connection (syn_D15_unity_ngo_w52):** An exception during connection approval left the client waiting. Newer releases deny the connection, and approval code should still deny explicitly on error.
+
+**Nodes:** `ch_ngo52_connection_approval_exception_leaves_client_pending`
+
 ### Cross-domain links
 
 Typed edges that connect this domain to other domains after the Wave 3 merge. Hypothesis links are untested.
@@ -2592,3 +2606,50 @@ Added by Wave 30 thin-coverage research (December 30, 2026). Each entry mirrors 
 - **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-51-troubleshooting)
 - **Sources:** [1](https://github.com/KhronosGroup/WebGL/blob/2b9666b8a8d14939e0f3133b6b1e74f0e41b8d4b/extensions/WEBGL_debug_renderer_info/extension.xml)
 - **Attribution:** Khronos WebGL specification registry; content paraphrased
+
+## Wave 52: Challenge Playbook & Micro-Insights
+
+### An exception in the Netcode connection approval callback leaves the client waiting (`ch_ngo52_connection_approval_exception_leaves_client_pending`)
+- **Platforms / Engine / Language:** pc, web, mobile | `unity_ngo` | csharp
+- **Symptom:** If the connection approval callback throws, the connecting client is neither approved nor rejected and waits until it times out.
+- **Root cause:** Callbacks were not all wrapped with exception handling, so an exception in ConnectionApprovalCallback was not turned into a decision.
+- **Fix:** Update to Netcode for GameObjects 3.3.0 or later, which lists the fix for pull request #4161: callbacks are wrapped with exception handling, and a throwing ConnectionApprovalCallback now denies the connection. Also catch errors inside the approval logic and deny the connection explicitly.
+- **Self-check (runtime):** Make the approval callback throw for a test client, and measure how long the client waits before it is disconnected. Pass when: The client is denied promptly instead of waiting for the connection timeout.
+- **Micro-insights:** Synopsis: A throwing Netcode approval callback must deny the connection (syn_D15_unity_ngo_w52). API names were checked against Netcode for GameObjects changelog and develop-3.x.x source 76330f0 (3.3.1).
+- **Playbooks:** [unity/PLAYBOOK.md](../../engines/unity/PLAYBOOK.md#wave-52-troubleshooting), [pc/PLAYBOOK.md](../../engines/pc/PLAYBOOK.md#wave-52-troubleshooting)
+- **Sources:** [1](https://github.com/Unity-Technologies/com.unity.netcode.gameobjects/blob/76330f01e5cf442329043fd35a52f380af1b5d58/com.unity.netcode.gameobjects/CHANGELOG.md)
+- **Attribution:** Unity Netcode for GameObjects changelog and source (Unity Companion License); content paraphrased
+
+### The Colyseus monitor room-call endpoint can invoke room methods if it is left unprotected (`ch_colyseus52_monitor_room_call_needs_protection`)
+- **Platforms / Engine / Language:** web | `colyseus` | js_ts
+- **Symptom:** A deployed Colyseus server exposes the monitor routes without authentication, so a caller can ask /api/room/call to invoke room methods with chosen arguments, such as disconnecting clients or locking a room.
+- **Root cause:** The monitor room-call endpoint passes a caller-supplied method name and arguments to the room. The monitor routes are meant for administrators and have no protection unless the application adds it.
+- **Fix:** Protect the monitor routes before exposing the server, for example with basic authentication as shown in the monitor README and the monitoring documentation. The maintainer said the /monitor routes are admin-only and should never be exposed without protection, and that there is no vulnerability when the route is protected. Check both the Express mount pattern and any router integration the project uses.
+- **Self-check (runtime):** Request the monitor routes from a client that has no admin credentials, including /api/room/call, on the deployed server. Pass when: Unauthenticated requests to the monitor routes are rejected, and authenticated admin requests still work.
+- **Micro-insights:** Synopsis: Colyseus admin routes and presence keys need protection (syn_D15_colyseus_w52). API names were checked against Colyseus source cf24d8b (colyseus 0.18.13).
+- **Linked challenges:** `pairs_with` `ch_colyseus52_localpresence_prototype_keys`: Both are Colyseus server hardening issues around trusted inputs.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-52-troubleshooting)
+- **Sources:** [1](https://github.com/colyseus/colyseus/issues/957), [2](https://github.com/colyseus/colyseus/issues/986), [3](https://github.com/colyseus/colyseus/blob/cf24d8be653483915303c8be8f9eca70d04da734/packages/monitor/README.md), [4](https://docs.colyseus.io/tools/monitoring#password-protection)
+- **Attribution:** Colyseus source, licensed MIT; content paraphrased
+
+### Colyseus LocalPresence hash keys such as __proto__ change Object.prototype (`ch_colyseus52_localpresence_prototype_keys`)
+- **Platforms / Engine / Language:** web | `colyseus` | js_ts
+- **Symptom:** Using LocalPresence hash methods with a key such as __proto__ changes Object.prototype, and set or list operations on such keys throw. A later read can then see unexpected inherited values.
+- **Root cause:** LocalPresence stored hash data in plain objects, so keys that name Object.prototype members reached the inherited accessors. Redis presence was not affected.
+- **Fix:** Use @colyseus/core 0.18.8 or later. The changelog for 0.18.8 says LocalPresence no longer treats __proto__, constructor, toString and other Object.prototype names specially, and that keys are plain data, matching RedisPresence.
+- **Self-check (runtime):** Call the LocalPresence hash methods with the keys __proto__, constructor and toString, then check Object.prototype and read the stored values back. Pass when: Object.prototype is unchanged, the operations do not throw, and the stored values read back as written.
+- **Micro-insights:** Synopsis: Colyseus admin routes and presence keys need protection (syn_D15_colyseus_w52). API names were checked against Colyseus source cf24d8b (colyseus 0.18.13).
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-52-troubleshooting)
+- **Sources:** [1](https://github.com/colyseus/colyseus/issues/942), [2](https://github.com/colyseus/colyseus/blob/cf24d8be653483915303c8be8f9eca70d04da734/packages/core/src/presence/LocalPresence.ts)
+- **Attribution:** Colyseus source, licensed MIT; content paraphrased
+
+### The GDevelop desktop app can send the cloud session cookie to a resource URL in a project (`ch_gdevelop52_cloud_cookie_sent_to_project_resource_url`)
+- **Platforms / Engine / Language:** pc, web | `gdevelop` | visual_scripting
+- **Symptom:** Opening a project whose resource path is a remote URL can make the desktop app send the user's GDevelop cloud session cookie to that host.
+- **Root cause:** The desktop app attached the GDevelop cloud resource cookie to downloads without checking that the URL belonged to gdevelop.io, and the URL came from the project's own resource path.
+- **Fix:** Use GDevelop 5.6.285 or later, which contains pull request #9258 (merged 2026-10-19). Do not open untrusted project files in an older desktop app.
+- **Self-check (runtime):** Open a test project whose resource path points to a local test server that is not gdevelop.io, and inspect whether the request includes the cloud session cookie. Pass when: The request to the other host does not include the GDevelop cloud session cookie.
+- **Micro-insights:** Synopsis: GDevelop project files can point resource downloads at another host (syn_D15_gdevelop_w52). API names were checked against GDevelop source 7cbb3b0 (release 5.7.290).
+- **Playbooks:** [pc/PLAYBOOK.md](../../engines/pc/PLAYBOOK.md#wave-52-troubleshooting), [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-52-troubleshooting)
+- **Sources:** [1](https://github.com/4ian/GDevelop/issues/9257)
+- **Attribution:** GDevelop source, licensed MIT; content paraphrased

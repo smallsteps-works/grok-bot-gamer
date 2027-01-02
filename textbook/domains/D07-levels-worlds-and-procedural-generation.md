@@ -1567,6 +1567,24 @@ World and asset state can be stale, incomplete or read from the wrong place. Gam
 
 - `ch_openxr_view_space_used_instead_of_locate_views_for_world` (D07) **pairs_with** `engine_vr_xr_pack` (D18): VR guidance for this challenge.
 
+### Wave 52 domain synopsis: D07
+
+**Empty GDevelop string variables must stay empty (syn_D07_gdevelop_w52):** An empty predeclared string became "0". Update and check comparisons against empty strings.
+
+**Nodes:** `ch_gdevelop52_empty_predeclared_string_variable_becomes_zero`
+
+**Roblox streaming can leave clients with stale or client-only instances (syn_D07_roblox_w52):** Property reads after stream-out can be stale, and client-only clones or destroys desynchronize later streaming. Keep authoritative changes on the server.
+
+**Nodes:** `ch_roblox52_streamed_out_property_reads_are_stale`, `ch_roblox52_client_only_clone_or_destroy_desyncs_streaming`
+
+**Netcode scene and spawn state must match across peers (syn_D07_unity_ngo_w52):** Disabled in-scene objects, hidden objects moved between scenes, and local-space anticipated transforms can spawn or appear incorrectly. Compare server and client state after the change.
+
+**Nodes:** `ch_ngo52_scene_migration_hidden_object_wrong_scene`, `ch_ngo52_disabled_in_scene_object_never_spawns`, `ch_ngo52_anticipated_transform_ignores_local_space`
+
+**OpenXR spaces and environment raycasts can report changed or invalid poses (syn_D07_vr_w52):** A stationary space can change origin, and a raycast pose is not always valid. Check support, generation ids and hit status before using the result.
+
+**Nodes:** `ch_openxr52_stationary_reference_space_origin_changes`, `ch_openxr52_environment_raycast_requires_future_and_hit_status`
+
 ### Cross-domain links
 
 Typed edges that connect this domain to other domains after the Wave 3 merge. Hypothesis links are untested.
@@ -2463,4 +2481,96 @@ Added by Wave 32 thin-coverage research (December 30, 2026). Each entry mirrors 
 - **Micro-insights:** Synopsis: Scene, room and texture data that export or load the wrong content (syn_D07_6_w50). API names were checked against Khronos OpenXR specification 1.1.67.
 - **Playbooks:** [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-50-troubleshooting)
 - **Sources:** [1](https://github.com/KhronosGroup/OpenXR-Docs/blob/ef3d049528b86fcab49f6ac19e8e136f5fa39ef8/specification/sources/chapters/spaces.adoc)
+- **Attribution:** Khronos OpenXR specification 1.1.67, licensed CC BY 4.0; content paraphrased
+
+## Wave 52: Challenge Playbook & Micro-Insights
+
+### A hidden NetworkObject appears in the wrong scene after moving to another scene (`ch_ngo52_scene_migration_hidden_object_wrong_scene`)
+- **Platforms / Engine / Language:** pc, web, mobile | `unity_ngo` | csharp
+- **Symptom:** A NetworkObject moved into another scene while hidden from a client appears in that client's active scene when it is shown with NetworkShow, instead of the scene it is in on the server. Clients that did not observe a moved object could also log 'Trying to synchronize NetworkObjectId but it was not spawned'.
+- **Root cause:** Scene migration was sent to clients that did not observe the object, and a hidden object's scene was not updated before it was shown again.
+- **Fix:** Update to Netcode for GameObjects 3.2.0 or later, which lists the fixes for pull request #4176.
+- **Self-check (runtime):** Hide an object from one client, move it to another loaded scene on the server, show it again, and compare its scene on that client with the server. Pass when: The object appears in the same scene on the client as on the server, and no synchronization error is logged.
+- **Micro-insights:** Synopsis: Netcode scene and spawn state must match across peers (syn_D07_unity_ngo_w52). API names were checked against Netcode for GameObjects changelog and develop-3.x.x source 76330f0 (3.3.1).
+- **Playbooks:** [unity/PLAYBOOK.md](../../engines/unity/PLAYBOOK.md#wave-52-troubleshooting), [pc/PLAYBOOK.md](../../engines/pc/PLAYBOOK.md#wave-52-troubleshooting)
+- **Sources:** [1](https://github.com/Unity-Technologies/com.unity.netcode.gameobjects/blob/76330f01e5cf442329043fd35a52f380af1b5d58/com.unity.netcode.gameobjects/CHANGELOG.md)
+- **Attribution:** Unity Netcode for GameObjects changelog and source (Unity Companion License); content paraphrased
+
+### In-scene Netcode objects that start disabled never spawn (`ch_ngo52_disabled_in_scene_object_never_spawns`)
+- **Platforms / Engine / Language:** pc, web, mobile | `unity_ngo` | csharp
+- **Symptom:** NetworkObjects placed in a scene and disabled at start do not spawn when enabled later. Pre-instantiated prefab instances could also be treated as in-scene placed.
+- **Root cause:** Initially disabled in-scene placed objects were not spawned, and pre-instantiated network prefab instances were marked as in-scene placed.
+- **Fix:** Update to Netcode for GameObjects 2.13.2 or later, which lists the fixes for pull request #4093. The same change stops runtime-created NetworkObjects with a GlobalObjectIdHash of zero from spawning.
+- **Self-check (runtime):** Start a session with some in-scene NetworkObjects disabled, enable them later, and check IsSpawned on the server and clients. Pass when: Each enabled object spawns on the server and on observing clients.
+- **Micro-insights:** Synopsis: Netcode scene and spawn state must match across peers (syn_D07_unity_ngo_w52). API names were checked against Netcode for GameObjects changelog and develop-3.x.x source 76330f0 (3.3.1).
+- **Linked challenges:** `pairs_with` `fm_unity_ngo_in_scene_objects_not_spawned_after_dontdestroyonload_in_awake`: Both leave in-scene NetworkObjects unspawned, for different reasons.
+- **Playbooks:** [unity/PLAYBOOK.md](../../engines/unity/PLAYBOOK.md#wave-52-troubleshooting), [pc/PLAYBOOK.md](../../engines/pc/PLAYBOOK.md#wave-52-troubleshooting)
+- **Sources:** [1](https://github.com/Unity-Technologies/com.unity.netcode.gameobjects/blob/76330f01e5cf442329043fd35a52f380af1b5d58/com.unity.netcode.gameobjects/CHANGELOG.md)
+- **Attribution:** Unity Netcode for GameObjects changelog and source (Unity Companion License); content paraphrased
+
+### AnticipatedNetworkTransform ignores the In Local Space setting (`ch_ngo52_anticipated_transform_ignores_local_space`)
+- **Platforms / Engine / Language:** pc, web, mobile | `unity_ngo` | csharp
+- **Symptom:** An AnticipatedNetworkTransform configured to use local space behaves as if it used world space, so parented objects appear in the wrong place.
+- **Root cause:** AnticipatedNetworkTransform did not respect the InLocalSpace flag.
+- **Fix:** Update to Netcode for GameObjects 2.13.1 or later, which lists the fix for pull request #3995.
+- **Self-check (runtime):** Parent an object with AnticipatedNetworkTransform and In Local Space enabled to a moving parent, move it locally, and compare its world position on the authority and on other peers. Pass when: All peers show the object at the same world position relative to its parent.
+- **Micro-insights:** Synopsis: Netcode scene and spawn state must match across peers (syn_D07_unity_ngo_w52). API names were checked against Netcode for GameObjects changelog and develop-3.x.x source 76330f0 (3.3.1).
+- **Playbooks:** [unity/PLAYBOOK.md](../../engines/unity/PLAYBOOK.md#wave-52-troubleshooting), [pc/PLAYBOOK.md](../../engines/pc/PLAYBOOK.md#wave-52-troubleshooting)
+- **Sources:** [1](https://github.com/Unity-Technologies/com.unity.netcode.gameobjects/blob/76330f01e5cf442329043fd35a52f380af1b5d58/com.unity.netcode.gameobjects/CHANGELOG.md)
+- **Attribution:** Unity Netcode for GameObjects changelog and source (Unity Companion License); content paraphrased
+
+### An empty predeclared GDevelop string variable becomes "0" (`ch_gdevelop52_empty_predeclared_string_variable_becomes_zero`)
+- **Platforms / Engine / Language:** pc, web | `gdevelop` | visual_scripting
+- **Symptom:** A string variable that is declared ahead of time and left empty reads as "0" in the debugger and in expressions, instead of an empty string.
+- **Root cause:** The rule that gives empty number variables the value 0 was also applied to empty string variables.
+- **Fix:** Use GDevelop 5.6.267 or later, which contains pull request #8473. After updating, check scenes that test whether a string variable is empty.
+- **Self-check (runtime):** Declare a string variable, leave it empty, start a preview, and read its value in the debugger and through an expression. Pass when: The empty string variable reads as an empty string, not "0".
+- **Micro-insights:** Synopsis: Empty GDevelop string variables must stay empty (syn_D07_gdevelop_w52). API names were checked against GDevelop source 7cbb3b0 (release 5.7.290).
+- **Playbooks:** [pc/PLAYBOOK.md](../../engines/pc/PLAYBOOK.md#wave-52-troubleshooting), [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-52-troubleshooting)
+- **Sources:** [1](https://github.com/4ian/GDevelop/issues/7267)
+- **Attribution:** GDevelop source, licensed MIT; content paraphrased
+
+### A Roblox client reads an old position from an instance that streamed out (`ch_roblox52_streamed_out_property_reads_are_stale`)
+- **Platforms / Engine / Language:** roblox | `roblox` | luau
+- **Symptom:** A client script measures distance to a part, but the result is wrong after the part streams out. Reading the property does not fail.
+- **Root cause:** Once an instance streams out, its property updates are no longer replicated to that client. Reads such as BasePart.Position still succeed, but they return the last replicated value, which can be arbitrarily stale.
+- **Fix:** Move distance checks and other position-sensitive logic to the server, which sees all instances. On the client, skip the check when the instance is no longer present, for example when Instance:FindFirstAncestorWhichIsA("Workspace") is false, or detect stream-out. If the part must always be available, put it in a Model whose ModelStreamingMode is Persistent, and use that sparingly because persistent models never stream out and keep using memory.
+- **Self-check (runtime):** In a streaming-enabled place, walk away until a tracked part streams out, move that part on the server, and compare the client's cached position with the server position. Pass when: Client logic does not use a streamed-out instance's stale position for gameplay decisions.
+- **Micro-insights:** Synopsis: Roblox streaming can leave clients with stale or client-only instances (syn_D07_roblox_w52). API names were checked against Roblox Creator Documentation (creator-docs 5ed90bf, current on 2027-01-02).
+- **Linked challenges:** `pairs_with` `ch_roblox52_client_only_clone_or_destroy_desyncs_streaming`: Both make client-side Roblox state disagree with the server when streaming is enabled.; `pairs_with` `ch_roblox_streamed_out_instance_loses_local_property_changes`: Both concern instances that are no longer streamed in on the client.
+- **Playbooks:** [roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md](../../engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md#wave-52-troubleshooting)
+- **Sources:** [1](https://create.roblox.com/docs/workspace/streaming/techniques)
+- **Attribution:** Roblox Creator Documentation, licensed CC BY 4.0 (code samples MIT); content paraphrased
+
+### Cloning, destroying or reparenting a Roblox instance only on the client desynchronizes streaming (`ch_roblox52_client_only_clone_or_destroy_desyncs_streaming`)
+- **Platforms / Engine / Language:** roblox | `roblox` | luau
+- **Symptom:** A client clones a server object into Workspace, or destroys or reparents a server-owned object locally. Later the copy stops receiving updates, or the destroyed object streams back in with its original state.
+- **Root cause:** A client-only clone is no longer part of the server replication pipeline, so it does not receive property updates from the original server-owned instance. Destroying a server-owned object on the client removes it only locally, and it streams in again when eligible. Reparenting locally from ReplicatedStorage to Workspace can also make the instance eligible to stream out.
+- **Fix:** Treat client-side desynchronization as an exception. Make changes that must persist on the server, and audit client scripts for local Clone, Destroy or reparent calls on server-owned instances.
+- **Self-check (runtime):** On a client, clone, destroy and reparent server-owned instances locally, then move the player away and back so streaming runs, and compare the client world with the server. Pass when: Objects the player should see match the server after streaming, and no client-only copy is used as if it were replicated.
+- **Micro-insights:** Synopsis: Roblox streaming can leave clients with stale or client-only instances (syn_D07_roblox_w52). API names were checked against Roblox Creator Documentation (creator-docs 5ed90bf, current on 2027-01-02).
+- **Playbooks:** [roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md](../../engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md#wave-52-troubleshooting)
+- **Sources:** [1](https://create.roblox.com/docs/workspace/streaming/techniques)
+- **Attribution:** Roblox Creator Documentation, licensed CC BY 4.0 (code samples MIT); content paraphrased
+
+### An OpenXR stationary reference space moves or is unavailable (`ch_openxr52_stationary_reference_space_origin_changes`)
+- **Platforms / Engine / Language:** vr | `vr` | c, cpp
+- **Symptom:** World-locked VR content shifts after tracking loss, or creating a stationary space fails, or the app assumes the origin is on the floor.
+- **Root cause:** XR_EXT_stationary_reference_space provides a world-locked origin that is not changed by recenter or by the room boundary. The runtime may choose an origin unrelated to the user or the floor, and it can change the origin, which is reported through a generation id. If the system cannot remember the location, creating the space returns XR_ERROR_REFERENCE_SPACE_UNSUPPORTED.
+- **Fix:** Enable the extension, check that xrEnumerateReferenceSpaces returns XR_REFERENCE_SPACE_TYPE_STATIONARY_EXT, and handle XR_ERROR_REFERENCE_SPACE_UNSUPPORTED with another space. Do not assume the stationary origin is at eye height, floor height, or a particular forward direction. Detect origin changes with the generation id and update placed content.
+- **Self-check (runtime):** Create the stationary space, recenter, redefine the boundary, remove and replace the headset, and compare the generation id and the position of world-locked content. Pass when: World-locked content stays in place across recenter, or the app detects an origin change and updates content. Unsupported systems fall back without crashing.
+- **Micro-insights:** Synopsis: OpenXR spaces and environment raycasts can report changed or invalid poses (syn_D07_vr_w52). API names were checked against Khronos OpenXR specification 1.1.67 (release-1.1.67).
+- **Playbooks:** [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-52-troubleshooting)
+- **Sources:** [1](https://github.com/KhronosGroup/OpenXR-Docs/blob/ef3d049528b86fcab49f6ac19e8e136f5fa39ef8/specification/sources/chapters/extensions/ext/ext_stationary_reference_space.adoc)
+- **Attribution:** Khronos OpenXR specification 1.1.67, licensed CC BY 4.0; content paraphrased
+
+### An OpenXR environment raycast fails to start or uses an invalid hit pose (`ch_openxr52_environment_raycast_requires_future_and_hit_status`)
+- **Platforms / Engine / Language:** vr | `vr` | c, cpp
+- **Symptom:** Creating an instance with environment raycast fails, or the app places an object using a raycast pose that is not valid.
+- **Root cause:** XR_META_environment_raycast requires XR_EXT_future. Without it, xrCreateInstance returns XR_ERROR_EXTENSION_DEPENDENCY_NOT_ENABLED. A completed raycast can report a status other than a successful hit, and some statuses leave the pose invalid.
+- **Fix:** Enable XR_EXT_future together with XR_META_environment_raycast. Use the hit pose only when the status says the pose is valid. Do not use the pose for NO_HIT, HIT_POINT_OUTSIDE_OF_FOV or RAY_OCCLUDED. HIT_POINT_OCCLUDED still has a pose, but it may be inaccurate. HIT_INVALID_ORIENTATION has a position but not a usable orientation.
+- **Self-check (runtime):** Create the instance once without XR_EXT_future and once with it, then raycast at surfaces that are visible, occluded and outside the camera field of view, and record the status before using the pose. Pass when: Instance creation succeeds only when the dependency is enabled, and the app ignores poses whose status marks them invalid.
+- **Micro-insights:** Synopsis: OpenXR spaces and environment raycasts can report changed or invalid poses (syn_D07_vr_w52). API names were checked against Khronos OpenXR specification 1.1.67 (release-1.1.67).
+- **Playbooks:** [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-52-troubleshooting)
+- **Sources:** [1](https://github.com/KhronosGroup/OpenXR-Docs/blob/ef3d049528b86fcab49f6ac19e8e136f5fa39ef8/specification/sources/chapters/extensions/meta/meta_environment_raycast.adoc)
 - **Attribution:** Khronos OpenXR specification 1.1.67, licensed CC BY 4.0; content paraphrased

@@ -2129,6 +2129,35 @@ Network sessions can leak memory or lose scene state across shutdown and role ch
 - `ch_unity_ngo_promoted_session_owner_misses_loaded_scenes` (D13) **pairs_with** `engine_vr_xr_pack` (D18): VR guidance for this challenge.
 - `ch_bevy_replicon_ack_cleanup_affected_by_time_dilation` (D13) **pairs_with** `ch_bevy_replicon_postcard_derive_feature_missing_breaks_build` (D01): Both are Bevy Replicon dependency or version issues.
 
+### Wave 52 domain synopsis: D13
+
+**Colyseus servers and clients can stall or corrupt messages (syn_D13_colyseus_w52):** Aborted HTTP responses, large binary messages, unfinished responses and latency checks can crash, corrupt or hang. Match the fix to the package version.
+
+**Nodes:** `ch_colyseus52_aborted_express_response_crashes_uwebsockets`, `ch_colyseus52_msgpackr_float64_corrupted_after_large_binary`, `ch_colyseus52_select_by_latency_hangs_on_closed_socket`, `ch_colyseus52_better_call_large_response_never_ends`
+
+**MonoGame graphics and audio stalls depend on backend and release (syn_D13_monogame_w52):** DesktopVK, DX12 and DesktopGL fail in different ways around resize, disposal, shutdown leaks and song streaming. Check which release contains the fix before relying on it.
+
+**Nodes:** `ch_monogame52_desktopvk_swapchain_size_clamped_or_not_resized`, `ch_monogame52_desktopvk_custom_viewport_reset_after_resize`, `ch_monogame52_dx12_shutdown_leaks_command_lists_and_ring_buffer`, `ch_monogame52_ogg_stop_deadlock_and_shared_end_of_stream`, `ch_monogame52_desktopvk_external_rendertarget_disposed_mid_frame`
+
+**Roblox performance depends on Humanoids, shadows and collision detail (syn_D13_roblox_w52):** Unused Humanoid work, shadow casters, overlapping transparency and precise collision geometry cost frame time or memory. Disable what the scene does not need and measure again.
+
+**Nodes:** `ch_roblox52_unused_humanoid_states_and_static_npcs`, `ch_roblox52_shadow_casting_and_transparency_overdraw`, `ch_roblox52_precise_collision_fidelity_memory`
+
+**Netcode for GameObjects timing and buffer growth (syn_D13_unity_ngo_w52):** Interpolation, half-float precision and buffer growth can snap, jitter or hang. Update to the release that contains the fix and test at more than one frame rate.
+
+**Nodes:** `ch_ngo52_message_send_receive_gc_allocations`, `ch_ngo52_interpolation_uses_local_clock`, `ch_ngo52_lerp_smoothing_depends_on_frame_rate`, `ch_ngo52_half_float_stationary_jitter`, `ch_ngo52_fastbufferwriter_zero_size_hangs`
+
+**OpenXR performance hints and thermal queries use short boosts and Celsius headroom (syn_D13_vr_w52):** Boost is for short periods, and thermal headroom is in degrees Celsius. Return to a sustainable level and reduce load before throttling.
+
+**Nodes:** `ch_openxr52_boost_performance_level_not_sustainable`, `ch_openxr52_thermal_query_headroom_units`
+
+**Wave 52 cross-domain links:**
+
+- `ch_monogame52_ogg_stop_deadlock_and_shared_end_of_stream` (D13) **pairs_with** `ch_monogame52_wav_oversized_fmt_chunk_end_of_stream` (D17): Both are MonoGame audio loading or playback failures fixed in recent releases.
+- `ch_ngo52_fastbufferwriter_zero_size_hangs` (D13) **pairs_with** `ch_ngo52_bitwriter_growth_loses_earlier_bits` (D17): Both are FastBufferWriter growth bugs that corrupt or stall custom serialization.
+- `ch_monogame52_desktopvk_external_rendertarget_disposed_mid_frame` (D13) **pairs_with** `ch_monogame52_vulkan_missing_layout_transition_warning` (D08): Both are DesktopVK resource-state problems in the native Vulkan backend.
+- `ch_colyseus52_select_by_latency_hangs_on_closed_socket` (D13) **pairs_with** `ch_colyseus52_vite_matchmaking_before_rooms_registered` (D17): Both stop clients from joining a Colyseus room during connection setup.
+
 ### Cross-domain links
 
 Typed edges that connect this domain to other domains after the Wave 4 merge. Hypothesis links are untested.
@@ -2717,3 +2746,223 @@ Added by Wave 32 thin-coverage research (December 30, 2026). Each entry mirrors 
 - **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-48-troubleshooting), [pc/PLAYBOOK.md](../../engines/pc/PLAYBOOK.md#wave-48-troubleshooting)
 - **Sources:** [1](https://github.com/simgine/bevy_replicon/blob/808a09535dc39c33320484230c38d49a2bcb7b17/src/server.rs), [2](https://github.com/simgine/bevy_replicon/blob/808a09535dc39c33320484230c38d49a2bcb7b17/CHANGELOG.md)
 - **Attribution:** bevy_replicon source, licensed MIT OR Apache-2.0; content paraphrased
+
+## Wave 52: Challenge Playbook & Micro-Insights
+
+### MonoGame DesktopVK back buffer stays at the default size or does not follow window resizes (`ch_monogame52_desktopvk_swapchain_size_clamped_or_not_resized`)
+- **Platforms / Engine / Language:** pc | `monogame` | csharp
+- **Symptom:** On DesktopVK, a PreferredBackBufferWidth or PreferredBackBufferHeight larger than the 800x480 default resizes the window, but the rendered image stays limited to 800x480. Separately, resizing the window keeps the old swapchain resolution and scales the image to the window.
+- **Root cause:** The Vulkan swapchain was created while the SDL window was still at its default size, and cached size checks stopped it from being recreated. A later fix that avoided repeated swapchain recreation also stopped the swapchain from following window resizes.
+- **Fix:** Use MonoGame 3.8.7-preview.1 or a later build that contains the fix from pull request #9631 (merged 2026-12-04). The fix is not in the stable 3.8.6.1 release. After updating, set the preferred back buffer size and resize the window, and check that the back buffer matches the window in pixels.
+- **Self-check (runtime):** Start with a back buffer larger than 800x480, then resize the window several times, and read GraphicsDevice.PresentationParameters.BackBufferWidth and BackBufferHeight after each change. Pass when: The back buffer size matches the requested size at startup and the window's pixel size after every resize, with no scaling blur.
+- **Micro-insights:** Synopsis: MonoGame graphics and audio stalls depend on backend and release (syn_D13_monogame_w52). The swapchain fix landed after 3.8.6.1 and is included in 3.8.7-preview.1. API names were checked against MonoGame develop source 7ab2d32 (latest stable release 3.8.6.1, latest preview 3.8.7-preview.1).
+- **Linked challenges:** `pairs_with` `ch_monogame52_desktopvk_custom_viewport_reset_after_resize`: Both are DesktopVK window-size problems where the rendered area does not match the window or the requested viewport.
+- **Playbooks:** [pc/PLAYBOOK.md](../../engines/pc/PLAYBOOK.md#wave-52-troubleshooting), [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-52-troubleshooting)
+- **Sources:** [1](https://github.com/MonoGame/MonoGame/issues/9629), [2](https://github.com/MonoGame/MonoGame/issues/9607)
+- **Attribution:** MonoGame source (Microsoft Public License, Ms-PL) and MonoGame issue reports; content paraphrased
+
+### MonoGame DesktopVK drops a custom viewport after the window is resized (`ch_monogame52_desktopvk_custom_viewport_reset_after_resize`)
+- **Platforms / Engine / Language:** pc | `monogame` | csharp
+- **Symptom:** A letterboxed or pillarboxed game sets a custom GraphicsDevice.Viewport from GameWindow.ClientSizeChanged, but on DesktopVK the next frame draws over the full back buffer. The same code works on DesktopGL.
+- **Root cause:** On DesktopVK, the viewport set during the resize event was replaced with the full back buffer viewport when the next frame began.
+- **Fix:** Use MonoGame 3.8.6.1 or later, which contains the fix from pull request #9585 (merged 2026-11-03). If updating is not possible, set the custom viewport again at the start of Draw after a resize, and confirm with a test that it survives the frame.
+- **Self-check (runtime):** Resize the window, set a viewport smaller than the back buffer from the resize handler, draw a full-screen quad, and read back the frame. Pass when: The drawn area matches the custom viewport on every frame after the resize.
+- **Micro-insights:** Synopsis: MonoGame graphics and audio stalls depend on backend and release (syn_D13_monogame_w52). The report came from MonoGame.Extended issue 1196 about BoxingViewportAdapter resizing on Vulkan. API names were checked against MonoGame develop source 7ab2d32 (latest stable release 3.8.6.1, latest preview 3.8.7-preview.1).
+- **Playbooks:** [pc/PLAYBOOK.md](../../engines/pc/PLAYBOOK.md#wave-52-troubleshooting), [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-52-troubleshooting)
+- **Sources:** [1](https://github.com/MonoGame/MonoGame/issues/9582)
+- **Attribution:** MonoGame source (Microsoft Public License, Ms-PL) and MonoGame issue reports; content paraphrased
+
+### MonoGame WindowsDX12 reports leaked native memory when the game closes (`ch_monogame52_dx12_shutdown_leaks_command_lists_and_ring_buffer`)
+- **Platforms / Engine / Language:** pc | `monogame` | csharp
+- **Symptom:** Closing a WindowsDX12 game with native debug output enabled prints 'Detected memory leaks!' and lists small allocations. In another case, disposing the graphics device triggers a D3D12MA assertion that allocations were not freed.
+- **Root cause:** The DX12 CommandListPool destructor freed only the command lists in its free list, so command lists still held by a context stayed allocated. Separately, destroying the graphics device did not free the MGG_RingBuffer memory before the allocator was destroyed.
+- **Fix:** Use MonoGame 3.8.6.1 or later, which contains the fixes from pull requests #9447 and #9442 (both merged 2026-07-17). Then run the game with native code debugging enabled and confirm the shutdown output is clean.
+- **Self-check (build):** Start and close a WindowsDX12 build several times with native debug output enabled, and capture the debug output at exit. Pass when: No memory leak dump and no allocator assertion appear at shutdown.
+- **Micro-insights:** Synopsis: MonoGame graphics and audio stalls depend on backend and release (syn_D13_monogame_w52). API names were checked against MonoGame develop source 7ab2d32 (latest stable release 3.8.6.1, latest preview 3.8.7-preview.1).
+- **Playbooks:** [pc/PLAYBOOK.md](../../engines/pc/PLAYBOOK.md#wave-52-troubleshooting), [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-52-troubleshooting)
+- **Sources:** [1](https://github.com/MonoGame/MonoGame/issues/9443), [2](https://github.com/MonoGame/MonoGame/issues/9441)
+- **Attribution:** MonoGame source (Microsoft Public License, Ms-PL) and MonoGame issue reports; content paraphrased
+
+### MonoGame music playback deadlocks on stop, or songs stop early after another song ends (`ch_monogame52_ogg_stop_deadlock_and_shared_end_of_stream`)
+- **Platforms / Engine / Language:** pc | `monogame` | csharp
+- **Symptom:** Calling MediaPlayer.Stop() while an Ogg Vorbis song plays can freeze the game. On DesktopGL, a song can stop early or fail after seeking, or after another song reached the end of its decoded audio.
+- **Root cause:** The Ogg streamer background thread and the stopping thread took the same locks in opposite orders, which can deadlock. On DesktopGL, streamed songs shared an end-of-stream flag, and seeking raced with the streaming thread.
+- **Fix:** For the deadlock, use MonoGame 3.8.6.1 or later, which contains the lock-order fix from pull request #9461 (merged 2026-08-13). The DesktopGL streaming fix (pull request #9563, merged 2026-12-21) is newer than 3.8.6.1 and 3.8.7-preview.1, so use a build that contains it, or avoid seeking songs on DesktopGL until then.
+- **Self-check (runtime):** Play, seek, stop and replace songs repeatedly on each backend, including stopping while the song streams, and add a watchdog that fails the test if a call does not return within a few seconds. Pass when: No call hangs, and each song plays to its real end after seeking or after another song finishes.
+- **Micro-insights:** Synopsis: MonoGame graphics and audio stalls depend on backend and release (syn_D13_monogame_w52). API names were checked against MonoGame develop source 7ab2d32 (latest stable release 3.8.6.1, latest preview 3.8.7-preview.1).
+- **Linked challenges:** `pairs_with` `ch_monogame52_wav_oversized_fmt_chunk_end_of_stream`: Both are MonoGame audio loading or playback failures fixed in recent releases.
+- **Playbooks:** [pc/PLAYBOOK.md](../../engines/pc/PLAYBOOK.md#wave-52-troubleshooting), [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-52-troubleshooting)
+- **Sources:** [1](https://github.com/MonoGame/MonoGame/issues/9460), [2](https://github.com/MonoGame/MonoGame/issues/9562)
+- **Attribution:** MonoGame source (Microsoft Public License, Ms-PL) and MonoGame issue reports; content paraphrased
+
+### Netcode for GameObjects allocates garbage on every message send and receive (`ch_ngo52_message_send_receive_gc_allocations`)
+- **Platforms / Engine / Language:** pc, web, mobile | `unity_ngo` | csharp
+- **Symptom:** A multiplayer Unity game shows regular garbage collection spikes while network messages are sent and received, which can cause frame hitches.
+- **Root cause:** Some hot paths in message sending and receiving allocated managed memory for each message.
+- **Fix:** Update to Netcode for GameObjects 2.13.2 or later, which lists the fix for pull request #4119 ('Resolved GC allocations in some hot paths'). Profile with the Unity Profiler GC allocation view before and after the update.
+- **Self-check (runtime):** Run a host and a client exchanging normal traffic for several minutes, and record GC allocated bytes per frame from the network send and receive paths. Pass when: The network send and receive paths allocate no managed memory per message in steady play, or no more than the project's budget.
+- **Micro-insights:** Synopsis: Netcode for GameObjects timing and buffer growth (syn_D13_unity_ngo_w52). API names were checked against Netcode for GameObjects changelog and develop-3.x.x source 76330f0 (3.3.1).
+- **Playbooks:** [unity/PLAYBOOK.md](../../engines/unity/PLAYBOOK.md#wave-52-troubleshooting), [pc/PLAYBOOK.md](../../engines/pc/PLAYBOOK.md#wave-52-troubleshooting)
+- **Sources:** [1](https://github.com/Unity-Technologies/com.unity.netcode.gameobjects/issues/4091), [2](https://github.com/Unity-Technologies/com.unity.netcode.gameobjects/blob/76330f01e5cf442329043fd35a52f380af1b5d58/com.unity.netcode.gameobjects/CHANGELOG.md)
+- **Attribution:** Unity Netcode for GameObjects changelog and source (Unity Companion License); content paraphrased
+
+### Remote objects in Netcode for GameObjects snap instead of interpolating (`ch_ngo52_interpolation_uses_local_clock`)
+- **Platforms / Engine / Language:** pc, web, mobile | `unity_ngo` | csharp
+- **Symptom:** On clients, objects moved by NetworkTransform jump between state updates instead of moving smoothly.
+- **Root cause:** NetworkTransform interpolated toward a point in time taken from the local clock, not the server clock that state updates are stamped on. The interpolator on clients ran out of buffered states and fell back to snapping.
+- **Fix:** Update to Netcode for GameObjects 2.13.3 or later, which lists the fix for pull request #4133. The same fix corrects NetworkTransform.GetTickLatencyInSeconds, which returned an absolute network timestamp instead of a duration in seconds.
+- **Self-check (runtime):** Move an object on the authority while a client watches it over a simulated delay, and record the client's rendered position each frame. Pass when: The client position changes smoothly between updates, without repeated jumps to the latest state.
+- **Micro-insights:** Synopsis: Netcode for GameObjects timing and buffer growth (syn_D13_unity_ngo_w52). API names were checked against Netcode for GameObjects changelog and develop-3.x.x source 76330f0 (3.3.1).
+- **Linked challenges:** `pairs_with` `ch_ngo52_lerp_smoothing_depends_on_frame_rate`: Both make remote NetworkTransform motion look wrong because interpolation uses the wrong time base.; `pairs_with` `ch_unity_ngo_network_clock_adjustment_overshoot_judders_interpolation`: Both affect how smoothly clients show interpolated NetworkTransform motion.
+- **Playbooks:** [unity/PLAYBOOK.md](../../engines/unity/PLAYBOOK.md#wave-52-troubleshooting), [pc/PLAYBOOK.md](../../engines/pc/PLAYBOOK.md#wave-52-troubleshooting)
+- **Sources:** [1](https://github.com/Unity-Technologies/com.unity.netcode.gameobjects/blob/76330f01e5cf442329043fd35a52f380af1b5d58/com.unity.netcode.gameobjects/CHANGELOG.md)
+- **Attribution:** Unity Netcode for GameObjects changelog and source (Unity Companion License); content paraphrased
+
+### Netcode for GameObjects interpolation smoothing changes with frame rate (`ch_ngo52_lerp_smoothing_depends_on_frame_rate`)
+- **Platforms / Engine / Language:** pc, web, mobile | `unity_ngo` | csharp
+- **Symptom:** Objects using the Lerp or SmoothDampening interpolation types look smoother or more delayed on a device with a different frame rate.
+- **Root cause:** Lerp smoothing was applied once per frame instead of over elapsed time, so the amount of smoothing depended on the frame rate. Also, a maximum interpolation time of 1.0 stopped those interpolation types from interpolating.
+- **Fix:** Update to Netcode for GameObjects 2.13.3 or later, which lists the fix for pull request #4130. Results at 60 fps are unchanged. Avoid a maximum interpolation time of exactly 1.0 on older versions.
+- **Self-check (runtime):** Run the same movement on clients capped at 30, 60 and 120 fps, and compare the smoothed positions at the same elapsed times. Pass when: The smoothed positions match across frame rates within tolerance, and interpolation still runs when the maximum interpolation time is 1.0.
+- **Micro-insights:** Synopsis: Netcode for GameObjects timing and buffer growth (syn_D13_unity_ngo_w52). API names were checked against Netcode for GameObjects changelog and develop-3.x.x source 76330f0 (3.3.1).
+- **Playbooks:** [unity/PLAYBOOK.md](../../engines/unity/PLAYBOOK.md#wave-52-troubleshooting), [pc/PLAYBOOK.md](../../engines/pc/PLAYBOOK.md#wave-52-troubleshooting)
+- **Sources:** [1](https://github.com/Unity-Technologies/com.unity.netcode.gameobjects/blob/76330f01e5cf442329043fd35a52f380af1b5d58/com.unity.netcode.gameobjects/CHANGELOG.md)
+- **Attribution:** Unity Netcode for GameObjects changelog and source (Unity Companion License); content paraphrased
+
+### Stationary Netcode for GameObjects objects jitter when half-float precision is on (`ch_ngo52_half_float_stationary_jitter`)
+- **Platforms / Engine / Language:** pc, web, mobile | `unity_ngo` | csharp
+- **Symptom:** Objects using NetworkTransform.UseHalfFloatPrecision appear to jitter on non-authority instances while they stand still or come to rest, even though the authority is not moving them.
+- **Root cause:** Half-float encoded state caused small position changes to be applied on non-authority instances while the object was stationary.
+- **Fix:** Update to Netcode for GameObjects 2.13.3 or later, which lists the fix for pull request #4128. If updating is not possible, turn off UseHalfFloatPrecision for objects that must stay perfectly still, and measure bandwidth.
+- **Self-check (runtime):** Leave objects with UseHalfFloatPrecision enabled at rest on the authority, and record their rendered positions on a client for several seconds. Pass when: Client positions stay still within a small tolerance while the authority does not move.
+- **Micro-insights:** Synopsis: Netcode for GameObjects timing and buffer growth (syn_D13_unity_ngo_w52). API names were checked against Netcode for GameObjects changelog and develop-3.x.x source 76330f0 (3.3.1).
+- **Linked challenges:** `pairs_with` `ch_ngo52_lerp_smoothing_depends_on_frame_rate`: Both are NetworkTransform display errors on non-authority instances.
+- **Playbooks:** [unity/PLAYBOOK.md](../../engines/unity/PLAYBOOK.md#wave-52-troubleshooting), [pc/PLAYBOOK.md](../../engines/pc/PLAYBOOK.md#wave-52-troubleshooting)
+- **Sources:** [1](https://github.com/Unity-Technologies/com.unity.netcode.gameobjects/blob/76330f01e5cf442329043fd35a52f380af1b5d58/com.unity.netcode.gameobjects/CHANGELOG.md)
+- **Attribution:** Unity Netcode for GameObjects changelog and source (Unity Companion License); content paraphrased
+
+### A growable FastBufferWriter created with size 0 hangs on its first write (`ch_ngo52_fastbufferwriter_zero_size_hangs`)
+- **Platforms / Engine / Language:** pc, web, mobile | `unity_ngo` | csharp
+- **Symptom:** Game code that creates a growable FastBufferWriter with a size of 0 freezes on the first write or TryBeginWrite call that needs the buffer to grow.
+- **Root cause:** The grow path for a zero-size growable writer never completed.
+- **Fix:** Update to Netcode for GameObjects 3.2.0 or later, which lists the fix for pull request #4224. On older versions, create growable writers with a nonzero initial size.
+- **Self-check (runtime):** Create a growable FastBufferWriter with size 0, write more data than it holds, and use a timeout to detect a hang. Pass when: The write returns and the written bytes read back correctly.
+- **Micro-insights:** Synopsis: Netcode for GameObjects timing and buffer growth (syn_D13_unity_ngo_w52). API names were checked against Netcode for GameObjects changelog and develop-3.x.x source 76330f0 (3.3.1).
+- **Linked challenges:** `pairs_with` `ch_ngo52_bitwriter_growth_loses_earlier_bits`: Both are FastBufferWriter growth bugs that corrupt or stall custom serialization.
+- **Playbooks:** [unity/PLAYBOOK.md](../../engines/unity/PLAYBOOK.md#wave-52-troubleshooting), [pc/PLAYBOOK.md](../../engines/pc/PLAYBOOK.md#wave-52-troubleshooting)
+- **Sources:** [1](https://github.com/Unity-Technologies/com.unity.netcode.gameobjects/blob/76330f01e5cf442329043fd35a52f380af1b5d58/com.unity.netcode.gameobjects/CHANGELOG.md)
+- **Attribution:** Unity Netcode for GameObjects changelog and source (Unity Companion License); content paraphrased
+
+### MonoGame DesktopVK crashes when an external render target is disposed mid-frame (`ch_monogame52_desktopvk_external_rendertarget_disposed_mid_frame`)
+- **Platforms / Engine / Language:** pc | `monogame` | csharp
+- **Symptom:** A DesktopVK game crashes during Draw with an access violation when an external image wrapped in a RenderTarget2D is disposed in the middle of a frame.
+- **Root cause:** The Vulkan backend kept using a render target that had been disposed mid-frame, and the later draw dereferenced a null native object.
+- **Fix:** Use MonoGame 3.8.6.1 or later, which contains the fix from pull request #9580 (merged 2026-10-26). If the game must stay on an older version, unbind the render target before disposing it, as the reporter's workaround did, and test that the crash no longer happens.
+- **Self-check (runtime):** In a DesktopVK build, bind an external RenderTarget2D, dispose it before the frame ends, and continue drawing for several frames. Pass when: The game keeps drawing without an access violation or crash.
+- **Micro-insights:** Synopsis: MonoGame graphics and audio stalls depend on backend and release (syn_D13_monogame_w52). API names were checked against MonoGame develop source 7ab2d32 (latest stable release 3.8.6.1, latest preview 3.8.7-preview.1).
+- **Linked challenges:** `pairs_with` `ch_monogame52_vulkan_missing_layout_transition_warning`: Both are DesktopVK resource-state problems in the native Vulkan backend.
+- **Playbooks:** [pc/PLAYBOOK.md](../../engines/pc/PLAYBOOK.md#wave-52-troubleshooting), [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-52-troubleshooting)
+- **Sources:** [1](https://github.com/MonoGame/MonoGame/issues/9579)
+- **Attribution:** MonoGame source (Microsoft Public License, Ms-PL) and MonoGame issue reports; content paraphrased
+
+### An aborted Express response can crash a Colyseus uWebSockets server (`ch_colyseus52_aborted_express_response_crashes_uwebsockets`)
+- **Platforms / Engine / Language:** web | `colyseus` | js_ts
+- **Symptom:** When a client disconnects before an Express-handled HTTP response finishes, a Colyseus server using the uWebSockets transport can crash. WebSocket message handling does not hit this path.
+- **Root cause:** After an aborted request, the transport assigned to the response's writableEnded property. That property can be read-only when uwebsockets-express 2.x exposes it as a getter, so the assignment threw.
+- **Fix:** Use @colyseus/uwebsockets-transport 0.18.6 or later. The fix guards the assignment and only writes writableEnded when it is not already true. Current source keeps that guard.
+- **Self-check (runtime):** Send an HTTP request handled by Express through the uWebSockets transport, close the client before the response finishes, and repeat while the server keeps handling other requests. Pass when: The server stays up, and later requests and WebSocket connections still succeed.
+- **Micro-insights:** Synopsis: Colyseus servers and clients can stall or corrupt messages (syn_D13_colyseus_w52). API names were checked against Colyseus source cf24d8b (colyseus 0.18.13).
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-52-troubleshooting)
+- **Sources:** [1](https://github.com/colyseus/colyseus/issues/1005), [2](https://github.com/colyseus/colyseus/blob/cf24d8be653483915303c8be8f9eca70d04da734/packages/transport/uwebsockets-transport/src/uWebSocketsTransport.ts)
+- **Attribution:** Colyseus source, licensed MIT; content paraphrased
+
+### Colyseus messages with decimal numbers are corrupted after a large binary broadcast (`ch_colyseus52_msgpackr_float64_corrupted_after_large_binary`)
+- **Platforms / Engine / Language:** web | `colyseus` | js_ts
+- **Symptom:** After a room sends a binary message larger than 8 KB, later messages that contain decimal numbers, or large integers such as timestamps, arrive with garbage values. The corruption continues afterward.
+- **Root cause:** The Colyseus msgpackr fork's useBuffer switched the internal buffer without updating the DataView used for float64 writes, so later float64 values were written into the old buffer. A fix already existed upstream.
+- **Fix:** Use @colyseus/msgpackr 1.11.3 or later, which includes the upstream fix that updates the DataView when the buffer changes.
+- **Self-check (runtime):** Broadcast a binary payload larger than 8 KB, then send a message containing decimal numbers and a millisecond timestamp, and compare the values received by the client. Pass when: The client receives the same decimal numbers and timestamp that the server sent.
+- **Micro-insights:** Synopsis: Colyseus servers and clients can stall or corrupt messages (syn_D13_colyseus_w52). API names were checked against Colyseus source cf24d8b (colyseus 0.18.13).
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-52-troubleshooting)
+- **Sources:** [1](https://github.com/colyseus/colyseus/issues/939)
+- **Attribution:** Colyseus source, licensed MIT; content paraphrased
+
+### Colyseus latency-based server selection hangs when one endpoint does not answer (`ch_colyseus52_select_by_latency_hangs_on_closed_socket`)
+- **Platforms / Engine / Language:** web | `colyseus` | js_ts
+- **Symptom:** Client.selectByLatency or client.getLatency never finishes when one candidate server closes the socket without a pong, or drops packets without responding.
+- **Root cause:** getLatency settled only on a pong or an error. A clean close fires only onclose, and an unreachable host could wait for the operating system connection timeout. Because selection waits for every measurement, one stuck endpoint stalled the whole selection.
+- **Fix:** Use @colyseus/sdk 0.18.3 or later, or 0.17.43 on the 0.17 line. getLatency now also rejects on close and on a configurable timeout, LatencyOptions.timeout, which defaults to 1500 ms and is also forwarded through selectByLatency.
+- **Self-check (runtime):** Offer several endpoints, including one that closes the socket without a pong and one that does not respond, and measure how long selectByLatency takes. Pass when: Selection finishes within the configured timeout plus a small margin and picks a responsive endpoint.
+- **Micro-insights:** Synopsis: Colyseus servers and clients can stall or corrupt messages (syn_D13_colyseus_w52). API names were checked against Colyseus source cf24d8b (colyseus 0.18.13).
+- **Linked challenges:** `pairs_with` `ch_colyseus52_vite_matchmaking_before_rooms_registered`: Both stop clients from joining a Colyseus room during connection setup.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-52-troubleshooting)
+- **Sources:** [1](https://github.com/colyseus/colyseus/issues/941), [2](https://github.com/colyseus/colyseus/blob/cf24d8be653483915303c8be8f9eca70d04da734/packages/sdk/src/Client.ts)
+- **Attribution:** Colyseus source, licensed MIT; content paraphrased
+
+### Large Colyseus HTTP responses never finish (`ch_colyseus52_better_call_large_response_never_ends`)
+- **Platforms / Engine / Language:** web | `colyseus` | js_ts
+- **Symptom:** An HTTP response from a Colyseus server that uses @colyseus/better-call 1.3.3 stays open and never ends when the response body is large.
+- **Root cause:** setResponse placed the response end call incorrectly, so large responses were not closed.
+- **Fix:** Use @colyseus/better-call 1.3.4 or later. The maintainer said it brings in the upstream fix, and that reinstalling dependencies picks it up because @colyseus/core depends on ^1.3.1, without upgrading Colyseus itself.
+- **Self-check (runtime):** Request an endpoint that returns a large body, and check that the response ends and the full body arrives before a timeout. Pass when: The response ends and the received body matches the full response.
+- **Micro-insights:** Synopsis: Colyseus servers and clients can stall or corrupt messages (syn_D13_colyseus_w52). API names were checked against Colyseus source cf24d8b (colyseus 0.18.13).
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-52-troubleshooting)
+- **Sources:** [1](https://github.com/colyseus/colyseus/issues/1003)
+- **Attribution:** Colyseus source, licensed MIT; content paraphrased
+
+### Roblox NPCs spend performance on Humanoid states and Humanoids they do not need (`ch_roblox52_unused_humanoid_states_and_static_npcs`)
+- **Platforms / Engine / Language:** roblox | `roblox` | luau
+- **Symptom:** A game with many NPCs spends noticeable time in Humanoid control and animation, including NPCs that never move.
+- **Root cause:** Humanoids run state and animation work. Static NPCs that do not move generally do not need a Humanoid, and unused Humanoid states still add work unless they are disabled.
+- **Fix:** Disable unused states with Humanoid:SetStateEnabled, for example disable Climbing for an NPC that never climbs ladders. For static NPCs, use an AnimationController instead of a Humanoid. For many NPCs, play animations on the client, pool NPC models, and spawn NPCs only when players are nearby.
+- **Self-check (runtime):** Profile a scene with many NPCs in the MicroProfiler, then disable unused states and replace static Humanoids with AnimationControllers, and compare the stepHumanoid and stepAnimation scopes. Pass when: Humanoid and animation scopes use less frame time, and NPC behavior that the game needs still works.
+- **Micro-insights:** Synopsis: Roblox performance depends on Humanoids, shadows and collision detail (syn_D13_roblox_w52). API names were checked against Roblox Creator Documentation (creator-docs 5ed90bf, current on 2027-01-02).
+- **Linked challenges:** `pairs_with` `ch_roblox_npc_client_render_split`: Both reduce the cost of many Roblox NPCs.
+- **Playbooks:** [roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md](../../engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md#wave-52-troubleshooting)
+- **Sources:** [1](https://create.roblox.com/docs/performance-optimization/improve)
+- **Attribution:** Roblox Creator Documentation, licensed CC BY 4.0 (code samples MIT); content paraphrased
+
+### Roblox scenes lose frame rate from shadow casting and overlapping transparency (`ch_roblox52_shadow_casting_and_transparency_overdraw`)
+- **Platforms / Engine / Language:** roblox | `roblox` | luau
+- **Symptom:** Frame rate drops in areas with many shadow-casting lights or small parts, or where partially transparent objects overlap.
+- **Root cause:** Shadows are expensive when many lights cast them or many small parts are affected by them. Overlapping partial transparency makes the engine render the same pixels more than once.
+- **Fix:** Turn off BasePart.CastShadow on small or distant parts where shadows are unlikely to be seen, and turn off Light.Shadows on lights that do not need to cast shadows. Limit light range and angle, and use fewer lights. Reduce layered transparency. Disabling CastShadow can cause shadow artifacts, so check the result visually.
+- **Self-check (runtime):** Measure frame time in the heavy area before and after reducing shadow casters and overlapping transparency, on the target device quality level. Pass when: Frame time improves, and shadows and transparency still look acceptable.
+- **Micro-insights:** Synopsis: Roblox performance depends on Humanoids, shadows and collision detail (syn_D13_roblox_w52). API names were checked against Roblox Creator Documentation (creator-docs 5ed90bf, current on 2027-01-02).
+- **Playbooks:** [roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md](../../engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md#wave-52-troubleshooting)
+- **Sources:** [1](https://create.roblox.com/docs/performance-optimization/improve)
+- **Attribution:** Roblox Creator Documentation, licensed CC BY 4.0 (code samples MIT); content paraphrased
+
+### Roblox meshes use extra memory because of precise collision fidelity (`ch_roblox52_precise_collision_fidelity_memory`)
+- **Platforms / Engine / Language:** roblox | `roblox` | luau
+- **Symptom:** A place uses a lot of memory under PhysicsParts, including for meshes that players rarely touch.
+- **Root cause:** Precise collision fidelity stores more detailed collision geometry than Box or Hull. Collision geometry is still stored in memory even when collisions are disabled.
+- **Fix:** Use Box for small or non-interactive objects, and Box or Hull for small to medium objects depending on shape. For large complex objects, build custom collisions from invisible parts when possible. For objects that do not need collisions, disable collisions and still use Box or Hull. In Studio, show collision geometry with Collision fidelity in the Visualization Options widget, or filter the Explorer with CollisionFidelity=PreciseConvexDecomposition.
+- **Self-check (runtime):** Count meshes with precise collision fidelity, switch suitable meshes to Box or Hull, and compare PhysicsParts memory. Pass when: PhysicsParts memory decreases, and collisions that gameplay needs still behave correctly.
+- **Micro-insights:** Synopsis: Roblox performance depends on Humanoids, shadows and collision detail (syn_D13_roblox_w52). API names were checked against Roblox Creator Documentation (creator-docs 5ed90bf, current on 2027-01-02).
+- **Playbooks:** [roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md](../../engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md#wave-52-troubleshooting)
+- **Sources:** [1](https://create.roblox.com/docs/performance-optimization/improve)
+- **Attribution:** Roblox Creator Documentation, licensed CC BY 4.0 (code samples MIT); content paraphrased
+
+### An OpenXR app keeps the boost performance level on and overheats (`ch_openxr52_boost_performance_level_not_sustainable`)
+- **Platforms / Engine / Language:** vr | `vr` | c, cpp
+- **Symptom:** A VR app sets a high performance level for the whole session, then frame times get worse as the headset heats up.
+- **Root cause:** XR_PERF_SETTINGS_LEVEL_BOOST_EXT lets the runtime go beyond the thermally sustainable range, and it is meant for short durations, under 30 seconds. The default hint, if the app sets none, is XR_PERF_SETTINGS_LEVEL_SUSTAINED_HIGH_EXT. Even sustainable levels can still hit thermal limits.
+- **Fix:** Use xrPerfSettingsSetPerformanceLevelEXT from XR_EXT_performance_settings. Set BOOST only for a short complex section, then return to SUSTAINED_HIGH for the CPU and GPU domains. Use POWER_SAVINGS for non-XR screens, and SUSTAINED_LOW when occasional late frames matter less than power. Also handle performance notifications, including thermal warnings.
+- **Self-check (runtime):** Run a long session that enters and leaves a short boost section, and record frame time and thermal notifications before, during and after boost. Pass when: Boost lasts only for the short section, and the app returns to a sustainable level and reacts to thermal warnings.
+- **Micro-insights:** Synopsis: OpenXR performance hints and thermal queries use short boosts and Celsius headroom (syn_D13_vr_w52). API names were checked against Khronos OpenXR specification 1.1.67 (release-1.1.67).
+- **Linked challenges:** `pairs_with` `ch_openxr52_thermal_query_headroom_units`: Both manage VR performance against thermal limits.
+- **Playbooks:** [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-52-troubleshooting)
+- **Sources:** [1](https://github.com/KhronosGroup/OpenXR-Docs/blob/ef3d049528b86fcab49f6ac19e8e136f5fa39ef8/specification/sources/chapters/extensions/ext/ext_performance_settings.adoc)
+- **Attribution:** Khronos OpenXR specification 1.1.67, licensed CC BY 4.0; content paraphrased
+
+### An OpenXR app reacts to heat only after throttling starts, or misreads thermal units (`ch_openxr52_thermal_query_headroom_units`)
+- **Platforms / Engine / Language:** vr | `vr` | c, cpp
+- **Symptom:** A VR app lowers quality only after frames are already late, or it treats thermal headroom as a percentage.
+- **Root cause:** XR_EXT_thermal_query reports the current warning level, the remaining temperature headroom until throttling, and the current trend. tempHeadroom is in degrees Celsius, and tempSlope is in degrees Celsius per second.
+- **Fix:** If the runtime supports XR_EXT_thermal_query, call xrThermalGetTemperatureTrendEXT for the CPU or GPU domain and reduce workload while headroom is still positive and the slope is rising. Use the notification level to see whether throttling is still in effect.
+- **Self-check (runtime):** Play a demanding scene on a headset that supports the extension, log tempHeadroom, tempSlope and notificationLevel, and check that quality drops before the warning level rises. Pass when: The app reduces load before throttling, and it interprets headroom as degrees Celsius.
+- **Micro-insights:** Synopsis: OpenXR performance hints and thermal queries use short boosts and Celsius headroom (syn_D13_vr_w52). API names were checked against Khronos OpenXR specification 1.1.67 (release-1.1.67).
+- **Playbooks:** [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-52-troubleshooting)
+- **Sources:** [1](https://github.com/KhronosGroup/OpenXR-Docs/blob/ef3d049528b86fcab49f6ac19e8e136f5fa39ef8/specification/sources/chapters/extensions/ext/ext_thermal_query.adoc)
+- **Attribution:** Khronos OpenXR specification 1.1.67, licensed CC BY 4.0; content paraphrased
