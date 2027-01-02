@@ -1416,17 +1416,13 @@ Roblox temporarily limits text features when players hold conversations through 
 
 **Nodes:** `ch_godot54_mbedtls_sanitize_crypto_arguments_ub`, `ch_godot54_mbedtls_tls13_session_ticket_poll_failure`, `ch_godot54_x509_save_to_string_trailing_nul_error`
 
-**Multiplayer servers must isolate malformed pub/sub payloads and user callback exceptions (syn_D15_server_safety_w54):** Colyseus RedisPresence (#963) guards JSON.parse on subscription messages, and Unity NGO 3.3.0 (#4161) isolates user callback exceptions so one script bug cannot stall internal netcode.
+**Multiplayer servers must isolate malformed pub/sub payloads (syn_D15_server_safety_w54):** Colyseus RedisPresence (#963) guards JSON.parse on subscription messages so malformed pub/sub payloads cannot crash the message handler.
 
-**Nodes:** `ch_colyseus54_redis_presence_malformed_json_crashes_handler`, `ch_unity_ngo54_user_callback_exception_breaks_netcode_loop`
+**Nodes:** `ch_colyseus54_redis_presence_malformed_json_crashes_handler`
 
 **Luau 0.751 and Rojo v7.8.1 close compiler soundness, typechecking, asset-pipeline, and localization diff gaps (syn_D15_roblox_luau_rojo_w54):** Luau 0.751 fixes if-local/while-local table constant folding (#3166), class forward references (#3151), and union iteration soundness (#3090); Rojo v7.8.1 migrates uploads to Roblox's asset pipeline (#1355) and stabilizes LocalizationTable CSV order (#1333).
 
 **Nodes:** `ch_luau54_table_constant_folding_ignores_if_while_local_alias`, `ch_luau54_class_type_forward_reference_broken`, `ch_luau54_generalized_iteration_union_non_table_unsound`, `ch_rojo54_upload_legacy_endpoint_bypasses_asset_pipeline`, `ch_rojo54_localization_csv_column_order_spurious_diff`
-
-**PixiJS v8.24.0 fixes protocol-relative CDN URL resolution (syn_D15_web_urls_w54):** Prefer explicit https:// CDN URLs and upgrade to PixiJS v8.24.0 (#12522) so protocol-relative URLs never resolve as broken same-origin paths.
-
-**Nodes:** `ch_pixijs54_protocol_relative_asset_url_resolves_as_relative_path`
 
 ### Cross-domain links
 
@@ -2699,7 +2695,7 @@ Added by Wave 30 thin-coverage research (December 30, 2026). Each entry mirrors 
 ### Godot X509Certificate.save_to_string() fails or logs an invalid-character error from a trailing NUL byte (`ch_godot54_x509_save_to_string_trailing_nul_error`)
 - **Platforms / Engine / Language:** pc, mobile, web | `godot` | gdscript, cpp
 - **Symptom:** Exporting a certificate with X509Certificate.save_to_string() logs a String::ascii() invalid character error or includes a trailing NUL terminator in the PEM string.
-- **Root cause:** mbedtls_pem_write_buffer() writes a trailing ' ' included in the returned byte length, and crypto_mbedtls.cpp passed that length directly into String::ascii().
+- **Root cause:** mbedtls_pem_write_buffer() writes a trailing '\0' included in the returned byte length, and crypto_mbedtls.cpp passed that length directly into String::ascii().
 - **Fix:** Update to Godot 4.8-stable or later, which includes pull request #123014 stripping the trailing NUL byte before constructing the Godot String.
 - **Trade-off:** None; produces standards-compliant PEM strings cleanly.
 - **Self-check (runtime):** Generate or load an X509Certificate, call save_to_string(), and reload it with load_from_string() while checking for engine errors. Pass when: save_to_string() emits zero ascii conversion errors and round-trips cleanly.
@@ -2717,17 +2713,6 @@ Added by Wave 30 thin-coverage research (December 30, 2026). Each entry mirrors 
 - **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-54-troubleshooting)
 - **Sources:** [1](https://github.com/colyseus/colyseus/pull/963), [2](https://github.com/colyseus/colyseus/commit/d81de9b2)
 - **Attribution:** Colyseus source and pull requests, licensed MIT; content paraphrased
-
-### An unhandled exception in a Unity NGO user callback corrupts internal netcode state (`ch_unity_ngo54_user_callback_exception_breaks_netcode_loop`)
-- **Platforms / Engine / Language:** pc, mobile, vr | `unity_ngo` | csharp
-- **Symptom:** A single gameplay script throwing an exception inside a netcode callback aborts the internal Unity NGO processing loop, stalling replication or leaving other peers in a broken state.
-- **Root cause:** Internal callback dispatch sites in ComponentController and related NGO internals did not wrap user callbacks in try/catch isolation.
-- **Fix:** Update to Unity NGO 3.3.0 (ngo/3.3.0) or later, which includes pull request #4161 wrapping user callbacks in try/catch blocks so gameplay exceptions cannot break internal netcode loops.
-- **Trade-off:** Caught exceptions are logged rather than halting the netcode loop, so automated tests must still fail on unexpected error logs.
-- **Self-check (runtime):** Throw an exception inside one NetworkBehaviour's lifecycle/value-change callback and verify other NetworkObjects continue replicating. Pass when: The exception is logged and the netcode loop continues processing remaining callbacks and peers.
-- **Playbooks:** [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-54-troubleshooting), [unity/PLAYBOOK.md](../../engines/unity/PLAYBOOK.md#wave-54-troubleshooting), [mobile/PLAYBOOK.md](../../engines/mobile/PLAYBOOK.md#wave-54-troubleshooting)
-- **Sources:** [1](https://github.com/Unity-Technologies/com.unity.netcode.gameobjects/pull/4161), [2](https://github.com/Unity-Technologies/com.unity.netcode.gameobjects/commit/2d686bfb)
-- **Attribution:** Unity Netcode for GameObjects source and pull requests, licensed MIT; content paraphrased
 
 ### Luau compiler constant folding miscompiles table fields mutated through if-local or while-local aliases (`ch_luau54_table_constant_folding_ignores_if_while_local_alias`)
 - **Platforms / Engine / Language:** roblox | `luau` | luau
@@ -2783,14 +2768,3 @@ Added by Wave 30 thin-coverage research (December 30, 2026). Each entry mirrors 
 - **Playbooks:** [roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md](../../engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md#wave-54-troubleshooting)
 - **Sources:** [1](https://github.com/rojo-rbx/rojo/pull/1333)
 - **Attribution:** Rojo source and pull requests, licensed MPL-2.0; content paraphrased
-
-### PixiJS Assets.load() turns protocol-relative CDN URLs ('//cdn...') into broken same-origin 404 paths (`ch_pixijs54_protocol_relative_asset_url_resolves_as_relative_path`)
-- **Platforms / Engine / Language:** web | `pixijs` | js_ts
-- **Symptom:** Calling Assets.load('//cdn.example.com/img/bunny.png') requests 'https://game.example.com/cdn.example.com/img/bunny.png' and fails with HTTP 404.
-- **Root cause:** src/utils/path.ts did not recognize protocol-relative '//' URLs as external origins and treated them as relative paths under the page's origin.
-- **Fix:** Update to PixiJS v8.24.0 or later (contains pull request #12522), which resolves protocol-relative URLs using the page's protocol, or prefer explicit 'https://' URLs for all CDN assets.
-- **Trade-off:** Explicit 'https://' URLs are still safer and avoid mixed-content surprises on local file/custom-scheme embeds.
-- **Self-check (runtime):** Resolve a protocol-relative CDN URL with PixiJS path utilities or Assets.load() under an HTTPS origin. Pass when: The request resolves to 'https://cdn.example.com/...' rather than the game's own origin.
-- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-54-troubleshooting)
-- **Sources:** [1](https://github.com/pixijs/pixijs/pull/12522), [2](https://github.com/pixijs/pixijs/commit/b384afce)
-- **Attribution:** PixiJS source and pull requests, licensed MIT; content paraphrased

@@ -2401,9 +2401,9 @@ An OpenXR quad composition layer shows only its front face; the runtime must not
 
 **Nodes:** `ch_phaser54_textstyle_setfont_drops_multiword_font_family`, `ch_phaser54_getcolor32_negative_int_breaks_alpha_check`, `ch_phaser54_polygon_stroke_dedup_mismatched_coord_space`
 
-**PixiJS v8.24.0 eliminates per-pass filter listener churn, WebGPU pipeline key boxing, and SDF shader reallocation (syn_D08_pixijs_art_w54):** Filter/blur bind-group listener churn (#12328), two-key Smi WebGPU pipeline lookups (#12570), and BitmapText SDF shader reuse (#12462) all ship in PixiJS v8.24.0.
+**PixiJS v8.24.0 eliminates per-pass filter listener churn and WebGPU pipeline key boxing (syn_D08_pixijs_art_w54):** Filter/blur bind-group listener churn (#12328) and two-key Smi WebGPU pipeline lookups (#12570) both ship in PixiJS v8.24.0.
 
-**Nodes:** `ch_pixijs54_filter_blur_bindgroup_listener_churn_per_pass`, `ch_pixijs54_webgpu_pipeline_key_boxes_number_per_draw`, `ch_pixijs54_bitmaptext_sdf_shader_reallocated_on_layout`
+**Nodes:** `ch_pixijs54_filter_blur_bindgroup_listener_churn_per_pass`, `ch_pixijs54_webgpu_pipeline_key_boxes_number_per_draw`
 
 ### Cross-domain links
 
@@ -6420,15 +6420,4 @@ Added by Wave 32 thin-coverage research (December 30, 2026). Each entry mirrors 
 - **Self-check (runtime):** Profile 1,000 WebGPU draws per frame in Chrome DevTools Allocation Profiler on PixiJS v8.24.0. Pass when: PipelineSystem.getPipeline() produces zero HeapNumber allocations per draw.
 - **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-54-troubleshooting)
 - **Sources:** [1](https://github.com/pixijs/pixijs/pull/12570), [2](https://github.com/pixijs/pixijs/commit/e2e81e34)
-- **Attribution:** PixiJS source and pull requests, licensed MIT; content paraphrased
-
-### PixiJS BitmapText reallocates and discards its distance-field shader on every layout update (`ch_pixijs54_bitmaptext_sdf_shader_reallocated_on_layout`)
-- **Platforms / Engine / Language:** web, mobile | `pixijs` | js_ts
-- **Symptom:** Dynamic HUD counters or dialogue boxes using SDF/MSDF BitmapText cause continuous shader allocations and GC churn whenever text content or layout updates.
-- **Root cause:** AbstractBitmapTextPipe allocated a fresh distance-field shader on each layout update instead of guarding allocation against an existing custom shader on the context.
-- **Fix:** Update to PixiJS v8.24.0 or later, which includes pull request #12462 reusing the existing distance-field shader across BitmapText layout updates.
-- **Trade-off:** None; keeps SDF BitmapText updates allocation-free.
-- **Self-check (runtime):** Update an SDF BitmapText string every frame for 300 frames and verify the shader instance reference remains identical. Pass when: The BitmapText keeps its initial distance-field shader instance across all updates.
-- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-54-troubleshooting)
-- **Sources:** [1](https://github.com/pixijs/pixijs/pull/12462), [2](https://github.com/pixijs/pixijs/commit/a26b51ff)
 - **Attribution:** PixiJS source and pull requests, licensed MIT; content paraphrased

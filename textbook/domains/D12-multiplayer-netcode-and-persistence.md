@@ -2335,13 +2335,13 @@ A node queued for deletion still holds its name, so a respawned player can lose 
 
 ### Wave 54 domain synopsis: D12
 
-**Colyseus 0.18.x hardens WebTransport tunnels, Vite dev startup, and GeoIP recovery (syn_D12_colyseus_w54):** Upgrade @colyseus/tunnel to 0.18.2 to prevent 7+ header WebTransport crashes, and use Colyseus 0.18.13+ so Vite holds matchmaking until room registration completes and GeoIP evicts failed init promises.
+**Colyseus 0.18.x hardens WebTransport tunnels and GeoIP recovery (syn_D12_colyseus_w54):** Upgrade @colyseus/tunnel to 0.18.2 to prevent 7+ header WebTransport crashes, and use Colyseus 0.18.13+ so GeoIP evicts failed init promises.
 
-**Nodes:** `ch_colyseus54_tunnel_webtransport_seven_headers_crash`, `ch_colyseus54_vite_matchmaking_520_before_rooms_register`, `ch_colyseus54_geoip_failed_init_cached_forever`
+**Nodes:** `ch_colyseus54_tunnel_webtransport_seven_headers_crash`, `ch_colyseus54_geoip_failed_init_cached_forever`
 
-**bevy_replicon v0.45.11 fixes snapshot cursors, mutate-tick ordering, despawned refs, and Update markers (syn_D12_bevy_replicon_w54):** All four replication state-machine bugs (#774, #770, #755, #744) are fixed in bevy_replicon v0.45.11.
+**bevy_replicon v0.45.11 fixes snapshot cursors and Update marker replication rules (syn_D12_bevy_replicon_w54):** Initial snapshot cursor tracking (#770) and Update-schedule marker replication rules (#744) are both fixed in bevy_replicon v0.45.11.
 
-**Nodes:** `ch_bevy_replicon54_mutations_for_despawned_entity_refs`, `ch_bevy_replicon54_initial_snapshot_cursor_not_recorded`, `ch_bevy_replicon54_mutate_tick_confirmed_before_apply`, `ch_bevy_replicon54_marker_component_in_update_skipped_rules`
+**Nodes:** `ch_bevy_replicon54_initial_snapshot_cursor_not_recorded`, `ch_bevy_replicon54_marker_component_in_update_skipped_rules`
 
 **Unity NGO scene-sync, time-sync, and half-float delta fixes span ngo/3.3.0 and unreleased develop branches (syn_D12_unity_ngo_w54):** Nested NetworkTransform inspector support (#4261) is in ngo/3.3.0; slow-scene late-join sync (#4284 on develop-3.x.x), backward time-sync prevention (#4263 on develop-2.0.0), and late half-float base sync (#4251 on develop-2.0.0) are merged after 3.3.0/2.14.0.
 
@@ -2350,10 +2350,6 @@ A node queued for deletion still holds its name, so a respawned player can lose 
 **Godot 4.8-stable fixes WebSocketPeer reuse, ENet argument order, WebRTC config casing, and macOS TCP errors (syn_D12_godot_net_w54):** Reusing WebSocketPeer, passing ENet create_server() channel/bandwidth parameters, configuring WebRTC maxPacketLifeTime, and detecting macOS non-blocking TCP connect failures are all fixed in Godot 4.8-stable.
 
 **Nodes:** `ch_godot54_websocket_peer_reused_keeps_pending_message`, `ch_godot54_enet_create_server_channel_count_as_bandwidth`, `ch_godot54_webrtc_maxpacketlifetime_casing_typo`, `ch_godot54_macos_netsocketunix_connect_missing_so_error`
-
-**Roblox DataStoreService enforces strict 4 MB key and 4 MB/min write ceilings with Error 302 queue drops (syn_D12_roblox_w54):** Coalesce writes in memory and flush on spaced cadences plus PlayerRemoving/BindToClose to avoid Error 302 SetAsyncThrottle drops.
-
-**Nodes:** `ch_roblox54_datastore_error_302_and_4mb_per_min_write_limit`
 
 ### Cross-domain links
 
@@ -2754,17 +2750,6 @@ Merged from verified local-triage drafts (December 29, 2026). Each entry mirrors
 - **Sources:** [1](https://github.com/colyseus/colyseus/pull/1024), [2](https://github.com/colyseus/colyseus/commit/cf24d8be)
 - **Attribution:** Colyseus source and pull requests, licensed MIT; content paraphrased
 
-### Colyseus Vite dev server returns 520 'room name not defined' to early join requests (`ch_colyseus54_vite_matchmaking_520_before_rooms_register`)
-- **Platforms / Engine / Language:** web | `colyseus` | js_ts
-- **Symptom:** A web client that joins immediately on dev-server startup receives HTTP 520 'provided room name ... not defined' even though the room is defined in the server entry.
-- **Root cause:** Vite invokes the plugin's configureServer post-hook without awaiting it, so the server begins listening and accepting matchmaking requests before the server entry finishes registering rooms.
-- **Fix:** Update to Colyseus 0.18.13 or later (contains pull request #997), which holds matchmaking requests until the server entry finishes loading and properly reloads Express routes.
-- **Trade-off:** First join on cold dev startup waits briefly for server entry compilation instead of failing with 520.
-- **Self-check (runtime):** Start the Colyseus Vite dev server with an auto-joining client page already open. Pass when: The client joins cleanly once rooms register with zero 520 errors.
-- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-54-troubleshooting)
-- **Sources:** [1](https://github.com/colyseus/colyseus/pull/997), [2](https://github.com/colyseus/colyseus/commit/db47af86)
-- **Attribution:** Colyseus source and pull requests, licensed MIT; content paraphrased
-
 ### Colyseus GeoIPPlugin caches a failed database load forever and blocks all future rooms (`ch_colyseus54_geoip_failed_init_cached_forever`)
 - **Platforms / Engine / Language:** web | `colyseus` | js_ts
 - **Symptom:** If the GeoIP database file is temporarily missing or unreadable at first room creation, every subsequent room creation fails permanently until the server process is restarted.
@@ -2776,17 +2761,6 @@ Merged from verified local-triage drafts (December 29, 2026). Each entry mirrors
 - **Sources:** [1](https://github.com/colyseus/colyseus/pull/973), [2](https://github.com/colyseus/colyseus/commit/a024485f)
 - **Attribution:** Colyseus source and pull requests, licensed MIT; content paraphrased
 
-### bevy_replicon fails or desyncs when mutations reference an entity that was already despawned (`ch_bevy_replicon54_mutations_for_despawned_entity_refs`)
-- **Platforms / Engine / Language:** pc, web | `bevy_replicon` | rust
-- **Symptom:** Client replication breaks or mishandles incoming component mutations that carry Entity references pointing to an entity despawned on the server.
-- **Root cause:** Client mutation application did not safely handle entity references targeting already-despawned entities.
-- **Fix:** Update to bevy_replicon v0.45.11 or later, which includes pull request #774 handling mutations for despawned entity references.
-- **Trade-off:** Component schemas holding Entity references should still tolerate missing/despawned targets cleanly in gameplay logic.
-- **Self-check (runtime):** In a server-client test, mutate a component referencing entity B in the same window that B is despawned, then step client reception. Pass when: Client applies the mutation stream without panicking or corrupting entity mappings.
-- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-54-troubleshooting), [pc/PLAYBOOK.md](../../engines/pc/PLAYBOOK.md#wave-54-troubleshooting)
-- **Sources:** [1](https://github.com/simgine/bevy_replicon/pull/774), [2](https://github.com/simgine/bevy_replicon/commit/d65d5829)
-- **Attribution:** bevy_replicon source and pull requests, licensed MIT OR Apache-2.0; content paraphrased
-
 ### bevy_replicon server never advances mutation cursors after the initial snapshot (`ch_bevy_replicon54_initial_snapshot_cursor_not_recorded`)
 - **Platforms / Engine / Language:** pc, web | `bevy_replicon` | rust
 - **Symptom:** Server-side replication cursor tracking fails to advance on client mutation acknowledgments after an initial snapshot, causing redundant or stale mutation handling.
@@ -2796,17 +2770,6 @@ Merged from verified local-triage drafts (December 29, 2026). Each entry mirrors
 - **Self-check (runtime):** Connect a new client, receive the initial snapshot, send and acknowledge a component mutation, and inspect server cursor state. Pass when: The server records the initial snapshot cursor and advances it on subsequent mutation acks.
 - **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-54-troubleshooting), [pc/PLAYBOOK.md](../../engines/pc/PLAYBOOK.md#wave-54-troubleshooting)
 - **Sources:** [1](https://github.com/simgine/bevy_replicon/pull/770), [2](https://github.com/simgine/bevy_replicon/commit/5ee7397d)
-- **Attribution:** bevy_replicon source and pull requests, licensed MIT OR Apache-2.0; content paraphrased
-
-### bevy_replicon custom receive functions see a mutate tick as confirmed before mutations are written (`ch_bevy_replicon54_mutate_tick_confirmed_before_apply`)
-- **Platforms / Engine / Language:** pc, web | `bevy_replicon` | rust
-- **Symptom:** Custom client receive hooks that check confirmed mutate ticks read pre-mutation component values even though the tick already appears confirmed.
-- **Root cause:** Client message processing marked the mutate tick as confirmed before applying the message's component mutations.
-- **Fix:** Update to bevy_replicon v0.45.11 or later, which includes pull request #755 confirming mutate ticks only after mutations are applied.
-- **Trade-off:** Custom receive code that previously assumed confirmation preceded writes must expect confirmation strictly after application.
-- **Self-check (runtime):** Register a custom receive function that inspects confirmed mutate ticks during mutation application. Pass when: The mutate tick is not reported as confirmed until after the component writes complete.
-- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-54-troubleshooting), [pc/PLAYBOOK.md](../../engines/pc/PLAYBOOK.md#wave-54-troubleshooting)
-- **Sources:** [1](https://github.com/simgine/bevy_replicon/pull/755), [2](https://github.com/simgine/bevy_replicon/commit/fa63c5f6)
 - **Attribution:** bevy_replicon source and pull requests, licensed MIT OR Apache-2.0; content paraphrased
 
 ### bevy_replicon skips marker-component replication rules when the marker arrives in an Update message (`ch_bevy_replicon54_marker_component_in_update_skipped_rules`)
@@ -2829,7 +2792,7 @@ Merged from verified local-triage drafts (December 29, 2026). Each entry mirrors
 - **Self-check (runtime):** Start an async load of a heavy scene on the server and connect a client mid-load; verify scene objects and NetworkVariables after load completes. Pass when: The late-joining client finishes with the exact same loaded scenes and NetworkObject states as the server.
 - **Playbooks:** [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-54-troubleshooting), [unity/PLAYBOOK.md](../../engines/unity/PLAYBOOK.md#wave-54-troubleshooting), [mobile/PLAYBOOK.md](../../engines/mobile/PLAYBOOK.md#wave-54-troubleshooting)
 - **Sources:** [1](https://github.com/Unity-Technologies/com.unity.netcode.gameobjects/pull/4284), [2](https://github.com/Unity-Technologies/com.unity.netcode.gameobjects/commit/76330f01)
-- **Attribution:** Unity Netcode for GameObjects source and pull requests, licensed MIT; content paraphrased
+- **Attribution:** Unity Netcode for GameObjects source and pull requests, licensed under the Unity Companion License; content paraphrased
 
 ### Unity NGO late time-sync packet steps client NetworkTime backward and stalls NetworkTransform (`ch_unity_ngo54_late_time_sync_steps_client_time_backward`)
 - **Platforms / Engine / Language:** pc, mobile, vr | `unity_ngo` | csharp
@@ -2840,18 +2803,18 @@ Merged from verified local-triage drafts (December 29, 2026). Each entry mirrors
 - **Self-check (runtime):** Inject packet delay/reordering on a client-server test with moving NetworkTransforms and observe NetworkTime monotonicity and transform update continuity. Pass when: Client NetworkTime never steps backward on late sync packets and NetworkTransform continues sending updates.
 - **Playbooks:** [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-54-troubleshooting), [unity/PLAYBOOK.md](../../engines/unity/PLAYBOOK.md#wave-54-troubleshooting), [mobile/PLAYBOOK.md](../../engines/mobile/PLAYBOOK.md#wave-54-troubleshooting)
 - **Sources:** [1](https://github.com/Unity-Technologies/com.unity.netcode.gameobjects/pull/4263), [2](https://github.com/Unity-Technologies/com.unity.netcode.gameobjects/commit/b3be857c)
-- **Attribution:** Unity Netcode for GameObjects source and pull requests, licensed MIT; content paraphrased
+- **Attribution:** Unity Netcode for GameObjects source and pull requests, licensed under the Unity Companion License; content paraphrased
 
 ### Unity NGO NetworkTransform with HalfFloatPrecision and UnreliableDeltas snaps 2 m off for up to 1 second (`ch_unity_ngo54_half_float_unreliable_delta_two_meter_offset`)
 - **Platforms / Engine / Language:** pc, mobile, vr | `unity_ngo` | csharp
 - **Symptom:** A non-authority NetworkTransform with both UseHalfFloatPrecision and UseUnreliableDeltas enabled renders roughly 2 meters away from its true position for up to a second.
-- **Root cause:** When a half-float delta hit MaxDelta and triggered a base sync, a late-arriving half-float base sync was not applied properly on the non-authority peer.
+- **Root cause:** When a half-float delta hit MaxDeltaBeforeAdjustment and triggered a base sync, a late-arriving half-float base sync was not applied properly on the non-authority peer.
 - **Fix:** On Unity NGO 2.14.0 and earlier, disable either UseHalfFloatPrecision or UseUnreliableDeltas on fast-moving objects where 2 m pops are unacceptable. Pull request #4251 (merged 2026-12-29 on develop-2.0.0, after v2.14.0, unreleased) applies the base of a late half-float base sync.
 - **Trade-off:** Disabling half-float or unreliable deltas slightly increases transform bandwidth until the post-2.14.0 release ships.
 - **Self-check (runtime):** Enable UseHalfFloatPrecision and UseUnreliableDeltas on a fast-moving NetworkTransform under simulated packet reordering and measure max position error on non-authority clients. Pass when: Non-authority position error stays within normal interpolation tolerance with no ~2 m offset spikes.
 - **Playbooks:** [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-54-troubleshooting), [unity/PLAYBOOK.md](../../engines/unity/PLAYBOOK.md#wave-54-troubleshooting), [mobile/PLAYBOOK.md](../../engines/mobile/PLAYBOOK.md#wave-54-troubleshooting)
 - **Sources:** [1](https://github.com/Unity-Technologies/com.unity.netcode.gameobjects/pull/4251), [2](https://github.com/Unity-Technologies/com.unity.netcode.gameobjects/commit/1a0511d6)
-- **Attribution:** Unity Netcode for GameObjects source and pull requests, licensed MIT; content paraphrased
+- **Attribution:** Unity Netcode for GameObjects source and pull requests, licensed under the Unity Companion License; content paraphrased
 
 ### Unity NGO NetworkTransformEditor errors when NetworkTransform is on a child of NetworkObject (`ch_unity_ngo54_nested_networktransform_editor_assumption`)
 - **Platforms / Engine / Language:** pc, mobile, vr | `unity_ngo` | csharp
@@ -2862,7 +2825,7 @@ Merged from verified local-triage drafts (December 29, 2026). Each entry mirrors
 - **Self-check (runtime):** Place a NetworkObject on a parent GameObject and a NetworkTransform on a child GameObject, then inspect the child in the Unity Editor. Pass when: The NetworkTransform inspector renders with zero NullReferenceException or console errors.
 - **Playbooks:** [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-54-troubleshooting), [unity/PLAYBOOK.md](../../engines/unity/PLAYBOOK.md#wave-54-troubleshooting), [mobile/PLAYBOOK.md](../../engines/mobile/PLAYBOOK.md#wave-54-troubleshooting)
 - **Sources:** [1](https://github.com/Unity-Technologies/com.unity.netcode.gameobjects/pull/4261), [2](https://github.com/Unity-Technologies/com.unity.netcode.gameobjects/commit/ba9f1308)
-- **Attribution:** Unity Netcode for GameObjects source and pull requests, licensed MIT; content paraphrased
+- **Attribution:** Unity Netcode for GameObjects source and pull requests, licensed under the Unity Companion License; content paraphrased
 
 ### Reusing a Godot WebSocketPeer after close corrupts the next message with stale pending_message state (`ch_godot54_websocket_peer_reused_keeps_pending_message`)
 - **Platforms / Engine / Language:** web, pc, mobile | `godot` | gdscript, cpp
@@ -2907,14 +2870,3 @@ Merged from verified local-triage drafts (December 29, 2026). Each entry mirrors
 - **Playbooks:** [godot/PLAYBOOK.md](../../engines/godot/PLAYBOOK.md#wave-54-troubleshooting)
 - **Sources:** [1](https://github.com/godotengine/godot/pull/124878), [2](https://github.com/godotengine/godot/commit/5b879c5b)
 - **Attribution:** Godot Engine source and pull requests, licensed MIT; content paraphrased
-
-### Roblox DataStore SetAsync drops saves with Error 302 or hits the 4 MB/min per-key write ceiling (`ch_roblox54_datastore_error_302_and_4mb_per_min_write_limit`)
-- **Platforms / Engine / Language:** roblox | `roblox` | luau
-- **Symptom:** High-frequency saves or large player inventories drop DataStore writes with Error 302 (SetAsyncThrottle: queue full) or fail when exceeding the 4,194,304-byte key value limit or 4 MB/minute per-key write throughput.
-- **Root cause:** Roblox DataStoreService caps each key value at 4,194,304 bytes and per-key write throughput (SetAsync, IncrementAsync, UpdateAsync, RemoveAsync) at 4 MB per minute; bursting writes faster than the queue drains drops requests with Error 302.
-- **Fix:** Batch player state changes in memory and flush on a spaced autosave cadence plus PlayerRemoving/BindToClose, use UpdateAsync with exponential backoff, and keep serialized payloads well under 4,194,304 bytes and 4 MB/minute per key.
-- **Trade-off:** Coalescing saves reduces write frequency and prevents Error 302 drops, at the cost of a small rollback window if a server crashes between flushes.
-- **Self-check (runtime):** Measure serialized JSON byte length of the largest player save and simulate rapid currency/inventory changes over 60 seconds while logging DataStore error codes. Pass when: Serialized payload is well below 4,194,304 bytes, per-key write volume stays under 4 MB/min, and zero Error 302 drops occur.
-- **Playbooks:** [roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md](../../engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md#wave-54-troubleshooting)
-- **Sources:** [1](https://create.roblox.com/docs/cloud-services/data-stores/error-codes-and-limits)
-- **Attribution:** Roblox Creator Documentation; content paraphrased
