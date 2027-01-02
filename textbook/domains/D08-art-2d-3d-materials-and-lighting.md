@@ -1837,6 +1837,52 @@ Draw order, shader parameter storage and animation sources decide what appears: 
 
 **Meta-thought:** Run the self-check on each node: reproduce the failure, apply the fix, and confirm the pass condition.
 
+### Wave 41 domain synopsis: D08
+
+D08: Visual failures often come from the scene or renderer surrounding an asset rather than the asset itself.
+
+**Domain meta-thought (steward-D08):** Before re-exporting art, verify lighting, object type and renderer initialization against a minimal scene.
+
+### Wave 41: Roblox surface appearance and image placement (syn_D08_4_w41)
+
+*D08.4 Causal Surface Wear, PBR Materials & Texture Memory; synthesized for lead-D08-4 and steward-D08.*
+
+A surface can look wrong even when the asset itself is fine: metal needs environment specular light to show reflections, a Decal tint multiplies the colors already in the image, and a Decal stretches to cover the whole face when the part is resized. Swapping a mesh at runtime also needs the dedicated MeshPart:ApplyMesh() call rather than assigning the mesh property. The fixes check the scene lighting and the kind of surface object before repainting or replacing art.
+
+**Setup conditions:** roblox (creator docs, January 1, 2027).
+
+**Nodes:** `ch_roblox_metalness_map_inert_without_environment_specular`, `ch_roblox_decal_color_tint_cannot_recolor_dark_image`, `ch_roblox_resized_part_stretches_decal_use_texture`, `ch_roblox_meshpart_mesh_change_requires_applymesh`.
+
+**Backlog assignments:** `D08.4-002`, `D08.4-012`.
+
+**Meta-thought:** When an artist sees a wrong-looking surface, compare a known-good asset in the same scene before editing the asset. This separates environment and object-type problems from authoring problems.
+
+**Hypotheses:** Untested: a build-time asset lint that flags tinted dark decals and resized parts with non-square Decals would also catch similar mistakes in other engines.
+
+### Wave 41: Web rendering features that need a separate initialization or matching setup (syn_D08_3_w41)
+
+*D08.3 3D Modeling, Editable Parts, Retopo & LOD; synthesized for lead-D08-3 and steward-D08.*
+
+In three.js r188, several rendering features fail quietly or partially unless a second condition is met. Rectangular area lights need their lookup tables initialized for the renderer in use. Per-material clipping needs the WebGL renderer flag, while WebGPU uses ClippingGroup. BatchedMesh needs matching geometry attributes and positive scales. VR framebuffer scale is captured when the session starts, so a later change does not affect the current session.
+
+**Setup conditions:** threejs (r188).
+
+**Nodes:** `ch_threejs_rectarealight_needs_uniform_init`, `ch_threejs_material_clipping_planes_need_renderer_flag`, `ch_threejs_batchedmesh_mirrored_instances_unsupported`, `ch_threejs_xr_framebuffer_scale_locked_during_session`.
+
+**Backlog assignments:** `D08.3-018`.
+
+**Disagreements and trade-offs:** The correct area-light and clipping setup differs between three.js WebGLRenderer and WebGPURenderer; each fix names the renderer it applies to.
+
+**Meta-thought:** Check both the object setting and the renderer that consumes it, and record which renderer and session phase were used. Renderer differences between WebGL and WebGPU are best found in the pinned source.
+
+**Hypotheses:** Untested: applying the same pre-session configuration checklist to frame timing in character controllers would reduce VR settings that appear to change without taking effect.
+
+### Wave 41 cross-domain links
+
+- `ch_roblox_resized_part_stretches_decal_use_texture` (D08) **pairs_with** `ch_decal_projection_angle_and_layer_bleed` (D10): Different engine causes of stretched decals.
+- `ch_roblox_meshpart_mesh_change_requires_applymesh` (D08) **pairs_with** `ch_roblox_editable_mesh_fails_only_in_published_game` (D17): Both change Roblox meshes at runtime and need asset access checks.
+- `ch_threejs_material_clipping_planes_need_renderer_flag` (D08) **pairs_with** `fm_threejs_xr_global_clipping_planes_use_parent_camera` (D18): Check VR clipping separately after enabling local clipping.
+
 ### Cross-domain links
 
 Typed edges that connect this domain to other domains after the Wave 3 merge. Hypothesis links are untested.
@@ -4369,3 +4415,103 @@ Added by Wave 32 thin-coverage research (December 30, 2026). Each entry mirrors 
 - **Playbooks:** [roblox/ASSETS_3D_VFX_AUDIO_UI.md](../../engines/roblox/ASSETS_3D_VFX_AUDIO_UI.md#wave-40-troubleshooting)
 - **Sources:** [1](https://create.roblox.com/docs/reference/engine/classes/Highlight#Enabled)
 - **Attribution:** Roblox Creator Documentation, licensed CC BY 4.0 (code samples MIT); content paraphrased
+
+## Wave 41: Challenge Playbook & Micro-Insights
+
+### Roblox metal surfaces look flat because environment specular reflection is turned off (`ch_roblox_metalness_map_inert_without_environment_specular`)
+- **Platforms / Engine / Language:** roblox | `roblox` | luau
+- **Symptom:** A Roblox sword or armor piece has a metalness map on its SurfaceAppearance, but it does not look metallic.
+- **Root cause:** Metalness depends on reflections from the environment lighting. When Lighting.EnvironmentSpecularScale is 0, the metalness map has no effect.
+- **Fix:** Set Lighting.EnvironmentSpecularScale and Lighting.EnvironmentDiffuseScale to 1 for realistic reflections, leaving the original metalness map in place. Use mostly black or white metalness values, keeping in-between values for dirt or grime over metal.
+- **Self-check (runtime):** In a Studio test, scan SurfaceAppearance instances that have a metalness map and flag any when Lighting.EnvironmentSpecularScale is 0; render one metal and one non-metal test part side by side. Pass when: Metal test parts are visibly distinct from non-metal parts, and no metalness map is paired with zero environment specular scale unless intended.
+- **Micro-insights:** Synopsis: Roblox surface appearance and image placement (syn_D08_4_w41). API names were checked against Roblox creator-docs as cached on 2027-01-01.
+- **Failed attempt (context_mismatch):** Replacing or repainting the metalness map while environment specular reflection stays at zero. Changing the map cannot reveal metalness when the lighting disables its effect; fix the Lighting setting first.
+- **Linked challenges:** `pairs_with` `fm_scan_bake_black_metallic_or_baked_lighting`: Check environment lighting before rebaking a metallic texture.; `pairs_with` `ch_roblox_outdoorambient_ignored_when_globalshadows_off`: Both depend on a global Lighting setting.
+- **Playbooks:** [roblox/ASSETS_3D_VFX_AUDIO_UI.md](../../engines/roblox/ASSETS_3D_VFX_AUDIO_UI.md#wave-41-troubleshooting)
+- **Sources:** [1](https://create.roblox.com/docs/reference/engine/classes/SurfaceAppearance), [2](https://create.roblox.com/docs/reference/engine/classes/Lighting)
+- **Attribution:** Roblox Creator Documentation, licensed CC BY 4.0 (code samples MIT); content paraphrased
+
+### Changing a Roblox Decal color does not give the chosen color (`ch_roblox_decal_color_tint_cannot_recolor_dark_image`)
+- **Platforms / Engine / Language:** roblox | `roblox` | luau
+- **Symptom:** A script sets Decal.Color3 to change team colors or flash a sign, but the decal keeps its old colors or only becomes darker.
+- **Root cause:** Decal.Color3 is a tint applied to the image rather than a replacement color. Only a white base image can be freely recolored with it.
+- **Fix:** Upload a white version of any decal art that must change color, preserving the shape in its transparency, and then set Decal.Color3 to the desired tint. For decals that should not change, author the final colors into the image.
+- **Self-check (runtime):** Keep a manifest of decals whose Color3 changes at runtime; check that each base image's visible pixels are white, then apply two distinct tints and sample the rendered result. Pass when: Each tinted decal renders in the requested colors.
+- **Micro-insights:** Synopsis: Roblox surface appearance and image placement (syn_D08_4_w41). API names were checked against Roblox creator-docs as cached on 2027-01-01.
+- **Linked challenges:** `pairs_with` `ch_roblox_resized_part_stretches_decal_use_texture`: Both concern how Roblox Decals apply images to surfaces.; `pairs_with` `fm_roblox_textureid_cannot_override_mesh_pbr`: Another case where changing one appearance property does not recolor the surface as expected.
+- **Playbooks:** [roblox/ASSETS_3D_VFX_AUDIO_UI.md](../../engines/roblox/ASSETS_3D_VFX_AUDIO_UI.md#wave-41-troubleshooting)
+- **Sources:** [1](https://create.roblox.com/docs/reference/engine/classes/Decal)
+- **Attribution:** Roblox Creator Documentation, licensed CC BY 4.0 (code samples MIT); content paraphrased
+
+### A Roblox script cannot swap a MeshPart's mesh by assigning its mesh property (`ch_roblox_meshpart_mesh_change_requires_applymesh`)
+- **Platforms / Engine / Language:** roblox | `roblox` | luau
+- **Symptom:** A breakable crate, upgraded weapon or growing plant should change shape during play, but assigning a new mesh to MeshPart.MeshContent from a script fails.
+- **Root cause:** The visual mesh and collision geometry of a MeshPart must stay in sync, so MeshContent cannot be written directly by runtime scripts. Only the texture can be changed on its own.
+- **Fix:** Prepare a second MeshPart with the target mesh, or create one with AssetService:CreateMeshPartAsync(), and call MeshPart:ApplyMesh() with that source part. ApplyMesh copies the mesh, texture, and render and collision fidelity together.
+- **Self-check (runtime):** Swap an object's mesh at runtime, then assert that MeshContent matches the source and that a raycast or collision test hits the new shape and passes through areas the new shape no longer covers. Pass when: Both the visible mesh and the collision result match the replacement mesh.
+- **Micro-insights:** Synopsis: Roblox surface appearance and image placement (syn_D08_4_w41). API names were checked against Roblox creator-docs as cached on 2027-01-01.
+- **Linked challenges:** `pairs_with` `ch_roblox_editable_mesh_fails_only_in_published_game`: Both change Roblox meshes at runtime and need asset access checks.
+- **Playbooks:** [roblox/ASSETS_3D_VFX_AUDIO_UI.md](../../engines/roblox/ASSETS_3D_VFX_AUDIO_UI.md#wave-41-troubleshooting)
+- **Sources:** [1](https://create.roblox.com/docs/reference/engine/classes/MeshPart), [2](https://create.roblox.com/docs/reference/engine/classes/AssetService)
+- **Attribution:** Roblox Creator Documentation, licensed CC BY 4.0 (code samples MIT); content paraphrased
+
+### Roblox brick or plank images stretch when a part is resized (`ch_roblox_resized_part_stretches_decal_use_texture`)
+- **Platforms / Engine / Language:** roblox | `roblox` | luau
+- **Symptom:** A wall or platform built with an image on one face looks correct at first, but lengthening the part stretches the bricks across it.
+- **Root cause:** A Decal stretches a single image over the whole face. A Texture repeats the image, with the repeat size set in studs.
+- **Fix:** Use a Texture for repeating materials and set Texture.StudsPerTileU and Texture.StudsPerTileV to the desired tile size, keeping those values above zero. Keep Decal for single images such as logos.
+- **Self-check (runtime):** Resize a test part to twice its length once with a Decal and once with a Texture, and compare the pixel spacing of the pattern in screenshots. Pass when: The Texture pattern keeps the same spacing after resizing.
+- **Micro-insights:** Synopsis: Roblox surface appearance and image placement (syn_D08_4_w41). API names were checked against Roblox creator-docs as cached on 2027-01-01.
+- **Linked challenges:** `pairs_with` `ch_decal_projection_angle_and_layer_bleed`: Different engine causes of stretched decals.
+- **Playbooks:** [roblox/ASSETS_3D_VFX_AUDIO_UI.md](../../engines/roblox/ASSETS_3D_VFX_AUDIO_UI.md#wave-41-troubleshooting)
+- **Sources:** [1](https://create.roblox.com/docs/reference/engine/classes/Texture), [2](https://create.roblox.com/docs/reference/engine/classes/Decal)
+- **Attribution:** Roblox Creator Documentation, licensed CC BY 4.0 (code samples MIT); content paraphrased
+
+### three.js rectangular area lights have no visible effect until their helper library is initialized (`ch_threejs_rectarealight_needs_uniform_init`)
+- **Platforms / Engine / Language:** web, vr | `threejs` | js_ts
+- **Symptom:** A game adds RectAreaLight objects for windows or neon panels, but nearby objects receive no light from them, or only some materials react.
+- **Root cause:** RectAreaLight needs lookup data that must be initialized separately, and it illuminates only physically based materials.
+- **Fix:** Call RectAreaLightUniformsLib.init() from three/addons/lights/RectAreaLightUniformsLib.js when using WebGLRenderer, or RectAreaLightTexturesLib.init() from three/addons/lights/RectAreaLightTexturesLib.js when using WebGPURenderer. Use PBR materials such as MeshStandardMaterial, and add separate shadow-casting lights if shadows are needed, because RectAreaLight casts none.
+- **Self-check (runtime):** Render a PBR plane facing a RectAreaLight and compare its brightness with the light enabled and disabled; flag any scene containing a RectAreaLight whose renderer setup does not initialize the matching library. Pass when: The PBR plane is brighter when the area light is enabled.
+- **Micro-insights:** Synopsis: Web rendering features that need a separate initialization or matching setup (syn_D08_3_w41). API names were checked against three.js r188.
+- **Linked challenges:** `pairs_with` `ch_babylon_webxr_light_estimation_burns_pbr_materials`: Both concern lighting applied to physically based materials in WebGL scenes.; `same_root_cause` `fm_babylon_lite_pbr_self_shadow_missing_lights_uniform`: Lighting effect is missing because required uniform data was not set up.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-41-troubleshooting), [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-41-troubleshooting)
+- **Sources:** [1](https://github.com/mrdoob/three.js/blob/r188/src/lights/RectAreaLight.js), [2](https://github.com/mrdoob/three.js/blob/r188/examples/jsm/lights/RectAreaLightUniformsLib.js), [3](https://github.com/mrdoob/three.js/blob/r188/examples/jsm/lights/RectAreaLightTexturesLib.js)
+- **Attribution:** three.js r188 source and documentation comments, licensed MIT; content paraphrased
+
+### three.js clipping planes do not cut away walls or ceilings (`ch_threejs_material_clipping_planes_need_renderer_flag`)
+- **Platforms / Engine / Language:** web, vr | `threejs` | js_ts
+- **Symptom:** A top-down game puts clipping planes on a roof material to reveal the room below, but the roof still renders completely.
+- **Root cause:** Material clipping only applies with WebGLRenderer, and only when WebGLRenderer.localClippingEnabled is true; that flag defaults to false.
+- **Fix:** With WebGLRenderer, enable renderer.localClippingEnabled before rendering clipped materials. Set Material.clipShadows if the clipped material's shadow should also be clipped. With WebGPURenderer, put the objects in a ClippingGroup imported from three/webgpu instead.
+- **Self-check (runtime):** Render a clipped mesh with each supported renderer and count visible pixels on the clipped side; also scan materials with clippingPlanes in WebGL projects. Pass when: No pixels appear on the clipped side, and every WebGL material using clipping planes has local clipping enabled.
+- **Micro-insights:** Synopsis: Web rendering features that need a separate initialization or matching setup (syn_D08_3_w41). API names were checked against three.js r188.
+- **Linked challenges:** `pairs_with` `fm_threejs_xr_global_clipping_planes_use_parent_camera`: Check VR clipping separately after enabling local clipping.; `same_root_cause` `fm_babylon_lite_scene_clip_plane_ignored_by_builtin_materials`: A clipping plane exists but the rendering path does not apply it.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-41-troubleshooting), [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-41-troubleshooting)
+- **Sources:** [1](https://github.com/mrdoob/three.js/blob/r188/src/materials/Material.js), [2](https://github.com/mrdoob/three.js/blob/r188/src/renderers/WebGLRenderer.js), [3](https://github.com/mrdoob/three.js/blob/r188/src/objects/ClippingGroup.js)
+- **Attribution:** three.js r188 source and documentation comments, licensed MIT; content paraphrased
+
+### Mirrored or mismatched meshes render incorrectly inside a three.js BatchedMesh (`ch_threejs_batchedmesh_mirrored_instances_unsupported`)
+- **Platforms / Engine / Language:** web, vr | `threejs` | js_ts
+- **Symptom:** Combining left and right props into one BatchedMesh produces wrong-looking mirrored copies, or adding a mesh to the batch fails or loses one of its attributes.
+- **Root cause:** BatchedMesh does not support negatively scaled instance matrices. The first geometry defines the layout, and every later geometry must use indexes the same way and provide the same attributes.
+- **Fix:** Create a pre-mirrored geometry for left-handed variants and place every instance with positive scale. Before calling BatchedMesh.addGeometry(), normalize the index usage and attributes of all geometries to match the first one. Call computeBoundingSphere() after moving instances if picking or bounds depend on them.
+- **Self-check (runtime):** Validate the batch before building it: assert every instance matrix has a positive determinant and every geometry has the same index and attribute layout; then check that no unexpected console errors occur during construction. Pass when: All instances pass validation and the batch contains every intended geometry.
+- **Micro-insights:** Synopsis: Web rendering features that need a separate initialization or matching setup (syn_D08_3_w41). API names were checked against three.js r188.
+- **Linked challenges:** `same_root_cause` `fm_blender_mirrored_mesh_negative_scale_flips_normals_on_export`: Negative scales change the orientation of rendered geometry.; `pairs_with` `ch_threejs_shadermaterial_instancedmesh_missing_instancematrix`: Related requirements for drawing many copies of a mesh.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-41-troubleshooting), [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-41-troubleshooting)
+- **Sources:** [1](https://github.com/mrdoob/three.js/blob/r188/src/objects/BatchedMesh.js)
+- **Attribution:** three.js r188 source and documentation comments, licensed MIT; content paraphrased
+
+### Lowering three.js VR resolution during a session does not change the current image (`ch_threejs_xr_framebuffer_scale_locked_during_session`)
+- **Platforms / Engine / Language:** vr, web | `threejs` | js_ts
+- **Symptom:** A VR game tries to reduce headset resolution when frame rate drops, but the current session keeps rendering at the original resolution and logs a warning.
+- **Root cause:** The XR framebuffer is created when the session starts. WebXRManager.setFramebufferScaleFactor() documents that it cannot be used during a session; a call while presenting only warns.
+- **Fix:** Choose the resolution with renderer.xr.setFramebufferScaleFactor() before starting the session. If the new value is needed immediately, tell the player it will apply on the next VR session, or end and let the player restart VR. Use renderer.xr.setFoveation() and scene complexity for adjustments during play only after testing them on the target headset.
+- **Self-check (runtime):** In an emulated WebXR session, set the scale before starting and read the base layer dimensions; change the scale during the session and again restart the session. Pass when: Each session's framebuffer dimensions correspond to the scale value set before that session started.
+- **Micro-insights:** Synopsis: Web rendering features that need a separate initialization or matching setup (syn_D08_3_w41). API names were checked against three.js r188.
+- **Failed attempt (context_mismatch):** Changing framebuffer scale in the middle of a presenting session. three.js logs Cannot change framebuffer scale while presenting; the session's layer was already created with the earlier value.
+- **Linked challenges:** `trades_off_against` `ch_threejs_foveated_vr_edges_distorted`: Foveation and resolution both trade visual quality for VR performance.; `pairs_with` `fm_webxr_spectator_mirror_needs_antialias_false_for_different_resolutions`: Related VR resolution differences.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-41-troubleshooting), [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-41-troubleshooting)
+- **Sources:** [1](https://github.com/mrdoob/three.js/blob/r188/src/renderers/webxr/WebXRManager.js)
+- **Attribution:** three.js r188 source and documentation comments, licensed MIT; content paraphrased

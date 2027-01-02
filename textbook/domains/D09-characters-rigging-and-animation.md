@@ -1420,6 +1420,55 @@ Procedural worlds and animation share a theme: small numeric or setup choices ch
 
 **Meta-thought:** Generate across negative coordinates and chunk borders, check generated mesh normals, and trigger animation transitions at several points in a clip.
 
+### Wave 41 domain synopsis: D09
+
+D09: Character problems split into structural rig contracts and the time at which animation settings are captured.
+
+**Domain meta-thought (steward-D09):** Validate hierarchy and names first, then test animation settings before, during and after playback.
+
+### Wave 41: Rig attachment, skinning and controller alignment (syn_D09_4_w41)
+
+*D09.4 IK, Procedural Motion & Secondary Motion; synthesized for lead-D09-4 and steward-D09.*
+
+Characters and held objects depend on exact hierarchy and naming contracts. Roblox IKControl must sit under a controller with an Animator and point to a valid chain; accessories and layered clothing depend on matching attachments and skinning choices. In VR, Babylon.js custom hands need a WebXR rig mapping, and three.js separates the grip pose used for held items from the target-ray pose used for pointing. One practitioner report says cloning a deformed GLB with SkeletonUtils fixed it; the cause is unknown, so that node remains consider but test.
+
+**Setup conditions:** babylon (9.40.0), roblox (creator docs, January 1, 2027), threejs (r188).
+
+**Nodes:** `ch_roblox_ikcontrol_requires_parent_animator_and_targets`, `ch_roblox_layered_clothing_autoskin_disabled_or_overriding`, `ch_roblox_accessory_attachment_name_mismatch`, `ch_babylon_custom_vr_hands_need_webxr_rig_mapping`, `ch_threejs_xr_handheld_object_on_target_ray_misaligned`, `ch_threejs_crushed_glb_fixed_by_skeletonutils_clone_trial`.
+
+**Backlog assignments:** `D09.4-008`, `D09.4-010`, `D09.4-013`.
+
+**Disagreements and trade-offs:** Roblox IKControl.Priority documentation appears to give conflicting advice about whether a more important control should have a higher or lower priority; the node keeps this as a caveat.
+
+**Meta-thought:** Run a structural check on the rig before tuning animation values: parent, names, skeleton and attachment point. Most silent rig failures are structural.
+
+**Hypotheses:** Untested: a shared rig-inspection step could validate both Roblox avatar attachments and WebXR hand bones before gameplay tests.
+
+### Wave 41: Animation playback configuration and cached animation state (syn_D09_6_w41)
+
+*D09.6 Animation Graphs, Blending, Retargeting & Compression; synthesized for lead-D09-6 and steward-D09.*
+
+Animation systems capture or cache configuration, so changing a stored value later may not change what is playing. Phaser copies playback settings when an animation starts, refuses to replace an existing animation key, and cannot advance a chain while the current animation repeats forever. In three.js, grouped characters share animation bindings and must be managed through AnimationObjectGroup.
+
+**Setup conditions:** phaser (4.3.0), threejs (r188).
+
+**Nodes:** `ch_threejs_animation_object_group_cache_and_conflicts`, `ch_phaser_animation_state_changes_during_playback_ignored`, `ch_phaser_infinite_animation_never_starts_chained_animation`, `ch_phaser_recreating_animation_key_keeps_old_animation`.
+
+**Backlog assignments:** `D09.6-015`.
+
+**Meta-thought:** Decide whether a setting applies at creation, at playback start, or continuously during playback. Tests should change the setting both before and during an animation.
+
+**Hypotheses:** Untested: the same timing distinction may explain why some physics settings take effect only after the next physics step.
+
+### Wave 41 cross-domain links
+
+- `ch_babylon_custom_vr_hands_need_webxr_rig_mapping` (D09) **pairs_with** `fm_babylon_webxr_hand_joint_axes_differ_from_oculus` (D18): After mapping bones, check hand joint axes.
+- `ch_babylon_custom_vr_hands_need_webxr_rig_mapping` (D09) **pairs_with** `ch_babylon_webxr_hand_mesh_visibility_uses_handmesh` (D08): Control visibility through the correct hand mesh after installing a custom hand.
+- `ch_threejs_xr_handheld_object_on_target_ray_misaligned` (D09) **pairs_with** `ch_threejs_webxr_group_grab_needs_attach_not_add` (D06): Use the grip and attach objects without losing their world transform.
+- `ch_threejs_xr_handheld_object_on_target_ray_misaligned` (D09) **same_root_cause** `fm_threejs_positional_audio_crackles_when_xr_container_moves` (D18): XR objects must share the hierarchy of the moving rig.
+- `ch_phaser_infinite_animation_never_starts_chained_animation` (D09) **pairs_with** `ch_phaser_timeline_pause_leaves_started_tweens_running` (D02): Both affect scripted sequences of animations and tweens.
+- `ch_phaser_recreating_animation_key_keeps_old_animation` (D09) **pairs_with** `ch_phaser_parallel_scenes_load_same_texture_key` (D02): Both concern reusing a key that already identifies cached content.
+
 ### Cross-domain links
 
 Typed edges that connect this domain to other domains after the Wave 3 merge. Hypothesis links are untested.
@@ -2954,3 +3003,126 @@ Added by Wave 32 thin-coverage research (December 30, 2026). Each entry mirrors 
 - **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-40-troubleshooting)
 - **Sources:** [1](https://stackoverflow.com/q/78746317), [2](https://github.com/phaserjs/phaser/blob/master/src/animations/AnimationState.js)
 - **Attribution:** Stack Overflow question 78746317 and its answer, licensed CC BY-SA; content paraphrased
+
+## Wave 41: Challenge Playbook & Micro-Insights
+
+### A Roblox IKControl does nothing because it is in the wrong place or missing a setting (`ch_roblox_ikcontrol_requires_parent_animator_and_targets`)
+- **Platforms / Engine / Language:** roblox | `roblox` | luau
+- **Symptom:** A character's hand should reach for a ledge or its feet should follow the ground, but the newly added IKControl leaves the animation unchanged.
+- **Root cause:** IKControl works only as a child of a Humanoid or of an AnimationController that has an Animator, and only after its required properties are set.
+- **Fix:** Parent the IKControl to the Humanoid or AnimationController with an Animator. Set IKControl.Type, IKControl.EndEffector, IKControl.Target and IKControl.ChainRoot, making ChainRoot an ancestor of EndEffector, and use IKControl.Weight to blend with the underlying animation.
+- **Self-check (runtime):** Scan every IKControl in each character and assert its parent, the presence of an Animator, non-nil required properties and the ancestor relationship; then run the rig and measure the distance from EndEffector to a reachable target. Pass when: Every IKControl passes the setup checks and the hand or foot reaches the reachable target.
+- **Micro-insights:** Synopsis: Rig attachment, skinning and controller alignment (syn_D09_4_w41). The IKControl.Priority reference first says higher values are resolved later and may override earlier results, then appears to advise a lower priority for the more important control. Verify priority order with a two-control test before relying on either reading. API names were checked against Roblox creator-docs as cached on 2027-01-01.
+- **Linked challenges:** `pairs_with` `fm_roblox_ikcontrol_hinge_attachments_misoriented`: Once the IKControl runs, check the orientation of hinge attachments.; `requires` `fm_roblox_animation_load_or_replication_context`: IKControl needs a working Animator, whose placement also affects animation.
+- **Playbooks:** [roblox/GENRE_KITS_AND_CHARACTERS.md](../../engines/roblox/GENRE_KITS_AND_CHARACTERS.md#wave-41-troubleshooting)
+- **Sources:** [1](https://create.roblox.com/docs/reference/engine/classes/IKControl)
+- **Attribution:** Roblox Creator Documentation, licensed CC BY 4.0 (code samples MIT); content paraphrased
+
+### Roblox layered clothing ignores its fitted skinning or does not deform with the body (`ch_roblox_layered_clothing_autoskin_disabled_or_overriding`)
+- **Platforms / Engine / Language:** roblox | `roblox` | luau
+- **Symptom:** A shirt or jacket on a Roblox avatar floats away from the body, or clothing that was carefully weighted by hand deforms differently in game.
+- **Root cause:** Automatic skin transfer depends on StarterPlayer.LoadCharacterLayeredClothing, and WrapLayer.AutoSkin decides whether existing skinning data is kept or replaced.
+- **Fix:** Keep StarterPlayer.LoadCharacterLayeredClothing enabled. Set WrapLayer.AutoSkin to WrapLayerAutoSkin.EnabledPreserve when hand-authored skinning should remain, or to WrapLayerAutoSkin.EnabledOverride when the body should supply new skinning for every such garment.
+- **Self-check (runtime):** Load a character wearing one pre-skinned garment and one unskinned garment, pose several joints, and record the clothing vertices or bounding boxes; compare the pre-skinned garment against its expected deformation. Pass when: Both garments follow the body, and the pre-skinned garment keeps its authored deformation.
+- **Micro-insights:** Synopsis: Rig attachment, skinning and controller alignment (syn_D09_4_w41). API names were checked against Roblox creator-docs as cached on 2027-01-01.
+- **Linked challenges:** `pairs_with` `ch_clothing_shell_weights_disagree_with_body`: Clothing skin weights must agree with the body.; `pairs_with` `fm_roblox_layered_accessory_transfer_joints_need_full_weight`: Related automatic skinning settings for layered accessories.
+- **Playbooks:** [roblox/GENRE_KITS_AND_CHARACTERS.md](../../engines/roblox/GENRE_KITS_AND_CHARACTERS.md#wave-41-troubleshooting)
+- **Sources:** [1](https://create.roblox.com/docs/reference/engine/classes/WrapLayer), [2](https://create.roblox.com/docs/reference/engine/classes/StarterPlayer), [3](https://create.roblox.com/docs/avatar/automatic-skinning-transfer)
+- **Attribution:** Roblox Creator Documentation, licensed CC BY 4.0 (code samples MIT); content paraphrased
+
+### A Roblox accessory ends up on the head or in the wrong place (`ch_roblox_accessory_attachment_name_mismatch`)
+- **Platforms / Engine / Language:** roblox | `roblox` | luau
+- **Symptom:** A backpack, shoulder pad or wrist item added as an Accessory does not attach to the intended body part.
+- **Root cause:** Roblox connects an accessory automatically when an Attachment inside its Handle has the same name as an Attachment on a character limb. Without a matching name, the accessory behaves like a legacy hat.
+- **Fix:** Put an Attachment under the Accessory's Handle and give it exactly the same name as the target character Attachment, such as BodyBackAttachment for a backpack. Look for the resulting Weld under the Handle when writing code that inspects the connection.
+- **Self-check (static):** For every rigid accessory, assert that Handle contains an Attachment whose name matches one of the character's attachments; equip each accessory in a test and measure the distance between the two attachments. Pass when: Each accessory attaches to its intended body part with the expected offset.
+- **Micro-insights:** Synopsis: Rig attachment, skinning and controller alignment (syn_D09_4_w41). API names were checked against Roblox creator-docs as cached on 2027-01-01.
+- **Linked challenges:** `pairs_with` `ch_roblox_layered_clothing_autoskin_disabled_or_overriding`: Both are setup checks when dressing a Roblox character.; `pairs_with` `ch_roblox_humanoid_applydescription_rig_reset_stall`: Changing a character description can rebuild accessories.
+- **Playbooks:** [roblox/GENRE_KITS_AND_CHARACTERS.md](../../engines/roblox/GENRE_KITS_AND_CHARACTERS.md#wave-41-troubleshooting)
+- **Sources:** [1](https://create.roblox.com/docs/reference/engine/classes/Accessory)
+- **Attribution:** Roblox Creator Documentation, licensed CC BY 4.0 (code samples MIT); content paraphrased
+
+### three.js enemies sharing one animation group keep animating or fight over a property (`ch_threejs_animation_object_group_cache_and_conflicts`)
+- **Platforms / Engine / Language:** web, vr | `threejs` | js_ts
+- **Symptom:** Many identical characters share an AnimationObjectGroup, but removing one character does not behave as expected, or a character animated separately as well shows conflicting motion.
+- **Root cause:** The mixer treats the whole AnimationObjectGroup as one root. A property can be controlled through the group or directly, but not both.
+- **Fix:** Perform cache control on the AnimationObjectGroup itself rather than on individual members, use its add(), remove() and uncache() methods, and give all members compatible animated properties. Use a separate AnimationClip track or a separate property for any per-character animation.
+- **Self-check (runtime):** Create a group of characters, remove one, replace or uncache the group, and record which characters still change pose; flag any property that is animated both through the group and through a direct action. Pass when: Removed characters stop following the group, remaining characters animate together, and no property has two controllers.
+- **Micro-insights:** Synopsis: Animation playback configuration and cached animation state (syn_D09_6_w41). API names were checked against three.js r188.
+- **Linked challenges:** `pairs_with` `ch_threejs_mixer_ignores_external_bone_reset_while_active`: Both concern animation bindings that remain active in a mixer.; `pairs_with` `ch_phaser_recreating_animation_key_keeps_old_animation`: Both involve cached animation state.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-41-troubleshooting), [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-41-troubleshooting)
+- **Sources:** [1](https://github.com/mrdoob/three.js/blob/r188/src/animation/AnimationObjectGroup.js)
+- **Attribution:** three.js r188 source and documentation comments, licensed MIT; content paraphrased
+
+### Changing a running Phaser animation's frame rate or repeat count does nothing (`ch_phaser_animation_state_changes_during_playback_ignored`)
+- **Platforms / Engine / Language:** web | `phaser` | js_ts
+- **Symptom:** A game speeds up a walking animation or makes an attack repeat by assigning sprite.anims.frameRate or sprite.anims.repeat after playback starts, but the sprite animates as before.
+- **Root cause:** Those AnimationState values are snapshots taken when an animation loads, and changing them after playback starts does not alter the current animation.
+- **Fix:** Pass frameRate, repeat, delay or timeScale in the play configuration, for example sprite.anims.play({ key: 'walk', frameRate: 12 }). To change speed while an animation is already running, set sprite.anims.timeScale, which Phaser documents as adjustable at run time.
+- **Self-check (runtime):** Start an animation, then in one test assign the AnimationState fields directly and in another replay with a configuration object; count frames shown during a fixed interval. Pass when: The animation played with the configuration object shows the requested speed and number of repeats.
+- **Micro-insights:** Synopsis: Animation playback configuration and cached animation state (syn_D09_6_w41). API names were checked against Phaser 4.3.0.
+- **Failed attempt (context_mismatch):** Assigning AnimationState.frameRate or AnimationState.repeat after playback started. Phaser treats these AnimationState fields as read-only during playback.
+- **Linked challenges:** `pairs_with` `ch_phaser_anims_play_in_update_restarts_animation`: Check how play is called before changing other animation settings.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-41-troubleshooting)
+- **Sources:** [1](https://github.com/phaserjs/phaser/blob/v4.3.0/src/animations/AnimationState.js), [2](https://github.com/phaserjs/phaser/blob/v4.3.0/src/animations/typedefs/PlayAnimationConfig.js)
+- **Attribution:** Phaser 4.3.0 source and documentation comments, licensed MIT; content paraphrased
+
+### A Phaser chained animation never plays after an endlessly repeating animation (`ch_phaser_infinite_animation_never_starts_chained_animation`)
+- **Platforms / Engine / Language:** web | `phaser` | js_ts
+- **Symptom:** An idle animation loops forever, and a later chained animation is supposed to follow it, but the chained animation never starts.
+- **Root cause:** AnimationState.chain() waits until the current animation completes all repeats or is stopped. An animation with repeat set to -1 does not complete by itself.
+- **Fix:** Give the first animation a finite repeat count when another animation must follow it, or stop it before starting the next animation. Use AnimationManager.addMix() only for animations started with play, because playAfterRepeat and playAfterDelay take priority over mixing.
+- **Self-check (runtime):** Play a finite animation followed by a chain and an infinite animation followed by a chain; record animation events and assert which animation is active after a fixed time. Pass when: The finite animation transitions to its chained animation, and no authored animation sequence chains after an infinite one unless it is stopped explicitly.
+- **Micro-insights:** Synopsis: Animation playback configuration and cached animation state (syn_D09_6_w41). API names were checked against Phaser 4.3.0.
+- **Linked challenges:** `pairs_with` `ch_phaser_animation_state_changes_during_playback_ignored`: The repeat count is set when playback starts and determines whether a chained animation begins.; `pairs_with` `ch_phaser_timeline_pause_leaves_started_tweens_running`: Both affect scripted sequences of animations and tweens.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-41-troubleshooting)
+- **Sources:** [1](https://github.com/phaserjs/phaser/blob/v4.3.0/src/animations/AnimationState.js), [2](https://github.com/phaserjs/phaser/blob/v4.3.0/src/animations/AnimationManager.js)
+- **Attribution:** Phaser 4.3.0 source and documentation comments, licensed MIT; content paraphrased
+
+### Recreating a Phaser animation under the same key keeps playing the old frames (`ch_phaser_recreating_animation_key_keeps_old_animation`)
+- **Platforms / Engine / Language:** web | `phaser` | js_ts
+- **Symptom:** After a character changes equipment or loads new art, the game creates its animations again, but the sprites still show the previous frames.
+- **Root cause:** AnimationManager.create() returns the existing animation when the key is already in use and does not replace it.
+- **Fix:** Call AnimationManager.remove(key) before creating the replacement, or give each variant its own animation key. Do the replacement when no sprite depends on the old animation, and restart affected sprites afterward.
+- **Self-check (runtime):** Create an animation, replace it with different frames using the same key, and assert that the manager returns the new frame list and that a sprite playing that key displays the new frames. Pass when: The sprite plays the replacement frames.
+- **Micro-insights:** Synopsis: Animation playback configuration and cached animation state (syn_D09_6_w41). API names were checked against Phaser 4.3.0.
+- **Linked challenges:** `pairs_with` `ch_phaser_parallel_scenes_load_same_texture_key`: Both concern reusing a key that already identifies cached content.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-41-troubleshooting)
+- **Sources:** [1](https://github.com/phaserjs/phaser/blob/v4.3.0/src/animations/AnimationManager.js)
+- **Attribution:** Phaser 4.3.0 source and documentation comments, licensed MIT; content paraphrased
+
+### Custom Babylon.js VR hand models do not follow tracked fingers (`ch_babylon_custom_vr_hands_need_webxr_rig_mapping`)
+- **Platforms / Engine / Language:** vr, web | `babylon` | js_ts
+- **Symptom:** A VR game replaces the default hand meshes with its own hand or avatar model, but the custom fingers stay still or move incorrectly.
+- **Root cause:** Babylon.js assumes the custom hand's bones are named directly after WebXR bone names unless a rig mapping is provided, and the default hand meshes use right-handed coordinates.
+- **Fix:** Rename the custom hand bones to the WebXR names, or pass an XRHandMeshRigMapping to WebXRHand.setHandMesh() or through handMeshes.customRigMappings. Set handMeshes.meshesUseLeftHandedCoordinates when the custom mesh was prepared for a left-handed system, and compare the model with Babylon's reference hand meshes.
+- **Self-check (runtime):** For each custom left and right hand, check that every mapped bone name exists in the model; then load the hand with emulated hand tracking and compare joint rotations before and after closing the hand. Pass when: Every mapped bone exists, and both hands open and close in the correct direction without mirroring.
+- **Micro-insights:** Synopsis: Rig attachment, skinning and controller alignment (syn_D09_4_w41). API names were checked against Babylon.js 9.40.0.
+- **Linked challenges:** `pairs_with` `fm_babylon_webxr_hand_joint_axes_differ_from_oculus`: After mapping bones, check hand joint axes.; `pairs_with` `ch_babylon_webxr_hand_mesh_visibility_uses_handmesh`: Control visibility through the correct hand mesh after installing a custom hand.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-41-troubleshooting), [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-41-troubleshooting)
+- **Sources:** [1](https://forum.babylonjs.com/t/adding-webxr-hand-tracking-to-ready-player-me-avatars/42760), [2](https://github.com/BabylonJS/Babylon.js/blob/9.40.0/packages/dev/core/src/XR/features/WebXRHandTracking.pure.ts)
+- **Attribution:** Babylon.js forum discussion; content paraphrased Babylon.js 9.40.0 source and documentation comments, licensed Apache-2.0; content paraphrased
+
+### A three.js VR item held in the hand points along the aiming ray instead of sitting in the hand (`ch_threejs_xr_handheld_object_on_target_ray_misaligned`)
+- **Platforms / Engine / Language:** vr, web | `threejs` | js_ts
+- **Symptom:** A sword or flashlight attached to a VR controller floats at an odd angle, or a pointing laser attached where the hand holds things does not point where the user aims.
+- **Root cause:** WebXR provides separate spaces for aiming and for gripping. The target ray space and the grip space have different orientations.
+- **Fix:** Attach handheld objects to the group returned by renderer.xr.getControllerGrip(index), and attach pointing rays to the group returned by renderer.xr.getController(index). Add both groups to the same moving rig so they share locomotion.
+- **Self-check (runtime):** In an emulated or headset session, attach markers to both groups and record their world transforms while the controller rotates and the rig moves. Pass when: The held object keeps a fixed offset from the grip, and the ray keeps a fixed offset from the target ray.
+- **Micro-insights:** Synopsis: Rig attachment, skinning and controller alignment (syn_D09_4_w41). API names were checked against three.js r188.
+- **Linked challenges:** `pairs_with` `ch_threejs_webxr_group_grab_needs_attach_not_add`: Use the grip and attach objects without losing their world transform.; `same_root_cause` `fm_threejs_positional_audio_crackles_when_xr_container_moves`: XR objects must share the hierarchy of the moving rig.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-41-troubleshooting), [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-41-troubleshooting)
+- **Sources:** [1](https://github.com/mrdoob/three.js/blob/r188/src/renderers/webxr/WebXRManager.js), [2](https://github.com/mrdoob/three.js/blob/r188/src/renderers/webxr/WebXRController.js)
+- **Attribution:** three.js r188 source and documentation comments, licensed MIT; content paraphrased
+
+### A three.js GLB character looks crushed although its skeleton animates (`ch_threejs_crushed_glb_fixed_by_skeletonutils_clone_trial`)
+- **Platforms / Engine / Language:** web, vr | `threejs` | js_ts
+- **Symptom:** A character exported from Blender loads in three.js and its skeleton helper moves correctly, but the visible mesh is crushed together.
+- **Root cause:** A practitioner reported that the mesh became correct after cloning the loaded model with SkeletonUtils.clone(), but did not establish why the original model was deformed.
+- **Fix:** Consider but test: display a copy made with SkeletonUtils.clone() from three/addons/utils/SkeletonUtils.js, passing the whole loaded scene so the bones are descendants, and attach animations to that copy. If this does not help, compare the exported bind pose and re-export the model.
+- **Self-check (runtime):** Load the same GLB twice, once as the original and once through SkeletonUtils.clone(), play the same animation frames, and compare sampled skinned vertex positions and bounding boxes for both. Pass when: The copied mesh keeps plausible proportions throughout the animation; if both versions remain crushed, discard this workaround for that model.
+- **Micro-insights:** Synopsis: Rig attachment, skinning and controller alignment (syn_D09_4_w41). The forum author described the successful clone as accidental and could not explain the root cause; another reply noted that SkeletonUtils.clone() exists to clone skeletons correctly. API names were checked against three.js r188.
+- **Linked challenges:** `pairs_with` `fm_animation_clip_bound_to_wrong_root_or_clone`: Related binding problems with copied skinned models.; `pairs_with` `fm_skinned_mesh_disappears_stale_bounds`: Another symptom of incorrect skinned mesh state.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-41-troubleshooting), [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-41-troubleshooting)
+- **Sources:** [1](https://discourse.threejs.org/t/glb-model-appears-deformed-crushed-in-three-js-but-animations-and-skeleton-load-correctly/84940), [2](https://github.com/mrdoob/three.js/blob/r188/examples/jsm/utils/SkeletonUtils.js)
+- **Attribution:** three.js forum discussion; content paraphrased three.js r188 source and documentation comments, licensed MIT; content paraphrased three.js discourse practitioner discussion, paraphrased; only a summary and link are included

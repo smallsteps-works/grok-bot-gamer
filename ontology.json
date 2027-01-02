@@ -3440,7 +3440,10 @@
       ],
       "playbooks": [
         "textbook/PRN_REVIEW_ROUTING.md",
-        "LIVE_UPSTREAM_SYNC.md"
+        "LIVE_UPSTREAM_SYNC.md",
+        "engines/roblox/TOOLCHAIN_AND_MCP.md",
+        "engines/vr/PLAYBOOK.md",
+        "engines/webgl/PLAYBOOK.md"
       ],
       "platforms": [
         "unknown"

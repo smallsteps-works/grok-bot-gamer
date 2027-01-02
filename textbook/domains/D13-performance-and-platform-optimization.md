@@ -2367,5 +2367,6 @@ Added by Wave 32 thin-coverage research (December 30, 2026). Each entry mirrors 
 - **Symptom:** Ping HUD flickers erratically between 30 ms and 400 ms or adaptive netcode thresholds flap on transient spikes.
 - **Fix:** Smooth Player:GetNetworkPing() * 1000 over a rolling sample window (or EMA) for network-layer latency; use a RemoteFunction round-trip ping only when you explicitly need application-level script + replication latency.
 - **Self-check (measure):** Sample both raw and 10-sample rolling-average GetNetworkPing() * 1000 over 60 seconds and verify HUD/threshold jitter stays bounded. Pass when: Smoothed ping display avoids single-tick 30->400 ms UI flapping.
-- **Micro-insights:** GetNetworkPing() returns seconds (multiply by 1000 for ms) and reflects transport estimates only, excluding Lua script queue delays.
-- **Sources:** https://devforum.roblox.com/t/the-better-way-to-calculate-ping/5053605
+- **Micro-insights:** GetNetworkPing() returns seconds (multiply by 1000 for ms) and reflects transport estimates only, excluding Lua script queue delays. Roblox Creator Documentation: Player:GetNetworkPing() returns isolated round-trip network latency in seconds and excludes data deserialization or processing. The rolling average itself is a smoothing choice; confirm it with the self-check.
+- **Attribution:** Roblox Creator Documentation, licensed CC BY 4.0 (code samples MIT); content paraphrased
+- **Sources:** https://create.roblox.com/docs/reference/engine/classes/Player#GetNetworkPing https://create.roblox.com/docs/reference/engine/classes/RemoteFunction#InvokeServer

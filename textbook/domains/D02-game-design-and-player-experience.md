@@ -951,6 +951,59 @@ Loading screens hang when the completion signal they wait for cannot arrive: Uni
 
 **Meta-thought:** Use a loading-screen timeout that records the awaited operation's progress, isDone and activation flag; a static scan for scripts inside teleport GUIs; and a text-size sweep across every PreferredTextSize level comparing rendered bounds and clipping.
 
+### Wave 41 domain synopsis: D02
+
+D02: Player experience changes should be tested across transitions and device choices.
+
+**Domain meta-thought (steward-D02):** Keep restart, pause, localization and comfort behavior under explicit, testable controls.
+
+### Wave 41: Restarts, pauses and checkpoint state (syn_D02_5_w41)
+
+*D02.5 Session Shape, Failure & Retry; synthesized for lead-D02-5 and steward-D02.*
+
+State survives or fails to propagate across transitions when several systems own part of it. Roblox can auto-assign a new player to a later checkpoint team if that team allows auto-assignment. A paused Phaser clock stays paused when the scene restarts, and pausing a Phaser timeline does not pause tweens that already started.
+
+**Setup conditions:** phaser (4.3.0), roblox (creator docs, January 1, 2027).
+
+**Nodes:** `ch_roblox_team_checkpoint_autoassign_starts_players_later`, `ch_phaser_paused_clock_stays_paused_after_restart`, `ch_phaser_timeline_pause_leaves_started_tweens_running`.
+
+**Backlog assignments:** `D02.5-008`, `D02.6-020`.
+
+**Meta-thought:** Use one central transition function for pause, resume and restart, and test every subsystem after each transition.
+
+**Hypotheses:** Untested: centralizing pause and resume would also help audio and animation systems that were not covered by these nodes.
+
+### Wave 41: Player comfort settings, feedback and readable interfaces (syn_D02_6_w41)
+
+*D02.6 Game Greatness, Narrative Craft & Honest Player Resonance; synthesized for lead-D02-6 and steward-D02.*
+
+Player-facing feedback depends on strict configuration and, in some cases, on choices the player owns. Roblox localization tables must be reachable through LocalizationService or the GUI root, and custom haptic waveforms need the Custom type and times in milliseconds. The Roblox VR third-person camera is a user setting, and Babylon.js movement follows the viewer until that option is turned off in favor of the controller. A custom three.js VR reference space must be applied after the session starts, otherwise the session start replaces it.
+
+**Setup conditions:** babylon (9.40.0), roblox (creator docs, January 1, 2027), threejs (r188).
+
+**Nodes:** `ch_roblox_localization_table_outside_service_ignored`, `ch_roblox_haptic_custom_waveform_wrong_type_or_time_units`, `ch_roblox_vr_third_person_follow_camera_is_user_setting`, `ch_babylon_vr_controller_relative_movement_ignored`, `ch_threejs_xr_custom_reference_space_cleared_on_session_start`.
+
+**Backlog assignments:** `D02.6-028`.
+
+**Meta-thought:** Respect the player's comfort choices and test feedback on more than one device or language. Check units and prerequisite modes whenever a setting appears to do nothing.
+
+**Hypotheses:** Untested: offering a visual alternative to every haptic cue would give players a consistent fallback across Roblox and browser VR.
+
+### Wave 41 cross-domain links
+
+- `ch_roblox_team_checkpoint_autoassign_starts_players_later` (D02) **pairs_with** `ch_obby_respawn_spawn_flash` (D03): Both concern where a Roblox player appears after spawning.
+- `ch_roblox_team_checkpoint_autoassign_starts_players_later` (D02) **pairs_with** `fm_roblox_team_spawn_left_neutral_spawns_any_team` (D07): Team spawn locations need matching team settings.
+- `ch_phaser_paused_clock_stays_paused_after_restart` (D02) **pairs_with** `ch_godot_pause_timer_default` (D05): Pause behavior of timers in another engine.
+- `ch_phaser_timeline_pause_leaves_started_tweens_running` (D02) **pairs_with** `fm_particles_and_waits_follow_scaled_time` (D10): Different subsystems respond differently to time changes.
+- `ch_roblox_localization_table_outside_service_ignored` (D02) **pairs_with** `fm_roblox_translator_load_failure_breaks_localized_ui` (D16): Handle translator loading failures after attaching the table.
+- `ch_roblox_localization_table_outside_service_ignored` (D02) **pairs_with** `ch_localization_text_expansion` (D11): Test translated interfaces for layout as well as missing translations.
+- `ch_roblox_haptic_custom_waveform_wrong_type_or_time_units` (D02) **pairs_with** `ch_vr_haptic_effect_design` (D18): Design the haptic pattern after the waveform plays correctly.
+- `ch_roblox_haptic_custom_waveform_wrong_type_or_time_units` (D02) **pairs_with** `ch_haptic_touch_feedback` (D11): Related touch feedback guidance.
+- `ch_roblox_vr_third_person_follow_camera_is_user_setting` (D02) **pairs_with** `ch_roblox_vr_comfort_settings_and_performance_practices` (D18): General Roblox VR comfort guidance.
+- `ch_roblox_vr_third_person_follow_camera_is_user_setting` (D02) **pairs_with** `ch_vr_snap_turn_angle_options` (D18): Players should retain control over VR comfort choices.
+- `ch_babylon_vr_controller_relative_movement_ignored` (D02) **pairs_with** `ch_babylon_webxr_controller_behavior_changes_need_state` (D08): Related Babylon.js controller behavior settings.
+- `ch_threejs_xr_custom_reference_space_cleared_on_session_start` (D02) **pairs_with** `fm_threejs_xrbutton_defaults_to_local_floor_so_origin_is_on_floor` (D08): Choose the reference space type before the session and apply a custom space afterward.
+
 ### Cross-domain links
 
 Typed edges that connect this domain to other domains after the Wave 4 merge. Hypothesis links are untested.
@@ -1926,3 +1979,103 @@ Added by Wave 29 thin-coverage research (December 30, 2026). Each entry mirrors 
 - **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-40-troubleshooting), [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-40-troubleshooting)
 - **Sources:** [1](https://developer.mozilla.org/en-US/docs/Web/API/XRReferenceSpace/reset_event), [2](https://github.com/mrdoob/three.js/tree/dev/src/renderers/webxr), [3](https://github.com/BabylonJS/Babylon.js/tree/master/packages/dev/core/src/XR)
 - **Attribution:** MDN Web Docs, licensed CC BY-SA 2.5; content paraphrased
+
+## Wave 41: Challenge Playbook & Micro-Insights
+
+### A custom three.js VR reference space set before entering VR is lost (`ch_threejs_xr_custom_reference_space_cleared_on_session_start`)
+- **Platforms / Engine / Language:** vr, web | `threejs` | js_ts
+- **Symptom:** A VR game sets a custom reference space to align the play area before the user enters VR, but the session starts with the default alignment.
+- **Root cause:** When WebXRManager.setSession() starts a session, three.js clears the custom reference space and requests the default reference space type.
+- **Fix:** Set the reference space type with renderer.xr.setReferenceSpaceType() before the session starts. Apply any custom space with renderer.xr.setReferenceSpace() from the renderer.xr sessionstart event or later, once the session exists.
+- **Self-check (runtime):** Use an emulated WebXR device to set a custom offset reference space before starting and again on sessionstart; record renderer.xr.getReferenceSpace() after each start, including a second session. Pass when: The active reference space after every session start is the intended custom space.
+- **Micro-insights:** Synopsis: Player comfort settings, feedback and readable interfaces (syn_D02_6_w41). API names were checked against three.js r188.
+- **Failed attempt (context_mismatch):** Calling renderer.xr.setReferenceSpace() before starting the VR session. The call stores the space, but three.js resets customReferenceSpace to null while starting the session.
+- **Linked challenges:** `pairs_with` `ch_webxr_reference_space_reset_moves_world_locked_content`: Both require attaching reference-space behavior at the correct session lifecycle point.; `pairs_with` `fm_threejs_xrbutton_defaults_to_local_floor_so_origin_is_on_floor`: Choose the reference space type before the session and apply a custom space afterward.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-41-troubleshooting), [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-41-troubleshooting)
+- **Sources:** [1](https://github.com/mrdoob/three.js/blob/r188/src/renderers/webxr/WebXRManager.js)
+- **Attribution:** three.js r188 source and documentation comments, licensed MIT; content paraphrased
+
+### Roblox players start at a later checkpoint in a team-based obstacle course (`ch_roblox_team_checkpoint_autoassign_starts_players_later`)
+- **Platforms / Engine / Language:** roblox | `roblox` | luau
+- **Symptom:** An obstacle course uses teams to track checkpoints, but some new players begin partway through instead of at the first checkpoint, or touching a disabled checkpoint does nothing.
+- **Root cause:** Roblox assigns joining players among all teams whose Team.AutoAssignable is true. A checkpoint SpawnLocation changes the player's team on touch only while AllowTeamChangeOnTouch and the SpawnLocation itself are enabled.
+- **Fix:** Create the checkpoint teams manually and set Team.AutoAssignable to true only on the first checkpoint's team. Set AllowTeamChangeOnTouch on each checkpoint SpawnLocation and keep those spawn locations enabled.
+- **Self-check (runtime):** Start a test with several new players and assert each receives the first team and spawns at the start; then move one player through each checkpoint and respawn after each. Pass when: Every new player starts at the first checkpoint, and each respawn occurs at the last checkpoint reached.
+- **Micro-insights:** Synopsis: Restarts, pauses and checkpoint state (syn_D02_5_w41). API names were checked against Roblox creator-docs as cached on 2027-01-01.
+- **Linked challenges:** `pairs_with` `ch_obby_respawn_spawn_flash`: Both concern where a Roblox player appears after spawning.; `pairs_with` `fm_roblox_team_spawn_left_neutral_spawns_any_team`: Team spawn locations need matching team settings.
+- **Playbooks:** [roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md](../../engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md#wave-41-troubleshooting)
+- **Sources:** [1](https://create.roblox.com/docs/reference/engine/classes/SpawnLocation), [2](https://create.roblox.com/docs/reference/engine/classes/Team)
+- **Attribution:** Roblox Creator Documentation, licensed CC BY 4.0 (code samples MIT); content paraphrased
+
+### Roblox menu text stays untranslated because its localization table is in the wrong place (`ch_roblox_localization_table_outside_service_ignored`)
+- **Platforms / Engine / Language:** roblox, vr | `roblox` | luau
+- **Symptom:** A game stores translations in a LocalizationTable under ReplicatedStorage or beside a menu, but the menu still displays the original language.
+- **Root cause:** Automatic localization uses only LocalizationTable objects directly under LocalizationService unless the GUI points to another table, and AutoLocalize must be enabled on the GUI object and its ancestors.
+- **Fix:** Parent shared tables to LocalizationService, or set GuiBase2d.RootLocalizationTable on the menu to the specific table. Enable AutoLocalize on that GUI object and its ancestors. For scripted text, wrap LocalizationService:GetTranslatorForPlayerAsync() in pcall because it can error.
+- **Self-check (runtime):** Set the test locale to a supported language and open every menu; assert that each labeled text object shows a translated value from the table. Pass when: Every menu displays translated text for the test locale.
+- **Micro-insights:** Synopsis: Player comfort settings, feedback and readable interfaces (syn_D02_6_w41). API names were checked against Roblox creator-docs as cached on 2027-01-01.
+- **Linked challenges:** `pairs_with` `fm_roblox_translator_load_failure_breaks_localized_ui`: Handle translator loading failures after attaching the table.; `pairs_with` `ch_localization_text_expansion`: Test translated interfaces for layout as well as missing translations.
+- **Playbooks:** [roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md](../../engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md#wave-41-troubleshooting), [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-41-troubleshooting)
+- **Sources:** [1](https://create.roblox.com/docs/reference/engine/classes/LocalizationService), [2](https://create.roblox.com/docs/reference/engine/classes/GuiBase2d)
+- **Attribution:** Roblox Creator Documentation, licensed CC BY 4.0 (code samples MIT); content paraphrased
+
+### Roblox VR controller vibration fails or is over almost instantly (`ch_roblox_haptic_custom_waveform_wrong_type_or_time_units`)
+- **Platforms / Engine / Language:** roblox, vr | `roblox` | luau
+- **Symptom:** A VR game defines a custom controller vibration, but applying the waveform throws an error, or the vibration ends far sooner than intended.
+- **Root cause:** Custom waveform keys require HapticEffect.Type to be HapticEffectType.Custom, and each FloatCurveKey time is measured in milliseconds.
+- **Fix:** Set HapticEffect.Type to Enum.HapticEffectType.Custom before calling HapticEffect:SetWaveformKeys(). Build each FloatCurveKey with time in milliseconds and intensity from 0 to 1, then call HapticEffect:Play(). Provide a visual or audio cue as well for devices without haptics.
+- **Self-check (runtime):** Create a custom effect, apply a waveform of a known duration, read it back with HapticEffect:GetWaveformKeys(), and assert the type and the last key's time. Pass when: The stored waveform ends at the intended millisecond value and all intensities are within range.
+- **Micro-insights:** Synopsis: Player comfort settings, feedback and readable interfaces (syn_D02_6_w41). API names were checked against Roblox creator-docs as cached on 2027-01-01.
+- **Linked challenges:** `pairs_with` `ch_vr_haptic_effect_design`: Design the haptic pattern after the waveform plays correctly.; `pairs_with` `ch_haptic_touch_feedback`: Related touch feedback guidance.
+- **Playbooks:** [roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md](../../engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md#wave-41-troubleshooting), [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-41-troubleshooting)
+- **Sources:** [1](https://create.roblox.com/docs/reference/engine/classes/HapticEffect), [2](https://create.roblox.com/docs/reference/engine/classes/HapticService)
+- **Attribution:** Roblox Creator Documentation, licensed CC BY 4.0 (code samples MIT); content paraphrased
+
+### A Roblox VR camera behaves differently between players because each chooses a comfort setting (`ch_roblox_vr_third_person_follow_camera_is_user_setting`)
+- **Platforms / Engine / Language:** roblox, vr | `roblox` | luau
+- **Symptom:** A third-person VR game looks correct for one player, while another player's view moves differently, and a script that tries to force the camera mode fails.
+- **Root cause:** VRService.ThirdPersonFollowCamEnabled reflects the user's own VR comfort setting. It is read-only and cannot be set by a script.
+- **Fix:** Read VRService.ThirdPersonFollowCamEnabled on the client and listen for its change to adapt camera-dependent gameplay. Design the game so both camera modes remain playable instead of trying to overwrite the user's comfort choice.
+- **Self-check (runtime):** Run the scene with the follow-camera setting both on and off, toggle it during play, and assert that gameplay goals remain visible and no script error is logged. Pass when: The game adapts to both settings without errors or hidden objectives.
+- **Micro-insights:** Synopsis: Player comfort settings, feedback and readable interfaces (syn_D02_6_w41). API names were checked against Roblox creator-docs as cached on 2027-01-01.
+- **Linked challenges:** `pairs_with` `ch_roblox_vr_comfort_settings_and_performance_practices`: General Roblox VR comfort guidance.; `pairs_with` `ch_vr_snap_turn_angle_options`: Players should retain control over VR comfort choices.
+- **Playbooks:** [roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md](../../engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md#wave-41-troubleshooting), [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-41-troubleshooting)
+- **Sources:** [1](https://create.roblox.com/docs/reference/engine/classes/VRService), [2](https://create.roblox.com/docs/production/publishing/vr-guidelines)
+- **Attribution:** Roblox Creator Documentation, licensed CC BY 4.0 (code samples MIT); content paraphrased
+
+### Babylon.js VR movement still follows where the headset looks after choosing controller direction (`ch_babylon_vr_controller_relative_movement_ignored`)
+- **Platforms / Engine / Language:** vr, web | `babylon` | js_ts
+- **Symptom:** A VR game sets movement to follow the controller so players can point where they walk, but moving the thumbstick still follows the headset.
+- **Root cause:** movementOrientationFollowsViewerPose defaults to true and takes priority over movementOrientationFollowsController.
+- **Fix:** Set movementOrientationFollowsViewerPose to false and movementOrientationFollowsController to true in the controller movement options. Optionally set orientationPreferredHandedness, and offer both choices in a comfort menu.
+- **Self-check (runtime):** Point the emulated headset and controller in perpendicular directions, push the thumbstick forward, and compare the movement direction for both configurations. Pass when: Movement follows the controller when controller-relative mode is selected and follows the headset otherwise.
+- **Micro-insights:** Synopsis: Player comfort settings, feedback and readable interfaces (syn_D02_6_w41). API names were checked against Babylon.js 9.40.0.
+- **Failed attempt (context_mismatch):** Setting only movementOrientationFollowsController to true. The default viewer-pose setting takes priority, so the controller setting is ignored.
+- **Linked challenges:** `pairs_with` `ch_roblox_vr_third_person_follow_camera_is_user_setting`: Both determine which direction a VR player moves or views from.; `pairs_with` `ch_babylon_webxr_controller_behavior_changes_need_state`: Related Babylon.js controller behavior settings.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-41-troubleshooting), [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-41-troubleshooting)
+- **Sources:** [1](https://github.com/BabylonJS/Babylon.js/blob/9.40.0/packages/dev/core/src/XR/features/WebXRControllerMovement.pure.ts)
+- **Attribution:** Babylon.js 9.40.0 source and documentation comments, licensed Apache-2.0; content paraphrased
+
+### Phaser timers never run after restarting from a paused game (`ch_phaser_paused_clock_stays_paused_after_restart`)
+- **Platforms / Engine / Language:** web | `phaser` | js_ts
+- **Symptom:** A player opens the pause menu and chooses restart. Animations and tweens play, but countdown timers, delayed spawns and level events never happen.
+- **Root cause:** Phaser's scene Clock keeps its paused state when the Scene restarts or stops and starts again, whereas the Tween Manager resets its paused state.
+- **Fix:** Set this.time.paused to false at the start of the Scene's create method, or resume the clock before restarting. Use one pause and resume function that updates the clock, tweens, physics and animations together.
+- **Self-check (runtime):** Pause the scene, restart it, schedule a delayed timer, and advance time; also test a normal start without pausing. Pass when: The timer fires after both a normal start and a restart from pause.
+- **Micro-insights:** Synopsis: Restarts, pauses and checkpoint state (syn_D02_5_w41). API names were checked against Phaser 4.3.0.
+- **Linked challenges:** `pairs_with` `ch_phaser_timeline_pause_leaves_started_tweens_running`: One pause controller should update the clock, timelines and tweens together.; `pairs_with` `ch_phaser_settimeout_survives_scene_stop_or_restart`: Both concern timers across scene restarts.; `pairs_with` `ch_godot_pause_timer_default`: Pause behavior of timers in another engine.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-41-troubleshooting)
+- **Sources:** [1](https://github.com/phaserjs/phaser/blob/v4.3.0/src/time/Clock.js), [2](https://github.com/phaserjs/phaser/blob/v4.3.0/src/scene/Scene.js)
+- **Attribution:** Phaser 4.3.0 source and documentation comments, licensed MIT; content paraphrased
+
+### Phaser cutscene pauses but objects already moving keep moving (`ch_phaser_timeline_pause_leaves_started_tweens_running`)
+- **Platforms / Engine / Language:** web | `phaser` | js_ts
+- **Symptom:** A cutscene or trap sequence built with a Phaser Timeline is paused, yet objects whose tweens already started continue across the screen; another newly created timeline does nothing at all.
+- **Root cause:** A Timeline does not pause tweens it started earlier. A new Timeline also always starts paused until play is called.
+- **Fix:** Call Timeline.play() after creating a timeline. When pausing the game, pause the Timeline and also pause the tweens it created or the scene's Tween Manager, then resume each of them together.
+- **Self-check (runtime):** Start a timeline that creates a long tween, pause it midway, record the tweened property across several frames, then resume and record again. Pass when: The property remains constant while paused and continues after resume, and a newly created timeline begins after play.
+- **Micro-insights:** Synopsis: Restarts, pauses and checkpoint state (syn_D02_5_w41). API names were checked against Phaser 4.3.0.
+- **Linked challenges:** `pairs_with` `fm_particles_and_waits_follow_scaled_time`: Different subsystems respond differently to time changes.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-41-troubleshooting)
+- **Sources:** [1](https://github.com/phaserjs/phaser/blob/v4.3.0/src/time/Timeline.js), [2](https://github.com/phaserjs/phaser/blob/v4.3.0/src/tweens/TweenManager.js)
+- **Attribution:** Phaser 4.3.0 source and documentation comments, licensed MIT; content paraphrased
