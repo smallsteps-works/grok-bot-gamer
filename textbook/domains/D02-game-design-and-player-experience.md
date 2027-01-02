@@ -2378,3 +2378,150 @@ Added by Wave 56 thin-coverage research (January 2, 2027). Each entry mirrors it
 - **Playbooks:** [roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md](../../engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md#wave-56-troubleshooting), [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-56-troubleshooting), [mobile/PLAYBOOK.md](../../engines/mobile/PLAYBOOK.md#wave-56-troubleshooting), [pc/PLAYBOOK.md](../../engines/pc/PLAYBOOK.md#wave-56-troubleshooting)
 - **Sources:** [1](https://github.com/Roblox/creator-docs/blob/main/content/en-us/production/game-design/prototyping.md)
 - **Attribution:** Roblox Creator Documentation, licensed CC BY 4.0; content paraphrased
+
+## Wave 57: Challenge Playbook & Micro-Insights
+
+Added by Wave 57 thin-coverage research (January 2, 2027). Each entry mirrors its sharded micro-node and links to primary sources.
+
+### WebXR inline preview renders only one view when stereo output was expected (`ch_webxr57_inline_stereo_feature`)
+- **Platforms / Engine / Language:** vr, web | `web` | js_ts
+- **Symptom:** An inline WebXR preview shows a monoscopic view instead of a separate view for each eye.
+- **Root cause:** An inline session exposes a single view with eye none unless the inline-stereo feature is enabled.
+- **Fix:** Use an immersive session for headset play. For a stereo inline preview, request inline-stereo when creating the inline session and render every view actually returned, with a monoscopic fallback.
+- **Trade-off:** Stereo inline output depends on the browser granting the feature.
+- **Self-check (runtime):** Start inline sessions with and without inline-stereo and record the returned views and their eye values. Pass when: Without the feature there is one view with eye none; with it, the renderer draws all available views without dropping or duplicating one.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-57-troubleshooting), [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-57-troubleshooting)
+- **Sources:** [1](https://immersive-web.github.io/webxr/)
+- **Attribution:** immersive-web/webxr specification, licensed under the W3C Software and Document License; content paraphrased
+
+### Small browser-game vibration effects cut off stronger controller rumble (`ch_web57_gamepad_rumble_preemption`)
+- **Platforms / Engine / Language:** web, mobile | `web` | js_ts
+- **Symptom:** A large impact vibration ends immediately when a minor repeated event triggers another vibration.
+- **Root cause:** Calling GamepadHapticActuator.playEffect() preempts the effect already playing on that actuator; the earlier promise resolves with preempted.
+- **Fix:** Route all rumble requests through one controller mixer that decides priority before calling playEffect(). Use milliseconds for duration and startDelay, and do not treat preempted as a controller failure.
+- **Trade-off:** A mixer adds scheduling logic and may discard minor feedback.
+- **Self-check (runtime):** Trigger a long high-priority effect followed by a short low-priority effect, then an overlapping effect of higher priority. Pass when: The low-priority effect does not interrupt the stronger one, and the higher-priority effect replaces it as intended.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-57-troubleshooting)
+- **Sources:** [1](https://w3c.github.io/gamepad/)
+- **Attribution:** w3c/gamepad specification, licensed under the W3C Software and Document License; content paraphrased
+
+### Browser controller vibration rejects when the tab is hidden or the effect is unsupported (`ch_web57_gamepad_haptics_hidden_or_unsupported`)
+- **Platforms / Engine / Language:** web, mobile | `web` | js_ts
+- **Symptom:** Triggering haptic feedback produces unhandled promise rejections or silent controller failure.
+- **Root cause:** GamepadHapticActuator.playEffect() rejects with InvalidStateError when the document is hidden, NotSupportedError for an unsupported effect type, and TypeError for invalid effect parameters.
+- **Fix:** Check that the actuator exists and that GamepadHapticActuator.effects includes the requested effect. Skip haptics while document visibility is hidden, and handle rejected promises with visual or audio feedback instead.
+- **Trade-off:** Feedback events that occur while hidden are dropped.
+- **Self-check (runtime):** Run mock tests with no actuator, an unsupported effect, a hidden document, and a valid visible effect. Pass when: Only the valid visible effect plays, and none of the cases produces an unhandled rejection.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-57-troubleshooting)
+- **Sources:** [1](https://w3c.github.io/gamepad/)
+- **Attribution:** w3c/gamepad specification, licensed under the W3C Software and Document License; content paraphrased
+
+### Browser game misses VR controller buttons when polling only navigator.getGamepads() (`ch_webxr57_gamepads_not_in_navigator`)
+- **Platforms / Engine / Language:** web, mobile | `web` | js_ts
+- **Symptom:** Standard controllers work, but VR controller inputs never trigger actions.
+- **Root cause:** WebXR exposes controller gamepads on XRInputSource. Gamepad objects returned by navigator.getGamepads() must not report the xr-standard mapping.
+- **Fix:** Poll navigator.getGamepads() for ordinary controllers and read XRSession.inputSources to get each VR controller gamepad. Handle the standard and xr-standard mappings separately, and provide remapping or a fallback when mapping is empty.
+- **Trade-off:** The input layer must maintain two sources of controller state.
+- **Self-check (runtime):** Emulate one ordinary standard controller, one XR controller, and one controller with an empty mapping. Pass when: Both mapped controllers trigger their intended actions, and the unmapped controller does not trigger incorrectly assumed actions.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-57-troubleshooting), [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-57-troubleshooting)
+- **Sources:** [1](https://w3c.github.io/gamepad/), [2](https://immersive-web.github.io/webxr-gamepads-module/)
+- **Attribution:** w3c/gamepad specification, licensed under the W3C Software and Document License; content paraphrased
+
+### OpenXR button action is missed when a control is held as an action set becomes active (`ch_openxr57_reactivated_action_change_flag`)
+- **Platforms / Engine / Language:** vr | `vr` | cpp
+- **Symptom:** A player holding a VR controller button while leaving a menu does not trigger the expected action, or the game state disagrees with the held button.
+- **Root cause:** changedSinceLastSync is false if there was no previous sync or the action was inactive during the previous sync; changes are computed against that previous synchronized state.
+- **Fix:** When activating an action set, initialize interaction state from both currentState and isActive. Use changedSinceLastSync only for transitions between active synchronized states, and decide explicitly whether a held button should trigger gameplay after leaving a menu.
+- **Trade-off:** Each interaction needs a defined policy for controls already held during a transition.
+- **Self-check (runtime):** Hold a controller button, switch from a menu action set to gameplay, synchronize input, and then release and press the button again. Pass when: The initial synchronized state reflects the held button, and subsequent presses and releases generate one transition each.
+- **Playbooks:** [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-57-troubleshooting)
+- **Sources:** [1](https://github.com/KhronosGroup/OpenXR-Docs/blob/ef3d049528b86fcab49f6ac19e8e136f5fa39ef8/specification/sources/chapters/input.adoc)
+- **Attribution:** Khronos OpenXR specification 1.1.67, licensed CC BY 4.0; content paraphrased
+
+### Translating OpenXR action labels prevents VR input from initializing (`ch_openxr57_localized_action_names_unique`)
+- **Platforms / Engine / Language:** vr | `vr` | cpp
+- **Symptom:** A VR game initializes controller input in one language but fails in another.
+- **Root cause:** Within an action set, both actionName and localizedActionName must be nonempty and unique. Duplicate display names return XR_ERROR_LOCALIZED_NAME_DUPLICATED, and internal names must follow OpenXR path-character rules.
+- **Fix:** Keep internal action names stable and valid, translate only localizedActionName, and ensure every translated label in an action set is nonempty and distinct.
+- **Trade-off:** Some translations need slightly more specific wording to distinguish similar actions.
+- **Self-check (runtime):** For every supported locale, validate the action definitions and create the OpenXR action sets in a test. Pass when: Every locale creates all actions successfully with no invalid or duplicate name errors.
+- **Playbooks:** [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-57-troubleshooting)
+- **Sources:** [1](https://github.com/KhronosGroup/OpenXR-Docs/blob/ef3d049528b86fcab49f6ac19e8e136f5fa39ef8/specification/sources/chapters/input.adoc)
+- **Attribution:** Khronos OpenXR specification 1.1.67, licensed CC BY 4.0; content paraphrased
+
+### OpenXR vibration for one hand fails because the hand path was not declared (`ch_openxr57_haptic_undeclared_subaction_path`)
+- **Platforms / Engine / Language:** vr | `vr` | cpp
+- **Symptom:** Sending haptics to the left or right controller returns XR_ERROR_PATH_UNSUPPORTED.
+- **Root cause:** A hand-specific subaction path must have been declared when the action was created. XR_NULL_PATH targets all subaction paths.
+- **Fix:** List both /user/hand/left and /user/hand/right in the haptic action subactionPaths at creation. Use the declared hand path for single-hand feedback or XR_NULL_PATH for both hands.
+- **Trade-off:** Hand-specific routing must be planned when actions are created.
+- **Self-check (runtime):** Trigger left-only, right-only, and both-hand haptic events in a mock OpenXR runtime. Pass when: Each event reaches exactly the intended controllers without XR_ERROR_PATH_UNSUPPORTED.
+- **Playbooks:** [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-57-troubleshooting)
+- **Sources:** [1](https://github.com/KhronosGroup/OpenXR-Docs/blob/ef3d049528b86fcab49f6ac19e8e136f5fa39ef8/specification/sources/chapters/input.adoc)
+- **Attribution:** Khronos OpenXR specification 1.1.67, licensed CC BY 4.0; content paraphrased
+
+### Browser game menu or dialog expires before the player can respond (`ch_wcag57_adjustable_interface_time_limits`)
+- **Platforms / Engine / Language:** web, mobile | `web` | js_ts
+- **Symptom:** A timed prompt, room invitation, or account dialog disappears before some players can act.
+- **Root cause:** A fixed time limit gives less flexibility to players who need more time to read or interact.
+- **Fix:** For nonessential interface time limits, allow players beforehand to turn the limit off or adjust it to at least ten times the default. Alternatively, warn them and give at least 20 seconds to extend it with a simple action, allowing at least ten extensions. WCAG exceptions include essential timing and real-time events.
+- **Trade-off:** Some core gameplay timers are essential and need to be documented as exceptions.
+- **Self-check (runtime):** Use a test clock to open each interface timer, choose each accessibility setting, and measure warning and extension behavior. Pass when: Disabled timers do not expire, adjusted timers support the required range, and extendable timers allow repeated extensions without data loss.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-57-troubleshooting)
+- **Sources:** [1](https://www.w3.org/WAI/WCAG22/Understanding/timing-adjustable.html)
+- **Attribution:** W3C WCAG 2.2 documentation, copyright W3C; content paraphrased
+
+### Roblox daily quests expire before players can reasonably finish them (`ch_roblox57_daily_quest_scope`)
+- **Platforms / Engine / Language:** roblox | `roblox` | luau
+- **Symptom:** Players start an optional daily quest and lose the opportunity to complete it, or receive disproportionately large rewards for a trivial repeatable task.
+- **Root cause:** Daily quests are time-limited and repeat frequently, so assigning them long-term objectives or large rewards mismatches their duration and frequency.
+- **Fix:** Use daily quests only for short objectives achievable in one play session with modest rewards. Put multi-session objectives into regular quest chains or achievements. As a player-friendly implementation policy, preserve earned progress and avoid penalties when a player skips an optional daily quest.
+- **Trade-off:** Separating quest categories requires maintaining several progression systems.
+- **Self-check (runtime):** Simulate shortened play sessions across daily reset boundaries and record completion, expiration, and total rewards per day. Pass when: Every daily objective fits a single session, longer objectives remain available through persistent quests, and skipping a day removes no previously earned rewards.
+- **Playbooks:** [roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md](../../engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md#wave-57-troubleshooting)
+- **Sources:** [1](https://create.roblox.com/docs/production/game-design/introduction-to-quest-design)
+- **Attribution:** Roblox Creator Docs prose, licensed CC BY 4.0; content paraphrased
+
+### Browser game inventory or map controls work only by dragging (`ch_web57_drag_alternative_single_pointer`)
+- **Platforms / Engine / Language:** web, mobile | `web` | js_ts
+- **Symptom:** Players using a head pointer, switch device, or imprecise touch input cannot move inventory items or pan a map.
+- **Root cause:** Dragging requires several coordinated pointer actions: selecting a start point, holding contact while moving, and releasing at the destination. Keyboard support alone does not provide an alternative for touchscreen users.
+- **Fix:** For each nonessential dragging interaction, add a single-pointer alternative, such as tapping an inventory item and then tapping its destination, or using pan buttons on a map. Route both input methods through the same game action.
+- **Trade-off:** Alternative controls need additional interface space and design.
+- **Self-check (runtime):** Automate every inventory move and map-pan interaction twice, once with dragging and once with separate taps only. Pass when: Both methods produce the same game state, except for interactions explicitly documented as essentially based on dragging.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-57-troubleshooting)
+- **Sources:** [1](https://www.w3.org/WAI/WCAG22/Understanding/dragging-movements.html)
+- **Attribution:** W3C WCAG 2.2 documentation, copyright W3C; content paraphrased
+
+### Small browser game buttons cause missed or adjacent selections (`ch_web57_minimum_pointer_target_size`)
+- **Platforms / Engine / Language:** web, mobile | `web` | js_ts
+- **Symptom:** Players on small screens miss inventory, close, or map buttons or activate a neighboring control.
+- **Root cause:** Small, closely spaced pointer targets are difficult to activate accurately.
+- **Fix:** Make pointer targets at least 24 by 24 CSS pixels. If a target is smaller, provide enough spacing that a 24 CSS pixel diameter circle centered on it intersects neither another target nor the corresponding circle of another undersized target, or provide an equivalent larger control.
+- **Trade-off:** Larger controls reduce the amount of information that fits in a compact layout.
+- **Self-check (runtime):** Measure visible interactive target bounds at several viewport sizes and zoom levels, and check undersized targets against the spacing rule and documented exceptions. Pass when: Every pointer target meets the size requirement or a documented WCAG 2.5.8 exception.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-57-troubleshooting)
+- **Sources:** [1](https://www.w3.org/WAI/WCAG22/Understanding/target-size-minimum.html)
+- **Attribution:** W3C WCAG 2.2 documentation, copyright W3C; content paraphrased
+
+### Automatically playing browser game audio drowns out screen reader speech (`ch_web57_auto_audio_independent_mute`)
+- **Platforms / Engine / Language:** web, mobile | `web` | js_ts
+- **Symptom:** A player using a screen reader cannot hear spoken navigation because the game starts music or ambient audio.
+- **Root cause:** Automatically starting audio interferes with assistive speech unless the player can stop it or lower the game audio independently.
+- **Fix:** Prefer starting audio after the player chooses to play. If audio plays automatically for more than 3 seconds, place an easily reachable keyboard-accessible control near the beginning of the page that pauses or mutes the game audio independently of system volume.
+- **Trade-off:** The control must remain available across menus and gameplay scenes.
+- **Self-check (runtime):** Load the page with automatic audio enabled, navigate by keyboard to the audio control, and toggle it while measuring game audio output. Pass when: The control stops or reduces game audio without changing system volume, and it is reachable before the main game content requires extended navigation.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-57-troubleshooting)
+- **Sources:** [1](https://www.w3.org/WAI/WCAG22/Understanding/audio-control.html)
+- **Attribution:** W3C WCAG 2.2 documentation, copyright W3C; content paraphrased
+
+### Auto-rotating browser game menus and announcements distract players from reading (`ch_web57_pause_auto_moving_menu_content`)
+- **Platforms / Engine / Language:** web, mobile | `web` | js_ts
+- **Symptom:** A main-menu carousel, scrolling announcement, or animated background makes it difficult to read nearby text.
+- **Root cause:** Automatically moving content competes for attention when it is presented alongside other content for a sustained period.
+- **Fix:** Allow players to pause, stop, or hide nonessential automatic movement that lasts more than five seconds alongside other content. For auto-updating announcements, also allow pausing, stopping, hiding, or changing the update frequency.
+- **Trade-off:** Animated menu content needs a controllable state separate from essential gameplay.
+- **Self-check (runtime):** Open each menu with a test clock, activate its pause control, and compare animation and update state before and after resuming. Pass when: Paused decorative motion and announcements remain stable, and resuming restores their normal behavior.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-57-troubleshooting)
+- **Sources:** [1](https://www.w3.org/WAI/WCAG22/Understanding/pause-stop-hide.html)
+- **Attribution:** W3C WCAG 2.2 documentation, copyright W3C; content paraphrased

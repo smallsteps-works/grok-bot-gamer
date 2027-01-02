@@ -6612,3 +6612,117 @@ Added by Wave 56 thin-coverage research (January 2, 2027). Each entry mirrors it
 - **Playbooks:** [roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md](../../engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md#wave-56-troubleshooting), [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-56-troubleshooting), [mobile/PLAYBOOK.md](../../engines/mobile/PLAYBOOK.md#wave-56-troubleshooting), [pc/PLAYBOOK.md](../../engines/pc/PLAYBOOK.md#wave-56-troubleshooting)
 - **Sources:** [1](https://github.com/Supra-3D/SUPRA-Tex)
 - **Attribution:** SUPRA-Tex README; content paraphrased
+
+## Wave 57: Challenge Playbook & Micro-Insights
+
+Added by Wave 57 thin-coverage research (January 2, 2027). Each entry mirrors its sharded micro-node and links to primary sources.
+
+### Roblox glTF export omits animations or blocks assets without export permission (`ch_roblox57_gltf_export_animation_and_permissions`)
+- **Platforms / Engine / Language:** roblox | `roblox` | luau
+- **Symptom:** A character exported from Studio as .glTF has no animation, or an export reports permission conflicts.
+- **Root cause:** Studio glTF export does not support animation data, and Studio checks export permission per asset. Avatar Marketplace assets, acquired Creator Store assets, and public assets not explicitly shared cannot be exported.
+- **Fix:** Export and retain animation separately from the original 3D authoring file. Export only assets uploaded by the user or group, or meshes and images explicitly shared with them.
+- **Trade-off:** Retaining original authoring files and tracking sharing adds pipeline work.
+- **Self-check (runtime):** Before an export, classify every asset in the model by ownership and sharing, and inspect the exported file for missing animation data. Pass when: Every asset is eligible for export, and any required animation exists in a separate source file.
+- **Playbooks:** [roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md](../../engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md#wave-57-troubleshooting)
+- **Sources:** [1](https://create.roblox.com/docs/art/modeling/gltf-export)
+- **Attribution:** Roblox Creator Docs prose, licensed CC BY 4.0; content paraphrased
+
+### WebXR decals and objects do not align with walls or sloped surfaces (`ch_webxr57_hit_surface_normal_y_axis`)
+- **Platforms / Engine / Language:** vr, web | `web` | js_ts
+- **Symptom:** An object placed by a WebXR hit test stands upright instead of lying flat on the detected surface.
+- **Root cause:** The native coordinate system of an XRHitTestResult uses its Y axis as the surface normal. A model whose attachment axis is different will be misoriented if it copies the pose directly.
+- **Fix:** Author placed objects or an adapter parent so that the model up direction matches local +Y, then apply the full hit pose transform, including orientation.
+- **Trade-off:** Models authored with another up axis need a fixed corrective transform.
+- **Self-check (runtime):** Place the same model on horizontal, vertical, and sloped emulated surfaces and compare its transformed +Y axis with each surface normal. Pass when: The transformed attachment axis matches the surface normal on every test surface.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-57-troubleshooting), [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-57-troubleshooting)
+- **Sources:** [1](https://immersive-web.github.io/hit-test/)
+- **Attribution:** immersive-web/hit-test specification, licensed under the W3C Software and Document License; content paraphrased
+
+### WebXR secondary views stay blank unless the game renders them (`ch_webxr57_secondary_views_content_render`)
+- **Platforms / Engine / Language:** vr, web | `web` | js_ts
+- **Symptom:** An auxiliary WebXR view is blank or stale while the primary headset views are rendered.
+- **Root cause:** Secondary views are surfaced only when the secondary-views feature is enabled, and the browser must not reconstruct them by reprojection; the content decides what to render.
+- **Fix:** Request secondary-views optionally, iterate over every XRView in the viewer pose, and render each view with its own viewport and projection matrix.
+- **Trade-off:** Each additional view increases rendering work.
+- **Self-check (runtime):** Run an emulated session containing two primary views and one secondary view, and record draw calls per view. Pass when: Every view, including the secondary view, is drawn with its own transforms.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-57-troubleshooting), [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-57-troubleshooting)
+- **Sources:** [1](https://immersive-web.github.io/webxr/)
+- **Attribution:** immersive-web/webxr specification, licensed under the W3C Software and Document License; content paraphrased
+
+### Custom glTF loader loses morph-target changes stored in sparse accessors (`ch_gltf57_sparse_accessor_decode_order`)
+- **Platforms / Engine / Language:** web, vr, pc | `agnostic` | js_ts, cpp
+- **Symptom:** A facial expression or other sparse morph target is missing or distorts the wrong vertices.
+- **Root cause:** Sparse accessor values replace selected elements only after the base accessor data is resolved. Reading only the base buffer view skips those replacements.
+- **Fix:** Decode the base elements first, then replace elements using the sparse indices and values. Require sparse indices to be strictly increasing and smaller than the accessor count.
+- **Trade-off:** Sparse decoding requires an extra expansion step.
+- **Self-check (runtime):** Decode a fixture with both base data and sparse replacements, and compare every output element with an equivalent dense accessor; include invalid duplicate and out-of-range indices in negative tests. Pass when: Sparse and dense results are identical, and invalid sparse indices are rejected.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-57-troubleshooting), [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-57-troubleshooting)
+- **Sources:** [1](https://github.com/KhronosGroup/glTF/blob/main/specification/2.0/Specification.adoc)
+- **Attribution:** Khronos glTF 2.0 specification, licensed CC BY 4.0; content paraphrased
+
+### glTF foliage remains solid or disappears because alpha mode and cutoff disagree (`ch_gltf57_alpha_cutoff_modes`)
+- **Platforms / Engine / Language:** web, vr, pc | `agnostic` | js_ts, cpp
+- **Symptom:** Transparent parts of a leaf texture render as opaque, or the entire cutout material disappears.
+- **Root cause:** OPAQUE ignores alpha. alphaCutoff applies only to MASK; values greater than or equal to the cutoff are opaque, and a cutoff greater than 1 makes the material fully transparent.
+- **Fix:** Set alphaMode to MASK for hard cutouts and choose an alphaCutoff appropriate to the normalized base-color alpha. Use BLEND for soft transparency, and discard cutout fragments when writing depth.
+- **Trade-off:** MASK gives hard edges, while BLEND generally requires sorting.
+- **Self-check (runtime):** Render test texels with base alpha below, equal to, and above the cutoff in OPAQUE, MASK, and BLEND modes. Pass when: OPAQUE is solid, MASK keeps texels at and above the cutoff, and BLEND combines foreground and background.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-57-troubleshooting), [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-57-troubleshooting)
+- **Sources:** [1](https://github.com/KhronosGroup/glTF/blob/main/specification/2.0/Specification.adoc)
+- **Attribution:** Khronos glTF 2.0 specification, licensed CC BY 4.0; content paraphrased
+
+### Editing only exported glTF models loses original modeling and scene information (`ch_gltf57_keep_authoring_source`)
+- **Platforms / Engine / Language:** web, vr, pc | `agnostic` | js_ts, cpp
+- **Symptom:** An agent or artist reopens a runtime glTF asset and cannot recover the original editable construction of the model.
+- **Root cause:** glTF is a runtime delivery format and deliberately omits 3D authoring information to remain efficient.
+- **Fix:** Keep the original editable authoring files as the source of truth, regenerate glTF exports from them, and store every revision alongside the export settings.
+- **Trade-off:** Storing authoring files requires additional storage and version control.
+- **Self-check (runtime):** For each shipped glTF or GLB, verify that the asset manifest points to an existing authoring source and that regenerating the export produces the expected meshes, materials, and animations. Pass when: Every runtime model is traceable to its editable source, and a regenerated export passes the same asset checks.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-57-troubleshooting), [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-57-troubleshooting)
+- **Sources:** [1](https://github.com/KhronosGroup/glTF/blob/main/specification/2.0/Specification.adoc)
+- **Attribution:** Khronos glTF 2.0 specification, licensed CC BY 4.0; content paraphrased
+
+### Roblox union colors ignore the combined part color or look different than expected (`ch_roblox57_union_face_colors`)
+- **Platforms / Engine / Language:** roblox | `roblox` | luau
+- **Symptom:** Changing the Color of a Roblox PartOperation does not uniformly recolor it, or a boolean result loses the appearance of secondary input parts.
+- **Root cause:** PartOperations retain individual face colors by default, while the combined part inherits its part properties from the main part.
+- **Fix:** Choose the input with the desired overall properties as the main part. Leave PartOperation.UsePartColor disabled to retain individual face colors, or enable it to make the entire result use the part color.
+- **Trade-off:** Uniform coloring removes the visual distinction between the original components.
+- **Self-check (runtime):** Union parts with different colors and materials, reversing the choice of main part, and compare captures with UsePartColor on and off. Pass when: Face-color mode preserves the original face colors, and uniform mode displays only the resulting part color.
+- **Playbooks:** [roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md](../../engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md#wave-57-troubleshooting)
+- **Sources:** [1](https://create.roblox.com/docs/parts/solid-modeling)
+- **Attribution:** Roblox Creator Docs prose, licensed CC BY 4.0; content paraphrased
+
+### Bevy child mesh is invisible because a parent has no visibility component (`ch_bevy57_b0004_parent_missing_visibility`)
+- **Platforms / Engine / Language:** pc, web | `bevy` | rust
+- **Symptom:** A Bevy scene or mesh does not appear, and the runtime logs warning B0004.
+- **Root cause:** Visibility is propagated through the hierarchy. A child with ChildOf cannot receive inherited visibility when an ancestor lacks the required hierarchy-inherited component.
+- **Fix:** Add Visibility::default() to every ancestor that parents visible entities; inserting Visibility automatically adds the related visibility components. For other missing components named by B0004, add that component to all ancestors.
+- **Trade-off:** Purely organizational parent entities also need visibility components when they contain visible children.
+- **Self-check (runtime):** Run a test scene that attaches a mesh under each generated level parent, and capture B0004 warnings and the child InheritedVisibility state. Pass when: No B0004 warning occurs and the child mesh inherits visibility from its parent.
+- **Playbooks:** [pc/PLAYBOOK.md](../../engines/pc/PLAYBOOK.md#wave-57-troubleshooting)
+- **Sources:** [1](https://github.com/bevyengine/bevy/blob/main/errors/B0004.md)
+- **Attribution:** Bevy documentation and source, licensed Apache-2.0; content paraphrased
+
+### Roblox texture atlas increases texture streaming memory for unrelated objects (`ch_roblox57_texture_streaming_atlas_cost`)
+- **Platforms / Engine / Language:** roblox | `roblox` | luau
+- **Symptom:** When one object comes close to the camera, texture memory rises much more than expected.
+- **Root cause:** Roblox texture streaming loads an entire atlas when one part of it needs high resolution. Uneven texel density also makes it harder for the engine to choose an appropriate texture resolution.
+- **Fix:** Prefer individual textures unless the atlas is applied to batchable parts. Maintain nearly uniform texel density across UV-mapped meshes, and manually budget textures for instance types that texture streaming does not support.
+- **Trade-off:** Individual textures can require more draw calls when objects would otherwise be batched.
+- **Self-check (runtime):** Compare texture memory and load volume for an atlas build and an individual-texture build while bringing one object close to the camera; calculate texel density per UV island. Pass when: The chosen layout uses the better memory and draw-call tradeoff, and texel density stays within the project tolerance.
+- **Playbooks:** [roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md](../../engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md#wave-57-troubleshooting)
+- **Sources:** [1](https://create.roblox.com/docs/parts/textures-decals)
+- **Attribution:** Roblox Creator Docs prose, licensed CC BY 4.0; content paraphrased
+
+### Three.js cannot load dropped glTF files whose textures are resolved through a custom manager (`ch_threejs57_gltf_dragdrop_loading_manager`)
+- **Platforms / Engine / Language:** web, vr | `threejs` | js_ts
+- **Symptom:** A glTF model with separate binary and image files fails when dropped into a browser-based editor.
+- **Root cause:** GLTFLoader resolves dependent resources through the LoadingManager supplied to its constructor. The three.js r159 editor regression omitted that manager; pull request 27336 restored it.
+- **Fix:** Construct GLTFLoader with the same custom LoadingManager used to map dropped filenames to local blob URLs, and use a three.js version containing pull request 27336.
+- **Trade-off:** The application still needs to revoke temporary blob URLs after they are no longer needed.
+- **Self-check (runtime):** Drop a glTF file together with its binary buffer and textures into the editor while disconnecting access to the original asset server. Pass when: The model and all textures load from the dropped files without requesting unrelated URLs.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-57-troubleshooting)
+- **Sources:** [1](https://github.com/mrdoob/three.js/pull/27336), [2](https://discourse.threejs.org/t/r159-opening-of-gltf-format-is-broken-in-editor-and-lib-itself/58974)
+- **Attribution:** Three.js source and pull request, licensed MIT; content paraphrased
