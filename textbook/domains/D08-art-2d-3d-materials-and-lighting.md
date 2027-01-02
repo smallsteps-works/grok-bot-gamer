@@ -6421,3 +6421,194 @@ Added by Wave 32 thin-coverage research (December 30, 2026). Each entry mirrors 
 - **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-54-troubleshooting)
 - **Sources:** [1](https://github.com/pixijs/pixijs/pull/12570), [2](https://github.com/pixijs/pixijs/commit/e2e81e34)
 - **Attribution:** PixiJS source and pull requests, licensed MIT; content paraphrased
+
+## Wave 56: Challenge Playbook & Micro-Insights
+
+Added by Wave 56 thin-coverage research (January 2, 2027). Each entry mirrors its sharded micro-node and links to primary sources.
+
+### libGDX Texture.setAnisotropicFilter does nothing in the HTML (GWT) build (`fm_libgdx56_gwt_anisotropic_filter_extension_not_detected`)
+- **Platforms / Engine / Language:** web | `libgdx` | java_kotlin
+- **Symptom:** A mipmapped libGDX texture seen at a sharp angle stays blurry in the HTML/GWT build after setAnisotropicFilter(16f), while desktop and mobile builds sharpen it.
+- **Root cause:** On GWT, GLTexture.getMaxAnisotropicFilterLevel did not detect the WebGL EXT_texture_filter_anisotropic extension, so the requested level was clamped away and never applied (libgdx/libgdx issue #7846).
+- **Fix:** Use a libGDX build that includes pull request #7872 (merged on master after libGDX 1.14.2 (released 2026-06-05), so it is not in any release yet). On 1.14.2 and earlier, the reporter's workaround binds the texture and calls glTexParameterf with GL_TEXTURE_MAX_ANISOTROPY_EXT when supportsExtension reports EXT_texture_filter_anisotropic.
+- **Trade-off:** Anisotropic filtering costs some texture sampling bandwidth on the GPU.
+- **Self-check (runtime):** Build the HTML target, view a mipmapped ground texture at a grazing angle with setAnisotropicFilter(16f), and compare with the desktop build. Pass when: The GWT build shows the same sharpened grazing-angle texture as the desktop build, or the extension is reported unsupported by the browser.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-56-troubleshooting)
+- **Sources:** [1](https://github.com/libgdx/libgdx/issues/7846), [2](https://github.com/libgdx/libgdx/pull/7872)
+- **Attribution:** libGDX source, issues and pull requests, licensed Apache-2.0; content paraphrased
+
+### libGDX BitmapFontCache.setColors with a start and end range works only the first time (`fm_libgdx56_bitmapfontcache_clear_keeps_glyph_count`)
+- **Platforms / Engine / Language:** pc, mobile, web | `libgdx` | java_kotlin
+- **Symptom:** Coloring part of a BitmapFontCache works once; after setText() is called again, ranged setColors(Color, int, int) leaves the base color.
+- **Root cause:** BitmapFontCache.clear() did not reset glyphCount, so pageGlyphIndices grew on every reuse and broke ranged color handling (libgdx/libgdx issue #7793).
+- **Fix:** Update to libGDX 1.14.2 or later, which includes pull request #7803 that resets glyphCount in clear().
+- **Trade-off:** None.
+- **Self-check (runtime):** Call setText and ranged setColors, then setText again with new text and ranged setColors, and read back the vertex colors. Pass when: The requested character range has the requested color after every setText call.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-56-troubleshooting), [mobile/PLAYBOOK.md](../../engines/mobile/PLAYBOOK.md#wave-56-troubleshooting), [pc/PLAYBOOK.md](../../engines/pc/PLAYBOOK.md#wave-56-troubleshooting)
+- **Sources:** [1](https://github.com/libgdx/libgdx/issues/7793), [2](https://github.com/libgdx/libgdx/pull/7803)
+- **Attribution:** libGDX source, issues and pull requests, licensed Apache-2.0; content paraphrased
+
+### libGDX pixel art or bitmap fonts look unevenly scaled on Wayland with fractional scaling (`ch_libgdx56_lwjgl3_scale_framebuffer_wayland_fractional_scaling`)
+- **Platforms / Engine / Language:** pc | `libgdx` | java_kotlin
+- **Symptom:** On Linux Wayland at fractional scale such as 150%, a fixed-resolution libGDX game is drawn into a scaled framebuffer and then upscaled, blurring or unevenly sizing pixels.
+- **Root cause:** GLFW's default GLFW_SCALE_FRAMEBUFFER creates a framebuffer scaled by the content scale (libgdx/libgdx pull request #7879).
+- **Fix:** Use a libGDX build that includes pull request #7879 (merged on master after libGDX 1.14.2 (released 2026-06-05), so it is not in any release yet) and call config.setScaleFramebuffer(false) before creating the application to keep the framebuffer at logical size. The hint only affects Wayland and macOS; on macOS false means 1x on Retina displays.
+- **Trade-off:** Disabling scaling lowers resolution on high-DPI macOS displays.
+- **Self-check (runtime):** Run the desktop build on Wayland at 150% scale with setScaleFramebuffer(false) and inspect pixel-art edges. Pass when: Pixels are scaled evenly and the framebuffer matches the logical window size.
+- **Playbooks:** [pc/PLAYBOOK.md](../../engines/pc/PLAYBOOK.md#wave-56-troubleshooting)
+- **Sources:** [1](https://github.com/libgdx/libgdx/pull/7879)
+- **Attribution:** libGDX source, issues and pull requests, licensed Apache-2.0; content paraphrased
+
+### A-Frame crashes when an image in a-assets finishes loading asynchronously (`fm_aframe56_assets_image_onload_loop_variable_crash`)
+- **Platforms / Engine / Language:** vr, web | `web` | js_ts
+- **Symptom:** A scene throws TypeError: Cannot read properties of undefined (reading 'getAttribute') from a-assets.js when an img inside a-assets loads.
+- **Root cause:** After THREE.Cache.add moved into the img onload handler, the callback closed over the shared var loop variable, which had advanced past the image list by the time loading finished (aframevr/aframe pull request #5809).
+- **Fix:** Update to A-Frame v1.8.0 or later, which includes pull request #5809.
+- **Trade-off:** None.
+- **Self-check (runtime):** Load a scene with several img elements in a-assets over a slow network and watch the console. Pass when: All images load without the getAttribute TypeError.
+- **Playbooks:** [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-56-troubleshooting), [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-56-troubleshooting)
+- **Sources:** [1](https://github.com/aframevr/aframe/pull/5809)
+- **Attribution:** A-Frame source, issues and pull requests, licensed MIT; content paraphrased
+
+### A-Frame subtractive blending logs 'SubtractiveBlending requires material.premultipliedAlpha = true' repeatedly (`fm_aframe56_subtractive_blending_requires_premultiplied_alpha`)
+- **Platforms / Engine / Language:** vr, web | `web` | js_ts
+- **Symptom:** A material using subtractive blending floods the console with the three.js WebGLState warning.
+- **Root cause:** three.js requires premultipliedAlpha = true for both SubtractiveBlending and MultiplyBlending; an earlier A-Frame fix handled only multiply (aframevr/aframe pull request #5828).
+- **Fix:** Update to A-Frame v1.8.0 or later, which includes pull request #5828 and forces premultipliedAlpha for subtractive blending too.
+- **Trade-off:** Premultiplied alpha changes how partially transparent edges blend.
+- **Self-check (log):** Open a scene with a subtractive-blending material and watch the console for several seconds. Pass when: The premultipliedAlpha warning does not appear.
+- **Playbooks:** [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-56-troubleshooting), [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-56-troubleshooting)
+- **Sources:** [1](https://github.com/aframevr/aframe/pull/5828)
+- **Attribution:** A-Frame source, issues and pull requests, licensed MIT; content paraphrased
+
+### model-viewer fails to load UASTC HDR KTX2 textures with its default transcoder (`fm_model_viewer56_default_ktx2_transcoder_fails_uastc_hdr`)
+- **Platforms / Engine / Language:** web | `web` | js_ts
+- **Symptom:** A model with UASTC HDR textures fails on devices without native ASTC HDR, with an error such as Cannot read properties of undefined (reading 'faces').
+- **Root cause:** The default ktx2TranscoderLocation pointed at a 2021-04-15 Basis Universal build that predates UASTC HDR, while three's KTX2Loader expects the newer transcoder (google/model-viewer issue #5214).
+- **Fix:** Use a model-viewer build that includes pull request #5215 (merged on master after model-viewer v4.4.0 (released 2026-10-09), so it is not in a release yet), which points the default at three's own Basis transcoder. On v4.4.0, set ModelViewerElement.ktx2TranscoderLocation to the matching three.js basis transcoder directory.
+- **Trade-off:** The transcoder is loaded from a CDN unless self-hosted.
+- **Self-check (runtime):** Load a GLB with UASTC HDR KTX2 textures in model-viewer on a desktop browser without ASTC HDR support. Pass when: The textures load and display without a transcoder error.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-56-troubleshooting)
+- **Sources:** [1](https://github.com/google/model-viewer/issues/5214), [2](https://github.com/google/model-viewer/pull/5215)
+- **Attribution:** model-viewer source, issues and pull requests, licensed Apache-2.0; content paraphrased
+
+### model-viewer shows inverted normal maps after switching KHR_materials_variants (`fm_model_viewer56_variant_switch_negates_normal_scale_twice`)
+- **Platforms / Engine / Language:** web | `web` | js_ts
+- **Symptom:** On a primitive without tangents, switching material variants and back makes the normal map's green channel appear inverted.
+- **Root cause:** The normal scale was negated twice when switching variants, flipping normalScale.y from -1 to 1 (google/model-viewer issue #5218).
+- **Fix:** Use a model-viewer build that includes pull request #5223 (merged on master after model-viewer v4.4.0 (released 2026-10-09), so it is not in a release yet), which stops negating the normal scale twice.
+- **Trade-off:** None.
+- **Self-check (runtime):** Switch variants on the model from issue #5218 and read normalScale.y after returning to the original material. Pass when: normalScale.y stays -1 and the lighting matches the initial view.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-56-troubleshooting)
+- **Sources:** [1](https://github.com/google/model-viewer/issues/5218), [2](https://github.com/google/model-viewer/pull/5223)
+- **Attribution:** model-viewer source, issues and pull requests, licensed Apache-2.0; content paraphrased
+
+### model-viewer material.specularColorTexture returns the sheen color texture slot (`fm_model_viewer56_specular_color_texture_returns_sheen_slot`)
+- **Platforms / Engine / Language:** web | `web` | js_ts
+- **Symptom:** Setting a specular color texture through the scene-graph API writes the sheen color map, and the KHR_materials_specular color map cannot be set.
+- **Root cause:** The specularColorTexture getter returned the same TextureInfo as sheenColorTexture (google/model-viewer issue #5233).
+- **Fix:** Use a model-viewer build that includes pull request #5234 (merged on master after model-viewer v4.4.0 (released 2026-10-09), so it is not in a release yet), which returns the specular color slot.
+- **Trade-off:** None.
+- **Self-check (runtime):** Read material.specularColorTexture and material.sheenColorTexture and set a texture through specularColorTexture. Pass when: The two getters return different slots and the specular color map changes.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-56-troubleshooting)
+- **Sources:** [1](https://github.com/google/model-viewer/issues/5233), [2](https://github.com/google/model-viewer/pull/5234)
+- **Attribution:** model-viewer source, issues and pull requests, licensed Apache-2.0; content paraphrased
+
+### model-viewer samples data textures as sRGB when set through the scene-graph API (`fm_model_viewer56_scene_graph_data_textures_sampled_as_srgb`)
+- **Platforms / Engine / Language:** web | `web` | js_ts
+- **Symptom:** A normal, clearcoat, transmission or similar non-color texture set with TextureInfo.setTexture renders differently from the same image referenced by the glTF.
+- **Root cause:** createTexture() returns an sRGB texture, and setTexture() switched to linear only for the metallic-roughness, normal and occlusion slots, leaving other data slots as sRGB (google/model-viewer pull request #5230).
+- **Fix:** Use a model-viewer build that includes pull request #5230 (merged on master after model-viewer v4.4.0 (released 2026-10-09), so it is not in a release yet), which keeps data textures linear when set through the scene-graph API.
+- **Trade-off:** None.
+- **Self-check (runtime):** Set a normal map on clearcoatNormalTexture through the scene-graph API and compare with the same map loaded from the glTF. Pass when: Both render the same, and the texture's color space is linear.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-56-troubleshooting)
+- **Sources:** [1](https://github.com/google/model-viewer/pull/5230)
+- **Attribution:** model-viewer source, issues and pull requests, licensed Apache-2.0; content paraphrased
+
+### glTF-Transform writes KHR_accessor_float64 data without the required 8-byte alignment (`fm_gltf_transform56_float64_accessor_alignment`)
+- **Platforms / Engine / Language:** web, pc | `web` | js_ts
+- **Symptom:** A GLB using 64-bit float accessors is written with offsets that are only 4-byte aligned, which violates the extension's alignment rules.
+- **Root cause:** KHR_accessor_float64 requires the GLB chunk and 64-bit accessors to be aligned to 8-byte boundaries (donmccurdy/glTF-Transform issue #1869).
+- **Fix:** Use a glTF-Transform build that includes pull request #1890, merged after v4.5.1 and not in that release. It pads the JSON chunk so the BIN chunk starts on an 8-byte boundary and aligns float64 buffer views and accessor offsets to 8 bytes.
+- **Trade-off:** Files without float64 data change only by JSON padding.
+- **Self-check (build):** Write a GLB containing a FLOAT64 accessor and check the BIN chunk offset and accessor byte offsets. Pass when: The BIN chunk and every FLOAT64 accessor start on 8-byte boundaries.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-56-troubleshooting)
+- **Sources:** [1](https://github.com/donmccurdy/glTF-Transform/issues/1869), [2](https://github.com/donmccurdy/glTF-Transform/pull/1890)
+- **Attribution:** glTF-Transform source, issues and pull requests, licensed MIT; content paraphrased
+
+### glTF-Transform pruning removes TANGENT from primitives with anisotropic materials (`fm_gltf_transform56_prune_removes_tangent_needed_by_anisotropy`)
+- **Platforms / Engine / Language:** web, pc | `web` | js_ts
+- **Symptom:** After pruning attributes, a material with anisotropy shades incorrectly because the tangent attribute is gone.
+- **Root cause:** Attribute pruning did not treat anisotropic materials as users of TANGENT (donmccurdy/glTF-Transform pull request #1885, partial fix for #1876).
+- **Fix:** Use a glTF-Transform build that includes pull request #1885, merged after v4.5.1 and not in that release, which keeps TANGENT on primitives with anisotropic materials.
+- **Trade-off:** Keeping tangents slightly increases file size.
+- **Self-check (build):** Run prune on a model with an anisotropic material and inspect the primitive attributes. Pass when: The TANGENT attribute is still present.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-56-troubleshooting)
+- **Sources:** [1](https://github.com/donmccurdy/glTF-Transform/pull/1885)
+- **Attribution:** glTF-Transform source, issues and pull requests, licensed MIT; content paraphrased
+
+### glTF-Transform palette() deletes the second UV map from every mesh (`fm_gltf_transform56_palette_strips_second_uv_from_all_meshes`)
+- **Platforms / Engine / Language:** web, pc | `web` | js_ts
+- **Symptom:** Running palette() removes TEXCOORD_1 from meshes that were not eligible for palette optimization, breaking lightmaps or other second-UV uses.
+- **Root cause:** palette() stripped the second UV map from all meshes it ran on, including those without palette-eligible materials (donmccurdy/glTF-Transform issue #1846).
+- **Fix:** Update to glTF-Transform v4.5.1 or later, which includes pull request #1847 so palette() preserves existing UVs.
+- **Trade-off:** None.
+- **Self-check (build):** Run palette() on a GLB that mixes palette-eligible materials with meshes that have a second UV map, then list attributes. Pass when: Meshes keep TEXCOORD_1.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-56-troubleshooting)
+- **Sources:** [1](https://github.com/donmccurdy/glTF-Transform/issues/1846), [2](https://github.com/donmccurdy/glTF-Transform/pull/1847)
+- **Attribution:** glTF-Transform source, issues and pull requests, licensed MIT; content paraphrased
+
+### SpriteKit sprites at the same z position flicker or swap order between frames (`ch_spritekit56_ignores_sibling_order_makes_draw_order_arbitrary`)
+- **Platforms / Engine / Language:** mobile | `ios` | swift_objc
+- **Symptom:** With ignoresSiblingOrder turned on for performance, overlapping nodes at the same zPosition draw in an arbitrary order that can change every frame.
+- **Root cause:** By default SpriteKit draws parents before children and siblings in array order at the same z position; ignoresSiblingOrder lets it ignore tree order for optimization, making same-z order arbitrary.
+- **Fix:** When ignoresSiblingOrder is true, give nodes that must draw in a fixed order distinct zPosition values.
+- **Trade-off:** Extra zPosition values reduce the batching benefit of ignoring sibling order.
+- **Self-check (runtime):** Enable ignoresSiblingOrder, place overlapping sprites at the same zPosition, and capture several frames. Pass when: The draw order of those sprites stays the same across frames.
+- **Playbooks:** [mobile/PLAYBOOK.md](../../engines/mobile/PLAYBOOK.md#wave-56-troubleshooting)
+- **Sources:** [1](https://developer.apple.com/documentation/spritekit/skview/ignoressiblingorder)
+- **Attribution:** Apple developer documentation, (c) Apple Inc.; content paraphrased
+
+### SpriteKit SKEffectNode keeps showing an old effect after filter properties change (`ch_spritekit56_rasterized_effect_ignores_filter_property_changes`)
+- **Platforms / Engine / Language:** mobile | `ios` | swift_objc
+- **Symptom:** With shouldRasterize enabled, changing the filter's properties does not change the displayed effect.
+- **Root cause:** A rasterized effect node caches its filtered image; changes to its children update the cache next frame, but changing the filter's properties does not.
+- **Fix:** After changing filter properties on a rasterized SKEffectNode, refresh the cache, for example by toggling shouldRasterize off and on, or leave shouldRasterize false while the filter animates.
+- **Trade-off:** Rasterizing uses more memory and can take more time to render, but helps when descendants rarely change.
+- **Self-check (runtime):** Rasterize an effect node, change a filter property, and capture the next frames. Pass when: The displayed effect reflects the new filter properties.
+- **Playbooks:** [mobile/PLAYBOOK.md](../../engines/mobile/PLAYBOOK.md#wave-56-troubleshooting)
+- **Sources:** [1](https://developer.apple.com/documentation/spritekit/skeffectnode/shouldrasterize)
+- **Attribution:** Apple developer documentation, (c) Apple Inc.; content paraphrased
+
+### SpriteKit scene looks stretched on screens with a different aspect ratio (`ch_spritekit56_default_scale_mode_fill_stretches_scene`)
+- **Platforms / Engine / Language:** mobile | `ios` | swift_objc
+- **Symptom:** Circles become ovals and sprites stretch when the scene size differs from the view size.
+- **Root cause:** SKScene.scaleMode defaults to fill, which scales each axis independently so each scene axis exactly maps to the view axis.
+- **Fix:** Set scaleMode to aspectFit to keep the whole scene visible with possible letterboxing, or aspectFill to fill the view with possible cropping; resizeFill resizes the scene to the view.
+- **Trade-off:** aspectFit can show bars, and aspectFill can crop edges, so keep important content away from edges.
+- **Self-check (runtime):** Present the scene on devices with different aspect ratios and compare a circular sprite. Pass when: Circles stay circular on every aspect ratio.
+- **Playbooks:** [mobile/PLAYBOOK.md](../../engines/mobile/PLAYBOOK.md#wave-56-troubleshooting)
+- **Sources:** [1](https://developer.apple.com/documentation/spritekit/skscene/scalemode), [2](https://developer.apple.com/documentation/spritekit/skscenescalemode)
+- **Attribution:** Apple developer documentation, (c) Apple Inc.; content paraphrased
+
+### SpriteKit SKShapeNode outlines show rendering artifacts when thick (`ch_spritekit56_shape_line_width_above_two_artifacts`)
+- **Platforms / Engine / Language:** mobile | `ios` | swift_objc
+- **Symptom:** A stroked shape drawn with a large line width shows artifacts in the rendered image.
+- **Root cause:** Apple documents that an SKShapeNode lineWidth larger than 2.0 may cause rendering artifacts; the default is 1.0.
+- **Fix:** Keep lineWidth at or below 2.0 where possible, or draw thick outlines as filled shapes.
+- **Trade-off:** Thin lines may be less visible on high-resolution screens.
+- **Self-check (runtime):** Render the shape with the intended line width and inspect the stroke. Pass when: The stroke has no visible artifacts.
+- **Playbooks:** [mobile/PLAYBOOK.md](../../engines/mobile/PLAYBOOK.md#wave-56-troubleshooting)
+- **Sources:** [1](https://developer.apple.com/documentation/spritekit/skshapenode/linewidth)
+- **Attribution:** Apple developer documentation, (c) Apple Inc.; content paraphrased
+
+### SUPRA-Tex single-image 3D output has wrong hidden sides, extra geometry or stretched texture (`ch_supra_tex56_single_image_glb_needs_multiview_checks`)
+- **Platforms / Engine / Language:** pc, web, mobile, roblox | `agnostic` | python
+- **Symptom:** A GLB generated from one image looks right from the front but has invented backs, leftover extra pieces, or texture that does not match the image.
+- **Root cause:** Single-view completion invents unseen sides; geometry can be misaligned or carry extra pieces; floater removal keeps pieces hidden behind the object or attached to it; a silhouette IoU below 0.9 means mismatched regions take texture from completion (SUPRA-Tex README).
+- **Fix:** Check the printed silhouette IoU and treat values below 0.9 as a warning, try --geometry-scale-search or another --seed, clean extra geometry and retexture with texturing.py, and render the GLB from front, back and sides, checking lettering for mirroring, before delivery. Prefer an RGBA input with a clean alpha.
+- **Trade-off:** Manual inspection and cleanup take extra time.
+- **Self-check (runtime):** Render the generated GLB from at least four sides and read the silhouette IoU from the run log. Pass when: Silhouette IoU is at least 0.9, no extra geometry remains, and text reads correctly from every side where it appears.
+- **Playbooks:** [roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md](../../engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md#wave-56-troubleshooting), [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-56-troubleshooting), [mobile/PLAYBOOK.md](../../engines/mobile/PLAYBOOK.md#wave-56-troubleshooting), [pc/PLAYBOOK.md](../../engines/pc/PLAYBOOK.md#wave-56-troubleshooting)
+- **Sources:** [1](https://github.com/Supra-3D/SUPRA-Tex)
+- **Attribution:** SUPRA-Tex README; content paraphrased

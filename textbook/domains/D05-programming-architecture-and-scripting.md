@@ -2845,3 +2845,150 @@ Added by Wave 30 thin-coverage research (December 30, 2026). Each entry mirrors 
   - Root cause: uniformBlockBinding chooses which bind point a program block reads, and bindBufferBase or bindBufferRange chooses which buffer is attached to that bind point.
   - Self-check (runtime): Draw with a uniform block after setting the block binding and the buffer binding separately. Pass when: The shader reads the intended uniform buffer.
   - Sources: https://stackoverflow.com/questions/56760912, https://stackoverflow.com/a/56784610, Attribution: Stack Overflow question 56760912 by 784519; answer 56784610 by user128511; licensed CC BY-SA 4.0; content paraphrased
+
+## Wave 56: Challenge Playbook & Micro-Insights
+
+Added by Wave 56 thin-coverage research (January 2, 2027). Each entry mirrors its sharded micro-node and links to primary sources.
+
+### libGDX ParticleEffectActor.cancel() restarts a stopped effect instead of cancelling it (`fm_libgdx56_particle_effect_actor_cancel_sets_running_true`)
+- **Platforms / Engine / Language:** pc, mobile, web | `libgdx` | java_kotlin
+- **Symptom:** Calling cancel() on a Scene2D ParticleEffectActor does not stop the particles, and a stopped effect can start running again.
+- **Root cause:** ParticleEffectActor.cancel() assigned isRunning = true instead of false, so it could not cancel the effect and restarted one that had stopped (libgdx/libgdx issue #7869).
+- **Fix:** Use a libGDX build that includes pull request #7870 (merged on master after libGDX 1.14.2 (released 2026-06-05), so it is not in any release yet), which sets isRunning = false in cancel(). On 1.14.2 and earlier, stop the effect through the wrapped ParticleEffect instead of ParticleEffectActor.cancel().
+- **Trade-off:** None beyond upgrading or avoiding the broken method.
+- **Self-check (runtime):** Start a ParticleEffectActor, let it finish or stop it, call cancel(), and step the stage for several frames. Pass when: No new particles are emitted after cancel(), and a stopped effect stays stopped.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-56-troubleshooting), [mobile/PLAYBOOK.md](../../engines/mobile/PLAYBOOK.md#wave-56-troubleshooting), [pc/PLAYBOOK.md](../../engines/pc/PLAYBOOK.md#wave-56-troubleshooting)
+- **Sources:** [1](https://github.com/libgdx/libgdx/issues/7869), [2](https://github.com/libgdx/libgdx/pull/7870)
+- **Attribution:** libGDX source, issues and pull requests, licensed Apache-2.0; content paraphrased
+
+### libGDX Android input resets movement deltas for pointer 0 only (`fm_libgdx56_android_pointer_delta_reset_only_first_pointer`)
+- **Platforms / Engine / Language:** mobile | `libgdx` | java_kotlin
+- **Symptom:** On Android, multi-touch movement deltas for the second and later pointers can carry over from earlier events instead of being reset.
+- **Root cause:** The delta reset loop in DefaultAndroidInput iterated over all indices but always wrote deltaX[0] and deltaY[0], a long-standing typo (libgdx/libgdx issue #7837).
+- **Fix:** Use a libGDX build that includes pull request #7838 (merged on master after libGDX 1.14.2 (released 2026-06-05), so it is not in any release yet), which replaces the loop with Arrays.fill() so every pointer's delta is reset.
+- **Trade-off:** None.
+- **Self-check (runtime):** On Android, drag with two fingers, lift them, and read getDeltaX(1) and getDeltaY(1) on the next frame with no new movement. Pass when: Deltas for every pointer index are 0 when that pointer did not move.
+- **Playbooks:** [mobile/PLAYBOOK.md](../../engines/mobile/PLAYBOOK.md#wave-56-troubleshooting)
+- **Sources:** [1](https://github.com/libgdx/libgdx/issues/7837), [2](https://github.com/libgdx/libgdx/pull/7838)
+- **Attribution:** libGDX source, issues and pull requests, licensed Apache-2.0; content paraphrased
+
+### libGDX ActorGestureListener crashes with a NullPointerException during touch up or long press (`fm_libgdx56_actor_gesture_listener_touchup_reentrant_npe`)
+- **Platforms / Engine / Language:** pc, mobile, web | `libgdx` | java_kotlin
+- **Symptom:** A Scene2D game crashes at random in ActorGestureListener (touchUp or the longPress task) with a NullPointerException on stageToLocalCoordinates, even when game code never uses long press.
+- **Root cause:** ActorGestureListener.handle() called GestureDetector.touchUp(), which can re-enter the listener; the reentrant callback cleared the actor or changed the shared tmpCoords before the outer call used them (libgdx/libgdx issue #7660).
+- **Fix:** Use a libGDX build that includes pull request #7827 (merged on master after libGDX 1.14.2 (released 2026-06-05), so it is not in any release yet), which saves the converted touch coordinates before calling GestureDetector.touchUp().
+- **Trade-off:** None.
+- **Self-check (runtime):** Run the reproduction linked from issue #7660: hold one finger on an actor with a gesture detector while a second touch triggers a reentrant callback, then release. Pass when: No NullPointerException is thrown from ActorGestureListener during touch up or long press.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-56-troubleshooting), [mobile/PLAYBOOK.md](../../engines/mobile/PLAYBOOK.md#wave-56-troubleshooting), [pc/PLAYBOOK.md](../../engines/pc/PLAYBOOK.md#wave-56-troubleshooting)
+- **Sources:** [1](https://github.com/libgdx/libgdx/issues/7660), [2](https://github.com/libgdx/libgdx/pull/7827)
+- **Attribution:** libGDX source, issues and pull requests, licensed Apache-2.0; content paraphrased
+
+### libGDX LWJGL3 leaks native memory each time an OGG sound is loaded (`fm_libgdx56_lwjgl3_ogg_loader_leaks_native_decode_buffer`)
+- **Platforms / Engine / Language:** pc | `libgdx` | java_kotlin
+- **Symptom:** Repeatedly loading and unloading an OGG sound on desktop makes process memory grow without bound (10 GB or more within a minute) while the Java heap stays small.
+- **Root cause:** Since 1.12.1 the LWJGL3 OGG loader did not free the malloc'ed buffer that stb_vorbis returns from full-file decoding (libgdx/libgdx issue #7712).
+- **Fix:** Update to libGDX 1.14.2 or later, which includes pull request #7808 that frees the decoded buffer.
+- **Trade-off:** None.
+- **Self-check (measure):** Load and unload one OGG Sound in a loop with -Xmx64M and watch process memory and Gdx.app.getNativeHeap(). Pass when: Process memory stays bounded across thousands of load and unload cycles.
+- **Playbooks:** [pc/PLAYBOOK.md](../../engines/pc/PLAYBOOK.md#wave-56-troubleshooting)
+- **Sources:** [1](https://github.com/libgdx/libgdx/issues/7712), [2](https://github.com/libgdx/libgdx/pull/7808)
+- **Attribution:** libGDX source, issues and pull requests, licensed Apache-2.0; content paraphrased
+
+### libGDX Android games that catch BACK crash at random on the back gesture when targeting Android 36 (`fm_libgdx56_android_predictive_back_callback_runs_immediately`)
+- **Platforms / Engine / Language:** mobile | `libgdx` | java_kotlin
+- **Symptom:** After updating to target SDK 36, a libGDX game that handles the BACK key crashes at random when the player uses the back gesture or button.
+- **Root cause:** PredictiveBackHandler ran the BACK keyDown callback immediately instead of queueing it for processEvents() like older back handling, so game code ran at the wrong point in the lifecycle (libgdx/libgdx issue #7775).
+- **Fix:** Update to libGDX 1.14.2 or later, which includes pull request #7777 and runs the predictive back callback through processEvents(). Before upgrading, the reporter's workaround was to keep targeting Android 35 without enabling OnBackInvokedCallback.
+- **Trade-off:** None.
+- **Self-check (runtime):** On an Android 16 (API 36) device, run a build targeting SDK 36 that calls setCatchKey(Keys.BACK, true), and use the back gesture many times during gameplay and menus. Pass when: No random crash occurs and BACK is handled at the normal input-processing time.
+- **Playbooks:** [mobile/PLAYBOOK.md](../../engines/mobile/PLAYBOOK.md#wave-56-troubleshooting)
+- **Sources:** [1](https://github.com/libgdx/libgdx/issues/7775), [2](https://github.com/libgdx/libgdx/pull/7777)
+- **Attribution:** libGDX source, issues and pull requests, licensed Apache-2.0; content paraphrased
+
+### libGDX Json cannot read back a saved CharArray that contains digits or a closing brace (`fm_libgdx56_json_chararray_round_trip_fails_minimal_output`)
+- **Platforms / Engine / Language:** pc, mobile, web | `libgdx` | java_kotlin
+- **Symptom:** Loading a save written by libGDX Json throws SerializationException when a stored CharArray contains '0'-'9' or '}'.
+- **Root cause:** With the minimal OutputType, such CharArray values were written as bare strings; digits were read back as numbers and converted by code point, and a leading '}' was treated as structure (libgdx/libgdx pull request #7764).
+- **Fix:** Update to libGDX 1.14.2 or later, which includes pull request #7764 and quotes these values so CharArray round-trips.
+- **Trade-off:** Existing saves written by the broken version may still fail to load and need migration.
+- **Self-check (runtime):** Write a CharArray containing digits and '}' with Json using minimal output, then read it back. Pass when: The loaded CharArray equals the original and no SerializationException is thrown.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-56-troubleshooting), [mobile/PLAYBOOK.md](../../engines/mobile/PLAYBOOK.md#wave-56-troubleshooting), [pc/PLAYBOOK.md](../../engines/pc/PLAYBOOK.md#wave-56-troubleshooting)
+- **Sources:** [1](https://github.com/libgdx/libgdx/pull/7764)
+- **Attribution:** libGDX source, issues and pull requests, licensed Apache-2.0; content paraphrased
+
+### libGDX XmlReader.Element keeps its old parent after being moved (`fm_libgdx56_xmlreader_parent_not_updated_when_moving_elements`)
+- **Platforms / Engine / Language:** pc, mobile, web | `libgdx` | java_kotlin
+- **Symptom:** Moving an XML element to another parent leaves getParent() pointing at the old parent, so tree walks disagree with the child lists.
+- **Root cause:** The parent field of XmlReader.Element was set only in the constructor and never updated when the element was added to or removed from another element (libgdx/libgdx issue #7734).
+- **Fix:** Update to libGDX 1.14.2 or later, which includes pull request #7735 and updates the parent field on add and remove.
+- **Trade-off:** None.
+- **Self-check (runtime):** Remove a child element from one parent, add it to another, and call getParent() on it. Pass when: getParent() returns the new parent, and null after the element is removed without being re-added.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-56-troubleshooting), [mobile/PLAYBOOK.md](../../engines/mobile/PLAYBOOK.md#wave-56-troubleshooting), [pc/PLAYBOOK.md](../../engines/pc/PLAYBOOK.md#wave-56-troubleshooting)
+- **Sources:** [1](https://github.com/libgdx/libgdx/issues/7734), [2](https://github.com/libgdx/libgdx/pull/7735)
+- **Attribution:** libGDX source, issues and pull requests, licensed Apache-2.0; content paraphrased
+
+### libGDX iOS Preferences flush can corrupt the save file (`fm_libgdx56_ios_preferences_flush_not_atomic`)
+- **Platforms / Engine / Language:** mobile | `libgdx` | java_kotlin
+- **Symptom:** On iOS, saved preferences are sometimes corrupted or lost after the app is killed while saving.
+- **Root cause:** IOSPreferences.flush wrote the file in place; unlike the Android backend it was neither atomic nor asynchronous, and it wrote on the main thread (libgdx/libgdx pull request #7833).
+- **Fix:** Use a libGDX build that includes pull request #7833 (merged on master after libGDX 1.14.2 (released 2026-06-05), so it is not in any release yet), which makes the flush atomic. The fix still uses a deprecated NSDictionary write method until MobiVM adds the replacement binding.
+- **Trade-off:** The write still happens on the main thread.
+- **Self-check (runtime):** On iOS, flush preferences repeatedly while killing the app, then relaunch and load them. Pass when: Preferences always load as either the previous or the new complete contents, never a corrupted file.
+- **Playbooks:** [mobile/PLAYBOOK.md](../../engines/mobile/PLAYBOOK.md#wave-56-troubleshooting)
+- **Sources:** [1](https://github.com/libgdx/libgdx/pull/7833)
+- **Attribution:** libGDX source, issues and pull requests, licensed Apache-2.0; content paraphrased
+
+### libGDX I18NBundle.keys() leaves out keys inherited from parent bundles (`ch_libgdx56_i18nbundle_keys_omits_parent_bundle_keys`)
+- **Platforms / Engine / Language:** pc, mobile, web | `libgdx` | java_kotlin
+- **Symptom:** A tool that lists all translation keys misses keys defined only in a parent bundle.
+- **Root cause:** keys() returned only keys defined in the current bundle, and the parent field is private with no accessor (libgdx/libgdx pull request #7910).
+- **Fix:** Use a libGDX build that includes pull request #7910 (merged on master after libGDX 1.14.2 (released 2026-06-05), so it is not in any release yet) and call keys(true) to include parent keys without duplicates.
+- **Trade-off:** None.
+- **Self-check (static):** Load a child bundle with a parent and compare keys(true) with the union of keys in the hierarchy. Pass when: keys(true) returns every key in the hierarchy exactly once.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-56-troubleshooting), [mobile/PLAYBOOK.md](../../engines/mobile/PLAYBOOK.md#wave-56-troubleshooting), [pc/PLAYBOOK.md](../../engines/pc/PLAYBOOK.md#wave-56-troubleshooting)
+- **Sources:** [1](https://github.com/libgdx/libgdx/pull/7910)
+- **Attribution:** libGDX source, issues and pull requests, licensed Apache-2.0; content paraphrased
+
+### libGDX 3D model Node with a null id crashes node lookup or comparisons (`fm_libgdx56_model_node_id_null_crashes_lookup`)
+- **Platforms / Engine / Language:** pc, mobile, web | `libgdx` | java_kotlin
+- **Symptom:** Code that finds a model node or compares node.id.equals(...) crashes with a NullPointerException for nodes whose id was never set.
+- **Root cause:** Node.id defaulted to null, and getNode and id comparisons did not expect null (libgdx/libgdx pull request #7758).
+- **Fix:** Use a libGDX build that includes pull request #7758 (merged on master after libGDX 1.14.2 (released 2026-06-05), so it is not in any release yet), which defaults Node.id to an empty string. On 1.14.2, give every node an id or null-check before comparing.
+- **Trade-off:** None.
+- **Self-check (runtime):** Create a model Node without setting id, then call getNode and compare ids. Pass when: No NullPointerException occurs.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-56-troubleshooting), [mobile/PLAYBOOK.md](../../engines/mobile/PLAYBOOK.md#wave-56-troubleshooting), [pc/PLAYBOOK.md](../../engines/pc/PLAYBOOK.md#wave-56-troubleshooting)
+- **Sources:** [1](https://github.com/libgdx/libgdx/pull/7758)
+- **Attribution:** libGDX source, issues and pull requests, licensed Apache-2.0; content paraphrased
+
+### libGDX TextField crashes with StringIndexOutOfBoundsException after text changes (`fm_libgdx56_textfield_cursor_selection_invariants_break_on_text_change`)
+- **Platforms / Engine / Language:** pc, mobile, web | `libgdx` | java_kotlin
+- **Symptom:** Copying or editing a Scene2D TextField crashes with StringIndexOutOfBoundsException when the cursor or selection points past the text.
+- **Root cause:** TextField requires cursor and selectionStart to be valid indices, but those invariants were not enforced when the text changed (libgdx/libgdx pull request #7790).
+- **Fix:** Update to libGDX 1.14.2 or later, which includes pull request #7790 and enforces the cursor and selection invariants on text change.
+- **Trade-off:** None.
+- **Self-check (runtime):** Select text in a TextField, replace the text programmatically with a shorter string, then copy or cut. Pass when: No StringIndexOutOfBoundsException occurs and the cursor stays within the text.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-56-troubleshooting), [mobile/PLAYBOOK.md](../../engines/mobile/PLAYBOOK.md#wave-56-troubleshooting), [pc/PLAYBOOK.md](../../engines/pc/PLAYBOOK.md#wave-56-troubleshooting)
+- **Sources:** [1](https://github.com/libgdx/libgdx/pull/7790)
+- **Attribution:** libGDX source, issues and pull requests, licensed Apache-2.0; content paraphrased
+
+### Luau reports a type error because a ~= nil check leaves (string?) & ~nil (`fm_luau56_not_nil_refinement_of_blocked_type_not_simplified`)
+- **Platforms / Engine / Language:** roblox | `luau` | luau
+- **Symptom:** A nil check does not narrow a value, and the type error shows an intersection such as (string?) & ~nil.
+- **Root cause:** When refine<T, ~nil> ran while T was still blocked, it returned T & ~nil, which was never simplified after T was solved; this regressed with LuauDontBlockRefinementUnconditionally (luau-lang/luau pull request #3027).
+- **Fix:** Use Luau 0.748 or later, which includes pull request #3027; the ~nil case now waits on blocked types and unsolved type functions.
+- **Trade-off:** None.
+- **Self-check (build):** Run the type checker on the reproduction in pull request #3027. Pass when: No type error is reported for the ~= nil branch.
+- **Playbooks:** [roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md](../../engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md#wave-56-troubleshooting)
+- **Sources:** [1](https://github.com/luau-lang/luau/pull/3027)
+- **Attribution:** Luau source and pull requests, licensed MIT; content paraphrased
+
+### Luau treats (error)(...) or (assert)(false) as not terminating the function (`fm_luau56_grouped_error_call_loses_terminating_behavior`)
+- **Platforms / Engine / Language:** roblox | `luau` | luau
+- **Symptom:** A function that ends in a parenthesized error call reports FunctionExitsWithoutReturning, and later statements are not seen as unreachable.
+- **Root cause:** Control flow analysis recognized builtin error and assert(false) calls as terminating, but not when the callee was wrapped in parentheses (luau-lang/luau pull request #2694, issue #2674).
+- **Fix:** Use Luau 0.748 or later, which includes pull request #2694 and unwraps grouping around the callee. Or remove the parentheses around error or assert.
+- **Trade-off:** None.
+- **Self-check (build):** Type-check a function whose body is (error)("message") and is annotated to return never. Pass when: No FunctionExitsWithoutReturning error is reported.
+- **Playbooks:** [roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md](../../engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md#wave-56-troubleshooting)
+- **Sources:** [1](https://github.com/luau-lang/luau/pull/2694), [2](https://github.com/luau-lang/luau/issues/2674)
+- **Attribution:** Luau source and pull requests, licensed MIT; content paraphrased

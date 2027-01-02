@@ -2341,3 +2341,40 @@ Added by Wave 29 thin-coverage research (December 30, 2026). Each entry mirrors 
 - **Playbooks:** [godot/PLAYBOOK.md](../../engines/godot/PLAYBOOK.md#wave-46-troubleshooting), [pc/PLAYBOOK.md](../../engines/pc/PLAYBOOK.md#wave-46-troubleshooting)
 - **Sources:** [1](https://github.com/godotengine/godot-docs/blob/d9f779cf200bef3c865a76aa9b2e61cd90e85ed3/classes/class_timer.rst)
 - **Attribution:** Godot Engine documentation, licensed CC BY 3.0; content paraphrased
+
+## Wave 56: Challenge Playbook & Micro-Insights
+
+Added by Wave 56 thin-coverage research (January 2, 2027). Each entry mirrors its sharded micro-node and links to primary sources.
+
+### Roblox physics tuning copied from metric values is wrong because of stud, RMU and gravity units (`ch_roblox56_units_stud_rmu_and_default_gravity`)
+- **Platforms / Engine / Language:** roblox | `roblox` | luau
+- **Symptom:** Imported speeds, forces or gravity feel wrong because values in meters were entered as studs, or real-world gravity was assumed.
+- **Root cause:** Roblox units differ from metric: 1 stud is 28 cm, 1 RMU is 21.952 kg, 1 m/s is 3.57 studs/s, the default gravity is 196.2 studs/s^2 (54.936 m/s^2), and realistic gravity is 35 studs/s^2 (9.8 m/s^2).
+- **Fix:** Convert with the Roblox units tables before tuning velocities, forces, stiffness and damping, and decide deliberately whether to keep the default gravity or set Workspace.Gravity to 35 for realistic falls.
+- **Trade-off:** Changing gravity changes jump heights and fall timing across the whole game.
+- **Self-check (static):** Review physics constants in scripts against the Roblox units conversion tables. Pass when: Each constant is expressed in Roblox units, and gravity matches the intended feel.
+- **Playbooks:** [roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md](../../engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md#wave-56-troubleshooting)
+- **Sources:** [1](https://github.com/Roblox/creator-docs/blob/main/content/en-us/physics/units.md)
+- **Attribution:** Roblox Creator Documentation, licensed CC BY 4.0; content paraphrased
+
+### Regular content updates become unsustainable when each release needs new systems (`ch_roblox56_content_cadence_needs_existing_systems`)
+- **Platforms / Engine / Language:** roblox | `roblox` | none
+- **Symptom:** A plan for frequent updates stalls because every release adds new mechanics instead of small variations on existing ones.
+- **Root cause:** A content cadence relies on existing gameplay systems to produce small, frequent releases; adding new systems turns the content into an expansion that is hard to sustain (Roblox Creator Docs, Content updates).
+- **Fix:** Plan cadenced releases as art-based variations on existing systems, such as pets, items, maps or quests, choose content players regularly want using analytics and feedback, and keep new systems for larger expansions.
+- **Trade-off:** Variations are smaller than new features, so bigger changes still need separate expansion planning.
+- **Self-check (static):** For each planned update, list whether it needs new systems or only new assets for existing systems. Pass when: Cadenced updates need only assets or small variations on existing systems.
+- **Playbooks:** [roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md](../../engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md#wave-56-troubleshooting)
+- **Sources:** [1](https://github.com/Roblox/creator-docs/blob/main/content/en-us/production/game-design/content-updates.md)
+- **Attribution:** Roblox Creator Documentation, licensed CC BY 4.0; content paraphrased
+
+### A paper prototype seems fun but the digital version is not (`ch_roblox56_paper_prototype_false_positives`)
+- **Platforms / Engine / Language:** roblox, pc, mobile, web | `agnostic` | none
+- **Symptom:** A mechanic that was enjoyable with paper, dice or physical pieces feels flat or awkward on a phone or computer.
+- **Root cause:** Paper prototyping can produce false positives because some activities are more fun with physical objects than on a device, and it cannot simulate every mechanic (Roblox Creator Docs, Prototyping).
+- **Fix:** Use paper prototypes for quick system and UI exploration, then confirm the fun in a playable Studio or engine prototype before committing to production.
+- **Trade-off:** Paper prototypes are not reusable in the final game and must be rebuilt digitally.
+- **Self-check (runtime):** After a paper prototype playtest, build a small digital prototype of the same mechanic and playtest it on the target device. Pass when: The mechanic is still fun in the digital prototype on the target device.
+- **Playbooks:** [roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md](../../engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md#wave-56-troubleshooting), [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-56-troubleshooting), [mobile/PLAYBOOK.md](../../engines/mobile/PLAYBOOK.md#wave-56-troubleshooting), [pc/PLAYBOOK.md](../../engines/pc/PLAYBOOK.md#wave-56-troubleshooting)
+- **Sources:** [1](https://github.com/Roblox/creator-docs/blob/main/content/en-us/production/game-design/prototyping.md)
+- **Attribution:** Roblox Creator Documentation, licensed CC BY 4.0; content paraphrased

@@ -2768,3 +2768,95 @@ Added by Wave 30 thin-coverage research (December 30, 2026). Each entry mirrors 
 - **Playbooks:** [roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md](../../engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md#wave-54-troubleshooting)
 - **Sources:** [1](https://github.com/rojo-rbx/rojo/pull/1333)
 - **Attribution:** Rojo source and pull requests, licensed MPL-2.0; content paraphrased
+
+## Wave 56: Challenge Playbook & Micro-Insights
+
+Added by Wave 56 thin-coverage research (January 2, 2027). Each entry mirrors its sharded micro-node and links to primary sources.
+
+### libGDX Android crashes in updateSafeAreaInsets when window insets are null (`fm_libgdx56_android_safe_area_insets_null_window_insets_crash`)
+- **Platforms / Engine / Language:** mobile | `libgdx` | java_kotlin
+- **Symptom:** Some Android devices crash at surface creation with a NullPointerException in AndroidGraphics.updateSafeAreaInsets.
+- **Root cause:** updateSafeAreaInsets called getDisplayCutout() on the result of getRootWindowInsets() without checking for null (libgdx/libgdx issue #7772).
+- **Fix:** Update to libGDX 1.14.2 or later, which includes pull request #7782 that handles a null WindowInsets.
+- **Trade-off:** When insets are unavailable the safe area falls back to no insets.
+- **Self-check (log):** Check crash reports for NullPointerException in AndroidGraphics.updateSafeAreaInsets after upgrading. Pass when: No crashes are reported from updateSafeAreaInsets on the supported libGDX version.
+- **Playbooks:** [mobile/PLAYBOOK.md](../../engines/mobile/PLAYBOOK.md#wave-56-troubleshooting)
+- **Sources:** [1](https://github.com/libgdx/libgdx/issues/7772), [2](https://github.com/libgdx/libgdx/pull/7782)
+- **Attribution:** libGDX source, issues and pull requests, licensed Apache-2.0; content paraphrased
+
+### libGDX sets an Android display cutout mode that Android 35 ignores and Google Play warns about (`ch_libgdx56_android_cutout_mode_ignored_and_warned_on_android_35`)
+- **Platforms / Engine / Language:** mobile | `libgdx` | java_kotlin
+- **Symptom:** An upload targeting Android 35 gets a Google Play warning about deprecated cutout modes, and the configured cutout mode has no effect.
+- **Root cause:** Android 35 makes edge-to-edge the default and ignores the cutout modes introduced in Android 28, always using LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS (libgdx/libgdx pull request #7766).
+- **Fix:** Update to libGDX 1.14.2 or later, which includes pull request #7766 and no longer sets the cutout mode on Android 35 and later. Lay out HUD elements inside the safe area insets instead of relying on the cutout mode.
+- **Trade-off:** Edge-to-edge drawing means the game must pad UI away from cutouts itself.
+- **Self-check (build):** Upload or inspect an Android build targeting SDK 35 and check Play Console warnings and the window attributes. Pass when: No deprecated cutout-mode warning appears, and HUD elements stay clear of the display cutout.
+- **Playbooks:** [mobile/PLAYBOOK.md](../../engines/mobile/PLAYBOOK.md#wave-56-troubleshooting)
+- **Sources:** [1](https://github.com/libgdx/libgdx/pull/7766)
+- **Attribution:** libGDX source, issues and pull requests, licensed Apache-2.0; content paraphrased
+
+### libGDX iOS app force-exits whenever its UIScene disconnects, so normal exits look like crashes (`ch_libgdx56_ios_scene_disconnect_forces_exit_recorded_as_crash`)
+- **Platforms / Engine / Language:** mobile | `libgdx` | java_kotlin
+- **Symptom:** After the iOS backend moved to the scene-based life cycle, normal app shutdowns were forced exits that Apple could record as crashes.
+- **Root cause:** Pull request #7823 avoided scene reconnection by exiting whenever the UIScene disconnected, which also hit ordinary shutdowns (libgdx/libgdx pull request #7868).
+- **Fix:** Use a libGDX build that includes pull request #7868 (merged on master after libGDX 1.14.2 (released 2026-06-05), so it is not in any release yet), which forces exit only when the OS reconnects a scene after previously disconnecting it.
+- **Trade-off:** A real disconnect-and-reconnect from the OS still exits the app.
+- **Self-check (log):** Launch and close the iOS build normally several times and inspect crash reports in Xcode Organizer or the crash service. Pass when: Normal exits are not recorded as crashes, while an OS scene reconnection still exits cleanly.
+- **Playbooks:** [mobile/PLAYBOOK.md](../../engines/mobile/PLAYBOOK.md#wave-56-troubleshooting)
+- **Sources:** [1](https://github.com/libgdx/libgdx/pull/7823), [2](https://github.com/libgdx/libgdx/pull/7868)
+- **Attribution:** libGDX source, issues and pull requests, licensed Apache-2.0; content paraphrased
+
+### libGDX LWJGL3 game fails on Linux Wayland because the window position is unavailable (`fm_libgdx56_wayland_window_position_unavailable_breaks_density`)
+- **Platforms / Engine / Language:** pc | `libgdx` | java_kotlin
+- **Symptom:** On Wayland, calling density or monitor queries logs a GLFW_FEATURE_UNAVAILABLE error ('Wayland: The platform does not provide the window position') and can break startup.
+- **Root cause:** Lwjgl3Graphics.getMonitor() called glfwGetWindowPos, which Wayland does not support (libgdx/libgdx pull request #7862).
+- **Fix:** Use a libGDX build that includes pull request #7862 (merged on master after libGDX 1.14.2 (released 2026-06-05), so it is not in any release yet). The earlier workaround forced X11 with GLFW_PLATFORM_X11, which only works where X11 is available.
+- **Trade-off:** None.
+- **Self-check (log):** Run the desktop build in a Wayland session and call Gdx.graphics.getDensity(), watching the log. Pass when: No GLFW_FEATURE_UNAVAILABLE window-position error is logged and density is returned.
+- **Playbooks:** [pc/PLAYBOOK.md](../../engines/pc/PLAYBOOK.md#wave-56-troubleshooting)
+- **Sources:** [1](https://github.com/libgdx/libgdx/pull/7862), [2](https://github.com/libgdx/libgdx/issues/7817)
+- **Attribution:** libGDX source, issues and pull requests, licensed Apache-2.0; content paraphrased
+
+### model-viewer AR button does nothing on iOS when the model uses KTX2 textures (`fm_model_viewer56_ktx2_usdz_export_fails_for_quick_look`)
+- **Platforms / Engine / Language:** web, mobile | `web` | js_ts
+- **Symptom:** For a model with KHR_texture_basisu textures and no ios-src, preparing the USDZ fails with 'THREE.USDZExporter: setTextureUtils() must be called to process compressed textures', and tapping AR on iOS silently does nothing.
+- **Root cause:** USDZ export could not decompress KTX2 textures because the exporter had no decompress implementation (google/model-viewer pull request #5228).
+- **Fix:** Use a model-viewer build that includes pull request #5228 (merged on master after model-viewer v4.4.0 (released 2026-10-09), so it is not in a release yet), which gives USDZExporter a decompress implementation. On v4.4.0, supply an ios-src USDZ.
+- **Trade-off:** Decompression adds work when preparing the USDZ.
+- **Self-check (runtime):** Call prepareUSDZ() on a KTX2 model in model-viewer 4.4.0 and in a build with the fix. Pass when: prepareUSDZ() resolves and the AR button opens Quick Look.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-56-troubleshooting), [mobile/PLAYBOOK.md](../../engines/mobile/PLAYBOOK.md#wave-56-troubleshooting)
+- **Sources:** [1](https://github.com/google/model-viewer/pull/5228)
+- **Attribution:** model-viewer source, issues and pull requests, licensed Apache-2.0; content paraphrased
+
+### Roblox console players cannot see or reach parts of the UI (`ch_roblox56_console_ui_tv_safe_area_and_controller_navigation`)
+- **Platforms / Engine / Language:** roblox, console | `roblox` | luau
+- **Symptom:** On Xbox or PlayStation, important UI sits at screen edges that some TVs crop, or cannot be reached with the controller.
+- **Root cause:** Console players sit far from the screen, some TVs do not show content fully to the edges, and controller navigation is sequential (Roblox Creator Docs, Console development guidelines).
+- **Fix:** Use relative sizes and positions, keep important UI in TV-safe areas, make every interactive element reachable with directions, select and back, and show device-matching button icons with InputActionLabel or UserInputService:GetImageForKeyCode().
+- **Trade-off:** Safe-area padding leaves less room for UI.
+- **Self-check (runtime):** Play the game with a controller on a console or console emulation and try to reach every menu item, checking edges. Pass when: Every interactive element is reachable with the controller and important UI stays inside the TV-safe area.
+- **Playbooks:** [roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md](../../engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md#wave-56-troubleshooting)
+- **Sources:** [1](https://github.com/Roblox/creator-docs/blob/main/content/en-us/production/publishing/console-guidelines.md)
+- **Attribution:** Roblox Creator Documentation, licensed CC BY 4.0; content paraphrased
+
+### SUPRA-Tex looks MIT-licensed but its material adapter is non-commercial (`ch_supra_tex56_material_adapter_qwen_research_license_non_commercial`)
+- **Platforms / Engine / Language:** pc, web, mobile, roblox | `agnostic` | python
+- **Symptom:** A creator plans to ship game textures or models made with SUPRA-Tex commercially because the repository is labeled MIT.
+- **Root cause:** The SUPRA-Tex README says the original source and 3D completion weights are MIT, but the material adapter uses the Qwen Research License for non-commercial research and evaluation, and DINOv3 components use Meta's DINOv3 License. The Qwen license defines non-commercial as research or evaluation only.
+- **Fix:** Treat SUPRA-Tex material generation as non-commercial unless a separate commercial license is obtained from Qwen, and check DINOv3 terms. For commercial game assets, use a commercially licensed pipeline or get permission first. It needs Linux, an NVIDIA GPU and CUDA 12.4, or the Colab notebooks.
+- **Trade-off:** Avoiding it means giving up its single-image texturing until licensing is cleared.
+- **Self-check (static):** Read the license files for each SUPRA-Tex component before using outputs in a commercial game. Pass when: Every component used for commercial output has a license that allows commercial use, or written permission.
+- **Playbooks:** [roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md](../../engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md#wave-56-troubleshooting), [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-56-troubleshooting), [mobile/PLAYBOOK.md](../../engines/mobile/PLAYBOOK.md#wave-56-troubleshooting), [pc/PLAYBOOK.md](../../engines/pc/PLAYBOOK.md#wave-56-troubleshooting)
+- **Sources:** [1](https://github.com/Supra-3D/SUPRA-Tex), [2](https://huggingface.co/supra3d/supra-tex)
+- **Attribution:** SUPRA-Tex repository and model card license files; content paraphrased
+
+### Getty images are used as free game art without checking the Open Content mark (`ch_getty56_open_content_cc0_marked_items_only`)
+- **Platforms / Engine / Language:** pc, web, mobile, roblox, vr | `agnostic` | none
+- **Symptom:** A creator uses images from Getty without confirming they are Open Content, or implies Getty endorsement.
+- **Root cause:** Only Getty digital images marked with the CC0 public-domain icon are released under CC0 for commercial and noncommercial use; Getty Images is a separate commercial service, and third parties may still hold trademark, privacy or publicity rights.
+- **Fix:** Use only items marked as Open Content, do not suggest or imply Getty endorsement, and optionally credit 'Digital image courtesy of Getty's Open Content Program.' The program reports over 160,000 images since 2013.
+- **Trade-off:** Some marked images may still include third-party rights that need review.
+- **Self-check (static):** For each Getty image in the asset list, record that it shows the CC0 Open Content mark and check for visible trademarks or people. Pass when: Every Getty image used is marked Open Content, and no credit or marketing implies Getty endorsement.
+- **Playbooks:** [roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md](../../engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md#wave-56-troubleshooting), [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-56-troubleshooting), [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-56-troubleshooting), [mobile/PLAYBOOK.md](../../engines/mobile/PLAYBOOK.md#wave-56-troubleshooting), [pc/PLAYBOOK.md](../../engines/pc/PLAYBOOK.md#wave-56-troubleshooting)
+- **Sources:** [1](https://www.getty.edu/projects/open-content-program/), [2](https://www.getty.edu/projects/open-content-program/faqs/)
+- **Attribution:** J. Paul Getty Trust Open Content Program pages; content paraphrased

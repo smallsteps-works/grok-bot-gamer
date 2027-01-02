@@ -2870,3 +2870,51 @@ Merged from verified local-triage drafts (December 29, 2026). Each entry mirrors
 - **Playbooks:** [godot/PLAYBOOK.md](../../engines/godot/PLAYBOOK.md#wave-54-troubleshooting)
 - **Sources:** [1](https://github.com/godotengine/godot/pull/124878), [2](https://github.com/godotengine/godot/commit/5b879c5b)
 - **Attribution:** Godot Engine source and pull requests, licensed MIT; content paraphrased
+
+## Wave 56: Challenge Playbook & Micro-Insights
+
+Added by Wave 56 thin-coverage research (January 2, 2027). Each entry mirrors its sharded micro-node and links to primary sources.
+
+### bevy_replicon panics when registering more than 8 visibility scopes (`fm_bevy_replicon56_max_visibility_scopes_limited_to_eight`)
+- **Platforms / Engine / Language:** pc, web | `bevy_replicon` | rust
+- **Symptom:** A game with many visibility scopes panics while registering scopes, even though the scope mask is a 32-bit value.
+- **Root cause:** The max scopes check limited registrations to fewer than u8::BITS (8) instead of fewer than u32::BITS (32) (bevy_replicon commit 5da24af347).
+- **Fix:** Update to bevy_replicon 0.41.0 or later, which includes the max scopes fix.
+- **Trade-off:** None.
+- **Self-check (runtime):** Register 9 or more visibility scope types and start the app. Pass when: All scopes register without a panic, up to the 32-scope limit.
+- **Playbooks:** [pc/PLAYBOOK.md](../../engines/pc/PLAYBOOK.md#wave-56-troubleshooting)
+- **Sources:** [1](https://github.com/simgine/bevy_replicon/commit/5da24af34771b74f06fcc3823e49bf5963961ad7)
+- **Attribution:** bevy_replicon source and changelog, licensed MIT OR Apache-2.0; content paraphrased
+
+### bevy_replicon client handles server messages locally after the server disconnects it (`fm_bevy_replicon56_client_resends_messages_locally_after_disconnect`)
+- **Platforms / Engine / Language:** pc, web | `bevy_replicon` | rust
+- **Symptom:** After the server disconnects a client, for example for picking an occupied team, protocol events or messages are processed locally on that client as if it were a single-player game.
+- **Root cause:** Disconnected clients resend events locally to support single-player and listen-server modes, and events were reset before connecting rather than after disconnecting (bevy_replicon pull request #618).
+- **Fix:** Update to a bevy_replicon release that includes pull request #618 (included by 0.39.4), which resets events after disconnect so buffered messages are not resent locally.
+- **Trade-off:** None.
+- **Self-check (runtime):** Have the server disconnect a client that has pending protocol messages, then check whether the client applies them locally. Pass when: No protocol messages or events are applied locally after the disconnect.
+- **Playbooks:** [pc/PLAYBOOK.md](../../engines/pc/PLAYBOOK.md#wave-56-troubleshooting)
+- **Sources:** [1](https://github.com/simgine/bevy_replicon/pull/618)
+- **Attribution:** bevy_replicon source and changelog, licensed MIT OR Apache-2.0; content paraphrased
+
+### bevy_replicon client fails on removals or mutations for unknown or invalid entities (`fm_bevy_replicon56_removal_or_mutation_for_unknown_entity`)
+- **Platforms / Engine / Language:** pc, web | `bevy_replicon` | rust
+- **Symptom:** A client errors or misbehaves when a removal or mutation arrives for an entity that was already despawned, or that was disabled and then despawned.
+- **Root cause:** After entities were removed from the entity map on despawn, the mapping for a received entity might not exist; a mapping could also be invalid when the entity was disabled and despawned because the tracking observer did not run (bevy_replicon commit 32bf1544bc).
+- **Fix:** Update to bevy_replicon 0.42.1 or later, which handles removals and mutations for unknown or invalid entities gracefully and removes invalid mappings.
+- **Trade-off:** None.
+- **Self-check (runtime):** Despawn a replicated entity on the client, including one that was disabled first, and deliver a later removal or mutation for it. Pass when: The client continues without error and ignores the stale removal or mutation.
+- **Playbooks:** [pc/PLAYBOOK.md](../../engines/pc/PLAYBOOK.md#wave-56-troubleshooting)
+- **Sources:** [1](https://github.com/simgine/bevy_replicon/commit/32bf1544bc7275c21c4ec4a8c6c81da4972255e2)
+- **Attribution:** bevy_replicon source and changelog, licensed MIT OR Apache-2.0; content paraphrased
+
+### bevy_replicon server panics when an acknowledgement arrives from a disconnected client (`fm_bevy_replicon56_server_panics_on_acks_from_disconnected_clients`)
+- **Platforms / Engine / Language:** pc, web | `bevy_replicon` | rust
+- **Symptom:** The server crashes when a client disconnects while acknowledgements are still in flight.
+- **Root cause:** Backends might not discard messages immediately, so the server could still receive acks from clients that had disconnected and panicked on them (bevy_replicon commit 63a17a26df).
+- **Fix:** Update to bevy_replicon 0.40.4 or later, which ignores acks from disconnected clients.
+- **Trade-off:** None.
+- **Self-check (runtime):** Disconnect a client while it is sending acknowledgements and keep the server running. Pass when: The server ignores the late acknowledgements and does not panic.
+- **Playbooks:** [pc/PLAYBOOK.md](../../engines/pc/PLAYBOOK.md#wave-56-troubleshooting)
+- **Sources:** [1](https://github.com/simgine/bevy_replicon/commit/63a17a26df3f3c4818337f7edc21e5172ef754c1)
+- **Attribution:** bevy_replicon source and changelog, licensed MIT OR Apache-2.0; content paraphrased

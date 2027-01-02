@@ -3761,3 +3761,18 @@ Added by Wave 32 thin-coverage research (December 30, 2026). Each entry mirrors 
 - **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-45-troubleshooting)
 - **Sources:** [1](https://github.com/BabylonJS/Babylon.js/blob/9.40.0/packages/dev/core/src/Animations/rootMotion.ts), [2](https://github.com/BabylonJS/Babylon.js/blob/9.40.0/packages/dev/core/src/Animations/animationGroup.pure.ts)
 - **Attribution:** Babylon.js 9.40.0 source and documentation comments, licensed Apache-2.0; content paraphrased
+
+## Wave 56: Challenge Playbook & Micro-Insights
+
+Added by Wave 56 thin-coverage research (January 2, 2027). Each entry mirrors its sharded micro-node and links to primary sources.
+
+### glTF-Transform Meshopt compression distorts boolean or byte-aligned animation data (`fm_gltf_transform56_meshopt_distorts_unaligned_animation_data`)
+- **Platforms / Engine / Language:** web, pc | `web` | js_ts
+- **Symptom:** After Meshopt compression, animation data stored as 1-byte values plays back distorted.
+- **Root cause:** Meshopt encoding assumed a 4-byte stride, but boolean animation data is 1-byte aligned and animation accessors never use byte stride (donmccurdy/glTF-Transform pull request #1887).
+- **Fix:** Use a glTF-Transform build that includes pull request #1887, merged after v4.5.1 and not in that release. It skips Meshopt compression for animation data and accessors that are not 4-byte aligned.
+- **Trade-off:** Skipped accessors stay uncompressed, so the file is slightly larger.
+- **Self-check (build):** Compress a GLB with boolean animation output using Meshopt, decompress it, and compare animation samples with the original. Pass when: Animation samples match the original exactly.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-56-troubleshooting)
+- **Sources:** [1](https://github.com/donmccurdy/glTF-Transform/pull/1887)
+- **Attribution:** glTF-Transform source, issues and pull requests, licensed MIT; content paraphrased
