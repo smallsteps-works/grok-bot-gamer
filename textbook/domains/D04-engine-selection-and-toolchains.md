@@ -2081,6 +2081,20 @@ Optional graphics features and platform number conversion can look correct on on
 
 **Nodes:** `ch_pixisound53_assets_cannot_reload_removed_sound`, `ch_pixijs53_protocol_relative_url_joined_to_page_origin`, `ch_pixijs53_default_search_params_corrupt_data_and_blob_urls`, `ch_pixijs53_alias_added_again_keeps_old_src`
 
+### Wave 55 domain synopsis: D04
+
+**Luau 0.751, Rojo v7.8.1+, luau-lsp 1.71.0+, StyLua v2.7.0, and Wally v0.4.0-alpha.1 resolve key Roblox scripting, static-analysis, formatting, and CI toolchain failure modes. (syn_D04_roblox_luau_w55)**
+
+**Nodes:** `ch_luau55_block_too_big_error_lacks_type_and_limit`, `ch_luau55_select_first_arg_accepts_arbitrary_string`, `ch_rojo55_plugin_pasted_http_url_port_mismatch`, `ch_rojo55_serve_exposed_http_api_dns_rebinding`, `ch_rojo55_windows_verbatim_path_breaks_parent_dollar_path`, `ch_luaulsp55_nilable_instance_properties_rejected_as_type_error`, `ch_luaulsp55_autocomplete_uaf_crash_after_module_deleted`, `ch_luaulsp55_analyze_crashes_with_sourcemap_and_workspace_diagnostics`, `ch_stylua55_sort_requires_reorders_custom_require_shadowing`, `ch_stylua55_floor_division_panic_with_luau_only_feature`
+
+**Godot OpenXR Vendors 5.2.1-stable guards hybrid-app project settings, while Babylon.js WebXR-on-WebGPU fixes optional layers attachment and redundant texture view rebuilds. (syn_D04_xr_webgpu_w55)**
+
+**Nodes:** `ch_openxrvendors55_missing_hybrid_app_setting_error`, `ch_babylon55_webxr_webgpu_fails_without_layers_feature`, `ch_babylon55_webxr_webgpu_redundant_texture_view_rebuilds`
+
+**Bevy main (post-v0.20.1) prevents wgpu 31 WebGPU native-feature startup panics and raises workspace MSRV to Rust 1.101.0 so dependency resolution picks up patched zbus. (syn_D04_bevy_toolchain_w55)**
+
+**Nodes:** `ch_bevy55_webgpu_panics_requesting_native_only_wgpu_feature`, `ch_bevy55_msrv_rust_1_101_required_for_patched_zbus`
+
 ### Cross-domain links
 
 Typed edges that connect this domain to other domains after the Wave 4 merge. Hypothesis links are untested.
@@ -2837,3 +2851,172 @@ Added by Wave 31 thin-coverage research (December 30, 2026). Each entry mirrors 
 - **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-53-troubleshooting), [pc/PLAYBOOK.md](../../engines/pc/PLAYBOOK.md#wave-53-troubleshooting)
 - **Sources:** [1](https://github.com/simgine/bevy_replicon/blob/808a09535dc39c33320484230c38d49a2bcb7b17/src/shared/replication/visibility.rs)
 - **Attribution:** bevy_replicon source, dual-licensed MIT or Apache-2.0; content paraphrased
+
+## Wave 55: Challenge Playbook & Micro-Insights
+
+Added by Wave 55 thin-coverage research (January 2, 2027). Each entry mirrors its sharded micro-node and links to primary sources.
+
+### Luau 'block too big' allocation error hides which type exceeded its maximum byte limit (`ch_luau55_block_too_big_error_lacks_type_and_limit`)
+- **Platforms / Engine / Language:** roblox | `luau` | luau
+- **Symptom:** A Luau runtime script hits a generic 'block too big' memory allocation error without naming whether a string, buffer, or userdata allocation overflowed or what the maximum byte limit is.
+- **Root cause:** luaM_toobig emitted a single generic error string across lbuffer.cpp, lstring.cpp, and ludata.cpp without passing the allocation kind or maximum byte constant.
+- **Fix:** Update to Luau 0.751 or later (merged in pull request #2579), which reports 'memory allocation error: [string/buffer/userdata] too big (exceeds maximum of X bytes)'. On older runtimes, guard buffer.create and string allocations against MAX_BUFFER_SIZE before allocating.
+- **Trade-off:** No runtime overhead on valid allocations; error messages become immediately actionable during large-payload debugging.
+- **Self-check (runtime):** Call buffer.create with a size exceeding the runtime limit in a pcall and inspect the returned error message. Pass when: The error message identifies 'buffer too big' and states the maximum byte limit.
+- **Playbooks:** [roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md](../../engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md#wave-55-troubleshooting)
+- **Sources:** [1](https://github.com/luau-lang/luau/pull/2579), [2](https://github.com/luau-lang/luau/commit/b12d1dbfb015)
+- **Attribution:** Luau source and pull requests, licensed MIT; content paraphrased
+
+### Luau typechecker accepts arbitrary strings as the first argument to select() instead of number | '#' (`ch_luau55_select_first_arg_accepts_arbitrary_string`)
+- **Platforms / Engine / Language:** roblox | `luau` | luau
+- **Symptom:** Calling select('foo', a, b) passes Luau strict typechecking without a warning and throws a runtime bad-argument error when executed.
+- **Root cause:** EmbeddedBuiltinDefinitions.cpp typed the first parameter of select() as any string rather than the singleton union number | '#'.
+- **Fix:** Update to Luau 0.751 or later (pull request #3081, gated behind the LuauNarrowSelectSignature fast flag), which narrows select's first argument to number | '#'.
+- **Trade-off:** Code passing a dynamically typed string variable to select() now requires refining it to '#' or number before calling select().
+- **Self-check (static):** Run luau-analyze in --!strict mode on a file calling select('bad', 1, 2) with LuauNarrowSelectSignature enabled. Pass when: The typechecker reports a type error flagging that 'bad' cannot be converted to number | '#'.
+- **Playbooks:** [roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md](../../engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md#wave-55-troubleshooting)
+- **Sources:** [1](https://github.com/luau-lang/luau/pull/3081), [2](https://github.com/luau-lang/luau/commit/48dedaff5ade)
+- **Attribution:** Luau source and pull requests, licensed MIT; content paraphrased
+
+### Rojo Studio plugin fails to connect when a creator pastes a full http:// or https:// URL without manually overriding the port (`ch_rojo55_plugin_pasted_http_url_port_mismatch`)
+- **Platforms / Engine / Language:** roblox | `roblox` | luau
+- **Symptom:** Pasting a tunnel or reverse-proxy URL like https://my-dev-host/ into the Rojo Studio plugin leaves the default port 34872 active and fails to connect.
+- **Root cause:** parseAddress.lua did not infer standard ports (80/443) or strip trailing slashes and explicit ports from pasted http:// and https:// URLs.
+- **Fix:** On Rojo v7.8.1 and earlier, strip the scheme and trailing slash and enter host and port manually. Pull request #1375 (merged on master after v7.8.1, unreleased) automatically sets HTTP/HTTPS URL ports and trims trailing slashes in parseAddress.lua.
+- **Trade-off:** Custom non-standard ports still work when explicitly specified in the pasted URL or port field.
+- **Self-check (runtime):** Paste an https://host/ address into the Rojo Studio plugin connection dialog and verify the resolved host and port. Pass when: The plugin strips the trailing slash and selects port 443 (or 80 for http://) without manual port editing.
+- **Playbooks:** [roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md](../../engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md#wave-55-troubleshooting)
+- **Sources:** [1](https://github.com/rojo-rbx/rojo/pull/1375), [2](https://github.com/rojo-rbx/rojo/commit/8c3278c45d8f)
+- **Attribution:** Rojo source and pull requests, licensed MPL-2.0; content paraphrased
+
+### Rojo serve exposes an unauthenticated local HTTP API vulnerable to DNS rebinding and accidental LAN exposure (`ch_rojo55_serve_exposed_http_api_dns_rebinding`)
+- **Platforms / Engine / Language:** roblox | `roblox` | luau, rust
+- **Symptom:** A malicious browser tab can reach a developer's local rojo serve instance via DNS rebinding, or a developer unknowingly binds rojo serve to 0.0.0.0 without realizing the API has no authentication.
+- **Root cause:** Older rojo serve builds did not validate HTTP Host/Origin headers against loopback addresses or warn loudly when binding to non-loopback network interfaces.
+- **Fix:** Update to Rojo v7.7.0 or later (verified in v7.8.1, pull request #1270), which enforces Origin/Host validation against DNS rebinding and warns explicitly when serving on a non-loopback address.
+- **Trade-off:** Custom reverse proxies or tunnels must forward a matching Host header or use Rojo's explicit exposed-serve configuration.
+- **Self-check (runtime):** Start rojo serve on 127.0.0.1 and send an HTTP request with a spoofed Host header (e.g., Host: evil.example). Pass when: Rojo rejects the spoofed Host/Origin request instead of serving project files or API data.
+- **Playbooks:** [roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md](../../engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md#wave-55-troubleshooting)
+- **Sources:** [1](https://github.com/rojo-rbx/rojo/pull/1270), [2](https://github.com/rojo-rbx/rojo/commit/ac6941f05483)
+- **Attribution:** Rojo source and pull requests, licensed MPL-2.0; content paraphrased
+
+### Rojo on Windows fails when $path references parent directories (..) because std::fs::canonicalize returns verbatim \\?\ paths (`ch_rojo55_windows_verbatim_path_breaks_parent_dollar_path`)
+- **Platforms / Engine / Language:** roblox, pc | `roblox` | luau, rust
+- **Symptom:** A default.project.json using a relative $path that points outside the project folder (e.g., ../shared) fails to resolve on Windows even though it works on macOS and Linux.
+- **Root cause:** Rust's std::fs::canonicalize on Windows returns verbatim \\?\ paths, which the Windows OS API passes without normalizing '..' components.
+- **Fix:** Update to Rojo v7.7.1 or later (verified in v7.8.1, pull request #1295), which normalizes Windows verbatim paths in memofs before resolving relative $path entries.
+- **Trade-off:** None; restores cross-platform parity for monorepo Roblox projects sharing modules outside the project root.
+- **Self-check (build):** On Windows, run rojo build on a project whose default.project.json contains a $path entry pointing to ../shared. Pass when: rojo build exits 0 and includes the sibling shared modules in the output .rbxl/.rbxm.
+- **Playbooks:** [roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md](../../engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md#wave-55-troubleshooting), [pc/PLAYBOOK.md](../../engines/pc/PLAYBOOK.md#wave-55-troubleshooting)
+- **Sources:** [1](https://github.com/rojo-rbx/rojo/pull/1295), [2](https://github.com/rojo-rbx/rojo/commit/7ade19293cf7)
+- **Attribution:** Rojo source and pull requests, licensed MPL-2.0; content paraphrased
+
+### luau-lsp flags assigning nil to nil-able Roblox Instance properties (Adornee, Part0, NextSelectionUp) as a type error (`ch_luaulsp55_nilable_instance_properties_rejected_as_type_error`)
+- **Platforms / Engine / Language:** roblox | `luau` | luau
+- **Symptom:** Clearing optional Instance references such as BillboardGui.Adornee = nil, WeldConstraint.Part0 = nil, or GuiObject.NextSelectionUp = nil triggers false-positive type errors in luau-lsp.
+- **Root cause:** scripts/dumpRobloxTypes.py generated non-optional types for Roblox Instance properties that are legally nil before assignment or when cleared.
+- **Fix:** On luau-lsp 1.71.0 and earlier, use a temporary type cast (nil :: any) or custom definition override. Pull request #1722 (merged on main after 1.71.0, unreleased) marks verified nil-able Instance properties as optional in the generated Roblox type definitions.
+- **Trade-off:** Reading those properties in strict mode now requires a nil check, catching real null-dereference bugs at edit time.
+- **Self-check (static):** Run luau-lsp analyze on a --!strict script that assigns BillboardGui.Adornee = nil and GuiObject.NextSelectionUp = nil. Pass when: luau-lsp reports zero type errors on nil assignment and requires nil-narrowing before dereferencing those properties.
+- **Playbooks:** [roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md](../../engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md#wave-55-troubleshooting)
+- **Sources:** [1](https://github.com/JohnnyMorganz/luau-lsp/pull/1722), [2](https://github.com/JohnnyMorganz/luau-lsp/commit/11cd1681b59a)
+- **Attribution:** luau-lsp source and pull requests, licensed MIT; content paraphrased
+
+### luau-lsp crashes with a use-after-free in autocomplete after a required module file is deleted or renamed (`ch_luaulsp55_autocomplete_uaf_crash_after_module_deleted`)
+- **Platforms / Engine / Language:** roblox | `luau` | luau
+- **Symptom:** Deleting or renaming a .luau module that is required by an open file and then typing in the open file crashes the luau-lsp language server.
+- **Root cause:** Workspace.cpp left stale module references after erasing a required module from the workspace, causing subsequent hover/autocomplete queries to dereference freed memory.
+- **Fix:** Update to luau-lsp 1.71.0 or later (pull request #1649), which properly invalidates module references when a required file is erased.
+- **Trade-off:** None; eliminates editor language-server restarts during refactoring.
+- **Self-check (runtime):** Open foo.luau requiring ./required, trigger autocomplete, delete required.luau, and type in foo.luau. Pass when: luau-lsp stays alive and reports a missing-module diagnostic instead of crashing.
+- **Playbooks:** [roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md](../../engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md#wave-55-troubleshooting)
+- **Sources:** [1](https://github.com/JohnnyMorganz/luau-lsp/pull/1649), [2](https://github.com/JohnnyMorganz/luau-lsp/commit/9a2368fc721f)
+- **Attribution:** luau-lsp source and pull requests, licensed MIT; content paraphrased
+
+### luau-lsp analyze crashes in CI when both sourcemap and workspace diagnostics are enabled (`ch_luaulsp55_analyze_crashes_with_sourcemap_and_workspace_diagnostics`)
+- **Platforms / Engine / Language:** roblox | `luau` | luau
+- **Symptom:** Running 'luau-lsp analyze' with a Rojo sourcemap.json and workspace diagnostics enabled aborts with a crash instead of printing lint/type diagnostics.
+- **Root cause:** AnalyzeCli.cpp invoked workspace.setupWithConfiguration before required workspace state for sourcemap-backed workspace diagnostics was initialized.
+- **Fix:** Update to luau-lsp 1.71.0 or later (pull request #1669), which fixes CLI initialization order when sourcemap and workspace diagnostics are combined.
+- **Trade-off:** None; unblocks strict Rojo sourcemap typechecking in automated CI checks.
+- **Self-check (build):** Run luau-lsp analyze --sourcemap=sourcemap.json with workspace diagnostics enabled in settings. Pass when: The command completes without crashing and reports real diagnostics with a clean exit code.
+- **Playbooks:** [roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md](../../engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md#wave-55-troubleshooting)
+- **Sources:** [1](https://github.com/JohnnyMorganz/luau-lsp/pull/1669), [2](https://github.com/JohnnyMorganz/luau-lsp/commit/44407cd2d568)
+- **Attribution:** luau-lsp source and pull requests, licensed MIT; content paraphrased
+
+### StyLua sort_requires moves dependent requires above 'local require = require(...)' and breaks module loading (`ch_stylua55_sort_requires_reorders_custom_require_shadowing`)
+- **Platforms / Engine / Language:** roblox | `luau` | luau
+- **Symptom:** Enabling StyLua's sort_requires option reorders 'local require = require(...)' alphabetically below subsequent require() calls that depend on the shadowed loader, causing runtime require failures.
+- **Root cause:** sort_requires.rs treated 'local require = require(...)' as an ordinary sortable require statement rather than a barrier that later requires depend on.
+- **Fix:** Update to StyLua v2.7.0 or later (pull request #1185), which keeps 'local require = require(...)' ahead of the require statements that call it.
+- **Trade-off:** Requires before and after a shadowed local require are sorted within their own blocks rather than across the rebinding.
+- **Self-check (static):** Format a Luau file defining 'local require = require(loader)' followed by alphabetically earlier require('Alpha') calls using stylua --sort-requires. Pass when: 'local require = require(loader)' remains above all calls that invoke it.
+- **Playbooks:** [roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md](../../engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md#wave-55-troubleshooting)
+- **Sources:** [1](https://github.com/JohnnyMorganz/StyLua/pull/1185), [2](https://github.com/JohnnyMorganz/StyLua/commit/f45a10f541e2)
+- **Attribution:** StyLua source and pull requests, licensed MPL-2.0; content paraphrased
+
+### StyLua panics with 'unknown node DoubleSlash' on Luau floor division (//) when built with only the luau Cargo feature (`ch_stylua55_floor_division_panic_with_luau_only_feature`)
+- **Platforms / Engine / Language:** roblox | `luau` | luau, rust
+- **Symptom:** Formatting Luau code containing floor division (//) with comments or line wraps panics with 'unknown node DoubleSlash' in StyLua binaries compiled with --features luau (without lua53).
+- **Root cause:** trivia.rs and trivia_util.rs gated DoubleSlash token handling behind the lua53 feature flag instead of enabling it for both lua53 and luau.
+- **Fix:** Update to StyLua v2.7.0 or later (pull request #1192), which enables DoubleSlash trivia handling when the luau feature is active.
+- **Trade-off:** None; prevents formatter crashes on modern Luau arithmetic.
+- **Self-check (build):** Run a luau-feature StyLua binary on a file containing 'local x = a -- comment\n // b'. Pass when: StyLua formats the file with exit code 0 and no panic.
+- **Playbooks:** [roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md](../../engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md#wave-55-troubleshooting)
+- **Sources:** [1](https://github.com/JohnnyMorganz/StyLua/pull/1192), [2](https://github.com/JohnnyMorganz/StyLua/commit/540637f2c0f1)
+- **Attribution:** StyLua source and pull requests, licensed MPL-2.0; content paraphrased
+
+### Godot OpenXR Vendors plugin reads 'xr/hybrid_app/enabled' without checking if the ProjectSetting exists (`ch_openxrvendors55_missing_hybrid_app_setting_error`)
+- **Platforms / Engine / Language:** vr, mobile | `godot` | cpp, gdscript
+- **Symptom:** Projects using Godot OpenXR Vendors without hybrid app settings defined log missing-setting errors or misbehave during initialization and export.
+- **Root cause:** openxr_hybrid_app.cpp and editor_plugin.cpp called ProjectSettings::get_setting('xr/hybrid_app/enabled') unconditionally without first verifying has_setting().
+- **Fix:** Update to Godot OpenXR Vendors 5.2.1-stable or later (pull request #557), which checks whether 'xr/hybrid_app/enabled' exists before reading it.
+- **Trade-off:** Non-hybrid VR projects no longer need to define dummy hybrid_app project settings.
+- **Self-check (log):** Open and run a standard VR project with Godot OpenXR Vendors 5.2.1-stable where xr/hybrid_app/enabled is absent from project.godot. Pass when: Startup and export produce zero missing-setting errors for xr/hybrid_app/enabled.
+- **Playbooks:** [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-55-troubleshooting), [godot/PLAYBOOK.md](../../engines/godot/PLAYBOOK.md#wave-55-troubleshooting)
+- **Sources:** [1](https://github.com/GodotVR/godot_openxr_vendors/pull/557), [2](https://github.com/GodotVR/godot_openxr_vendors/commit/37ed653b5599)
+- **Attribution:** Godot OpenXR Vendors plugin source and pull requests, licensed MIT; content paraphrased
+
+### Babylon.js WebXR on WebGPU fails to attach XRGPUBinding on runtimes like visionOS Safari when 'layers' is unlisted (`ch_babylon55_webxr_webgpu_fails_without_layers_feature`)
+- **Platforms / Engine / Language:** vr, web | `babylon` | js_ts
+- **Symptom:** Starting a WebXR session over WebGPU on runtimes such as visionOS Safari fails or skips XRGPUBinding when the browser exposes XRGPUBinding.createProjectionLayer and the 'webgpu' session feature but keeps the 'layers' feature descriptor disabled by default.
+- **Root cause:** WebXRExperienceHelper and WebXRLayers required the 'layers' feature descriptor to be listed before attaching XRGPUBinding.
+- **Fix:** On Babylon.js 9.40.0 and earlier, avoid hard-requiring the 'layers' feature on WebGPU runtimes without it. Pull request #19572 (merged on master after 9.40.0, unreleased) keeps 'layers' optional unless required and attaches XRGPUBinding even when 'layers' is unlisted.
+- **Trade-off:** Unblocks WebXR-on-WebGPU sessions on visionOS Safari while preserving strict failure when an app explicitly marks layers as required.
+- **Self-check (runtime):** Request a WebXR session on a WebGPU runtime where 'layers' is disabled by default and verify XRGPUBinding projection layer creation. Pass when: The XR session initializes cleanly with XRGPUBinding attached and renders stereo frames.
+- **Playbooks:** [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-55-troubleshooting), [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-55-troubleshooting)
+- **Sources:** [1](https://github.com/BabylonJS/Babylon.js/pull/19572), [2](https://github.com/BabylonJS/Babylon.js/commit/f4aa97d9d060)
+- **Attribution:** Babylon.js source and pull requests, licensed Apache-2.0; content paraphrased
+
+### Babylon.js WebXR on WebGPU rebuilds color and depth texture views every frame even when the swapchain GPUTexture is unchanged (`ch_babylon55_webxr_webgpu_redundant_texture_view_rebuilds`)
+- **Platforms / Engine / Language:** vr, web | `babylon` | js_ts
+- **Symptom:** WebXR-on-WebGPU sessions incur avoidable per-frame CPU overhead and GPU wrapper churn in every eye view.
+- **Root cause:** WebXRWebGPURenderTargetTextureProvider._updateRenderTargetTextureFromGPUTextures called updateWrappedWebGPUTexture on both color and depth attachments on every XR frame per view even when XRGPUBinding returned the same GPUTexture handle.
+- **Fix:** Pull request #19501 (merged on master after Babylon.js 9.40.0, unreleased) caches the wrapped sub-image GPUTexture references and skips redundant texture view rebuilds when unchanged.
+- **Trade-off:** Zero visual change; reduces per-frame WebGPU wrapper allocation in stereo XR loops.
+- **Self-check (measure):** Profile a stereo WebXR-on-WebGPU frame loop and count updateWrappedWebGPUTexture calls when swapchain GPUTextures repeat. Pass when: Texture views are rebuilt only when the underlying sub-image GPUTexture reference changes.
+- **Playbooks:** [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-55-troubleshooting), [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-55-troubleshooting)
+- **Sources:** [1](https://github.com/BabylonJS/Babylon.js/pull/19501), [2](https://github.com/BabylonJS/Babylon.js/commit/675194303cb4)
+- **Attribution:** Babylon.js source and pull requests, licensed Apache-2.0; content paraphrased
+
+### Bevy WebGPU builds panic at device creation on wgpu 31 when requesting native-only TEXTURE_ADAPTER_SPECIFIC_FORMAT_FEATURES (`ch_bevy55_webgpu_panics_requesting_native_only_wgpu_feature`)
+- **Platforms / Engine / Language:** web | `bevy` | rust
+- **Symptom:** A Bevy app targeting WASM/WebGPU panics immediately during renderer initialization with an unsupported-feature device creation error after upgrading to wgpu 31.
+- **Root cause:** Unlike wgpu 30 which silently ignored unsupported feature requests, wgpu 31 fails device creation when native-only features like TEXTURE_ADAPTER_SPECIFIC_FORMAT_FEATURES are requested on WebGPU.
+- **Fix:** Pull request #27113 (merged on main after Bevy v0.20.1, unreleased) strips native-only feature flags in crates/bevy_render/src/settings.rs on WebGPU targets. On older Bevy builds, filter WgpuFeatures to adapter.features() before device creation.
+- **Trade-off:** Prevents hard startup crashes on WebGPU browsers while retaining full native feature sets on desktop.
+- **Self-check (runtime):** Build a Bevy app for wasm32-unknown-unknown with WebGPU enabled and launch it in Chrome/Safari WebGPU. Pass when: GPU device creation succeeds without panicking on unsupported native-only features.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-55-troubleshooting)
+- **Sources:** [1](https://github.com/bevyengine/bevy/pull/27113), [2](https://github.com/bevyengine/bevy/commit/fdcbd915283c)
+- **Attribution:** Bevy Engine source and pull requests, dual-licensed MIT or Apache-2.0; content paraphrased
+
+### Bevy fresh Cargo resolution on Rust < 1.101.0 pins vulnerable zbus/zvariant versions and fails security advisories (`ch_bevy55_msrv_rust_1_101_required_for_patched_zbus`)
+- **Platforms / Engine / Language:** pc, web, mobile | `bevy` | rust
+- **Symptom:** A fresh 'cargo build' or 'cargo deny check advisories' on Bevy main fails with RUSTSEC-2026-0724/0740/0741 against zbus 5.13.2 / zvariant 5.9.2 when Cargo's MSRV-aware resolver is capped below Rust 1.101.0.
+- **Root cause:** Because Cargo.lock is not committed for libraries, lower rust-version declarations held Cargo's resolver back from selecting patched zbus releases requiring Rust 1.101.0.
+- **Fix:** Upgrade the Rust toolchain to 1.101.0+ when building Bevy main (pull request #27301, merged on main after v0.20.1, unreleased, raises every declared MSRV to 1.101.0).
+- **Trade-off:** Requires updating CI rustup toolchains to 1.101.0+, in exchange for clean cargo-deny security audits.
+- **Self-check (build):** Run rustc --version and cargo deny check advisories on a fresh lockfile build. Pass when: Rust is >= 1.101.0 and zbus/zvariant resolve to patched versions with zero advisory failures.
+- **Playbooks:** [pc/PLAYBOOK.md](../../engines/pc/PLAYBOOK.md#wave-55-troubleshooting)
+- **Sources:** [1](https://github.com/bevyengine/bevy/pull/27301), [2](https://github.com/bevyengine/bevy/commit/b75b68ad83f3)
+- **Attribution:** Bevy Engine source and pull requests, dual-licensed MIT or Apache-2.0; content paraphrased

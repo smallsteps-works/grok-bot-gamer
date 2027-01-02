@@ -1397,6 +1397,20 @@ Release builds must survive weak devices and networks. Phaser AUTO threw when We
 - `ch_web51_astc_hdr_profile_not_supported` (D16) **pairs_with** `ch_web51_float_texture_linear_filter_incomplete` (D08): Both require checking a specific graphics capability instead of assuming a general extension implies it.
 - `ch_web51_indexeddb_rollback_version_error` (D16) **pairs_with** `ch_web51_indexeddb_save_data_clone_error` (D12): Both require preserving the previous browser save after an error.
 
+### Wave 55 domain synopsis: D16
+
+**Roblox publishing workflows must account for the 30-day experience genre change cooldown, the 500 MB + 1 MB/lifetime-player Extended Services DataStore base, and non-zero Wally publish exit codes. (syn_D16_roblox_liveops_w55)**
+
+**Nodes:** `ch_wally55_publish_exits_zero_on_registry_rejection`, `ch_roblox55_experience_genre_change_30_day_cooldown`, `ch_roblox55_extended_services_datastore_storage_base_500mb`
+
+**Godot 4.8+ and OpenXR Vendors 5.2.1-stable resolve Android XR eye-tracking permissions, hybrid-app detection, iOS/visionOS release provisioning UUIDs, Android GDExtension paths, and LipO page-aligned binary crashes. (syn_D16_godot_export_w55)**
+
+**Nodes:** `ch_openxrvendors55_hybrid_app_detection_order_android`, `ch_openxrvendors55_eye_tracked_foveated_rendering_missing_permission`, `ch_godot55_ios_visionos_release_provisioning_profile_reads_debug_env`, `ch_godot55_android_gdextension_uses_copied_lib_path_not_source`, `ch_godot55_lipo_export_crashes_when_binary_size_page_aligned`
+
+**Phaser v4.3.0 VisibilityHandler migration, PixiJS v8.24.0 protocol-relative CDN URL and alias-override fixes, Three.js r188 fetch priority/cache controls, PlayCanvas glTF texture embedding, and Bevy mobile settings paths streamline web and mobile publishing. (syn_D16_web_cdn_publishing_w55)**
+
+**Nodes:** `ch_phaser55_visibility_handler_removed_moved_into_game`, `ch_pixijs55_protocol_relative_cdn_urls_404_as_relative_paths`, `ch_bevy55_mobile_ignores_bevy_settings_dir_env`, `ch_playcanvas55_gltf_exporter_reencodes_textures_needs_cpu_copy`, `ch_pixijs55_assets_resolver_stale_src_on_readded_alias`, `ch_threejs55_loaders_lack_fetch_priority_and_http_cache_controls`
+
 ### Cross-domain links
 
 Typed edges that connect this domain to other domains after the Wave 3 merge. Hypothesis links are untested.
@@ -2457,3 +2471,161 @@ Added by Wave 31 thin-coverage research (December 30, 2026). Each entry mirrors 
 - **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-51-troubleshooting)
 - **Sources:** [1](https://github.com/w3c/IndexedDB/blob/f9f83f196f8501429282ff1747ebcbe35d41381a/index.bs)
 - **Attribution:** w3c/IndexedDB specification, licensed under the W3C Document License; content paraphrased
+
+## Wave 55: Challenge Playbook & Micro-Insights
+
+Added by Wave 55 thin-coverage research (January 2, 2027). Each entry mirrors its sharded micro-node and links to primary sources.
+
+### Wally publish exits with code 0 even when the package registry rejects the upload (`ch_wally55_publish_exits_zero_on_registry_rejection`)
+- **Platforms / Engine / Language:** roblox | `roblox` | luau, rust
+- **Symptom:** A CI release workflow running 'wally publish' reports green success even though the registry returned an HTTP 4xx/5xx rejection and the package was never published.
+- **Root cause:** src/commands/publish.rs printed the HTTP error status and body to stdout and returned Ok(()) instead of returning an error.
+- **Fix:** Update to Wally v0.4.0-alpha.1 or later (pull request #274), which bails with a non-zero exit code when response.status().is_success() is false. On older Wally releases, parse stdout for 'Error:' in CI scripts.
+- **Trade-off:** CI pipelines fail loudly on rejected package versions, preventing silent release-tag drift.
+- **Self-check (build):** Run wally publish against a mock or rejected package version in CI and inspect $?. Pass when: wally publish returns a non-zero exit status whenever the registry returns a non-2xx HTTP status.
+- **Playbooks:** [roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md](../../engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md#wave-55-troubleshooting)
+- **Sources:** [1](https://github.com/UpliftGames/wally/pull/274), [2](https://github.com/UpliftGames/wally/commit/1dafb5bcbdcf)
+- **Attribution:** Wally source and pull requests, licensed MPL-2.0; content paraphrased
+
+### Roblox Creator Dashboard locks experience genre changes for 30 days after each update (`ch_roblox55_experience_genre_change_30_day_cooldown`)
+- **Platforms / Engine / Language:** roblox | `roblox` | luau
+- **Symptom:** A team experimenting with Roblox discovery categories updates an experience's genre on Creator Dashboard and is locked out from changing it again during a launch campaign.
+- **Root cause:** Roblox enforces a 30-day cooldown between experience genre changes (updated from the older 3-month rule documented in Roblox/creator-docs#1604).
+- **Fix:** Validate genre and subgenre classification against Roblox's official Experience Genres taxonomy before public launch, and schedule any genre re-categorization at least 30 days apart.
+- **Trade-off:** Prevents rapid A/B testing of storefront genre tags, so genre positioning must be settled during pre-launch playtesting.
+- **Self-check (static):** Include a pre-launch checklist item verifying the selected Roblox experience genre and subgenre against Creator Docs before publishing. Pass when: The target genre matches the core gameplay loop and no genre change is planned within the next 30 days.
+- **Playbooks:** [roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md](../../engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md#wave-55-troubleshooting)
+- **Sources:** [1](https://github.com/Roblox/creator-docs/pull/1604), [2](https://github.com/Roblox/creator-docs/commit/95480d25138a)
+- **Attribution:** Roblox Creator Documentation, licensed CC BY 4.0; content paraphrased
+
+### Roblox Extended Services DataStore storage quota starts at a 500 MB base (+ 1 MB per lifetime player), not 100 MB (`ch_roblox55_extended_services_datastore_storage_base_500mb`)
+- **Platforms / Engine / Language:** roblox | `roblox` | luau
+- **Symptom:** Capacity spreadsheets built from outdated Extended Services documentation underestimate free base DataStore storage by 5x (100 MB vs 500 MB), triggering premature archival or over-budgeting.
+- **Root cause:** The Extended Services pricing table previously listed a stale 100 MB base instead of matching the DataStore limits specification of 500 MB + 1 MB x lifetime players (corrected in Roblox/creator-docs#1605).
+- **Fix:** Budget DataStore storage against the verified formula 500 MB + (1 MB * lifetime players) and monitor per-player save payload sizes so growth stays below 1 MB per lifetime player.
+- **Trade-off:** Keeping per-player saves well under 1 MB ensures storage scales linearly with player count without hitting Extended Services overage charges.
+- **Self-check (measure):** Measure serialized DataStore payload size per player across 100 test saves and compare projected storage against 500 MB + 1 MB * lifetime players. Pass when: Mean per-player storage remains comfortably below 1 MB and total usage stays within quota.
+- **Playbooks:** [roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md](../../engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md#wave-55-troubleshooting)
+- **Sources:** [1](https://github.com/Roblox/creator-docs/pull/1605), [2](https://github.com/Roblox/creator-docs/commit/b91e9fe89a57)
+- **Attribution:** Roblox Creator Documentation, licensed CC BY 4.0; content paraphrased
+
+### Godot OpenXR Vendors Android hybrid app detection fails when checked before verifying the hybrid app feature flag (`ch_openxrvendors55_hybrid_app_detection_order_android`)
+- **Platforms / Engine / Language:** vr, mobile | `godot` | cpp, gdscript
+- **Symptom:** Exported Android XR / Meta Quest APKs misdetect hybrid 2D-panel/spatial launch mode when xr/hybrid_app/enabled is evaluated before confirming the hybrid app feature is present.
+- **Root cause:** GodotOpenXRHybridAppInternal.kt queried xr/hybrid_app/enabled before checking whether the hybrid app feature was enabled in the build.
+- **Fix:** Update to Godot OpenXR Vendors 5.2.1-stable or later (pull request #558), which checks for the hybrid app feature before reading xr/hybrid_app/enabled.
+- **Trade-off:** Prevents false hybrid-mode activation in pure immersive Android builds.
+- **Self-check (runtime):** Export both a standard immersive APK and a hybrid APK with Godot OpenXR Vendors 5.2.1-stable and launch each on headset. Pass when: The immersive APK launches directly into XR without hybrid-panel fallback, and the hybrid APK detects its configured mode.
+- **Playbooks:** [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-55-troubleshooting), [godot/PLAYBOOK.md](../../engines/godot/PLAYBOOK.md#wave-55-troubleshooting), [mobile/PLAYBOOK.md](../../engines/mobile/PLAYBOOK.md#wave-55-troubleshooting)
+- **Sources:** [1](https://github.com/GodotVR/godot_openxr_vendors/pull/558), [2](https://github.com/GodotVR/godot_openxr_vendors/commit/38bbab5fff85)
+- **Attribution:** Godot OpenXR Vendors plugin source and pull requests, licensed MIT; content paraphrased
+
+### Godot OpenXR Vendors omits Android eye-tracking permission when eye-tracked foveated rendering is enabled without eye-gaze interaction (`ch_openxrvendors55_eye_tracked_foveated_rendering_missing_permission`)
+- **Platforms / Engine / Language:** vr, mobile | `godot` | cpp
+- **Symptom:** Enabling eye-tracked foveated rendering on Android XR or Meta Quest builds fails silently at runtime because the APK manifest lacks the eye-tracking permission unless eye-gaze interaction is also enabled.
+- **Root cause:** android_xr_export_plugin.cpp and meta_export_plugin.cpp only injected the eye-tracking Android permission when eye-gaze interaction was enabled, ignoring standalone eye-tracked foveated rendering.
+- **Fix:** Update to Godot OpenXR Vendors 5.2.0-stable or later (verified in 5.2.1-stable, pull request #551), which automatically requests the eye-tracking permission whenever eye-tracked foveated rendering is enabled.
+- **Trade-off:** Users see the OS eye-tracking permission prompt at launch, which is required by store policy for dynamic foveation.
+- **Self-check (build):** Enable eye-tracked foveated rendering with eye-gaze interaction disabled, export an Android APK, and inspect AndroidManifest.xml. Pass when: The exported manifest declares the required eye-tracking permission for Android XR / Meta.
+- **Playbooks:** [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-55-troubleshooting), [godot/PLAYBOOK.md](../../engines/godot/PLAYBOOK.md#wave-55-troubleshooting), [mobile/PLAYBOOK.md](../../engines/mobile/PLAYBOOK.md#wave-55-troubleshooting)
+- **Sources:** [1](https://github.com/GodotVR/godot_openxr_vendors/pull/551), [2](https://github.com/GodotVR/godot_openxr_vendors/commit/4d2623bfea27)
+- **Attribution:** Godot OpenXR Vendors plugin source and pull requests, licensed MIT; content paraphrased
+
+### Phaser v4.3.0 removes standalone Phaser.Core.VisibilityHandler() and moves tab-visibility handling into Game (`ch_phaser55_visibility_handler_removed_moved_into_game`)
+- **Platforms / Engine / Language:** web, mobile | `phaser` | js_ts
+- **Symptom:** Web portal wrappers or custom analytics/ad-pause hooks that instantiate or monkey-patch Phaser.Core.VisibilityHandler() throw undefined errors after upgrading to Phaser v4.3.0.
+- **Root cause:** Pull request #7438 removed Phaser.Core.VisibilityHandler() as a breaking change and moved visibility, blur, and focus handling directly into Phaser.Game.
+- **Fix:** Subscribe to Phaser.Core.Events.HIDDEN, VISIBLE, BLUR, and FOCUS on game.events instead of referencing Phaser.Core.VisibilityHandler().
+- **Trade-off:** Cleaner lifecycle ownership inside Game, but requires updating any portal SDK integration that touched VisibilityHandler directly.
+- **Self-check (static):** Grep the codebase for VisibilityHandler and verify ad/audio pause hooks listen to game.events. Pass when: Zero references to Phaser.Core.VisibilityHandler remain and tab-switch audio/pause works in Phaser v4.3.0.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-55-troubleshooting)
+- **Sources:** [1](https://github.com/phaserjs/phaser/pull/7438), [2](https://github.com/phaserjs/phaser/commit/2737aeff63e5)
+- **Attribution:** Phaser source and pull requests, licensed MIT; content paraphrased
+
+### PixiJS Assets.load() turns protocol-relative CDN URLs ('//cdn.example.com/...') into broken 404 relative paths (`ch_pixijs55_protocol_relative_cdn_urls_404_as_relative_paths`)
+- **Platforms / Engine / Language:** web, mobile | `pixijs` | js_ts
+- **Symptom:** Calling Assets.load('//cdn.example.com/img/bunny.png') on a published web game requests https://game.example.com/cdn.example.com/img/bunny.png and fails with HTTP 404.
+- **Root cause:** src/utils/path.ts treated '//' prefixes as ordinary relative paths instead of resolving them against the current page's protocol.
+- **Fix:** Update to PixiJS v8.24.0 or later (pull request #12522), which resolves protocol-relative URLs using the page's protocol (or specify explicit https:// CDN URLs).
+- **Trade-off:** Explicit https:// URLs remain best practice, while v8.24.0 prevents 404s when third-party web portals inject protocol-relative asset manifests.
+- **Self-check (runtime):** Resolve a protocol-relative URL '//cdn.example.com/sprite.png' via PixiJS path utilities or Assets.load on an https:// page. Pass when: The resolved request URL is 'https://cdn.example.com/sprite.png' rather than prefixed with the page origin.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-55-troubleshooting)
+- **Sources:** [1](https://github.com/pixijs/pixijs/pull/12522), [2](https://github.com/pixijs/pixijs/commit/b384afce0e10)
+- **Attribution:** PixiJS source and pull requests, licensed MIT; content paraphrased
+
+### Godot iOS and visionOS export reads ENV_APPLE_PLATFORM_PROFILE_UUID_DEBUG instead of _RELEASE for release provisioning profiles (`ch_godot55_ios_visionos_release_provisioning_profile_reads_debug_env`)
+- **Platforms / Engine / Language:** mobile, vr | `godot` | cpp
+- **Symptom:** CI pipelines exporting iOS or visionOS release builds via environment variables fail code signing or sign with the debug provisioning profile because the release UUID env var is ignored.
+- **Root cause:** editor_export_platform_apple_embedded.h passed ENV_APPLE_PLATFORM_PROFILE_UUID_DEBUG instead of ENV_APPLE_PLATFORM_PROFILE_UUID_RELEASE when resolving release_provisioning_profile_uuid.
+- **Fix:** On Godot 4.8-stable and earlier, set application/provisioning_profile_uuid_release directly in export_presets.cfg during CI. Pull request #126548 (merged on master after 4.8-stable, unreleased) fixes the env var lookup to ENV_APPLE_PLATFORM_PROFILE_UUID_RELEASE.
+- **Trade-off:** Prevents accidental App Store / TestFlight upload rejections due to debug provisioning profiles.
+- **Self-check (build):** Export an iOS/visionOS release IPA in CI with distinct debug and release provisioning profile UUID env vars set and inspect embedded.mobileprovision. Pass when: The exported release IPA embeds the release provisioning profile UUID.
+- **Playbooks:** [godot/PLAYBOOK.md](../../engines/godot/PLAYBOOK.md#wave-55-troubleshooting), [mobile/PLAYBOOK.md](../../engines/mobile/PLAYBOOK.md#wave-55-troubleshooting), [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-55-troubleshooting)
+- **Sources:** [1](https://github.com/godotengine/godot/pull/126548), [2](https://github.com/godotengine/godot/commit/d55ddfff0d45)
+- **Attribution:** Godot Engine source and pull requests, licensed MIT; content paraphrased
+
+### Godot on Android resolves GDExtension library path to the temporary copy instead of the packaged source path (`ch_godot55_android_gdextension_uses_copied_lib_path_not_source`)
+- **Platforms / Engine / Language:** mobile, vr | `godot` | cpp
+- **Symptom:** Android mobile and Quest/Android XR builds using GDExtensions fail to locate sibling native assets or break path-based extension resolution because OS_Android reports the copied cache path rather than the source library path.
+- **Root cause:** platform/android/os_android.cpp returned the temporary copied .so path when loading GDExtension libraries on Android.
+- **Fix:** On Godot 4.8-stable and earlier, avoid deriving asset paths from the loaded GDExtension binary path on Android. Pull request #126792 (merged on master after 4.8-stable, unreleased) updates OS_Android to use the source library path for GDExtensions.
+- **Trade-off:** Aligns Android GDExtension path resolution with desktop and iOS exports.
+- **Self-check (runtime):** Export an Android APK with a GDExtension plugin and inspect the resolved library path logged at startup. Pass when: The GDExtension loads cleanly and resolves against the source library path.
+- **Playbooks:** [godot/PLAYBOOK.md](../../engines/godot/PLAYBOOK.md#wave-55-troubleshooting), [mobile/PLAYBOOK.md](../../engines/mobile/PLAYBOOK.md#wave-55-troubleshooting), [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-55-troubleshooting)
+- **Sources:** [1](https://github.com/godotengine/godot/pull/126792), [2](https://github.com/godotengine/godot/commit/b5b348525cab)
+- **Attribution:** Godot Engine source and pull requests, licensed MIT; content paraphrased
+
+### Godot universal macOS/iOS LipO exporter crashes when an input binary's byte size is an exact multiple of the page size (`ch_godot55_lipo_export_crashes_when_binary_size_page_aligned`)
+- **Platforms / Engine / Language:** pc, mobile | `godot` | cpp
+- **Symptom:** Exporting a universal Apple binary intermittently crashes inside Godot's built-in LipO packer whenever one architecture slice happens to land on an exact page-size boundary.
+- **Root cause:** editor/export/lipo.cpp and FileAccessPackedByteArray mishandled zero-padding edge cases when a slice size was already aligned to the page size.
+- **Fix:** Update to Godot 4.8-stable or later (pull request #125595, backported to 4.7 via #125600), which handles page-aligned binary slices cleanly in LipO.
+- **Trade-off:** None; eliminates seemingly random Apple release export crashes caused by minor binary size changes.
+- **Self-check (build):** Run Godot's LipO universal binary export with a test binary padded to an exact 4096/16384-byte multiple. Pass when: LipO produces a valid universal Mach-O binary with exit code 0.
+- **Playbooks:** [godot/PLAYBOOK.md](../../engines/godot/PLAYBOOK.md#wave-55-troubleshooting), [pc/PLAYBOOK.md](../../engines/pc/PLAYBOOK.md#wave-55-troubleshooting), [mobile/PLAYBOOK.md](../../engines/mobile/PLAYBOOK.md#wave-55-troubleshooting)
+- **Sources:** [1](https://github.com/godotengine/godot/pull/125595), [2](https://github.com/godotengine/godot/commit/d8bde8186fd8)
+- **Attribution:** Godot Engine source and pull requests, licensed MIT; content paraphrased
+
+### Bevy mobile builds on iOS and Android ignore BEVY_SETTINGS_DIR, breaking sandboxed preferences persistence (`ch_bevy55_mobile_ignores_bevy_settings_dir_env`)
+- **Platforms / Engine / Language:** mobile | `bevy` | rust
+- **Symptom:** Setting BEVY_SETTINGS_DIR to the mobile app's writable sandbox directory has no effect on iOS or Android, causing Bevy Settings reads/writes to fail on read-only paths.
+- **Root cause:** crates/bevy_platform/src/dirs/mod.rs did not honor BEVY_SETTINGS_DIR across all Unix targets including iOS and Android.
+- **Fix:** Pull request #26303 (merged on main after Bevy v0.20.1, unreleased) honors BEVY_SETTINGS_DIR on all Unix platforms including iOS and Android so mobile launchers can point Bevy at the app sandbox directory.
+- **Trade-off:** Requires the native iOS/Android host wrapper to set BEVY_SETTINGS_DIR to the OS sandbox documents/files directory before Bevy boots.
+- **Self-check (runtime):** Set BEVY_SETTINGS_DIR to the iOS/Android app sandbox path at startup and verify Bevy Settings writes persist across app restarts. Pass when: Settings files are created inside the sandbox directory and reload on next launch.
+- **Playbooks:** [mobile/PLAYBOOK.md](../../engines/mobile/PLAYBOOK.md#wave-55-troubleshooting)
+- **Sources:** [1](https://github.com/bevyengine/bevy/pull/26303), [2](https://github.com/bevyengine/bevy/commit/37f26e0fd378)
+- **Attribution:** Bevy Engine source and pull requests, dual-licensed MIT or Apache-2.0; content paraphrased
+
+### PlayCanvas glTF exporter forces GPU render-target readback and texture re-encoding instead of embedding original image assets (`ch_playcanvas55_gltf_exporter_reencodes_textures_needs_cpu_copy`)
+- **Platforms / Engine / Language:** web, mobile | `playcanvas` | js_ts
+- **Symptom:** Exporting user-generated content or runtime scenes to glTF from PlayCanvas balloons file size, degrades compressed textures, or fails when textures lack a CPU copy.
+- **Root cause:** GltfExporter relied on CPU texture copies or render-target round-trips instead of embedding the original image asset bytes directly.
+- **Fix:** Pull request #10497 (merged on main-v3 after PlayCanvas v2.25.0, targeting Engine V3, unreleased) embeds original image files for texture assets in GltfExporter and reads back textures without requiring a CPU copy.
+- **Trade-off:** Preserves original image compression and avoids main-thread canvas re-encoding stalls during UGC export.
+- **Self-check (measure):** Export a scene with PNG/WebP texture assets via GltfExporter and verify exported image byte size and absence of render-target readback stalls. Pass when: Original texture bytes are embedded directly without lossy re-encoding.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-55-troubleshooting)
+- **Sources:** [1](https://github.com/playcanvas/engine/pull/10497), [2](https://github.com/playcanvas/engine/commit/943d8e551234)
+- **Attribution:** PlayCanvas Engine source and pull requests, licensed MIT; content paraphrased
+
+### PixiJS Assets resolver keeps serving the old URL when an alias is re-registered with a new cache-busting src (`ch_pixijs55_assets_resolver_stale_src_on_readded_alias`)
+- **Platforms / Engine / Language:** web, mobile | `pixijs` | js_ts
+- **Symptom:** Hot-swapping a LiveOps banner or event sprite by re-adding an existing alias with a new cache-busting query string (e.g., my.png?t=1 -> my.png?t=2) logs an overwrite warning but still resolves to the old URL.
+- **Root cause:** Resolver.ts logged 'already has key ... overwriting' when an alias was added a second time but failed to replace the stored asset mapping with the new src.
+- **Fix:** Update to PixiJS v8.24.0 or later (pull request #12477), which resolves the newly registered src whenever an alias is re-added.
+- **Trade-off:** Make sure to unload the previously cached texture before reloading the alias so GPU memory is not retained.
+- **Self-check (runtime):** Register alias 'banner' with 'banner.png?t=1', then re-register 'banner' with 'banner.png?t=2', and call Assets.resolver.resolve('banner'). Pass when: resolve('banner').src returns 'banner.png?t=2'.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-55-troubleshooting)
+- **Sources:** [1](https://github.com/pixijs/pixijs/pull/12477), [2](https://github.com/pixijs/pixijs/commit/9fc4122aba63)
+- **Attribution:** PixiJS source and pull requests, licensed MIT; content paraphrased
+
+### Three.js asset loaders previously lacked fetch priority and HTTP cache controls for tuning web game CDN startup waterfalls (`ch_threejs55_loaders_lack_fetch_priority_and_http_cache_controls`)
+- **Platforms / Engine / Language:** web, mobile, vr | `threejs` | js_ts
+- **Symptom:** Critical first-frame models and textures compete equally with low-priority background assets in the browser network queue, or LiveOps manifests serve stale HTTP-cached responses.
+- **Root cause:** Three.js loaders did not expose fetch priority or Request.cache controls and did not forward them to internally created FileLoader/ImageBitmapLoader sub-loaders.
+- **Fix:** Update to Three.js r188 or later (pull request #34936), which adds Loader.setPriority() and Loader.setCache() and forwards both settings to internally created sub-loaders.
+- **Trade-off:** Setting priority='high' on too many assets dilutes scheduling gains; reserve 'high' for first-frame hero/UI assets and 'low' for streaming chunks.
+- **Self-check (runtime):** Call loader.setPriority('high') and loader.setCache('no-cache') on a Three.js r188 loader and inspect the resulting fetch requests in Chrome DevTools Network panel. Pass when: Network requests reflect High fetch priority and bypass stale HTTP cache as configured.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-55-troubleshooting)
+- **Sources:** [1](https://github.com/mrdoob/three.js/pull/34936), [2](https://github.com/mrdoob/three.js/commit/00e83040432b)
+- **Attribution:** Three.js source and pull requests, licensed MIT; content paraphrased
