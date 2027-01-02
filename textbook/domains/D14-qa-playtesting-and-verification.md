@@ -1371,6 +1371,36 @@ Some regressions repeat work or events. A PixiJS parent's on-property handler ra
 - `ch_roblox_controller_emulator_vr_poses_without_headset` (D14) **pairs_with** `engine_vr_xr_pack` (D18): VR guidance for this challenge.
 - `ch_pixijs_background_loader_stalls_after_failed_asset` (D14) **pairs_with** `ch_phaser_loader_gives_up_too_quickly_on_flaky_network` (D16): Both are web asset loading failures after a failed request.
 
+### Wave 53 domain synopsis: D14
+
+**OpenXR state must be read from the runtime, not assumed (syn_D14_agnostic_w53):** Conformance automation, user presence, visibility masks and eye gaze can be delayed, unavailable or inactive. Check the reported state and handle the missing case.
+
+**Nodes:** `ch_openxr53_conformance_automation_state_change_not_guaranteed`
+
+**Cocos Creator fixes may be on the v3.8.9 branch but not in 3.8.8 (syn_D14_cocos_w53):** Layout, sliders, tilemaps, particles, meshes and native iOS builds fail in specific cases. Check whether the installed version contains the fix, and treat unmerged workarounds as consider-but-test.
+
+**Nodes:** `ch_cocos53_vec3_equals_differs_from_vec2_and_vec4`, `ch_cocos53_texture_image_dependency_refs_not_balanced`, `ch_cocos53_skinned_mesh_batch_renderer_accessor_recursion`
+
+**PixiJS and @pixi/sound fixes depend on the installed release (syn_D14_pixijs_w53):** Audio state, filters, textures, hit tests and WebGPU paths fail in specific cases. Update to a build that contains the fix, and keep a regression check for the reported case.
+
+**Nodes:** `ch_pixijs53_empty_polygon_bounds_not_finite`, `ch_pixijs53_graphics_destroy_leaks_or_double_destroys_context`, `ch_pixijs53_shared_webgpu_buffer_update_missed_by_second_renderer`, `ch_pixijs53_safari_27_webgpu_transient_msaa_device_lost`, `ch_pixijs53_accessible_text_ignored_for_buttons_and_recycled_elements`, `ch_pixijs53_tab_cannot_activate_accessibility_on_fresh_page`
+
+**Roblox Studio simulation and sound settings can mislead tests or players (syn_D14_roblox_w53):** Network Simulator presets apply only after Apply, and sound roll-off and volume settings can sound abrupt or overwhelming. Check the setting before trusting the result.
+
+**Nodes:** `ch_roblox53_network_simulator_preset_not_applied_until_apply`, `ch_roblox53_ideal_fiber_preset_adds_latency`, `ch_roblox53_temporary_text_limit_from_non_chat_surfaces`
+
+**Unreal tests and audio depend on setup, plugins and collision (syn_D14_unreal_w53):** Automation tests need independent setup, and occlusion, volumes and ambient loops depend on settings. Check the documented requirement before changing the scene.
+
+**Nodes:** `ch_unreal53_automation_test_assumes_previous_state`, `ch_unreal53_functional_test_starts_before_setup_finishes`, `ch_unreal53_screenshot_test_first_run_needs_ground_truth`
+
+**WebGL context settings and restore timing are not always what the game requested (syn_D14_webgl_w53):** WebGL 1 may ignore depth, stencil and antialias requests, and restoreContext is not immediate. Read the actual attributes and wait for the restored event.
+
+**Nodes:** `ch_webgl53_webgl1_depth_stencil_antialias_attributes_may_be_ignored`, `ch_webgl53_restore_context_not_immediate`
+
+**Wave 53 cross-domain links:**
+
+- `ch_pixijs53_graphics_destroy_leaks_or_double_destroys_context` (D14) **pairs_with** `ch_pixijs53_blurfilter_destroy_leaves_blur_passes` (D10): Both are PixiJS destroy paths that leak or double-free GPU resources.
+
 ### Cross-domain links
 
 Typed edges that connect this domain to other domains after the Wave 3 merge. Hypothesis links are untested.
@@ -2329,4 +2359,207 @@ Added by Wave 31 thin-coverage research (December 30, 2026). Each entry mirrors 
 - **Micro-insights:** Synopsis: Input, timing and device testing problems found in playtests (syn_D14_2_w49). Click the 3D viewport to interact with the VR scene. Emulated poses are a convenience; confirm final behavior on a real headset. API names were checked against Roblox Creator Documentation (creator-docs 5ed90bf, current on 2027-01-02).
 - **Playbooks:** [roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md](../../engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md#wave-49-troubleshooting), [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-49-troubleshooting)
 - **Sources:** [1](https://github.com/Roblox/creator-docs/blob/5ed90bf4acbcb49909df8471e15f7bb12870fe37/content/en-us/studio/controller-emulator.md)
+- **Attribution:** Roblox Creator Documentation, licensed CC BY 4.0 (code samples MIT); content paraphrased
+
+## Wave 53: Challenge Playbook & Micro-Insights
+
+### A PixiJS empty polygon reports bounds that break later checks (`ch_pixijs53_empty_polygon_bounds_not_finite`)
+- **Platforms / Engine / Language:** web, mobile | `pixijs` | js_ts
+- **Symptom:** A hit test, culling check or layout calculation that reads the bounds of a polygon with no points gets non-finite values, and objects disappear or checks always fail.
+- **Root cause:** Polygon.getBounds() computed minimum and maximum over an empty point list, which produced infinite values instead of an empty rectangle.
+- **Fix:** Update to PixiJS 8.24.0 or later, which contains pull request #12482. An empty polygon now returns an empty rectangle at 0, 0 with zero width and height, and a reused output rectangle is reset.
+- **Self-check (runtime):** Call getBounds() on a polygon with no points, and on a polygon that was cleared, including with a reused output rectangle. Pass when: All four bounds values are finite and equal to an empty rectangle.
+- **Micro-insights:** Synopsis: PixiJS and @pixi/sound fixes depend on the installed release (syn_D14_pixijs_w53). API names were checked against PixiJS v8.24.0 (source faa85b9) and @pixi/sound 6.2.0 (source b059b1d).
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-53-troubleshooting)
+- **Sources:** [1](https://github.com/pixijs/pixijs/pull/12482), [2](https://github.com/pixijs/pixijs/blob/faa85b9db4656c4cfcca7ad21a2d0049b18ff85b/src/maths/shapes/Polygon.ts)
+- **Attribution:** PixiJS source and pull requests, licensed MIT; content paraphrased
+
+### Destroying PixiJS Graphics with options can leak or double-destroy its context (`ch_pixijs53_graphics_destroy_leaks_or_double_destroys_context`)
+- **Platforms / Engine / Language:** web, mobile | `pixijs` | js_ts
+- **Symptom:** A game destroys many Graphics objects with a destroy options object and GPU memory keeps growing, or destroying shared fill patterns throws.
+- **Root cause:** Graphics.destroy(options) did not release a GraphicsContext it owned when the options object left out the context flag. Destroying owned contexts with texture: true could destroy the same FillPattern twice and throw on its null texture.
+- **Fix:** Update to PixiJS 8.24.0 or later, which contains pull requests #12551 and #12549. Owned contexts are released when the options omit context, and shared fill patterns are destroyed safely.
+- **Self-check (measure):** Create and destroy many Graphics objects with destroy({ texture: true }) and with an options object without context, including ones with fill patterns, and track GPU resources. Pass when: No error is thrown, and GPU resource counts return to the baseline after destruction.
+- **Micro-insights:** Synopsis: PixiJS and @pixi/sound fixes depend on the installed release (syn_D14_pixijs_w53). API names were checked against PixiJS v8.24.0 (source faa85b9) and @pixi/sound 6.2.0 (source b059b1d).
+- **Linked challenges:** `pairs_with` `ch_pixijs53_blurfilter_destroy_leaves_blur_passes`: Both are PixiJS destroy paths that leak or double-free GPU resources.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-53-troubleshooting)
+- **Sources:** [1](https://github.com/pixijs/pixijs/issues/12549), [2](https://github.com/pixijs/pixijs/pull/12551), [3](https://github.com/pixijs/pixijs/blob/faa85b9db4656c4cfcca7ad21a2d0049b18ff85b/src/prepare/PrepareUpload.ts)
+- **Attribution:** PixiJS source and pull requests, licensed MIT; content paraphrased
+
+### A buffer shared by two PixiJS WebGPU renderers misses updates on one of them (`ch_pixijs53_shared_webgpu_buffer_update_missed_by_second_renderer`)
+- **Platforms / Engine / Language:** web | `pixijs` | js_ts
+- **Symptom:** Two PixiJS applications or renderers share a Buffer on WebGPU, and geometry or uniform changes show on one canvas but not the other.
+- **Root cause:** The buffer system reset the buffer's shared update id once it had uploaded an update, so the first renderer to see an update consumed it and the second never wrote it.
+- **Fix:** Update to PixiJS 8.24.0 or later, which contains pull request #12416. Each GPU buffer now keeps the update id it holds, as WebGL already did.
+- **Self-check (runtime):** Share one Buffer between two WebGPU renderers, update it, render both, and read back both results. Pass when: Both renderers show the updated data.
+- **Micro-insights:** Synopsis: PixiJS and @pixi/sound fixes depend on the installed release (syn_D14_pixijs_w53). API names were checked against PixiJS v8.24.0 (source faa85b9) and @pixi/sound 6.2.0 (source b059b1d).
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-53-troubleshooting)
+- **Sources:** [1](https://github.com/pixijs/pixijs/pull/12416), [2](https://github.com/pixijs/pixijs/blob/faa85b9db4656c4cfcca7ad21a2d0049b18ff85b/src/rendering/renderers/gpu/buffer/GpuBufferSystem.ts)
+- **Attribution:** PixiJS source and pull requests, licensed MIT; content paraphrased
+
+### PixiJS WebGPU loses the device on Safari 27 when antialiasing is on (`ch_pixijs53_safari_27_webgpu_transient_msaa_device_lost`)
+- **Platforms / Engine / Language:** web, mobile | `pixijs` | js_ts
+- **Symptom:** On Safari 27.x with WebGPU and antialias enabled, the device is lost soon after init and restoring it loops forever.
+- **Root cause:** A WebKit change in the Safari 27 release branch zero-fills an unsubmitted pass on a transient attachment with a blit, and a memoryless texture cannot be blitted into, so the device is lost.
+- **Fix:** Update to PixiJS 8.23.0 or later, which contains pull request #12348. PixiJS no longer uses transient attachments on WebKit from Safari 27.1 up to 28. If updating is not possible, turning off antialiasing avoids the transient attachments; treat that as a workaround to test.
+- **Self-check (runtime):** On Safari 27.x, start a WebGPU PixiJS app with antialias true and run for several minutes, watching for device loss. Pass when: The device stays valid and the canvas keeps rendering.
+- **Micro-insights:** Synopsis: PixiJS and @pixi/sound fixes depend on the installed release (syn_D14_pixijs_w53). API names were checked against PixiJS v8.24.0 (source faa85b9) and @pixi/sound 6.2.0 (source b059b1d).
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-53-troubleshooting)
+- **Sources:** [1](https://github.com/pixijs/pixijs/issues/12344), [2](https://github.com/pixijs/pixijs/blob/faa85b9db4656c4cfcca7ad21a2d0049b18ff85b/src/rendering/renderers/gpu/GpuDeviceSystem.ts)
+- **Attribution:** PixiJS source and pull requests, licensed MIT; content paraphrased
+
+### PixiJS accessibleText is ignored for buttons and lost on recycled elements (`ch_pixijs53_accessible_text_ignored_for_buttons_and_recycled_elements`)
+- **Platforms / Engine / Language:** web, mobile | `pixijs` | js_ts
+- **Symptom:** Screen reader text set with accessibleText is not read for default accessible objects, and disappears after an accessible element is reused.
+- **Root cause:** accessibleText was only written when a fresh element was created for a non-button type. The default type is button, and a pooled element had its text cleared without writing it back.
+- **Fix:** Update to PixiJS 8.23.0 or later, which contains pull request #12221.
+- **Self-check (runtime):** Set accessibleText on a default accessible container and on one whose element is recycled from the pool, then inspect the accessibility elements. Pass when: The accessible text is present in both cases.
+- **Micro-insights:** Synopsis: PixiJS and @pixi/sound fixes depend on the installed release (syn_D14_pixijs_w53). API names were checked against PixiJS v8.24.0 (source faa85b9) and @pixi/sound 6.2.0 (source b059b1d).
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-53-troubleshooting)
+- **Sources:** [1](https://github.com/pixijs/pixijs/pull/12221), [2](https://github.com/pixijs/pixijs/blob/faa85b9db4656c4cfcca7ad21a2d0049b18ff85b/src/accessibility/AccessibilitySystem.ts)
+- **Attribution:** PixiJS source and pull requests, licensed MIT; content paraphrased
+
+### Pressing Tab does not activate the PixiJS accessibility layer on a fresh page (`ch_pixijs53_tab_cannot_activate_accessibility_on_fresh_page`)
+- **Platforms / Engine / Language:** web, mobile | `pixijs` | js_ts
+- **Symptom:** A keyboard user presses Tab on a newly loaded game and nothing becomes accessible, although activateOnTab is on by default.
+- **Root cause:** The Tab key listener was only added when the accessibility layer was activated, which Tab itself was meant to trigger.
+- **Fix:** Update to PixiJS 8.23.0 or later, which contains pull request #12220.
+- **Self-check (runtime):** Load the game fresh, press Tab, and check that accessible elements appear and receive focus. Pass when: Tab activates the accessibility layer on the first press.
+- **Micro-insights:** Synopsis: PixiJS and @pixi/sound fixes depend on the installed release (syn_D14_pixijs_w53). API names were checked against PixiJS v8.24.0 (source faa85b9) and @pixi/sound 6.2.0 (source b059b1d).
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-53-troubleshooting)
+- **Sources:** [1](https://github.com/pixijs/pixijs/issues/12217), [2](https://github.com/pixijs/pixijs/blob/faa85b9db4656c4cfcca7ad21a2d0049b18ff85b/src/accessibility/AccessibilitySystem.ts)
+- **Attribution:** PixiJS source and pull requests, licensed MIT; content paraphrased
+
+### Cocos Creator Vec3.equals gives different answers from Vec2 and Vec4 equals for large coordinates (`ch_cocos53_vec3_equals_differs_from_vec2_and_vec4`)
+- **Platforms / Engine / Language:** web, mobile, pc | `cocos` | js_ts
+- **Symptom:** A test or gameplay check that compares Vec3 values with equals() fails or passes differently from the same check on Vec2 or Vec4, especially for large coordinates.
+- **Root cause:** The Vec3 instance equals used a fixed absolute tolerance, while the static Vec3.equals and the Vec2 and Vec4 checks scale the tolerance with the size of the values.
+- **Fix:** Use a Cocos Creator engine build from the v3.8.9 branch that contains commit e91c978, where the instance equals calls the static relative check. On 3.8.8, use Vec3.equals(a, b) for comparisons that must match the other vector types.
+- **Self-check (runtime):** Compare large Vec3 values that differ slightly, with the instance method and the static method, and compare with Vec2 and Vec4. Pass when: The instance and static results agree, and match the behavior of Vec2 and Vec4.
+- **Micro-insights:** Synopsis: Cocos Creator fixes may be on the v3.8.9 branch but not in 3.8.8 (syn_D14_cocos_w53). API names were checked against Cocos Creator engine source on the v3.8.9 branch (14bdffb; latest GitHub release 3.8.8) and cocos4 v4.0.0 (860bdec, latest published tag 4.0.0-beta.5).
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-53-troubleshooting), [mobile/PLAYBOOK.md](../../engines/mobile/PLAYBOOK.md#wave-53-troubleshooting), [pc/PLAYBOOK.md](../../engines/pc/PLAYBOOK.md#wave-53-troubleshooting)
+- **Sources:** [1](https://github.com/cocos/cocos-engine/blob/14bdffb9c4ae96e1f9d1edf3979c5f26c8d4a856/cocos/core/math/vec3.ts)
+- **Attribution:** Cocos Creator engine source, licensed MIT; content paraphrased
+
+### Cocos Creator keeps image assets alive because texture dependency references are not balanced (`ch_cocos53_texture_image_dependency_refs_not_balanced`)
+- **Platforms / Engine / Language:** web, mobile, pc | `cocos` | js_ts
+- **Symptom:** Memory grows as textures are loaded and released, because image assets that textures depend on are never released.
+- **Root cause:** When the image cache cleanup removed a texture's dependency on an image, it removed only the first matching entry, so duplicate dependency entries kept the image referenced.
+- **Fix:** Use a Cocos Creator engine build from the v3.8.9 branch that contains pull request #19226. Every matching dependency entry is now removed and released.
+- **Self-check (measure):** Load and release textures that share images many times, with image cache cleanup enabled, and track image reference counts. Pass when: Image reference counts return to the baseline after the textures are released.
+- **Micro-insights:** Synopsis: Cocos Creator fixes may be on the v3.8.9 branch but not in 3.8.8 (syn_D14_cocos_w53). API names were checked against Cocos Creator engine source on the v3.8.9 branch (14bdffb; latest GitHub release 3.8.8) and cocos4 v4.0.0 (860bdec, latest published tag 4.0.0-beta.5).
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-53-troubleshooting), [mobile/PLAYBOOK.md](../../engines/mobile/PLAYBOOK.md#wave-53-troubleshooting), [pc/PLAYBOOK.md](../../engines/pc/PLAYBOOK.md#wave-53-troubleshooting)
+- **Sources:** [1](https://github.com/cocos/cocos-engine/pull/19226), [2](https://github.com/cocos/cocos-engine/blob/14bdffb9c4ae96e1f9d1edf3979c5f26c8d4a856/cocos/asset/assets/simple-texture.ts), [3](https://github.com/cocos/cocos-engine/blob/14bdffb9c4ae96e1f9d1edf3979c5f26c8d4a856/cocos/asset/assets/simple-texture.jsb.ts)
+- **Attribution:** Cocos Creator engine source, licensed MIT; content paraphrased
+
+### A Cocos Creator SkinnedMeshBatchRenderer fails when reading or setting its mesh or skeleton (`ch_cocos53_skinned_mesh_batch_renderer_accessor_recursion`)
+- **Platforms / Engine / Language:** web, mobile, pc | `cocos` | js_ts
+- **Symptom:** Code that reads or sets the mesh or skeleton of a SkinnedMeshBatchRenderer fails with a recursion error or does not reach the base renderer.
+- **Root cause:** The overridden accessors called super.mesh and super.skeleton, which went back into the override.
+- **Fix:** Use a Cocos Creator engine build from the v3.8.9 branch that contains pull request #19230. The accessors now call the base class accessors directly.
+- **Self-check (runtime):** Read and set mesh and skeleton on a SkinnedMeshBatchRenderer and check the result. Pass when: No recursion error occurs, and the values match the base renderer.
+- **Micro-insights:** Synopsis: Cocos Creator fixes may be on the v3.8.9 branch but not in 3.8.8 (syn_D14_cocos_w53). API names were checked against Cocos Creator engine source on the v3.8.9 branch (14bdffb; latest GitHub release 3.8.8) and cocos4 v4.0.0 (860bdec, latest published tag 4.0.0-beta.5).
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-53-troubleshooting), [mobile/PLAYBOOK.md](../../engines/mobile/PLAYBOOK.md#wave-53-troubleshooting), [pc/PLAYBOOK.md](../../engines/pc/PLAYBOOK.md#wave-53-troubleshooting)
+- **Sources:** [1](https://github.com/cocos/cocos-engine/pull/19230), [2](https://github.com/cocos/cocos-engine/blob/14bdffb9c4ae96e1f9d1edf3979c5f26c8d4a856/cocos/3d/skinned-mesh-renderer/skinned-mesh-batch-renderer.ts)
+- **Attribution:** Cocos Creator engine source, licensed MIT; content paraphrased
+
+### A Roblox Studio Network Simulator preset does not change the playtest until Apply is selected (`ch_roblox53_network_simulator_preset_not_applied_until_apply`)
+- **Platforms / Engine / Language:** roblox | `roblox` | luau
+- **Symptom:** A tester picks a poor-network preset, plays the game, and sees no lag, so a network problem is missed.
+- **Root cause:** Selecting a preset only stages its values. The active playtest connection does not change until Apply is selected, and dismissing the popover discards the staged changes.
+- **Fix:** Select Apply after choosing a preset or editing values, then confirm the change with the ping shown in the Developer Console. Network Simulator is a Studio beta feature enabled under File, Beta Features.
+- **Self-check (runtime):** Choose a preset without applying it, check the ping, then select Apply and check the ping again. Pass when: The ping changes only after Apply, and matches the chosen condition.
+- **Micro-insights:** Synopsis: Roblox Studio simulation and sound settings can mislead tests or players (syn_D14_roblox_w53). Network Simulator affects Studio playtests only, not published experiences. API names were checked against Roblox Creator Documentation (creator-docs 5ed90bf, current on 2027-01-02).
+- **Linked challenges:** `pairs_with` `ch_roblox53_ideal_fiber_preset_adds_latency`: Both are Roblox Studio Network Simulator behaviors that can make a latency test misleading.
+- **Playbooks:** [roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md](../../engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md#wave-53-troubleshooting)
+- **Sources:** [1](https://create.roblox.com/docs/studio/network-simulator)
+- **Attribution:** Roblox Creator Documentation, licensed CC BY 4.0 (code samples MIT); content paraphrased
+
+### The Roblox Studio Ideal Fiber preset is not a zero-delay baseline (`ch_roblox53_ideal_fiber_preset_adds_latency`)
+- **Platforms / Engine / Language:** roblox | `roblox` | luau
+- **Symptom:** A network test compares against Ideal Fiber and treats it as no added delay, so measured delays include extra latency.
+- **Root cause:** Ideal Fiber is the default and least-impaired preset, but it adds 8 ms in each direction.
+- **Fix:** For a zero-added-delay comparison, set every Network Simulator value to 0 as a custom configuration and apply it.
+- **Self-check (measure):** Apply Ideal Fiber and measure round-trip ping, then apply a custom configuration with all values at 0 and measure again. Pass when: The zero configuration shows lower ping than Ideal Fiber, and the baseline is labeled correctly.
+- **Micro-insights:** Synopsis: Roblox Studio simulation and sound settings can mislead tests or players (syn_D14_roblox_w53). API names were checked against Roblox Creator Documentation (creator-docs 5ed90bf, current on 2027-01-02).
+- **Playbooks:** [roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md](../../engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md#wave-53-troubleshooting)
+- **Sources:** [1](https://create.roblox.com/docs/studio/network-simulator)
+- **Attribution:** Roblox Creator Documentation, licensed CC BY 4.0 (code samples MIT); content paraphrased
+
+### An Unreal automation test passes or fails depending on what ran before it (`ch_unreal53_automation_test_assumes_previous_state`)
+- **Platforms / Engine / Language:** pc, console | `unreal` | cpp, blueprint
+- **Symptom:** A test passes alone but fails in a full run, or passes on one machine and fails on another.
+- **Root cause:** Automation tests can run out of order or in parallel across machines, so a test that assumes the state left by another test, or files left on disk, is unreliable.
+- **Fix:** Follow Epic's test design guidelines: do not assume the state of the game or the Editor, leave files on disk as they were, delete files the test creates, and create and delete expected files before the test starts in case the last run ended badly.
+- **Self-check (runtime):** Run the test alone, run it in the full suite in different orders, and run it after a deliberately failed earlier run. Pass when: The test gives the same result in every order and leaves no files behind.
+- **Micro-insights:** Synopsis: Unreal tests and audio depend on setup, plugins and collision (syn_D14_unreal_w53). API names were checked against Unreal Engine 5.9 documentation on dev.epicgames.com.
+- **Linked challenges:** `pairs_with` `ch_unreal53_functional_test_starts_before_setup_finishes`: Both make Unreal automated tests unreliable because of setup or order.
+- **Playbooks:** [unreal/PLAYBOOK.md](../../engines/unreal/PLAYBOOK.md#wave-53-troubleshooting), [pc/PLAYBOOK.md](../../engines/pc/PLAYBOOK.md#wave-53-troubleshooting)
+- **Sources:** [1](https://dev.epicgames.com/documentation/en-us/unreal-engine/automation-test-framework-in-unreal-engine)
+- **Attribution:** Unreal Engine documentation, copyright Epic Games; content paraphrased
+
+### An Unreal functional test starts before its setup has finished (`ch_unreal53_functional_test_starts_before_setup_finishes`)
+- **Platforms / Engine / Language:** pc, console | `unreal` | cpp, blueprint
+- **Symptom:** A functional test fails or gives random results when setup needs several frames, such as streaming a level, building pathing data or connecting to a server.
+- **Root cause:** By default IsReady returns true, so the test starts immediately after PrepareTest even if setup started there is not finished.
+- **Fix:** Start long setup in PrepareTest, and override IsReady to return false until that setup is complete. Call FinishTest at the end of the test.
+- **Self-check (runtime):** Run the functional test with slow setup, such as a level that streams in, several times. Pass when: The test starts only after setup finishes, and results are stable across runs.
+- **Micro-insights:** Synopsis: Unreal tests and audio depend on setup, plugins and collision (syn_D14_unreal_w53). API names were checked against Unreal Engine 5.9 documentation on dev.epicgames.com.
+- **Playbooks:** [unreal/PLAYBOOK.md](../../engines/unreal/PLAYBOOK.md#wave-53-troubleshooting), [pc/PLAYBOOK.md](../../engines/pc/PLAYBOOK.md#wave-53-troubleshooting)
+- **Sources:** [1](https://dev.epicgames.com/documentation/en-us/unreal-engine/functional-testing-in-unreal-engine)
+- **Attribution:** Unreal Engine documentation, copyright Epic Games; content paraphrased
+
+### An Unreal screenshot test warns on its first run because no ground truth exists (`ch_unreal53_screenshot_test_first_run_needs_ground_truth`)
+- **Platforms / Engine / Language:** pc, console | `unreal` | cpp, blueprint
+- **Symptom:** The first run of a screenshot automation test reports a warning instead of a clear pass, and later runs can fail because of old reports or hardware differences.
+- **Root cause:** A screenshot test compares against a ground truth image, which does not exist until someone approves the first screenshot. Reports accumulate between runs, and screenshots are grouped only by platform, RHI and shader model, so hardware differences can make two correct images differ.
+- **Fix:** Approve the first screenshot as ground truth, use Delete All Reports before a fresh set of tests, and use Add As Alternative when two images are both correct for different hardware.
+- **Self-check (runtime):** Run the screenshot test twice on the same hardware after approving ground truth, and once on different hardware. Pass when: The second run passes, and a correct image on different hardware is accepted as an alternative rather than a failure.
+- **Micro-insights:** Synopsis: Unreal tests and audio depend on setup, plugins and collision (syn_D14_unreal_w53). API names were checked against Unreal Engine 5.9 documentation on dev.epicgames.com.
+- **Playbooks:** [unreal/PLAYBOOK.md](../../engines/unreal/PLAYBOOK.md#wave-53-troubleshooting), [pc/PLAYBOOK.md](../../engines/pc/PLAYBOOK.md#wave-53-troubleshooting)
+- **Sources:** [1](https://dev.epicgames.com/documentation/en-us/unreal-engine/screenshot-comparison-tool-in-unreal-engine)
+- **Attribution:** Unreal Engine documentation, copyright Epic Games; content paraphrased
+
+### An OpenXR automated input test assumes a simulated button press or pose is applied immediately (`ch_openxr53_conformance_automation_state_change_not_guaranteed`)
+- **Platforms / Engine / Language:** vr | `agnostic` | none
+- **Symptom:** An automated VR input test sets a button state or controller pose through the conformance automation extension, then checks the result right away and fails even though the runtime is correct.
+- **Root cause:** The runtime must do its best to honor requests from XR_EXT_conformance_automation, but it does not guarantee that a state change is reflected immediately, at all, or with the exact value requested.
+- **Fix:** After requesting a state change, wait until the change is observable through the normal input queries, and do not assume the requested value is the value observed. Use this extension only for conformance testing; it is not intended for normal apps, and a runtime may require a developer mode before supporting it.
+- **Self-check (runtime):** In an automated test, request a button press and poll xrSyncActions and the action state each frame until it changes or a timeout passes. Pass when: The test passes when the observed state matches, and fails only after the timeout.
+- **Micro-insights:** Synopsis: OpenXR state must be read from the runtime, not assumed (syn_D14_agnostic_w53). Calling any function of this extension removes input control from the physical hardware. API names were checked against the primary sources named in this node.
+- **Playbooks:** [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-53-troubleshooting)
+- **Sources:** [1](https://github.com/KhronosGroup/OpenXR-Docs/blob/ef3d049528b86fcab49f6ac19e8e136f5fa39ef8/specification/sources/chapters/extensions/ext/ext_conformance_automation.adoc)
+- **Attribution:** Khronos OpenXR specification 1.1.67, licensed CC BY 4.0; content paraphrased
+
+### A WebGL 1 context does not have the depth, stencil or antialias setting the game requested (`ch_webgl53_webgl1_depth_stencil_antialias_attributes_may_be_ignored`)
+- **Platforms / Engine / Language:** web, mobile | `webgl` | js_ts, glsl_hlsl_wgsl
+- **Symptom:** A WebGL 1 game asks for a stencil buffer or antialiasing, but masks or smooth edges do not work on some devices, while the same request works in WebGL 2.
+- **Root cause:** In WebGL 1, only the alpha, premultipliedAlpha and preserveDrawingBuffer attributes must be obeyed. In WebGL 2, the depth, stencil and antialias attributes must also be obeyed.
+- **Fix:** After creating the context, read the actual settings with getContextAttributes() and check framebuffer attachments or samples, and provide a fallback when a requested buffer is missing. Prefer WebGL 2 when the feature is required.
+- **Self-check (runtime):** Create WebGL 1 and WebGL 2 contexts requesting stencil and antialias on several devices, call getContextAttributes(), and test a stencil mask. Pass when: The game detects a missing stencil or antialias setting and uses its fallback instead of rendering wrongly.
+- **Micro-insights:** Synopsis: WebGL context settings and restore timing are not always what the game requested (syn_D14_webgl_w53). API names were checked against Khronos WebGL specification.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-53-troubleshooting)
+- **Sources:** [1](https://github.com/KhronosGroup/WebGL/blob/2b9666b8a8d14939e0f3133b6b1e74f0e41b8d4b/specs/latest/1.0/index.html), [2](https://github.com/KhronosGroup/WebGL/blob/2b9666b8a8d14939e0f3133b6b1e74f0e41b8d4b/specs/latest/2.0/index.html)
+- **Attribution:** Khronos WebGL specification registry; content paraphrased Khronos WebGL specification registry; content paraphrased
+
+### A WebGL test calls restoreContext and expects the context to be usable immediately (`ch_webgl53_restore_context_not_immediate`)
+- **Platforms / Engine / Language:** web, mobile | `webgl` | js_ts, glsl_hlsl_wgsl
+- **Symptom:** An automated context-loss test calls restoreContext() and then uses GL resources, and fails because the context is still lost.
+- **Root cause:** restoreContext() only enqueues the webglcontextrestored event. The context is first usably restored inside that event callback. It fails with INVALID_OPERATION if preventDefault was not called on webglcontextlost, or if the context was not lost through loseContext().
+- **Fix:** Call preventDefault() on the webglcontextlost event, call restoreContext(), and rebuild resources only inside the webglcontextrestored handler.
+- **Self-check (runtime):** Use WEBGL_lose_context to lose the context, call restoreContext(), check isContextLost() immediately and again inside webglcontextrestored. Pass when: Resources are rebuilt only after webglcontextrestored, and the test does not use the context while it is still lost.
+- **Micro-insights:** Synopsis: WebGL context settings and restore timing are not always what the game requested (syn_D14_webgl_w53). API names were checked against Khronos WebGL specification.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-53-troubleshooting)
+- **Sources:** [1](https://github.com/KhronosGroup/WebGL/blob/2b9666b8a8d14939e0f3133b6b1e74f0e41b8d4b/extensions/WEBGL_lose_context/extension.xml)
+- **Attribution:** Khronos WebGL specification registry; content paraphrased
+
+### Players' text in a Roblox game is replaced with clock symbols and limited to one submission per 60 seconds (`ch_roblox53_temporary_text_limit_from_non_chat_surfaces`)
+- **Platforms / Engine / Language:** roblox | `roblox` | luau
+- **Symptom:** Players see their submitted text replaced with clock symbols, and the game's Creator Hub page shows a banner about a text limit.
+- **Root cause:** Roblox temporarily limits text features when it detects players holding conversations through a surface other than TextChatService. The limit lasts at least 24 hours and needs a game update before it is lifted. While it is active, text that players enter, that is filtered, and that other players see is limited to one submission per player every 60 seconds.
+- **Fix:** Find every surface where players enter text that others can see, such as signs, names, comments, trading windows and admin tools. Send communication features through TextChatService in a TextChannel. For features not meant for communication, remove them or rate-limit them to one submission per player every 60 seconds. Then publish a new version of the root place. Roblox lifts the limit in under 24 hours after that publish, and can apply it again if it still sees conversations outside TextChatService.
+- **Self-check (static):** Search the code for FilterStringAsync, FilterStringForBroadcast and FilterStringForPlayerAsync calls on player text, and list each surface that shows that text to other players. Pass when: Every listed surface either goes through TextChatService or is removed or limited to one submission per player every 60 seconds.
+- **Micro-insights:** Synopsis: Roblox Studio simulation and sound settings can mislead tests or players (syn_D14_roblox_w53). API names were checked against Roblox Creator Documentation (creator-docs 5ed90bf, current on 2027-01-02).
+- **Playbooks:** [roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md](../../engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md#wave-53-troubleshooting)
+- **Sources:** [1](https://create.roblox.com/docs/ui/temporary-limits)
 - **Attribution:** Roblox Creator Documentation, licensed CC BY 4.0 (code samples MIT); content paraphrased
