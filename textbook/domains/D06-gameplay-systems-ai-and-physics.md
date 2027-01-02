@@ -2706,6 +2706,64 @@ A transform can be ignored by the system that uses it. Roblox Model.WorldPivot i
 - `ch_roblox_model_worldpivot_ignored_when_primarypart_set` (D06) **pairs_with** `fm_rojo_build_model_pivot_wrong_without_primarypart` (D01): Model pivots depend on whether PrimaryPart is set.
 - `ch_phaser_matter_body_on_container_child_ignores_container` (D06) **pairs_with** `ch_phaser_matterjs_negative_scale_collision_inversion` (D03): Matter bodies can disagree with the displayed transform.
 
+### Wave 47 domain synopsis: D06
+
+D06: Physics and navigation can report estimated impulses, ignore unsupported joint settings, move only one welded part, produce NaN positions, create the wrong sprite type, repeat key events, or drop navigation links when region filters are set.
+
+**Domain meta-thought (steward-D06):** Use the API that moves the whole assembly, treat unsupported physics settings as having no effect, and test region filters and multi-key frames against the engine version.
+
+### Wave 47: Physics joints, welds and contacts that do not move as expected (syn_D06_4_w47)
+
+*D06.4 Character Controllers, Collision & Physics Stability; synthesized for lead-D06-4 and steward-D06.*
+
+Physics APIs can report estimates, ignore unsupported settings, or move only part of an assembly. Jolt contact impulses are estimated and accurate only when the two bodies touch nothing else. Several Godot joint softness properties are unsupported under Jolt and warn if changed. Setting Position on a welded Roblox part moves only that part and recalculates the weld, while CFrame moves the connected parts. Phaser before 4.3.0 turned Matter gravity: false into NaN positions, and a StaticGroup made from GameObjects created plain Sprites so refreshBody threw.
+
+**Setup conditions:** godot (4.8 docs), phaser (4.3.0 and master b53cd9c), roblox (creator-docs 5ed90bf).
+
+**Nodes:** `ch_godot_jolt_contact_impulse_only_accurate_without_other_contacts`, `ch_godot_jolt_ignores_unsupported_joint_soft_limit_properties`, `ch_roblox_weldconstraint_position_moves_only_that_part`, `ch_phaser_matter_gravity_false_makes_body_positions_nan`, `ch_phaser_arcade_staticgroup_from_gameobjects_refreshbody_throws`.
+
+**Backlog assignments:** `D06.4-024`.
+
+**Meta-thought:** Use the property that moves the whole assembly, treat unsupported physics settings as having no effect, and check the engine version for physics config bugs.
+
+**Hypotheses:** 
+
+### Wave 47: Navigation links blocked by region filters (syn_D06_3_w47)
+
+*D06.3 NPC AI, Behavior Trees, FSMs & Pathfinding; synthesized for lead-D06-3 and steward-D06.*
+
+A Godot path can cross a navigation link until the query sets included_regions or excluded_regions. Current master source rejects a link under an active region filter unless the link owner has exactly two navigation polygons, and link iterations do not fill that list. The include check also tests excluded_regions for the link end. The GitHub issue was closed as not planned because it was judged AI-authored, so the source check is the evidence.
+
+**Setup conditions:** godot (4.8 docs).
+
+**Nodes:** `ch_godot_navigation_region_filters_make_links_unusable`.
+
+**Backlog assignments:** `D06.3-013`.
+
+**Meta-thought:** Do not trust a closed issue's status alone when the source still shows the bug, and test region filters on paths that cross links.
+
+**Hypotheses:** Hypothesis: navigation layers can replace included_regions and excluded_regions for queries that must cross links. This is marked consider but test.
+
+### Wave 47: Keyboard events repeated within one frame (syn_D06_6_w47)
+
+*D06.6 Movement Feel, Vehicles & Traversal; synthesized for lead-D06-6 and steward-D06.*
+
+Before Phaser 4.3.0, three or more key events in one frame made the Keyboard Plugin send earlier events again, so one press or release could be handled more than once. The plugin now processes only events that arrived since it last ran.
+
+**Setup conditions:** phaser (4.3.0 and master b53cd9c).
+
+**Nodes:** `ch_phaser_keyboard_repeats_earlier_events_when_three_arrive_in_one_frame`.
+
+**Backlog assignments:** `D06.6-011`.
+
+**Meta-thought:** Test input with several key events in one frame, and check the Phaser version before blaming gameplay code for repeated key actions.
+
+**Hypotheses:** 
+
+### Wave 47 cross-domain links
+
+- `ch_roblox_weldconstraint_position_moves_only_that_part` (D06) **pairs_with** `fm_roblox_anchoring_second_part_splits_assembly` (D07): Both are Roblox welded assemblies that come apart after a part change.
+
 ### Cross-domain links
 
 Typed edges that connect this domain to other domains after the Wave 3 merge. Hypothesis links are untested.
@@ -3824,3 +3882,87 @@ Added by Wave 32 thin-coverage research (December 30, 2026). Each entry mirrors 
 - **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-43-troubleshooting)
 - **Sources:** [1](https://github.com/phaserjs/phaser/blob/v4.3.0/src/gameobjects/container/Container.js)
 - **Attribution:** Phaser 4.3.0 source and documentation comments, licensed MIT; content paraphrased
+
+## Wave 47: Challenge Playbook & Micro-Insights
+
+### Godot navigation links stop working when a path query sets included_regions or excluded_regions (`ch_godot_navigation_region_filters_make_links_unusable`)
+- **Platforms / Engine / Language:** pc, mobile, web | `godot` | gdscript
+- **Symptom:** An NPC can cross a NavigationLink2D or NavigationLink3D, but the path stops before the link as soon as the query sets a non-empty included_regions or excluded_regions list, even if both regions joined by the link are still allowed.
+- **Root cause:** In current Godot master source, a path query with an active region filter rejects a navigation link unless the link owner's navigation polygon list has exactly two polygons. Link iterations do not fill that list, so a filtered query treats the link as unusable. The same include-region check also tests excluded_regions for the link end instead of included_regions. A report of this behavior on 4.7.1 was closed as not planned because it was judged AI-authored, but the source on master from 2026-12-27 still contains the check.
+- **Fix:** Do not rely on included_regions or excluded_regions for queries that must cross navigation links until a release fixes the link filter. Consider but test: use navigation layers to include or exclude areas instead of the region RID lists, and confirm the link is still traversed.
+- **Self-check (runtime):** Query a path across a navigation link with no region filter, then with excluded_regions containing an unrelated region, then with included_regions containing both linked regions, and compare whether the path crosses the link. Pass when: The path crosses the link in all three queries, or the project avoids region RID filters on queries that cross links.
+- **Micro-insights:** Synopsis: Navigation links blocked by region filters (syn_D06_3_w47). API names were checked against Godot 4.8 docs (godot-docs d9f779c) and Godot 4.8-stable source.
+- **Linked challenges:** `pairs_with` `ch_godot_navagent_desired_distance_overshoot`: Both are Godot navigation path problems.
+- **Playbooks:** [godot/PLAYBOOK.md](../../engines/godot/PLAYBOOK.md#wave-46-troubleshooting), [pc/PLAYBOOK.md](../../engines/pc/PLAYBOOK.md#wave-46-troubleshooting)
+- **Sources:** [1](https://github.com/godotengine/godot/blob/b729a56c899680fdc5093270d727c5c8f31479a9/modules/navigation_2d/2d/nav_mesh_queries_2d.cpp), [2](https://github.com/godotengine/godot/blob/b729a56c899680fdc5093270d727c5c8f31479a9/modules/navigation_3d/3d/nav_mesh_queries_3d.cpp), [3](https://github.com/godotengine/godot/blob/b729a56c899680fdc5093270d727c5c8f31479a9/modules/navigation_2d/nav_link_2d.h), [4](https://github.com/godotengine/godot/issues/124842)
+- **Attribution:** Godot Engine source, licensed MIT; content paraphrased
+
+### Godot Jolt contact impulses are only accurate when the two bodies touch nothing else (`ch_godot_jolt_contact_impulse_only_accurate_without_other_contacts`)
+- **Platforms / Engine / Language:** pc, mobile | `godot` | gdscript
+- **Symptom:** Damage, sound or break logic that reads PhysicsDirectBodyState3D.get_contact_impulse() reports impulses that do not match the collision after switching to Jolt, especially when a body touches several others.
+- **Root cause:** Because of limitations internal to Jolt, the contact impulses from PhysicsDirectBodyState3D.get_contact_impulse() are estimated ahead of time from things such as the contact manifold and the velocities of the colliding bodies. The reported impulses are only accurate when the two bodies are not colliding with any other bodies.
+- **Fix:** Use Jolt contact impulses only as an estimate, and do not require exact values when either body is also touching other bodies. If exact impulses are required, test whether another physics backend or a different measurement fits the case.
+- **Self-check (runtime):** Collide two isolated bodies and record get_contact_impulse(), then repeat while one body also rests on other bodies, and compare the reported impulses with the expected impact. Pass when: The logic still behaves correctly when the reported impulse is only an estimate.
+- **Micro-insights:** Synopsis: Physics joints, welds and contacts that do not move as expected (syn_D06_4_w47). API names were checked against Godot 4.8 docs (godot-docs d9f779c) and Godot 4.8-stable source.
+- **Linked challenges:** `pairs_with` `ch_godot_jolt_ignores_unsupported_joint_soft_limit_properties`: Both are Godot Jolt limits compared with the older physics backend.; `pairs_with` `fm_godot_jolt_area_ignores_static_bodies`: Both are Godot Jolt behavior differences.
+- **Playbooks:** [godot/PLAYBOOK.md](../../engines/godot/PLAYBOOK.md#wave-46-troubleshooting), [pc/PLAYBOOK.md](../../engines/pc/PLAYBOOK.md#wave-46-troubleshooting)
+- **Sources:** [1](https://github.com/godotengine/godot-docs/blob/d9f779cf200bef3c865a76aa9b2e61cd90e85ed3/tutorials/physics/using_jolt_physics.rst)
+- **Attribution:** Godot Engine documentation, licensed CC BY 3.0; content paraphrased
+
+### Godot Jolt ignores several joint softness, bias and damping properties (`ch_godot_jolt_ignores_unsupported_joint_soft_limit_properties`)
+- **Platforms / Engine / Language:** pc, mobile | `godot` | gdscript
+- **Symptom:** After switching 3D physics to Jolt, changing a joint's bias, softness, damping or similar limit setting does not change how the joint behaves, and a warning is printed.
+- **Root cause:** The 3D joint node interfaces do not line up with Jolt's joints, so several properties are not supported, mainly ones for soft limits. Unsupported properties include PinJoint3D bias, damping and impulse_clamp; HingeJoint3D bias, softness and relaxation; SliderJoint3D angular properties and limit softness, restitution and damping; ConeTwistJoint3D bias, relaxation and softness; and Generic6DOFJoint3D limit softness, restitution, damping and erp. A warning is emitted if these are set to anything but their default values.
+- **Fix:** Do not tune Jolt joints with the unsupported soft-limit properties. Use the joint settings Jolt supports, and treat the warning as a sign that the property has no effect.
+- **Self-check (runtime):** Set one unsupported property, such as HingeJoint3D softness, away from its default under Jolt, and check the warning and whether the joint motion changes. Pass when: The warning appears and the project does not depend on the unsupported property.
+- **Micro-insights:** Synopsis: Physics joints, welds and contacts that do not move as expected (syn_D06_4_w47). API names were checked against Godot 4.8 docs (godot-docs d9f779c) and Godot 4.8-stable source.
+- **Linked challenges:** `pairs_with` `fm_godot_jolt_single_body_joint_limits_inverted`: Both are Godot Jolt joint differences.
+- **Playbooks:** [godot/PLAYBOOK.md](../../engines/godot/PLAYBOOK.md#wave-46-troubleshooting), [pc/PLAYBOOK.md](../../engines/pc/PLAYBOOK.md#wave-46-troubleshooting)
+- **Sources:** [1](https://github.com/godotengine/godot-docs/blob/d9f779cf200bef3c865a76aa9b2e61cd90e85ed3/tutorials/physics/using_jolt_physics.rst)
+- **Attribution:** Godot Engine documentation, licensed CC BY 3.0; content paraphrased
+
+### Setting Position on a welded Roblox part moves only that part and changes the weld offset (`ch_roblox_weldconstraint_position_moves_only_that_part`)
+- **Platforms / Engine / Language:** roblox | `roblox` | luau
+- **Symptom:** A script moves one part of a welded model by setting Position, and the other welded parts stay behind, so the model comes apart.
+- **Root cause:** Moving a welded BasePart behaves differently depending on whether it is moved through Position or through CFrame. If a welded part's Position is updated, that part moves but none of the connected parts move with it, and the weld recalculates the offset from the other parts based on the new position. If the part's CFrame is updated, that part and all connected parts move, keeping the offset from when the weld was created.
+- **Fix:** Move a welded assembly by setting CFrame, or by moving the assembly as a whole, instead of setting Position on one welded part.
+- **Self-check (runtime):** Weld two parts, set Position on one, and record the other part's position; then restore them, set CFrame on one, and record both. Pass when: Both parts move together when CFrame is set, and the test shows that Position moves only the one part.
+- **Micro-insights:** Synopsis: Physics joints, welds and contacts that do not move as expected (syn_D06_4_w47). API names were checked against Roblox creator-docs 5ed90bf, current on 2027-01-02.
+- **Linked challenges:** `pairs_with` `fm_roblox_anchoring_second_part_splits_assembly`: Both are Roblox welded assemblies that come apart after a part change.
+- **Playbooks:** [roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md](../../engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md#wave-46-troubleshooting)
+- **Sources:** [1](https://github.com/Roblox/creator-docs/blob/5ed90bf4acbcb49909df8471e15f7bb12870fe37/content/en-us/reference/engine/classes/WeldConstraint.yaml)
+- **Attribution:** Roblox Creator Documentation, licensed CC BY 4.0 (code samples MIT); content paraphrased
+
+### Phaser Matter gravity: false makes every body position NaN before 4.3.0 (`ch_phaser_matter_gravity_false_makes_body_positions_nan`)
+- **Platforms / Engine / Language:** web | `phaser` | js_ts
+- **Symptom:** A Phaser Matter world configured with gravity: false makes bodies disappear or stop moving, and their positions become NaN after the first step.
+- **Root cause:** Before 4.3.0, Engine.create copied the false value over the engine's gravity object, so the world set gravity on false and each step added a NaN force to every body. setGravity and disableGravity could not repair it. In 4.3.0, gravity: false gives the engine a gravity of 0, and setGravity can turn gravity on again.
+- **Fix:** Upgrade to Phaser 4.3.0 or later to use gravity: false. On older versions, disable gravity with a zero gravity setting or disableGravity instead of gravity: false.
+- **Self-check (runtime):** Create a Matter world with gravity: false, step it, and check that body positions stay finite. Pass when: Body positions remain finite numbers after stepping with gravity: false on 4.3.0 or later.
+- **Micro-insights:** Synopsis: Physics joints, welds and contacts that do not move as expected (syn_D06_4_w47). API names were checked against Phaser 4.3.0 and master b53cd9c.
+- **Linked challenges:** `pairs_with` `ch_phaser_arcade_staticgroup_from_gameobjects_refreshbody_throws`: Both are Phaser physics setup bugs fixed in 4.3.0.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-46-troubleshooting)
+- **Sources:** [1](https://github.com/phaserjs/phaser/blob/b53cd9cd86a1d30d99249bd3f7d4b7025af08d91/src/physics/matter-js/World.js), [2](https://github.com/phaserjs/phaser/commit/efca5cc)
+- **Attribution:** Phaser source and documentation comments, licensed MIT; content paraphrased
+
+### A Phaser Arcade StaticGroup created from GameObjects makes plain Sprites, so refreshBody throws before 4.3.0 (`ch_phaser_arcade_staticgroup_from_gameobjects_refreshbody_throws`)
+- **Platforms / Engine / Language:** web | `phaser` | js_ts
+- **Symptom:** Calling refreshBody on an object created by a StaticGroup that was made from existing GameObjects throws, because the created object is a plain Sprite.
+- **Root cause:** Before 4.3.0, the Arcade StaticGroup constructor set neither classType nor the create callback when its children were GameObjects, so create made a plain Sprite without Arcade Physics methods. In 4.3.0 a StaticGroup made from GameObjects creates Arcade Sprites and refreshes its bodies after createMultiple, as one made from a config does.
+- **Fix:** Upgrade to Phaser 4.3.0 or later, or on older versions create the StaticGroup from a config, or set its class type so created members are Arcade Sprites before calling refreshBody.
+- **Self-check (runtime):** Create a StaticGroup from existing GameObjects, create a member, call refreshBody, and check for an error. Pass when: refreshBody succeeds because the created member is an Arcade Sprite.
+- **Micro-insights:** Synopsis: Physics joints, welds and contacts that do not move as expected (syn_D06_4_w47). API names were checked against Phaser 4.3.0 and master b53cd9c.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-46-troubleshooting)
+- **Sources:** [1](https://github.com/phaserjs/phaser/blob/b53cd9cd86a1d30d99249bd3f7d4b7025af08d91/src/physics/arcade/StaticPhysicsGroup.js), [2](https://github.com/phaserjs/phaser/commit/2361c0f)
+- **Attribution:** Phaser source and documentation comments, licensed MIT; content paraphrased
+
+### Phaser keyboard events fire more than once when three or more key events arrive in one frame, before 4.3.0 (`ch_phaser_keyboard_repeats_earlier_events_when_three_arrive_in_one_frame`)
+- **Platforms / Engine / Language:** web | `phaser` | js_ts
+- **Symptom:** A key press or release is handled two or three times in one frame, so a jump, menu move or toggle happens more than once.
+- **Root cause:** Before 4.3.0, when three or more key events arrived in one frame, the Keyboard Plugin sent the earlier ones again. The keyboard manager keeps the frame's key events in a queue, and each plugin went through the whole queue. Its duplicate check compared each event only with the one before, which hid the repeat for two events but not for three. In 4.3.0 the plugin only processes events that arrived since it last ran or since its scene started.
+- **Fix:** Upgrade to Phaser 4.3.0 or later. On older versions, guard key handlers so the same key event is not acted on twice in one frame, and test with several keys in one frame.
+- **Self-check (runtime):** Press and release one key and then press two other keys within one frame, and count the down and up events for the first key. Pass when: Each key event is delivered once.
+- **Micro-insights:** Synopsis: Keyboard events repeated within one frame (syn_D06_6_w47). API names were checked against Phaser 4.3.0 and master b53cd9c.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-46-troubleshooting)
+- **Sources:** [1](https://github.com/phaserjs/phaser/blob/b53cd9cd86a1d30d99249bd3f7d4b7025af08d91/src/input/keyboard/KeyboardPlugin.js), [2](https://github.com/phaserjs/phaser/commit/e37a2f9)
+- **Attribution:** Phaser source and documentation comments, licensed MIT; content paraphrased

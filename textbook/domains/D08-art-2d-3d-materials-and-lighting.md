@@ -2204,6 +2204,52 @@ Faces removed because a desktop camera cannot see them can become visible in VR,
 - `ch_unreal_vr_missing_polygon_faces_become_visible` (D08) **pairs_with** `ch_godot_xr_room_scale_characterbody_parent_checks_wrong_location` (D07): Both are VR world issues that appear because players can move and look more freely.
 - `ch_unreal_vr_missing_polygon_faces_become_visible` (D08) **pairs_with** `engine_vr_xr_pack` (D18): VR guidance for this challenge.
 
+### Wave 47 domain synopsis: D08
+
+D08: Web renderer groups and post-processing pipelines can ignore lights, keep stale clipping, remove the wrong camera, leak effects, or use the wrong normal space, and Godot lighting and XR overlays depend on the renderer, bake mode and headset view.
+
+**Domain meta-thought (steward-D08):** Check the renderer and version, keep lights outside bundle groups, mark stale pipeline state dirty, and keep XR fullscreen effects per-pixel and centered.
+
+### Wave 47: Web renderer groups, clipping and post-processing pipelines (syn_D08_6_w47)
+
+*D08.6 Stylized Shaders, Outlines, Color & Post-Processing; synthesized for lead-D08-6 and steward-D08.*
+
+Web rendering features stored in the scene graph or in a post-processing pipeline can keep stale state or drop the wrong object. three.js BundleGroup does not support lights inside the group. Nested ClippingGroup planes can stay stale on r188; the fix is newer than r188. On Babylon.js 9.40.0, removeCamera with a camera that is not in the pipeline removes the last camera, and disposing a default or TAA pipeline with no camera leaves post-processes behind. Switching the active camera does not mark the prepass dirty, so TAA reprojection can throw. SSR attenuateBackfaceReflection can remove front-face reflections when normals are stored in world space.
+
+**Setup conditions:** babylon (9.40.0 and master 5ea8ffc), threejs (r188 and dev 631b2cb).
+
+**Nodes:** `ch_threejs_bundlegroup_lights_are_not_supported`, `ch_threejs_nested_clippinggroup_keeps_stale_planes_r188`, `ch_babylon_pipeline_removecamera_unknown_camera_removes_last`, `ch_babylon_pipeline_dispose_without_camera_leaves_postprocesses`, `ch_babylon_switching_active_camera_leaves_prepass_disabled`, `ch_babylon_ssr_attenuate_backface_removes_front_reflections_with_world_normals`.
+
+**Backlog assignments:** `D08.6-013`.
+
+**Meta-thought:** Check whether the renderer or pipeline version still has the stale-state bug, and update or work around the specific camera, light or normal-space condition.
+
+**Hypotheses:** 
+
+### Wave 47: Godot lighting and XR fullscreen effects limited by renderer or view (syn_D08_5_w47)
+
+*D08.5 Lighting, Shadows, GI & Reflections; synthesized for lead-D08-5 and steward-D08.*
+
+Godot lighting and XR overlays depend on the renderer, the bake mode and the headset view. Volumetric fog, SDFGI and VoxelGI are Forward+ only. A mesh in Dynamic bake mode does not contribute indirect light to SDFGI. The web editor cannot bake lightmaps, though the web can render lightmaps baked elsewhere. An XR fullscreen effect that reads the screen texture disables XR rendering optimizations, and an effect meant to be centered can appear off-center unless the projection matrix offset is applied.
+
+**Setup conditions:** godot (4.8 docs).
+
+**Nodes:** `ch_godot_volumetric_fog_and_sdfgi_only_in_forward_plus`, `ch_godot_sdfgi_dynamic_bake_mode_does_not_contribute_indirect_light`, `ch_godot_lightmap_baking_not_supported_in_web_editor`, `ch_godot_xr_fullscreen_effect_reading_screen_texture_disables_optimizations`, `ch_godot_xr_fullscreen_effect_off_center_without_projection_matrix`.
+
+**Backlog assignments:** `D08.5-022`.
+
+**Meta-thought:** Choose lighting features that the target renderer supports, and keep XR fullscreen effects per-pixel and centered for the asymmetric headset view.
+
+**Hypotheses:** 
+
+### Wave 47 cross-domain links
+
+- `ch_godot_lightmap_baking_not_supported_in_web_editor` (D08) **pairs_with** `ch_godot_web_no_webgpu_or_csharp` (D04): Both are Godot web platform limits.
+- `ch_godot_xr_fullscreen_effect_reading_screen_texture_disables_optimizations` (D08) **pairs_with** `engine_vr_xr_pack` (D18): VR guidance for this challenge.
+- `ch_godot_xr_fullscreen_effect_off_center_without_projection_matrix` (D08) **pairs_with** `fm_godot_xr_comfort_vignette_reverse_z` (D18): Both are Godot XR vignette shader placement problems.
+- `ch_godot_xr_fullscreen_effect_off_center_without_projection_matrix` (D08) **pairs_with** `ch_vr_comfort_vignette_tuning` (D18): Both concern how a VR vignette appears to the player.
+- `ch_godot_xr_fullscreen_effect_off_center_without_projection_matrix` (D08) **pairs_with** `engine_vr_xr_pack` (D18): VR guidance for this challenge.
+
 ### Cross-domain links
 
 Typed edges that connect this domain to other domains after the Wave 3 merge. Hypothesis links are untested.
@@ -5236,7 +5282,7 @@ Added by Wave 32 thin-coverage research (December 30, 2026). Each entry mirrors 
 - **Root cause:** On the Mobile and Forward+ renderers, Viewport.vrs_mode must be set to Viewport.VRS_XR for foveation to take effect. Foveation is disabled if post effects such as glow, bloom or depth of field are used. OpenXRInterface.foveation_level is accessible only after the interface is initialized.
 - **Fix:** On Mobile or Forward+, set the XR viewport's vrs_mode to Viewport.VRS_XR. Turn off glow, bloom and depth of field if foveation must stay active, and set foveation_level only after the OpenXR interface is initialized.
 - **Self-check (measure):** Run the VR scene on a foveation-capable headset with the foveation level set high, once with vrs_mode left default, once with VRS_XR, and once with glow enabled, and compare GPU frame time. Pass when: GPU time drops only when vrs_mode is VRS_XR and glow, bloom and depth of field are off.
-- **Micro-insights:** Synopsis: VR foveation, stereo reflections and shadows (syn_D08_5_w46). API names were checked against Godot 4.8 docs (godot-docs d9f779c) and Godot 4.8-stable source.
+- **Micro-insights:** Synopsis: VR foveation, stereo reflections and shadows (syn_D08_5_w47). API names were checked against Godot 4.8 docs (godot-docs d9f779c) and Godot 4.8-stable source.
 - **Linked challenges:** `pairs_with` `ch_unity_foveated_rendering_setting_alone_has_no_effect`: Both require an extra renderer or project condition before foveation takes effect.; `pairs_with` `fm_ffr_bypassed`: Both are cases where foveation is configured but does not apply.
 - **Playbooks:** [godot/PLAYBOOK.md](../../engines/godot/PLAYBOOK.md#wave-46-troubleshooting), [pc/PLAYBOOK.md](../../engines/pc/PLAYBOOK.md#wave-46-troubleshooting), [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-46-troubleshooting)
 - **Sources:** [1](https://github.com/godotengine/godot-docs/blob/d9f779cf200bef3c865a76aa9b2e61cd90e85ed3/tutorials/xr/openxr_settings.rst), [2](https://github.com/godotengine/godot-docs/blob/d9f779cf200bef3c865a76aa9b2e61cd90e85ed3/classes/class_openxrinterface.rst), [3](https://github.com/godotengine/godot-docs/blob/d9f779cf200bef3c865a76aa9b2e61cd90e85ed3/classes/class_viewport.rst)
@@ -5248,7 +5294,7 @@ Added by Wave 32 thin-coverage research (December 30, 2026). Each entry mirrors 
 - **Root cause:** Enabling the foveated rendering project setting on its own has no effect, and Unity ignores the runtime foveatedRenderingLevel if the project setting is not enabled. XRDisplaySubsystem can take up to three frames to initialize. Unity does not support foveated rendering with the Built-In Render Pipeline, and Windows standalone XR must use DirectX 12 or Vulkan.
 - **Fix:** Enable foveated rendering in the XR provider plug-in settings, use URP, and on Windows standalone use DirectX 12 or Vulkan. Wait until the XRDisplaySubsystem is initialized, for example three frames, then set XRDisplaySubsystem.foveatedRenderingLevel between 0 and 1.
 - **Self-check (measure):** Enable only the project setting and measure GPU time; then also set foveatedRenderingLevel after three frames and measure again. Record the render pipeline and graphics API. Pass when: The periphery is rendered at lower resolution only when the project setting is enabled, the runtime level is above zero, the pipeline is not Built-In, and the Windows graphics API is DirectX 12 or Vulkan.
-- **Micro-insights:** Synopsis: VR foveation, stereo reflections and shadows (syn_D08_5_w46). API names were checked against Unity 6000.7 manual, current LTS docs on 2027-01-02.
+- **Micro-insights:** Synopsis: VR foveation, stereo reflections and shadows (syn_D08_5_w47). API names were checked against Unity 6000.7 manual, current LTS docs on 2027-01-02.
 - **Failed attempt (context_mismatch):** Enabling the foveated rendering project setting without setting the runtime level. The periphery stays at full resolution.
 - **Playbooks:** [unity/PLAYBOOK.md](../../engines/unity/PLAYBOOK.md#wave-46-troubleshooting), [pc/PLAYBOOK.md](../../engines/pc/PLAYBOOK.md#wave-46-troubleshooting), [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-46-troubleshooting)
 - **Sources:** [1](https://docs.unity.com/en-us/engine/6000.7/manual/xr/graphics/foveated-rendering/enable.md), [2](https://docs.unity.com/en-us/engine/6000.7/manual/xr/graphics/foveated-rendering/support.md)
@@ -5260,7 +5306,7 @@ Added by Wave 32 thin-coverage research (December 30, 2026). Each entry mirrors 
 - **Root cause:** Screen space reflections still work in VR, but the reflections they produce can have issues matching what they reflect in the world. Reflection probes are cheaper and suffer less from reflection-alignment issues.
 - **Fix:** Use reflection probes instead of screen space reflections for VR scenes where reflection alignment matters.
 - **Self-check (runtime):** View a reflective surface in the headset with SSR enabled and then with reflection probes, and compare whether the reflection lines up with the reflected object. Pass when: Reflections line up with the reflected objects when reflection probes are used.
-- **Micro-insights:** Synopsis: VR foveation, stereo reflections and shadows (syn_D08_5_w46). API names were checked against Unreal Engine 5.9 documentation.
+- **Micro-insights:** Synopsis: VR foveation, stereo reflections and shadows (syn_D08_5_w47). API names were checked against Unreal Engine 5.9 documentation.
 - **Linked challenges:** `pairs_with` `ch_unreal_vr_screen_space_gi_differs_between_eyes`: Both are Unreal screen-space lighting limits in stereo VR.; `pairs_with` `fm_godot_xr_ssr_same_image_both_eyes`: Both concern screen-space reflections behaving badly in VR.
 - **Playbooks:** [unreal/PLAYBOOK.md](../../engines/unreal/PLAYBOOK.md#wave-46-troubleshooting), [pc/PLAYBOOK.md](../../engines/pc/PLAYBOOK.md#wave-46-troubleshooting), [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-46-troubleshooting)
 - **Sources:** [1](https://dev.epicgames.com/documentation/en-us/unreal-engine/xr-best-practices-in-unreal-engine)
@@ -5272,7 +5318,7 @@ Added by Wave 32 thin-coverage research (December 30, 2026). Each entry mirrors 
 - **Root cause:** Screen space techniques can generate differences between the displays for the two eyes in the HMD, and those differences can cause user discomfort.
 - **Fix:** Avoid screen space global illumination in VR. Prefer static lights and lightmaps, and keep dynamic lights few and non-overlapping if dynamic lighting is required.
 - **Self-check (runtime):** Capture the left and right eye views of the same frame with screen space global illumination on, then with baked lighting, and compare indirect lighting between the eyes. Pass when: The two eye views show matching indirect lighting.
-- **Micro-insights:** Synopsis: VR foveation, stereo reflections and shadows (syn_D08_5_w46). API names were checked against Unreal Engine 5.9 documentation.
+- **Micro-insights:** Synopsis: VR foveation, stereo reflections and shadows (syn_D08_5_w47). API names were checked against Unreal Engine 5.9 documentation.
 - **Playbooks:** [unreal/PLAYBOOK.md](../../engines/unreal/PLAYBOOK.md#wave-46-troubleshooting), [pc/PLAYBOOK.md](../../engines/pc/PLAYBOOK.md#wave-46-troubleshooting), [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-46-troubleshooting)
 - **Sources:** [1](https://dev.epicgames.com/documentation/en-us/unreal-engine/xr-best-practices-in-unreal-engine)
 - **Attribution:** Unreal Engine documentation, copyright Epic Games; content paraphrased
@@ -5307,7 +5353,7 @@ Added by Wave 32 thin-coverage research (December 30, 2026). Each entry mirrors 
 - **Root cause:** DirectionalLight3D.directional_shadow_pancake_size can fix missing shadows when large objects use unsubdivided meshes. A high pancake size can cause artifacts in the shadows of large objects close to the edge of the frustum, and setting the size to 0 turns pancaking off.
 - **Fix:** If shadows are missing on large unsubdivided meshes and the problem is not shadow bias, adjust Pancake Size. If a high value causes artifacts near the frustum edge, reduce it.
 - **Self-check (runtime):** Place a large unsubdivided mesh under a directional light, record missing shadows, then change Pancake Size and compare the shadow and any edge artifacts. Pass when: The large mesh casts its shadow, and the pancake size is not high enough to create artifacts near the frustum edge.
-- **Micro-insights:** Synopsis: VR foveation, stereo reflections and shadows (syn_D08_5_w46). API names were checked against Godot 4.8 docs (godot-docs d9f779c) and Godot 4.8-stable source.
+- **Micro-insights:** Synopsis: VR foveation, stereo reflections and shadows (syn_D08_5_w47). API names were checked against Godot 4.8 docs (godot-docs d9f779c) and Godot 4.8-stable source.
 - **Linked challenges:** `pairs_with` `ch_unreal_vr_screen_space_reflections_misaligned`: Both are lighting artifacts fixed by changing the lighting method or a shadow parameter.
 - **Playbooks:** [godot/PLAYBOOK.md](../../engines/godot/PLAYBOOK.md#wave-46-troubleshooting), [pc/PLAYBOOK.md](../../engines/pc/PLAYBOOK.md#wave-46-troubleshooting)
 - **Sources:** [1](https://github.com/godotengine/godot-docs/blob/d9f779cf200bef3c865a76aa9b2e61cd90e85ed3/classes/class_directionallight3d.rst), [2](https://github.com/godotengine/godot-docs/blob/d9f779cf200bef3c865a76aa9b2e61cd90e85ed3/tutorials/3d/lights_and_shadows.rst)
@@ -5346,4 +5392,137 @@ Added by Wave 32 thin-coverage research (December 30, 2026). Each entry mirrors 
 - **Linked challenges:** `pairs_with` `ch_godot_gridmap_meshlibrary_ignores_materials_set_on_node`: Both are Godot tile or grid assets that do not pick up properties from the place the author expects.
 - **Playbooks:** [godot/PLAYBOOK.md](../../engines/godot/PLAYBOOK.md#wave-46-troubleshooting), [pc/PLAYBOOK.md](../../engines/pc/PLAYBOOK.md#wave-46-troubleshooting)
 - **Sources:** [1](https://github.com/godotengine/godot-docs/blob/d9f779cf200bef3c865a76aa9b2e61cd90e85ed3/tutorials/2d/using_tilesets.rst)
+- **Attribution:** Godot Engine documentation, licensed CC BY 3.0; content paraphrased
+
+## Wave 47: Challenge Playbook & Micro-Insights
+
+### Lights placed inside a three.js BundleGroup do not light the bundled objects (`ch_threejs_bundlegroup_lights_are_not_supported`)
+- **Platforms / Engine / Language:** web | `threejs` | js_ts
+- **Symptom:** Objects inside a BundleGroup render unlit on WebGPURenderer, even though a light is a child of the same group.
+- **Root cause:** BundleGroup documentation says only renderable 3D objects are allowed in a bundle group, and other types such as lights are not supported and must be added to the scene outside the group. A light inside the group is recorded with the bundle's own list and is not used when the bundled objects are drawn, so it contributes nothing. BundleGroup.static lets the renderer skip updating transforms and material properties until needsUpdate is set, and adding or removing objects always requires needsUpdate to be true.
+- **Fix:** Keep lights outside the BundleGroup. If the bundle is static, set needsUpdate to true after changing transforms or materials, and always after adding or removing objects.
+- **Self-check (runtime):** Render a lit mesh inside a BundleGroup with the light inside the group, then move the light outside the group, and compare lighting on WebGPURenderer. Pass when: The mesh is lit only when the light is outside the BundleGroup.
+- **Micro-insights:** Synopsis: Web renderer groups, clipping and post-processing pipelines (syn_D08_6_w47). API names were checked against three.js r188 and dev 631b2cb.
+- **Linked challenges:** `pairs_with` `ch_threejs_nested_clippinggroup_keeps_stale_planes_r188`: Both are three.js WebGPURenderer scene-graph groups with limits on what they contain or update.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-46-troubleshooting)
+- **Sources:** [1](https://github.com/mrdoob/three.js/blob/631b2cbac5456bc34d128fdb139f682f29c2da7b/docs/pages/BundleGroup.html.md), [2](https://github.com/mrdoob/three.js/issues/34304)
+- **Attribution:** three.js source and documentation comments, licensed MIT; content paraphrased
+
+### Nested three.js ClippingGroups keep old clipping planes on r188 (`ch_threejs_nested_clippinggroup_keeps_stale_planes_r188`)
+- **Platforms / Engine / Language:** web | `threejs` | js_ts
+- **Symptom:** A nested ClippingGroup ignores planes added later to its parent, keeps the previous parent's planes after being moved, stays clipped after its planes are cleared while clipIntersection changes, or two empty child groups reuse another parent's planes.
+- **Root cause:** On three.js r188, ClippingContext.update() misses some changes, so nested clipping keeps old planes. The context version and cache key changed only when the group's own plane count changed, and the parent was compared by version only, so two parents with the same version looked identical. The fix was merged on 2026-12-30, after r188, and is on the development branch but not in r188. ClippingGroup can only be used with WebGPURenderer.
+- **Fix:** On r188, avoid relying on nested ClippingGroup changes after creation, or use a development build that includes the fix. After upgrading, retest parent plane changes, reparenting, clearing planes while changing clipIntersection, and empty nested groups.
+- **Self-check (runtime):** On r188 and on a build with the fix, nest ClippingGroups, add a plane to the parent, reparent a child group, and clear a group's planes while changing clipIntersection, then compare the clipped result. Pass when: On the fixed build, nested groups follow parent plane changes, reparenting and cleared planes; on r188 the test records the stale clipping.
+- **Micro-insights:** Synopsis: Web renderer groups, clipping and post-processing pipelines (syn_D08_6_w47). API names were checked against three.js r188 and dev 631b2cb.
+- **Linked challenges:** `pairs_with` `ch_threejs_material_clipping_planes_need_renderer_flag`: Both are three.js clipping setups that do not clip as expected.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-46-troubleshooting)
+- **Sources:** [1](https://github.com/mrdoob/three.js/blob/631b2cbac5456bc34d128fdb139f682f29c2da7b/docs/pages/ClippingGroup.html.md), [2](https://github.com/mrdoob/three.js/blob/631b2cbac5456bc34d128fdb139f682f29c2da7b/src/renderers/common/ClippingContext.js), [3](https://github.com/mrdoob/three.js/issues/36192), [4](https://github.com/mrdoob/three.js/pull/36207)
+- **Attribution:** three.js source and documentation comments, licensed MIT; content paraphrased
+
+### Babylon.js rendering pipeline removeCamera removes the wrong camera when the given camera is not in the pipeline (`ch_babylon_pipeline_removecamera_unknown_camera_removes_last`)
+- **Platforms / Engine / Language:** web | `babylon` | js_ts
+- **Symptom:** On Babylon.js 9.40.0, calling removeCamera on a DefaultRenderingPipeline, TAARenderingPipeline or SSRRenderingPipeline with a camera that is not attached removes a different camera, and post-processing disappears from it.
+- **Root cause:** On 9.40.0, removeCamera takes the index of the camera in the pipeline's camera list and splices at that index without checking it. If the camera is not in the list, indexOf returns -1, and splice(-1, 1) removes the last camera. The fix merged on 2026-12-29 checks that the index is not -1 before splicing, and is on master but not in 9.40.0.
+- **Fix:** On 9.40.0, only call removeCamera with a camera that is attached to that pipeline, or upgrade to a build that includes the fix.
+- **Self-check (runtime):** Attach two cameras to a DefaultRenderingPipeline on 9.40.0, call removeCamera with a third camera that was never attached, and list the cameras that still have the pipeline. Pass when: Both attached cameras keep the pipeline after removeCamera is called with an unattached camera.
+- **Micro-insights:** Synopsis: Web renderer groups, clipping and post-processing pipelines (syn_D08_6_w47). API names were checked against Babylon.js 9.40.0 and master 5ea8ffc.
+- **Linked challenges:** `pairs_with` `ch_babylon_pipeline_dispose_without_camera_leaves_postprocesses`: Both are Babylon.js rendering pipeline camera-list bugs present in 9.40.0.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-46-troubleshooting)
+- **Sources:** [1](https://github.com/BabylonJS/Babylon.js/blob/5ea8ffcd4f4dedbffd2ddadb8a4717a171aba718/packages/dev/core/src/PostProcesses/RenderPipeline/Pipelines/defaultRenderingPipeline.pure.ts), [2](https://github.com/BabylonJS/Babylon.js/blob/5ea8ffcd4f4dedbffd2ddadb8a4717a171aba718/packages/dev/core/src/PostProcesses/RenderPipeline/Pipelines/taaRenderingPipeline.pure.ts), [3](https://github.com/BabylonJS/Babylon.js/blob/5ea8ffcd4f4dedbffd2ddadb8a4717a171aba718/packages/dev/core/src/PostProcesses/RenderPipeline/Pipelines/ssrRenderingPipeline.pure.ts), [4](https://github.com/BabylonJS/Babylon.js/issues/19552), [5](https://github.com/BabylonJS/Babylon.js/pull/19553)
+- **Attribution:** Babylon.js source and documentation comments, licensed Apache-2.0; content paraphrased
+
+### Disposing a Babylon.js DefaultRenderingPipeline or TAARenderingPipeline with no camera attached leaves its post-processes (`ch_babylon_pipeline_dispose_without_camera_leaves_postprocesses`)
+- **Platforms / Engine / Language:** web | `babylon` | js_ts
+- **Symptom:** On Babylon.js 9.40.0, a glow or other pipeline effect stays in the scene after the pipeline is disposed, if no camera is attached to it.
+- **Root cause:** On 9.40.0, DefaultRenderingPipeline disposes its post-processes inside a loop over its attached cameras. If no camera is attached, the loop never runs, so post-processes such as the glow layer are not released. The fix merged on 2026-12-29 disposes each post-process once even if no camera is attached, and is on master but not in 9.40.0.
+- **Fix:** On 9.40.0, dispose the pipeline while a camera is still attached, or upgrade to a build that includes the fix.
+- **Self-check (runtime):** Create a DefaultRenderingPipeline with glow, remove all of its cameras, dispose the pipeline, and check whether the glow layer is still in the scene. Pass when: No pipeline post-process remains after dispose.
+- **Micro-insights:** Synopsis: Web renderer groups, clipping and post-processing pipelines (syn_D08_6_w47). API names were checked against Babylon.js 9.40.0 and master 5ea8ffc.
+- **Linked challenges:** `pairs_with` `ch_babylon_switching_active_camera_leaves_prepass_disabled`: Both are Babylon.js post-processing pipeline state problems.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-46-troubleshooting)
+- **Sources:** [1](https://github.com/BabylonJS/Babylon.js/blob/5ea8ffcd4f4dedbffd2ddadb8a4717a171aba718/packages/dev/core/src/PostProcesses/RenderPipeline/Pipelines/defaultRenderingPipeline.pure.ts), [2](https://github.com/BabylonJS/Babylon.js/issues/19617), [3](https://github.com/BabylonJS/Babylon.js/pull/19618)
+- **Attribution:** Babylon.js source and documentation comments, licensed Apache-2.0; content paraphrased
+
+### Switching Babylon.js scene.activeCamera leaves the prepass disabled, and TAA reprojection throws and stops rendering (`ch_babylon_switching_active_camera_leaves_prepass_disabled`)
+- **Platforms / Engine / Language:** web | `babylon` | js_ts
+- **Symptom:** After changing scene.activeCamera to a camera whose pipeline needs the prepass, effects that need the prepass do not work, and a TAARenderingPipeline with reprojectHistory enabled throws and the render loop stops.
+- **Root cause:** PrePassRenderer decides whether the prepass is needed from the post-processes of the active camera, but it only updates while it is marked dirty. Changing scene.activeCamera or scene.activeCameras does not mark it dirty, so the prepass can stay disabled for the new camera. With TAA reprojection, the pass then reads a missing velocity texture and throws. A proposed engine fix was closed in favor of documenting an application-side workaround, and master still does not mark the prepass dirty on active camera changes.
+- **Fix:** Right after changing scene.activeCamera or scene.activeCameras, call scene.prePassRenderer?.markAsDirty() so the prepass is rebuilt for the new camera.
+- **Self-check (runtime):** Create a TAARenderingPipeline with reprojectHistory on a camera that is not active, switch scene.activeCamera to it, and check for the error, then repeat with markAsDirty() right after the switch. Pass when: After the switch with markAsDirty(), the prepass is enabled, no error is thrown, and rendering continues.
+- **Micro-insights:** Synopsis: Web renderer groups, clipping and post-processing pipelines (syn_D08_6_w47). API names were checked against Babylon.js 9.40.0 and master 5ea8ffc.
+- **Linked challenges:** `pairs_with` `ch_babylon_ssr_attenuate_backface_removes_front_reflections_with_world_normals`: Both are Babylon.js post-processing effects that depend on pipeline or prepass state.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-46-troubleshooting)
+- **Sources:** [1](https://github.com/BabylonJS/Babylon.js/blob/5ea8ffcd4f4dedbffd2ddadb8a4717a171aba718/packages/dev/core/src/Rendering/prePassRenderer.pure.ts), [2](https://github.com/BabylonJS/Babylon.js/issues/19028), [3](https://github.com/BabylonJS/Babylon.js/pull/19034)
+- **Attribution:** Babylon.js source and documentation comments, licensed Apache-2.0; content paraphrased
+
+### Babylon.js SSR attenuateBackfaceReflection removes good reflections when normals are stored in world space (`ch_babylon_ssr_attenuate_backface_removes_front_reflections_with_world_normals`)
+- **Platforms / Engine / Language:** web | `babylon` | js_ts
+- **Symptom:** On Babylon.js 9.40.0, turning on SSR attenuateBackfaceReflection removes reflections of front faces as well as back faces, for example after an IBL shadows pipeline is added.
+- **Root cause:** The option compares the reflected ray, which is in view space, with the normal at the hit point as it is stored. World-space normals, which IBL shadows turn on, and unsigned normals were converted only for the reflecting surface, not for the normal at the hit. The fix merged on 2026-12-29 converts the hit normal the same way, and is on master but not in 9.40.0. A separate issue remains: SSRRenderingPipeline checks the normal space only when it is built.
+- **Fix:** On 9.40.0, avoid attenuateBackfaceReflection when the scene stores normals in world space, such as with IBL shadows, or upgrade to a build that includes the fix. If the normal storage changes after SSR is built, rebuild the SSR pipeline.
+- **Self-check (runtime):** Render an SSR scene with attenuateBackfaceReflection on, with and without IBL shadows, and compare the reflected pixels. Pass when: Front-face reflections stay when IBL shadows are added and attenuateBackfaceReflection is on.
+- **Micro-insights:** Synopsis: Web renderer groups, clipping and post-processing pipelines (syn_D08_6_w47). API names were checked against Babylon.js 9.40.0 and master 5ea8ffc.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-46-troubleshooting)
+- **Sources:** [1](https://github.com/BabylonJS/Babylon.js/blob/5ea8ffcd4f4dedbffd2ddadb8a4717a171aba718/packages/dev/core/src/PostProcesses/thinSSRPostProcess.ts), [2](https://github.com/BabylonJS/Babylon.js/blob/5ea8ffcd4f4dedbffd2ddadb8a4717a171aba718/packages/dev/core/src/PostProcesses/RenderPipeline/Pipelines/ssrRenderingPipeline.pure.ts), [3](https://github.com/BabylonJS/Babylon.js/issues/19621), [4](https://github.com/BabylonJS/Babylon.js/pull/19622)
+- **Attribution:** Babylon.js source and documentation comments, licensed Apache-2.0; content paraphrased
+
+### Godot volumetric fog, SDFGI and VoxelGI do not appear on the Mobile or Compatibility renderer (`ch_godot_volumetric_fog_and_sdfgi_only_in_forward_plus`)
+- **Platforms / Engine / Language:** web, mobile, pc | `godot` | gdscript
+- **Symptom:** A Godot scene shows volumetric fog or real-time global illumination in the editor on Forward+, but the fog or indirect light is missing in a web, mobile or Compatibility export.
+- **Root cause:** Volumetric fog is only supported in the Forward+ renderer, not the Mobile or Compatibility renderers. SDFGI and VoxelGI are also only supported with the Forward+ renderer. Web exports use the Compatibility renderer.
+- **Fix:** Use Forward+ when the scene depends on volumetric fog, SDFGI or VoxelGI. For Mobile, Compatibility or web targets, replace them with supported alternatives such as fog volumes made from other techniques, baked lighting, or simpler fog.
+- **Self-check (runtime):** Export or run the scene once with Forward+ and once with Compatibility, and compare whether volumetric fog and SDFGI or VoxelGI are visible. Pass when: The effect is visible on Forward+ and the project does not depend on it on renderers where it is unsupported.
+- **Micro-insights:** Synopsis: Godot lighting and XR fullscreen effects limited by renderer or view (syn_D08_5_w47). API names were checked against Godot 4.8 docs (godot-docs d9f779c) and Godot 4.8-stable source.
+- **Linked challenges:** `pairs_with` `ch_godot_sdfgi_dynamic_bake_mode_does_not_contribute_indirect_light`: Both are Godot global illumination limits.; `pairs_with` `fm_web_export_renderer_not_supported_black_screen`: Both depend on the Godot renderer used by a web export.
+- **Playbooks:** [godot/PLAYBOOK.md](../../engines/godot/PLAYBOOK.md#wave-46-troubleshooting), [pc/PLAYBOOK.md](../../engines/pc/PLAYBOOK.md#wave-46-troubleshooting)
+- **Sources:** [1](https://github.com/godotengine/godot-docs/blob/d9f779cf200bef3c865a76aa9b2e61cd90e85ed3/tutorials/3d/volumetric_fog.rst), [2](https://github.com/godotengine/godot-docs/blob/d9f779cf200bef3c865a76aa9b2e61cd90e85ed3/tutorials/3d/global_illumination/using_sdfgi.rst), [3](https://github.com/godotengine/godot-docs/blob/d9f779cf200bef3c865a76aa9b2e61cd90e85ed3/tutorials/3d/global_illumination/using_voxel_gi.rst)
+- **Attribution:** Godot Engine documentation, licensed CC BY 3.0; content paraphrased
+
+### A Godot mesh set to Dynamic bake mode does not contribute indirect light to SDFGI (`ch_godot_sdfgi_dynamic_bake_mode_does_not_contribute_indirect_light`)
+- **Platforms / Engine / Language:** pc | `godot` | gdscript
+- **Symptom:** A moving or Dynamic mesh is lit by SDFGI but does not bounce light onto nearby surfaces, so the indirect lighting looks wrong.
+- **Root cause:** SDFGI supports dynamic lights, but not dynamic occluders or dynamic emissive surfaces. A mesh in Dynamic bake mode is not taken into account in SDFGI generation. It receives indirect lighting from the scene, but it does not contribute indirect lighting, and this acts the same as Disabled bake mode when using SDFGI.
+- **Fix:** For meshes that should contribute to SDFGI, use a bake mode that SDFGI includes, such as Static, instead of Dynamic.
+- **Self-check (runtime):** Place a bright mesh near a wall, set its global illumination mode to Dynamic and then to Static, bake or update SDFGI, and compare the indirect light on the wall. Pass when: The wall receives indirect light from the mesh when the mesh uses a bake mode that SDFGI includes.
+- **Micro-insights:** Synopsis: Godot lighting and XR fullscreen effects limited by renderer or view (syn_D08_5_w47). API names were checked against Godot 4.8 docs (godot-docs d9f779c) and Godot 4.8-stable source.
+- **Linked challenges:** `pairs_with` `ch_godot_lightmap_baking_not_supported_in_web_editor`: Both concern which Godot baked or real-time lighting setup contributes light.
+- **Playbooks:** [godot/PLAYBOOK.md](../../engines/godot/PLAYBOOK.md#wave-46-troubleshooting), [pc/PLAYBOOK.md](../../engines/pc/PLAYBOOK.md#wave-46-troubleshooting)
+- **Sources:** [1](https://github.com/godotengine/godot-docs/blob/d9f779cf200bef3c865a76aa9b2e61cd90e85ed3/tutorials/3d/global_illumination/using_sdfgi.rst)
+- **Attribution:** Godot Engine documentation, licensed CC BY 3.0; content paraphrased
+
+### Godot cannot bake lightmaps in the web editor (`ch_godot_lightmap_baking_not_supported_in_web_editor`)
+- **Platforms / Engine / Language:** web, pc | `godot` | gdscript
+- **Symptom:** A project opened in the Godot web editor cannot bake LightmapGI, so baked lighting cannot be created there.
+- **Root cause:** Baking lightmaps in the web editors is not supported because of graphics API limitations. On the web platform, only rendering lightmaps that were baked on a different platform is supported.
+- **Fix:** Bake LightmapGI in a desktop editor, then open or export the project for the web so the web build only renders the already baked lightmaps.
+- **Self-check (runtime):** Bake the lightmap in a desktop editor, export for web, and check that the baked lighting appears in the browser. Pass when: The web build shows the lightmaps baked on desktop.
+- **Micro-insights:** Synopsis: Godot lighting and XR fullscreen effects limited by renderer or view (syn_D08_5_w47). API names were checked against Godot 4.8 docs (godot-docs d9f779c) and Godot 4.8-stable source.
+- **Linked challenges:** `pairs_with` `ch_godot_web_no_webgpu_or_csharp`: Both are Godot web platform limits.
+- **Playbooks:** [godot/PLAYBOOK.md](../../engines/godot/PLAYBOOK.md#wave-46-troubleshooting), [pc/PLAYBOOK.md](../../engines/pc/PLAYBOOK.md#wave-46-troubleshooting)
+- **Sources:** [1](https://github.com/godotengine/godot-docs/blob/d9f779cf200bef3c865a76aa9b2e61cd90e85ed3/tutorials/3d/global_illumination/using_lightmap_gi.rst)
+- **Attribution:** Godot Engine documentation, licensed CC BY 3.0; content paraphrased
+
+### A Godot XR fullscreen effect that reads the screen texture disables XR rendering optimizations (`ch_godot_xr_fullscreen_effect_reading_screen_texture_disables_optimizations`)
+- **Platforms / Engine / Language:** vr | `godot` | gdscript
+- **Symptom:** Adding a fullscreen XR effect such as a blur or distortion makes the headset frame much more expensive.
+- **Root cause:** Godot's XR fullscreen effect method uses a quad child of XRCamera3D. It has no performance concerns for per-pixel effects such as a vignette, but reading from the screen texture is not recommended. Fullscreen effects that read the screen texture effectively disable all rendering performance optimizations in XR, because Godot then makes a full copy of the render buffer.
+- **Fix:** Keep XR fullscreen effects per-pixel and do not read the screen texture. If a screen-reading effect is required, measure the GPU cost on the target headset before keeping it.
+- **Self-check (runtime):** Run the XR scene with a per-pixel fullscreen effect, then with an effect that samples the screen texture, and compare GPU frame time. Pass when: The per-pixel effect does not cause the large GPU cost of the screen-texture copy.
+- **Micro-insights:** Synopsis: Godot lighting and XR fullscreen effects limited by renderer or view (syn_D08_5_w47). API names were checked against Godot 4.8 docs (godot-docs d9f779c) and Godot 4.8-stable source.
+- **Linked challenges:** `pairs_with` `ch_godot_xr_fullscreen_effect_off_center_without_projection_matrix`: Both are Godot XR fullscreen quad effects.
+- **Playbooks:** [godot/PLAYBOOK.md](../../engines/godot/PLAYBOOK.md#wave-46-troubleshooting), [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-46-troubleshooting)
+- **Sources:** [1](https://github.com/godotengine/godot-docs/blob/d9f779cf200bef3c865a76aa9b2e61cd90e85ed3/tutorials/xr/xr_full_screen_effects.rst)
+- **Attribution:** Godot Engine documentation, licensed CC BY 3.0; content paraphrased
+
+### A Godot XR fullscreen effect meant to be centered in front of the player appears off-center in the headset (`ch_godot_xr_fullscreen_effect_off_center_without_projection_matrix`)
+- **Platforms / Engine / Language:** vr | `godot` | gdscript
+- **Symptom:** A vignette or similar fullscreen effect drawn on a quad in front of the XR camera looks centered in the render target but is off-center in the headset view.
+- **Root cause:** An effect centered straight ahead in the user's view can look incorrect in XR because the headset field of view is asymmetric. To center the effect, the fullscreen quad's POSITION needs to take that asymmetry into account. The quad is subdivided, and the projection matrix offset is applied to the inner vertices so the quad still covers the whole render target.
+- **Fix:** Subdivide the fullscreen quad and apply the projection matrix offset to its inner vertices in the vertex shader, as shown in Godot's XR fullscreen effects guide.
+- **Self-check (runtime):** Show the fullscreen effect in a headset or XR preview, and compare its center with the center of the user's view before and after applying the projection matrix offset. Pass when: The effect is centered in the headset view after the projection matrix offset is applied.
+- **Micro-insights:** Synopsis: Godot lighting and XR fullscreen effects limited by renderer or view (syn_D08_5_w47). API names were checked against Godot 4.8 docs (godot-docs d9f779c) and Godot 4.8-stable source.
+- **Linked challenges:** `pairs_with` `fm_godot_xr_comfort_vignette_reverse_z`: Both are Godot XR vignette shader placement problems.; `pairs_with` `ch_vr_comfort_vignette_tuning`: Both concern how a VR vignette appears to the player.
+- **Playbooks:** [godot/PLAYBOOK.md](../../engines/godot/PLAYBOOK.md#wave-46-troubleshooting), [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-46-troubleshooting)
+- **Sources:** [1](https://github.com/godotengine/godot-docs/blob/d9f779cf200bef3c865a76aa9b2e61cd90e85ed3/tutorials/xr/xr_full_screen_effects.rst)
 - **Attribution:** Godot Engine documentation, licensed CC BY 3.0; content paraphrased

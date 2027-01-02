@@ -1267,6 +1267,49 @@ TextChannel:DisplaySystemMessage is client-only and its text is not automaticall
 - `ch_roblox_invokeclient_can_hang_or_error_on_server` (D15) **pairs_with** `fm_roblox_bindable_tables_are_copied_and_last_oninvoke_wins` (D01): Callback-style remote calls have failure modes the caller must handle.
 - `ch_roblox_textchannel_system_message_not_filtered_or_localized` (D15) **pairs_with** `fm_rojo_legacy_chat_in_built_place_needs_textchatservice` (D01): Text chat behavior depends on the chat system and message path.
 
+### Wave 47 domain synopsis: D15
+
+D15: Roblox filtering, asset loading, inventory permission and prompts can throw, return nothing, or never fire when the author is offline, a setting is off, permission is missing, or the wrong prompt event is used.
+
+**Domain meta-thought (steward-D15):** Hide text when filtering fails, use supported APIs, ask again for session-only permissions, and check that a prompt is allowed before showing it.
+
+### Wave 47: Roblox text filtering, asset loading and player permissions (syn_D15_5_w47)
+
+*D15.5 UGC, Chat Moderation & Player Safety; synthesized for lead-D15-5 and steward-D15.*
+
+Safety and privacy APIs can fail closed or return nothing when a player, setting or permission is missing. FilterStringAsync throws if the author is not on the current server, and failed filtering must not display the text. FilterAndTranslateStringAsync is unsupported and returns an empty object. LoadAssetAsync loads third-party public assets only if that experience setting is on, and loaded models are sandboxed by default. Inventory read permission must be confirmed and does not persist between sessions.
+
+**Setup conditions:** roblox (creator-docs 5ed90bf).
+
+**Nodes:** `ch_roblox_filterstringasync_throws_if_author_not_on_server`, `ch_roblox_filterandtranslatestringasync_returns_empty_object`, `ch_roblox_loadassetasync_third_party_assets_disabled_by_default`, `ch_roblox_inventory_read_permission_does_not_persist`.
+
+**Backlog assignments:** `D15.5-011`.
+
+**Meta-thought:** Hide unfiltered text when filtering fails, use supported translation APIs, and ask again for permissions that last only for the current session.
+
+**Hypotheses:** 
+
+### Wave 47: Roblox purchase, age and notification prompts (syn_D15_3_w47)
+
+*D15.3 Platform Policies, Child Safety & Content Screening; synthesized for lead-D15-3 and steward-D15.*
+
+Prompt APIs have a specific event, target and precondition. PromptPurchaseFinished does not fire for developer product or pass prompts, and isPurchased may not mean the purchase was processed. PromptAgeCheck from a LocalScript must target the local player, and repeated calls during a cooldown are ignored. Experience notification opt-in prompts are client-only and should follow a successful CanPromptOptInAsync check.
+
+**Setup conditions:** roblox (creator-docs 5ed90bf).
+
+**Nodes:** `ch_roblox_promptpurchasefinished_does_not_fire_for_products_or_passes`, `ch_roblox_promptagecheck_localscript_target_and_cooldown`, `ch_roblox_experience_notification_prompt_requires_canprompt_check`.
+
+**Backlog assignments:** `D15.3-012`.
+
+**Meta-thought:** Use the finished event that matches the purchase type, call client-only prompts on the local player, and check whether a prompt is allowed before showing it.
+
+**Hypotheses:** 
+
+### Wave 47 cross-domain links
+
+- `ch_roblox_promptpurchasefinished_does_not_fire_for_products_or_passes` (D15) **pairs_with** `ch_roblox_processreceipt_idempotency` (D16): Both concern confirming a Roblox purchase before granting it.
+- `ch_roblox_experience_notification_prompt_requires_canprompt_check` (D15) **pairs_with** `ch_roblox_experience_notifications_delivery` (D16): Both concern Roblox experience notifications.
+
 ### Cross-domain links
 
 Typed edges that connect this domain to other domains after the Wave 3 merge. Hypothesis links are untested.
@@ -2143,4 +2186,89 @@ Added by Wave 30 thin-coverage research (December 30, 2026). Each entry mirrors 
 - **Linked challenges:** `pairs_with` `ch_roblox_textchannel_system_message_not_filtered_or_localized`: Both are client-only TextChannel calls with delivery or filtering limits.
 - **Playbooks:** [roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md](../../engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md#wave-43-troubleshooting)
 - **Sources:** [1](https://create.roblox.com/docs/reference/engine/classes/TextChannel)
+- **Attribution:** Roblox Creator Documentation, licensed CC BY 4.0 (code samples MIT); content paraphrased
+
+## Wave 47: Challenge Playbook & Micro-Insights
+
+### Roblox TextService:FilterStringAsync throws when the text's author is not on the current server (`ch_roblox_filterstringasync_throws_if_author_not_on_server`)
+- **Platforms / Engine / Language:** roblox | `roblox` | luau
+- **Symptom:** Filtering stored player text, such as a name or sign written by a player who has left, throws instead of returning filtered text.
+- **Root cause:** TextService:FilterStringAsync currently throws if fromUserId is not online on the current server. It may also throw on a service error that cannot be resolved, and it should not be retried because it retries internally. If filtering fails, the text must not be displayed to any user.
+- **Fix:** Filter stored text while its author is still on the server when possible. If the author is offline and the call throws, do not show the text; hide it or show a safe placeholder. Do not retry the call yourself.
+- **Self-check (runtime):** Save text from a player, have that player leave, then call FilterStringAsync with that player's UserId and check the result and whether the original text is displayed. Pass when: If the filter call fails because the author is offline, the original text is not displayed.
+- **Micro-insights:** Synopsis: Roblox text filtering, asset loading and player permissions (syn_D15_5_w47). API names were checked against Roblox creator-docs 5ed90bf, current on 2027-01-02.
+- **Linked challenges:** `pairs_with` `ch_roblox_filterandtranslatestringasync_returns_empty_object`: Both are Roblox TextService filtering limits.; `pairs_with` `ch_roblox_text_filter_non_chat_surfaces`: Both concern filtering player-written text before showing it.; `pairs_with` `fm_text_filter_call_contract_or_environment_mismatch`: Both concern FilterStringAsync failing or not filtering as expected.
+- **Playbooks:** [roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md](../../engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md#wave-46-troubleshooting)
+- **Sources:** [1](https://github.com/Roblox/creator-docs/blob/5ed90bf4acbcb49909df8471e15f7bb12870fe37/content/en-us/reference/engine/classes/TextService.yaml)
+- **Attribution:** Roblox Creator Documentation, licensed CC BY 4.0 (code samples MIT); content paraphrased
+
+### Roblox TextService:FilterAndTranslateStringAsync is no longer supported and returns an empty object (`ch_roblox_filterandtranslatestringasync_returns_empty_object`)
+- **Platforms / Engine / Language:** roblox | `roblox` | luau
+- **Symptom:** Code that filters and translates chat with FilterAndTranslateStringAsync gets an empty object, so translated text is missing.
+- **Root cause:** TextService:FilterAndTranslateStringAsync is no longer supported and should not be used. All calls return an empty object. Translating chat messages is only available via TextChatService.
+- **Fix:** Remove FilterAndTranslateStringAsync and use TextChatService for chat translation. Keep filtering non-chat text with the supported TextService filter methods.
+- **Self-check (runtime):** Call FilterAndTranslateStringAsync in a test and inspect the return value, then check that chat translation goes through TextChatService. Pass when: No feature depends on FilterAndTranslateStringAsync, and translated chat comes from TextChatService.
+- **Micro-insights:** Synopsis: Roblox text filtering, asset loading and player permissions (syn_D15_5_w47). API names were checked against Roblox creator-docs 5ed90bf, current on 2027-01-02.
+- **Playbooks:** [roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md](../../engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md#wave-46-troubleshooting)
+- **Sources:** [1](https://github.com/Roblox/creator-docs/blob/5ed90bf4acbcb49909df8471e15f7bb12870fe37/content/en-us/reference/engine/classes/TextService.yaml)
+- **Attribution:** Roblox Creator Documentation, licensed CC BY 4.0 (code samples MIT); content paraphrased
+
+### Roblox AssetService:LoadAssetAsync does not load third-party assets unless third-party loading is allowed (`ch_roblox_loadassetasync_third_party_assets_disabled_by_default`)
+- **Platforms / Engine / Language:** roblox | `roblox` | luau
+- **Symptom:** Loading a public Creator Store model made by someone else with AssetService:LoadAssetAsync fails, while assets owned by the experience creator load.
+- **Root cause:** Unlike InsertService:LoadAsset(), LoadAssetAsync can load public assets created by third parties. That works only if Allow Loading Third Party Assets is turned on in Experience Settings. If the setting is disabled, which is the default, LoadAssetAsync only loads assets owned by the experience creator. The returned model is sandboxed by default and has no script capabilities, which prevents untrusted scripts in it from running.
+- **Fix:** Leave third-party loading off unless the experience needs it. If it is enabled, review loaded models and grant script capabilities only to models you trust. Wrap LoadAssetAsync in pcall because the call can fail.
+- **Self-check (runtime):** With the setting off, call LoadAssetAsync for a third-party public asset and for an asset owned by the creator, and compare the results. Check that the returned model is sandboxed. Pass when: Third-party assets load only when the setting is on, and loaded models stay sandboxed unless capabilities are granted deliberately.
+- **Micro-insights:** Synopsis: Roblox text filtering, asset loading and player permissions (syn_D15_5_w47). API names were checked against Roblox creator-docs 5ed90bf, current on 2027-01-02.
+- **Linked challenges:** `pairs_with` `ch_roblox_free_model_remote_require_backdoor`: Both concern loading assets or models that may contain untrusted scripts.
+- **Playbooks:** [roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md](../../engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md#wave-46-troubleshooting)
+- **Sources:** [1](https://github.com/Roblox/creator-docs/blob/5ed90bf4acbcb49909df8471e15f7bb12870fe37/content/en-us/reference/engine/classes/AssetService.yaml)
+- **Attribution:** Roblox Creator Documentation, licensed CC BY 4.0 (code samples MIT); content paraphrased
+
+### Roblox MarketplaceService.PromptPurchaseFinished does not fire for developer product or pass prompts (`ch_roblox_promptpurchasefinished_does_not_fire_for_products_or_passes`)
+- **Platforms / Engine / Language:** roblox | `roblox` | luau
+- **Symptom:** A purchase flow waits for PromptPurchaseFinished after prompting a developer product or pass, and the handler never runs, or it treats isPurchased as proof that the purchase was processed.
+- **Root cause:** PromptPurchaseFinished fires when a purchase prompt for an affiliate gear sale or other asset closes. It does not fire for developer product or pass prompts. isPurchased indicates whether the user pressed OK or Cancel, or whether the prompt errored, and it might not accurately reflect whether the purchase itself was successfully processed.
+- **Fix:** Use PromptProductPurchaseFinished for developer products and PromptGamePassPurchaseFinished for passes. Grant developer products through ProcessReceipt, and do not treat a prompt-finished event as proof that a purchase was processed.
+- **Self-check (runtime):** Prompt a developer product and a pass, close each prompt, and check which finished events fire. Then compare the prompt result with the receipt or ownership check. Pass when: Product and pass prompts are handled by their own finished events, and rewards are granted only after the purchase is confirmed.
+- **Micro-insights:** Synopsis: Roblox purchase, age and notification prompts (syn_D15_3_w47). API names were checked against Roblox creator-docs 5ed90bf, current on 2027-01-02.
+- **Linked challenges:** `pairs_with` `ch_roblox_processreceipt_idempotency`: Both concern confirming a Roblox purchase before granting it.
+- **Playbooks:** [roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md](../../engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md#wave-46-troubleshooting)
+- **Sources:** [1](https://github.com/Roblox/creator-docs/blob/5ed90bf4acbcb49909df8471e15f7bb12870fe37/content/en-us/reference/engine/classes/MarketplaceService.yaml)
+- **Attribution:** Roblox Creator Documentation, licensed CC BY 4.0 (code samples MIT); content paraphrased
+
+### Roblox Player:PromptAgeCheck from a LocalScript must target the local player, and repeated calls are ignored (`ch_roblox_promptagecheck_localscript_target_and_cooldown`)
+- **Platforms / Engine / Language:** roblox | `roblox` | luau
+- **Symptom:** An age verification prompt does not appear when a LocalScript calls PromptAgeCheck on another player, or when the prompt is requested again soon after.
+- **Root cause:** Player:PromptAgeCheck requests that the player be shown the age verification prompt. When called from a LocalScript, it must target Players.LocalPlayer; from a server Script it can target any Player. Repeated calls for the same player within a short cooldown window are silently ignored. On success, PromptAgeCheckRequested fires on the target player's client, and when the player passes verification, Player.AgeChecked changes to Checked.
+- **Fix:** From a LocalScript, call PromptAgeCheck only on Players.LocalPlayer. Do not expect a second prompt during the cooldown. Read Player.AgeChecked to see whether verification completed.
+- **Self-check (runtime):** From a LocalScript, call PromptAgeCheck on LocalPlayer, then call it again immediately, and check whether the prompt appears and whether AgeChecked changes after verification. Pass when: The prompt appears for the local player, a repeated call during the cooldown does not show another prompt, and AgeChecked reflects the result.
+- **Micro-insights:** Synopsis: Roblox purchase, age and notification prompts (syn_D15_3_w47). API names were checked against Roblox creator-docs 5ed90bf, current on 2027-01-02.
+- **Linked challenges:** `pairs_with` `ch_roblox_experience_notification_prompt_requires_canprompt_check`: Both are Roblox prompts that depend on the local player and on whether the prompt can be shown.
+- **Playbooks:** [roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md](../../engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md#wave-46-troubleshooting)
+- **Sources:** [1](https://github.com/Roblox/creator-docs/blob/5ed90bf4acbcb49909df8471e15f7bb12870fe37/content/en-us/reference/engine/classes/Player.yaml)
+- **Attribution:** Roblox Creator Documentation, licensed CC BY 4.0 (code samples MIT); content paraphrased
+
+### Roblox inventory reads fail until the player allows inventory access, and the permission does not persist between sessions (`ch_roblox_inventory_read_permission_does_not_persist`)
+- **Platforms / Engine / Language:** roblox | `roblox` | luau
+- **Symptom:** AvatarEditorService:GetInventoryAsync, GetOutfitsAsync or GetFavoriteAsync fails, or a permission granted in an earlier session is gone.
+- **Root cause:** AvatarEditorService:PromptAllowInventoryReadAccess prompts the local player to allow the developer to read inventory and other avatar editor information. The prompt needs to be confirmed before GetInventoryAsync, GetOutfitsAsync and GetFavoriteAsync can be used. Permission does not persist between sessions.
+- **Fix:** Prompt for inventory read access and wait for the player to confirm before reading inventory, outfits or favorites. Prompt again in a later session, and handle a declined prompt without treating it as an error in gameplay.
+- **Self-check (runtime):** Call GetInventoryAsync before permission, then prompt and confirm, then rejoin and call it again. Pass when: Inventory reads succeed only after the player confirms in the current session.
+- **Micro-insights:** Synopsis: Roblox text filtering, asset loading and player permissions (syn_D15_5_w47). API names were checked against Roblox creator-docs 5ed90bf, current on 2027-01-02.
+- **Linked challenges:** `pairs_with` `fm_roblox_user_generated_content_policy_per_player`: Both concern player permission or policy before a Roblox feature is used.
+- **Playbooks:** [roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md](../../engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md#wave-46-troubleshooting)
+- **Sources:** [1](https://github.com/Roblox/creator-docs/blob/5ed90bf4acbcb49909df8471e15f7bb12870fe37/content/en-us/reference/engine/classes/AvatarEditorService.yaml)
+- **Attribution:** Roblox Creator Documentation, licensed CC BY 4.0 (code samples MIT); content paraphrased
+
+### A Roblox experience notification opt-in prompt is shown without checking whether the player can be prompted (`ch_roblox_experience_notification_prompt_requires_canprompt_check`)
+- **Platforms / Engine / Language:** roblox | `roblox` | luau
+- **Symptom:** Calling ExperienceNotificationService:PromptOptIn does nothing, errors, or prompts a player who cannot or should not be prompted, including from a server script.
+- **Root cause:** PromptOptIn and CanPromptOptInAsync always infer the local player and can only be called from a LocalScript or a client RunContext script. The ability to be prompted depends on factors such as the player's age or whether notifications are already enabled, so CanPromptOptInAsync should always be used before PromptOptIn. CanPromptOptInAsync is an asynchronous network call that may occasionally fail, so it should be called in pcall.
+- **Fix:** From a client script, call CanPromptOptInAsync inside pcall, and call PromptOptIn only when it returns true. Do not call these methods from the server.
+- **Self-check (runtime):** From a LocalScript, call CanPromptOptInAsync in pcall and prompt only when it returns true; also try the call from a server script and confirm it is not the supported path. Pass when: The prompt is shown only from the client and only when CanPromptOptInAsync succeeds and returns true.
+- **Micro-insights:** Synopsis: Roblox purchase, age and notification prompts (syn_D15_3_w47). API names were checked against Roblox creator-docs 5ed90bf, current on 2027-01-02.
+- **Linked challenges:** `pairs_with` `ch_roblox_experience_notifications_delivery`: Both concern Roblox experience notifications.
+- **Playbooks:** [roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md](../../engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md#wave-46-troubleshooting)
+- **Sources:** [1](https://github.com/Roblox/creator-docs/blob/5ed90bf4acbcb49909df8471e15f7bb12870fe37/content/en-us/reference/engine/classes/ExperienceNotificationService.yaml)
 - **Attribution:** Roblox Creator Documentation, licensed CC BY 4.0 (code samples MIT); content paraphrased

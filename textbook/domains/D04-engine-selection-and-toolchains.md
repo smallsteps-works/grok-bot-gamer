@@ -1976,6 +1976,55 @@ Several engine settings need an extra step or have a hidden limit. three.js came
 - `ch_threejs_xr_camera_fov_not_used` (D04) **pairs_with** `ch_threejs_xr_custom_reference_space_cleared_on_session_start` (D02): XR session state overrides ordinary camera configuration.
 - `ch_threejs_xr_camera_fov_not_used` (D04) **pairs_with** `engine_vr_xr_pack` (D18): VR guidance for this challenge.
 
+### Wave 47 domain synopsis: D04
+
+D04: Web exports and Rojo workflows can ignore browser gesture rules, lose edits to generated files, miss events or config flags on older versions, or drop Terrain, scripts and Studio-only settings.
+
+**Domain meta-thought (steward-D04):** Check the browser condition and engine version, keep customizations in source files, and review Syncback output before trusting a rebuilt place.
+
+### Wave 47: Web export and browser toolchain limits (syn_D04_4_w47)
+
+*D04.4 Import, Export & Asset Pipeline Settings; synthesized for lead-D04-4 and steward-D04.*
+
+Browser builds fail when a feature depends on a browser gesture, on a generated file, on an event the engine stopped emitting, or on a renderer the web target does not support. Godot web fullscreen and cursor capture must run inside a pressed input event callback. Direct edits to the generated HTML are lost on the next export, so customizations belong in a Custom HTML shell. Phaser did not emit the Game CONTEXT_LOST event from 3.60 until 4.3.0, and input: false did not disable devices before 4.3.0. Godot WebXR needs the Compatibility renderer and multiview, which not every WebXR device supports.
+
+**Setup conditions:** godot (4.8 docs), phaser (4.3.0 and master b53cd9c).
+
+**Nodes:** `ch_godot_web_fullscreen_and_cursor_capture_need_pressed_input_event`, `ch_godot_web_direct_html_edits_lost_on_next_export`, `ch_phaser_game_context_lost_event_not_emitted_before_4_3`, `ch_phaser_input_false_did_not_disable_input_before_4_3`, `ch_godot_webxr_requires_compatibility_renderer_and_multiview`.
+
+**Backlog assignments:** `D04.4-012`.
+
+**Meta-thought:** Check the browser condition and the engine version before treating a web feature as broken, and keep generated export files separate from the files you edit.
+
+**Hypotheses:** 
+
+### Wave 47: Rojo builds and Syncback that drop place data (syn_D04_3_w47)
+
+*D04.3 Headless Builds & CI Pipelines; synthesized for lead-D04-3 and steward-D04.*
+
+A Rojo workflow can lose data that was only in Studio or that Syncback cannot represent. Syncback as of Rojo 7.7.1 cannot decode Terrain voxel data, so Terrain must stay outside the Syncback scope. If an instance has two children with the same name, Syncback writes the whole instance as one .rbxm and deletes its directory, including scripts that were text files. A fully managed build contains only what is in the repository, so Lighting, StreamingEnabled and CharacterAutoLoads set only in Studio are lost on the next build.
+
+**Setup conditions:** roblox (creator-docs 5ed90bf).
+
+**Nodes:** `ch_rojo_syncback_drops_terrain_voxel_data`, `ch_rojo_syncback_duplicate_sibling_names_collapse_to_rbxm`, `ch_rojo_build_loses_settings_only_set_in_studio`.
+
+**Backlog assignments:** `D04.3-012`.
+
+**Meta-thought:** Treat the repository as the source of the built place, and review Syncback output for Terrain, duplicate sibling names and settings that never entered the project file.
+
+**Hypotheses:** 
+
+### Wave 47 cross-domain links
+
+- `ch_phaser_game_context_lost_event_not_emitted_before_4_3` (D04) **pairs_with** `ch_webgl_context_lost_restore` (D05): Both concern what a web game does when the WebGL context is lost.
+- `ch_phaser_input_false_did_not_disable_input_before_4_3` (D04) **pairs_with** `ch_phaser_keyboard_repeats_earlier_events_when_three_arrive_in_one_frame` (D06): Both are Phaser input bugs fixed in 4.3.0.
+- `ch_godot_webxr_requires_compatibility_renderer_and_multiview` (D04) **pairs_with** `fm_godot_webxr_emulator_fails_on_multiview` (D18): Both concern Godot WebXR multiview support.
+- `ch_godot_webxr_requires_compatibility_renderer_and_multiview` (D04) **pairs_with** `ch_godot_volumetric_fog_and_sdfgi_only_in_forward_plus` (D08): Both depend on which Godot renderer the target platform uses.
+- `ch_godot_webxr_requires_compatibility_renderer_and_multiview` (D04) **pairs_with** `engine_vr_xr_pack` (D18): VR guidance for this challenge.
+- `ch_rojo_syncback_drops_terrain_voxel_data` (D04) **pairs_with** `fm_rojo_live_sync_overwrites_studio_edits` (D17): Both concern data lost between Studio and a Rojo repository.
+- `ch_rojo_syncback_duplicate_sibling_names_collapse_to_rbxm` (D04) **pairs_with** `fm_rojo_rbxm_duplicates_on_first_sync_with_ignore_unknown_instances` (D17): Both are Rojo sync problems involving .rbxm content.
+- `ch_rojo_build_loses_settings_only_set_in_studio` (D04) **pairs_with** `ch_rojo_build_changes_lighting_brightness_without_technology` (D17): Both concern Lighting or place settings that a Rojo build does not keep as set in Studio.
+
 ### Cross-domain links
 
 Typed edges that connect this domain to other domains after the Wave 4 merge. Hypothesis links are untested.
@@ -2431,3 +2480,101 @@ Added by Wave 31 thin-coverage research (December 30, 2026). Each entry mirrors 
 - **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-42-troubleshooting)
 - **Sources:** [1](https://github.com/phaserjs/phaser/blob/v4.3.0/src/tweens/TweenManager.js)
 - **Attribution:** Phaser 4.3.0 source and documentation comments, licensed MIT; content paraphrased
+
+## Wave 47: Challenge Playbook & Micro-Insights
+
+### A Godot web export does not enter fullscreen or capture the mouse unless the call runs inside a pressed input event (`ch_godot_web_fullscreen_and_cursor_capture_need_pressed_input_event`)
+- **Platforms / Engine / Language:** web | `godot` | gdscript
+- **Symptom:** In the browser, a Godot game ignores a fullscreen or mouse-capture request made from a timer, a signal, or code that only checks the Input singleton, and the fullscreen project setting does not start the game fullscreen.
+- **Root cause:** Browsers allow entering fullscreen and capturing the cursor only as a response to a JavaScript input event. In Godot that means the call must run inside a pressed input event callback such as _input or _unhandled_input. Querying the Input singleton is not enough, because the relevant input event must currently be active. The fullscreen project setting works only if the engine is started from within a valid input event handler, which requires customizing the HTML page.
+- **Fix:** Call the fullscreen or mouse-capture change from _input or _unhandled_input when a pressed event arrives. To start fullscreen from the project setting, customize the HTML shell so the engine starts from a valid input event handler.
+- **Self-check (runtime):** In the exported web build, request fullscreen and mouse capture from a timer callback, then from _unhandled_input on a key or click, and record whether the browser enters fullscreen and captures the pointer. Pass when: Fullscreen and cursor capture succeed only when requested from the pressed input event callback.
+- **Micro-insights:** Synopsis: Web export and browser toolchain limits (syn_D04_4_w47). API names were checked against Godot 4.8 docs (godot-docs d9f779c) and Godot 4.8-stable source.
+- **Linked challenges:** `pairs_with` `ch_godot_web_direct_html_edits_lost_on_next_export`: Both are Godot web export limits that need the right export option or input timing.; `pairs_with` `ch_phaser_lock_orientation_needs_fullscreen`: Both depend on the browser allowing fullscreen only in the right situation.
+- **Playbooks:** [godot/PLAYBOOK.md](../../engines/godot/PLAYBOOK.md#wave-46-troubleshooting)
+- **Sources:** [1](https://github.com/godotengine/godot-docs/blob/d9f779cf200bef3c865a76aa9b2e61cd90e85ed3/tutorials/export/exporting_for_web.rst)
+- **Attribution:** Godot Engine documentation, licensed CC BY 3.0; content paraphrased
+
+### Direct edits to a Godot web export's generated HTML file disappear on the next export (`ch_godot_web_direct_html_edits_lost_on_next_export`)
+- **Platforms / Engine / Language:** web | `godot` | gdscript
+- **Symptom:** A custom script, style or page change added by editing the exported .html file is gone after the project is exported again.
+- **Root cause:** Each project generates its own HTML file, and on export several text placeholders are replaced for the given export options. Any direct modifications to that generated HTML file are lost in future exports. The Custom HTML shell option is the supported way to customize the generated page, and Head Include can append content into the head element.
+- **Fix:** Put page customizations in a Custom HTML shell file set in the web export options, or use Head Include for content that belongs in the head element, instead of editing the generated HTML.
+- **Self-check (static):** Customize the page through the Custom HTML shell, export twice, and compare the generated HTML after the second export. Pass when: The customization is still present after the second export.
+- **Micro-insights:** Synopsis: Web export and browser toolchain limits (syn_D04_4_w47). API names were checked against Godot 4.8 docs (godot-docs d9f779c) and Godot 4.8-stable source.
+- **Linked challenges:** `pairs_with` `ch_godot_web_export_threads`: Both are Godot web export setup details that affect the generated build.
+- **Playbooks:** [godot/PLAYBOOK.md](../../engines/godot/PLAYBOOK.md#wave-46-troubleshooting)
+- **Sources:** [1](https://github.com/godotengine/godot-docs/blob/d9f779cf200bef3c865a76aa9b2e61cd90e85ed3/tutorials/export/exporting_for_web.rst)
+- **Attribution:** Godot Engine documentation, licensed CC BY 3.0; content paraphrased
+
+### A Phaser game never receives the Game CONTEXT_LOST event before 4.3.0 (`ch_phaser_game_context_lost_event_not_emitted_before_4_3`)
+- **Platforms / Engine / Language:** web | `phaser` | js_ts
+- **Symptom:** Code listening with game.events.on(Phaser.Core.Events.CONTEXT_LOST, ...) never runs when the WebGL context is lost.
+- **Root cause:** Nothing emitted the Game CONTEXT_LOST event from Phaser 3.60 until 4.3.0, because the line that emitted it was removed from the renderer's context lost handler. In 4.3.0, WebGLRenderer emits it from the Game after the renderer's own LOSE_WEBGL event and passes the renderer to the listener. The renderer can render again once the browser restores the context.
+- **Fix:** On Phaser versions before 4.3.0, do not rely on the Game CONTEXT_LOST event; listen for the renderer's own context-lost event instead, or upgrade to 4.3.0 or later where the Game event is emitted again.
+- **Self-check (runtime):** On the Phaser version in use, force a WebGL context loss and check whether a listener on Phaser.Core.Events.CONTEXT_LOST is called. Pass when: The listener runs when the context is lost on 4.3.0 or later; on earlier versions the test records that the Game event does not fire and the fallback listener does.
+- **Micro-insights:** Synopsis: Web export and browser toolchain limits (syn_D04_4_w47). API names were checked against Phaser 4.3.0 and master b53cd9c.
+- **Linked challenges:** `pairs_with` `ch_webgl_context_lost_restore`: Both concern what a web game does when the WebGL context is lost.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-46-troubleshooting)
+- **Sources:** [1](https://github.com/phaserjs/phaser/blob/b53cd9cd86a1d30d99249bd3f7d4b7025af08d91/src/renderer/webgl/WebGLRenderer.js), [2](https://github.com/phaserjs/phaser/blob/b53cd9cd86a1d30d99249bd3f7d4b7025af08d91/src/core/events/CONTEXT_LOST_EVENT.js), [3](https://github.com/phaserjs/phaser/commit/94f2b0e)
+- **Attribution:** Phaser source and documentation comments, licensed MIT; content paraphrased
+
+### Phaser input: false in the game config did not turn input off before 4.3.0 (`ch_phaser_input_false_did_not_disable_input_before_4_3`)
+- **Platforms / Engine / Language:** web | `phaser` | js_ts
+- **Symptom:** A Phaser game configured with input: false still receives keyboard, mouse, touch or gamepad input.
+- **Root cause:** Before 4.3.0, Core.Config read each input device with a path such as input.keyboard, which could not be followed through the value false, so each device kept its default and input: false did nothing. In 4.3.0 the config treats input: false as turning off every input device, as the docs describe.
+- **Fix:** Upgrade to Phaser 4.3.0 or later if input: false should disable input. On older versions, disable each device explicitly in the input config instead of setting input to false.
+- **Self-check (runtime):** Start the game with input: false, send keyboard, pointer and gamepad input, and check that no input plugin reports it. Pass when: No input device responds when input: false is set on 4.3.0 or later.
+- **Micro-insights:** Synopsis: Web export and browser toolchain limits (syn_D04_4_w47). API names were checked against Phaser 4.3.0 and master b53cd9c.
+- **Linked challenges:** `pairs_with` `ch_phaser_keyboard_repeats_earlier_events_when_three_arrive_in_one_frame`: Both are Phaser input bugs fixed in 4.3.0.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-46-troubleshooting)
+- **Sources:** [1](https://github.com/phaserjs/phaser/blob/b53cd9cd86a1d30d99249bd3f7d4b7025af08d91/src/core/Config.js), [2](https://github.com/phaserjs/phaser/commit/9fe5543)
+- **Attribution:** Phaser source and documentation comments, licensed MIT; content paraphrased
+
+### Rojo Syncback drops Roblox Terrain data (`ch_rojo_syncback_drops_terrain_voxel_data`)
+- **Platforms / Engine / Language:** roblox | `roblox` | luau
+- **Symptom:** After importing a place with Rojo Syncback, the Terrain that was in the place is missing from the repository or the rebuilt place.
+- **Root cause:** As of Rojo 7.7.1, Syncback cannot decode Terrain.VoxelGridAssetContentMap, so Terrain data is lost on import. Roblox's Rojo guide says to keep Terrain outside the Syncback scope, and that Terrain is binary and cannot be live-synced, so it should be kept in its own file owned by one person and checked to survive a rojo build.
+- **Fix:** Keep Terrain outside the Syncback scope and store it in its own file. Confirm the Terrain survives a rojo build before relying on the workflow.
+- **Self-check (static):** Run Syncback on a copy of a place that contains Terrain, with Terrain excluded from the scope, rebuild, and compare the Terrain in the rebuilt place with the original. Pass when: The rebuilt place keeps the original Terrain.
+- **Micro-insights:** Synopsis: Rojo builds and Syncback that drop place data (syn_D04_3_w47). API names were checked against Roblox creator-docs 5ed90bf, current on 2027-01-02.
+- **Linked challenges:** `pairs_with` `ch_rojo_syncback_duplicate_sibling_names_collapse_to_rbxm`: Both are Rojo Syncback cases that lose or reshape repository files.; `pairs_with` `fm_rojo_live_sync_overwrites_studio_edits`: Both concern data lost between Studio and a Rojo repository.
+- **Playbooks:** [roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md](../../engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md#wave-46-troubleshooting)
+- **Sources:** [1](https://github.com/Roblox/creator-docs/blob/5ed90bf4acbcb49909df8471e15f7bb12870fe37/content/en-us/projects/rojo/syncback.md), [2](https://github.com/Roblox/creator-docs/blob/5ed90bf4acbcb49909df8471e15f7bb12870fe37/content/en-us/projects/rojo/fully-managed.md)
+- **Attribution:** Roblox Creator Documentation, licensed CC BY 4.0 (code samples MIT); content paraphrased
+
+### Rojo Syncback turns an instance into one .rbxm and deletes its script files when two children share a name (`ch_rojo_syncback_duplicate_sibling_names_collapse_to_rbxm`)
+- **Platforms / Engine / Language:** roblox | `roblox` | luau
+- **Symptom:** After Syncback, scripts that were text files under a model are gone from their folder, and the model is stored as a single binary .rbxm.
+- **Root cause:** If an instance has two children with the same name, Syncback writes the whole instance as one .rbxm and deletes its directory, including any scripts that were previously text files.
+- **Fix:** Give sibling instances unique names before running Syncback, and review the Syncback diff for folders that were replaced by an .rbxm before committing.
+- **Self-check (static):** Run Syncback on a copy where a model has two children with the same name, inspect the output, then rename one child and run it again. Pass when: With unique sibling names, the scripts stay as text files and no directory is replaced by an .rbxm.
+- **Micro-insights:** Synopsis: Rojo builds and Syncback that drop place data (syn_D04_3_w47). API names were checked against Roblox creator-docs 5ed90bf, current on 2027-01-02.
+- **Linked challenges:** `pairs_with` `fm_rojo_rbxm_duplicates_on_first_sync_with_ignore_unknown_instances`: Both are Rojo sync problems involving .rbxm content.
+- **Playbooks:** [roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md](../../engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md#wave-46-troubleshooting)
+- **Sources:** [1](https://github.com/Roblox/creator-docs/blob/5ed90bf4acbcb49909df8471e15f7bb12870fe37/content/en-us/projects/rojo/syncback.md)
+- **Attribution:** Roblox Creator Documentation, licensed CC BY 4.0 (code samples MIT); content paraphrased
+
+### A Rojo build loses Lighting, StreamingEnabled or CharacterAutoLoads settings that were only changed in Studio (`ch_rojo_build_loses_settings_only_set_in_studio`)
+- **Platforms / Engine / Language:** roblox | `roblox` | luau
+- **Symptom:** A place built from the repository comes back with default Lighting or service settings, even though those settings were changed in Studio.
+- **Root cause:** In a fully managed Rojo workflow, a built place only contains what is in the repository. Settings such as Lighting, Workspace.StreamingEnabled and Players.CharacterAutoLoads must go in the project file. Anything only set in Studio is lost on the next build.
+- **Fix:** Put place and service settings in the Rojo project file instead of only setting them in Studio, and rebuild to confirm they are kept.
+- **Self-check (static):** Set a non-default value for Workspace.StreamingEnabled in the project file, build the place, and read the property in the built place. Pass when: The built place has the value from the project file.
+- **Micro-insights:** Synopsis: Rojo builds and Syncback that drop place data (syn_D04_3_w47). API names were checked against Roblox creator-docs 5ed90bf, current on 2027-01-02.
+- **Linked challenges:** `pairs_with` `ch_rojo_build_changes_lighting_brightness_without_technology`: Both concern Lighting or place settings that a Rojo build does not keep as set in Studio.
+- **Playbooks:** [roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md](../../engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md#wave-46-troubleshooting)
+- **Sources:** [1](https://github.com/Roblox/creator-docs/blob/5ed90bf4acbcb49909df8471e15f7bb12870fe37/content/en-us/projects/rojo/fully-managed.md)
+- **Attribution:** Roblox Creator Documentation, licensed CC BY 4.0 (code samples MIT); content paraphrased
+
+### A Godot WebXR export does not render in stereo, or fails on some WebXR devices (`ch_godot_webxr_requires_compatibility_renderer_and_multiview`)
+- **Platforms / Engine / Language:** web, vr | `godot` | gdscript
+- **Symptom:** A Godot game exported for the web and run in a headset shows no stereo view, or does not work on a WebXR device.
+- **Root cause:** Because WebXR uses the HTML export, it requires the Compatibility renderer. Godot currently requires multiview support for stereo rendering, and multiview is not available on all WebXR-capable devices.
+- **Fix:** Use the Compatibility renderer for a Godot WebXR export, and test on each target WebXR device because multiview support differs between devices.
+- **Self-check (runtime):** Export the WebXR project with the Compatibility renderer, enter an immersive session on each target device, and check that both eyes render. Pass when: Both eyes render on every supported target device, and devices without multiview are listed as unsupported.
+- **Micro-insights:** Synopsis: Web export and browser toolchain limits (syn_D04_4_w47). API names were checked against Godot 4.8 docs (godot-docs d9f779c) and Godot 4.8-stable source.
+- **Linked challenges:** `pairs_with` `fm_godot_webxr_emulator_fails_on_multiview`: Both concern Godot WebXR multiview support.; `pairs_with` `ch_godot_volumetric_fog_and_sdfgi_only_in_forward_plus`: Both depend on which Godot renderer the target platform uses.
+- **Playbooks:** [godot/PLAYBOOK.md](../../engines/godot/PLAYBOOK.md#wave-46-troubleshooting), [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-46-troubleshooting)
+- **Sources:** [1](https://github.com/godotengine/godot-docs/blob/d9f779cf200bef3c865a76aa9b2e61cd90e85ed3/tutorials/xr/webxr_intro.rst)
+- **Attribution:** Godot Engine documentation, licensed CC BY 3.0; content paraphrased

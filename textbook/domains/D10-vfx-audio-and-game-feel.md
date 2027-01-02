@@ -2126,6 +2126,51 @@ Particle settings can be ignored or capped. Babylon.js GPU particle gradients th
 - `ch_roblox_sound_timeposition_past_length_does_not_wrap` (D10) **pairs_with** `ch_roblox_sound_ended_not_fired_for_looped_or_stopped_sounds` (D08): Both concern looped or stopped Roblox Sound playback state.
 - `ch_roblox_particle_lifetime_capped_at_20_seconds` (D10) **pairs_with** `domain_d08` (D08): Domain guidance for this challenge.
 
+### Wave 47 domain synopsis: D10
+
+D10: Recording, voice input, point size, instance color and sub-emitters can fail because of a disabled input setting, a missing thread, a client-side assignment, a renderer limit or a circular sub-emitter.
+
+**Domain meta-thought (steward-D10):** Check the audio input setting, web thread mode and which side assigns networked audio, and match effect setup to the renderer.
+
+### Wave 47: Recording and voice input that depend on a setting, thread or server assignment (syn_D10_5_w47)
+
+*D10.5 Audio Latency & Platform Audio Paths; synthesized for lead-D10-5 and steward-D10.*
+
+Audio input fails quietly when a project setting, a thread, or the side that assigns a networked property is wrong. Godot microphone recording produces empty files unless Audio > Driver > Enable Input is on, and iOS also needs a session category that includes recording. Godot 4.8 AudioEffectRecord always starts an IO thread, so it fails in a single-threaded web export; the fix landed after 4.8-stable. Roblox AudioDeviceInput.Player and AccessType should be assigned from the server to replicate, except that a client may set Player to the local player. Phaser before 4.3.0 left Web Audio unlock listeners behind if the game was destroyed before the first gesture.
+
+**Setup conditions:** godot (4.8 docs), phaser (4.3.0 and master b53cd9c), roblox (creator-docs 5ed90bf).
+
+**Nodes:** `ch_godot_microphone_recording_empty_without_enable_input`, `ch_godot_audioeffectrecord_fails_in_single_thread_web_export_4_8`, `ch_roblox_audiodeviceinput_player_set_locally_does_not_replicate`, `ch_phaser_webaudio_destroy_before_unlock_leaves_listeners`.
+
+**Backlog assignments:** `D10.5-015`.
+
+**Meta-thought:** Check the input setting, the web thread mode and which side assigns a networked audio property before debugging the audio content itself.
+
+**Hypotheses:** 
+
+### Wave 47: Point, color and sub-emitter effects that ignore the requested look (syn_D10_1_w47)
+
+*D10.1 Particles, VFX Shaders & Alpha Overdraw; synthesized for lead-D10-1 and steward-D10.*
+
+A visual effect can ignore a size, color or spawn setting because of a renderer limit or a circular setup. WebGPURenderer draws point primitives at one pixel, so larger points need an instanced Sprite. BatchedMesh.setColorAt() called for the first time after the first WebGPURenderer frame needs material.needsUpdate. A Godot particle system that is its own sub-emitter, or part of a recursive sub-emitter setup, does not spawn.
+
+**Setup conditions:** godot (4.8 docs), threejs (r188 and dev 631b2cb).
+
+**Nodes:** `ch_threejs_webgpu_points_always_one_pixel`, `ch_threejs_batchedmesh_setcolorat_after_first_render_needs_material_update`, `ch_godot_particle_that_is_its_own_subemitter_does_not_spawn`.
+
+**Backlog assignments:** `D10.1-016`.
+
+**Meta-thought:** Match the effect setup to the renderer that draws it, and keep sub-emitter links pointing at a different particle system.
+
+**Hypotheses:** 
+
+### Wave 47 cross-domain links
+
+- `ch_godot_audioeffectrecord_fails_in_single_thread_web_export_4_8` (D10) **pairs_with** `ch_godot_web_export_threads` (D04): Both depend on whether a Godot web export uses threads.
+- `ch_roblox_audiodeviceinput_player_set_locally_does_not_replicate` (D10) **pairs_with** `ch_roblox_experience_notification_prompt_requires_canprompt_check` (D15): Both are Roblox client and server boundaries where a call works only on the correct side.
+- `ch_threejs_webgpu_points_always_one_pixel` (D10) **pairs_with** `fm_webgl_point_sprites_do_not_shrink_with_distance` (D08): Both concern point size not matching the requested appearance.
+- `ch_threejs_batchedmesh_setcolorat_after_first_render_needs_material_update` (D10) **pairs_with** `ch_threejs_instancedmesh_updates_need_needsupdate` (D08): Both are three.js instanced color or transform updates that need an update flag.
+
 ### Cross-domain links
 
 Typed edges that connect this domain to other domains after the Wave 4 merge. Hypothesis links are untested.
@@ -2390,3 +2435,89 @@ Added by Wave 32 thin-coverage research (December 30, 2026). Each entry mirrors 
 - **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-42-troubleshooting)
 - **Sources:** [1](https://github.com/BabylonJS/Babylon.js/blob/9.40.0/packages/dev/core/src/Particles/gpuParticleSystem.ts), [2](https://github.com/BabylonJS/Babylon.js/blob/9.40.0/packages/dev/core/src/Particles/baseParticleSystem.ts)
 - **Attribution:** Babylon.js 9.40.0 source and documentation comments, licensed Apache-2.0; content paraphrased
+
+## Wave 47: Challenge Playbook & Micro-Insights
+
+### Godot microphone recording produces empty audio files (`ch_godot_microphone_recording_empty_without_enable_input`)
+- **Platforms / Engine / Language:** pc, mobile | `godot` | gdscript
+- **Symptom:** A Godot game records from the microphone, but the saved or played-back recording is silent or empty.
+- **Root cause:** Audio input is off by default: ProjectSettings audio/driver/enable_input defaults to false, and it must be true for audio input to work. The microphone recording guide says to enable Audio > Driver > Enable Input, or the recording is just empty audio files. On iOS and iPadOS, Audio > General > iOS > Session Category must also include Record or Play and Record.
+- **Fix:** Enable Project Settings Audio > Driver > Enable Input. On iOS and iPadOS, also set the audio session category to include Record or Play and Record.
+- **Self-check (runtime):** Record a short sound with Enable Input off, then on, and compare the recorded audio length and level. On iOS, repeat with the session category set to include recording. Pass when: The recording contains the sound only when audio input is enabled, and on iOS only when the session category includes recording.
+- **Micro-insights:** Synopsis: Recording and voice input that depend on a setting, thread or server assignment (syn_D10_5_w47). API names were checked against Godot 4.8 docs (godot-docs d9f779c) and Godot 4.8-stable source.
+- **Linked challenges:** `pairs_with` `ch_godot_audioeffectrecord_fails_in_single_thread_web_export_4_8`: Both are Godot recording failures caused by a setting or platform limit rather than the recorded sound.
+- **Playbooks:** [godot/PLAYBOOK.md](../../engines/godot/PLAYBOOK.md#wave-46-troubleshooting), [pc/PLAYBOOK.md](../../engines/pc/PLAYBOOK.md#wave-46-troubleshooting)
+- **Sources:** [1](https://github.com/godotengine/godot-docs/blob/d9f779cf200bef3c865a76aa9b2e61cd90e85ed3/tutorials/audio/recording_with_microphone.rst), [2](https://github.com/godotengine/godot-docs/blob/d9f779cf200bef3c865a76aa9b2e61cd90e85ed3/classes/class_projectsettings.rst), [3](https://github.com/godotengine/godot-docs/blob/d9f779cf200bef3c865a76aa9b2e61cd90e85ed3/classes/class_audioserver.rst)
+- **Attribution:** Godot Engine documentation, licensed CC BY 3.0; content paraphrased
+
+### Godot AudioEffectRecord does not record in a single-threaded web export on 4.8 (`ch_godot_audioeffectrecord_fails_in_single_thread_web_export_4_8`)
+- **Platforms / Engine / Language:** web | `godot` | gdscript
+- **Symptom:** A Godot 4.8 web export made without Use Threads records nothing with AudioEffectRecord, while the same recording works in a desktop build.
+- **Root cause:** In Godot 4.8-stable, starting AudioEffectRecord always starts its IO thread. A web export without threads cannot start that thread, so recording fails. The fix, merged on 2026-12-10 after 4.8-stable, starts the IO thread only when threads are enabled and otherwise processes the recording from an AudioServer update callback. That fix is on master and is not in 4.8-stable.
+- **Fix:** On Godot 4.8 and earlier, do not rely on AudioEffectRecord in a web export with Use Threads off. Use a threaded web export if the host can send the required cross-origin isolation headers, or upgrade to a release that includes the fix.
+- **Self-check (runtime):** In a 4.8 web export with Use Threads off, start AudioEffectRecord, record a sound, stop, and check whether the returned recording contains audio. Repeat on a build that includes the fix. Pass when: The recording contains audio on the fixed build; on 4.8 single-threaded web the test records the failure.
+- **Micro-insights:** Synopsis: Recording and voice input that depend on a setting, thread or server assignment (syn_D10_5_w47). API names were checked against Godot 4.8 docs (godot-docs d9f779c) and Godot 4.8-stable source.
+- **Linked challenges:** `pairs_with` `fm_godot_web_sample_playback_bypasses_bus_effects`: Both are Godot web audio limits tied to the web export.; `pairs_with` `ch_godot_web_export_threads`: Both depend on whether a Godot web export uses threads.
+- **Playbooks:** [godot/PLAYBOOK.md](../../engines/godot/PLAYBOOK.md#wave-46-troubleshooting)
+- **Sources:** [1](https://github.com/godotengine/godot/blob/6b1d9928daae3867beddb1110a99468b4b09cf34/servers/audio/effects/audio_effect_record.cpp), [2](https://github.com/godotengine/godot/blob/b729a56c899680fdc5093270d727c5c8f31479a9/servers/audio/effects/audio_effect_record.cpp), [3](https://github.com/godotengine/godot/pull/124673), [4](https://github.com/godotengine/godot/issues/102316)
+- **Attribution:** Godot Engine source, licensed MIT; content paraphrased
+
+### A Roblox AudioDeviceInput does not pick up the right player's microphone when Player or AccessType is set on the client (`ch_roblox_audiodeviceinput_player_set_locally_does_not_replicate`)
+- **Platforms / Engine / Language:** roblox | `roblox` | luau
+- **Symptom:** Voice from a microphone device is missing for other players, or a team-only voice setup lets the wrong players hear it, after the client sets AudioDeviceInput.Player or AccessType.
+- **Root cause:** AudioDeviceInput.Player determines whose device produces the sound. To replicate properly it should only be assigned from the server; assigning it locally generally does not work, unless Player is Players.LocalPlayer. AccessType decides whether the user IDs given to SetUserIdAccessList are an allow-list or a deny-list. Because player voices are networked, AccessType should only be assigned from the server to replicate properly.
+- **Fix:** Assign AudioDeviceInput.Player and AccessType from the server, except that a client may set Player to Players.LocalPlayer. For team-only hearing, set AccessType to Allow on the server and fill the access list with SetUserIdAccessList.
+- **Self-check (runtime):** In a two-client test, set AudioDeviceInput.Player from a LocalScript to another player, then from the server, and check which player's microphone is heard. Repeat for AccessType with an allow-list. Pass when: The microphone and access rules replicate when Player and AccessType are assigned on the server.
+- **Micro-insights:** Synopsis: Recording and voice input that depend on a setting, thread or server assignment (syn_D10_5_w47). API names were checked against Roblox creator-docs 5ed90bf, current on 2027-01-02.
+- **Linked challenges:** `pairs_with` `ch_roblox_experience_notification_prompt_requires_canprompt_check`: Both are Roblox client and server boundaries where a call works only on the correct side.
+- **Playbooks:** [roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md](../../engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md#wave-46-troubleshooting)
+- **Sources:** [1](https://github.com/Roblox/creator-docs/blob/5ed90bf4acbcb49909df8471e15f7bb12870fe37/content/en-us/reference/engine/classes/AudioDeviceInput.yaml)
+- **Attribution:** Roblox Creator Documentation, licensed CC BY 4.0 (code samples MIT); content paraphrased
+
+### three.js Points stay one pixel wide on WebGPURenderer, ignoring point size (`ch_threejs_webgpu_points_always_one_pixel`)
+- **Platforms / Engine / Language:** web | `threejs` | js_ts
+- **Symptom:** A particle or point cloud drawn with THREE.Points looks like tiny one-pixel dots on WebGPURenderer, even though PointsMaterial.size or a size node is set.
+- **Root cause:** WebGPU only supports point primitives with a pixel size of 1, so a size cannot be defined for Points. WebGPURenderer always renders point primitives with a size of 1 pixel on both backends, and PointsNodeMaterial.sizeNode has no effect when the material is used with Points. Larger points are rendered as instanced quads with Sprite.
+- **Fix:** For points larger than one pixel on WebGPURenderer, draw them with a Sprite using PointsNodeMaterial, set Sprite.count to the number of points, and control size with sizeNode.
+- **Self-check (runtime):** Render the same point set with Points and with an instanced Sprite on WebGPURenderer, change the requested size, and compare the drawn point size. Pass when: The Sprite path changes point size, while Points stays one pixel.
+- **Micro-insights:** Synopsis: Point, color and sub-emitter effects that ignore the requested look (syn_D10_1_w47). API names were checked against three.js r188 and dev 631b2cb.
+- **Linked challenges:** `pairs_with` `fm_webgl_point_sprites_do_not_shrink_with_distance`: Both concern point size not matching the requested appearance.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-46-troubleshooting)
+- **Sources:** [1](https://github.com/mrdoob/three.js/blob/631b2cbac5456bc34d128fdb139f682f29c2da7b/docs/pages/PointsNodeMaterial.html.md)
+- **Attribution:** three.js source and documentation comments, licensed MIT; content paraphrased
+
+### three.js BatchedMesh.setColorAt() has no visible effect on WebGPURenderer when colors are first added after the first render (`ch_threejs_batchedmesh_setcolorat_after_first_render_needs_material_update`)
+- **Platforms / Engine / Language:** web | `threejs` | js_ts
+- **Symptom:** Calling BatchedMesh.setColorAt() after the mesh has already been rendered does not change instance colors on WebGPURenderer.
+- **Root cause:** setColorAt() creates the colors texture if it does not exist and marks that texture for update. On WebGPURenderer, if the colors are added for the first time after the first render, the material must also be marked for update. A three.js maintainer stated that this is intended for WebGPURenderer and that material.needsUpdate must be set to true after adding the colors. WebGLRenderer updated the colors without that step in the maintainer's comparison.
+- **Fix:** After the first setColorAt() call that adds colors to a BatchedMesh already rendered by WebGPURenderer, set mesh.material.needsUpdate = true.
+- **Self-check (runtime):** Render a BatchedMesh with WebGPURenderer, then call setColorAt() for the first time, once without and once with material.needsUpdate = true, and compare instance colors. Pass when: Instance colors change after the first late setColorAt() only when material.needsUpdate is set.
+- **Micro-insights:** Synopsis: Point, color and sub-emitter effects that ignore the requested look (syn_D10_1_w47). API names were checked against three.js r188 and dev 631b2cb.
+- **Linked challenges:** `pairs_with` `ch_threejs_instancedmesh_updates_need_needsupdate`: Both are three.js instanced color or transform updates that need an update flag.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-46-troubleshooting)
+- **Sources:** [1](https://github.com/mrdoob/three.js/blob/631b2cbac5456bc34d128fdb139f682f29c2da7b/src/objects/BatchedMesh.js), [2](https://github.com/mrdoob/three.js/blob/631b2cbac5456bc34d128fdb139f682f29c2da7b/docs/pages/BatchedMesh.html.md), [3](https://github.com/mrdoob/three.js/issues/35698)
+- **Attribution:** three.js source and documentation comments, licensed MIT; content paraphrased
+
+### A Godot particle system used as its own sub-emitter, or in a recursive sub-emitter setup, does not spawn particles (`ch_godot_particle_that_is_its_own_subemitter_does_not_spawn`)
+- **Platforms / Engine / Language:** pc, mobile, web | `godot` | gdscript
+- **Symptom:** A GPUParticles node produces no particles after its sub-emitter is pointed at itself or back through a chain of sub-emitters.
+- **Root cause:** Godot's sub-emitter guide says that if a particle system is its own sub-emitter, it will simply not spawn. The same is true for any other recursive or self-referential sub-emitter setup. Separately, when sub_emitter is set, the target GPUParticles3D node no longer emits particles on its own.
+- **Fix:** Point sub_emitter at a different GPUParticles node, and make sure the sub-emitter chain does not lead back to a node already in the chain.
+- **Self-check (runtime):** Set a particle system's sub_emitter to itself, then to a separate particle system, and count spawned particles. Pass when: Particles spawn only when the sub-emitter is a different node and the chain is not recursive.
+- **Micro-insights:** Synopsis: Point, color and sub-emitter effects that ignore the requested look (syn_D10_1_w47). API names were checked against Godot 4.8 docs (godot-docs d9f779c) and Godot 4.8-stable source.
+- **Linked challenges:** `pairs_with` `fm_sub_emitter_target_no_longer_emits_on_its_own`: Both concern Godot sub-emitter links changing whether particles spawn.
+- **Playbooks:** [godot/PLAYBOOK.md](../../engines/godot/PLAYBOOK.md#wave-46-troubleshooting), [pc/PLAYBOOK.md](../../engines/pc/PLAYBOOK.md#wave-46-troubleshooting)
+- **Sources:** [1](https://github.com/godotengine/godot-docs/blob/d9f779cf200bef3c865a76aa9b2e61cd90e85ed3/tutorials/3d/particles/subemitters.rst), [2](https://github.com/godotengine/godot-docs/blob/d9f779cf200bef3c865a76aa9b2e61cd90e85ed3/classes/class_gpuparticles3d.rst)
+- **Attribution:** Godot Engine documentation, licensed CC BY 3.0; content paraphrased
+
+### Destroying a Phaser Web Audio game before the first click leaves unlock listeners behind (`ch_phaser_webaudio_destroy_before_unlock_leaves_listeners`)
+- **Platforms / Engine / Language:** web | `phaser` | js_ts
+- **Symptom:** A page that creates and destroys Phaser games before the player touches, clicks or presses a key keeps old sound managers alive, and later games can behave oddly.
+- **Root cause:** Before 4.3.0, WebAudioSoundManager.destroy left the listeners that unlock adds to the document body to resume the audio context on the first touch, click or key press, because they were removed only after the context resumed. A game destroyed before that first gesture left them behind, holding the sound manager and the game, and each unlock call added more. In 4.3.0 the handler is kept and destroy removes it, along with the game boot listener that calls unlock.
+- **Fix:** Upgrade to Phaser 4.3.0 or later when games can be destroyed before the first user gesture. On older versions, avoid destroying a Web Audio game before the audio context has been unlocked.
+- **Self-check (runtime):** Create and destroy a Phaser game using Web Audio before any click, then inspect document body listeners, and repeat on 4.3.0 or later. Pass when: No unlock listeners remain after destroy on 4.3.0 or later.
+- **Micro-insights:** Synopsis: Recording and voice input that depend on a setting, thread or server assignment (syn_D10_5_w47). API names were checked against Phaser 4.3.0 and master b53cd9c.
+- **Linked challenges:** `pairs_with` `ch_web_audio_autoplay_unlock`: Both concern the browser audio unlock after the first gesture.; `pairs_with` `fm_phaser_html5_audio_touch_unlock_misses_later_audio`: Both are Phaser audio unlock problems.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-46-troubleshooting)
+- **Sources:** [1](https://github.com/phaserjs/phaser/blob/b53cd9cd86a1d30d99249bd3f7d4b7025af08d91/src/sound/webaudio/WebAudioSoundManager.js), [2](https://github.com/phaserjs/phaser/commit/148ebb8)
+- **Attribution:** Phaser source and documentation comments, licensed MIT; content paraphrased
