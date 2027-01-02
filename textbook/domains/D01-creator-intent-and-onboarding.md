@@ -2102,3 +2102,139 @@ Added by Wave 55 thin-coverage research (January 2, 2027). Each entry mirrors it
 - **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-55-troubleshooting)
 - **Sources:** [1](https://github.com/playcanvas/engine/pull/10498), [2](https://github.com/playcanvas/engine/commit/6fb5ee6c40e4)
 - **Attribution:** PlayCanvas Engine source and pull requests, licensed MIT; content paraphrased
+
+## Wave 58: Challenge Playbook & Micro-Insights
+
+Added by Wave 58 thin-coverage research (January 2, 2027). Each entry mirrors its sharded micro-node and links to primary sources.
+
+### A second WebXR immersive session request fails while one is pending or active (`ch_webxr58_overlapping_immersive_session_request`)
+- **Platforms / Engine / Language:** vr, web | `web` | js_ts
+- **Symptom:** Clicking Enter VR again, or two scripts both requesting VR, rejects with InvalidStateError instead of starting a session.
+- **Root cause:** Only one immersive session can be pending or active. An immersive requestSession() request is rejected with InvalidStateError when an immersive session request is already pending or an active immersive session is not null.
+- **Fix:** Keep a single Enter VR handler, ignore extra clicks while a request is pending, and call session.end() before requesting another immersive session. Treat InvalidStateError here as already starting or already in VR, not as missing hardware.
+- **Trade-off:** Ignoring repeat clicks slightly delays a deliberate quick re-entry after exit.
+- **Self-check (runtime):** Click Enter VR twice quickly, and request immersive-vr again while a session is active, logging each rejection name. Pass when: The second request is ignored or reported as already active, and exactly one immersive session runs.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-58-troubleshooting), [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-58-troubleshooting)
+- **Sources:** [1](https://www.w3.org/TR/webxr/#dom-xrsystem-requestsession)
+- **Attribution:** W3C specification, W3C Document License; content paraphrased
+
+### A WebXR session request fails because an unsupported feature was listed as required (`ch_webxr58_required_feature_fails_optional_feature_skips`)
+- **Platforms / Engine / Language:** vr, web | `web` | js_ts
+- **Symptom:** The VR or AR session request is rejected with NotSupportedError on devices that lack an extra feature such as hand tracking, anchors or depth sensing, even though the basic session would work.
+- **Root cause:** An unsupported, unknown or policy-blocked entry in requiredFeatures makes feature resolution fail and the session request is rejected. The same entry in optionalFeatures is skipped and the session starts without it.
+- **Fix:** Put only features the experience cannot run without in requiredFeatures, put enhancements in optionalFeatures, and after the session starts read session.enabledFeatures to see which optional features were granted.
+- **Trade-off:** Optional features need a fallback path when they are not granted.
+- **Self-check (runtime):** Request a session with an unsupported feature once in requiredFeatures and once in optionalFeatures, and record the result and enabledFeatures. Pass when: The required request rejects with NotSupportedError, the optional request resolves, and enabledFeatures omits the unsupported feature.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-58-troubleshooting), [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-58-troubleshooting)
+- **Sources:** [1](https://www.w3.org/TR/webxr/#feature-dependencies)
+- **Attribution:** W3C specification, W3C Document License; content paraphrased
+
+### A WebXR DOM overlay request fails when no overlay root element is supplied (`ch_webxr58_dom_overlay_requires_root_element`)
+- **Platforms / Engine / Language:** vr, web | `web` | js_ts
+- **Symptom:** Requesting an immersive session with the DOM overlay feature rejects with NotSupportedError, or the HTML menu never appears in the headset or on the phone.
+- **Root cause:** If dom-overlay is a required feature but the session init has no domOverlay member, the user agent treats it as an unresolved required feature and rejects requestSession with NotSupportedError. If dom-overlay was optional and no root was supplied, the feature is ignored and no overlay is enabled.
+- **Fix:** Pass domOverlay: { root: element } in the requestSession options, request dom-overlay as optional when the game can fall back to in-world UI, and confirm the overlay is enabled by checking that session.domOverlayState is not null.
+- **Trade-off:** DOM overlay placement differs by device; the overlay type can be screen, floating or head-locked and stays unchanged for the session.
+- **Self-check (runtime):** Request dom-overlay as required without a root, as optional without a root, and as optional with a root, recording errors and domOverlayState. Pass when: Only the request with a root reports a non-null domOverlayState, and the missing-root required request is handled without breaking startup.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-58-troubleshooting), [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-58-troubleshooting)
+- **Sources:** [1](https://www.w3.org/TR/webxr-dom-overlays-1/)
+- **Attribution:** W3C specification, W3C Document License; content paraphrased
+
+### An inline WebXR session with extra features is rejected without user activation (`ch_webxr58_inline_session_features_need_user_intent`)
+- **Platforms / Engine / Language:** web, vr | `web` | js_ts
+- **Symptom:** An inline, non-immersive XR preview that starts automatically on page load is rejected with SecurityError once it asks for features such as local-floor.
+- **Root cause:** An inline session request needs user intent when it lists any required or optional feature other than inline-stereo. Without transient activation or an application launch, the inline session request is not allowed and is rejected with SecurityError.
+- **Fix:** Start feature-bearing inline sessions from a click or tap handler, or request a plain inline session with no features other than inline-stereo for automatic previews.
+- **Trade-off:** Requiring a click adds one step before the preview appears.
+- **Self-check (runtime):** Request an inline session with local-floor on page load and again from a click handler, and record the outcomes. Pass when: The automatic request is handled as a SecurityError and the click-driven request starts the inline session.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-58-troubleshooting), [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-58-troubleshooting)
+- **Sources:** [1](https://www.w3.org/TR/webxr/#inline-session-request-is-allowed)
+- **Attribution:** W3C specification, W3C Document License; content paraphrased
+
+### Creating a WebXR base layer fails because the WebGL context is not XR compatible (`ch_webxr58_xr_layer_requires_compatible_context`)
+- **Platforms / Engine / Language:** vr, web | `web` | js_ts
+- **Symptom:** Entering VR throws InvalidStateError when the game creates its XRWebGLLayer, although the session itself started.
+- **Root cause:** For an immersive session, the XRWebGLLayer constructor throws InvalidStateError when the WebGL context's XR compatible flag is false, and also when the context is lost.
+- **Fix:** Call gl.makeXRCompatible() and await it before creating the XRWebGLLayer for an immersive session, or create the context with xrCompatible: true. Prefer makeXRCompatible(), which returns a promise, over setting xrCompatible at context creation.
+- **Trade-off:** Making a context XR compatible can switch to a high-power GPU, so call it only when an immersive session is intended.
+- **Self-check (runtime):** Start an immersive session with a plain WebGL context, then repeat after awaiting makeXRCompatible(), and log layer creation errors. Pass when: The layer is created without InvalidStateError after the context is made XR compatible.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-58-troubleshooting), [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-58-troubleshooting)
+- **Sources:** [1](https://www.w3.org/TR/webxr/#xrwebgllayer-interface)
+- **Attribution:** W3C specification, W3C Document License; content paraphrased
+
+### A mobile web game cannot lock landscape or portrait orientation (`ch_web58_screen_orientation_lock_preconditions`)
+- **Platforms / Engine / Language:** web, mobile | `web` | js_ts
+- **Symptom:** Calling screen.orientation.lock() rejects, and the game stays in the wrong orientation on phones.
+- **Root cause:** User agents may require pre-lock conditions, commonly fullscreen or an installed web app, and lock() is restricted to simple fullscreen documents. Unmet pre-lock conditions reject with NotAllowedError, and an unsupported orientation rejects with NotSupportedError.
+- **Fix:** Enter fullscreen from a user gesture first, then call screen.orientation.lock() with the desired orientation, and handle NotAllowedError and NotSupportedError by showing a rotate-device prompt. Expect the lock to be released when the document exits fullscreen.
+- **Trade-off:** Fullscreen and orientation prompts add steps on mobile browsers, and some browsers do not support locking.
+- **Self-check (runtime):** Call lock() in a normal tab, then after entering fullscreen from a tap, on a phone or mobile emulation, and record the promise results and orientation. Pass when: The lock succeeds in fullscreen where supported, and failures show the rotate prompt instead of breaking play.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-58-troubleshooting)
+- **Sources:** [1](https://www.w3.org/TR/screen-orientation/#lock-method)
+- **Attribution:** W3C specification, W3C Document License; content paraphrased
+
+### A WebXR room-scale setup treats a temporarily empty boundsGeometry as a zero-sized play area (`ch_webxr58_bounded_floor_bounds_temporarily_empty`)
+- **Platforms / Engine / Language:** vr, web | `web` | js_ts
+- **Symptom:** A room-scale VR level reads boundsGeometry at startup and gets an empty array, so safety markers or the play area collapse or are placed wrong.
+- **Root cause:** For an XRBoundedReferenceSpace, boundsGeometry reports an empty array when the native bounds geometry is temporarily unavailable, such as during device initialization, extended tracking loss, or movement between pre-configured spaces. Bounds points are offsets from the native origin in meters, clockwise as viewed from above.
+- **Fix:** Do not treat an empty boundsGeometry as a real boundary. Keep the last known bounds or use a default play area, and re-read boundsGeometry when the reference space fires reset, which is also dispatched when boundsGeometry changes.
+- **Trade-off:** A fallback play area may be smaller than the real room until bounds return.
+- **Self-check (runtime):** In an emulated session, start with bounds unavailable, then make bounds available, and record how the play area is sized at each step. Pass when: The empty-bounds case uses the fallback or last known bounds, and the available case uses the reported polygon.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-58-troubleshooting), [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-58-troubleshooting)
+- **Sources:** [1](https://www.w3.org/TR/webxr/#bounded-reference-spaces)
+- **Attribution:** W3C specification, W3C Document License; content paraphrased
+
+### WebXR layers requested for an inline session are not available (`ch_webxr58_layers_not_supported_for_inline_sessions`)
+- **Platforms / Engine / Language:** web, vr | `web` | js_ts
+- **Symptom:** A page tries to create quad or cylinder layers for an inline XR preview, but the layers feature is not enabled.
+- **Root cause:** The layers feature descriptor applies to immersive sessions. Layers are supported only for XRSessions created with immersive-vr or immersive-ar, and inline sessions must not support layers. XRProjectionLayer is always supported for immersive sessions regardless of the layers feature.
+- **Fix:** Use layers only in immersive-vr or immersive-ar sessions, request the layers feature as optional for non-projection layers, and fall back to drawing into the projection layer or the inline canvas for inline previews.
+- **Trade-off:** Inline previews cannot use compositor layers and must draw UI into the canvas.
+- **Self-check (runtime):** Request an inline session with the layers feature and an immersive session with the layers feature, and record enabledFeatures and layer creation results. Pass when: The inline session does not enable layers and still renders through its fallback, while the immersive session can create requested layers when granted.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-58-troubleshooting), [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-58-troubleshooting)
+- **Sources:** [1](https://immersive-web.github.io/layers/)
+- **Attribution:** Immersive Web Community Group specification, W3C Document License; content paraphrased
+
+### Changing a Roblox player's movement or camera mode from a LocalScript fails (`ch_roblox58_player_movement_mode_server_only`)
+- **Platforms / Engine / Language:** roblox | `roblox` | luau
+- **Symptom:** A client script that tries to switch a player to scriptable movement or a custom camera mode errors or has no effect.
+- **Root cause:** Player.DevComputerMovementMode cannot be set from a LocalScript; it must be set on the server with a Script. It does not affect players on TouchEnabled devices, which use DevTouchMovementMode.
+- **Fix:** Set DevComputerMovementMode and the matching touch properties from a server Script, for example when the player joins, and use a RemoteEvent if the client decides when the change happens.
+- **Trade-off:** Server-side changes must cover both computer and touch properties if both device classes should change.
+- **Self-check (runtime):** Set DevComputerMovementMode from a LocalScript and from a server Script, and record errors and the resulting value on keyboard and touch emulation. Pass when: Server changes apply, and client attempts are removed or reported instead of silently leaving controls unchanged.
+- **Playbooks:** [roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md](../../engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md#wave-58-troubleshooting)
+- **Sources:** [1](https://create.roblox.com/docs/reference/engine/classes/Player)
+- **Attribution:** Roblox Creator Docs, licensed CC BY 4.0; content paraphrased
+
+### Changing Roblox character appearance settings after spawn does nothing (`ch_roblox58_character_appearance_change_after_spawn`)
+- **Platforms / Engine / Language:** roblox | `roblox` | luau
+- **Symptom:** Setting Player.CanLoadCharacterAppearance after the character has spawned does not change how the avatar looks.
+- **Root cause:** CanLoadCharacterAppearance only affects the next character load. Setting it after the character has spawned does not change the current character.
+- **Fix:** Set CanLoadCharacterAppearance before the character loads, or call Player:LoadCharacterAsync() after changing it to reload the character with the new appearance.
+- **Trade-off:** Reloading the character respawns the player, so do it at a safe moment such as a lobby.
+- **Self-check (runtime):** Change CanLoadCharacterAppearance after spawn, observe the avatar, then call LoadCharacterAsync() and observe again. Pass when: The avatar changes only after the character is reloaded.
+- **Playbooks:** [roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md](../../engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md#wave-58-troubleshooting)
+- **Sources:** [1](https://create.roblox.com/docs/reference/engine/classes/Player)
+- **Attribution:** Roblox Creator Docs, licensed CC BY 4.0; content paraphrased
+
+### Disabling the Roblox default PlayerModule leaves players unable to move or look (`ch_roblox58_default_player_module_disabled`)
+- **Platforms / Engine / Language:** roblox | `roblox` | luau
+- **Symptom:** After turning off the default camera and controls, the character does not move and the camera does not follow the player.
+- **Root cause:** When StarterPlayer.CreateDefaultPlayerModule is false, the default camera and control scripts are not added to the place. The property is only visible when Workspace.PlayerScriptsUseInputActionSystem is enabled, and it defaults to true.
+- **Fix:** Leave CreateDefaultPlayerModule enabled unless the game supplies its own camera and control scripts, and if it is disabled, add and test replacement controls for keyboard, touch and gamepad.
+- **Trade-off:** Custom controls must cover every input device the default scripts handled.
+- **Self-check (runtime):** Playtest with CreateDefaultPlayerModule off on keyboard, touch emulation and gamepad, and check movement and camera control. Pass when: Players can move and look with every supported input device.
+- **Playbooks:** [roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md](../../engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md#wave-58-troubleshooting)
+- **Sources:** [1](https://create.roblox.com/docs/reference/engine/classes/StarterPlayer)
+- **Attribution:** Roblox Creator Docs, licensed CC BY 4.0; content paraphrased
+
+### A WebXR game assumes a DOM overlay is active without checking domOverlayState (`ch_webxr58_optional_dom_overlay_state_null`)
+- **Platforms / Engine / Language:** vr, web | `web` | js_ts
+- **Symptom:** The game shows HTML menus meant for the headset overlay, but on a device that did not enable the overlay the menus are missing or drawn on the wrong surface.
+- **Root cause:** session.domOverlayState is null if the DOM overlay feature is not supported or not enabled. An optional dom-overlay request without a root is ignored, so the session can start without an overlay.
+- **Fix:** After the session starts, check session.domOverlayState. If it is null, use in-world UI. If it is present, read its type, which is screen, floating or head-locked, and lay out the overlay for that type.
+- **Trade-off:** Maintaining both overlay and in-world UI paths adds UI work.
+- **Self-check (runtime):** Start sessions on a runtime with DOM overlay and one without it, and record domOverlayState and which UI path is shown. Pass when: The UI path matches domOverlayState, and menus remain usable when the overlay is not enabled.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-58-troubleshooting), [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-58-troubleshooting)
+- **Sources:** [1](https://www.w3.org/TR/webxr-dom-overlays-1/)
+- **Attribution:** W3C specification, W3C Document License; content paraphrased

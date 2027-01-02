@@ -2739,3 +2739,139 @@ Added by Wave 57 thin-coverage research (January 2, 2027). Each entry mirrors it
 - **Playbooks:** [roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md](../../engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md#wave-57-troubleshooting)
 - **Sources:** [1](https://github.com/JohnnyMorganz/StyLua/issues/23), [2](https://github.com/JohnnyMorganz/StyLua/pull/29), [3](https://github.com/JohnnyMorganz/StyLua/issues/26), [4](https://github.com/JohnnyMorganz/StyLua/commit/aed953d7b580037d07e20052dbd52aeb3c0a3dcf)
 - **Attribution:** StyLua source, issues and pull requests, licensed MPL-2.0; content paraphrased
+
+## Wave 58: Challenge Playbook & Micro-Insights
+
+Added by Wave 58 thin-coverage research (January 2, 2027). Each entry mirrors its sharded micro-node and links to primary sources.
+
+### A web game service worker update misses changes in imported scripts (`ch_web58_service_worker_imported_scripts_use_http_cache`)
+- **Platforms / Engine / Language:** web | `web` | js_ts
+- **Symptom:** The main service worker file is unchanged, but an imported script changed, and players keep the old imported code.
+- **Root cause:** updateViaCache is imports, all or none, and starts as imports. Imported classic scripts are fetched with cache mode no-cache only when updateViaCache is none, a force-bypass flag is set, or the registration is stale. A registration is stale when its last update check time is more than 86400 seconds ago. With the default imports mode, imported scripts can be served from the HTTP cache.
+- **Fix:** Register the service worker with updateViaCache: 'none' when imported scripts must be checked on every update, or change the main service worker bytes so an update is detected. Serve update-sensitive scripts with short cache lifetimes.
+- **Trade-off:** Bypassing the HTTP cache uses more network on update checks.
+- **Self-check (runtime):** Change only an imported service worker script, check for updates with updateViaCache imports and none, and record whether the new import is installed. Pass when: Imported script changes are detected with updateViaCache none or an equivalent cache bypass.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-58-troubleshooting)
+- **Sources:** [1](https://www.w3.org/TR/service-workers/#service-worker-registration-updateviacache)
+- **Attribution:** W3C specification, W3C Document License; content paraphrased
+
+### Moving a canvas to a worker fails after a rendering context was created (`ch_web58_transfer_control_to_offscreen_after_context`)
+- **Platforms / Engine / Language:** web | `web` | js_ts
+- **Symptom:** Calling transferControlToOffscreen() throws InvalidStateError.
+- **Root cause:** transferControlToOffscreen() throws InvalidStateError if the canvas element's context mode is not none, which happens after a rendering context has already been created.
+- **Fix:** Call transferControlToOffscreen() before getContext() on that canvas, then create the context on the OffscreenCanvas in the worker.
+- **Trade-off:** The main thread can no longer draw on that canvas directly.
+- **Self-check (runtime):** Call getContext() and then transferControlToOffscreen(), and repeat in the opposite order, recording errors. Pass when: Transfer succeeds only before a context exists, and worker rendering starts on the OffscreenCanvas.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-58-troubleshooting)
+- **Sources:** [1](https://html.spec.whatwg.org/multipage/canvas.html#dom-canvas-transfercontroltooffscreen)
+- **Attribution:** WHATWG HTML Standard, licensed CC BY 4.0; content paraphrased
+
+### A canvas transferred to an OffscreenCanvas cannot be resized or given a context on the page (`ch_web58_placeholder_canvas_cannot_resize_or_get_context`)
+- **Platforms / Engine / Language:** web | `web` | js_ts
+- **Symptom:** After moving rendering to a worker, changing the canvas size or calling getContext() on the original canvas fails.
+- **Root cause:** Once a canvas element has become a placeholder for an OffscreenCanvas, its natural size can no longer be changed, and it cannot have a rendering context.
+- **Fix:** Resize the OffscreenCanvas in the worker instead of the placeholder canvas, and do not call getContext() on the placeholder. Send size changes to the worker by message.
+- **Trade-off:** Resize logic must move to the worker.
+- **Self-check (runtime):** Transfer a canvas, then try to change its width and call getContext() on the placeholder, and resize the OffscreenCanvas instead. Pass when: The placeholder is not resized or given a context, and the OffscreenCanvas size changes in the worker.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-58-troubleshooting)
+- **Sources:** [1](https://html.spec.whatwg.org/multipage/canvas.html#dom-canvas-transfercontroltooffscreen)
+- **Attribution:** WHATWG HTML Standard, licensed CC BY 4.0; content paraphrased
+
+### Roblox tags set by a LocalScript are overwritten when tags replicate (`ch_roblox58_client_tags_overwritten_by_server_replication`)
+- **Platforms / Engine / Language:** roblox | `roblox` | luau
+- **Symptom:** A client-side tag disappears after the server changes another tag on the same instance, or after the instance streams back in.
+- **Root cause:** When tags replicate, all tags on an instance replicate at the same time. If a client sets a tag and the server later adds or removes a different tag on the same instance, the client's local tags are overwritten. In StreamingEnabled places, an instance that streams back in has properties and tags re-synchronized from the server, which can overwrite LocalScript tag changes.
+- **Fix:** Treat server tags as authoritative. Keep client-only markers in a local table or attribute that the server does not replicate, or apply client tags again after streaming and server tag changes.
+- **Trade-off:** Local-only markers are not visible to server queries such as GetTagged on the server.
+- **Self-check (runtime):** Add a client tag, then change a different server tag on the same instance, and stream the instance out and back, recording the client's tags. Pass when: Client-only state survives server tag replication and streaming, or is restored afterward.
+- **Playbooks:** [roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md](../../engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md#wave-58-troubleshooting)
+- **Sources:** [1](https://create.roblox.com/docs/reference/engine/classes/CollectionService)
+- **Attribution:** Roblox Creator Docs, licensed CC BY 4.0; content paraphrased
+
+### Roblox code assumes property replication arrives before a remote event (`ch_roblox58_next_generation_replication_order`)
+- **Platforms / Engine / Language:** roblox | `roblox` | luau
+- **Symptom:** A client reads a property right after a remote event and sometimes sees the old value.
+- **Root cause:** When Workspace.NextGenerationReplication is true, an alternate replication system changes how properties are replicated, and code should not rely on the ordering of property replication and remote events.
+- **Fix:** Send the needed values in the remote event payload, or wait until the property change is observed, instead of assuming the property arrives before the event.
+- **Trade-off:** Sending values in events duplicates data that also replicates as properties.
+- **Self-check (runtime):** With NextGenerationReplication enabled, fire a remote after changing a property and record whether the client sees the new value when the event arrives. Pass when: Client logic does not depend on property updates arriving before remote events.
+- **Playbooks:** [roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md](../../engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md#wave-58-troubleshooting)
+- **Sources:** [1](https://create.roblox.com/docs/reference/engine/classes/Workspace)
+- **Attribution:** Roblox Creator Docs, licensed CC BY 4.0; content paraphrased
+
+### Roblox client code runs before persistent models have been sent (`ch_roblox58_loaded_does_not_mean_persistent_models_ready`)
+- **Platforms / Engine / Language:** roblox | `roblox` | luau
+- **Symptom:** A client script looks for a persistent model after the game reports loaded, and the model is missing.
+- **Root cause:** Workspace.PersistentLoaded fires when a player has been sent all current persistent models and part-less atomic models. Experience loading happens before persistent loading, and DataModel.Loaded does not indicate that all persistent models are present.
+- **Fix:** Wait for Workspace.PersistentLoaded before client code depends on persistent models, rather than using only game.Loaded.
+- **Trade-off:** Waiting can delay startup until persistent content arrives.
+- **Self-check (runtime):** On a streaming-enabled client, check for persistent models at Loaded and again at PersistentLoaded. Pass when: Persistent models are accessed only after PersistentLoaded.
+- **Playbooks:** [roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md](../../engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md#wave-58-troubleshooting)
+- **Sources:** [1](https://create.roblox.com/docs/reference/engine/classes/Workspace)
+- **Attribution:** Roblox Creator Docs, licensed CC BY 4.0; content paraphrased
+
+### Assigning Roblox Workspace.CurrentCamera destroys other cameras in Workspace (`ch_roblox58_currentcamera_assignment_destroys_other_cameras`)
+- **Platforms / Engine / Language:** roblox | `roblox` | luau
+- **Symptom:** Switching cameras makes previously created Camera objects disappear.
+- **Root cause:** When Workspace.CurrentCamera is set, all other Camera objects in the Workspace are destroyed, including the previous CurrentCamera. Setting it to nil, or to a camera that is not a descendant of Workspace, creates and assigns a new Camera.
+- **Fix:** Store extra cameras outside Workspace, such as in a Folder, and parent a camera to Workspace only when it should become current. Avoid setting CurrentCamera to nil.
+- **Trade-off:** Cameras stored outside Workspace are not rendered until moved back.
+- **Self-check (runtime):** Create two cameras in Workspace, assign CurrentCamera to one, and record whether the other still exists. Pass when: Spare cameras remain available because they are stored outside Workspace.
+- **Playbooks:** [roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md](../../engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md#wave-58-troubleshooting)
+- **Sources:** [1](https://create.roblox.com/docs/reference/engine/classes/Workspace)
+- **Attribution:** Roblox Creator Docs, licensed CC BY 4.0; content paraphrased
+
+### Roblox Massless is ignored when the part is its own assembly root (`ch_roblox58_massless_ignored_on_assembly_root`)
+- **Platforms / Engine / Language:** roblox | `roblox` | luau
+- **Symptom:** A part marked Massless still adds mass and changes vehicle or character handling.
+- **Root cause:** Massless stops a part from contributing mass or inertia only while it is welded to another part that has mass. If the part is its own assembly root, Massless is ignored and the part still contributes mass and inertia.
+- **Fix:** Weld massless parts to a part that has mass, and make sure the massless part is not the assembly root unless every part in the assembly is massless.
+- **Trade-off:** Weld setup must keep a massive root part.
+- **Self-check (runtime):** Set Massless on a lone part and on a part welded to a heavier part, and compare assembly mass. Pass when: Massless reduces assembly mass only when the part is not the assembly root.
+- **Playbooks:** [roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md](../../engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md#wave-58-troubleshooting)
+- **Sources:** [1](https://create.roblox.com/docs/reference/engine/classes/BasePart)
+- **Attribution:** Roblox Creator Docs, licensed CC BY 4.0; content paraphrased
+
+### Roblox bans tested in Studio do not apply to the published game (`ch_roblox58_banasync_studio_tests_not_production`)
+- **Platforms / Engine / Language:** roblox | `roblox` | luau
+- **Symptom:** A ban tested in Studio, collaborative editing or Team Test does not ban the player in the live game.
+- **Root cause:** Players:BanAsync can be tested in Studio, Team Create and Team Test, but those bans do not apply to production. Ban requests are attempted on production servers, not in Studio testing.
+- **Fix:** Verify ban behavior on a production server with a test account, and do not treat a Studio ban as proof that live bans work. Keep BanningEnabled in mind, since it controls whether banning is enabled.
+- **Trade-off:** Production tests need care so real players are not banned.
+- **Self-check (runtime):** Call BanAsync in a Studio test and on a production test server, and record whether the ban applies in the live experience. Pass when: Live ban behavior is confirmed on a production server.
+- **Playbooks:** [roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md](../../engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md#wave-58-troubleshooting)
+- **Sources:** [1](https://create.roblox.com/docs/reference/engine/classes/Players)
+- **Attribution:** Roblox Creator Docs, licensed CC BY 4.0; content paraphrased
+
+### A browser game logs a ResizeObserver loop error when resize callbacks change layout (`ch_web58_resize_observer_loop_undelivered_notifications`)
+- **Platforms / Engine / Language:** web | `web` | js_ts
+- **Symptom:** The console reports: ResizeObserver loop completed with undelivered notifications.
+- **Root cause:** The Resize Observer specification reports that message when a resize loop finishes with undelivered notifications. This happens when observer callbacks keep changing sizes so notifications cannot all be delivered in the same loop.
+- **Fix:** Avoid changing the observed element's size inside its own ResizeObserver callback, or defer the layout change to the next animation frame. Treat the message as a layout loop, not as a missing observer.
+- **Trade-off:** Deferring layout changes can delay a resize by one frame.
+- **Self-check (runtime):** Resize a canvas from inside its ResizeObserver callback and record whether the loop error appears, then defer the change and check again. Pass when: The loop error no longer appears during resize.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-58-troubleshooting)
+- **Sources:** [1](https://www.w3.org/TR/resize-observer/)
+- **Attribution:** W3C specification, W3C Document License; content paraphrased
+
+### WebXR getDepthInformation throws when depth sensing is GPU optimized (`ch_webxr58_cpu_depth_requires_cpu_optimized_usage`)
+- **Platforms / Engine / Language:** vr, web | `web` | js_ts
+- **Symptom:** Reading depth data on the CPU throws InvalidStateError.
+- **Root cause:** XRFrame.getDepthInformation(view) throws InvalidStateError if the session's depthUsage is not cpu-optimized. cpu-optimized depth is intended for CPU access through XRCPUDepthInformation, while gpu-optimized depth is intended for GPU access.
+- **Fix:** Request depth sensing with cpu-optimized in usagePreference when the game reads depth on the CPU, and use the GPU depth path when usage is gpu-optimized. Check session.depthUsage before calling getDepthInformation.
+- **Trade-off:** CPU depth reads can cost more than GPU sampling.
+- **Self-check (runtime):** Start depth sensing as gpu-optimized and as cpu-optimized, call getDepthInformation, and record errors. Pass when: CPU depth reads happen only when depthUsage is cpu-optimized.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-58-troubleshooting), [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-58-troubleshooting)
+- **Sources:** [1](https://www.w3.org/TR/webxr-depth-sensing-1/)
+- **Attribution:** W3C specification, W3C Document License; content paraphrased
+
+### Deleting a WebXR persistent anchor fails for an unknown UUID (`ch_webxr58_delete_persistent_anchor_unknown_uuid`)
+- **Platforms / Engine / Language:** vr, web | `web` | js_ts
+- **Symptom:** Removing a saved AR anchor rejects with InvalidStateError.
+- **Root cause:** deletePersistentAnchor(uuid) rejects with InvalidStateError if the session's map of persistent anchors does not contain a mapping for that UUID. Otherwise it removes the mapping and calls delete() on the anchor.
+- **Fix:** Delete only UUIDs returned by the current session's persistent anchor list, and handle InvalidStateError when the UUID is missing or already deleted.
+- **Trade-off:** Tracking saved UUIDs adds persistence bookkeeping.
+- **Self-check (runtime):** Call deletePersistentAnchor with a known UUID and with an unknown UUID, and record the results. Pass when: Known anchors are deleted, and unknown UUIDs are handled without breaking the session.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-58-troubleshooting), [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-58-troubleshooting)
+- **Sources:** [1](https://immersive-web.github.io/anchors/)
+- **Attribution:** Immersive Web Community Group specification, W3C Document License; content paraphrased

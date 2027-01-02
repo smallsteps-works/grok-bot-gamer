@@ -2444,3 +2444,139 @@ Added by Wave 55 thin-coverage research (January 2, 2027). Each entry mirrors it
 - **Playbooks:** [godot/PLAYBOOK.md](../../engines/godot/PLAYBOOK.md#wave-55-troubleshooting)
 - **Sources:** [1](https://github.com/godotengine/godot/pull/99570), [2](https://github.com/godotengine/godot/commit/bb0d1484c928)
 - **Attribution:** Godot Engine source and pull requests, licensed MIT; content paraphrased
+
+## Wave 58: Challenge Playbook & Micro-Insights
+
+Added by Wave 58 thin-coverage research (January 2, 2027). Each entry mirrors its sharded micro-node and links to primary sources.
+
+### A Roblox client path fails because the destination object is not streamed in (`ch_roblox58_client_path_to_unstreamed_destination`)
+- **Platforms / Engine / Language:** roblox | `roblox` | luau
+- **Symptom:** A client-side path to a chest or marker fails when the player is far away, while the same path works on the server.
+- **Root cause:** Using an existing object's coordinates as a path destination works on the server, which sees the whole world, but LocalScripts and client ModuleScripts may fail if the destination object is not streamed in.
+- **Fix:** For client-side paths, use the position of a BasePart inside a persistent model, which loads soon after the player joins and never streams out, and wait for Workspace.PersistentLoaded before reading it.
+- **Trade-off:** Persistent models stay loaded and use client memory.
+- **Self-check (runtime):** On a streaming-enabled place, compute a client path to a distant non-persistent object and to a persistent marker, before and after PersistentLoaded. Pass when: Client paths use a streamed-in or persistent destination and succeed after persistent models are loaded.
+- **Playbooks:** [roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md](../../engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md#wave-58-troubleshooting)
+- **Sources:** [1](https://create.roblox.com/docs/characters/pathfinding)
+- **Attribution:** Roblox Creator Docs, licensed CC BY 4.0; content paraphrased
+
+### Setting Roblox Player.TeamColor to an unused color leaves the player teamless (`ch_roblox58_teamcolor_without_matching_team`)
+- **Platforms / Engine / Language:** roblox | `roblox` | luau
+- **Symptom:** A player assigned by TeamColor does not join the intended team, and team checks fail.
+- **Root cause:** Player.TeamColor associates the player with the Team whose TeamColor matches that BrickColor. If no Team has that BrickColor, the player is not associated with a team.
+- **Fix:** Set Player.Team to the Team instance instead of Player.TeamColor, and if TeamColor is used, verify that a Team with that BrickColor exists.
+- **Trade-off:** Using Team instances requires keeping references to Team objects.
+- **Self-check (runtime):** Set TeamColor to a color no Team uses, then set Player.Team, and record Player.Team. Pass when: The player is associated with the intended Team.
+- **Playbooks:** [roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md](../../engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md#wave-58-troubleshooting)
+- **Sources:** [1](https://create.roblox.com/docs/reference/engine/classes/Player)
+- **Attribution:** Roblox Creator Docs, licensed CC BY 4.0; content paraphrased
+
+### A Roblox ProximityPrompt never appears because of its parent (`ch_roblox58_proximity_prompt_invalid_parent`)
+- **Platforms / Engine / Language:** roblox | `roblox` | luau
+- **Symptom:** An interaction prompt does not show when the player approaches the object.
+- **Root cause:** A ProximityPrompt works when parented to a BasePart, an Attachment, or a Model with PrimaryPart set, in the workspace.
+- **Fix:** Parent the prompt to a BasePart or Attachment, or to a Model whose PrimaryPart is set, and keep that parent in Workspace.
+- **Trade-off:** Models without a PrimaryPart need one assigned before the prompt can work.
+- **Self-check (runtime):** Parent prompts to a part, an attachment, a model with PrimaryPart, and a model without PrimaryPart, and record whether each prompt appears. Pass when: Prompts appear for valid parents, and invalid parents are fixed or reported.
+- **Playbooks:** [roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md](../../engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md#wave-58-troubleshooting)
+- **Sources:** [1](https://create.roblox.com/docs/reference/engine/classes/ProximityPrompt)
+- **Attribution:** Roblox Creator Docs, licensed CC BY 4.0; content paraphrased
+
+### Nearby Roblox prompts hide each other because of Exclusivity (`ch_roblox58_proximity_prompt_exclusivity_hides_prompts`)
+- **Platforms / Engine / Language:** roblox | `roblox` | luau
+- **Symptom:** Only one interaction prompt shows when several interactable objects are close together.
+- **Root cause:** ProximityPrompt.Exclusivity controls which prompts can be shown at the same time and defaults to OnePerButton, which shows one prompt per input KeyCode. OneGlobally shows only one prompt, and AlwaysShow shows the prompt whenever it is in range and visible.
+- **Fix:** Set Exclusivity to AlwaysShow on prompts that must remain visible beside others, or give competing prompts different KeyboardKeyCode values if OnePerButton is intended.
+- **Trade-off:** Showing many prompts at once can clutter the screen.
+- **Self-check (runtime):** Place two prompts with the same key close together, test default Exclusivity and AlwaysShow, and record which prompts are visible. Pass when: Prompts that should appear together are visible together.
+- **Playbooks:** [roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md](../../engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md#wave-58-troubleshooting)
+- **Sources:** [1](https://create.roblox.com/docs/reference/engine/classes/ProximityPrompt), [2](https://create.roblox.com/docs/reference/engine/enums/ProximityPromptExclusivity)
+- **Attribution:** Roblox Creator Docs, licensed CC BY 4.0; content paraphrased
+
+### Roblox UIGridLayout ignores scripted Size and Position of grid items (`ch_roblox58_uigridlayout_overrides_sibling_size_position`)
+- **Platforms / Engine / Language:** roblox | `roblox` | luau
+- **Symptom:** Inventory or level-select icons do not keep the Size or Position a script sets.
+- **Root cause:** A UIGridLayout takes sibling UI elements' Size and Position under its control. While under control, those properties are not editable in the Properties window, and cell sizes are the same for all cells.
+- **Fix:** Set item size with UIGridLayout.CellSize instead of each sibling's Size, and control order with LayoutOrder or Name. Use UISizeConstraint if an item must span multiple cells.
+- **Trade-off:** Uniform cells limit per-item sizing.
+- **Self-check (runtime):** Set Size and Position on a child of a UIGridLayout, then set CellSize, and record the displayed size and position. Pass when: Grid items follow CellSize and layout order rather than scripted sibling Size and Position.
+- **Playbooks:** [roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md](../../engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md#wave-58-troubleshooting)
+- **Sources:** [1](https://create.roblox.com/docs/reference/engine/classes/UIGridLayout)
+- **Attribution:** Roblox Creator Docs, licensed CC BY 4.0; content paraphrased
+
+### A Roblox DragDetector set to RunLocally does not replicate drags to the server (`ch_roblox58_dragdetector_runlocally_not_replicated`)
+- **Platforms / Engine / Language:** roblox | `roblox` | luau
+- **Symptom:** A player drags an object and sees it move, but other players and server logic do not see the drag.
+- **Root cause:** When DragDetector.RunLocally is false, the client sends drag signals to the server, which processes them and replicates changes. When RunLocally is true, the client processes those signals itself and does not replicate them to the server.
+- **Fix:** Leave RunLocally false when drags must be shared. If RunLocally is true for responsiveness, send the resulting changes to the server with a RemoteEvent and validate them there.
+- **Trade-off:** Local drags are more responsive but need explicit replication and validation.
+- **Self-check (runtime):** Drag an object with RunLocally false and true, and compare the server and other clients. Pass when: Shared drags reach the server, and local-only drags are replicated deliberately when needed.
+- **Playbooks:** [roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md](../../engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md#wave-58-troubleshooting)
+- **Sources:** [1](https://create.roblox.com/docs/reference/engine/classes/DragDetector)
+- **Attribution:** Roblox Creator Docs, licensed CC BY 4.0; content paraphrased
+
+### Roblox ComputeRawPathAsync throws when MaxDistance is greater than 512 (`ch_roblox58_compute_raw_path_maxdistance_limit`)
+- **Platforms / Engine / Language:** roblox | `roblox` | luau
+- **Symptom:** A raw path computation errors instead of returning a path.
+- **Root cause:** PathfindingService:ComputeRawPathAsync computes a path between two Vector3 points. If the given MaxDistance is greater than 512, an error is thrown.
+- **Fix:** Keep MaxDistance at or below 512 when calling ComputeRawPathAsync, and wrap the call in pcall so a bad argument does not stop the script.
+- **Trade-off:** A smaller MaxDistance can reject paths that would otherwise be accepted.
+- **Self-check (runtime):** Call ComputeRawPathAsync with MaxDistance 512 and 513, and record errors. Pass when: Calls above 512 are avoided or caught, and valid calls return a path.
+- **Playbooks:** [roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md](../../engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md#wave-58-troubleshooting)
+- **Sources:** [1](https://create.roblox.com/docs/reference/engine/classes/PathfindingService)
+- **Attribution:** Roblox Creator Docs, licensed CC BY 4.0; content paraphrased
+
+### Roblox swimming state stays active because Humanoid.Swimming may not fire speed 0 (`ch_roblox58_swimming_event_may_not_report_stop`)
+- **Platforms / Engine / Language:** roblox | `roblox` | luau
+- **Symptom:** A swim animation or underwater effect continues after the character leaves the water.
+- **Root cause:** Humanoid.Swimming fires when swimming speed in Terrain water changes, but it will not always fire with a speed of 0 when the humanoid stops swimming. Humanoids swim at 87.5% of WalkSpeed.
+- **Fix:** Detect leaving the water with Humanoid.StateChanged rather than waiting for Swimming to report speed 0.
+- **Trade-off:** StateChanged must be filtered for the swimming state.
+- **Self-check (runtime):** Swim out of Terrain water and log Swimming speeds and StateChanged states. Pass when: Swimming effects stop when the humanoid leaves the Swimming state.
+- **Playbooks:** [roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md](../../engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md#wave-58-troubleshooting)
+- **Sources:** [1](https://create.roblox.com/docs/reference/engine/classes/Humanoid)
+- **Attribution:** Roblox Creator Docs, licensed CC BY 4.0; content paraphrased
+
+### Roblox AutoAssignable teams become uneven after players leave (`ch_roblox58_autoassignable_does_not_rebalance_on_leave`)
+- **Platforms / Engine / Language:** roblox | `roblox` | luau
+- **Symptom:** Teams start balanced, but after some players leave one team has many more players.
+- **Root cause:** When a player joins, Roblox assigns them to the AutoAssignable team with the fewest players. If no such team is available, Player.Neutral is set to true. AutoAssignable evens teams when players are added, but it does nothing when players are removed.
+- **Fix:** If teams must stay balanced after players leave, rebalance explicitly by setting Player.Team, for example by moving players from the larger team. Do not use the deprecated Teams:RebalanceTeams().
+- **Trade-off:** Moving players between teams during play can interrupt a round.
+- **Self-check (runtime):** Fill two AutoAssignable teams, remove players from one team, and record team sizes before and after a new player joins. Pass when: Team sizes are corrected after departures when balance matters, without calling RebalanceTeams().
+- **Playbooks:** [roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md](../../engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md#wave-58-troubleshooting)
+- **Sources:** [1](https://create.roblox.com/docs/reference/engine/classes/Team)
+- **Attribution:** Roblox Creator Docs, licensed CC BY 4.0; content paraphrased
+
+### A WebXR unbounded reference space drifts, so saved world positions slowly move (`ch_webxr58_unbounded_reference_space_origin_drift`)
+- **Platforms / Engine / Language:** vr, web | `web` | js_ts
+- **Symptom:** In a large-area VR or AR experience, objects placed earlier no longer line up with the real world after the player walks far.
+- **Root cause:** An unbounded reference space is for moving freely, potentially long distances. Tracking is optimized for stability around the user's current position, so the native origin may drift over time. Small adjustments that keep space stable near the user do not fire reset unless a significant discontinuity occurs.
+- **Fix:** Use unbounded only when the experience needs large areas, and anchor important content with anchors or frequently refreshed local poses instead of assuming one origin stays fixed. Use bounded-floor or local-floor for room-scale play.
+- **Trade-off:** Anchors add feature requirements and lifecycle handling.
+- **Self-check (runtime):** In an emulated unbounded session, move far from the start and compare a stored origin-relative position with an anchored position. Pass when: World-locked content that matters is anchored or refreshed, and drift does not permanently misplace it.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-58-troubleshooting), [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-58-troubleshooting)
+- **Sources:** [1](https://www.w3.org/TR/webxr/#dom-xrreferencespacetype-unbounded)
+- **Attribution:** W3C specification, W3C Document License; content paraphrased
+
+### Restoring a WebXR persistent anchor fails for an unknown or already pending UUID (`ch_webxr58_restore_persistent_anchor_unknown_uuid`)
+- **Platforms / Engine / Language:** vr, web | `web` | js_ts
+- **Symptom:** Loading a saved AR anchor rejects with InvalidStateError, and the placed object does not return.
+- **Root cause:** restorePersistentAnchor(uuid) rejects with InvalidStateError if the persistent anchor map does not contain that UUID, if the session has ended, if a restore for that anchor is already pending, or if the user agent maximum for new anchors has been reached.
+- **Fix:** Restore only UUIDs listed in session.persistentAnchors, avoid starting a second restore for the same anchor while one is pending, and handle InvalidStateError by recreating the anchor.
+- **Trade-off:** Recreating an anchor loses the previously saved placement unless the player places it again.
+- **Self-check (runtime):** Restore a listed UUID, an unknown UUID, and the same UUID twice at once, and record the results. Pass when: Listed anchors restore, and unknown or duplicate restores are handled without stopping the session.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-58-troubleshooting), [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-58-troubleshooting)
+- **Sources:** [1](https://immersive-web.github.io/anchors/)
+- **Attribution:** Immersive Web Community Group specification, W3C Document License; content paraphrased
+
+### Roblox camera framing changes on resize depending on FieldOfViewMode (`ch_roblox58_camera_fov_mode_changes_visible_view_on_resize`)
+- **Platforms / Engine / Language:** roblox | `roblox` | luau
+- **Symptom:** After the screen rotates or the window resizes, the camera shows more or less of the scene than intended.
+- **Root cause:** FieldOfView is the vertical field of view in degrees, clamped from 1 to 120, and defaults to 70. FieldOfViewMode decides which field of view stays constant when ViewportSize changes. Vertical keeps the vertical FOV constant and updates the horizontal FOV. Diagonal may change both horizontal and vertical FOV to keep the diagonal FOV constant.
+- **Fix:** Choose Camera.FieldOfViewMode for the framing the game needs, and recheck important UI and sightlines after orientation or viewport changes. Remember FieldOfView is in degrees, not radians.
+- **Trade-off:** A constant diagonal FOV can change vertical framing on different aspect ratios.
+- **Self-check (runtime):** Set FieldOfViewMode to Vertical and Diagonal, resize or rotate the viewport, and record vertical and horizontal framing. Pass when: Framing after resize matches the chosen FieldOfViewMode.
+- **Playbooks:** [roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md](../../engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md#wave-58-troubleshooting)
+- **Sources:** [1](https://create.roblox.com/docs/reference/engine/classes/Camera)
+- **Attribution:** Roblox Creator Docs, licensed CC BY 4.0; content paraphrased
