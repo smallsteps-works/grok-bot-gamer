@@ -1365,6 +1365,48 @@ Saved or cached tool state can persist or fail quietly. Roblox Plugin:SetSetting
 - `ch_threejs_loader_setcache_does_not_bypass_three_cache` (D17) **pairs_with** `ch_threejs_texturesource_dataready_false_needs_another_update` (D13): Both concern three.js asset loading state.
 - `ch_threejs_loader_setcache_does_not_bypass_three_cache` (D17) **pairs_with** `fm_cocos_creator_bundle_load_repeats_work_for_cached_asset` (D13): Both concern cached assets.
 
+### Wave 50 domain synopsis: D17
+
+D17: Scene loads, linked scene names, debug runtimes, saves and replication timing can stall production or lose progress.
+
+**Domain meta-thought (steward-D17):** Give scene loads an error path, stop builds on export-name collisions, and write saves to a checked new file before replacing the old one.
+
+### Wave 50: Save, scene-load and runtime failures that lose progress or stall production (syn_D17_5_w50)
+
+*D17.5 Coding-Agent Failure Modes in Game Production; synthesized for lead-D17-5 and steward-D17.*
+
+Production failures in this group hide the error or destroy a save. Armory could wait forever when a scene failed to load, and two linked scenes with the same name could overwrite each other until the build learned to stop on a collision. The Windows HL/JIT debug runtime could compute wrong float constants or NaN comparisons. GameMaker could crash when saving a zero-size buffer, never finish zip_save under system timing, or leave a save file full of null bytes after power loss. The documented GameMaker response to power loss is a safe-save pattern, not an engine guarantee.
+
+**Setup conditions:** armory (armory_legacy de80adb), gamemaker (GameMaker bug tracker and manual 1deab73).
+
+**Nodes:** `ch_armory_missing_scene_load_never_reports_error`, `ch_armory_linked_scenes_same_name_overwrite_export`, `ch_armory_hl_jit_fastfloat_constants_and_nan_comparisons`, `ch_gamemaker_zero_size_buffer_save_silently_crashes`, `ch_gamemaker_zip_save_async_never_finishes_with_system_timing`, `ch_gamemaker_save_file_all_null_bytes_after_power_loss`.
+
+**Backlog assignments:** `D17.5-024`.
+
+**Meta-thought:** Give scene loads an error path, stop builds on export-name collisions, and write saves to a new file that is checked before it replaces the old one.
+
+**Hypotheses:** 
+
+### Wave 50: bevy_replicon replication timing, removals and tick cleanup (syn_D17_6_w50)
+
+*D17.6 Agent Verification Loops, Engine Feedback & Automated Play; synthesized for lead-D17-6 and steward-D17.*
+
+bevy_replicon clients and servers can apply, drop or leak replication state when timing or component lifetime differs from the default. ShouldApplyReplication lets a client defer a message until its own timeline is ready. A despawn lookup regression used the client-to-server map and skipped client despawns. Entities that stopped replicating before despawn leaked tick entries. Replicated removals leave required components attached by default unless overridden with receive_fns::remove_with_requires.
+
+**Setup conditions:** bevy_replicon (bevy_replicon 0.45.11 source 808a095).
+
+**Nodes:** `ch_bevy_replicon_replication_applied_before_external_timeline_ready`, `ch_bevy_replicon_ticks_leak_for_entities_unreplicated_before_despawn`, `ch_bevy_replicon_client_despawn_looked_up_wrong_entity_map`, `ch_bevy_replicon_replicated_removal_leaves_required_components`.
+
+**Backlog assignments:** `D17.6-016`.
+
+**Meta-thought:** Check replicon versions for despawn, tick cleanup and required-component removal, and test deferred apply against the game's own timeline.
+
+**Hypotheses:** 
+
+### Wave 50 cross-domain links
+
+- `ch_armory_linked_scenes_same_name_overwrite_export` (D17) **pairs_with** `ch_armory_linked_collection_camera_missing_after_export` (D04): Both come from linked blend content during Armory export.
+
 ### Cross-domain links
 
 Typed edges that connect this domain to other domains after the Wave 3 merge. Hypothesis links are untested.
@@ -2235,3 +2277,118 @@ Added by Wave 32 thin-coverage research (December 30, 2026). Each entry mirrors 
 - **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-45-troubleshooting)
 - **Sources:** [1](https://github.com/mrdoob/three.js/blob/r188/src/loaders/Loader.js), [2](https://github.com/mrdoob/three.js/blob/r188/src/loaders/FileLoader.js)
 - **Attribution:** three.js r188 source and documentation comments, licensed MIT; content paraphrased
+
+## Wave 50: Challenge Playbook & Micro-Insights
+
+### An Armory scene change to a missing scene silently never finishes (`ch_armory_missing_scene_load_never_reports_error`)
+- **Platforms / Engine / Language:** pc, web | `armory` | haxe
+- **Symptom:** Scene.setActive or addScene is called with a scene name that does not exist, for example a saved game that names a scene removed in an update. The done callback never runs and no error is reported, so the game waits forever on a loading screen or an empty scene.
+- **Root cause:** Before the fix, the scene loading path only had a success callback. When the scene asset failed to load, the failure was swallowed, the loading flags were left as they were, and nothing told the game.
+- **Fix:** Use an Armory build that includes commit a6864e8 (PR #3368, merged 2026-12-19, after the 26.12 release). Scene.setActive, Scene.addScene, Data.getSceneRaw and Data.getBlob take an optional onError callback that receives the kha.AssetError. On a failed addScene with no parent, the temporary parent object is removed. Pass an onError that loads a fallback scene, such as the main menu.
+- **Self-check (runtime):** In an automated run, call Scene.setActive with a scene name that does not exist and pass an onError that loads the menu scene. Then load a real scene normally. Pass when: onError runs once for the missing scene and the fallback scene becomes active; a valid scene still loads and onError is not called.
+- **Micro-insights:** Synopsis: Save, scene-load and runtime failures that lose progress or stall production (syn_D17_5_w50). The PR describes the motivating case: loaded game data references an initial scene that was removed in a game update. API names were checked against Armory 3D armory_legacy main source (de80adb).
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-50-troubleshooting), [pc/PLAYBOOK.md](../../engines/pc/PLAYBOOK.md#wave-50-troubleshooting)
+- **Sources:** [1](https://github.com/armory3d/armory_legacy/blob/de80adb52036cf42849579030e4b19100448a11e/armory/Sources/iron/Scene.hx), [2](https://github.com/armory3d/armory_legacy/blob/de80adb52036cf42849579030e4b19100448a11e/armory/Sources/iron/data/Data.hx), [3](https://github.com/armory3d/armory_legacy/pull/3368), [4](https://github.com/armory3d/armory_legacy/commit/a6864e830106091860c19599093538332c9f4bca)
+- **Attribution:** Armory 3D source (armory_legacy), licensed zlib; content paraphrased
+
+### Two Armory scenes with the same name from different linked blend files overwrite each other in the build (`ch_armory_linked_scenes_same_name_overwrite_export`)
+- **Platforms / Engine / Language:** pc, web | `armory` | haxe
+- **Symptom:** A project links scenes from external blend files. Two scenes share a name, and after export one of them loads the other's content, or a scene switch goes to the wrong scene.
+- **Root cause:** Scenes from external blend files were exported under a name built from the scene name and the blend file name only. Scenes with the same name in blend files that share a file name, or in folders that were not part of the name, produced the same export name, so one exported asset replaced the other.
+- **Fix:** Update to Armory 26.12 or later. Linked scenes are now named [scene_name]_[blend_subdir_path]_[blend_name] by linked_utils.get_scene_name, and the build stops with an error naming both scenes if two exported scenes still share a name. Update any code that loads a linked scene by its old exported name.
+- **Self-check (runtime):** Build a project that links two external blend files containing scenes with the same name, then load each scene by its exported name and compare object names. Also force a remaining collision and check the build log. Pass when: Each linked scene loads its own content, and a remaining name collision stops the build with an error that names both scenes.
+- **Micro-insights:** Synopsis: Save, scene-load and runtime failures that lose progress or stall production (syn_D17_5_w50). API names were checked against Armory 3D armory_legacy main source (de80adb).
+- **Linked challenges:** `pairs_with` `ch_armory_linked_collection_camera_missing_after_export`: Both come from linked blend content during Armory export.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-50-troubleshooting), [pc/PLAYBOOK.md](../../engines/pc/PLAYBOOK.md#wave-50-troubleshooting)
+- **Sources:** [1](https://github.com/armory3d/armory_legacy/blob/de80adb52036cf42849579030e4b19100448a11e/armory/blender/arm/linked_utils.py), [2](https://github.com/armory3d/armory_legacy/blob/de80adb52036cf42849579030e4b19100448a11e/armory/blender/arm/make.py), [3](https://github.com/armory3d/armory_legacy/pull/3345), [4](https://github.com/armory3d/armory_legacy/pull/3352)
+- **Attribution:** Armory 3D source (armory_legacy), licensed zlib; content paraphrased
+
+### An Armory HL/JIT debug build computes wrong float values or compares NaN wrongly (`ch_armory_hl_jit_fastfloat_constants_and_nan_comparisons`)
+- **Platforms / Engine / Language:** pc | `armory` | haxe
+- **Symptom:** On Windows, a game run with the Armory HL/JIT runtime shows wrong results from float math: float constants come out wrong, comparisons involving NaN behave differently from other targets, or callbacks through dynamic values misbehave.
+- **Root cause:** The HL/JIT runtime added for debugging used HashLink JIT code with known FastFloat bugs: float constants were moved instead of converted, single-precision float comparisons were not handled like double comparisons, and a float read through a dynamic value was converted incorrectly.
+- **Fix:** Use an Armory build that includes commit 26f1f75 (2026-12-24, after 26.12). The HL/JIT build patches jit.c with the FastFloat fixes from newer HashLink versions and stops with an error if jit.c has changed, so the patch cannot silently stop applying. HL/JIT is a Windows-only debug runtime; HL/C is still used for publishing.
+- **Self-check (runtime):** Run a small script in the HL/JIT runtime that prints a float constant, compares a NaN float with a number using <, > and ==, and calls a function through a Dynamic value holding a float. Run the same script in the publishing target. Pass when: The HL/JIT output matches the publishing target for constants, NaN comparisons and the dynamic callback.
+- **Micro-insights:** Synopsis: Save, scene-load and runtime failures that lose progress or stall production (syn_D17_5_w50). The exact symptoms of each patched JIT bug are described only by the source comment (constants, NaN comparisons and dynamic callbacks); test all three. API names were checked against Armory 3D armory_legacy main source (de80adb).
+- **Playbooks:** [pc/PLAYBOOK.md](../../engines/pc/PLAYBOOK.md#wave-50-troubleshooting)
+- **Sources:** [1](https://github.com/armory3d/armory_legacy/blob/de80adb52036cf42849579030e4b19100448a11e/lib/armory_tools/hashlink/bridge/hl.js), [2](https://github.com/armory3d/armory_legacy/commit/26f1f756fb845a77fed2b25fb7eed33248b5b29f), [3](https://github.com/armory3d/armory_legacy/pull/3373)
+- **Attribution:** Armory 3D source (armory_legacy), licensed zlib; content paraphrased
+
+### Saving a GameMaker buffer of zero size silently crashes the runner (`ch_gamemaker_zero_size_buffer_save_silently_crashes`)
+- **Platforms / Engine / Language:** pc, web, mobile | `gamemaker` | none
+- **Symptom:** A file of 0 bytes is loaded into a buffer and the buffer is saved with buffer_save. The runner closes without an error message.
+- **Root cause:** A buffer cannot be created with size 0 directly, but loading an empty file produces a buffer of size 0. Saving that buffer hit a path that crashed the runner instead of reporting an error.
+- **Fix:** Update to GameMaker LTS 2026.2 or later, where YoYo staff marked the bug fixed for both GMS2 and GMRT. On older runtimes, check the buffer size with buffer_get_size before saving, and skip or replace empty saves.
+- **Self-check (runtime):** Load an empty file with buffer_load, save it with buffer_save, and check that the game keeps running. Also save a normal non-empty buffer. Pass when: The game keeps running after saving the empty buffer (with an error or an empty file), and the non-empty buffer saves correctly.
+- **Micro-insights:** Synopsis: Save, scene-load and runtime failures that lose progress or stall production (syn_D17_5_w50). API names were checked against GameMaker bug tracker staff replies and the GameMaker manual source (1deab73).
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-50-troubleshooting), [pc/PLAYBOOK.md](../../engines/pc/PLAYBOOK.md#wave-50-troubleshooting)
+- **Sources:** [1](https://github.com/YoYoGames/GameMaker-Bugs/issues/16219)
+- **Attribution:** GameMaker bug tracker reports and staff replies, and GameMaker manual (copyright YoYo Games); content paraphrased
+
+### A GameMaker zip_save never reports completion when the timing method is system timing (`ch_gamemaker_zip_save_async_never_finishes_with_system_timing`)
+- **Platforms / Engine / Language:** pc | `gamemaker` | none
+- **Symptom:** With display_set_timing_method(tm_systemtiming), the Async Save/Load event never reports the result of zip_save. Switching back to tm_countvsyncs makes the event fire again.
+- **Root cause:** The async save/load completion was tied to the frame timing method, so with system timing the completion status was not delivered.
+- **Fix:** Update to GameMaker LTS 2026.1 or later, where YoYo staff marked the bug fixed. On older runtimes, keep tm_countvsyncs while waiting for zip_save, or check for the output file instead of waiting for the async event.
+- **Self-check (runtime):** Set tm_systemtiming, call zip_save, and wait up to a few seconds for the Async Save/Load event with the matching async_load id. Repeat with tm_countvsyncs. Pass when: The Async Save/Load event reports the zip_save id and status with both timing methods.
+- **Micro-insights:** Synopsis: Save, scene-load and runtime failures that lose progress or stall production (syn_D17_5_w50). API names were checked against GameMaker bug tracker staff replies and the GameMaker manual source (1deab73).
+- **Playbooks:** [pc/PLAYBOOK.md](../../engines/pc/PLAYBOOK.md#wave-50-troubleshooting)
+- **Sources:** [1](https://github.com/YoYoGames/GameMaker-Bugs/issues/15793)
+- **Attribution:** GameMaker bug tracker reports and staff replies, and GameMaker manual (copyright YoYo Games); content paraphrased
+
+### A GameMaker save file is left full of null bytes after a power loss during writing (`ch_gamemaker_save_file_all_null_bytes_after_power_loss`)
+- **Platforms / Engine / Language:** pc, mobile, web | `gamemaker` | none
+- **Symptom:** If the device loses power or is turned off while the game writes a save with buffer_save or file_text_open_write, the save file can end up filled with null bytes, and the player's progress is lost.
+- **Root cause:** Overwriting a save file in place is not crash-safe. If the write is interrupted, the file system can leave a file of the right size whose content was never written.
+- **Fix:** YoYo staff said there is no way to guarantee writes during exceptional failures, and added a Preventing Data Loss section to The File System manual page. Follow it: validate a save before loading (checksum or schema), keep files open only briefly, write to a new file such as game.sav.new, verify it, then delete the old file and rename the new one. On load, if game.sav is missing, look for game.sav.new. Keep more than one save copy and use the valid one.
+- **Self-check (runtime):** In a test build, write saves in a loop and cut power to a test VM (or kill the process and discard unflushed writes) at random times. Restart and load. Pass when: Every restart loads either the previous valid save or the new valid save, never a file of null bytes, and a corrupt file is detected by validation.
+- **Micro-insights:** Synopsis: Save, scene-load and runtime failures that lose progress or stall production (syn_D17_5_w50). The report says players had reported saves rarely going missing for years without a known cause. API names were checked against GameMaker bug tracker staff replies and the GameMaker manual source (1deab73).
+- **Linked challenges:** `pairs_with` `ch_gamemaker_zero_size_buffer_save_silently_crashes`: Both are GameMaker save failures.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-50-troubleshooting), [pc/PLAYBOOK.md](../../engines/pc/PLAYBOOK.md#wave-50-troubleshooting)
+- **Sources:** [1](https://github.com/YoYoGames/GameMaker-Bugs/issues/15970), [2](https://github.com/YoYoGames/GameMaker-Manual/blob/1deab7357f3a4aeafa5ef7a83d35eb1a01b23f9b/Manual/contents/Additional_Information/The_File_System.htm)
+- **Attribution:** GameMaker bug tracker reports and staff replies, and GameMaker manual (copyright YoYo Games); content paraphrased
+
+### A bevy_replicon client applies replication before an external timeline, such as rollback, is ready (`ch_bevy_replicon_replication_applied_before_external_timeline_ready`)
+- **Platforms / Engine / Language:** pc, web | `bevy_replicon` | rust
+- **Symptom:** A game that combines bevy_replicon with its own timeline, such as rollback or interpolation keyed by user data, applies replication messages as soon as they arrive, so state is applied for a tick the game is not ready for.
+- **Root cause:** Receiving a replication message and applying it used to be one step, so the game could not hold a message until its own timeline caught up.
+- **Fix:** Update to bevy_replicon 0.44.1 or later. Add an observer for the ShouldApplyReplication event on the client. It can read message_tick and userdata, and set should_apply to false to defer the message. Deferred updates stay in order, a mutation is applied only after all earlier updates, the ack is sent on receive, and confirm ticks update only when the message is applied.
+- **Self-check (runtime):** Attach a tick number as userdata, defer messages whose tick is ahead of a test timeline, then advance the timeline. Record the order in which updates are applied. Pass when: No message is applied before the timeline reaches its tick, deferred updates are applied in tick order, and ServerMutateTicks change only when a message is applied.
+- **Micro-insights:** Synopsis: bevy_replicon replication timing, removals and tick cleanup (syn_D17_6_w50). API names were checked against bevy_replicon 0.45.11 source (808a095).
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-50-troubleshooting), [pc/PLAYBOOK.md](../../engines/pc/PLAYBOOK.md#wave-50-troubleshooting)
+- **Sources:** [1](https://github.com/simgine/bevy_replicon/blob/808a09535dc39c33320484230c38d49a2bcb7b17/src/client.rs), [2](https://github.com/simgine/bevy_replicon/blob/808a09535dc39c33320484230c38d49a2bcb7b17/src/lib.rs), [3](https://github.com/simgine/bevy_replicon/pull/754), [4](https://github.com/simgine/bevy_replicon/issues/736)
+- **Attribution:** bevy_replicon source, licensed MIT OR Apache-2.0; content paraphrased
+
+### bevy_replicon server memory grows when entities stop replicating before they are despawned (`ch_bevy_replicon_ticks_leak_for_entities_unreplicated_before_despawn`)
+- **Platforms / Engine / Language:** pc, web | `bevy_replicon` | rust
+- **Symptom:** A server pauses replication for entities by removing Replicated and later despawns them. Over a long session the server's per-client tick tracking keeps growing.
+- **Root cause:** Despawned entities with Replicated were removed from each client's ClientTicks, but an entity whose Replicated was removed first was not despawned through replication, so its tick entries stayed in ClientTicks.
+- **Fix:** Update to bevy_replicon 0.42.0 or later. The server marks every Replicated entity with a required TicksTracked component, and an observer removes a despawned entity from all ClientTicks when it no longer has Replicated.
+- **Self-check (runtime):** On a server with a connected client, repeatedly spawn entities, remove Replicated, and despawn them. Record the server memory or the size of the client tick maps after each batch. Pass when: Tick tracking returns to its baseline after each batch instead of growing.
+- **Micro-insights:** Synopsis: bevy_replicon replication timing, removals and tick cleanup (syn_D17_6_w50). API names were checked against bevy_replicon 0.45.11 source (808a095).
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-50-troubleshooting), [pc/PLAYBOOK.md](../../engines/pc/PLAYBOOK.md#wave-50-troubleshooting)
+- **Sources:** [1](https://github.com/simgine/bevy_replicon/blob/808a09535dc39c33320484230c38d49a2bcb7b17/src/server.rs), [2](https://github.com/simgine/bevy_replicon/pull/717), [3](https://github.com/simgine/bevy_replicon/pull/716)
+- **Attribution:** bevy_replicon source, licensed MIT OR Apache-2.0; content paraphrased
+
+### A bevy_replicon client ignores server despawns after a despawn lookup regression (`ch_bevy_replicon_client_despawn_looked_up_wrong_entity_map`)
+- **Platforms / Engine / Language:** pc, web | `bevy_replicon` | rust
+- **Symptom:** After updating bevy_replicon, entities that the server despawns stay alive on the client, so removed enemies or items linger.
+- **Root cause:** A change to despawn handling for entities that were not replicating switched the lookup of the server entity to to_server(), which maps client entities to server entities. Looking up a server entity there usually finds nothing, so the client despawn was skipped.
+- **Fix:** Update to bevy_replicon 0.44.1 or later, which includes PR #761. It restores the lookup in to_client(), the server-to-client map.
+- **Self-check (runtime):** Connect a client, spawn several replicated entities on the server, despawn them on the server, and count the matching entities on the client after the messages are applied. Pass when: Every entity despawned on the server is also despawned on the client.
+- **Micro-insights:** Synopsis: bevy_replicon replication timing, removals and tick cleanup (syn_D17_6_w50). API names were checked against bevy_replicon 0.45.11 source (808a095).
+- **Linked challenges:** `pairs_with` `ch_bevy_replicon_ticks_leak_for_entities_unreplicated_before_despawn`: Both involve despawn handling in bevy_replicon.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-50-troubleshooting), [pc/PLAYBOOK.md](../../engines/pc/PLAYBOOK.md#wave-50-troubleshooting)
+- **Sources:** [1](https://github.com/simgine/bevy_replicon/blob/808a09535dc39c33320484230c38d49a2bcb7b17/src/client.rs), [2](https://github.com/simgine/bevy_replicon/pull/761), [3](https://github.com/simgine/bevy_replicon/pull/760)
+- **Attribution:** bevy_replicon source, licensed MIT OR Apache-2.0; content paraphrased
+
+### A bevy_replicon replicated removal leaves required components on the client (`ch_bevy_replicon_replicated_removal_leaves_required_components`)
+- **Platforms / Engine / Language:** pc, web | `bevy_replicon` | rust
+- **Symptom:** The server removes a replicated component together with its required components, or expects required client components to disappear with it, but on the client the required components remain attached.
+- **Root cause:** Bevy cannot tell a removal of a single component from a removal together with its required components, so bevy_replicon's default_remove removes only the component itself and leaves required components untouched (commit 76a824c reverted an earlier pre-0.41.0 experiment before 0.41.0 shipped).
+- **Fix:** Treat leaving required components intact as the default in bevy_replicon. When a replicated removal should also remove required components on the client, override the receive removal function with receive_fns::remove_with_requires via AppMarkerExt::set_receive_fns.
+- **Self-check (runtime):** Replicate a component that requires another component, remove the first component on the server, and check both components on the client. Repeat with the receive function overridden. Pass when: By default the required component stays on the client when the replicated component is removed, and overriding with receive_fns::remove_with_requires removes both.
+- **Micro-insights:** Synopsis: bevy_replicon replication timing, removals and tick cleanup (syn_D17_6_w50). API names were checked against bevy_replicon 0.45.11 source (808a095).
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-50-troubleshooting), [pc/PLAYBOOK.md](../../engines/pc/PLAYBOOK.md#wave-50-troubleshooting)
+- **Sources:** [1](https://github.com/simgine/bevy_replicon/blob/808a09535dc39c33320484230c38d49a2bcb7b17/src/lib.rs), [2](https://github.com/simgine/bevy_replicon/blob/808a09535dc39c33320484230c38d49a2bcb7b17/src/shared/replication/registry/receive_fns.rs), [3](https://github.com/simgine/bevy_replicon/blob/808a09535dc39c33320484230c38d49a2bcb7b17/src/shared/replication/deferred_entity.rs), [4](https://github.com/simgine/bevy_replicon/commit/76a824c37d257f03650b9b427529bbff8e6af564)
+- **Attribution:** bevy_replicon source, licensed MIT OR Apache-2.0; content paraphrased

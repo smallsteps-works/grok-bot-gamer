@@ -1541,6 +1541,32 @@ World rules can be read-only at runtime, leave stale names, differ by script con
 - `ch_godot_xr_room_scale_characterbody_parent_checks_wrong_location` (D07) **pairs_with** `ch_unity_more_than_one_active_xr_origin` (D01): Both concern how the XR origin relates to the player's tracked position.
 - `ch_godot_xr_room_scale_characterbody_parent_checks_wrong_location` (D07) **pairs_with** `engine_vr_xr_pack` (D18): VR guidance for this challenge.
 
+### Wave 50 domain synopsis: D07
+
+D07: Room queries, texture groups, orthographic resize, render targets and VR view spaces can return stale or wrong world content.
+
+**Domain meta-thought (steward-D07):** Compare queried world state with the live scene, and test texture groups, resize and stereo views on each target.
+
+### Wave 50: Scene, room and texture data that export or load the wrong content (syn_D07_6_w50)
+
+*D07.6 World Streaming, Reconstruction & Generated-Level Validation; synthesized for lead-D07-6 and steward-D07.*
+
+World and asset state can be stale, incomplete or read from the wrong place. GameMaker room_get_info with live true returned old instance positions, texturegroup_add missed static sprite handles, and some DDS buffers crashed or showed wrong mips. Armory orthographic cameras kept the old aspect after a resize. GameMaker OpenGL multiple render targets left target 0 unusable. WebGL EXT_conservative_depth does not support depth_unchanged. OpenXR world rendering should use xrLocateViews rather than the VIEW reference space.
+
+**Setup conditions:** armory (armory_legacy de80adb), gamemaker (GameMaker bug tracker and manual 1deab73), vr (OpenXR specification 1.1.67), webgl (Khronos WebGL extensions 2b9666b).
+
+**Nodes:** `ch_gamemaker_room_get_info_live_returns_stale_instance_positions`, `ch_gamemaker_texturegroup_add_misses_static_sprite_handles`, `ch_gamemaker_texturegroup_add_dds_crashes_or_shows_wrong_mips`, `ch_armory_orthographic_camera_aspect_not_updated_on_resize`, `ch_webgl_conservative_depth_rejects_depth_unchanged`, `ch_gamemaker_opengl_mrt_target_zero_surface_unusable`, `ch_openxr_view_space_used_instead_of_locate_views_for_world`.
+
+**Backlog assignments:** `D07.6-012`.
+
+**Meta-thought:** Compare exported or queried world state with the live scene, and test texture groups, resize, MRT and stereo views on each target.
+
+**Hypotheses:** 
+
+### Wave 50 cross-domain links
+
+- `ch_openxr_view_space_used_instead_of_locate_views_for_world` (D07) **pairs_with** `engine_vr_xr_pack` (D18): VR guidance for this challenge.
+
 ### Cross-domain links
 
 Typed edges that connect this domain to other domains after the Wave 3 merge. Hypothesis links are untested.
@@ -2358,3 +2384,83 @@ Added by Wave 32 thin-coverage research (December 30, 2026). Each entry mirrors 
 - **Playbooks:** [godot/PLAYBOOK.md](../../engines/godot/PLAYBOOK.md#wave-46-troubleshooting), [pc/PLAYBOOK.md](../../engines/pc/PLAYBOOK.md#wave-46-troubleshooting)
 - **Sources:** [1](https://github.com/godotengine/godot-docs/blob/d9f779cf200bef3c865a76aa9b2e61cd90e85ed3/classes/class_multimesh.rst)
 - **Attribution:** Godot Engine documentation, licensed CC BY 3.0; content paraphrased
+
+## Wave 50: Challenge Playbook & Micro-Insights
+
+### GameMaker room_get_info with live true returns old instance positions (`ch_gamemaker_room_get_info_live_returns_stale_instance_positions`)
+- **Platforms / Engine / Language:** pc, web | `gamemaker` | none
+- **Symptom:** room_get_info is called with live set to true after instances have moved. The returned instance x and y values do not change.
+- **Root cause:** With live set to true, the function was supposed to report live data for the current room or a persistent room, but instance coordinates were not updated.
+- **Fix:** Update to GameMaker 2026.2 or later, where YoYo staff marked the bug fixed on the C++ runner, HTML5 and GMRT. The manual says the instances array holds storage data, including instances added at runtime, and the layers array holds the current live instances. Read live instance positions from the layers data, and do not treat the instances array as the live state.
+- **Self-check (runtime):** Move instances in the current room, call room_get_info with live true, and compare the returned positions with the instances' current x and y. Pass when: The live positions match the current instance positions.
+- **Micro-insights:** Synopsis: Scene, room and texture data that export or load the wrong content (syn_D07_6_w50). API names were checked against GameMaker bug tracker staff replies and the GameMaker manual source (1deab73).
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-50-troubleshooting), [pc/PLAYBOOK.md](../../engines/pc/PLAYBOOK.md#wave-50-troubleshooting)
+- **Sources:** [1](https://github.com/YoYoGames/GameMaker-Bugs/issues/16349), [2](https://github.com/YoYoGames/GameMaker-Manual/blob/1deab7357f3a4aeafa5ef7a83d35eb1a01b23f9b/Manual/contents/GameMaker_Language/GML_Reference/Asset_Management/Rooms/room_get_info.htm)
+- **Attribution:** GameMaker bug tracker reports and staff replies, and GameMaker manual (copyright YoYo Games); content paraphrased
+
+### GameMaker texturegroup_add does not replace sprites referenced by static handles, and unloading can break them (`ch_gamemaker_texturegroup_add_misses_static_sprite_handles`)
+- **Platforms / Engine / Language:** pc, web, mobile | `gamemaker` | none
+- **Symptom:** A texture group added at runtime with texturegroup_add does not override sprites that the project refers to by their normal sprite handle. Only dynamic references from asset_get_index change. After the group is unloaded, asset_get_index can return an invalid reference when the previous reference was a static sprite handle.
+- **Root cause:** texturegroup_add updated only dynamic asset_get_index references, and unloading did not restore a previous static sprite handle correctly.
+- **Fix:** Update to GameMaker 2026.1 or later. YoYo staff said the current runtime problem was fixed for 2026.1, and that a deeper GMRT issue still needed to be looked at. On GMRT, test this path before relying on it. Until then, refer to replaceable sprites through asset_get_index.
+- **Self-check (runtime):** Add a texture group that overrides a sprite, draw the sprite both by its static handle and through asset_get_index, then unload the group and draw both again, on the C++ runner and on GMRT. Pass when: Both references show the added texture while the group is loaded, and both return to the original sprite after it is unloaded.
+- **Micro-insights:** Synopsis: Scene, room and texture data that export or load the wrong content (syn_D07_6_w50). Staff fixed the runtime problem for 2026.1 but said a deeper GMRT issue remains, so GMRT is a consider-but-test case until that is confirmed. API names were checked against GameMaker bug tracker staff replies and the GameMaker manual source (1deab73).
+- **Linked challenges:** `pairs_with` `ch_gamemaker_texturegroup_add_dds_crashes_or_shows_wrong_mips`: Both are texturegroup_add failures.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-50-troubleshooting), [pc/PLAYBOOK.md](../../engines/pc/PLAYBOOK.md#wave-50-troubleshooting)
+- **Sources:** [1](https://github.com/YoYoGames/GameMaker-Bugs/issues/15711)
+- **Attribution:** GameMaker bug tracker reports and staff replies, and GameMaker manual (copyright YoYo Games); content paraphrased
+
+### A GameMaker texture group added from a DDS buffer crashes or shows the wrong mip levels (`ch_gamemaker_texturegroup_add_dds_crashes_or_shows_wrong_mips`)
+- **Platforms / Engine / Language:** pc, mobile | `gamemaker` | none
+- **Symptom:** texturegroup_add is given a DDS buffer. An uncompressed A8R8G8B8 DDS can crash when the texture is first drawn, an R8G8B8A8 DX10 DDS can show the wrong mip levels on DirectX 11, and gpu_set_tex_mip_enable(mip_off) can be ignored.
+- **Root cause:** The runner only understood compressed DDS headers (BC3/DXT5 and BC7). An uncompressed header was rejected, but texturegroup_add continued, and the texture failed when first drawn. On DirectX 11, uncompressed mip levels were read as if they were block-compressed. A texture that brought its own mips kept them even when mips were turned off.
+- **Fix:** Update to GameMaker 2026.2 or later. YoYo staff said uncompressed 32-bit DDS is now supported, mip levels are read at the right size, and mip_off uses only the top level. texturegroup_add now throws a catchable error for a DDS format the runner cannot read or a buffer shorter than its header. Supported DDS formats are BC3/DXT5, BC7, and uncompressed 32-bit RGBA/BGRA, with or without a full mip chain. With mip_markedonly, a DDS that includes its own mips uses them.
+- **Self-check (runtime):** Add texture groups from a BC3 DDS, a BC7 DDS, an uncompressed A8R8G8B8 DDS and an R8G8B8A8 DX10 DDS with mips, on DirectX 11 and OpenGL. Draw them with mip_off and with mip_markedonly. Pass when: None of the supported DDS buffers crash, mip levels show the correct images, and mip_off uses only the top level.
+- **Micro-insights:** Synopsis: Scene, room and texture data that export or load the wrong content (syn_D07_6_w50). API names were checked against GameMaker bug tracker staff replies and the GameMaker manual source (1deab73).
+- **Playbooks:** [pc/PLAYBOOK.md](../../engines/pc/PLAYBOOK.md#wave-50-troubleshooting)
+- **Sources:** [1](https://github.com/YoYoGames/GameMaker-Bugs/issues/16441)
+- **Attribution:** GameMaker bug tracker reports and staff replies, and GameMaker manual (copyright YoYo Games); content paraphrased
+
+### An Armory orthographic camera keeps the old aspect after the window is resized (`ch_armory_orthographic_camera_aspect_not_updated_on_resize`)
+- **Platforms / Engine / Language:** pc, web | `armory` | haxe
+- **Symptom:** The window is resized, and an orthographic camera stretches or crops the view because its projection still uses the old aspect ratio.
+- **Root cause:** The orthographic projection used the stored left and right values and did not recompute them from the current aspect. A resize also rebuilt the projection only when no custom resize handler was set.
+- **Fix:** Update to Armory 26.12 or later. buildProjection recomputes the orthographic left and right from the aspect, keeping the vertical size and the center, and a resize always rebuilds the active camera projection. A minimized 0 by 0 window uses aspect 1.
+- **Self-check (runtime):** Run an orthographic scene, resize the window to a different aspect, and compare the projection with a fresh start at the new size. Also minimize and restore the window. Pass when: After resize, the orthographic projection matches a fresh start at the new size, and minimizing does not produce an invalid projection.
+- **Micro-insights:** Synopsis: Scene, room and texture data that export or load the wrong content (syn_D07_6_w50). API names were checked against Armory 3D armory_legacy main source (de80adb).
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-50-troubleshooting), [pc/PLAYBOOK.md](../../engines/pc/PLAYBOOK.md#wave-50-troubleshooting)
+- **Sources:** [1](https://github.com/armory3d/armory_legacy/blob/de80adb52036cf42849579030e4b19100448a11e/armory/Sources/iron/object/CameraObject.hx), [2](https://github.com/armory3d/armory_legacy/blob/de80adb52036cf42849579030e4b19100448a11e/armory/Sources/iron/App.hx), [3](https://github.com/armory3d/armory_legacy/commit/3ae2fa026e6e06b8f794e2c334e105ea2fd66b53)
+- **Attribution:** Armory 3D source (armory_legacy), licensed zlib; content paraphrased
+
+### A WebGL shader using EXT_conservative_depth fails when it asks for depth_unchanged (`ch_webgl_conservative_depth_rejects_depth_unchanged`)
+- **Platforms / Engine / Language:** web, mobile | `webgl` | js_ts, glsl_hlsl_wgsl
+- **Symptom:** A shader enables EXT_conservative_depth and declares depth_unchanged, and the shader fails to compile.
+- **Root cause:** The WebGL extension EXT_conservative_depth does not support the depth_unchanged layout qualifier.
+- **Fix:** Do not use depth_unchanged in WebGL shaders. Use a supported conservative depth qualifier from the extension, or write gl_FragDepth only when needed and accept that early depth tests may be disabled.
+- **Self-check (runtime):** Compile the shader with EXT_conservative_depth enabled, once with depth_unchanged and once with a supported qualifier. Pass when: The shader without depth_unchanged compiles, and the game does not depend on depth_unchanged.
+- **Micro-insights:** Synopsis: Scene, room and texture data that export or load the wrong content (syn_D07_6_w50). API names were checked against Khronos WebGL extension registry (2b9666b).
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-50-troubleshooting)
+- **Sources:** [1](https://github.com/KhronosGroup/WebGL/blob/2b9666b8a8d14939e0f3133b6b1e74f0e41b8d4b/extensions/EXT_conservative_depth/extension.xml)
+- **Attribution:** Khronos WebGL extension registry; content paraphrased
+
+### On GameMaker OpenGL targets, the surface in render target 0 is empty after drawing to multiple render targets (`ch_gamemaker_opengl_mrt_target_zero_surface_unusable`)
+- **Platforms / Engine / Language:** pc, mobile | `gamemaker` | none
+- **Symptom:** On OpenGL targets, a surface set as target 0 with surface_set_target_ext cannot be read or drawn after a multiple render target draw. Targets 1 to 3 are correct, and target 0 is empty.
+- **Root cause:** surface_reset_target detached the extra color attachments but left the framebuffer draw buffers referring to them, so the framebuffer was incomplete (GL_FRAMEBUFFER_INCOMPLETE_DRAW_BUFFER) and reads returned nothing.
+- **Fix:** Update to GameMaker 2026.2 or later, where YoYo staff marked the bug fixed. On older OpenGL runtimes, avoid reading target 0 after an MRT pass, or copy it before resetting the targets, and test that copy.
+- **Self-check (runtime):** On an OpenGL target, draw to several surfaces with surface_set_target_ext, reset the target, and read or draw the surface that was target 0. Compare it with targets 1 to 3. Pass when: Target 0 contains what was drawn, the same as the other targets and the same as on Windows.
+- **Micro-insights:** Synopsis: Scene, room and texture data that export or load the wrong content (syn_D07_6_w50). API names were checked against GameMaker bug tracker staff replies and the GameMaker manual source (1deab73).
+- **Playbooks:** [pc/PLAYBOOK.md](../../engines/pc/PLAYBOOK.md#wave-50-troubleshooting)
+- **Sources:** [1](https://github.com/YoYoGames/GameMaker-Bugs/issues/16321)
+- **Attribution:** GameMaker bug tracker reports and staff replies, and GameMaker manual (copyright YoYo Games); content paraphrased
+
+### An OpenXR app renders the world from the VIEW reference space and the view is wrong or uncomfortable (`ch_openxr_view_space_used_instead_of_locate_views_for_world`)
+- **Platforms / Engine / Language:** vr | `vr` | none
+- **Symptom:** World content is placed or rendered relative to the VIEW reference space. The view does not match the eye poses, ignores eye orientation, or a large head-locked overlay feels uncomfortable.
+- **Root cause:** The VIEW reference space tracks the view origin used for the primary viewer, or the centroid of the view origins in stereo. It points forward for the viewer without the user's eye orientation, and it is not gravity-aligned. Content rendered in VIEW stays fixed on the headset.
+- **Fix:** Call xrLocateViews each frame to get the view and projection transforms for rendering world content. Use the VIEW space for a targeting ray from the user's perspective, or for small head-locked content such as a reticle, and keep head-locked content small.
+- **Self-check (runtime):** Render a world object and a small reticle. Compare the world view from xrLocateViews with a view built from the VIEW space while the user turns their eyes and head. Pass when: World content follows the poses from xrLocateViews, and only small head-locked content uses the VIEW space.
+- **Micro-insights:** Synopsis: Scene, room and texture data that export or load the wrong content (syn_D07_6_w50). API names were checked against Khronos OpenXR specification 1.1.67.
+- **Playbooks:** [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-50-troubleshooting)
+- **Sources:** [1](https://github.com/KhronosGroup/OpenXR-Docs/blob/ef3d049528b86fcab49f6ac19e8e136f5fa39ef8/specification/sources/chapters/spaces.adoc)
+- **Attribution:** Khronos OpenXR specification 1.1.67, licensed CC BY 4.0; content paraphrased

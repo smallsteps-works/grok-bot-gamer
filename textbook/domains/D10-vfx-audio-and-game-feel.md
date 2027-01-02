@@ -2171,6 +2171,33 @@ A visual effect can ignore a size, color or spawn setting because of a renderer 
 - `ch_threejs_webgpu_points_always_one_pixel` (D10) **pairs_with** `fm_webgl_point_sprites_do_not_shrink_with_distance` (D08): Both concern point size not matching the requested appearance.
 - `ch_threejs_batchedmesh_setcolorat_after_first_render_needs_material_update` (D10) **pairs_with** `ch_threejs_instancedmesh_updates_need_needsupdate` (D08): Both are three.js instanced color or transform updates that need an update flag.
 
+### Wave 50 domain synopsis: D10
+
+D10: Particle start and stop, default instance alpha, font cache pages, Graphics buffers and Spine toggles can draw the wrong effect or leak GPU memory.
+
+**Domain meta-thought (steward-D10):** Test particle lifetime, default instance alpha, font pages, repeated clears and same-frame animation toggles.
+
+### Wave 50: Particles, fonts, alpha and shader state that draw the wrong effect (syn_D10_1_w50)
+
+*D10.1 Particles, VFX Shaders & Alpha Overdraw; synthesized for lead-D10-1 and steward-D10.*
+
+Visual bugs here come from particle lifetime, draw state, font cache pages, GPU buffers and default VR models. Armory CPU particles restarted when start() was called while already emitting, and stop() removed particles that were already alive. GameMaker particle angles set in Pre-Draw were wrong for non-global systems, and draw_set_alpha did not consistently affect default instance drawing; the fixed rule is that it does not affect default instance drawing. Dynamic font glyphs drawn through font_cache_glyph and font_get_texture could come from the wrong cache page. Cocos Graphics leaked an index buffer on clear, and native Spine could flicker when disabled and enabled in the same frame. OpenGL user shaders in GameMaker saw stale fog and alpha test uniforms. WebGL flat varyings come from the last vertex by default. Roblox VR controller models default to transparent.
+
+**Setup conditions:** armory (armory_legacy de80adb), cocos (Cocos engine v3.8.9 branch 14bdffb, after release 3.8.8), gamemaker (GameMaker bug tracker and manual 1deab73), roblox (creator-docs 5ed90bf), webgl (Khronos WebGL extensions 2b9666b).
+
+**Nodes:** `ch_armory_particle_start_restarts_already_emitting_system`, `ch_armory_particle_stop_removes_particles_immediately`, `ch_gamemaker_particle_system_angle_wrong_in_pre_draw`, `ch_gamemaker_draw_set_alpha_ignored_by_default_instance_draw`, `ch_gamemaker_dynamic_font_glyph_from_wrong_cache_page`, `ch_cocos_graphics_clear_leaks_index_buffer`, `ch_cocos_spine_flickers_when_disabled_and_enabled_same_frame`, `ch_gamemaker_opengl_user_shader_sees_stale_fog_and_alpha_test`, `ch_webgl_flat_varyings_come_from_last_vertex`, `ch_roblox_vr_controller_models_default_to_transparent`.
+
+**Backlog assignments:** `D10.1-017`.
+
+**Meta-thought:** Test particle start and stop, default instance alpha, font cache pages, repeated Graphics clears, and same-frame Spine toggles.
+
+**Hypotheses:** 
+
+### Wave 50 cross-domain links
+
+- `ch_gamemaker_opengl_user_shader_sees_stale_fog_and_alpha_test` (D10) **pairs_with** `ch_gamemaker_opengl_mrt_target_zero_surface_unusable` (D07): Both are GameMaker OpenGL rendering bugs fixed in 2026.2.
+- `ch_roblox_vr_controller_models_default_to_transparent` (D10) **pairs_with** `engine_vr_xr_pack` (D18): VR guidance for this challenge.
+
 ### Cross-domain links
 
 Typed edges that connect this domain to other domains after the Wave 4 merge. Hypothesis links are untested.
@@ -2521,3 +2548,117 @@ Added by Wave 32 thin-coverage research (December 30, 2026). Each entry mirrors 
 - **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-47-troubleshooting)
 - **Sources:** [1](https://github.com/phaserjs/phaser/blob/b53cd9cd86a1d30d99249bd3f7d4b7025af08d91/src/sound/webaudio/WebAudioSoundManager.js), [2](https://github.com/phaserjs/phaser/commit/148ebb8)
 - **Attribution:** Phaser source and documentation comments, licensed MIT; content paraphrased
+
+## Wave 50: Challenge Playbook & Micro-Insights
+
+### Calling start() on an Armory CPU particle system that is already emitting restarts the emission (`ch_armory_particle_start_restarts_already_emitting_system`)
+- **Platforms / Engine / Language:** pc, web | `armory` | haxe
+- **Symptom:** A CPU particle system is already emitting, and code calls start() again, for example from a repeated trigger. The emission jumps back to the beginning instead of continuing.
+- **Root cause:** ParticleSystemCPU.start() reset spawnTime even when the system was already emitting, so the spawn schedule started over.
+- **Fix:** Update to Armory 26.12 or later. start() now keeps the emission progress when the system is already emitting, and only resets spawnTime when it was not emitting.
+- **Self-check (runtime):** Start a CPU particle system, wait until some particles have spawned, call start() again, and record the spawn times before and after the second call. Pass when: The second start() does not restart the spawn schedule, and a start() on a stopped system still begins emission from the start.
+- **Micro-insights:** Synopsis: Particles, fonts, alpha and shader state that draw the wrong effect (syn_D10_1_w50). API names were checked against Armory 3D armory_legacy main source (de80adb).
+- **Linked challenges:** `pairs_with` `ch_armory_particle_stop_removes_particles_immediately`: Same CPU particle system start and stop behavior.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-50-troubleshooting), [pc/PLAYBOOK.md](../../engines/pc/PLAYBOOK.md#wave-50-troubleshooting)
+- **Sources:** [1](https://github.com/armory3d/armory_legacy/blob/de80adb52036cf42849579030e4b19100448a11e/armory/Sources/iron/object/ParticleSystemCPU.hx), [2](https://github.com/armory3d/armory_legacy/commit/15d6d35f15280d44ea2103b7a0dca3bab6a4b6dc)
+- **Attribution:** Armory 3D source (armory_legacy), licensed zlib; content paraphrased
+
+### Stopping an Armory CPU particle system removes the particles that are already alive (`ch_armory_particle_stop_removes_particles_immediately`)
+- **Platforms / Engine / Language:** pc, web | `armory` | haxe
+- **Symptom:** Calling stop() on a CPU particle system makes the particles that are already on screen disappear at once, instead of letting them finish their lifetime.
+- **Root cause:** ParticleSystemCPU.stop() stopped the emission tween and released the physics of particles that had already spawned.
+- **Fix:** Update to Armory 26.12 or later. stop() now only stops spawning new particles, and particles that already spawned keep updating until their lifetime ends.
+- **Self-check (runtime):** Start a CPU particle system, wait until particles are visible, call stop(), and count visible particles over the next particle lifetime. Pass when: After stop(), no new particles spawn, and the particles already spawned stay until their lifetime ends.
+- **Micro-insights:** Synopsis: Particles, fonts, alpha and shader state that draw the wrong effect (syn_D10_1_w50). API names were checked against Armory 3D armory_legacy main source (de80adb).
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-50-troubleshooting), [pc/PLAYBOOK.md](../../engines/pc/PLAYBOOK.md#wave-50-troubleshooting)
+- **Sources:** [1](https://github.com/armory3d/armory_legacy/blob/de80adb52036cf42849579030e4b19100448a11e/armory/Sources/iron/object/ParticleSystemCPU.hx), [2](https://github.com/armory3d/armory_legacy/commit/48c4fac09784082a6642465cfcf7e3d1033d5a6a)
+- **Attribution:** Armory 3D source (armory_legacy), licensed zlib; content paraphrased
+
+### GameMaker part_system_angle does not rotate a normal particle system when called in Pre-Draw (`ch_gamemaker_particle_system_angle_wrong_in_pre_draw`)
+- **Platforms / Engine / Language:** pc, web, mobile | `gamemaker` | none
+- **Symptom:** part_system_angle is called in the Pre-Draw event on a particle system that is not the global one. The particles do not turn to the requested angle, and the error depends on how fast the object is moving.
+- **Root cause:** For non-global particle systems, which are the default, the angle set in Pre-Draw was applied at the wrong time relative to the system's update. The reporter said this returned in a recent LTS version and pointed to an earlier similar bug.
+- **Fix:** Update to GameMaker LTS 2026.1 or later, where YoYo staff marked the bug fixed. On older runtimes, set the particle system angle outside Pre-Draw, or use the global particle system if that fits the game.
+- **Self-check (runtime):** Create a non-global particle system, call part_system_angle in Pre-Draw with a known angle while the object moves, and compare the drawn particle directions with the same call made in the Step event. Pass when: The particle directions match the requested angle in both events, including while the object moves.
+- **Micro-insights:** Synopsis: Particles, fonts, alpha and shader state that draw the wrong effect (syn_D10_1_w50). API names were checked against GameMaker bug tracker staff replies and the GameMaker manual source (1deab73).
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-50-troubleshooting), [pc/PLAYBOOK.md](../../engines/pc/PLAYBOOK.md#wave-50-troubleshooting)
+- **Sources:** [1](https://github.com/YoYoGames/GameMaker-Bugs/issues/15478), [2](https://github.com/YoYoGames/GameMaker-Manual/blob/1deab7357f3a4aeafa5ef7a83d35eb1a01b23f9b/Manual/contents/GameMaker_Language/GML_Reference/Drawing/Particles/Particle_Systems/part_system_angle.htm)
+- **Attribution:** GameMaker bug tracker reports and staff replies, and GameMaker manual (copyright YoYo Games); content paraphrased
+
+### GameMaker draw_set_alpha does not fade an instance that draws itself by default until its scale changes (`ch_gamemaker_draw_set_alpha_ignored_by_default_instance_draw`)
+- **Platforms / Engine / Language:** pc, web, mobile | `gamemaker` | none
+- **Symptom:** draw_set_alpha(0) is called, but an instance with a sprite and no Draw event stays visible. After its xscale changes, the instance becomes invisible, or a scaled instance ignores the draw alpha.
+- **Root cause:** Default instance drawing did not apply the current draw alpha until the instance scale changed, and scaled instances could ignore it. YoYo staff said draw_set_alpha should not affect instance drawing, regardless of scale, and that the older manual text saying default drawing was clamped to the draw alpha was wrong.
+- **Fix:** Update to GameMaker LTS 2026.1 or later, where staff marked the bug fixed. The current manual says draw_set_alpha never affects instances doing default drawing. To fade an instance, set image_alpha, or draw the sprite yourself in a Draw event.
+- **Self-check (runtime):** Set draw_set_alpha to 0, leave a default-drawn instance at scale 1, then change its xscale. Also set image_alpha to 0 on a default-drawn instance. Pass when: The default-drawn instance ignores draw_set_alpha at every scale, and image_alpha fades it.
+- **Micro-insights:** Synopsis: Particles, fonts, alpha and shader state that draw the wrong effect (syn_D10_1_w50). API names were checked against GameMaker bug tracker staff replies and the GameMaker manual source (1deab73).
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-50-troubleshooting), [pc/PLAYBOOK.md](../../engines/pc/PLAYBOOK.md#wave-50-troubleshooting)
+- **Sources:** [1](https://github.com/YoYoGames/GameMaker-Bugs/issues/15752), [2](https://github.com/YoYoGames/GameMaker-Bugs/issues/15750), [3](https://github.com/YoYoGames/GameMaker-Manual/blob/1deab7357f3a4aeafa5ef7a83d35eb1a01b23f9b/Manual/contents/GameMaker_Language/GML_Reference/Drawing/Colour_And_Alpha/draw_set_alpha.htm)
+- **Attribution:** GameMaker bug tracker reports and staff replies, and GameMaker manual (copyright YoYo Games); content paraphrased
+
+### GameMaker draws the wrong dynamic-font glyph after the font cache grows past one page (`ch_gamemaker_dynamic_font_glyph_from_wrong_cache_page`)
+- **Platforms / Engine / Language:** pc | `gamemaker` | none
+- **Symptom:** A dynamic font loaded with font_add() shows the wrong characters once many unique glyphs are cached, even if font_texture_page_size is 256 or higher. Setting font_texture_page_size to 128 avoids it. Custom drawing that uses font_cache_glyph and font_get_texture is affected. A separate report said draw_text_color also showed wrong glyphs, and staff marked that report fixed in LTS 2026.2.
+- **Root cause:** Since 2026.1 the dynamic font cache is split into texture pages. font_texture_page_size is now the total cache budget, and each page holds at most 8 by 8 glyph slots. font_cache_glyph returns only x and y, and font_get_texture returns only the first page, so a glyph on a later page is read from the same slot on the first page.
+- **Fix:** For custom glyph drawing, call font_get_info(font), which lists every page in textures and gives each glyph its own texture with x and y, and sample that page instead of font_get_texture. YoYo staff gave this workaround. Update to LTS 2026.2 or later for the draw_text_color report marked fixed there. Keeping font_texture_page_size at 128 keeps a single page, which avoids the mismatch but limits how many glyphs stay cached.
+- **Self-check (runtime):** Load a font with many glyphs, set font_texture_page_size above 128, cache more glyphs than one page holds, and draw them both with draw_text_color and with custom drawing based on font_cache_glyph. Compare each glyph with a reference image. Pass when: Every glyph matches the reference. Custom drawing uses the texture page stored for that glyph in font_get_info.
+- **Micro-insights:** Synopsis: Particles, fonts, alpha and shader state that draw the wrong effect (syn_D10_1_w50). Staff reproduced wrong glyphs for font_cache_glyph plus font_get_texture, and said draw_text, draw_text_color and draw_text_transformed drew correctly in that investigation. The later draw_text_color report was still marked fixed in LTS 2026.2, so test both drawing paths. API names were checked against GameMaker bug tracker staff replies and the GameMaker manual source (1deab73).
+- **Playbooks:** [pc/PLAYBOOK.md](../../engines/pc/PLAYBOOK.md#wave-50-troubleshooting)
+- **Sources:** [1](https://github.com/YoYoGames/GameMaker-Bugs/issues/16493), [2](https://github.com/YoYoGames/GameMaker-Bugs/issues/16557)
+- **Attribution:** GameMaker bug tracker reports and staff replies, and GameMaker manual (copyright YoYo Games); content paraphrased
+
+### A Cocos Creator Graphics component leaks GPU memory when it clears and redraws (`ch_cocos_graphics_clear_leaks_index_buffer`)
+- **Platforms / Engine / Language:** web, mobile, pc | `cocos` | js_ts
+- **Symptom:** A Graphics component repeatedly calls clear() and draws again, for example a trail or a debug overlay. GPU memory grows over time, especially on web and mini-game builds.
+- **Root cause:** MeshRenderData.clear() destroyed the vertex buffers but left the index buffer allocated, so each clear leaked the previous index buffer.
+- **Fix:** Use the Cocos Creator engine v3.8.9 branch, which includes commit 90ad707 (PR #19275, 2026-10-23). The latest published GitHub release is still 3.8.8, so confirm the engine build in use contains this commit. clear() now destroys the index buffer and sets it to null.
+- **Self-check (runtime):** In a web build, clear and redraw a Graphics component thousands of times and record GPU buffer memory or the browser's graphics memory. Pass when: Memory stays level across repeated clear and redraw cycles instead of growing.
+- **Micro-insights:** Synopsis: Particles, fonts, alpha and shader state that draw the wrong effect (syn_D10_1_w50). API names were checked against Cocos Creator engine v3.8.9 branch source (14bdffb, after the 3.8.8 release).
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-50-troubleshooting), [pc/PLAYBOOK.md](../../engines/pc/PLAYBOOK.md#wave-50-troubleshooting)
+- **Sources:** [1](https://github.com/cocos/cocos-engine/blob/14bdffb9c4ae96e1f9d1edf3979c5f26c8d4a856/cocos/2d/renderer/render-data.ts), [2](https://github.com/cocos/cocos-engine/pull/19275), [3](https://github.com/cocos/cocos-engine/commit/90ad7072a332760b4930c15bc78ccec5f908c944)
+- **Attribution:** Cocos Creator engine source, licensed MIT; content paraphrased
+
+### A Cocos Creator Spine animation flickers on native platforms when it is disabled and enabled in the same frame (`ch_cocos_spine_flickers_when_disabled_and_enabled_same_frame`)
+- **Platforms / Engine / Language:** mobile, pc | `cocos` | js_ts
+- **Symptom:** On native platforms, a Spine component is set inactive and active again within the same frame. The animation flickers or disappears for that frame.
+- **Root cause:** The native middleware manager applied queued add and remove operations in order, and could render a Spine object after a remove that was followed by an add in the same frame, or skip it inconsistently.
+- **Fix:** Use the Cocos Creator engine v3.8.9 branch, which includes commit 5225c322 (2026-08-07). The middleware manager now keeps only the last queued add or remove for each middleware, and skips rendering when that last operation was a remove.
+- **Self-check (runtime):** On a native build, disable and re-enable a Spine component in the same frame, and capture that frame. Also disable it and leave it disabled. Pass when: The Spine animation stays visible and does not flicker when it ends the frame enabled, and it stays hidden when it ends the frame disabled.
+- **Micro-insights:** Synopsis: Particles, fonts, alpha and shader state that draw the wrong effect (syn_D10_1_w50). API names were checked against Cocos Creator engine v3.8.9 branch source (14bdffb, after the 3.8.8 release).
+- **Playbooks:** [pc/PLAYBOOK.md](../../engines/pc/PLAYBOOK.md#wave-50-troubleshooting)
+- **Sources:** [1](https://github.com/cocos/cocos-engine/blob/14bdffb9c4ae96e1f9d1edf3979c5f26c8d4a856/native/cocos/editor-support/MiddlewareManager.cpp), [2](https://github.com/cocos/cocos-engine/commit/5225c322f5e8d34d2209bfb0a87d0577bcdb4568)
+- **Attribution:** Cocos Creator engine source, licensed MIT; content paraphrased
+
+### A GameMaker user shader on OpenGL sees stale fog and alpha test uniforms (`ch_gamemaker_opengl_user_shader_sees_stale_fog_and_alpha_test`)
+- **Platforms / Engine / Language:** pc, mobile | `gamemaker` | none
+- **Symptom:** On OpenGL targets such as macOS, Linux, iOS and Android, a user shader reads built-in fog uniforms or alpha test uniforms and gets old or zero values. For example gm_FogColour is transparent before fog is first enabled, and gm_PS_FogEnabled stays true after fog is disabled.
+- **Root cause:** OpenGL keeps uniform values per program. The runner only updated the built-in fog and alpha test uniforms while fog or alpha testing was enabled, so a user shader saw zeros before the first enable and the old values after a disable.
+- **Fix:** Update to GameMaker 2026.2 or later, where YoYo staff marked the bug fixed. On older OpenGL runtimes, pass the fog and alpha test state to the shader yourself as custom uniforms.
+- **Self-check (runtime):** On an OpenGL target, draw with a user shader that outputs gm_PS_FogEnabled and gm_FogColour, before fog is enabled, while it is enabled, and after it is disabled. Repeat for alpha testing. Pass when: The shader sees the current fog and alpha test state in all three cases, matching Windows.
+- **Micro-insights:** Synopsis: Particles, fonts, alpha and shader state that draw the wrong effect (syn_D10_1_w50). API names were checked against GameMaker bug tracker staff replies and the GameMaker manual source (1deab73).
+- **Linked challenges:** `pairs_with` `ch_gamemaker_opengl_mrt_target_zero_surface_unusable`: Both are GameMaker OpenGL rendering bugs fixed in 2026.2.
+- **Playbooks:** [pc/PLAYBOOK.md](../../engines/pc/PLAYBOOK.md#wave-50-troubleshooting)
+- **Sources:** [1](https://github.com/YoYoGames/GameMaker-Bugs/issues/16322)
+- **Attribution:** GameMaker bug tracker reports and staff replies, and GameMaker manual (copyright YoYo Games); content paraphrased
+
+### WebGL flat shading takes the value from the last vertex, which surprises code written for the first vertex (`ch_webgl_flat_varyings_come_from_last_vertex`)
+- **Platforms / Engine / Language:** web, mobile | `webgl` | js_ts, glsl_hlsl_wgsl
+- **Symptom:** A WebGL shader uses a flat varying, such as a per-face color or id. The value shown on a triangle is not the one from the vertex the game treated as the provoking vertex.
+- **Root cause:** WebGL uses the last vertex convention by default: the provoking vertex for flat varyings is the last vertex of the primitive. WEBGL_provoking_vertex can select the first vertex, but only where the extension is supported.
+- **Fix:** Write flat shading so the value is stored on the last vertex of each primitive, or enable WEBGL_provoking_vertex and call provokingVertexWEBGL(FIRST_VERTEX_CONVENTION_WEBGL) when the extension exists. Keep a fallback for the default last-vertex convention, because the extension is optional.
+- **Self-check (runtime):** Draw triangles whose three vertices carry different flat values, with and without WEBGL_provoking_vertex, and read back the face color. Pass when: Each face shows the value of the provoking vertex for the convention in use, and the fallback matches the default last-vertex convention.
+- **Micro-insights:** Synopsis: Particles, fonts, alpha and shader state that draw the wrong effect (syn_D10_1_w50). API names were checked against Khronos WebGL extension registry (2b9666b).
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-50-troubleshooting)
+- **Sources:** [1](https://github.com/KhronosGroup/WebGL/blob/2b9666b8a8d14939e0f3133b6b1e74f0e41b8d4b/extensions/WEBGL_provoking_vertex/extension.xml)
+- **Attribution:** Khronos WebGL extension registry; content paraphrased
+
+### Roblox VR controller models appear transparent and cover the game's own hand models (`ch_roblox_vr_controller_models_default_to_transparent`)
+- **Platforms / Engine / Language:** roblox, vr | `roblox` | luau
+- **Symptom:** In a Roblox VR game that draws its own hands or tools, the default controller models are still visible as transparent models on top of them.
+- **Root cause:** VRService.ControllerModels defaults to Enum.VRControllerModelMode.Transparent, which shows the controller models with transparency. Disabled stops rendering them.
+- **Fix:** If the game draws its own hands, set VRService.ControllerModels to Enum.VRControllerModelMode.Disabled on the client. Leave the default if the built-in transparent controllers are wanted.
+- **Self-check (runtime):** Enter VR with the default setting and with ControllerModels set to Disabled, and capture both controller views. Pass when: With Disabled, the built-in controller models are not rendered, and the game's own hand models are visible.
+- **Micro-insights:** Synopsis: Particles, fonts, alpha and shader state that draw the wrong effect (syn_D10_1_w50). API names were checked against Roblox Creator Documentation (creator-docs 5ed90bf, current on 2027-01-02).
+- **Playbooks:** [roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md](../../engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md#wave-50-troubleshooting), [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-50-troubleshooting)
+- **Sources:** [1](https://github.com/Roblox/creator-docs/blob/5ed90bf4acbcb49909df8471e15f7bb12870fe37/content/en-us/reference/engine/classes/VRService.yaml), [2](https://github.com/Roblox/creator-docs/blob/5ed90bf4acbcb49909df8471e15f7bb12870fe37/content/en-us/reference/engine/enums/VRControllerModelMode.yaml)
+- **Attribution:** Roblox Creator Documentation, licensed CC BY 4.0 (code samples MIT); content paraphrased
