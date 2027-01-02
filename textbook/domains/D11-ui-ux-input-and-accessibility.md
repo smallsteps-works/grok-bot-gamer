@@ -1754,6 +1754,20 @@ Input devices and pointer routing can become invalid or unavailable. A retained 
 
 - `ch_web51_pointer_lock_hover_events_stop` (D11) **pairs_with** `ch_web_pointer_lock_rejected_after_escape_cooldown` (D06): Both concern pointer lock changing which mouse events the game receives.
 
+### Wave 55 domain synopsis: D11
+
+**Roblox UIDragDetector enum parity, Godot XR Tools 2D-in-3D multitouch deduplication, and A-Frame keyboard shortcut setup fix subtle cross-platform input regressions. (syn_D11_roblox_xr_ui_w55)**
+
+**Nodes:** `ch_roblox55_uidragdetector_dragrelativity_vs_dragspace_enum`, `ch_godotxr55_2d_viewport_in_3d_double_button_press_godot47`, `ch_aframe55_screenshot_component_keyboard_shortcuts_unbound`
+
+**Babylon.js GUI, Three.js OrbitControls, Phaser MouseManager, and PixiJS v8.24.0 resolve percentage/grid rounding, listener leaks, touch lockups, and overlay hit-testing traps. (syn_D11_web_gui_input_w55)**
+
+**Nodes:** `ch_babylon55_gui_percentage_readback_float_noise`, `ch_babylon55_gui_grid_rounded_rows_overflow_container`, `ch_babylon55_adt_dispose_leaks_window_clipboard_listeners`, `ch_babylon55_gui_slider_step_snapping_drifts_from_minimum`, `ch_threejs55_orbitcontrols_touch_state_stuck_when_one_finger_disabled`, `ch_threejs55_orbitcontrols_disconnect_leaks_keyup_listener`, `ch_phaser55_mousemanager_stop_listeners_leaks_wheel_handler`, `ch_pixijs55_passive_overlay_blocks_hit_testing_under_interactive_parent`
+
+**Godot 4.8-stable+ fixes AccessKit SplitContainer dragging, Windows/X11 IME popup focus, and SpinBox Tab navigation; Bevy clarifies InteractionDisabled focus and hover semantics. (syn_D11_godot_bevy_a11y_w55)**
+
+**Nodes:** `ch_godot55_spinbox_breaks_tab_keyboard_focus_navigation`, `ch_godot55_splitcontainer_dragger_broken_when_accessibility_active`, `ch_godot55_windows_ime_fails_on_non_focusable_popups`, `ch_godot55_x11_nested_popup_ime_blocks_parent_popup_clicks`, `ch_bevy55_interaction_disabled_still_allows_hover_and_focus`
+
 ### Cross-domain links
 
 Typed edges that connect this domain to other domains after the Wave 4 merge. Hypothesis links are untested.
@@ -2481,3 +2495,183 @@ Added by Wave 32 thin-coverage research (December 30, 2026). Each entry mirrors 
 - **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-51-troubleshooting)
 - **Sources:** [1](https://github.com/w3c/pointerlock/blob/c2692a6b6016d67dd6b1e311e130f17a384826e8/index.html)
 - **Attribution:** w3c/pointerlock specification, licensed under the W3C Software and Document License; content paraphrased
+
+## Wave 55: Challenge Playbook & Micro-Insights
+
+Added by Wave 55 thin-coverage research (January 2, 2027). Each entry mirrors its sharded micro-node and links to primary sources.
+
+### Roblox UIDragDetector scripted drag handlers fail when referencing nonexistent Enum.UIDragDetectorDragSpace.Relative instead of DragRelativity (`ch_roblox55_uidragdetector_dragrelativity_vs_dragspace_enum`)
+- **Platforms / Engine / Language:** roblox | `roblox` | luau
+- **Symptom:** A scripted UIDragDetector following older docs throws an enum lookup error on Enum.UIDragDetectorDragSpace.Relative or jumps to absolute coordinates instead of applying relative offsets.
+- **Root cause:** Enum.UIDragDetectorDragSpace only has Parent, LayerCollector, and Reference; relative offset behavior is controlled by DragRelativity = Enum.UIDragDetectorDragRelativity.Relative (corrected in Roblox/creator-docs#1580).
+- **Fix:** Set detector.DragStyle = Enum.UIDragDetectorDragStyle.Scriptable and detector.DragRelativity = Enum.UIDragDetectorDragRelativity.Relative when a custom drag callback returns offsets relative to drag start.
+- **Trade-off:** Setting DragRelativity explicitly avoids ambiguity between absolute target UDim2 positions and start-relative offsets.
+- **Self-check (runtime):** Attach a Scriptable UIDragDetector with DragRelativity = Enum.UIDragDetectorDragRelativity.Relative to a Frame and drag it across the viewport. Pass when: The Frame tracks smoothly from its initial position with zero enum errors.
+- **Playbooks:** [roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md](../../engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md#wave-55-troubleshooting)
+- **Sources:** [1](https://github.com/Roblox/creator-docs/pull/1580), [2](https://github.com/Roblox/creator-docs/commit/26fbd1d8fd42)
+- **Attribution:** Roblox Creator Documentation, licensed CC BY 4.0; content paraphrased
+
+### Godot XR Tools 2D Viewport-in-3D triggers double button presses in Godot 4.7+ and cancels toggle buttons (`ch_godotxr55_2d_viewport_in_3d_double_button_press_godot47`)
+- **Platforms / Engine / Language:** vr | `godot` | gdscript
+- **Symptom:** Clicking a UI Button inside a VR 2D-in-3D SubViewport fires pressed twice per click in Godot 4.7+, causing CheckButton and toggle buttons to immediately flip back to their original state.
+- **Root cause:** Godot 4.7-dev5 added multitouch support to Buttons (godot#110893), and viewport_2d_in_3d_body.gd pushed both synthetic touch and mouse events without marking the touch event with InputEvent.DEVICE_ID_EMULATION.
+- **Fix:** Update to Godot XR Tools 4.6.0-dev2 or later (pull request #795), which sets event.device = InputEvent.DEVICE_ID_EMULATION on synthetic touch events so Godot deduplicates mouse/touch emulation.
+- **Trade-off:** None; restores single-activation clicks on 2D diegetic VR panels in Godot 4.7 and 4.8.
+- **Self-check (runtime):** Point a VR controller at a toggle CheckButton inside a Viewport2Din3D on Godot 4.7+ and pull the trigger once. Pass when: The toggle button changes state once and pressed fires exactly once.
+- **Playbooks:** [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-55-troubleshooting), [godot/PLAYBOOK.md](../../engines/godot/PLAYBOOK.md#wave-55-troubleshooting)
+- **Sources:** [1](https://github.com/GodotVR/godot-xr-tools/pull/795), [2](https://github.com/GodotVR/godot-xr-tools/commit/dc78c40876c2)
+- **Attribution:** Godot XR Tools source and pull requests, licensed MIT; content paraphrased
+
+### A-Frame screenshot component keyboard shortcuts fail because deferred setup binds onKeyDown after play() (`ch_aframe55_screenshot_component_keyboard_shortcuts_unbound`)
+- **Platforms / Engine / Language:** vr, web | `web` | js_ts
+- **Symptom:** Pressing A-Frame's built-in equirectangular or perspective screenshot hotkeys does nothing in scenes using the default screenshot component.
+- **Root cause:** In src/components/scene/screenshot.js, deferred setup ran after play() had already registered the window keydown listener with an undefined/unbound onKeyDown handler.
+- **Fix:** On A-Frame v1.8.0 and earlier, trigger screenshots programmatically via scene.components.screenshot.capture('perspective'). Pull request #5849 (merged on master after v1.8.0, unreleased) fixes listener binding order before play().
+- **Trade-off:** None; restores built-in keyboard capture for VR marketing and debugging workflows.
+- **Self-check (runtime):** Load an A-Frame scene and press Ctrl+Alt+S (perspective) or Ctrl+Alt+Shift+S (equirectangular). Pass when: The browser downloads a rendered PNG capture of the scene with no console errors.
+- **Playbooks:** [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-55-troubleshooting), [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-55-troubleshooting)
+- **Sources:** [1](https://github.com/aframevr/aframe/pull/5849), [2](https://github.com/aframevr/aframe/commit/0da7f61437ad)
+- **Attribution:** A-Frame source and pull requests, licensed MIT; content paraphrased
+
+### Babylon.js GUI percentage properties read back with IEEE-754 float noise ('7%' becomes '7.000000000000001%') (`ch_babylon55_gui_percentage_readback_float_noise`)
+- **Platforms / Engine / Language:** web, mobile, vr | `babylon` | js_ts
+- **Symptom:** Setting rectangle.width = '7%' or height = '57%' and reading it back returns '7.000000000000001%' or '56.99999999999999%', breaking equality checks, serialization diffs, and UI inspector bindings.
+- **Root cause:** ValueAndUnit converted percentage strings by dividing by 100 and multiplying by 100 on readback without rounding IEEE-754 representation drift.
+- **Fix:** On Babylon.js 9.40.0 and earlier, compare numeric values with an epsilon or format with toFixed(). Pull request #19427 (merged on master after 9.40.0, unreleased) eliminates float noise when reading percentages back in ValueAndUnit.
+- **Trade-off:** Serialized GUI layouts stay deterministic and human-readable.
+- **Self-check (runtime):** Assign rect.width = '7%' and rect.height = '57%' on a Babylon GUI Rectangle and read both properties back. Pass when: rect.width === '7%' and rect.height === '57%' exactly.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-55-troubleshooting)
+- **Sources:** [1](https://github.com/BabylonJS/Babylon.js/pull/19427), [2](https://github.com/BabylonJS/Babylon.js/commit/37f90a5a2551)
+- **Attribution:** Babylon.js source and pull requests, licensed Apache-2.0; content paraphrased
+
+### Babylon.js GUI Grid percentage rows and columns round independently and overflow or underflow the container (`ch_babylon55_gui_grid_rounded_rows_overflow_container`)
+- **Platforms / Engine / Language:** web, mobile, vr | `babylon` | js_ts
+- **Symptom:** A 200px tall Babylon.js GUI Grid with 3 equal 1/3 rows allocates 67px each (201px total), causing the final row to clip or overflow 1px past the container edge.
+- **Root cause:** grid.pure.ts rounded each percentage row height and column width independently instead of rounding cumulative track endpoints.
+- **Fix:** On Babylon.js 9.40.0 and earlier, use explicit pixel tracks or add 1px padding for exact-fit borders. Pull request #19428 (merged on master after 9.40.0, unreleased) rounds cumulative row/column endpoints so rounded track sizes sum tightly to the grid.
+- **Trade-off:** Adjacent tracks may differ by 1px to absorb fractional remainders, eliminating cumulative overflow.
+- **Self-check (runtime):** Create a 200px Babylon GUI Grid with three 1/3 rows and sum the computed pixel heights of all three rows. Pass when: The summed row heights equal exactly 200px with zero overflow.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-55-troubleshooting)
+- **Sources:** [1](https://github.com/BabylonJS/Babylon.js/pull/19428), [2](https://github.com/BabylonJS/Babylon.js/commit/f8db3bf139aa)
+- **Attribution:** Babylon.js source and pull requests, licensed Apache-2.0; content paraphrased
+
+### Babylon.js AdvancedDynamicTexture.dispose() leaks global window clipboard listeners if disposed while InputText has focus (`ch_babylon55_adt_dispose_leaks_window_clipboard_listeners`)
+- **Platforms / Engine / Language:** web, mobile, vr | `babylon` | js_ts
+- **Symptom:** Disposing a GUI AdvancedDynamicTexture while an InputText control is focused leaves copy/cut/paste event listeners attached to window, leaking the disposed texture and firing stale handlers on later keystrokes.
+- **Root cause:** InputText registered clipboard listeners on window when focused and only removed them on blur; AdvancedDynamicTexture.dispose() never called unRegisterClipboardEvents().
+- **Fix:** On Babylon.js 9.40.0 and earlier, call adt.unRegisterClipboardEvents() explicitly before adt.dispose(). Pull request #19408 (merged on master after 9.40.0, unreleased) invokes this.unRegisterClipboardEvents() inside dispose().
+- **Trade-off:** None; guarantees clean teardown when switching HUD scenes or menus.
+- **Self-check (runtime):** Focus an InputText inside an AdvancedDynamicTexture, call adt.dispose() without blurring first, and trigger a Ctrl+C / copy event on window. Pass when: No clipboard handler from the disposed ADT fires and the ADT can be garbage-collected.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-55-troubleshooting)
+- **Sources:** [1](https://github.com/BabylonJS/Babylon.js/pull/19408), [2](https://github.com/BabylonJS/Babylon.js/commit/95a5a7306e56)
+- **Attribution:** Babylon.js source and pull requests, licensed Apache-2.0; content paraphrased
+
+### Babylon.js GUI Slider snaps steps relative to 0 instead of minimum and emits floating-point noise (`ch_babylon55_gui_slider_step_snapping_drifts_from_minimum`)
+- **Platforms / Engine / Language:** web, mobile, vr | `babylon` | js_ts
+- **Symptom:** A settings Slider with a non-zero minimum (e.g., minimum = 0.5, step = 0.2) snaps to off-grid values like 0.6000000000000001 instead of 0.5, 0.7, 0.9.
+- **Root cause:** BaseSlider._updateValueFromPointer snapped pointer positions using Math.round(value / step) * step anchored at 0 rather than minimum, without stripping float precision noise.
+- **Fix:** On Babylon.js 9.40.0 and earlier, quantize slider values relative to slider.minimum in onValueChangedObservable. Pull request #19361 (merged on master after 9.40.0, unreleased) snaps steps from minimum and drops floating-point noise.
+- **Trade-off:** Prevents ugly decimal readouts in volume, sensitivity, and FOV settings sliders.
+- **Self-check (runtime):** Create a Slider with minimum = 0.5, maximum = 1.5, step = 0.2, drag across its range, and inspect emitted values. Pass when: Every emitted value lies cleanly on minimum + k * step with no trailing floating-point digits.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-55-troubleshooting)
+- **Sources:** [1](https://github.com/BabylonJS/Babylon.js/pull/19361), [2](https://github.com/BabylonJS/Babylon.js/commit/88508cb9c98a)
+- **Attribution:** Babylon.js source and pull requests, licensed Apache-2.0; content paraphrased
+
+### Three.js OrbitControls leaves touch interaction state stuck after a pinch gesture when touches.ONE is null (`ch_threejs55_orbitcontrols_touch_state_stuck_when_one_finger_disabled`)
+- **Platforms / Engine / Language:** web, mobile | `threejs` | js_ts
+- **Symptom:** On touch devices where one-finger orbit is disabled (controls.touches.ONE = null) so two-finger gestures control the camera, lifting one finger from a pinch leaves OrbitControls stuck in a stale touch state.
+- **Root cause:** onPointerUp() re-invoked onTouchStart() for the remaining finger, which failed to reset internal state to STATE.NONE when touches.ONE was disabled.
+- **Fix:** Update to Three.js r188 or later (pull request #34651), which resets OrbitControls state cleanly when the one-finger touch action is disabled.
+- **Trade-off:** None; prevents mobile touch lockups in maps and dual-gesture web games.
+- **Self-check (runtime):** Set controls.touches.ONE = null on a touch device, perform a two-finger pinch, lift one finger, then drag the remaining finger. Pass when: OrbitControls resets to STATE.NONE and does not pan/dolly spuriously on the remaining single finger.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-55-troubleshooting), [mobile/PLAYBOOK.md](../../engines/mobile/PLAYBOOK.md#wave-55-troubleshooting)
+- **Sources:** [1](https://github.com/mrdoob/three.js/pull/34651), [2](https://github.com/mrdoob/three.js/commit/f23d64ca1179)
+- **Attribution:** Three.js source and pull requests, licensed MIT; content paraphrased
+
+### Three.js OrbitControls.disconnect() fails to remove its window keyup listener (`ch_threejs55_orbitcontrols_disconnect_leaks_keyup_listener`)
+- **Platforms / Engine / Language:** web | `threejs` | js_ts
+- **Symptom:** Temporarily detaching or disposing OrbitControls via disconnect() leaves a dangling keyup event listener on window, causing leaked references and stray state mutations.
+- **Root cause:** OrbitControls.disconnect() unregistered pointer, wheel, and keydown listeners but omitted removing the keyup listener.
+- **Fix:** Update to Three.js r188 or later (pull request #34504), which removes the keyup listener and resets control state consistently inside disconnect().
+- **Trade-off:** None; ensures clean camera-controller swapping between gameplay and UI modes.
+- **Self-check (runtime):** Call controls.listenToKeyEvents(window), then controls.disconnect(), and inspect active window keyup listeners in DevTools. Pass when: Zero OrbitControls keyup listeners remain attached after disconnect().
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-55-troubleshooting)
+- **Sources:** [1](https://github.com/mrdoob/three.js/pull/34504), [2](https://github.com/mrdoob/three.js/commit/93a6ec199058)
+- **Attribution:** Three.js source and pull requests, licensed MIT; content paraphrased
+
+### Phaser MouseManager.stopListeners() leaves the canvas wheel listener attached after game teardown (`ch_phaser55_mousemanager_stop_listeners_leaks_wheel_handler`)
+- **Platforms / Engine / Language:** web | `phaser` | js_ts
+- **Symptom:** Destroying and recreating a Phaser.Game inside a single-page web app accumulates duplicate canvas wheel listeners, causing doubled zoom/scroll inputs and leaking the old game instance.
+- **Root cause:** MouseManager.stopListeners() removed mouse event listeners on the canvas but never removed the wheel listener registered with onMouseWheel.
+- **Fix:** Update to Phaser v4.3.0 or later (pull request #7344), which removes the canvas wheel listener with the matching onMouseWheel callback during MouseManager.stopListeners().
+- **Trade-off:** None; prevents input duplication in SPA-embedded web games.
+- **Self-check (runtime):** Mount and destroy a Phaser.Game instance twice on the same page, then dispatch a wheel event on the canvas. Pass when: Only the active MouseManager receives the wheel event and zero listeners from destroyed instances fire.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-55-troubleshooting)
+- **Sources:** [1](https://github.com/phaserjs/phaser/pull/7344), [2](https://github.com/phaserjs/phaser/commit/1d7b14a26a56)
+- **Attribution:** Phaser source and pull requests, licensed MIT; content paraphrased
+
+### PixiJS decorative overlay with eventMode 'passive' still blocks clicks on objects behind it when nested under an interactive parent (`ch_pixijs55_passive_overlay_blocks_hit_testing_under_interactive_parent`)
+- **Platforms / Engine / Language:** web, mobile | `pixijs` | js_ts
+- **Symptom:** A HUD vignette, badge, or decorative overlay set to eventMode = 'passive' swallows pointer clicks meant for buttons behind it.
+- **Root cause:** In PixiJS v8, eventMode: 'passive' suppresses emitting events on the node itself but still allows hit testing to traverse it and its children when an ancestor is interactive (clarified in v8.24.0 via pull request #12542).
+- **Fix:** Set eventMode = 'none' (not 'passive') on purely decorative overlays that must never intercept or block pointer hit testing.
+- **Trade-off:** Setting eventMode = 'none' also skips hit testing for all descendants of that container, improving pointer-move performance.
+- **Self-check (runtime):** Place a decorative Sprite overlay on top of a clickable Button inside an interactive Container, set overlay.eventMode = 'none', and click through it. Pass when: The underlying Button receives pointerdown/pointertap cleanly.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-55-troubleshooting)
+- **Sources:** [1](https://github.com/pixijs/pixijs/pull/12542), [2](https://github.com/pixijs/pixijs/commit/06516aa3be49)
+- **Attribution:** PixiJS source and pull requests, licensed MIT; content paraphrased
+
+### Godot SpinBox breaks Tab keyboard focus navigation in forms and settings menus (`ch_godot55_spinbox_breaks_tab_keyboard_focus_navigation`)
+- **Platforms / Engine / Language:** pc, web, mobile | `godot` | cpp, gdscript
+- **Symptom:** Pressing Tab to navigate through a settings panel or form gets stuck on or skips past SpinBox controls instead of cycling smoothly to the next focusable Control.
+- **Root cause:** SpinBox wraps an internal LineEdit whose focus neighbors and focus forwarding did not propagate Tab navigation cleanly with the parent SpinBox control.
+- **Fix:** On Godot 4.8-stable and earlier, wire focus_next/focus_previous explicitly on spin_box.get_line_edit(). Pull request #125779 (merged on master after 4.8-stable, unreleased) fixes Tab focusing on SpinBox natively.
+- **Trade-off:** Restores WCAG-friendly keyboard-only navigation across numeric settings UIs.
+- **Self-check (runtime):** Build a settings VBoxContainer with a Button, SpinBox, and second Button, then press Tab and Shift+Tab repeatedly. Pass when: Focus moves cleanly Button -> SpinBox -> Button and back without trapping or skipping.
+- **Playbooks:** [godot/PLAYBOOK.md](../../engines/godot/PLAYBOOK.md#wave-55-troubleshooting)
+- **Sources:** [1](https://github.com/godotengine/godot/pull/125779), [2](https://github.com/godotengine/godot/commit/60330438fd05)
+- **Attribution:** Godot Engine source and pull requests, licensed MIT; content paraphrased
+
+### Godot SplitContainerDragger breaks mouse dragging when OS accessibility (AccessKit) is active (`ch_godot55_splitcontainer_dragger_broken_when_accessibility_active`)
+- **Platforms / Engine / Language:** pc | `godot` | cpp
+- **Symptom:** Players or creators running a screen reader or OS accessibility service cannot drag SplitContainer dividers with the mouse.
+- **Root cause:** SplitContainerDragger only acquires keyboard focus when accessibility is active, and the focus-gain interaction interfered with pointer drag event handling in scene/gui/split_container.cpp.
+- **Fix:** Update to Godot 4.8-stable or later (pull request #125772), which fixes SplitContainerDragger mouse dragging while accessibility is active.
+- **Trade-off:** Preserves both keyboard-accessible divider adjustment and standard mouse dragging simultaneously.
+- **Self-check (runtime):** Enable OS accessibility/screen reader, launch a Godot scene with an HSplitContainer, and drag the divider with the mouse. Pass when: The SplitContainer divider tracks the mouse smoothly without losing capture.
+- **Playbooks:** [godot/PLAYBOOK.md](../../engines/godot/PLAYBOOK.md#wave-55-troubleshooting), [pc/PLAYBOOK.md](../../engines/pc/PLAYBOOK.md#wave-55-troubleshooting)
+- **Sources:** [1](https://github.com/godotengine/godot/pull/125772), [2](https://github.com/godotengine/godot/commit/e02e28e3296b)
+- **Attribution:** Godot Engine source and pull requests, licensed MIT; content paraphrased
+
+### Godot on Windows fails to activate IME text composition inside non-focusable popups (search/filter overlays) (`ch_godot55_windows_ime_fails_on_non_focusable_popups`)
+- **Platforms / Engine / Language:** pc | `godot` | cpp
+- **Symptom:** Players using CJK (Chinese, Japanese, Korean) IMEs on Windows cannot type composed characters into text fields hosted inside non-focusable popup windows.
+- **Root cause:** Windows IME requires an OS-focused HWND to activate, and display_server_windows.cpp attempted to attach IME state to the non-focusable popup HWND instead of its focusable parent window.
+- **Fix:** Update to Godot 4.8-stable or later (pull request #121033), which attaches IME activation and processing to the focusable parent window when the target popup is non-focusable.
+- **Trade-off:** None; unlocks CJK search, chat, and naming popups on Windows.
+- **Self-check (runtime):** On Windows with Japanese/Chinese IME enabled, open a non-focusable PopupPanel containing a LineEdit and type composed characters. Pass when: The IME candidate window appears and committed text is inserted into the LineEdit.
+- **Playbooks:** [godot/PLAYBOOK.md](../../engines/godot/PLAYBOOK.md#wave-55-troubleshooting), [pc/PLAYBOOK.md](../../engines/pc/PLAYBOOK.md#wave-55-troubleshooting)
+- **Sources:** [1](https://github.com/godotengine/godot/pull/121033), [2](https://github.com/godotengine/godot/commit/f46e001ec575)
+- **Attribution:** Godot Engine source and pull requests, licensed MIT; content paraphrased
+
+### Godot on Linux X11 stops parent PopupMenu from reacting to clicks after closing a nested popup with active IME (`ch_godot55_x11_nested_popup_ime_blocks_parent_popup_clicks`)
+- **Platforms / Engine / Language:** pc | `godot` | cpp
+- **Symptom:** On Linux X11 with embed_subwindows disabled, closing a submenu whose search bar was focused leaves the parent PopupMenu unresponsive to mouse clicks.
+- **Root cause:** display_server_x11.cpp failed to restore X11 input focus to the parent popup window when tearing down a nested popup that had an active IME context.
+- **Fix:** Update to Godot 4.8-stable or later (pull request #124841), which returns X11 focus to the parent popup on nested popup close.
+- **Trade-off:** None; prevents dead menus on multi-window Linux desktop builds.
+- **Self-check (runtime):** On Linux X11 with embed_subwindows = false, open a PopupMenu -> nested submenu with a focused LineEdit -> close submenu -> click an item in the parent PopupMenu. Pass when: The parent PopupMenu immediately responds to mouse clicks.
+- **Playbooks:** [godot/PLAYBOOK.md](../../engines/godot/PLAYBOOK.md#wave-55-troubleshooting), [pc/PLAYBOOK.md](../../engines/pc/PLAYBOOK.md#wave-55-troubleshooting)
+- **Sources:** [1](https://github.com/godotengine/godot/pull/124841), [2](https://github.com/godotengine/godot/commit/0750efa94087)
+- **Attribution:** Godot Engine source and pull requests, licensed MIT; content paraphrased
+
+### Bevy InteractionDisabled blocks widget activation but still allows hover, tooltips, text selection, and keyboard focus (`ch_bevy55_interaction_disabled_still_allows_hover_and_focus`)
+- **Platforms / Engine / Language:** pc, web, mobile | `bevy` | rust
+- **Symptom:** Developers assume adding InteractionDisabled to a Bevy UI widget removes it from keyboard Tab focus and hover/tooltip queries, leading to unexpected focus stops or missing disabled-reason tooltips.
+- **Root cause:** By design (mirroring HTML aria-disabled and clarified in crates/bevy_ui/src/interaction_states.rs via pull request #27171, merged on main after v0.20.1), InteractionDisabled prevents activation and external value changes while still allowing hover, tooltips, cursor/text selection, and keyboard focus managed by bevy_input_focus.
+- **Fix:** Keep InteractionDisabled on widgets when players should still read disabled-reason tooltips or copy text via screen readers; explicitly exclude the entity from bevy_input_focus if you want Tab navigation to skip it.
+- **Trade-off:** Preserves accessibility discoverability (explaining why a button is disabled) instead of silently hiding controls from keyboard/screen-reader users.
+- **Self-check (runtime):** Attach InteractionDisabled to a Bevy UI button with a tooltip, Tab to it, hover it, and press Enter/Click. Pass when: Hover tooltip and focus work for accessibility, while the button's activation handler does NOT fire.
+- **Playbooks:** [pc/PLAYBOOK.md](../../engines/pc/PLAYBOOK.md#wave-55-troubleshooting), [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-55-troubleshooting)
+- **Sources:** [1](https://github.com/bevyengine/bevy/pull/27171), [2](https://github.com/bevyengine/bevy/commit/a0bf1e7780dd)
+- **Attribution:** Bevy Engine source and pull requests, dual-licensed MIT or Apache-2.0; content paraphrased

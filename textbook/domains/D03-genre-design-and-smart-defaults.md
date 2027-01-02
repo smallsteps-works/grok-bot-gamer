@@ -1552,6 +1552,20 @@ Roblox custom matchmaking groups players by custom attributes and signals with f
 
 **Nodes:** `ch_pixijs53_circle_stroke_contains_misses_center`, `ch_pixijs53_svg_polygon_decimal_points_shift`, `ch_pixijs53_point_rotate_in_place_wrong`, `ch_pixijs53_remove_children_nonzero_start_wrong`
 
+### Wave 55 domain synopsis: D03
+
+**Godot XR Tools 4.6.0-dev2+ fixes world_scale sizing/pointer bugs, while A-Frame v1.8.0 prevents recycled sky material flips. (syn_D03_xr_world_scale_w55)**
+
+**Nodes:** `ch_godotxr55_function_pointer_unscaled_by_world_scale`, `ch_godotxr55_world_scale_breaks_xr_body_and_pointer_sizing`, `ch_aframe55_asky_loses_backside_material_on_object_recycling`
+
+**Three.js r188 fixes OrbitControls damped reset and mouse-dolly zoomToCursor, while Phaser v4.3.0 documents RandomDataGenerator.weightedPick front-weighted probabilities. (syn_D03_web_camera_rng_w55)**
+
+**Nodes:** `ch_threejs55_orbitcontrols_reset_drifts_with_damping`, `ch_threejs55_orbitcontrols_zoomtocursor_mouse_dolly_wrong_axis`, `ch_phaser55_weightedpick_front_biased_nonuniform_distribution`
+
+**Godot master (post-4.8-stable) clarifies CharacterBody global-space velocity, computes GodotPhysics2D inertia from true polygon geometry instead of AABBs, and aligns Camera3D previews with viewport project settings. (syn_D03_godot_physics_camera_w55)**
+
+**Nodes:** `ch_godot55_camera3d_inspector_preview_mismatches_viewport_settings`, `ch_godot55_characterbody_velocity_is_global_not_local_space`, `ch_godot55_physics2d_polygon_inertia_computed_from_aabb_not_shape`
+
 ### Cross-domain links
 
 Typed edges that connect this domain to other domains after the Wave 4 merge. Hypothesis links are untested.
@@ -2327,3 +2341,106 @@ Added by Wave 32 thin-coverage research (December 30, 2026). Each entry mirrors 
 - **Playbooks:** [mobile/PLAYBOOK.md](../../engines/mobile/PLAYBOOK.md#wave-53-troubleshooting)
 - **Sources:** [1](https://developer.apple.com/documentation/spritekit/skphysicsbody/contacttestbitmask)
 - **Attribution:** Apple developer documentation, copyright Apple; content paraphrased
+
+## Wave 55: Challenge Playbook & Micro-Insights
+
+Added by Wave 55 thin-coverage research (January 2, 2027). Each entry mirrors its sharded micro-node and links to primary sources.
+
+### Godot XR Tools FunctionPointer ray distance and suppression radius break when XRServer.world_scale != 1.0 (`ch_godotxr55_function_pointer_unscaled_by_world_scale`)
+- **Platforms / Engine / Language:** vr | `godot` | gdscript
+- **Symptom:** In miniature or giant-scale VR games (XRServer.world_scale != 1.0), laser pointers stop too short or overshoot interactables and hand-proximity suppression triggers at the wrong distance.
+- **Root cause:** function_pointer.gd applied distance and suppression_radius directly in unscaled meters without multiplying by XRServer.world_scale.
+- **Fix:** On Godot XR Tools 4.6.0-dev2 and earlier, scale FunctionPointer distance and suppression_radius manually when changing XRServer.world_scale. Pull request #898 (merged on master after 4.6.0-dev2, unreleased) scales distance and suppression radius by world_scale automatically.
+- **Trade-off:** Pointer reach stays proportional to the player's perceived arm length across scale transitions.
+- **Self-check (runtime):** Set XRServer.world_scale to 0.25 and 4.0 in a test XR scene and aim a FunctionPointer at a target panel. Pass when: Laser raycast reach and suppression radius match perceived player scale in both configurations.
+- **Playbooks:** [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-55-troubleshooting), [godot/PLAYBOOK.md](../../engines/godot/PLAYBOOK.md#wave-55-troubleshooting)
+- **Sources:** [1](https://github.com/GodotVR/godot-xr-tools/pull/898), [2](https://github.com/GodotVR/godot-xr-tools/commit/6c6189bdfcdf)
+- **Attribution:** Godot XR Tools source and pull requests, licensed MIT; content paraphrased
+
+### Godot XR Tools locomotion and pointer sizing misalign when XRServer.world_scale is changed from 1.0 (`ch_godotxr55_world_scale_breaks_xr_body_and_pointer_sizing`)
+- **Platforms / Engine / Language:** vr | `godot` | gdscript
+- **Symptom:** Changing XRServer.world_scale causes VR pointer geometry, laser widths, and player-relative sizes to appear oversized or misaligned with tracked hands.
+- **Root cause:** Multiple XR Tools components assumed a fixed 1.0 world_scale when sizing meshes and computing controller offsets.
+- **Fix:** Update to Godot XR Tools 4.6.0-dev2 or later (pull request #895), which applies XRServer.world_scale consistently across pointer and locomotion components.
+- **Trade-off:** Requires testing custom third-party XR addons against non-1.0 world_scale to confirm they do not double-scale.
+- **Self-check (runtime):** Launch a Godot XR Tools scene with XRServer.world_scale = 2.0 and inspect hand alignment, pointer thickness, and movement speed. Pass when: Pointers align with tracked controllers and scale cleanly with the player's world_scale.
+- **Playbooks:** [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-55-troubleshooting), [godot/PLAYBOOK.md](../../engines/godot/PLAYBOOK.md#wave-55-troubleshooting)
+- **Sources:** [1](https://github.com/GodotVR/godot-xr-tools/pull/895), [2](https://github.com/GodotVR/godot-xr-tools/commit/6fc5361db295)
+- **Attribution:** Godot XR Tools source and pull requests, licensed MIT; content paraphrased
+
+### A-Frame <a-sky> turns invisible because recycled component attrValue objects clobber material.side = 'back' (`ch_aframe55_asky_loses_backside_material_on_object_recycling`)
+- **Platforms / Engine / Language:** vr, web | `web` | js_ts
+- **Symptom:** In VR scenes that dynamically swap environments or recycle entities, <a-sky> renders completely invisible from inside the sphere because material.side reverts from 'back' to 'front'.
+- **Root cause:** mergeComponentData recycled prior component attrValue objects without preserving primitive default component properties like <a-sky>'s material.side: 'back'.
+- **Fix:** Update to A-Frame v1.8.0 or later (pull request #5831), which prevents recycled attrValue objects from clobbering primitive default components.
+- **Trade-off:** None; preserves skybox rendering across dynamic environment swaps.
+- **Self-check (runtime):** Toggle or recreate an <a-sky> or aframe-environment-component multiple times and inspect skyEl.getAttribute('material').side. Pass when: material.side stays 'back' and the sky sphere remains visible from inside.
+- **Playbooks:** [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-55-troubleshooting), [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-55-troubleshooting)
+- **Sources:** [1](https://github.com/aframevr/aframe/pull/5831), [2](https://github.com/aframevr/aframe/commit/0c1277f6ca8d)
+- **Attribution:** A-Frame source and pull requests, licensed MIT; content paraphrased
+
+### Three.js OrbitControls.reset() drifts away from the saved view when enableDamping is true (`ch_threejs55_orbitcontrols_reset_drifts_with_damping`)
+- **Platforms / Engine / Language:** web, mobile | `threejs` | js_ts
+- **Symptom:** Calling controls.reset() while the camera still has damped rotational or pan inertia restores the saved pose for one frame and then drifts off-target.
+- **Root cause:** OrbitControls.reset() restored target, camera position, and zoom, but failed to zero out pending _sphericalDelta and _panOffset accumulated for damping.
+- **Fix:** Update to Three.js r188 or later (pull request #35455), which clears pending damping deltas inside OrbitControls.reset().
+- **Trade-off:** None; makes 'Reset Camera' buttons stop cleanly on the saved framing.
+- **Self-check (runtime):** Enable enableDamping on OrbitControls, flick-rotate the camera, and immediately call controls.reset() followed by controls.update(). Pass when: The camera remains stationary at the saved position and target with zero residual drift.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-55-troubleshooting)
+- **Sources:** [1](https://github.com/mrdoob/three.js/pull/35455), [2](https://github.com/mrdoob/three.js/commit/6e3e9ab23822)
+- **Attribution:** Three.js source and pull requests, licensed MIT; content paraphrased
+
+### Three.js OrbitControls zoomToCursor misaims when dollying with the middle mouse button (`ch_threejs55_orbitcontrols_zoomtocursor_mouse_dolly_wrong_axis`)
+- **Platforms / Engine / Language:** web | `threejs` | js_ts
+- **Symptom:** With zoomToCursor = true in OrbitControls or MapControls, scroll-wheel zooming targets the cursor properly, but middle-mouse-button drag dollying pulls the camera off toward the wrong point.
+- **Root cause:** _handleMouseDownDolly() passed event.clientX as both X and Y coordinates when computing the cursor ray for zoomToCursor.
+- **Fix:** Update to Three.js r188 or later (pull request #34856), which passes both clientX and clientY properly when initializing mouse-dolly zoomToCursor.
+- **Trade-off:** None; aligns middle-mouse dolly behavior with scroll-wheel zoom in strategy and editor cameras.
+- **Self-check (runtime):** Enable controls.zoomToCursor = true, place the cursor near the bottom-left corner of the viewport, and dolly with the middle mouse button. Pass when: The camera zooms directly toward the world point under the cursor rather than drifting horizontally.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-55-troubleshooting)
+- **Sources:** [1](https://github.com/mrdoob/three.js/pull/34856), [2](https://github.com/mrdoob/three.js/commit/5088b1c274e1)
+- **Attribution:** Three.js source and pull requests, licensed MIT; content paraphrased
+
+### Phaser RandomDataGenerator.weightedPick() strongly favors early array elements via squared uniform mapping, not custom weights (`ch_phaser55_weightedpick_front_biased_nonuniform_distribution`)
+- **Platforms / Engine / Language:** web, mobile | `phaser` | js_ts
+- **Symptom:** Designers using RandomDataGenerator.weightedPick(array) for loot drops or enemy spawns get unexpected skew toward index 0 because the method squares a uniform random number rather than accepting explicit weights.
+- **Root cause:** weightedPick() maps Math.pow(frac(), 2) * array.length into an index (documented explicitly in Phaser v4.3.0 via pull request #7366), giving earlier items sharply higher selection probabilities.
+- **Fix:** Order input arrays from most common (index 0) to rarest (last index) when using weightedPick(), or implement an explicit cumulative-weight table when exact drop-rate percentages are required.
+- **Trade-off:** Zero allocation for quick rarity-ordered lists, but unsuitable for exact disclosed drop rates without a custom weight table.
+- **Self-check (measure):** Sample weightedPick([A, B, C, D]) 10,000 times and verify the empirical frequencies match your intended rarity curve. Pass when: Empirical drop rates match design expectations (roughly 50% / 20.7% / 15.9% / 13.4% for a 4-element array).
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-55-troubleshooting)
+- **Sources:** [1](https://github.com/phaserjs/phaser/pull/7366), [2](https://github.com/phaserjs/phaser/commit/bf1b6f621e45)
+- **Attribution:** Phaser source and pull requests, licensed MIT; content paraphrased
+
+### Godot Camera3D inspector preview ignores viewport transparency, MSAA, screen-space AA, debanding, and shadow quality project settings (`ch_godot55_camera3d_inspector_preview_mismatches_viewport_settings`)
+- **Platforms / Engine / Language:** pc, mobile, web | `godot` | cpp
+- **Symptom:** Creators tuning camera framing and lighting in the Camera3D inspector preview see jagged edges, banding, or wrong shadow/transparency quality that does not match the actual running game viewport.
+- **Root cause:** camera_3d_editor_plugin.cpp created the preview SubViewport without mirroring the project's transparency, MSAA, screen-space AA, debanding, and positional shadow quality settings.
+- **Fix:** On Godot 4.8-stable and earlier, verify final framing and lighting in the live play window rather than the small Camera3D preview. Pull request #118532 (merged on master after 4.8-stable, unreleased) applies those viewport project settings to the Camera3D inspector preview.
+- **Trade-off:** Slightly higher GPU cost for the inspector preview when MSAA is enabled, in exchange for WYSIWYG framing.
+- **Self-check (runtime):** Enable MSAA 4x and debanding in Project Settings, select a Camera3D, and compare its inspector preview against the running game. Pass when: The Camera3D inspector preview reflects the project's MSAA, debanding, transparency, and shadow quality settings.
+- **Playbooks:** [godot/PLAYBOOK.md](../../engines/godot/PLAYBOOK.md#wave-55-troubleshooting)
+- **Sources:** [1](https://github.com/godotengine/godot/pull/118532), [2](https://github.com/godotengine/godot/commit/5401a43087f9)
+- **Attribution:** Godot Engine source and pull requests, licensed MIT; content paraphrased
+
+### Godot CharacterBody2D and CharacterBody3D velocity and get_real_velocity() are in global coordinates, not local node space (`ch_godot55_characterbody_velocity_is_global_not_local_space`)
+- **Platforms / Engine / Language:** pc, mobile, web, vr | `godot` | gdscript
+- **Symptom:** A character parented under a rotated platform, vehicle, or tilted world moves in the wrong direction because movement code assigns local-space vectors directly to CharacterBody.velocity.
+- **Root cause:** CharacterBody2D/3D's velocity property and get_real_velocity() operate strictly in global coordinates (explicitly documented in doc/classes/CharacterBody2D.xml and CharacterBody3D.xml via pull request #119149, merged on master after 4.8-stable).
+- **Fix:** Transform local input directions into global space (e.g., global_transform.basis * local_dir in 3D or global_transform.basis_xform(local_dir) in 2D) before assigning to velocity, and convert get_real_velocity() back to local space if needed.
+- **Trade-off:** Prevents subtle directional bugs when characters ride rotating ships, elevators, or non-identity parent nodes.
+- **Self-check (runtime):** Parent a CharacterBody3D under a Node3D rotated 90 degrees around Y, press forward, and check travel direction relative to the character's facing. Pass when: The character moves along its facing direction rather than world -Z.
+- **Playbooks:** [godot/PLAYBOOK.md](../../engines/godot/PLAYBOOK.md#wave-55-troubleshooting)
+- **Sources:** [1](https://github.com/godotengine/godot/pull/119149), [2](https://github.com/godotengine/godot/commit/f90d12b34c4b)
+- **Attribution:** Godot Engine source and pull requests, licensed MIT; content paraphrased
+
+### GodotPhysics2D computes rotated polygon RigidBody2D inertia from its axis-aligned bounding box (AABB) instead of true shape geometry (`ch_godot55_physics2d_polygon_inertia_computed_from_aabb_not_shape`)
+- **Platforms / Engine / Language:** pc, mobile, web | `godot` | cpp, gdscript
+- **Symptom:** A square or beam CollisionPolygon2D rotated 45 degrees spins noticeably slower than an identical axis-aligned square because its AABB is larger, producing inconsistent 2D rigid-body feel.
+- **Root cause:** godot_shape_2d.cpp approximated polygon moment of inertia from the shape's AABB rather than integrating over the actual polygon vertices.
+- **Fix:** On Godot 4.8-stable and earlier, override RigidBody2D.inertia explicitly for rotated polygons or use RectangleShape2D primitives. Pull request #99570 (merged on master after 4.8-stable, unreleased) computes GodotPhysics2D mass and inertia directly from shape geometry.
+- **Trade-off:** Exact geometric inertia changes rotational response slightly for existing polygon scenes on upgrade, so re-verify angular impulses.
+- **Self-check (runtime):** Spawn two identical square CollisionPolygon2D RigidBody2Ds, one rotated 0 degrees and one rotated 45 degrees, apply equal torque, and compare angular velocity. Pass when: Both bodies accelerate angularly at the same rate.
+- **Playbooks:** [godot/PLAYBOOK.md](../../engines/godot/PLAYBOOK.md#wave-55-troubleshooting)
+- **Sources:** [1](https://github.com/godotengine/godot/pull/99570), [2](https://github.com/godotengine/godot/commit/bb0d1484c928)
+- **Attribution:** Godot Engine source and pull requests, licensed MIT; content paraphrased

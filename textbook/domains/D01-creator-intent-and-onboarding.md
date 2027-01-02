@@ -781,6 +781,12 @@ Editor previews, lobbies and reconnection can drop changes or get stuck. A Colys
 
 **Nodes:** `ch_pixijs53_fontfamily_array_quoted_in_place`, `ch_pixijs53_safari_video_upload_default_fixed_at_import`, `ch_pixijs53_worker_check_failure_breaks_image_loading`, `ch_pixijs53_uncompressed_ktx_mipmaps_throw`, `ch_pixijs53_splittext_empty_text_error`, `ch_pixijs53_webgpu_large_buffer_black_canvas`
 
+### Wave 55 domain synopsis: D01
+
+**Clearer plugin permissions, XR mode naming, Camera3D XR error messages, async startup hooks, and safer editor project/scene lifecycles remove early-onboarding dead ends. (syn_D01_onboarding_w55)**
+
+**Nodes:** `ch_rojo55_plugin_update_check_silent_when_github_blocked`, `ch_openxrvendors55_hybrid_app_immersive_renamed_to_spatial`, `ch_godot55_camera3d_on_xr_viewport_renders_nothing`, `ch_aframe55_async_bootstrap_requires_emitready_not_ready`, `ch_godot55_web_editor_drag_drop_copies_git_and_import_bloat`, `ch_godot55_editor_exit_crash_during_script_doc_generation`, `ch_godot55_editornode_progress_dialog_inadvertently_freed`, `ch_godot55_save_on_focus_loss_recreates_deleted_open_scenes`, `ch_playcanvas55_destroyed_mesh_passed_to_meshinstance_silent_bug`
+
 ### Cross-domain links
 
 Typed edges that connect this domain to other domains after the Wave 4 merge. Hypothesis links are untested.
@@ -1993,3 +1999,106 @@ Added by Wave 32 thin-coverage research (December 30, 2026). Each entry mirrors 
 - **Playbooks:** [mobile/PLAYBOOK.md](../../engines/mobile/PLAYBOOK.md#wave-53-troubleshooting), [pc/PLAYBOOK.md](../../engines/pc/PLAYBOOK.md#wave-53-troubleshooting)
 - **Sources:** [1](https://github.com/cocos/cocos-engine/blob/14bdffb9c4ae96e1f9d1edf3979c5f26c8d4a856/cocos/asset/assets/texture-2d.jsb.ts)
 - **Attribution:** Cocos Creator engine source, licensed MIT; content paraphrased
+
+## Wave 55: Challenge Playbook & Micro-Insights
+
+Added by Wave 55 thin-coverage research (January 2, 2027). Each entry mirrors its sharded micro-node and links to primary sources.
+
+### Rojo Studio plugin 'Check for Updates' toggle silently does nothing when api.github.com is blocked in Studio permissions (`ch_rojo55_plugin_update_check_silent_when_github_blocked`)
+- **Platforms / Engine / Language:** roblox | `roblox` | luau
+- **Symptom:** A creator denies Roblox Studio's HTTP permission prompt for api.github.com, yet the Rojo plugin Settings page still shows 'Check for Updates' as an active toggle that silently fails.
+- **Root cause:** The Settings UI did not detect that Roblox Studio's plugin security layer blocked requests to api.github.com, leaving the toggle interactive with no feedback.
+- **Fix:** Update to Rojo v7.7.1 or later (verified in v7.8.1, pull request #1297), which locks the 'Check for Updates' setting with clear status feedback when api.github.com access is denied.
+- **Trade-off:** Creators who intentionally block external HTTP calls keep full local sync functionality without confusing dead settings.
+- **Self-check (runtime):** Deny api.github.com in Roblox Studio's Manage Plugins HTTP permissions for Rojo and open Rojo's Settings tab. Pass when: The 'Check for Updates' toggle is locked and explains that api.github.com access is blocked, while local serve sync still works.
+- **Playbooks:** [roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md](../../engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md#wave-55-troubleshooting)
+- **Sources:** [1](https://github.com/rojo-rbx/rojo/pull/1297), [2](https://github.com/rojo-rbx/rojo/commit/a30a8ecd0f75)
+- **Attribution:** Rojo source and pull requests, licensed MPL-2.0; content paraphrased
+
+### Godot OpenXR Vendors 5.2.0+ renames hybrid app 'immersive' mode API and docs to 'spatial' (`ch_openxrvendors55_hybrid_app_immersive_renamed_to_spatial`)
+- **Platforms / Engine / Language:** vr, mobile | `godot` | gdscript, cpp
+- **Symptom:** Scripts or onboarding templates referencing OpenXRHybridApp's old 'immersive' mode name break after upgrading Godot OpenXR Vendors to 5.2.0-stable or later.
+- **Root cause:** Pull request #543 renamed hybrid app 'immersive' mode to 'spatial' in OpenXRHybridApp so it accurately covers both bounded and immersive spatial sessions.
+- **Fix:** Update OpenXRHybridApp mode references and hybrid-app configuration from 'immersive' to 'spatial' when targeting Godot OpenXR Vendors 5.2.0-stable / 5.2.1-stable or newer.
+- **Trade-off:** Breaking API rename on upgrade, but eliminates terminology confusion between bounded and full immersive spatial modes.
+- **Self-check (static):** Grep project scripts and export configs for hybrid_app 'immersive' references after upgrading OpenXR Vendors to 5.2.x. Pass when: Zero stale 'immersive' hybrid-mode symbols remain and the project compiles cleanly.
+- **Playbooks:** [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-55-troubleshooting), [godot/PLAYBOOK.md](../../engines/godot/PLAYBOOK.md#wave-55-troubleshooting)
+- **Sources:** [1](https://github.com/GodotVR/godot_openxr_vendors/pull/543), [2](https://github.com/GodotVR/godot_openxr_vendors/commit/c8d7c706e90d)
+- **Attribution:** Godot OpenXR Vendors plugin source and pull requests, licensed MIT; content paraphrased
+
+### Godot renders a blank screen when a standard Camera3D is set current on an XR-enabled Viewport instead of XRCamera3D (`ch_godot55_camera3d_on_xr_viewport_renders_nothing`)
+- **Platforms / Engine / Language:** vr | `godot` | gdscript
+- **Symptom:** A beginner setting up a VR scene enables use_xr on the Viewport but leaves a regular Camera3D active, resulting in nothing rendered in the headset with an unhelpful log message.
+- **Root cause:** XR viewports require an XRCamera3D to supply stereoscopic projection and pose matrices; a plain Camera3D cannot drive XR rendering.
+- **Fix:** Replace Camera3D with XRCamera3D under an XROrigin3D on any viewport with use_xr enabled. Godot 4.8-stable (pull request #124680) also emits an explicit error message identifying this misconfiguration.
+- **Trade-off:** If you need a non-XR spectator camera alongside VR, render it inside a separate SubViewport with use_xr = false.
+- **Self-check (log):** Inspect the scene tree and runtime console of any Viewport with use_xr = true. Pass when: The active camera is an XRCamera3D under XROrigin3D and no Camera3D-on-XR-viewport error is logged.
+- **Playbooks:** [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-55-troubleshooting), [godot/PLAYBOOK.md](../../engines/godot/PLAYBOOK.md#wave-55-troubleshooting)
+- **Sources:** [1](https://github.com/godotengine/godot/pull/124680), [2](https://github.com/godotengine/godot/commit/9ddb3d42c227)
+- **Attribution:** Godot Engine source and pull requests, licensed MIT; content paraphrased
+
+### A-Frame async initialization (AFRAME_ASYNC) hangs if startup code calls AFRAME.ready() instead of AFRAME.emitReady() (`ch_aframe55_async_bootstrap_requires_emitready_not_ready`)
+- **Platforms / Engine / Language:** vr, web | `web` | js_ts
+- **Symptom:** A WebXR page using window.AFRAME_ASYNC = true to register custom components before scene boot throws TypeError or never initializes the <a-scene>.
+- **Root cause:** A-Frame's FAQ code snippet previously showed calling ready(), which does not exist; the real startup signal method is emitReady() (corrected in A-Frame v1.8.0 via pull request #5834).
+- **Fix:** When using window.AFRAME_ASYNC = true, register custom components and then invoke AFRAME.emitReady() to start scene initialization.
+- **Trade-off:** Delays scene mount until async modules finish loading, so keep pre-ready work minimal to protect first-frame time.
+- **Self-check (runtime):** Set window.AFRAME_ASYNC = true, dynamically import a custom component, and call AFRAME.emitReady(). Pass when: The <a-scene> emits 'loaded' and initializes the custom component with zero TypeErrors.
+- **Playbooks:** [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-55-troubleshooting), [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-55-troubleshooting)
+- **Sources:** [1](https://github.com/aframevr/aframe/pull/5834), [2](https://github.com/aframevr/aframe/commit/273a1cd27db7)
+- **Attribution:** A-Frame source and pull requests, licensed MIT; content paraphrased
+
+### Godot Web Editor Project Manager copies .git and .import folders on drag-and-drop and exhausts browser storage (`ch_godot55_web_editor_drag_drop_copies_git_and_import_bloat`)
+- **Platforms / Engine / Language:** web | `godot` | cpp, js_ts
+- **Symptom:** Dragging a local project folder into the Godot Web Editor stalls or runs out of browser memory/storage because huge .git history and local .import caches are copied into the browser filesystem.
+- **Root cause:** library_godot_editor.js and ProjectManager did not filter out .git and .import directories during web drag-and-drop project import.
+- **Fix:** On Godot 4.8-stable and earlier, strip .git and .import (or zip only project files) before dropping a project into the Web Editor. Pull request #126272 (merged on master after 4.8-stable, unreleased) filters out .git and .import automatically on web drag-and-drop.
+- **Trade-off:** Assets reimport cleanly in the browser without copying hundreds of megabytes of desktop cache and git objects.
+- **Self-check (runtime):** Drop a project folder containing .git/ and .import/ into the Godot Web Editor Project Manager. Pass when: Only source project files are imported into the browser virtual filesystem and .git/.import are skipped.
+- **Playbooks:** [godot/PLAYBOOK.md](../../engines/godot/PLAYBOOK.md#wave-55-troubleshooting), [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-55-troubleshooting)
+- **Sources:** [1](https://github.com/godotengine/godot/pull/126272), [2](https://github.com/godotengine/godot/commit/121da1b8009e)
+- **Attribution:** Godot Engine source and pull requests, licensed MIT; content paraphrased
+
+### Godot Editor crashes on exit if closed while EditorHelp is generating script documentation (`ch_godot55_editor_exit_crash_during_script_doc_generation`)
+- **Platforms / Engine / Language:** pc | `godot` | cpp
+- **Symptom:** Closing the Godot Editor shortly after opening a new project or regenerating script docs triggers a crash on shutdown.
+- **Root cause:** EditorHelp background script documentation generation continued accessing freed editor filesystem state when the editor began tearing down.
+- **Fix:** On Godot 4.8-stable and earlier, wait for initial script documentation scan to complete before closing the editor. Pull request #126531 (merged on master after 4.8-stable, unreleased) coordinates EditorHelp and EditorFileSystem shutdown cleanly.
+- **Trade-off:** Adds a brief synchronization wait on shutdown while doc generation stops, eliminating crash dialogs.
+- **Self-check (runtime):** Open a medium GDScript project, trigger script doc regeneration, and immediately quit the Godot Editor. Pass when: The editor exits with code 0 and no crash stack trace.
+- **Playbooks:** [godot/PLAYBOOK.md](../../engines/godot/PLAYBOOK.md#wave-55-troubleshooting), [pc/PLAYBOOK.md](../../engines/pc/PLAYBOOK.md#wave-55-troubleshooting)
+- **Sources:** [1](https://github.com/godotengine/godot/pull/126531), [2](https://github.com/godotengine/godot/commit/f83f47d10e02)
+- **Attribution:** Godot Engine source and pull requests, licensed MIT; content paraphrased
+
+### Godot EditorNode's internal ProgressDialog can be freed inadvertently during nested scene save or import operations (`ch_godot55_editornode_progress_dialog_inadvertently_freed`)
+- **Platforms / Engine / Language:** pc | `godot` | cpp
+- **Symptom:** Long scene-save or project-import workflows in the Godot Editor crash when EditorNode accesses its private ProgressDialog pointer after it was unexpectedly freed.
+- **Root cause:** EditorNode held a raw pointer to its private ProgressDialog instance without guarding against inadvertent tree/ownership teardown.
+- **Fix:** Pull request #108077 (merged on master after Godot 4.8-stable, unreleased) hardens EditorNode's ProgressDialog lifetime management against inadvertent freeing.
+- **Trade-off:** None; prevents intermittent editor crashes during heavy asset imports and saves.
+- **Self-check (runtime):** Trigger overlapping scene saves and asset reimports in the Godot Editor that display the progress dialog. Pass when: All save/import operations complete cleanly with zero null-pointer or freed-object crashes.
+- **Playbooks:** [godot/PLAYBOOK.md](../../engines/godot/PLAYBOOK.md#wave-55-troubleshooting), [pc/PLAYBOOK.md](../../engines/pc/PLAYBOOK.md#wave-55-troubleshooting)
+- **Sources:** [1](https://github.com/godotengine/godot/pull/108077), [2](https://github.com/godotengine/godot/commit/93acef1c56e8)
+- **Attribution:** Godot Engine source and pull requests, licensed MIT; content paraphrased
+
+### Godot 'Save on Focus Loss' silently recreates scene files that the creator already deleted from disk (`ch_godot55_save_on_focus_loss_recreates_deleted_open_scenes`)
+- **Platforms / Engine / Language:** pc | `godot` | cpp
+- **Symptom:** A creator deletes an unwanted .tscn file (via OS file manager or git checkout) while its tab is still open in Godot, then alt-tabs away — and 'Save on Focus Loss' writes the deleted file right back onto disk.
+- **Root cause:** EditorNode's save-on-focus-loss handler saved all open scene tabs without verifying that the backing scene file still existed on disk.
+- **Fix:** Update to Godot 4.8-stable or later (pull request #124931), which prevents 'Save on Focus Loss' from recreating deleted open scenes.
+- **Trade-off:** Eliminates phantom resurrection of deleted scenes during git branch switches and cleanup.
+- **Self-check (runtime):** Enable 'Save on Focus Loss', open a test scene, delete its .tscn file externally, and alt-tab away from Godot. Pass when: The deleted .tscn file is NOT recreated on disk.
+- **Playbooks:** [godot/PLAYBOOK.md](../../engines/godot/PLAYBOOK.md#wave-55-troubleshooting), [pc/PLAYBOOK.md](../../engines/pc/PLAYBOOK.md#wave-55-troubleshooting)
+- **Sources:** [1](https://github.com/godotengine/godot/pull/124931), [2](https://github.com/godotengine/godot/commit/047dc3ff2553)
+- **Attribution:** Godot Engine source and pull requests, licensed MIT; content paraphrased
+
+### PlayCanvas MeshInstance destroys its Mesh when the last entity is destroyed, silently breaking pooled meshes without debug diagnostics (`ch_playcanvas55_destroyed_mesh_passed_to_meshinstance_silent_bug`)
+- **Platforms / Engine / Language:** web, mobile | `playcanvas` | js_ts
+- **Symptom:** A creator pools a procedural Mesh across multiple entities, destroys the first entity, and subsequent MeshInstances render nothing or crash with opaque WebGL errors because the Mesh was automatically destroyed.
+- **Root cause:** MeshInstance decrements the Mesh reference count and destroys it when the last MeshInstance releases it; pools that did not increment refCount ended up holding a destroyed Mesh.
+- **Fix:** Call mesh.incRefCount() when retaining a Mesh in a pool (and mesh.decRefCount() when disposing the pool). Pull request #10498 (merged on main after PlayCanvas v2.25.0, unreleased) also reports passing a destroyed Mesh to MeshInstance in debug builds.
+- **Trade-off:** Explicit reference counting prevents premature GPU buffer teardown in object pools.
+- **Self-check (runtime):** Create a procedural Mesh, call incRefCount(), attach to entity A, destroy entity A, then attach the same Mesh to entity B. Pass when: Entity B renders cleanly with zero destroyed-Mesh warnings or WebGL errors.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-55-troubleshooting)
+- **Sources:** [1](https://github.com/playcanvas/engine/pull/10498), [2](https://github.com/playcanvas/engine/commit/6fb5ee6c40e4)
+- **Attribution:** PlayCanvas Engine source and pull requests, licensed MIT; content paraphrased
