@@ -2631,6 +2631,81 @@ ControllerManager.ActiveController does not guarantee the controller is active, 
 - `ch_babylon_teleport_parabolic_radius_is_forward_offset` (D06) **pairs_with** `ch_vr_teleport_arc_targeting` (D18): Teleport arc tuning affects where the player lands.
 - `ch_babylon_teleport_parabolic_radius_is_forward_offset` (D06) **pairs_with** `engine_vr_xr_pack` (D18): VR guidance for this challenge.
 
+### Wave 43 domain synopsis: D06
+
+D06: Movement, collision and pivot behavior often differs from the visible object or is overridden by built-in systems.
+
+**Domain meta-thought (steward-D06):** Compare physics bodies and pivots with the visible transform, and test movement helpers across frames, NPCs and disabled states.
+
+### Wave 43: Character movement helpers overridden or ignored (syn_D06_6_w43)
+
+*D06.6 Movement Feel, Vehicles & Traversal; synthesized for lead-D06-6 and steward-D06.*
+
+Roblox movement helpers can be overridden by built-in behavior. Seats have a per-character cooldown, currently 3 seconds, before the same character can sit again, and the docs say not to rely on it. Humanoid:Move is overwritten on the next frame by the default control script. ClimbController.AccelerationTime currently has no runtime effect.
+
+**Setup conditions:** roblox (creator docs, January 1, 2027).
+
+**Nodes:** `ch_roblox_seat_resit_cooldown_blocks_quick_return`, `ch_roblox_humanoid_move_overwritten_by_default_control_script`, `ch_roblox_climbcontroller_accelerationtime_has_no_runtime_effect`.
+
+**Backlog assignments:** `D06.6-010`.
+
+**Meta-thought:** Test movement helpers over several frames and against default scripts, and do not depend on values the docs mark as changeable or unused.
+
+**Hypotheses:** Consider but test: Seat:Sit() called right after exit may bypass the touch cooldown; test by calling it within one second of leaving.
+
+### Wave 43: Explosion force that does not fall off with distance (syn_D06_1_w43)
+
+*D06.1 Combat, Weapons & Hit Detection; synthesized for lead-D06-1 and steward-D06.*
+
+Explosion.BlastPressure currently applies the same force to every unanchored part inside BlastRadius, regardless of distance. Joint breaking depends on DestroyJointRadiusPercent instead.
+
+**Setup conditions:** roblox (creator docs, January 1, 2027).
+
+**Nodes:** `ch_roblox_explosion_blastpressure_same_force_regardless_of_distance`.
+
+**Backlog assignments:** `D06.1-013`.
+
+**Meta-thought:** If knockback should fall off with distance, apply custom impulses and keep joint breaking separate.
+
+**Hypotheses:** 
+
+### Wave 43: NPC tools that cannot be unequipped the player way (syn_D06_3_w43)
+
+*D06.3 NPC AI, Behavior Trees, FSMs & Pathfinding; synthesized for lead-D06-3 and steward-D06.*
+
+Humanoid:UnequipTools only works for a Humanoid with a Player, because it parents the tool to the Backpack. NPC tools must be moved out of the character directly.
+
+**Setup conditions:** roblox (creator docs, January 1, 2027).
+
+**Nodes:** `ch_roblox_unequiptools_does_nothing_for_npc_humanoids`.
+
+**Backlog assignments:** `D06.3-012`.
+
+**Meta-thought:** Check whether a character API assumes a Player and Backpack before using it on NPCs.
+
+**Hypotheses:** 
+
+### Wave 43: Pivots and physics bodies that follow a different transform (syn_D06_4_w43)
+
+*D06.4 Character Controllers, Collision & Physics Stability; synthesized for lead-D06-4 and steward-D06.*
+
+A transform can be ignored by the system that uses it. Roblox Model.WorldPivot is ignored when PrimaryPart is set. A Phaser Arcade body's rotation turns the Game Object but not the axis-aligned body shape. A Matter body on a Container child ignores the Container and is offset when the Container is away from the origin.
+
+**Setup conditions:** phaser (4.3.0), roblox (creator docs, January 1, 2027).
+
+**Nodes:** `ch_roblox_model_worldpivot_ignored_when_primarypart_set`, `ch_phaser_arcade_body_rotation_does_not_rotate_body_shape`, `ch_phaser_matter_body_on_container_child_ignores_container`.
+
+**Backlog assignments:** `D06.4-023`.
+
+**Meta-thought:** Compare the physics or pivot transform with the visible transform after rotation, parenting or pivot changes.
+
+**Hypotheses:** 
+
+### Wave 43 cross-domain links
+
+- `ch_roblox_model_worldpivot_ignored_when_primarypart_set` (D06) **pairs_with** `fm_rojo_build_model_pivot_wrong_without_primarypart` (D01): Model pivots depend on whether PrimaryPart is set.
+- `ch_phaser_matter_body_on_container_child_ignores_container` (D06) **pairs_with** `ch_phaser_matterjs_negative_scale_collision_inversion` (D03): Matter bodies can disagree with the displayed transform.
+
 ### Cross-domain links
 
 Typed edges that connect this domain to other domains after the Wave 3 merge. Hypothesis links are untested.
@@ -3565,7 +3640,7 @@ Added by Wave 32 thin-coverage research (December 30, 2026). Each entry mirrors 
 - **Self-check (runtime):** In a play test, sit in the seat, press throttle, and check wheel rotation; trace the joints between the seat and each motor. Pass when: Every driven motor is joined to the seat by rigid connections, or is driven by script, and the vehicle moves.
 - **Micro-insights:** Synopsis: Movement helpers that act only under documented conditions (syn_D06_6_w42). API names were checked against Roblox creator-docs as cached on 2027-01-01.
 - **Linked challenges:** `pairs_with` `ch_roblox_vehicle_driver_ownership`: Both concern Roblox vehicle control.
-- **Playbooks:** [roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md](../../engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md#wave-42-troubleshooting)
+- **Playbooks:** [roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md](../../engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md#wave-43-troubleshooting)
 - **Sources:** [1](https://create.roblox.com/docs/reference/engine/classes/VehicleSeat)
 - **Attribution:** Roblox Creator Documentation, licensed CC BY 4.0 (code samples MIT); content paraphrased
 
@@ -3577,7 +3652,7 @@ Added by Wave 32 thin-coverage research (December 30, 2026). Each entry mirrors 
 - **Self-check (runtime):** In a play test, log ActiveController and observe whether the character responds; remove the floor under a GroundController and confirm the character stops being controlled. Pass when: The active controller responds whenever it is set, or the missing condition is detected and handled.
 - **Micro-insights:** Synopsis: Character state readings and bodies moved by tweens (syn_D06_4_w42). API names were checked against Roblox creator-docs as cached on 2027-01-01.
 - **Linked challenges:** `pairs_with` `ch_roblox_climbcontroller_needs_climb_sensor`: ControllerManager controllers only act when their conditions are met.
-- **Playbooks:** [roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md](../../engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md#wave-42-troubleshooting)
+- **Playbooks:** [roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md](../../engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md#wave-43-troubleshooting)
 - **Sources:** [1](https://create.roblox.com/docs/reference/engine/classes/ControllerManager), [2](https://create.roblox.com/docs/reference/engine/classes/GroundController)
 - **Attribution:** Roblox Creator Documentation, licensed CC BY 4.0 (code samples MIT); content paraphrased
 
@@ -3588,7 +3663,7 @@ Added by Wave 32 thin-coverage research (December 30, 2026). Each entry mirrors 
 - **Fix:** Assign a ControllerPartSensor to ControllerManager.ClimbSensor, place it so it detects the climbable surface, and for ladders set its SensorMode to a ladder mode so ladder search settings apply.
 - **Self-check (runtime):** In a play test, read ClimbSensor and its detected surface while the character tries to climb. Pass when: The climb sensor detects the surface and the character climbs.
 - **Micro-insights:** Synopsis: Movement helpers that act only under documented conditions (syn_D06_6_w42). API names were checked against Roblox creator-docs as cached on 2027-01-01.
-- **Playbooks:** [roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md](../../engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md#wave-42-troubleshooting)
+- **Playbooks:** [roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md](../../engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md#wave-43-troubleshooting)
 - **Sources:** [1](https://create.roblox.com/docs/reference/engine/classes/ClimbController), [2](https://create.roblox.com/docs/reference/engine/classes/ControllerManager), [3](https://create.roblox.com/docs/reference/engine/classes/ControllerPartSensor)
 - **Attribution:** Roblox Creator Documentation, licensed CC BY 4.0 (code samples MIT); content paraphrased
 
@@ -3599,7 +3674,7 @@ Added by Wave 32 thin-coverage research (December 30, 2026). Each entry mirrors 
 - **Fix:** Make sure the character collides with the floor. Use Humanoid:GetState() to detect swimming, and treat Air as not grounded.
 - **Self-check (runtime):** In a play test, log FloorMaterial while standing, while a character part has CanCollide false, and while swimming; compare with GetState(). Pass when: FloorMaterial reports the floor when grounded, and swimming is detected through GetState().
 - **Micro-insights:** Synopsis: Character state readings and bodies moved by tweens (syn_D06_4_w42). API names were checked against Roblox creator-docs as cached on 2027-01-01.
-- **Playbooks:** [roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md](../../engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md#wave-42-troubleshooting)
+- **Playbooks:** [roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md](../../engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md#wave-43-troubleshooting)
 - **Sources:** [1](https://create.roblox.com/docs/reference/engine/classes/Humanoid)
 - **Attribution:** Roblox Creator Documentation, licensed CC BY 4.0 (code samples MIT); content paraphrased
 
@@ -3610,7 +3685,7 @@ Added by Wave 32 thin-coverage research (December 30, 2026). Each entry mirrors 
 - **Fix:** Set acceleration to zero when input stops so drag can decelerate the body, or use damping deliberately and tune values for it.
 - **Self-check (runtime):** In a browser test, hold acceleration and log velocity with drag set, then release and check that the body slows. Pass when: The body decelerates when acceleration is zero and the movement feel matches the design.
 - **Micro-insights:** Synopsis: Movement helpers that act only under documented conditions (syn_D06_6_w42). API names were checked against Phaser 4.3.0.
-- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-42-troubleshooting)
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-43-troubleshooting)
 - **Sources:** [1](https://github.com/phaserjs/phaser/blob/v4.3.0/src/physics/arcade/Body.js)
 - **Attribution:** Phaser 4.3.0 source and documentation comments, licensed MIT; content paraphrased
 
@@ -3622,7 +3697,7 @@ Added by Wave 32 thin-coverage research (December 30, 2026). Each entry mirrors 
 - **Self-check (runtime):** In a browser test, tween a body into a wall with and without directControl and check for a collision. Pass when: Tweened or path-moved bodies collide as intended.
 - **Micro-insights:** Synopsis: Character state readings and bodies moved by tweens (syn_D06_4_w42). API names were checked against Phaser 4.3.0.
 - **Linked challenges:** `pairs_with` `ch_phaser_arcade_drag_ignored_while_accelerating`: Arcade body motion depends on how velocity is produced.
-- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-42-troubleshooting)
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-43-troubleshooting)
 - **Sources:** [1](https://github.com/phaserjs/phaser/blob/v4.3.0/src/physics/arcade/Body.js)
 - **Attribution:** Phaser 4.3.0 source and documentation comments, licensed MIT; content paraphrased
 
@@ -3634,7 +3709,7 @@ Added by Wave 32 thin-coverage research (December 30, 2026). Each entry mirrors 
 - **Self-check (runtime):** In a play test, log tween PlaybackState changes and flag tweens cancelled before reaching their goal while another tween targets the same property. Pass when: No tween is cancelled unintentionally by another tween on the same property.
 - **Micro-insights:** Synopsis: Movement helpers that act only under documented conditions (syn_D06_6_w42). API names were checked against Roblox creator-docs as cached on 2027-01-01.
 - **Linked challenges:** `pairs_with` `ch_roblox_heartbeat_waypoint_distance_overshoot_and_tween_fight`: Both concern tweens fighting other writes.; `pairs_with` `ch_phaser_timeline_pause_leaves_started_tweens_running`: Tween playback state differs from what callers expect.
-- **Playbooks:** [roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md](../../engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md#wave-42-troubleshooting)
+- **Playbooks:** [roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md](../../engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md#wave-43-troubleshooting)
 - **Sources:** [1](https://create.roblox.com/docs/reference/engine/classes/TweenBase), [2](https://create.roblox.com/docs/reference/engine/classes/Tween)
 - **Attribution:** Roblox Creator Documentation, licensed CC BY 4.0 (code samples MIT); content paraphrased
 
@@ -3646,6 +3721,106 @@ Added by Wave 32 thin-coverage research (December 30, 2026). Each entry mirrors 
 - **Self-check (runtime):** In a WebXR session or emulator, point the controller at several pitches and heights and record the landing distance for each parabolicCheckRadius value. Pass when: Landing distances across tested angles and heights match the intended teleport range.
 - **Micro-insights:** Synopsis: Movement helpers that act only under documented conditions (syn_D06_6_w42). API names were checked against Babylon.js 9.40.0.
 - **Linked challenges:** `pairs_with` `ch_vr_teleport_arc_targeting`: Teleport arc tuning affects where the player lands.
-- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-42-troubleshooting), [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-42-troubleshooting)
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-43-troubleshooting), [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-43-troubleshooting)
 - **Sources:** [1](https://github.com/BabylonJS/Babylon.js/blob/9.40.0/packages/dev/core/src/XR/features/WebXRControllerTeleportation.ts)
 - **Attribution:** Babylon.js 9.40.0 source and documentation comments, licensed Apache-2.0; content paraphrased
+
+## Wave 43: Challenge Playbook & Micro-Insights
+
+### A Roblox character cannot sit back on the same Seat right after getting out (`ch_roblox_seat_resit_cooldown_blocks_quick_return`)
+- **Platforms / Engine / Language:** roblox | `roblox` | luau
+- **Symptom:** A player jumps out of a seat or vehicle seat and immediately tries to sit again, but the character does not sit for a short time.
+- **Root cause:** Seats have a cooldown, currently 3 seconds, on a per-character per-seat basis: once a character has gotten out of a seat, it cannot sit back on the same seat for 3 seconds. The documentation says this cooldown behavior may change and should not be relied upon by developers.
+- **Fix:** Design seat and vehicle exits so a short delay before sitting again is acceptable, and do not build gameplay timing that depends on the cooldown length.
+- **Self-check (runtime):** Have a character leave a seat and touch it again after 0.5, 2 and 4 seconds, and record when sitting succeeds. Pass when: Gameplay does not depend on re-sitting immediately or on a specific cooldown length.
+- **Micro-insights:** Synopsis: Character movement helpers overridden or ignored (syn_D06_6_w43). Consider but test: forcing the sit with Seat:Sit() right after exit may bypass the touch cooldown. Test: leave a seat, call Seat:Sit(humanoid) within one second, and check whether the SeatWeld is created. API names were checked against Roblox creator-docs as cached on 2027-01-01.
+- **Linked challenges:** `pairs_with` `ch_roblox_humanoid_sit_without_seat_trips_character`: Sitting behavior depends on seat state and timing.; `pairs_with` `ch_roblox_vehicleseat_ignores_hinge_connected_wheels`: Seat behavior has documented limits that vehicle designs must respect.
+- **Playbooks:** [roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md](../../engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md#wave-43-troubleshooting)
+- **Sources:** [1](https://create.roblox.com/docs/reference/engine/classes/Seat)
+- **Attribution:** Roblox Creator Documentation, licensed CC BY 4.0 (code samples MIT); content paraphrased
+
+### A single Roblox Humanoid:Move call is overwritten on the next frame by the default control script (`ch_roblox_humanoid_move_overwritten_by_default_control_script`)
+- **Platforms / Engine / Language:** roblox | `roblox` | luau
+- **Symptom:** A script calls Humanoid:Move once to push or steer a player's character, and the character stops or ignores it almost immediately.
+- **Root cause:** When Humanoid:Move is called, the Humanoid moves until the method is called again, but the call is overwritten in the next frame by Roblox's default character control script.
+- **Fix:** Call Humanoid:Move every frame, for example from RunService:BindToRenderStep, while the scripted movement should continue, or replace the default control scripts in StarterPlayerScripts. If calling Move on the server, do so only when the server has network ownership of the humanoid's assembly.
+- **Self-check (runtime):** Call Move once and log the humanoid's movement direction over the next frames; then call it every frame and compare. Pass when: Scripted movement lasts as long as intended, because Move is repeated each frame or the default controls are replaced.
+- **Micro-insights:** Synopsis: Character movement helpers overridden or ignored (syn_D06_6_w43). API names were checked against Roblox creator-docs as cached on 2027-01-01.
+- **Failed attempt (context_mismatch):** Calling Humanoid:Move once for scripted movement. The default character control script overwrites the Move call on the next frame, so movement stops unless Move is repeated or the controls are replaced.
+- **Linked challenges:** `pairs_with` `ch_roblox_controllermanager_activecontroller_not_actually_active`: Default character control can override scripted movement.
+- **Playbooks:** [roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md](../../engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md#wave-43-troubleshooting)
+- **Sources:** [1](https://create.roblox.com/docs/reference/engine/classes/Humanoid)
+- **Attribution:** Roblox Creator Documentation, licensed CC BY 4.0 (code samples MIT); content paraphrased
+
+### Changing Roblox ClimbController.AccelerationTime does not change climbing (`ch_roblox_climbcontroller_accelerationtime_has_no_runtime_effect`)
+- **Platforms / Engine / Language:** roblox | `roblox` | luau
+- **Symptom:** A climbing setup tunes ClimbController.AccelerationTime to make climbing start faster or slower, but climbing speed behaves the same.
+- **Root cause:** ClimbController.AccelerationTime currently has no runtime effect. ClimbController derives target speed from the requested move velocity and ControllerBase.MoveSpeedFactor and does not read AccelerationTime.
+- **Fix:** Tune climbing speed with the requested move velocity and ControllerBase.MoveSpeedFactor instead of AccelerationTime.
+- **Self-check (runtime):** Climb a ladder with different AccelerationTime values and record time to reach top speed; then change MoveSpeedFactor and compare. Pass when: Climbing speed is tuned through values the controller reads, and no design depends on AccelerationTime.
+- **Micro-insights:** Synopsis: Character movement helpers overridden or ignored (syn_D06_6_w43). API names were checked against Roblox creator-docs as cached on 2027-01-01.
+- **Linked challenges:** `pairs_with` `ch_roblox_climbcontroller_needs_climb_sensor`: ClimbController behavior depends on which properties and sensors it reads.
+- **Playbooks:** [roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md](../../engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md#wave-43-troubleshooting)
+- **Sources:** [1](https://create.roblox.com/docs/reference/engine/classes/ClimbController)
+- **Attribution:** Roblox Creator Documentation, licensed CC BY 4.0 (code samples MIT); content paraphrased
+
+### Roblox Explosion force does not fall off with distance inside the blast radius (`ch_roblox_explosion_blastpressure_same_force_regardless_of_distance`)
+- **Platforms / Engine / Language:** roblox | `roblox` | luau
+- **Symptom:** Parts near the edge of an explosion are pushed as hard as parts at the center, so knockback feels wrong or objects fly too far.
+- **Root cause:** Explosion.BlastPressure determines the force applied to BaseParts within Explosion.BlastRadius, but the force currently does not vary based on distance from Explosion.Position. Unanchored parts accelerate equally away from the origin regardless of distance, provided they are within the blast radius. BlastPressure also does not determine which joints break; that depends on DestroyJointRadiusPercent.
+- **Fix:** If knockback should fall off with distance, set BlastPressure to 0 and apply custom impulses in the Explosion.Hit event based on distance. Use DestroyJointRadiusPercent to control joint breaking separately.
+- **Self-check (runtime):** Place unanchored parts at several distances inside the blast radius, trigger the explosion, and compare their velocity changes. Pass when: Knockback matches the intended distance falloff, either because equal force is acceptable or because custom impulses are applied.
+- **Micro-insights:** Synopsis: Explosion force that does not fall off with distance (syn_D06_1_w43). API names were checked against Roblox creator-docs as cached on 2027-01-01.
+- **Linked challenges:** `pairs_with` `ch_knockback_ignores_target_mass_and_walls`: Knockback strength depends on how force is applied.
+- **Playbooks:** [roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md](../../engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md#wave-43-troubleshooting)
+- **Sources:** [1](https://create.roblox.com/docs/reference/engine/classes/Explosion)
+- **Attribution:** Roblox Creator Documentation, licensed CC BY 4.0 (code samples MIT); content paraphrased
+
+### Roblox Humanoid:UnequipTools does not unequip tools from NPCs (`ch_roblox_unequiptools_does_nothing_for_npc_humanoids`)
+- **Platforms / Engine / Language:** roblox | `roblox` | luau
+- **Symptom:** A script calls UnequipTools on an NPC humanoid to make it drop or put away its tool, but the tool stays equipped.
+- **Root cause:** Tools can be equipped by NPCs, but Humanoid:UnequipTools only works on a Humanoid with a corresponding Player, because a Backpack object is required to parent the unequipped Tool to.
+- **Fix:** For NPCs, move the equipped Tool out of the character directly, for example by parenting it to a storage container or destroying it, and clear any NPC grip state the game keeps.
+- **Self-check (runtime):** Equip a tool on an NPC and on a player, call UnequipTools on both, and check whether each tool leaves the character. Pass when: NPC tools are removed by explicit reparenting, and player tools still unequip through UnequipTools.
+- **Micro-insights:** Synopsis: NPC tools that cannot be unequipped the player way (syn_D06_3_w43). API names were checked against Roblox creator-docs as cached on 2027-01-01.
+- **Linked challenges:** `pairs_with` `ch_roblox_tool_equipped_not_fired_without_handle`: Tool APIs have requirements that silently prevent the expected result.
+- **Playbooks:** [roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md](../../engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md#wave-43-troubleshooting)
+- **Sources:** [1](https://create.roblox.com/docs/reference/engine/classes/Humanoid)
+- **Attribution:** Roblox Creator Documentation, licensed CC BY 4.0 (code samples MIT); content paraphrased
+
+### Setting Roblox Model.WorldPivot has no effect when the model has a PrimaryPart (`ch_roblox_model_worldpivot_ignored_when_primarypart_set`)
+- **Platforms / Engine / Language:** roblox | `roblox` | luau
+- **Symptom:** A script sets Model.WorldPivot to move the pivot used by PivotTo, but the model still rotates or moves around a different point.
+- **Root cause:** Model.WorldPivot determines the pivot of a Model that does not have a PrimaryPart. If the Model does have a PrimaryPart, the pivot equals the pivot of that primary part, and WorldPivot is ignored.
+- **Fix:** Either clear Model.PrimaryPart and set WorldPivot, or set the PrimaryPart's pivot instead. Remember that models whose parts are joined by joints and moved by physics should keep a PrimaryPart so the pivot follows the parts.
+- **Self-check (runtime):** Set WorldPivot on models with and without a PrimaryPart, call GetPivot, and compare the result with the requested pivot. Pass when: GetPivot returns the intended pivot for each model.
+- **Micro-insights:** Synopsis: Pivots and physics bodies that follow a different transform (syn_D06_4_w43). API names were checked against Roblox creator-docs as cached on 2027-01-01.
+- **Failed attempt (context_mismatch):** Setting Model.WorldPivot on a model that has a PrimaryPart. When PrimaryPart is set, the model pivot equals the PrimaryPart pivot and WorldPivot is ignored.
+- **Linked challenges:** `pairs_with` `fm_rojo_build_model_pivot_wrong_without_primarypart`: Model pivots depend on whether PrimaryPart is set.
+- **Playbooks:** [roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md](../../engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md#wave-43-troubleshooting)
+- **Sources:** [1](https://create.roblox.com/docs/reference/engine/classes/Model)
+- **Attribution:** Roblox Creator Documentation, licensed CC BY 4.0 (code samples MIT); content paraphrased
+
+### Rotating a Phaser Arcade Physics body does not rotate its collision shape (`ch_phaser_arcade_body_rotation_does_not_rotate_body_shape`)
+- **Platforms / Engine / Language:** web | `phaser` | js_ts
+- **Symptom:** A rotated sprite with an Arcade body collides as if it were still upright, so corners overlap or gaps appear.
+- **Root cause:** An Arcade body's rotation controls the angle of its Game Object, but it does not rotate the body's own geometry, which is always an axis-aligned rectangle or a circle.
+- **Fix:** Use circle bodies for rotating objects where possible, size rectangular bodies to be acceptable at any angle, or use Matter Physics when rotated collision shapes are required.
+- **Self-check (runtime):** Rotate a sprite with a rectangular Arcade body next to a wall and record overlaps at several angles; compare with a circle body. Pass when: Collisions match the visible shape closely enough at every rotation the object can have.
+- **Micro-insights:** Synopsis: Pivots and physics bodies that follow a different transform (syn_D06_4_w43). API names were checked against Phaser 4.3.0.
+- **Linked challenges:** `pairs_with` `ch_phaser_arcade_static_body_not_updated_after_origin_change`: Arcade body geometry can differ from the visible object transform.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-43-troubleshooting)
+- **Sources:** [1](https://github.com/phaserjs/phaser/blob/v4.3.0/src/physics/arcade/Body.js)
+- **Attribution:** Phaser 4.3.0 source and documentation comments, licensed MIT; content paraphrased
+
+### A Matter Physics body on a Phaser Container child is offset from the visible child (`ch_phaser_matter_body_on_container_child_ignores_container`)
+- **Platforms / Engine / Language:** web | `phaser` | js_ts
+- **Symptom:** A child inside a moved Container looks right, but its Matter body collides somewhere else.
+- **Root cause:** A Matter Physics body on a child does not factor in the Container at all, so it is offset if the Container, or any of its ancestors, is positioned anywhere other than 0 x 0. Arcade bodies on children work only while the Container and its ancestors are not rotated or scaled.
+- **Fix:** Give the Matter body to the Container instead of the child, or keep physics objects out of moved Containers.
+- **Self-check (runtime):** Put a Matter-enabled child in a Container placed away from the origin, and compare the body's position with the child's world position. Pass when: Physics bodies line up with the visible objects, including children of moved Containers.
+- **Micro-insights:** Synopsis: Pivots and physics bodies that follow a different transform (syn_D06_4_w43). API names were checked against Phaser 4.3.0.
+- **Linked challenges:** `pairs_with` `ch_phaser_matterjs_negative_scale_collision_inversion`: Matter bodies can disagree with the displayed transform.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-43-troubleshooting)
+- **Sources:** [1](https://github.com/phaserjs/phaser/blob/v4.3.0/src/gameobjects/container/Container.js)
+- **Attribution:** Phaser 4.3.0 source and documentation comments, licensed MIT; content paraphrased

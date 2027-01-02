@@ -1204,6 +1204,69 @@ Licensing and repository rules fail when labels are trusted: MPL libraries need 
 
 **Meta-thought:** Run the self-check on each node: reproduce the failure, apply the fix, and confirm the pass condition.
 
+### Wave 43 domain synopsis: D15
+
+D15: Server-only calls, data encoding rules, secret availability, network limits and chat limits can fail silently or hang.
+
+**Domain meta-thought (steward-D15):** Run awards and secrets on the server, validate encoded tables and URLs, avoid waiting forever on clients, and check chat delivery and filtering.
+
+### Wave 43: Server-side awards and bans with scope rules (syn_D15_3_w43)
+
+*D15.3 Platform Policies, Child Safety & Content Screening; synthesized for lead-D15-3 and steward-D15.*
+
+BadgeService:AwardBadgeAsync must run on the server and needs the player connected, the badge enabled and the place in the badge's experience. Players:UnbanAsync only lifts bans with the same ApplyToUniverse scope, and only this method overrides a device block.
+
+**Setup conditions:** roblox (creator docs, January 1, 2027).
+
+**Nodes:** `ch_roblox_awardbadge_must_run_on_server`, `ch_roblox_unban_only_affects_bans_with_same_scope`.
+
+**Backlog assignments:** `D15.3-011`.
+
+**Meta-thought:** Run award and moderation calls on the server and match the scope used when the record was created.
+
+**Hypotheses:** 
+
+### Wave 43: Data, secrets and remote calls with hidden limits (syn_D15_4_w43)
+
+*D15.4 Privacy, Telemetry & Repo Hygiene; synthesized for lead-D15-4 and steward-D15.*
+
+Roblox data and network calls fail quietly or hang under documented limits. JSONEncode drops string keys when a table mixes string and number keys. Secrets are unavailable in local playtesting and from client scripts. HttpService supports only HTTPS and blocks most ports below 1024. RemoteFunction:InvokeClient can yield the server forever if the client never answers.
+
+**Setup conditions:** roblox (creator docs, January 1, 2027).
+
+**Nodes:** `ch_roblox_jsonencode_drops_string_keys_when_table_mixes_keys`, `ch_roblox_secrets_unavailable_in_local_playtest_and_client`, `ch_roblox_httpservice_https_only_and_blocked_ports`, `ch_roblox_invokeclient_can_hang_or_error_on_server`.
+
+**Backlog assignments:** `D15.4-011`.
+
+**Meta-thought:** Validate encoded data, keep secrets on live servers, check URL rules, and never let server logic wait indefinitely on a client.
+
+**Hypotheses:** 
+
+### Wave 43: Chat messages that are unfiltered or silently dropped (syn_D15_5_w43)
+
+*D15.5 UGC, Chat Moderation & Player Safety; synthesized for lead-D15-5 and steward-D15.*
+
+TextChannel:DisplaySystemMessage is client-only and its text is not automatically filtered or localized. TextChannel:SendAsync drops a message whose metadata exceeds 200 characters and returns empty Text and Metadata to the sender.
+
+**Setup conditions:** roblox (creator docs, January 1, 2027).
+
+**Nodes:** `ch_roblox_textchannel_system_message_not_filtered_or_localized`, `ch_roblox_sendasync_metadata_over_200_characters_not_delivered`.
+
+**Backlog assignments:** `D15.5-010`.
+
+**Meta-thought:** Filter any player text shown in system messages and check send results for dropped messages.
+
+**Hypotheses:** 
+
+### Wave 43 cross-domain links
+
+- `ch_roblox_awardbadge_must_run_on_server` (D15) **pairs_with** `fm_roblox_disabled_badge_cannot_be_awarded` (D16): Awarding a badge requires the server and an enabled badge.
+- `ch_roblox_jsonencode_drops_string_keys_when_table_mixes_keys` (D15) **same_root_cause** `fm_roblox_datastore_unsavable_data_silent` (D12): Mixed string and number keys cause data to be dropped or rejected.
+- `ch_roblox_jsonencode_drops_string_keys_when_table_mixes_keys` (D15) **pairs_with** `ch_godot_json_save_numeric_keys_lost` (D02): JSON key types can change or disappear across encoding.
+- `ch_roblox_httpservice_https_only_and_blocked_ports` (D15) **pairs_with** `fm_roblox_http_requests_disabled_by_default` (D01): HTTP requests fail when settings or URL rules are not met.
+- `ch_roblox_invokeclient_can_hang_or_error_on_server` (D15) **pairs_with** `fm_roblox_bindable_tables_are_copied_and_last_oninvoke_wins` (D01): Callback-style remote calls have failure modes the caller must handle.
+- `ch_roblox_textchannel_system_message_not_filtered_or_localized` (D15) **pairs_with** `fm_rojo_legacy_chat_in_built_place_needs_textchatservice` (D01): Text chat behavior depends on the chat system and message path.
+
 ### Cross-domain links
 
 Typed edges that connect this domain to other domains after the Wave 3 merge. Hypothesis links are untested.
@@ -1983,4 +2046,101 @@ Added by Wave 30 thin-coverage research (December 30, 2026). Each entry mirrors 
 - **Micro-insights:** When CreateDefaultTextChannels is true, Roblox creates RBXGeneral and RBXSystem automatically; custom channels should not reuse those names. Add users with TextChannel:AddUserAsync().
 - **Playbooks:** [roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md](../../engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md#wave-37-troubleshooting)
 - **Sources:** [1](https://raw.githubusercontent.com/Roblox/creator-docs/main/content/en-us/chat/in-experience-text-chat.md)
+- **Attribution:** Roblox Creator Documentation, licensed CC BY 4.0 (code samples MIT); content paraphrased
+
+## Wave 43: Challenge Playbook & Micro-Insights
+
+### Roblox BadgeService:AwardBadgeAsync fails or is unsafe when called from the client (`ch_roblox_awardbadge_must_run_on_server`)
+- **Platforms / Engine / Language:** roblox | `roblox` | luau
+- **Symptom:** A badge is not awarded after a player finishes a goal, or the award call is placed in a LocalScript.
+- **Root cause:** A badge must be awarded from a server script (a Script with RunContext Server or Legacy) or a ModuleScript required by one, not from a client script. The player must be connected, must not already have the badge, the place must belong to the experience associated with the badge, and the badge must be enabled.
+- **Fix:** Award badges on the server after the server has verified the goal. Check BadgeService:GetBadgeInfoAsync for IsEnabled, and respect the rate limit of 50 + 35 times the number of users per minute.
+- **Self-check (runtime):** Scan scripts for AwardBadgeAsync and flag calls in LocalScripts or client-context scripts; complete the goal in a server test and confirm the badge is awarded once. Pass when: All AwardBadgeAsync calls run on the server after server-side checks, and eligible players receive the badge.
+- **Micro-insights:** Synopsis: Server-side awards and bans with scope rules (syn_D15_3_w43). API names were checked against Roblox creator-docs as cached on 2027-01-01.
+- **Linked challenges:** `pairs_with` `fm_roblox_disabled_badge_cannot_be_awarded`: Awarding a badge requires the server and an enabled badge.
+- **Playbooks:** [roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md](../../engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md#wave-43-troubleshooting)
+- **Sources:** [1](https://create.roblox.com/docs/reference/engine/classes/BadgeService)
+- **Attribution:** Roblox Creator Documentation, licensed CC BY 4.0 (code samples MIT); content paraphrased
+
+### Roblox HttpService:JSONEncode silently drops string keys from a table that also has numeric keys (`ch_roblox_jsonencode_drops_string_keys_when_table_mixes_keys`)
+- **Platforms / Engine / Language:** roblox | `roblox` | luau
+- **Symptom:** Saved or sent JSON is missing named fields, although the Luau table contained them.
+- **Root cause:** When encoding, keys of the table must be strings or numbers. If a table contains both, an array takes priority and string keys are ignored. An empty table encodes as an empty JSON array.
+- **Fix:** Keep each table either a pure array or a pure dictionary before encoding. Move list data and named fields into separate tables, and check decoded results for expected keys.
+- **Self-check (runtime):** Encode sample tables that mix numeric and string keys, decode them, and compare with the original keys. Pass when: No encoded table mixes numeric and string keys, and all expected fields survive a round trip.
+- **Micro-insights:** Synopsis: Data, secrets and remote calls with hidden limits (syn_D15_4_w43). API names were checked against Roblox creator-docs as cached on 2027-01-01.
+- **Linked challenges:** `same_root_cause` `fm_roblox_datastore_unsavable_data_silent`: Mixed string and number keys cause data to be dropped or rejected.; `pairs_with` `ch_godot_json_save_numeric_keys_lost`: JSON key types can change or disappear across encoding.
+- **Playbooks:** [roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md](../../engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md#wave-43-troubleshooting)
+- **Sources:** [1](https://create.roblox.com/docs/reference/engine/classes/HttpService)
+- **Attribution:** Roblox Creator Documentation, licensed CC BY 4.0 (code samples MIT); content paraphrased
+
+### A Roblox unban does not lift a ban made with a different ApplyToUniverse scope (`ch_roblox_unban_only_affects_bans_with_same_scope`)
+- **Platforms / Engine / Language:** roblox | `roblox` | luau
+- **Symptom:** A moderator unbans a player, but the player is still banned.
+- **Root cause:** Unbans only take effect on bans with the same ApplyToUniverse scope. A universe-level unban does not invalidate a place-level ban, and the opposite also holds. Unbanning through the Open Cloud API or Creator Hub does not lift a device block, while Players:UnbanAsync overrides the device block for the unbanned player.
+- **Fix:** Unban with the same ApplyToUniverse value used for the ban, and use Players:UnbanAsync when a device block from the ban should be lifted. Players.BanningEnabled must be enabled in Studio for the ban API.
+- **Self-check (runtime):** Ban a test user at place scope, unban at universe scope, and check ban history; then unban at place scope and check again. Pass when: Unbans use the matching scope, and players who should be unbanned can rejoin.
+- **Micro-insights:** Synopsis: Server-side awards and bans with scope rules (syn_D15_3_w43). API names were checked against Roblox creator-docs as cached on 2027-01-01.
+- **Playbooks:** [roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md](../../engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md#wave-43-troubleshooting)
+- **Sources:** [1](https://create.roblox.com/docs/reference/engine/classes/Players)
+- **Attribution:** Roblox Creator Documentation, licensed CC BY 4.0 (code samples MIT); content paraphrased
+
+### Roblox secrets store returns an error during local playtesting or from a client script (`ch_roblox_secrets_unavailable_in_local_playtest_and_client`)
+- **Platforms / Engine / Language:** roblox | `roblox` | luau
+- **Symptom:** HttpService:GetSecret fails with a missing-secret error in a Studio play test, or when called on the client.
+- **Root cause:** For security reasons, the secrets store for each game is only available to live servers or collaborative testing environments. Accessing a secret during local playtesting gives a missing-secret error, and the same error appears when secrets are accessed from a client script.
+- **Fix:** Read secrets only in server scripts. For local playtesting, add local secrets under File, Experience Settings, Security, Local Secrets, or test in collaborative testing. Never send secret values to clients.
+- **Self-check (runtime):** Call GetSecret from a server script in local playtesting without and with a local secret, and from a client script, and record the results. Pass when: Secrets are read only on the server, local tests have local secrets configured, and no secret is exposed to clients.
+- **Micro-insights:** Synopsis: Data, secrets and remote calls with hidden limits (syn_D15_4_w43). API names were checked against Roblox creator-docs as cached on 2027-01-01.
+- **Linked challenges:** `pairs_with` `ch_roblox_secrets_store_keeps_api_keys_out_of_scripts`: Secrets must be read on the server and are limited by environment.
+- **Playbooks:** [roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md](../../engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md#wave-43-troubleshooting)
+- **Sources:** [1](https://create.roblox.com/docs/cloud-services/secrets)
+- **Attribution:** Roblox Creator Documentation, licensed CC BY 4.0 (code samples MIT); content paraphrased
+
+### Roblox HttpService requests fail for plain HTTP or blocked ports (`ch_roblox_httpservice_https_only_and_blocked_ports`)
+- **Platforms / Engine / Language:** roblox | `roblox` | luau
+- **Symptom:** A server request to an external service fails with 403 Forbidden or ERR_ACCESS_DENIED, or cannot use HTTP.
+- **Root cause:** HttpService supports only the HTTPS protocol. Port 1194 and any port below 1024 except 80 and 443 cannot be used; blocked ports return 403 Forbidden or ERR_ACCESS_DENIED. HTTP requests are also disabled until Allow HTTP Requests is enabled in Experience Settings.
+- **Fix:** Use HTTPS endpoints on an allowed port, enable Allow HTTP Requests, and handle request errors with pcall and backoff.
+- **Self-check (runtime):** Send test requests to an HTTPS endpoint, an HTTP endpoint and an endpoint on a blocked port, and record success or error. Pass when: All HttpService calls use HTTPS on allowed ports, and failures are handled.
+- **Micro-insights:** Synopsis: Data, secrets and remote calls with hidden limits (syn_D15_4_w43). API names were checked against Roblox creator-docs as cached on 2027-01-01.
+- **Linked challenges:** `pairs_with` `fm_roblox_http_requests_disabled_by_default`: HTTP requests fail when settings or URL rules are not met.; `pairs_with` `ch_roblox_secrets_store_keeps_api_keys_out_of_scripts`: Server HTTP calls often carry secrets and must follow HttpService limits.
+- **Playbooks:** [roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md](../../engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md#wave-43-troubleshooting)
+- **Sources:** [1](https://create.roblox.com/docs/cloud-services/http-service)
+- **Attribution:** Roblox Creator Documentation, licensed CC BY 4.0 (code samples MIT); content paraphrased
+
+### Roblox RemoteFunction:InvokeClient can hang the server or raise client errors on the server (`ch_roblox_invokeclient_can_hang_or_error_on_server`)
+- **Platforms / Engine / Language:** roblox | `roblox` | luau
+- **Symptom:** A server script asks a client for a value through a RemoteFunction and the server thread never continues, or the server errors when the client errors or leaves.
+- **Root cause:** If the client does not return a value, the server yields forever. If the client throws an error, the server throws the error too, and if the client disconnects while being invoked, InvokeClient throws an error. The documentation recommends RemoteEvent:FireClient when no result is needed.
+- **Fix:** Avoid InvokeClient where possible; send a RemoteEvent to the client and have the client reply with a RemoteEvent that the server validates. If InvokeClient is required, wrap it in pcall and do not rely on the client answering.
+- **Self-check (runtime):** Make a client ignore an InvokeClient call, throw an error, and leave during the call, and observe the server thread and errors. Pass when: No server thread can be stuck forever by a client, and client errors or disconnects are handled.
+- **Micro-insights:** Synopsis: Data, secrets and remote calls with hidden limits (syn_D15_4_w43). API names were checked against Roblox creator-docs as cached on 2027-01-01.
+- **Linked challenges:** `pairs_with` `fm_roblox_bindable_tables_are_copied_and_last_oninvoke_wins`: Callback-style remote calls have failure modes the caller must handle.
+- **Playbooks:** [roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md](../../engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md#wave-43-troubleshooting)
+- **Sources:** [1](https://create.roblox.com/docs/reference/engine/classes/RemoteFunction)
+- **Attribution:** Roblox Creator Documentation, licensed CC BY 4.0 (code samples MIT); content paraphrased
+
+### Roblox TextChannel:DisplaySystemMessage shows text that is not filtered or localized (`ch_roblox_textchannel_system_message_not_filtered_or_localized`)
+- **Platforms / Engine / Language:** roblox | `roblox` | luau
+- **Symptom:** A system message includes player-written text, or appears untranslated, because it was shown with DisplaySystemMessage.
+- **Root cause:** TextChannel:DisplaySystemMessage displays a system message to the user. It can only be used in a LocalScript or a Script with RunContext Client, and messages are only visible to that user and are not automatically filtered or localized.
+- **Fix:** Only show trusted, developer-written text with DisplaySystemMessage. If a system message must include player-written text, filter that text first with TextService, and localize developer text before displaying it.
+- **Self-check (runtime):** Scan DisplaySystemMessage calls and flag any that include player-provided strings that are not filtered, or unlocalized developer strings in localized games. Pass when: System messages contain only filtered player text and localized developer text.
+- **Micro-insights:** Synopsis: Chat messages that are unfiltered or silently dropped (syn_D15_5_w43). API names were checked against Roblox creator-docs as cached on 2027-01-01.
+- **Linked challenges:** `pairs_with` `fm_rojo_legacy_chat_in_built_place_needs_textchatservice`: Text chat behavior depends on the chat system and message path.
+- **Playbooks:** [roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md](../../engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md#wave-43-troubleshooting)
+- **Sources:** [1](https://create.roblox.com/docs/reference/engine/classes/TextChannel)
+- **Attribution:** Roblox Creator Documentation, licensed CC BY 4.0 (code samples MIT); content paraphrased
+
+### A Roblox chat message is not delivered when its metadata is longer than 200 characters (`ch_roblox_sendasync_metadata_over_200_characters_not_delivered`)
+- **Platforms / Engine / Language:** roblox | `roblox` | luau
+- **Symptom:** A custom chat message sent with TextChannel:SendAsync never reaches other players, and the sender sees an empty message.
+- **Root cause:** The metadata argument of TextChannel:SendAsync has a limit of 200 characters. If it is longer, the message is not sent to other users, and the sender receives a TextChatMessage whose Metadata and Text properties are empty strings. SendAsync can only be used on the client, and only messages typed and sent by the user are delivered.
+- **Fix:** Keep metadata at or below 200 characters, and check the returned TextChatMessage for empty Text and Metadata to detect a rejected send.
+- **Self-check (runtime):** Send messages with metadata of 200 and 201 characters and check whether other clients receive them and what the sender receives. Pass when: All metadata is within 200 characters, and rejected sends are detected.
+- **Micro-insights:** Synopsis: Chat messages that are unfiltered or silently dropped (syn_D15_5_w43). API names were checked against Roblox creator-docs as cached on 2027-01-01.
+- **Linked challenges:** `pairs_with` `ch_roblox_textchannel_system_message_not_filtered_or_localized`: Both are client-only TextChannel calls with delivery or filtering limits.
+- **Playbooks:** [roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md](../../engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md#wave-43-troubleshooting)
+- **Sources:** [1](https://create.roblox.com/docs/reference/engine/classes/TextChannel)
 - **Attribution:** Roblox Creator Documentation, licensed CC BY 4.0 (code samples MIT); content paraphrased
