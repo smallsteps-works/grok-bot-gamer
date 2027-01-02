@@ -2446,7 +2446,7 @@ Added by Wave 32 thin-coverage research (December 30, 2026). Each entry mirrors 
 - **Self-check (runtime):** Record a short sound with Enable Input off, then on, and compare the recorded audio length and level. On iOS, repeat with the session category set to include recording. Pass when: The recording contains the sound only when audio input is enabled, and on iOS only when the session category includes recording.
 - **Micro-insights:** Synopsis: Recording and voice input that depend on a setting, thread or server assignment (syn_D10_5_w47). API names were checked against Godot 4.8 docs (godot-docs d9f779c) and Godot 4.8-stable source.
 - **Linked challenges:** `pairs_with` `ch_godot_audioeffectrecord_fails_in_single_thread_web_export_4_8`: Both are Godot recording failures caused by a setting or platform limit rather than the recorded sound.
-- **Playbooks:** [godot/PLAYBOOK.md](../../engines/godot/PLAYBOOK.md#wave-46-troubleshooting), [pc/PLAYBOOK.md](../../engines/pc/PLAYBOOK.md#wave-46-troubleshooting)
+- **Playbooks:** [godot/PLAYBOOK.md](../../engines/godot/PLAYBOOK.md#wave-47-troubleshooting), [pc/PLAYBOOK.md](../../engines/pc/PLAYBOOK.md#wave-47-troubleshooting)
 - **Sources:** [1](https://github.com/godotengine/godot-docs/blob/d9f779cf200bef3c865a76aa9b2e61cd90e85ed3/tutorials/audio/recording_with_microphone.rst), [2](https://github.com/godotengine/godot-docs/blob/d9f779cf200bef3c865a76aa9b2e61cd90e85ed3/classes/class_projectsettings.rst), [3](https://github.com/godotengine/godot-docs/blob/d9f779cf200bef3c865a76aa9b2e61cd90e85ed3/classes/class_audioserver.rst)
 - **Attribution:** Godot Engine documentation, licensed CC BY 3.0; content paraphrased
 
@@ -2458,7 +2458,7 @@ Added by Wave 32 thin-coverage research (December 30, 2026). Each entry mirrors 
 - **Self-check (runtime):** In a 4.8 web export with Use Threads off, start AudioEffectRecord, record a sound, stop, and check whether the returned recording contains audio. Repeat on a build that includes the fix. Pass when: The recording contains audio on the fixed build; on 4.8 single-threaded web the test records the failure.
 - **Micro-insights:** Synopsis: Recording and voice input that depend on a setting, thread or server assignment (syn_D10_5_w47). API names were checked against Godot 4.8 docs (godot-docs d9f779c) and Godot 4.8-stable source.
 - **Linked challenges:** `pairs_with` `fm_godot_web_sample_playback_bypasses_bus_effects`: Both are Godot web audio limits tied to the web export.; `pairs_with` `ch_godot_web_export_threads`: Both depend on whether a Godot web export uses threads.
-- **Playbooks:** [godot/PLAYBOOK.md](../../engines/godot/PLAYBOOK.md#wave-46-troubleshooting)
+- **Playbooks:** [godot/PLAYBOOK.md](../../engines/godot/PLAYBOOK.md#wave-47-troubleshooting)
 - **Sources:** [1](https://github.com/godotengine/godot/blob/6b1d9928daae3867beddb1110a99468b4b09cf34/servers/audio/effects/audio_effect_record.cpp), [2](https://github.com/godotengine/godot/blob/b729a56c899680fdc5093270d727c5c8f31479a9/servers/audio/effects/audio_effect_record.cpp), [3](https://github.com/godotengine/godot/pull/124673), [4](https://github.com/godotengine/godot/issues/102316)
 - **Attribution:** Godot Engine source, licensed MIT; content paraphrased
 
@@ -2470,7 +2470,7 @@ Added by Wave 32 thin-coverage research (December 30, 2026). Each entry mirrors 
 - **Self-check (runtime):** In a two-client test, set AudioDeviceInput.Player from a LocalScript to another player, then from the server, and check which player's microphone is heard. Repeat for AccessType with an allow-list. Pass when: The microphone and access rules replicate when Player and AccessType are assigned on the server.
 - **Micro-insights:** Synopsis: Recording and voice input that depend on a setting, thread or server assignment (syn_D10_5_w47). API names were checked against Roblox creator-docs 5ed90bf, current on 2027-01-02.
 - **Linked challenges:** `pairs_with` `ch_roblox_experience_notification_prompt_requires_canprompt_check`: Both are Roblox client and server boundaries where a call works only on the correct side.
-- **Playbooks:** [roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md](../../engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md#wave-46-troubleshooting)
+- **Playbooks:** [roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md](../../engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md#wave-47-troubleshooting)
 - **Sources:** [1](https://github.com/Roblox/creator-docs/blob/5ed90bf4acbcb49909df8471e15f7bb12870fe37/content/en-us/reference/engine/classes/AudioDeviceInput.yaml)
 - **Attribution:** Roblox Creator Documentation, licensed CC BY 4.0 (code samples MIT); content paraphrased
 
@@ -2482,7 +2482,7 @@ Added by Wave 32 thin-coverage research (December 30, 2026). Each entry mirrors 
 - **Self-check (runtime):** Render the same point set with Points and with an instanced Sprite on WebGPURenderer, change the requested size, and compare the drawn point size. Pass when: The Sprite path changes point size, while Points stays one pixel.
 - **Micro-insights:** Synopsis: Point, color and sub-emitter effects that ignore the requested look (syn_D10_1_w47). API names were checked against three.js r188 and dev 631b2cb.
 - **Linked challenges:** `pairs_with` `fm_webgl_point_sprites_do_not_shrink_with_distance`: Both concern point size not matching the requested appearance.
-- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-46-troubleshooting)
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-47-troubleshooting)
 - **Sources:** [1](https://github.com/mrdoob/three.js/blob/631b2cbac5456bc34d128fdb139f682f29c2da7b/docs/pages/PointsNodeMaterial.html.md)
 - **Attribution:** three.js source and documentation comments, licensed MIT; content paraphrased
 
@@ -2494,7 +2494,7 @@ Added by Wave 32 thin-coverage research (December 30, 2026). Each entry mirrors 
 - **Self-check (runtime):** Render a BatchedMesh with WebGPURenderer, then call setColorAt() for the first time, once without and once with material.needsUpdate = true, and compare instance colors. Pass when: Instance colors change after the first late setColorAt() only when material.needsUpdate is set.
 - **Micro-insights:** Synopsis: Point, color and sub-emitter effects that ignore the requested look (syn_D10_1_w47). API names were checked against three.js r188 and dev 631b2cb.
 - **Linked challenges:** `pairs_with` `ch_threejs_instancedmesh_updates_need_needsupdate`: Both are three.js instanced color or transform updates that need an update flag.
-- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-46-troubleshooting)
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-47-troubleshooting)
 - **Sources:** [1](https://github.com/mrdoob/three.js/blob/631b2cbac5456bc34d128fdb139f682f29c2da7b/src/objects/BatchedMesh.js), [2](https://github.com/mrdoob/three.js/blob/631b2cbac5456bc34d128fdb139f682f29c2da7b/docs/pages/BatchedMesh.html.md), [3](https://github.com/mrdoob/three.js/issues/35698)
 - **Attribution:** three.js source and documentation comments, licensed MIT; content paraphrased
 
@@ -2506,7 +2506,7 @@ Added by Wave 32 thin-coverage research (December 30, 2026). Each entry mirrors 
 - **Self-check (runtime):** Set a particle system's sub_emitter to itself, then to a separate particle system, and count spawned particles. Pass when: Particles spawn only when the sub-emitter is a different node and the chain is not recursive.
 - **Micro-insights:** Synopsis: Point, color and sub-emitter effects that ignore the requested look (syn_D10_1_w47). API names were checked against Godot 4.8 docs (godot-docs d9f779c) and Godot 4.8-stable source.
 - **Linked challenges:** `pairs_with` `fm_sub_emitter_target_no_longer_emits_on_its_own`: Both concern Godot sub-emitter links changing whether particles spawn.
-- **Playbooks:** [godot/PLAYBOOK.md](../../engines/godot/PLAYBOOK.md#wave-46-troubleshooting), [pc/PLAYBOOK.md](../../engines/pc/PLAYBOOK.md#wave-46-troubleshooting)
+- **Playbooks:** [godot/PLAYBOOK.md](../../engines/godot/PLAYBOOK.md#wave-47-troubleshooting), [pc/PLAYBOOK.md](../../engines/pc/PLAYBOOK.md#wave-47-troubleshooting)
 - **Sources:** [1](https://github.com/godotengine/godot-docs/blob/d9f779cf200bef3c865a76aa9b2e61cd90e85ed3/tutorials/3d/particles/subemitters.rst), [2](https://github.com/godotengine/godot-docs/blob/d9f779cf200bef3c865a76aa9b2e61cd90e85ed3/classes/class_gpuparticles3d.rst)
 - **Attribution:** Godot Engine documentation, licensed CC BY 3.0; content paraphrased
 
@@ -2518,6 +2518,6 @@ Added by Wave 32 thin-coverage research (December 30, 2026). Each entry mirrors 
 - **Self-check (runtime):** Create and destroy a Phaser game using Web Audio before any click, then inspect document body listeners, and repeat on 4.3.0 or later. Pass when: No unlock listeners remain after destroy on 4.3.0 or later.
 - **Micro-insights:** Synopsis: Recording and voice input that depend on a setting, thread or server assignment (syn_D10_5_w47). API names were checked against Phaser 4.3.0 and master b53cd9c.
 - **Linked challenges:** `pairs_with` `ch_web_audio_autoplay_unlock`: Both concern the browser audio unlock after the first gesture.; `pairs_with` `fm_phaser_html5_audio_touch_unlock_misses_later_audio`: Both are Phaser audio unlock problems.
-- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-46-troubleshooting)
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-47-troubleshooting)
 - **Sources:** [1](https://github.com/phaserjs/phaser/blob/b53cd9cd86a1d30d99249bd3f7d4b7025af08d91/src/sound/webaudio/WebAudioSoundManager.js), [2](https://github.com/phaserjs/phaser/commit/148ebb8)
 - **Attribution:** Phaser source and documentation comments, licensed MIT; content paraphrased

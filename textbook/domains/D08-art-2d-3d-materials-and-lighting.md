@@ -5404,7 +5404,7 @@ Added by Wave 32 thin-coverage research (December 30, 2026). Each entry mirrors 
 - **Self-check (runtime):** Render a lit mesh inside a BundleGroup with the light inside the group, then move the light outside the group, and compare lighting on WebGPURenderer. Pass when: The mesh is lit only when the light is outside the BundleGroup.
 - **Micro-insights:** Synopsis: Web renderer groups, clipping and post-processing pipelines (syn_D08_6_w47). API names were checked against three.js r188 and dev 631b2cb.
 - **Linked challenges:** `pairs_with` `ch_threejs_nested_clippinggroup_keeps_stale_planes_r188`: Both are three.js WebGPURenderer scene-graph groups with limits on what they contain or update.
-- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-46-troubleshooting)
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-47-troubleshooting)
 - **Sources:** [1](https://github.com/mrdoob/three.js/blob/631b2cbac5456bc34d128fdb139f682f29c2da7b/docs/pages/BundleGroup.html.md), [2](https://github.com/mrdoob/three.js/issues/34304)
 - **Attribution:** three.js source and documentation comments, licensed MIT; content paraphrased
 
@@ -5416,7 +5416,7 @@ Added by Wave 32 thin-coverage research (December 30, 2026). Each entry mirrors 
 - **Self-check (runtime):** On r188 and on a build with the fix, nest ClippingGroups, add a plane to the parent, reparent a child group, and clear a group's planes while changing clipIntersection, then compare the clipped result. Pass when: On the fixed build, nested groups follow parent plane changes, reparenting and cleared planes; on r188 the test records the stale clipping.
 - **Micro-insights:** Synopsis: Web renderer groups, clipping and post-processing pipelines (syn_D08_6_w47). API names were checked against three.js r188 and dev 631b2cb.
 - **Linked challenges:** `pairs_with` `ch_threejs_material_clipping_planes_need_renderer_flag`: Both are three.js clipping setups that do not clip as expected.
-- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-46-troubleshooting)
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-47-troubleshooting)
 - **Sources:** [1](https://github.com/mrdoob/three.js/blob/631b2cbac5456bc34d128fdb139f682f29c2da7b/docs/pages/ClippingGroup.html.md), [2](https://github.com/mrdoob/three.js/blob/631b2cbac5456bc34d128fdb139f682f29c2da7b/src/renderers/common/ClippingContext.js), [3](https://github.com/mrdoob/three.js/issues/36192), [4](https://github.com/mrdoob/three.js/pull/36207)
 - **Attribution:** three.js source and documentation comments, licensed MIT; content paraphrased
 
@@ -5428,7 +5428,7 @@ Added by Wave 32 thin-coverage research (December 30, 2026). Each entry mirrors 
 - **Self-check (runtime):** Attach two cameras to a DefaultRenderingPipeline on 9.40.0, call removeCamera with a third camera that was never attached, and list the cameras that still have the pipeline. Pass when: Both attached cameras keep the pipeline after removeCamera is called with an unattached camera.
 - **Micro-insights:** Synopsis: Web renderer groups, clipping and post-processing pipelines (syn_D08_6_w47). API names were checked against Babylon.js 9.40.0 and master 5ea8ffc.
 - **Linked challenges:** `pairs_with` `ch_babylon_pipeline_dispose_without_camera_leaves_postprocesses`: Both are Babylon.js rendering pipeline camera-list bugs present in 9.40.0.
-- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-46-troubleshooting)
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-47-troubleshooting)
 - **Sources:** [1](https://github.com/BabylonJS/Babylon.js/blob/5ea8ffcd4f4dedbffd2ddadb8a4717a171aba718/packages/dev/core/src/PostProcesses/RenderPipeline/Pipelines/defaultRenderingPipeline.pure.ts), [2](https://github.com/BabylonJS/Babylon.js/blob/5ea8ffcd4f4dedbffd2ddadb8a4717a171aba718/packages/dev/core/src/PostProcesses/RenderPipeline/Pipelines/taaRenderingPipeline.pure.ts), [3](https://github.com/BabylonJS/Babylon.js/blob/5ea8ffcd4f4dedbffd2ddadb8a4717a171aba718/packages/dev/core/src/PostProcesses/RenderPipeline/Pipelines/ssrRenderingPipeline.pure.ts), [4](https://github.com/BabylonJS/Babylon.js/issues/19552), [5](https://github.com/BabylonJS/Babylon.js/pull/19553)
 - **Attribution:** Babylon.js source and documentation comments, licensed Apache-2.0; content paraphrased
 
@@ -5440,7 +5440,7 @@ Added by Wave 32 thin-coverage research (December 30, 2026). Each entry mirrors 
 - **Self-check (runtime):** Create a DefaultRenderingPipeline with glow, remove all of its cameras, dispose the pipeline, and check whether the glow layer is still in the scene. Pass when: No pipeline post-process remains after dispose.
 - **Micro-insights:** Synopsis: Web renderer groups, clipping and post-processing pipelines (syn_D08_6_w47). API names were checked against Babylon.js 9.40.0 and master 5ea8ffc.
 - **Linked challenges:** `pairs_with` `ch_babylon_switching_active_camera_leaves_prepass_disabled`: Both are Babylon.js post-processing pipeline state problems.
-- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-46-troubleshooting)
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-47-troubleshooting)
 - **Sources:** [1](https://github.com/BabylonJS/Babylon.js/blob/5ea8ffcd4f4dedbffd2ddadb8a4717a171aba718/packages/dev/core/src/PostProcesses/RenderPipeline/Pipelines/defaultRenderingPipeline.pure.ts), [2](https://github.com/BabylonJS/Babylon.js/issues/19617), [3](https://github.com/BabylonJS/Babylon.js/pull/19618)
 - **Attribution:** Babylon.js source and documentation comments, licensed Apache-2.0; content paraphrased
 
@@ -5452,7 +5452,7 @@ Added by Wave 32 thin-coverage research (December 30, 2026). Each entry mirrors 
 - **Self-check (runtime):** Create a TAARenderingPipeline with reprojectHistory on a camera that is not active, switch scene.activeCamera to it, and check for the error, then repeat with markAsDirty() right after the switch. Pass when: After the switch with markAsDirty(), the prepass is enabled, no error is thrown, and rendering continues.
 - **Micro-insights:** Synopsis: Web renderer groups, clipping and post-processing pipelines (syn_D08_6_w47). API names were checked against Babylon.js 9.40.0 and master 5ea8ffc.
 - **Linked challenges:** `pairs_with` `ch_babylon_ssr_attenuate_backface_removes_front_reflections_with_world_normals`: Both are Babylon.js post-processing effects that depend on pipeline or prepass state.
-- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-46-troubleshooting)
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-47-troubleshooting)
 - **Sources:** [1](https://github.com/BabylonJS/Babylon.js/blob/5ea8ffcd4f4dedbffd2ddadb8a4717a171aba718/packages/dev/core/src/Rendering/prePassRenderer.pure.ts), [2](https://github.com/BabylonJS/Babylon.js/issues/19028), [3](https://github.com/BabylonJS/Babylon.js/pull/19034)
 - **Attribution:** Babylon.js source and documentation comments, licensed Apache-2.0; content paraphrased
 
@@ -5463,7 +5463,7 @@ Added by Wave 32 thin-coverage research (December 30, 2026). Each entry mirrors 
 - **Fix:** On 9.40.0, avoid attenuateBackfaceReflection when the scene stores normals in world space, such as with IBL shadows, or upgrade to a build that includes the fix. If the normal storage changes after SSR is built, rebuild the SSR pipeline.
 - **Self-check (runtime):** Render an SSR scene with attenuateBackfaceReflection on, with and without IBL shadows, and compare the reflected pixels. Pass when: Front-face reflections stay when IBL shadows are added and attenuateBackfaceReflection is on.
 - **Micro-insights:** Synopsis: Web renderer groups, clipping and post-processing pipelines (syn_D08_6_w47). API names were checked against Babylon.js 9.40.0 and master 5ea8ffc.
-- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-46-troubleshooting)
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-47-troubleshooting)
 - **Sources:** [1](https://github.com/BabylonJS/Babylon.js/blob/5ea8ffcd4f4dedbffd2ddadb8a4717a171aba718/packages/dev/core/src/PostProcesses/thinSSRPostProcess.ts), [2](https://github.com/BabylonJS/Babylon.js/blob/5ea8ffcd4f4dedbffd2ddadb8a4717a171aba718/packages/dev/core/src/PostProcesses/RenderPipeline/Pipelines/ssrRenderingPipeline.pure.ts), [3](https://github.com/BabylonJS/Babylon.js/issues/19621), [4](https://github.com/BabylonJS/Babylon.js/pull/19622)
 - **Attribution:** Babylon.js source and documentation comments, licensed Apache-2.0; content paraphrased
 
@@ -5475,7 +5475,7 @@ Added by Wave 32 thin-coverage research (December 30, 2026). Each entry mirrors 
 - **Self-check (runtime):** Export or run the scene once with Forward+ and once with Compatibility, and compare whether volumetric fog and SDFGI or VoxelGI are visible. Pass when: The effect is visible on Forward+ and the project does not depend on it on renderers where it is unsupported.
 - **Micro-insights:** Synopsis: Godot lighting and XR fullscreen effects limited by renderer or view (syn_D08_5_w47). API names were checked against Godot 4.8 docs (godot-docs d9f779c) and Godot 4.8-stable source.
 - **Linked challenges:** `pairs_with` `ch_godot_sdfgi_dynamic_bake_mode_does_not_contribute_indirect_light`: Both are Godot global illumination limits.; `pairs_with` `fm_web_export_renderer_not_supported_black_screen`: Both depend on the Godot renderer used by a web export.
-- **Playbooks:** [godot/PLAYBOOK.md](../../engines/godot/PLAYBOOK.md#wave-46-troubleshooting), [pc/PLAYBOOK.md](../../engines/pc/PLAYBOOK.md#wave-46-troubleshooting)
+- **Playbooks:** [godot/PLAYBOOK.md](../../engines/godot/PLAYBOOK.md#wave-47-troubleshooting), [pc/PLAYBOOK.md](../../engines/pc/PLAYBOOK.md#wave-47-troubleshooting)
 - **Sources:** [1](https://github.com/godotengine/godot-docs/blob/d9f779cf200bef3c865a76aa9b2e61cd90e85ed3/tutorials/3d/volumetric_fog.rst), [2](https://github.com/godotengine/godot-docs/blob/d9f779cf200bef3c865a76aa9b2e61cd90e85ed3/tutorials/3d/global_illumination/using_sdfgi.rst), [3](https://github.com/godotengine/godot-docs/blob/d9f779cf200bef3c865a76aa9b2e61cd90e85ed3/tutorials/3d/global_illumination/using_voxel_gi.rst)
 - **Attribution:** Godot Engine documentation, licensed CC BY 3.0; content paraphrased
 
@@ -5487,7 +5487,7 @@ Added by Wave 32 thin-coverage research (December 30, 2026). Each entry mirrors 
 - **Self-check (runtime):** Place a bright mesh near a wall, set its global illumination mode to Dynamic and then to Static, bake or update SDFGI, and compare the indirect light on the wall. Pass when: The wall receives indirect light from the mesh when the mesh uses a bake mode that SDFGI includes.
 - **Micro-insights:** Synopsis: Godot lighting and XR fullscreen effects limited by renderer or view (syn_D08_5_w47). API names were checked against Godot 4.8 docs (godot-docs d9f779c) and Godot 4.8-stable source.
 - **Linked challenges:** `pairs_with` `ch_godot_lightmap_baking_not_supported_in_web_editor`: Both concern which Godot baked or real-time lighting setup contributes light.
-- **Playbooks:** [godot/PLAYBOOK.md](../../engines/godot/PLAYBOOK.md#wave-46-troubleshooting), [pc/PLAYBOOK.md](../../engines/pc/PLAYBOOK.md#wave-46-troubleshooting)
+- **Playbooks:** [godot/PLAYBOOK.md](../../engines/godot/PLAYBOOK.md#wave-47-troubleshooting), [pc/PLAYBOOK.md](../../engines/pc/PLAYBOOK.md#wave-47-troubleshooting)
 - **Sources:** [1](https://github.com/godotengine/godot-docs/blob/d9f779cf200bef3c865a76aa9b2e61cd90e85ed3/tutorials/3d/global_illumination/using_sdfgi.rst)
 - **Attribution:** Godot Engine documentation, licensed CC BY 3.0; content paraphrased
 
@@ -5499,7 +5499,7 @@ Added by Wave 32 thin-coverage research (December 30, 2026). Each entry mirrors 
 - **Self-check (runtime):** Bake the lightmap in a desktop editor, export for web, and check that the baked lighting appears in the browser. Pass when: The web build shows the lightmaps baked on desktop.
 - **Micro-insights:** Synopsis: Godot lighting and XR fullscreen effects limited by renderer or view (syn_D08_5_w47). API names were checked against Godot 4.8 docs (godot-docs d9f779c) and Godot 4.8-stable source.
 - **Linked challenges:** `pairs_with` `ch_godot_web_no_webgpu_or_csharp`: Both are Godot web platform limits.
-- **Playbooks:** [godot/PLAYBOOK.md](../../engines/godot/PLAYBOOK.md#wave-46-troubleshooting), [pc/PLAYBOOK.md](../../engines/pc/PLAYBOOK.md#wave-46-troubleshooting)
+- **Playbooks:** [godot/PLAYBOOK.md](../../engines/godot/PLAYBOOK.md#wave-47-troubleshooting), [pc/PLAYBOOK.md](../../engines/pc/PLAYBOOK.md#wave-47-troubleshooting)
 - **Sources:** [1](https://github.com/godotengine/godot-docs/blob/d9f779cf200bef3c865a76aa9b2e61cd90e85ed3/tutorials/3d/global_illumination/using_lightmap_gi.rst)
 - **Attribution:** Godot Engine documentation, licensed CC BY 3.0; content paraphrased
 
@@ -5511,7 +5511,7 @@ Added by Wave 32 thin-coverage research (December 30, 2026). Each entry mirrors 
 - **Self-check (runtime):** Run the XR scene with a per-pixel fullscreen effect, then with an effect that samples the screen texture, and compare GPU frame time. Pass when: The per-pixel effect does not cause the large GPU cost of the screen-texture copy.
 - **Micro-insights:** Synopsis: Godot lighting and XR fullscreen effects limited by renderer or view (syn_D08_5_w47). API names were checked against Godot 4.8 docs (godot-docs d9f779c) and Godot 4.8-stable source.
 - **Linked challenges:** `pairs_with` `ch_godot_xr_fullscreen_effect_off_center_without_projection_matrix`: Both are Godot XR fullscreen quad effects.
-- **Playbooks:** [godot/PLAYBOOK.md](../../engines/godot/PLAYBOOK.md#wave-46-troubleshooting), [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-46-troubleshooting)
+- **Playbooks:** [godot/PLAYBOOK.md](../../engines/godot/PLAYBOOK.md#wave-47-troubleshooting), [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-47-troubleshooting)
 - **Sources:** [1](https://github.com/godotengine/godot-docs/blob/d9f779cf200bef3c865a76aa9b2e61cd90e85ed3/tutorials/xr/xr_full_screen_effects.rst)
 - **Attribution:** Godot Engine documentation, licensed CC BY 3.0; content paraphrased
 
@@ -5523,6 +5523,6 @@ Added by Wave 32 thin-coverage research (December 30, 2026). Each entry mirrors 
 - **Self-check (runtime):** Show the fullscreen effect in a headset or XR preview, and compare its center with the center of the user's view before and after applying the projection matrix offset. Pass when: The effect is centered in the headset view after the projection matrix offset is applied.
 - **Micro-insights:** Synopsis: Godot lighting and XR fullscreen effects limited by renderer or view (syn_D08_5_w47). API names were checked against Godot 4.8 docs (godot-docs d9f779c) and Godot 4.8-stable source.
 - **Linked challenges:** `pairs_with` `fm_godot_xr_comfort_vignette_reverse_z`: Both are Godot XR vignette shader placement problems.; `pairs_with` `ch_vr_comfort_vignette_tuning`: Both concern how a VR vignette appears to the player.
-- **Playbooks:** [godot/PLAYBOOK.md](../../engines/godot/PLAYBOOK.md#wave-46-troubleshooting), [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-46-troubleshooting)
+- **Playbooks:** [godot/PLAYBOOK.md](../../engines/godot/PLAYBOOK.md#wave-47-troubleshooting), [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-47-troubleshooting)
 - **Sources:** [1](https://github.com/godotengine/godot-docs/blob/d9f779cf200bef3c865a76aa9b2e61cd90e85ed3/tutorials/xr/xr_full_screen_effects.rst)
 - **Attribution:** Godot Engine documentation, licensed CC BY 3.0; content paraphrased

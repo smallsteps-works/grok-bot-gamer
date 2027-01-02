@@ -2198,7 +2198,7 @@ Added by Wave 30 thin-coverage research (December 30, 2026). Each entry mirrors 
 - **Self-check (runtime):** Save text from a player, have that player leave, then call FilterStringAsync with that player's UserId and check the result and whether the original text is displayed. Pass when: If the filter call fails because the author is offline, the original text is not displayed.
 - **Micro-insights:** Synopsis: Roblox text filtering, asset loading and player permissions (syn_D15_5_w47). API names were checked against Roblox creator-docs 5ed90bf, current on 2027-01-02.
 - **Linked challenges:** `pairs_with` `ch_roblox_filterandtranslatestringasync_returns_empty_object`: Both are Roblox TextService filtering limits.; `pairs_with` `ch_roblox_text_filter_non_chat_surfaces`: Both concern filtering player-written text before showing it.; `pairs_with` `fm_text_filter_call_contract_or_environment_mismatch`: Both concern FilterStringAsync failing or not filtering as expected.
-- **Playbooks:** [roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md](../../engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md#wave-46-troubleshooting)
+- **Playbooks:** [roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md](../../engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md#wave-47-troubleshooting)
 - **Sources:** [1](https://github.com/Roblox/creator-docs/blob/5ed90bf4acbcb49909df8471e15f7bb12870fe37/content/en-us/reference/engine/classes/TextService.yaml)
 - **Attribution:** Roblox Creator Documentation, licensed CC BY 4.0 (code samples MIT); content paraphrased
 
@@ -2209,7 +2209,7 @@ Added by Wave 30 thin-coverage research (December 30, 2026). Each entry mirrors 
 - **Fix:** Remove FilterAndTranslateStringAsync and use TextChatService for chat translation. Keep filtering non-chat text with the supported TextService filter methods.
 - **Self-check (runtime):** Call FilterAndTranslateStringAsync in a test and inspect the return value, then check that chat translation goes through TextChatService. Pass when: No feature depends on FilterAndTranslateStringAsync, and translated chat comes from TextChatService.
 - **Micro-insights:** Synopsis: Roblox text filtering, asset loading and player permissions (syn_D15_5_w47). API names were checked against Roblox creator-docs 5ed90bf, current on 2027-01-02.
-- **Playbooks:** [roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md](../../engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md#wave-46-troubleshooting)
+- **Playbooks:** [roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md](../../engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md#wave-47-troubleshooting)
 - **Sources:** [1](https://github.com/Roblox/creator-docs/blob/5ed90bf4acbcb49909df8471e15f7bb12870fe37/content/en-us/reference/engine/classes/TextService.yaml)
 - **Attribution:** Roblox Creator Documentation, licensed CC BY 4.0 (code samples MIT); content paraphrased
 
@@ -2221,7 +2221,7 @@ Added by Wave 30 thin-coverage research (December 30, 2026). Each entry mirrors 
 - **Self-check (runtime):** With the setting off, call LoadAssetAsync for a third-party public asset and for an asset owned by the creator, and compare the results. Check that the returned model is sandboxed. Pass when: Third-party assets load only when the setting is on, and loaded models stay sandboxed unless capabilities are granted deliberately.
 - **Micro-insights:** Synopsis: Roblox text filtering, asset loading and player permissions (syn_D15_5_w47). API names were checked against Roblox creator-docs 5ed90bf, current on 2027-01-02.
 - **Linked challenges:** `pairs_with` `ch_roblox_free_model_remote_require_backdoor`: Both concern loading assets or models that may contain untrusted scripts.
-- **Playbooks:** [roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md](../../engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md#wave-46-troubleshooting)
+- **Playbooks:** [roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md](../../engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md#wave-47-troubleshooting)
 - **Sources:** [1](https://github.com/Roblox/creator-docs/blob/5ed90bf4acbcb49909df8471e15f7bb12870fe37/content/en-us/reference/engine/classes/AssetService.yaml)
 - **Attribution:** Roblox Creator Documentation, licensed CC BY 4.0 (code samples MIT); content paraphrased
 
@@ -2233,7 +2233,7 @@ Added by Wave 30 thin-coverage research (December 30, 2026). Each entry mirrors 
 - **Self-check (runtime):** Prompt a developer product and a pass, close each prompt, and check which finished events fire. Then compare the prompt result with the receipt or ownership check. Pass when: Product and pass prompts are handled by their own finished events, and rewards are granted only after the purchase is confirmed.
 - **Micro-insights:** Synopsis: Roblox purchase, age and notification prompts (syn_D15_3_w47). API names were checked against Roblox creator-docs 5ed90bf, current on 2027-01-02.
 - **Linked challenges:** `pairs_with` `ch_roblox_processreceipt_idempotency`: Both concern confirming a Roblox purchase before granting it.
-- **Playbooks:** [roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md](../../engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md#wave-46-troubleshooting)
+- **Playbooks:** [roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md](../../engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md#wave-47-troubleshooting)
 - **Sources:** [1](https://github.com/Roblox/creator-docs/blob/5ed90bf4acbcb49909df8471e15f7bb12870fe37/content/en-us/reference/engine/classes/MarketplaceService.yaml)
 - **Attribution:** Roblox Creator Documentation, licensed CC BY 4.0 (code samples MIT); content paraphrased
 
@@ -2245,7 +2245,7 @@ Added by Wave 30 thin-coverage research (December 30, 2026). Each entry mirrors 
 - **Self-check (runtime):** From a LocalScript, call PromptAgeCheck on LocalPlayer, then call it again immediately, and check whether the prompt appears and whether AgeChecked changes after verification. Pass when: The prompt appears for the local player, a repeated call during the cooldown does not show another prompt, and AgeChecked reflects the result.
 - **Micro-insights:** Synopsis: Roblox purchase, age and notification prompts (syn_D15_3_w47). API names were checked against Roblox creator-docs 5ed90bf, current on 2027-01-02.
 - **Linked challenges:** `pairs_with` `ch_roblox_experience_notification_prompt_requires_canprompt_check`: Both are Roblox prompts that depend on the local player and on whether the prompt can be shown.
-- **Playbooks:** [roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md](../../engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md#wave-46-troubleshooting)
+- **Playbooks:** [roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md](../../engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md#wave-47-troubleshooting)
 - **Sources:** [1](https://github.com/Roblox/creator-docs/blob/5ed90bf4acbcb49909df8471e15f7bb12870fe37/content/en-us/reference/engine/classes/Player.yaml)
 - **Attribution:** Roblox Creator Documentation, licensed CC BY 4.0 (code samples MIT); content paraphrased
 
@@ -2257,7 +2257,7 @@ Added by Wave 30 thin-coverage research (December 30, 2026). Each entry mirrors 
 - **Self-check (runtime):** Call GetInventoryAsync before permission, then prompt and confirm, then rejoin and call it again. Pass when: Inventory reads succeed only after the player confirms in the current session.
 - **Micro-insights:** Synopsis: Roblox text filtering, asset loading and player permissions (syn_D15_5_w47). API names were checked against Roblox creator-docs 5ed90bf, current on 2027-01-02.
 - **Linked challenges:** `pairs_with` `fm_roblox_user_generated_content_policy_per_player`: Both concern player permission or policy before a Roblox feature is used.
-- **Playbooks:** [roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md](../../engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md#wave-46-troubleshooting)
+- **Playbooks:** [roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md](../../engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md#wave-47-troubleshooting)
 - **Sources:** [1](https://github.com/Roblox/creator-docs/blob/5ed90bf4acbcb49909df8471e15f7bb12870fe37/content/en-us/reference/engine/classes/AvatarEditorService.yaml)
 - **Attribution:** Roblox Creator Documentation, licensed CC BY 4.0 (code samples MIT); content paraphrased
 
@@ -2269,6 +2269,6 @@ Added by Wave 30 thin-coverage research (December 30, 2026). Each entry mirrors 
 - **Self-check (runtime):** From a LocalScript, call CanPromptOptInAsync in pcall and prompt only when it returns true; also try the call from a server script and confirm it is not the supported path. Pass when: The prompt is shown only from the client and only when CanPromptOptInAsync succeeds and returns true.
 - **Micro-insights:** Synopsis: Roblox purchase, age and notification prompts (syn_D15_3_w47). API names were checked against Roblox creator-docs 5ed90bf, current on 2027-01-02.
 - **Linked challenges:** `pairs_with` `ch_roblox_experience_notifications_delivery`: Both concern Roblox experience notifications.
-- **Playbooks:** [roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md](../../engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md#wave-46-troubleshooting)
+- **Playbooks:** [roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md](../../engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md#wave-47-troubleshooting)
 - **Sources:** [1](https://github.com/Roblox/creator-docs/blob/5ed90bf4acbcb49909df8471e15f7bb12870fe37/content/en-us/reference/engine/classes/ExperienceNotificationService.yaml)
 - **Attribution:** Roblox Creator Documentation, licensed CC BY 4.0 (code samples MIT); content paraphrased

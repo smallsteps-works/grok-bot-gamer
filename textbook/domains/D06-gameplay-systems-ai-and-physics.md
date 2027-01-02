@@ -3893,7 +3893,7 @@ Added by Wave 32 thin-coverage research (December 30, 2026). Each entry mirrors 
 - **Self-check (runtime):** Query a path across a navigation link with no region filter, then with excluded_regions containing an unrelated region, then with included_regions containing both linked regions, and compare whether the path crosses the link. Pass when: The path crosses the link in all three queries, or the project avoids region RID filters on queries that cross links.
 - **Micro-insights:** Synopsis: Navigation links blocked by region filters (syn_D06_3_w47). API names were checked against Godot 4.8 docs (godot-docs d9f779c) and Godot 4.8-stable source.
 - **Linked challenges:** `pairs_with` `ch_godot_navagent_desired_distance_overshoot`: Both are Godot navigation path problems.
-- **Playbooks:** [godot/PLAYBOOK.md](../../engines/godot/PLAYBOOK.md#wave-46-troubleshooting), [pc/PLAYBOOK.md](../../engines/pc/PLAYBOOK.md#wave-46-troubleshooting)
+- **Playbooks:** [godot/PLAYBOOK.md](../../engines/godot/PLAYBOOK.md#wave-47-troubleshooting), [pc/PLAYBOOK.md](../../engines/pc/PLAYBOOK.md#wave-47-troubleshooting)
 - **Sources:** [1](https://github.com/godotengine/godot/blob/b729a56c899680fdc5093270d727c5c8f31479a9/modules/navigation_2d/2d/nav_mesh_queries_2d.cpp), [2](https://github.com/godotengine/godot/blob/b729a56c899680fdc5093270d727c5c8f31479a9/modules/navigation_3d/3d/nav_mesh_queries_3d.cpp), [3](https://github.com/godotengine/godot/blob/b729a56c899680fdc5093270d727c5c8f31479a9/modules/navigation_2d/nav_link_2d.h), [4](https://github.com/godotengine/godot/issues/124842)
 - **Attribution:** Godot Engine source, licensed MIT; content paraphrased
 
@@ -3905,7 +3905,7 @@ Added by Wave 32 thin-coverage research (December 30, 2026). Each entry mirrors 
 - **Self-check (runtime):** Collide two isolated bodies and record get_contact_impulse(), then repeat while one body also rests on other bodies, and compare the reported impulses with the expected impact. Pass when: The logic still behaves correctly when the reported impulse is only an estimate.
 - **Micro-insights:** Synopsis: Physics joints, welds and contacts that do not move as expected (syn_D06_4_w47). API names were checked against Godot 4.8 docs (godot-docs d9f779c) and Godot 4.8-stable source.
 - **Linked challenges:** `pairs_with` `ch_godot_jolt_ignores_unsupported_joint_soft_limit_properties`: Both are Godot Jolt limits compared with the older physics backend.; `pairs_with` `fm_godot_jolt_area_ignores_static_bodies`: Both are Godot Jolt behavior differences.
-- **Playbooks:** [godot/PLAYBOOK.md](../../engines/godot/PLAYBOOK.md#wave-46-troubleshooting), [pc/PLAYBOOK.md](../../engines/pc/PLAYBOOK.md#wave-46-troubleshooting)
+- **Playbooks:** [godot/PLAYBOOK.md](../../engines/godot/PLAYBOOK.md#wave-47-troubleshooting), [pc/PLAYBOOK.md](../../engines/pc/PLAYBOOK.md#wave-47-troubleshooting)
 - **Sources:** [1](https://github.com/godotengine/godot-docs/blob/d9f779cf200bef3c865a76aa9b2e61cd90e85ed3/tutorials/physics/using_jolt_physics.rst)
 - **Attribution:** Godot Engine documentation, licensed CC BY 3.0; content paraphrased
 
@@ -3917,7 +3917,7 @@ Added by Wave 32 thin-coverage research (December 30, 2026). Each entry mirrors 
 - **Self-check (runtime):** Set one unsupported property, such as HingeJoint3D softness, away from its default under Jolt, and check the warning and whether the joint motion changes. Pass when: The warning appears and the project does not depend on the unsupported property.
 - **Micro-insights:** Synopsis: Physics joints, welds and contacts that do not move as expected (syn_D06_4_w47). API names were checked against Godot 4.8 docs (godot-docs d9f779c) and Godot 4.8-stable source.
 - **Linked challenges:** `pairs_with` `fm_godot_jolt_single_body_joint_limits_inverted`: Both are Godot Jolt joint differences.
-- **Playbooks:** [godot/PLAYBOOK.md](../../engines/godot/PLAYBOOK.md#wave-46-troubleshooting), [pc/PLAYBOOK.md](../../engines/pc/PLAYBOOK.md#wave-46-troubleshooting)
+- **Playbooks:** [godot/PLAYBOOK.md](../../engines/godot/PLAYBOOK.md#wave-47-troubleshooting), [pc/PLAYBOOK.md](../../engines/pc/PLAYBOOK.md#wave-47-troubleshooting)
 - **Sources:** [1](https://github.com/godotengine/godot-docs/blob/d9f779cf200bef3c865a76aa9b2e61cd90e85ed3/tutorials/physics/using_jolt_physics.rst)
 - **Attribution:** Godot Engine documentation, licensed CC BY 3.0; content paraphrased
 
@@ -3929,7 +3929,7 @@ Added by Wave 32 thin-coverage research (December 30, 2026). Each entry mirrors 
 - **Self-check (runtime):** Weld two parts, set Position on one, and record the other part's position; then restore them, set CFrame on one, and record both. Pass when: Both parts move together when CFrame is set, and the test shows that Position moves only the one part.
 - **Micro-insights:** Synopsis: Physics joints, welds and contacts that do not move as expected (syn_D06_4_w47). API names were checked against Roblox creator-docs 5ed90bf, current on 2027-01-02.
 - **Linked challenges:** `pairs_with` `fm_roblox_anchoring_second_part_splits_assembly`: Both are Roblox welded assemblies that come apart after a part change.
-- **Playbooks:** [roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md](../../engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md#wave-46-troubleshooting)
+- **Playbooks:** [roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md](../../engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md#wave-47-troubleshooting)
 - **Sources:** [1](https://github.com/Roblox/creator-docs/blob/5ed90bf4acbcb49909df8471e15f7bb12870fe37/content/en-us/reference/engine/classes/WeldConstraint.yaml)
 - **Attribution:** Roblox Creator Documentation, licensed CC BY 4.0 (code samples MIT); content paraphrased
 
@@ -3941,7 +3941,7 @@ Added by Wave 32 thin-coverage research (December 30, 2026). Each entry mirrors 
 - **Self-check (runtime):** Create a Matter world with gravity: false, step it, and check that body positions stay finite. Pass when: Body positions remain finite numbers after stepping with gravity: false on 4.3.0 or later.
 - **Micro-insights:** Synopsis: Physics joints, welds and contacts that do not move as expected (syn_D06_4_w47). API names were checked against Phaser 4.3.0 and master b53cd9c.
 - **Linked challenges:** `pairs_with` `ch_phaser_arcade_staticgroup_from_gameobjects_refreshbody_throws`: Both are Phaser physics setup bugs fixed in 4.3.0.
-- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-46-troubleshooting)
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-47-troubleshooting)
 - **Sources:** [1](https://github.com/phaserjs/phaser/blob/b53cd9cd86a1d30d99249bd3f7d4b7025af08d91/src/physics/matter-js/World.js), [2](https://github.com/phaserjs/phaser/commit/efca5cc)
 - **Attribution:** Phaser source and documentation comments, licensed MIT; content paraphrased
 
@@ -3952,7 +3952,7 @@ Added by Wave 32 thin-coverage research (December 30, 2026). Each entry mirrors 
 - **Fix:** Upgrade to Phaser 4.3.0 or later, or on older versions create the StaticGroup from a config, or set its class type so created members are Arcade Sprites before calling refreshBody.
 - **Self-check (runtime):** Create a StaticGroup from existing GameObjects, create a member, call refreshBody, and check for an error. Pass when: refreshBody succeeds because the created member is an Arcade Sprite.
 - **Micro-insights:** Synopsis: Physics joints, welds and contacts that do not move as expected (syn_D06_4_w47). API names were checked against Phaser 4.3.0 and master b53cd9c.
-- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-46-troubleshooting)
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-47-troubleshooting)
 - **Sources:** [1](https://github.com/phaserjs/phaser/blob/b53cd9cd86a1d30d99249bd3f7d4b7025af08d91/src/physics/arcade/StaticPhysicsGroup.js), [2](https://github.com/phaserjs/phaser/commit/2361c0f)
 - **Attribution:** Phaser source and documentation comments, licensed MIT; content paraphrased
 
@@ -3963,6 +3963,6 @@ Added by Wave 32 thin-coverage research (December 30, 2026). Each entry mirrors 
 - **Fix:** Upgrade to Phaser 4.3.0 or later. On older versions, guard key handlers so the same key event is not acted on twice in one frame, and test with several keys in one frame.
 - **Self-check (runtime):** Press and release one key and then press two other keys within one frame, and count the down and up events for the first key. Pass when: Each key event is delivered once.
 - **Micro-insights:** Synopsis: Keyboard events repeated within one frame (syn_D06_6_w47). API names were checked against Phaser 4.3.0 and master b53cd9c.
-- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-46-troubleshooting)
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-47-troubleshooting)
 - **Sources:** [1](https://github.com/phaserjs/phaser/blob/b53cd9cd86a1d30d99249bd3f7d4b7025af08d91/src/input/keyboard/KeyboardPlugin.js), [2](https://github.com/phaserjs/phaser/commit/e37a2f9)
 - **Attribution:** Phaser source and documentation comments, licensed MIT; content paraphrased

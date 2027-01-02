@@ -2491,7 +2491,7 @@ Added by Wave 31 thin-coverage research (December 30, 2026). Each entry mirrors 
 - **Self-check (runtime):** In the exported web build, request fullscreen and mouse capture from a timer callback, then from _unhandled_input on a key or click, and record whether the browser enters fullscreen and captures the pointer. Pass when: Fullscreen and cursor capture succeed only when requested from the pressed input event callback.
 - **Micro-insights:** Synopsis: Web export and browser toolchain limits (syn_D04_4_w47). API names were checked against Godot 4.8 docs (godot-docs d9f779c) and Godot 4.8-stable source.
 - **Linked challenges:** `pairs_with` `ch_godot_web_direct_html_edits_lost_on_next_export`: Both are Godot web export limits that need the right export option or input timing.; `pairs_with` `ch_phaser_lock_orientation_needs_fullscreen`: Both depend on the browser allowing fullscreen only in the right situation.
-- **Playbooks:** [godot/PLAYBOOK.md](../../engines/godot/PLAYBOOK.md#wave-46-troubleshooting)
+- **Playbooks:** [godot/PLAYBOOK.md](../../engines/godot/PLAYBOOK.md#wave-47-troubleshooting)
 - **Sources:** [1](https://github.com/godotengine/godot-docs/blob/d9f779cf200bef3c865a76aa9b2e61cd90e85ed3/tutorials/export/exporting_for_web.rst)
 - **Attribution:** Godot Engine documentation, licensed CC BY 3.0; content paraphrased
 
@@ -2503,7 +2503,7 @@ Added by Wave 31 thin-coverage research (December 30, 2026). Each entry mirrors 
 - **Self-check (static):** Customize the page through the Custom HTML shell, export twice, and compare the generated HTML after the second export. Pass when: The customization is still present after the second export.
 - **Micro-insights:** Synopsis: Web export and browser toolchain limits (syn_D04_4_w47). API names were checked against Godot 4.8 docs (godot-docs d9f779c) and Godot 4.8-stable source.
 - **Linked challenges:** `pairs_with` `ch_godot_web_export_threads`: Both are Godot web export setup details that affect the generated build.
-- **Playbooks:** [godot/PLAYBOOK.md](../../engines/godot/PLAYBOOK.md#wave-46-troubleshooting)
+- **Playbooks:** [godot/PLAYBOOK.md](../../engines/godot/PLAYBOOK.md#wave-47-troubleshooting)
 - **Sources:** [1](https://github.com/godotengine/godot-docs/blob/d9f779cf200bef3c865a76aa9b2e61cd90e85ed3/tutorials/export/exporting_for_web.rst)
 - **Attribution:** Godot Engine documentation, licensed CC BY 3.0; content paraphrased
 
@@ -2515,7 +2515,7 @@ Added by Wave 31 thin-coverage research (December 30, 2026). Each entry mirrors 
 - **Self-check (runtime):** On the Phaser version in use, force a WebGL context loss and check whether a listener on Phaser.Core.Events.CONTEXT_LOST is called. Pass when: The listener runs when the context is lost on 4.3.0 or later; on earlier versions the test records that the Game event does not fire and the fallback listener does.
 - **Micro-insights:** Synopsis: Web export and browser toolchain limits (syn_D04_4_w47). API names were checked against Phaser 4.3.0 and master b53cd9c.
 - **Linked challenges:** `pairs_with` `ch_webgl_context_lost_restore`: Both concern what a web game does when the WebGL context is lost.
-- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-46-troubleshooting)
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-47-troubleshooting)
 - **Sources:** [1](https://github.com/phaserjs/phaser/blob/b53cd9cd86a1d30d99249bd3f7d4b7025af08d91/src/renderer/webgl/WebGLRenderer.js), [2](https://github.com/phaserjs/phaser/blob/b53cd9cd86a1d30d99249bd3f7d4b7025af08d91/src/core/events/CONTEXT_LOST_EVENT.js), [3](https://github.com/phaserjs/phaser/commit/94f2b0e)
 - **Attribution:** Phaser source and documentation comments, licensed MIT; content paraphrased
 
@@ -2527,7 +2527,7 @@ Added by Wave 31 thin-coverage research (December 30, 2026). Each entry mirrors 
 - **Self-check (runtime):** Start the game with input: false, send keyboard, pointer and gamepad input, and check that no input plugin reports it. Pass when: No input device responds when input: false is set on 4.3.0 or later.
 - **Micro-insights:** Synopsis: Web export and browser toolchain limits (syn_D04_4_w47). API names were checked against Phaser 4.3.0 and master b53cd9c.
 - **Linked challenges:** `pairs_with` `ch_phaser_keyboard_repeats_earlier_events_when_three_arrive_in_one_frame`: Both are Phaser input bugs fixed in 4.3.0.
-- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-46-troubleshooting)
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-47-troubleshooting)
 - **Sources:** [1](https://github.com/phaserjs/phaser/blob/b53cd9cd86a1d30d99249bd3f7d4b7025af08d91/src/core/Config.js), [2](https://github.com/phaserjs/phaser/commit/9fe5543)
 - **Attribution:** Phaser source and documentation comments, licensed MIT; content paraphrased
 
@@ -2539,7 +2539,7 @@ Added by Wave 31 thin-coverage research (December 30, 2026). Each entry mirrors 
 - **Self-check (static):** Run Syncback on a copy of a place that contains Terrain, with Terrain excluded from the scope, rebuild, and compare the Terrain in the rebuilt place with the original. Pass when: The rebuilt place keeps the original Terrain.
 - **Micro-insights:** Synopsis: Rojo builds and Syncback that drop place data (syn_D04_3_w47). API names were checked against Roblox creator-docs 5ed90bf, current on 2027-01-02.
 - **Linked challenges:** `pairs_with` `ch_rojo_syncback_duplicate_sibling_names_collapse_to_rbxm`: Both are Rojo Syncback cases that lose or reshape repository files.; `pairs_with` `fm_rojo_live_sync_overwrites_studio_edits`: Both concern data lost between Studio and a Rojo repository.
-- **Playbooks:** [roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md](../../engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md#wave-46-troubleshooting)
+- **Playbooks:** [roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md](../../engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md#wave-47-troubleshooting)
 - **Sources:** [1](https://github.com/Roblox/creator-docs/blob/5ed90bf4acbcb49909df8471e15f7bb12870fe37/content/en-us/projects/rojo/syncback.md), [2](https://github.com/Roblox/creator-docs/blob/5ed90bf4acbcb49909df8471e15f7bb12870fe37/content/en-us/projects/rojo/fully-managed.md)
 - **Attribution:** Roblox Creator Documentation, licensed CC BY 4.0 (code samples MIT); content paraphrased
 
@@ -2551,7 +2551,7 @@ Added by Wave 31 thin-coverage research (December 30, 2026). Each entry mirrors 
 - **Self-check (static):** Run Syncback on a copy where a model has two children with the same name, inspect the output, then rename one child and run it again. Pass when: With unique sibling names, the scripts stay as text files and no directory is replaced by an .rbxm.
 - **Micro-insights:** Synopsis: Rojo builds and Syncback that drop place data (syn_D04_3_w47). API names were checked against Roblox creator-docs 5ed90bf, current on 2027-01-02.
 - **Linked challenges:** `pairs_with` `fm_rojo_rbxm_duplicates_on_first_sync_with_ignore_unknown_instances`: Both are Rojo sync problems involving .rbxm content.
-- **Playbooks:** [roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md](../../engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md#wave-46-troubleshooting)
+- **Playbooks:** [roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md](../../engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md#wave-47-troubleshooting)
 - **Sources:** [1](https://github.com/Roblox/creator-docs/blob/5ed90bf4acbcb49909df8471e15f7bb12870fe37/content/en-us/projects/rojo/syncback.md)
 - **Attribution:** Roblox Creator Documentation, licensed CC BY 4.0 (code samples MIT); content paraphrased
 
@@ -2563,7 +2563,7 @@ Added by Wave 31 thin-coverage research (December 30, 2026). Each entry mirrors 
 - **Self-check (static):** Set a non-default value for Workspace.StreamingEnabled in the project file, build the place, and read the property in the built place. Pass when: The built place has the value from the project file.
 - **Micro-insights:** Synopsis: Rojo builds and Syncback that drop place data (syn_D04_3_w47). API names were checked against Roblox creator-docs 5ed90bf, current on 2027-01-02.
 - **Linked challenges:** `pairs_with` `ch_rojo_build_changes_lighting_brightness_without_technology`: Both concern Lighting or place settings that a Rojo build does not keep as set in Studio.
-- **Playbooks:** [roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md](../../engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md#wave-46-troubleshooting)
+- **Playbooks:** [roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md](../../engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md#wave-47-troubleshooting)
 - **Sources:** [1](https://github.com/Roblox/creator-docs/blob/5ed90bf4acbcb49909df8471e15f7bb12870fe37/content/en-us/projects/rojo/fully-managed.md)
 - **Attribution:** Roblox Creator Documentation, licensed CC BY 4.0 (code samples MIT); content paraphrased
 
@@ -2575,6 +2575,6 @@ Added by Wave 31 thin-coverage research (December 30, 2026). Each entry mirrors 
 - **Self-check (runtime):** Export the WebXR project with the Compatibility renderer, enter an immersive session on each target device, and check that both eyes render. Pass when: Both eyes render on every supported target device, and devices without multiview are listed as unsupported.
 - **Micro-insights:** Synopsis: Web export and browser toolchain limits (syn_D04_4_w47). API names were checked against Godot 4.8 docs (godot-docs d9f779c) and Godot 4.8-stable source.
 - **Linked challenges:** `pairs_with` `fm_godot_webxr_emulator_fails_on_multiview`: Both concern Godot WebXR multiview support.; `pairs_with` `ch_godot_volumetric_fog_and_sdfgi_only_in_forward_plus`: Both depend on which Godot renderer the target platform uses.
-- **Playbooks:** [godot/PLAYBOOK.md](../../engines/godot/PLAYBOOK.md#wave-46-troubleshooting), [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-46-troubleshooting)
+- **Playbooks:** [godot/PLAYBOOK.md](../../engines/godot/PLAYBOOK.md#wave-47-troubleshooting), [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-47-troubleshooting)
 - **Sources:** [1](https://github.com/godotengine/godot-docs/blob/d9f779cf200bef3c865a76aa9b2e61cd90e85ed3/tutorials/xr/webxr_intro.rst)
 - **Attribution:** Godot Engine documentation, licensed CC BY 3.0; content paraphrased
