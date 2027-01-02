@@ -240,3 +240,9 @@ Apply these silently under Core Principle #0. Surface a detail only when the cre
 **Nearby solutions (Protocol 25):** if a technical fix is missing or fails, follow [Nearby-Solution Reasoning](../../playbooks/nearby-solution-reasoning.md): look for transferable mechanisms in nearby nodes, including other engines, test the adaptation, and record its `insight_trace`.
 
 **Platform rules (Protocol 26):** at project start and before publishing or updating, read the live rules of each target platform ([platform rules précis](../../textbook/platform-rules/README.md) is a guide only; live rules win) and have an independent compliance-checker agent complete the [compliance report](../../textbook/platform-rules/COMPLIANCE_REPORT_TEMPLATE.md). That checker is blinded and uses an alternate route ([Blinded Independent Verification (Protocol 27)](../../playbooks/blind-independent-verification.md)).
+
+## Wave 48 troubleshooting
+
+Before adopting third-party code or assets related to these fixes, verify the license and review the code; no third-party code was copied into these entries.
+
+- **[A libGDX iOS game keeps wrong safe area insets because resize() is not called when only the insets change](../../textbook/domains/D01-creator-intent-and-onboarding.md):** `ch_libgdx_ios_resize_not_called_when_only_safe_area_insets_change` ([D01 shard](../../ontology/shards/D01.jsonl)). Update libGDX to a release with the fix (PR #7880), which also fixes a float precision issue where insets were cast to integers before scaling. On older versions, re-read the safe area insets yourself after layout changes. Self-check: Run the SafeAreaInsetsTest on an iOS device, rotate it or change the layout so insets change without a size change, and check the reported insets and UI placement.

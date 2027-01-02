@@ -2250,6 +2250,99 @@ Godot lighting and XR overlays depend on the renderer, the bake mode and the hea
 - `ch_godot_xr_fullscreen_effect_off_center_without_projection_matrix` (D08) **pairs_with** `ch_vr_comfort_vignette_tuning` (D18): Both concern how a VR vignette appears to the player.
 - `ch_godot_xr_fullscreen_effect_off_center_without_projection_matrix` (D08) **pairs_with** `engine_vr_xr_pack` (D18): VR guidance for this challenge.
 
+### Wave 48 domain synopsis: D08
+
+D08: Atlas packing options, tile ratios, lighting feature combinations, mesh UV channels, Blender glTF export rules and one-sided OpenXR layers can shift, drop or break rendered art.
+
+**Domain meta-thought (steward-D08):** Reproduce rendering problems with the exact packing, feature and export settings, and inspect exported files and engine versions.
+
+### Wave 48: libGDX atlas and tile rendering that depends on packing and tile ratio (syn_D08_2_w48)
+
+*D08.2 2D Sprites, Pixel Art & Tilemaps; synthesized for lead-D08-2 and steward-D08.*
+
+libGDX 2D rendering can shift, fringe or drop art because of atlas packing options or tile proportions. Whitespace stripping made sprite width and height report the original size, which offset particles and sprites. duplicatePadding with padding 1 duplicates nothing, leaving edge fringes, and current TexturePacker warns about it. NinePatches from a flipped atlas used the wrong region. Isometric culling assumed 2:1 tiles and skipped visible tiles for other ratios.
+
+**Setup conditions:** libgdx (1.14.3 source 57ff8e8).
+
+**Nodes:** `ch_libgdx_stripwhitespace_atlas_offsets_particles_and_sprites`, `ch_libgdx_texturepacker_duplicate_padding_inert_when_padding_is_one`, `ch_libgdx_flipped_texture_atlas_breaks_ninepatch`, `ch_libgdx_isometric_tile_culling_assumes_2_to_1_tiles`.
+
+**Backlog assignments:** `D08.2-012`.
+
+**Meta-thought:** Render the same art with each packing option and tile size, and compare positions, edges and visible tiles.
+
+**Hypotheses:** None recorded for this synopsis.
+
+### Wave 48: Bevy lighting, fog and fallback textures that break under specific render paths (syn_D08_5_w48)
+
+*D08.5 Lighting, Shadows, GI & Reflections; synthesized for lead-D08-5 and steward-D08.*
+
+Bevy rendering bugs often appear only with a particular feature combination. A missing irradiance volume image used a cubemap fallback where a 3D texture was expected, which failed validation. TAA produced black pixels at very bright edges through a division by zero. Zero-length vertex tangents produced NaN world tangents. Fog volumes were composited in spawn order. Forward decal depth fade did not scale premultiplied colors. Clearcoat normals and anisotropy were skipped when normals came from the normal prepass.
+
+**Setup conditions:** bevy (main 2ff3ec1 (0.20.0-dev)).
+
+**Nodes:** `ch_bevy_irradiance_volume_missing_image_uses_cubemap_fallback_and_quits`, `ch_bevy_taa_black_pixels_on_bright_light_edges`, `ch_bevy_zero_length_vertex_tangent_makes_nan_world_tangent`, `ch_bevy_volumetric_fog_volumes_composited_in_ecs_order`, `ch_bevy_forward_decal_depth_fade_wrong_for_premultiplied_modes`, `ch_bevy_clearcoat_normal_zero_when_loading_prepass_normals`.
+
+**Backlog assignments:** `D08.5-023`.
+
+**Meta-thought:** Reproduce lighting problems with the exact feature combination, such as prepass, MSAA, TAA or alpha mode, and check the Bevy version for the fix.
+
+**Hypotheses:** None recorded for this synopsis.
+
+### Wave 48: Mesh data and material inputs that export or compile incorrectly (syn_D08_4_w48)
+
+*D08.4 Causal Surface Wear, PBR Materials & Texture Memory; synthesized for lead-D08-4 and steward-D08.*
+
+Mesh attributes and material inputs can be misread by the renderer or exporter. A Bevy mesh with UV_1 but no UV_0 failed to compile StandardMaterial shaders. Visibility range crossfades punched holes when a depth-only prepass wrote depth without the dither. Blender exported a height map through a Bump node as a normal texture.
+
+**Setup conditions:** bevy (main 2ff3ec1 (0.20.0-dev)), blender (glTF-Blender-IO 5.4.25 source 18ed65a).
+
+**Nodes:** `ch_bevy_standard_material_fails_with_uv1_but_no_uv0`, `ch_bevy_visibility_range_crossfade_holes_with_depth_only_prepass`, `ch_blender_gltf_bump_height_map_exported_as_normal_texture`.
+
+**Backlog assignments:** `D08.4-017`.
+
+**Meta-thought:** Check which UV channels and material nodes a mesh or material really uses, and inspect exported glTF materials.
+
+**Hypotheses:** None recorded for this synopsis.
+
+### Wave 48: Blender glTF export of rigs, collections and bone visibility (syn_D08_3_w48)
+
+*D08.3 3D Modeling, Editable Parts, Retopo & LOD; synthesized for lead-D08-3 and steward-D08.*
+
+Blender glTF export can fail or drop content because of hierarchy and visibility rules. A skinned mesh with an ancestor bone-parented to its armature caused export recursion. The collection exporter filtered objects inside collection instances again. Bone visibility with solo and hidden bone collections was computed incorrectly.
+
+**Setup conditions:** blender (glTF-Blender-IO 5.4.25 source 18ed65a).
+
+**Nodes:** `ch_blender_gltf_export_recursion_when_ancestor_bone_parented_to_skin_armature`, `ch_blender_gltf_collection_exporter_drops_collection_instances`, `ch_blender_gltf_bone_visibility_wrong_with_solo_and_hidden_bone_collections`.
+
+**Backlog assignments:** `D08.3-020`.
+
+**Meta-thought:** Export and inspect rigs, collection instances and bone collections after changing the exporter version.
+
+**Hypotheses:** None recorded for this synopsis.
+
+### Wave 48: OpenXR quad layers visible only from the front (syn_D08_6_w48)
+
+*D08.6 Stylized Shaders, Outlines, Color & Post-Processing; synthesized for lead-D08-6 and steward-D08.*
+
+An OpenXR quad composition layer shows only its front face; the runtime must not draw the back face. A UI panel on a quad layer disappears when viewed from behind.
+
+**Setup conditions:** agnostic (OpenXR spec 1.1.67).
+
+**Nodes:** `ch_openxr_quad_layer_back_face_is_not_visible`.
+
+**Backlog assignments:** `D08.6-014`.
+
+**Meta-thought:** Orient one-sided layers toward the player, and test panels from both sides.
+
+**Hypotheses:** None recorded for this synopsis.
+
+### Wave 48 cross-domain links
+
+- `ch_blender_gltf_collection_exporter_drops_collection_instances` (D08) **pairs_with** `fm_blender_gltf_collection_export_drops_weights_when_armature_elsewhere` (D09): Both are Blender glTF collection export cases that drop scene content.
+- `ch_openxr_quad_layer_back_face_is_not_visible` (D08) **pairs_with** `ch_vr_unreal_openxr_stereo_layer_instanced_stereo` (D09): Both concern OpenXR composition layers and how they are shown.
+- `ch_openxr_quad_layer_back_face_is_not_visible` (D08) **pairs_with** `ch_openxr_should_render_false_still_needs_frame_loop` (D13): Both are OpenXR frame and layer rules from the OpenXR specification.
+- `ch_openxr_quad_layer_back_face_is_not_visible` (D08) **pairs_with** `engine_vr_xr_pack` (D18): VR guidance for this challenge.
+
 ### Cross-domain links
 
 Typed edges that connect this domain to other domains after the Wave 3 merge. Hypothesis links are untested.
@@ -5526,3 +5619,202 @@ Added by Wave 32 thin-coverage research (December 30, 2026). Each entry mirrors 
 - **Playbooks:** [godot/PLAYBOOK.md](../../engines/godot/PLAYBOOK.md#wave-47-troubleshooting), [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-47-troubleshooting)
 - **Sources:** [1](https://github.com/godotengine/godot-docs/blob/d9f779cf200bef3c865a76aa9b2e61cd90e85ed3/tutorials/xr/xr_full_screen_effects.rst)
 - **Attribution:** Godot Engine documentation, licensed CC BY 3.0; content paraphrased
+
+## Wave 48: Challenge Playbook & Micro-Insights
+
+### libGDX particles or sprites from a texture atlas packed with whitespace stripping are drawn offset (`ch_libgdx_stripwhitespace_atlas_offsets_particles_and_sprites`)
+- **Platforms / Engine / Language:** pc, mobile, web | `libgdx` | java_kotlin
+- **Symptom:** Particles or sprites taken from a TextureAtlas packed with stripWhitespace look shifted or scaled differently from the same images packed without stripping.
+- **Root cause:** For an atlas sprite with stripped whitespace, AtlasSprite.getWidth() and getHeight() return the original image size, not the packed region size. Several Sprite and ParticleEmitter calculations used those methods where the packed size was needed, which shifted positions.
+- **Fix:** Update libGDX to a release with the fix (PR #7774), which adds Sprite.getPackedWidth() and getPackedHeight() and uses them in ParticleEmitter. On older versions, pack the atlas without whitespace stripping, or use the packed region size when positioning.
+- **Self-check (runtime):** Render the same particles and centered sprites from an atlas packed with stripWhitespace on and off, and compare their positions and sizes. Pass when: The stripped and unstripped atlases render the particles and sprites in the same places at the same sizes.
+- **Micro-insights:** Synopsis: libGDX atlas and tile rendering that depends on packing and tile ratio (syn_D08_2_w48). API names were checked against libGDX source at 57ff8e8 (1.14.3).
+- **Linked challenges:** `pairs_with` `ch_libgdx_texturepacker_duplicate_padding_inert_when_padding_is_one`: Both are libGDX TexturePacker options that change sprite size or edges.; `pairs_with` `ch_libgdx_flipped_texture_atlas_breaks_ninepatch`: Both are libGDX atlas packing results that change how regions are drawn.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-48-troubleshooting), [pc/PLAYBOOK.md](../../engines/pc/PLAYBOOK.md#wave-48-troubleshooting)
+- **Sources:** [1](https://github.com/libgdx/libgdx/blob/57ff8e8013177e3930955761fc7622784736274a/gdx/src/com/badlogic/gdx/graphics/g2d/Sprite.java), [2](https://github.com/libgdx/libgdx/blob/57ff8e8013177e3930955761fc7622784736274a/gdx/src/com/badlogic/gdx/graphics/g2d/ParticleEmitter.java), [3](https://github.com/libgdx/libgdx/pull/7774)
+- **Attribution:** libGDX source, licensed Apache-2.0; content paraphrased
+
+### libGDX TexturePacker duplicatePadding does nothing when padding is 1, leaving fringes on sprite edges (`ch_libgdx_texturepacker_duplicate_padding_inert_when_padding_is_one`)
+- **Platforms / Engine / Language:** pc, mobile, web | `libgdx` | java_kotlin
+- **Symptom:** Sprites from an atlas show a faint fringe or seam along their edges when scaled or filtered, even though duplicatePadding was turned on.
+- **Root cause:** Padding is the whole gap between two neighboring images, and each image duplicates padding / 2 texels outward. With padding 1, padding / 2 is 0, so nothing is duplicated and the gap stays empty. Bilinear filtering then reads transparent texels just outside each region. Older versions gave no warning.
+- **Fix:** Use padding of at least 2 when duplicatePadding is on. Current libGDX (1.14.3) prints a warning when duplicatePadding is true and paddingX or paddingY is less than 2, but still packs, so treat the warning as a failure in automated builds.
+- **Self-check (build):** Pack with duplicatePadding on and padding 1, check the packer output for the warning, then inspect the texels just outside a region in the atlas. Pass when: The padding is at least 2, no duplicatePadding warning is printed, and edge texels are duplicated into the gap.
+- **Micro-insights:** Synopsis: libGDX atlas and tile rendering that depends on packing and tile ratio (syn_D08_2_w48). API names were checked against libGDX source at 57ff8e8 (1.14.3).
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-48-troubleshooting), [pc/PLAYBOOK.md](../../engines/pc/PLAYBOOK.md#wave-48-troubleshooting)
+- **Sources:** [1](https://github.com/libgdx/libgdx/blob/57ff8e8013177e3930955761fc7622784736274a/extensions/gdx-tools/src/com/badlogic/gdx/tools/texturepacker/TexturePacker.java), [2](https://github.com/libgdx/libgdx/blob/57ff8e8013177e3930955761fc7622784736274a/CHANGES), [3](https://github.com/libgdx/libgdx/pull/7843)
+- **Attribution:** libGDX source, licensed Apache-2.0; content paraphrased
+
+### libGDX NinePatch draws the wrong part of the image when it comes from a flipped TextureAtlas (`ch_libgdx_flipped_texture_atlas_breaks_ninepatch`)
+- **Platforms / Engine / Language:** pc, mobile, web | `libgdx` | java_kotlin
+- **Symptom:** When a TextureAtlas is loaded with flip set to true, regular regions look right but NinePatches drawn from it show the wrong area of the atlas.
+- **Root cause:** A flipped atlas region stores its vertical coordinates the other way. NinePatch split the region into its nine parts without accounting for the flip, so it used the region directly below the NinePatch region.
+- **Fix:** Update libGDX to a release with the fix (PR #7736, December 2025), which inverts y and height when building the nine regions from a flipped atlas region. On older versions, flip the images before packing instead of using the atlas flip option.
+- **Self-check (runtime):** Load the same atlas with flip false and true, draw each NinePatch, and compare the drawn borders and centers. Pass when: NinePatches from the flipped atlas show the same artwork as from the unflipped atlas, only flipped.
+- **Micro-insights:** Synopsis: libGDX atlas and tile rendering that depends on packing and tile ratio (syn_D08_2_w48). API names were checked against libGDX source at 57ff8e8 (1.14.3).
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-48-troubleshooting), [pc/PLAYBOOK.md](../../engines/pc/PLAYBOOK.md#wave-48-troubleshooting)
+- **Sources:** [1](https://github.com/libgdx/libgdx/blob/57ff8e8013177e3930955761fc7622784736274a/gdx/src/com/badlogic/gdx/graphics/g2d/NinePatch.java), [2](https://github.com/libgdx/libgdx/pull/7736), [3](https://github.com/libgdx/libgdx/issues/7731)
+- **Attribution:** libGDX source, licensed Apache-2.0; content paraphrased
+
+### libGDX IsometricTiledMapRenderer skips visible tiles on layers whose tiles are not 2:1 (`ch_libgdx_isometric_tile_culling_assumes_2_to_1_tiles`)
+- **Platforms / Engine / Language:** pc, mobile, web | `libgdx` | java_kotlin
+- **Symptom:** On an isometric Tiled layer with tiles such as 256x192, tiles that should be visible are not drawn, and the missing area drifts as the camera moves away from the origin.
+- **Root cause:** The renderer places tiles using both half-width and half-height, but its inverse transform for culling assumed a 2:1 tile ratio. For other ratios the culling window drifted away from the visible cells.
+- **Fix:** Update libGDX to a release with the fix (PR #7911), which inverts the placement equations directly in layer-local coordinates. On older versions, use 2:1 tiles, or draw with a larger view margin and check the edges.
+- **Self-check (runtime):** Render an isometric layer with non-2:1 tiles, move the camera away from the origin, and compare the drawn tiles with the tiles inside the view. Pass when: Every tile inside the view is drawn for 2:1 and non-2:1 tile sizes.
+- **Micro-insights:** Synopsis: libGDX atlas and tile rendering that depends on packing and tile ratio (syn_D08_2_w48). API names were checked against libGDX source at 57ff8e8 (1.14.3).
+- **Linked challenges:** `pairs_with` `ch_libgdx_isometric_tiled_map_renderer_tile_clipping`: Both are libGDX isometric tile culling cases that drop visible tiles.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-48-troubleshooting), [pc/PLAYBOOK.md](../../engines/pc/PLAYBOOK.md#wave-48-troubleshooting)
+- **Sources:** [1](https://github.com/libgdx/libgdx/blob/57ff8e8013177e3930955761fc7622784736274a/gdx/src/com/badlogic/gdx/maps/tiled/renderers/IsometricTiledMapRenderer.java), [2](https://github.com/libgdx/libgdx/pull/7911), [3](https://github.com/libgdx/libgdx/issues/5157)
+- **Attribution:** libGDX source, licensed Apache-2.0; content paraphrased
+
+### A Bevy app quits with a texture dimension validation error when an irradiance volume image is missing for a frame (`ch_bevy_irradiance_volume_missing_image_uses_cubemap_fallback_and_quits`)
+- **Platforms / Engine / Language:** pc, web | `bevy` | rust
+- **Symptom:** When an irradiance volume's image is replaced, the app can exit with a wgpu validation error saying a binding expects a 3D texture but got a cube view.
+- **Root cause:** The image can be available during light probe extraction but missing when the view bind group is created, for example when the old image is removed and uploading the replacement is deferred by the frame upload budget. On devices with texture binding arrays, the missing slot was filled with a cubemap fallback, while the shader expects a 3D texture.
+- **Fix:** Update to a Bevy version with the fix (PR #27269), which uses the 3D fallback image for irradiance volumes. The fallback is white, so a brief flash can still appear while the replacement uploads.
+- **Self-check (runtime):** Replace irradiance volume images while limiting RenderAssetBytesPerFrame so uploads are deferred, on a device that supports texture binding arrays, and watch for validation errors. Pass when: The app keeps running while an irradiance volume image is missing, with no texture dimension validation error.
+- **Micro-insights:** Synopsis: Bevy lighting, fog and fallback textures that break under specific render paths (syn_D08_5_w48). API names were checked against Bevy main source at 2ff3ec1 (0.20.0-dev).
+- **Linked challenges:** `pairs_with` `ch_bevy_standard_material_fails_with_uv1_but_no_uv0`: Both are Bevy rendering failures caused by missing or mismatched asset data.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-48-troubleshooting), [pc/PLAYBOOK.md](../../engines/pc/PLAYBOOK.md#wave-48-troubleshooting)
+- **Sources:** [1](https://github.com/bevyengine/bevy/blob/2ff3ec1f611bb623080508fa840fd5dfab6f60b0/crates/bevy_pbr/src/light_probe/irradiance_volume.rs), [2](https://github.com/bevyengine/bevy/pull/27269), [3](https://github.com/bevyengine/bevy/issues/27262)
+- **Attribution:** Bevy source, licensed MIT OR Apache-2.0; content paraphrased
+
+### Bevy TAA draws black pixels on the edges of very bright lights (`ch_bevy_taa_black_pixels_on_bright_light_edges`)
+- **Platforms / Engine / Language:** pc, web | `bevy` | rust
+- **Symptom:** With temporal anti-aliasing on, bright lights or emissive edges show black pixels along their borders.
+- **Root cause:** TAA compresses very bright values below 1 before blending. Those values can round to exactly 1, so the divisor in the reverse tonemap became zero and the result went to infinity.
+- **Fix:** Update to a Bevy version with the fix (PR #27183), which limits the divisor so the result stays finite. The result can still be brighter than ground truth.
+- **Self-check (runtime):** Render a very bright light with TAA on and inspect the pixels along its edges. Pass when: No black pixels appear along the edges of very bright lights with TAA on.
+- **Micro-insights:** Synopsis: Bevy lighting, fog and fallback textures that break under specific render paths (syn_D08_5_w48). API names were checked against Bevy main source at 2ff3ec1 (0.20.0-dev).
+- **Linked challenges:** `pairs_with` `ch_bevy_zero_length_vertex_tangent_makes_nan_world_tangent`: Both are Bevy rendering artifacts caused by invalid math results such as division by zero or NaN.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-48-troubleshooting), [pc/PLAYBOOK.md](../../engines/pc/PLAYBOOK.md#wave-48-troubleshooting)
+- **Sources:** [1](https://github.com/bevyengine/bevy/blob/2ff3ec1f611bb623080508fa840fd5dfab6f60b0/crates/bevy_anti_alias/src/taa/taa.wesl), [2](https://github.com/bevyengine/bevy/pull/27183)
+- **Attribution:** Bevy source, licensed MIT OR Apache-2.0; content paraphrased
+
+### Bevy lighting breaks on meshes whose vertices have zero-length tangents (`ch_bevy_zero_length_vertex_tangent_makes_nan_world_tangent`)
+- **Platforms / Engine / Language:** pc, web, mobile | `bevy` | rust
+- **Symptom:** Some meshes show broken lighting or shading artifacts, caused by NaN world tangents.
+- **Root cause:** The vertex shader normalizes the world tangent. Some vertices have a zero-length tangent xyz but a non-zero w, which mikktspace can generate, and normalizing a zero vector produced NaN. The shader now skips normalization when the tangent xyz is zero.
+- **Fix:** Update to a Bevy version with the fix (PR #27127). On older versions, regenerate tangents for the affected mesh, or check the mesh for zero-length tangents before export.
+- **Self-check (runtime):** Render the affected mesh and check for broken lighting; inspect vertex tangents for zero-length xyz values. Pass when: The mesh is lit correctly and no NaN tangents appear.
+- **Micro-insights:** Synopsis: Bevy lighting, fog and fallback textures that break under specific render paths (syn_D08_5_w48). API names were checked against Bevy main source at 2ff3ec1 (0.20.0-dev).
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-48-troubleshooting), [pc/PLAYBOOK.md](../../engines/pc/PLAYBOOK.md#wave-48-troubleshooting)
+- **Sources:** [1](https://github.com/bevyengine/bevy/blob/2ff3ec1f611bb623080508fa840fd5dfab6f60b0/crates/bevy_pbr/src/render/mesh_functions.wesl), [2](https://github.com/bevyengine/bevy/pull/27127)
+- **Attribution:** Bevy source, licensed MIT OR Apache-2.0; content paraphrased
+
+### Overlapping Bevy fog volumes draw in the wrong order, so a far FogVolume covers a nearer one (`ch_bevy_volumetric_fog_volumes_composited_in_ecs_order`)
+- **Platforms / Engine / Language:** pc | `bevy` | rust
+- **Symptom:** With two overlapping FogVolumes, which one appears in front depends on the order they were spawned, not on their distance from the camera.
+- **Root cause:** Volumetric fog volumes were composited in ECS order instead of back to front.
+- **Fix:** Update to a Bevy version with the fix (PR #27073), which sorts fog volumes by distance. On older versions, avoid overlapping fog volumes, or check the result for each spawn order.
+- **Self-check (runtime):** Spawn two overlapping fog volumes of different colors, once near-first and once far-first, and compare the images. Pass when: The nearer fog volume appears in front regardless of spawn order.
+- **Micro-insights:** Synopsis: Bevy lighting, fog and fallback textures that break under specific render paths (syn_D08_5_w48). API names were checked against Bevy main source at 2ff3ec1 (0.20.0-dev).
+- **Linked challenges:** `pairs_with` `ch_bevy_forward_decal_depth_fade_wrong_for_premultiplied_modes`: Both are Bevy blending results that depend on draw order or alpha mode.
+- **Playbooks:** [pc/PLAYBOOK.md](../../engines/pc/PLAYBOOK.md#wave-48-troubleshooting)
+- **Sources:** [1](https://github.com/bevyengine/bevy/blob/2ff3ec1f611bb623080508fa840fd5dfab6f60b0/crates/bevy_pbr/src/volumetric_fog/render.rs), [2](https://github.com/bevyengine/bevy/pull/27073), [3](https://github.com/bevyengine/bevy/issues/26949)
+- **Attribution:** Bevy source, licensed MIT OR Apache-2.0; content paraphrased
+
+### Bevy forward decals with Multiply, Add or Premultiplied alpha do not fade with depth and can brighten the surface (`ch_bevy_forward_decal_depth_fade_wrong_for_premultiplied_modes`)
+- **Platforms / Engine / Language:** pc, web | `bevy` | rust
+- **Symptom:** A ForwardDecal using AlphaMode::Multiply, Add or Premultiplied does not fade out where it is farther from the surface than depth_fade_factor; Add decals stay visible and Multiply or Premultiplied decals brighten the surface.
+- **Root cause:** The depth fade only changed the alpha channel, after the color had already been premultiplied for those alpha modes, so the RGB channels were not faded.
+- **Fix:** Update to a Bevy version with the fix (PR #26874), which scales all four channels for premultiplied modes and multiplies alpha for Blend. On older versions, use Blend decals or fade them yourself.
+- **Self-check (runtime):** Place decals of each alpha mode across a tilted surface so part of each decal is beyond depth_fade_factor, and check that the far part disappears. Pass when: Each decal fades out completely where it is farther from the surface than depth_fade_factor.
+- **Micro-insights:** Synopsis: Bevy lighting, fog and fallback textures that break under specific render paths (syn_D08_5_w48). API names were checked against Bevy main source at 2ff3ec1 (0.20.0-dev).
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-48-troubleshooting), [pc/PLAYBOOK.md](../../engines/pc/PLAYBOOK.md#wave-48-troubleshooting)
+- **Sources:** [1](https://github.com/bevyengine/bevy/blob/2ff3ec1f611bb623080508fa840fd5dfab6f60b0/crates/bevy_pbr/src/render/pbr.wesl), [2](https://github.com/bevyengine/bevy/blob/2ff3ec1f611bb623080508fa840fd5dfab6f60b0/crates/bevy_pbr/src/decal/forward.wesl), [3](https://github.com/bevyengine/bevy/pull/26874), [4](https://github.com/bevyengine/bevy/issues/26857)
+- **Attribution:** Bevy source, licensed MIT OR Apache-2.0; content paraphrased
+
+### A Bevy StandardMaterial shader fails to compile for a mesh that has UV_1 but no UV_0 (`ch_bevy_standard_material_fails_with_uv1_but_no_uv0`)
+- **Platforms / Engine / Language:** pc, web, mobile | `bevy` | rust
+- **Symptom:** A mesh with ATTRIBUTE_UV_1 but no ATTRIBUTE_UV_0 fails to render with a shader error such as cannot find declaration of uv.
+- **Root cause:** StandardMaterial shaders read uv (UV_0) whenever VERTEX_UVS is set, and VERTEX_UVS was also set for meshes that only have UV_1.
+- **Fix:** Update to a Bevy version with the fix (PR #26863), which falls back to UV_1 when there is no UV_0. On older versions, add a UV_0 attribute to the mesh.
+- **Self-check (runtime):** Render a mesh that has only UV_1 with StandardMaterial, including with a prepass, and check for shader compile errors. Pass when: The mesh renders with no shader compile error.
+- **Micro-insights:** Synopsis: Mesh data and material inputs that export or compile incorrectly (syn_D08_4_w48). API names were checked against Bevy main source at 2ff3ec1 (0.20.0-dev).
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-48-troubleshooting), [pc/PLAYBOOK.md](../../engines/pc/PLAYBOOK.md#wave-48-troubleshooting)
+- **Sources:** [1](https://github.com/bevyengine/bevy/blob/2ff3ec1f611bb623080508fa840fd5dfab6f60b0/crates/bevy_pbr/src/render/mesh.rs), [2](https://github.com/bevyengine/bevy/blob/2ff3ec1f611bb623080508fa840fd5dfab6f60b0/crates/bevy_pbr/src/render/pbr_prepass.wesl), [3](https://github.com/bevyengine/bevy/pull/26863), [4](https://github.com/bevyengine/bevy/issues/26855)
+- **Attribution:** Bevy source, licensed MIT OR Apache-2.0; content paraphrased
+
+### Bevy clearcoat looks like a mirror and anisotropic materials blow out to white with a normal prepass and no MSAA (`ch_bevy_clearcoat_normal_zero_when_loading_prepass_normals`)
+- **Platforms / Engine / Language:** pc, web | `bevy` | rust
+- **Symptom:** With SSAO or another effect that adds a normal prepass, and MSAA off, clearcoat materials reflect the environment like a mirror and anisotropic materials turn white.
+- **Root cause:** When the main pass loaded normals from the normal prepass, it skipped the clearcoat normal and anisotropy along with the main normal, so the clearcoat normal stayed zero.
+- **Fix:** Update to a Bevy version with the fix (PR #26861), which skips only the main normal. On older versions, compare the material with MSAA on or without the normal prepass.
+- **Self-check (runtime):** Render clearcoat and anisotropic materials with NormalPrepass and Msaa::Off, and compare with the same scene without the normal prepass. Pass when: Clearcoat and anisotropic materials look the same with and without the normal prepass.
+- **Micro-insights:** Synopsis: Bevy lighting, fog and fallback textures that break under specific render paths (syn_D08_5_w48). API names were checked against Bevy main source at 2ff3ec1 (0.20.0-dev).
+- **Linked challenges:** `pairs_with` `ch_bevy_visibility_range_crossfade_holes_with_depth_only_prepass`: Both are Bevy rendering bugs that appear when a prepass is enabled.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-48-troubleshooting), [pc/PLAYBOOK.md](../../engines/pc/PLAYBOOK.md#wave-48-troubleshooting)
+- **Sources:** [1](https://github.com/bevyengine/bevy/blob/2ff3ec1f611bb623080508fa840fd5dfab6f60b0/crates/bevy_pbr/src/render/pbr_fragment.wesl), [2](https://github.com/bevyengine/bevy/pull/26861), [3](https://github.com/bevyengine/bevy/issues/26840)
+- **Attribution:** Bevy source, licensed MIT OR Apache-2.0; content paraphrased
+
+### Bevy visibility range crossfades punch holes to the clear color with a depth-only prepass (`ch_bevy_visibility_range_crossfade_holes_with_depth_only_prepass`)
+- **Platforms / Engine / Language:** pc, web | `bevy` | rust
+- **Symptom:** Meshes inside a VisibilityRange crossfade margin show holes through to the clear color when rendered with a depth-only prepass, and custom materials using the default prepass shader show holes under any prepass.
+- **Root cause:** Those prepass paths wrote depth without running visibility_range_dither, so fragments that the main pass discarded still blocked the geometry behind them.
+- **Fix:** Update to a Bevy version with the fix (PR #26875), which applies the visibility range dither in depth-only and default prepasses.
+- **Self-check (runtime):** Render crossfading meshes with a depth-only prepass, and with a custom material using the default prepass shader, and look for holes to the clear color. Pass when: Crossfading meshes show the geometry behind them instead of holes to the clear color.
+- **Micro-insights:** Synopsis: Mesh data and material inputs that export or compile incorrectly (syn_D08_4_w48). API names were checked against Bevy main source at 2ff3ec1 (0.20.0-dev).
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-48-troubleshooting), [pc/PLAYBOOK.md](../../engines/pc/PLAYBOOK.md#wave-48-troubleshooting)
+- **Sources:** [1](https://github.com/bevyengine/bevy/blob/2ff3ec1f611bb623080508fa840fd5dfab6f60b0/crates/bevy_pbr/src/render/pbr_prepass.wesl), [2](https://github.com/bevyengine/bevy/blob/2ff3ec1f611bb623080508fa840fd5dfab6f60b0/crates/bevy_pbr/src/prepass/prepass.wesl), [3](https://github.com/bevyengine/bevy/pull/26875), [4](https://github.com/bevyengine/bevy/issues/26799)
+- **Attribution:** Bevy source, licensed MIT OR Apache-2.0; content paraphrased
+
+### Blender glTF export writes a height map plugged through a Bump node as a normal texture (`ch_blender_gltf_bump_height_map_exported_as_normal_texture`)
+- **Platforms / Engine / Language:** pc | `blender` | python
+- **Symptom:** A material that uses a grayscale height image through a Bump node looks wrong in glTF viewers, which treat the height image as a tangent-space normal map; on re-import it becomes a Normal Map node.
+- **Root cause:** The normal texture lookup walked upstream to any image texture and did not check for a Normal Map node on the path. A Normal Map chained into Bump.Normal with a height image on Bump.Height could export the height image. Clearcoat normals used the same code.
+- **Fix:** Update the Blender glTF exporter to a version with the fix (PR #2793), which exports a normal texture only when it is plugged through a Normal Map node and logs a warning otherwise. On older versions, bake the bump into a normal map before export.
+- **Self-check (build):** Export a material with a height image through a Bump node, inspect the glTF material for normalTexture or clearcoatNormalTexture, and check the export log for the warning. Pass when: No height image is exported as a normal texture, and real normal maps plugged through a Normal Map node are still exported.
+- **Micro-insights:** Synopsis: Mesh data and material inputs that export or compile incorrectly (syn_D08_4_w48). API names were checked against Blender glTF I/O add-on 5.4.25 source at 18ed65a.
+- **Linked challenges:** `pairs_with` `ch_blender_gltf_collection_exporter_drops_collection_instances`: Both are Blender glTF export cases where the exported file differs from the Blender scene.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-48-troubleshooting), [pc/PLAYBOOK.md](../../engines/pc/PLAYBOOK.md#wave-48-troubleshooting)
+- **Sources:** [1](https://github.com/KhronosGroup/glTF-Blender-IO/blob/18ed65a97898dd0d45f31ffca26513cf3460c2a6/addons/io_scene_gltf2/blender/exp/material/texture_info.py), [2](https://github.com/KhronosGroup/glTF-Blender-IO/pull/2793)
+- **Attribution:** Khronos glTF Blender I/O add-on source, licensed Apache-2.0; content paraphrased
+
+### Blender glTF export fails with RecursionError when a skinned mesh has an ancestor bone-parented to its armature (`ch_blender_gltf_export_recursion_when_ancestor_bone_parented_to_skin_armature`)
+- **Platforms / Engine / Language:** pc | `blender` | python
+- **Symptom:** Exporting a scene where a skinned mesh has an ancestor, such as an empty, that is bone-parented to the same armature fails with RecursionError: maximum recursion depth exceeded, and no file is written.
+- **Root cause:** The exporter already dropped the skin when the mesh itself was bone-parented to its skinning armature, because that makes the skin's joint an ancestor of the mesh and forms a cycle. The check only looked at the direct parent, so a bone-parented ancestor still created the cycle.
+- **Fix:** Update the Blender glTF exporter to a version with the fix (PR #2712), which walks the whole ancestor chain. On older versions, avoid bone-parenting an ancestor of a skinned mesh to the same armature, or parent it to the armature object instead.
+- **Self-check (build):** Export the repro setup: an armature, an empty bone-parented to a bone, and a skinned cube object-parented to the empty. Check that the export finishes, and that a normally skinned mesh still exports with its skin. Pass when: The export finishes without RecursionError, and normal skinning still exports a skin.
+- **Micro-insights:** Synopsis: Blender glTF export of rigs, collections and bone visibility (syn_D08_3_w48). API names were checked against Blender glTF I/O add-on 5.4.25 source at 18ed65a.
+- **Linked challenges:** `pairs_with` `ch_blender_gltf_bone_visibility_wrong_with_solo_and_hidden_bone_collections`: Both are Blender glTF export problems with rigs and bones.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-48-troubleshooting), [pc/PLAYBOOK.md](../../engines/pc/PLAYBOOK.md#wave-48-troubleshooting)
+- **Sources:** [1](https://github.com/KhronosGroup/glTF-Blender-IO/blob/18ed65a97898dd0d45f31ffca26513cf3460c2a6/addons/io_scene_gltf2/blender/exp/nodes.py), [2](https://github.com/KhronosGroup/glTF-Blender-IO/pull/2712), [3](https://github.com/KhronosGroup/glTF-Blender-IO/issues/2592)
+- **Attribution:** Khronos glTF Blender I/O add-on source, licensed Apache-2.0; content paraphrased
+
+### Blender glTF collection export leaves out objects inside collection instances (`ch_blender_gltf_collection_exporter_drops_collection_instances`)
+- **Platforms / Engine / Language:** pc | `blender` | python
+- **Symptom:** When exporting with the collection exporter, objects that appear through a collection instance are missing or filtered out of the exported glTF.
+- **Root cause:** While tagging nodes for export, the collection filter was applied again to objects inside a collection instance, even though the instance had already been filtered, so instance contents could be marked as filtered.
+- **Fix:** Update the Blender glTF exporter to a version with the fix (PR #2797), which keeps the filtered status from the upper instance and skips the collection check inside an instance. On older versions, make collection instances real before a collection export, and check the exported file.
+- **Self-check (build):** Export a collection that contains a collection instance with the collection exporter, and check that the instanced objects are in the glTF. Pass when: Objects inside collection instances are present in the collection export.
+- **Micro-insights:** Synopsis: Blender glTF export of rigs, collections and bone visibility (syn_D08_3_w48). API names were checked against Blender glTF I/O add-on 5.4.25 source at 18ed65a.
+- **Linked challenges:** `pairs_with` `fm_blender_gltf_collection_export_drops_weights_when_armature_elsewhere`: Both are Blender glTF collection export cases that drop scene content.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-48-troubleshooting), [pc/PLAYBOOK.md](../../engines/pc/PLAYBOOK.md#wave-48-troubleshooting)
+- **Sources:** [1](https://github.com/KhronosGroup/glTF-Blender-IO/blob/18ed65a97898dd0d45f31ffca26513cf3460c2a6/addons/io_scene_gltf2/blender/exp/tree.py), [2](https://github.com/KhronosGroup/glTF-Blender-IO/pull/2797)
+- **Attribution:** Khronos glTF Blender I/O add-on source, licensed Apache-2.0; content paraphrased
+
+### Blender glTF export treats bones as visible or hidden incorrectly when a bone collection is solo (`ch_blender_gltf_bone_visibility_wrong_with_solo_and_hidden_bone_collections`)
+- **Platforms / Engine / Language:** pc | `blender` | python
+- **Symptom:** With bone collections, exported armatures include or drop bones that differ from what the solo and hide settings show in Blender.
+- **Root cause:** The bone visibility check did not combine solo and hidden bone collection state correctly.
+- **Fix:** Update the Blender glTF exporter to a version with the fix (PR #2806). When any bone collection is solo, only solo collections count as visible. On older versions, unhide and unsolo bone collections before export and check the exported bones.
+- **Self-check (build):** Set one bone collection to solo, hide another, export the armature, and compare the exported bones with the bones visible in Blender. Pass when: The exported bones match the bones visible with the solo and hide settings.
+- **Micro-insights:** Synopsis: Blender glTF export of rigs, collections and bone visibility (syn_D08_3_w48). API names were checked against Blender glTF I/O add-on 5.4.25 source at 18ed65a.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-48-troubleshooting), [pc/PLAYBOOK.md](../../engines/pc/PLAYBOOK.md#wave-48-troubleshooting)
+- **Sources:** [1](https://github.com/KhronosGroup/glTF-Blender-IO/blob/18ed65a97898dd0d45f31ffca26513cf3460c2a6/addons/io_scene_gltf2/blender/exp/tree.py), [2](https://github.com/KhronosGroup/glTF-Blender-IO/pull/2806)
+- **Attribution:** Khronos glTF Blender I/O add-on source, licensed Apache-2.0; content paraphrased
+
+### An OpenXR quad composition layer used for a UI panel disappears when seen from behind (`ch_openxr_quad_layer_back_face_is_not_visible`)
+- **Platforms / Engine / Language:** vr | `agnostic` | none
+- **Symptom:** A UI panel drawn as an OpenXR quad layer is visible from the front but invisible when the player looks at it from behind.
+- **Root cause:** For XrCompositionLayerQuad, only the front face of the quad surface is visible; the back face is not visible and must not be drawn by the runtime.
+- **Fix:** Orient quad layers so their front faces point toward the player, or use a different layer or geometry if the panel must be seen from both sides.
+- **Self-check (runtime):** Look at the quad layer panel from the front and from behind in the headset. Pass when: The panel is visible from every side the design needs, or it is intentionally one-sided and faces the player.
+- **Micro-insights:** Synopsis: OpenXR quad layers visible only from the front (syn_D08_6_w48). API names were checked against the OpenXR 1.1 specification source (OpenXR-Docs ef3d049).
+- **Linked challenges:** `pairs_with` `ch_vr_unreal_openxr_stereo_layer_instanced_stereo`: Both concern OpenXR composition layers and how they are shown.; `pairs_with` `ch_openxr_should_render_false_still_needs_frame_loop`: Both are OpenXR frame and layer rules from the OpenXR specification.
+- **Playbooks:** [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-48-troubleshooting)
+- **Sources:** [1](https://github.com/KhronosGroup/OpenXR-Docs/blob/ef3d049528b86fcab49f6ac19e8e136f5fa39ef8/specification/sources/chapters/rendering.adoc)
+- **Attribution:** Khronos OpenXR specification, licensed CC BY 4.0; content paraphrased

@@ -1310,6 +1310,47 @@ Prompt APIs have a specific event, target and precondition. PromptPurchaseFinish
 - `ch_roblox_promptpurchasefinished_does_not_fire_for_products_or_passes` (D15) **pairs_with** `ch_roblox_processreceipt_idempotency` (D16): Both concern confirming a Roblox purchase before granting it.
 - `ch_roblox_experience_notification_prompt_requires_canprompt_check` (D15) **pairs_with** `ch_roblox_experience_notifications_delivery` (D16): Both concern Roblox experience notifications.
 
+### Wave 48 domain synopsis: D15
+
+D15: Roblox policy, voice and capture APIs depend on per-player eligibility, the side that calls them and Studio setup, and idle detection can mistake active players for idle ones.
+
+**Domain meta-thought (steward-D15):** Cache policy results, call each API on the supported side, handle documented limits, and test idle timeouts with frequent activity.
+
+### Wave 48: Roblox policy, voice and capture rules that depend on player eligibility (syn_D15_3_w48)
+
+*D15.3 Platform Policies, Child Safety & Content Screening; synthesized for lead-D15-3 and steward-D15.*
+
+Roblox safety and communication APIs depend on per-player policy, the side that calls them, and setup in Studio. Endless autoplay needs IsEndlessContentAutoplayAllowed. Policy info can error if requested too many times before a response. Voice chat groups work in Studio only in Team Test and must not be stored after a player leaves. Voice enabled checks are limited to the local player on the client. Capture uploads need the compliance questionnaire and have a daily video limit.
+
+**Setup conditions:** roblox (creator-docs 5ed90bf).
+
+**Nodes:** `ch_roblox_endless_autoplay_media_needs_policy_flag`, `ch_roblox_policy_info_called_too_many_times_errors`, `ch_roblox_voice_chat_groups_studio_team_test_and_no_storage`, `ch_roblox_voice_enabled_check_limited_to_local_or_server_players`, `ch_roblox_capture_upload_needs_questionnaire_and_video_quota`.
+
+**Backlog assignments:** `D15.3-013`.
+
+**Meta-thought:** Cache policy results, call each API on the supported side, and handle documented limits explicitly.
+
+**Hypotheses:** None recorded for this synopsis.
+
+### Wave 48: Idle detection that mistakes active players for idle ones (syn_D15_5_w48)
+
+*D15.5 UGC, Chat Moderation & Player Safety; synthesized for lead-D15-5 and steward-D15.*
+
+Colyseus IdleKickPlugin used the rate limiter's once-per-second window start as the last activity time, so active clients could be kicked with short timeouts.
+
+**Setup conditions:** colyseus (core 0.18.33 source cf24d8b).
+
+**Nodes:** `ch_colyseus_idle_kick_uses_rate_limit_window_and_kicks_active_clients`.
+
+**Backlog assignments:** `D15.5-012`.
+
+**Meta-thought:** Test idle timeouts with frequent messages, not only with silence.
+
+**Hypotheses:** None recorded for this synopsis.
+
+### Wave 48 cross-domain links
+
+
 ### Cross-domain links
 
 Typed edges that connect this domain to other domains after the Wave 3 merge. Hypothesis links are untested.
@@ -2272,3 +2313,74 @@ Added by Wave 30 thin-coverage research (December 30, 2026). Each entry mirrors 
 - **Playbooks:** [roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md](../../engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md#wave-47-troubleshooting)
 - **Sources:** [1](https://github.com/Roblox/creator-docs/blob/5ed90bf4acbcb49909df8471e15f7bb12870fe37/content/en-us/reference/engine/classes/ExperienceNotificationService.yaml)
 - **Attribution:** Roblox Creator Documentation, licensed CC BY 4.0 (code samples MIT); content paraphrased
+
+## Wave 48: Challenge Playbook & Micro-Insights
+
+### A Roblox game autoplays media endlessly for players whose policy does not allow it (`ch_roblox_endless_autoplay_media_needs_policy_flag`)
+- **Platforms / Engine / Language:** roblox | `roblox` | luau
+- **Symptom:** A game automatically and endlessly plays video or audio without the player pressing play, and does so for every player without checking policy.
+- **Root cause:** PolicyService:GetPolicyInfoForPlayerAsync() returns IsEndlessContentAutoplayAllowed for media content, such as video or audio, that automatically and endlessly plays without requiring user interaction, for example clicking a play button. It is true only when the player can use such features. Endless automatic loading of feeds is covered separately by IsEndlessContentLoadAllowed.
+- **Fix:** Call GetPolicyInfoForPlayerAsync() for the player inside pcall, and start endless automatic media playback only when IsEndlessContentAutoplayAllowed is true. Otherwise wait for the player to press play.
+- **Self-check (runtime):** Test with accounts or policy mocks where IsEndlessContentAutoplayAllowed is false, and check that media waits for a play action instead of autoplaying endlessly. Pass when: Players whose IsEndlessContentAutoplayAllowed flag is false never get endless automatic media playback.
+- **Micro-insights:** Synopsis: Roblox policy, voice and capture rules that depend on player eligibility (syn_D15_3_w48). API names were checked against Roblox Creator Documentation (creator-docs 5ed90bf, current on 2027-01-02).
+- **Linked challenges:** `pairs_with` `fm_roblox_user_generated_content_policy_per_player`: Both gate Roblox features on per-player PolicyService flags.; `pairs_with` `ch_roblox_policy_info_called_too_many_times_errors`: Both depend on calling GetPolicyInfoForPlayerAsync correctly.
+- **Playbooks:** [roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md](../../engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md#wave-48-troubleshooting)
+- **Sources:** [1](https://github.com/Roblox/creator-docs/blob/5ed90bf4acbcb49909df8471e15f7bb12870fe37/content/en-us/reference/engine/classes/PolicyService.yaml)
+- **Attribution:** Roblox Creator Documentation, licensed CC BY 4.0 (code samples MIT); content paraphrased
+
+### Roblox PolicyService:GetPolicyInfoForPlayerAsync() fails when it is called too many times before a response comes back (`ch_roblox_policy_info_called_too_many_times_errors`)
+- **Platforms / Engine / Language:** roblox | `roblox` | luau
+- **Symptom:** Policy checks start failing with an error such as GetPolicyInfoForPlayerAsync is called too many times, so policy-gated features hide or break for players.
+- **Root cause:** The method reports an internal error when GetPolicyInfoForPlayerAsync() is called more than 100 times (current setting) before an HTTP response comes back. Calling it repeatedly per frame or per feature can reach that limit.
+- **Fix:** Call GetPolicyInfoForPlayerAsync() once per player, cache the returned dictionary, and reuse it for every policy-gated feature. Wrap the call in pcall and decide on a safe default if it fails.
+- **Self-check (log):** Log every call to GetPolicyInfoForPlayerAsync() during a session with several policy-gated features, and count calls per player. Pass when: Each player triggers about one policy request, the result is reused, and no too-many-times error appears.
+- **Micro-insights:** Synopsis: Roblox policy, voice and capture rules that depend on player eligibility (syn_D15_3_w48). API names were checked against Roblox Creator Documentation (creator-docs 5ed90bf, current on 2027-01-02).
+- **Playbooks:** [roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md](../../engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md#wave-48-troubleshooting)
+- **Sources:** [1](https://github.com/Roblox/creator-docs/blob/5ed90bf4acbcb49909df8471e15f7bb12870fe37/content/en-us/reference/engine/classes/PolicyService.yaml)
+- **Attribution:** Roblox Creator Documentation, licensed CC BY 4.0 (code samples MIT); content paraphrased
+
+### Roblox VoiceChatService:GetChatGroupsAsync() is unavailable in normal Studio playtests, and its group IDs must not be stored after a player leaves (`ch_roblox_voice_chat_groups_studio_team_test_and_no_storage`)
+- **Platforms / Engine / Language:** roblox | `roblox` | luau
+- **Symptom:** Matchmaking or teleport logic that groups players who can voice chat together fails in Studio, or the game saves chat group IDs for later sessions.
+- **Root cause:** GetChatGroupsAsync() returns chat group IDs that show which players are eligible to voice chat with each other. It is server-side only, needs Chat & Voice Groups APIs enabled in Experience Settings under Communication, and in Studio is only available in Team Test. The IDs are unique to the universe, may change over time, and should not be stored once the user has left the experience.
+- **Fix:** Enable Chat & Voice Groups APIs, test in Team Test, call GetChatGroupsAsync() on the server inside pcall, and keep the returned IDs only while the player is in the experience.
+- **Self-check (runtime):** Run the grouping logic in a normal Studio playtest and in Team Test, and check saved data for stored chat group IDs after players leave. Pass when: The grouping works in Team Test, and no chat group IDs remain stored after players leave.
+- **Micro-insights:** Synopsis: Roblox policy, voice and capture rules that depend on player eligibility (syn_D15_3_w48). API names were checked against Roblox Creator Documentation (creator-docs 5ed90bf, current on 2027-01-02).
+- **Linked challenges:** `pairs_with` `ch_roblox_voice_enabled_check_limited_to_local_or_server_players`: Both are Roblox voice chat API limits about where and when voice data is available.; `pairs_with` `fm_roblox_voice_chat_unavailable_above_100_players`: Both are Roblox voice chat availability limits.
+- **Playbooks:** [roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md](../../engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md#wave-48-troubleshooting)
+- **Sources:** [1](https://github.com/Roblox/creator-docs/blob/5ed90bf4acbcb49909df8471e15f7bb12870fe37/content/en-us/reference/engine/classes/VoiceChatService.yaml)
+- **Attribution:** Roblox Creator Documentation, licensed CC BY 4.0 (code samples MIT); content paraphrased
+
+### Roblox VoiceChatService:IsVoiceEnabledForUserIdAsync() errors or gives no answer for other players on the client (`ch_roblox_voice_enabled_check_limited_to_local_or_server_players`)
+- **Platforms / Engine / Language:** roblox | `roblox` | luau
+- **Symptom:** A voice chat indicator or setting check fails when a client asks whether another player has voice enabled, or throws when the HTTP call fails.
+- **Root cause:** On the client, IsVoiceEnabledForUserIdAsync() can only check the local player. On the server, it can only check players in that server. It can throw an error if the HTTP call fails.
+- **Fix:** Check only the local player on the client, check other players on the server, and wrap the call in pcall with a safe fallback.
+- **Self-check (runtime):** From a client, call the method for the local player and for another player, and simulate a failed HTTP call. Pass when: The client only queries the local player, server checks cover players in the server, and a failed call is handled without breaking the UI.
+- **Micro-insights:** Synopsis: Roblox policy, voice and capture rules that depend on player eligibility (syn_D15_3_w48). API names were checked against Roblox Creator Documentation (creator-docs 5ed90bf, current on 2027-01-02).
+- **Playbooks:** [roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md](../../engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md#wave-48-troubleshooting)
+- **Sources:** [1](https://github.com/Roblox/creator-docs/blob/5ed90bf4acbcb49909df8471e15f7bb12870fe37/content/en-us/reference/engine/classes/VoiceChatService.yaml)
+- **Attribution:** Roblox Creator Documentation, licensed CC BY 4.0 (code samples MIT); content paraphrased
+
+### Roblox CaptureService:UploadCaptureAsync() fails because the questionnaire is missing, or hits the daily video upload limit (`ch_roblox_capture_upload_needs_questionnaire_and_video_quota`)
+- **Platforms / Engine / Language:** roblox | `roblox` | luau
+- **Symptom:** Uploading a player's capture fails, or video uploads stop working later in the day, and the game treats every failure the same way.
+- **Root cause:** UploadCaptureAsync() only works properly if the Maturity and Compliance questionnaire has been filled out for the experience. For video captures there is an upload limit of 20 videos per day per user; when it is exceeded the result is Enum.UploadCaptureResult.UploadQuotaReached, which separates quota exhaustion from other failures. The call can take up to several minutes, and the user must remain in the experience.
+- **Fix:** Fill out the Maturity and Compliance questionnaire, handle UploadQuotaReached with a clear message that the daily video limit was reached, handle other failures separately, and keep the player informed while the upload runs.
+- **Self-check (runtime):** Upload a capture before and after completing the questionnaire, and upload videos past the daily limit for one user. Pass when: Uploads work once the questionnaire is complete, and reaching the video limit shows the quota message instead of a generic failure.
+- **Micro-insights:** Synopsis: Roblox policy, voice and capture rules that depend on player eligibility (syn_D15_3_w48). API names were checked against Roblox Creator Documentation (creator-docs 5ed90bf, current on 2027-01-02).
+- **Linked challenges:** `pairs_with` `ch_roblox_capture_moderation_service`: Both concern Roblox captures and the rules for sharing them.
+- **Playbooks:** [roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md](../../engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md#wave-48-troubleshooting)
+- **Sources:** [1](https://github.com/Roblox/creator-docs/blob/5ed90bf4acbcb49909df8471e15f7bb12870fe37/content/en-us/reference/engine/classes/CaptureService.yaml)
+- **Attribution:** Roblox Creator Documentation, licensed CC BY 4.0 (code samples MIT); content paraphrased
+
+### Colyseus IdleKickPlugin disconnects clients that are still sending messages (`ch_colyseus_idle_kick_uses_rate_limit_window_and_kicks_active_clients`)
+- **Platforms / Engine / Language:** web, mobile | `colyseus` | js_ts
+- **Symptom:** A client that keeps sending pings or messages is kicked as idle, especially with a short idle timeout.
+- **Root cause:** IdleKickPlugin read the rate limiter's window-start timestamp as the last activity time. That timestamp only moves once per second, so recent messages could be ignored by the idle scan. With a 1-second timeout, pings at 10.4 s and 10.8 s still caused a disconnect at 11.1 s.
+- **Fix:** Update to a Colyseus version with the fix (PR #974), which records each inbound frame in a separate activity timestamp. On older versions, use a longer idle timeout and do not rely on idle kicks for short timeouts.
+- **Self-check (runtime):** With a short idle timeout, send messages more than once per second and check that the client stays connected, then stop sending and check that it is kicked after the full timeout. Pass when: Active clients are not kicked, and truly idle clients are kicked after the configured timeout.
+- **Micro-insights:** Synopsis: Idle detection that mistakes active players for idle ones (syn_D15_5_w48). API names were checked against Colyseus source at cf24d8b (core 0.18.33).
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-48-troubleshooting)
+- **Sources:** [1](https://github.com/colyseus/colyseus/blob/cf24d8be653483915303c8be8f9eca70d04da734/bundles/colyseus/src/plugins/idle-kick.ts), [2](https://github.com/colyseus/colyseus/pull/974)
+- **Attribution:** Colyseus source, licensed MIT; content paraphrased
