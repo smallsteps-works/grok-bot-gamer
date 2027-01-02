@@ -1376,6 +1376,27 @@ Release builds must survive weak devices and networks. Phaser AUTO threw when We
 
 - `ch_phaser_auto_renderer_throws_when_webgl_context_creation_fails` (D16) **pairs_with** `fm_webgl_context_restored_unreliable_prefer_new_context` (D14): Both concern WebGL context availability on the web.
 
+### Wave 51 domain synopsis: D16
+
+**Roblox publishing changes can alter live behavior (syn_D16_roblox_w51):** Publishing, transferring ownership, changing configuration, or changing monetization can affect running servers and access on specific platforms. Test these changes before and after release.
+
+**Nodes:** `ch_roblox51_config_snapshot_or_initial_load_failure`, `ch_roblox51_subscription_benefits_persist_after_expiry`, `ch_roblox51_group_ownership_transfer_breaks_assets_or_api`, `ch_roblox51_paid_access_unavailable_on_xbox`, `ch_roblox51_localization_mixed_parameter_specifiers`, `ch_roblox51_webhook_delivery_stops_after_retries`, `ch_roblox51_badge_award_fails_for_departed_or_other_player`
+
+**VR publishing needs capability checks and fallbacks (syn_D16_vr_w51):** Published VR builds must provide the right platform startup data and handle unsupported or deprecated extensions. Test the actual release build on more than one runtime.
+
+**Nodes:** `ch_openxr_recommended_layer_resolution_zero`, `ch_openxr_android_instance_creation_missing_platform_info`, `ch_openxr_headset_id_used_for_device_branching`, `ch_openxr_deprecated_android_anchor_persistence`, `ch_webxr51_render_state_change_not_immediate`
+
+**Web releases need device fallbacks and safe save migration (syn_D16_web_w51):** A web release must select assets supported by each device and preserve saves across versions. Test fallback assets and rollback scenarios with existing player data.
+
+**Nodes:** `ch_web51_astc_hdr_profile_not_supported`, `ch_web51_indexeddb_rollback_version_error`
+
+**Wave 51 cross-domain links:**
+
+- `ch_openxr_recommended_layer_resolution_zero` (D16) **pairs_with** `ch_roblox51_multiple_materials_on_one_mesh` (D08): Both require checking resource limits and rendering setup for the target platform.
+- `ch_roblox51_badge_award_fails_for_departed_or_other_player` (D16) **pairs_with** `ch_roblox_awardbadge_must_run_on_server` (D15): Both describe conditions for awarding Roblox badges from the server.
+- `ch_web51_astc_hdr_profile_not_supported` (D16) **pairs_with** `ch_web51_float_texture_linear_filter_incomplete` (D08): Both require checking a specific graphics capability instead of assuming a general extension implies it.
+- `ch_web51_indexeddb_rollback_version_error` (D16) **pairs_with** `ch_web51_indexeddb_save_data_clone_error` (D12): Both require preserving the previous browser save after an error.
+
 ### Cross-domain links
 
 Typed edges that connect this domain to other domains after the Wave 3 merge. Hypothesis links are untested.
@@ -2276,3 +2297,163 @@ Added by Wave 31 thin-coverage research (December 30, 2026). Each entry mirrors 
 - **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-49-troubleshooting)
 - **Sources:** [1](https://github.com/phaserjs/phaser/blob/8ae5a21b1791f766c4778fe3b664603a4658a566/src/loader/File.js), [2](https://github.com/phaserjs/phaser/blob/8ae5a21b1791f766c4778fe3b664603a4658a566/src/loader/LoaderPlugin.js), [3](https://github.com/phaserjs/phaser/pull/7370)
 - **Attribution:** Phaser source, licensed MIT; content paraphrased
+
+## Wave 51: Challenge Playbook & Micro-Insights
+
+### VR UI swapchain gets a zero-sized resolution recommendation (`ch_openxr_recommended_layer_resolution_zero`)
+- **Platforms / Engine / Language:** vr | `vr` | c, cpp
+- **Symptom:** A dynamically resized VR interface becomes zero-sized or fails its resolution query after a frame delay.
+- **Root cause:** xrGetRecommendedLayerResolutionMETA returns {0,0} with isValid XR_FALSE when the runtime has no recommendation, and it returns XR_ERROR_TIME_INVALID for a predictedDisplayTime older than the latest xrWaitFrame.
+- **Fix:** Query xrGetRecommendedLayerResolutionMETA using the predicted display time from the current frame. Resize or change the image rectangle only when isValid is XR_TRUE and both dimensions are positive; otherwise keep the current resolution.
+- **Self-check (runtime):** Feed the resize logic an invalid zero recommendation, a valid recommendation, and the current frame time. Pass when: Only the valid recommendation changes the swapchain or image rectangle.
+- **Micro-insights:** Synopsis: VR publishing needs capability checks and fallbacks (syn_D16_vr_w51). API names were checked against Khronos OpenXR specification 1.1.67 (release-1.1.67).
+- **Linked challenges:** `pairs_with` `ch_roblox51_multiple_materials_on_one_mesh`: Both require checking resource limits and rendering setup for the target platform.
+- **Playbooks:** [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-51-troubleshooting)
+- **Sources:** [1](https://github.com/KhronosGroup/OpenXR-Docs/blob/ef3d049528b86fcab49f6ac19e8e136f5fa39ef8/specification/sources/chapters/extensions/meta/meta_recommended_layer_resolution.adoc)
+- **Attribution:** Khronos OpenXR specification 1.1.67, licensed CC BY 4.0; content paraphrased
+
+### Android VR release fails to start OpenXR with a validation failure (`ch_openxr_android_instance_creation_missing_platform_info`)
+- **Platforms / Engine / Language:** vr, mobile | `vr` | c, cpp
+- **Symptom:** A VR game that starts on PC exits during OpenXR initialization on an Android headset.
+- **Root cause:** The Android XR runtime requires Java VM and activity information when creating an instance and returns XR_ERROR_VALIDATION_FAILURE if that information is missing or invalid.
+- **Fix:** If XR_KHR_loader_init and XR_KHR_loader_init_android are available, call xrInitializeLoaderKHR with XrLoaderInitInfoAndroidKHR before other OpenXR calls except xrGetInstanceProcAddr. Enable XR_KHR_android_create_instance and chain XrInstanceCreateInfoAndroidKHR containing the JavaVM and the driving Activity to XrInstanceCreateInfo for xrCreateInstance.
+- **Self-check (runtime):** Cold-start the signed Android build on a supported headset and log each initialization result. Pass when: The loader initializes and xrCreateInstance succeeds without XR_ERROR_VALIDATION_FAILURE.
+- **Micro-insights:** Synopsis: VR publishing needs capability checks and fallbacks (syn_D16_vr_w51). API names were checked against Khronos OpenXR specification 1.1.67 (release-1.1.67).
+- **Playbooks:** [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-51-troubleshooting)
+- **Sources:** [1](https://github.com/KhronosGroup/OpenXR-Docs/blob/ef3d049528b86fcab49f6ac19e8e136f5fa39ef8/specification/sources/chapters/extensions/khr/khr_loader_init.adoc), [2](https://github.com/KhronosGroup/OpenXR-Docs/blob/ef3d049528b86fcab49f6ac19e8e136f5fa39ef8/specification/sources/chapters/extensions/khr/khr_loader_init_android.adoc), [3](https://github.com/KhronosGroup/OpenXR-Docs/blob/ef3d049528b86fcab49f6ac19e8e136f5fa39ef8/specification/sources/chapters/extensions/khr/khr_android_create_instance.adoc)
+- **Attribution:** Khronos OpenXR specification 1.1.67, licensed CC BY 4.0; content paraphrased
+
+### VR game breaks on new headsets because of device-specific checks (`ch_openxr_headset_id_used_for_device_branching`)
+- **Platforms / Engine / Language:** vr | `vr` | c, cpp
+- **Symptom:** A VR release applies old workarounds or disables features incorrectly on a newer or renamed headset.
+- **Root cause:** OpenXR is designed to avoid explicit per-device logic. XR_META_headset_id is a temporary extension that the specification says will be deprecated, and its UUID may differ for some applications.
+- **Fix:** Choose features from OpenXR extensions and system capability properties instead of headset identifiers. Use XR_META_headset_id only for a narrowly required workaround, keep a default path for unknown headsets, and do not enable it by default in middleware.
+- **Self-check (runtime):** Run compatibility selection with a known headset ID, an unknown ID, and a runtime that does not expose the extension. Pass when: Every case starts, and optional features follow the capabilities reported by the runtime.
+- **Micro-insights:** Synopsis: VR publishing needs capability checks and fallbacks (syn_D16_vr_w51). API names were checked against Khronos OpenXR specification 1.1.67 (release-1.1.67).
+- **Playbooks:** [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-51-troubleshooting)
+- **Sources:** [1](https://github.com/KhronosGroup/OpenXR-Docs/blob/ef3d049528b86fcab49f6ac19e8e136f5fa39ef8/specification/sources/chapters/extensions/meta/meta_headset_id.adoc)
+- **Attribution:** Khronos OpenXR specification 1.1.67, licensed CC BY 4.0; content paraphrased
+
+### VR update uses a deprecated Android anchor persistence extension (`ch_openxr_deprecated_android_anchor_persistence`)
+- **Platforms / Engine / Language:** vr, mobile | `vr` | c, cpp
+- **Symptom:** A new version of an Android VR or mixed reality app builds its saving feature on XR_ANDROID_device_anchor_persistence, or loses saved anchors after changing its package name.
+- **Root cause:** XR_ANDROID_device_anchor_persistence is deprecated, and it stores anchors per Android package name. Its replacement is split across several extensions.
+- **Fix:** For new development, prefer XR_EXT_spatial_persistence and XR_EXT_spatial_persistence_operations when supported. If an existing release still uses the Android extension, keep the package name, declare and request android.permission.SCENE_UNDERSTANDING_COARSE at runtime, and retain the old path only as a migration fallback.
+- **Self-check (runtime):** Install the previous release, save an anchor, upgrade in place, and also test a fresh install on a runtime exposing only the replacement extensions. Pass when: Fresh installs save and restore anchors through the new extensions, and upgrades have a defined migration or recovery path.
+- **Micro-insights:** Synopsis: VR publishing needs capability checks and fallbacks (syn_D16_vr_w51). API names were checked against Khronos OpenXR specification 1.1.67 (release-1.1.67).
+- **Playbooks:** [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-51-troubleshooting)
+- **Sources:** [1](https://github.com/KhronosGroup/OpenXR-Docs/blob/ef3d049528b86fcab49f6ac19e8e136f5fa39ef8/specification/sources/chapters/extensions/android/android_device_anchor_persistence.adoc), [2](https://github.com/KhronosGroup/OpenXR-Docs/blob/ef3d049528b86fcab49f6ac19e8e136f5fa39ef8/specification/sources/chapters/extensions/ext/ext_spatial_persistence.adoc), [3](https://github.com/KhronosGroup/OpenXR-Docs/blob/ef3d049528b86fcab49f6ac19e8e136f5fa39ef8/specification/sources/chapters/extensions/ext/ext_spatial_persistence_operations.adoc)
+- **Attribution:** Khronos OpenXR specification 1.1.67, licensed CC BY 4.0; content paraphrased
+
+### Roblox live config is published but running servers keep old values or fail to start (`ch_roblox51_config_snapshot_or_initial_load_failure`)
+- **Platforms / Engine / Language:** roblox | `roblox` | luau
+- **Symptom:** A Roblox live configuration change appears in Studio, but a running game keeps using old values, or the game errors when the first configuration load fails.
+- **Root cause:** Configuration values are read from snapshots that must be refreshed to receive updates. ConfigService:GetConfigAsync throws if the config fails to load and has never loaded before.
+- **Fix:** Wrap the initial ConfigService:GetConfigAsync call in pcall and use safe fallback values on failure. Connect ConfigSnapshot.UpdateAvailable and call ConfigSnapshot:Refresh(), then reapply the values to gameplay. Make sure staged changes have been published.
+- **Self-check (runtime):** Publish a test change while a server is running, then simulate an initial load failure. Pass when: The running server applies the new value without restarting, and an initial failure starts the game with the fallback values.
+- **Micro-insights:** Synopsis: Roblox publishing changes can alter live behavior (syn_D16_roblox_w51). API names were checked against Roblox Creator Documentation (creator-docs 5ed90bf, current on 2027-01-02).
+- **Playbooks:** [roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md](../../engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md#wave-51-troubleshooting)
+- **Sources:** [1](https://github.com/Roblox/creator-docs/blob/5ed90bf4acbcb49909df8471e15f7bb12870fe37/content/en-us/production/configs.md)
+- **Attribution:** Roblox Creator Documentation, licensed CC BY 4.0 (code samples MIT); content paraphrased
+
+### Roblox subscription benefits remain after cancellation or are delayed after purchase (`ch_roblox51_subscription_benefits_persist_after_expiry`)
+- **Platforms / Engine / Language:** roblox | `roblox` | luau
+- **Symptom:** A player keeps Roblox subscription-only benefits after the subscription ends, or buys a subscription while in game and does not receive it.
+- **Root cause:** Subscriptions are recurring and can be revoked. Benefits saved permanently in a data store do not disappear automatically, and subscription status must be checked on the server.
+- **Fix:** Check MarketplaceService:GetUserSubscriptionStatusAsync on the server when the player joins and on Players.UserSubscriptionStatusChanged. Grant subscription benefits only while IsSubscribed is true and revoke subscription-only benefits otherwise. Preserve benefits from any earlier permanent pass, and offer subscriptions only on supported regions and platforms.
+- **Self-check (runtime):** Test an active subscriber, a subscription purchased during a session, an expired subscriber, and a player who owns the replaced pass. Pass when: Each player receives exactly the benefits they currently own, and former pass holders keep their permanent pass benefits.
+- **Micro-insights:** Synopsis: Roblox publishing changes can alter live behavior (syn_D16_roblox_w51). API names were checked against Roblox Creator Documentation (creator-docs 5ed90bf, current on 2027-01-02).
+- **Playbooks:** [roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md](../../engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md#wave-51-troubleshooting)
+- **Sources:** [1](https://github.com/Roblox/creator-docs/blob/5ed90bf4acbcb49909df8471e15f7bb12870fe37/content/en-us/production/monetization/subscriptions.md)
+- **Attribution:** Roblox Creator Documentation, licensed CC BY 4.0 (code samples MIT); content paraphrased
+
+### Roblox game loses assets or API access after transfer to a group (`ch_roblox51_group_ownership_transfer_breaks_assets_or_api`)
+- **Platforms / Engine / Language:** roblox | `roblox` | luau
+- **Symptom:** After transferring a Roblox game to a group, some scripts or assets fail, Open Cloud automation is denied, or edits made during the transfer are missing.
+- **Root cause:** Private modules and InsertService assets may still belong to the previous owner, Open Cloud API key permissions depend on the user who last generated the key, and changes made during the active transfer are not carried over.
+- **Fix:** Before transferring, upload private ModuleScript and InsertService assets to the receiving group and recreate or replace user-owned packages as needed. Stop editing once the transfer process begins. Afterward, test every Open Cloud integration and create new API keys under an account with appropriate access if needed, then release the game again.
+- **Self-check (runtime):** Compare a pre-transfer checklist of private assets, packages, and API integrations with a post-transfer play test. Pass when: All required assets load, all integrations have the needed permissions, and the game is available again under the group.
+- **Micro-insights:** Synopsis: Roblox publishing changes can alter live behavior (syn_D16_roblox_w51). API names were checked against Roblox Creator Documentation (creator-docs 5ed90bf, current on 2027-01-02).
+- **Playbooks:** [roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md](../../engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md#wave-51-troubleshooting)
+- **Sources:** [1](https://github.com/Roblox/creator-docs/blob/5ed90bf4acbcb49909df8471e15f7bb12870fe37/content/en-us/projects/game-ownership-transfer.md)
+- **Attribution:** Roblox Creator Documentation, licensed CC BY 4.0 (code samples MIT); content paraphrased
+
+### Roblox game disappears from Xbox after enabling paid access (`ch_roblox51_paid_access_unavailable_on_xbox`)
+- **Platforms / Engine / Language:** roblox | `roblox` | luau
+- **Symptom:** A Roblox game that worked on Xbox is no longer available there after the creator starts charging for access.
+- **Root cause:** Roblox games with paid access are not available on Xbox. Paid access also cannot be enabled at the same time as private servers.
+- **Fix:** Check target platforms before enabling paid access. If Xbox availability or private servers are required, keep access free and use other honest, optional purchases, or clearly accept and communicate the platform limitation.
+- **Self-check (runtime):** Review the game's enabled devices and access settings in a pre-release checklist. Pass when: The chosen access model matches every platform and private-server feature the release promises.
+- **Micro-insights:** Synopsis: Roblox publishing changes can alter live behavior (syn_D16_roblox_w51). API names were checked against Roblox Creator Documentation (creator-docs 5ed90bf, current on 2027-01-02).
+- **Playbooks:** [roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md](../../engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md#wave-51-troubleshooting)
+- **Sources:** [1](https://github.com/Roblox/creator-docs/blob/5ed90bf4acbcb49909df8471e15f7bb12870fe37/content/en-us/production/monetization/paid-access-robux.md), [2](https://github.com/Roblox/creator-docs/blob/5ed90bf4acbcb49909df8471e15f7bb12870fe37/content/en-us/production/monetization/private-servers.md)
+- **Attribution:** Roblox Creator Documentation, licensed CC BY 4.0 (code samples MIT); content paraphrased
+
+### Roblox translated score or status message fails to format (`ch_roblox51_localization_mixed_parameter_specifiers`)
+- **Platforms / Engine / Language:** roblox | `roblox` | luau
+- **Symptom:** A Roblox message that includes a player name and a score displays incorrectly in some languages.
+- **Root cause:** A single localization entry with multiple parameters must use either all named string parameters or all numbered parameters.
+- **Fix:** Rewrite each localization entry to use one parameter style consistently, for example {PlayerName} with {Score:int}, or {1} with {2:int}. Pass values in the corresponding named table or ordered list, and check every translation for the same parameters.
+- **Self-check (runtime):** Scan localization entries for mixed parameter styles and format each entry in every supported locale. Pass when: Every entry uses one style and displays all supplied values in every locale.
+- **Micro-insights:** Synopsis: Roblox publishing changes can alter live behavior (syn_D16_roblox_w51). API names were checked against Roblox Creator Documentation (creator-docs 5ed90bf, current on 2027-01-02).
+- **Playbooks:** [roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md](../../engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md#wave-51-troubleshooting)
+- **Sources:** [1](https://github.com/Roblox/creator-docs/blob/5ed90bf4acbcb49909df8471e15f7bb12870fe37/content/en-us/production/localization/translate-dynamic-content.md)
+- **Attribution:** Roblox Creator Documentation, licensed CC BY 4.0 (code samples MIT); content paraphrased
+
+### Roblox webhooks stop arriving after the receiving server goes offline (`ch_roblox51_webhook_delivery_stops_after_retries`)
+- **Platforms / Engine / Language:** roblox | `roblox` | luau
+- **Symptom:** After an outage on an external server, Roblox webhook notifications no longer arrive even though the server is online again.
+- **Root cause:** When delivery fails, Roblox retries a notification five times. If the notification still fails after five attempts, Roblox stops sending it and assumes the URL is no longer valid.
+- **Fix:** Make the receiver acknowledge notifications promptly and process them afterward. Recover missed events from the underlying service data. If the webhook stopped, update the webhook configuration with a reachable URL as the documentation directs, then use Test Response on the Webhooks configuration page.
+- **Self-check (runtime):** Make a test endpoint unavailable, restore it, and send a Test Response notification. Pass when: The test notification reaches the restored endpoint, and any events missed during the outage are recovered.
+- **Micro-insights:** Synopsis: Roblox publishing changes can alter live behavior (syn_D16_roblox_w51). API names were checked against Roblox Creator Documentation (creator-docs 5ed90bf, current on 2027-01-02).
+- **Playbooks:** [roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md](../../engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md#wave-51-troubleshooting)
+- **Sources:** [1](https://github.com/Roblox/creator-docs/blob/5ed90bf4acbcb49909df8471e15f7bb12870fe37/content/en-us/cloud/webhooks/webhook-notifications.md)
+- **Attribution:** Roblox Creator Documentation, licensed CC BY 4.0 (code samples MIT); content paraphrased
+
+### Roblox badge is not awarded after a delayed reward or queried for another player (`ch_roblox51_badge_award_fails_for_departed_or_other_player`)
+- **Platforms / Engine / Language:** roblox | `roblox` | luau
+- **Symptom:** A Roblox badge fails when the reward happens after the player leaves, or a leaderboard script cannot read another player's badges from the client.
+- **Root cause:** Badge awards must run on the server and require the player to be in that server. Clients may query badges only for the local player; other players' badges must be queried by a server script.
+- **Fix:** In Creator Hub, select the game and open Badge Service from the Monitoring dropdown to inspect statuses such as UserNotInGame, NonLocalPlayerQuery, and Forbidden. Award badges from a server Script while the player is present, or save a pending award and grant it when the player returns. Query other players' badges on the server and cache repeated lookups.
+- **Self-check (runtime):** Award a badge to a present player, simulate a player leaving before a delayed reward and rejoining, and query badges for another player. Pass when: Every earned badge is eventually awarded, and no badge request produces UserNotInGame or NonLocalPlayerQuery.
+- **Micro-insights:** Synopsis: Roblox publishing changes can alter live behavior (syn_D16_roblox_w51). API names were checked against Roblox Creator Documentation (creator-docs 5ed90bf, current on 2027-01-02).
+- **Linked challenges:** `pairs_with` `ch_roblox51_subscription_benefits_persist_after_expiry`: Both require server-side checks when granting or removing player benefits.; `pairs_with` `ch_roblox_awardbadge_must_run_on_server`: Both describe conditions for awarding Roblox badges from the server.
+- **Playbooks:** [roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md](../../engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md#wave-51-troubleshooting)
+- **Sources:** [1](https://github.com/Roblox/creator-docs/blob/5ed90bf4acbcb49909df8471e15f7bb12870fe37/content/en-us/production/publishing/badge-observability.md), [2](https://github.com/Roblox/creator-docs/blob/5ed90bf4acbcb49909df8471e15f7bb12870fe37/content/en-us/production/publishing/badges.md)
+- **Attribution:** Roblox Creator Documentation, licensed CC BY 4.0 (code samples MIT); content paraphrased
+
+### WebXR build reads old camera clipping distances right after changing them (`ch_webxr51_render_state_change_not_immediate`)
+- **Platforms / Engine / Language:** vr, web | `web` | js_ts
+- **Symptom:** A browser VR game changes depthNear or depthFar and immediately reads XRSession.renderState, still seeing the previous values.
+- **Root cause:** XRSession.updateRenderState queues changes, which take effect between frame boundaries.
+- **Fix:** Call XRSession.updateRenderState and keep the requested values in game code if they are needed immediately. Verify XRSession.renderState in the next XR animation frame, and do not call updateRenderState after the session has ended.
+- **Self-check (runtime):** Change depthNear, read renderState immediately and again in the next session frame. Pass when: The next frame reports and renders with the new clipping distance.
+- **Micro-insights:** Synopsis: VR publishing needs capability checks and fallbacks (syn_D16_vr_w51). API names were checked against the specification sources named in this node.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-51-troubleshooting), [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-51-troubleshooting)
+- **Sources:** [1](https://github.com/immersive-web/webxr/blob/0662ded8f98c60b8fb518e9650d9220ad2a3bfaf/index.bs)
+- **Attribution:** immersive-web/webxr specification, licensed under the W3C Software and Document License; content paraphrased
+
+### Web game loads HDR ASTC textures on a device that supports only LDR ASTC (`ch_web51_astc_hdr_profile_not_supported`)
+- **Platforms / Engine / Language:** web | `webgl` | js_ts, glsl_hlsl_wgsl
+- **Symptom:** Some compressed textures fail or look wrong on particular mobile browsers even though WEBGL_compressed_texture_astc is available.
+- **Root cause:** WEBGL_compressed_texture_astc can expose an LDR profile, an HDR profile, or both; the presence of the extension does not mean every ASTC profile is supported.
+- **Fix:** Call getSupportedProfiles on the WEBGL_compressed_texture_astc extension. Download HDR ASTC assets only if the returned profiles include "hdr"; otherwise download LDR ASTC assets if "ldr" is present, or an uncompressed or alternative fallback.
+- **Self-check (runtime):** Simulate devices returning only ldr, only hdr, both, and no extension, and record which asset variant is requested. Pass when: Each device downloads only a texture format it supports.
+- **Micro-insights:** Synopsis: Web releases need device fallbacks and safe save migration (syn_D16_web_w51). API names were checked against Khronos WebGL extension registry (2b9666b).
+- **Linked challenges:** `pairs_with` `ch_web51_float_texture_linear_filter_incomplete`: Both require checking a specific graphics capability instead of assuming a general extension implies it.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-51-troubleshooting)
+- **Sources:** [1](https://github.com/KhronosGroup/WebGL/blob/2b9666b8a8d14939e0f3133b6b1e74f0e41b8d4b/extensions/WEBGL_compressed_texture_astc/extension.xml)
+- **Attribution:** Khronos WebGL specification registry; content paraphrased
+
+### Rolling back a web game release prevents saved games from opening (`ch_web51_indexeddb_rollback_version_error`)
+- **Platforms / Engine / Language:** web | `web` | js_ts
+- **Symptom:** After a web game update migrates its IndexedDB save and the release is rolled back, the older game cannot open the player's save and reports VersionError.
+- **Root cause:** IndexedDB rejects opening an existing database with a lower version than the stored database version.
+- **Fix:** Keep save migrations backward compatible, or ship a forward fix instead of deploying an older database version. Before a breaking migration, preserve a copy of the previous save in a separate store or database, and never delete the player's database automatically after VersionError.
+- **Self-check (runtime):** Open a test save with the new version, then start the previous release against the same browser profile. Pass when: The previous release either reads the save or shows a recoverable message, and the stored save remains intact.
+- **Micro-insights:** Synopsis: Web releases need device fallbacks and safe save migration (syn_D16_web_w51). API names were checked against the specification sources named in this node.
+- **Linked challenges:** `pairs_with` `ch_web51_indexeddb_save_data_clone_error`: Both require preserving the previous browser save after an error.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-51-troubleshooting)
+- **Sources:** [1](https://github.com/w3c/IndexedDB/blob/f9f83f196f8501429282ff1747ebcbe35d41381a/index.bs)
+- **Attribution:** w3c/IndexedDB specification, licensed under the W3C Document License; content paraphrased

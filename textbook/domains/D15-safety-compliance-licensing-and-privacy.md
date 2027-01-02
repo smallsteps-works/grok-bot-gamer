@@ -1376,6 +1376,26 @@ Roblox temporarily limits text features when players hold conversations through 
 ### Wave 49 cross-domain links
 
 
+### Wave 51 domain synopsis: D15
+
+**Roblox privacy and trust boundaries (syn_D15_roblox_w51):** Roblox privacy settings, deletion tools, and communication features have documented limits. Verify every stored location, server type, and incoming message.
+
+**Nodes:** `ch_roblox51_global_chat_missing_in_private_server`, `ch_roblox51_rtbf_template_misses_player_keys`, `ch_roblox51_webhook_signature_verification_fails`, `ch_roblox51_asset_privacy_does_not_protect_older_assets`
+
+**VR privacy depends on consent and data minimization (syn_D15_vr_w51):** VR tracking and spatial data can identify players or reveal their surroundings. Check permissions, ask before sharing, and verify what is stored, sent, or captured.
+
+**Nodes:** `ch_openxr_group_shared_anchors_privacy_and_expiry`, `ch_openxr_eye_gaze_permission_and_consent`, `ch_openxr_secure_layer_visible_in_capture`, `ch_openxr_android_hand_tracking_permission_missing`, `ch_openxr_mixed_reality_boundary_request_assumed_applied`, `ch_webxr51_pose_data_sent_without_need`
+
+**Browser privacy and origin restrictions (syn_D15_web_w51):** Browsers restrict access to cross-origin images and detailed hardware information. Use capability checks and collect only the data the game needs.
+
+**Nodes:** `ch_web51_cors_texture_upload_security_error`, `ch_web51_unmasked_gpu_info_collected`
+
+**Wave 51 cross-domain links:**
+
+- `ch_openxr_eye_gaze_permission_and_consent` (D15) **pairs_with** `ch_openxr_social_eye_tracking_used_for_aiming` (D08): Both require valid eye data and consent before using or sending it.
+- `ch_openxr_secure_layer_visible_in_capture` (D15) **pairs_with** `ch_openxr_inverted_alpha_layer_transparency` (D08): Both depend on properties applied to individual composition layers.
+- `ch_roblox51_webhook_signature_verification_fails` (D15) **pairs_with** `ch_roblox51_webhook_delivery_stops_after_retries` (D16): Both concern reliable and authenticated webhook delivery.
+
 ### Cross-domain links
 
 Typed edges that connect this domain to other domains after the Wave 3 merge. Hypothesis links are untested.
@@ -2434,3 +2454,141 @@ Added by Wave 30 thin-coverage research (December 30, 2026). Each entry mirrors 
 - **Playbooks:** [roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md](../../engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md#wave-49-troubleshooting)
 - **Sources:** [1](https://github.com/Roblox/creator-docs/blob/5ed90bf4acbcb49909df8471e15f7bb12870fe37/content/en-us/scripting/ephemeral-apis.md)
 - **Attribution:** Roblox Creator Documentation, licensed CC BY 4.0 (code samples MIT); content paraphrased
+
+## Wave 51: Challenge Playbook & Micro-Insights
+
+### Shared VR room anchors disappear after a month or expose private room data (`ch_openxr_group_shared_anchors_privacy_and_expiry`)
+- **Platforms / Engine / Language:** vr | `vr` | c, cpp
+- **Symptom:** A shared VR room stops loading for a returning group, or the group shares more of a player's room than the player expected.
+- **Root cause:** XR_META_spatial_entity_group_sharing keeps entities shared for 30 days after the last successful share. Any logged-in user of the same application may query entities shared with that group UUID, so the UUID must not be treated as the player's consent to share.
+- **Fix:** Before sharing through xrShareSpacesMETA with XrShareSpacesRecipientGroupsMETA, ask the user whether the selected anchors may be shared, and share only those anchors. Share again before 30 days have passed if the room must remain available, or recreate the shared room when old anchors are gone. Do not share private room details that other users of the app should not see.
+- **Self-check (runtime):** Inspect which anchors a group-sharing action sends, decline sharing once, and simulate a group whose last share is older than 30 days. Pass when: Declining shares nothing, accepted sharing sends only the chosen anchors, and an expired group produces a clear recovery path.
+- **Micro-insights:** Synopsis: VR privacy depends on consent and data minimization (syn_D15_vr_w51). XrShareSpacesRecipientGroupsMETA accepts at most 16 groups in one request. API names were checked against Khronos OpenXR specification 1.1.67 (release-1.1.67).
+- **Playbooks:** [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-51-troubleshooting)
+- **Sources:** [1](https://github.com/KhronosGroup/OpenXR-Docs/blob/ef3d049528b86fcab49f6ac19e8e136f5fa39ef8/specification/sources/chapters/extensions/meta/meta_spatial_entity_group_sharing.adoc), [2](https://github.com/KhronosGroup/OpenXR-Docs/blob/ef3d049528b86fcab49f6ac19e8e136f5fa39ef8/specification/sources/chapters/extensions/meta/meta_spatial_entity_sharing.adoc)
+- **Attribution:** Khronos OpenXR specification 1.1.67, licensed CC BY 4.0; content paraphrased
+
+### VR eye-controlled menu stops responding or sends gaze data without consent (`ch_openxr_eye_gaze_permission_and_consent`)
+- **Platforms / Engine / Language:** vr | `vr` | c, cpp
+- **Symptom:** Eye-based selection shows a stale target or aims in the wrong direction when eye tracking is unavailable, or the game records eye data without asking.
+- **Root cause:** Eye tracking data is sensitive personal information. Until access is allowed, the runtime sets XrActionStatePose.isActive to XR_FALSE and clears the tracking and validity flags.
+- **Fix:** Check XrSystemEyeGazeInteractionPropertiesEXT.supportsEyeGazeInteraction. Use a gaze pose only when isActive is true and the needed location flags are valid; otherwise fall back to controller or head pointing. Obtain active, specific user consent before storing or transferring eye tracking data.
+- **Self-check (runtime):** Run the menu with eye tracking allowed, denied, and unsupported, and inspect outgoing data and saved files. Pass when: Denied or unsupported eye tracking switches to the fallback without using old poses, and no eye data is stored or sent without consent.
+- **Micro-insights:** Synopsis: VR privacy depends on consent and data minimization (syn_D15_vr_w51). API names were checked against Khronos OpenXR specification 1.1.67 (release-1.1.67).
+- **Linked challenges:** `pairs_with` `ch_openxr_social_eye_tracking_used_for_aiming`: Both require valid eye data and consent before using or sending it.; `pairs_with` `ch_webxr51_pose_data_sent_without_need`: Both limit collection of sensitive XR tracking data.
+- **Playbooks:** [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-51-troubleshooting)
+- **Sources:** [1](https://github.com/KhronosGroup/OpenXR-Docs/blob/ef3d049528b86fcab49f6ac19e8e136f5fa39ef8/specification/sources/chapters/extensions/ext/ext_eye_gaze_interaction.adoc)
+- **Attribution:** Khronos OpenXR specification 1.1.67, licensed CC BY 4.0; content paraphrased
+
+### Private VR panel appears in streamed or recorded video (`ch_openxr_secure_layer_visible_in_capture`)
+- **Platforms / Engine / Language:** vr | `vr` | c, cpp
+- **Symptom:** A VR panel showing account or private message details appears in a spectator recording or stream.
+- **Root cause:** Composition layers are not automatically excluded from external outputs; the application must mark a layer as secure content.
+- **Fix:** If XR_FB_composition_layer_secure_content is supported, attach XrCompositionLayerSecureContentFB to that layer's next chain and set XR_COMPOSITION_LAYER_SECURE_CONTENT_EXCLUDE_LAYER_BIT_FB or XR_COMPOSITION_LAYER_SECURE_CONTENT_REPLACE_LAYER_BIT_FB. If the extension is unavailable, avoid putting private data on any layer while output is being shared.
+- **Self-check (runtime):** Display a marked private layer and an unmarked layer, start the runtime's recording or mirroring, and inspect both outputs. Pass when: The headset user sees both layers, while the external output omits or replaces the private layer; missing support triggers the fallback.
+- **Micro-insights:** Synopsis: VR privacy depends on consent and data minimization (syn_D15_vr_w51). Put private content on a separate composition layer and mark that layer as secure. If both flags are set, XR_COMPOSITION_LAYER_SECURE_CONTENT_EXCLUDE_LAYER_BIT_FB takes precedence. API names were checked against Khronos OpenXR specification 1.1.67 (release-1.1.67).
+- **Linked challenges:** `pairs_with` `ch_openxr_inverted_alpha_layer_transparency`: Both depend on properties applied to individual composition layers.
+- **Playbooks:** [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-51-troubleshooting)
+- **Sources:** [1](https://github.com/KhronosGroup/OpenXR-Docs/blob/ef3d049528b86fcab49f6ac19e8e136f5fa39ef8/specification/sources/chapters/extensions/fb/fb_composition_layer_secure_content.adoc)
+- **Attribution:** Khronos OpenXR specification 1.1.67, licensed CC BY 4.0; content paraphrased
+
+### Published Android VR build has no detailed hand tracking (`ch_openxr_android_hand_tracking_permission_missing`)
+- **Platforms / Engine / Language:** vr | `vr` | c, cpp
+- **Symptom:** Controller input works in a released VR headset build, but detailed bare-hand joints are unavailable.
+- **Root cause:** Some AOSP-based runtimes protect detailed, non-controller hand joint data with a permission that must be declared in the manifest and granted.
+- **Fix:** For runtimes exposing XR_EXT_aosp_hand_tracking_permission, declare org.khronos.openxr.permission.ACCESS_DETAILED_HAND_DATA in the Android manifest and request the permission. Limit use to the hand data the game needs, and provide a controller or simplified fallback when the user denies access.
+- **Self-check (runtime):** Install a fresh copy of the release build on a supported headset, deny the permission, then grant it and check xrLocateHandJointsEXT results. Pass when: Granted access provides hand joints, and denied access leaves the fallback usable without repeated forced prompts.
+- **Micro-insights:** Synopsis: VR privacy depends on consent and data minimization (syn_D15_vr_w51). API names were checked against Khronos OpenXR specification 1.1.67 (release-1.1.67).
+- **Playbooks:** [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-51-troubleshooting)
+- **Sources:** [1](https://github.com/KhronosGroup/OpenXR-Docs/blob/ef3d049528b86fcab49f6ac19e8e136f5fa39ef8/specification/sources/chapters/extensions/ext/ext_aosp_hand_tracking_permission.adoc)
+- **Attribution:** Khronos OpenXR specification 1.1.67, licensed CC BY 4.0; content paraphrased
+
+### Mixed reality scene behaves as if the safety boundary were hidden when it is still visible (`ch_openxr_mixed_reality_boundary_request_assumed_applied`)
+- **Platforms / Engine / Language:** vr | `vr` | c, cpp
+- **Symptom:** A game switches to mixed reality and assumes its boundary request succeeded, although the runtime kept the boundary visible, or the boundary returns during play.
+- **Root cause:** xrRequestBoundaryVisibilityMETA is only a request. The runtime can return XR_BOUNDARY_VISIBILITY_SUPPRESSION_NOT_ALLOWED_META and can change visibility itself.
+- **Fix:** Track the actual state from XrEventDataBoundaryVisibilityChangedMETA. Request suppression only while the real environment is visible, show the gameplay guidance appropriate to the actual state, and restore XR_BOUNDARY_VISIBILITY_NOT_SUPPRESSED_META when returning to fully immersive VR if the app had requested suppression.
+- **Self-check (runtime):** Simulate accepted and refused suppression requests and a runtime-generated visibility change, then switch back to immersive VR. Pass when: Gameplay follows the reported boundary state, a refused request does not hide safety guidance, and immersive mode restores the boundary.
+- **Micro-insights:** Synopsis: VR privacy depends on consent and data minimization (syn_D15_vr_w51). API names were checked against Khronos OpenXR specification 1.1.67 (release-1.1.67).
+- **Playbooks:** [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-51-troubleshooting)
+- **Sources:** [1](https://github.com/KhronosGroup/OpenXR-Docs/blob/ef3d049528b86fcab49f6ac19e8e136f5fa39ef8/specification/sources/chapters/extensions/meta/meta_boundary_visibility.adoc)
+- **Attribution:** Khronos OpenXR specification 1.1.67, licensed CC BY 4.0; content paraphrased
+
+### Roblox global chat tab is missing in private servers or drops fast messages (`ch_roblox51_global_chat_missing_in_private_server`)
+- **Platforms / Engine / Language:** roblox | `roblox` | luau
+- **Symptom:** Players in a Roblox private server do not see the Global chat tab, or some global messages disappear during heavy chatting.
+- **Root cause:** Roblox disables the Global tab in private servers to protect privacy. Cross-server chat also throttles users who send messages too quickly and drops messages.
+- **Fix:** Leave private servers isolated and tell players that the Here tab remains available. Use TextChatService for player chat, apply any additional rate limiting on the server, and never use global chat messages to carry game state that must arrive reliably.
+- **Self-check (runtime):** Join a public server and a private server, check both chat tabs, and send a burst of test messages in the public server. Pass when: The private server has no Global tab, public chat respects the configured setting, and game state remains correct even if chat messages are dropped.
+- **Micro-insights:** Synopsis: Roblox privacy and trust boundaries (syn_D15_roblox_w51). API names were checked against Roblox Creator Documentation (creator-docs 5ed90bf, current on 2027-01-02).
+- **Playbooks:** [roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md](../../engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md#wave-51-troubleshooting)
+- **Sources:** [1](https://github.com/Roblox/creator-docs/blob/5ed90bf4acbcb49909df8471e15f7bb12870fe37/content/en-us/chat/cross-server-chat.md)
+- **Attribution:** Roblox Creator Documentation, licensed CC BY 4.0 (code samples MIT); content paraphrased
+
+### Roblox automatic deletion misses some of a player's saved data (`ch_roblox51_rtbf_template_misses_player_keys`)
+- **Platforms / Engine / Language:** roblox | `roblox` | luau
+- **Symptom:** A Roblox game has automated right-to-be-forgotten deletion configured, but some data belonging to the requesting player remains.
+- **Root cause:** Automated deletion matches exact templates. The {UserId} token is case-sensitive, the user ID must appear in the name or scope, and omitting scope_pattern defaults to the global scope.
+- **Fix:** Compare every deletion template with the actual key names and scopes used by the game. Use the exact {UserId} token, write the correct scope_pattern for custom scopes, check the sample output when creating templates, and handle data stored inside shared records or outside data stores with a separate deletion process.
+- **Self-check (runtime):** Create test records in each storage location and scope in a test experience, and compare the template outputs with those records. Pass when: Every player-specific storage location is covered by a matching template or by a documented separate deletion process.
+- **Micro-insights:** Synopsis: Roblox privacy and trust boundaries (syn_D15_roblox_w51). API names were checked against Roblox Creator Documentation (creator-docs 5ed90bf, current on 2027-01-02).
+- **Playbooks:** [roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md](../../engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md#wave-51-troubleshooting)
+- **Sources:** [1](https://github.com/Roblox/creator-docs/blob/5ed90bf4acbcb49909df8471e15f7bb12870fe37/content/en-us/cloud-services/data-stores/right-to-be-forgotten.md), [2](https://github.com/Roblox/creator-docs/blob/5ed90bf4acbcb49909df8471e15f7bb12870fe37/content/en-us/production/publishing/RTBF-and-creators.md)
+- **Attribution:** Roblox Creator Documentation, licensed CC BY 4.0 (code samples MIT); content paraphrased
+
+### Roblox webhook receiver rejects valid events or accepts unsigned ones (`ch_roblox51_webhook_signature_verification_fails`)
+- **Platforms / Engine / Language:** roblox | `roblox` | luau
+- **Symptom:** An external server rejects legitimate Roblox webhook notifications as invalid, or processes notifications without verifying where they came from.
+- **Root cause:** The roblox-signature value is a Base64 HMAC-SHA256 over the timestamp, a period, and the original JSON body. Reformatting the body or using a different encoding changes the result. Without a configured secret, the header contains only a timestamp.
+- **Fix:** Configure a webhook secret. For custom endpoints, compute HMAC-SHA256 over the received timestamp, a period, and the unmodified request body, encode it as Base64, and compare it with v1. Reject missing signatures and timestamps outside an allowed window, such as the documented example of 10 minutes.
+- **Self-check (runtime):** Send the dashboard's Test Response notification, then repeat with a modified body, a missing signature, and an old timestamp. Pass when: Only the authentic, recent notification is accepted.
+- **Micro-insights:** Synopsis: Roblox privacy and trust boundaries (syn_D15_roblox_w51). API names were checked against Roblox Creator Documentation (creator-docs 5ed90bf, current on 2027-01-02).
+- **Linked challenges:** `pairs_with` `ch_roblox51_webhook_delivery_stops_after_retries`: Both concern reliable and authenticated webhook delivery.
+- **Playbooks:** [roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md](../../engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md#wave-51-troubleshooting)
+- **Sources:** [1](https://github.com/Roblox/creator-docs/blob/5ed90bf4acbcb49909df8471e15f7bb12870fe37/content/en-us/cloud/webhooks/webhook-notifications.md)
+- **Attribution:** Roblox Creator Documentation, licensed CC BY 4.0 (code samples MIT); content paraphrased
+
+### Enabling Roblox Asset Privacy leaves older images and meshes public (`ch_roblox51_asset_privacy_does_not_protect_older_assets`)
+- **Platforms / Engine / Language:** roblox | `roblox` | luau
+- **Symptom:** A creator enables Roblox Asset Privacy expecting previously uploaded images, decals, and meshes to become private, but older assets remain openly usable.
+- **Root cause:** Asset Privacy sets the default privacy only for newly created images, decals, and meshes. It is not retroactive and does not control audio, video, models, animations, or packages.
+- **Fix:** Enable Asset Privacy before uploading new assets that should be restricted. Review older assets separately, and check audio, video, and other types under their own privacy rules. Do not rely on switching to Open Use as a temporary test, because that change is irreversible.
+- **Self-check (runtime):** Inspect the permissions of test assets created before and after enabling Asset Privacy. Pass when: New images, decals, and meshes are restricted, and any older asset that needed protection has been identified and handled separately.
+- **Micro-insights:** Synopsis: Roblox privacy and trust boundaries (syn_D15_roblox_w51). API names were checked against Roblox Creator Documentation (creator-docs 5ed90bf, current on 2027-01-02).
+- **Playbooks:** [roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md](../../engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md#wave-51-troubleshooting)
+- **Sources:** [1](https://github.com/Roblox/creator-docs/blob/5ed90bf4acbcb49909df8471e15f7bb12870fe37/content/en-us/projects/assets/privacy.md)
+- **Attribution:** Roblox Creator Documentation, licensed CC BY 4.0 (code samples MIT); content paraphrased
+
+### WebXR game uploads head tracking or eye spacing data unnecessarily (`ch_webxr51_pose_data_sent_without_need`)
+- **Platforms / Engine / Language:** vr, web | `web` | js_ts
+- **Symptom:** Analytics or multiplayer logs from a browser VR game contain precise headset poses or interpupillary distance even when the game does not need that data.
+- **Root cause:** WebXR poses and interpupillary distance are sensitive information that can reveal or identify a user.
+- **Fix:** Keep raw headset poses local unless gameplay requires sharing them. Share only the minimum pose data needed for multiplayer, explain this to the player, and do not collect or persist interpupillary distance for analytics.
+- **Self-check (runtime):** Inspect network requests and persisted logs during a WebXR session and compare the collected fields with a documented list. Pass when: Only documented, necessary pose fields leave the device, and no interpupillary distance is stored in analytics.
+- **Micro-insights:** Synopsis: VR privacy depends on consent and data minimization (syn_D15_vr_w51). API names were checked against the specification sources named in this node.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-51-troubleshooting), [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-51-troubleshooting)
+- **Sources:** [1](https://github.com/immersive-web/webxr/blob/0662ded8f98c60b8fb518e9650d9220ad2a3bfaf/privacy-security-explainer.md), [2](https://github.com/immersive-web/webxr/blob/0662ded8f98c60b8fb518e9650d9220ad2a3bfaf/index.bs)
+- **Attribution:** immersive-web/webxr specification, licensed under the W3C Software and Document License; content paraphrased immersive-web/webxr specification, licensed under the W3C Software and Document License; content paraphrased
+
+### WebGL texture upload fails for an image hosted on another domain (`ch_web51_cors_texture_upload_security_error`)
+- **Platforms / Engine / Language:** web | `webgl` | js_ts, glsl_hlsl_wgsl
+- **Symptom:** An image from another domain appears as a normal page image, but uploading it as a WebGL texture throws a security error.
+- **Root cause:** WebGL refuses to upload cross-origin images, videos, or canvases that are not origin-clean, because reading those pixels could leak data from another origin.
+- **Fix:** Serve the image with an Access-Control-Allow-Origin header limited to the game's origins, and set image.crossOrigin = "anonymous" before setting image.src. Alternatively, host the licensed image on the same origin as the game.
+- **Self-check (runtime):** Upload a same-origin image, a cross-origin image served with the required CORS header, and a cross-origin image without it. Pass when: The first two uploads succeed, and the last one fails safely and shows a fallback texture.
+- **Micro-insights:** Synopsis: Browser privacy and origin restrictions (syn_D15_web_w51). A local draft suggested allowing every origin with a wildcard; restricting the header to the origins that need access is narrower and still satisfies CORS. API names were checked against Khronos WebGL extension registry (2b9666b).
+- **Linked challenges:** `pairs_with` `ch_web51_unmasked_gpu_info_collected`: Both are browser protections against exposing data to web pages.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-51-troubleshooting)
+- **Sources:** [1](https://github.com/KhronosGroup/WebGL/blob/2b9666b8a8d14939e0f3133b6b1e74f0e41b8d4b/specs/latest/1.0/index.html), [2](https://stackoverflow.com/q/68688854)
+- **Attribution:** Khronos WebGL specification; content paraphrased Stack Overflow question 68688854 by 10366695; answer 69024080 by 10366695; licensed CC BY-SA 4.0; content paraphrased
+
+### Web game telemetry collects detailed graphics card identifiers (`ch_web51_unmasked_gpu_info_collected`)
+- **Platforms / Engine / Language:** web | `webgl` | js_ts, glsl_hlsl_wgsl
+- **Symptom:** A browser game's analytics records the player's exact graphics vendor and renderer, increasing fingerprinting, or the game refuses to run when that information is hidden.
+- **Root cause:** Browsers may mask the RENDERER and VENDOR strings for privacy. WEBGL_debug_renderer_info exposes more precise information that can contribute to identifying a user.
+- **Fix:** Choose graphics features and quality by testing supported extensions, limits, and measured performance. Request WEBGL_debug_renderer_info only for optional diagnostics, do not send unmasked renderer strings by default, and handle a null extension.
+- **Self-check (runtime):** Run the game with WEBGL_debug_renderer_info unavailable and inspect telemetry sent during a normal session. Pass when: The game selects a working quality level, and normal telemetry contains no unmasked GPU identifier.
+- **Micro-insights:** Synopsis: Browser privacy and origin restrictions (syn_D15_web_w51). API names were checked against Khronos WebGL extension registry (2b9666b).
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-51-troubleshooting)
+- **Sources:** [1](https://github.com/KhronosGroup/WebGL/blob/2b9666b8a8d14939e0f3133b6b1e74f0e41b8d4b/extensions/WEBGL_debug_renderer_info/extension.xml)
+- **Attribution:** Khronos WebGL specification registry; content paraphrased
