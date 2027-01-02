@@ -5112,13 +5112,13 @@ Added by Wave 32 thin-coverage research (December 30, 2026). Each entry mirrors 
 ### Babylon.js DirectionalLight.autoCalcShadowZBounds does nothing unless autoUpdateExtends is true (`ch_babylon_directional_autocalcshadowzbounds_needs_autoupdateextends`)
 - **Platforms / Engine / Language:** web, vr | `babylon` | js_ts
 - **Symptom:** A directional light's shadows are clipped in depth after autoCalcShadowZBounds is enabled.
-- **Root cause:** DirectionalLight.autoCalcShadowZBounds automatically computes shadowMinZ and shadowMaxZ to fit the casters, but its documentation says autoUpdateExtends must be set to true for this to work.
+- **Root cause:** In directionalLight.pure.ts, autoCalcShadowZBounds is evaluated inside the autoUpdateExtends check (autoUpdateExtends || _orthoLeft === Number.MAX_VALUE). After the initial extent calculation or when ortho extents are already set, autoCalcShadowZBounds does not recompute shadowMinZ and shadowMaxZ unless autoUpdateExtends is true.
 - **Fix:** Enable autoUpdateExtends on the DirectionalLight before relying on autoCalcShadowZBounds, or set shadowMinZ and shadowMaxZ manually.
 - **Self-check (runtime):** On a DirectionalLight with shadows, set autoUpdateExtends false and autoCalcShadowZBounds true, move casters in depth, and compare the shadow depth range; then set autoUpdateExtends true. Pass when: The depth bounds follow the casters only when autoUpdateExtends is true.
 - **Micro-insights:** Synopsis: Lighting and atmosphere settings controlled by configuration or another property (syn_D08_5_w45). API names were checked against Babylon.js 9.40.0.
 - **Linked challenges:** `pairs_with` `ch_shadow_acne_peter_panning`: Shadow depth range and bias both affect shadow quality.; `pairs_with` `ch_godot_vr_directional_shadow_tracking_flicker`: Directional shadow settings matter in VR too.
 - **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-45-troubleshooting), [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-45-troubleshooting)
-- **Sources:** [1](https://github.com/BabylonJS/Babylon.js/blob/9.40.0/packages/dev/core/src/Lights/directionalLight.pure.js)
+- **Sources:** [1](https://github.com/BabylonJS/Babylon.js/blob/9.40.0/packages/dev/core/src/Lights/directionalLight.pure.ts)
 - **Attribution:** Babylon.js 9.40.0 source and documentation comments, licensed Apache-2.0; content paraphrased
 
 ### Roblox Atmosphere.Glare and Decay show no effect when Haze is zero (`ch_roblox_atmosphere_glare_and_decay_need_haze`)
@@ -5136,7 +5136,7 @@ Added by Wave 32 thin-coverage research (December 30, 2026). Each entry mirrors 
 ### Roblox uses only one of several MaterialVariants with the same name and BaseMaterial (`ch_roblox_duplicate_materialvariant_same_name_and_basematerial`)
 - **Platforms / Engine / Language:** roblox | `roblox` | luau
 - **Symptom:** Two custom materials share a name, and parts show the wrong variant or an old version of it.
-- **Root cause:** MaterialService identifies a MaterialVariant by the combination of MaterialVariant.Name and MaterialVariant.BaseMaterial. If more than one MaterialVariant has the same name and BaseMaterial under MaterialService, only one of them can be used. The base-material override properties such as MaterialService.GrassName are NotScriptable; scripts use GetBaseMaterialOverride() and SetBaseMaterialOverride().
+- **Root cause:** MaterialService identifies a MaterialVariant by the combination of MaterialVariant.Name and MaterialVariant.BaseMaterial. If more than one MaterialVariant has the same name and BaseMaterial under MaterialService, only one of them can be used. MaterialVariant.BaseMaterial writes require PluginSecurity (Studio/plugins only), and base-material override properties such as MaterialService.GrassName are NotScriptable; scripts use GetBaseMaterialOverride() and SetBaseMaterialOverride().
 - **Fix:** Give each MaterialVariant a unique name for its BaseMaterial, and set base-material overrides from scripts with MaterialService:SetBaseMaterialOverride().
 - **Self-check (runtime):** Place two MaterialVariants with the same Name and BaseMaterial under MaterialService, assign that name to parts, and check which variant is shown; then rename one and check again. Pass when: No two MaterialVariants under MaterialService share both Name and BaseMaterial, and each part shows the intended variant.
 - **Micro-insights:** Synopsis: Texture reads, mipmaps, saved keys and material variants (syn_D08_4_w45). API names were checked against Roblox creator-docs 5ed90bf, current on 2027-01-01.

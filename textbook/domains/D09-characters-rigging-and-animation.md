@@ -3699,7 +3699,7 @@ Added by Wave 32 thin-coverage research (December 30, 2026). Each entry mirrors 
 - **Micro-insights:** Synopsis: Animation playback, retargeting and track queries (syn_D09_6_w45). API names were checked against Babylon.js 9.40.0.
 - **Linked challenges:** `pairs_with` `fm_babylon_retarget_animation_group_resets_avatar_to_rest_pose`: Both concern Babylon.js avatar retargeting.; `pairs_with` `ch_retarget_rest_pose_silhouette`: Retargeting depends on the source rig.
 - **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-45-troubleshooting)
-- **Sources:** [1](https://github.com/BabylonJS/Babylon.js/blob/9.40.0/packages/dev/core/src/Animations/animatorAvatar.js)
+- **Sources:** [1](https://github.com/BabylonJS/Babylon.js/blob/9.40.0/packages/dev/core/src/Animations/animatorAvatar.ts)
 - **Attribution:** Babylon.js 9.40.0 source and documentation comments, licensed Apache-2.0; content paraphrased
 
 ### Babylon.js CreateSkeletonFromTransformNodeHierarchy() skips nodes without a rotation quaternion (`ch_babylon_skeleton_from_transformnode_hierarchy_skips_nodes`)
@@ -3711,7 +3711,7 @@ Added by Wave 32 thin-coverage research (December 30, 2026). Each entry mirrors 
 - **Micro-insights:** Synopsis: Deformation and skeleton construction that skip part of the input (syn_D09_2_w45). API names were checked against Babylon.js 9.40.0.
 - **Linked challenges:** `pairs_with` `ch_babylon_animatoravatar_retarget_requires_transformnode_source`: Both build animation data from TransformNode hierarchies.; `pairs_with` `ch_retargeted_library_missing_bone_tracks`: Missing bones or nodes break later animation.
 - **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-45-troubleshooting)
-- **Sources:** [1](https://github.com/BabylonJS/Babylon.js/blob/9.40.0/packages/dev/core/src/Bones/skeleton.functions.js)
+- **Sources:** [1](https://github.com/BabylonJS/Babylon.js/blob/9.40.0/packages/dev/core/src/Bones/skeleton.functions.ts)
 - **Attribution:** Babylon.js 9.40.0 source and documentation comments, licensed Apache-2.0; content paraphrased
 
 ### three.js AnimationAction.clampWhenFinished does not hold the pose when the action is interrupted (`ch_threejs_clampwhenfinished_no_effect_when_action_interrupted`)
@@ -3759,5 +3759,5 @@ Added by Wave 32 thin-coverage research (December 30, 2026). Each entry mirrors 
 - **Micro-insights:** Synopsis: Root motion clips that share source animations (syn_D09_3_w45). API names were checked against Babylon.js 9.40.0.
 - **Linked challenges:** `pairs_with` `ch_babylon_rootmotion_direction_snap_ignored_with_lateral_extraction`: Both concern Babylon.js RootMotionClip options.; `pairs_with` `ch_root_motion_crossfade_drift`: Both concern root motion playback.
 - **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-45-troubleshooting)
-- **Sources:** [1](https://github.com/BabylonJS/Babylon.js/blob/9.40.0/packages/dev/core/src/Animations/rootMotion.js), [2](https://github.com/BabylonJS/Babylon.js/blob/9.40.0/packages/dev/core/src/Animations/animationGroup.pure.js)
+- **Sources:** [1](https://github.com/BabylonJS/Babylon.js/blob/9.40.0/packages/dev/core/src/Animations/rootMotion.ts), [2](https://github.com/BabylonJS/Babylon.js/blob/9.40.0/packages/dev/core/src/Animations/animationGroup.pure.ts)
 - **Attribution:** Babylon.js 9.40.0 source and documentation comments, licensed Apache-2.0; content paraphrased

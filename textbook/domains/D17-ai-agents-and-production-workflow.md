@@ -2143,7 +2143,7 @@ Added by Wave 32 thin-coverage research (December 30, 2026). Each entry mirrors 
 ### A read-only Roblox ScriptDocument can still be changed through Script.Source or UpdateSourceAsync (`ch_roblox_scriptdocument_readonly_does_not_block_source_writes`)
 - **Platforms / Engine / Language:** roblox | `roblox` | luau
 - **Symptom:** A plugin marks a script editor read-only while an automated edit runs, but another tool still changes the script.
-- **Root cause:** ScriptDocument read-only mode only prevents changes from the editor UI and ScriptDocument edit functions such as EditTextAsync(). It doesn't prevent changes made by other means, such as setting Script.Source or calling ScriptEditorService:UpdateSourceAsync(). Read-only state is a set of named reasons, and the editor stays read-only until every reason is removed.
+- **Root cause:** ScriptDocument read-only mode (PluginSecurity Studio API) only prevents changes from the editor UI and ScriptDocument edit functions such as EditTextAsync(). It doesn't prevent changes made by other means, such as setting Script.Source or calling ScriptEditorService:UpdateSourceAsync(). Read-only state is a set of named reasons, and the editor stays read-only until every reason is removed.
 - **Fix:** Do not treat read-only reasons as a lock against script changes. Automated tools should check the document text before and after editing, and coordinate writes through one editing path.
 - **Self-check (runtime):** Add a read-only reason to an open script, then set Script.Source from a plugin and call UpdateSourceAsync(), and read the document text. Pass when: The test detects that source writes still change the script, and automated edits verify the text rather than relying on read-only state.
 - **Micro-insights:** Synopsis: Studio script editing APIs used by coding agents (syn_D17_5_w45). API names were checked against Roblox creator-docs 5ed90bf, current on 2027-01-01.
@@ -2155,7 +2155,7 @@ Added by Wave 32 thin-coverage research (December 30, 2026). Each entry mirrors 
 ### Roblox ScriptDocument:ReviewableTextEditsAsync() rejects edits that overlap or touch (`ch_roblox_reviewable_text_edits_must_be_separated_by_unchanged_line`)
 - **Platforms / Engine / Language:** roblox | `roblox` | luau
 - **Symptom:** An automated review proposes edits on neighboring lines, and the reviewable edit call throws.
-- **Root cause:** ReviewableTextEditsAsync() applies line-based edits shown as reviewable inline diffs. The edits must not overlap or border each other; there must be at least one unchanged line between any two edits. Edits are applied atomically, and invalid fields throw. The method cannot be used on the Command bar.
+- **Root cause:** ReviewableTextEditsAsync() (PluginSecurity) applies line-based edits shown as reviewable inline diffs. The edits must not overlap or border each other; there must be at least one unchanged line between any two edits. Edits are applied atomically, and invalid fields throw. The method cannot be used on the Command bar.
 - **Fix:** Merge edits on adjacent or overlapping line ranges into one edit, or leave at least one unchanged line between edits, before calling ReviewableTextEditsAsync().
 - **Self-check (runtime):** Submit two edits on consecutive lines, then the same change merged into one edit, and record success or error. Pass when: Separated or merged edits are applied, and adjacent edits are merged before submission instead of failing.
 - **Micro-insights:** Synopsis: Studio script editing APIs used by coding agents (syn_D17_5_w45). API names were checked against Roblox creator-docs 5ed90bf, current on 2027-01-01.
@@ -2167,7 +2167,7 @@ Added by Wave 32 thin-coverage research (December 30, 2026). Each entry mirrors 
 ### Roblox ScriptEditorService:FindScriptDocument() returns nil when the script's editor tab is closed (`ch_roblox_findscriptdocument_nil_when_script_tab_closed`)
 - **Platforms / Engine / Language:** roblox | `roblox` | luau
 - **Symptom:** An editor tool looks up a script's ScriptDocument and gets nil even though the script exists.
-- **Root cause:** A ScriptDocument only exists while the script has an open tab in the Script Editor. If the tab is closed, FindScriptDocument() returns nil even if the script instance still exists in the DataModel.
+- **Root cause:** A ScriptDocument (PluginSecurity Studio API) only exists while the script has an open tab in the Script Editor. If the tab is closed, FindScriptDocument() returns nil even if the script instance still exists in the DataModel.
 - **Fix:** Handle a nil result by opening the script with ScriptEditorService or by reading Script.Source, remembering that Script.Source does not include uncommitted Drafts mode changes.
 - **Self-check (runtime):** Close a script's editor tab, call FindScriptDocument() on it, then open the tab and call again. Pass when: The tool handles nil for a closed tab and obtains the document after the tab is open.
 - **Micro-insights:** Synopsis: Studio script editing APIs used by coding agents (syn_D17_5_w45). API names were checked against Roblox creator-docs 5ed90bf, current on 2027-01-01.
@@ -2191,7 +2191,7 @@ Added by Wave 32 thin-coverage research (December 30, 2026). Each entry mirrors 
 ### Roblox Script.Source does not include Drafts mode changes that ScriptDocument shows (`ch_roblox_script_source_misses_drafts_mode_changes`)
 - **Platforms / Engine / Language:** roblox | `roblox` | luau
 - **Symptom:** An automated review reads Script.Source and checks an older version of a script that has uncommitted draft edits.
-- **Root cause:** ScriptDocument reflects any changes made to the open script in Drafts Mode, which the Source property doesn't. ScriptDocument replicates the open editor and can lag slightly behind it.
+- **Root cause:** ScriptDocument (PluginSecurity Studio API) reflects any changes made to the open script in Drafts Mode, which the protected Script.Source property doesn't. ScriptDocument replicates the open editor and can lag slightly behind it.
 - **Fix:** When a script is open in Drafts Mode, read its text from the ScriptDocument with GetText() instead of Script.Source, and account for the small replication delay.
 - **Self-check (runtime):** Edit an open script in Drafts Mode without committing, then compare Script.Source with ScriptDocument:GetText(). Pass when: The review uses the ScriptDocument text when drafts differ from Script.Source.
 - **Micro-insights:** Synopsis: Studio script editing APIs used by coding agents (syn_D17_5_w45). API names were checked against Roblox creator-docs 5ed90bf, current on 2027-01-01.
@@ -2227,9 +2227,9 @@ Added by Wave 32 thin-coverage research (December 30, 2026). Each entry mirrors 
 ### three.js Loader.setCache() does not bypass the three.js Cache or image element requests (`ch_threejs_loader_setcache_does_not_bypass_three_cache`)
 - **Platforms / Engine / Language:** web | `threejs` | js_ts
 - **Symptom:** A build or test tool sets loader.setCache('no-store') to force fresh assets, but still gets previously loaded content.
-- **Root cause:** Loader.setCache() sets the HTTP cache mode passed to fetch(). It does not affect the three.js Cache or loaders using HTMLImageElement. FileLoader returns an entry already stored in Cache before making a request.
-- **Fix:** To reload an asset held by the three.js Cache, remove it with Cache.remove() or disable Cache.enabled, and remember image loaders that use HTMLImageElement are not affected by setCache().
-- **Self-check (runtime):** Load a file with FileLoader, change the file on the server, call setCache('no-store') and load it again; then remove the Cache entry and load again. Pass when: The second load returns fresh content only after the three.js Cache entry is removed or the cache is disabled.
+- **Root cause:** Loader.setCache() sets the HTTP cache mode passed to fetch(). It does not affect the three.js Cache (whose Cache.enabled flag defaults to false) or loaders using HTMLImageElement. When Cache.enabled is true, FileLoader returns an entry already stored in Cache under 'file:' + resolvedUrl before making a request, and ImageLoader checks 'image:' + resolvedUrl.
+- **Fix:** To reload an asset held by the three.js Cache, remove its type-prefixed resolved URL key (such as Cache.remove('file:' + resolvedUrl) for FileLoader or 'image:' for ImageLoader), call Cache.clear(), or set Cache.enabled = false, and remember image loaders that use HTMLImageElement are not affected by setCache().
+- **Self-check (runtime):** Set THREE.Cache.enabled = true, load a file with FileLoader, change the file on the server, call setCache('no-store') and load it again; then remove the Cache entry with Cache.remove('file:' + resolvedUrl) (or set Cache.enabled = false) and load again. Pass when: The second load returns fresh content only after the three.js Cache entry is removed or the cache is disabled.
 - **Micro-insights:** Synopsis: Tool state and asset reloads that do not reset as expected (syn_D17_6_w45). API names were checked against three.js r188.
 - **Linked challenges:** `pairs_with` `ch_threejs_texturesource_dataready_false_needs_another_update`: Both concern three.js asset loading state.; `pairs_with` `fm_cocos_creator_bundle_load_repeats_work_for_cached_asset`: Both concern cached assets.
 - **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-45-troubleshooting)

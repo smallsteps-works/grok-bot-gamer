@@ -2053,7 +2053,7 @@ Added by Wave 31 thin-coverage research (December 30, 2026). Each entry mirrors 
 ### Roblox RunService:Stop() does not restore the place to its state before the simulation (`ch_roblox_runservice_stop_keeps_simulation_changes`)
 - **Platforms / Engine / Language:** roblox | `roblox` | luau
 - **Symptom:** An automated Studio test stops the simulation with RunService:Stop(), and changes made by physics and scripts remain in the place.
-- **Root cause:** RunService:Stop() stops the simulation, but unlike the Stop button in Studio it does not restore the experience to the state it was in before the simulation ran. Changes made by physics and scripts persist.
+- **Root cause:** RunService:Stop() (PluginSecurity — Studio plugins and Command Bar only) stops the simulation, but unlike the Stop button in Studio it does not restore the experience to the state it was in before the simulation ran. Changes made by physics and scripts persist.
 - **Fix:** Use the Studio Stop button when the place must return to its pre-simulation state, or restore changed objects explicitly after RunService:Stop().
 - **Self-check (runtime):** Record a part's position, run the simulation with RunService:Run(), move the part, call RunService:Stop(), and compare the position with the recorded one. Pass when: After a scripted stop, the test either restores the recorded state or reports that changes persisted.
 - **Micro-insights:** Synopsis: Roblox Studio test modes and simulation state (syn_D14_2_w45). API names were checked against Roblox creator-docs 5ed90bf, current on 2027-01-01.
@@ -2065,7 +2065,7 @@ Added by Wave 31 thin-coverage research (December 30, 2026). Each entry mirrors 
 ### Roblox RunService:IsRunMode() is false when the simulation was started with RunService:Run() (`ch_roblox_isrunmode_false_when_started_with_runservice_run`)
 - **Platforms / Engine / Language:** roblox | `roblox` | luau
 - **Symptom:** A plugin starts a simulation with RunService:Run() and checks IsRunMode() to detect a Run playtest, but it returns false.
-- **Root cause:** RunService:IsRunMode() returns true only if the simulation was started using the Run button in Studio, which runs without the user's player character. It returns false if the simulation was started using RunService:Run(). It stays true while paused and returns false after Stop.
+- **Root cause:** RunService:IsRunMode() returns true only if the simulation was started using the Run button in Studio, which runs without the user's player character. It returns false if the simulation was started using RunService:Run() (which requires PluginSecurity). It stays true while paused and returns false after Stop.
 - **Fix:** Do not use IsRunMode() to detect simulations started by RunService:Run(). Track how the simulation was started, or use IsRunning() together with the paused-state check.
 - **Self-check (runtime):** Start a simulation with the Studio Run button and check IsRunMode(); stop, start one with RunService:Run(), and check again. Pass when: IsRunMode() is true only for the Run button session, and the test detects script-started simulations by its own record.
 - **Micro-insights:** Synopsis: Roblox Studio test modes and simulation state (syn_D14_2_w45). API names were checked against Roblox creator-docs 5ed90bf, current on 2027-01-01.

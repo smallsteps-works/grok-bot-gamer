@@ -2179,7 +2179,7 @@ Added by Wave 32 thin-coverage research (December 30, 2026). Each entry mirrors 
 - **Micro-insights:** Synopsis: VR camera orientation and controller pointers (syn_D18_3_w45). API names were checked against Babylon.js 9.40.0.
 - **Linked challenges:** `pairs_with` `ch_threejs_webxr_lookat_moves_reference_space`: Both concern orienting the view in WebXR.; `pairs_with` `ch_vr_camera_rotation_comfort_axes`: Camera rotation in VR affects comfort.
 - **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-45-troubleshooting), [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-45-troubleshooting)
-- **Sources:** [1](https://github.com/BabylonJS/Babylon.js/blob/9.40.0/packages/dev/core/src/XR/webXRCamera.js)
+- **Sources:** [1](https://github.com/BabylonJS/Babylon.js/blob/9.40.0/packages/dev/core/src/XR/webXRCamera.ts)
 - **Attribution:** Babylon.js 9.40.0 source and documentation comments, licensed Apache-2.0; content paraphrased
 
 ### Babylon.js WebXR walking locomotion is not enabled in an immersive-ar session (`ch_babylon_webxr_walking_locomotion_only_immersive_vr`)
@@ -2191,7 +2191,7 @@ Added by Wave 32 thin-coverage research (December 30, 2026). Each entry mirrors 
 - **Micro-insights:** Synopsis: XR session settings and session-only values (syn_D18_1_w45). API names were checked against Babylon.js 9.40.0.
 - **Linked challenges:** `pairs_with` `ch_vr_teleport_arc_targeting`: Teleport locomotion is an alternative when walking locomotion is unavailable.
 - **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-45-troubleshooting), [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-45-troubleshooting)
-- **Sources:** [1](https://github.com/BabylonJS/Babylon.js/blob/9.40.0/packages/dev/core/src/XR/features/WebXRWalkingLocomotion.pure.js), [2](https://github.com/BabylonJS/Babylon.js/blob/9.40.0/packages/dev/core/src/XR/webXRFeaturesManager.js)
+- **Sources:** [1](https://github.com/BabylonJS/Babylon.js/blob/9.40.0/packages/dev/core/src/XR/features/WebXRWalkingLocomotion.pure.ts), [2](https://github.com/BabylonJS/Babylon.js/blob/9.40.0/packages/dev/core/src/XR/webXRFeaturesManager.ts)
 - **Attribution:** Babylon.js 9.40.0 source and documentation comments, licensed Apache-2.0; content paraphrased
 
 ### Babylon.js scene.meshUnderPointer reports only one XR controller's hovered mesh (`ch_babylon_webxr_scene_meshunderpointer_reports_one_controller`)
@@ -2203,7 +2203,7 @@ Added by Wave 32 thin-coverage research (December 30, 2026). Each entry mirrors 
 - **Micro-insights:** Synopsis: VR camera orientation and controller pointers (syn_D18_3_w45). API names were checked against Babylon.js 9.40.0.
 - **Linked challenges:** `pairs_with` `ch_babylon_webxr_near_pointer_small_with_world_scaling`: Both concern Babylon.js WebXR pointer selection.; `pairs_with` `fm_aframe_cursor_click_uses_other_controllers_hovered_entity`: Both mix up which controller a pointer result belongs to.
 - **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-45-troubleshooting), [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-45-troubleshooting)
-- **Sources:** [1](https://github.com/BabylonJS/Babylon.js/blob/9.40.0/packages/dev/core/src/XR/features/WebXRControllerPointerSelection.pure.js)
+- **Sources:** [1](https://github.com/BabylonJS/Babylon.js/blob/9.40.0/packages/dev/core/src/XR/features/WebXRControllerPointerSelection.pure.ts)
 - **Attribution:** Babylon.js 9.40.0 source and documentation comments, licensed Apache-2.0; content paraphrased
 
 ### Babylon.js WebXR supportedFrameRates is undefined before the session starts (`ch_babylon_webxr_supported_framerates_undefined_outside_session`)
@@ -2215,7 +2215,7 @@ Added by Wave 32 thin-coverage research (December 30, 2026). Each entry mirrors 
 - **Micro-insights:** Synopsis: XR session settings and session-only values (syn_D18_1_w45). API names were checked against Babylon.js 9.40.0.
 - **Linked challenges:** `pairs_with` `ch_quest_compat_mode_refresh_rate`: Both concern VR refresh or frame rates reported by the device.; `pairs_with` `ch_babylon_webxr_walking_locomotion_only_immersive_vr`: Both depend on an active and compatible XR session.
 - **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-45-troubleshooting), [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-45-troubleshooting)
-- **Sources:** [1](https://github.com/BabylonJS/Babylon.js/blob/9.40.0/packages/dev/core/src/XR/webXRSessionManager.js)
+- **Sources:** [1](https://github.com/BabylonJS/Babylon.js/blob/9.40.0/packages/dev/core/src/XR/webXRSessionManager.ts)
 - **Attribution:** Babylon.js 9.40.0 source and documentation comments, licensed Apache-2.0; content paraphrased
 
 ### Scaling a Babylon.js transform node does not resize a WebXR composition layer (`ch_babylon_webxr_spatial_layer_ignores_transform_node_scaling`)
@@ -2227,7 +2227,7 @@ Added by Wave 32 thin-coverage research (December 30, 2026). Each entry mirrors 
 - **Micro-insights:** Synopsis: WebXR composition layers that ignore scale or are unavailable (syn_D18_7_w45). API names were checked against Babylon.js 9.40.0.
 - **Linked challenges:** `pairs_with` `ch_babylon_webxr_cube_layer_ignores_translation`: Both concern transform components that WebXR layers do not copy.; `pairs_with` `ch_babylon_physics_shape_does_not_follow_mesh_scaling`: Scaling can fail to reach a related object.
 - **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-45-troubleshooting), [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-45-troubleshooting)
-- **Sources:** [1](https://github.com/BabylonJS/Babylon.js/blob/9.40.0/packages/dev/core/src/XR/features/Layers/WebXRCompositionLayer.js)
+- **Sources:** [1](https://github.com/BabylonJS/Babylon.js/blob/9.40.0/packages/dev/core/src/XR/features/Layers/WebXRCompositionLayer.ts)
 - **Attribution:** Babylon.js 9.40.0 source and documentation comments, licensed Apache-2.0; content paraphrased
 
 ### Roblox Camera:GetRenderCFrame() leaves out the VR head pose when HeadLocked is false (`ch_roblox_vr_render_cframe_omits_head_when_headlocked_false`)
@@ -2245,11 +2245,11 @@ Added by Wave 32 thin-coverage research (December 30, 2026). Each entry mirrors 
 ### Babylon.js WebXRLayers.createQuadLayer() returns null when the XR binding cannot create quad layers (`ch_babylon_webxr_quad_layer_returns_null_when_binding_lacks_support`)
 - **Platforms / Engine / Language:** web, vr | `babylon` | js_ts
 - **Symptom:** A VR UI panel or video quad created as a WebXR quad layer never appears, and the code later fails when it uses the returned layer.
-- **Root cause:** createQuadLayer() returns null when the active graphics binding does not support quad layers, or when a WebGPU binding lacks getSubImage(). Unless fallbackMode is 'mesh', Babylon.js logs a warning that the layer was skipped and projection rendering remains active. With fallbackMode 'mesh', a mesh fallback is created instead, and fallbackTexture is required for that mode. Creating a layer outside a WebXR session throws.
-- **Fix:** Check the result of createQuadLayer() for null before using it. If the layer must appear on devices without native quad layers, pass fallbackMode: 'mesh' and a fallbackTexture, and create layers only after the XR session has started.
-- **Self-check (runtime):** In a WebXR session on a runtime or binding without quad layer support, call createQuadLayer() with default options and again with fallbackMode 'mesh' and a fallbackTexture, and inspect the return values. Pass when: The default call returns null and logs the skipped-layer warning, the mesh fallback returns a wrapper, and code that uses the layer handles a null result.
+- **Root cause:** createQuadLayer() returns null when the active graphics binding does not support quad layers, or when a WebGPU binding lacks getSubImage(). Unless fallbackMode is 'mesh', Babylon.js logs a warning that the layer was skipped and projection rendering remains active. With fallbackMode 'mesh', a mesh fallback is created instead only when '@babylonjs/core/XR/features/WebXRLayersFallback' has been imported (without that side-effect import, Babylon.js logs a warning and still returns null), and fallbackTexture is required for that mode. Creating a layer outside a WebXR session throws.
+- **Fix:** Check the result of createQuadLayer() for null before using it. If the layer must appear on devices without native quad layers, import '@babylonjs/core/XR/features/WebXRLayersFallback', pass fallbackMode: 'mesh' and a fallbackTexture, and create layers only after the XR session has started.
+- **Self-check (runtime):** In a WebXR session on a runtime or binding without quad layer support, call createQuadLayer() with default options, again with fallbackMode 'mesh' and a fallbackTexture after importing '@babylonjs/core/XR/features/WebXRLayersFallback', and inspect the return values. Pass when: The default call returns null and logs the skipped-layer warning, the mesh fallback returns a wrapper, and code that uses the layer handles a null result.
 - **Micro-insights:** Synopsis: WebXR composition layers that ignore scale or are unavailable (syn_D18_7_w45). API names were checked against Babylon.js 9.40.0.
 - **Linked challenges:** `pairs_with` `fm_babylon_mono_webxr_layer_treated_as_multiview`: Both concern WebXR layer creation and support.; `pairs_with` `ch_babylon_webxr_spatial_layer_ignores_transform_node_scaling`: Both concern Babylon.js WebXR composition layers.
 - **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-45-troubleshooting), [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-45-troubleshooting)
-- **Sources:** [1](https://github.com/BabylonJS/Babylon.js/blob/9.40.0/packages/dev/core/src/XR/features/WebXRLayers.pure.js)
+- **Sources:** [1](https://github.com/BabylonJS/Babylon.js/blob/9.40.0/packages/dev/core/src/XR/features/WebXRLayers.pure.ts)
 - **Attribution:** Babylon.js 9.40.0 source and documentation comments, licensed Apache-2.0; content paraphrased
