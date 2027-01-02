@@ -2067,6 +2067,20 @@ Optional graphics features and platform number conversion can look correct on on
 
 - `ch_openxr_sync_actions_returns_not_focused_and_inactivates_actions` (D04) **pairs_with** `engine_vr_xr_pack` (D18): VR guidance for this challenge.
 
+### Wave 53 domain synopsis: D04
+
+**bevy_replicon visibility lifetimes can leave stale client state (syn_D04_bevy_replicon_w53):** Scopes that stay present while hidden do not reapply removals or despawns made while hidden. Choose the lifetime that matches the needed cleanup.
+
+**Nodes:** `ch_bevy_replicon53_hidden_scope_keeps_stale_components_after_removal`
+
+**Cocos Creator fixes may be on the v3.8.9 branch but not in 3.8.8 (syn_D04_cocos_w53):** Layout, sliders, tilemaps, particles, meshes and native iOS builds fail in specific cases. Check whether the installed version contains the fix, and treat unmerged workarounds as consider-but-test.
+
+**Nodes:** `ch_cocos53_ios27_launch_killed_without_scene_lifecycle`, `ch_cocos53_ios_crash_when_resuming_download`, `ch_cocos53_create_mesh_custom_attribute_stride_and_large_indices`
+
+**PixiJS and @pixi/sound fixes depend on the installed release (syn_D04_pixijs_w53):** Audio state, filters, textures, hit tests and WebGPU paths fail in specific cases. Update to a build that contains the fix, and keep a regression check for the reported case.
+
+**Nodes:** `ch_pixisound53_assets_cannot_reload_removed_sound`, `ch_pixijs53_protocol_relative_url_joined_to_page_origin`, `ch_pixijs53_default_search_params_corrupt_data_and_blob_urls`, `ch_pixijs53_alias_added_again_keeps_old_src`
+
 ### Cross-domain links
 
 Typed edges that connect this domain to other domains after the Wave 4 merge. Hypothesis links are untested.
@@ -2732,3 +2746,94 @@ Added by Wave 31 thin-coverage research (December 30, 2026). Each entry mirrors 
 - **Playbooks:** [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-50-troubleshooting)
 - **Sources:** [1](https://github.com/KhronosGroup/OpenXR-Docs/blob/ef3d049528b86fcab49f6ac19e8e136f5fa39ef8/specification/sources/chapters/input.adoc)
 - **Attribution:** Khronos OpenXR specification 1.1.67, licensed CC BY 4.0; content paraphrased
+
+## Wave 53: Challenge Playbook & Micro-Insights
+
+### PixiJS Assets cannot load a sound again after it was removed (`ch_pixisound53_assets_cannot_reload_removed_sound`)
+- **Platforms / Engine / Language:** web, mobile | `pixijs` | js_ts
+- **Symptom:** A game removes a sound and later loads the same alias with Assets again, but the old, destroyed sound comes back or loading fails.
+- **Root cause:** Destroying a sound left it in the Assets cache, unlike PixiJS textures, so a later load returned the cached destroyed sound.
+- **Fix:** Update to @pixi/sound 6.2.0 or later, which contains pull request #432. Destroying a sound now clears it from the Assets cache. After updating, calling Assets.unload after removing a sound logs a PixiJS warning because it is no longer cached.
+- **Self-check (runtime):** Load a sound through Assets, remove it, load the same alias again, and play it. Pass when: The second load returns a working sound that plays.
+- **Micro-insights:** Synopsis: PixiJS and @pixi/sound fixes depend on the installed release (syn_D04_pixijs_w53). API names were checked against PixiJS v8.24.0 (source faa85b9) and @pixi/sound 6.2.0 (source b059b1d).
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-53-troubleshooting)
+- **Sources:** [1](https://github.com/pixijs/sound/pull/432), [2](https://github.com/pixijs/sound/blob/b059b1d23f0a6fa68591989fbc17f9ed7b9a3523/src/soundAsset.ts), [3](https://github.com/pixijs/sound/blob/b059b1d23f0a6fa68591989fbc17f9ed7b9a3523/src/Sound.ts)
+- **Attribution:** @pixi/sound source and pull requests, licensed MIT; content paraphrased
+
+### PixiJS Assets loads a protocol-relative URL from the page's own site (`ch_pixijs53_protocol_relative_url_joined_to_page_origin`)
+- **Platforms / Engine / Language:** web, mobile | `pixijs` | js_ts
+- **Symptom:** An asset URL such as //cdn.example.com/a.png fails to load, because the request goes to the game's own host instead of the CDN.
+- **Root cause:** path.toAbsolute treated a URL starting with // as a root-relative path and joined it onto the page origin. A protocol-relative basePath lost a slash in the same way.
+- **Fix:** Update to PixiJS 8.24.0 or later, which contains pull request #12522. A URL or base URL that starts with // and a host now gets the protocol of the base URL, or of the page, as a browser does. On older versions, write the full https:// URL.
+- **Self-check (runtime):** Load an asset with a protocol-relative URL and with a protocol-relative basePath, and record the requested URLs. Pass when: Each request goes to the CDN host with the page's protocol.
+- **Micro-insights:** Synopsis: PixiJS and @pixi/sound fixes depend on the installed release (syn_D04_pixijs_w53). API names were checked against PixiJS v8.24.0 (source faa85b9) and @pixi/sound 6.2.0 (source b059b1d).
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-53-troubleshooting)
+- **Sources:** [1](https://github.com/pixijs/pixijs/issues/9327), [2](https://github.com/pixijs/pixijs/blob/faa85b9db4656c4cfcca7ad21a2d0049b18ff85b/src/utils/path.ts)
+- **Attribution:** PixiJS source and pull requests, licensed MIT; content paraphrased
+
+### PixiJS default search parameters break data: and blob: asset URLs (`ch_pixijs53_default_search_params_corrupt_data_and_blob_urls`)
+- **Platforms / Engine / Language:** web, mobile | `pixijs` | js_ts
+- **Symptom:** Inline data: images or blob: object URLs fail to load, or load corrupted, when the asset resolver adds default search parameters.
+- **Root cause:** The resolver appended defaultSearchParams to every resolved URL, including data: and blob: URLs, which corrupts an inline payload or makes an object URL miss its blob.
+- **Fix:** Update to PixiJS 8.24.0 or later, which contains pull request #12524. URLs with a data: or blob: scheme are now left unchanged. On older versions, do not set default search parameters when loading data or blob URLs.
+- **Self-check (runtime):** Set default search parameters, load a data: image, a raw SVG data URL and a blob: URL, and check that each loads. Pass when: All three load, and their URLs have no appended query.
+- **Micro-insights:** Synopsis: PixiJS and @pixi/sound fixes depend on the installed release (syn_D04_pixijs_w53). API names were checked against PixiJS v8.24.0 (source faa85b9) and @pixi/sound 6.2.0 (source b059b1d).
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-53-troubleshooting)
+- **Sources:** [1](https://github.com/pixijs/pixijs/pull/12524), [2](https://github.com/pixijs/pixijs/blob/faa85b9db4656c4cfcca7ad21a2d0049b18ff85b/src/assets/resolver/Resolver.ts)
+- **Attribution:** PixiJS source and pull requests, licensed MIT; content paraphrased
+
+### Adding a PixiJS asset alias again keeps returning the first source (`ch_pixijs53_alias_added_again_keeps_old_src`)
+- **Platforms / Engine / Language:** web, mobile | `pixijs` | js_ts
+- **Symptom:** A game re-registers an alias with a new source, for example to swap a skin or language file, but loading the alias still returns the old asset.
+- **Root cause:** Resolver.add() replaced the alias in the asset map but kept the cached resolve result, so resolve() kept returning the first source.
+- **Fix:** Update to PixiJS 8.24.0 or later, which contains pull request #12477. The cached entry is cleared when an alias is set again.
+- **Self-check (runtime):** Add an alias, resolve it, add the same alias with a different source, and resolve it again. Pass when: The second resolve returns the new source.
+- **Micro-insights:** Synopsis: PixiJS and @pixi/sound fixes depend on the installed release (syn_D04_pixijs_w53). API names were checked against PixiJS v8.24.0 (source faa85b9) and @pixi/sound 6.2.0 (source b059b1d).
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-53-troubleshooting)
+- **Sources:** [1](https://github.com/pixijs/pixijs/issues/11398), [2](https://github.com/pixijs/pixijs/blob/faa85b9db4656c4cfcca7ad21a2d0049b18ff85b/src/assets/resolver/Resolver.ts)
+- **Attribution:** PixiJS source and pull requests, licensed MIT; content paraphrased
+
+### A Cocos Creator iOS build made with Xcode 27 is killed at launch on iOS 27 (`ch_cocos53_ios27_launch_killed_without_scene_lifecycle`)
+- **Platforms / Engine / Language:** mobile | `cocos` | js_ts
+- **Symptom:** An iOS game built with Cocos Creator 3.8.8 launches on iOS 26 but shows its launch screen and quits on iOS 27. The crash log stops in a UIKit runtime check about not adopting the scene lifecycle.
+- **Root cause:** With the iOS 27 SDK, UIKit no longer launches an app that has not adopted the UIScene lifecycle. The 3.8 iOS template creates its window in application:didFinishLaunchingWithOptions: and has no scene delegate or UIApplicationSceneManifest.
+- **Fix:** The fix is in the cocos4 line: pull request #434 added a SceneDelegate, the scene manifest and window-scene orientation handling, and is included from 4.0.0-beta.4. The v3.8.9 branch template still has no scene manifest. For a 3.8 project that cannot move yet, a reporter's workaround adds the manifest and a scene delegate by hand and reads orientation from the window scene; treat that workaround as consider but test.
+- **Self-check (build):** Build the iOS game with Xcode 27, run it on an iOS 27 device and simulator and on an iOS 26 device, and check launch, rotation, touch, background and resume. Pass when: The game launches and runs on iOS 27 and iOS 26, and rotation and background and resume behave as before.
+- **Micro-insights:** Synopsis: Cocos Creator fixes may be on the v3.8.9 branch but not in 3.8.8 (syn_D04_cocos_w53). Issue #19276 was closed as completed, but the fix landed in cocos4, not in the 3.8 branch. Updating the engine alone does not replace a project's customized native files; the cocos4 iOS README lists the template files to merge. API names were checked against Cocos Creator engine source on the v3.8.9 branch (14bdffb; latest GitHub release 3.8.8) and cocos4 v4.0.0 (860bdec, latest published tag 4.0.0-beta.5).
+- **Failed attempt (context_mismatch):** A 3.8.8 game passed on iOS 26 and was killed at launch on iOS 27.. Testing only on an older iOS version missed the failure.
+- **Playbooks:** [mobile/PLAYBOOK.md](../../engines/mobile/PLAYBOOK.md#wave-53-troubleshooting)
+- **Sources:** [1](https://github.com/cocos/cocos-engine/issues/19276), [2](https://github.com/cocos/cocos-engine/issues/19206), [3](https://github.com/cocos/cocos-engine/issues/19190), [4](https://github.com/cocos/cocos-engine/blob/14bdffb9c4ae96e1f9d1edf3979c5f26c8d4a856/templates/ios/AppDelegate.mm), [5](https://github.com/cocos/cocos4/pull/434), [6](https://github.com/cocos/cocos4/blob/860bdec3f916c7d9b59c8e7bf67e4e5c3694f1ab/templates/ios/README.md), [7](https://github.com/cocos/cocos4/blob/860bdec3f916c7d9b59c8e7bf67e4e5c3694f1ab/templates/ios/Info.plist)
+- **Attribution:** Cocos Creator engine source, licensed MIT; content paraphrased Cocos cocos4 source, licensed MIT; content paraphrased
+
+### A Cocos Creator native game crashes on iOS when a download task resumes (`ch_cocos53_ios_crash_when_resuming_download`)
+- **Platforms / Engine / Language:** mobile | `cocos` | js_ts
+- **Symptom:** An iOS build crashes while downloading assets, for example during a hot update, when queued downloads start.
+- **Root cause:** The Apple downloader tracked running tasks in a queue that did not match how tasks were resumed and counted.
+- **Fix:** Use a Cocos Creator engine build from the v3.8.9 branch that contains commit 4fb8db6, which tracks waiting tasks in a list and counts running tasks. The fix is not in the 3.8.8 release.
+- **Self-check (runtime):** On an iOS device, download many files at once with the concurrency limit lower than the number of files, and repeat. Pass when: All downloads finish without a crash.
+- **Micro-insights:** Synopsis: Cocos Creator fixes may be on the v3.8.9 branch but not in 3.8.8 (syn_D04_cocos_w53). API names were checked against Cocos Creator engine source on the v3.8.9 branch (14bdffb; latest GitHub release 3.8.8) and cocos4 v4.0.0 (860bdec, latest published tag 4.0.0-beta.5).
+- **Playbooks:** [mobile/PLAYBOOK.md](../../engines/mobile/PLAYBOOK.md#wave-53-troubleshooting)
+- **Sources:** [1](https://github.com/cocos/cocos-engine/blob/14bdffb9c4ae96e1f9d1edf3979c5f26c8d4a856/native/cocos/network/DownloaderImpl-apple.mm)
+- **Attribution:** Cocos Creator engine source, licensed MIT; content paraphrased
+
+### A Cocos Creator mesh made with createMesh is wrong when it has custom attributes or more than 65535 vertices (`ch_cocos53_create_mesh_custom_attribute_stride_and_large_indices`)
+- **Platforms / Engine / Language:** web, mobile, pc | `cocos` | js_ts
+- **Symptom:** A mesh created at runtime looks corrupted, or large meshes show wrong triangles.
+- **Root cause:** createMesh computed the wrong stride for custom attributes, and always wrote 16-bit indices, which cannot hold indices above 65535.
+- **Fix:** Use a Cocos Creator engine build from the v3.8.9 branch that contains pull request #19224. It fixes the custom attribute stride and uses 32-bit indices when an index is above 65535.
+- **Self-check (runtime):** Create a mesh with custom attributes and a mesh with more than 65535 vertices, and compare them with the same meshes loaded from assets. Pass when: Both meshes render the same as the reference meshes.
+- **Micro-insights:** Synopsis: Cocos Creator fixes may be on the v3.8.9 branch but not in 3.8.8 (syn_D04_cocos_w53). API names were checked against Cocos Creator engine source on the v3.8.9 branch (14bdffb; latest GitHub release 3.8.8) and cocos4 v4.0.0 (860bdec, latest published tag 4.0.0-beta.5).
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-53-troubleshooting), [mobile/PLAYBOOK.md](../../engines/mobile/PLAYBOOK.md#wave-53-troubleshooting), [pc/PLAYBOOK.md](../../engines/pc/PLAYBOOK.md#wave-53-troubleshooting)
+- **Sources:** [1](https://github.com/cocos/cocos-engine/pull/19224), [2](https://github.com/cocos/cocos-engine/blob/14bdffb9c4ae96e1f9d1edf3979c5f26c8d4a856/cocos/3d/misc/create-mesh.ts)
+- **Attribution:** Cocos Creator engine source, licensed MIT; content paraphrased
+
+### A bevy_replicon client keeps a component or entity that was removed while it was hidden from that client (`ch_bevy_replicon53_hidden_scope_keeps_stale_components_after_removal`)
+- **Platforms / Engine / Language:** pc, web | `bevy_replicon` | rust
+- **Symptom:** After an entity becomes visible again, a client still has a component that the server removed, or an entity that the server despawned, while the client could not see it.
+- **Root cause:** With ScopeLifetime::AfterFirstVisibility or ScopeLifetime::AlwaysPresent, the scope stays on the client after it is hidden, but it receives changes only while visible. Component removals and entity despawns that happen while it is hidden are not reapplied when it becomes visible again.
+- **Fix:** If the client must not keep stale components or entities, use ScopeLifetime::WhileVisible, which removes the scope when it becomes hidden. If the scope must stay, make it temporarily visible before the removal or despawn, for example by removing the filter component, even in the same frame. Clients for which the scope was hidden then receive only the despawn or removal.
+- **Self-check (runtime):** In a server-plus-client test app, hide an entity from a client, remove a component or despawn it on the server, then make it visible again and compare the client's components with the server's. Pass when: The client has no component or entity that the server removed while the scope was hidden.
+- **Micro-insights:** Synopsis: bevy_replicon visibility lifetimes can leave stale client state (syn_D04_bevy_replicon_w53). API names were checked against bevy_replicon 0.45.11 source.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-53-troubleshooting), [pc/PLAYBOOK.md](../../engines/pc/PLAYBOOK.md#wave-53-troubleshooting)
+- **Sources:** [1](https://github.com/simgine/bevy_replicon/blob/808a09535dc39c33320484230c38d49a2bcb7b17/src/shared/replication/visibility.rs)
+- **Attribution:** bevy_replicon source, dual-licensed MIT or Apache-2.0; content paraphrased

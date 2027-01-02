@@ -2198,6 +2198,36 @@ Visual bugs here come from particle lifetime, draw state, font cache pages, GPU 
 - `ch_gamemaker_opengl_user_shader_sees_stale_fog_and_alpha_test` (D10) **pairs_with** `ch_gamemaker_opengl_mrt_target_zero_surface_unusable` (D07): Both are GameMaker OpenGL rendering bugs fixed in 2026.2.
 - `ch_roblox_vr_controller_models_default_to_transparent` (D10) **pairs_with** `engine_vr_xr_pack` (D18): VR guidance for this challenge.
 
+### Wave 53 domain synopsis: D10
+
+**OpenXR state must be read from the runtime, not assumed (syn_D10_agnostic_w53):** Conformance automation, user presence, visibility masks and eye gaze can be delayed, unavailable or inactive. Check the reported state and handle the missing case.
+
+**Nodes:** `ch_openxr53_visibility_mask_zero_counts_when_unavailable`
+
+**Cocos Creator fixes may be on the v3.8.9 branch but not in 3.8.8 (syn_D10_cocos_w53):** Layout, sliders, tilemaps, particles, meshes and native iOS builds fail in specific cases. Check whether the installed version contains the fix, and treat unmerged workarounds as consider-but-test.
+
+**Nodes:** `ch_cocos53_particle2d_long_lifetime_color_never_changes`, `ch_cocos53_particle_system_does_not_play_at_low_fps`, `ch_cocos53_native_sprite_alpha_does_not_change`
+
+**SpriteKit defaults can silently disable lights, contacts and music use (syn_D10_ios_w53):** Lighting and contact masks default to zero, and playSoundFileNamed is for short sounds. Set the masks and use a music player for background music.
+
+**Nodes:** `ch_ios53_spritekit_light_does_not_light_sprite_by_default`, `ch_ios53_spritekit_playsound_not_for_music`
+
+**PixiJS and @pixi/sound fixes depend on the installed release (syn_D10_pixijs_w53):** Audio state, filters, textures, hit tests and WebGPU paths fail in specific cases. Update to a build that contains the fix, and keep a regression check for the reported case.
+
+**Nodes:** `ch_pixisound53_looping_region_progress_wrong`, `ch_pixisound53_complete_and_loaded_options_not_called_after_play`, `ch_pixisound53_reverb_filter_change_not_heard_while_in_use`, `ch_pixisound53_ios_silent_after_interruption`, `ch_pixisound53_app_pause_while_blurred_lost_on_focus`, `ch_pixisound53_blur_pause_not_undone_after_autopause_off`, `ch_pixisound53_sine_tone_exceeds_full_scale`, `ch_pixisound53_instance_filters_changed_while_paused_throw`, `ch_pixisound53_stop_listener_stopping_again_throws`, `ch_pixisound53_close_leaves_sounds_outside_library_playing`, `ch_pixisound53_play_into_paused_sound_is_heard`, `ch_pixisound53_isplaying_true_while_paused`, `ch_pixisound53_cleared_filters_stay_connected`, `ch_pixisound53_html_audio_plays_after_immediate_stop`, `ch_pixisound53_loop_lost_after_pause_and_resume`, `ch_pixisound53_muted_instance_audible_after_resume`, `ch_pixijs53_graphics_clone_loses_custom_shader`, `ch_pixijs53_blurfilter_destroy_leaves_blur_passes`, `ch_pixijs53_bitmaptext_sdf_shader_leak_on_text_update`, `ch_pixijs53_firefox_webgpu_hdr_cube_fails`, `ch_pixijs53_htmltext_texture_smaller_than_image`, `ch_pixijs53_drop_shadow_copy_visible_at_low_resolution`, `ch_pixijs53_shared_antialiased_texture_loses_earlier_draws`, `ch_pixijs53_blend_filter_backdrop_misaligned_at_other_resolutions`, `ch_pixijs53_particle_undefined_options_override_defaults`, `ch_pixijs53_webgpu_add_and_erase_blend_differ_from_webgl`
+
+**Roblox Studio simulation and sound settings can mislead tests or players (syn_D10_roblox_w53):** Network Simulator presets apply only after Apply, and sound roll-off and volume settings can sound abrupt or overwhelming. Check the setting before trusting the result.
+
+**Nodes:** `ch_roblox53_sound_volume_above_two_overwhelming`
+
+**Unreal tests and audio depend on setup, plugins and collision (syn_D10_unreal_w53):** Automation tests need independent setup, and occlusion, volumes and ambient loops depend on settings. Check the documented requirement before changing the scene.
+
+**Nodes:** `ch_unreal53_occlusion_uses_simple_collision`, `ch_unreal53_audio_gameplay_volumes_plugin_disabled_by_default`, `ch_unreal53_ambient_sound_plays_once_unless_looping`
+
+**Wave 53 cross-domain links:**
+
+- `ch_ios53_spritekit_light_does_not_light_sprite_by_default` (D10) **pairs_with** `ch_ios53_spritekit_contact_callback_missing_default_mask` (D03): Both SpriteKit features do nothing because a category bit mask defaults to zero.
+
 ### Cross-domain links
 
 Typed edges that connect this domain to other domains after the Wave 4 merge. Hypothesis links are untested.
@@ -2662,3 +2692,407 @@ Added by Wave 32 thin-coverage research (December 30, 2026). Each entry mirrors 
 - **Playbooks:** [roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md](../../engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md#wave-50-troubleshooting), [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-50-troubleshooting)
 - **Sources:** [1](https://github.com/Roblox/creator-docs/blob/5ed90bf4acbcb49909df8471e15f7bb12870fe37/content/en-us/reference/engine/classes/VRService.yaml), [2](https://github.com/Roblox/creator-docs/blob/5ed90bf4acbcb49909df8471e15f7bb12870fe37/content/en-us/reference/engine/enums/VRControllerModelMode.yaml)
 - **Attribution:** Roblox Creator Documentation, licensed CC BY 4.0 (code samples MIT); content paraphrased
+
+## Wave 53: Challenge Playbook & Micro-Insights
+
+### PixiJS Sound reports the wrong progress inside a looping region (`ch_pixisound53_looping_region_progress_wrong`)
+- **Platforms / Engine / Language:** web, mobile | `pixijs` | js_ts
+- **Symptom:** A sound that loops over part of its length, such as a sprite with a loop region, reports a progress value that jumps outside 0 to 1 or does not match the position inside the region.
+- **Root cause:** Progress was computed from the elapsed time without wrapping it back into the looping region, including regions that start at 0 or end past the end of the sound.
+- **Fix:** Update @pixi/sound to a build that contains pull request #435 (commit b059b1d, 2026-12-29). That fix is newer than the 6.2.0 release, so check the installed version or commit. Until then, compute progress for a looping region in game code from the instance position and the region bounds.
+- **Self-check (runtime):** Play a sound with a loop region, read the instance progress on each frame across several loop wraps, and record the minimum and maximum. Pass when: Every progress reading stays between 0 and 1 and rises steadily inside the region before wrapping.
+- **Micro-insights:** Synopsis: PixiJS and @pixi/sound fixes depend on the installed release (syn_D10_pixijs_w53). The fix landed after 6.2.0, so 6.2.0 still has the bug. API names were checked against PixiJS v8.24.0 (source faa85b9) and @pixi/sound 6.2.0 (source b059b1d).
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-53-troubleshooting)
+- **Sources:** [1](https://github.com/pixijs/sound/pull/435), [2](https://github.com/pixijs/sound/blob/b059b1d23f0a6fa68591989fbc17f9ed7b9a3523/src/webaudio/WebAudioInstance.ts)
+- **Attribution:** @pixi/sound source and pull requests, licensed MIT; content paraphrased
+
+### PixiJS Sound complete and loaded callbacks passed to a sound do not run after play() (`ch_pixisound53_complete_and_loaded_options_not_called_after_play`)
+- **Platforms / Engine / Language:** web, mobile | `pixijs` | js_ts
+- **Symptom:** A sound is created with complete or loaded options, but playing it with play() never calls those callbacks, so follow-up logic such as starting the next track never runs.
+- **Root cause:** The sound-level complete option only ran for some play paths, and the loaded option did not run when play() itself loaded the sound. If a loaded callback destroyed the sound, other waiting plays threw and never settled.
+- **Fix:** Update to @pixi/sound 6.2.0 or later, which contains pull request #433. After updating, expect complete and loaded callbacks that never ran before to start running, and make them safe to run more than once.
+- **Self-check (runtime):** Create a sound with complete and loaded options, play it before and after it is loaded, and count callback calls. Pass when: loaded runs when play() loads the sound, complete runs after each play that has no complete option of its own, and no waiting play throws or hangs.
+- **Micro-insights:** Synopsis: PixiJS and @pixi/sound fixes depend on the installed release (syn_D10_pixijs_w53). The pull request notes that this changes existing behavior: callbacks that never ran before now run. API names were checked against PixiJS v8.24.0 (source faa85b9) and @pixi/sound 6.2.0 (source b059b1d).
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-53-troubleshooting)
+- **Sources:** [1](https://github.com/pixijs/sound/pull/433), [2](https://github.com/pixijs/sound/blob/b059b1d23f0a6fa68591989fbc17f9ed7b9a3523/src/Sound.ts)
+- **Attribution:** @pixi/sound source and pull requests, licensed MIT; content paraphrased
+
+### Changing a PixiJS Sound ReverbFilter while it is in use has no audible effect (`ch_pixisound53_reverb_filter_change_not_heard_while_in_use`)
+- **Platforms / Engine / Language:** web, mobile | `pixijs` | js_ts
+- **Symptom:** A game changes a reverb setting, such as when the player enters a cave, but the sound keeps the old reverb until playback restarts.
+- **Root cause:** Changing a setting on a ReverbFilter that was in use replaced its audio node, so the sound stayed connected to the old node with the old settings.
+- **Fix:** Update to @pixi/sound 6.2.0 or later, which contains pull request #431. The fix keeps the same audio node when a setting changes, so the change is heard straight away.
+- **Self-check (runtime):** Play a sound through a ReverbFilter, change a reverb setting during playback, and compare the output with the same setting applied before playback. Pass when: The sound changes to the new reverb while it plays, and matches the reference playback.
+- **Micro-insights:** Synopsis: PixiJS and @pixi/sound fixes depend on the installed release (syn_D10_pixijs_w53). API names were checked against PixiJS v8.24.0 (source faa85b9) and @pixi/sound 6.2.0 (source b059b1d).
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-53-troubleshooting)
+- **Sources:** [1](https://github.com/pixijs/sound/pull/431), [2](https://github.com/pixijs/sound/blob/b059b1d23f0a6fa68591989fbc17f9ed7b9a3523/src/filters/ReverbFilter.ts)
+- **Attribution:** @pixi/sound source and pull requests, licensed MIT; content paraphrased
+
+### PixiJS Sound stays silent on iOS after a screen lock or alarm (`ch_pixisound53_ios_silent_after_interruption`)
+- **Platforms / Engine / Language:** web, mobile | `pixijs` | js_ts
+- **Symptom:** On iOS Safari or Chrome, game audio stops after the screen locks, an alarm, or a call, and stays silent after the player returns, even though the game keeps running.
+- **Root cause:** After an interruption, iOS can leave the audio output closed, and calling resume() alone does not reopen it. The context can report running while its clock stands still.
+- **Fix:** Update to @pixi/sound 6.2.0 or later, which contains pull request #423. On the next tap, it suspends and resumes a context that is suspended, or running with its clock standing still. It does not resume while paused or while the page is hidden.
+- **Self-check (runtime):** On an iOS device, start music, lock the screen or trigger an interruption, return to the game, tap once, and check that audio plays and the audio clock advances. Pass when: Audio plays again after the tap, and a paused game stays paused.
+- **Micro-insights:** Synopsis: PixiJS and @pixi/sound fixes depend on the installed release (syn_D10_pixijs_w53). API names were checked against PixiJS v8.24.0 (source faa85b9) and @pixi/sound 6.2.0 (source b059b1d).
+- **Linked challenges:** `pairs_with` `ch_ios_audio_silent_after_interruption`: Both leave iOS game audio silent after an interruption; the @pixi/sound node is the library-specific fix.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-53-troubleshooting)
+- **Sources:** [1](https://github.com/pixijs/sound/issues/278), [2](https://github.com/pixijs/sound/blob/b059b1d23f0a6fa68591989fbc17f9ed7b9a3523/src/webaudio/WebAudioContext.ts)
+- **Attribution:** @pixi/sound source and pull requests, licensed MIT; content paraphrased
+
+### A PixiJS Sound pause made while the window is blurred is undone when focus returns (`ch_pixisound53_app_pause_while_blurred_lost_on_focus`)
+- **Platforms / Engine / Language:** web, mobile | `pixijs` | js_ts
+- **Symptom:** The player switches away from the browser tab, and the game pauses audio itself, for example from a pause menu. When the player comes back, the audio starts playing again.
+- **Root cause:** The blur auto-pause remembered that it had paused audio, so focus resumed sounds even when the app had paused them while the window was blurred.
+- **Fix:** Update to @pixi/sound 6.1.0 or later, which contains pull request #420. A pauseAll() or context.paused = true made while blurred now stays paused on focus. Use resumeAll() to resume, because setting paused = false directly does not resume every sound.
+- **Self-check (runtime):** Blur the window, call pauseAll() from the game, focus the window again, and check whether any sound plays. Pass when: All sounds stay paused after focus until the game calls resumeAll().
+- **Micro-insights:** Synopsis: PixiJS and @pixi/sound fixes depend on the installed release (syn_D10_pixijs_w53). API names were checked against PixiJS v8.24.0 (source faa85b9) and @pixi/sound 6.2.0 (source b059b1d).
+- **Linked challenges:** `pairs_with` `ch_pixisound53_blur_pause_not_undone_after_autopause_off`: Both involve @pixi/sound auto-pause while the window is blurred.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-53-troubleshooting)
+- **Sources:** [1](https://github.com/pixijs/sound/pull/420), [2](https://github.com/pixijs/sound/blob/b059b1d23f0a6fa68591989fbc17f9ed7b9a3523/src/webaudio/WebAudioContext.ts)
+- **Attribution:** @pixi/sound source and pull requests, licensed MIT; content paraphrased
+
+### PixiJS Sound stays paused after focus when auto-pause is turned off while blurred (`ch_pixisound53_blur_pause_not_undone_after_autopause_off`)
+- **Platforms / Engine / Language:** web, mobile | `pixijs` | js_ts
+- **Symptom:** Audio pauses when the window loses focus. The game turns auto-pause off while the window is blurred, and when focus returns the audio stays silent.
+- **Root cause:** The focus handler only undid a blur pause while auto-pause was still on, so turning auto-pause off in between left the blur pause in place.
+- **Fix:** Update to @pixi/sound 6.1.0 or later, which contains pull request #419. Focus, or a tap that stands in for it, now resumes sounds that a blur paused even if auto-pause was turned off in between.
+- **Self-check (runtime):** Blur the window, set autoPause to false, focus the window, and check that sounds paused by the blur play again. Pass when: Sounds paused by the blur resume on focus, and turning auto-pause back on pauses on the next blur.
+- **Micro-insights:** Synopsis: PixiJS and @pixi/sound fixes depend on the installed release (syn_D10_pixijs_w53). API names were checked against PixiJS v8.24.0 (source faa85b9) and @pixi/sound 6.2.0 (source b059b1d).
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-53-troubleshooting)
+- **Sources:** [1](https://github.com/pixijs/sound/pull/419), [2](https://github.com/pixijs/sound/blob/b059b1d23f0a6fa68591989fbc17f9ed7b9a3523/src/SoundLibrary.ts), [3](https://github.com/pixijs/sound/blob/b059b1d23f0a6fa68591989fbc17f9ed7b9a3523/src/webaudio/WebAudioContext.ts)
+- **Attribution:** @pixi/sound source and pull requests, licensed MIT; content paraphrased
+
+### A PixiJS Sound sine tone is twice as loud as full scale and clips (`ch_pixisound53_sine_tone_exceeds_full_scale`)
+- **Platforms / Engine / Language:** web, mobile | `pixijs` | js_ts
+- **Symptom:** A generated test tone from utils.sineTone() sounds distorted or much louder than audio files played at the same volume.
+- **Root cause:** sineTone() wrote samples from -2 to 2, which is outside the -1 to 1 full-scale range, so the tone clipped.
+- **Fix:** Update to @pixi/sound 6.1.0 or later, which contains pull request #416. The tone now peaks at 1 and is about 1 dB quieter at the speakers; use volume to set its level.
+- **Self-check (runtime):** Generate a sine tone, read the sample values of its buffer, and check the peak. Pass when: The largest absolute sample is at most 1.
+- **Micro-insights:** Synopsis: PixiJS and @pixi/sound fixes depend on the installed release (syn_D10_pixijs_w53). API names were checked against PixiJS v8.24.0 (source faa85b9) and @pixi/sound 6.2.0 (source b059b1d).
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-53-troubleshooting)
+- **Sources:** [1](https://github.com/pixijs/sound/pull/416), [2](https://github.com/pixijs/sound/blob/b059b1d23f0a6fa68591989fbc17f9ed7b9a3523/src/utils/sineTone.ts)
+- **Attribution:** @pixi/sound source and pull requests, licensed MIT; content paraphrased
+
+### Changing PixiJS Sound instance filters while paused throws an error (`ch_pixisound53_instance_filters_changed_while_paused_throw`)
+- **Platforms / Engine / Language:** web, mobile | `pixijs` | js_ts
+- **Symptom:** A game pauses a sound, a channel or all audio, then changes instance.filters, and the game throws an error.
+- **Root cause:** Replacing or clearing filters on a paused instance tried to rebuild an audio chain that was paused.
+- **Fix:** Update to @pixi/sound 6.1.0 or later, which contains pull request #413. The new filters are kept and applied on resume.
+- **Self-check (runtime):** Pause an instance, its sound, its channel and the library in turn, change instance.filters each time, then resume. Pass when: No error is thrown, and the new filters are heard after resume.
+- **Micro-insights:** Synopsis: PixiJS and @pixi/sound fixes depend on the installed release (syn_D10_pixijs_w53). API names were checked against PixiJS v8.24.0 (source faa85b9) and @pixi/sound 6.2.0 (source b059b1d).
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-53-troubleshooting)
+- **Sources:** [1](https://github.com/pixijs/sound/pull/413), [2](https://github.com/pixijs/sound/blob/b059b1d23f0a6fa68591989fbc17f9ed7b9a3523/src/webaudio/WebAudioInstance.ts)
+- **Attribution:** @pixi/sound source and pull requests, licensed MIT; content paraphrased
+
+### A PixiJS Sound stop listener that stops its sound again throws (`ch_pixisound53_stop_listener_stopping_again_throws`)
+- **Platforms / Engine / Language:** web, mobile | `pixijs` | js_ts
+- **Symptom:** A stop event handler calls sound.stop(), or destroys the sound, and the game throws an error.
+- **Root cause:** Stopping a sound while its own stop listeners were running modified the list of instances being stopped.
+- **Fix:** Update to @pixi/sound 6.1.0 or later, which contains pull request #412. sound.stop(), stopAll(), channel.stop() and sound.stop(alias) no longer throw when a stop listener stops or destroys the same sound.
+- **Self-check (runtime):** Add a stop listener that calls stop() and one that destroys the sound, stop the sound through each stop method, and watch for errors. Pass when: No error is thrown on either backend.
+- **Micro-insights:** Synopsis: PixiJS and @pixi/sound fixes depend on the installed release (syn_D10_pixijs_w53). API names were checked against PixiJS v8.24.0 (source faa85b9) and @pixi/sound 6.2.0 (source b059b1d).
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-53-troubleshooting)
+- **Sources:** [1](https://github.com/pixijs/sound/pull/412), [2](https://github.com/pixijs/sound/blob/b059b1d23f0a6fa68591989fbc17f9ed7b9a3523/src/Sound.ts)
+- **Attribution:** @pixi/sound source and pull requests, licensed MIT; content paraphrased
+
+### PixiJS Sound close() leaves sounds that are not in the library playing (`ch_pixisound53_close_leaves_sounds_outside_library_playing`)
+- **Platforms / Engine / Language:** web, mobile | `pixijs` | js_ts
+- **Symptom:** After sound.close(), a sound created outside the library keeps playing, and stopping or destroying it throws an error.
+- **Root cause:** close() only handled sounds registered in the library, so other sounds kept playing and referred to a closed context.
+- **Fix:** Update to @pixi/sound 6.1.0 or later, which contains pull request #411. close() now pauses sounds that are not in the library, and stopping or destroying them afterwards does not throw.
+- **Self-check (runtime):** Play a sound that is not added to the library, call close(), and check that it stops and that stop() and destroy() do not throw. Pass when: Nothing keeps playing after close(), and later stop or destroy calls do not throw.
+- **Micro-insights:** Synopsis: PixiJS and @pixi/sound fixes depend on the installed release (syn_D10_pixijs_w53). API names were checked against PixiJS v8.24.0 (source faa85b9) and @pixi/sound 6.2.0 (source b059b1d).
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-53-troubleshooting)
+- **Sources:** [1](https://github.com/pixijs/sound/pull/411), [2](https://github.com/pixijs/sound/blob/b059b1d23f0a6fa68591989fbc17f9ed7b9a3523/src/SoundLibrary.ts)
+- **Attribution:** @pixi/sound source and pull requests, licensed MIT; content paraphrased
+
+### PixiJS Sound plays a new sound into a paused sound and reports it as playing (`ch_pixisound53_play_into_paused_sound_is_heard`)
+- **Platforms / Engine / Language:** web, mobile | `pixijs` | js_ts
+- **Symptom:** A sound is paused, the game calls play() on it, and the new playback is heard even though the sound is paused. isPlaying can also be wrong.
+- **Root cause:** A play into a paused sound started immediately instead of being held, unlike a paused channel.
+- **Fix:** Update to @pixi/sound 6.1.0 or later, which contains pull request #410. A play into a sound paused with pause() now starts paused on both backends and is heard after resume.
+- **Self-check (runtime):** Pause a sound, call play() on it, check that nothing is heard and isPlaying is false, then resume. Pass when: The new play is silent while paused and plays after resume.
+- **Micro-insights:** Synopsis: PixiJS and @pixi/sound fixes depend on the installed release (syn_D10_pixijs_w53). API names were checked against PixiJS v8.24.0 (source faa85b9) and @pixi/sound 6.2.0 (source b059b1d).
+- **Linked challenges:** `pairs_with` `ch_pixisound53_isplaying_true_while_paused`: Both are @pixi/sound paused-state bugs where playback state and what is heard disagree.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-53-troubleshooting)
+- **Sources:** [1](https://github.com/pixijs/sound/pull/410), [2](https://github.com/pixijs/sound/blob/b059b1d23f0a6fa68591989fbc17f9ed7b9a3523/src/Sound.ts)
+- **Attribution:** @pixi/sound source and pull requests, licensed MIT; content paraphrased
+
+### PixiJS Sound isPlaying stays true while a sound is paused or after it is destroyed (`ch_pixisound53_isplaying_true_while_paused`)
+- **Platforms / Engine / Language:** web, mobile | `pixijs` | js_ts
+- **Symptom:** Game logic that checks sound.isPlaying thinks a paused sound is still playing, or a destroyed sound still reports playing.
+- **Root cause:** isPlaying was not updated by the paused setter, and was not cleared when the sound was destroyed.
+- **Fix:** Update to @pixi/sound 6.1.0 or later, which contains pull request #409. pause(), resume() and paused now agree with isPlaying, and destroying the sound sets isPlaying to false. Check the isPlaying documentation for which pauses leave it true.
+- **Self-check (runtime):** Play a sound, pause and resume it, stop an instance while paused, and destroy the sound, reading isPlaying after each step. Pass when: isPlaying is false while paused and after destroy, and true only while the sound is actually playing.
+- **Micro-insights:** Synopsis: PixiJS and @pixi/sound fixes depend on the installed release (syn_D10_pixijs_w53). API names were checked against PixiJS v8.24.0 (source faa85b9) and @pixi/sound 6.2.0 (source b059b1d).
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-53-troubleshooting)
+- **Sources:** [1](https://github.com/pixijs/sound/pull/409), [2](https://github.com/pixijs/sound/blob/b059b1d23f0a6fa68591989fbc17f9ed7b9a3523/src/Sound.ts)
+- **Attribution:** @pixi/sound source and pull requests, licensed MIT; content paraphrased
+
+### A PixiJS Sound filter moved to another chain still plays the old chain (`ch_pixisound53_cleared_filters_stay_connected`)
+- **Platforms / Engine / Language:** web, mobile | `pixijs` | js_ts
+- **Symptom:** After clearing filters on a sound or channel, or moving a filter to another sound, the old effect is still heard.
+- **Root cause:** Clearing filters disconnected the filters from each other but left the chain connected to its old first filter.
+- **Fix:** Update to @pixi/sound 6.1.0 or later, which contains pull request #407. Clearing filters now also disconnects the chain from its old first filter.
+- **Self-check (runtime):** Apply a strong filter to one sound, clear it, move the same filter to another sound, and listen to or measure the first sound. Pass when: The first sound plays without the filter, and the filter affects only its new chain.
+- **Micro-insights:** Synopsis: PixiJS and @pixi/sound fixes depend on the installed release (syn_D10_pixijs_w53). API names were checked against PixiJS v8.24.0 (source faa85b9) and @pixi/sound 6.2.0 (source b059b1d).
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-53-troubleshooting)
+- **Sources:** [1](https://github.com/pixijs/sound/pull/407), [2](https://github.com/pixijs/sound/blob/b059b1d23f0a6fa68591989fbc17f9ed7b9a3523/src/Filterable.ts), [3](https://github.com/pixijs/sound/blob/b059b1d23f0a6fa68591989fbc17f9ed7b9a3523/src/webaudio/WebAudioInstance.ts)
+- **Attribution:** @pixi/sound source and pull requests, licensed MIT; content paraphrased
+
+### PixiJS Sound HTML audio keeps playing after stop() right after play() (`ch_pixisound53_html_audio_plays_after_immediate_stop`)
+- **Platforms / Engine / Language:** web, mobile | `pixijs` | js_ts
+- **Symptom:** With the HTML audio backend, calling stop() right after play() leaves the sound playing, and a looping sound never ends.
+- **Root cause:** The internal stop only paused the audio element after its asynchronous play event had marked it as playing, so a stop in the same tick as play() did nothing. After a stop the instance was destroyed, so nothing could stop the element later.
+- **Fix:** Update to @pixi/sound 6.0.2 or later (also backported to 5.2.4), which contains pull request #299. The element is now always paused, and the AbortError that play() raises when a pause interrupts it is caught.
+- **Self-check (runtime):** On the HTML audio backend, call play() and stop() in the same tick, for a normal and a looping sound, and check that nothing is heard. Pass when: Both sounds stay silent after the immediate stop.
+- **Micro-insights:** Synopsis: PixiJS and @pixi/sound fixes depend on the installed release (syn_D10_pixijs_w53). API names were checked against PixiJS v8.24.0 (source faa85b9) and @pixi/sound 6.2.0 (source b059b1d).
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-53-troubleshooting)
+- **Sources:** [1](https://github.com/pixijs/sound/issues/297), [2](https://github.com/pixijs/sound/blob/b059b1d23f0a6fa68591989fbc17f9ed7b9a3523/src/htmlaudio/HTMLAudioInstance.ts)
+- **Attribution:** @pixi/sound source and pull requests, licensed MIT; content paraphrased
+
+### A looping PixiJS Sound stops looping after pause and resume (`ch_pixisound53_loop_lost_after_pause_and_resume`)
+- **Platforms / Engine / Language:** web, mobile | `pixijs` | js_ts
+- **Symptom:** A looping sound or sprite is paused and resumed, then plays to the end once and stops, or loops from the wrong point.
+- **Root cause:** Resume rebuilt playback without the loop setting or loop region, so looping ended, and a looping sprite could collapse to the tail of the clip.
+- **Fix:** Update to @pixi/sound 6.0.3 or later, which contains pull requests #352 and #289. Loops set through play() or on the instance keep looping after pause and resume, and a looping sprite keeps its loop region.
+- **Self-check (runtime):** Play a looping sound and a looping sprite, pause and resume each through instance pause and pauseAll/resumeAll, and listen across at least two loop points. Pass when: Both keep looping over the intended region after every resume.
+- **Micro-insights:** Synopsis: PixiJS and @pixi/sound fixes depend on the installed release (syn_D10_pixijs_w53). API names were checked against PixiJS v8.24.0 (source faa85b9) and @pixi/sound 6.2.0 (source b059b1d).
+- **Linked challenges:** `pairs_with` `ch_pixisound53_muted_instance_audible_after_resume`: Both are @pixi/sound pause and resume bugs that restore the wrong playback state.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-53-troubleshooting)
+- **Sources:** [1](https://github.com/pixijs/sound/issues/275), [2](https://github.com/pixijs/sound/issues/284), [3](https://github.com/pixijs/sound/blob/b059b1d23f0a6fa68591989fbc17f9ed7b9a3523/src/webaudio/WebAudioInstance.ts), [4](https://github.com/pixijs/sound/blob/b059b1d23f0a6fa68591989fbc17f9ed7b9a3523/src/htmlaudio/HTMLAudioInstance.ts)
+- **Attribution:** @pixi/sound source and pull requests, licensed MIT; content paraphrased
+
+### A muted PixiJS Sound instance becomes audible after pause and resume (`ch_pixisound53_muted_instance_audible_after_resume`)
+- **Platforms / Engine / Language:** web, mobile | `pixijs` | js_ts
+- **Symptom:** A muted sound is paused and resumed, and it comes back audible even though it is still marked muted.
+- **Root cause:** Resuming rebuilt playback through play() without the muted flag, and on Web Audio it also dropped the instance filters.
+- **Fix:** Update to @pixi/sound 6.0.2 or later (also backported to 5.2.4), which contains pull request #288. Mute and filters are kept when a paused instance resumes.
+- **Self-check (runtime):** Mute an instance with filters, pause and resume it, and measure the output volume. Pass when: The output stays silent while muted, and the filters are still applied.
+- **Micro-insights:** Synopsis: PixiJS and @pixi/sound fixes depend on the installed release (syn_D10_pixijs_w53). API names were checked against PixiJS v8.24.0 (source faa85b9) and @pixi/sound 6.2.0 (source b059b1d).
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-53-troubleshooting)
+- **Sources:** [1](https://github.com/pixijs/sound/issues/286), [2](https://github.com/pixijs/sound/blob/b059b1d23f0a6fa68591989fbc17f9ed7b9a3523/src/webaudio/WebAudioInstance.ts), [3](https://github.com/pixijs/sound/blob/b059b1d23f0a6fa68591989fbc17f9ed7b9a3523/src/htmlaudio/HTMLAudioInstance.ts)
+- **Attribution:** @pixi/sound source and pull requests, licensed MIT; content paraphrased
+
+### Cloning a PixiJS GraphicsContext loses its custom shader (`ch_pixijs53_graphics_clone_loses_custom_shader`)
+- **Platforms / Engine / Language:** web, mobile | `pixijs` | js_ts
+- **Symptom:** A dashed or otherwise custom-shaded Graphics is cloned, and the clone draws solid lines or without the custom effect.
+- **Root cause:** GraphicsContext.clone() copied the batch mode and drawing state but not the custom shader.
+- **Fix:** Update to PixiJS 8.24.0 or later, which contains pull request #12521. The shader reference is now copied with the rest of the context. On older versions, set the custom shader on the clone after cloning.
+- **Self-check (runtime):** Clone a GraphicsContext that uses a custom shader, draw both, and compare screenshots. Pass when: The clone draws with the same shader as the original.
+- **Micro-insights:** Synopsis: PixiJS and @pixi/sound fixes depend on the installed release (syn_D10_pixijs_w53). API names were checked against PixiJS v8.24.0 (source faa85b9) and @pixi/sound 6.2.0 (source b059b1d).
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-53-troubleshooting)
+- **Sources:** [1](https://github.com/pixijs/pixijs/pull/12521), [2](https://github.com/pixijs/pixijs/blob/faa85b9db4656c4cfcca7ad21a2d0049b18ff85b/src/scene/graphics/shared/GraphicsContext.ts)
+- **Attribution:** PixiJS source and pull requests, licensed MIT; content paraphrased
+
+### PixiJS BlurFilter.destroy() leaves its blur passes alive (`ch_pixijs53_blurfilter_destroy_leaves_blur_passes`)
+- **Platforms / Engine / Language:** web, mobile | `pixijs` | js_ts
+- **Symptom:** Destroying blur filters does not free their resources, and memory grows as scenes with blur are created and destroyed.
+- **Root cause:** The blur passes own their bind groups, uniform groups and destroy listeners, and the base destroy did not destroy them.
+- **Fix:** Update to PixiJS 8.24.0 or later, which contains pull request #12562. BlurFilter.destroy() now destroys both blur passes and clears the references.
+- **Self-check (measure):** Create and destroy many BlurFilter instances in a loop, and track GPU and listener counts. Pass when: Resource counts return to the baseline after the filters are destroyed.
+- **Micro-insights:** Synopsis: PixiJS and @pixi/sound fixes depend on the installed release (syn_D10_pixijs_w53). API names were checked against PixiJS v8.24.0 (source faa85b9) and @pixi/sound 6.2.0 (source b059b1d).
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-53-troubleshooting)
+- **Sources:** [1](https://github.com/pixijs/pixijs/pull/12562), [2](https://github.com/pixijs/pixijs/blob/faa85b9db4656c4cfcca7ad21a2d0049b18ff85b/src/filters/defaults/blur/BlurFilter.ts)
+- **Attribution:** PixiJS source and pull requests, licensed MIT; content paraphrased
+
+### PixiJS BitmapText with an SDF or MSDF font leaks a shader on every text update (`ch_pixijs53_bitmaptext_sdf_shader_leak_on_text_update`)
+- **Platforms / Engine / Language:** web, mobile | `pixijs` | js_ts
+- **Symptom:** A score or timer drawn with distance-field BitmapText slows down and uses more memory the longer it updates.
+- **Root cause:** Each text update created a new distance-field shader instead of reusing the existing one, and listeners piled up on the shared batch.
+- **Fix:** Update to PixiJS 8.24.0 or later, which contains pull request #12462. The distance-field shader is reused when the text changes.
+- **Self-check (measure):** Update a distance-field BitmapText thousands of times and track shader objects and listener counts. Pass when: Shader and listener counts stay flat while the text updates.
+- **Micro-insights:** Synopsis: PixiJS and @pixi/sound fixes depend on the installed release (syn_D10_pixijs_w53). API names were checked against PixiJS v8.24.0 (source faa85b9) and @pixi/sound 6.2.0 (source b059b1d).
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-53-troubleshooting)
+- **Sources:** [1](https://github.com/pixijs/pixijs/issues/12461), [2](https://github.com/pixijs/pixijs/blob/faa85b9db4656c4cfcca7ad21a2d0049b18ff85b/src/scene/text-bitmap/AbstractBitmapTextPipe.ts)
+- **Attribution:** PixiJS source and pull requests, licensed MIT; content paraphrased
+
+### PixiJS HDR cube textures fail on Firefox WebGPU and render black (`ch_pixijs53_firefox_webgpu_hdr_cube_fails`)
+- **Platforms / Engine / Language:** web | `pixijs` | js_ts
+- **Symptom:** On Firefox with WebGPU, an HDR environment cube renders black, and creating the cube texture fails.
+- **Root cause:** Firefox offers the rg11b10ufloat-renderable feature but not texture-formats-tier1, which implies it, and PixiJS only asked for tier1. PixiJS makes a cube texture a render attachment, so creating a cube of rg11b10ufloat faces failed.
+- **Fix:** Update to PixiJS 8.24.0 or later, which contains pull request #12487. PixiJS now requests rg11b10ufloat-renderable as well.
+- **Self-check (runtime):** On Firefox with WebGPU, load an HDR cube made of rg11b10ufloat faces and render it. Pass when: The cube texture is created without an error and the environment is visible.
+- **Micro-insights:** Synopsis: PixiJS and @pixi/sound fixes depend on the installed release (syn_D10_pixijs_w53). API names were checked against PixiJS v8.24.0 (source faa85b9) and @pixi/sound 6.2.0 (source b059b1d).
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-53-troubleshooting)
+- **Sources:** [1](https://github.com/pixijs/pixijs/pull/12487), [2](https://github.com/pixijs/pixijs/blob/faa85b9db4656c4cfcca7ad21a2d0049b18ff85b/src/rendering/renderers/gpu/GpuDeviceSystem.ts)
+- **Attribution:** PixiJS source and pull requests, licensed MIT; content paraphrased
+
+### PixiJS HTMLText textures come out smaller than their image (`ch_pixijs53_htmltext_texture_smaller_than_image`)
+- **Platforms / Engine / Language:** web, mobile | `pixijs` | js_ts
+- **Symptom:** HTMLText looks clipped by a pixel, or the WebGL upload fails with an invalid value error, at some resolutions.
+- **Root cause:** The texture size was rounded down before the texture pool scaled it back up, so when the resolution did not divide the image size the texture could be a pixel smaller than the image.
+- **Fix:** Update to PixiJS 8.24.0 or later, which contains pull request #12412.
+- **Self-check (runtime):** Render HTMLText at several resolutions, including fractional ones, and compare the texture size with the image size. Pass when: The texture is never smaller than the image, and no upload error is logged.
+- **Micro-insights:** Synopsis: PixiJS and @pixi/sound fixes depend on the installed release (syn_D10_pixijs_w53). API names were checked against PixiJS v8.24.0 (source faa85b9) and @pixi/sound 6.2.0 (source b059b1d).
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-53-troubleshooting)
+- **Sources:** [1](https://github.com/pixijs/pixijs/issues/11790), [2](https://github.com/pixijs/pixijs/blob/faa85b9db4656c4cfcca7ad21a2d0049b18ff85b/src/scene/text/utils/getPo2TextureFromSource.ts)
+- **Attribution:** PixiJS source and pull requests, licensed MIT; content paraphrased
+
+### PixiJS text drop shadows show a second copy of the text at resolution below 1 (`ch_pixijs53_drop_shadow_copy_visible_at_low_resolution`)
+- **Platforms / Engine / Language:** web, mobile | `pixijs` | js_ts
+- **Symptom:** When text resolution is below 1, text with a drop shadow shows the hidden copy of the text on the canvas.
+- **Root cause:** The hidden copy was moved off the canvas by the canvas pixel height, but the context is scaled by resolution, so at resolutions below 1 the copy stayed visible.
+- **Fix:** Update to PixiJS 8.23.0 or later, which contains pull request #12315. The hidden copy is moved by at least the logical canvas height.
+- **Self-check (runtime):** Render plain, tagged and SplitText drop shadows at resolutions 0.25 and 0.5 and compare with resolution 1. Pass when: Only the shadow and the main text are visible at every resolution.
+- **Micro-insights:** Synopsis: PixiJS and @pixi/sound fixes depend on the installed release (syn_D10_pixijs_w53). API names were checked against PixiJS v8.24.0 (source faa85b9) and @pixi/sound 6.2.0 (source b059b1d).
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-53-troubleshooting)
+- **Sources:** [1](https://github.com/pixijs/pixijs/pull/12315), [2](https://github.com/pixijs/pixijs/blob/faa85b9db4656c4cfcca7ad21a2d0049b18ff85b/src/scene/text/canvas/CanvasTextGenerator.ts)
+- **Attribution:** PixiJS source and pull requests, licensed MIT; content paraphrased
+
+### PixiJS render targets that share an antialiased texture lose earlier drawing (`ch_pixijs53_shared_antialiased_texture_loses_earlier_draws`)
+- **Platforms / Engine / Language:** web, mobile | `pixijs` | js_ts
+- **Symptom:** Drawing into the same antialiased texture through two render targets loses color or depth from the first target.
+- **Root cause:** Each render target kept its own multisample storage, so a second target over the same texture drew into empty samples and resolved them over what the first had drawn. Tile-based GPUs hid the color loss on WebGPU.
+- **Fix:** Update to PixiJS 8.23.0 or later, which contains pull request #12372. The samples now live with the texture, so every target over it shares them.
+- **Self-check (runtime):** Draw into an antialiased texture with one render target, then draw more with a second target over the same texture, and read back the result on WebGL and WebGPU. Pass when: The earlier drawing is kept and the later drawing is added.
+- **Micro-insights:** Synopsis: PixiJS and @pixi/sound fixes depend on the installed release (syn_D10_pixijs_w53). API names were checked against PixiJS v8.24.0 (source faa85b9) and @pixi/sound 6.2.0 (source b059b1d).
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-53-troubleshooting)
+- **Sources:** [1](https://github.com/pixijs/pixijs/pull/12372), [2](https://github.com/pixijs/pixijs/blob/faa85b9db4656c4cfcca7ad21a2d0049b18ff85b/src/rendering/renderers/shared/renderTarget/RenderTargetSystem.ts)
+- **Attribution:** PixiJS source and pull requests, licensed MIT; content paraphrased
+
+### PixiJS advanced blend modes and backdrop filters sample the backdrop at the wrong scale (`ch_pixijs53_blend_filter_backdrop_misaligned_at_other_resolutions`)
+- **Platforms / Engine / Language:** web, mobile | `pixijs` | js_ts
+- **Symptom:** At some resolutions, an advanced blend mode or a backdrop displacement filter shows the background stretched or shifted from the corner of the filter area.
+- **Root cause:** The backdrop is copied at the surface resolution and the input is drawn at the filter resolution, each rounded on its own, so they only cover the same area when the rounding agrees.
+- **Fix:** Update to PixiJS 8.23.0 or later, which contains pull request #12368. The backdrop is lined up with the input at any resolution.
+- **Self-check (runtime):** Apply an advanced blend filter at several resolutions, including fractional ones, and compare with the same scene at resolution 1. Pass when: The backdrop lines up with the filtered object at every resolution.
+- **Micro-insights:** Synopsis: PixiJS and @pixi/sound fixes depend on the installed release (syn_D10_pixijs_w53). API names were checked against PixiJS v8.24.0 (source faa85b9) and @pixi/sound 6.2.0 (source b059b1d).
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-53-troubleshooting)
+- **Sources:** [1](https://github.com/pixijs/pixijs/pull/12368), [2](https://github.com/pixijs/pixijs/blob/faa85b9db4656c4cfcca7ad21a2d0049b18ff85b/src/filters/FilterSystem.ts)
+- **Attribution:** PixiJS source and pull requests, licensed MIT; content paraphrased
+
+### PixiJS Particle options set to undefined replace the defaults (`ch_pixijs53_particle_undefined_options_override_defaults`)
+- **Platforms / Engine / Language:** web, mobile | `pixijs` | js_ts
+- **Symptom:** Creating a Particle with an option explicitly set to undefined, for example from optional data, gives a particle with missing position, scale or tint.
+- **Root cause:** The constructor spread the options over the defaults, so undefined values overwrote default values.
+- **Fix:** Update to PixiJS 8.24.0 or later, which contains pull request #12573. Undefined options now fall back to the defaults.
+- **Self-check (runtime):** Create particles with some options set to undefined and compare them with particles created with no options. Pass when: Undefined options produce the default values.
+- **Micro-insights:** Synopsis: PixiJS and @pixi/sound fixes depend on the installed release (syn_D10_pixijs_w53). API names were checked against PixiJS v8.24.0 (source faa85b9) and @pixi/sound 6.2.0 (source b059b1d).
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-53-troubleshooting)
+- **Sources:** [1](https://github.com/pixijs/pixijs/pull/12573), [2](https://github.com/pixijs/pixijs/blob/faa85b9db4656c4cfcca7ad21a2d0049b18ff85b/src/scene/particle-container/shared/Particle.ts)
+- **Attribution:** PixiJS source and pull requests, licensed MIT; content paraphrased
+
+### PixiJS add and erase blend modes look different on WebGPU than on WebGL (`ch_pixijs53_webgpu_add_and_erase_blend_differ_from_webgl`)
+- **Platforms / Engine / Language:** web, mobile | `pixijs` | js_ts
+- **Symptom:** Additive glows over transparent areas, or eraser effects, look different or leave color behind when the game runs on WebGPU.
+- **Root cause:** On WebGPU, add blended alpha with src-alpha and one-minus-src-alpha, and erase cut the destination color by one-minus-src instead of one-minus-src-alpha.
+- **Fix:** Update to PixiJS 8.23.0 or later, which contains pull request #12290. WebGPU now uses the same alpha factors as WebGL.
+- **Self-check (runtime):** Draw additive and erase sprites over a transparent render texture on WebGL and WebGPU, and compare the pixels. Pass when: The WebGPU result matches WebGL within rounding.
+- **Micro-insights:** Synopsis: PixiJS and @pixi/sound fixes depend on the installed release (syn_D10_pixijs_w53). API names were checked against PixiJS v8.24.0 (source faa85b9) and @pixi/sound 6.2.0 (source b059b1d).
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-53-troubleshooting)
+- **Sources:** [1](https://github.com/pixijs/pixijs/pull/12290), [2](https://github.com/pixijs/pixijs/blob/faa85b9db4656c4cfcca7ad21a2d0049b18ff85b/src/rendering/renderers/gpu/state/GpuBlendModesToPixi.ts)
+- **Attribution:** PixiJS source and pull requests, licensed MIT; content paraphrased
+
+### A Cocos Creator 2D particle with a long lifetime never changes from its start color to its end color (`ch_cocos53_particle2d_long_lifetime_color_never_changes`)
+- **Platforms / Engine / Language:** web, mobile, pc | `cocos` | js_ts
+- **Symptom:** A ParticleSystem2D with different start and end colors and a lifetime above about 8 seconds keeps the start color for the whole lifetime. A lifetime of about 6 seconds works.
+- **Root cause:** The per-frame color change is stored in 8-bit color channels. When the change per frame is smaller than one step, it is rounded away and the color never moves.
+- **Fix:** No released fix was found: pull request #19142, which stores the change with more precision, is still open. Until a fix ships, keep lifetimes short enough that the color changes by at least one step per frame, split the effect into shorter particles, or drive the color from game code. Treat these as consider but test.
+- **Self-check (runtime):** Run a 2D particle system with white start color, red end color and a 32 second lifetime, and sample particle colors over time. Pass when: Particle colors move from the start color toward the end color during the lifetime.
+- **Micro-insights:** Synopsis: Cocos Creator fixes may be on the v3.8.9 branch but not in 3.8.8 (syn_D10_cocos_w53). The 8 second threshold depends on frame rate, because the rounding depends on the change per frame. API names were checked against Cocos Creator engine source on the v3.8.9 branch (14bdffb; latest GitHub release 3.8.8) and cocos4 v4.0.0 (860bdec, latest published tag 4.0.0-beta.5).
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-53-troubleshooting), [mobile/PLAYBOOK.md](../../engines/mobile/PLAYBOOK.md#wave-53-troubleshooting), [pc/PLAYBOOK.md](../../engines/pc/PLAYBOOK.md#wave-53-troubleshooting)
+- **Sources:** [1](https://github.com/cocos/cocos-engine/issues/19144), [2](https://github.com/cocos/cocos-engine/pull/19142), [3](https://github.com/cocos/cocos-engine/blob/14bdffb9c4ae96e1f9d1edf3979c5f26c8d4a856/cocos/particle-2d/particle-simulator-2d.ts)
+- **Attribution:** Cocos Creator engine source, licensed MIT; content paraphrased
+
+### A Cocos Creator 3D particle system does not play when the frame rate is low (`ch_cocos53_particle_system_does_not_play_at_low_fps`)
+- **Platforms / Engine / Language:** web, mobile, pc | `cocos` | js_ts
+- **Symptom:** On a slow device, a particle effect emits nothing or misses its bursts, while it plays normally at a high frame rate.
+- **Root cause:** The emitter stopped when its time passed the duration plus start delay. At a low frame rate one long frame could pass that point before the emission for that frame ran.
+- **Fix:** Use Cocos Creator 3.8.8 or later, which contains commit 8c944a9. The emitter now stops only when the time is more than one frame past the end, and bursts run during the active period or when looping.
+- **Self-check (runtime):** Run the effect with the frame rate limited to a low value, such as 10 frames per second, and count emitted particles and bursts. Pass when: The effect emits particles and bursts at low frame rates as it does at high frame rates.
+- **Micro-insights:** Synopsis: Cocos Creator fixes may be on the v3.8.9 branch but not in 3.8.8 (syn_D10_cocos_w53). API names were checked against Cocos Creator engine source on the v3.8.9 branch (14bdffb; latest GitHub release 3.8.8) and cocos4 v4.0.0 (860bdec, latest published tag 4.0.0-beta.5).
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-53-troubleshooting), [mobile/PLAYBOOK.md](../../engines/mobile/PLAYBOOK.md#wave-53-troubleshooting), [pc/PLAYBOOK.md](../../engines/pc/PLAYBOOK.md#wave-53-troubleshooting)
+- **Sources:** [1](https://github.com/cocos/cocos-engine/blob/14bdffb9c4ae96e1f9d1edf3979c5f26c8d4a856/cocos/particle/particle-system.ts)
+- **Attribution:** Cocos Creator engine source, licensed MIT; content paraphrased
+
+### A Cocos Creator sprite's alpha does not change on native platforms (`ch_cocos53_native_sprite_alpha_does_not_change`)
+- **Platforms / Engine / Language:** mobile, pc | `cocos` | js_ts
+- **Symptom:** Fading a sprite works in the web build but the sprite stays opaque in a native build.
+- **Root cause:** On native platforms the sprite's alpha change did not mark its color as dirty, so the new alpha was not sent to the renderer.
+- **Fix:** Use Cocos Creator 3.8.8 or later, which contains commit 0726f9b.
+- **Self-check (runtime):** Fade a sprite in a native build and in the web build, and compare screenshots. Pass when: The sprite fades the same way on native and web.
+- **Micro-insights:** Synopsis: Cocos Creator fixes may be on the v3.8.9 branch but not in 3.8.8 (syn_D10_cocos_w53). API names were checked against Cocos Creator engine source on the v3.8.9 branch (14bdffb; latest GitHub release 3.8.8) and cocos4 v4.0.0 (860bdec, latest published tag 4.0.0-beta.5).
+- **Playbooks:** [mobile/PLAYBOOK.md](../../engines/mobile/PLAYBOOK.md#wave-53-troubleshooting), [pc/PLAYBOOK.md](../../engines/pc/PLAYBOOK.md#wave-53-troubleshooting)
+- **Sources:** [1](https://github.com/cocos/cocos-engine/blob/14bdffb9c4ae96e1f9d1edf3979c5f26c8d4a856/cocos/2d/components/sprite.ts), [2](https://github.com/cocos/cocos-engine/blob/14bdffb9c4ae96e1f9d1edf3979c5f26c8d4a856/cocos/2d/framework/ui-renderer.ts)
+- **Attribution:** Cocos Creator engine source, licensed MIT; content paraphrased
+
+### A SpriteKit light does not light sprites because the sprite lighting mask defaults to zero (`ch_ios53_spritekit_light_does_not_light_sprite_by_default`)
+- **Platforms / Engine / Language:** mobile | `ios` | swift_objc
+- **Symptom:** A SpriteKit scene adds a light node, but sprites keep their unlit look.
+- **Root cause:** A sprite is lit by a light only when the sprite's lightingBitMask and the light's categoryBitMask share a bit. The sprite lightingBitMask defaults to 0, so no light affects it.
+- **Fix:** Set lightingBitMask on each sprite that should be lit to a value that shares a bit with the light's categoryBitMask.
+- **Self-check (runtime):** Add a light and a sprite, leave the sprite lighting mask at its default, then set it to match the light, and compare screenshots. Pass when: The sprite changes appearance under the light only after its lighting mask shares a bit with the light.
+- **Micro-insights:** Synopsis: SpriteKit defaults can silently disable lights, contacts and music use (syn_D10_ios_w53). API names were checked against Apple developer documentation and the engine sources named in this node.
+- **Linked challenges:** `pairs_with` `ch_ios53_spritekit_contact_callback_missing_default_mask`: Both SpriteKit features do nothing because a category bit mask defaults to zero.; `pairs_with` `playbook_mobile_ios_android`: Engine guidance for this challenge.
+- **Playbooks:** [mobile/PLAYBOOK.md](../../engines/mobile/PLAYBOOK.md#wave-53-troubleshooting)
+- **Sources:** [1](https://developer.apple.com/documentation/spritekit/skspritenode/lightingbitmask)
+- **Attribution:** Apple developer documentation, copyright Apple; content paraphrased
+
+### SpriteKit playSoundFileNamed is not suitable for background music (`ch_ios53_spritekit_playsound_not_for_music`)
+- **Platforms / Engine / Language:** mobile | `ios` | swift_objc
+- **Symptom:** Background music played with SKAction.playSoundFileNamed cannot be paused, faded or controlled well, and reversing the action does not undo it.
+- **Root cause:** Apple documents playSoundFileNamed only for short incidentals and recommends AVAudioPlayer for long-running background music. The action is not reversible.
+- **Fix:** Play short sound effects with playSoundFileNamed, and play music with AVAudioPlayer or another audio player that supports pause, volume and looping.
+- **Self-check (runtime):** Start music with the chosen music player, pause, change volume and loop it, and check each control works. Pass when: Music can be paused, faded and looped, and sound effects still play.
+- **Micro-insights:** Synopsis: SpriteKit defaults can silently disable lights, contacts and music use (syn_D10_ios_w53). API names were checked against Apple developer documentation and the engine sources named in this node.
+- **Linked challenges:** `pairs_with` `playbook_mobile_ios_android`: Engine guidance for this challenge.
+- **Playbooks:** [mobile/PLAYBOOK.md](../../engines/mobile/PLAYBOOK.md#wave-53-troubleshooting)
+- **Sources:** [1](https://developer.apple.com/documentation/spritekit/skaction/playsoundfilenamed(_:waitforcompletion:))
+- **Attribution:** Apple developer documentation, copyright Apple; content paraphrased
+
+### A Roblox Sound with a high Volume is overwhelming (`ch_roblox53_sound_volume_above_two_overwhelming`)
+- **Platforms / Engine / Language:** roblox | `roblox` | luau
+- **Symptom:** A sound effect or music track is painfully loud even though its Volume is within the allowed range.
+- **Root cause:** Sound Volume is multiplicative and ranges from 0 to 10. The creator docs warn that a loud source usually does not need a Volume above 2, because 4 is four times as loud as 1.
+- **Fix:** Keep Volume modest for loud sources, and control groups of sounds with a SoundGroup.
+- **Self-check (runtime):** Play each sound at its configured Volume on headphones and speakers at a normal device volume, and compare with the other sounds in the game. Pass when: No sound is much louder than the rest of the mix.
+- **Micro-insights:** Synopsis: Roblox Studio simulation and sound settings can mislead tests or players (syn_D10_roblox_w53). API names were checked against Roblox Creator Documentation (creator-docs 5ed90bf, current on 2027-01-02).
+- **Playbooks:** [roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md](../../engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md#wave-53-troubleshooting)
+- **Sources:** [1](https://create.roblox.com/docs/sound/objects), [2](https://create.roblox.com/docs/sound/groups)
+- **Attribution:** Roblox Creator Documentation, licensed CC BY 4.0 (code samples MIT); content paraphrased
+
+### Unreal sound occlusion muffles sounds that are not really blocked (`ch_unreal53_occlusion_uses_simple_collision`)
+- **Platforms / Engine / Language:** pc, console | `unreal` | cpp, blueprint
+- **Symptom:** A sound becomes muffled or quieter even though the listener can see the source, for example near a doorway or an oddly shaped object.
+- **Root cause:** Occlusion traces use simple collision by default because it is cheaper, and simple collision can cover openings or extend past the visible shape.
+- **Fix:** Enable Use Complex Collision for Occlusion where simple collision gives wrong results, or adjust the simple collision. Objects can be excluded by setting their response to the occlusion trace channel to Ignore.
+- **Self-check (runtime):** Move the listener around openings and complex shapes near a sound source, and note where occlusion turns on. Pass when: Occlusion turns on only when the source is actually blocked.
+- **Micro-insights:** Synopsis: Unreal tests and audio depend on setup, plugins and collision (syn_D10_unreal_w53). API names were checked against Unreal Engine 5.9 documentation on dev.epicgames.com.
+- **Playbooks:** [unreal/PLAYBOOK.md](../../engines/unreal/PLAYBOOK.md#wave-53-troubleshooting), [pc/PLAYBOOK.md](../../engines/pc/PLAYBOOK.md#wave-53-troubleshooting)
+- **Sources:** [1](https://dev.epicgames.com/documentation/en-us/unreal-engine/sound-attenuation-in-unreal-engine)
+- **Attribution:** Unreal Engine documentation, copyright Epic Games; content paraphrased
+
+### Unreal Audio Gameplay Volume components are missing because the plugin is off (`ch_unreal53_audio_gameplay_volumes_plugin_disabled_by_default`)
+- **Platforms / Engine / Language:** pc, console | `unreal` | cpp, blueprint
+- **Symptom:** A tutorial or design calls for Audio Gameplay Volumes, but the volume or its components cannot be found.
+- **Root cause:** The Audio Gameplay Volumes plugin is disabled by default.
+- **Fix:** Enable the Audio Gameplay Volumes plugin: open Edit > Plugins, search for the plugin, select its checkbox, and then add the needed behavior components to the volume.
+- **Self-check (static):** Open Edit, Plugins, search for Audio Gameplay Volumes, and check whether it is enabled before placing one. Pass when: The plugin is enabled and Audio Gameplay Volume actors and components are available.
+- **Micro-insights:** Synopsis: Unreal tests and audio depend on setup, plugins and collision (syn_D10_unreal_w53). API names were checked against Unreal Engine 5.9 documentation on dev.epicgames.com.
+- **Playbooks:** [unreal/PLAYBOOK.md](../../engines/unreal/PLAYBOOK.md#wave-53-troubleshooting), [pc/PLAYBOOK.md](../../engines/pc/PLAYBOOK.md#wave-53-troubleshooting)
+- **Sources:** [1](https://dev.epicgames.com/documentation/en-us/unreal-engine/audio-gameplay-volumes-quick-start), [2](https://dev.epicgames.com/documentation/en-us/unreal-engine/audio-gameplay-volumes-overview)
+- **Attribution:** Unreal Engine documentation, copyright Epic Games; content paraphrased
+
+### An Unreal Ambient Sound plays only once (`ch_unreal53_ambient_sound_plays_once_unless_looping`)
+- **Platforms / Engine / Language:** pc, console | `unreal` | cpp, blueprint
+- **Symptom:** Background ambience placed with an Ambient Sound actor plays once and then stops.
+- **Root cause:** The sound asset an Ambient Sound actor points to plays only once per trigger unless it is set to Looping in the Sound Wave or defined as looping in a Sound Cue.
+- **Fix:** Enable Looping on the Sound Wave, or use a looping Sound Cue, for ambience that should continue.
+- **Self-check (runtime):** Place the Ambient Sound, play the level for longer than the sound's length, and listen. Pass when: The ambience keeps playing.
+- **Micro-insights:** Synopsis: Unreal tests and audio depend on setup, plugins and collision (syn_D10_unreal_w53). API names were checked against Unreal Engine 5.9 documentation on dev.epicgames.com.
+- **Playbooks:** [unreal/PLAYBOOK.md](../../engines/unreal/PLAYBOOK.md#wave-53-troubleshooting), [pc/PLAYBOOK.md](../../engines/pc/PLAYBOOK.md#wave-53-troubleshooting)
+- **Sources:** [1](https://dev.epicgames.com/documentation/en-us/unreal-engine/ambient-sound-actor-user-guide-in-unreal-engine)
+- **Attribution:** Unreal Engine documentation, copyright Epic Games; content paraphrased
+
+### A VR renderer treats an empty visibility mask as a mask that hides the whole view (`ch_openxr53_visibility_mask_zero_counts_when_unavailable`)
+- **Platforms / Engine / Language:** vr | `agnostic` | none
+- **Symptom:** In VR, the image goes black or is clipped wrongly on a runtime that does not provide a visibility mask, or after the mask changes.
+- **Root cause:** If a view mask is not available, xrGetVisibilityMaskKHR must return vertex and index counts of 0. The mask can also change later, and the runtime then queues one XrEventDataVisibilityMaskChangedKHR event per view.
+- **Fix:** Treat zero counts as 'no mask' and render the full view. Poll xrPollEvent for XrEventDataVisibilityMaskChangedKHR and call xrGetVisibilityMaskKHR again for the view named in the event. Use the two-call idiom: if either capacity is 0, the runtime returns the counts.
+- **Self-check (runtime):** Run on a runtime without a visibility mask and on one with a mask, and change the headset or lens setting if the runtime allows it. Pass when: The view renders fully when counts are 0, and the mask is refreshed after each mask-changed event.
+- **Micro-insights:** Synopsis: OpenXR state must be read from the runtime, not assumed (syn_D10_agnostic_w53). API names were checked against the primary sources named in this node.
+- **Playbooks:** [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-53-troubleshooting)
+- **Sources:** [1](https://github.com/KhronosGroup/OpenXR-Docs/blob/ef3d049528b86fcab49f6ac19e8e136f5fa39ef8/specification/sources/chapters/extensions/khr/khr_visibility_mask.adoc)
+- **Attribution:** Khronos OpenXR specification 1.1.67, licensed CC BY 4.0; content paraphrased

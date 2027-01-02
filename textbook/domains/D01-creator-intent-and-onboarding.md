@@ -771,6 +771,16 @@ Editor previews, lobbies and reconnection can drop changes or get stuck. A Colys
 - `ch_colyseus_leave_while_reconnecting_keeps_retrying` (D01) **pairs_with** `fm_colyseus_disposed_room_keeps_seat_and_reconnection_timers` (D17): Both are Colyseus reconnection lifecycle problems.
 - `ch_libgdx_textfield_undo_does_not_fire_change_event` (D01) **pairs_with** `ch_libgdx_gwt_textfield_spritebatch_regression` (D08): Both are libGDX TextField problems.
 
+### Wave 53 domain synopsis: D01
+
+**Cocos Creator fixes may be on the v3.8.9 branch but not in 3.8.8 (syn_D01_cocos_w53):** Layout, sliders, tilemaps, particles, meshes and native iOS builds fail in specific cases. Check whether the installed version contains the fix, and treat unmerged workarounds as consider-but-test.
+
+**Nodes:** `ch_cocos53_frozen_color_constant_overwritten_by_property_default`, `ch_cocos53_native_texture_init_default_loses_image`
+
+**PixiJS and @pixi/sound fixes depend on the installed release (syn_D01_pixijs_w53):** Audio state, filters, textures, hit tests and WebGPU paths fail in specific cases. Update to a build that contains the fix, and keep a regression check for the reported case.
+
+**Nodes:** `ch_pixijs53_fontfamily_array_quoted_in_place`, `ch_pixijs53_safari_video_upload_default_fixed_at_import`, `ch_pixijs53_worker_check_failure_breaks_image_loading`, `ch_pixijs53_uncompressed_ktx_mipmaps_throw`, `ch_pixijs53_splittext_empty_text_error`, `ch_pixijs53_webgpu_large_buffer_black_canvas`
+
 ### Cross-domain links
 
 Typed edges that connect this domain to other domains after the Wave 4 merge. Hypothesis links are untested.
@@ -1893,3 +1903,93 @@ Added by Wave 32 thin-coverage research (December 30, 2026). Each entry mirrors 
 - **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-48-troubleshooting), [pc/PLAYBOOK.md](../../engines/pc/PLAYBOOK.md#wave-48-troubleshooting)
 - **Sources:** [1](https://github.com/bevyengine/bevy/blob/2ff3ec1f611bb623080508fa840fd5dfab6f60b0/crates/bevy_ui/src/auto_directional_navigation.rs), [2](https://github.com/bevyengine/bevy/pull/27265)
 - **Attribution:** Bevy source, licensed MIT OR Apache-2.0; content paraphrased
+
+## Wave 53: Challenge Playbook & Micro-Insights
+
+### A PixiJS TextStyle quotes the fontFamily array it was given, changing the app's own array (`ch_pixijs53_fontfamily_array_quoted_in_place`)
+- **Platforms / Engine / Language:** web, mobile | `pixijs` | js_ts
+- **Symptom:** After text is measured or drawn, the font family names in an array the game passed to a TextStyle gain quote marks, and later text that reuses the array falls back to a default font or looks wrong.
+- **Root cause:** TextStyle keeps the fontFamily array it is given, and building the font string wrote each quoted name back into that array. A canvas refuses a doubly quoted name and keeps its 10px default.
+- **Fix:** Update to PixiJS 8.24.0 or later, which contains pull request #12470. The array is now copied before it is quoted. On older versions, pass a copy of the array, or a comma-separated string.
+- **Self-check (runtime):** Create a TextStyle with a fontFamily array, draw the text, and compare the array contents with the original names. Pass when: The array still holds the original unquoted names, and text drawn later with it uses the intended font.
+- **Micro-insights:** Synopsis: PixiJS and @pixi/sound fixes depend on the installed release (syn_D01_pixijs_w53). API names were checked against PixiJS v8.24.0 (source faa85b9) and @pixi/sound 6.2.0 (source b059b1d).
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-53-troubleshooting)
+- **Sources:** [1](https://github.com/pixijs/pixijs/issues/12467), [2](https://github.com/pixijs/pixijs/blob/faa85b9db4656c4cfcca7ad21a2d0049b18ff85b/src/scene/text/canvas/utils/fontStringFromTextStyle.ts)
+- **Attribution:** PixiJS source and pull requests, licensed MIT; content paraphrased
+
+### PixiJS picks the Safari video upload path before the browser adapter is set (`ch_pixijs53_safari_video_upload_default_fixed_at_import`)
+- **Platforms / Engine / Language:** web, mobile | `pixijs` | js_ts
+- **Symptom:** A video texture is not updated correctly on Safari, or is updated wrongly on other browsers, when the DOM adapter is changed after PixiJS is imported, such as in a worker or custom environment.
+- **Root cause:** The Safari video upload default was decided when the module was imported, before an app could set its DOM adapter.
+- **Fix:** Update to PixiJS 8.24.0 or later, which contains pull request #12409. The default is now resolved on the first upload.
+- **Self-check (runtime):** Set a Safari DOM adapter after import, upload a video frame, and check the upload path; repeat with a non-Safari adapter. Pass when: Safari reallocates with texImage2D and other browsers update in place with texSubImage2D, regardless of import order.
+- **Micro-insights:** Synopsis: PixiJS and @pixi/sound fixes depend on the installed release (syn_D01_pixijs_w53). API names were checked against PixiJS v8.24.0 (source faa85b9) and @pixi/sound 6.2.0 (source b059b1d).
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-53-troubleshooting)
+- **Sources:** [1](https://github.com/pixijs/pixijs/pull/12409), [2](https://github.com/pixijs/pixijs/blob/faa85b9db4656c4cfcca7ad21a2d0049b18ff85b/src/rendering/renderers/gl/texture/uploaders/glUploadVideoResource.ts)
+- **Attribution:** PixiJS source and pull requests, licensed MIT; content paraphrased
+
+### PixiJS image loading fails or hangs when its Worker check cannot start (`ch_pixijs53_worker_check_failure_breaks_image_loading`)
+- **Platforms / Engine / Language:** web, mobile | `pixijs` | js_ts
+- **Symptom:** Under a content security policy that blocks blob workers, or when a worker script fails to load, every image load rejects or never finishes.
+- **Root cause:** The image bitmap support check built its worker without error handling. A throwing Worker constructor cached a rejection, and a worker whose script failed to load never settled the promise.
+- **Fix:** Update to PixiJS 8.24.0 or later, which contains pull request #12433. The check now resolves false in both cases, so images load on the main thread.
+- **Self-check (runtime):** Serve the game with a CSP that blocks blob workers, and load images; also simulate a worker script that fails to load. Pass when: Images load through the main-thread path, and no load hangs.
+- **Micro-insights:** Synopsis: PixiJS and @pixi/sound fixes depend on the installed release (syn_D01_pixijs_w53). API names were checked against PixiJS v8.24.0 (source faa85b9) and @pixi/sound 6.2.0 (source b059b1d).
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-53-troubleshooting)
+- **Sources:** [1](https://github.com/pixijs/pixijs/pull/12433), [2](https://github.com/pixijs/pixijs/blob/faa85b9db4656c4cfcca7ad21a2d0049b18ff85b/src/assets/loader/workers/WorkerManager.ts)
+- **Attribution:** PixiJS source and pull requests, licensed MIT; content paraphrased
+
+### A valid uncompressed KTX texture with mipmaps throws in PixiJS (`ch_pixijs53_uncompressed_ktx_mipmaps_throw`)
+- **Platforms / Engine / Language:** web, mobile | `pixijs` | js_ts
+- **Symptom:** Loading an uncompressed KTX1 texture that has more than one mip level throws a RangeError.
+- **Root cause:** Mip levels after the first were sized with 4x4 block padding, which only applies to compressed formats, so the second level was read past its data.
+- **Fix:** Update to PixiJS 8.23.0 or later, which contains pull request #12313.
+- **Self-check (runtime):** Load an uncompressed RGBA8 KTX file with mipmaps and check that it loads and every mip level has the right size. Pass when: The texture loads without an error and renders correctly.
+- **Micro-insights:** Synopsis: PixiJS and @pixi/sound fixes depend on the installed release (syn_D01_pixijs_w53). API names were checked against PixiJS v8.24.0 (source faa85b9) and @pixi/sound 6.2.0 (source b059b1d).
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-53-troubleshooting)
+- **Sources:** [1](https://github.com/pixijs/pixijs/issues/12236), [2](https://github.com/pixijs/pixijs/blob/faa85b9db4656c4cfcca7ad21a2d0049b18ff85b/src/compressed-textures/ktx/parseKTX.ts)
+- **Attribution:** PixiJS source and pull requests, licensed MIT; content paraphrased
+
+### PixiJS SplitText throws when created with empty text (`ch_pixijs53_splittext_empty_text_error`)
+- **Platforms / Engine / Language:** web, mobile | `pixijs` | js_ts
+- **Symptom:** A SplitText created with an empty string, such as a label that fills in later, throws an error.
+- **Root cause:** SplitText added its lines as children even when there were no lines.
+- **Fix:** Update to PixiJS 8.23.0 or later, which contains pull request #12338. Lines are added only when there is at least one.
+- **Self-check (runtime):** Create a SplitText with empty text, then set text later. Pass when: No error is thrown, and the later text appears split correctly.
+- **Micro-insights:** Synopsis: PixiJS and @pixi/sound fixes depend on the installed release (syn_D01_pixijs_w53). API names were checked against PixiJS v8.24.0 (source faa85b9) and @pixi/sound 6.2.0 (source b059b1d).
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-53-troubleshooting)
+- **Sources:** [1](https://github.com/pixijs/pixijs/pull/12338), [2](https://github.com/pixijs/pixijs/blob/faa85b9db4656c4cfcca7ad21a2d0049b18ff85b/src/scene/text-split/AbstractSplitText.ts)
+- **Attribution:** PixiJS source and pull requests, licensed MIT; content paraphrased
+
+### A large PixiJS WebGPU buffer turns the whole canvas black (`ch_pixijs53_webgpu_large_buffer_black_canvas`)
+- **Platforms / Engine / Language:** web | `pixijs` | js_ts
+- **Symptom:** A game with large geometry or storage buffers renders nothing on WebGPU, even though the adapter supports large buffers.
+- **Root cause:** The device was requested without the adapter's maxBufferSize and maxStorageBufferBindingSize, so it got the spec defaults. A buffer past maxBufferSize is invalid, and so is every command buffer that draws from it.
+- **Fix:** Update to PixiJS 8.24.0 or later, which contains pull request #12414. PixiJS now requests the adapter's limits.
+- **Self-check (runtime):** On WebGPU, create a buffer larger than the default limit on a device that supports more, draw from it, and check for validation errors. Pass when: The buffer is valid and the scene renders.
+- **Micro-insights:** Synopsis: PixiJS and @pixi/sound fixes depend on the installed release (syn_D01_pixijs_w53). API names were checked against PixiJS v8.24.0 (source faa85b9) and @pixi/sound 6.2.0 (source b059b1d).
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-53-troubleshooting)
+- **Sources:** [1](https://github.com/pixijs/pixijs/pull/12414), [2](https://github.com/pixijs/pixijs/blob/faa85b9db4656c4cfcca7ad21a2d0049b18ff85b/src/rendering/renderers/gpu/GpuDeviceSystem.ts)
+- **Attribution:** PixiJS source and pull requests, licensed MIT; content paraphrased
+
+### A Cocos Creator Color constant used as a property default is overwritten when a prefab loads (`ch_cocos53_frozen_color_constant_overwritten_by_property_default`)
+- **Platforms / Engine / Language:** web, mobile, pc | `cocos` | js_ts
+- **Symptom:** A component uses Color.WHITE as the default of a Color property. After a prefab with a different saved color loads, Color.WHITE has that saved color everywhere, with no error.
+- **Root cause:** The property holds a reference to the constant, and deserialization writes the saved value into that object. Object.freeze does not protect the contents of the typed array that stores the color channels, so the write succeeds silently.
+- **Fix:** Give each property its own copy, for example Color.WHITE.clone(), as suggested in the issue discussion. The v3.8.9 branch still writes into the existing object, so do not rely on the constant being protected.
+- **Self-check (runtime):** Load a prefab whose saved Color property differs from the constant default, then read the constant and compare it with its original value. Pass when: The constant keeps its original value after the prefab loads.
+- **Micro-insights:** Synopsis: Cocos Creator fixes may be on the v3.8.9 branch but not in 3.8.8 (syn_D01_cocos_w53). The clone workaround comes from the issue discussion and is not an engine fix, so it is marked consider but test. API names were checked against Cocos Creator engine source on the v3.8.9 branch (14bdffb; latest GitHub release 3.8.8) and cocos4 v4.0.0 (860bdec, latest published tag 4.0.0-beta.5).
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-53-troubleshooting), [mobile/PLAYBOOK.md](../../engines/mobile/PLAYBOOK.md#wave-53-troubleshooting), [pc/PLAYBOOK.md](../../engines/pc/PLAYBOOK.md#wave-53-troubleshooting)
+- **Sources:** [1](https://github.com/cocos/cocos-engine/issues/19220), [2](https://github.com/cocos/cocos-engine/blob/14bdffb9c4ae96e1f9d1edf3979c5f26c8d4a856/cocos/serialization/compiled/builtin-value-type.ts), [3](https://github.com/cocos/cocos-engine/blob/14bdffb9c4ae96e1f9d1edf3979c5f26c8d4a856/cocos/core/math/color.ts)
+- **Attribution:** Cocos Creator engine source, licensed MIT; content paraphrased
+
+### A Cocos Creator texture loses its image on native platforms after initDefault (`ch_cocos53_native_texture_init_default_loses_image`)
+- **Platforms / Engine / Language:** mobile, pc | `cocos` | js_ts
+- **Symptom:** On native platforms, reading texture.image after a texture is reset to its default fails or returns nothing.
+- **Root cause:** initDefault on native platforms did not refresh the texture's mipmap list, so the image could not be retrieved.
+- **Fix:** Use a Cocos Creator engine build from the v3.8.9 branch that contains commit e09b9b9. The fix is not in the 3.8.8 release.
+- **Self-check (runtime):** On a native build, call initDefault on a texture and then read its image. Pass when: The image is available after initDefault.
+- **Micro-insights:** Synopsis: Cocos Creator fixes may be on the v3.8.9 branch but not in 3.8.8 (syn_D01_cocos_w53). API names were checked against Cocos Creator engine source on the v3.8.9 branch (14bdffb; latest GitHub release 3.8.8) and cocos4 v4.0.0 (860bdec, latest published tag 4.0.0-beta.5).
+- **Playbooks:** [mobile/PLAYBOOK.md](../../engines/mobile/PLAYBOOK.md#wave-53-troubleshooting), [pc/PLAYBOOK.md](../../engines/pc/PLAYBOOK.md#wave-53-troubleshooting)
+- **Sources:** [1](https://github.com/cocos/cocos-engine/blob/14bdffb9c4ae96e1f9d1edf3979c5f26c8d4a856/cocos/asset/assets/texture-2d.jsb.ts)
+- **Attribution:** Cocos Creator engine source, licensed MIT; content paraphrased

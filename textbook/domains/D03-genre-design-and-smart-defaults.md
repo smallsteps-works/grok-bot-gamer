@@ -1538,6 +1538,20 @@ Roblox custom matchmaking groups players by custom attributes and signals with f
 ### Wave 49 cross-domain links
 
 
+### Wave 53 domain synopsis: D03
+
+**Cocos Creator fixes may be on the v3.8.9 branch but not in 3.8.8 (syn_D03_cocos_w53):** Layout, sliders, tilemaps, particles, meshes and native iOS builds fail in specific cases. Check whether the installed version contains the fix, and treat unmerged workarounds as consider-but-test.
+
+**Nodes:** `ch_cocos53_layout_ignores_child_scale_change`, `ch_cocos53_slider_progress_wrong_with_other_anchors`, `ch_cocos53_multiple_tilemaps_not_displayed`, `ch_cocos53_tilemap_texture_offset_after_resize`
+
+**SpriteKit defaults can silently disable lights, contacts and music use (syn_D03_ios_w53):** Lighting and contact masks default to zero, and playSoundFileNamed is for short sounds. Set the masks and use a music player for background music.
+
+**Nodes:** `ch_ios53_spritekit_contact_callback_missing_default_mask`
+
+**PixiJS and @pixi/sound fixes depend on the installed release (syn_D03_pixijs_w53):** Audio state, filters, textures, hit tests and WebGPU paths fail in specific cases. Update to a build that contains the fix, and keep a regression check for the reported case.
+
+**Nodes:** `ch_pixijs53_circle_stroke_contains_misses_center`, `ch_pixijs53_svg_polygon_decimal_points_shift`, `ch_pixijs53_point_rotate_in_place_wrong`, `ch_pixijs53_remove_children_nonzero_start_wrong`
+
 ### Cross-domain links
 
 Typed edges that connect this domain to other domains after the Wave 4 merge. Hypothesis links are untested.
@@ -2210,3 +2224,106 @@ Added by Wave 32 thin-coverage research (December 30, 2026). Each entry mirrors 
 - **Playbooks:** [roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md](../../engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md#wave-49-troubleshooting)
 - **Sources:** [1](https://github.com/Roblox/creator-docs/blob/5ed90bf4acbcb49909df8471e15f7bb12870fe37/content/en-us/matchmaking/customize-matchmaking.md), [2](https://github.com/Roblox/creator-docs/blob/5ed90bf4acbcb49909df8471e15f7bb12870fe37/content/en-us/matchmaking/attributes-and-signals.md)
 - **Attribution:** Roblox Creator Documentation, licensed CC BY 4.0 (code samples MIT); content paraphrased
+
+## Wave 53: Challenge Playbook & Micro-Insights
+
+### A PixiJS circle hit test misses the center when the stroke fills the circle (`ch_pixijs53_circle_stroke_contains_misses_center`)
+- **Platforms / Engine / Language:** web, mobile | `pixijs` | js_ts
+- **Symptom:** A thick circular outline used as a button or target does not respond to a tap in its middle, even though the stroke covers the center.
+- **Root cause:** Circle.strokeContains required the distance to be greater than the inner radius, even when the inner radius was zero or negative because the stroke filled the circle.
+- **Fix:** Update to PixiJS 8.24.0 or later, which contains pull request #12546. The center is included once the stroke fills the inner radius.
+- **Self-check (runtime):** Create a circle whose stroke width is at least twice its radius, and test strokeContains at the center and just outside the outer edge. Pass when: The center is inside the stroke, and points outside the outer edge are not.
+- **Micro-insights:** Synopsis: PixiJS and @pixi/sound fixes depend on the installed release (syn_D03_pixijs_w53). API names were checked against PixiJS v8.24.0 (source faa85b9) and @pixi/sound 6.2.0 (source b059b1d).
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-53-troubleshooting)
+- **Sources:** [1](https://github.com/pixijs/pixijs/pull/12546), [2](https://github.com/pixijs/pixijs/blob/faa85b9db4656c4cfcca7ad21a2d0049b18ff85b/src/maths/shapes/Circle.ts)
+- **Attribution:** PixiJS source and pull requests, licensed MIT; content paraphrased
+
+### PixiJS draws SVG polygons and polylines wrongly when points have decimals (`ch_pixijs53_svg_polygon_decimal_points_shift`)
+- **Platforms / Engine / Language:** web, mobile | `pixijs` | js_ts
+- **Symptom:** A level shape, path or hit area imported from an SVG polygon or polyline is distorted when its coordinates include decimals.
+- **Root cause:** The SVG parser read polygon and polyline points as whole numbers, so a value such as 180.5 was split into 180 and 5, and every coordinate after it shifted by one.
+- **Fix:** Update to PixiJS 8.23.0 or later, which contains pull request #12387. Points are read with the number pattern used for path data, which keeps decimals, negative numbers and exponents.
+- **Self-check (runtime):** Draw an SVG polygon with decimal coordinates and compare its points with the same shape drawn from parsed path data. Pass when: Both shapes have the same points.
+- **Micro-insights:** Synopsis: PixiJS and @pixi/sound fixes depend on the installed release (syn_D03_pixijs_w53). API names were checked against PixiJS v8.24.0 (source faa85b9) and @pixi/sound 6.2.0 (source b059b1d).
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-53-troubleshooting)
+- **Sources:** [1](https://github.com/pixijs/pixijs/pull/12387), [2](https://github.com/pixijs/pixijs/blob/faa85b9db4656c4cfcca7ad21a2d0049b18ff85b/src/scene/graphics/shared/svg/SVGParser.ts)
+- **Attribution:** PixiJS source and pull requests, licensed MIT; content paraphrased
+
+### PixiJS Point.rotate gives the wrong result when it writes into the same point (`ch_pixijs53_point_rotate_in_place_wrong`)
+- **Platforms / Engine / Language:** web, mobile | `pixijs` | js_ts
+- **Symptom:** Rotating a point in place, or into an output that is the same point, moves it to the wrong position, so orbits, aiming or steering drift.
+- **Root cause:** The rotation wrote the new x before reading the old x for the y calculation when the output was the same point.
+- **Fix:** Update to PixiJS 8.23.0 or later, which contains pull request #12335. The original x and y are saved before writing. On older versions, rotate into a different output point.
+- **Self-check (runtime):** Rotate a point by a known angle into itself and into a separate output, and compare. Pass when: Both results match the expected rotated point.
+- **Micro-insights:** Synopsis: PixiJS and @pixi/sound fixes depend on the installed release (syn_D03_pixijs_w53). API names were checked against PixiJS v8.24.0 (source faa85b9) and @pixi/sound 6.2.0 (source b059b1d).
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-53-troubleshooting)
+- **Sources:** [1](https://github.com/pixijs/pixijs/pull/12335), [2](https://github.com/pixijs/pixijs/blob/faa85b9db4656c4cfcca7ad21a2d0049b18ff85b/src/math-extras/pointExtras.ts)
+- **Attribution:** PixiJS source and pull requests, licensed MIT; content paraphrased
+
+### PixiJS Container.removeChildren removes the wrong children when the start index is not zero (`ch_pixijs53_remove_children_nonzero_start_wrong`)
+- **Platforms / Engine / Language:** web, mobile | `pixijs` | js_ts
+- **Symptom:** Removing a range of children that does not start at the first child removes or keeps the wrong children.
+- **Root cause:** removeChildren passed the end index where the range length was expected, so a nonzero start removed the wrong span.
+- **Fix:** Update to PixiJS 8.23.0 or later, which contains pull request #12361. The end index is exclusive.
+- **Self-check (runtime):** Add five children, call removeChildren(1, 3), and compare the remaining and removed children. Pass when: Children at indexes 1 and 2 are removed, and the others stay with their parent.
+- **Micro-insights:** Synopsis: PixiJS and @pixi/sound fixes depend on the installed release (syn_D03_pixijs_w53). API names were checked against PixiJS v8.24.0 (source faa85b9) and @pixi/sound 6.2.0 (source b059b1d).
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-53-troubleshooting)
+- **Sources:** [1](https://github.com/pixijs/pixijs/issues/12355), [2](https://github.com/pixijs/pixijs/blob/faa85b9db4656c4cfcca7ad21a2d0049b18ff85b/src/scene/container/container-mixins/childrenHelperMixin.ts)
+- **Attribution:** PixiJS source and pull requests, licensed MIT; content paraphrased
+
+### A Cocos Creator Layout does not rearrange when a child node's scale changes (`ch_cocos53_layout_ignores_child_scale_change`)
+- **Platforms / Engine / Language:** web, mobile, pc | `cocos` | js_ts
+- **Symptom:** A UI layout leaves gaps or overlaps after a child is scaled, until something else triggers a layout update.
+- **Root cause:** The layout's transform listener only marked the layout dirty when both the scale and position bits were set, so a scale-only change was ignored.
+- **Fix:** Use a Cocos Creator engine build from the v3.8.9 branch that contains commit 68818ea, or call the layout update yourself after scaling a child. The fix is not in the 3.8.8 release.
+- **Self-check (runtime):** Scale a child inside a Layout with affected-by-scale enabled, without moving it, and check the positions of the other children. Pass when: The layout rearranges after the scale change.
+- **Micro-insights:** Synopsis: Cocos Creator fixes may be on the v3.8.9 branch but not in 3.8.8 (syn_D03_cocos_w53). API names were checked against Cocos Creator engine source on the v3.8.9 branch (14bdffb; latest GitHub release 3.8.8) and cocos4 v4.0.0 (860bdec, latest published tag 4.0.0-beta.5).
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-53-troubleshooting), [mobile/PLAYBOOK.md](../../engines/mobile/PLAYBOOK.md#wave-53-troubleshooting), [pc/PLAYBOOK.md](../../engines/pc/PLAYBOOK.md#wave-53-troubleshooting)
+- **Sources:** [1](https://github.com/cocos/cocos-engine/blob/14bdffb9c4ae96e1f9d1edf3979c5f26c8d4a856/cocos/ui/layout.ts)
+- **Attribution:** Cocos Creator engine source, licensed MIT; content paraphrased
+
+### A Cocos Creator Slider sets the wrong progress when its anchor is not centered (`ch_cocos53_slider_progress_wrong_with_other_anchors`)
+- **Platforms / Engine / Language:** web, mobile, pc | `cocos` | js_ts
+- **Symptom:** Dragging a slider whose anchor point is not at the center moves the handle to the wrong position or jumps.
+- **Root cause:** The touch position was converted as if the anchor were centered, adding half the size instead of the anchor offset.
+- **Fix:** Use a Cocos Creator engine build from the v3.8.9 branch that contains commit dbd3c43, or keep the slider anchor centered. The fix is not in the 3.8.8 release.
+- **Self-check (runtime):** Set the slider anchor to several values, drag to the start, middle and end, and compare progress with the touch position. Pass when: Progress matches the touch position for every anchor.
+- **Micro-insights:** Synopsis: Cocos Creator fixes may be on the v3.8.9 branch but not in 3.8.8 (syn_D03_cocos_w53). API names were checked against Cocos Creator engine source on the v3.8.9 branch (14bdffb; latest GitHub release 3.8.8) and cocos4 v4.0.0 (860bdec, latest published tag 4.0.0-beta.5).
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-53-troubleshooting), [mobile/PLAYBOOK.md](../../engines/mobile/PLAYBOOK.md#wave-53-troubleshooting), [pc/PLAYBOOK.md](../../engines/pc/PLAYBOOK.md#wave-53-troubleshooting)
+- **Sources:** [1](https://github.com/cocos/cocos-engine/blob/14bdffb9c4ae96e1f9d1edf3979c5f26c8d4a856/cocos/ui/slider.ts)
+- **Attribution:** Cocos Creator engine source, licensed MIT; content paraphrased
+
+### Cocos Creator does not display every tilemap when several are rendered (`ch_cocos53_multiple_tilemaps_not_displayed`)
+- **Platforms / Engine / Language:** web, mobile, pc | `cocos` | js_ts
+- **Symptom:** A level made of more than one Tiled map shows only some of the maps, or shows tiles from the wrong place.
+- **Root cause:** The tile layer computed its index offset from a shared mesh buffer offset that was reset before drawing, so later tilemaps used the wrong index offset.
+- **Fix:** Use Cocos Creator 3.8.8 or later, which contains commit d5053e9. The index offset is computed from the vertex id.
+- **Self-check (runtime):** Show two or more tilemaps in one scene and compare with each tilemap shown alone. Pass when: Every tilemap is displayed completely and in the right place.
+- **Micro-insights:** Synopsis: Cocos Creator fixes may be on the v3.8.9 branch but not in 3.8.8 (syn_D03_cocos_w53). API names were checked against Cocos Creator engine source on the v3.8.9 branch (14bdffb; latest GitHub release 3.8.8) and cocos4 v4.0.0 (860bdec, latest published tag 4.0.0-beta.5).
+- **Linked challenges:** `pairs_with` `ch_cocos53_tilemap_texture_offset_after_resize`: Both are Cocos Creator tilemap rendering failures.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-53-troubleshooting), [mobile/PLAYBOOK.md](../../engines/mobile/PLAYBOOK.md#wave-53-troubleshooting), [pc/PLAYBOOK.md](../../engines/pc/PLAYBOOK.md#wave-53-troubleshooting)
+- **Sources:** [1](https://github.com/cocos/cocos-engine/blob/14bdffb9c4ae96e1f9d1edf3979c5f26c8d4a856/cocos/tiledmap/tiled-layer.ts), [2](https://github.com/cocos/cocos-engine/blob/14bdffb9c4ae96e1f9d1edf3979c5f26c8d4a856/cocos/tiledmap/assembler/simple.ts)
+- **Attribution:** Cocos Creator engine source, licensed MIT; content paraphrased
+
+### A Cocos Creator tilemap shows shifted textures after the window is resized (`ch_cocos53_tilemap_texture_offset_after_resize`)
+- **Platforms / Engine / Language:** web, mobile, pc | `cocos` | js_ts
+- **Symptom:** After resizing the game window or rotating the device, tiles show parts of neighboring tiles or shifted textures.
+- **Root cause:** The tile layer did not mark its render data for update when the canvas or window was resized.
+- **Fix:** Use Cocos Creator 3.8.8 or later, which contains commit e20e7cd. The layer listens for canvas and window resize and marks its render data for update.
+- **Self-check (runtime):** Resize the window and rotate the device several times while a tilemap is visible, and compare tiles with the original view. Pass when: Tiles keep the correct textures after every resize.
+- **Micro-insights:** Synopsis: Cocos Creator fixes may be on the v3.8.9 branch but not in 3.8.8 (syn_D03_cocos_w53). API names were checked against Cocos Creator engine source on the v3.8.9 branch (14bdffb; latest GitHub release 3.8.8) and cocos4 v4.0.0 (860bdec, latest published tag 4.0.0-beta.5).
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-53-troubleshooting), [mobile/PLAYBOOK.md](../../engines/mobile/PLAYBOOK.md#wave-53-troubleshooting), [pc/PLAYBOOK.md](../../engines/pc/PLAYBOOK.md#wave-53-troubleshooting)
+- **Sources:** [1](https://github.com/cocos/cocos-engine/blob/14bdffb9c4ae96e1f9d1edf3979c5f26c8d4a856/cocos/tiledmap/tiled-layer.ts)
+- **Attribution:** Cocos Creator engine source, licensed MIT; content paraphrased
+
+### SpriteKit never reports contacts because the contact test mask defaults to zero (`ch_ios53_spritekit_contact_callback_missing_default_mask`)
+- **Platforms / Engine / Language:** mobile | `ios` | swift_objc
+- **Symptom:** Two physics bodies overlap, but the contact delegate is never called.
+- **Root cause:** A contact is reported only when one body's category mask shares a bit with the other body's contactTestBitMask. The contact test mask defaults to 0, so no contacts are reported.
+- **Fix:** Set contactTestBitMask on the bodies whose contacts the game handles, to the categories it cares about.
+- **Self-check (runtime):** Move two bodies into contact with default masks, then set the contact test mask, and log delegate calls. Pass when: The delegate receives the contact after the mask is set.
+- **Micro-insights:** Synopsis: SpriteKit defaults can silently disable lights, contacts and music use (syn_D03_ios_w53). This is different from static bodies not generating contacts; here the bodies can collide but the game is not told. API names were checked against Apple developer documentation and the engine sources named in this node.
+- **Linked challenges:** `pairs_with` `playbook_mobile_ios_android`: Engine guidance for this challenge.
+- **Playbooks:** [mobile/PLAYBOOK.md](../../engines/mobile/PLAYBOOK.md#wave-53-troubleshooting)
+- **Sources:** [1](https://developer.apple.com/documentation/spritekit/skphysicsbody/contacttestbitmask)
+- **Attribution:** Apple developer documentation, copyright Apple; content paraphrased
