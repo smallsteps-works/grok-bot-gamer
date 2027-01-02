@@ -1263,6 +1263,55 @@ Playtests mislead when observers coach testers or creators judge fun alone, and 
 
 **Meta-thought:** Run the self-check on each node: reproduce the failure, apply the fix, and confirm the pass condition.
 
+### Wave 45 domain synopsis: D14
+
+D14: Studio test modes and visual checks can run a different saved version, report ambiguous states, or include or miss UI.
+
+**Domain meta-thought (steward-D14):** Save before Team Test, query the specific Studio state, and check screenshot and input options directly.
+
+### Wave 45: Roblox Studio test modes and simulation state (syn_D14_2_w45)
+
+*D14.2 Edge-Case Playtest Routes & Automated Playthroughs; synthesized for lead-D14-2 and steward-D14.*
+
+Studio test APIs report states that are easy to misread. Team Test runs the version saved when the test started. LogService:GetLogHistoryAsync() is available only during Team Test. RunService:IsRunning() and IsEdit() are both false while paused. Stopping a simulation with RunService:Stop() keeps simulation changes. IsRunMode() is false when the simulation was started with RunService:Run().
+
+**Setup conditions:** roblox (creator docs, January 1, 2027).
+
+**Nodes:** `ch_roblox_team_test_runs_version_saved_when_started`, `ch_roblox_getloghistoryasync_only_during_team_test`, `ch_roblox_isrunning_and_isedit_both_false_while_paused`, `ch_roblox_runservice_stop_keeps_simulation_changes`, `ch_roblox_isrunmode_false_when_started_with_runservice_run`.
+
+**Backlog assignments:** `D14.2-011`.
+
+**Meta-thought:** Save before Team Test, and identify the Studio state with the specific method for that state rather than assuming edit and run are opposites.
+
+**Hypotheses:** 
+
+### Wave 45: Visual and input checks that miss GUI or layers (syn_D14_3_w45)
+
+*D14.3 Independent Fresh-Context Review & Visual Verification; synthesized for lead-D14-3 and steward-D14.*
+
+Visual verification can include or miss UI. Roblox screenshot HUD options hide GUI only when both hide options are set. Phaser DOM Elements are not clipped correctly when the camera size differs from the canvas. Phaser Layer.setInteractive() does nothing, so a layer is not an input target.
+
+**Setup conditions:** phaser (4.3.0), roblox (creator docs, January 1, 2027).
+
+**Nodes:** `ch_roblox_screenshothud_gui_free_flag_needs_both_hide_options`, `ch_phaser_dom_elements_not_clipped_when_camera_size_differs`, `ch_phaser_layer_setinteractive_does_nothing`.
+
+**Backlog assignments:** `D14.3-008`.
+
+**Meta-thought:** Check screenshot options and input targets directly instead of assuming a container or capture flag behaves like its children.
+
+**Hypotheses:** 
+
+### Wave 45 cross-domain links
+
+- `ch_roblox_team_test_runs_version_saved_when_started` (D14) **pairs_with** `fm_roblox_playtest_agent_false_pass_coverage_caps` (D04): Both concern what a Roblox playtest actually runs.
+- `ch_roblox_team_test_runs_version_saved_when_started` (D14) **pairs_with** `fm_roblox_studio_mcp_edit_during_playtest_and_save` (D04): Both concern edits and saved versions during Studio tests.
+- `ch_roblox_runservice_stop_keeps_simulation_changes` (D14) **pairs_with** `fm_roblox_studio_mcp_edit_during_playtest_and_save` (D04): Both concern changes that persist from Studio simulation.
+- `ch_roblox_isrunmode_false_when_started_with_runservice_run` (D14) **pairs_with** `ch_roblox_player_isverified_always_false_in_studio` (D16): Both concern Studio-only values that differ from expectations.
+- `ch_roblox_screenshothud_gui_free_flag_needs_both_hide_options` (D14) **pairs_with** `fm_roblox_studio_mcp_play_screenshot_missing_ui` (D04): Both concern Roblox screenshots and UI visibility.
+- `ch_phaser_dom_elements_not_clipped_when_camera_size_differs` (D14) **pairs_with** `fm_clipping_silently_disabled_by_rotation` (D11): Both concern clipping that does not apply as expected.
+- `ch_phaser_layer_setinteractive_does_nothing` (D14) **pairs_with** `fm_ui_hit_test_gated_by_render_or_pointer_state` (D11): Both concern UI input that does not respond.
+- `ch_phaser_layer_setinteractive_does_nothing` (D14) **pairs_with** `ch_phaser_invisible_camera_skips_input_tests` (D02): Both concern Phaser input checks.
+
 ### Cross-domain links
 
 Typed edges that connect this domain to other domains after the Wave 3 merge. Hypothesis links are untested.
@@ -1962,3 +2011,101 @@ Added by Wave 31 thin-coverage research (December 30, 2026). Each entry mirrors 
 - **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-40-troubleshooting), [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-40-troubleshooting)
 - **Sources:** [1](https://phaser.discourse.group/t/safely-restarting-a-scene/11557)
 - **Attribution:** Phaser forum post, licensed CC BY-SA; content paraphrased
+
+## Wave 45: Challenge Playbook & Micro-Insights
+
+### A Roblox Team Test runs the place version saved when the session started (`ch_roblox_team_test_runs_version_saved_when_started`)
+- **Platforms / Engine / Language:** roblox | `roblox` | luau
+- **Symptom:** Collaborators join a Team Test and do not see edits made after the session began.
+- **Root cause:** Studio testing modes documentation says a Team Test runs the version of the place saved when it started. While in a Team Test, the testing modes dropdown is disabled until the tester stops.
+- **Fix:** Save the place before starting a Team Test, and restart the session after saving new changes that testers need to see.
+- **Self-check (runtime):** Start a Team Test, save a visible change to the place, and check whether the running session shows it; then end and restart the Team Test. Pass when: The running session shows the version saved at start, and the restarted session shows the newly saved change.
+- **Micro-insights:** Synopsis: Roblox Studio test modes and simulation state (syn_D14_2_w45). API names were checked against Roblox creator-docs 5ed90bf, current on 2027-01-01.
+- **Linked challenges:** `pairs_with` `fm_roblox_playtest_agent_false_pass_coverage_caps`: Both concern what a Roblox playtest actually runs.; `pairs_with` `fm_roblox_studio_mcp_edit_during_playtest_and_save`: Both concern edits and saved versions during Studio tests.
+- **Playbooks:** [roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md](../../engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md#wave-45-troubleshooting)
+- **Sources:** [1](https://create.roblox.com/docs/studio/testing-modes)
+- **Attribution:** Roblox Creator Documentation, licensed CC BY 4.0 (code samples MIT); content paraphrased
+
+### Roblox LogService:GetLogHistoryAsync() works only during a Team Test (`ch_roblox_getloghistoryasync_only_during_team_test`)
+- **Platforms / Engine / Language:** roblox | `roblox` | luau
+- **Symptom:** A test helper tries to read another participant's logs in a solo playtest or live game and fails or gets nothing.
+- **Root cause:** LogService:GetLogHistoryAsync() returns up to the 512 most recent log entries of a Team Test participant's client, or of the Team Test server when passed User.fromId(0). It only works during a Team Test and is disabled in solo playtesting and live games. It fetches logs over the network and can error, so calls should be wrapped in pcall. The API reference says it is only available from a participant's client during a Team Test.
+- **Fix:** Call GetLogHistoryAsync() only from a Team Test client, wrap it in pcall, and use LogService:GetLogHistory() for the local log history elsewhere.
+- **Self-check (runtime):** Call GetLogHistoryAsync() in a solo Studio playtest and in a Team Test, with pcall, and record the results. Pass when: The call succeeds only in the Team Test, and failures elsewhere are caught and reported instead of stopping the test.
+- **Micro-insights:** Synopsis: Roblox Studio test modes and simulation state (syn_D14_2_w45). API names were checked against Roblox creator-docs 5ed90bf, current on 2027-01-01.
+- **Linked challenges:** `pairs_with` `ch_roblox_team_test_runs_version_saved_when_started`: Both are specific to Roblox Team Test.
+- **Playbooks:** [roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md](../../engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md#wave-45-troubleshooting)
+- **Sources:** [1](https://create.roblox.com/docs/reference/engine/classes/LogService), [2](https://create.roblox.com/docs/studio/testing-modes)
+- **Attribution:** Roblox Creator Documentation, licensed CC BY 4.0 (code samples MIT); content paraphrased
+
+### Roblox RunService:IsRunning() and IsEdit() both return false while a Studio simulation is paused (`ch_roblox_isrunning_and_isedit_both_false_while_paused`)
+- **Platforms / Engine / Language:** roblox | `roblox` | luau
+- **Symptom:** A test script decides it is in edit mode or not running because it checks only one of IsRunning() or IsEdit() while the playtest is paused.
+- **Root cause:** RunService:IsRunning() returns the inverse of RunService:IsEdit(), except when the simulation has been paused, in which case both methods return false.
+- **Fix:** Do not treat IsEdit() true as the only alternative to IsRunning(). When paused state matters, check both, and treat both false as paused.
+- **Self-check (runtime):** In a Studio playtest, log IsRunning() and IsEdit() while running, while paused, and after stopping. Pass when: While paused both return false, and the test logic does not misclassify the paused state.
+- **Micro-insights:** Synopsis: Roblox Studio test modes and simulation state (syn_D14_2_w45). API names were checked against Roblox creator-docs 5ed90bf, current on 2027-01-01.
+- **Linked challenges:** `pairs_with` `ch_roblox_isrunmode_false_when_started_with_runservice_run`: Both concern RunService state queries in Studio.; `pairs_with` `ch_roblox_studio_cli_runscript_smoke_test`: Both concern detecting Studio run state in automated tests.
+- **Playbooks:** [roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md](../../engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md#wave-45-troubleshooting)
+- **Sources:** [1](https://create.roblox.com/docs/reference/engine/classes/RunService)
+- **Attribution:** Roblox Creator Documentation, licensed CC BY 4.0 (code samples MIT); content paraphrased
+
+### Roblox RunService:Stop() does not restore the place to its state before the simulation (`ch_roblox_runservice_stop_keeps_simulation_changes`)
+- **Platforms / Engine / Language:** roblox | `roblox` | luau
+- **Symptom:** An automated Studio test stops the simulation with RunService:Stop(), and changes made by physics and scripts remain in the place.
+- **Root cause:** RunService:Stop() stops the simulation, but unlike the Stop button in Studio it does not restore the experience to the state it was in before the simulation ran. Changes made by physics and scripts persist.
+- **Fix:** Use the Studio Stop button when the place must return to its pre-simulation state, or restore changed objects explicitly after RunService:Stop().
+- **Self-check (runtime):** Record a part's position, run the simulation with RunService:Run(), move the part, call RunService:Stop(), and compare the position with the recorded one. Pass when: After a scripted stop, the test either restores the recorded state or reports that changes persisted.
+- **Micro-insights:** Synopsis: Roblox Studio test modes and simulation state (syn_D14_2_w45). API names were checked against Roblox creator-docs 5ed90bf, current on 2027-01-01.
+- **Linked challenges:** `pairs_with` `fm_roblox_studio_mcp_edit_during_playtest_and_save`: Both concern changes that persist from Studio simulation.
+- **Playbooks:** [roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md](../../engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md#wave-45-troubleshooting)
+- **Sources:** [1](https://create.roblox.com/docs/reference/engine/classes/RunService)
+- **Attribution:** Roblox Creator Documentation, licensed CC BY 4.0 (code samples MIT); content paraphrased
+
+### Roblox RunService:IsRunMode() is false when the simulation was started with RunService:Run() (`ch_roblox_isrunmode_false_when_started_with_runservice_run`)
+- **Platforms / Engine / Language:** roblox | `roblox` | luau
+- **Symptom:** A plugin starts a simulation with RunService:Run() and checks IsRunMode() to detect a Run playtest, but it returns false.
+- **Root cause:** RunService:IsRunMode() returns true only if the simulation was started using the Run button in Studio, which runs without the user's player character. It returns false if the simulation was started using RunService:Run(). It stays true while paused and returns false after Stop.
+- **Fix:** Do not use IsRunMode() to detect simulations started by RunService:Run(). Track how the simulation was started, or use IsRunning() together with the paused-state check.
+- **Self-check (runtime):** Start a simulation with the Studio Run button and check IsRunMode(); stop, start one with RunService:Run(), and check again. Pass when: IsRunMode() is true only for the Run button session, and the test detects script-started simulations by its own record.
+- **Micro-insights:** Synopsis: Roblox Studio test modes and simulation state (syn_D14_2_w45). API names were checked against Roblox creator-docs 5ed90bf, current on 2027-01-01.
+- **Linked challenges:** `pairs_with` `ch_roblox_player_isverified_always_false_in_studio`: Both concern Studio-only values that differ from expectations.
+- **Playbooks:** [roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md](../../engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md#wave-45-troubleshooting)
+- **Sources:** [1](https://create.roblox.com/docs/reference/engine/classes/RunService)
+- **Attribution:** Roblox Creator Documentation, licensed CC BY 4.0 (code samples MIT); content paraphrased
+
+### A Roblox ScreenshotHud capture is flagged GUI-free only when both hide options are enabled (`ch_roblox_screenshothud_gui_free_flag_needs_both_hide_options`)
+- **Platforms / Engine / Language:** roblox | `roblox` | luau
+- **Symptom:** A screenshot check expects captures to be marked GUI-free, but captures keep the GUI flag when only one hide option is on.
+- **Root cause:** A saved capture is only flagged as GUI-free when both ScreenshotHud.HideCoreGuiForCaptures and ScreenshotHud.HidePlayerGuiForCaptures are enabled. Both default to true.
+- **Fix:** Keep both hide options enabled when captures must be flagged GUI-free, and check both properties in screenshot verification.
+- **Self-check (runtime):** Capture with both options true, then with each one false, and compare the GUI-free flag on the saved captures. Pass when: The capture is flagged GUI-free only when both options are true.
+- **Micro-insights:** Synopsis: Visual and input checks that miss GUI or layers (syn_D14_3_w45). API names were checked against Roblox creator-docs 5ed90bf, current on 2027-01-01.
+- **Linked challenges:** `pairs_with` `fm_roblox_studio_mcp_play_screenshot_missing_ui`: Both concern Roblox screenshots and UI visibility.; `pairs_with` `ch_playwright_screenshot_diff_tolerance`: Both concern screenshot checks.
+- **Playbooks:** [roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md](../../engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md#wave-45-troubleshooting)
+- **Sources:** [1](https://create.roblox.com/docs/reference/engine/classes/ScreenshotHud)
+- **Attribution:** Roblox Creator Documentation, licensed CC BY 4.0 (code samples MIT); content paraphrased
+
+### Phaser DOM Elements are not clipped correctly when the camera size differs from the canvas (`ch_phaser_dom_elements_not_clipped_when_camera_size_differs`)
+- **Platforms / Engine / Language:** web | `phaser` | js_ts
+- **Symptom:** HTML UI placed as DOM Elements spills outside a camera viewport that was resized to be smaller than the canvas.
+- **Root cause:** The DOM container is sized to match the game canvas and clipped accordingly. DOM Elements respect camera scrolling and scrollFactor, but if the camera size is changed so it no longer matches the canvas, they won't be clipped accordingly. DOM Elements also cannot be enabled for input with setInteractive; native listeners are added with addListener.
+- **Fix:** Keep camera sizes equal to the canvas when DOM Elements must be clipped to the camera, or clip the DOM container with CSS, and test screenshots at each camera size.
+- **Self-check (runtime):** Add a DOM Element near a camera edge, resize that camera to be smaller than the canvas, and capture the screen. Pass when: The DOM Element is clipped at the intended boundary, or the test flags the mismatch.
+- **Micro-insights:** Synopsis: Visual and input checks that miss GUI or layers (syn_D14_3_w45). API names were checked against Phaser 4.3.0.
+- **Linked challenges:** `pairs_with` `fm_clipping_silently_disabled_by_rotation`: Both concern clipping that does not apply as expected.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-45-troubleshooting)
+- **Sources:** [1](https://github.com/phaserjs/phaser/blob/v4.3.0/src/gameobjects/domelement/DOMElement.js)
+- **Attribution:** Phaser 4.3.0 source and documentation comments, licensed MIT; content paraphrased
+
+### Phaser Layer.setInteractive() does nothing, so a Layer cannot receive input (`ch_phaser_layer_setinteractive_does_nothing`)
+- **Platforms / Engine / Language:** web | `phaser` | js_ts
+- **Symptom:** A menu puts buttons in a Layer and calls setInteractive() on the Layer to catch clicks, but no events fire.
+- **Root cause:** A Phaser Layer cannot be enabled for input. Layer.setInteractive() does nothing and exists only so the Layer has the same shape as a Game Object.
+- **Fix:** Enable input on the child Game Objects inside the Layer instead of on the Layer itself.
+- **Self-check (runtime):** Call setInteractive() on a Layer, click it, and check for input events; then enable input on its children and click again. Pass when: Input events come from the interactive children, and no test depends on input from the Layer.
+- **Micro-insights:** Synopsis: Visual and input checks that miss GUI or layers (syn_D14_3_w45). API names were checked against Phaser 4.3.0.
+- **Linked challenges:** `pairs_with` `fm_ui_hit_test_gated_by_render_or_pointer_state`: Both concern UI input that does not respond.; `pairs_with` `ch_phaser_invisible_camera_skips_input_tests`: Both concern Phaser input checks.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-45-troubleshooting)
+- **Sources:** [1](https://github.com/phaserjs/phaser/blob/v4.3.0/src/gameobjects/layer/Layer.js)
+- **Attribution:** Phaser 4.3.0 source and documentation comments, licensed MIT; content paraphrased

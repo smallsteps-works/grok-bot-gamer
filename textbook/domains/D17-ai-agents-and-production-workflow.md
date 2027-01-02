@@ -1317,6 +1317,54 @@ Automated changes can succeed in the editor while failing later or affecting the
 - `ch_phaser_loader_path_missing_trailing_slash` (D17) **pairs_with** `fm_import_model_texture_files_not_alongside` (D04): Both prevent an asset from being found at the expected path.
 - `ch_phaser_skip_unready_shaders_hides_objects_from_agent_screenshots` (D17) **trades_off_against** `ch_pipeline_stutter` (D13): Skipping unready shaders trades missing early visuals for fewer stutters.
 
+### Wave 45 domain synopsis: D17
+
+D17: Studio editing APIs and cached tool state have limits that automated edits can miss, such as read-only reasons that do not block writes or caches that reloads do not bypass.
+
+**Domain meta-thought (steward-D17):** Read the text the editor holds, verify writes and saved settings, and clear the cache that actually holds the data.
+
+### Wave 45: Studio script editing APIs used by coding agents (syn_D17_5_w45)
+
+*D17.5 Coding-Agent Failure Modes in Game Production; synthesized for lead-D17-5 and steward-D17.*
+
+Roblox script editor APIs have limits that automated edits must respect. ScriptDocument read-only reasons do not block Script.Source or UpdateSourceAsync(). ReviewableTextEditsAsync() requires at least one unchanged line between edits. FindScriptDocument() returns nil when the script tab is closed. Script.Source does not include Drafts Mode changes that ScriptDocument shows.
+
+**Setup conditions:** roblox (creator docs, January 1, 2027).
+
+**Nodes:** `ch_roblox_scriptdocument_readonly_does_not_block_source_writes`, `ch_roblox_reviewable_text_edits_must_be_separated_by_unchanged_line`, `ch_roblox_findscriptdocument_nil_when_script_tab_closed`, `ch_roblox_script_source_misses_drafts_mode_changes`.
+
+**Backlog assignments:** `D17.5-022`.
+
+**Meta-thought:** Read the text the editor actually holds, verify writes afterward, and handle missing documents.
+
+**Hypotheses:** 
+
+### Wave 45: Tool state and asset reloads that do not reset as expected (syn_D17_6_w45)
+
+*D17.6 Agent Verification Loops, Engine Feedback & Automated Play; synthesized for lead-D17-6 and steward-D17.*
+
+Saved or cached tool state can persist or fail quietly. Roblox Plugin:SetSetting() can silently fail when several plugin instances write settings. An EditableMesh created from existing content is fixed size by default and rejects Clear() and added vertices. Phaser LightsManager keeps lighting enabled after scene shutdown. three.js Loader.setCache() does not bypass the three.js Cache.
+
+**Setup conditions:** phaser (4.3.0), roblox (creator docs, January 1, 2027), threejs (r188).
+
+**Nodes:** `ch_roblox_plugin_setsetting_can_silently_fail`, `ch_roblox_editablemesh_fixed_size_rejects_clear_and_added_vertices`, `ch_phaser_lights_stay_enabled_after_scene_shutdown`, `ch_threejs_loader_setcache_does_not_bypass_three_cache`.
+
+**Backlog assignments:** `D17.6-014`.
+
+**Meta-thought:** Read back saved settings, check creation options, and clear the cache that actually holds the data.
+
+**Hypotheses:** 
+
+### Wave 45 cross-domain links
+
+- `ch_roblox_scriptdocument_readonly_does_not_block_source_writes` (D17) **pairs_with** `fm_roblox_studio_mcp_stale_read_multiedit` (D04): Both concern automated Roblox script edits.
+- `ch_roblox_script_source_misses_drafts_mode_changes` (D17) **pairs_with** `ch_roblox_drafts_not_committed_before_publish` (D16): Both concern uncommitted Roblox drafts.
+- `ch_roblox_script_source_misses_drafts_mode_changes` (D17) **pairs_with** `fm_roblox_drafts_mode_setting_needs_collaborators_to_leave` (D04): Both concern Roblox Drafts Mode.
+- `ch_roblox_plugin_setsetting_can_silently_fail` (D17) **pairs_with** `fm_save_write_failure_ignored_while_memory_updates` (D05): Both concern writes that fail without an obvious error.
+- `ch_phaser_lights_stay_enabled_after_scene_shutdown` (D17) **pairs_with** `ch_phaser_scene_event_listener_duplication_on_restart` (D04): Both concern Phaser state that survives a scene restart.
+- `ch_threejs_loader_setcache_does_not_bypass_three_cache` (D17) **pairs_with** `ch_threejs_texturesource_dataready_false_needs_another_update` (D13): Both concern three.js asset loading state.
+- `ch_threejs_loader_setcache_does_not_bypass_three_cache` (D17) **pairs_with** `fm_cocos_creator_bundle_load_repeats_work_for_cached_asset` (D13): Both concern cached assets.
+
 ### Cross-domain links
 
 Typed edges that connect this domain to other domains after the Wave 3 merge. Hypothesis links are untested.
@@ -2089,3 +2137,101 @@ Added by Wave 32 thin-coverage research (December 30, 2026). Each entry mirrors 
 - **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-41-troubleshooting)
 - **Sources:** [1](https://github.com/phaserjs/phaser/blob/v4.3.0/src/core/Config.js)
 - **Attribution:** Phaser 4.3.0 source and documentation comments, licensed MIT; content paraphrased
+
+## Wave 45: Challenge Playbook & Micro-Insights
+
+### A read-only Roblox ScriptDocument can still be changed through Script.Source or UpdateSourceAsync (`ch_roblox_scriptdocument_readonly_does_not_block_source_writes`)
+- **Platforms / Engine / Language:** roblox | `roblox` | luau
+- **Symptom:** A plugin marks a script editor read-only while an automated edit runs, but another tool still changes the script.
+- **Root cause:** ScriptDocument read-only mode only prevents changes from the editor UI and ScriptDocument edit functions such as EditTextAsync(). It doesn't prevent changes made by other means, such as setting Script.Source or calling ScriptEditorService:UpdateSourceAsync(). Read-only state is a set of named reasons, and the editor stays read-only until every reason is removed.
+- **Fix:** Do not treat read-only reasons as a lock against script changes. Automated tools should check the document text before and after editing, and coordinate writes through one editing path.
+- **Self-check (runtime):** Add a read-only reason to an open script, then set Script.Source from a plugin and call UpdateSourceAsync(), and read the document text. Pass when: The test detects that source writes still change the script, and automated edits verify the text rather than relying on read-only state.
+- **Micro-insights:** Synopsis: Studio script editing APIs used by coding agents (syn_D17_5_w45). API names were checked against Roblox creator-docs 5ed90bf, current on 2027-01-01.
+- **Linked challenges:** `pairs_with` `fm_roblox_studio_mcp_stale_read_multiedit`: Both concern automated Roblox script edits.; `pairs_with` `ch_roblox_agent_plugin_edits_without_undo_recording`: Both concern plugin edits to scripts.
+- **Playbooks:** [roblox/TOOLCHAIN_AND_MCP.md](../../engines/roblox/TOOLCHAIN_AND_MCP.md#wave-45-troubleshooting)
+- **Sources:** [1](https://create.roblox.com/docs/reference/engine/classes/ScriptDocument)
+- **Attribution:** Roblox Creator Documentation, licensed CC BY 4.0 (code samples MIT); content paraphrased
+
+### Roblox ScriptDocument:ReviewableTextEditsAsync() rejects edits that overlap or touch (`ch_roblox_reviewable_text_edits_must_be_separated_by_unchanged_line`)
+- **Platforms / Engine / Language:** roblox | `roblox` | luau
+- **Symptom:** An automated review proposes edits on neighboring lines, and the reviewable edit call throws.
+- **Root cause:** ReviewableTextEditsAsync() applies line-based edits shown as reviewable inline diffs. The edits must not overlap or border each other; there must be at least one unchanged line between any two edits. Edits are applied atomically, and invalid fields throw. The method cannot be used on the Command bar.
+- **Fix:** Merge edits on adjacent or overlapping line ranges into one edit, or leave at least one unchanged line between edits, before calling ReviewableTextEditsAsync().
+- **Self-check (runtime):** Submit two edits on consecutive lines, then the same change merged into one edit, and record success or error. Pass when: Separated or merged edits are applied, and adjacent edits are merged before submission instead of failing.
+- **Micro-insights:** Synopsis: Studio script editing APIs used by coding agents (syn_D17_5_w45). API names were checked against Roblox creator-docs 5ed90bf, current on 2027-01-01.
+- **Linked challenges:** `pairs_with` `ch_roblox_scriptdocument_readonly_does_not_block_source_writes`: Both concern ScriptDocument editing methods.
+- **Playbooks:** [roblox/TOOLCHAIN_AND_MCP.md](../../engines/roblox/TOOLCHAIN_AND_MCP.md#wave-45-troubleshooting)
+- **Sources:** [1](https://create.roblox.com/docs/reference/engine/classes/ScriptDocument)
+- **Attribution:** Roblox Creator Documentation, licensed CC BY 4.0 (code samples MIT); content paraphrased
+
+### Roblox ScriptEditorService:FindScriptDocument() returns nil when the script's editor tab is closed (`ch_roblox_findscriptdocument_nil_when_script_tab_closed`)
+- **Platforms / Engine / Language:** roblox | `roblox` | luau
+- **Symptom:** An editor tool looks up a script's ScriptDocument and gets nil even though the script exists.
+- **Root cause:** A ScriptDocument only exists while the script has an open tab in the Script Editor. If the tab is closed, FindScriptDocument() returns nil even if the script instance still exists in the DataModel.
+- **Fix:** Handle a nil result by opening the script with ScriptEditorService or by reading Script.Source, remembering that Script.Source does not include uncommitted Drafts mode changes.
+- **Self-check (runtime):** Close a script's editor tab, call FindScriptDocument() on it, then open the tab and call again. Pass when: The tool handles nil for a closed tab and obtains the document after the tab is open.
+- **Micro-insights:** Synopsis: Studio script editing APIs used by coding agents (syn_D17_5_w45). API names were checked against Roblox creator-docs 5ed90bf, current on 2027-01-01.
+- **Linked challenges:** `pairs_with` `ch_roblox_script_source_misses_drafts_mode_changes`: Both concern reading script text through ScriptDocument.
+- **Playbooks:** [roblox/TOOLCHAIN_AND_MCP.md](../../engines/roblox/TOOLCHAIN_AND_MCP.md#wave-45-troubleshooting)
+- **Sources:** [1](https://create.roblox.com/docs/reference/engine/classes/ScriptEditorService)
+- **Attribution:** Roblox Creator Documentation, licensed CC BY 4.0 (code samples MIT); content paraphrased
+
+### Roblox Plugin:SetSetting() can silently fail when several instances of the plugin write settings (`ch_roblox_plugin_setsetting_can_silently_fail`)
+- **Platforms / Engine / Language:** roblox | `roblox` | luau
+- **Symptom:** A plugin saves a setting, but later the value is missing or old when several Studio windows run the plugin.
+- **Root cause:** Plugin:SetSetting() and GetSetting() can silently fail if multiple instances of the same plugin are actively reading and writing data; GetSetting() can return nil. Settings are stored as JSON, and backslashes, newlines, quotes or periods in keys can corrupt the settings file. Arrays are converted to maps with string keys.
+- **Fix:** Avoid characters that corrupt the settings file, and after writing a setting read it back with GetSetting() and retry if the stored value does not match.
+- **Self-check (runtime):** Open two Studio windows with the same plugin, write settings from both, and read each value back. Pass when: Every written setting is read back with the expected value, or the mismatch is detected and retried.
+- **Micro-insights:** Synopsis: Tool state and asset reloads that do not reset as expected (syn_D17_6_w45). API names were checked against Roblox creator-docs 5ed90bf, current on 2027-01-01.
+- **Linked challenges:** `pairs_with` `fm_save_write_failure_ignored_while_memory_updates`: Both concern writes that fail without an obvious error.
+- **Playbooks:** [roblox/TOOLCHAIN_AND_MCP.md](../../engines/roblox/TOOLCHAIN_AND_MCP.md#wave-45-troubleshooting)
+- **Sources:** [1](https://create.roblox.com/docs/reference/engine/classes/Plugin)
+- **Attribution:** Roblox Creator Documentation, licensed CC BY 4.0 (code samples MIT); content paraphrased
+
+### Roblox Script.Source does not include Drafts mode changes that ScriptDocument shows (`ch_roblox_script_source_misses_drafts_mode_changes`)
+- **Platforms / Engine / Language:** roblox | `roblox` | luau
+- **Symptom:** An automated review reads Script.Source and checks an older version of a script that has uncommitted draft edits.
+- **Root cause:** ScriptDocument reflects any changes made to the open script in Drafts Mode, which the Source property doesn't. ScriptDocument replicates the open editor and can lag slightly behind it.
+- **Fix:** When a script is open in Drafts Mode, read its text from the ScriptDocument with GetText() instead of Script.Source, and account for the small replication delay.
+- **Self-check (runtime):** Edit an open script in Drafts Mode without committing, then compare Script.Source with ScriptDocument:GetText(). Pass when: The review uses the ScriptDocument text when drafts differ from Script.Source.
+- **Micro-insights:** Synopsis: Studio script editing APIs used by coding agents (syn_D17_5_w45). API names were checked against Roblox creator-docs 5ed90bf, current on 2027-01-01.
+- **Linked challenges:** `pairs_with` `ch_roblox_drafts_not_committed_before_publish`: Both concern uncommitted Roblox drafts.; `pairs_with` `fm_roblox_drafts_mode_setting_needs_collaborators_to_leave`: Both concern Roblox Drafts Mode.
+- **Playbooks:** [roblox/TOOLCHAIN_AND_MCP.md](../../engines/roblox/TOOLCHAIN_AND_MCP.md#wave-45-troubleshooting)
+- **Sources:** [1](https://create.roblox.com/docs/reference/engine/classes/ScriptDocument)
+- **Attribution:** Roblox Creator Documentation, licensed CC BY 4.0 (code samples MIT); content paraphrased
+
+### A fixed-size Roblox EditableMesh cannot add or remove vertices (`ch_roblox_editablemesh_fixed_size_rejects_clear_and_added_vertices`)
+- **Platforms / Engine / Language:** roblox | `roblox` | luau
+- **Symptom:** A procedural mesh tool calls Clear() or AddVertex() on an EditableMesh created from existing content and gets an error.
+- **Root cause:** By default, an EditableMesh created with AssetService:CreateEditableMeshAsync() from existing content is fixed size, so mesh data can only be modified, not added or removed. EditableMesh:Clear() cannot be called on a fixed-size mesh and throws. The FixedSize option defaults to true; setting it to false allows topology changes at the cost of more memory.
+- **Fix:** If the tool must add or remove vertices, create the EditableMesh with the option FixedSize set to false, or create an empty one with AssetService:CreateEditableMesh(), whose FixedSize is always false, and check EditableMesh.FixedSize before topology changes.
+- **Self-check (runtime):** Create an EditableMesh from existing mesh content with default options and call Clear(); repeat with FixedSize false. Pass when: Topology changes run only on meshes whose FixedSize is false, and fixed-size meshes are only modified in place.
+- **Micro-insights:** Synopsis: Tool state and asset reloads that do not reset as expected (syn_D17_6_w45). API names were checked against Roblox creator-docs 5ed90bf, current on 2027-01-01.
+- **Linked challenges:** `pairs_with` `ch_roblox_editable_mesh_fails_only_in_published_game`: Both concern Roblox EditableMesh limits.
+- **Playbooks:** [roblox/TOOLCHAIN_AND_MCP.md](../../engines/roblox/TOOLCHAIN_AND_MCP.md#wave-45-troubleshooting)
+- **Sources:** [1](https://create.roblox.com/docs/reference/engine/classes/AssetService), [2](https://create.roblox.com/docs/reference/engine/classes/EditableMesh)
+- **Attribution:** Roblox Creator Documentation, licensed CC BY 4.0 (code samples MIT); content paraphrased
+
+### Phaser lighting stays enabled when a scene starts again after shutdown (`ch_phaser_lights_stay_enabled_after_scene_shutdown`)
+- **Platforms / Engine / Language:** web | `phaser` | js_ts
+- **Symptom:** After restarting a scene, objects are lit even though the new scene never enabled lights.
+- **Root cause:** When a Scene shuts down, the Lights Manager clears its lights, but it is not disabled and keeps its active state and ambientColor. If lighting was enabled, it is still on when the Scene starts again.
+- **Fix:** Call this.lights.disable() when a restarted scene should start without lighting, or enable lighting explicitly for each scene start.
+- **Self-check (runtime):** Enable lights in a scene, shut it down and start it again without enabling lights, and check lights.active and the rendered lighting. Pass when: A restarted scene has the lighting state it explicitly sets.
+- **Micro-insights:** Synopsis: Tool state and asset reloads that do not reset as expected (syn_D17_6_w45). API names were checked against Phaser 4.3.0.
+- **Linked challenges:** `pairs_with` `ch_phaser_scene_event_listener_duplication_on_restart`: Both concern Phaser state that survives a scene restart.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-45-troubleshooting)
+- **Sources:** [1](https://github.com/phaserjs/phaser/blob/v4.3.0/src/gameobjects/lights/LightsManager.js)
+- **Attribution:** Phaser 4.3.0 source and documentation comments, licensed MIT; content paraphrased
+
+### three.js Loader.setCache() does not bypass the three.js Cache or image element requests (`ch_threejs_loader_setcache_does_not_bypass_three_cache`)
+- **Platforms / Engine / Language:** web | `threejs` | js_ts
+- **Symptom:** A build or test tool sets loader.setCache('no-store') to force fresh assets, but still gets previously loaded content.
+- **Root cause:** Loader.setCache() sets the HTTP cache mode passed to fetch(). It does not affect the three.js Cache or loaders using HTMLImageElement. FileLoader returns an entry already stored in Cache before making a request.
+- **Fix:** To reload an asset held by the three.js Cache, remove it with Cache.remove() or disable Cache.enabled, and remember image loaders that use HTMLImageElement are not affected by setCache().
+- **Self-check (runtime):** Load a file with FileLoader, change the file on the server, call setCache('no-store') and load it again; then remove the Cache entry and load again. Pass when: The second load returns fresh content only after the three.js Cache entry is removed or the cache is disabled.
+- **Micro-insights:** Synopsis: Tool state and asset reloads that do not reset as expected (syn_D17_6_w45). API names were checked against three.js r188.
+- **Linked challenges:** `pairs_with` `ch_threejs_texturesource_dataready_false_needs_another_update`: Both concern three.js asset loading state.; `pairs_with` `fm_cocos_creator_bundle_load_repeats_work_for_cached_asset`: Both concern cached assets.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-45-troubleshooting)
+- **Sources:** [1](https://github.com/mrdoob/three.js/blob/r188/src/loaders/Loader.js), [2](https://github.com/mrdoob/three.js/blob/r188/src/loaders/FileLoader.js)
+- **Attribution:** three.js r188 source and documentation comments, licensed MIT; content paraphrased

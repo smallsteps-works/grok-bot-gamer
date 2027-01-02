@@ -2074,6 +2074,53 @@ Babylon.js WebXR cube layers copy only the rotation of their transform node. Cus
 - `ch_babylon_webxr_raw_depth_requires_meter_scale` (D08) **pairs_with** `ch_babylon_ray_intersectsbox_ignores_ray_length` (D03): Both require an explicit distance calculation.
 - `ch_babylon_webxr_raw_depth_requires_meter_scale` (D08) **pairs_with** `engine_vr_xr_pack` (D18): VR guidance for this challenge.
 
+### Wave 45 domain synopsis: D08
+
+D08: Texture, lighting and material settings can be stale, replaced, or controlled by configuration or another property.
+
+**Domain meta-thought (steward-D08):** Refresh texture data after drawing, protect saved texture keys, and check the setting that actually controls a lighting option.
+
+### Wave 45: Texture reads, mipmaps, saved keys and material variants (syn_D08_4_w45)
+
+*D08.4 Causal Surface Wear, PBR Materials & Texture Memory; synthesized for lead-D08-4 and steward-D08.*
+
+Texture data can be stale, incomplete or replaced. Phaser CanvasTexture.getPixel() reads pixel data that is refreshed by update(). DynamicTexture mipmaps are regenerated only when mipmapRegeneration is enabled. RenderTexture.saveTexture() destroys an existing texture with the same key unless overwrite is false. Roblox can hold duplicate MaterialVariants with the same name and BaseMaterial, and the override name properties are not scriptable.
+
+**Setup conditions:** phaser (4.3.0), roblox (creator docs, January 1, 2027).
+
+**Nodes:** `ch_phaser_canvastexture_getpixel_stale_until_update`, `ch_phaser_dynamictexture_mipmaps_need_mipmapregeneration`, `ch_phaser_rendertexture_savetexture_destroys_existing_key`, `ch_roblox_duplicate_materialvariant_same_name_and_basematerial`.
+
+**Backlog assignments:** `D08.4-015`.
+
+**Meta-thought:** After drawing or saving textures, refresh or protect the data that later reads depend on, and look up material variants through the override methods.
+
+**Hypotheses:** 
+
+### Wave 45: Lighting and atmosphere settings controlled by configuration or another property (syn_D08_5_w45)
+
+*D08.5 Lighting, Shadows, GI & Reflections; synthesized for lead-D08-5 and steward-D08.*
+
+Lighting options depend on where or when they are set. Phaser reads the maximum light count from the renderer configuration. three.js applies scene.environmentRotation only when the scene environment is used and the material has no envMap. Babylon.js directional autoCalcShadowZBounds depends on autoUpdateExtends. Roblox Atmosphere Glare and Decay need Haze.
+
+**Setup conditions:** babylon (9.40.0), phaser (4.3.0), roblox (creator docs, January 1, 2027), threejs (r188).
+
+**Nodes:** `ch_phaser_lights_maxlights_only_from_game_config`, `ch_threejs_scene_environmentrotation_ignored_when_material_has_envmap`, `ch_babylon_directional_autocalcshadowzbounds_needs_autoupdateextends`, `ch_roblox_atmosphere_glare_and_decay_need_haze`.
+
+**Backlog assignments:** `D08.5-020`.
+
+**Meta-thought:** Check the configuration source and the controlling property before tuning a lighting value.
+
+**Hypotheses:** 
+
+### Wave 45 cross-domain links
+
+- `ch_phaser_rendertexture_savetexture_destroys_existing_key` (D08) **pairs_with** `ch_phaser_parallel_scenes_load_same_texture_key` (D02): Both concern Phaser texture keys shared by name.
+- `ch_roblox_duplicate_materialvariant_same_name_and_basematerial` (D08) **pairs_with** `fm_roblox_terrain_slot_loses_deleted_materialvariant` (D07): Both concern MaterialVariant references.
+- `ch_phaser_lights_maxlights_only_from_game_config` (D08) **pairs_with** `ch_phaser_lights_stay_enabled_after_scene_shutdown` (D17): Both concern Phaser light manager state.
+- `ch_threejs_scene_environmentrotation_ignored_when_material_has_envmap` (D08) **pairs_with** `engine_vr_xr_pack` (D18): VR guidance for this challenge.
+- `ch_babylon_directional_autocalcshadowzbounds_needs_autoupdateextends` (D08) **pairs_with** `engine_vr_xr_pack` (D18): VR guidance for this challenge.
+- `ch_roblox_atmosphere_glare_and_decay_need_haze` (D08) **pairs_with** `engine_vr_xr_pack` (D18): VR guidance for this challenge.
+
 ### Cross-domain links
 
 Typed edges that connect this domain to other domains after the Wave 3 merge. Hypothesis links are untested.
@@ -4999,3 +5046,101 @@ Added by Wave 32 thin-coverage research (December 30, 2026). Each entry mirrors 
 - **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-44-troubleshooting), [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-44-troubleshooting)
 - **Sources:** [1](https://github.com/BabylonJS/Babylon.js/blob/9.40.0/packages/dev/core/src/XR/features/WebXRDepthSensing.pure.ts)
 - **Attribution:** Babylon.js 9.40.0 source and documentation comments, licensed Apache-2.0; content paraphrased
+
+## Wave 45: Challenge Playbook & Micro-Insights
+
+### Phaser CanvasTexture.getPixel() reads old colors until CanvasTexture.update() runs (`ch_phaser_canvastexture_getpixel_stale_until_update`)
+- **Platforms / Engine / Language:** web | `phaser` | js_ts
+- **Symptom:** A game draws onto a CanvasTexture and then checks a pixel color, but gets the color from before the drawing, or hits a runtime error.
+- **Root cause:** CanvasTexture.getPixel() and getPixels() read the texture's stored pixel array. Drawing on the canvas does not refresh that array; CanvasTexture.update() copies the canvas into it with getImageData(). The documentation warns that without update() the result may be out of date or throw a runtime error.
+- **Fix:** Call canvasTexture.update() after drawing to the canvas and before reading pixels with getPixel() or getPixels().
+- **Self-check (runtime):** Create a CanvasTexture, fill it with a new color through its context, read a pixel with getPixel() before and after calling update(). Pass when: The read before update() returns the old color or throws, and the read after update() returns the newly drawn color.
+- **Micro-insights:** Synopsis: Texture reads, mipmaps, saved keys and material variants (syn_D08_4_w45). API names were checked against Phaser 4.3.0.
+- **Linked challenges:** `pairs_with` `ch_threejs_shader_readback_rgba_render_target_pixels`: Both concern reading pixels back from a texture.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-45-troubleshooting)
+- **Sources:** [1](https://github.com/phaserjs/phaser/blob/v4.3.0/src/textures/CanvasTexture.js)
+- **Attribution:** Phaser 4.3.0 source and documentation comments, licensed MIT; content paraphrased
+
+### Phaser DynamicTextures and RenderTextures do not get mipmaps unless mipmapRegeneration is on (`ch_phaser_dynamictexture_mipmaps_need_mipmapregeneration`)
+- **Platforms / Engine / Language:** web | `phaser` | js_ts
+- **Symptom:** A game enables mipmaps, but objects drawn onto a DynamicTexture or RenderTexture still shimmer or look aliased when scaled down.
+- **Root cause:** Phaser does not automatically apply mipmaps to DynamicTextures, because regenerating them costs over 10 microseconds per frame. Mipmaps for framebuffers are used only when the render config option mipmapRegeneration is true; it defaults to false.
+- **Fix:** If DynamicTextures or RenderTextures must render with mipmaps, set mipmapRegeneration to true in the render config, and weigh the regeneration cost.
+- **Self-check (runtime):** Enable mipmaps, draw a detailed image to a DynamicTexture, display it scaled down, and compare with mipmapRegeneration false and true. Pass when: With mipmapRegeneration true the scaled-down DynamicTexture uses mipmaps, and with the default false it does not.
+- **Micro-insights:** Synopsis: Texture reads, mipmaps, saved keys and material variants (syn_D08_4_w45). API names were checked against Phaser 4.3.0.
+- **Linked challenges:** `pairs_with` `fm_webgl_texture_black_when_not_mipmap_complete`: Both concern mipmap data that is missing or stale.; `pairs_with` `ch_phaser_canvastexture_getpixel_stale_until_update`: Both need an explicit update after drawing to a Phaser texture.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-45-troubleshooting)
+- **Sources:** [1](https://github.com/phaserjs/phaser/blob/v4.3.0/src/textures/DynamicTexture.js), [2](https://github.com/phaserjs/phaser/blob/v4.3.0/src/core/typedefs/RenderConfig.js)
+- **Attribution:** Phaser 4.3.0 source and documentation comments, licensed MIT; content paraphrased
+
+### Phaser RenderTexture.saveTexture() destroys another texture that already has the key (`ch_phaser_rendertexture_savetexture_destroys_existing_key`)
+- **Platforms / Engine / Language:** web | `phaser` | js_ts
+- **Symptom:** A scene saves a RenderTexture under a key used before, and sprites that used the earlier texture stop rendering.
+- **Root cause:** By default saveTexture() removes and destroys an existing texture with the same key, for example one saved the last time the scene ran, and the new texture takes the key. Any Game Object still using the destroyed texture can no longer render it. Passing false as the overwrite argument, added in 4.3.0, keeps the other texture and does not save this one.
+- **Fix:** Use unique keys for saved RenderTextures, or pass false as overwrite when an existing texture with that key must be kept, and check the saved result.
+- **Self-check (runtime):** Save a RenderTexture under a key, restart the scene, create a new RenderTexture and save it under the same key while a sprite still uses the first saved texture; repeat with overwrite false. Pass when: With the default, the earlier texture is destroyed and its sprite stops rendering; with overwrite false, the earlier texture stays and the new one is not saved.
+- **Micro-insights:** Synopsis: Texture reads, mipmaps, saved keys and material variants (syn_D08_4_w45). API names were checked against Phaser 4.3.0.
+- **Linked challenges:** `pairs_with` `ch_phaser_parallel_scenes_load_same_texture_key`: Both concern Phaser texture keys shared by name.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-45-troubleshooting)
+- **Sources:** [1](https://github.com/phaserjs/phaser/blob/v4.3.0/src/gameobjects/rendertexture/RenderTexture.js)
+- **Attribution:** Phaser 4.3.0 source and documentation comments, licensed MIT; content paraphrased
+
+### Phaser LightsManager.maxLights cannot be changed at runtime (`ch_phaser_lights_maxlights_only_from_game_config`)
+- **Platforms / Engine / Language:** web | `phaser` | js_ts
+- **Symptom:** A scene tries to raise the number of lights by setting lights.maxLights, but extra lights are still culled.
+- **Root cause:** LightsManager.maxLights is the fixed maximum number of lights a camera and the lights shader process. It is compiled into the light shader as LIGHT_COUNT from the renderer config, and the documentation says to change it through the maxLights property in the game config because it cannot be changed at runtime. When more lights exist than the maximum, the furthest lights from the camera are culled each frame.
+- **Fix:** Set maxLights in the game config before the game starts, and keep the number of nearby active lights within that limit.
+- **Self-check (runtime):** Start a game with the default maxLights, add more lights than the maximum near the camera, then set lights.maxLights higher at runtime and compare which lights affect the scene. Pass when: Changing maxLights at runtime does not change how many lights are applied; only a game started with a higher config value does.
+- **Micro-insights:** Synopsis: Lighting and atmosphere settings controlled by configuration or another property (syn_D08_5_w45). API names were checked against Phaser 4.3.0.
+- **Linked challenges:** `pairs_with` `ch_phaser_lights_stay_enabled_after_scene_shutdown`: Both concern Phaser light manager state.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-45-troubleshooting)
+- **Sources:** [1](https://github.com/phaserjs/phaser/blob/v4.3.0/src/gameobjects/lights/LightsManager.js), [2](https://github.com/phaserjs/phaser/blob/v4.3.0/src/renderer/webgl/renderNodes/BatchHandlerQuad.js)
+- **Attribution:** Phaser 4.3.0 source and documentation comments, licensed MIT; content paraphrased
+
+### three.js Scene.environmentRotation does not rotate a material's own envMap (`ch_threejs_scene_environmentrotation_ignored_when_material_has_envmap`)
+- **Platforms / Engine / Language:** web, vr | `threejs` | js_ts
+- **Symptom:** Rotating scene.environmentRotation turns the lighting on most objects, but a material with its own envMap keeps its old reflection direction.
+- **Root cause:** Scene.environmentRotation influences only materials lit by Scene.environment. In WebGLRenderer, the environment rotation is used when the scene environment applies and material.envMap is null; otherwise the material's own envMapRotation is used.
+- **Fix:** For a material with its own envMap, rotate material.envMapRotation. Use scene.environmentRotation for materials that use the scene environment.
+- **Self-check (runtime):** Give one material its own envMap, change scene.environmentRotation, and compare its reflections with a material that uses scene.environment; then change the material's envMapRotation. Pass when: The material with its own envMap changes only when envMapRotation changes, while materials using scene.environment follow environmentRotation.
+- **Micro-insights:** Synopsis: Lighting and atmosphere settings controlled by configuration or another property (syn_D08_5_w45). API names were checked against three.js r188.
+- **Linked challenges:** `pairs_with` `ch_threejs_scene_environment_not_updated_after_first_time_in_xr`: Both concern how three.js applies the scene environment.; `pairs_with` `fm_blender_gltf_zero_roughness_needs_environment_map`: Environment lighting depends on the environment map in use.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-45-troubleshooting), [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-45-troubleshooting)
+- **Sources:** [1](https://github.com/mrdoob/three.js/blob/r188/src/scenes/Scene.js), [2](https://github.com/mrdoob/three.js/blob/r188/src/renderers/WebGLRenderer.js)
+- **Attribution:** three.js r188 source and documentation comments, licensed MIT; content paraphrased
+
+### Babylon.js DirectionalLight.autoCalcShadowZBounds does nothing unless autoUpdateExtends is true (`ch_babylon_directional_autocalcshadowzbounds_needs_autoupdateextends`)
+- **Platforms / Engine / Language:** web, vr | `babylon` | js_ts
+- **Symptom:** A directional light's shadows are clipped in depth after autoCalcShadowZBounds is enabled.
+- **Root cause:** DirectionalLight.autoCalcShadowZBounds automatically computes shadowMinZ and shadowMaxZ to fit the casters, but its documentation says autoUpdateExtends must be set to true for this to work.
+- **Fix:** Enable autoUpdateExtends on the DirectionalLight before relying on autoCalcShadowZBounds, or set shadowMinZ and shadowMaxZ manually.
+- **Self-check (runtime):** On a DirectionalLight with shadows, set autoUpdateExtends false and autoCalcShadowZBounds true, move casters in depth, and compare the shadow depth range; then set autoUpdateExtends true. Pass when: The depth bounds follow the casters only when autoUpdateExtends is true.
+- **Micro-insights:** Synopsis: Lighting and atmosphere settings controlled by configuration or another property (syn_D08_5_w45). API names were checked against Babylon.js 9.40.0.
+- **Linked challenges:** `pairs_with` `ch_shadow_acne_peter_panning`: Shadow depth range and bias both affect shadow quality.; `pairs_with` `ch_godot_vr_directional_shadow_tracking_flicker`: Directional shadow settings matter in VR too.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-45-troubleshooting), [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-45-troubleshooting)
+- **Sources:** [1](https://github.com/BabylonJS/Babylon.js/blob/9.40.0/packages/dev/core/src/Lights/directionalLight.pure.js)
+- **Attribution:** Babylon.js 9.40.0 source and documentation comments, licensed Apache-2.0; content paraphrased
+
+### Roblox Atmosphere.Glare and Decay show no effect when Haze is zero (`ch_roblox_atmosphere_glare_and_decay_need_haze`)
+- **Platforms / Engine / Language:** roblox, vr | `roblox` | luau
+- **Symptom:** A scene raises Atmosphere.Glare or changes Decay, but the sky and sunlight look unchanged.
+- **Root cause:** Atmosphere.Glare must be used with an Atmosphere.Haze level higher than 0 to see any effect. Atmosphere.Decay, the hue away from the sun, must be used with both Haze and Glare higher than 0.
+- **Fix:** Set Atmosphere.Haze above 0 before tuning Glare, and set both Haze and Glare above 0 before tuning Decay.
+- **Self-check (runtime):** Set Haze to 0 and change Glare, then set Haze above 0 and change Glare again; repeat for Decay with Glare at 0 and above 0. Pass when: Glare changes the image only when Haze is above 0, and Decay changes it only when both Haze and Glare are above 0.
+- **Micro-insights:** Synopsis: Lighting and atmosphere settings controlled by configuration or another property (syn_D08_5_w45). API names were checked against Roblox creator-docs 5ed90bf, current on 2027-01-01.
+- **Linked challenges:** `pairs_with` `fm_roblox_atmosphere_startdistance_ignored_by_legacy_fog`: Both concern Roblox Atmosphere properties that depend on other settings.; `pairs_with` `ch_roblox_atmosphere_offset_skybox_bleeds_through`: Both concern Roblox atmosphere appearance.
+- **Playbooks:** [roblox/ASSETS_3D_VFX_AUDIO_UI.md](../../engines/roblox/ASSETS_3D_VFX_AUDIO_UI.md#wave-45-troubleshooting), [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-45-troubleshooting)
+- **Sources:** [1](https://create.roblox.com/docs/reference/engine/classes/Atmosphere)
+- **Attribution:** Roblox Creator Documentation, licensed CC BY 4.0 (code samples MIT); content paraphrased
+
+### Roblox uses only one of several MaterialVariants with the same name and BaseMaterial (`ch_roblox_duplicate_materialvariant_same_name_and_basematerial`)
+- **Platforms / Engine / Language:** roblox | `roblox` | luau
+- **Symptom:** Two custom materials share a name, and parts show the wrong variant or an old version of it.
+- **Root cause:** MaterialService identifies a MaterialVariant by the combination of MaterialVariant.Name and MaterialVariant.BaseMaterial. If more than one MaterialVariant has the same name and BaseMaterial under MaterialService, only one of them can be used. The base-material override properties such as MaterialService.GrassName are NotScriptable; scripts use GetBaseMaterialOverride() and SetBaseMaterialOverride().
+- **Fix:** Give each MaterialVariant a unique name for its BaseMaterial, and set base-material overrides from scripts with MaterialService:SetBaseMaterialOverride().
+- **Self-check (runtime):** Place two MaterialVariants with the same Name and BaseMaterial under MaterialService, assign that name to parts, and check which variant is shown; then rename one and check again. Pass when: No two MaterialVariants under MaterialService share both Name and BaseMaterial, and each part shows the intended variant.
+- **Micro-insights:** Synopsis: Texture reads, mipmaps, saved keys and material variants (syn_D08_4_w45). API names were checked against Roblox creator-docs 5ed90bf, current on 2027-01-01.
+- **Linked challenges:** `pairs_with` `fm_roblox_renamed_materialvariant_not_followed_by_parts`: Both concern how Roblox finds MaterialVariants by name.; `pairs_with` `fm_roblox_terrain_slot_loses_deleted_materialvariant`: Both concern MaterialVariant references.
+- **Playbooks:** [roblox/ASSETS_3D_VFX_AUDIO_UI.md](../../engines/roblox/ASSETS_3D_VFX_AUDIO_UI.md#wave-45-troubleshooting)
+- **Sources:** [1](https://create.roblox.com/docs/reference/engine/classes/MaterialService)
+- **Attribution:** Roblox Creator Documentation, licensed CC BY 4.0 (code samples MIT); content paraphrased
