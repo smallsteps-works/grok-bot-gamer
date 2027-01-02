@@ -2750,3 +2750,84 @@ Added by Wave 32 thin-coverage research (December 30, 2026). Each entry mirrors 
 - **Playbooks:** [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-54-troubleshooting), [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-54-troubleshooting), [mobile/PLAYBOOK.md](../../engines/mobile/PLAYBOOK.md#wave-54-troubleshooting)
 - **Sources:** [1](https://github.com/playcanvas/engine/pull/10376), [2](https://github.com/playcanvas/engine/commit/09aa1f6c)
 - **Attribution:** PlayCanvas Engine source and pull requests, licensed MIT; content paraphrased
+
+## Wave 56: Challenge Playbook & Micro-Insights
+
+Added by Wave 56 thin-coverage research (January 2, 2027). Each entry mirrors its sharded micro-node and links to primary sources.
+
+### A-Frame text fails under a strict Content Security Policy without unsafe-eval (`fm_aframe56_text_component_unsafe_eval_strict_csp`)
+- **Platforms / Engine / Language:** vr, web | `web` | js_ts
+- **Symptom:** Loading an A-Frame scene with text throws EvalError: refused to evaluate a string as JavaScript because 'unsafe-eval' is not allowed.
+- **Root cause:** The text stack (layout-bmfont-text / three-bmfont-text) used new Function(), which strict CSP blocks (aframevr/aframe issue #5028).
+- **Fix:** Update to A-Frame v1.8.0 or later, which includes pull request #5821 updating three-bmfont-text to a version that does not use new Function().
+- **Trade-off:** None.
+- **Self-check (runtime):** Serve an A-Frame scene that uses the text component with a CSP that omits 'unsafe-eval' and check the console. Pass when: No unsafe-eval EvalError appears and the text renders.
+- **Playbooks:** [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-56-troubleshooting), [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-56-troubleshooting)
+- **Sources:** [1](https://github.com/aframevr/aframe/issues/5028), [2](https://github.com/aframevr/aframe/pull/5821)
+- **Attribution:** A-Frame source, issues and pull requests, licensed MIT; content paraphrased
+
+### A-Frame raycaster errors when it hits a sprite because raycaster.camera is not set (`fm_aframe56_raycaster_missing_camera_breaks_sprite_hits`)
+- **Platforms / Engine / Language:** vr, web | `web` | js_ts
+- **Symptom:** Hovering or pointing at a sprite logs a three.js Sprite raycast error because the raycaster has no camera.
+- **Root cause:** Sprite raycasting needs raycaster.camera, and the A-Frame raycaster did not set it to the active camera (aframevr/aframe pull request #5801).
+- **Fix:** Update to A-Frame v1.8.0 or later, which includes pull request #5801: it sets raycaster.camera to the active camera before intersectObjects and clears it afterwards so a removed camera is not kept.
+- **Trade-off:** None.
+- **Self-check (runtime):** Point the cursor or controller ray at a THREE.Sprite in an A-Frame scene and watch the console. Pass when: The sprite is hit without a raycast error.
+- **Playbooks:** [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-56-troubleshooting), [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-56-troubleshooting)
+- **Sources:** [1](https://github.com/aframevr/aframe/pull/5801)
+- **Attribution:** A-Frame source, issues and pull requests, licensed MIT; content paraphrased
+
+### A-Frame obb-collider with centerModel does not center on text-geometry (`fm_aframe56_obb_collider_text_geometry_not_centered`)
+- **Platforms / Engine / Language:** vr, web | `web` | js_ts
+- **Symptom:** An oriented bounding box collider on text-geometry is offset from the text when centerModel: true is set.
+- **Root cause:** obb-collider assumed the mesh came from a glTF model and centered only on the model-loaded event, which text-geometry never fires (aframevr/aframe pull request #5833).
+- **Fix:** Update to A-Frame v1.8.0 or later, which includes pull request #5833: it uses the generic mesh object and centers during init.
+- **Trade-off:** None.
+- **Self-check (runtime):** Attach obb-collider="centerModel: true" to a text-geometry entity and show the collider. Pass when: The collider is centered on the text.
+- **Playbooks:** [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-56-troubleshooting), [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-56-troubleshooting)
+- **Sources:** [1](https://github.com/aframevr/aframe/pull/5833)
+- **Attribution:** A-Frame source, issues and pull requests, licensed MIT; content paraphrased
+
+### OpenXR returns XR_ERROR_VALIDATION_FAILURE for an out-of-range swapchain imageArrayIndex (`ch_openxr56_invalid_image_array_index_returns_validation_failure`)
+- **Platforms / Engine / Language:** vr | `vr` | cpp
+- **Symptom:** xrEndFrame fails when a composition layer names an imageArrayIndex equal to or greater than the swapchain's arraySize, and the error is not one of the swapchain-specific errors.
+- **Root cause:** Runtimes must validate usage, and when no specific error is named the fallback is XR_ERROR_VALIDATION_FAILURE; the spec now states this for imageArrayIndex (KhronosGroup/OpenXR-Docs issue #34).
+- **Fix:** Keep imageArrayIndex below the arraySize given when the swapchain was created, and treat XR_ERROR_VALIDATION_FAILURE from xrEndFrame as a sign of an invalid layer field.
+- **Trade-off:** None.
+- **Self-check (runtime):** Submit a projection layer with imageArrayIndex equal to the swapchain arraySize under the validation layer. Pass when: The runtime returns XR_ERROR_VALIDATION_FAILURE, and valid indices succeed.
+- **Playbooks:** [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-56-troubleshooting)
+- **Sources:** [1](https://github.com/KhronosGroup/OpenXR-Docs/issues/34)
+- **Attribution:** Khronos OpenXR specification repository issues and pull requests, specification text CC BY 4.0; content paraphrased
+
+### OpenXR XR_KHR_locate_spaces sample initializes XrSpaceLocationsKHR with the wrong type token (`fm_openxr56_locate_spaces_sample_wrong_struct_type`)
+- **Platforms / Engine / Language:** vr | `vr` | cpp
+- **Symptom:** Copying the extension's sample code makes a conformant runtime reject the xrLocateSpacesKHR call.
+- **Root cause:** The sample initialized XrSpaceLocationsKHR with XR_TYPE_SPACES_LOCATE_INFO_KHR, the type of the input struct, instead of XR_TYPE_SPACE_LOCATIONS_KHR (KhronosGroup/OpenXR-Docs pull request #200).
+- **Fix:** Set type to XR_TYPE_SPACE_LOCATIONS_KHR on XrSpaceLocationsKHR, as fixed in pull request #200 and as the core-spec sample already did.
+- **Trade-off:** None.
+- **Self-check (static):** Check every XrSpaceLocationsKHR initializer in the project for its type field. Pass when: Each XrSpaceLocationsKHR uses XR_TYPE_SPACE_LOCATIONS_KHR and the runtime accepts the call.
+- **Playbooks:** [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-56-troubleshooting)
+- **Sources:** [1](https://github.com/KhronosGroup/OpenXR-Docs/pull/200)
+- **Attribution:** Khronos OpenXR specification repository issues and pull requests, specification text CC BY 4.0; content paraphrased
+
+### OpenXR reports a valid but untracked pose between two static entities during tracking loss (`ch_openxr56_tracking_loss_static_entities_valid_not_tracked`)
+- **Platforms / Engine / Language:** vr | `vr` | cpp
+- **Symptom:** During tracking loss, xrLocateSpace between two static entities returns VALID bits set and TRACKED bits unset, which code that requires TRACKED discards.
+- **Root cause:** During tracking loss, the runtime should return POSITION and ORIENTATION VALID set and TRACKED unset for spaces of two static entities when their relative pose is known, so apps can use the latest known relationship (KhronosGroup/OpenXR-Docs issue #119).
+- **Fix:** Accept poses with VALID set even when TRACKED is unset for static relationships, and only require TRACKED when live tracking matters.
+- **Trade-off:** An untracked pose may be older than a tracked one.
+- **Self-check (runtime):** Locate one static space relative to another while tracking is lost and inspect locationFlags. Pass when: The app keeps using the pose when VALID is set, even if TRACKED is unset.
+- **Playbooks:** [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-56-troubleshooting)
+- **Sources:** [1](https://github.com/KhronosGroup/OpenXR-Docs/issues/119)
+- **Attribution:** Khronos OpenXR specification repository issues and pull requests, specification text CC BY 4.0; content paraphrased
+
+### OpenXR has no core event when the recommended view image size changes (`ch_openxr56_recommended_view_size_change_needs_extension`)
+- **Platforms / Engine / Language:** vr | `vr` | cpp
+- **Symptom:** Changing a runtime resolution or supersampling setting does not notify the app, so the new size applies only after restart or polling.
+- **Root cause:** Core OpenXR lacked an event for recommended view size changes; the XR_EXT_view_configuration_views_change extension provides it, and XR_META_recommended_layer_resolution is related (KhronosGroup/OpenXR-Docs issue #19).
+- **Fix:** Enable XR_EXT_view_configuration_views_change when the runtime supports it and recreate swapchains when the event arrives; otherwise query xrEnumerateViewConfigurationViews at session start.
+- **Trade-off:** Recreating swapchains mid-session needs care to avoid dropped frames.
+- **Self-check (runtime):** Change the runtime's resolution setting while the app runs with the extension enabled. Pass when: The app receives the change event and renders at the new recommended size without restarting.
+- **Playbooks:** [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-56-troubleshooting)
+- **Sources:** [1](https://github.com/KhronosGroup/OpenXR-Docs/issues/19)
+- **Attribution:** Khronos OpenXR specification repository issues and pull requests, specification text CC BY 4.0; content paraphrased

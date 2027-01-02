@@ -3096,3 +3096,18 @@ Added by Wave 32 thin-coverage research (December 30, 2026). Each entry mirrors 
 - **Playbooks:** [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-53-troubleshooting)
 - **Sources:** [1](https://github.com/KhronosGroup/OpenXR-Docs/blob/ef3d049528b86fcab49f6ac19e8e136f5fa39ef8/specification/sources/chapters/extensions/khr/khr_visibility_mask.adoc)
 - **Attribution:** Khronos OpenXR specification 1.1.67, licensed CC BY 4.0; content paraphrased
+
+## Wave 56: Challenge Playbook & Micro-Insights
+
+Added by Wave 56 thin-coverage research (January 2, 2027). Each entry mirrors its sharded micro-node and links to primary sources.
+
+### libGDX default Android audio backend blocks the UI thread when several sounds play at once (`ch_libgdx56_android_default_audio_blocks_ui_thread`)
+- **Platforms / Engine / Language:** mobile | `libgdx` | java_kotlin
+- **Symptom:** On Android, playing several sound effects concurrently causes hitches or UI stalls.
+- **Root cause:** The default Android audio implementation had serious performance problems with concurrent sounds because it blocked the UI thread (libgdx/libgdx pull request #7836).
+- **Fix:** Use a libGDX build that includes pull request #7836 (merged on master after libGDX 1.14.2 (released 2026-06-05), so it is not in any release yet), which makes AsynchronousAndroidAudio the default; it runs audio on a separate thread. On 1.14.2, select the asynchronous backend explicitly if the project supports it.
+- **Trade-off:** Audio calls become asynchronous, so code that expects a sound to start synchronously should not depend on timing.
+- **Self-check (measure):** Play many overlapping sound effects on an Android device and record frame times and UI thread stalls. Pass when: No UI-thread stalls occur while concurrent sounds play.
+- **Playbooks:** [mobile/PLAYBOOK.md](../../engines/mobile/PLAYBOOK.md#wave-56-troubleshooting)
+- **Sources:** [1](https://github.com/libgdx/libgdx/pull/7836)
+- **Attribution:** libGDX source, issues and pull requests, licensed Apache-2.0; content paraphrased

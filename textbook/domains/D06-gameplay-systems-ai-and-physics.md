@@ -4330,3 +4330,29 @@ Added by Wave 32 thin-coverage research (December 30, 2026). Each entry mirrors 
 - **Playbooks:** [roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md](../../engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md#wave-50-troubleshooting), [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-50-troubleshooting)
 - **Sources:** [1](https://github.com/Roblox/creator-docs/blob/5ed90bf4acbcb49909df8471e15f7bb12870fe37/content/en-us/reference/engine/classes/VRService.yaml)
 - **Attribution:** Roblox Creator Documentation, licensed CC BY 4.0 (code samples MIT); content paraphrased
+
+## Wave 56: Challenge Playbook & Micro-Insights
+
+Added by Wave 56 thin-coverage research (January 2, 2027). Each entry mirrors its sharded micro-node and links to primary sources.
+
+### SpriteKit fast small bodies pass through walls without a collision (`ch_spritekit56_precise_collision_for_small_fast_bodies`)
+- **Platforms / Engine / Language:** mobile | `ios` | swift_objc
+- **Symptom:** A small, fast physics body such as a bullet passes through another body because no frame shows them touching.
+- **Root cause:** SpriteKit checks collisions at body positions once per frame by default; usesPreciseCollisionDetection defaults to false, and if neither body uses it a body that passes completely through another in one frame is missed.
+- **Fix:** Set usesPreciseCollisionDetection = true on the small fast body or the body it must hit. SpriteKit then evaluates multiple contact iterations when either body uses precise collisions.
+- **Trade-off:** Precise detection is more expensive, so use it sparingly.
+- **Self-check (runtime):** Fire a small fast body at a thin wall repeatedly at different speeds. Pass when: Every hit is detected and no body passes through the wall.
+- **Playbooks:** [mobile/PLAYBOOK.md](../../engines/mobile/PLAYBOOK.md#wave-56-troubleshooting)
+- **Sources:** [1](https://developer.apple.com/documentation/spritekit/skphysicsbody/usesprecisecollisiondetection)
+- **Attribution:** Apple developer documentation, (c) Apple Inc.; content paraphrased
+
+### SpriteKit body with affectedByGravity false still falls toward a gravity field (`ch_spritekit56_affected_by_gravity_false_still_moved_by_gravity_fields`)
+- **Platforms / Engine / Language:** mobile | `ios` | swift_objc
+- **Symptom:** A body set not to be affected by gravity still accelerates because of an SKFieldNode.
+- **Root cause:** affectedByGravity controls only the physics world's gravity; bodies with it false are still affected by gravity fields created by SKFieldNode, and the property is ignored on edge-based bodies.
+- **Fix:** Disable or mask the field for that body, or adjust the field's category masks, when a body must ignore field gravity too.
+- **Trade-off:** Changing field masks can affect other bodies that share categories.
+- **Self-check (runtime):** Set affectedByGravity = false on a body inside a gravity field and step the simulation. Pass when: The body moves only as intended with respect to field forces.
+- **Playbooks:** [mobile/PLAYBOOK.md](../../engines/mobile/PLAYBOOK.md#wave-56-troubleshooting)
+- **Sources:** [1](https://developer.apple.com/documentation/spritekit/skphysicsbody/affectedbygravity)
+- **Attribution:** Apple developer documentation, (c) Apple Inc.; content paraphrased

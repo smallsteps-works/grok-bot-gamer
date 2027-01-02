@@ -2566,3 +2566,29 @@ Added by Wave 32 thin-coverage research (December 30, 2026). Each entry mirrors 
 - **Playbooks:** [pc/PLAYBOOK.md](../../engines/pc/PLAYBOOK.md#wave-52-troubleshooting), [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-52-troubleshooting)
 - **Sources:** [1](https://github.com/4ian/GDevelop/issues/8740)
 - **Attribution:** GDevelop source, licensed MIT; content paraphrased
+
+## Wave 56: Challenge Playbook & Micro-Insights
+
+Added by Wave 56 thin-coverage research (January 2, 2027). Each entry mirrors its sharded micro-node and links to primary sources.
+
+### libGDX LWJGL3 desktop game crashes at startup when no primary monitor is available (`fm_libgdx56_lwjgl3_startup_npe_when_primary_monitor_unavailable`)
+- **Platforms / Engine / Language:** pc | `libgdx` | java_kotlin
+- **Symptom:** A windowed LWJGL3 game crashes with a NullPointerException in Lwjgl3Application startup, for example on an Apple silicon Mac when the screen is locked right after launch.
+- **Root cause:** Startup centered the window using glfwGetPrimaryMonitor(), which returns NULL when no monitor is found, and passed that handle on (libgdx/libgdx issue #7794).
+- **Fix:** Use a libGDX build that includes pull request #7826 (merged on master after libGDX 1.14.2 (released 2026-06-05), so it is not in any release yet), which checks the primary monitor handle against MemoryUtil.NULL and falls back to window position (0, 0).
+- **Trade-off:** When no monitor is available the window may open at the corner instead of centered.
+- **Self-check (runtime):** On an Apple silicon Mac, launch a windowed LWJGL3 build and lock the screen immediately (Control-Command-Q) during startup. Pass when: The game starts without a NullPointerException.
+- **Playbooks:** [pc/PLAYBOOK.md](../../engines/pc/PLAYBOOK.md#wave-56-troubleshooting)
+- **Sources:** [1](https://github.com/libgdx/libgdx/issues/7794), [2](https://github.com/libgdx/libgdx/pull/7826)
+- **Attribution:** libGDX source, issues and pull requests, licensed Apache-2.0; content paraphrased
+
+### libGDX Hiero freezes and uses all RAM when no glyph fits on a page (`fm_libgdx56_hiero_infinite_loop_when_no_glyph_fits_page`)
+- **Platforms / Engine / Language:** pc | `libgdx` | java_kotlin
+- **Symptom:** Hiero stops responding and memory grows until it runs out when the glyph page is small relative to the font size, for example a 128x128 page with font size 128.
+- **Root cause:** When not even one glyph could be placed, Hiero kept creating additional pages in an infinite loop (libgdx/libgdx issue #7740).
+- **Fix:** Update to libGDX 1.14.2 or later, which includes pull request #7741 and stops creating pages when no glyph could be placed.
+- **Trade-off:** Glyphs larger than the page are still not packed; increase the page size.
+- **Self-check (runtime):** In Hiero set the glyph cache page to 128x128 and the font size to 128. Pass when: Hiero stays responsive and memory stays bounded.
+- **Playbooks:** [pc/PLAYBOOK.md](../../engines/pc/PLAYBOOK.md#wave-56-troubleshooting)
+- **Sources:** [1](https://github.com/libgdx/libgdx/issues/7740), [2](https://github.com/libgdx/libgdx/pull/7741)
+- **Attribution:** libGDX source, issues and pull requests, licensed Apache-2.0; content paraphrased

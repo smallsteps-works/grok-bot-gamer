@@ -2689,3 +2689,29 @@ Added by Wave 32 thin-coverage research (December 30, 2026). Each entry mirrors 
 - **Playbooks:** [roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md](../../engines/roblox/LUAU_ARCHITECTURE_AND_PATTERNS.md#wave-54-troubleshooting)
 - **Sources:** [1](https://github.com/rojo-rbx/rojo/pull/1381)
 - **Attribution:** Rojo source and pull requests, licensed MPL-2.0; content paraphrased
+
+## Wave 56: Challenge Playbook & Micro-Insights
+
+Added by Wave 56 thin-coverage research (January 2, 2027). Each entry mirrors its sharded micro-node and links to primary sources.
+
+### libGDX DelaunayTriangulator returns extra overlapping triangles for some point sets (`fm_libgdx56_delaunay_triangulator_overlapping_triangles_axis_aligned`)
+- **Platforms / Engine / Language:** pc, mobile, web | `libgdx` | java_kotlin
+- **Symptom:** Triangulating points that line up on an axis produces more triangles than expected and they overlap; shifting the same points slightly fixes it.
+- **Root cause:** Floating-point orientation and in-circle tests gave inconsistent answers for near-degenerate, axis-aligned inputs (libgdx/libgdx issue #7487).
+- **Fix:** Update to libGDX 1.14.2 or later, which includes pull request #7800: Shewchuk exact predicates and an infinite super-triangle.
+- **Trade-off:** Exact predicates cost a little more computation than plain floating-point tests.
+- **Self-check (runtime):** Triangulate the six points listed in issue #7487 and count the triangles and check for overlaps. Pass when: Exactly 4 non-overlapping triangles are produced, the same as for the shifted copy of the points.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-56-troubleshooting), [mobile/PLAYBOOK.md](../../engines/mobile/PLAYBOOK.md#wave-56-troubleshooting), [pc/PLAYBOOK.md](../../engines/pc/PLAYBOOK.md#wave-56-troubleshooting)
+- **Sources:** [1](https://github.com/libgdx/libgdx/issues/7487), [2](https://github.com/libgdx/libgdx/pull/7800)
+- **Attribution:** libGDX source, issues and pull requests, licensed Apache-2.0; content paraphrased
+
+### SpriteKit tile map tiles cannot have their own physics body or z position (`ch_spritekit56_tile_map_tiles_are_not_nodes`)
+- **Platforms / Engine / Language:** mobile | `ios` | swift_objc
+- **Symptom:** A developer tries to attach physics or change the layering of individual tiles in an SKTileMapNode and finds tiles are not nodes.
+- **Root cause:** A tile map does not expose its tiles as nodes, so individual tiles cannot be given a different physics body or zPosition.
+- **Fix:** Layer tile map nodes at different zPositions, and place invisible SKNodes with physics bodies on top of the tile map for collision.
+- **Trade-off:** Invisible collision nodes must be kept in sync with the tile layout.
+- **Self-check (runtime):** Build a tile map level and check that collisions and layering behave as designed. Pass when: The player collides with solid tiles and layers draw in the intended order.
+- **Playbooks:** [mobile/PLAYBOOK.md](../../engines/mobile/PLAYBOOK.md#wave-56-troubleshooting)
+- **Sources:** [1](https://developer.apple.com/documentation/spritekit/sktilemapnode)
+- **Attribution:** Apple developer documentation, (c) Apple Inc.; content paraphrased

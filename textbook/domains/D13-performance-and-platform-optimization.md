@@ -2966,3 +2966,62 @@ Added by Wave 32 thin-coverage research (December 30, 2026). Each entry mirrors 
 - **Playbooks:** [vr/PLAYBOOK.md](../../engines/vr/PLAYBOOK.md#wave-52-troubleshooting)
 - **Sources:** [1](https://github.com/KhronosGroup/OpenXR-Docs/blob/ef3d049528b86fcab49f6ac19e8e136f5fa39ef8/specification/sources/chapters/extensions/ext/ext_thermal_query.adoc)
 - **Attribution:** Khronos OpenXR specification 1.1.67, licensed CC BY 4.0; content paraphrased
+
+## Wave 56: Challenge Playbook & Micro-Insights
+
+Added by Wave 56 thin-coverage research (January 2, 2027). Each entry mirrors its sharded micro-node and links to primary sources.
+
+### libGDX IdentityMap and IdentitySet lookups slow to linear time as they fill (`fm_libgdx56_identitymap_hashing_degrades_to_linear`)
+- **Platforms / Engine / Language:** pc, mobile, web | `libgdx` | java_kotlin
+- **Symptom:** Games that store many objects in IdentityMap or IdentitySet see lookups and inserts slow down sharply once the table is half full.
+- **Root cause:** The placement index derived from the identity hash could address only part of the table; on HotSpot the identity hash has 31 bits, and GWT's incrementing hash codes made it always linear (libgdx commit 3879c4e3d5, discussion in pull request #7788).
+- **Fix:** Use a libGDX build that includes commit 3879c4e3d5 (merged on master after libGDX 1.14.2 (released 2026-06-05), so it is not in any release yet), which fixes IdentityMap and IdentitySet hashing. On 1.14.2, avoid relying on identity collections for large hot-path sets, or measure and switch to a different collection.
+- **Trade-off:** None.
+- **Self-check (measure):** Fill an IdentityMap to 70% and time lookups compared with a lightly filled map. Pass when: Lookup time stays roughly constant rather than growing with the number of entries.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-56-troubleshooting), [mobile/PLAYBOOK.md](../../engines/mobile/PLAYBOOK.md#wave-56-troubleshooting), [pc/PLAYBOOK.md](../../engines/pc/PLAYBOOK.md#wave-56-troubleshooting)
+- **Sources:** [1](https://github.com/libgdx/libgdx/commit/3879c4e3d5), [2](https://github.com/libgdx/libgdx/pull/7788)
+- **Attribution:** libGDX source, issues and pull requests, licensed Apache-2.0; content paraphrased
+
+### model-viewer keeps models in its cache after src changes cancel their loads (`fm_model_viewer56_src_change_pins_cancelled_model_in_cache`)
+- **Platforms / Engine / Language:** web | `web` | js_ts
+- **Symptom:** In a carousel or configurator, changing src quickly leaves superseded models pinned in the model cache so modelCacheSize cannot evict them.
+- **Root cause:** setSource cancelled the earlier load by rejecting its outer promise, but the inner loader.load() kept running, retained the URL in the cache policy and returned a clone that nothing disposed (google/model-viewer pull request #5239).
+- **Fix:** Use a model-viewer build that includes pull request #5239 (merged on master after model-viewer v4.4.0 (released 2026-10-09), so it is not in a release yet), which releases models from loads cancelled by a src change.
+- **Trade-off:** None.
+- **Self-check (measure):** Set src 20 times in quick succession to different URLs and inspect the cache. Pass when: Cancelled models are released and the cache stays within modelCacheSize.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-56-troubleshooting)
+- **Sources:** [1](https://github.com/google/model-viewer/pull/5239)
+- **Attribution:** model-viewer source, issues and pull requests, licensed Apache-2.0; content paraphrased
+
+### SpriteKit runs at a different frame rate than preferredFramesPerSecond (`ch_spritekit56_preferred_frames_per_second_snaps_to_refresh_factor`)
+- **Platforms / Engine / Language:** mobile | `ios` | swift_objc
+- **Symptom:** Setting preferredFramesPerSecond to a value such as 40 results in a lower actual rate.
+- **Root cause:** The view picks a frame rate as close as possible to the preferred one based on the screen, usually a factor of the maximum refresh rate, such as 30, 20 or 15 on a 60 Hz screen; the default is 60.
+- **Fix:** Choose a preferred rate the device can sustain and that divides the refresh rate, and base movement on elapsed time rather than assuming the preferred rate.
+- **Trade-off:** Lower frame rates save power but look less smooth.
+- **Self-check (measure):** Set preferredFramesPerSecond to several values and measure the actual frame rate on the device. Pass when: Gameplay speed stays the same regardless of the actual frame rate chosen.
+- **Playbooks:** [mobile/PLAYBOOK.md](../../engines/mobile/PLAYBOOK.md#wave-56-troubleshooting)
+- **Sources:** [1](https://developer.apple.com/documentation/spritekit/skview/preferredframespersecond)
+- **Attribution:** Apple developer documentation, (c) Apple Inc.; content paraphrased
+
+### SpriteKit scene slows down when many SKCropNode masks are used (`ch_spritekit56_crop_nodes_add_offscreen_buffer_cost`)
+- **Platforms / Engine / Language:** mobile | `ios` | swift_objc
+- **Symptom:** Frame rate drops after adding several crop nodes for masks or reveals.
+- **Root cause:** Crop nodes need an additional offscreen memory buffer and add a rendering pass into it, which adds notable overhead.
+- **Fix:** Use crop nodes sparingly, reuse one crop node where possible, or replace simple rectangular masks with clipping done in textures.
+- **Trade-off:** Avoiding crop nodes can make complex masks harder to author.
+- **Self-check (measure):** Compare frame time with the crop nodes enabled and with them replaced. Pass when: Frame time stays within budget on the target device.
+- **Playbooks:** [mobile/PLAYBOOK.md](../../engines/mobile/PLAYBOOK.md#wave-56-troubleshooting)
+- **Sources:** [1](https://developer.apple.com/documentation/spritekit/skcropnode)
+- **Attribution:** Apple developer documentation, (c) Apple Inc.; content paraphrased
+
+### Metal game stalls because the CPU and GPU share one buffer (`ch_metal56_single_shared_buffer_stalls_cpu_and_gpu`)
+- **Platforms / Engine / Language:** mobile | `ios` | swift_objc
+- **Symptom:** Frame rate drops because the CPU waits for the GPU to finish reading a buffer before writing the next frame, or the GPU reads partially written data.
+- **Root cause:** A shared resource creates a data dependency: the GPU reads undefined or incorrect data if it reads before or during CPU writes, and each processor waits for the other.
+- **Fix:** Create a pool of multiple buffer instances and use a different one each frame, so the CPU writes frame n+1 while the GPU reads frame n; finish CPU writes before committing the command buffer that uses that instance.
+- **Trade-off:** Multiple buffers use more memory.
+- **Self-check (measure):** Capture a Metal frame trace with one shared buffer and with a pool of buffers. Pass when: CPU and GPU work overlap and frame time drops with the buffer pool.
+- **Playbooks:** [mobile/PLAYBOOK.md](../../engines/mobile/PLAYBOOK.md#wave-56-troubleshooting)
+- **Sources:** [1](https://developer.apple.com/documentation/metal/synchronizing-cpu-and-gpu-work)
+- **Attribution:** Apple developer documentation, (c) Apple Inc.; content paraphrased

@@ -2675,3 +2675,40 @@ Added by Wave 55 thin-coverage research (January 2, 2027). Each entry mirrors it
 - **Playbooks:** [pc/PLAYBOOK.md](../../engines/pc/PLAYBOOK.md#wave-55-troubleshooting), [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-55-troubleshooting)
 - **Sources:** [1](https://github.com/bevyengine/bevy/pull/27171), [2](https://github.com/bevyengine/bevy/commit/a0bf1e7780dd)
 - **Attribution:** Bevy Engine source and pull requests, dual-licensed MIT or Apache-2.0; content paraphrased
+
+## Wave 56: Challenge Playbook & Micro-Insights
+
+Added by Wave 56 thin-coverage research (January 2, 2027). Each entry mirrors its sharded micro-node and links to primary sources.
+
+### libGDX password TextField shows a missing-glyph box instead of a bullet (`fm_libgdx56_textfield_default_password_bullet_is_windows_1252`)
+- **Platforms / Engine / Language:** pc, mobile, web | `libgdx` | java_kotlin
+- **Symptom:** A password field masks input with a missing-character box or nothing, especially with fonts rendered from glyphs.
+- **Root cause:** The default password character was code point 149 (0x0095), a bullet in Windows-1252 but a control character in Unicode (libgdx/libgdx issue #7809).
+- **Fix:** Update to libGDX 1.14.2 or later, which includes pull request #7810 and defaults to U+2022. On older versions call setPasswordCharacter('\u2022'). The default BitmapFont cannot show U+2022 unless that glyph is added to the font.
+- **Trade-off:** Fonts without a bullet glyph still need the glyph added.
+- **Self-check (runtime):** Type into a password TextField using the default settings and inspect the masking characters. Pass when: Each masked character is drawn as a bullet, not a missing-glyph box.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-56-troubleshooting), [mobile/PLAYBOOK.md](../../engines/mobile/PLAYBOOK.md#wave-56-troubleshooting), [pc/PLAYBOOK.md](../../engines/pc/PLAYBOOK.md#wave-56-troubleshooting)
+- **Sources:** [1](https://github.com/libgdx/libgdx/issues/7809), [2](https://github.com/libgdx/libgdx/pull/7810)
+- **Attribution:** libGDX source, issues and pull requests, licensed Apache-2.0; content paraphrased
+
+### libGDX Android reports a keyboard height change on the first layout before the keyboard moves (`fm_libgdx56_android_keyboard_height_first_change_is_relayout`)
+- **Platforms / Engine / Language:** mobile | `libgdx` | java_kotlin
+- **Symptom:** UI that moves above the on-screen keyboard jumps or misreports height when the keyboard observer starts.
+- **Root cause:** KeyboardHeightObserver had no cached orientation at startup, so the first internal relayout looked like a real keyboard change (libgdx/libgdx pull request #7743).
+- **Fix:** Update to libGDX 1.14.2 or later, which includes pull request #7743 and initializes the cached orientation at startup.
+- **Trade-off:** None.
+- **Self-check (runtime):** Start a screen with the keyboard observer, then open and close the keyboard and log reported heights. Pass when: The first reported change matches a real keyboard show or hide, not the initial relayout.
+- **Playbooks:** [mobile/PLAYBOOK.md](../../engines/mobile/PLAYBOOK.md#wave-56-troubleshooting)
+- **Sources:** [1](https://github.com/libgdx/libgdx/pull/7743)
+- **Attribution:** libGDX source, issues and pull requests, licensed Apache-2.0; content paraphrased
+
+### libGDX TextField cursor drifts when a ChangeListener cancels cut, paste or delete (`fm_libgdx56_textfield_cursor_moves_before_change_accepted`)
+- **Platforms / Engine / Language:** pc, mobile, web | `libgdx` | java_kotlin
+- **Symptom:** If a ChangeListener cancels a text change, the text stays the same but the cursor or selection moves to where the edit would have left it.
+- **Root cause:** cut(), paste() and delete() updated cursor and selection before checking that changeText() accepted the change (libgdx/libgdx pull request #7747).
+- **Fix:** Update to libGDX 1.14.2 or later, which includes pull request #7747 and updates cursor and selection only when changeText() returns true.
+- **Trade-off:** None.
+- **Self-check (runtime):** Add a ChangeListener that cancels the event, then cut, paste and delete in the TextField. Pass when: The cursor and selection stay where they were when the change is cancelled.
+- **Playbooks:** [webgl/PLAYBOOK.md](../../engines/webgl/PLAYBOOK.md#wave-56-troubleshooting), [mobile/PLAYBOOK.md](../../engines/mobile/PLAYBOOK.md#wave-56-troubleshooting), [pc/PLAYBOOK.md](../../engines/pc/PLAYBOOK.md#wave-56-troubleshooting)
+- **Sources:** [1](https://github.com/libgdx/libgdx/pull/7747)
+- **Attribution:** libGDX source, issues and pull requests, licensed Apache-2.0; content paraphrased
